@@ -200,3 +200,55 @@ Checked 2026-12-05.
 - Menus, dialogs and the Agent pane name a draft by its title, with the path as a tooltip.
 - A step or task marked ✓ no longer also says "done"; the word stays for screen readers.
 - The task command lines and their Copy buttons are gone from the draft screen; its buttons run the same commands through the API.
+
+## Proposals for the draft workspace: steps, console, outline, corpus (second round)
+
+Not yet selected: drawn 2026-12-06 from the owner's second round of requirements. Every design keeps the left menu, the paper panel and the Agent. Numbered orange markers point at what changes; they are not part of the design. Rendered from `wireframes/src/proposals-draft-workspace.html#<board>` (boards `G`, `C`, `P`, `K`, `V`) with headless Chrome at device scale factor 2.
+
+### Where each command goes
+
+| Group | Guided shows | Advanced adds |
+| --- | --- | --- |
+| Prepare | Scope, Outline | Sections, Retrieval (`draft retrieve search`, `draft retrieve evidence`, `draft dossier pick`), Skeleton, Language |
+| Draft | Content, References, Render | Evidence sidecar, Figures (`draft figures`, `figure …`), Redline (`draft diff`) |
+| Dossier | (none) | Status, Brief, Check evidence, Acronyms, Renames, Prune, Style sample (`draft dossier style`) |
+| Review | Style (`draft style`), Text overlap (`review verbatim overlap`), Report (`review agenda`) | Figure, Verbatim (scan, overlap, locate, recheck), Coverage, Provenance, Quotation, Support, Synthesis, Uncited, Union, Digest |
+| Backup | Snapshot, Versions, Restore, Reviewer copy (`draft diff --format pdf`) | Mark revision, Export (`draft dossier export`) |
+
+Gate and Stamp are in the draft's toolbar, not in the menu. Corpus and ledger commands get their own screen (Q4). Book commands (`draft spec`, `draft unit`, `draft registry`) stay on the Book screen.
+
+![Q1 Guided and Advanced](wireframes/proposals/draft-steps-guided-advanced.png)
+
+Q1: how Advanced adds steps. A: a + beside each group. B: one + Add a step that opens a palette. C (recommended): Advanced lists every command, and ★ puts a step into Guided.
+
+![Q2 the console](wireframes/proposals/draft-console-location.png)
+
+Q2: where JSON-only output goes. A (recommended): a folding panel under the paper panel. B: an Output tab in the Agent pane. C: a strip across the bottom of the screen.
+
+![Q3 paper beside outline, retrieval and Pick](wireframes/proposals/draft-paper-outline-retrieval.png)
+
+Q3: the paper panel splits, with the paper on the left and the last selected draft's outline on the right, its cursor on the target section. Retrieval runs a section's own queries and lists the passages with Pick.
+
+![Q4 one corpus view](wireframes/proposals/corpus-unified-view.png)
+
+Q4: one Corpus screen for every corpus and ledger command. A (recommended): a left menu, Papers, Maintain and Health. B: tabs.
+
+![Q5 the Draft toolbar and the verbatim step](wireframes/proposals/draft-toolbar-verbatim.png)
+
+Q5: the Draft toolbar (⫼, Read, Edit, Gate, Stamp, Hand to agent) and Review › Verbatim. Each verbatim operation is a button; saved reports open in Read, and JSON-only results go to the console.
+
+### Read preview in the browser
+
+The owner accepts a JavaScript preview for now, with no HTML or PDF rendering.
+
+- **Markdown drafts:** `markdown-it` with a KaTeX math plugin, loaded only when Read first opens, so the 150 KB first-load budget is untouched.
+  - **Citations:** `[@citekey]` is drawn as a chip showing the key, with the title from the ledger on hover. Keys the gate does not know are marked. The preview never makes up a label.
+  - **Figures:** images come through the existing file routes; a TikZ figure shows its ASCII twin.
+  - **Math references:** `math.md` keys are resolved from the dossier's file, which the server provides.
+- **LaTeX sources (theses):** the same CodeMirror view with LaTeX highlighting, made read-only. KaTeX widgets draw each `$…$` and equation in place, `\section` lines are styled as headings, and `\citep`/`\citet` become the same chips. `latex.js` renders whole documents but breaks on custom packages and macros, so it is not recommended.
+- **KaTeX is fine:** MIT-licensed, fast, and widely used. It covers the math, not the whole document. Temml (MathML output, smaller) is the alternative if bundle size matters.
+
+### Open points
+
+- The guided list has four groups, while the command mapping also names Dossier. Advanced shows Dossier as a fifth group; Guided keeps four.
+- The corpus search already runs `draft retrieve search` (passage retrieval). What Q3 adds is per-section queries from `outline.md`, and Pick into that section.

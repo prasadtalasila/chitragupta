@@ -1,0 +1,202 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+:root{--bg:#eef1f5;--pane:#fff;--bd:#d5dae1;--tx:#1f2933;--mu:#8a94a3;--ln:#e3e7ec;--ac:#4f6bed;--acl:#e6ebfd;--ok:#2f9e66;--okl:#e2f4ea;--wa:#d9822b;--wal:#fbeedd}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter","Segoe UI",Helvetica,Arial,sans-serif;color:var(--tx);background:#fafbfc;padding:28px 32px;width:1640px}
+h1{font-size:26px;font-weight:700}
+.sub{color:#52606d;font-size:15px;margin:4px 0 18px}
+.row{display:flex;gap:28px;align-items:flex-start}
+.cap{font-size:13px;color:#52606d;font-weight:600;margin-bottom:6px}
+.wrap{overflow:hidden;border-radius:10px;box-shadow:0 1px 0 #c9cfd8,0 6px 18px rgba(30,40,60,.10);border:1px solid #c9cfd8}
+.dev{transform-origin:0 0;background:var(--bg);display:flex;flex-direction:column;font-size:14px}
+.notes{display:flex;gap:28px;margin-top:16px}
+.notes div{flex:1;font-size:14px;line-height:1.45;color:#323f4b;background:#fff;border:1px solid var(--bd);border-radius:8px;padding:10px 12px}
+.notes b{display:block;margin-bottom:2px}
+/* app pieces */
+.top{white-space:nowrap;height:52px;flex:none;background:#fff;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 16px}
+.logo{font-weight:700}.mu{color:var(--mu)}
+.crumb{margin-left:14px;padding:4px 10px;border-radius:6px;background:var(--bg);font-size:13px}
+.sp{flex:1}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block}
+.ico{width:30px;height:30px;border:1px solid var(--bd);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#52606d}
+.body{flex:1;display:flex;min-height:0;gap:8px;padding:8px}
+.pane{background:var(--pane);border:1px solid var(--bd);border-radius:8px;display:flex;flex-direction:column;min-width:0;overflow:hidden;position:relative}
+.ph{height:40px;flex:none;border-bottom:1px solid var(--ln);display:flex;align-items:center;padding:0 12px;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#52606d}
+.pb{padding:12px;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0}
+.ln{height:8px;border-radius:4px;background:var(--ln)}
+.ln.d{background:#cdd3db}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--bd);border-radius:6px;font-size:12px;background:#fff;color:#323f4b;white-space:nowrap}
+.btn.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.in{height:32px;border:1px solid var(--bd);border-radius:6px;display:flex;align-items:center;padding:0 10px;color:var(--mu);font-size:13px;flex:none}
+.chip{display:inline-flex;height:22px;align-items:center;padding:0 8px;border-radius:11px;font-size:11px;background:var(--bg);color:#52606d}
+.chip.ok{background:var(--okl);color:var(--ok)}.chip.wa{background:var(--wal);color:var(--wa)}.chip.ac{background:var(--acl);color:var(--ac)}
+.rowi{display:flex;align-items:center;gap:8px;padding:6px 4px;border-radius:6px}
+.rowi.sel{background:var(--acl)}
+.psg{border:1px solid var(--ln);border-radius:6px;padding:9px;display:flex;flex-direction:column;gap:6px}
+.psg.sel{border:2px solid var(--ac);background:#f7f9ff}
+.msg{border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.msg.u{background:var(--acl);align-self:flex-end;width:78%}
+.msg.t{background:var(--bg);font-size:11px;color:#52606d;padding:6px 8px}
+.prompt{border-top:1px solid var(--ln);padding:10px;display:flex;gap:6px;align-items:center;flex:none}
+.prompt .in{flex:1}
+/* steps */
+.num{width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid var(--bd);color:var(--mu);background:#fff}
+.num.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.num.cur{background:var(--ac);border-color:var(--ac);color:#fff}
+.tabs{height:58px;flex:none;background:#fff;border-top:1px solid var(--bd);display:flex}
+.tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#52606d}
+.tabs div i{width:18px;height:18px;border-radius:5px;background:var(--ln);display:block}
+.tabs div.on{color:var(--ac);font-weight:700}.tabs div.on i{background:var(--ac)}
+.scrim{position:absolute;inset:0;background:rgba(20,30,45,.35)}
+.sheet{position:absolute;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.25);display:flex;flex-direction:column}
+.node{border:1.5px solid var(--bd);background:#fff;border-radius:8px;padding:7px 10px;font-size:12px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.node.done{border-color:var(--ok)}.node.cur{border-color:var(--ac);border-width:2.5px;background:#f7f9ff}
+.badge{font-size:10px;color:var(--mu)}
+.btn.off{border-style:dashed;color:#a3abb6;background:#f4f6f8}
+</style>
+<style>
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:7px;overflow:hidden;height:28px}
+.seg span{display:flex;align-items:center;padding:0 12px;font-size:12px;font-weight:600;background:#fff;color:#52606d;letter-spacing:0}
+.seg span.on{background:var(--ac);color:#fff}
+.doc{padding:22px 34px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;overflow:hidden}
+.doc h2{font-size:22px;font-weight:700}
+.doc h3{font-size:15px;font-weight:700;margin-top:6px}
+.eq{align-self:center;font:italic 16px Georgia,serif;padding:6px 0}
+.cite{display:inline-flex;font-size:11px;color:var(--ac);font-weight:700}
+.code{font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;color:#323f4b;padding:14px 18px;flex:1;min-height:0;overflow:hidden;white-space:pre}
+.code .g{color:#9aa3af}.code .h{color:#7b4fd6;font-weight:700}.code .c{color:var(--ac)}
+.code .cur{border-left:2px solid var(--tx)}
+.task{display:flex;align-items:center;gap:8px;padding:5px 4px 5px 30px;font-size:13px}
+.task .ic{width:14px;text-align:center;color:#52606d}
+.stage{display:flex;align-items:center;gap:8px;padding:6px 4px;border-radius:6px;font-size:13px}
+.stage.sel{background:var(--acl)}
+.strip{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--ln);background:#f7f9ff;font-size:12px;flex-wrap:wrap}
+.card{border:2px solid var(--ac);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;background:#f7f9ff;font-size:13px}
+.menu{position:absolute;z-index:8;background:#fff;border:1px solid var(--bd);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:6px;display:flex;flex-direction:column;gap:2px;width:220px;font-size:13px}
+.menu div{padding:6px 8px;border-radius:5px;display:flex;gap:8px}
+.menu div.h{color:var(--mu);font-size:11px;font-weight:700;letter-spacing:.05em}
+.menu div.sel{background:var(--acl)}
+.icons{width:56px;flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0}
+.hint{font-size:11px;color:var(--mu)}
+.tab{padding:0 10px;height:40px;display:flex;align-items:center;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--mu);border-bottom:2px solid transparent}
+.tab.on{color:var(--ac);border-bottom-color:var(--ac)}
+.kv{display:flex;gap:6px;font-size:12px;align-items:center;flex-wrap:wrap}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl td,.tbl th{padding:5px 6px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}
+.tbl th{color:var(--mu);font-weight:600;font-size:11px}
+.tbl tr.sel td{background:var(--acl)}
+.cb{width:14px;height:14px;border:1.5px solid #9aa3af;border-radius:3px;display:inline-block;background:#fff;flex:none;vertical-align:-2px}
+.cb.on{background:var(--ac);border-color:var(--ac)}
+</style></head><body><div id="out"></div>
+<script>
+const W=[[1440,900,.5],[1024,768,.5],[375,760,.62],[1440,900,.4],[1440,900,.36]];
+const CAPS=["Desktop ≥1200px (1440)","Tablet 900–1199px (1024)","Phone <900px (375)"];
+const L=(w,d)=>`<div class="ln${d?' d':''}" style="width:${w}%"></div>`;
+const lines=(ws)=>ws.map(w=>L(w)).join('');
+const NEW='#e8590c';
+const mk=n=>`<span style="display:inline-flex;width:18px;height:18px;border-radius:50%;background:${NEW};color:#fff;font:700 11px system-ui;align-items:center;justify-content:center;flex:none">${n}</span>`;
+const mkA=(n,css)=>`<span style="position:absolute;z-index:9;${css}">${mk(n)}</span>`;
+const crumbs=(xs)=>`<span class="crumb" style="display:inline-flex;gap:6px;align-items:center;white-space:nowrap">${xs.map((x,i)=>i<xs.length-1?`<span style="color:#52606d">${x}</span><span class="mu">▸</span>`:`<span style="font-weight:600">${x}</span>`).join('')}</span>`;
+const selBtn=t=>`<span class="btn" style="max-width:250px"><span style="overflow:hidden;text-overflow:ellipsis">${t}</span> ▾</span>`;
+const CR=['Home','Textbook chapter','Chapter 6: Models'];
+function topbar(cr=CR){return `<div class="top"><span class="logo">chitragupta</span><span class="mu">· 9.0.0</span>${crumbs(cr)}<span class="sp"></span>${selBtn('No draft: reading only')}<div class="in" style="width:170px">Search  Ctrl K</div><span class="dot"></span><span style="font-size:12px">Connected</span><div class="ico">◐</div><div class="ico">?</div></div>`}
+function phoneTop(title){return `<div class="top" style="height:56px"><div class="ico" style="width:44px;height:44px">←</div><b style="overflow:hidden;text-overflow:ellipsis">${title}</b><span class="sp"></span><div class="ico" style="width:44px;height:44px">☰</div></div>`}
+const phoneTabs=(on)=>`<div class="tabs">${["Steps","Draft","Agent"].map(l=>`<div class="${l==on?'on':''}"><i></i>${l}</div>`).join('')}</div>`;
+function agent(w){return `<div class="pane" style="width:${w}px;flex:none"><div class="ph">AGENT <span class="mu" style="font-weight:400">session 7b01…</span><span class="sp"></span><span class="btn">New</span></div>
+<div class="pb"><div class="msg u">${L(90,1)}${L(60,1)}</div><div class="msg t">▸ ran draft gate …</div><div class="msg">${lines([95,88,92,70])}</div><div class="msg u">${L(70,1)}</div><div class="msg">${lines([90,60])}</div></div>
+<div class="prompt"><div class="in">Type a prompt…</div><span class="btn p">Send</span></div></div>`}
+function frame(i,cap,html){const [w,h,s]=W[i];return `<div><div class="cap">${cap||CAPS[i]}</div><div class="wrap" style="width:${w*s}px;height:${h*s}px"><div class="dev" style="width:${w}px;height:${h}px;transform:scale(${s})">${html}</div></div></div>`}
+const tag=(t,rec)=>`<span style="display:inline-block;background:${rec?'#1d5a34':'#323f4b'};color:#fff;border-radius:6px;padding:2px 10px;font-size:15px;margin-right:10px;vertical-align:4px">${t}</span>`;
+function board(t,title,sub,frames,notes,rec){return `<h1>${tag(t,rec)}${title}</h1><div class="sub">${sub}</div><div class="row">${frames.map(f=>frame(...f)).join('')}</div><div class="notes">${notes.map(n=>`<div><b>${n[0]}</b>${n[1]}</div>`).join('')}</div>`}
+const wrapS=(inner)=>`<div style="position:relative;display:flex;flex-direction:column;height:100%">${inner}</div>`;
+
+// ---------- the draft
+const seg=(on)=>`<span class="seg">${['Read','Edit'].map(l=>`<span class="${l==on?'on':''}">${l}</span>`).join('')}</span>`;
+const readDoc=`<div class="doc"><h2>Models</h2>${lines([96,92,98,60])}<h3>6.1 What a model is for</h3>${lines([94,97,90])}<div style="font-size:13px;color:#52606d">… as one survey puts it <span class="cite">[3]</span>, a model is judged by the question it answers <span class="cite">[7]</span>.</div><div class="eq">x(t+1) = f(x(t), u(t))</div>${lines([92,96,70])}<h3>6.2 Model types</h3>${lines([97,93,88,95,52])}</div>`;
+const editDoc=`<div class="code"><span class="h"># Models</span>
+<span class="g">Text of the introduction, one line per sentence …</span>
+<span class="g">… a model is judged by the question it answers</span> <span class="c">[@citekey]</span>.
+
+<span class="h">## What a model is for</span>
+<span class="g">…</span> as one survey puts it <span class="c">[@citekey]</span>,
+<span class="cur"></span><span class="g">the state equation is</span>
+
+$$x(t+1) = f(x(t), u(t))$$
+
+<span class="h">## Model types</span>
+<span class="g">…</span></div>`;
+const docHead=(mode,extra='')=>`<div class="ph" style="letter-spacing:0;font-size:13px;color:var(--tx)"><b>Chapter 6: Models</b><span class="sp"></span>${extra}${seg(mode)}<span class="btn">Hand to agent</span></div>`;
+const docPane=(mode,o={})=>`<div class="pane" style="flex:1;${o.css||''}">${docHead(mode,o.head||'')}${o.strip||''}${mode=='Edit'?editDoc:readDoc}${o.foot||''}</div>`;
+
+// ---------- shared pieces for the workspace boards
+const seg3=(on,items)=>`<span class="seg">${items.map(l=>`<span class="${l==on?'on':''}">${l}</span>`).join('')}</span>`;
+const bar=(mode)=>`${seg3(mode,['⫼','Read','Edit'])}<span class="btn">Gate</span><span class="btn">Stamp</span><span class="btn">Hand to agent</span>`;
+const head=(title,right)=>`<div class="ph" style="letter-spacing:0;font-size:13px;color:var(--tx)"><b>${title}</b><span class="sp"></span>${right||''}</div>`;
+const draftPane=(mode,o={})=>`<div class="pane" style="flex:1;${o.css||''}">${head('Chapter 6: Models',bar(mode))}${o.strip||''}${mode=='Edit'?editDoc:readDoc}${o.foot||''}</div>`;
+const GUIDED=[['Prepare',['Scope','Outline']],['Draft',['Content','References','Render']],['Review',['Style','Text overlap','Report']],['Backup',['Snapshot','Versions','Restore','Reviewer copy']]];
+const MORE={Prepare:['Sections','Retrieval','Skeleton','Language'],Draft:['Evidence sidecar','Figures','Redline'],Dossier:['Status','Brief','Check evidence','Acronyms','Renames','Prune','Style sample'],Review:['Figure','Verbatim','Coverage','Provenance','Quotation','Support','Synthesis','Uncited','Union','Digest'],Backup:['Mark revision','Export']};
+const ST2={Scope:'done',Outline:'done',Content:'cur',References:'done',Render:'pend'};
+const item=(t,o={})=>`<div class="stage${o.sel?' sel':''}" style="padding:4px 6px 4px 26px;font-size:13px"><span class="ic" style="width:14px;color:#52606d">${ST2[t]=='done'?'✓':ST2[t]=='cur'?'▸':'○'}</span>${t}${o.star!==undefined?`<span class="sp"></span><span style="color:${o.star?'#d9822b':'#b8c0ca'}">${o.star?'★':'☆'}</span>`:''}${o.added?'<span class="sp"></span><span class="chip">added</span>':''}</div>`;
+const cat=(name,right='')=>`<div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:700;letter-spacing:.05em;color:#52606d">${name.toUpperCase()}<span class="sp"></span>${right}</div>`;
+const plus=`<span class="ico" style="width:22px;height:22px;font-size:13px">+</span>`;
+const railHead=(mode)=>`<div class="ph">STEPS<span class="sp"></span>${seg3(mode,['Guided','Advanced'])}</div>`;
+const railG=(o={})=>`<div class="pane" style="width:${o.w||270}px;flex:none">${railHead(o.mode||'Guided')}<div class="pb" style="gap:1px;overflow:hidden">${(o.cats||GUIDED).map(([c,xs])=>cat(c,o.plus?plus:'')+(o.open==c?o.openHtml:'')+xs.map(x=>item(x,{sel:x==(o.sel||'Content'),added:(o.added||[]).includes(x)})).join('')).join('')}${o.foot||''}</div></div>`;
+const consoleBox=(h,rows,title='OUTPUT')=>`<div style="height:${h}px;flex:none;border-top:2px solid var(--bd);background:#1f2933;color:#e3e7ec;font:12px/1.6 ui-monospace,Menlo,monospace;display:flex;flex-direction:column"><div style="display:flex;gap:10px;align-items:center;padding:4px 10px;background:#323f4b;font-family:Inter,Arial;font-size:11px;font-weight:700;letter-spacing:.05em">${title}<span class="sp"></span><span style="font-weight:400;color:#9aa3af">Clear · Copy · ▾</span></div><div style="padding:6px 10px;white-space:pre;overflow:hidden">${rows}</div></div>`;
+const OUT=`<span style="color:#9aa3af">$ review verbatim locate "a model is judged by"</span>
+<span style="color:#8fd3a8">found</span>  citekey  page 4  passage 37
+<span style="color:#9aa3af">$ draft gate</span>
+<span style="color:#8fd3a8">OK</span>  42 citations, 0 unknown`;
+const passage=(t,o={})=>`<div class="psg${o.sel?' sel':''}"><div style="display:flex;gap:6px;font-size:11px;color:var(--mu)">Page ${o.p||3}${o.k?` · <b style="color:#52606d">citekey</b>`:''}<span class="sp"></span>${o.pick===false?'':`<span class="btn${o.sel?' p':''}" style="height:24px">Pick → 6.2</span>`}</div>${lines(t)}</div>`;
+const outlinePane=(o={})=>`<div class="pane" style="flex:1">${head('Outline · Chapter 6: Models',`<span class="btn" style="height:26px">Draft ▾</span>`)}<div class="pb" style="gap:6px">${[['6.1 What a model is for',2],['6.2 Model types',1,1],['6.3 Choosing a model',0]].map(([s,n,cur])=>`<div style="border:${cur?'2px solid var(--ac)':'1px solid var(--ln)'};border-radius:6px;padding:8px;${cur?'background:#f7f9ff':''}"><div style="display:flex;gap:6px;font-size:13px;font-weight:700">${s}<span class="sp"></span><span class="chip">${n+(cur&&o.landed?1:0)} picks</span></div><div style="font-size:11px;color:var(--mu);margin:3px 0">brief · claim · queries</div>${cur?`${lines([90,70])}${o.landed?`<div class="psg sel" style="margin-top:6px"><span style="font-size:11px;color:var(--ac);font-weight:700">just picked · citekey p.3</span>${lines([80])}</div>`:''}<div style="font-size:11px;color:var(--ac);margin-top:4px">▏cursor here: picks land in this section</div>`:''}</div>`).join('')}</div></div>`;
+
+// ---------- G: guided / advanced and adding steps
+const inlineAdd=`<div style="border:1px solid var(--bd);border-radius:6px;padding:6px;margin:4px 0 4px 20px;background:#fff;display:flex;flex-direction:column;gap:2px;font-size:12px"><span class="mu" style="font-size:11px">Add to Prepare</span>${MORE.Prepare.map((x,i)=>`<label style="display:flex;gap:6px;align-items:center">${`<span class="cb${i==1?' on':''}"></span>`}${x}</label>`).join('')}</div>`;
+const G=[
+ [4,"A · a + beside each group",wrapS(`${topbar()}<div class="body">${railG({mode:'Advanced',plus:1,open:'Prepare',openHtml:inlineAdd,cats:[...GUIDED.slice(0,2),['Dossier',['Status']],...GUIDED.slice(2)],added:['Status']})}${draftPane('Read')}${agent(300)}</div>${mkA(1,'left:240px;top:110px')}`)],
+ [4,"B · one + Add a step, then a palette",wrapS(`${topbar()}<div class="body">${railG({mode:'Advanced',cats:[...GUIDED.slice(0,2),['Dossier',['Status']],...GUIDED.slice(2)],foot:`<span class="btn p" style="margin-top:12px;align-self:flex-start">+ Add a step</span>`})}${draftPane('Read')}${agent(300)}</div><div class="scrim"></div><div class="sheet" style="left:360px;top:120px;width:520px;border-radius:10px;padding:12px;gap:6px"><div class="in">⌕ Find a step or command…</div>${Object.entries(MORE).slice(0,4).map(([c,xs])=>`<div style="font-size:11px;font-weight:700;color:var(--mu);margin-top:4px">${c.toUpperCase()}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${xs.slice(0,6).map(x=>`<span class="btn" style="height:26px">${x}</span>`).join('')}</div>`).join('')}</div>${mkA(2,'left:30px;top:640px')}`)],
+ [4,"C · Advanced is the whole catalogue; ★ puts a step in Guided",wrapS(`${topbar()}<div class="body"><div class="pane" style="width:270px;flex:none">${railHead('Advanced')}<div class="pb" style="gap:1px;overflow:hidden">${cat('Prepare')}${['Scope','Outline','Sections','Retrieval','Skeleton'].map((x,i)=>item(x,{star:i<2})).join('')}${cat('Draft')}${['Content','References','Render','Evidence sidecar','Figures','Redline'].map((x,i)=>item(x,{star:i<3,sel:x=='Content'})).join('')}${cat('Dossier')}${['Status','Brief','Check evidence','Prune'].map(x=>item(x,{star:0})).join('')}${cat('Review')}${['Report','Style','Verbatim','Coverage'].map((x,i)=>item(x,{star:i<2})).join('')}<span class="mu" style="font-size:11px">… Backup, 6 more</span></div></div>${draftPane('Read')}${agent(300)}</div>${mkA(3,'left:240px;top:150px')}`)]];
+
+// ---------- C: where the console goes
+const C=[
+ [4,"A · a panel under the paper panel",wrapS(`${topbar()}<div class="body">${railG({})}<div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0">${draftPane('Read',{css:'flex:1'})}<div class="pane" style="flex:none">${consoleBox(190,OUT)}</div></div>${agent(300)}</div>${mkA(1,'left:300px;top:640px')}`)],
+ [4,"B · a tab in the Agent pane",wrapS(`${topbar()}<div class="body">${railG({})}${draftPane('Read')}<div class="pane" style="width:330px;flex:none"><div class="ph" style="gap:0;padding:0"><span class="tab">AGENT</span><span class="tab on">OUTPUT · 2</span></div>${consoleBox(780,OUT,'OUTPUT')}</div></div>${mkA(2,'left:1100px;top:100px')}`)],
+ [4,"C · a strip along the bottom of the screen",wrapS(`${topbar()}<div class="body">${railG({})}${draftPane('Read')}${agent(300)}</div><div style="flex:none">${consoleBox(160,OUT,'OUTPUT · last: draft gate OK')}</div>${mkA(3,'left:20px;top:730px')}`)]];
+
+// ---------- P: paper beside the outline, and retrieval
+const paperPane=(o={})=>`<div class="pane" style="flex:1">${head(o.title||'Paper · citekey',o.right||'')}<div class="pb">${(o.items||[[[95,88,60],{}],[[92,96,90,40],{sel:1}],[[90,70],{}],[[94,85,92],{}]]).map(([t,op])=>passage(t,op)).join('')}</div></div>`;
+const P=[
+ [4,"Paper and outline side by side in the paper panel",wrapS(`${topbar()}<div class="body">${railG({sel:'Outline'})}<div class="pane" style="flex:1;flex-direction:row;gap:0;padding:0;border:0;background:transparent;gap:8px">${paperPane({right:`<span class="btn" style="height:26px">✕</span>`})}${outlinePane()}</div>${agent(260)}</div>${mkA(1,'left:420px;top:240px')}${mkA(2,'left:760px;top:180px')}`)],
+ [4,"Retrieval: the section's queries, then passages to pick",wrapS(`${topbar()}<div class="body">${railG({cats:[['Prepare',['Scope','Outline','Retrieval']],...GUIDED.slice(1)],sel:'Retrieval',added:['Retrieval']})}<div class="pane" style="flex:1;flex-direction:row;gap:8px;padding:0;border:0;background:transparent">${paperPane({title:'Retrieved for 6.2 · 24 passages',right:`<span class="btn" style="height:26px">Query ▾</span>`,items:[[[95,60],{k:1}],[[92,96,40],{k:1,sel:1}],[[90,70],{k:1}],[[94,85],{k:1}],[[80],{k:1}]]})}${outlinePane()}</div>${agent(260)}</div>${mkA(3,'left:330px;top:100px')}${mkA(4,'left:500px;top:250px')}`)],
+ [4,"After Pick: the passage is filed in the section",wrapS(`${topbar()}<div class="body">${railG({sel:'Outline'})}<div class="pane" style="flex:1;flex-direction:row;gap:8px;padding:0;border:0;background:transparent">${paperPane({})}${outlinePane({landed:1})}</div>${agent(260)}</div>${mkA(5,'left:780px;top:330px')}`)]];
+
+// ---------- K: one corpus view
+const corpRail=(sel)=>`<div class="pane" style="width:230px;flex:none"><div class="ph">CORPUS</div><div class="pb" style="gap:1px">${[['Papers',['Ledger','Search','Topics']],['Maintain',['Sync','Enrich','Discover']],['Health',['Doctor','Registry']]].map(([c,xs])=>cat(c)+xs.map(x=>`<div class="stage${x==sel?' sel':''}" style="padding:5px 8px 5px 16px">${x}</div>`).join('')).join('')}</div></div>`;
+const ledgerTable=`<table class="tbl"><tr><th>Citekey</th><th>Title</th><th>Year</th><th>Status</th></tr>${[1,2,3,4,5,6,7,8,9].map(i=>`<tr class="${i==3?'sel':''}"><td>citekey</td><td>${L(70+i*3)}</td><td>20${10+i}</td><td><span class="chip ${i%4?'ok':'wa'}">${i%4?'Parsed':'No PDF'}</span></td></tr>`).join('')}</table>`;
+const syncForm=`<div class="pb"><b>Sync</b><span class="mu" style="font-size:12px">Reads your .bib export and parses new PDFs into the ledger.</span><div class="kv"><span class="cb on"></span>Parse new PDFs <span class="cb"></span>Re-parse failed</div><span class="btn p" style="align-self:flex-start">Run sync</span><div class="psg"><b style="font-size:12px">Last run · 2 h ago</b>${lines([80,60])}</div></div>`;
+const K=[
+ [4,"A · a Corpus screen with its own left menu",wrapS(`${topbar(['Home','Corpus'])}<div class="body">${corpRail('Ledger')}<div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0"><div class="pane" style="flex:1">${head('Ledger · 638 papers',`<span class="in" style="width:200px">⌕ Filter…</span>`)}<div class="pb" style="padding:0 8px">${ledgerTable}</div></div><div class="pane" style="flex:none">${consoleBox(120,'<span style="color:#9aa3af">$ corpus ledger --summary</span>\n638 papers · 610 parsed · 21 no PDF · 7 failed')}</div></div>${agent(300)}</div>${mkA(1,'left:20px;top:100px')}`)],
+ [4,"A · the same screen on Sync, running",wrapS(`${topbar(['Home','Corpus'])}<div class="body">${corpRail('Sync')}<div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0"><div class="pane" style="flex:1">${head('Sync')}${syncForm}</div><div class="pane" style="flex:none">${consoleBox(220,'<span style="color:#9aa3af">$ corpus sync</span>\nparsing 3 new PDFs …\n<span style="color:#8fd3a8">done</span>  641 papers')}</div></div>${agent(300)}</div>${mkA(2,'left:600px;top:560px')}`)],
+ [4,"B · one page with tabs, no left menu",wrapS(`${topbar(['Home','Corpus'])}<div class="body"><div class="pane" style="flex:1"><div class="ph" style="gap:0;padding:0">${['LEDGER','SEARCH','TOPICS','SYNC','ENRICH','DISCOVER','DOCTOR'].map((t,i)=>`<span class="tab${i==0?' on':''}">${t}</span>`).join('')}</div><div class="pb" style="padding:0 8px">${ledgerTable}</div>${consoleBox(120,'<span style="color:#9aa3af">$ corpus ledger --summary</span>\n638 papers')}</div>${agent(300)}</div>${mkA(3,'left:30px;top:80px')}`)]];
+
+// ---------- V: the draft toolbar and the verbatim step
+const verbButtons=`<div class="strip"><b>Verbatim</b><span class="btn p" style="height:26px">Scan</span><span class="btn" style="height:26px">Overlap</span><span class="btn" style="height:26px">Locate…</span><span class="btn" style="height:26px">Recheck</span><span class="sp"></span><span class="mu">Report: verbatim-scan.md · 2 h ago</span></div>`;
+const report=`<div class="doc"><h2>Verbatim scan</h2>${lines([90,70])}<h3>Overlap by citekey</h3><table class="tbl"><tr><th>Citekey</th><th>Runs</th><th>Longest</th></tr>${[1,2,3].map(i=>`<tr><td>citekey</td><td>${4-i}</td><td>${20-i*4} words</td></tr>`).join('')}</table><h3>Runs</h3>${lines([95,88,92,60])}</div>`;
+const V=[
+ [4,"The Draft toolbar: ⫼ · Read · Edit · Gate · Stamp · Hand to agent",wrapS(`${topbar()}<div class="body">${railG({})}${draftPane('Read')}${agent(300)}</div>${mkA(1,'left:880px;top:62px')}`)],
+ [4,"Verbatim: every operation a button; saved reports in Read",wrapS(`${topbar()}<div class="body">${railG({cats:[...GUIDED.slice(0,2),['Review',['Style','Text overlap','Verbatim','Report']],GUIDED[3]],sel:'Verbatim',added:['Verbatim']})}<div class="pane" style="flex:1">${head('Verbatim · Chapter 6: Models',seg3('Read',['Read','Edit']))}${verbButtons}${report}</div>${agent(300)}</div>${mkA(2,'left:300px;top:100px')}${mkA(3,'left:600px;top:150px')}`)],
+ [4,"Locate and Recheck print JSON only: the console shows it",wrapS(`${topbar()}<div class="body">${railG({cats:[...GUIDED.slice(0,2),['Review',['Style','Text overlap','Verbatim','Report']],GUIDED[3]],sel:'Verbatim'})}<div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0"><div class="pane" style="flex:1">${head('Verbatim · Chapter 6: Models',seg3('Read',['Read','Edit']))}${verbButtons}${report}</div><div class="pane" style="flex:none">${consoleBox(170,OUT)}</div></div>${agent(300)}</div>${mkA(4,'left:300px;top:640px')}`)]];
+
+const BX={
+ G:board("Q1","Guided and Advanced steps, and how to add a step","Guided shows the fixed four groups. Advanced shows the same groups plus Dossier, and lets you add steps from the full command list. The middle pane is always the open file. Orange markers are annotations.",G,
+ [["A: + beside each group","① + opens that group's unused steps as a checklist in place. Ticking one adds it to the group. The rail stays the only place you look."],["B: one + Add a step","② One button at the foot opens a searchable palette grouped like the rail. Choosing a step files it in its group. Fewer controls, but a dialog."],["C: the whole catalogue","③ Advanced lists every command, grouped and folded. ★ puts a step into Guided, so Guided becomes your own short list. Nothing to add."],["Recommendation","C: Advanced needs no extra control, and ★ also answers how Guided changes. A is the fallback if the full list feels long."]],1),
+ C:board("Q2","Where command output goes: the console","File output (a draft, a report, the agenda) opens in the paper panel. Output that is only JSON goes to a console that shows it as a terminal would, with the command on top.",C,
+ [["A: under the paper panel","① A panel that folds to a 28px bar, like an editor's terminal. It sits next to the file the command acted on. Recommended."],["B: a tab in the Agent pane","② The Agent pane gets Agent and Output tabs. The paper stays full height, but output and the conversation compete for one pane."],["C: a strip across the screen","③ A full-width bar under every pane, the same on every screen. It is the easiest to find, but takes height from the Agent too."],["Either way","Each run appends a block: the command, its exit, the rendered result. It keeps the session's history, with Copy and Clear."]],1),
+ P:board("Q3","The paper beside the outline, and retrieval with Pick","The paper panel splits in two: what you read on the left, the open draft's outline on the right. Pick files a passage into the section the cursor is in.",P,
+ [["Side by side","① The paper's passages each have Pick → section. ② The outline shows the last selected draft; the cursor's section is outlined and named on every Pick button."],["Retrieval","③ Prepare › Retrieval runs the section's own queries from outline.md (draft retrieve search) and lists the passages, best first. ④ Query ▾ switches section or query."],["After Pick","⑤ The passage lands in the section's evidence (draft dossier pick --apply), and the section's pick count rises."],["Search vs retrieval","The top bar's corpus search already calls draft retrieve search, so it is passage retrieval. What is new here is running it per outline section, with Pick beside each passage."]],1),
+ K:board("Q4","One corpus view for every corpus and ledger command","Not a pop-up: its own screen, like the draft's, with a left menu, the view in the middle and the console below.",K,
+ [["A: a left menu","① Papers (Ledger, Search, Topics), Maintain (Sync, Enrich, Discover) and Health (Doctor, Registry). The same shape as the draft's steps. Recommended."],["Running","② A run, such as Sync, shows its form in the middle and its progress in the console. Leaving the screen does not stop it."],["B: tabs","③ The same views as tabs on one page. Shorter to reach, but seven tabs crowd at 1024px and do not group."],["Explorer","The present corpus explorer becomes Papers › Search; Ledger is the table without a query."]],1),
+ V:board("Q5","The Draft toolbar, and the verbatim step","The draft's header holds ⫼ Side by side, Read, Edit, Gate, Stamp and Hand to agent, in that order. Review › Verbatim shows each operation as a button.",V,
+ [["Draft toolbar","① Gate sits right of Edit, Stamp between Gate and Hand to agent. Gate's result goes to the console; a failure also marks the citekeys in Read."],["Verbatim buttons","② Scan, Overlap, Locate… and Recheck, the four review verbatim commands."],["Saved reports","③ What a command writes to a file (the scan, the overlap) opens in Read in the paper panel, as Markdown."],["JSON only","④ Locate and Recheck print results and write no file, so they appear in the console only."]],1)};
+document.getElementById('out').innerHTML=BX[location.hash.slice(1)];
+</script></body></html>
