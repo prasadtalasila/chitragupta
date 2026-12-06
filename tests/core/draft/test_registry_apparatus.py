@@ -218,9 +218,15 @@ def test_an_empty_glossary_or_symbol_list_removes_last_runs_file(make_book, tmp_
     assert not notation.exists()
 
 
-def test_the_cli_says_an_earlier_copy_was_removed():
-    from chitragupta.cli.draft._registry_lines import page_lines
+def test_a_pandoc_failure_on_the_page_is_a_conversion_error(make_book, tmp_path, monkeypatch):
+    from chitragupta.core.draft.registry import _commands
+    from chitragupta.core.draft.render_output._errors import ConversionError
 
-    event = {"page": {"target": "s.tex", "what": "solutions", "written": False}}
-    (line,) = list(page_lines(event))
-    assert "s.tex not written, and any earlier copy removed" in str(line)
+    def broken(texts):
+        raise OSError("pandoc vanished")
+
+    book = make_book()
+    textbook(book, "ch-2", COMPLETE)
+    monkeypatch.setattr(_commands, "markdown_to_latex", broken)
+    with pytest.raises(ConversionError, match="pandoc vanished"):
+        build_registry_build(str(book), solutions=str(tmp_path / "solutions.tex"))

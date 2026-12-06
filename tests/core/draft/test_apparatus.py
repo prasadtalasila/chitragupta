@@ -90,3 +90,9 @@ def test_is_textbook_reads_the_dossier_genre(isolated_config):
 def test_sibling_solutions_and_hints_headings_are_one_span():
     text = "## Exercises\n\nE\n\n### Hints\n\nh\n\n### Solutions\n\ns\n\n## Summary\n"
     assert solutions_span(text) == (4, 12)
+
+
+def test_a_draft_outside_the_drafts_tree_is_not_a_textbook(isolated_config, tmp_path):
+    draft = tmp_path / "loose.md"
+    draft.write_text("# Loose\n", encoding="utf-8")
+    assert not is_textbook(draft)
