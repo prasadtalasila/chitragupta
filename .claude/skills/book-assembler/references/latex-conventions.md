@@ -169,7 +169,7 @@ follows every other part, `{#back}` is the last. None of them prints a
 
 A front- or back-matter chapter the author wrote (a preface, "About the
 author") is a unit like any other: converted in step 4 and `\input`
-where it stands. Five chapter ids are **generated pages** instead: no
+where it stands. Six chapter ids are **generated pages** instead: no
 file, no unit, nothing to convert. Each prints where the outline puts
 it, only if it has something to show; one with nothing is left out and
 said nothing of:
@@ -180,6 +180,7 @@ said nothing of:
 | `### List of Symbols {#symbols}` | `\input{notation}` | step 3 wrote `notation.tex` |
 | `### List of Figures {#figures}` | `\cleardoublepage\phantomsection\addcontentsline{toc}{chapter}{\listfigurename}\listoffigures` | a fragment holds `\begin{figure}` with a `\caption` |
 | `### List of Tables {#tables}` | the same with `\listtablename` and `\listoftables` | a fragment holds a `longtable` with a `\caption` |
+| `### Solutions to selected exercises {#solutions}` | `\input{solutions}`, which inputs each `<unit>.solutions.tex` step 4 wrote | step 3 wrote `solutions.tex` |
 | `### Index {#index}` | `\printindex`, after the bibliography wherever the outline lists it | step 3 wrote `index-terms.json`; see §9 |
 
 `\cleardoublepage` before `\phantomsection` puts the contents entry on

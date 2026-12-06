@@ -9,6 +9,8 @@ from chitragupta.core.review import citekey_union
 
 SPEC_MD = """# Composable Digital Twins
 
+- solutions: none
+
 ## Part I: Foundations {#part-foundations}
 
 ### The model half {#ch-model}

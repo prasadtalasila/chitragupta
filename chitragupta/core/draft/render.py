@@ -105,6 +105,7 @@ def render_draft(
     output_dir: str | None = None,
     fragment: bool = False,
     index_terms: str | None = None,
+    omit_solutions: bool = False,
 ) -> Path:
     """`render_output.render`, its failures raised as refusals. Shared by
     `figure look --draft` (#1052)."""
@@ -121,6 +122,7 @@ def render_draft(
             output_dir,
             fragment=fragment,
             index_terms=index_terms,
+            omit_solutions=omit_solutions,
         )
     except (MathMappingError, UngatedDraft) as exc:
         # Non-zero, deliberately: rendering a marked equation as verbatim is the
@@ -162,6 +164,7 @@ RENDER = Invocation(
     Option("output_dir", "--output-dir", kind="path"),
     Flag("fragment", "--fragment"),
     Option("index_terms", "--index-terms", kind="path"),
+    Flag("omit_solutions", "--omit-solutions"),
     Flag("collapse_citations", "--no-collapse-citations", negated=True),
     slow=True,
 )
@@ -181,6 +184,7 @@ def build_render(
     output_dir: str | None = None,
     fragment: bool = False,
     index_terms: str | None = None,
+    omit_solutions: bool = False,
 ) -> RenderPayload:
     """Raises `NotFound` with exit code 2 when `input_path` names no file,
     then `RenderRefused`, render's `MissingBinary`, `ConversionError`,
@@ -198,6 +202,7 @@ def build_render(
         output_dir=output_dir,
         fragment=fragment,
         index_terms=index_terms,
+        omit_solutions=omit_solutions,
     )
     looks = []
     if output_format == "pdf":

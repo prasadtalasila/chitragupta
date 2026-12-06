@@ -1346,6 +1346,7 @@ def drift_payload(*reports, ledger="", dossiers_dir=""):
 
 SPEC_OUTLINE = """# Composable Digital Twins
 
+- solutions: none
 - reader: MSc students
 - scope: composition, not deployment
 
@@ -1364,6 +1365,8 @@ Establish the link, and why it is the hard half.
 
 
 SPEC_TWO_CHAPTERS = """# Composable Digital Twins
+
+- solutions: none
 
 ## Part I: Foundations {#part-foundations}
 
@@ -1396,6 +1399,8 @@ def write_spec(book, text=SPEC_OUTLINE):
 
 ALIGN_SPEC = """# Composable Digital Twins
 
+- solutions: none
+
 ## Part I: Foundations {#part-1}
 
 ### What a twin is {#ch-what}
@@ -1421,6 +1426,8 @@ One chapter, one unit, drafted before this outline existed.
 
 
 UNIT_SPEC = """# Composable Digital Twins
+
+- solutions: none
 
 ## Part I: Foundations {#part-foundations}
 
@@ -1470,6 +1477,7 @@ def write_unit_draft(book, unit_id, body=None):
 
 MATTER_OUTLINE = """# Composable Twins
 
+- solutions: none
 - author: Prasad Talasila
 
 ## Front matter {#front}
@@ -1520,6 +1528,8 @@ def matter_book(isolated_config):
 
 FRESH_OUTLINE = """# Composable Digital Twins
 
+- solutions: none
+
 ## Part I: Foundations {#part-1}
 
 ### What a twin is {#ch-what}
@@ -1551,6 +1561,8 @@ def fresh_book(isolated_config):
 
 
 REGISTRY_SPEC = """# Composable Digital Twins
+
+- solutions: none
 
 ## Part I: Foundations {#part-foundations}
 

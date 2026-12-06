@@ -108,7 +108,7 @@ class TestRefusals:
         )
         argv = ["d.md", "--format", "tex", "--documentclass", "report", "--fontsize", "11pt"]
         argv += ["--papersize", "letter", "--margin", "2cm", "--csl", "x.csl"]
-        argv += ["--output-dir", "out", "--fragment", "--index-terms", "t.json"]
+        argv += ["--output-dir", "out", "--fragment", "--index-terms", "t.json", "--omit-solutions"]
         assert render.main([*argv, "--no-collapse-citations"]) == 0
         assert seen == [
             (
@@ -123,6 +123,7 @@ class TestRefusals:
                     "output_dir": "out",
                     "fragment": True,
                     "index_terms": "t.json",
+                    "omit_solutions": True,
                 },
             )
         ]
@@ -177,3 +178,15 @@ class TestJson:
         document = refusal_in(captured.out, "draft render", reason, 1)
         assert document["notes"] == ["[pandoc] a warning"]
         assert captured.err == text.err + text.out
+
+
+def test_omit_solutions_needs_a_fragment(capsys):
+    with pytest.raises(SystemExit):
+        render.main(["d.md", "--omit-solutions"])
+    assert "--omit-solutions needs --fragment --format tex" in capsys.readouterr().err
+
+
+def test_omit_solutions_needs_tex(capsys):
+    with pytest.raises(SystemExit):
+        render.main(["d.md", "--fragment", "--omit-solutions"])
+    assert "--omit-solutions needs --fragment --format tex" in capsys.readouterr().err

@@ -5,6 +5,7 @@ from chitragupta.core.draft.spec._commands import build_spec_sign
 
 FULL = """# Composable Twins
 
+- solutions: none
 - author: Prasad Talasila
 - reader: practising engineers
 
@@ -59,7 +60,7 @@ def test_each_entry_knows_which_matter_it_belongs_to():
 
 
 def test_generated_pages_are_named_as_such():
-    assert spec.GENERATED == ("glossary", "symbols", "figures", "tables", "index")
+    assert spec.GENERATED == ("glossary", "symbols", "figures", "tables", "solutions", "index")
 
 
 def test_the_index_belongs_to_the_back_matter_only():
@@ -117,8 +118,8 @@ def test_a_reserved_id_at_the_wrong_level_is_a_problem():
     assert any("`glossary`" in problem for problem in _problems(text))
 
 
-def test_an_outline_with_no_reserved_parts_is_unchanged():
-    text = "# T\n\n## Part I {#part-i}\n\n### One {#ch-1}\n\n#### A {#sec-a}\n"
+def test_an_outline_with_no_reserved_parts_parses_with_a_policy_and_no_solutions_page():
+    text = "# T\n\n- solutions: none\n\n## Part I {#part-i}\n\n### One {#ch-1}\n\n#### A {#sec-a}\n"
     parsed = spec.parse(text)
     assert parsed["problems"] == []
     assert parsed["author"] is None

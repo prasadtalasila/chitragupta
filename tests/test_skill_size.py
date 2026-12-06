@@ -24,7 +24,9 @@ BUDGET = {
     ),
     "ai-images": (5_000, None),
     "book-assembler": (
-        14_000,
+        14_500,
+        "#1139: +500 for the solutions page's build flag and the fragments' "
+        "--omit-solutions. "
         "#1091: deduplicated from 20 KB into book-steps.md and latex-conventions.md; "
         "the rest is ten steps' commands, the guardrails and their pointers, and the "
         "target is a guideline (plans/1091-skill-shrink.md, Decision 1)",
@@ -72,7 +74,8 @@ BUDGET = {
         "guideline (plans/1091-skill-shrink.md, Decision 1)",
     ),
     "textbook-chapter-writer": (
-        16_000,
+        16_500,
+        "#1139: +500 to name the Solutions and hints subsection a book moves or hides. "
         "#1091: deduplicated from 32 KB, with the critique loop behind its pointer; "
         "the rest is commands, tested text and the steps an optional-citation genre "
         "adds, and the target is a guideline (plans/1091-skill-shrink.md, Decision 1)",

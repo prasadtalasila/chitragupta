@@ -40,7 +40,7 @@ VIEWS = (
         {
             "input_path": "input",
             **_same("output_format", *RENDER_FIELDS),
-            **_same("collapse_citations", "fragment", "index_terms"),
+            **_same("collapse_citations", "fragment", "index_terms", "omit_solutions"),
         },
         ("output",),
     ),
@@ -80,7 +80,7 @@ VIEWS = (
         "/api/draft/registry/build/back-matter",
         "draft registry build",
         "Build the back matter",
-        _same("book", "glossary", "notation", "index"),
+        _same("book", "glossary", "notation", "index", "solutions"),
     ),
     WriteView(
         "/api/draft/registry/index", "draft registry index", "Build the index", _same("book", "idx")

@@ -42,7 +42,7 @@ export function pipeline(fields: Partial<SpecPipelinePayload> = {}): SpecPipelin
   };
 }
 
-const SHOW = { ...ENVELOPE, verb: "draft spec show", view: "tree", title: "Digital Twin Basics", author: null, units: [{ id: "part-what", title: "What a Twin Is", depth: 1 }, { id: "ch-vocabulary", title: "Vocabulary", depth: 2 }], unit: null, signed_off: null };
+const SHOW = { ...ENVELOPE, verb: "draft spec show", view: "tree", title: "Digital Twin Basics", author: null, solutions: "none", units: [{ id: "part-what", title: "What a Twin Is", depth: 1 }, { id: "ch-vocabulary", title: "Vocabulary", depth: 2 }], unit: null, signed_off: null };
 
 const CONFIRM = { title: "Sign the outline?", text: "This records that YOU approved outline.", details: [], choices: ["sample_dt_sync_2023", "sample_dt_factory_2022"], expect: "e".repeat(64), snapshot: false };
 const GATED = { path: UNIT_DRAFT, ok: true, citations: 2, unknown: [], outside: null };
