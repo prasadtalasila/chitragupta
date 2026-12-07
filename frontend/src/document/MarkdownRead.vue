@@ -78,6 +78,28 @@ function onKeydown(event: KeyboardEvent): void {
   all[next]!.focus();
 }
 
+function decoded(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+// A link to a heading of this draft scrolls to it; the URL's hash is the router's, so it never changes here.
+function onClick(event: MouseEvent): void {
+  const href = (event.target as Element).closest("a")?.getAttribute("href");
+  if (!href?.startsWith("#") || href.startsWith("#/")) return;
+  event.preventDefault();
+  const anchor = decoded(href.slice(1));
+  const heading = [...root.value!.querySelectorAll<HTMLElement>("[data-anchor]")].find((found) => found.dataset.anchor === anchor);
+  if (!heading) return;
+  heading.tabIndex = -1;
+  blocks().forEach((block) => (block.tabIndex = block === heading ? 0 : -1));
+  root.value!.scrollTop = heading.offsetTop;
+  heading.focus({ preventScroll: true });
+}
+
 function topLine(): number {
   const top = root.value!.getBoundingClientRect().top;
   const seen = blocks().find((block) => block.getBoundingClientRect().bottom > top);
@@ -95,5 +117,5 @@ defineExpose({ topLine, scrollToLine });
 </script>
 
 <template>
-  <div ref="root" data-read class="help-article draft-read relative h-full overflow-y-auto px-4 py-2" @dblclick="onDblclick" @keydown="onKeydown" @scroll="emit('scrolled')" v-html="rendered.html" />
+  <div ref="root" data-read class="help-article draft-read relative h-full overflow-y-auto px-4 py-2" @click="onClick" @dblclick="onDblclick" @keydown="onKeydown" @scroll="emit('scrolled')" v-html="rendered.html" />
 </template>

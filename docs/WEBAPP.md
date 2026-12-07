@@ -62,7 +62,10 @@ the reader's draft selector starts on it.
   ledger. After a Gate, a citekey the gate did not know is marked. A
   `.tex` draft shows its source, highlighted and read-only, with its
   math drawn and its section lines styled as headings. HTML comments in
-  a Markdown draft are not shown.
+  a Markdown draft are not shown. A link such as `[see](#methods)`
+  scrolls to and focuses the heading with that identifier, as Pandoc
+  makes it or as a `{#methods}` after the heading names it; a link to
+  no heading does nothing.
 - **Edit** is the editor in the same pane. A draft saves through the
   citation gate, and a failing gate's citekey shows at its line. A
   dossier file saves with no gate. Unsaved text survives a switch to

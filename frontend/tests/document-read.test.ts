@@ -126,6 +126,47 @@ describe("MarkdownRead", () => {
     root.dispatchEvent(new Event("scroll"));
     expect(scrolled).toHaveBeenCalledOnce();
   });
+  it("scrolls to and focuses the heading an in-draft link names, leaving the route alone, and does nothing for one with no heading", async () => {
+    serve();
+    const text = `${SOURCE}\n\n## Methods {#how}\n\nSee [how](#how), [nowhere](#gone), [broken](#a%C3) and [Clés](#cl%C3%A9s), [q](#quoted).\n\n## Clés\n\n> ## Quoted`;
+    const { root } = await markdown(text);
+    const before = window.location.hash;
+    const [how, gone, broken, cles, quoted] = [...root.querySelectorAll<HTMLAnchorElement>("p a")];
+    const heading = root.querySelector<HTMLElement>("[data-anchor='how']")!;
+    vi.spyOn(heading, "offsetTop", "get").mockReturnValue(400);
+    const clicked = new MouseEvent("click", { bubbles: true, cancelable: true });
+    how!.dispatchEvent(clicked);
+    expect(clicked.defaultPrevented).toBe(true);
+    expect(root.scrollTop).toBe(400);
+    expect(document.activeElement).toBe(heading);
+    expect(heading.tabIndex).toBe(0);
+    expect([...root.querySelectorAll<HTMLElement>(":scope > [data-line]")].filter((found) => found.tabIndex === 0)).toEqual([heading]);
+    for (const link of [gone!, broken!]) {
+      const ignored = new MouseEvent("click", { bubbles: true, cancelable: true });
+      link.dispatchEvent(ignored);
+      expect(ignored.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(heading);
+    }
+    cles!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(root.querySelector("[data-anchor='clés']"));
+    quoted!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(root.querySelector("blockquote h2"));
+    expect(window.location.hash).toBe(before);
+  });
+
+  it("leaves an in-app route, an outside link and a click off any link to the browser", async () => {
+    serve();
+    const { root } = await markdown(`${SOURCE}\n\n[draft](#/draft/x.md) [out](https://example.org)`);
+    const seen: boolean[] = [];
+    const after = (event: Event) => {
+      seen.push(event.defaultPrevented);
+      event.preventDefault();
+    };
+    document.addEventListener("click", after);
+    for (const target of [...root.querySelectorAll("p a"), root.querySelector("h1")!]) target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    document.removeEventListener("click", after);
+    expect(seen).toEqual([false, false, false]);
+  });
 });
 
 describe("the ledger's titles", () => {

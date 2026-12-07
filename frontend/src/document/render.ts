@@ -21,6 +21,7 @@ const ALIGN = /^text-align:(left|center|right)$/;
 const MARKER = /^<!--\s*figure:\s*(\S+?)\s*-->\s*$/;
 // Pandoc's citekey characters, less a trailing punctuation mark.
 const CITEKEY = /@([\w:.#$%&+?<>~/-]*\w)/g;
+const EXPLICIT = /\s*\{#([^\s}]+)[^}]*\}\s*$/;
 
 export function twinOf(path: string): string {
   return `${path.replace(/\.tex$/i, "")}.txt`;
@@ -96,6 +97,35 @@ function alignAndNumber(state: StateCore): void {
   }
 }
 
+function explicitAnchors(state: StateCore): void {
+  state.tokens.forEach((token, index) => {
+    const inline = state.tokens[index + 1];
+    const found = token.type === "heading_open" ? EXPLICIT.exec(inline!.content) : null;
+    if (!found) return;
+    token.attrSet("data-anchor", found[1]!);
+    inline!.content = inline!.content.slice(0, found.index);
+  });
+}
+
+// Pandoc's auto identifier, so a link written for the rendered document finds its heading here too.
+function slug(text: string): string {
+  const kept = text.toLowerCase().replace(/[^\p{L}\p{N}_.\s-]/gu, "").trim().replace(/\s+/g, "-");
+  return kept.replace(/^\P{L}+/u, "") || "section";
+}
+
+function autoAnchors(state: StateCore): void {
+  const used = new Set<string>();
+  state.tokens.forEach((token, index) => {
+    if (token.type !== "heading_open") return;
+    const children = state.tokens[index + 1]!.children!;
+    const base = (token.attrGet("data-anchor") as string | null) ?? slug(children.filter((child) => child.type === "text" || child.type === "code_inline").map((child) => child.content).join(""));
+    let anchor = base;
+    for (let count = 1; used.has(anchor); count += 1) anchor = `${base}-${count}`;
+    used.add(anchor);
+    token.attrSet("data-anchor", anchor);
+  });
+}
+
 function figureBody(path: string, env: Env, block: boolean): string {
   const found = env.context.figures[path];
   if (found === undefined) {
@@ -127,6 +157,8 @@ export function createRenderer(): MarkdownIt {
   md.block.ruler.before("fence", "draft_hidden", hidden, { alt: ["paragraph"] });
   md.inline.ruler.before("link", "draft_cites", citations);
   md.inline.ruler.before("escape", "draft_hidden", comment);
+  md.core.ruler.before("inline", "draft_explicit_anchors", explicitAnchors);
+  md.core.ruler.after("inline", "draft_anchors", autoAnchors);
   md.core.ruler.push("draft_lines", alignAndNumber);
   md.renderer.rules.draft_hidden = () => "";
   md.renderer.rules.draft_cites = (tokens, index, _options, env) => {

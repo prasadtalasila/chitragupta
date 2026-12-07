@@ -164,6 +164,23 @@ describe("the Read renderer", () => {
     ]);
   });
 
+  it("gives each heading pandoc's identifier, or the one its attribute names, and drops the attribute from the text", () => {
+    const root = dom(
+      "# Methods\n\n## The *Twin's* `sync`, 2.0!\n\n## Methods\n\n### Results {#found .wide}\n\n# 1. Intro\n\n# 42\n\n# Mesures Clés\n\n> # Quoted",
+    );
+    expect([...root.querySelectorAll<HTMLElement>("h1, h2, h3")].map((found) => [found.textContent, found.dataset.anchor])).toEqual([
+      ["Methods", "methods"],
+      ["The Twin's sync, 2.0!", "the-twins-sync-2.0"],
+      ["Methods", "methods-1"],
+      ["Results", "found"],
+      ["1. Intro", "intro"],
+      ["42", "section"],
+      ["Mesures Clés", "mesures-clés"],
+      ["Quoted", "quoted"],
+    ]);
+    expect(root.querySelector("[id]")).toBeNull();
+  });
+
   it("builds the same chip for the TeX view", () => {
     expect(chip(OVERVIEW, context())).toContain(`data-citekey="${OVERVIEW}"`);
   });

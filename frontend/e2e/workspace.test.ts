@@ -79,6 +79,21 @@ describe("the draft workspace, on a copy of the sample project", () => {
     await textOf(page, READ, ADDED);
   });
 
+  it("follows a link to a heading of the draft in Read, keeping the route, and ignores one to no heading", async () => {
+    const path = join(app.project, SURVEY);
+    writeFileSync(path, `${readFileSync(path, "utf8")}\nSee [the gaps](#gaps) and [nowhere](#nowhere).\n`);
+    await page.reload();
+    await page.waitForSelector(`${READ} a[href="#gaps"]`);
+    const route = await page.evaluate(() => location.hash);
+    await page.click(`${READ} a[href="#gaps"]`);
+    await page.waitForFunction(() => document.activeElement?.textContent === "5. Gaps");
+    const scrolled = await page.$eval(READ, (pane) => pane.scrollTop);
+    expect(scrolled).toBeGreaterThan(0);
+    await page.$eval(`${READ} a[href="#nowhere"]`, (link) => (link as HTMLElement).click());
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+    expect(await page.$eval(READ, (pane) => [location.hash, pane.scrollTop])).toEqual([route, scrolled]);
+  });
+
   it("puts Edit and Read side by side at 1440px, as tabs at 1024px, and disables it where the halves do not fit", async () => {
     await atWidth(page, 1440, "wide");
     await page.locator(`${TOOLBAR} [data-mode="split"]`).click();
