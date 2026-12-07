@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as drafts from "@/api/drafts";
 import { useDraftTitlesStore } from "@/stores/draftTitles";
 
-import { dossierList } from "./commands-data";
+import { dossierList } from "./runs-data";
 
 vi.mock("@/api/drafts", () => ({ listDrafts: vi.fn() }));
 

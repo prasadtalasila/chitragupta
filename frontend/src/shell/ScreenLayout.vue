@@ -18,8 +18,6 @@ const props = defineProps<{ screen: Screen; sideTitle?: string }>();
 const layout = useLayoutStore();
 const shell = useShellStore();
 const spec = computed(() => SCREENS[props.screen]);
-// The results list, the rail and the subway sit left of their flexible pane; the details sit right of the table.
-const before = computed(() => Boolean(spec.value.before));
 const side = ref<InstanceType<typeof SidePanel> | null>(null);
 const agent = ref<InstanceType<typeof SidePanel> | null>(null);
 
@@ -44,7 +42,7 @@ function restore(event: Event): void {
     <ResizablePanel id="work" :order="1" size-unit="px" :min-size="layout.workMin">
       <div data-work-column class="flex h-full flex-col">
         <ResizablePanelGroup direction="horizontal" class="min-h-0 flex-1" :keyboard-resize-by="2">
-          <template v-if="layout.sideShown && before">
+          <template v-if="layout.sideShown">
             <SidePanel ref="side" :pane="spec.side!" :order="1" :yielded="layout.yielded">
               <slot name="side" />
               <template v-if="$slots.strip" #strip><slot name="strip" /></template>
@@ -58,10 +56,6 @@ function restore(event: Event): void {
             </div>
             <slot v-else name="flex" />
           </ResizablePanel>
-          <template v-if="layout.sideShown && !before">
-            <PaneHandle :pane="spec.side!" @reset="side!.reset()" />
-            <SidePanel ref="side" :pane="spec.side!" :order="4"><slot name="side" /></SidePanel>
-          </template>
         </ResizablePanelGroup>
         <ConsolePane />
       </div>
@@ -74,7 +68,7 @@ function restore(event: Event): void {
     <template v-if="spec.second" #second><slot name="flex" /></template>
   </NarrowTabs>
   <Sheet v-if="(layout.tier === 'medium' || layout.yielded) && spec.side" v-model:open="shell.corpusDrawerOpen">
-    <SheetContent :side="before ? 'left' : 'right'" class="gap-0 p-0" @close-auto-focus="restore">
+    <SheetContent side="left" class="gap-0 p-0" @close-auto-focus="restore">
       <SheetTitle class="sr-only">{{ sideTitle }}</SheetTitle>
       <SheetDescription class="sr-only">{{ sideTitle }}, in a drawer.</SheetDescription>
       <slot name="side" />

@@ -3,9 +3,9 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { READ_VIEWS, specFor } from "@/commands/specs";
+import { READ_VIEWS, specFor } from "@/runs/specs";
 
-const COMMANDS = path.resolve(__dirname, "../src/commands");
+const RUNS = path.resolve(__dirname, "../src/runs");
 const PARAMS = path.resolve(__dirname, "../src/api/generated/params");
 
 function filesUnder(dir: string): string[] {
@@ -47,10 +47,10 @@ describe("the specs", () => {
     for (const view of READ_VIEWS) expect(LEAVES).toContain(view.leaf);
   });
 
-  it("names no file under commands/ after a verb", () => {
+  it("names no file under runs/ after a verb", () => {
     const verbs = new Set(LEAVES.flatMap((leaf) => [squash(leaf), squash(leaf.split(" ").at(-1)!)]));
     expect(verbs.has("coverage")).toBe(true);
-    const named = filesUnder(COMMANDS).filter((name) => verbs.has(squash(path.basename(name).split(".")[0]!)));
+    const named = filesUnder(RUNS).filter((name) => verbs.has(squash(path.basename(name).split(".")[0]!)));
     expect(named).toEqual([]);
   });
 });

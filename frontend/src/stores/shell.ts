@@ -12,8 +12,8 @@ export const useShellStore = defineStore("shell", {
     searchOpen: false,
     // Said politely outside the panes, so it is heard while the pane that said it is a background tab.
     said: "",
-    // The explorer's last URL, where the Corpus tab returns.
-    explorerPath: "/corpus",
+    // The corpus screen's last URL, where the Corpus tab returns.
+    explorerPath: "/corpus/search",
     // The explorer query R1 was entered from, the history entry before it; null when it was not the explorer.
     readerFrom: null as Record<string, string> | null,
     // Said once on the landing, as why a draft link went there instead.

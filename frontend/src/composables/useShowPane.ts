@@ -2,20 +2,12 @@ import { useRoute, useRouter } from "vue-router";
 
 import { DEFAULTS, type SidePane } from "@/layout/sizes";
 import { focusPane } from "@/shell/panes";
-import { type Screen, SCREENS } from "@/shell/screens";
+import { SCREENS, tabOf } from "@/shell/screens";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
 function isSide(pane: string): pane is SidePane {
   return pane in DEFAULTS;
-}
-
-// The narrow tier's tab for a pane: each screen has its main tab, a second one for its flexible pane on the draft
-// screen, and the Agent.
-function tabOf(pane: string, screen: Screen): string | undefined {
-  if (pane === "agent") return "agent";
-  const spec = SCREENS[screen];
-  return spec.second && pane === spec.flex ? spec.second : undefined;
 }
 
 // What a pane's shortcut does: bring the pane into view on any tier, then focus it.

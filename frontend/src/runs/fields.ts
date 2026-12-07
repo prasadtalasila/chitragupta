@@ -1,4 +1,4 @@
-import { labelOf } from "./report";
+import { labelOf } from "./labels";
 import type { Kind, Parameter, ReadView, Spec } from "./specs";
 
 export interface Field {
@@ -78,21 +78,6 @@ export function toQuery(fields: readonly Field[], values: Values): Query {
     else if (typeof value === "string" && given(value)) query[field.name] = value;
   }
   return query;
-}
-
-function texts(raw: unknown): string[] {
-  return (Array.isArray(raw) ? raw : [raw]).filter((item): item is string => typeof item === "string");
-}
-
-export function fromQuery(fields: readonly Field[], query: Record<string, unknown>): Values {
-  const values = blank(fields);
-  for (const field of fields) {
-    const found = texts(query[field.name]);
-    if (!found.length) continue;
-    if (field.kind === "bool") values[field.name] = found[0] === "true";
-    else values[field.name] = field.many ? found : found[0]!;
-  }
-  return values;
 }
 
 function problemOf(field: Field, value: Value): string | null {

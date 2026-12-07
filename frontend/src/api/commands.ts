@@ -1,6 +1,6 @@
 import { getPayload, type Validator } from "@/api/client";
-import type { Query } from "@/commands/fields";
-import type { ReadView } from "@/commands/specs";
+import type { Query } from "@/runs/fields";
+import type { ReadView } from "@/runs/specs";
 
 export type Payload = Record<string, unknown>;
 

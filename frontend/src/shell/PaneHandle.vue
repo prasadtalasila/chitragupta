@@ -11,11 +11,9 @@ const layout = useLayoutStore();
 
 const NAMES: Readonly<Record<SidePane, string>> = {
   list: "Resize results list",
-  detail: "Resize details",
   rail: "Resize draft steps",
   subway: "Resize book pipeline",
-  commands: "Resize commands list",
-  inspector: "Resize the topic details",
+  menu: "Resize the corpus menu",
   agent: "Resize Agent pane",
 };
 

@@ -5,7 +5,7 @@ import type { DiscoverClusters, DiscoverPath } from "@/api/generated/corpus/disc
 import * as topicsApi from "@/api/topics";
 
 import { unmountAll } from "./helpers";
-import { click, prepare, settled, topicsAt } from "./topics-dom";
+import { click, prepare, settled, switchTo, topicsAt } from "./topics-dom";
 import { ANOMALY, answerFor, DATA, GRAPH, last, STANDARDS, TWIN } from "./topics-fixture";
 
 vi.mock("cytoscape", async () => {
@@ -39,23 +39,31 @@ function serving(change: (ask: Parameters<typeof answerFor>[0]) => unknown) {
 }
 
 describe("the pair row", () => {
-  it("offers the two paths and Why no edge only for exactly two pins, a path only for a drawn family", async () => {
-    const { topics } = await topicsAt(`/topics?pin=${encodeURIComponent(TWIN)}`);
+  it("offers the two paths and Why no edge in the Path view only, for exactly two pins, a path only for a drawn family", async () => {
+    await topicsAt(`/corpus/topics/table?${PAIR}`);
+    expect(asks()).toEqual([]);
+    expect(document.querySelector("#topic-hops")).not.toBeNull();
+    unmountAll();
+    const { topics } = await topicsAt(`/corpus/topics/path?pin=${encodeURIComponent(TWIN)}`);
+    expect(document.querySelector("#topic-hops")).toBeNull();
     expect(asks()).toEqual([]);
     topics.togglePin(STANDARDS);
     await new Promise((done) => setTimeout(done));
     await settled();
     expect(asks()).toEqual(["path-overlap", "path-semantic", "why"]);
+    expect(document.querySelector("[data-path-hint]")?.textContent).toBe("Choose what to ask about the pair.");
     unmountAll();
-    await topicsAt(`/topics?${PAIR}&edges=semantic`);
+    await topicsAt(`/corpus/topics/path?${PAIR}&edges=semantic`);
     expect(asks()).toEqual(["path-semantic", "why"]);
   });
 });
 
 describe("a path between the two pins", () => {
   it("lists every hop with its evidence, asked of the whole graph whatever the Nodes choice", async () => {
-    const { fetched } = await topicsAt(`/topics?${PAIR}`);
+    const { fetched } = await topicsAt(`/corpus/topics/path?${PAIR}`);
     await ask("path-semantic");
+    expect(answer().closest("[data-split-first]")).not.toBeNull();
+    expect(document.querySelector("[data-split-second] [data-answer-card]")).toBeNull();
     expect(fetched.asks.at(-1)).toEqual({ path: [TWIN, STANDARDS], family: "semantic" });
     expect(answer().querySelector("h3")?.textContent).toBe("Path over semantic nearness");
     const hop = answer().querySelector("[data-path-hops] li") as HTMLElement;
@@ -66,7 +74,7 @@ describe("a path between the two pins", () => {
   });
 
   it("says when there is none, and that this is an answer", async () => {
-    await topicsAt(`/topics?pin=${encodeURIComponent(TWIN)}&pin=${encodeURIComponent(ANOMALY)}&ask=path-overlap`);
+    await topicsAt(`/corpus/topics/table?pin=${encodeURIComponent(TWIN)}&pin=${encodeURIComponent(ANOMALY)}&ask=path-overlap`);
     expect(answer().querySelector("[data-no-path]")?.textContent).toBe(`No path over shared papers between ${TWIN} and ${ANOMALY}. That is an answer.`);
   });
 
@@ -78,7 +86,7 @@ describe("a path between the two pins", () => {
         { a: "topic-0", b: STANDARDS, family: "semantic", strength: 0.7, index: 1, evidence: [] },
       ],
     };
-    const { fetched } = await topicsAt(`/topics?${PAIR}&origins=seed&ask=path-semantic`, 1440, serving((asked) => (asked.path ? through : undefined)));
+    const { fetched } = await topicsAt(`/corpus/topics/table?${PAIR}&origins=seed&ask=path-semantic`, 1440, serving((asked) => (asked.path ? through : undefined)));
     expect(fetched.asked).toHaveBeenCalledWith({ path: [TWIN, STANDARDS], family: "semantic" });
     expect(answer().querySelectorAll("[data-outside]")).toHaveLength(2);
     expect(answer().textContent).toContain("2 hops");
@@ -87,7 +95,7 @@ describe("a path between the two pins", () => {
 
 describe("why there is no edge", () => {
   it("says the core's sentence for the stored refusal", async () => {
-    const { fetched } = await topicsAt(`/topics?pin=${encodeURIComponent(TWIN)}&pin=${encodeURIComponent(ANOMALY)}&origins=seed`, 1440, serving(() => undefined));
+    const { fetched } = await topicsAt(`/corpus/topics/path?pin=${encodeURIComponent(TWIN)}&pin=${encodeURIComponent(ANOMALY)}&origins=seed`, 1440, serving(() => undefined));
     await ask("why");
     expect(fetched.asked).toHaveBeenLastCalledWith({ why: [TWIN, ANOMALY], origins: "seed" });
     expect(answer().querySelector("h3")?.textContent).toBe("Why no edge?");
@@ -98,9 +106,11 @@ describe("why there is no edge", () => {
 
 describe("the disagreement grid", () => {
   it("lists where the stored partitions split, and asks again at a new inflation only on release", async () => {
-    const { fetched } = await topicsAt();
-    await ask("grid");
+    const { fetched, router } = await topicsAt("/corpus/topics/disagreements");
+    expect(router.currentRoute.value.fullPath).toBe("/corpus/topics/disagreements?ask=grid");
     expect(fetched.asks.at(-1)).toEqual({ clusters: "true", inflation: "2.0", origins: undefined });
+    expect(answer().closest("[data-split-first]")).not.toBeNull();
+    expect(document.querySelector("[data-split-second]")?.textContent).toContain("Choose a topic");
     expect(answer().querySelectorAll("[data-semantic-only] li")).toHaveLength((DATA.clusters as DiscoverClusters).semantic_only.length);
     expect(answer().querySelector("[data-overlap-only]")?.textContent).toContain("None.");
     const said = [...answer().querySelectorAll("[data-semantic-only] li")].map((row) => row.textContent);
@@ -121,7 +131,7 @@ describe("the disagreement grid", () => {
     const pair = { a: TWIN, b: ANOMALY, shared: 2 };
     let dropped = 1;
     const shaped = () => ({ ...(DATA.clusters as DiscoverClusters), semantic_only: [], overlap_only: [pair], dropped });
-    const { topics } = await topicsAt("/topics?ask=grid", 1440, serving((asked) => (asked.clusters ? shaped() : undefined)));
+    const { topics } = await topicsAt("/corpus/topics/table?ask=grid", 1440, serving((asked) => (asked.clusters ? shaped() : undefined)));
     expect(answer().querySelector("[data-semantic-only]")?.textContent).toContain("None.");
     expect(answer().querySelector("[data-overlap-only]")?.textContent).toContain(`${TWIN} · ${ANOMALY} (2 shared papers)`);
     expect(answer().textContent).toContain("1 more pair is not listed");
@@ -133,7 +143,7 @@ describe("the disagreement grid", () => {
 
   it("says while it asks, why it failed, and when the server is silent", async () => {
     let fail: (error: Error) => void = () => {};
-    const { topics } = await topicsAt("/topics?ask=grid", 1440, serving((asked) => (asked.clusters ? new Promise((_, reject) => (fail = reject)) : undefined)));
+    const { topics } = await topicsAt("/corpus/topics/table?ask=grid", 1440, serving((asked) => (asked.clusters ? new Promise((_, reject) => (fail = reject)) : undefined)));
     expect(answer().textContent).toContain("Asking the core");
     fail(new Refusal("404", "", { reason: "not_found", message: "The artefact stores no partition", exit_code: 1 }));
     await settled();
@@ -144,9 +154,13 @@ describe("the disagreement grid", () => {
     expect(answer().textContent).toContain("The server is not answering.");
   });
 
-  it("closes when asked again, leaving Details as it was", async () => {
-    await topicsAt("/topics?ask=grid");
-    await ask("grid");
+  it("shows in Details where an old link asks for it in the table, and goes when the menu leaves the Disagreements view", async () => {
+    const { topics } = await topicsAt("/corpus/topics/table?ask=grid");
+    expect(answer().closest("[data-split-second]")).not.toBeNull();
+    await switchTo("disagreements");
+    expect(answer().closest("[data-split-first]")).not.toBeNull();
+    await switchTo("table");
+    expect(topics.settings.answer).toBeNull();
     expect(answer()).toBeNull();
     expect(last()).toBeUndefined();
   });

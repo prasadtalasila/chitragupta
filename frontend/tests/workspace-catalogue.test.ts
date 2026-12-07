@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { ACTION_VIEWS } from "@/actions/actions";
 import { BOOK_ROWS } from "@/book/rows";
-import { READ_VIEWS, WRITE_VIEWS } from "@/commands/specs";
+import { CORPUS_VIEWS } from "@/corpus/views";
+import { READ_VIEWS, WRITE_VIEWS } from "@/runs/specs";
 import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, OVERLAP, type Run, stepOf } from "@/workspace/catalogue";
 import { readTicks, ticksKey } from "@/workspace/ticks";
 
 import { stepsEntry } from "./steps-data";
 
 const TOOLBAR: readonly Run[] = ["GET /api/draft/gate", "POST /api/draft/dossier/stamp"];
-const CORPUS: readonly Run[] = ["GET /api/corpus/ledger", "GET /api/corpus/topics", "GET /api/corpus/discover", "POST /api/corpus/discover/out", "GET /api/doctor"];
 const NEW_DRAFT: readonly Run[] = [
   "POST /api/draft/dossier/init",
   "POST /api/draft/dossier/init/outline",
@@ -31,7 +31,7 @@ function homes(): Map<string, string[]> {
   for (const [stop, runs] of Object.entries(BOOK_ROWS)) for (const run of runs!) add(run, `book ${stop}`);
   for (const [id, run] of Object.entries(ACTION_VIEWS)) add(run, `action ${id}`);
   for (const run of TOOLBAR) add(run, "toolbar");
-  for (const run of CORPUS) add(run, "corpus");
+  for (const view of CORPUS_VIEWS) for (const run of view.runs) add(run, `corpus ${view.id}`);
   for (const run of NEW_DRAFT) add(run, "new draft");
   for (const run of Object.keys(EXCLUDED)) add(run, "excluded");
   return found;

@@ -121,7 +121,7 @@ describe("Prev and Next at 1024px", () => {
 });
 
 describe("the ways back", () => {
-  it("goes back when the explorer's list was the entry before, and selects the paper open last", async () => {
+  it("goes back when the search's list was the entry before, and selects the paper open last", async () => {
     const { router } = await at(`/corpus?q=twin&sel=${FACTORY}`);
     await router.push(`/paper/${FACTORY}?q=twin&sel=${FACTORY}`);
     await rested();
@@ -135,20 +135,20 @@ describe("the ways back", () => {
     await router.push(`/paper/${SYNC}?q=twin&sel=${SYNC}`);
     await router.push(`/corpus?q=twin&sel=${FACTORY}`);
     await rested();
-    expect(router.currentRoute.value.fullPath).toBe(`/corpus?q=twin&sel=${SYNC}`);
+    expect(router.currentRoute.value.fullPath).toBe(`/corpus/search?q=twin&sel=${SYNC}`);
     expect(document.activeElement).toBe(document.querySelector("[data-results-grid]"));
   });
 
-  it("pushes the explorer URL when R1 was reached another way", async () => {
+  it("pushes the search URL when R1 was reached another way", async () => {
     const { router } = await at(`/paper/${SYNC}?q=twin&sel=${SYNC}`);
     button("Table: back to the results").click();
     await rested();
-    expect(router.currentRoute.value.fullPath).toBe(`/corpus?q=twin&sel=${SYNC}`);
+    expect(router.currentRoute.value.fullPath).toBe(`/corpus/search?q=twin&sel=${SYNC}`);
     await router.push(`/paper/${OVERVIEW}?q=state`);
     await rested();
     await router.push(`/corpus?q=twin&sel=${FACTORY}`);
     await rested();
-    expect(router.currentRoute.value.fullPath).toBe(`/corpus?q=twin&sel=${FACTORY}`);
+    expect(router.currentRoute.value.fullPath).toBe(`/corpus/search?q=twin&sel=${FACTORY}`);
   });
 
   it("goes back on Esc from the reader or the page, after a text box's own step", async () => {
@@ -161,7 +161,7 @@ describe("the ways back", () => {
     expect(document.activeElement).toBe(document.querySelector('[data-pane="list"]'));
     key(document.activeElement!, { key: "Escape" });
     await rested();
-    expect(router.currentRoute.value.fullPath).toBe(`/corpus?q=twin&sel=${SYNC}`);
+    expect(router.currentRoute.value.fullPath).toBe(`/corpus/search?q=twin&sel=${SYNC}`);
   });
 
   it("clears an active search before leaving, and leaves nothing elsewhere", async () => {

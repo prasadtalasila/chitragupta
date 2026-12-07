@@ -12,9 +12,7 @@ import { useShellStore } from "@/stores/shell";
 import AgentHost from "./AgentHost.vue";
 import { hostId } from "./panes";
 import StatusBar from "./StatusBar.vue";
-import { type Screen, SCREENS, type Tab, TAB_TITLES } from "./screens";
-
-const OWN: Partial<Record<Screen, Tab>> = { landing: "home", draft: "steps", book: "book", commands: "commands", topics: "topics" };
+import { ownTab, type Screen, SCREENS, type Tab, TAB_TITLES } from "./screens";
 
 const props = defineProps<{ screen: Screen }>();
 const route = useRoute();
@@ -23,15 +21,17 @@ const agent = useAgentStore();
 const layout = useLayoutStore();
 const shell = useShellStore();
 
-const own = computed<Tab>(() => OWN[props.screen] ?? "corpus");
+const own = computed<Tab>(() => ownTab(props.screen));
 const second = computed(() => SCREENS[props.screen].second);
+
+const start = computed(() => SCREENS[props.screen].start ?? own.value);
+const mine = computed(() => ["agent", own.value, second.value].filter(Boolean) as Tab[]);
 
 // Home and Corpus are links between screens; the Agent is a tab of every screen, so its pane is never remounted.
 const tab = computed({
-  get: (): Tab => (route.query.pane === "agent" ? "agent" : second.value && route.query.pane === second.value ? second.value : own.value),
+  get: (): Tab => mine.value.find((found) => found === route.query.pane) ?? start.value,
   set: (chosen: Tab) => {
-    if (chosen === "agent" || chosen === second.value) void router.replace({ path: route.path, query: { ...route.query, pane: chosen } });
-    else if (chosen === own.value) void router.replace({ path: route.path, query: { ...route.query, pane: undefined } });
+    if (mine.value.includes(chosen)) void router.replace({ path: route.path, query: { ...route.query, pane: chosen === start.value ? undefined : chosen } });
     else void router.push(chosen === "home" ? "/" : shell.explorerPath);
   },
 });

@@ -1,4 +1,4 @@
-import type { Parameter, ReadView, Spec } from "@/commands/specs";
+import type { Parameter, ReadView, Spec } from "@/runs/specs";
 
 function parameter(dest: string, extra: Partial<Parameter> = {}): Parameter {
   return { dest, flag: `--${dest}`, kind: "str", many: false, required: false, choices: null, default: null, default_from: null, help: `About ${dest}`, ...extra };

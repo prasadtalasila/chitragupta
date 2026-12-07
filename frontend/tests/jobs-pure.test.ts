@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { adoptToken } from "@/api/client";
 import { cancelJob, currentJob, messageOf, openJob, startEnrich, startSync, type JobMessage } from "@/api/jobs";
-import { checked, enrichBody, enrichCommand, STAGES, syncBody, syncCommand, type Destructive } from "@/jobs/options";
+import { checked, enrichBody, STAGE_WORDS, STAGES, syncBody, type Destructive } from "@/jobs/options";
 import { applyMessage, emptyView, outcomeWord, statusLine } from "@/jobs/reduce";
 
 import { ENRICH_START, ID, job, jobsServer, line, OVERVIEW_KEY, refusal, runner, START, SYNC_KEY, syncResult } from "./jobs-data";
@@ -28,11 +28,6 @@ describe("the sync body", () => {
       expect(wanted.some((name) => !confirmed.includes(name))).toBe(true);
     }
   });
-
-  it("shows the command each form runs", () => {
-    expect(syncCommand(BOXES[0]!)).toBe("chitragupta corpus sync");
-    expect(syncCommand(BOXES[3]!)).toBe("chitragupta corpus sync --reparse --remove-stale");
-  });
 });
 
 describe("the enrich body", () => {
@@ -44,10 +39,7 @@ describe("the enrich body", () => {
       stages: ["docling", "seed-topics"],
       for_draft: "content/drafts/a.md",
     });
-    expect(enrichCommand({ stages: [], forDraft: "", target: "host" })).toBe("chitragupta enrich");
-    expect(enrichCommand({ stages: ["embed"], forDraft: "content/drafts/a.md", target: "docker" })).toBe(
-      "chitragupta enrich --target docker --stages embed --for-draft content/drafts/a.md",
-    );
+    expect(Object.keys(STAGE_WORDS)).toEqual([...STAGES]);
   });
 });
 

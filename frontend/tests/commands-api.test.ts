@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getView, validatorFor } from "@/api/commands";
 import { adoptToken, Refusal } from "@/api/client";
 
-import { DOCTOR_VIEW, dossierList, LIST_VIEW, VIEW } from "./commands-data";
+import { DOCTOR_VIEW, dossierList, LIST_VIEW, VIEW } from "./runs-data";
 
 function answer(body: unknown, ok = true, status = 200) {
   return vi.fn().mockResolvedValue({ ok, status, json: () => Promise.resolve(body) });

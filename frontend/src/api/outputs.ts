@@ -1,6 +1,6 @@
 import { getBlob, postJson, type Validator } from "@/api/client";
 import { type Payload, validatorFor } from "@/api/commands";
-import type { WriteView } from "@/commands/specs";
+import type { WriteView } from "@/runs/specs";
 
 // The route returns the builder's whole payload: the keys `--json` does not print yet are checked apart from the schema.
 export function without(validate: Validator<Payload>, unprinted: readonly string[]): Validator<Payload> {

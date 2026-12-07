@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { defaultRangeExtractor, type Range, useVirtualizer } from "@tanstack/vue-virtual";
-import { computed, onMounted, ref } from "vue";
+import { computed, inject, onMounted, ref } from "vue";
 
 import { useExplorer } from "@/composables/useExplorer";
 import { keep, step } from "@/lib/roving";
-import { useLayoutStore } from "@/stores/layout";
-import { useShellStore } from "@/stores/shell";
+import { SPLIT } from "@/outline/split";
 
 import { ariaSort, type Column, COLUMNS, nextSort } from "./columns";
 
@@ -13,8 +12,7 @@ const ROW = 36;
 const GRID = "grid grid-cols-[minmax(10rem,1.2fr)_minmax(12rem,2fr)_minmax(8rem,1.2fr)_4rem_7rem] gap-2 px-2";
 
 const { explorer, change, open } = useExplorer();
-const layout = useLayoutStore();
-const shell = useShellStore();
+const split = inject(SPLIT, null);
 const scroller = ref<HTMLElement | null>(null);
 const grid = ref<HTMLElement | null>(null);
 const rows = computed(() => explorer.rows);
@@ -45,11 +43,11 @@ function select(index: number): void {
   virtualizer.value.scrollToIndex(index);
 }
 
-// At 900-1199px the details are a sheet: the first Enter shows them, a second opens the paper.
+// Where the table and the details are tabs, Enter shows the details, whose Open opens the paper.
 function choose(index: number): void {
-  if (layout.tier === "medium" && !shell.corpusDrawerOpen) {
+  if (split?.tabbed.value) {
     select(index);
-    shell.corpusDrawerOpen = true;
+    split.show("second");
     return;
   }
   void open(rows.value[index]!.citekey);
@@ -76,8 +74,8 @@ function sortBy(column: Column): void {
 }
 
 function clicked(index: number): void {
-  if (layout.tier === "medium") shell.corpusDrawerOpen = true;
   select(index);
+  if (split?.tabbed.value) split.show("second");
 }
 
 // A way back restores the saved offset, then brings the selection into view if that offset does not show it;

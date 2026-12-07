@@ -14,11 +14,9 @@ export const CONSOLE_MIN = 80;
 // Each side pane but the Agent belongs to one screen.
 const HOME: Readonly<Record<Exclude<SidePane, "agent">, Screen>> = {
   list: "reader",
-  detail: "explorer",
   rail: "draft",
   subway: "book",
-  commands: "commands",
-  inspector: "topics",
+  menu: "corpus",
 };
 const SIDES = Object.keys(DEFAULTS) as SidePane[];
 

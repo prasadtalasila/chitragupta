@@ -37,15 +37,15 @@ describe("the landing at 1440px", () => {
     expectNoNumberedReference();
   });
 
-  it("offers All commands under the Continue list", async () => {
+  it("offers Topics under the Continue list, opening the corpus screen's topics table, and no Commands", async () => {
     const { router } = await landing();
-    const all = document.querySelector<HTMLAnchorElement>("[data-all-commands]")!;
-    expect(all.closest('[aria-labelledby="continue-title"]')).not.toBeNull();
-    expect(all.textContent).toBe("All commands");
-    all.click();
+    const topics = document.querySelector<HTMLAnchorElement>("[data-topics-link]")!;
+    expect(topics.closest('[aria-labelledby="continue-title"]')).not.toBeNull();
+    expect(document.querySelector("[data-all-commands]")).toBeNull();
+    topics.click();
     await vi.dynamicImportSettled();
     await settle();
-    expect(router.currentRoute.value.path).toBe("/commands");
+    expect(router.currentRoute.value.path).toBe("/corpus/topics/table");
   });
 
   it("opens a book from its row", async () => {
@@ -78,17 +78,17 @@ describe("the landing at 1440px", () => {
     expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain(PASSING);
   });
 
-  it("routes the paper search's Enter to the explorer with its text, or with none", async () => {
+  it("routes the paper search's Enter to Corpus › Search with its text, or with none", async () => {
     const { router } = await landing();
     const box = document.querySelector<HTMLInputElement>('input[type="search"][aria-label^="Find a paper"]')!;
     box.value = "  twin state ";
     box.dispatchEvent(new Event("input"));
     box.form!.requestSubmit();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus?q=twin+state"));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus/search?q=twin+state"));
     await router.push("/");
     await settle();
     document.querySelector<HTMLFormElement>('form[aria-label="Find a paper"]')!.requestSubmit();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus"));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus/search"));
   });
 
   it("opens a draft from Continue, binding it only when the person chooses to", async () => {

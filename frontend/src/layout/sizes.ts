@@ -1,13 +1,13 @@
-export type SidePane = "list" | "detail" | "rail" | "subway" | "commands" | "inspector" | "agent";
+export type SidePane = "list" | "rail" | "subway" | "menu" | "agent";
 
-export const DEFAULTS: Readonly<Record<SidePane, number>> = { list: 260, detail: 320, rail: 280, subway: 260, commands: 260, inspector: 320, agent: 380 };
-export const MINIMUMS: Readonly<Record<SidePane, number>> = { list: 200, detail: 240, rail: 200, subway: 200, commands: 200, inspector: 240, agent: 280 };
+export const DEFAULTS: Readonly<Record<SidePane, number>> = { list: 260, rail: 280, subway: 260, menu: 240, agent: 380 };
+export const MINIMUMS: Readonly<Record<SidePane, number>> = { list: 200, rail: 200, subway: 200, menu: 200, agent: 280 };
 export const STRIP = 40;
-// The rail's and the subway's collapsed form is their 56px icon form, not the plain strip.
+// The rail's, the subway's and the corpus menu's collapsed form is their 56px icon form, not the plain strip.
 export const ICON = 56;
 
 export function foldedWidth(pane: SidePane): number {
-  return pane === "rail" || pane === "subway" ? ICON : STRIP;
+  return pane === "rail" || pane === "subway" || pane === "menu" ? ICON : STRIP;
 }
 
 export function parseWidth(text: string | null, fallback: number): number {

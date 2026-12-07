@@ -6,16 +6,16 @@ import { getView, type Payload } from "@/api/commands";
 import { getOutput, postWrite } from "@/api/outputs";
 import { loadProblem } from "@/api/problems";
 import { confirmThen } from "@/authored/confirm";
-import CommandForm from "@/commands/CommandForm.vue";
-import { type Field, fieldsOf, placed, problemsOf, toQuery, type Values, blank } from "@/commands/fields";
-import { specFor } from "@/commands/specs";
 import { Button } from "@/components/ui/button";
 import { filesOf, isPdf, nameOf } from "@/outputs/files";
 import OutputFiles from "@/outputs/OutputFiles.vue";
 import { logged } from "@/stores/console";
 import type { Run } from "@/workspace/catalogue";
 
+import CommandForm from "./CommandForm.vue";
+import { blank, type Field, fieldsOf, placed, problemsOf, toQuery, type Values } from "./fields";
 import { type Fixed, isText, labelFor, needsForm, type Resolved, resolve, sent, shownFields, startOf } from "./runs";
+import { specFor } from "./specs";
 
 const props = defineProps<{ runs: readonly Run[]; fixed: Fixed; title: string }>();
 const emit = defineEmits<{ wrote: [] }>();

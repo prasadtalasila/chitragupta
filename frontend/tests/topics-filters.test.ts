@@ -4,7 +4,7 @@ import { Refusal } from "@/api/client";
 import * as topicsApi from "@/api/topics";
 
 import { unmountAll } from "./helpers";
-import { button, click, prepare, rows, settled, topicsAt } from "./topics-dom";
+import { button, click, prepare, rows, settled, switchTo, topicsAt } from "./topics-dom";
 import { ANOMALY, answerFor, DATA, EMERGENT, FACTORY, last, STANDARDS, topicsServer, TWIN } from "./topics-fixture";
 
 vi.mock("cytoscape", async () => {
@@ -37,7 +37,7 @@ function note(): string {
 
 describe("the Nodes picker", () => {
   it("says its state while shut, and the whole view follows a class going out", async () => {
-    const { topics, fetched } = await topicsAt(`/topics?pin=topic-0&sel=topic-0`);
+    const { topics, fetched } = await topicsAt(`/corpus/topics/table?pin=topic-0&sel=topic-0`);
     expect(picker("Nodes").textContent).toBe("Nodes: all 4 origins");
     await open("Nodes");
     for (const origin of ["seed", "keyword", "corroborated"]) await untick(origin);
@@ -54,7 +54,7 @@ describe("the Nodes picker", () => {
   });
 
   it("refuses to untick the last class, saying why, and forgets the refusal when reopened", async () => {
-    await topicsAt("/topics?origins=emergent", 1440, () => topicsServer((origins) => Promise.resolve(origins ? EMERGENT : EMERGENT)));
+    await topicsAt("/corpus/topics/table?origins=emergent", 1440, () => topicsServer((origins) => Promise.resolve(origins ? EMERGENT : EMERGENT)));
     await open("Nodes");
     const box = await untick("emergent");
     expect(box.checked).toBe(true);
@@ -68,23 +68,25 @@ describe("the Nodes picker", () => {
 
 describe("the Edges picker", () => {
   it("takes a family out of the canvas, the hop walk and the path buttons, and refuses the last", async () => {
-    const { fetched } = await topicsAt(`/topics/graph?pin=${encodeURIComponent(TWIN)}&pin=${encodeURIComponent(STANDARDS)}&ask=path-overlap`);
+    const { fetched, topics } = await topicsAt(`/corpus/topics/graph?pin=${encodeURIComponent(TWIN)}&pin=${encodeURIComponent(STANDARDS)}&ask=path-overlap`);
     expect(picker("Edges").textContent).toBe("Edges: both");
     await open("Edges");
     await untick("overlap");
     expect(picker("Edges").textContent).toBe("Edges: semantically near only");
     expect(fetched.asks.at(-1)).toEqual({ phrase: STANDARDS, hops: "2", family: "semantic", origins: undefined });
-    expect([...document.querySelectorAll("[data-pair-row] [data-ask]")].map((found) => found.getAttribute("data-ask"))).toEqual(["path-semantic", "why"]);
+    expect(topics.settings.answer).toBeNull();
     expect(document.querySelector("[data-answer-card]")).toBeNull();
     expect(last().ids().every((id) => !id.startsWith("e:overlap"))).toBe(true);
     const box = await untick("semantic");
     expect([box.checked, note()]).toEqual([true, "One stays on: an empty canvas would read as an empty corpus."]);
+    await switchTo("path");
+    expect([...document.querySelectorAll("[data-pair-row] [data-ask]")].map((found) => found.getAttribute("data-ask"))).toEqual(["path-semantic", "why"]);
   });
 });
 
 describe("papers as nodes", () => {
   it("opens a topic's papers from Details, says the cap, and closes them again", async () => {
-    const { topics } = await topicsAt(`/topics/graph?groups=5&sel=${encodeURIComponent(TWIN)}&open=topic-0&open=topic-1`);
+    const { topics } = await topicsAt(`/corpus/topics/graph?groups=5&sel=${encodeURIComponent(TWIN)}&open=topic-0&open=topic-1`);
     const toggle = () => document.querySelector("[data-open-papers]") as HTMLElement;
     expect(toggle().textContent).toBe("Open papers as nodes");
     await click(toggle());
@@ -103,7 +105,7 @@ describe("papers as nodes", () => {
   });
 
   it("shows a paper node's entry, its topics and the bridge the compare route names", async () => {
-    const { fetched, topics } = await topicsAt(`/topics/graph?groups=5&open=${encodeURIComponent(TWIN)}&open=${encodeURIComponent(ANOMALY)}`);
+    const { fetched, topics } = await topicsAt(`/corpus/topics/graph?groups=5&open=${encodeURIComponent(TWIN)}&open=${encodeURIComponent(ANOMALY)}`);
     expect(fetched.asks).toEqual(expect.arrayContaining([{ compare: [TWIN, ANOMALY], origins: undefined }]));
     expect(last().classesOf(`p:${FACTORY}`)).toBe("paper bridge");
     last().emit("tap", last().node(`p:${FACTORY}`));
@@ -120,8 +122,8 @@ describe("papers as nodes", () => {
     topicsServer();
     let fail: (error: Error) => void = () => {};
     vi.spyOn(topicsApi, "discover").mockImplementation((ask) => (ask.paper ? new Promise((_, reject) => (fail = reject)) : Promise.resolve(answerFor(ask))));
-    const { topics } = await topicsAt(`/topics/graph?groups=5&open=${encodeURIComponent(TWIN)}&paper=${FACTORY}`, 1440, () => ({ asks: [] }) as never);
-    const details = () => document.querySelector('[data-pane="inspector"] [data-topic-details]')?.textContent;
+    const { topics } = await topicsAt(`/corpus/topics/graph?groups=5&open=${encodeURIComponent(TWIN)}&paper=${FACTORY}`, 1440, () => ({ asks: [] }) as never);
+    const details = () => document.querySelector('[data-split-second] [data-topic-details]')?.textContent;
     expect(details()).toContain(`Reading ${FACTORY}`);
     fail(new Refusal("404", "", { reason: "not_found", message: `${FACTORY} is in no topic`, exit_code: 1 }));
     await settled();
@@ -149,10 +151,10 @@ describe("the merge hierarchy in Details", () => {
       "node-3: node-0 + node-2 at 1.55",
     ]);
     unmountAll();
-    await topicsAt("/topics?origins=seed");
+    await topicsAt("/corpus/topics/table?origins=seed");
     expect(merges()).toEqual(["node-2: digital twin + node-1 at 0.95", "node-3: node-0 + node-2 at 1.55"]);
     unmountAll();
-    await topicsAt("/topics", 1440, () => topicsServer(() => Promise.resolve({ ...EMERGENT, hierarchy: [] })));
+    await topicsAt("/corpus/topics/table", 1440, () => topicsServer(() => Promise.resolve({ ...EMERGENT, hierarchy: [] })));
     expect(document.querySelector("[data-hierarchy]")).toBeNull();
   });
 });

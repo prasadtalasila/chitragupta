@@ -1,7 +1,8 @@
-import type { Field, Query, Values } from "@/commands/fields";
-import { labelOf } from "@/commands/report";
-import { READ_VIEWS, type ReadView, WRITE_VIEWS, type WriteView } from "@/commands/specs";
 import { RUN_LABELS, type Run } from "@/workspace/catalogue";
+
+import type { Field, Query, Values } from "./fields";
+import { labelOf } from "./labels";
+import { READ_VIEWS, type ReadView, WRITE_VIEWS, type WriteView } from "./specs";
 
 export type Fixed = Record<string, string | string[]>;
 

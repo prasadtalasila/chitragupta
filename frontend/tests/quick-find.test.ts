@@ -89,7 +89,7 @@ describe("quick-find on the top-bar box", () => {
     await settle();
     key(box(), { key: "Enter" });
     await rested();
-    expect(router.currentRoute.value.fullPath).toBe("/corpus?author=C.+Chen");
+    expect(router.currentRoute.value.fullPath).toBe("/corpus/search?author=C.+Chen");
   });
 
   it("chooses a title with the pointer", async () => {

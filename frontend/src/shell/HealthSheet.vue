@@ -48,7 +48,7 @@ const status = useStatusStore();
         </section>
         <section aria-labelledby="health-toolchain">
           <h3 id="health-toolchain" class="font-semibold">Toolchain</h3>
-          <RouterLink to="/commands/doctor" class="underline underline-offset-4" @click="open = false">Check the toolchain</RouterLink>
+          <RouterLink to="/corpus/doctor" class="underline underline-offset-4" @click="open = false">Check the toolchain</RouterLink>
         </section>
       </div>
     </SheetContent>

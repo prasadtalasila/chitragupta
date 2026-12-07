@@ -34,7 +34,7 @@ export function resize(width: number): void {
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
 }
 
-export async function topicsAt(at = "/topics", width = 1440, server = topicsServer) {
+export async function topicsAt(at = "/corpus/topics/table", width = 1440, server = topicsServer) {
   const fetched = server();
   const mounted = await mountWithApp(AppShell, {}, at);
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
@@ -63,8 +63,8 @@ export async function click(target: HTMLElement) {
   await settled();
 }
 
-export async function switchTo(view: "table" | "graph") {
-  await click(document.querySelector(`[data-view-switch] [data-view="${view}"]`) as HTMLElement);
+export async function switchTo(view: "table" | "graph" | "path" | "disagreements") {
+  await click(document.querySelector(`[data-corpus-menu] [data-view-id="topics-${view}"]`) as HTMLElement);
 }
 
 export async function slide(to: number, release = true) {

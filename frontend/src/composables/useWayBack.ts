@@ -12,7 +12,7 @@ export function useWayBack(): () => Promise<void> {
   const shell = useShellStore();
   return async () => {
     const state = parseQuery(route.query);
-    const target = { name: "explorer", query: toQuery({ ...state, sel: String(route.params.citekey) }) };
+    const target = { name: "search", query: toQuery({ ...state, sel: String(route.params.citekey) }) };
     const came = shell.readerFrom;
     if (came !== null && rowsKey(parseQuery(came)) === rowsKey(state)) router.back();
     else await router.push(target);

@@ -5,6 +5,19 @@ export type Destructive = "reparse" | "remove_stale";
 // The CLI's stage order; a Python test pins it to core/corpus/enrich/run.py's STAGE_ORDER.
 export const STAGES = ["docling", "embed", "bertopic", "extract-keywords", "seed-topics", "converge", "topic-graph"] as const;
 
+// Each stage as the form names it.
+export const STAGE_WORDS: Readonly<Record<(typeof STAGES)[number], string>> = {
+  docling: "Parse layout and passages (Docling)",
+  embed: "Build the semantic index",
+  bertopic: "Cluster the papers into topics",
+  "extract-keywords": "Gather the papers' own keywords",
+  "seed-topics": "Match your seed topics",
+  converge: "Join seed and emergent topics",
+  "topic-graph": "Build the topic graph",
+};
+
+export const TARGET_WORDS: Readonly<Record<"host" | "docker", string>> = { host: "On this machine", docker: "In Docker" };
+
 export interface SyncForm {
   reparse: boolean;
   removeStale: boolean;
@@ -36,18 +49,4 @@ export function enrichBody(form: EnrichForm): EnrichBody {
     ...(stages.length ? { stages } : {}),
     ...(form.forDraft ? { for_draft: form.forDraft } : {}),
   };
-}
-
-// What each section shows it will run, as a person would type it.
-export function syncCommand(form: SyncForm): string {
-  return ["chitragupta corpus sync", ...(form.reparse ? ["--reparse"] : []), ...(form.removeStale ? ["--remove-stale"] : [])].join(" ");
-}
-
-export function enrichCommand(form: EnrichForm): string {
-  const body = enrichBody(form);
-  const words = ["chitragupta enrich"];
-  if (body.target !== "host") words.push(`--target ${body.target}`);
-  if (body.stages) words.push(`--stages ${body.stages.join(",")}`);
-  if (body.for_draft) words.push(`--for-draft ${body.for_draft}`);
-  return words.join(" ");
 }

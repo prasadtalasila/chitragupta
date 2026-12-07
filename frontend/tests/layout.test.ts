@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { clamped, DEFAULTS, MINIMUMS, parseWidth, STRIP } from "@/layout/sizes";
+import { clamped, DEFAULTS, ICON, MINIMUMS, parseWidth, STRIP } from "@/layout/sizes";
 import { fit, HANDLE, PAPER_MIN, tierFor } from "@/layout/tiers";
 
 describe("tierFor", () => {
@@ -30,8 +30,8 @@ describe("tierFor", () => {
 
 describe("sizes", () => {
   it("holds the defaults, the minimums and a collapsed strip narrower than both", () => {
-    expect(DEFAULTS).toEqual({ list: 260, detail: 320, rail: 280, subway: 260, commands: 260, inspector: 320, agent: 380 });
-    expect(MINIMUMS).toEqual({ list: 200, detail: 240, rail: 200, subway: 200, commands: 200, inspector: 240, agent: 280 });
+    expect(DEFAULTS).toEqual({ list: 260, rail: 280, subway: 260, menu: 240, agent: 380 });
+    expect(MINIMUMS).toEqual({ list: 200, rail: 200, subway: 200, menu: 200, agent: 280 });
     expect(PAPER_MIN).toBe(380);
     expect(STRIP).toBeLessThan(MINIMUMS.list);
   });
@@ -57,13 +57,14 @@ describe("fit", () => {
     expect(fit(900, 0, 520)).toBe("narrow");
   });
 
-  it("lets a 1200px shell hold a table, the details and the Agent at their defaults", () => {
-    expect(fit(1200, DEFAULTS.detail, DEFAULTS.agent)).toBe("wide");
+  it("lets a 1200px shell hold the corpus menu, a view and the Agent at their defaults", () => {
+    expect(fit(1200, DEFAULTS.menu, DEFAULTS.agent)).toBe("wide");
   });
 
   it("clamps a side pane to its minimum, or to the strip when collapsed", () => {
-    expect(clamped("detail", 100, false)).toBe(240);
-    expect(clamped("detail", 500, false)).toBe(500);
-    expect(clamped("detail", 500, true)).toBe(STRIP);
+    expect(clamped("list", 100, false)).toBe(200);
+    expect(clamped("list", 500, false)).toBe(500);
+    expect(clamped("list", 500, true)).toBe(STRIP);
+    expect(clamped("menu", 500, true)).toBe(ICON);
   });
 });

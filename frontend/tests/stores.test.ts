@@ -69,16 +69,16 @@ describe("layout", () => {
     expect(paneKey("agent")).toBe(AGENT_KEY);
     expect(AGENT_KEY).toBe("chitragupta.layout.agent");
     expect(paneKey("list")).toBe("chitragupta.layout.reader.list");
-    expect(paneKey("detail")).toBe("chitragupta.layout.explorer.detail");
+    expect(paneKey("menu")).toBe("chitragupta.layout.corpus.menu");
     expect(collapsedKey("agent")).toBe("chitragupta.layout.landing.agent.collapsed");
     expect(collapsedKey("agent", "draft")).toBe("chitragupta.layout.draft.agent.collapsed");
-    expect(collapsedKey("detail", "landing")).toBe("chitragupta.layout.explorer.detail.collapsed");
+    expect(collapsedKey("menu", "landing")).toBe("chitragupta.layout.corpus.menu.collapsed");
   });
 
   it("starts from the defaults, the window's width and the landing", () => {
     const layout = useLayoutStore();
-    expect(layout.widths).toEqual({ list: 260, detail: 320, rail: 280, subway: 260, commands: 260, inspector: 320, agent: 380 });
-    expect(layout.collapsed).toEqual({ list: false, detail: false, rail: false, subway: false, commands: false, inspector: false, agent: false });
+    expect(layout.widths).toEqual({ list: 260, rail: 280, subway: 260, menu: 240, agent: 380 });
+    expect(layout.collapsed).toEqual({ list: false, rail: false, subway: false, menu: false, agent: false });
     expect(layout.width).toBe(window.innerWidth);
     expect(layout.screen).toBe("landing");
   });
@@ -87,11 +87,11 @@ describe("layout", () => {
     localStorage.setItem(AGENT_KEY, "500");
     localStorage.setItem(paneKey("list"), "300");
     localStorage.setItem(collapsedKey("list"), "true");
-    localStorage.setItem(collapsedKey("agent", "explorer"), "true");
+    localStorage.setItem(collapsedKey("agent", "corpus"), "true");
     const layout = useLayoutStore();
     expect(layout.widths).toMatchObject({ list: 300, agent: 500 });
     expect(layout.collapsed).toMatchObject({ list: true, agent: false });
-    layout.setScreen("explorer");
+    layout.setScreen("corpus");
     expect(layout.collapsed.agent).toBe(true);
   });
 
@@ -121,10 +121,10 @@ describe("layout", () => {
     ["landing", 1199, "medium"],
     ["landing", 1024, "medium"],
     ["landing", 899, "narrow"],
-    ["explorer", 1440, "wide"],
-    ["explorer", 1199, "medium"],
-    ["explorer", 1024, "medium"],
-    ["explorer", 899, "narrow"],
+    ["corpus", 1440, "wide"],
+    ["corpus", 1199, "medium"],
+    ["corpus", 1024, "medium"],
+    ["corpus", 899, "narrow"],
     ["reader", 1440, "wide"],
     ["reader", 1024, "medium"],
     ["draft", 1200, "wide"],

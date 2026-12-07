@@ -1,4 +1,4 @@
-import { labelOf } from "@/commands/report";
+import { labelOf } from "@/runs/labels";
 
 const ENVELOPE = new Set(["verb", "command", "version"]);
 const LINES = ["notes", "lines"];

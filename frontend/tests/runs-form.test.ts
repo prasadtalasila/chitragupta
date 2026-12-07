@@ -5,10 +5,10 @@ import { ref } from "vue";
 
 import * as book from "@/api/book";
 import * as drafts from "@/api/drafts";
-import CommandForm from "@/commands/CommandForm.vue";
-import { blank, type Field, fieldsOf, type Values } from "@/commands/fields";
+import CommandForm from "@/runs/CommandForm.vue";
+import { blank, type Field, fieldsOf, type Values } from "@/runs/fields";
 
-import { dossierList, SPEC, VIEW } from "./commands-data";
+import { dossierList, SPEC, VIEW } from "./runs-data";
 
 vi.mock("@/api/drafts", () => ({ listDrafts: vi.fn() }));
 vi.mock("@/api/book", () => ({ getSpecStatus: vi.fn() }));

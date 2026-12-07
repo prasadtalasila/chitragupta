@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { blank, fieldsOf, fromQuery, namedField, placed, problemsOf, toQuery } from "@/commands/fields";
+import { blank, fieldsOf, namedField, placed, problemsOf, toQuery } from "@/runs/fields";
 
-import { SPEC, VIEW } from "./commands-data";
+import { SPEC, VIEW } from "./runs-data";
 
 const FIELDS = fieldsOf(SPEC, VIEW);
 
@@ -81,16 +81,6 @@ describe("the query", () => {
     expect(toQuery(FIELDS, blank(FIELDS))).toEqual({});
   });
 
-  it("round-trips through a query, ignoring unknown keys and non-strings", () => {
-    const values = { ...blank(FIELDS), draft: "content/drafts/a.md", query: ["one", "two"], unit: "paragraph", check: true };
-    const query = toQuery(FIELDS, values);
-    expect(fromQuery(FIELDS, { ...query, stray: "x" })).toEqual(values);
-    expect(fromQuery(FIELDS, { draft: ["content/drafts/a.md", "content/drafts/b.md"], query: "one", k: null, check: "false" })).toEqual({
-      ...blank(FIELDS),
-      draft: "content/drafts/a.md",
-      query: ["one"],
-    });
-  });
 });
 
 describe("problemsOf", () => {

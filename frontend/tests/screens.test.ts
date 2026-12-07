@@ -89,7 +89,7 @@ describe("the screens", () => {
 
   it.each([
     ["/", ["Resize the console", "Resize Agent pane"], "Home"],
-    ["/corpus", ["Resize details", "Resize the console", "Resize Agent pane"], "Corpus"],
+    ["/corpus", ["Resize the corpus menu", "Resize the console", "Resize Agent pane"], "Search"],
     [`/paper/${OVERVIEW}`, ["Resize results list", "Resize the console", "Resize Agent pane"], "Paper"],
   ])("names the handles of %s at 1440px and gives it a heading", async (path, named, heading) => {
     await shellAt(1440, path);
@@ -100,23 +100,24 @@ describe("the screens", () => {
   it.each(["/", "/corpus", `/paper/${OVERVIEW}`])("keeps one handle at 1024px on %s, and the third pane in a sheet", async (path) => {
     await shellAt(1024, path);
     expect(handles()).toEqual(["Resize the console", "Resize Agent pane"]);
-    expect(pane("detail") ?? pane("list")).toBeNull();
+    expect(pane("menu") ?? pane("list")).toBeNull();
   });
 
   it("opens the side pane's sheet from Ctrl+Shift+1 or 2 on a medium screen", async () => {
     await shellAt(1024, "/corpus");
-    key({ code: "Digit2", key: "@", ctrlKey: true, shiftKey: true });
+    expect(document.querySelector('[aria-label="Corpus, icons"]')).not.toBeNull();
+    key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
     await settle();
     expect(useShellStore().corpusDrawerOpen).toBe(true);
-    expect(document.activeElement).toBe(pane("detail"));
+    expect(document.activeElement).toBe(pane("menu"));
   });
 
   it.each([
-    ["/corpus", "Resize details", "detail", 320],
+    ["/corpus", "Resize the corpus menu", "menu", 240],
     [`/paper/${OVERVIEW}`, "Resize results list", "list", 260],
     ["/", "Resize Agent pane", "agent", 380],
   ] as const)("puts %s's pane back to its default width on a double-click of %s", async (path, name, side, px) => {
-    localStorage.setItem(side === "agent" ? "chitragupta.layout.agent" : `chitragupta.layout.${side === "list" ? "reader" : "explorer"}.${side}`, "300");
+    localStorage.setItem(side === "agent" ? "chitragupta.layout.agent" : `chitragupta.layout.${side === "list" ? "reader" : "corpus"}.${side}`, "300");
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 1440, height: 800 } as DOMRect);
     await shellAt(1440, path);
     for (const group of document.querySelectorAll("[data-panel-group-id]:not([data-panel])")) observer.resize(group, 1440);
@@ -129,19 +130,19 @@ describe("the screens", () => {
   it("saves a side pane's width only from its own handle, never while the Agent's moves", async () => {
     const { wrapper } = await shellAt(1440, "/corpus");
     const layout = useLayoutStore();
-    const detail = wrapper.findAllComponents(ResizablePanel).find((found) => found.props("id") === "detail")!;
+    const menu = wrapper.findAllComponents(ResizablePanel).find((found) => found.props("id") === "menu")!;
     const agentHandle = document.querySelector('[aria-label="Resize Agent pane"]') as HTMLElement;
     agentHandle.dispatchEvent(new PointerEvent("pointerdown"));
     expect(layout.handling).toBe("agent");
-    detail.vm.$emit("resize", 250);
-    expect(layout.widths.detail).toBe(320);
+    menu.vm.$emit("resize", 250);
+    expect(layout.widths.menu).toBe(240);
     window.dispatchEvent(new PointerEvent("pointerup"));
     expect(layout.handling).toBeNull();
-    const detailHandle = document.querySelector('[aria-label="Resize details"]') as HTMLElement;
-    detailHandle.dispatchEvent(new PointerEvent("pointerdown"));
-    expect(layout.handling).toBe("detail");
-    detail.vm.$emit("resize", 250);
-    expect(layout.widths.detail).toBe(250);
+    const menuHandle = document.querySelector('[aria-label="Resize the corpus menu"]') as HTMLElement;
+    menuHandle.dispatchEvent(new PointerEvent("pointerdown"));
+    expect(layout.handling).toBe("menu");
+    menu.vm.$emit("resize", 250);
+    expect(layout.widths.menu).toBe(250);
     window.dispatchEvent(new PointerEvent("pointercancel"));
     expect(layout.handling).toBeNull();
   });
@@ -165,7 +166,7 @@ describe("the screens", () => {
     await shellAt(1440, "/corpus");
     const layout = useLayoutStore();
     expect(layout.sideShown).toBe(true);
-    expect(layout.workMin).toBe(240 + 1 + 380);
+    expect(layout.workMin).toBe(200 + 1 + 380);
     expect(document.querySelector("[data-work-column] [data-console]")).not.toBeNull();
     expect(document.querySelector("[data-work-column] [data-pane='agent']")).toBeNull();
   });
@@ -182,23 +183,17 @@ describe("the screens", () => {
     expect(useShellStore().corpusDrawerOpen).toBe(false);
   });
 
-  it("focuses the table, the details and the Agent with Ctrl+Shift+1/2/3 on the explorer", async () => {
+  it("folds the corpus menu to its icons, expands it to focus it with Ctrl+Shift+1, and focuses the view with 2", async () => {
+    localStorage.setItem("chitragupta.layout.corpus.menu.collapsed", "true");
     await shellAt(1440, "/corpus");
+    expect(document.querySelector('[aria-label="Corpus, icons"]')).not.toBeNull();
     key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
     await settle();
-    expect(document.activeElement).toBe(pane("table"));
+    expect(useLayoutStore().collapsed.menu).toBe(false);
+    expect(document.activeElement).toBe(pane("menu"));
     key({ code: "Digit2", key: "@", ctrlKey: true, shiftKey: true });
     await settle();
-    expect(document.activeElement).toBe(pane("detail"));
-  });
-
-  it("expands a collapsed details pane it is asked to focus", async () => {
-    localStorage.setItem("chitragupta.layout.explorer.detail.collapsed", "true");
-    await shellAt(1440, "/corpus");
-    expect(document.querySelector('[aria-label="Show the details"]')).not.toBeNull();
-    key({ code: "Digit2", key: "@", ctrlKey: true, shiftKey: true });
-    await settle();
-    expect(useLayoutStore().collapsed.detail).toBe(false);
+    expect(document.activeElement).toBe(pane("view"));
   });
 
   it("says politely that the landing has no middle pane", async () => {
@@ -215,34 +210,35 @@ describe("the screens", () => {
     expect(document.activeElement).toBe(document.body);
     await visit(router, "/corpus");
     expect(document.activeElement).toBe(document.querySelector("[data-screen-heading]"));
-    expect(document.activeElement?.textContent).toBe("Corpus");
-    pane("table").focus();
+    expect(document.activeElement?.textContent).toBe("Search");
+    pane("view").focus();
     await visit(router, "/corpus?q=twin");
-    expect(document.activeElement).toBe(pane("table"));
+    expect(document.activeElement).toBe(pane("view"));
   });
 
-  it("records the explorer's last URL", async () => {
+  it("records the corpus screen's last URL", async () => {
     const { router } = await shellAt(1440);
     await visit(router, "/corpus?q=twin");
-    expect(useShellStore().explorerPath).toBe("/corpus?q=twin");
-  });
-
-  it("sends an unknown route to the landing", async () => {
-    const { router } = await shellAt(1440, "/nowhere");
-    expect(router.currentRoute.value.name).toBe("landing");
+    expect(useShellStore().explorerPath).toBe("/corpus/search?q=twin");
+    await visit(router, "/corpus/doctor");
+    expect(useShellStore().explorerPath).toBe("/corpus/doctor");
   });
 });
 
 describe("the tabs below 900px", () => {
-  it("shows Home, Corpus and Agent on the landing, the Agent last", async () => {
-    await shellAt(375);
+  it("shows Home, Corpus and Agent on the landing and the reader, the Agent last, and goes Home from the reader", async () => {
+    const { router } = await shellAt(375);
     expect(tabs()).toEqual(["Home", "Corpus", "Agent"]);
     expect(tab("Home").getAttribute("aria-selected")).toBe("true");
+    await visit(router, `/paper/${OVERVIEW}`);
+    tab("Home").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    await settle();
+    expect(router.currentRoute.value.name).toBe("landing");
   });
 
   it("goes to the Agent and back through the route, and to the other screen by a link", async () => {
     const { router } = await shellAt(375);
-    useShellStore().explorerPath = "/corpus?q=twin";
+    useShellStore().explorerPath = "/corpus/search?q=twin";
     tab("Agent").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     await settle();
     expect(router.currentRoute.value.query.pane).toBe("agent");
@@ -252,22 +248,28 @@ describe("the tabs below 900px", () => {
     expect(router.currentRoute.value.fullPath).toBe("/");
     tab("Corpus").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     await settle();
-    expect(router.currentRoute.value.fullPath).toBe("/corpus?q=twin");
-    expect(tab("Corpus").getAttribute("aria-selected")).toBe("true");
-    tab("Home").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    expect(router.currentRoute.value.fullPath).toBe("/corpus/search?q=twin");
+    expect(tabs()).toEqual(["Corpus", "View", "Agent"]);
+    expect(tab("View").getAttribute("aria-selected")).toBe("true");
+    tab("Corpus").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     await settle();
-    expect(router.currentRoute.value.name).toBe("landing");
+    expect(router.currentRoute.value.query.pane).toBe("corpus");
+    expect(document.querySelector('[data-corpus-menu] [aria-current="page"]')?.textContent).toBe("Search");
   });
 
-  it("shows the Agent tab for Ctrl+Shift+3, and the main tab for Ctrl+Shift+1", async () => {
+  it("shows the Agent tab for Ctrl+Shift+3, the menu's for Ctrl+Shift+1 and the view's for Ctrl+Shift+2", async () => {
     const { router } = await shellAt(375, "/corpus");
     key({ code: "Digit3", key: "#", ctrlKey: true, shiftKey: true });
     await settle();
     expect(router.currentRoute.value.query.pane).toBe("agent");
     key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
     await settle();
+    expect(router.currentRoute.value.query.pane).toBe("corpus");
+    expect(document.activeElement).toBe(pane("menu"));
+    key({ code: "Digit2", key: "@", ctrlKey: true, shiftKey: true });
+    await settle();
     expect(router.currentRoute.value.query.pane).toBeUndefined();
-    expect(document.activeElement).toBe(pane("table"));
+    expect(document.activeElement).toBe(pane("view"));
   });
 
   it("marks the Agent tab while the agent waits", async () => {

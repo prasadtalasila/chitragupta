@@ -4,7 +4,7 @@ import { nextTick } from "vue";
 
 import { adoptToken, getBlob, Refusal } from "@/api/client";
 import { getOutput, postWrite } from "@/api/outputs";
-import { WRITE_VIEWS, writeView, type WriteView } from "@/commands/specs";
+import { WRITE_VIEWS, writeView, type WriteView } from "@/runs/specs";
 import { filesOf, isPdf, nameOf, open, save } from "@/outputs/files";
 import OutputFiles from "@/outputs/OutputFiles.vue";
 

@@ -19,8 +19,7 @@ const uncovered = computed(() => topics.graph.value!.uncovered.length);
     <TopicSearch :suggest="graph" />
     <TopicPickers />
     <GroupsSlider />
-    <Button variant="outline" size="sm" class="ms-auto" :aria-pressed="topics.settings.answer === 'grid'" data-ask="grid" @click="topics.ask('grid')">Disagreement grid</Button>
     <p v-if="topics.capped" role="status" class="text-muted-foreground basis-full text-xs">Papers show for three topics at a time: close one before opening another.</p>
-    <Button v-if="uncovered" variant="outline" size="sm" :aria-pressed="topics.settings.answer === 'uncovered'" data-ask="uncovered" @click="topics.ask('uncovered')">Uncovered · {{ uncovered }}</Button>
+    <Button v-if="uncovered" variant="outline" size="sm" class="ms-auto" :aria-pressed="topics.settings.answer === 'uncovered'" data-ask="uncovered" @click="topics.ask('uncovered')">Uncovered · {{ uncovered }}</Button>
   </div>
 </template>

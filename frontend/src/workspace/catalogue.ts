@@ -125,6 +125,9 @@ export const RUN_LABELS: Readonly<Partial<Record<Run, string>>> = {
   "GET /api/review/agenda": "Show the agenda",
   "POST /api/review/agenda": "Rerun the agenda",
   "POST /api/review/agenda/baseline": "Recheck the agenda",
+  "GET /api/corpus/topics": "Show the matches",
+  "GET /api/corpus/discover": "Ask",
+  "GET /api/doctor": "Check the toolchain",
 };
 
 export const GUIDED_IDS: readonly string[] = CATALOGUE.filter((found) => found.guided).map((found) => found.id);

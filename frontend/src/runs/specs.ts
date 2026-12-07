@@ -38,7 +38,7 @@ export interface WriteView extends ReadView {
 
 const ROOT = "../api/generated/params/";
 
-// Lazy: each spec is its own chunk, so the Commands screen loads only the ones it shows.
+// Lazy: each spec is its own chunk, so a view loads only the ones it shows.
 const SPECS = import.meta.glob<Spec>(
   ["../api/generated/params/**/*.json", "!../api/generated/params/read-views.json", "!../api/generated/params/write-views.json"],
   { import: "default" },
