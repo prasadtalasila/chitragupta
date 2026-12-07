@@ -18,7 +18,7 @@ const SECTIONS = ["1. Introduction", "2. Keeping the twin true", "3. Gaps"].map(
 }));
 
 function picked(fields: Record<string, unknown> = {}) {
-  return { draft: SURVEY, outline: "o", heading: SECTIONS[1]!.heading, section: 2, added: true, skeleton: false, entry: "- x", expect: "f".repeat(64), ...fields };
+  return { draft: SURVEY, outline: "o", heading: SECTIONS[1]!.heading, section: 2, added: true, skeleton: false, entry: "- x", command: "python -m chitragupta.draft dossier pick --json", notes: [], expect: "f".repeat(64), ...fields };
 }
 
 beforeEach(() => {

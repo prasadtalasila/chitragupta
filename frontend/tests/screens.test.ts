@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
 import * as client from "@/api/client";
+import { ResizableHandle, ResizablePanel } from "@/components/ui/resizable";
 import AppShell from "@/shell/AppShell.vue";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
@@ -87,9 +88,9 @@ describe("the screens", () => {
   });
 
   it.each([
-    ["/", ["Resize Agent pane"], "Home"],
-    ["/corpus", ["Resize details", "Resize Agent pane"], "Corpus"],
-    [`/paper/${OVERVIEW}`, ["Resize results list", "Resize Agent pane"], "Paper"],
+    ["/", ["Resize the console", "Resize Agent pane"], "Home"],
+    ["/corpus", ["Resize details", "Resize the console", "Resize Agent pane"], "Corpus"],
+    [`/paper/${OVERVIEW}`, ["Resize results list", "Resize the console", "Resize Agent pane"], "Paper"],
   ])("names the handles of %s at 1440px and gives it a heading", async (path, named, heading) => {
     await shellAt(1440, path);
     expect(handles()).toEqual(named);
@@ -98,7 +99,7 @@ describe("the screens", () => {
 
   it.each(["/", "/corpus", `/paper/${OVERVIEW}`])("keeps one handle at 1024px on %s, and the third pane in a sheet", async (path) => {
     await shellAt(1024, path);
-    expect(handles()).toEqual(["Resize Agent pane"]);
+    expect(handles()).toEqual(["Resize the console", "Resize Agent pane"]);
     expect(pane("detail") ?? pane("list")).toBeNull();
   });
 
@@ -125,36 +126,48 @@ describe("the screens", () => {
     expect(useLayoutStore().widths[side]).toBe(px);
   });
 
-  it("holds every panel but a focused handle's neighbours at its width, and lets go on blur", async () => {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 300.6, height: 800 } as DOMRect);
-    await shellAt(1440, "/corpus");
+  it("saves a side pane's width only from its own handle, never while the Agent's moves", async () => {
+    const { wrapper } = await shellAt(1440, "/corpus");
     const layout = useLayoutStore();
+    const detail = wrapper.findAllComponents(ResizablePanel).find((found) => found.props("id") === "detail")!;
     const agentHandle = document.querySelector('[aria-label="Resize Agent pane"]') as HTMLElement;
-    agentHandle.dispatchEvent(new FocusEvent("focus"));
-    expect(layout.pins).toEqual({ table: 299 });
-    expect(layout.flexMin("table")).toBeCloseTo((299 / 1438) * 100);
-    document.body.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
-    expect(layout.pins).toEqual({});
-    agentHandle.dispatchEvent(new FocusEvent("focus"));
-    agentHandle.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
-    layout.setWidth(1440);
-    expect(layout.pins).toEqual({ table: 299 });
-    layout.setWidth(1300);
-    expect(layout.pins).toEqual({});
+    agentHandle.dispatchEvent(new PointerEvent("pointerdown"));
+    expect(layout.handling).toBe("agent");
+    detail.vm.$emit("resize", 250);
+    expect(layout.widths.detail).toBe(320);
+    window.dispatchEvent(new PointerEvent("pointerup"));
+    expect(layout.handling).toBeNull();
     const detailHandle = document.querySelector('[aria-label="Resize details"]') as HTMLElement;
     detailHandle.dispatchEvent(new PointerEvent("pointerdown"));
-    detailHandle.dispatchEvent(new FocusEvent("focus"));
-    expect(layout.pins).toEqual({});
-    window.dispatchEvent(new PointerEvent("pointerup"));
-    detailHandle.dispatchEvent(new FocusEvent("focus"));
-    expect(layout.pins).toEqual({ agent: 299 });
+    expect(layout.handling).toBe("detail");
+    detail.vm.$emit("resize", 250);
+    expect(layout.widths.detail).toBe(250);
+    window.dispatchEvent(new PointerEvent("pointercancel"));
+    expect(layout.handling).toBeNull();
   });
 
-  it("holds no collapsed panel", async () => {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 40, height: 800 } as DOMRect);
+  it("holds the side pane's form while a pointer drags a handle, and lets go when the drag or the window changes", async () => {
+    const { wrapper } = await shellAt(1440, "/corpus");
+    const layout = useLayoutStore();
+    const handle = wrapper.findAllComponents(ResizableHandle).at(-1)!;
+    handle.vm.$emit("dragging", true);
+    expect(layout.heldYield).toBe(false);
+    handle.vm.$emit("dragging", false);
+    expect(layout.heldYield).toBeNull();
+    layout.holdYield(true);
+    layout.setWidth(layout.width);
+    expect(layout.heldYield).toBe(false);
+    layout.setWidth(1300);
+    expect(layout.heldYield).toBeNull();
+  });
+
+  it("keeps the side pane's minimum and the flexible pane's in the work column, under which the console sits", async () => {
     await shellAt(1440, "/corpus");
-    document.querySelector('[aria-label="Resize Agent pane"]')?.dispatchEvent(new FocusEvent("focus"));
-    expect(useLayoutStore().pins).toEqual({});
+    const layout = useLayoutStore();
+    expect(layout.sideShown).toBe(true);
+    expect(layout.workMin).toBe(240 + 1 + 380);
+    expect(document.querySelector("[data-work-column] [data-console]")).not.toBeNull();
+    expect(document.querySelector("[data-work-column] [data-pane='agent']")).toBeNull();
   });
 
   it("holds the results list in a left sheet on a medium screen", async () => {

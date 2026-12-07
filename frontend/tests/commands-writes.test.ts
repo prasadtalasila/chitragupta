@@ -10,6 +10,7 @@ import * as authored from "@/authored/confirm";
 import CommandView from "@/commands/CommandView.vue";
 import { READ_VIEWS, writeView } from "@/commands/specs";
 import type { View } from "@/stores/commands";
+import { useConsoleStore } from "@/stores/console";
 
 import { dossierList } from "./commands-data";
 
@@ -54,6 +55,7 @@ describe("a read view's filing button", () => {
     expect(outputs.postWrite).toHaveBeenCalledWith(writeView("/api/review/agenda"), { draft: DRAFT });
     expect(commands.getView).not.toHaveBeenCalled();
     expect(wrapper.find('[aria-label="Download survey.agenda.md"]').exists()).toBe(true);
+    expect(useConsoleStore().entries).toHaveLength(1);
   });
 
   it("leaves out a field its route refuses", async () => {

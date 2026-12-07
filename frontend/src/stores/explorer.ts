@@ -9,6 +9,7 @@ import { loadProblem } from "@/api/problems";
 import { emptyQuery, type ExplorerQuery, rowsKey } from "@/explorer/query";
 import { type Outcome, schedule } from "@/search/schedule";
 
+import { useConsoleStore } from "./console";
 import type { Region } from "./status";
 
 // A bound on memory, and enough for a way back to find its rows with no request.
@@ -50,7 +51,15 @@ export const useExplorerStore = defineStore("explorer", () => {
     }
   }
 
+  // Only a search the person typed is a run of theirs; the table's own listing is not.
+  function log(at: string, outcome: Outcome<LedgerPayload>): void {
+    if (!asked.get(at)!.q.trim()) return;
+    if (outcome.ok) useConsoleStore().payload(outcome.value);
+    else useConsoleStore().refused("corpus ledger", outcome.error);
+  }
+
   function deliver(at: string, outcome: Outcome<LedgerPayload>): void {
+    log(at, outcome);
     asked.delete(at);
     try {
       if (!outcome.ok) throw outcome.error;

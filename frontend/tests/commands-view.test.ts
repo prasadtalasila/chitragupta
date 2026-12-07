@@ -10,6 +10,7 @@ import CommandView from "@/commands/CommandView.vue";
 import { READ_VIEWS, type ReadView, type Spec } from "@/commands/specs";
 import * as specs from "@/commands/specs";
 import { useConnectionStore } from "@/stores/connection";
+import { useConsoleStore } from "@/stores/console";
 
 import { COVERAGE_VIEW, DOCTOR_VIEW, dossierList, GATE_VIEW, LIST_VIEW, SPEC, VIEW } from "./commands-data";
 
@@ -92,6 +93,7 @@ describe("CommandView", () => {
     await flushPromises();
     expect(wrapper.get("section").attributes("aria-busy")).toBeUndefined();
     expect(wrapper.findAll("td").map((cell) => cell.text())).toEqual(["1", "uncited"]);
+    expect(useConsoleStore().last).toMatchObject({ command: "c", text: "Findings:\n  Line: 1, Kind: uncited" });
   });
 
   it("says nothing to report for an empty payload", async () => {
@@ -109,6 +111,7 @@ describe("CommandView", () => {
     await wrapper.get("form").trigger("submit");
     await flushPromises();
     expect(wrapper.get('section > [role="alert"]').text()).toBe("There is no ledger yet.");
+    expect(useConsoleStore().last).toMatchObject({ title: VIEW.leaf, text: "There is no ledger yet.", failed: true });
   });
 
   it("shows a 422 under the field it names, or above the report when it names none", async () => {

@@ -4,7 +4,9 @@ import { markRaw } from "vue";
 import { HINT, noticeOf, retryDelay } from "@/agent/problems";
 import { Refusal } from "@/api/client";
 import { cancelJob, currentJob, type EnrichBody, type JobMessage, type JobReader, type JobState, openJob, startEnrich, startSync, type SyncBody, type Verb } from "@/api/jobs";
-import { applyMessage, emptyView, type Listed, outcomeWord } from "@/jobs/reduce";
+import { consoleText, shellCommand } from "@/console/text";
+import { applyMessage, emptyView, type JobView, type Listed, outcomeWord } from "@/jobs/reduce";
+import { useConsoleStore } from "@/stores/console";
 import { useCorpusStore } from "@/stores/corpus";
 import { useLandingStore } from "@/stores/landing";
 import { usePaperStore } from "@/stores/paper";
@@ -25,6 +27,11 @@ export function streamProblem(error: unknown): string | null {
   if (error.code === "401" || error.code === "403") return `The server refused this page (${error.code}). ${HINT}`;
   if (error.code === "404") return "The server no longer knows this job; it may have restarted.";
   return `The job's progress could not be read (${error.code}).`;
+}
+
+function jobText(view: JobView): string {
+  const ended = view.terminal ? [consoleText(Object.fromEntries(Object.entries(view.terminal).filter(([key]) => key !== "kind")))] : [];
+  return [...view.notices, ...ended].join("\n");
 }
 
 // The read views a finished job may have changed, each asked again only if it was loaded.
@@ -54,6 +61,8 @@ export const useJobsStore = defineStore("jobs", {
     // The stale keys the last sync in this server reported, for the confirmation to list.
     lastStale: null as Listed[] | null,
     announcement: "",
+    // The console entry of the job a person started here, which its lines update.
+    entry: null as number | null,
     control: markRaw<Control>({ controller: null, timer: null, attempt: 0 }),
   }),
   getters: {
@@ -86,8 +95,10 @@ export const useJobsStore = defineStore("jobs", {
       this.$patch({ starting: true, notice: null });
       try {
         const job = verb === "corpus sync" ? await startSync(body as SyncBody) : await startEnrich(body as EnrichBody);
+        this.entry = useConsoleStore().add({ command: job.command && shellCommand(job.command), title: verb, text: "", failed: false, running: true });
         await this.follow(job, true);
       } catch (error) {
+        useConsoleStore().refused(verb, error);
         this.notice = noticeOf(error);
         if (error instanceof Refusal && error.refusal?.reason === "conflict") await this.find();
       } finally {
@@ -140,12 +151,18 @@ export const useJobsStore = defineStore("jobs", {
       this.control.attempt = 0;
       const before = this.view.job?.state;
       if (!applyMessage(this.view, message)) return;
+      if (this.entry !== null) {
+        const command = this.view.job?.command;
+        useConsoleStore().update(this.entry, { text: jobText(this.view), ...(command ? { command: shellCommand(command) } : {}) });
+      }
       if (before !== "ended" && this.view.job?.state === "ended") this.ended(this.view.job);
     },
     ended(job: JobState): void {
       this.ledgerEpoch += 1;
       this.seen = this.open;
       this.announcement = `${NAMES[job.verb]} ended: ${outcomeWord(job)}.`;
+      if (this.entry !== null) useConsoleStore().update(this.entry, { running: false, failed: ![null, "result"].includes(job.outcome), ended: this.announcement });
+      this.entry = null;
       if (job.verb === "corpus sync") this.lastStale = [...this.view.stale];
       refreshReads();
     },

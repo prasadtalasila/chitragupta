@@ -3,10 +3,11 @@ import { computed, ref, watch } from "vue";
 
 import { ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import ConsolePane from "@/console/ConsolePane.vue";
+import { PAPER_MIN } from "@/layout/tiers";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
-import { useFarRestore } from "./farRestore";
 import NarrowTabs from "./NarrowTabs.vue";
 import PaneHandle from "./PaneHandle.vue";
 import { hostId } from "./panes";
@@ -21,16 +22,6 @@ const spec = computed(() => SCREENS[props.screen]);
 const before = computed(() => Boolean(spec.value.before));
 const side = ref<InstanceType<typeof SidePanel> | null>(null);
 const agent = ref<InstanceType<typeof SidePanel> | null>(null);
-const flex = ref<{ resize(percent: number): void } | null>(null);
-const threePanes = computed(() => layout.tier === "wide" && spec.value.side !== null);
-// The Agent is last, and a move resizes the panel left of an edge, so it is never the Agent.
-const far = useFarRestore(
-  () => spec.value.flex,
-  (id, px, group) => {
-    if (id === spec.value.flex) flex.value!.resize((px / group) * 100);
-    else side.value!.resize(px);
-  },
-);
 
 // Focus goes back to what opened the drawer, such as the icon strip, which Reka cannot know when it opened by state.
 let opener: HTMLElement | null = null;
@@ -49,26 +40,33 @@ function restore(event: Event): void {
 </script>
 
 <template>
-  <ResizablePanelGroup v-if="layout.tier !== 'narrow'" :key="`${layout.tier}-${layout.yielded}`" direction="horizontal" :keyboard-resize-by="2" @layout="far.layout">
-    <template v-if="threePanes && before">
-      <SidePanel ref="side" :pane="spec.side!" :order="1" :yielded="layout.yielded">
-        <slot name="side" />
-        <template v-if="$slots.strip" #strip><slot name="strip" /></template>
-      </SidePanel>
-      <PaneHandle :pane="spec.side!" @reset="side!.reset()" @drag="far.drag" />
-    </template>
-    <ResizablePanel :id="spec.flex" ref="flex" :order="3" :min-size="layout.flexMin(spec.flex)">
-      <div v-if="layout.tier === 'medium' && $slots.strip" class="flex h-full">
-        <div class="w-14 shrink-0 border-e"><slot name="strip" /></div>
-        <div class="min-w-0 flex-1"><slot name="flex" /></div>
+  <ResizablePanelGroup v-if="layout.tier !== 'narrow'" :key="`${layout.tier}-${layout.yielded}`" direction="horizontal" :keyboard-resize-by="2">
+    <ResizablePanel id="work" :order="1" size-unit="px" :min-size="layout.workMin">
+      <div data-work-column class="flex h-full flex-col">
+        <ResizablePanelGroup direction="horizontal" class="min-h-0 flex-1" :keyboard-resize-by="2">
+          <template v-if="layout.sideShown && before">
+            <SidePanel ref="side" :pane="spec.side!" :order="1" :yielded="layout.yielded">
+              <slot name="side" />
+              <template v-if="$slots.strip" #strip><slot name="strip" /></template>
+            </SidePanel>
+            <PaneHandle :pane="spec.side!" @reset="side!.reset()" />
+          </template>
+          <ResizablePanel :id="spec.flex" :order="3" size-unit="px" :min-size="PAPER_MIN">
+            <div v-if="layout.tier === 'medium' && $slots.strip" class="flex h-full">
+              <div class="w-14 shrink-0 border-e"><slot name="strip" /></div>
+              <div class="min-w-0 flex-1"><slot name="flex" /></div>
+            </div>
+            <slot v-else name="flex" />
+          </ResizablePanel>
+          <template v-if="layout.sideShown && !before">
+            <PaneHandle :pane="spec.side!" @reset="side!.reset()" />
+            <SidePanel ref="side" :pane="spec.side!" :order="4"><slot name="side" /></SidePanel>
+          </template>
+        </ResizablePanelGroup>
+        <ConsolePane />
       </div>
-      <slot v-else name="flex" />
     </ResizablePanel>
-    <template v-if="threePanes && !before">
-      <PaneHandle :pane="spec.side!" @reset="side!.reset()" @drag="far.drag" />
-      <SidePanel ref="side" :pane="spec.side!" :order="4"><slot name="side" /></SidePanel>
-    </template>
-    <PaneHandle pane="agent" @reset="agent!.reset()" @drag="far.drag" />
+    <PaneHandle pane="agent" @reset="agent!.reset()" />
     <SidePanel ref="agent" pane="agent" :host="hostId(screen, layout.tier, 'agent')" :order="5" />
   </ResizablePanelGroup>
   <NarrowTabs v-else :screen="screen">

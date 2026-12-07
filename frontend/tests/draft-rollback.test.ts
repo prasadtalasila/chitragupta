@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAgentStore } from "@/stores/agent";
+import { useConsoleStore } from "@/stores/console";
 import { useShellStore } from "@/stores/shell";
 
 import { SESSION, settle } from "./agent-dom";
@@ -28,6 +29,18 @@ describe("the agent store's choices", () => {
     release();
     await first;
     expect(agent.choosing).toBe(false);
+    expect(useConsoleStore().last).toMatchObject({ command: null, title: `webapp: Hand ${PASSING} to the agent`, text: "Scope: read", failed: false });
+  });
+
+  it("names Take back and a refused hand-over as the webapp's own, with no command", async () => {
+    served({ "/api/agent/scope": [{ status: 200, body: { scope: "read" } }, { status: 409, body: { detail: "the agent is still working" } }] });
+    const agent = await selector(binding(PASSING));
+    await agent.bind(null);
+    await expect(agent.claim(FAILING)).resolves.not.toBeNull();
+    expect(useConsoleStore().entries.slice(-2).map((entry) => [entry.command, entry.title, entry.text, entry.failed])).toEqual([
+      [null, "webapp: Take back", "Scope: read", false],
+      [null, `webapp: Hand ${FAILING} to the agent`, "The list could not load (409: the agent is still working).", true],
+    ]);
   });
 
   it("rolls back once at a time, and says why a rollback was refused", async () => {
@@ -44,6 +57,8 @@ describe("the agent store's choices", () => {
     served({ "/api/agent/rollback": [{ status: 409, body: { detail: "the agent is still working" } }] });
     await expect(agent.rollBack()).resolves.toBe(false);
     expect(agent.rollbackNotice).toBe("the agent is still working");
+    expect(useConsoleStore().entries.filter((entry) => entry.title === "webapp: Roll back").map((entry) => entry.failed)).toEqual([false, true]);
+    expect(useConsoleStore().entries.find((entry) => entry.title === "webapp: Roll back")!.text).toContain("Restored from: a");
   });
 });
 

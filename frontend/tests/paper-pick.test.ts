@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAgentStore } from "@/stores/agent";
+import { useConsoleStore } from "@/stores/console";
 import { useShellStore } from "@/stores/shell";
 import { LAST_DRAFT, remember } from "@/paper/pick";
 import PickPopover from "@/paper/PickPopover.vue";
@@ -32,7 +33,7 @@ function targets(draft: string, fields: Record<string, unknown> = {}) {
 }
 
 function picked(fields: Record<string, unknown> = {}) {
-  return { draft: SURVEY, outline: "content/dossiers/survey/outline.md", heading: SECTIONS[1]!.heading, section: 2, added: true, skeleton: false, entry: "- x", expect: "f".repeat(64), ...fields };
+  return { draft: SURVEY, outline: "content/dossiers/survey/outline.md", heading: SECTIONS[1]!.heading, section: 2, added: true, skeleton: false, entry: "- x", command: "python -m chitragupta.draft dossier pick --json", notes: [], expect: "f".repeat(64), ...fields };
 }
 
 function server(plan: { targets?: (draft: string | null) => unknown; pick?: () => Promise<unknown> } = {}) {
@@ -106,6 +107,7 @@ describe("Pick ▾", () => {
     expect(body.digest).toMatch(/^[0-9a-f]{64}$/);
     expect(Object.keys(body)).not.toContain("text");
     await vi.waitFor(() => expect(useShellStore().toast?.text).toContain("Picked into §2"));
+    expect(useConsoleStore().last).toMatchObject({ command: "chitragupta draft dossier pick", failed: false });
     expect(useShellStore().picked[`${OVERVIEW}#1`]).toBe("✓ Picked into §2 2. Keeping the twin true");
     expect(localStorage.getItem(LAST_DRAFT)).toBe(String(body.draft));
   });

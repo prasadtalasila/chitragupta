@@ -140,12 +140,12 @@ describe("layout", () => {
     const layout = useLayoutStore();
     layout.setScreen("draft");
     layout.setWidth(1440);
-    const group = 1440 - 2 * HANDLE;
-    const paper = (layout.flexMin("step") / 100) * group;
-    layout.resize("agent", group - 280 - paper);
+    layout.resize("agent", 1440 - 2 * HANDLE - layout.px.rail - PAPER_MIN);
     expect(layout.tier).toBe("wide");
     expect(layout.yielded).toBe(false);
-    expect(paper).toBeCloseTo(PAPER_MIN);
+    expect(layout.workMin).toBe(200 + HANDLE + PAPER_MIN);
+    layout.setWidth(1024);
+    expect(layout.workMin).toBe(PAPER_MIN);
   });
 
   it("chooses the tier from the minimums and fits saved widths beside the flexible pane", () => {

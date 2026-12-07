@@ -114,9 +114,9 @@ describe("the layouts", () => {
     const layout = useLayoutStore();
     const target = handle("Resize Agent pane");
     target.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-    expect(layout.handling).toBe(true);
+    expect(layout.handling).toBe("agent");
     target.dispatchEvent(type === "blur" ? new FocusEvent("blur") : new KeyboardEvent("keyup", { key: "ArrowLeft", bubbles: true }));
-    expect(layout.handling).toBe(false);
+    expect(layout.handling).toBeNull();
   });
 
   it("resets the Agent on a medium screen too", async () => {

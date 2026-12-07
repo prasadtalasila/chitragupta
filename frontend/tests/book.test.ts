@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as steps from "@/api/steps";
 import AppShell from "@/shell/AppShell.vue";
+import { useConsoleStore } from "@/stores/console";
 import { useLayoutStore } from "@/stores/layout";
 
 import { BOOK, bookServer, type BookPlan, pipeline, UNIT_DRAFT } from "./book-data";
@@ -116,6 +117,7 @@ describe("the book at 1440px", () => {
     button("Show agenda").click();
     await settle();
     expect(dialogText()).toContain("A missing citekey");
+    expect(useConsoleStore().entries.map((entry) => entry.failed)).toEqual([false, false, false, false, false, false]);
   });
 
   it.each(["assembled", "stale"] as const)("gates the book's book.tex from an Assemble stop that is %s", async (state) => {

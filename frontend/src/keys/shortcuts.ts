@@ -7,6 +7,7 @@ export type Action =
   | "focus-paper"
   | "focus-agent"
   | "home"
+  | "console"
   | "help"
   | "shortcuts"
   | "escape"
@@ -37,6 +38,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { action: "focus-paper", keys: "Ctrl+Shift+2", description: "Focus the Paper pane", code: "Digit2", ctrl: true, shift: true },
   { action: "focus-agent", keys: "Ctrl+Shift+3", description: "Focus the Agent pane", code: "Digit3", ctrl: true, shift: true },
   { action: "home", keys: "Ctrl+Shift+0", description: "Go to the home screen", code: "Digit0", ctrl: true, shift: true },
+  { action: "console", keys: "Ctrl+Shift+`", description: "Open or fold the console", code: "Backquote", ctrl: true, shift: true },
   { action: "help", keys: "F1", description: "Open Help", key: "F1" },
   { action: "shortcuts", keys: "Ctrl+/", description: "Show this list of shortcuts", key: "/", primary: true },
   { action: "escape", keys: "Esc", description: "Close a drawer or dialog, leave a text box, or clear the search", key: "Escape" },

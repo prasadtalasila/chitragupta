@@ -1,11 +1,15 @@
 import { defineStore } from "pinia";
 
-import { clamped, DEFAULTS, fitted, foldedWidth, ICON, MINIMUMS, parseWidth, type SidePane, toPercent } from "@/layout/sizes";
+import { clamped, DEFAULTS, fitted, foldedWidth, ICON, MINIMUMS, parseWidth, type SidePane } from "@/layout/sizes";
 import { fit, HANDLE, PAPER_MIN, type Tier, yieldsAt } from "@/layout/tiers";
 import { readItem, storageOf, writeItem } from "@/lib/storage";
 import { type Screen, SCREENS } from "@/shell/screens";
 
 export const AGENT_KEY = "chitragupta.layout.agent";
+export const CONSOLE_OPEN_KEY = "chitragupta.layout.console.open";
+export const CONSOLE_HEIGHT_KEY = "chitragupta.layout.console.height";
+export const CONSOLE_HEIGHT = 200;
+export const CONSOLE_MIN = 80;
 
 // Each side pane but the Agent belongs to one screen.
 const HOME: Readonly<Record<Exclude<SidePane, "agent">, Screen>> = {
@@ -47,13 +51,14 @@ export const useLayoutStore = defineStore("layout", {
     screen: "landing" as Screen,
     widths: savedWidths(),
     folds: savedFolds(),
-    // Px minimums held while a handle is in use, so a drag moves only the handle's two neighbours.
-    pins: {} as Record<string, number>,
-    // Set while a person works a handle. Reka also reports the layout it refits to a group whose width changed
-    // before the shell's, collapsing panes on the way to another tier; only a person's resize is saved.
-    handling: false,
+    consoleOpen: readItem(local(), CONSOLE_OPEN_KEY) !== "false",
+    consoleHeight: Math.max(CONSOLE_MIN, parseWidth(readItem(local(), CONSOLE_HEIGHT_KEY), CONSOLE_HEIGHT)),
+    // The pane whose handle a person works. Reka also reports the layout it refits to a group whose width changed
+    // before the shell's, collapsing panes on the way to another tier, and the work column's group when the Agent's
+    // handle moves; only a person's resize of a pane by its own handle is saved.
+    handling: null as SidePane | null,
     // The yield a pointer drag began with, kept until it ends: a change of it lays the group out afresh, which drops
-    // the drag before the panes beyond its handle can be put back.
+    // the drag.
     heldYield: null as boolean | null,
   }),
   getters: {
@@ -91,17 +96,20 @@ export const useLayoutStore = defineStore("layout", {
       const room = state.width - this.beside.length * HANDLE - (this.yielded ? ICON : 0) - PAPER_MIN;
       return fitted(this.clampedPx, shown, room);
     },
-    // A flexible pane's minimum, as Reka's percentage of the group, whose width leaves out the handles.
-    flexMin(state): (id: string) => number {
-      return (id) => toPercent(state.pins[id] ?? PAPER_MIN, state.width - this.beside.length * HANDLE);
+    // Whether the side pane is in the work column's group beside the flexible pane.
+    sideShown(state): boolean {
+      return this.tier === "wide" && SCREENS[state.screen].side !== null;
+    },
+    // The work column's minimum in px: the side pane's own minimum, or its icon form, beside the flexible pane's. It
+    // reads no saved width, so no drag changes it: a change of a minimum lays its group out afresh, dropping the drag.
+    workMin(state): number {
+      const side = SCREENS[state.screen].side;
+      return (this.sideShown ? (this.yielded ? ICON : MINIMUMS[side!]) + HANDLE : 0) + PAPER_MIN;
     },
   },
   actions: {
     setWidth(width: number): void {
-      if (width !== this.width) {
-        this.pins = {};
-        this.heldYield = null;
-      }
+      if (width !== this.width) this.heldYield = null;
       this.width = width;
     },
     setScreen(screen: Screen): void {
@@ -116,17 +124,19 @@ export const useLayoutStore = defineStore("layout", {
       this.widths[pane] = Math.round(px);
       writeItem(local(), paneKey(pane), String(this.widths[pane]));
     },
-    handle(handling: boolean): void {
+    handle(handling: SidePane | null): void {
       this.handling = handling;
     },
     holdYield(held: boolean): void {
       this.heldYield = held ? this.yielded : null;
     },
-    pin(pins: Record<string, number>): void {
-      this.pins = pins;
+    setConsoleOpen(open: boolean): void {
+      this.consoleOpen = open;
+      writeItem(local(), CONSOLE_OPEN_KEY, String(open));
     },
-    unpin(): void {
-      this.pins = {};
+    setConsoleHeight(px: number): void {
+      this.consoleHeight = Math.max(CONSOLE_MIN, Math.round(px));
+      writeItem(local(), CONSOLE_HEIGHT_KEY, String(this.consoleHeight));
     },
     setCollapsed(pane: SidePane, collapsed: boolean): void {
       const key = collapsedKey(pane, this.screen);

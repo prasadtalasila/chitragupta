@@ -70,7 +70,7 @@ describe("the Commands screen at 1440px", () => {
   it("draws the list by layer, the view and the Agent, and asks for a choice", async () => {
     await at("/commands");
     expect(useLayoutStore().tier).toBe("wide");
-    expect(handles()).toEqual(["Resize commands list", "Resize Agent pane"]);
+    expect(handles()).toEqual(["Resize commands list", "Resize the console", "Resize Agent pane"]);
     expect(layers()).toEqual(["Corpus", "Draft", "Review", "Doctor", "Figure"]);
     expect(list().querySelectorAll("a")).toHaveLength(LISTED.length);
     expect(document.querySelector("[data-screen-heading]")?.textContent).toBe("Commands");
@@ -130,7 +130,7 @@ describe("the Commands screen at 1024px", () => {
   it("keeps the view and the Agent, and opens the list in a sheet that a choice closes", async () => {
     const { router } = await at("/commands/doctor", 1024);
     expect(useLayoutStore().tier).toBe("medium");
-    expect(handles()).toEqual(["Resize Agent pane"]);
+    expect(handles()).toEqual(["Resize the console", "Resize Agent pane"]);
     expect(document.querySelector('[data-pane="commands"]')).toBeNull();
     button("All commands").click();
     await settle();

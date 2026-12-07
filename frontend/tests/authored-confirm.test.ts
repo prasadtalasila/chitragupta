@@ -5,6 +5,7 @@ import * as client from "@/api/client";
 import { authoredShown, confirmThen } from "@/authored/confirm";
 import ConfirmWrite from "@/authored/ConfirmWrite.vue";
 import { OFFLINE, PAUSE, useConfirmStore } from "@/stores/confirm";
+import { useConsoleStore } from "@/stores/console";
 
 import { answer } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
@@ -51,6 +52,7 @@ describe("the confirmation store", () => {
     expect(await done).toEqual(SNAPPED);
     expect(sent(fetcher, ROUTE)).toEqual([{ draft: DRAFT, label: "before", expect: CONFIRMED.expect }]);
     expect(store.pending).toBeNull();
+    expect(useConsoleStore().entries.map((entry) => [entry.command, entry.failed])).toEqual([[SNAPPED.payload.command, false]]);
   });
 
   it("sends nothing on cancel, and a second open settles the first with null", async () => {
@@ -63,6 +65,7 @@ describe("the confirmation store", () => {
     expect(await second).toBeNull();
     await store.go();
     expect(sent(fetcher, ROUTE)).toEqual([]);
+    expect(useConsoleStore().entries).toEqual([]);
   });
 
   it("waits for a required field, asks again a pause after typing, and remembers what was typed", async () => {
@@ -138,6 +141,7 @@ describe("the confirmation store", () => {
     await vi.waitFor(() => expect(store.confirmation).not.toBeNull());
     await store.go();
     await expect(done).rejects.toMatchObject({ detail: "This changed after you confirmed it." });
+    expect(useConsoleStore().last).toMatchObject({ command: null, title: "draft dossier snapshot", text: "This changed after you confirmed it.", failed: true });
   });
 
   it("refuses a payload its leaf's schema does not hold", async () => {

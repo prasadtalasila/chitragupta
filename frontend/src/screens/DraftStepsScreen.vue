@@ -24,6 +24,7 @@ import StepBody from "@/steps/StepBody.vue";
 import StepsIcons from "@/steps/StepsIcons.vue";
 import StepsRail from "@/steps/StepsRail.vue";
 import { useAgentStore } from "@/stores/agent";
+import { logged } from "@/stores/console";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 import { useStepsStore } from "@/stores/steps";
@@ -88,9 +89,9 @@ function openRail(id: string | null): void {
 }
 
 const READS: Partial<Record<ActionId, [string, (draft: string) => Promise<readonly string[]>]>> = {
-  "check-outline": ["Check outline", async (path) => outlineLines(await checkOutline(path))],
-  gate: ["Gate", async (path) => gateLines(await gate(path))],
-  synthesis: ["Synthesis", async (path) => synthesisLines(await synthesis(path))],
+  "check-outline": ["Check outline", async (path) => outlineLines(await logged("draft dossier outline", checkOutline(path)))],
+  gate: ["Gate", async (path) => gateLines(await logged("draft gate", gate(path)))],
+  synthesis: ["Synthesis", async (path) => synthesisLines(await logged("review synthesis", synthesis(path)))],
 };
 
 // Each write's route and the body it sends, from the payload's own draft; the result lists the files it wrote.
@@ -105,7 +106,7 @@ const WRITES: Partial<Record<ActionId, [string, string, (draft: string) => Recor
 
 async function written(path: string, body: Record<string, unknown>) {
   const view = writeView(path);
-  const payload = await postWrite(view, body);
+  const payload = await logged(view.leaf, postWrite(view, body));
   void steps.refresh(draft.value);
   return { lines: payload.notes as string[], files: filesOf(payload, view.files) };
 }
@@ -133,7 +134,7 @@ async function references() {
 }
 
 function run(id: ActionId): void {
-  if (id === "status") void steps.refresh(draft.value);
+  if (id === "status") void steps.refresh(draft.value, true);
   else if (id === "edit") editOpen.value = true;
   else if (id === "references") void reads.write(id, "References", references);
   else if (id === "snapshot") void reads.write(id, "Snapshot", snapshot);

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useConsoleStore } from "@/stores/console";
+
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { button, expectNoNumberedReference, stubLanding } from "./landing-dom";
 import { DRAFT, stepsAnswer, stepsEntry } from "./steps-data";
@@ -33,6 +35,7 @@ describe("the output step's writes", () => {
     const [, init] = fetcher.mock.calls.find(([path]) => path === "/api/draft/render")! as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({ input_path: DRAFT, output_format: "pdf" });
     expect(calls(fetcher, "steps=true")).toBe(before + 1);
+    expect(useConsoleStore().last!.text).toContain("Format: pdf");
     button("Redline").click();
     await shows('[aria-label="Download survey.diff.pdf"]');
     button("Evidence").click();

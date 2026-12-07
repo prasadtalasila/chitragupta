@@ -6,6 +6,8 @@ import { nextTick } from "vue";
 import { Refusal } from "@/api/client";
 import type { TopicGraph } from "@/api/generated/api/topic-graph";
 import * as topicsApi from "@/api/topics";
+import { shellCommand } from "@/console/text";
+import { useConsoleStore } from "@/stores/console";
 import { useTopicsStore } from "@/stores/topics";
 
 import { ANOMALY, DATA, EMERGENT, GRAPH, STANDARDS, topicsServer, TWIN } from "./topics-fixture";
@@ -28,6 +30,7 @@ describe("the topic store", () => {
     expect(server.asks).toEqual([{ groups: "8", origins: undefined }]);
     expect(store.cut.value).toEqual(DATA.groups["5"]);
     expect([store.topic.state, store.rings.state, store.answered.state, store.bridges.state, store.paper.state]).toEqual(["idle", "idle", "idle", "idle", "idle"]);
+    expect(useConsoleStore().entries.map((entry) => [entry.command ?? entry.title, entry.failed])).toEqual([[shellCommand(DATA.groups["5"]!.command), false]]);
   });
 
   it("says why a read failed, and offline when the server did not answer", async () => {

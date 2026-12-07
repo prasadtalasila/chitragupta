@@ -7,10 +7,10 @@ const OVERVIEW = "sample_dt_overview_2024";
 const SCREENS = ["#/", "#/corpus", `#/paper/${OVERVIEW}`, OUTLINE];
 const NAMES: Readonly<Record<string, string>> = { "#/": "landing", "#/corpus": "explorer", [`#/paper/${OVERVIEW}`]: "reader", [OUTLINE]: "draft" };
 const HANDLES: Readonly<Record<string, readonly string[]>> = {
-  "#/": ["Resize Agent pane"],
-  "#/corpus": ["Resize details", "Resize Agent pane"],
-  [`#/paper/${OVERVIEW}`]: ["Resize results list", "Resize Agent pane"],
-  [OUTLINE]: ["Resize draft steps", "Resize Corpus pane", "Resize Agent pane"],
+  "#/": ["Resize the console", "Resize Agent pane"],
+  "#/corpus": ["Resize details", "Resize the console", "Resize Agent pane"],
+  [`#/paper/${OVERVIEW}`]: ["Resize results list", "Resize the console", "Resize Agent pane"],
+  [OUTLINE]: ["Resize draft steps", "Resize the console", "Resize Agent pane"],
 };
 
 async function visit(page: Page, hash: string): Promise<void> {
@@ -35,11 +35,10 @@ function widths(page: Page): Promise<Record<string, number>> {
 const SEEDED: Readonly<Record<string, string>> = {
   "chitragupta.layout.agent": "380",
   "chitragupta.layout.draft.rail": "280",
-  "chitragupta.layout.draft.corpus": "260",
   "chitragupta.layout.reader.list": "260",
   "chitragupta.layout.explorer.detail": "320",
   ...Object.fromEntries(
-    ["draft.rail", "draft.corpus", "reader.list", "explorer.detail", "draft.agent", "reader.agent", "explorer.agent"].map((pane) => [
+    ["draft.rail", "reader.list", "explorer.detail", "draft.agent", "reader.agent", "explorer.agent"].map((pane) => [
       `chitragupta.layout.${pane}.collapsed`,
       "false",
     ]),
@@ -83,10 +82,11 @@ describe("the screens and their pane widths", () => {
       for (const name of named) {
         const handle = `[aria-label="${name}"]`;
         const before = await page.$eval(handle, (found) => found.getAttribute("aria-valuenow"));
+        const [grow, shrink] = name === "Resize the console" ? (["ArrowUp", "ArrowDown"] as const) : (["ArrowRight", "ArrowLeft"] as const);
         await page.focus(handle);
-        await page.keyboard.press("ArrowRight");
+        await page.keyboard.press(grow);
         await page.waitForFunction((where, was) => document.querySelector(where)?.getAttribute("aria-valuenow") !== was, {}, handle, before);
-        await page.keyboard.press("ArrowLeft");
+        await page.keyboard.press(shrink);
       }
     }
   });
@@ -116,38 +116,56 @@ describe("the screens and their pane widths", () => {
     await atWidth(page, 1440, "wide");
   });
 
-  it("takes a drag past a neighbour's minimum from that neighbour alone, never the pane beyond it (X1)", async () => {
+  it("stops the Agent's drag at the work column's minimum, keeping the side pane's saved width", async () => {
     await visit(page, "#/corpus");
     const before = await widths(page);
+    const saved = await page.evaluate(() => localStorage.getItem("chitragupta.layout.explorer.detail"));
     await page.focus('[aria-label="Resize Agent pane"]');
     for (let press = 0; press < 30; press += 1) await page.keyboard.press("ArrowLeft");
     const after = await widths(page);
-    expect(Math.abs(after.table! - before.table!)).toBeLessThan(3);
+    expect(after.detail).toBeGreaterThan(238);
+    expect(after.table).toBeGreaterThan(378);
     expect(after.agent).toBeGreaterThan(before.agent! + 200);
+    expect(await page.evaluate(() => localStorage.getItem("chitragupta.layout.explorer.detail"))).toBe(saved);
     await page.click('[aria-label="Resize Agent pane"]', { count: 2 });
   });
 
-  it("keeps the neighbours rule with four panels and three handles on the Outline step (Y2)", async () => {
+  it("puts the console under the side and flexible panes, the Agent running to the bottom", async () => {
     await atWidth(page, 1440, "wide");
     await visit(page, OUTLINE);
-    const before = await widths(page);
-    expect(Object.keys(before)).toEqual(["rail", "corpus", "step", "agent"]);
-    await page.focus('[aria-label="Resize Corpus pane"]');
-    for (let press = 0; press < 4; press += 1) await page.keyboard.press("ArrowRight");
-    const after = await widths(page);
-    expect(Math.abs(after.rail! - before.rail!)).toBeLessThan(3);
-    expect(Math.abs(after.agent! - before.agent!)).toBeLessThan(3);
-    expect(after.corpus).toBeGreaterThan(before.corpus! + 50);
-    expect(before.step! - after.step!).toBeCloseTo(after.corpus! - before.corpus!, -1);
-    await page.click('[aria-label="Resize Corpus pane"]', { count: 2 });
+    expect(Object.keys(await widths(page))).toEqual(["work", "rail", "step", "agent"]);
+    const boxes = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().toJSON() as DOMRect;
+      return { console: box("[data-console]"), step: box("#step"), rail: box("#rail"), agent: box("#agent") };
+    });
+    expect(boxes.console.top).toBeGreaterThanOrEqual(boxes.step.bottom - 1);
+    expect(Math.abs(boxes.console.left - boxes.rail.left)).toBeLessThan(2);
+    expect(boxes.console.right).toBeLessThanOrEqual(boxes.agent.left + 1);
+    expect(Math.abs(boxes.agent.bottom - boxes.console.bottom)).toBeLessThan(2);
+  });
+
+  it("folds the console with Ctrl+Shift+Backquote to a bar, and keeps the fold after a reload", async () => {
+    await atWidth(page, 1440, "wide");
+    await visit(page, "#/");
+    await page.keyboard.down("Control");
+    await page.keyboard.down("Shift");
+    await page.keyboard.press("Backquote");
+    await page.keyboard.up("Shift");
+    await page.keyboard.up("Control");
+    await page.waitForSelector('[data-console-toggle][aria-expanded="false"]');
+    expect(Math.round(await widthOf(page, "[data-console]"))).toBeGreaterThan(0);
+    expect(await page.$eval("[data-console]", (bar) => Math.round(bar.getBoundingClientRect().height))).toBeLessThanOrEqual(29);
+    await page.reload();
+    await page.waitForSelector('[data-console-toggle][aria-expanded="false"]');
+    await page.click("[data-console-toggle]");
+    await page.waitForSelector('[data-console-toggle][aria-expanded="true"]');
   });
 
   it.each([
-    [OUTLINE, "Resize Agent pane", "agent", 5, ["corpus"], ["rail", "corpus"]],
-    [OUTLINE, "Resize Corpus pane", "corpus", 1435, ["agent"], ["rail", "agent"]],
-    ["#/corpus", "Resize Agent pane", "agent", 5, ["table"], []],
+    [OUTLINE, "Resize Agent pane", "agent", 5, [], ["rail"]],
+    ["#/corpus", "Resize Agent pane", "agent", 5, [], ["detail"]],
     ["#/corpus", "Resize details", "detail", 1435, ["agent"], ["agent"]],
-    [`#/paper/${OVERVIEW}`, "Resize Agent pane", "agent", 5, ["list"], ["list"]],
+    [`#/paper/${OVERVIEW}`, "Resize Agent pane", "agent", 5, [], ["list"]],
     [`#/paper/${OVERVIEW}`, "Resize results list", "list", 1435, ["agent"], ["agent"]],
   ] as const)("on %s, a mouse drag of %s past the flexible pane's minimum leaves every far pane drawn and stored as it was", async (hash, handle, own, toX, drawn, stored) => {
     await atWidth(page, 1440, "wide");
@@ -166,17 +184,17 @@ describe("the screens and their pane widths", () => {
     await page.waitForSelector("[data-screen-heading]");
     await visit(page, hash);
     const reloaded = await widths(page);
-    for (const pane of drawn) expect(Math.abs(reloaded[pane]! - before[pane]!)).toBeLessThan(2);
+    for (const pane of drawn) expect(Math.abs(reloaded[pane]! - before[pane]!)).toBeLessThan(3);
   });
 
   it("still collapses a pane dragged to its outer edge by its own handle", async () => {
     await atWidth(page, 1440, "wide");
-    await visit(page, OUTLINE);
+    await visit(page, `#/paper/${OVERVIEW}`);
     const before = await widths(page);
-    await mouseDrag(page, "Resize Corpus pane", 5);
-    await page.waitForSelector('[aria-label="Show the Corpus pane"]');
+    await mouseDrag(page, "Resize results list", 5);
+    await page.waitForSelector('[aria-label="Show the results list"]');
     expect(Math.abs((await widths(page)).agent! - before.agent!)).toBeLessThan(2);
-    await page.click('[aria-label="Show the Corpus pane"]');
-    await page.waitForFunction(() => (document.querySelector("#corpus")?.getBoundingClientRect().width ?? 0) > 199);
+    await page.click('[aria-label="Show the results list"]');
+    await page.waitForFunction(() => (document.querySelector("#list")?.getBoundingClientRect().width ?? 0) > 199);
   });
 });

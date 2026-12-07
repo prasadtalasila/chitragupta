@@ -8,6 +8,7 @@ import { matchLine } from "@/corpus/labels";
 import { type Outcome, schedule } from "@/search/schedule";
 import { useMarks } from "@/search/useMarks";
 import { summaryLine } from "@/search/words";
+import { useConsoleStore } from "@/stores/console";
 import { useCorpusStore } from "@/stores/corpus";
 
 export const SNIPPET_CHARS = 300;
@@ -42,6 +43,8 @@ export const useSearchStore = defineStore("search", () => {
   }
 
   function deliver(_text: string, outcome: Outcome<RetrieveSearchPayload>): void {
+    if (outcome.ok) useConsoleStore().payload(outcome.value);
+    else useConsoleStore().refused("draft retrieve search", outcome.error);
     if (outcome.ok) {
       payload.value = outcome.value;
       problem.value = null;

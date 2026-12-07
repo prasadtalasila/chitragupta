@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import ConsolePane from "@/console/ConsolePane.vue";
 import CountBadge from "@/search/CountBadge.vue";
 import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
@@ -44,6 +45,7 @@ const tab = computed({
     <TabsContent value="agent" class="min-h-0">
       <AgentHost :id="hostId(screen, layout.tier, 'agent')" />
     </TabsContent>
+    <ConsolePane />
     <StatusBar />
     <TabsList aria-label="Screens" class="h-auto w-full shrink-0 rounded-none border-t">
       <TabsTrigger v-for="name in SCREENS[screen].tabs" :key="name" :value="name">{{ TAB_TITLES[name] }}<CountBadge v-if="name === 'agent'" pane="agent" /><template v-if="name === 'agent' && agent.waiting">

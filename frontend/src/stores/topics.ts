@@ -27,6 +27,7 @@ import {
   type TopicsSettings,
 } from "@/topics/query";
 
+import { logged } from "./console";
 import type { Region } from "./status";
 
 export type Column = "topic" | "papers" | "origin" | "role" | "links";
@@ -94,6 +95,10 @@ function viewOf<T extends DiscoverPayload>(view: T["view"]) {
   };
 }
 
+function discovered(ask: Ask): Promise<DiscoverPayload> {
+  return logged("corpus discover", discover(ask));
+}
+
 function keyOf(ask: unknown): string {
   return JSON.stringify(ask);
 }
@@ -106,7 +111,7 @@ function choose<T extends string>(chosen: readonly T[], all: readonly T[], item:
 function asking<T extends DiscoverPayload>(view: T["view"], ask: () => Ask | null): () => Request<T> | null {
   return () => {
     const found = ask();
-    return found === null ? null : { key: keyOf(found), run: () => discover(found).then(viewOf<T>(view)) };
+    return found === null ? null : { key: keyOf(found), run: () => discovered(found).then(viewOf<T>(view)) };
   };
 }
 
@@ -134,11 +139,11 @@ function loads(settings: TopicsSettings) {
     rings: loaded<DiscoverHops[]>(() => {
       if (!settings.pins.length) return null;
       const asks = settings.pins.map((pin) => ({ phrase: pin, hops: settings.hops, family: family.value, origins: origins.value }));
-      return { key: keyOf({ asks }), run: () => Promise.all(asks.map((ask) => discover(ask).then(viewOf<DiscoverHops>("hops")))) };
+      return { key: keyOf({ asks }), run: () => Promise.all(asks.map((ask) => discovered(ask).then(viewOf<DiscoverHops>("hops")))) };
     }),
     answered: loaded<DiscoverPath | DiscoverWhy | DiscoverClusters>(() => {
       const found = answerAsk(settings, origins.value);
-      return found === null ? null : { key: keyOf(found.ask), run: () => discover(found.ask).then(viewOf<DiscoverPath | DiscoverWhy | DiscoverClusters>(found.view)) };
+      return found === null ? null : { key: keyOf(found.ask), run: () => discovered(found.ask).then(viewOf<DiscoverPath | DiscoverWhy | DiscoverClusters>(found.view)) };
     }),
   };
 }

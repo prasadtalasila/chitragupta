@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
 import { useAgentStore } from "@/stores/agent";
+import { useConsoleStore } from "@/stores/console";
 import { useShellStore } from "@/stores/shell";
 
 import { SESSION } from "./agent-dom";
@@ -116,6 +117,8 @@ describe("the draft steps at 1440px", () => {
     button("Synthesis").click();
     await settle();
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Line 7: single_key_run");
+    expect(useConsoleStore().entries.map((entry) => entry.command ?? entry.title)).toEqual([`chitragupta draft dossier status ${DRAFT} --steps`, "c", "c"]);
+    expect(useConsoleStore().entries[1]!.text).toContain("Files:");
     button("Show agenda").click();
     await settle();
     const dialog = [...document.querySelectorAll('[role="dialog"]')].at(-1)!;

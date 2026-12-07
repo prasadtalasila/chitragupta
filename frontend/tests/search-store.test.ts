@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { adoptToken } from "@/api/client";
 import { matchLine } from "@/corpus/labels";
 import { DELAY } from "@/search/schedule";
+import { useConsoleStore } from "@/stores/console";
 import { useCorpusStore } from "@/stores/corpus";
 import { MAX_K, SNIPPET_CHARS, sizeOf, useSearchStore } from "@/stores/search";
 
@@ -153,6 +154,11 @@ describe("the search store", () => {
     search.retry();
     await vi.advanceTimersByTimeAsync(DELAY);
     expect([search.state, search.problem, search.count]).toEqual(["ready", null, "2 papers match"]);
+    expect(useConsoleStore().entries.map((entry) => [entry.command ?? entry.title, entry.failed])).toEqual([
+      ["draft retrieve search", true],
+      ["draft retrieve search", false],
+    ]);
+    expect(useConsoleStore().last!.text).toContain("Query: synchronisation");
   });
 
   it("is offline when the server does not answer, keeping the last result", async () => {

@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import DraftTree from "@/landing/DraftTree.vue";
 import { GENRES } from "@/landing/genres";
 import { useAgentStore } from "@/stores/agent";
+import { logged } from "@/stores/console";
 import { useShellStore } from "@/stores/shell";
 
 import { defaultDraft, lastSection, preselected, remember, saidOf } from "./pick";
@@ -97,7 +98,7 @@ async function pick(): Promise<void> {
   const chosen = { draft: draft.value!, heading: heading.value! };
   try {
     const digest = await digestOf(props.text);
-    const picked = await postPick({ ...chosen, citekey: props.citekey, passage: props.index, digest, expect: answer.value!.expect! });
+    const picked = await logged("draft dossier pick", postPick({ ...chosen, citekey: props.citekey, passage: props.index, digest, expect: answer.value!.expect! }));
     remember(chosen.draft, chosen.heading);
     shell.picked = { ...shell.picked, [`${props.citekey}#${props.index}`]: saidOf(picked) };
     const where = picked.added ? `Picked into §${picked.section} ${picked.heading} · ${picked.outline.split("/").pop()}` : saidOf(picked);

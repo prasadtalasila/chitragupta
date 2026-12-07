@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { filesOf } from "@/outputs/files";
 import OutputFiles from "@/outputs/OutputFiles.vue";
 import { useConnectionStore } from "@/stores/connection";
+import { logged } from "@/stores/console";
 import { isWrite, nameOf, type View } from "@/stores/commands";
 
 import CommandForm from "./CommandForm.vue";
@@ -66,9 +67,9 @@ function refuse(error: unknown): void {
 
 // Null: a tier-4 write the person cancelled in its confirmation.
 async function ask(target: View, query: Query): Promise<Payload | null> {
-  if (!isWrite(target)) return getView(target, query);
+  if (!isWrite(target)) return logged(target.leaf, getView(target, query));
   const body = Object.fromEntries(Object.entries(query).filter(([name]) => name in target.fields));
-  if (!target.confirm) return postWrite(target, body);
+  if (!target.confirm) return logged(target.leaf, postWrite(target, body));
   const result = await confirmThen(target.path, body, { action: target.label });
   return result && result.payload;
 }
