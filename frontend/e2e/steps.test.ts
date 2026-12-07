@@ -6,11 +6,13 @@ import { cliJson, projectState, smallTargets } from "./reads";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const SURVEY = "content/drafts/dt-overview/survey.md";
-const RAIL = 'nav[aria-label="Draft steps"]';
+const MENU = 'nav[aria-label="Draft steps"]';
+const ICONS = 'nav[aria-label="Draft steps, icons"]';
+const PALETTE = "[data-step-palette]";
+const VIEW = "[data-step-view]";
 
 interface Steps {
-  current: string | null;
-  stages: { id: string; label: string; state: string; tasks: { label: string; state: string }[] }[];
+  stages: { id: string; state: string; tasks: { id: string; state: string }[] }[];
 }
 
 const WORDS: Readonly<Record<string, string>> = {
@@ -22,25 +24,32 @@ const WORDS: Readonly<Record<string, string>> = {
   unknown: "unknown",
 };
 
-async function drawn(page: Page): Promise<string[]> {
-  return page.$$eval(`${RAIL} [data-stage]`, (buttons) => buttons.map((button) => (button.textContent ?? "").replace(/\s+/g, " ").trim().slice(1)));
+const MAPPED: Readonly<Record<string, string>> = { scope: "scope", outline: "outline", content: "draft.write", references: "output.references", render: "output.render", style: "check.prose" };
+
+async function groups(page: Page): Promise<string[]> {
+  return page.$$eval(`${MENU} [data-group] h3`, (found) => found.map((heading) => heading.textContent ?? ""));
 }
 
 async function goTo(page: Page, step: string): Promise<void> {
   await page.evaluate((hash) => (location.hash = hash), `#/draft/${SURVEY}?step=${step}`);
-  await page.waitForFunction((name) => [...document.querySelectorAll('[data-pane="rail"] h3')].at(-1)?.textContent?.startsWith(name), {}, step[0]!.toUpperCase() + step.slice(1));
+  await page.waitForSelector(`${VIEW}[data-step="${step}"]`);
 }
 
-async function sheetSays(page: Page, button: string): Promise<string> {
-  await page.locator(`[data-pane="rail"] [aria-label="Actions"] button::-p-text(${button})`).click();
-  await page.waitForSelector('[role="dialog"][data-state="open"] li, [role="dialog"][data-state="open"] [role="alert"]');
-  const said = await page.$eval('[role="dialog"][data-state="open"]', (dialog) => dialog.textContent ?? "");
-  await page.keyboard.press("Escape");
-  await page.waitForFunction(() => !document.querySelector('[role="dialog"][data-state="open"]'));
-  return said;
+async function logged(page: Page, said: string): Promise<void> {
+  await page.waitForFunction((words) => document.querySelector('[role="log"]')?.textContent?.includes(words), { timeout: 60_000 }, said);
 }
 
-describe("the draft steps, on a copy of the sample project", () => {
+async function openPalette(page: Page): Promise<void> {
+  await page.click(`${MENU} [data-menu-mode="advanced"]`);
+  await page.click(`${MENU} [data-add-step]`);
+  await page.waitForSelector(PALETTE);
+}
+
+async function tick(page: Page, id: string): Promise<void> {
+  await page.click(`${PALETTE} [data-tick="${id}"]`);
+}
+
+describe("the draft's steps, on a copy of the sample project", () => {
   let app: App;
   let page: Page;
   let before: string;
@@ -48,7 +57,7 @@ describe("the draft steps, on a copy of the sample project", () => {
   beforeAll(async () => {
     app = await launch({ sample: true, papers: PAPERS, start: `#/draft/${SURVEY}` });
     page = app.page;
-    await page.waitForSelector(`${RAIL} [data-stage]`);
+    await page.waitForSelector(`${MENU} [data-step-id]`);
     before = projectState(app.project);
   });
 
@@ -60,68 +69,103 @@ describe("the draft steps, on a copy of the sample project", () => {
     [375, "narrow"],
   ] as const)("draws the steps at %ipx with no horizontal scroll", async (width, tier) => {
     await atWidth(page, width, tier);
-    if (tier === "medium") expect(await page.$('nav[aria-label="Draft steps, icons"]')).not.toBeNull();
-    else expect(await page.$(RAIL)).not.toBeNull();
+    if (tier === "medium") expect(await page.$(ICONS)).not.toBeNull();
+    else expect(await page.$(MENU)).not.toBeNull();
     expect(await hasHorizontalScroll(page)).toBe(false);
   });
 
-  it("draws each stage and task as dossier status --steps reports it", async () => {
+  it("draws the guided groups, and marks each mapped step as dossier status --steps reports it", async () => {
     await atWidth(page, 1440, "wide");
+    expect(await groups(page)).toEqual(["Prepare", "Draft", "Review", "Backup"]);
+    expect(await page.$eval(`${MENU} [aria-current="page"]`, (found) => found.getAttribute("data-step-id"))).toBe("content");
     const steps = cliJson<{ dossiers: Steps[] }>(app.project, ["chitragupta.draft", "dossier", "status", SURVEY, "--steps"]).dossiers[0]!;
-    expect(await drawn(page)).toEqual(steps.stages.map((stage, index) => `${index + 1}. ${stage.label}, ${WORDS[stage.state]}`));
-    const current = await page.$eval(`${RAIL} [aria-current="step"]`, (button) => button.textContent ?? "");
-    expect(current).toContain(steps.stages.find((stage) => stage.id === steps.current)!.label);
-    for (const stage of steps.stages) {
-      await goTo(page, stage.id);
-      const tasks = await page.$$eval("[data-task]", (found) => found.map((task) => (task.querySelector("p")?.textContent ?? "").replace(/\s+/g, " ").trim().slice(1)));
-      expect(tasks).toEqual(stage.tasks.map((task) => `${task.label} (${WORDS[task.state]})`));
+    for (const [step, id] of Object.entries(MAPPED)) {
+      const [stageId, taskId] = id.split(".");
+      const stage = steps.stages.find((found) => found.id === stageId)!;
+      const state = taskId ? stage.tasks.find((task) => task.id === taskId)?.state : stage.state;
+      const said = await page.$eval(`${MENU} [data-step-id="${step}"]`, (found) => found.textContent ?? "");
+      if (state) expect(said).toContain(WORDS[state]);
     }
   });
 
-  it("answers Gate and Check outline with the CLI's verdicts", async () => {
-    await goTo(page, "check");
-    const gate = cliJson<{ files: { ok: boolean; citations: number }[] }>(app.project, ["chitragupta.draft", "gate", SURVEY]);
-    expect(await sheetSays(page, "Gate")).toContain(gate.files[0]!.ok ? `OK, ${gate.files[0]!.citations} citations` : "FAIL");
-    await goTo(page, "outline");
-    expect(await sheetSays(page, "Check outline")).toContain("No outline.md");
+  it("adds a step with + Add a step, brings the Dossier group with a Dossier step, hides an unticked guided step, and resets", async () => {
+    await openPalette(page);
+    await tick(page, "status");
+    await tick(page, "scope");
+    await page.waitForFunction((menu) => [...document.querySelectorAll(`${menu} [data-group] h3`)].some((found) => found.textContent === "Dossier"), {}, MENU);
+    expect(await page.$(`${MENU} [data-step-id="scope"]`)).toBeNull();
+    const kept = await page.evaluate((key) => localStorage.getItem(key), `chitragupta.steps.${SURVEY}`);
+    expect(JSON.parse(kept!)).toContain("status");
+    await page.type(`${PALETTE} [data-palette-search]`, "verbatim locate");
+    expect(await page.$$eval(`${PALETTE} label:has([data-tick])`, (found) => found.map((label) => label.textContent?.trim()))).toEqual(["Verbatim"]);
+    await page.click(`${PALETTE} [data-reset-guided]`);
+    await page.click(`${PALETTE} [data-palette-done]`);
+    await page.waitForFunction((palette) => !document.querySelector(palette), {}, PALETTE);
+    expect(await groups(page)).toEqual(["Prepare", "Draft", "Review", "Backup"]);
+    expect(await page.$(`${MENU} [data-step-id="scope"]`)).not.toBeNull();
   });
 
-  it("draws every write of the stages ready, none described as not yet available", async () => {
-    for (const stage of ["scope", "draft", "output"]) {
-      await goTo(page, stage);
-      expect(await page.$$('[data-pane="rail"] [aria-label="Actions"] [aria-disabled="true"]')).toHaveLength(0);
-    }
-    expect(await page.$('[data-pane="rail"] [data-action="references"]')).not.toBeNull();
+  it("shows a step the link names though it is not ticked, and runs its read to the console", async () => {
+    await goTo(page, "status");
+    expect(await page.$eval("[data-not-ticked]", (found) => found.textContent ?? "")).toContain("Not in your steps");
+    await page.click(`${VIEW} [data-run-form] button[type=submit]`);
+    await logged(page, "chitragupta draft dossier status");
   });
 
-  it("returns focus to the icon strip when the rail's sheet closes (Y5)", async () => {
+  it("runs Verbatim's Locate… from a form in words, printing the CLI's answer", async () => {
+    await goTo(page, "verbatim");
+    expect(await page.$$eval(`${VIEW} [data-run]`, (found) => found.map((button) => button.textContent))).toEqual(["Scan", "Overlap", "Locate…", "Recheck"]);
+    await page.click(`${VIEW} [data-run="GET /api/review/verbatim/locate"]`);
+    await page.waitForSelector(`${VIEW} [data-run-form] #command-field-citekey`);
+    const labels = await page.$$eval(`${VIEW} [data-run-form] label`, (found) => found.map((label) => label.textContent ?? ""));
+    expect(labels.join(" ")).not.toContain("--");
+    await page.type(`${VIEW} #command-field-citekey`, PAPERS[1]!);
+    await page.type(`${VIEW} #command-field-phrases`, "digital twin");
+    await page.click(`${VIEW} [data-run-form] button[type=submit]`);
+    await logged(page, "review verbatim locate");
+  });
+
+  it("answers Gate from the toolbar in the console", async () => {
+    await goTo(page, "content");
+    await page.click("[data-gate]");
+    await logged(page, "chitragupta draft gate");
+  });
+
+  it("opens a group's steps from its icon, and returns focus to the icon strip when the sheet closes", async () => {
     await atWidth(page, 1024, "medium");
-    await page.locator('nav[aria-label="Draft steps, icons"] button[aria-label="Steps"]').click();
-    await page.waitForSelector(`[role="dialog"] ${RAIL}`);
+    await page.locator(`${ICONS} button[aria-label="Review"]`).click();
+    await page.waitForSelector(`[role="dialog"] ${MENU}`);
+    expect(await page.$$eval(`[role="dialog"] ${MENU} [data-group] h3`, (found) => found.map((heading) => heading.textContent))).toEqual(["Review"]);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
-    expect(await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toBe("Steps");
+    expect(await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toBe("Review");
+    await atWidth(page, 1440, "wide");
   });
 
   it("gives every control a 44px target at 375px", async () => {
     await atWidth(page, 375, "narrow");
     expect(await smallTargets(page)).toEqual([]);
+    await atWidth(page, 1440, "wide");
   });
 
-  it.each(["light", "dark"])("has no serious or critical axe-core violation in the %s theme (Y3)", async (theme) => {
+  it.each(["light", "dark"])("has no serious or critical axe-core violation on the menu and the palette in the %s theme", async (theme) => {
     await page.evaluate((mode) => localStorage.setItem("chitragupta.theme", mode), theme);
     await page.reload();
-    await page.waitForSelector(`${RAIL} [data-stage], nav[aria-label="Draft steps, icons"] button`);
+    await page.waitForSelector(`${MENU} [data-step-id], ${ICONS} button`);
     for (const [width, tier] of [[1440, "wide"], [1024, "medium"], [375, "narrow"]] as const) {
       await atWidth(page, width, tier);
       expect(await seriousViolations(page)).toEqual([]);
     }
     await atWidth(page, 1024, "medium");
-    await page.locator('nav[aria-label="Draft steps, icons"] button[aria-label="Steps"]').click();
-    await page.waitForSelector(`[role="dialog"] ${RAIL}`);
+    await page.locator(`${ICONS} button[aria-label="Steps"]`).click();
+    await page.waitForSelector(`[role="dialog"] ${MENU}`);
     expect(await seriousViolations(page)).toEqual([]);
     await page.keyboard.press("Escape");
     await atWidth(page, 1440, "wide");
+    await openPalette(page);
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.click(`${MENU} [data-menu-mode="guided"]`);
   });
 
   it("wrote nothing in the project", () => {

@@ -90,6 +90,20 @@ describe("the book, on a copy of the sample project", () => {
     expect(await page.$eval('[data-pane="stop"] [data-action="gate"]', (button) => button.getAttribute("aria-disabled"))).toBe("true");
   });
 
+  it("runs Assemble's registry check from its row, filling in the book, and prints it to the console", async () => {
+    expect(await page.$$eval('[data-pane="stop"] [data-run]', (buttons) => buttons.map((button) => button.textContent))).toEqual([
+      "Build",
+      "Build the back matter",
+      "Build the index",
+      "Check",
+      "Excerpt",
+    ]);
+    await page.click('[data-pane="stop"] [data-run="GET /api/draft/registry/check"]');
+    await page.waitForFunction(() => document.querySelector('[role="log"]')?.textContent?.includes(`draft registry check`), { timeout: 60_000 });
+    expect(await page.$('[data-pane="stop"] [data-field="book"]')).toBeNull();
+    expect(await page.$eval('[role="log"]', (log) => log.textContent ?? "")).not.toContain("--book");
+  });
+
   it("answers Spec status and Show outline from the core", async () => {
     await page.locator(`${SUBWAY} a::-p-text(Sign-off 1)`).click();
     await page.waitForFunction(() => document.querySelector('[data-pane="stop"] h3')?.textContent?.startsWith("Sign-off 1"));
