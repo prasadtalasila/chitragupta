@@ -48,23 +48,22 @@ describe("TopBar", () => {
     expect(header.textContent).toContain("chitragupta");
     expect(header.textContent).toContain("demo");
     expect(header.textContent).toContain("7.7.9");
-    expect(header.textContent).toContain("No draft: reading only");
+    expect(header.textContent).not.toContain("reading only");
     expect(button("Theme: system")).toBeDefined();
   });
 
-  it("moves the selector and the theme into a menu sheet below 900px, loaded on first open", async () => {
+  it("moves the theme into a menu sheet below 900px, loaded on first open", async () => {
     await mountWithApp(TopBar);
     useLayoutStore().setWidth(375);
     await nextTick();
     const header = document.querySelector("header") as HTMLElement;
-    expect(header.textContent).not.toContain("No draft");
     expect(button("Theme: system")).toBeUndefined();
     expect(header.textContent).toContain("Connecting");
     button("Menu").click();
     await settle();
     expect(useShellStore().menuOpen).toBe(true);
     const sheet = document.querySelector('[role="dialog"]') as HTMLElement;
-    expect(sheet.textContent).toContain("No draft: reading only");
+    expect(sheet.textContent).not.toContain("reading only");
     expect(sheet.querySelector('[aria-label="Theme: system"]')).not.toBeNull();
     button("Close").click();
     await settle();

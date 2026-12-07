@@ -100,7 +100,7 @@ describe("the landing, on a copy of the sample project", () => {
     await page.waitForFunction((file) => (document.querySelector('[role="dialog"] input') as HTMLInputElement).value === file, {}, FILE);
     await page.locator('[role="dialog"] button::-p-text(Start)').click();
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
-    await textOf(page, 'header button[aria-haspopup="dialog"]', FILE.split("/").pop()!.replace(/\.md$/, ""));
+    await textOf(page, "[data-agent-grant]", FILE.split("/").pop()!.replace(/\.md$/, ""));
     const prompt = await page.$eval(BOX, (area) => (area as HTMLTextAreaElement).value);
     expect(prompt).toBe(`Start a Survey in ${FILE} with the survey-writer skill. Topic: ${TOPIC}.`);
     expect(await page.$$eval('[data-pane="agent"] [data-item="prompt"]', (found) => found.length)).toBe(0);

@@ -83,7 +83,8 @@ describe("the Agent pane, talking to a stand-in Claude Code through the server",
   afterAll(() => app?.close());
 
   it("connects through the stream and shows the empty state and the stream's scope", async () => {
-    expect(await textOf(page, "header", "Connected")).toContain("No draft: reading only");
+    await textOf(page, "header", "Connected");
+    expect(await textOf(page, "[data-agent-grant]", "Reads only")).toContain("Reads only");
     expect(await textOf(page, PANE, "asks you before")).toContain("It asks you before it writes anything.");
   });
 

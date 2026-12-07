@@ -5,8 +5,6 @@ import { type App, atWidth, launch, sendSteps, seriousViolations, shortcut, text
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const PANE = '[data-pane="agent"]';
-const SELECTOR = 'header button[aria-haspopup="dialog"]';
-const POPOVER = '[data-slot="popover-content"]';
 const NAME = 'header a[aria-label="chitragupta, Home"]';
 const CRUMB_HOME = 'nav[aria-label="Breadcrumb"] a::-p-text(Home)';
 const DRAFT = "content/drafts/dt-overview/staleness-tutorial.md";
@@ -53,9 +51,8 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
     app = await launch({ sample: true, papers: PAPERS, start: "" });
     page = app.page;
     await textOf(page, PANE, "asks you before");
-    await page.locator(SELECTOR).click();
-    await page.locator(`${POPOVER} [role="treeitem"][title="${DRAFT}"]`).click();
-    await page.waitForFunction((popover) => !document.querySelector(popover), {}, POPOVER);
+    await page.evaluate((hash) => (location.hash = hash), `#/draft/${DRAFT}`);
+    await page.locator("[data-hand]").click();
     await textOf(page, PANE, `You let the agent write ${TITLE}`);
     await sendSteps(page, [{ text: REPLY }]);
     await textOf(page, PANE, REPLY);
@@ -69,7 +66,7 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
     await way(page);
     await landed(page);
     await kept(page);
-    expect(await textOf(page, SELECTOR, TITLE)).toContain(TITLE);
+    expect(await textOf(page, "[data-agent-grant]", TITLE)).toContain(`Writes: ${TITLE}`);
   });
 
   it("starts every breadcrumb with Home", async () => {
