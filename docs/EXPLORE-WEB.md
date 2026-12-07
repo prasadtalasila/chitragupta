@@ -52,7 +52,7 @@ filter, the Nodes, Edges and Groups controls, topics grouped under a
 cut of two, and the Corpus, View and Agent tabs at the
 bottom](images/discovery/phone.png)
 
-*Sample project, 412px wide.* On a phone the Corpus screen's tabs are
+*Sample project, 390px wide.* On a phone the Corpus screen's tabs are
 Corpus (the menu), View and Agent. The table scrolls sideways for its
 last columns, and Details is a tab beside the view.
 
@@ -286,7 +286,7 @@ under `docs/images/web/`. It starts
 `chitragupta webapp` on a copy of the
 [sample project](examples/README.md) with its five papers seeded, as
 the end-to-end tests do, opens each view in headless Chrome at 1200x760
-(the phone at 412x800) and 1.5 times the pixel density, with the Agent
+(the phone at 390x800) and 1.5 times the pixel density, with the Agent
 pane and the console folded, by loading the address that carries the
 state shown (`#/corpus/topics/graph?pin=...&ask=path-semantic`, for
 instance) and, for the two pickers, clicking the picker open. From

@@ -32,7 +32,7 @@ export const LONG = "A digital twin is more than a simulation";
 export const DESKTOP = { width: 1408, height: 1296, deviceScaleFactor: 1 };
 export const NARROW = { width: 704, height: 648, deviceScaleFactor: 2 };
 export const TOPICS = { width: 1200, height: 760, deviceScaleFactor: 1.5 };
-export const PHONE = { width: 412, height: 800, deviceScaleFactor: 1.5 };
+export const PHONE = { width: 390, height: 800, deviceScaleFactor: 1.5 };
 export const SLOW = 240_000;
 export const WIDTHS = { "chitragupta.layout.draft.rail": "200", "chitragupta.layout.reader.list": "200", "chitragupta.layout.agent": "300" };
 
