@@ -127,7 +127,6 @@ exclude_docs: |
 nav:
   - Home: README.md
   - Getting started:
-      - Documentation index: docs/INDEX.md
       - What it does: docs/FEATURES.md
       - The name: docs/NAME.md
       - Demo recording: docs/DEMO.md
@@ -234,4 +233,3 @@ nav:
       - Changing this repo: DEVELOPER-AGENTS.md
       - Hooks: docs/HOOKS.md
       - Harnesses: docs/HARNESS.md
-      - Approval model: docs/APPROVAL-MODEL.md
