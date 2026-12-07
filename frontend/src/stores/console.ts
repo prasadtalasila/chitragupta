@@ -23,9 +23,10 @@ export interface ConsoleEntry {
 
 type Payload = Record<string, unknown>;
 
-// The session's runs, newest last; never persisted. Every entry is one a person started, so each opens the console.
+// The session's runs, newest last; never persisted. Every entry is one a person started, so each opens the console,
+// except on the narrow tier, where the fold bar marks it unread instead.
 export const useConsoleStore = defineStore("console", {
-  state: () => ({ entries: [] as ConsoleEntry[], next: 1 }),
+  state: () => ({ entries: [] as ConsoleEntry[], next: 1, unread: false }),
   getters: {
     last: (state): ConsoleEntry | null => state.entries.at(-1) ?? null,
   },
@@ -33,7 +34,9 @@ export const useConsoleStore = defineStore("console", {
     add(fields: Pick<ConsoleEntry, "command" | "title" | "text" | "failed"> & { running?: boolean }): number {
       const id = this.next++;
       this.entries.push({ running: false, ended: null, ...fields, id, time: Date.now() });
-      useLayoutStore().setConsoleOpen(true);
+      const layout = useLayoutStore();
+      if (layout.tier !== "narrow") layout.setConsoleOpen(true);
+      else if (!layout.consoleShown) this.unread = true;
       return id;
     },
     payload(answer: object): number {

@@ -185,12 +185,6 @@ export async function atWidth(page: Page, width: number, tier: string): Promise<
   await page.waitForSelector(`body [data-tier="${tier}"]`);
 }
 
-export async function foldConsole(page: Page): Promise<void> {
-  await page.waitForSelector("[data-console-toggle]");
-  if (await page.$('[data-console-toggle][aria-expanded="true"]')) await page.click("[data-console-toggle]");
-  await page.waitForSelector('[data-console-toggle][aria-expanded="false"]');
-}
-
 export function visiblePanes(page: Page): Promise<string[]> {
   return page.$$eval("[data-pane]", (panes) =>
     panes.filter((pane) => pane.checkVisibility()).map((pane) => pane.getAttribute("data-pane") ?? ""),

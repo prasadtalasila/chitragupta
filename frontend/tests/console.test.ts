@@ -164,6 +164,28 @@ function button(wrapper: ReturnType<typeof pane>, name: string) {
 }
 
 describe("ConsolePane", () => {
+  it("stays a fold bar on the narrow tier when a run starts, marked unread until a person opens it", async () => {
+    const layout = useLayoutStore();
+    layout.setWidth(375);
+    const wrapper = pane();
+    const store = useConsoleStore();
+    expect(wrapper.get("[data-console-toggle]").attributes("aria-expanded")).toBe("false");
+    store.payload(GATE);
+    await nextTick();
+    expect(wrapper.get("[data-console-toggle]").attributes("aria-expanded")).toBe("false");
+    expect(wrapper.get("[data-console-last]").text()).toBe("$ c");
+    expect(wrapper.find("[data-console-unread]").exists()).toBe(true);
+    await wrapper.get("[data-console-toggle]").trigger("click");
+    expect(wrapper.get("[data-console-toggle]").attributes("aria-expanded")).toBe("true");
+    expect(wrapper.find("[data-console-unread]").exists()).toBe(false);
+    store.payload(GATE);
+    await nextTick();
+    expect(store.unread).toBe(false);
+    expect(localStorage.getItem(CONSOLE_OPEN_KEY)).toBeNull();
+    layout.setWidth(1440);
+    expect(layout.consoleShown).toBe(true);
+  });
+
   it("says nothing has run, and folds to a bar that shows the last command", async () => {
     const wrapper = pane();
     const store = useConsoleStore();

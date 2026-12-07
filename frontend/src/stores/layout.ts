@@ -52,6 +52,8 @@ export const useLayoutStore = defineStore("layout", {
     widths: savedWidths(),
     folds: savedFolds(),
     consoleOpen: readItem(local(), CONSOLE_OPEN_KEY) !== "false",
+    // On the narrow tier the console is a fold bar until a person opens it there; never saved.
+    narrowConsoleOpen: false,
     consoleHeight: Math.max(CONSOLE_MIN, parseWidth(readItem(local(), CONSOLE_HEIGHT_KEY), CONSOLE_HEIGHT)),
     // The pane whose handle a person works. Reka also reports the layout it refits to a group whose width changed
     // before the shell's, collapsing panes on the way to another tier, and the work column's group when the Agent's
@@ -96,6 +98,9 @@ export const useLayoutStore = defineStore("layout", {
       const room = state.width - this.beside.length * HANDLE - (this.yielded ? ICON : 0) - PAPER_MIN;
       return fitted(this.clampedPx, shown, room);
     },
+    consoleShown(state): boolean {
+      return this.tier === "narrow" ? state.narrowConsoleOpen : state.consoleOpen;
+    },
     // Whether the side pane is in the work column's group beside the flexible pane.
     sideShown(state): boolean {
       return this.tier === "wide" && SCREENS[state.screen].side !== null;
@@ -131,6 +136,10 @@ export const useLayoutStore = defineStore("layout", {
       this.heldYield = held ? this.yielded : null;
     },
     setConsoleOpen(open: boolean): void {
+      if (this.tier === "narrow") {
+        this.narrowConsoleOpen = open;
+        return;
+      }
       this.consoleOpen = open;
       writeItem(local(), CONSOLE_OPEN_KEY, String(open));
     },

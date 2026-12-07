@@ -72,7 +72,7 @@ function paneFor(action: Action): string | null | undefined {
 }
 
 function toggled(action: Action): boolean {
-  if (action === "console") layout.setConsoleOpen(!layout.consoleOpen);
+  if (action === "console") layout.setConsoleOpen(!layout.consoleShown);
   else if (action === "home") void router.push("/");
   else return false;
   return true;

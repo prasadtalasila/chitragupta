@@ -1,7 +1,7 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, foldConsole, launch, sendSteps, seriousViolations, shortcut, textOf } from "./harness";
+import { type App, atWidth, launch, sendSteps, seriousViolations, shortcut, textOf } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const PANE = '[data-pane="agent"]';
@@ -103,7 +103,6 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
     await textOf(page, 'nav[aria-label="Breadcrumb"]', "“twin”");
     expect(await seriousViolations(page)).toEqual([]);
     await atWidth(page, 375, "narrow");
-    await foldConsole(page);
     expect(await seriousViolations(page)).toEqual([]);
     await atWidth(page, 1440, "wide");
     await visit(page, "#/", "landing");

@@ -13,7 +13,7 @@ const store = useConsoleStore();
 const log = ref<HTMLElement | null>(null);
 const copied = ref("");
 const narrow = computed(() => layout.tier === "narrow");
-const open = computed(() => layout.consoleOpen);
+const open = computed(() => layout.consoleShown);
 const lastLine = computed(() => {
   const last = store.last;
   if (last === null) return "Nothing has run yet.";
@@ -29,6 +29,10 @@ watch(
 function toggle(): void {
   layout.setConsoleOpen(!open.value);
 }
+
+watch(open, (opened) => {
+  if (opened) store.unread = false;
+});
 
 async function copy(): Promise<void> {
   try {
@@ -77,6 +81,7 @@ function onPointerdown(event: PointerEvent): void {
     <div class="flex min-h-7 shrink-0 items-center gap-2 px-2 text-xs">
       <Button variant="ghost" size="xs" :aria-expanded="open" aria-controls="console-log" data-console-toggle @click="toggle">
         <ChevronDown v-if="open" aria-hidden="true" /><ChevronUp v-else aria-hidden="true" />Console
+        <span v-if="store.unread && !open" data-console-unread class="bg-primary size-1.5 rounded-full"><span class="sr-only">, new output</span></span>
       </Button>
       <span data-console-last class="text-muted-foreground min-w-0 flex-1 truncate font-mono">{{ open ? "" : lastLine }}</span>
       <template v-if="open">
