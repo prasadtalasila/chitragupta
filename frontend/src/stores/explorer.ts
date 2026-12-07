@@ -39,6 +39,7 @@ export const useExplorerStore = defineStore("explorer", () => {
   const listing = computed(() => listings.value[key.value] ?? null);
   const rows = computed(() => (listing.value ?? listings.value[last.value ?? ""])?.rows ?? []);
   const selected = computed(() => rows.value.find((row) => row.citekey === query.value.sel) ?? null);
+  // Kept until its listing is evicted: a timer may run the same key again after its answer came.
   const asked = new Map<string, ExplorerQuery>();
 
   function keep(at: string, found: Listing): void {
@@ -48,6 +49,7 @@ export const useExplorerStore = defineStore("explorer", () => {
     for (const gone of order.value.splice(0, Math.max(0, order.value.length - KEPT))) {
       delete listings.value[gone];
       delete scrollTop.value[gone];
+      asked.delete(gone);
     }
   }
 
@@ -60,7 +62,6 @@ export const useExplorerStore = defineStore("explorer", () => {
 
   function deliver(at: string, outcome: Outcome<LedgerPayload>): void {
     log(at, outcome);
-    asked.delete(at);
     try {
       if (!outcome.ok) throw outcome.error;
       keep(at, listingOf(outcome.value));
