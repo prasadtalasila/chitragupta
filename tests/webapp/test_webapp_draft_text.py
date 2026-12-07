@@ -29,6 +29,13 @@ def test_a_draft_is_read_with_the_fingerprint_a_save_must_carry(project, client)
     assert len(found["expect"]) == 64
 
 
+def test_a_draft_whose_file_is_gone_is_404(project, client):
+    (project / SURVEY).unlink()
+    answer = client.get(TEXT, params={"draft": SURVEY}, headers=HEADERS)
+    assert answer.status_code == 404
+    assert answer.json()["refusal"]["message"].startswith(f"No draft at {SURVEY}")
+
+
 def test_a_save_is_written_as_sent_and_gated(project, client):
     found = _read(client)
     answer = _save(client, found["text"] + "\nMore.\n", found["expect"])

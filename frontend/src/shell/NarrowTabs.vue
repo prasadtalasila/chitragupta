@@ -24,13 +24,13 @@ const layout = useLayoutStore();
 const shell = useShellStore();
 
 const own = computed<Tab>(() => OWN[props.screen] ?? "corpus");
-const showing = computed(() => (route.query.pane === "agent" ? "agent" : "main"));
+const second = computed(() => SCREENS[props.screen].second);
 
 // Home and Corpus are links between screens; the Agent is a tab of every screen, so its pane is never remounted.
 const tab = computed({
-  get: (): Tab => (showing.value === "agent" ? "agent" : own.value),
+  get: (): Tab => (route.query.pane === "agent" ? "agent" : second.value && route.query.pane === second.value ? second.value : own.value),
   set: (chosen: Tab) => {
-    if (chosen === "agent") void router.replace({ path: route.path, query: { ...route.query, pane: "agent" } });
+    if (chosen === "agent" || chosen === second.value) void router.replace({ path: route.path, query: { ...route.query, pane: chosen } });
     else if (chosen === own.value) void router.replace({ path: route.path, query: { ...route.query, pane: undefined } });
     else void router.push(chosen === "home" ? "/" : shell.explorerPath);
   },
@@ -41,6 +41,9 @@ const tab = computed({
   <Tabs v-model="tab" :unmount-on-hide="false" class="h-full gap-0">
     <TabsContent :value="own" class="min-h-0">
       <slot />
+    </TabsContent>
+    <TabsContent v-if="second" :value="second" class="min-h-0">
+      <slot name="second" />
     </TabsContent>
     <TabsContent value="agent" class="min-h-0">
       <AgentHost :id="hostId(screen, layout.tier, 'agent')" />

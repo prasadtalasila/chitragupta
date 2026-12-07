@@ -138,8 +138,12 @@ describe("AppShell", () => {
     expect(document.querySelector('[role="tablist"]')?.getAttribute("aria-label")).toBe("Screens");
     key({ code: "Digit2", key: "@", ctrlKey: true, shiftKey: true });
     await settle();
-    expect(router.currentRoute.value.query.pane).toBeUndefined();
+    expect(router.currentRoute.value.query.pane).toBe("draft");
     expect(document.activeElement).toBe(pane("step"));
+    key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
+    await settle();
+    expect(router.currentRoute.value.query.pane).toBeUndefined();
+    expect(document.activeElement).toBe(pane("rail"));
     expect(pane("agent").closest("[hidden]")).not.toBeNull();
   });
 

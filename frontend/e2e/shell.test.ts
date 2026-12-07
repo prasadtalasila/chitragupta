@@ -34,8 +34,8 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
   it.each([
     [1440, "wide", ["rail", "step", "agent"]],
     [1024, "medium", ["step", "agent"]],
-    [768, "narrow", ["step"]],
-    [375, "narrow", ["step"]],
+    [768, "narrow", ["rail"]],
+    [375, "narrow", ["rail"]],
   ])("at %ipx lays out the %s tier with no horizontal scroll", async (width, tier, panes) => {
     const agent = await page.$('[data-pane="agent"]');
     await atWidth(page, width, tier);

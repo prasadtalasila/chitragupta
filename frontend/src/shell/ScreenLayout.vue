@@ -71,6 +71,7 @@ function restore(event: Event): void {
   </ResizablePanelGroup>
   <NarrowTabs v-else :screen="screen">
     <slot name="narrow"><slot name="flex" /></slot>
+    <template v-if="spec.second" #second><slot name="flex" /></template>
   </NarrowTabs>
   <Sheet v-if="(layout.tier === 'medium' || layout.yielded) && spec.side" v-model:open="shell.corpusDrawerOpen">
     <SheetContent :side="before ? 'left' : 'right'" class="gap-0 p-0" @close-auto-focus="restore">

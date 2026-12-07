@@ -28,11 +28,11 @@ async function drawn(page: Page): Promise<string[]> {
 
 async function goTo(page: Page, step: string): Promise<void> {
   await page.evaluate((hash) => (location.hash = hash), `#/draft/${SURVEY}?step=${step}`);
-  await page.waitForFunction((name) => document.querySelector('[data-pane="step"] h3')?.textContent?.startsWith(name), {}, step[0]!.toUpperCase() + step.slice(1));
+  await page.waitForFunction((name) => [...document.querySelectorAll('[data-pane="rail"] h3')].at(-1)?.textContent?.startsWith(name), {}, step[0]!.toUpperCase() + step.slice(1));
 }
 
 async function sheetSays(page: Page, button: string): Promise<string> {
-  await page.locator(`[data-pane="step"] button::-p-text(${button})`).click();
+  await page.locator(`[data-pane="rail"] [aria-label="Actions"] button::-p-text(${button})`).click();
   await page.waitForSelector('[role="dialog"][data-state="open"] li, [role="dialog"][data-state="open"] [role="alert"]');
   const said = await page.$eval('[role="dialog"][data-state="open"]', (dialog) => dialog.textContent ?? "");
   await page.keyboard.press("Escape");
@@ -89,9 +89,9 @@ describe("the draft steps, on a copy of the sample project", () => {
   it("draws every write of the stages ready, none described as not yet available", async () => {
     for (const stage of ["scope", "draft", "output"]) {
       await goTo(page, stage);
-      expect(await page.$$('[data-pane="step"] [aria-disabled="true"]')).toHaveLength(0);
+      expect(await page.$$('[data-pane="rail"] [aria-label="Actions"] [aria-disabled="true"]')).toHaveLength(0);
     }
-    expect(await page.$('[data-pane="step"] [data-action="references"]')).not.toBeNull();
+    expect(await page.$('[data-pane="rail"] [data-action="references"]')).not.toBeNull();
   });
 
   it("returns focus to the icon strip when the rail's sheet closes (Y5)", async () => {

@@ -16,7 +16,7 @@ const EVIDENCE = "content/rendered/dt-overview/survey.evidence.md";
 const RENDERING = 180_000;
 
 async function wrote(page: Page, action: string): Promise<string> {
-  await page.locator(`[data-pane="step"] [data-action="${action}"]`).click();
+  await page.locator(`[data-pane="rail"] [data-action="${action}"]`).click();
   await page.waitForSelector(`${OPEN} [aria-label="Files written"], ${OPEN} [role="alert"]`, { timeout: RENDERING });
   return page.$eval(OPEN, (dialog) => dialog.textContent ?? "");
 }
@@ -43,7 +43,7 @@ describe("the output step's writes, on a copy of the sample project", () => {
     app = await launch({ sample: true, papers: PAPERS, start: `#/draft/${SURVEY}?step=output` });
     page = app.page;
     downloads = mkdtempSync(join(tmpdir(), "webapp-downloads-"));
-    await page.waitForSelector('[data-pane="step"] [data-action="evidence"]');
+    await page.waitForSelector('[data-pane="rail"] [data-action="evidence"]');
   });
 
   afterAll(async () => {
@@ -85,24 +85,23 @@ describe("the output step's writes, on a copy of the sample project", () => {
   // entailment model, which the CLI does too, and that can take minutes; vitest covers what it sends.
   it("reruns the agenda, the Check stage counts the refreshed agenda, and Recheck agenda is drawn", { timeout: RENDERING + 10_000 }, async () => {
     await page.evaluate((hash) => (location.hash = hash), `#/draft/${SURVEY}?step=check`);
-    await page.waitForSelector('[data-pane="step"] [data-action="rerun-agenda"]');
+    await page.waitForSelector('[data-pane="rail"] [data-action="rerun-agenda"]');
     expect(await wrote(page, "rerun-agenda")).toContain("survey.agenda.md");
     await closeSheet(page);
     const summary = await page.$eval("[data-check-summary]", (found) => found.textContent ?? "");
     expect(summary).toMatch(/\d+ open in the agenda filed/);
-    expect(await page.$('[data-pane="step"] [data-action="recheck-agenda"]')).not.toBeNull();
+    expect(await page.$('[data-pane="rail"] [data-action="recheck-agenda"]')).not.toBeNull();
     await page.evaluate((hash) => (location.hash = hash), `#/draft/${SURVEY}?step=output`);
-    await page.waitForSelector('[data-pane="step"] [data-action="evidence"]');
+    await page.waitForSelector('[data-pane="rail"] [data-action="evidence"]');
   });
 
   it.each(["light", "dark"])("has no serious or critical axe-core violation with a result open in the %s theme", async (theme) => {
     await atWidth(page, 1440, "wide");
     await page.evaluate((mode) => localStorage.setItem("chitragupta.theme", mode), theme);
     await page.reload();
-    await page.waitForSelector('[data-pane="step"] [data-action="evidence"]');
+    await page.waitForSelector('[data-pane="rail"] [data-action="evidence"]');
     for (const [width, tier] of [[1440, "wide"], [375, "narrow"]] as const) {
       await atWidth(page, width, tier);
-      if (tier === "narrow") await page.locator("button::-p-text(Continue)").click();
       await wrote(page, "evidence");
       expect(await seriousViolations(page)).toEqual([]);
       await closeSheet(page);

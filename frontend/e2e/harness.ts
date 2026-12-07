@@ -79,11 +79,14 @@ export const SAMPLE = join(ROOT, "docs", "examples", "sample-project");
 export const OUTLINE = "#/draft/content/drafts/notes.md?step=outline";
 
 // The draft screen opens only a draft with a dossier, so OUTLINE's draft is given one, recording no genre
-// so that its steps are not known.
+// so that its steps are not known, and a file for Read to show.
 function outlineDossier(project: string): void {
   const dossier = join(project, "content", "dossiers", "notes");
   mkdirSync(dossier, { recursive: true });
   writeFileSync(join(dossier, "scope.md"), "# Scope\n");
+  const drafts = join(project, "content", "drafts");
+  mkdirSync(drafts, { recursive: true });
+  if (!existsSync(join(drafts, "notes.md"))) writeFileSync(join(drafts, "notes.md"), "# Notes\n");
 }
 
 // `agent`: the stand-in harness the server runs, Claude Code by default. `papers`: the sample keys to seed,

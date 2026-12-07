@@ -67,7 +67,7 @@ describe.skipIf(!RUN)("a rendered PDF opened from the page (V1, V2, V4)", () => 
 
   beforeAll(async () => {
     app = await launch({ sample: true, papers: PAPERS, start: `#/draft/${SURVEY}?step=output` });
-    await app.page.locator('[data-pane="step"] [data-action="render"]').click();
+    await app.page.locator('[data-pane="rail"] [data-action="render"]').click();
     await app.page.waitForSelector(`${OPEN} [aria-label="Open staleness-tutorial.pdf"]`, { timeout: RENDERING });
   }, RENDERING + 60_000);
 

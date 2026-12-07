@@ -4,7 +4,7 @@ import { createRouter, createWebHashHistory, type Router } from "vue-router";
 const LandingScreen = () => import("@/screens/LandingScreen.vue");
 const ExplorerScreen = () => import("@/screens/ExplorerScreen.vue");
 const ReaderScreen = () => import("@/screens/ReaderScreen.vue");
-const DraftStepsScreen = () => import("@/screens/DraftStepsScreen.vue");
+const DraftWorkspace = () => import("@/screens/DraftWorkspace.vue");
 const BookScreen = () => import("@/screens/BookScreen.vue");
 const CommandsScreen = () => import("@/screens/CommandsScreen.vue");
 const TopicsScreen = () => import("@/screens/TopicsScreen.vue");
@@ -20,7 +20,7 @@ export function createAppRouter(): Router {
       // The retired workspace: its Corpus and Paper live in a draft's Outline step now.
       { path: "/workspace/:citekey(.*)?", redirect: (to) => (to.params.citekey ? `/paper/${String(to.params.citekey)}` : "/") },
       // The path is the dossier list's `draft_relpath` as given: the page never composes a domain path.
-      { path: "/draft/:draft(.*)", name: "draft", component: DraftStepsScreen, meta: { screen: "draft" } },
+      { path: "/draft/:draft(.*)", name: "draft", component: DraftWorkspace, meta: { screen: "draft" } },
       { path: "/book/:book(.*)", name: "book", component: BookScreen, meta: { screen: "book" } },
       // The leaf's words joined by "/", as `review/coverage`; one no view names draws the list alone.
       { path: "/commands/:leaf(.*)?", name: "commands", component: CommandsScreen, meta: { screen: "commands" } },

@@ -111,7 +111,7 @@ describe("the landing at 1440px", () => {
     expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toContain("another tab");
     expect(router.currentRoute.value.path).toBe("/");
     button("Read").click();
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/draft/${PASSING}`));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(`/draft/${PASSING}?mode=read`));
     expect((fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope")).toHaveLength(1);
   });
 
@@ -120,8 +120,8 @@ describe("the landing at 1440px", () => {
     treeItem(PASSING_TITLE).click();
     await settle();
     button("Edit").click();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(`/draft/${PASSING}`));
-    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Edit "));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(`/draft/${PASSING}?mode=edit`));
+    await vi.waitFor(() => expect(document.querySelector("[data-edit-side] [data-editor]")).not.toBeNull());
     expect((fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope")).toHaveLength(0);
   });
 

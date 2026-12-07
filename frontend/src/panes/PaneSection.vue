@@ -36,6 +36,7 @@ function stepHere(): void {
       <p v-if="count !== null" data-match-count class="text-muted-foreground text-xs">{{ marksLine(count) }}</p>
       <slot name="end" />
     </div>
+    <slot name="below" />
     <div data-pane-body class="min-h-0 flex-1 overflow-y-auto p-3 text-sm">
       <slot />
     </div>

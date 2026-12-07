@@ -1,7 +1,7 @@
 # The webapp's end-to-end test
 
-Twenty-two files, each starting its own `chitragupta webapp` and its own
-headless browser through `harness.ts`, and a twenty-third, `pdf-facts.test.ts`,
+Twenty-three files, each starting its own `chitragupta webapp` and its own
+headless browser through `harness.ts`, and a twenty-fourth, `pdf-facts.test.ts`,
 that skips unless run by hand (below):
 
 | File | What it drives |
@@ -15,6 +15,7 @@ that skips unless run by hand (below):
 | `marks.test.ts` | the search's marks on the sample project's papers: a paper open in the reader and a reply streamed, the marks and counts in the Paper and Agent panes at 1440px and on the Agent's tab at 375px, `F3`, `Shift+F3` and `Enter` in the box stepping through the Paper's marks and the live region naming each, `Esc` removing every mark and count, `axe-core` with a search active in both themes |
 | `paper.test.ts` | the reader's Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, lines of 65 to 85 characters, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes, and the cost of a 20,300-passage paper (P2) on a second server |
 | `draft.test.ts` | the draft scope on a copy of the sample project: the draft selector's popover, its dossier drafts as genre, folder and title (`axe-core` while it is open), a draft bound from the selector and its passing gate, a failing gate shown open with the selector's mark and Send to the agent filling the prompt box, an unlisted draft bound from a card's For this draft and the edit it allows, a rollback from the selector's dialog (`axe-core` while it is open) and Tell the agent, neither sending anything, and a draft bound from the tree in the menu sheet at 375px, on 44px rows |
+| `workspace.test.ts` | the draft workspace on a copy of the sample project's survey: the draft opened in Read, its citations chips titled from the ledger and no `style` attribute, Gate's command and result in the console and the citekey it does not know marked in Read, a double-click in Read opening Edit and a save shown in Read, Side by side at 1440px, as tabs at 1024px and disabled with "Needs more width" at 375px, `Ctrl+Shift+E` switching Read and Edit (over Firefox's own binding in the Firefox run) and `Esc` going back to Read, `axe-core` on Read at 1440 and 375px and on Edit in both themes |
 | `codex.test.ts` | the server run with `--agent codex`: a card answered Once, then the command's result, and the header's resume command |
 | `opencode.test.ts` | the same with `--agent opencode` |
 | `explorer.test.ts` | the corpus explorer and quick-find on the sample project's papers: a search in each field, a sort by a header and its reverse with `aria-sort`, thirty held `↓` asking for one paper's details, `Enter` opening R1 and Back returning, `Ctrl+K` and a title opening R1, an author's papers, the details in a sheet at 1024px and full screen at 375px with Back, `axe-core` on the grid and the popup in both themes |
@@ -26,13 +27,15 @@ that skips unless run by hand (below):
 | `outputs.test.ts` | the draft's writes on a copy of the sample project with all five papers seeded: Evidence writing its sidecar and the result listing it, the static mount answering `404` for it, its Download saved byte for byte with no CSP refusal (V3, Chrome only, through `Browser.setDownloadBehavior`), Render answering with its PDF or the core's refusal (the gate, or no pandoc or LuaLaTeX, as on CI), Rerun agenda and the Check stage's count from the refreshed steps, Recheck agenda drawn once an agenda is filed, `axe-core` with a result open in both themes at 1440 and 375px |
 | `jobs.test.ts` | Sync on a copy of the sample project with all five papers seeded and a slow stand-in `pdftotext`: the re-parse confirmation at 375 and 1440px with focus on Cancel, Cancel and `Esc` sending nothing, Confirm and start sending the confirmed option (read back from the server's job), a real re-parse's progress in the status bar on the landing and the explorer at 1440 and 375px, the same job after a reload, the ledger read again when it ends, its result in the sheet, `axe-core` on the dialog and on the sheet while the job runs |
 | `home.test.ts` | the way home on a copy of the sample project, with a draft bound and a reply streamed: from the explorer, the reader, the draft and the book by the top bar's name, the breadcrumb's Home and `Ctrl+Shift+0`, the same Agent pane, conversation and bound draft after each; every breadcrumb starting with Home; the name a 44px target at 375px; `axe-core` on the reader in both themes at 1440 and 375px |
-| `authored.test.ts` | a person's own writes on a copy of the sample project with all five papers seeded: a passage picked from the Paper pane into the survey, draft then section, the skeleton outline written first and the outline read back through its route; the same pick at 375px, the console a fold bar there, from the last draft with `Enter`, saying it added nothing; Snapshot asking first with focus on Cancel and taking one only on its button, `axe-core` on the dialog; the draft editor (CodeMirror) with its runtime styles under the page's style nonce and no CSP refusal (E1), the browser's spell checker on (E4), and a save whose failing gate's citekey shows at its line |
+| `authored.test.ts` | a person's own writes on a copy of the sample project with all five papers seeded: a passage picked from the Paper pane into the survey, draft then section, the skeleton outline written first and the outline read back through its route; the same pick at 375px, the console a fold bar there, from the last draft with `Enter`, saying it added nothing; Snapshot asking first with focus on Cancel and taking one only on its button, `axe-core` on the dialog; the draft editor (CodeMirror) in the draft's pane with its runtime styles under the page's style nonce and no CSP refusal (E1), the browser's spell checker on (E4), and a save whose failing gate's citekey shows at its line |
 | `topics.test.ts` | the topic screen on a copy of the sample project with all five papers seeded: cytoscape's canvas drawn under `style-src 'self'` with no `<style>` of its own and no CSP refusal (#1277's B3), the Groups cut kept across the Table and Graph switch both ways and in the URL, two topics pinned in the table answering Why no edge with the core's sentence, kept on the graph, `axe-core` on both views in both themes and at 375px, and no horizontal scroll there |
 
 The first page goes to `#/draft/content/drafts/notes.md?step=outline`,
 the Outline step whose steps, step and Agent pane the earlier files
 drive (the harness gives `notes.md` a dossier, since the draft screen
-sends a document with none to the landing) (the retired `#/workspace` now redirects), once the router has finished its first navigation
+sends a document with none to the landing, and the file itself, which
+Read shows) (the retired `#/workspace` now redirects), once the router
+has finished its first navigation
 (it ignores a changed fragment before then); `launch({ start: "" })`
 stays on the landing, as `app.test.ts` and `screens.test.ts` do.
 
@@ -43,9 +46,10 @@ stands in for `codex`, and in `opencode.test.ts`
 The webapp chooses OpenCode only with a real `rg` on `PATH`
 (`bash scripts/install_full_pipeline.sh ripgrep`, or the `ripgrep`
 package), though the fake never runs it. A prompt that is a JSON list
-of steps tells the fake what to do: text in timed chunks, a tool call that asks (with
-`run` to run the approved command), or, for Claude Code, `together`, a
-list of calls that all wait for their answers at once. No real model
+of steps tells the fake what to do: text in timed chunks, a tool call
+that asks (with `run` to run the approved command), or, for Claude
+Code, `together`, a list of calls that all wait for their answers at
+once. No real model
 runs and nothing is written outside a scratch directory: the server's
 `CODEX_HOME` and its four XDG directories point into it, so the
 webapp's Codex and OpenCode homes are never built under `~/.codex` or

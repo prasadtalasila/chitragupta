@@ -53,7 +53,7 @@ describe("the draft steps at 1440px", () => {
     const { router } = await stepsAt(observer);
     stage("Check").click();
     await settle();
-    expect(router.currentRoute.value.query.step).toBe("check");
+    expect(router.currentRoute.value.query.step).toBe("report");
     expect(rail().textContent).not.toContain("Runs:");
     expect(rail().textContent).toContain("Task gate (unknown)");
     stage("Check").click();
@@ -68,14 +68,15 @@ describe("the draft steps at 1440px", () => {
     expect(document.activeElement).toBe(stage("Output"));
   });
 
-  it("starts at the step the link names, and binds nothing on arriving", async () => {
-    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=check");
-    expect(document.querySelector('[data-pane="step"] h3')?.textContent).toContain("Check");
+  it("starts at the step an old link names, as the step it became, and binds nothing on arriving", async () => {
+    const { fetcher, router } = await stepsAt(observer, 1440, {}, "?step=check");
+    expect(router.currentRoute.value.query.step).toBe("report");
+    expect([...document.querySelectorAll('[data-pane="rail"] h3')].at(-1)?.textContent).toContain("Check");
     expect(text()).toContain("The gate: FAIL, 4 citations.");
     expect(text()).toContain("2 open in the agenda filed 2026-12-01T10:00:00.");
     expect(text()).toContain("The draft changed after this agenda was filed.");
     expect(calls(fetcher, "/api/agent/scope")).toBe(0);
-    expect(text()).toContain("The agent may not write this draft.");
+    expect(button("Hand to agent")).toBeDefined();
   });
 
   it("says the gate's problem, or a passing gate, and no agenda", async () => {
@@ -91,12 +92,11 @@ describe("the draft steps at 1440px", () => {
     expect(text()).not.toContain("The draft changed after");
   });
 
-  it("puts the step's actions above the bind banner and the step's tasks", async () => {
+  it("puts the step's actions above the step's tasks, below the rail", async () => {
     await stepsAt(observer, 1440, {}, "?step=output");
     const actions = document.querySelector('[role="group"][aria-label="Actions"]')!;
     const tasks = document.querySelector("[data-task]")!;
-    const banner = button("Hand to agent");
-    expect(actions.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(rail().compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(actions.compareDocumentPosition(tasks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -148,22 +148,18 @@ describe("the draft steps at 1440px", () => {
     expectNoNumberedReference();
   });
 
-  it("binds the draft from the banner, says a refusal, and hides once bound", async () => {
+  it("hands the draft to the agent from the toolbar, says a refusal, and offers its menu once bound", async () => {
     const { fetcher } = await stepsAt(observer, 1440, { scope: { status: 409, body: { detail: "This draft is open for writing in another tab" } } });
+    useAgentStore().$patch({ session: { ...SESSION } });
+    await nextTick();
     button("Hand to agent").click();
     await settle();
     expect(calls(fetcher, "/api/agent/scope")).toBe(1);
     expect(text()).toContain("another tab");
     useAgentStore().$patch({ session: { ...SESSION, binding: { draft: DRAFT, new: false, snapshot: null, gate: "unchecked" } } });
     await nextTick();
-    expect(text()).not.toContain("The agent may not write this draft.");
-  });
-
-  it("clears a refusal once a bind from the banner succeeds", async () => {
-    await stepsAt(observer);
-    button("Hand to agent").click();
-    await settle();
-    expect(document.querySelector('[aria-label="Draft scope"] [role="alert"]')).toBeNull();
+    expect(button("Hand to agent")).toBeUndefined();
+    expect(document.querySelector("[data-agent-menu]")).not.toBeNull();
   });
 
   it("refreshes on each gate the agent runs on this draft, and not on another's", async () => {
@@ -226,5 +222,30 @@ describe("the draft steps' states", () => {
     expect(useShellStore().landingNotice).toBe("survey.md is not a draft: it has no dossier. Start it from a card to create one.");
     expect(document.querySelector('[role="alert"]')?.textContent).toBe("survey.md is not a draft: it has no dossier. Start it from a card to create one.");
     expect(router.currentRoute.value.matched.length).toBe(1);
+  });
+});
+
+describe("the draft workspace's modes", () => {
+  it("opens in Read, remembers the draft, and switches Read and Edit with Ctrl+Shift+E", async () => {
+    const { router } = await stepsAt(observer);
+    expect(localStorage.getItem("chitragupta.lastDraft")).toBe(DRAFT);
+    expect(document.querySelector("[data-document]")?.getAttribute("data-mode")).toBe("read");
+    const press = () => window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE", key: "E", ctrlKey: true, shiftKey: true, cancelable: true }));
+    press();
+    await settle();
+    expect(router.currentRoute.value.query.mode).toBe("edit");
+    press();
+    await settle();
+    expect(router.currentRoute.value.query.mode).toBeUndefined();
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Backquote", key: "~", ctrlKey: true, shiftKey: true, cancelable: true }));
+    await settle();
+    expect(router.currentRoute.value.query.mode).toBeUndefined();
+  });
+
+  it("keeps a step a link names in the new words, and a mode the link names", async () => {
+    const { router } = await stepsAt(observer, 1440, {}, "?step=retrieval&mode=split");
+    expect(router.currentRoute.value.query.step).toBe("retrieval");
+    expect(document.querySelector("[data-document]")?.getAttribute("data-mode")).toBe("split");
+    expect([...document.querySelectorAll('[data-pane="rail"] h3')].at(-1)?.textContent).toContain("Evidence");
   });
 });

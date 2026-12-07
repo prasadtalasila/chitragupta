@@ -104,10 +104,10 @@ describe("authored content, on a copy of the sample project", () => {
 
   it("asks before a snapshot, with focus on Cancel, and takes it only on its button", async () => {
     await page.evaluate((draft) => (location.hash = `#/draft/${draft}?step=scope`), SURVEY);
-    await page.waitForSelector('[data-pane="step"] [data-action="snapshot"]');
+    await page.waitForSelector('[data-pane="rail"] [data-action="snapshot"]');
     const versions = join(app.project, "content", "dossiers", "dt-overview", "survey", "versions");
     const before = existsSync(versions) ? readdirSync(versions).length : 0;
-    await page.click('[data-pane="step"] [data-action="snapshot"]');
+    await page.click('[data-pane="rail"] [data-action="snapshot"]');
     await page.waitForSelector(DIALOG);
     expect(await page.evaluate(() => document.activeElement?.hasAttribute("data-confirm-cancel"))).toBe(true);
     expect(await seriousViolations(page)).toEqual([]);
@@ -123,8 +123,8 @@ describe("authored content, on a copy of the sample project", () => {
 
   it("edits the draft in CodeMirror with no CSP refusal (E1), spell checking on (E4), and shows a failing gate's citekey at its line", async () => {
     await page.evaluate((draft) => (location.hash = `#/draft/${draft}?step=draft`), SURVEY);
-    await page.waitForSelector('[data-pane="step"] [data-action="edit"]');
-    await page.click('[data-pane="step"] [data-action="edit"]');
+    await page.waitForSelector('[data-pane="rail"] [data-action="edit"]');
+    await page.click('[data-pane="rail"] [data-action="edit"]');
     await page.waitForSelector(".cm-content");
     expect(await page.$eval(".cm-content", (found) => found.getAttribute("spellcheck"))).toBe("true");
     expect(await page.evaluate(() => [...document.querySelectorAll("style")].some((style) => style.nonce && style.textContent?.includes(".cm-")))).toBe(true);

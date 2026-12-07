@@ -42,7 +42,7 @@ describe("the explorer's query", () => {
 describe("the screens", () => {
   it("ends every screen's tabs with the Agent", () => {
     for (const spec of Object.values(SCREENS)) expect(spec.tabs.at(-1)).toBe("agent");
-    expect(SCREENS.draft.tabs).toEqual(["steps", "agent"]);
+    expect(SCREENS.draft.tabs).toEqual(["steps", "draft", "agent"]);
     expect(SCREENS.explorer.tabs).toEqual(["home", "corpus", "agent"]);
   });
 

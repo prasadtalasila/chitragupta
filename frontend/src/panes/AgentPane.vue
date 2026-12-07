@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AgentGrant from "@/agent/AgentGrant.vue";
 import AgentHeader from "@/agent/AgentHeader.vue";
 import ApprovalCard from "@/agent/ApprovalCard.vue";
 import ConversationList from "@/agent/ConversationList.vue";
@@ -16,6 +17,7 @@ const announcement = useCardFocus(agent);
 <template>
   <PaneSection pane="agent" title="Agent">
     <template #end><AgentHeader /></template>
+    <template #below><AgentGrant /></template>
     <p aria-live="assertive" class="sr-only">{{ announcement }}</p>
     <div v-if="agent.view === 'superseded'" class="flex flex-col items-start gap-2">
       <p>This conversation is open in another tab.</p>

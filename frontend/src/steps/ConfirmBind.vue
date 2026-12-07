@@ -18,7 +18,7 @@ watch(open, () => (problem.value = ""));
 
 function go(edit = false): void {
   open.value = false;
-  void router.push({ path: `/draft/${props.draft}`, query: edit ? { edit: "1" } : {} });
+  void router.push({ path: `/draft/${props.draft}`, query: { mode: edit ? "edit" : "read" } });
 }
 
 // A refused bind keeps the dialog open with the server's own words.

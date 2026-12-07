@@ -8,6 +8,7 @@ export type Action =
   | "focus-agent"
   | "home"
   | "console"
+  | "mode"
   | "help"
   | "shortcuts"
   | "escape"
@@ -39,9 +40,11 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { action: "focus-agent", keys: "Ctrl+Shift+3", description: "Focus the Agent pane", code: "Digit3", ctrl: true, shift: true },
   { action: "home", keys: "Ctrl+Shift+0", description: "Go to the home screen", code: "Digit0", ctrl: true, shift: true },
   { action: "console", keys: "Ctrl+Shift+`", description: "Open or fold the console", code: "Backquote", ctrl: true, shift: true },
+  { action: "mode", keys: "Ctrl+Shift+E", description: "Switch the draft between Read and Edit", code: "KeyE", ctrl: true, shift: true },
+  { keys: "Double-click, or Enter on a block", description: "Edit the draft at that line, from Read" },
   { action: "help", keys: "F1", description: "Open Help", key: "F1" },
   { action: "shortcuts", keys: "Ctrl+/", description: "Show this list of shortcuts", key: "/", primary: true },
-  { action: "escape", keys: "Esc", description: "Close a drawer or dialog, leave a text box, or clear the search", key: "Escape" },
+  { action: "escape", keys: "Esc", description: "Close a drawer or dialog, leave a text box, or clear the search; in Edit with nothing unsaved, go back to Read", key: "Escape" },
   { keys: "↑ ↓ Home End Enter", description: "Move between the Paper pane's passages, and select the focused one" },
   { action: "step", keys: "F3 / Shift+F3", description: "Go to the next or previous search match", key: "F3", shift: "either" },
   { action: "send", keys: "Ctrl+Enter", description: "Send the message from the prompt box, ask the agent about a focused passage, or run the command whose form has focus", key: "Enter", primary: true },

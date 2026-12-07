@@ -47,41 +47,36 @@ describe("the draft steps at 1024px", () => {
     [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] [data-stage]')].at(-1)!.click();
     await settle();
     expect(useShellStore().corpusDrawerOpen).toBe(false);
-    expect(router.currentRoute.value.query.step).toBe("output");
+    expect(router.currentRoute.value.query.step).toBe("render");
     button("5. Check, pending").click();
     await settle();
-    expect(router.currentRoute.value.query.step).toBe("check");
+    expect(router.currentRoute.value.query.step).toBe("report");
     expect(useShellStore().corpusDrawerOpen).toBe(true);
   });
 
 });
 
 describe("the draft steps at 375px", () => {
-  it("is the Steps tab, with Continue opening the current stage full screen and Steps going back", async () => {
-    await stepsAt(observer, 375);
-    expect([...document.querySelectorAll('[role="tab"]')].map((found) => found.textContent?.trim())).toEqual(["Steps", "Agent"]);
+  it("has a Steps tab with the rail and the step's body, a Draft tab with the document, and the Agent", async () => {
+    const { router } = await stepsAt(observer, 375);
+    expect([...document.querySelectorAll('[role="tab"]')].map((found) => found.textContent?.trim())).toEqual(["Steps", "Draft", "Agent"]);
     expect(tab("Steps").getAttribute("aria-selected")).toBe("true");
     expect(stages()).toHaveLength(6);
-    button("Continue: Task write").click();
-    await settle();
     expect(document.querySelector('[data-task="write"]')).not.toBeNull();
-    button("Steps").click();
+    tab("Draft").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     await settle();
-    expect(stages()).toHaveLength(6);
+    expect(router.currentRoute.value.query.pane).toBe("draft");
+    expect(document.querySelector('[role="toolbar"][aria-label="Draft"]')).not.toBeNull();
+    tab("Steps").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    await settle();
+    expect(router.currentRoute.value.query.pane).toBeUndefined();
   });
 
-  it("offers no Continue when the steps are not known", async () => {
+  it("says why the steps are not known", async () => {
     const entry = stepsEntry({ known: false, reason: "scope.md records no genre, so this draft's steps are not known.", stages: [], current: null });
     await stepsAt(observer, 375, { steps: stepsAnswer(entry) });
     expect(text()).toContain("scope.md records no genre");
-    expect(text()).not.toContain("Continue:");
   });
-
-  it("names a done stage's first task on Continue", async () => {
-    await stepsAt(observer, 375, {}, "?step=scope");
-    expect(button("Continue: Task open")).toBeDefined();
-  });
-
 });
 
 describe("an action button", () => {
