@@ -25,6 +25,7 @@ CONFINED = "confined() states a path from where the core resolves it, and moves 
 AUTHORED = "inside confirming or perform, run only on the executor or, if slow, in a spare child"
 PICKS = "inside _targets or _pick, which the pick routes run only on the executor"
 SAVED = "inside _save, which the draft save runs only on the executor"
+DOSSIER_SAVED = "inside _read or _save, which the dossier-file routes run only on the executor"
 VERBS = "reads which verb a builder is registered under, in memory, and no project file"
 
 REGISTER = {
@@ -80,6 +81,12 @@ REGISTER = {
         "chitragupta.core.draft.dossier._rollback.take_webapp_snapshot",
     ): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.citation_gate.build_gate"): SAVED,
+    ("_routes/dossier_file.py", "chitragupta.core._atomic_write.write_atomically"): DOSSIER_SAVED,
+    (
+        "_routes/dossier_file.py",
+        "chitragupta.core.draft.dossier._rollback.take_webapp_snapshot",
+    ): DOSSIER_SAVED,
+    ("_routes/dossier_file.py", "chitragupta.core.draft.dossier.dossier_dir"): DOSSIER_SAVED,
     (
         "_routes/picks.py",
         "chitragupta.core.draft.dossier._pick_command.build_dossier_pick",

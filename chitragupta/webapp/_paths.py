@@ -77,3 +77,18 @@ def confined(value: str, field: str, within: Area = PROJECT) -> str:
         return Path(os.path.relpath(joined, os.getcwd())).as_posix()
     except ValueError:  # another Windows drive: no relative path exists
         return joined
+
+
+# Only the parts below the root are looked at, so a project whose root sits
+# behind a symlink still works; `value` is as `confined` returns it.
+def unlinked(value: str, field: str) -> None:
+    joined = Path(os.path.abspath(value))
+    found = config.PROJECT_ROOT
+    for root in (Path(os.path.abspath(found)), Path(os.path.realpath(found))):
+        if joined.is_relative_to(root):
+            break
+    else:
+        raise OutsideProject(f"`{field}` resolves outside the project.")
+    for count in range(len(joined.relative_to(root).parts)):
+        if Path(root, *joined.relative_to(root).parts[: count + 1]).is_symlink():
+            raise OutsideProject(f"`{field}` passes through a symlink below the project root.")

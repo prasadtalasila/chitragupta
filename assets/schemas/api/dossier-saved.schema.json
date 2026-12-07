@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/dossier-saved",
+  "title": "DossierSaved",
+  "type": "object",
+  "properties": {
+    "draft": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "expect": {
+      "type": "string"
+    },
+    "snapshot": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "agent_bound": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "draft",
+    "name",
+    "expect",
+    "snapshot",
+    "agent_bound"
+  ],
+  "additionalProperties": false
+}
