@@ -676,8 +676,8 @@ Book screen).
 | `init --dry-run` | -- | CLI only: its dry run shows a scaffold, and the server refuses to start outside a project, so there is none yet |
 | `doctor` | nothing | `GET /api/doctor` |
 | `install` | -- | CLI only: it changes the interpreter the server itself runs in |
-| `figure sync --check` | authored content, after a confirmation | `POST /api/figure/sync/write` |
-| `figure sync` | nothing | `GET /api/figure/sync/check` |
+| `figure sync` | authored content, after a confirmation | `POST /api/figure/sync/write` |
+| `figure sync --check` | nothing | `GET /api/figure/sync/check` |
 | `figure new` | authored content, after a confirmation | `POST /api/figure/new` |
 | `figure look` | a regenerable output | `POST /api/figure/look` |
 | `figure look --draft` | a regenerable output | `POST /api/figure/look/draft` |
@@ -1656,6 +1656,7 @@ lines then go to stderr.
 | `build` | rebuild `terms.md`, `claims.md`, `xrefs.md` from accepted units; with `--glossary`/`--notation`, also write the book's Glossary and List of Symbols as LaTeX from the units' `scope.md` glossaries | 1 if the book has no readable outline; with either flag, also 1 if a glossary bullet cannot be printed or pandoc is missing, and then no page is written |
 | `check` | what the registries disagree on | **always 0** |
 | `excerpt` | what one unit's generation should be told the rest of the book settled | 1 only if the book has no readable outline |
+| `build --solutions PATH` | also write the book's back-matter Solutions page as LaTeX, one `\input` of each chapter's `<unit>.solutions.tex` ([SOLUTIONS.md](book/SOLUTIONS.md)); with no chapter's solutions to show, remove last run's page instead | 1 if a solutions subsection cites, and then no page is written |
 | `build --index PATH` | also write the index's term table, `index-terms.json`, from the glossaries and `content/specs/<book>/index.toml` | 1 if `index.toml` is malformed or names a term, chapter or target that does not exist, and then nothing is written |
 | `index` | after the book's third `lualatex` pass: turn `book.idx` into `book.ind` through `upmendex`, and write `index.md` and `index.json` beside the other registries, each finding with the `index.toml` line that fixes it | 1 on a stale build (a chapter rendered without, or against an older, term table), a `book.idx` older than the table or a sidecar, a missing `upmendex` or pandoc, or an `upmendex` failure; no `book.ind` and no report are written then |
 

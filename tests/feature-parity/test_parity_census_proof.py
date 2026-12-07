@@ -57,6 +57,11 @@ def test_a_mode_with_no_flag_is_labelled_by_its_argument():
     assert label(rows.BY_NUMBER[1]) == "corpus sync"
 
 
+def test_a_mode_set_by_a_false_argument_labels_the_flag_on_the_base_row():
+    assert label(rows.BY_NUMBER[91]) == "figure sync"
+    assert label(rows.BY_NUMBER[92]) == "figure sync --check"
+
+
 def test_an_exclusion_for_a_routed_row_is_stale():
     (found,) = unaccounted_rows(ROWS, ROUTED | {21}, NO_ROUTE)
     assert found == "row 21 has a route now: remove it from NO_ROUTE"
