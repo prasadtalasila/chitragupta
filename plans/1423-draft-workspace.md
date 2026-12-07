@@ -2,7 +2,8 @@
 
 Status: **design decided by the owner on 2026-12-05, 2026-12-06 and
 2026-12-07**; revised after Fable's design review of 2026-12-07 (B1 to
-B9 and the non-blocking notes folded in below). One PR, one MINOR bump
+B9, then R1 to R5, and the non-blocking notes folded in below).
+**Design signed off by Fable on 2026-12-07.** One PR, one MINOR bump
 (9.1.0), no release until the owner says so.
 
 **Written for** the agent or subagent building a slice of #1423, and
@@ -99,16 +100,23 @@ not the `--reparse` the board shows).
   and the Agent pane. The work column is a vertical stack: today's
   horizontal group (side pane, flexible pane) over the console. The
   Agent pane keeps its handle, width, collapse and full height.
-- **The console** folds to a 28 px bar that shows the last command. It
-  opens by its bar, by a new entry that failed, and by **Ctrl+Shift+`**
-  (`code: "Backquote"`; Ctrl, not Cmd, which switches windows on macOS).
-  Its open height is saved like the pane widths.
+- **The console** is open by default, as every board draws it. It folds
+  to a 28 px bar that shows the last command, and the fold is saved
+  with the layout. It opens again by its bar, by any run a person
+  starts, and by **Ctrl+Shift+Backquote** (`ctrl`, `code: "Backquote"`; not Cmd,
+  which switches windows on macOS). Its open height is saved like the
+  pane widths.
 - **Splits inside the flexible pane** need two halves of at least
-  380 px each. At the wide tier the side pane yields to its icon form
-  when they would not fit, as the rail does today. At the medium and
-  narrow tiers a split becomes two tabs inside the pane ("Paper |
-  Outline", "Edit | Read", "Table | Details"), and ⫼ Side by side is
-  shown disabled with the reason "Needs a window 1200 px wide".
+  380 px each. Where they do not fit, at any tier, the split becomes two
+  tabs inside the pane ("Paper | Outline", "Edit | Read", "Table |
+  Details"), and ⫼ Side by side is shown disabled with the reason "Needs
+  more width". Before that, at the wide tier, a side pane that has an
+  icon form yields to it, as the rail does today.
+- **Icon forms:** the draft's step menu keeps the rail's icon form (one
+  icon per group, its steps in a sheet). The Corpus screen gets
+  `yields: true` and an icon form for its menu (one icon per group).
+  The reader's results list has no icon form; its split goes to tabs
+  when the halves do not fit.
 - **Tiers.** Wide (≥1200 px): as drawn. Medium (900 to 1199 px): the
   side pane is its icon form or a sheet, as today, and the console spans
   the work column. Narrow (<900 px): bottom tabs. The draft's tabs are
@@ -127,7 +135,9 @@ not the `--reparse` the board shows).
     (Stamp, Snapshot, Restore, References, Set language and the other
     `confirm` views): `.payload.command`.
   - Pick: `webapp/_routes/picks.py` stops hiding `command` (it hides only
-    `verb`, `version` and `view`).
+    `verb`, `version` and `view`, so `notes` pass too, and the console
+    shows them). `Picked` gains both in `api_shapes`, and the schemas
+    regenerate.
   - A refusal: no payload. The entry names the route's verb and the
     refusal's text.
   - Hand to agent, Take back and Roll back have no CLI command. Their
@@ -154,11 +164,13 @@ not the `--reparse` the board shows).
   the flexible pane is the step's view. `step` defaults to `content`,
   `mode` to `read`. Opening a workspace sets `chitragupta.lastDraft`.
 - **States kept from today:** a document with no dossier redirects
-  Home with its notice; `!entry.known` shows its reason; loading, error
-  and offline as today. A draft with no dossier offers `draft dossier
-  init` on Scope.
+  Home with its notice (a dossier is created from Home's New draft, as
+  today); `!entry.known` shows its reason; loading, error and offline
+  as today.
 - **Old links:** `?step=scope|evidence|outline|draft|check|output` map
   to `scope`, `retrieval`, `outline`, `content`, `report` and `render`.
+  A step a URL names is shown even when it is not ticked, marked "not
+  in your steps" with Add.
 - **Step catalogue** (`workspace/catalogue.ts`): one entry per step,
   `{ id, group, label, guided, view, runs, marks }`. `view` is one of:
   - `document`: a file in Read, Edit or Side by side. Content is the
@@ -177,15 +189,18 @@ not the `--reparse` the board shows).
 
   | Group | Steps |
   | --- | --- |
-  | Prepare | Scope (no dossier: init), Outline, Sections, Retrieval (search; evidence and its log), Skeleton, Language |
+  | Prepare | Scope, Outline, Sections, Retrieval (search; evidence and its log), Skeleton, Language |
   | Draft | Content, References, Render, Evidence sidecar, Figures (`draft figures`, every `figure` command), Redline (`draft diff`), TL;DR (`draft tldr show`) |
   | Review | Style, Text overlap, Report, Style notes (`draft style-notes show`), Figure, Verbatim (Scan, Overlap, Locate…, Recheck), Coverage, Provenance, Quotation, Support, Synthesis, Uncited, Union, Digest |
   | Backup | Snapshot, Versions, Restore, Reviewer copy, Mark revision, Export |
   | Dossier | Status, Brief, Check evidence, Acronyms (suggest, apply renames), Prune, Style sample, Steering |
 
   A test pins that every view in `read-views.json` and
-  `write-views.json` appears in exactly one catalogue entry or one Book
-  stop row, so no command is left without a form.
+  `write-views.json` has exactly one home: a catalogue entry, a Book
+  row or `ActionsBar` action, a Corpus view, Home's New draft (`draft
+  dossier init`, `draft spec init`), or a named exclusion with its
+  reason (`draft dossier list`, which the webapp reads for its own
+  lists). No command is left without a form.
 - **Marks** come from the steps payload (`StepsEntry.stages[].tasks[]`,
   ids in `core/draft/dossier/_steps_table.py`):
 
@@ -235,8 +250,9 @@ not the `--reparse` the board shows).
 - **Names:** `name` is one of the human's own files: `scope.md`,
   `outline.md`, `sections.md`, `steering.md`. Anything else is refused.
 - **Confinement:** the resolved path must lie inside `DOSSIERS`
-  (`webapp/_paths.py`), under that draft's dossier, and a symlink
-  anywhere on the path is refused.
+  (`webapp/_paths.py`), under that draft's dossier, and a symlink below
+  the project root is refused (a project whose root sits behind a
+  symlink still works).
 - **Absent file:** a GET answers 404 with the action that creates it.
   For `outline.md` that is Write the outline (`draft dossier skeleton`).
   A save never creates a file.
@@ -247,10 +263,13 @@ not the `--reparse` the board shows).
   - A pre-save snapshot is taken, keyed by `(draft, name)` in
     `app.state.saved`.
   - There is no gate on save.
-- **Checking `outline.md`** (review B2): after a save of `outline.md`
-  the outline is re-read with `draft dossier outline`, and its
-  `problems` show above the outline. An unknown citekey in a pick is
-  flagged by the next gate.
+- **Checking `outline.md`** (review B2, R1): after a save of
+  `outline.md` the outline is re-read with `draft dossier outline`, and
+  its `problems` show above the outline. The outline pane also marks
+  every pick whose citekey is not in the ledger (an unfiltered ledger
+  read, below), since the citation gate does not read `outline.md`.
+  Such a pick is shown with "Not in the ledger" and is never offered as
+  evidence.
 - **Docs:** `docs/SECURITY.md` and `docs/APPROVAL-MODEL.md` say that
   the human may edit `outline.md` in the webapp as in a text editor,
   while the pick route still names a passage and never carries its
@@ -269,7 +288,7 @@ not the `--reparse` the board shows).
 - `GET /api/draft/figure?draft=&path=` in `webapp/_routes/draft_figure.py`
   serves one image a draft references.
 - **Confinement:** the file must lie inside the draft's own folder under
-  `DRAFTS`, and a symlink is refused.
+  `DRAFTS`, and a symlink below the project root is refused.
 - **Types:** the suffix must be `.png`, `.jpg`, `.jpeg` or `.svg`, or
   `.txt` for a TikZ figure's ASCII twin.
 - **Size:** at most 10 MB.
@@ -278,7 +297,8 @@ not the `--reparse` the board shows).
   URL, which the CSP's `img-src 'self' data:` already allows. An SVG is
   shown only as an image, never inlined.
 - A `.tex` figure (TikZ) shows its `.txt` twin in a `<pre>`, or the
-  caption alone if there is none.
+  caption alone if there is none. A `.pdf` or `.eps` figure shows its
+  caption and file name alone.
 - Census: `WEBAPP_ONLY`'s `EDITOR`, with its proof test.
 
 ### Read and Edit
@@ -293,8 +313,11 @@ not the `--reparse` the board shows).
   (classes, not `style` attributes). A test asserts that no rendered
   Read holds a `style` attribute.
 - `[@citekey]` (and `[@a; @b]`) become chips showing the key. A chip's
-  title comes from the corpus ledger the corpus store already loads,
-  and shows on hover and on focus (each chip is focusable). A key the
+  title comes from `stores/ledgerTitles.ts`, one unfiltered `corpus
+  ledger` list read on the first Read (the corpus store's rows are
+  filtered), and falls back to the key alone. It shows on hover and on
+  focus (each chip is focusable). The outline pane uses the same store
+  for its ledger check. A key the
   last gate called unknown is marked. Each block carries `data-line`
   from markdown-it's source map.
 - `document/TexRead.vue` is CodeMirror 6 with the `stex` legacy mode,
@@ -312,7 +335,9 @@ not the `--reparse` the board shows).
 - **Switching:**
   - Double-click in Read opens Edit at that block's line. Enter on a
     focused block does the same, the keyboard's way in.
-  - Ctrl+Shift+E toggles Read and Edit.
+  - Ctrl+Shift+E (`ctrl`, `code: "KeyE"`, like the pane shortcuts)
+    toggles Read and Edit. Firefox binds it to its devtools; the
+    Firefox e2e run checks that the page's handler wins.
   - Esc in Edit with nothing unsaved returns to Read.
   - The shortcuts list and Help name all three.
   - Changing the shortcut table needs the Safari hand check in the PR
@@ -356,7 +381,7 @@ not the `--reparse` the board shows).
   pane.
   - **Papers › Ledger:** today's explorer table with no query.
   - **Papers › Search:** today's explorer with its query. The details
-    become a split inside the pane, a sheet at the medium tier as today.
+    become a split inside the pane, tabs where it does not fit (Layout).
   - **The reader** (`#/paper/<citekey>`) keeps its results list as the
     side pane in place of the menu, with Home › Corpus › Search in the
     breadcrumb as the way back. The paper and the outline split the
@@ -379,7 +404,8 @@ not the `--reparse` the board shows).
 The stops gain `runs` rows for the book commands that had only the
 Commands screen:
 
-- Spec: init, seed and align.
+- Spec: seed and align (`draft spec init` stays on Home, since it
+  refuses an existing book).
 - Chapters: unit contract.
 - Assembly: registry build, index, check and excerpt.
 
@@ -419,10 +445,12 @@ subagents run at once. The order keeps every slice standing on its own
    `command`. Nothing is removed yet.
 2. **S2 Workspace shell, Read and Edit:**
    - `DraftWorkspace` replaces the steps screen, keeping today's rail
-     and step bodies in the side pane for now.
+     and step bodies in the side pane for now (checked to wrap, and to
+     pass axe, at 375 px).
    - `MarkdownRead` and `TexRead`, the modes, switching, scroll sync,
      the math plugin and the dependencies.
-   - Both new route groups.
+   - Both new route groups, landed as the slice's first commit so the
+     Python suite and the census are green before the frontend work.
    - The toolbar with its agent menu, and the Agent header.
    - **Then** the top-bar selector, the banner and the editor sheet go.
 3. **S3 Steps:**
