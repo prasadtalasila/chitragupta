@@ -140,6 +140,10 @@ describe("the draft document", () => {
     read.dispatchEvent(new Event("scroll"));
     expect(lines).not.toHaveBeenCalled();
     await new Promise((done) => requestAnimationFrame(done));
+    await new Promise((done) => requestAnimationFrame(done));
+    read.dispatchEvent(new Event("scroll"));
+    expect(lines).not.toHaveBeenCalled();
+    await new Promise((done) => setTimeout(done, 200));
     read.dispatchEvent(new Event("scroll"));
     expect(lines).toHaveBeenCalled();
     blocks[1]!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));

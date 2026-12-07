@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Page } from "puppeteer-core";
@@ -9,11 +9,13 @@ import { cliJson } from "./reads";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const SURVEY = "content/drafts/dt-overview/survey.md";
+const TUTORIAL = "content/drafts/dt-overview/staleness-tutorial.md";
 const OVERVIEW = "sample_dt_overview_2024";
 const UNKNOWN = "sample_ml_anomaly_2023";
 const READ = '[data-read-side] [data-read]';
 const TOOLBAR = '[role="toolbar"][aria-label="Draft"]';
 const ADDED = "A sentence the person added in the webapp.";
+const TALL = "A long paragraph that wraps over many lines of the pane. ".repeat(400).trim();
 
 function mode(page: Page): Promise<string | null> {
   return page.$eval("[data-document]", (found) => found.getAttribute("data-mode"));
@@ -97,6 +99,36 @@ describe("the draft workspace, on a copy of the sample project", () => {
     await modeIs(page, "read");
   });
 
+  it("keeps a side-by-side scroll into the middle of a tall block where it was put, in Edit and in Read", async () => {
+    const path = join(app.project, SURVEY);
+    writeFileSync(path, `${readFileSync(path, "utf8")}\n${TALL}\n`);
+    await page.reload();
+    await page.waitForSelector(`${READ} h1`);
+    await page.locator(`${TOOLBAR} [data-mode="split"]`).click();
+    await modeIs(page, "split");
+    await page.waitForSelector("[data-edit-side] .cm-content");
+    const settled = (selector: string) =>
+      page.$eval(selector, async (pane) => {
+        await new Promise((done) => setTimeout(done, 600));
+        return pane.scrollTop;
+      });
+    const middle = await page.$eval(READ, (pane) => {
+      const block = [...pane.querySelectorAll<HTMLElement>(":scope > [data-line]")].at(-1)!;
+      pane.scrollTop = block.offsetTop + Math.round(block.offsetHeight / 2);
+      return pane.scrollTop;
+    });
+    expect(await settled(READ)).toBe(middle);
+    const SCROLLER = "[data-edit-side] .cm-scroller";
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+    const inside = await page.$eval(SCROLLER, (pane) => {
+      pane.scrollTop = pane.scrollHeight - pane.clientHeight - 200;
+      return pane.scrollTop;
+    });
+    expect(await settled(SCROLLER)).toBe(inside);
+    await page.locator(`${TOOLBAR} [data-mode="read"]`).click();
+    await modeIs(page, "read");
+  });
+
   it(`switches Read and Edit with Ctrl+Shift+E${FIREFOX ? ", over Firefox's own binding" : ""}, and Esc in Edit with nothing unsaved goes back to Read`, async () => {
     await page.waitForSelector(`${READ} h1`);
     await page.click(`${READ} h1`);
@@ -125,6 +157,24 @@ describe("the draft workspace, on a copy of the sample project", () => {
     await page.waitForSelector("[data-edit-side] .cm-content");
     expect(await seriousViolations(page)).toEqual([]);
     await page.locator(`${TOOLBAR} [data-mode="read"]`).click();
+  });
+
+  it("opens another draft's own text in Edit when the workspace moves to it, and gives the first back its unsaved text", async () => {
+    const editorText = () => page.$eval("[data-edit-side] .cm-content", (found) => (found as HTMLElement).innerText);
+    await page.locator(`${TOOLBAR} [data-mode="edit"]`).click();
+    await page.waitForSelector("[data-edit-side] .cm-content");
+    await page.click("[data-edit-side] .cm-content");
+    await page.keyboard.down("Control");
+    await page.keyboard.press("Home");
+    await page.keyboard.up("Control");
+    await page.keyboard.type("Unsaved. ");
+    await page.evaluate((path) => (location.hash = `#/draft/${path}?mode=edit`), TUTORIAL);
+    await page.waitForFunction(() => document.querySelector("[data-edit-side] .cm-content")?.textContent?.startsWith("# Detect a Stale Digital Twin"));
+    expect(await textOf(page, '[aria-label="Draft editor"]', "Saved on disk")).toContain("Saved on disk");
+    await page.evaluate(() => history.back());
+    await page.waitForFunction(() => document.querySelector("[data-edit-side] .cm-content")?.textContent?.startsWith("Unsaved. "));
+    expect(await editorText()).not.toContain("Detect a Stale");
+    expect(readFileSync(join(app.project, TUTORIAL), "utf8")).not.toContain("Unsaved. ");
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

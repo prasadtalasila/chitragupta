@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from "vue";
 
 import { getDossierFile } from "@/api/dossierFile";
 import { getDraftText } from "@/api/draftText";
@@ -93,14 +93,18 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === "Escape" && props.mode === "edit" && !dirty.value) emit("mode", "read");
 }
 
-// Each side follows the other; the one following does not answer back until the next frame.
-let following = false;
+// The followed side's scroll events arrive a frame or more later; taken as the person's, they snap the other side back.
+const ECHO_MS = 150;
+let echo: Scrolling | null = null;
+let quiet: ReturnType<typeof setTimeout> | undefined;
 function follow(from: Scrolling | null, to: Scrolling | null): void {
-  if (!sideBySide.value || following || !from || !to) return;
-  following = true;
+  if (!sideBySide.value || !from || !to || from === echo) return;
+  echo = to;
   to.scrollToLine(from.topLine());
-  requestAnimationFrame(() => (following = false));
+  clearTimeout(quiet);
+  quiet = setTimeout(() => (echo = null), ECHO_MS);
 }
+onBeforeUnmount(() => clearTimeout(quiet));
 
 defineExpose({ fits, reload: load, editAt });
 </script>
