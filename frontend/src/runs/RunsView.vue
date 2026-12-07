@@ -15,7 +15,7 @@ import OutputFiles from "@/outputs/OutputFiles.vue";
 import { logged } from "@/stores/console";
 import type { Run } from "@/workspace/catalogue";
 
-import { type Fixed, isText, labelFor, needsForm, type Resolved, resolve, sent, shownFields } from "./runs";
+import { type Fixed, isText, labelFor, needsForm, type Resolved, resolve, sent, shownFields, startOf } from "./runs";
 
 const props = defineProps<{ runs: readonly Run[]; fixed: Fixed; title: string }>();
 const emit = defineEmits<{ wrote: [] }>();
@@ -33,10 +33,10 @@ const shownText = ref<string | null>(null);
 const form = ref<HTMLElement | null>(null);
 
 async function load(found: Resolved): Promise<Field[]> {
-  const shown = shownFields(fieldsOf(await specFor(found.view.leaf), found.view), props.fixed);
+  const shown = shownFields(fieldsOf(await specFor(found.view.leaf), found.view), props.fixed, found.run);
   chosen.value = found;
   fields.value = shown;
-  values.value = blank(shown);
+  values.value = startOf(shown, blank(shown));
   problems.value = {};
   return shown;
 }

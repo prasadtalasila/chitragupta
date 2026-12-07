@@ -1,4 +1,4 @@
-import type { Field, Query } from "@/commands/fields";
+import type { Field, Query, Values } from "@/commands/fields";
 import { labelOf } from "@/commands/report";
 import { READ_VIEWS, type ReadView, WRITE_VIEWS, type WriteView } from "@/commands/specs";
 import { RUN_LABELS, type Run } from "@/workspace/catalogue";
@@ -17,8 +17,23 @@ export function labelFor(found: Resolved): string {
   return RUN_LABELS[found.run] ?? (found.write ? found.view.label : labelOf(found.view.leaf.split(" ").at(-1)!));
 }
 
-export function shownFields(fields: readonly Field[], fixed: Fixed): Field[] {
-  return fields.filter((field) => !(field.name in fixed));
+// A free-text option the webapp offers as a choice in words, its first choice the default.
+const CHOICES: Readonly<Partial<Record<Run, Record<string, Readonly<Record<string, string>>>>>> = {
+  "POST /api/draft/render": { output_format: { pdf: "PDF", tex: "LaTeX", md: "Markdown", docx: "Word" } },
+};
+
+export function shownFields(fields: readonly Field[], fixed: Fixed, run: Run): Field[] {
+  const chosen = CHOICES[run] ?? {};
+  return fields
+    .filter((field) => !(field.name in fixed))
+    .map((field) => {
+      const words = chosen[field.name];
+      return words ? { ...field, choices: Object.keys(words), words, hint: "" } : field;
+    });
+}
+
+export function startOf(fields: readonly Field[], values: Values): Values {
+  return { ...values, ...Object.fromEntries(fields.flatMap((field) => (field.words ? [[field.name, field.choices![0]!]] : []))) };
 }
 
 export function needsForm(fields: readonly Field[]): boolean {

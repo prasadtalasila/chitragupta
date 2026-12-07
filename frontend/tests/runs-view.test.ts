@@ -9,7 +9,7 @@ import * as authored from "@/authored/confirm";
 import RunsView from "@/runs/RunsView.vue";
 import { isText, labelFor, resolve, sent } from "@/runs/runs";
 import { useConsoleStore } from "@/stores/console";
-import type { Run } from "@/workspace/catalogue";
+import { type Run, stepOf } from "@/workspace/catalogue";
 
 import { DRAFT, KEY } from "./steps-data";
 
@@ -18,7 +18,7 @@ vi.mock("@/api/outputs", () => ({ postWrite: vi.fn(), getOutput: vi.fn() }));
 vi.mock("@/authored/confirm", () => ({ confirmThen: vi.fn() }));
 
 const FIXED = { draft: DRAFT, drafts: [DRAFT], input_path: DRAFT };
-const VERBATIM: Run[] = ["POST /api/review/verbatim/scan/write", "GET /api/review/verbatim/overlap", "GET /api/review/verbatim/locate", "GET /api/review/verbatim/recheck"];
+const VERBATIM = stepOf("verbatim")!.runs;
 const SCANNED = { verb: "review verbatim scan", command: "python -m chitragupta.review verbatim scan x --json", written: { md: "/p/content/review/x.verbatim.md", json: "/p/content/review/x.verbatim.json" }, notes: [] };
 const mounted: { unmount(): void }[] = [];
 
@@ -56,7 +56,7 @@ afterEach(() => {
 describe("a step's runs", () => {
   it("draws one button per command, in words, and none for a single command", async () => {
     const wrapper = await shown(VERBATIM);
-    expect(wrapper.findAll("[data-run]").map((found) => found.text())).toEqual(["Scan", "Overlap", "Locate…", "Recheck"]);
+    expect(wrapper.findAll("[data-run]").map((found) => found.text())).toEqual(["Scan", "File scan report", "Overlap", "Locate…", "Recheck"]);
     expect(wrapper.find("[data-run-form]").exists()).toBe(false);
     const single = await shown(["GET /api/draft/style"]);
     expect(single.find("[data-run]").exists()).toBe(false);
@@ -137,7 +137,9 @@ describe("a step's runs", () => {
     const wrapper = await shown(["POST /api/draft/render"]);
     expect(wrapper.find('[data-field="output_format"] label').text()).toBe("Format");
     expect(wrapper.find('[data-field="input_path"]').exists()).toBe(false);
-    await wrapper.find("#command-field-output_format").setValue("pdf");
+    const format = wrapper.find<HTMLSelectElement>("#command-field-output_format");
+    expect(format.findAll("option").map((found) => [found.element.value, found.text()])).toEqual([["pdf", "PDF"], ["tex", "LaTeX"], ["md", "Markdown"], ["docx", "Word"]]);
+    expect(format.element.value).toBe("pdf");
     await wrapper.find("form").trigger("submit");
     await wrapper.find("form").trigger("submit");
     await settled();

@@ -10,6 +10,8 @@ export interface Field {
   choices: string[] | null;
   help: string;
   hint: string;
+  // Each choice in words; a field that has them always holds one of its choices.
+  words?: Readonly<Record<string, string>>;
 }
 
 export type Value = string | boolean | string[];

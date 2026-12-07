@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ACTION_VIEWS } from "@/actions/actions";
 import { BOOK_ROWS } from "@/book/rows";
 import { READ_VIEWS, WRITE_VIEWS } from "@/commands/specs";
-import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, type Run, stepOf } from "@/workspace/catalogue";
+import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, OVERLAP, type Run, stepOf } from "@/workspace/catalogue";
 import { readTicks, ticksKey } from "@/workspace/ticks";
 
 import { stepsEntry } from "./steps-data";
@@ -18,6 +18,10 @@ const NEW_DRAFT: readonly Run[] = [
 ];
 const EXCLUDED: Readonly<Record<Run, string>> = {
   "GET /api/draft/dossier/list": "The webapp reads it for its own lists of drafts.",
+};
+
+const SHARED: Readonly<Record<Run, string>> = {
+  [OVERLAP]: "Text overlap is Verbatim's Overlap, kept in the guided steps as the owner published it.",
 };
 
 function homes(): Map<string, string[]> {
@@ -37,7 +41,8 @@ describe("the step catalogue", () => {
   it("gives every read and write view exactly one home", () => {
     const views = [...READ_VIEWS.map((view) => `GET ${view.path}`), ...WRITE_VIEWS.map((view) => `POST ${view.path}`)];
     const found = homes();
-    expect(views.filter((view) => found.get(view)?.length !== 1)).toEqual([]);
+    expect(views.filter((view) => found.get(view)?.length !== (view in SHARED ? 2 : 1))).toEqual([]);
+    expect(found.get(OVERLAP)).toEqual(["step overlap", "step verbatim"]);
     expect([...found.keys()].filter((run) => !views.includes(run))).toEqual([]);
   });
 

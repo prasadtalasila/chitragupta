@@ -16,8 +16,8 @@ defineProps<{ field: Field; id: string; describedby: string; invalid: boolean; s
     :aria-invalid="invalid || undefined"
     class="border-input bg-background h-9 rounded-md border px-2 text-sm"
   >
-    <option value="">{{ field.required ? "Choose one" : "Default" }}</option>
-    <option v-for="choice in field.choices" :key="choice" :value="choice">{{ choice }}</option>
+    <option v-if="!field.words" value="">{{ field.required ? "Choose one" : "Default" }}</option>
+    <option v-for="choice in field.choices" :key="choice" :value="choice">{{ field.words?.[choice] ?? choice }}</option>
   </select>
   <input
     v-else

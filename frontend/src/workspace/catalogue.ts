@@ -40,6 +40,8 @@ function report(id: string, label: string, leaf: string): Step {
   return step(id, "review", label, "runs", [`GET /api/review/${leaf}`, `POST /api/review/${leaf}/write`]);
 }
 
+export const OVERLAP: Run = "GET /api/review/verbatim/overlap";
+
 export const CATALOGUE: readonly Step[] = [
   step("scope", "prepare", "Scope", "document", [], { ...GUIDED, file: "scope.md", marks: ["scope"] }),
   step("outline", "prepare", "Outline", "outline", ["GET /api/draft/dossier/outline"], { ...GUIDED, marks: ["outline"] }),
@@ -73,7 +75,7 @@ export const CATALOGUE: readonly Step[] = [
   step("redline", "draft", "Redline", "runs", ["POST /api/draft/diff"]),
   step("tldr", "draft", "TL;DR", "runs", ["GET /api/draft/tldr/show"]),
   step("style", "review", "Style", "runs", ["GET /api/draft/style"], { ...GUIDED, marks: ["check.prose"] }),
-  step("overlap", "review", "Text overlap", "runs", ["GET /api/review/verbatim/scan"], GUIDED),
+  step("overlap", "review", "Text overlap", "runs", [OVERLAP], GUIDED),
   step("report", "review", "Report", "agenda", ["GET /api/review/agenda", "POST /api/review/agenda", "POST /api/review/agenda/baseline"], {
     ...GUIDED,
     marks: ["check.agenda", "check"],
@@ -82,8 +84,9 @@ export const CATALOGUE: readonly Step[] = [
   step("style-notes", "review", "Style notes", "runs", ["GET /api/draft/style-notes/show"]),
   report("figure", "Figure", "figure"),
   step("verbatim", "review", "Verbatim", "runs", [
+    "GET /api/review/verbatim/scan",
     "POST /api/review/verbatim/scan/write",
-    "GET /api/review/verbatim/overlap",
+    OVERLAP,
     "GET /api/review/verbatim/locate",
     "GET /api/review/verbatim/recheck",
   ]),
@@ -115,8 +118,9 @@ export const CATALOGUE: readonly Step[] = [
 ];
 
 export const RUN_LABELS: Readonly<Partial<Record<Run, string>>> = {
-  "POST /api/review/verbatim/scan/write": "Scan",
   "GET /api/review/verbatim/scan": "Scan",
+  "POST /api/review/verbatim/scan/write": "File scan report",
+  [OVERLAP]: "Overlap",
   "GET /api/review/verbatim/locate": "Locate…",
   "GET /api/review/agenda": "Show the agenda",
   "POST /api/review/agenda": "Rerun the agenda",
