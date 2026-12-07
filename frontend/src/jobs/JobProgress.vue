@@ -7,7 +7,7 @@ const jobs = useJobsStore();
 
 <template>
   <section aria-label="Progress" data-job-progress class="space-y-2">
-    <p class="font-mono text-xs" data-command>{{ jobs.view.job?.command ?? "Starting…" }}</p>
+    <p class="text-xs" data-job-started>{{ jobs.view.job?.command ? "Running. The console shows its command." : "Starting…" }}</p>
     <div v-if="jobs.view.progress && jobs.view.progress.total" data-progress class="space-y-1">
       <progress class="w-full" :max="jobs.view.progress.total" :value="jobs.view.progress.done" aria-label="Documents done" />
       <p class="text-xs">{{ jobs.view.progress.done }} of {{ jobs.view.progress.total }}<template v-if="jobs.view.progress.label">: {{ jobs.view.progress.label }}</template></p>

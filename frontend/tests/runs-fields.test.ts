@@ -21,6 +21,13 @@ describe("fieldsOf", () => {
     expect(field("plain").help).toBe("");
   });
 
+  it("names a short flag in words, and every flag its help mentions", () => {
+    expect(field("k").label).toBe("Number of results");
+    const spec = { ...SPEC, parameters: [...SPEC.parameters, { ...SPEC.parameters[2]!, dest: "n", flag: "--n", help: "With --log-file or --k; not -- a flag" }] };
+    const found = fieldsOf(spec, { ...VIEW, fields: { n: "n" }, only: {} })[0]!;
+    expect([found.label, found.help]).toEqual(["Run length", 'With "Log file" or "Number of results"; not -- a flag']);
+  });
+
   it("carries every kind, many, required and choices", () => {
     expect(FIELDS.map((found) => found.kind)).toEqual(["path", "str", "int", "float", "bool", "str", "str", "str", "path"]);
     expect(field("query")).toMatchObject({ many: true, required: true });
@@ -87,7 +94,7 @@ describe("problemsOf", () => {
   it("checks presence and number syntax only", () => {
     expect(problemsOf(FIELDS, blank(FIELDS))).toEqual({ draft: "Draft is required.", query: "Query is required." });
     const values = { ...blank(FIELDS), draft: "x", query: ["q"], k: "2.5", ratio: "abc" };
-    expect(problemsOf(FIELDS, values)).toEqual({ k: "K takes a whole number.", ratio: "Ratio takes a number." });
+    expect(problemsOf(FIELDS, values)).toEqual({ k: "Number of results takes a whole number.", ratio: "Ratio takes a number." });
     expect(problemsOf(FIELDS, { ...values, k: " -3 ", ratio: "1e-3" })).toEqual({});
     expect(problemsOf(FIELDS, { ...values, k: "", ratio: ".5" })).toEqual({});
   });

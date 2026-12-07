@@ -44,9 +44,9 @@ async function confirmReparse(page: Page): Promise<void> {
   await clickText(page, "[data-sync-form]", "Start");
   await page.waitForSelector(`${DIALOG} [data-confirm-option="reparse"]`);
   await clickText(page, DIALOG, "Confirm and start");
-  const command = `${SHEET} [data-job-progress] [data-command]`;
-  await page.waitForSelector(command);
-  await page.waitForFunction((where) => document.querySelector(where)?.textContent !== "Starting…", {}, command);
+  const started = `${SHEET} [data-job-progress] [data-job-started]`;
+  await page.waitForSelector(started);
+  await page.waitForFunction((where) => document.querySelector(where)?.textContent !== "Starting…", {}, started);
 }
 
 // The running job's words on the landing, then the explorer at both widths, then after a reload.

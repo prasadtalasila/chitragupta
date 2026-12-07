@@ -28,15 +28,36 @@ function hintOf(parameter: Parameter): string {
   return `Default: ${Array.isArray(given) ? given.join(", ") : String(given)}`;
 }
 
+// Options too short to read as words; the rest are their flag's words.
+const WORDS: Readonly<Record<string, string>> = {
+  k: "Number of results",
+  n: "Run length",
+  q: "Query",
+  in: "Search in",
+  by: "Approved by",
+  idx: "Index file",
+  csl: "Citation style",
+  out: "Write an overview",
+};
+
+function wordsOf(name: string): string {
+  return WORDS[name] ?? labelOf(name);
+}
+
+// A form names options in words: a flag the CLI's help mentions becomes the words its field shows.
+function helpOf(help: string): string {
+  return help.replace(/(?<![\w-])--([a-z][a-z0-9-]*)/g, (_, flag: string) => `"${wordsOf(flag)}"`);
+}
+
 function fromSpec(name: string, parameter: Parameter, single: boolean, optional: boolean): Field {
   return {
     name,
-    label: labelOf(parameter.flag ? parameter.flag.replace(/^-+/, "") : name),
+    label: wordsOf(parameter.flag ? parameter.flag.replace(/^-+/, "") : name),
     kind: parameter.kind,
     many: parameter.many && !single,
     required: parameter.required && !optional,
     choices: parameter.choices && parameter.choices.map(String),
-    help: parameter.help ?? "",
+    help: helpOf(parameter.help ?? ""),
     hint: hintOf(parameter),
   };
 }
