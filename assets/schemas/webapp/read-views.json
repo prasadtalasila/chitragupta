@@ -160,6 +160,7 @@
       "q": "query",
       "k": "k",
       "chars": "chars",
+      "unit": "unit",
       "collection": "collection"
     },
     "only": {},

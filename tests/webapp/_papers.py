@@ -106,6 +106,14 @@ def write_long(key):
     plant_sidecar(key, records)
 
 
+def write_paragraphs(key):
+    records = [
+        {"text": "Definitions", "label": "section_header", "page": 1},
+        {"text": LONG, "label": "text", "page": 2},
+    ]
+    plant_sidecar(key, records, docling=False)
+
+
 def _overview():
     add_item(OVERVIEW, parsed_text="page one\fpage two", title=TITLES[OVERVIEW])
     plant_sidecar(

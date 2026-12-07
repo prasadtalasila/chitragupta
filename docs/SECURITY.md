@@ -444,10 +444,12 @@ printed for them:
   it serves every rung of the passage ladder.
 - **The corpus routes read the ledger read-only.** `GET
   /api/corpus/ledger` writes nothing, and `GET
-  /api/draft/retrieve/search` writes only the named search cache,
-  `content/retrieval_index.json`, when the corpus has changed since it
-  was built; it takes no `--log`, so it never writes a dossier. Tests
-  compare the whole project tree before and after.
+  /api/draft/retrieve/search` writes only its named search cache when
+  the corpus has changed since that cache was built:
+  `content/retrieval_index.json`, or with `unit=passage`
+  `content/retrieval_passage_index.json`. It takes no `log`, `y_prev`
+  or `origin`, so it never writes a dossier. Tests compare the whole
+  project tree before and after.
 - **The explorer's and landing's routes write nothing.** `GET
   /api/draft/dossier/status`, `GET /api/draft/tldr/show` and `GET
   /api/draft/figures` answer with what `dossier status --json`, `tldr

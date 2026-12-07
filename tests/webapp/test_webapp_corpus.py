@@ -13,7 +13,16 @@ from tests._ledger_items import parsed_file
 from tests.conftest import REPO_ROOT, run_python
 from tests.document_schemas import mismatch
 from tests.ledger_faults import damage_past_the_header
-from tests.webapp._papers import FACTORY, OVERVIEW, SAMPLE, SYNC, write, write_collections
+from tests.webapp._papers import (
+    FACTORY,
+    LONG,
+    OVERVIEW,
+    SAMPLE,
+    SYNC,
+    write,
+    write_collections,
+    write_paragraphs,
+)
 from tests.webapp._tree import freeze, tree_state
 from tests.webapp.conftest import AUTH
 
@@ -61,6 +70,12 @@ def papers(project):
     write()
     write_collections()
     return project
+
+
+@pytest.fixture
+def paragraphs(papers):
+    write_paragraphs(OVERVIEW)
+    return papers
 
 
 def _cli(root, *argv):
@@ -201,6 +216,7 @@ def test_an_unreadable_ledger_is_503_and_exit_3_on_both_routes(client, project, 
         (SEARCH, {"q": "digital", "k": str(corpus.MAX_K + 1)}),
         (SEARCH, {"q": "digital", "chars": "0"}),
         (SEARCH, {"q": "digital", "chars": str(corpus.MAX_CHARS + 1)}),
+        (SEARCH, {"q": "digital", "unit": "page"}),
         (SEARCH, {"q": "digital", "collection": "c" * (corpus.MAX_TEXT + 1)}),
         (LEDGER, {"collection": "c" * (corpus.MAX_TEXT + 1)}),
         (LEDGER, {"status": "s" * (corpus.MAX_TEXT + 1)}),
@@ -214,16 +230,26 @@ def test_a_parameter_out_of_bounds_is_422_before_the_core(client, monkeypatch, p
     assert _get(client, path, params).status_code == 422
 
 
-def test_a_write_mode_parameter_is_ignored(client, papers):
+@pytest.mark.parametrize("unit", ["document", "passage"])
+def test_a_write_mode_parameter_is_ignored(client, paragraphs, unit):
     drafted = config.DRAFTS_DIR / "survey.md"
     drafted.parent.mkdir(parents=True)
     drafted.write_text("# s\n", encoding="utf-8")
-    plain = _get(client, SEARCH, {"q": "digital"}).json()
-    sent = {"q": "digital", "log": str(drafted), "unit": "passage", "y_prev": "twin", "origin": "x"}
+    plain = _get(client, SEARCH, {"q": "digital", "unit": unit}).json()
+    sent = {"q": "digital", "unit": unit, "log": str(drafted), "y_prev": "twin", "origin": "x"}
     assert _get(client, SEARCH, sent).json() == plain
-    assert plain["command"] == "python -m chitragupta.draft retrieve search digital --json"
-    assert (plain["unit"], plain["logged"]) == ("document", None)
+    assert (plain["unit"], plain["logged"], plain["results"] != []) == (unit, None, True)
     assert not config.DOSSIERS_DIR.exists()
+
+
+def test_a_passage_search_lists_paragraphs_with_their_page_and_index(client, paragraphs):
+    response = _get(client, SEARCH, {"q": "digital twin", "unit": "passage"})
+    cli = _search_cli(paragraphs, ["digital twin", "--unit", "passage"])
+    document = _same(response, cli, "draft/retrieve/search")
+    assert document["command"].endswith("retrieve search 'digital twin' --unit passage --json")
+    found = [(hit["citekey"], hit["page"], hit["passage_index"]) for hit in document["results"]]
+    assert found == [(OVERVIEW, 2, 1)]
+    assert document["results"][0]["text"] == LONG
 
 
 def test_both_routes_refuse_a_request_without_the_token(client):
@@ -305,6 +331,19 @@ def test_a_cold_search_writes_only_the_named_cache(client, papers):
     assert {key for key in before if before[key] != after[key]} == {content}
     kind, size, _mtime, mode, digest = before[content]
     assert after[content] == (kind, size, after[content][2], mode, digest)
+
+
+def test_a_cold_passage_search_writes_only_the_named_caches(client, paragraphs):
+    caches = {config.RETRIEVAL_INDEX_PATH, config.RETRIEVAL_PASSAGE_INDEX_PATH}
+    assert not any(cache.exists() for cache in caches)
+    freeze(paragraphs)
+    before = tree_state(paragraphs)
+    assert _get(client, SEARCH, {"q": "digital", "unit": "passage"}).status_code == 200
+    after = tree_state(paragraphs)
+    content = config.CONTENT_DIR.relative_to(paragraphs).as_posix()
+    cache = config.RETRIEVAL_PASSAGE_INDEX_PATH.relative_to(paragraphs).as_posix()
+    assert set(after) - set(before) == {cache}
+    assert {key for key in before if before[key] != after[key]} == {content}
 
 
 def test_a_project_with_no_ledger_is_left_byte_identical(client, project):
