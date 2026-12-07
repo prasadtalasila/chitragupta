@@ -9,16 +9,22 @@ TEMPLATE = """# {title}
      registries resolve against, so they must survive a reworded heading.
 
      `- author:` is the name on the title and copyright pages. The parts
-     `front`, `appendices` and `back` are reserved, and so are the five
+     `front`, `appendices` and `back` are reserved, and so are the six
      pages under `back`, which the assembler generates: delete a line to
-     drop a page, or move it under `front` (the index excepted: it
-     prints last). content/specs/<book>/index.toml tunes the index.
+     drop a page, or move it under `front` (not the index, which prints
+     last, nor the Solutions page). content/specs/<book>/index.toml tunes the index.
+
+     `- solutions:` is where exercise solutions print: `back-matter` (the
+     default) in the Solutions page, which stays directly before the
+     index; `chapter-end` in each chapter; `none` nowhere. With either of
+     the last two, delete the Solutions page.
 
      Approve it with `python -m chitragupta.draft spec sign <book>` once it says
      what you want written. Nothing generates prose from an unsigned
      outline. -->
 
-{author}- reader: who this book is for, and what they already know
+{author}- solutions: back-matter
+- reader: who this book is for, and what they already know
 - scope: what it covers, and what it deliberately leaves out
 
 ## Front matter {#front}
@@ -44,6 +50,8 @@ What this section must establish, and what it leaves to another.
 ### List of Figures {#figures}
 
 ### List of Tables {#tables}
+
+### Solutions to selected exercises {#solutions}
 
 ### Index {#index}
 """

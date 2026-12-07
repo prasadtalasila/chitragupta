@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import events, results
-from chitragupta.core.draft.registry import _markdown, _pages, _symbols, _terms
+from chitragupta.core.draft.registry import _apparatus, _markdown, _pages, _symbols, _terms
 from chitragupta.core.draft.registry import RegistryProblems, build, excerpt, findings
 from chitragupta.core.draft.registry._index_command import IndexTerms, write_index
 from chitragupta.core.draft.render_output._errors import ConversionError
@@ -94,12 +94,26 @@ def _write_pages(built: dict, glossary: str | None, notation: str | None) -> lis
     for target, text, what in zip((glossary, notation), pages, ("glossary", "symbol")):
         if target is None:
             continue
-        if text is not None:
-            _pages.write(Path(target), text)
+        _pages.write_or_remove(Path(target), text)
         entry = PageEntry(target=target, what=what, written=text is not None)
         events.emit({"kind": PAGE, "page": entry})
         entries.append(entry)
     return entries
+
+
+def _write_solutions(built: dict, target: str) -> PageEntry:
+    """The Solutions page, or a refusal that writes nothing."""
+    problems = _apparatus.problems(built)
+    if problems:
+        raise RegistryProblems(problems, f"{len(problems)} problem(s); no Solutions page written.")
+    try:
+        text = _pages.solutions_page(built, markdown_to_latex)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise ConversionError(str(exc)) from exc
+    _pages.write_or_remove(Path(target), text)
+    entry = PageEntry(target=target, what="solutions", written=text is not None)
+    events.emit({"kind": PAGE, "page": entry})
+    return entry
 
 
 BUILD = Invocation(
@@ -108,6 +122,7 @@ BUILD = Invocation(
     Option("glossary", "--glossary", kind="path"),
     Option("notation", "--notation", kind="path"),
     Option("index", "--index", kind="path"),
+    Option("solutions", "--solutions", kind="path"),
 )
 
 
@@ -118,6 +133,7 @@ def build_registry_build(
     glossary: str | None = None,
     notation: str | None = None,
     index: str | None = None,
+    solutions: str | None = None,
 ) -> RegistryBuildPayload:
     built = build(book)
     written = [str(path) for path in _markdown.write(book, built)]
@@ -134,6 +150,8 @@ def build_registry_build(
         events.emit({"kind": INDEX_TERMS, "index": payload["index"]})
     if glossary or notation:
         payload["pages"] = _write_pages(built, glossary, notation)
+    if solutions:
+        payload["pages"].append(_write_solutions(built, solutions))
     return payload
 
 

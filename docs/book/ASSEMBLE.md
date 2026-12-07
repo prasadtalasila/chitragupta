@@ -30,6 +30,7 @@ unchanged:
 | `## ... {#appendices}` | no `\part`; `\appendix`, then its chapters, numbered A, B, ... | each chapter's id |
 | `## ... {#back}` | no `\part`; under `\backmatter`, its entries in outline order, then the bibliography | each chapter's id |
 | `### ... {#glossary}`, `{#symbols}`, `{#figures}`, `{#tables}` | a generated page, where the outline puts it ([back matter](BACK-MATTER.md)) | none |
+| `### ... {#solutions}` | `\input{solutions}`, before the bibliography ([exercises and solutions](SOLUTIONS.md)) | none |
 
 So the assembled book reads, in order: title page, your copyright page,
 table of contents, front matter, the parts and their chapters, the
@@ -46,6 +47,8 @@ converted with
 chitragupta draft render <unit>.md --format tex --fragment
 ```
 
+(plus `--omit-solutions` for each chapter and appendix unless the outline says
+`- solutions: chapter-end`, [exercises and solutions](SOLUTIONS.md)),
 and `--fragment` changes the output: no preamble, the unit's own `#`
 heading becomes a `\chapter`, and code blocks are left unhighlighted
 because `Shaded`/`Highlighting` exist only in the standalone template.

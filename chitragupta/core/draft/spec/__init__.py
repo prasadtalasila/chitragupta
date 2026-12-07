@@ -23,7 +23,16 @@ from chitragupta.core.refusals import OutsideProject
 # `# comment` in a brief's fenced block would otherwise refuse the outline.
 from chitragupta.core.draft.dossier._sections import _prose_lines
 from chitragupta.core.draft.spec import _matter
-from chitragupta.core.draft.spec._matter import BACK, FRONT, GENERATED, matter
+from chitragupta.core.draft.spec._matter import (
+    BACK,
+    BACK_MATTER,
+    CHAPTER_END,
+    FRONT,
+    GENERATED,
+    NO_SOLUTIONS,
+    SOLUTIONS_PAGE,
+    matter,
+)
 
 SPEC_MD = "spec.md"
 
@@ -195,13 +204,14 @@ def _missing(title: str | None, units: list[dict]) -> list[str]:
 
 
 def parse(text: str) -> dict:
-    """`{"title", "author", "units", "problems"}` for a spec's text.
+    """`{"title", "author", "solutions", "units", "problems"}` for a spec's
+    text; `solutions` is the policy, `back-matter` when no line states one.
 
     Problems are collected, not raised one at a time, and a problem
     heading contributes no unit, so returned units are well-formed.
     """
     title = None
-    author = None
+    title_lines: list[str] = []
     units: list[dict] = []
     problems: list[str] = []
     seen: set[str] = set()
@@ -210,7 +220,7 @@ def parse(text: str) -> dict:
         if head["level"] == 1:
             if title is None:
                 title = head["title"]
-                author = _matter.author(head["brief"])
+                title_lines = head["brief"]
             else:
                 problems.append(
                     f"more than one book title: `{head['title']}` is a "
@@ -225,10 +235,12 @@ def parse(text: str) -> dict:
         units.append(_unit(head, stack))
         stack.append(head)
         seen.add(head["id"])
-    problems += _matter.problems(units)
+    stated = _matter.solutions(title_lines)
+    problems += _matter.problems(units, stated)
     return {
         "title": title,
-        "author": author,
+        "author": _matter.author(title_lines),
+        "solutions": _matter.policy(stated),
         "units": units,
         "problems": problems + _missing(title, units),
     }

@@ -162,6 +162,7 @@ nav:
               - "Front matter: preface and copyright": docs/book/FRONT-MATTER.md
               - Appendices: docs/book/APPENDICES.md
               - Back matter: docs/book/BACK-MATTER.md
+              - Exercises and solutions: docs/book/SOLUTIONS.md
               - The index: docs/book/BOOK-INDEX.md
               - Changing the outline after sign-off: docs/book/CHANGING-THE-OUTLINE.md
               - Retrofitting an existing book: docs/book/RETROFIT.md

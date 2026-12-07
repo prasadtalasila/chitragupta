@@ -24,9 +24,10 @@ SAMPLES = {
     "glossary": "content/rendered/book/glossary.tex",
     "notation": "content/rendered/book/notation.tex",
     "index": "content/rendered/book/index.tex",
+    "solutions": "content/rendered/book/solutions.tex",
     "idx": "content/rendered/book/book.idx",
     "baseline": "content/review/a.agenda.json",
-    "output_format": "md",
+    "output_format": "tex",
     "csl": "styles/a.csl",
     "index_terms": "terms.md",
 }

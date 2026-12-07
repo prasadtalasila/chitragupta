@@ -127,6 +127,8 @@ def test_a_part_after_the_last_chapter_closes_that_chapters_span():
 
 FENCED_CHAPTER = """# Composable Digital Twins
 
+- solutions: none
+
 ## Part I: Foundations {#part-foundations}
 
 ### Chapter 1: What a twin is {#ch-what}

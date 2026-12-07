@@ -60,6 +60,7 @@ class SpecShowPayload(Envelope, results.Noted):
     view: Literal["tree", "unit"]
     title: str
     author: str | None
+    solutions: str
     units: list[TreeEntry]
     unit: ShownUnit | None
     signed_off: bool | None
@@ -109,6 +110,7 @@ def build_spec_show(book: str, *, unit: str | None = None) -> SpecShowPayload:
         view="unit" if unit else "tree",
         title=parsed["title"],
         author=parsed["author"],
+        solutions=parsed["solutions"],
         units=[],
         unit=None,
         signed_off=None,

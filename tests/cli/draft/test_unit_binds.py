@@ -7,6 +7,8 @@ from chitragupta.core.draft import unit
 
 SPEC = """# Composable Digital Twins
 
+- solutions: none
+
 ## Part I: Foundations {#part-1}
 
 ### What a twin is {#ch-what}

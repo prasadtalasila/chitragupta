@@ -228,6 +228,12 @@ def state(book: Path, unit_id: str) -> str:
     return "accepted"
 
 
+def solutions_policy(book: Path) -> str:
+    """The book's solutions policy (#1139), `back-matter` by default."""
+    _, parsed = _parsed_spec(book)
+    return parsed["solutions"]
+
+
 def outline(book: Path) -> list[dict]:
     """Every entry in a book's outline, parts and chapters included.
 

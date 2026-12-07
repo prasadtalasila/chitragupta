@@ -72,11 +72,18 @@ class TestBuildRender:
         monkeypatch.setattr(
             render_output, "render", lambda *a, **k: seen.append((a, k)) or Path("o.tex")
         )
-        build_render(str(plain_draft), "tex", margin="2cm", fragment=True, index_terms="t.json")
+        build_render(
+            str(plain_draft),
+            "tex",
+            margin="2cm",
+            fragment=True,
+            index_terms="t.json",
+            omit_solutions=True,
+        )
         args, kwargs = seen[0]
         assert args[:2] == (str(plain_draft), "tex")
         assert args[5] == "2cm"
-        assert kwargs == {"fragment": True, "index_terms": "t.json"}
+        assert kwargs == {"fragment": True, "index_terms": "t.json", "omit_solutions": True}
 
     def test_its_defaults_are_the_article_page(self):
         defaults = inspect.signature(render_draft).parameters

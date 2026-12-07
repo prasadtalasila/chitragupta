@@ -37,7 +37,8 @@ def page_lines(event: Mapping[str, Any]) -> Iterator[Line]:
         yield out(f"Wrote {page['target']}.\n")
     else:
         yield out(
-            f"  No {page['what']} entries in the accepted units; {page['target']} not written.\n"
+            f"  No {page['what']} entries in the accepted units; {page['target']} not written, "
+            "and any earlier copy removed.\n"
         )
 
 

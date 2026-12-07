@@ -100,6 +100,13 @@ def _build_parser() -> argparse.ArgumentParser:
         "table `registry build --index` wrote (docs/book/BOOK-INDEX.md)",
     )
     parser.add_argument(
+        "--omit-solutions",
+        action="store_true",
+        help="With --fragment: leave out a textbook chapter's Solutions and hints, "
+        "for a book that prints them in the back matter or not at all "
+        "(docs/book/SOLUTIONS.md)",
+    )
+    parser.add_argument(
         "--no-collapse-citations",
         dest="collapse_citations",
         action="store_false",
@@ -122,6 +129,7 @@ def _options(args: argparse.Namespace) -> dict[str, Any]:
         "output_dir": args.output_dir,
         "fragment": args.fragment,
         "index_terms": args.index_terms,
+        "omit_solutions": args.omit_solutions,
     }
 
 
@@ -134,6 +142,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.index_terms and not args.fragment:
         parser.error("--index-terms needs --fragment: only a book's chapters carry index entries")
+    if args.omit_solutions and not (args.fragment and args.output_format == "tex"):
+        parser.error(
+            "--omit-solutions needs --fragment --format tex: only a book's chapters "
+            "move or hide their solutions"
+        )
     from chitragupta.cli._run import run
 
     return run(

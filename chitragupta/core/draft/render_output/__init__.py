@@ -27,7 +27,7 @@ import tempfile
 from pathlib import Path
 
 from chitragupta.core import config, events
-from chitragupta.core.draft import references
+from chitragupta.core.draft import apparatus, references
 from chitragupta.core.page import ARTICLE
 from chitragupta.core.draft.render_output._assets import (
     _MD_IMAGE_RE,
@@ -114,7 +114,9 @@ def _copy_local_assets(input_path: Path, dest_dir: Path, deferred: bool = False)
         _assets._copy_book_bibliography(dest_dir)
 
 
-def _refuse_misdeferred(output_format: str, fragment: bool, defer_citations: bool) -> None:
+def _refuse_misdeferred(
+    output_format: str, fragment: bool, defer_citations: bool, omit_solutions: bool = False
+) -> None:
     """Raises `ValueError` for a deferred render that is not a standalone
     `tex`: pdf/docx would need a bibtex pass pandoc does not run, and a
     fragment is deferred already. A caller's mistake, outside `RENDER_FAILURES`.
@@ -125,6 +127,56 @@ def _refuse_misdeferred(output_format: str, fragment: bool, defer_citations: boo
             f"output_format='tex' and no fragment (got {output_format!r}, "
             f"fragment={fragment})"
         )
+    if omit_solutions and not (fragment and output_format == "tex"):
+        raise ValueError(
+            "omit_solutions applies to a book's tex fragment; pass fragment=True and "
+            f"output_format='tex' (got {output_format!r}, fragment={fragment})"
+        )
+
+
+_SOLUTIONS_BEGIN = "%chitragupta-solutions-begin"
+_SOLUTIONS_END = "%chitragupta-solutions-end"
+
+
+def _side_path(out_path: Path) -> Path:
+    return out_path.with_name(f"{out_path.stem}.solutions{out_path.suffix}")
+
+
+def _with_solution_marks(
+    substituted: str, input_path: Path, out_path: Path, omit_solutions: bool
+) -> str:
+    """The chapter with its solutions fenced by two raw-LaTeX comment lines,
+    for `_split_solutions` to cut out after one conversion (#1139).
+
+    One conversion, not two: footnotes, reference links, derived labels and
+    index entries are resolved across the whole chapter. A chapter with no
+    solutions loses last run's `<stem>.solutions.tex`.
+    """
+    if not (omit_solutions and apparatus.is_textbook(input_path)):
+        return substituted
+    marked = apparatus.marked(
+        substituted,
+        f"```{{=latex}}\n{_SOLUTIONS_BEGIN}\n```",
+        f"```{{=latex}}\n{_SOLUTIONS_END}\n```",
+    )
+    if marked is None:
+        _side_path(out_path).unlink(missing_ok=True)
+        return substituted
+    return marked
+
+
+def _split_solutions(out_path: Path) -> None:
+    """Moves what lies between the two marks into `<stem>.solutions.tex`;
+    only a tex fragment carries them."""
+    if out_path.suffix != ".tex":
+        return
+    text = out_path.read_text(encoding="utf-8")
+    if _SOLUTIONS_BEGIN not in text:
+        return
+    before, rest = text.split(_SOLUTIONS_BEGIN + "\n", 1)
+    body, after = rest.split(_SOLUTIONS_END + "\n", 1)
+    out_path.write_text(before + after, encoding="utf-8")
+    _side_path(out_path).write_text(body.strip("\n") + "\n", encoding="utf-8")
 
 
 def render(
@@ -145,6 +197,7 @@ def render(
     # The `math.md` for a copy of a draft rendered from outside
     # `content/drafts/`, where none mirrors: `draft diff`'s sides (#1194).
     math_mapping_path: str | Path | None = None,
+    omit_solutions: bool = False,
 ) -> Path:
     """Renders `input_path` (Pandoc markdown) to `output_format` (pdf/tex/docx/...).
 
@@ -158,8 +211,10 @@ def render(
     no preamble, top heading becomes `\\chapter`. `index_terms` adds a book's
     `\\index{}` entries (#1168). `defer_citations=True` keeps the standalone
     article but leaves citations to bibtex; the gate runs as for any render.
+    `omit_solutions` drops a textbook chapter's Solutions and hints from a
+    fragment, for a book that prints them elsewhere or not at all (#1139).
     """
-    _refuse_misdeferred(output_format, fragment, defer_citations)
+    _refuse_misdeferred(output_format, fragment, defer_citations, omit_solutions)
     input_path = config.require_inside_content(Path(input_path))
     out_dir = _target_dir(input_path, output_dir)
     # Read once and threaded through: after figure substitution, "the draft" and
@@ -196,8 +251,13 @@ def render(
             input_path,
             config.BIB_FILE_PATH,
             Path(tmp),
-            _substituted(
-                draft_text, input_path, output_format, math_mapping, fragment, defer_citations
+            _with_solution_marks(
+                _substituted(
+                    draft_text, input_path, output_format, math_mapping, fragment, defer_citations
+                ),
+                input_path,
+                out_path,
+                omit_solutions,
             ),
         )
         cmd, env = _pandoc_command(
@@ -219,5 +279,6 @@ def render(
             defer_citations,
         )
         _run_pandoc(cmd, env)
+    _split_solutions(out_path)  # pragma: no cover-windows
 
     return out_path  # pragma: no cover-windows

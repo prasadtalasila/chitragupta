@@ -57,7 +57,11 @@ def _pandoc(what: str) -> dict:
 MODES = {
     "build": Mode(
         build=lambda a: build_registry_build(
-            a.book, glossary=a.glossary, notation=a.notation, index=a.index
+            a.book,
+            glossary=a.glossary,
+            notation=a.notation,
+            index=a.index,
+            solutions=a.solutions,
         ),
         lines=lambda _payload: iter(()),
         refusals=_pandoc("glossary"),
@@ -105,6 +109,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--index",
         metavar="PATH",
         help="Also write the index's term table (index-terms.json) to PATH",
+    )
+    p_build.add_argument(
+        "--solutions",
+        metavar="PATH",
+        help="Also write the book's Solutions page as LaTeX to PATH (back-matter policy)",
     )
     p_build.add_argument("--json", action="store_true", help=_JSON_HELP)
 

@@ -1,5 +1,6 @@
 # Digital Twin Basics
 
+- solutions: none
 - reader: an engineer new to digital twins who will operate one, not build one
 - scope: vocabulary, keeping a twin honest, and integration; deliberately no vendor tooling
 
