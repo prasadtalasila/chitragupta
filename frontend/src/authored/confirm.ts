@@ -25,5 +25,5 @@ export function authoredShown(result: AuthoredResult, done: string): Shown {
   const snapshot = result.snapshot ? [`A snapshot was taken first: ${result.snapshot}.`] : [];
   // The wrapper's schema holds the gate's shape; only its verb is a plain string there.
   const gate = result.gate ? gateLines(result.gate as GatePayload) : [];
-  return { lines: [...(notes.length ? notes : [done]), ...snapshot, ...gate], files: [] };
+  return { lines: [...(notes.length ? notes : [done]), ...snapshot, ...gate] };
 }

@@ -71,6 +71,7 @@ export function bookServer(plan: BookPlan = {}) {
     if (path === "/api/confirm") return answer(plan.confirm ?? CONFIRM);
     if (path === "/api/draft/spec/sign") return answer(SIGNED);
     if (path === "/api/draft/unit/accept") return answer(ACCEPTED);
+    if (path === "/api/draft/spec/seed") return answer({ payload: { verb: "draft spec seed", command: "c", version: "1", dry_run: false, chapters: [], notes: [] }, snapshot: null, gate: null });
     if (path === "/api/review/agenda/accept") return answer({ payload: FILED, snapshot: null, gate: null });
     return new Promise(() => undefined);
   });

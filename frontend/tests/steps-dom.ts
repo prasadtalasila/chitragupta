@@ -17,8 +17,14 @@ export async function stepsAt(observer: ReturnType<typeof stubResizeObserver>, w
   return { ...mounted, fetcher };
 }
 
-export function stages(): string[] {
-  return [...document.querySelectorAll('nav[aria-label="Draft steps"] [data-stage]')].map((found) => found.textContent!.replace(/\s+/g, " ").trim());
+export function menu(root: ParentNode = document): string[] {
+  return [...root.querySelectorAll('nav[aria-label="Draft steps"] [data-group]')].map((group) =>
+    [group.querySelector("h3")!.textContent, ...[...group.querySelectorAll("[data-step-id]")].map((found) => found.textContent!.replace(/\s+/g, " ").trim())].join(": "),
+  );
+}
+
+export function stepButton(id: string): HTMLButtonElement {
+  return document.querySelector<HTMLButtonElement>(`nav[aria-label="Draft steps"] [data-step-id="${id}"]`)!;
 }
 
 export function calls(fetcher: { mock: { calls: unknown[][] } }, part: string): number {

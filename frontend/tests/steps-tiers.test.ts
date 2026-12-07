@@ -13,7 +13,7 @@ import ConfirmBind from "@/steps/ConfirmBind.vue";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { button, settle, stubLanding, tab, text } from "./landing-dom";
 import { DRAFT, stepsAnswer, stepsEntry, stepsServer } from "./steps-data";
-import { stages, stepsAt } from "./steps-dom";
+import { menu, stepsAt } from "./steps-dom";
 
 let observer: ReturnType<typeof stubResizeObserver>;
 
@@ -24,45 +24,46 @@ beforeEach(() => {
 afterEach(unmountAll);
 
 describe("the draft steps at 1024px", () => {
-  it("draws the rail's icon form, and opens the full rail in a sheet that a choice closes", async () => {
+  it("draws one icon per shown group, opens that group's steps in a sheet that a choice closes, and the whole menu from Steps", async () => {
     const { router } = await stepsAt(observer, 1024);
     expect(useLayoutStore().tier).toBe("medium");
     const icons = document.querySelector('nav[aria-label="Draft steps, icons"]')!;
-    expect([...icons.querySelectorAll("button")].map((found) => found.getAttribute("aria-label"))).toEqual([
-      "Steps",
-      "1. Scope, done",
-      "2. Evidence, done",
-      "3. Outline, not used",
-      "4. Draft, current",
-      "5. Check, pending",
-      "6. Output, pending",
-    ]);
-    expect(icons.querySelector('[aria-current="step"]')?.getAttribute("aria-label")).toBe("4. Draft, current");
-    const opener = button("Steps");
-    opener.focus();
-    opener.click();
+    expect([...icons.querySelectorAll("button")].map((found) => found.getAttribute("aria-label"))).toEqual(["Steps", "Prepare", "Draft", "Review", "Backup"]);
+    expect(icons.querySelector('[aria-current="true"]')?.getAttribute("aria-label")).toBe("Draft");
+    const review = button("Review");
+    review.focus();
+    review.click();
     await settle();
     expect(useShellStore().corpusDrawerOpen).toBe(true);
-    expect(stages()).toHaveLength(6);
-    [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] [data-stage]')].at(-1)!.click();
+    expect(menu(document.querySelector('[role="dialog"]')!)).toEqual(["Review: Style: Text overlap: ✓Report, done"]);
+    document.querySelector<HTMLButtonElement>('[role="dialog"] [data-step-id="style"]')!.click();
     await settle();
     expect(useShellStore().corpusDrawerOpen).toBe(false);
-    expect(router.currentRoute.value.query.step).toBe("render");
-    button("5. Check, pending").click();
+    expect(router.currentRoute.value.query.step).toBe("style");
+    button("Steps").click();
     await settle();
-    expect(router.currentRoute.value.query.step).toBe("report");
-    expect(useShellStore().corpusDrawerOpen).toBe(true);
+    expect(menu(document.querySelector('[role="dialog"]')!)).toHaveLength(4);
   });
 
+  it("opens the palette from the sheet, closing the sheet first", async () => {
+    await stepsAt(observer, 1024);
+    button("Steps").click();
+    await settle();
+    button("Advanced").click();
+    await settle();
+    button("+ Add a step").click();
+    await settle();
+    expect(useShellStore().corpusDrawerOpen).toBe(false);
+    expect(document.querySelector("[data-step-palette]")).not.toBeNull();
+  });
 });
 
 describe("the draft steps at 375px", () => {
-  it("has a Steps tab with the rail and the step's body, a Draft tab with the document, and the Agent", async () => {
+  it("has a Steps tab with the menu, a Draft tab with the step, and the Agent; a choice goes to the Draft tab", async () => {
     const { router } = await stepsAt(observer, 375);
     expect([...document.querySelectorAll('[role="tab"]')].map((found) => found.textContent?.trim())).toEqual(["Steps", "Draft", "Agent"]);
     expect(tab("Steps").getAttribute("aria-selected")).toBe("true");
-    expect(stages()).toHaveLength(6);
-    expect(document.querySelector('[data-task="write"]')).not.toBeNull();
+    expect(menu()).toHaveLength(4);
     tab("Draft").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     await settle();
     expect(router.currentRoute.value.query.pane).toBe("draft");
@@ -70,6 +71,14 @@ describe("the draft steps at 375px", () => {
     tab("Steps").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     await settle();
     expect(router.currentRoute.value.query.pane).toBeUndefined();
+    document.querySelector<HTMLButtonElement>('[data-step-id="report"]')!.click();
+    await settle();
+    expect(router.currentRoute.value.query).toMatchObject({ step: "report", pane: "draft" });
+    tab("Steps").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    await settle();
+    button("Advanced").click();
+    await settle();
+    expect(button("+ Add a step")).toBeDefined();
   });
 
   it("says why the steps are not known", async () => {
@@ -98,7 +107,7 @@ describe("an action button", () => {
 });
 
 describe("the draft steps at 1280px", () => {
-  it("draws the rail in its icon form when a wide Agent leaves the step too little room", async () => {
+  it("draws the menu in its icon form when a wide Agent leaves the step too little room", async () => {
     localStorage.setItem("chitragupta.layout.agent", "700");
     await stepsAt(observer, 1280);
     expect([useLayoutStore().tier, useLayoutStore().yielded]).toEqual(["wide", true]);
@@ -107,22 +116,17 @@ describe("the draft steps at 1280px", () => {
 });
 
 describe("closing what the steps open", () => {
-  it("closes a read's sheet, the agenda and the confirmation on Esc", async () => {
-    await stepsAt(observer, 1440, { steps: stepsAnswer(stepsEntry({ agenda: null })) }, "?step=check");
-    button("Gate").click();
+  it("closes the palette on Esc", async () => {
+    await stepsAt(observer);
+    button("Advanced").click();
+    await settle();
+    button("+ Add a step").click();
     await settle();
     escape();
     await settle();
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-    button("Show agenda").click();
-    await settle();
-    expect(text()).toContain("No agenda filed for this draft.");
-    escape();
-    await settle();
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.querySelector("[data-step-palette]")).toBeNull();
   });
 });
-
 function escape(): void {
   document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 }

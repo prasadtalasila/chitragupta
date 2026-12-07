@@ -156,7 +156,7 @@ describe("the confirmation store", () => {
 
 describe("what a tier-4 answer says", () => {
   it("says the notes, or the done line, then the snapshot and the gate", () => {
-    expect(authoredShown({ payload: { notes: ["n1"] }, snapshot: null, gate: null }, "Done.")).toEqual({ lines: ["n1"], files: [] });
+    expect(authoredShown({ payload: { notes: ["n1"] }, snapshot: null, gate: null }, "Done.")).toEqual({ lines: ["n1"] });
     expect(authoredShown({ payload: {}, snapshot: "webapp-15-x", gate: GATE as never }, "Done.").lines).toEqual([
       "Done.",
       "A snapshot was taken first: webapp-15-x.",

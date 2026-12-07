@@ -36,7 +36,7 @@ export function useReads() {
   }
 
   function read(id: ActionId, title: string, fetch: () => Promise<readonly string[]>): Promise<void> {
-    return write(id, title, async () => ({ lines: await fetch(), files: [] }));
+    return write(id, title, async () => ({ lines: await fetch() }));
   }
 
   return { open, result, busy, read, write };

@@ -22,7 +22,3 @@ export const STAGE_MARKS: Readonly<Record<StepStage["state"], Mark>> = {
   pending: { icon: "○", words: "pending" },
   not_used: { icon: "–", words: "not used" },
 };
-
-export function stageName(stage: StepStage, index: number): string {
-  return `${index + 1}. ${stage.label}, ${STAGE_MARKS[stage.state].words}`;
-}

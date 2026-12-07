@@ -67,12 +67,12 @@ describe("AppShell", () => {
     await shellAt(1440);
     expect(document.querySelector("header")).not.toBeNull();
     expect(document.querySelector("main")).not.toBeNull();
-    for (const [name, title] of [["rail", "Steps"], ["step", "content/drafts/notes.md"], ["agent", "Agent"]] as const) {
+    for (const [name, title] of [["rail", "Steps"], ["step", "Outline · content/drafts/notes.md"], ["agent", "Agent"]] as const) {
       const section = pane(name);
       expect(section.tagName).toBe("SECTION");
       expect(document.getElementById(section.getAttribute("aria-labelledby") as string)?.textContent).toBe(title);
     }
-    expect(pane("step").querySelector('[role="status"]')).not.toBeNull();
+    expect(pane("rail").querySelector('[role="status"]')).not.toBeNull();
   });
 
   it("starts with a skip link to the Agent pane", async () => {

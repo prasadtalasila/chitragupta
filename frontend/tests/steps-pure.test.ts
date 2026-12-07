@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { action, ACTIONS, actionsAt, unavailable } from "@/actions/actions";
-import { gateLines, outlineLines, synthesisLines } from "@/actions/lines";
-import type { DossierOutlinePayload } from "@/api/generated/draft/dossier/outline";
+import { gateLines } from "@/actions/lines";
 import type { GatePayload } from "@/api/generated/draft/gate";
-import type { SynthesisPayload } from "@/api/generated/review/synthesis";
 import { foldedWidth, ICON, STRIP } from "@/layout/sizes";
 import { fit, HANDLE, yieldsAt } from "@/layout/tiers";
-import { STAGE_MARKS, stageName, TASK_MARKS } from "@/steps/marks";
+import { STAGE_MARKS, TASK_MARKS } from "@/steps/marks";
 
-import { DRAFT, GATE, KEY, OUTLINE, stepsEntry, SYNTHESIS } from "./steps-data";
+import { DRAFT, GATE, KEY } from "./steps-data";
 
 describe("the yield rule", () => {
   it.each([
@@ -48,39 +46,18 @@ describe("marks", () => {
     }
     expect(TASK_MARKS.unrecorded.words).toBe("not recorded by any file");
   });
-
-  it("names a stage with its number, label and state", () => {
-    expect(stageName(stepsEntry().stages[3]!, 3)).toBe("4. Draft, current");
-  });
 });
 
 describe("actions", () => {
-  it("holds every read and write the screens draw, each write unavailable until it is ready", () => {
-    expect(ACTIONS.filter((found) => found.kind === "write").map((found) => found.label)).toEqual([
-      "Snapshot",
-      "Outline from draft",
-      "Edit",
-      "Render",
-      "Redline",
-      "Evidence",
-      "References",
-      "Rerun agenda",
-      "Recheck agenda",
-      "Accept finding",
-      "Sign the outline",
-      "Accept chapter",
-      "Assemble",
-      "Sync",
-    ]);
-    expect(ACTIONS.filter(unavailable).every((found) => found.kind === "write")).toBe(true);
+  it("holds every read and write the Book screen and the status bar draw, each write unavailable until it is ready", () => {
+    expect(ACTIONS.filter((found) => found.kind === "write").map((found) => found.label)).toEqual(["Accept finding", "Sign the outline", "Accept chapter", "Assemble", "Sync"]);
+    expect(ACTIONS.filter(unavailable).map((found) => found.id)).toEqual(["assemble"]);
     expect(unavailable(action("status"))).toBe(false);
-    expect(unavailable({ ...action("snapshot"), ready: true })).toBe(false);
-    expect(ACTIONS.filter((found) => found.kind === "write" && found.ready).map((found) => found.id)).toEqual(["snapshot", "outline-from-draft", "edit", "render", "redline", "evidence", "references", "rerun-agenda", "recheck-agenda", "accept-finding", "sign-outline", "accept-chapter", "sync"]);
+    expect(unavailable({ ...action("assemble"), ready: true })).toBe(false);
   });
 
-  it("draws each stage's and stop's own actions", () => {
-    expect(actionsAt("check").map((found) => found.id)).toEqual(["status", "gate", "show-agenda", "synthesis", "snapshot", "rerun-agenda", "recheck-agenda"]);
-    expect(actionsAt("output").map((found) => found.id)).toEqual(["status", "snapshot", "render", "redline", "evidence", "references"]);
+  it("draws each stop's own actions", () => {
+    expect(actionsAt("chapter").map((found) => found.id)).toEqual(["status", "gate", "show-agenda", "accept-chapter"]);
     expect(actionsAt("signoff_1").map((found) => found.id)).toEqual(["status", "spec-status", "show-outline", "sign-outline"]);
   });
 });
@@ -90,17 +67,5 @@ describe("lines", () => {
     expect(gateLines(GATE as GatePayload)).toEqual([`${DRAFT}: OK, 4 citations.`]);
     const failing = { ...GATE, problem: "No ledger.", files: [{ ...GATE.files[0]!, ok: false, unknown: [{ line: 3, citekey: KEY, status: "no_pdf" }, { line: 4, citekey: KEY, status: null }] }] };
     expect(gateLines(failing as GatePayload)).toEqual(["No ledger.", `${DRAFT}: FAIL.`, `Line 3: ${KEY} (no_pdf)`, `Line 4: ${KEY}`]);
-  });
-
-  it("says an outline's problems, or that it passes", () => {
-    expect(outlineLines(OUTLINE as DossierOutlinePayload)).toEqual(["One: no queries"]);
-    expect(outlineLines({ ...OUTLINE, problems: [] } as DossierOutlinePayload)).toEqual(["content/dossiers/x/outline.md: OK, 0 sections."]);
-  });
-
-  it("says a synthesis's counts and findings", () => {
-    expect(synthesisLines(SYNTHESIS as SynthesisPayload)).toEqual([
-      "5 units (paragraph): 1 uncited, 2 on one source, 2 on several.",
-      "Line 7: single_key_run",
-    ]);
   });
 });

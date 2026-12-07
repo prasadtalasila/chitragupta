@@ -1,6 +1,8 @@
+import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import ResultSheet from "@/actions/ResultSheet.vue";
 import { useReads } from "@/actions/useReads";
 import * as client from "@/api/client";
 import { useLayoutStore } from "@/stores/layout";
@@ -72,15 +74,28 @@ describe("useReads", () => {
     finish(["OK"]);
     await first;
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect([reads.busy.gate, reads.open.value, reads.result.value]).toEqual([false, true, { title: "Gate", lines: ["OK"], files: [], problem: null }]);
+    expect([reads.busy.gate, reads.open.value, reads.result.value]).toEqual([false, true, { title: "Gate", lines: ["OK"], problem: null }]);
   });
 
   it("shows a refusal's words, or that the server is not answering", async () => {
     const reads = useReads();
     const refusal = new client.Refusal("not_found", "", { reason: "not_found", message: "No outline.md.", exit_code: 1 });
-    await reads.read("check-outline", "Check outline", () => Promise.reject(refusal));
+    await reads.read("spec-status", "Spec status", () => Promise.reject(refusal));
     expect(reads.result.value?.problem).toBe("No outline.md.");
     await reads.read("gate", "Gate", () => Promise.reject(new client.Refusal("no answer")));
     expect(reads.result.value?.problem).toBe("The server is not answering.");
+  });
+});
+
+describe("the result sheet", () => {
+  it("says a refusal, or the lines, and nothing before a result", async () => {
+    const wrapper = mount(ResultSheet, { props: { open: true, result: null }, attachTo: document.body });
+    await flushPromises();
+    expect(document.querySelector('[role="dialog"] li')).toBeNull();
+    await wrapper.setProps({ result: { title: "Gate", lines: [], problem: "No ledger." } });
+    expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toBe("No ledger.");
+    await wrapper.setProps({ result: { title: "Gate", lines: ["OK"], problem: null } });
+    expect(document.querySelector('[role="dialog"] li')?.textContent).toBe("OK");
+    wrapper.unmount();
   });
 });

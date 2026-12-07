@@ -18,7 +18,4 @@ export const OLD_STEPS: Readonly<Record<string, string>> = {
   output: "render",
 };
 
-// Until the step menu lands, the rail draws the steps payload's stages: each step's stage.
-export const STAGE_OF: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(OLD_STEPS).map(([stage, id]) => [id, stage]));
-
 export const LAST_DRAFT_KEY = "chitragupta.lastDraft";

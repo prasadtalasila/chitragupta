@@ -104,7 +104,6 @@ export interface StepsPlan {
   steps?: unknown;
   outline?: unknown;
   gate?: unknown;
-  synthesis?: unknown;
   scope?: { status: number; body: unknown };
   writes?: Record<string, { status: number; body: unknown }>;
 }
@@ -171,9 +170,10 @@ export function stepsServer(plan: StepsPlan = {}) {
     if (path.startsWith("/api/draft/dossier/status")) return answer({ ...stepsAnswer(), dossiers: [] });
     if (path.startsWith("/api/draft/dossier/outline")) return pick(plan.outline, OUTLINE);
     if (path.startsWith("/api/draft/gate")) return pick(plan.gate, GATE);
-    if (path.startsWith("/api/review/synthesis")) return pick(plan.synthesis, SYNTHESIS);
     if (path === "/api/agent/scope") return answer(plan.scope?.body ?? { scope: "draft" }, plan.scope?.status ?? 200);
     if (path.startsWith("/api/draft/text?")) return answer({ draft: DRAFT, text: "# Twins\n", expect: "e".repeat(64) });
+    if (path.startsWith("/api/draft/dossier/file?")) return answer({ draft: DRAFT, name: "scope.md", text: "# Scope\n", expect: "e".repeat(64) });
+    if (path.startsWith("/api/output?")) return Promise.resolve(new Response("# Agenda\n", { status: 200 }));
     if (path === "/api/draft/text") return answer({ draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: { ...GATE, verb: "draft gate" }, agent_bound: false });
     if (path.startsWith("/api/draft/style")) return answer({ ...ENVELOPE, verb: "draft style", notice: "n", warnings: [], drafts: [] });
     if (path in WRITTEN) {

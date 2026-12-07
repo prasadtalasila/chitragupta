@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import ActionsBar from "@/actions/ActionsBar.vue";
-import type { ActionId } from "@/actions/actions";
-import { UNAVAILABLE, WHY_ID } from "@/actions/actions";
-import type { StepsEntry, StepStage } from "@/api/generated/draft/dossier/status";
-import StepBody from "@/steps/StepBody.vue";
-import StepsRail from "@/steps/StepsRail.vue";
+import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import type { StepsLoad } from "@/stores/steps";
 
-defineProps<{ load: StepsLoad | undefined; entry: StepsEntry | null; stage: StepStage | null; selected: string; busy: Partial<Record<ActionId, boolean>> }>();
-const emit = defineEmits<{ select: [stage: string]; run: [id: ActionId] }>();
+import type { Group } from "./catalogue";
+import StepMenu from "./StepMenu.vue";
+
+const advanced = defineModel<boolean>("advanced", { required: true });
+defineProps<{ load: StepsLoad | undefined; entry: StepsEntry | null; ticked: readonly string[]; current: string; only?: Group | null }>();
+const emit = defineEmits<{ select: [id: string]; tick: [id: string]; palette: [] }>();
 </script>
 
 <template>
@@ -18,11 +17,16 @@ const emit = defineEmits<{ select: [stage: string]; run: [id: ActionId] }>();
       <p v-else-if="load?.state === 'error'">{{ load.problem }}</p>
       <p v-else-if="load?.state === 'offline'">The server is not answering; these steps were loaded earlier.</p>
     </div>
-    <StepsRail v-if="entry" :entry="entry" :selected="selected" @select="emit('select', $event)" />
-    <template v-if="entry && stage">
-      <ActionsBar :where="stage.id" :busy="busy" :hidden="entry.agenda ? [] : ['recheck-agenda']" @run="emit('run', $event)" />
-      <StepBody :entry="entry" :stage="stage" />
-    </template>
-    <p :id="WHY_ID" hidden>{{ UNAVAILABLE }}</p>
+    <p v-if="entry && !entry.known" class="text-sm">{{ entry.reason }}</p>
+    <StepMenu
+      v-model:advanced="advanced"
+      :ticked="ticked"
+      :current="current"
+      :entry="entry"
+      :only="only"
+      @select="emit('select', $event)"
+      @tick="emit('tick', $event)"
+      @palette="emit('palette')"
+    />
   </div>
 </template>
