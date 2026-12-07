@@ -4,7 +4,10 @@ Status: **design decided by the owner on 2026-12-05, 2026-12-06 and
 2026-12-07**; revised after Fable's design review of 2026-12-07 (B1 to
 B9, then R1 to R5, and the non-blocking notes folded in below).
 **Design signed off by Fable on 2026-12-07.** One PR, one MINOR bump
-(9.1.0), no release until the owner says so.
+(9.2.0, since #1424 took 9.1.0 on `main` while this was built), no
+release until the owner says so. **Built:** slices S1 to S6 on
+`1423-draft-workspace`; "What changed on the way" below records where
+the build departs from this design.
 
 **Written for** the agent or subagent building a slice of #1423, and
 for the reviewer signing off its design and its code.
@@ -534,3 +537,47 @@ subagents run at once. The order keeps every slice standing on its own
   so the later slices start from a green suite.
 - **Size of the PR:** about 10,000 lines added and 3,000 removed. Each
   slice is reviewed as it lands, and Fable signs off the whole.
+
+## What changed on the way
+
+Recorded as built, for the reviewer comparing the code with the design
+above.
+
+- **S1, layout:** besides the console, S1 removed the far-pane restore
+  on a drag and the keyboard pins no group needed once the Agent sat
+  beside the work column. The work column's and the flexible pane's
+  minimums are in px and read no saved width, so no drag changes them,
+  and a side pane's width is saved only from its own handle.
+- **S2, Read and the routes:** the draft-text route answers 404 for a
+  draft whose file is gone while its dossier remains. Read hides HTML
+  comments in a Markdown draft, except a figure marker, which it draws
+  with its caption.
+- **S3, steps:** the toolbar lives on every `document` step (Content,
+  Scope, Sections, Steering), not on the draft alone. Backup › Reviewer
+  copy is `draft diff redline`, in an `outputs` view. Review › Text
+  overlap runs `review verbatim overlap`, the one view with a second,
+  named home (Verbatim's Overlap).
+- **S4, Retrieval:** the owner's decision of 2026-12-07 holds as
+  written above. A search lists paragraphs (`unit=passage`) with no
+  confirmation, and "Add to <section>'s queries" is the only one.
+- **S5, Corpus screen:** `PayloadReport` and the `report*` modules were
+  deleted with the Commands screen rather than moved to `src/runs/`;
+  the console's plain text replaced them. The corpus-wide `corpus
+  topics` read sits under Topics › Table as **Seed topic matches**.
+- **S6, words and docs:**
+  - A form labels a short flag in words ("Number of results" for
+    `--k`, "Run length" for `--n`), and a flag the CLI's help mentions
+    becomes the words its field shows. The job sheet no longer prints
+    the job's command; the console does.
+  - The corpus store keeps only the ledger summary the top-bar search
+    needs. The search's "corpus" pane, the list's snapshot and the
+    filters only the removed Corpus pane used are gone, with their
+    tests.
+  - `docs/WEBAPP.md` is new and in the nav; the approval, security,
+    rollback, architecture and topic pages name the toolbar, the
+    dossier-file and figure routes and Corpus › Topics. The census
+    section of `docs/CLI.md` now names the catalogue, the Corpus views
+    and the Book rows as the page's buttons, since `actions.ts` holds
+    only the Book screen's and the status bar's.
+  - The topic screenshots under `docs/images/discovery/` predate the
+    Corpus screen and were not retaken; the pages say so.
