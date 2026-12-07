@@ -4,6 +4,7 @@ import { computed, defineAsyncComponent, onMounted, onUpdated, ref } from "vue";
 
 import { noticeOf } from "@/agent/problems";
 import type { StepsEntry, StepTask } from "@/api/generated/draft/dossier/status";
+import { loadProblem } from "@/api/problems";
 import { gate } from "@/api/reads";
 import { confirmThen } from "@/authored/confirm";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,8 @@ import DraftName from "@/drafts/DraftName.vue";
 import { step } from "@/lib/roving";
 import { TASK_MARKS } from "@/steps/marks";
 import { useAgentStore } from "@/stores/agent";
-import { logged } from "@/stores/console";
+import { logged, OFFLINE } from "@/stores/console";
+import { useLayoutStore } from "@/stores/layout";
 import { useGateMarksStore } from "@/stores/gateMarks";
 import { useShellStore } from "@/stores/shell";
 
@@ -29,10 +31,12 @@ const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
 const agent = useAgentStore();
 const gates = useGateMarksStore();
 const shell = useShellStore();
+const layout = useLayoutStore();
 const bar = ref<HTMLElement | null>(null);
 const menuButton = ref<InstanceType<typeof Button> | null>(null);
 const busy = ref<"gate" | "stamp" | null>(null);
 const problem = ref("");
+const refused = ref("");
 const menuOpen = ref(false);
 const moving = ref(false);
 const rollbackLoaded = ref(false);
@@ -79,13 +83,18 @@ function choose(mode: Mode): void {
   if (mode !== "split" || props.fits) emit("mode", mode);
 }
 
+function sayRefused(tool: string, error: unknown): void {
+  if (!layout.consoleShown) refused.value = `${tool} refused: ${loadProblem(error, "list") ?? OFFLINE}`;
+}
+
 async function runGate(): Promise<void> {
   busy.value = "gate";
+  refused.value = "";
   try {
     gates.gated(props.draft, await logged("draft gate", gate(props.draft)));
     emit("changed");
-  } catch {
-    return;
+  } catch (error) {
+    sayRefused("Gate", error);
   } finally {
     busy.value = null;
   }
@@ -93,10 +102,11 @@ async function runGate(): Promise<void> {
 
 async function stamp(): Promise<void> {
   busy.value = "stamp";
+  refused.value = "";
   try {
     if (await confirmThen("/api/draft/dossier/stamp", { draft: props.draft }, { action: "Stamp" })) emit("changed");
-  } catch {
-    return;
+  } catch (error) {
+    sayRefused("Stamp", error);
   } finally {
     busy.value = null;
   }
@@ -181,6 +191,7 @@ onUpdated(roving);
       </template>
     </div>
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
+    <p data-toolbar-refused aria-live="polite" class="text-destructive text-sm empty:hidden">{{ refused }}</p>
     <Dialog v-model:open="moving">
       <DialogContent>
         <DialogHeader>

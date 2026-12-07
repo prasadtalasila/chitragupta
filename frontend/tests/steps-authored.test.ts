@@ -115,4 +115,19 @@ describe("tier-4 writes on the draft's steps", () => {
     await vi.waitFor(() => expect(useConsoleStore().last).toMatchObject({ title: "draft dossier stamp", failed: true }));
     expect((document.querySelector("[data-stamp]") as HTMLButtonElement).disabled).toBe(false);
   });
+  it("says a refused Gate or Stamp beside the toolbar on the narrow tier, where the console is folded", async () => {
+    const { fetcher } = await stepsAt(observer, 375, { gate: 500 }, "?pane=draft");
+    const said = () => document.querySelector<HTMLElement>("[data-toolbar-refused]");
+    expect(said()?.textContent ?? "").toBe("");
+    expect(said()?.getAttribute("aria-live")).toBe("polite");
+    (document.querySelector("[data-gate]") as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(said()?.textContent).toBe("Gate refused: The list could not load (500: boom)."));
+    const served = fetcher.getMockImplementation()!;
+    fetcher.mockImplementation(((path: string) => (path === "/api/draft/dossier/stamp" ? Promise.reject(new TypeError("network")) : served(path))) as typeof served);
+    (document.querySelector("[data-stamp]") as HTMLButtonElement).click();
+    await settle();
+    expect(said()?.textContent).toBe("");
+    await go();
+    await vi.waitFor(() => expect(said()?.textContent).toBe("Stamp refused: The server is not answering."));
+  });
 });
