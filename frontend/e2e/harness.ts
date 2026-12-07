@@ -90,7 +90,8 @@ function outlineDossier(project: string): void {
 }
 
 // `agent`: the stand-in harness the server runs, Claude Code by default. `papers`: the sample keys to seed,
-// one per rung of the passage ladder; none are seeded without it. `sample`: start from a copy of the sample
+// one per rung of the passage ladder, after `--paragraphs KEY` to give KEY paragraphs the passage search ranks;
+// none are seeded without it. `sample`: start from a copy of the sample
 // project, its drafts, dossiers and config included. `start`: the route the first page goes to once the token
 // has left the URL, a draft's Outline step by default; empty stays on the landing. `slow`: seconds the stand-in
 // `pdftotext` takes per paper, so a sync the page starts is still running when a test looks.

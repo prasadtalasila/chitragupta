@@ -360,11 +360,20 @@ not the `--reparse` the board shows).
     <section>".
   - Right: the outline.
   - The ⫼ / Read / Edit of the outline file sit in the outline's header.
-- **Prepare › Retrieval:**
+- **Prepare › Retrieval** (the owner's decision, 2026-12-07):
   - Left: the cursor section's queries ("Query ▾" chooses one, or types
-    another) run through `draft retrieve search`, listed best first,
-    each with Pick. Evidence (`draft retrieve evidence`) is a second
-    button for the chosen paper.
+    another) run through `draft retrieve search --unit passage`. It
+    lists retrieved paragraphs best first, each with its paper, page
+    and text and a one-click "Pick → <section>". Evidence (`draft
+    retrieve evidence`) is a second button for the chosen paper.
+  - Running a search asks for no confirmation. The read route takes
+    `unit` and still refuses `log`, `y_prev` and `origin`, so its only
+    writes are the two named caches.
+  - "Add to <section>'s queries" shows while the Query box holds a
+    query the section does not declare. It is the only confirmation:
+    after it, the query goes into the section's `queries:` in
+    `outline.md` through the dossier-file route, with its `expect`
+    fingerprint. It is disabled while the outline has unsaved edits.
   - Right: the outline.
 - **Pick** posts today's pick route at once, with the section as
   `heading`. The outline then refreshes, a toast says where the passage

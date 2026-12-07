@@ -1,11 +1,11 @@
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, expect, vi } from "vitest";
 
 import OutlineSplit from "@/outline/OutlineSplit.vue";
 import { useLayoutStore } from "@/stores/layout";
 
 import { OVERVIEW } from "./corpus-data";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
-import { SURVEY } from "./outline-data";
+import { FIRST, SURVEY } from "./outline-data";
 import { articles, settle, stubPage } from "./paper-dom";
 
 const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
@@ -57,4 +57,21 @@ export async function choosePaper(): Promise<void> {
   await settle();
   articles()[1]!.click();
   await settle();
+}
+
+export function hits(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>("[data-hit]")];
+}
+
+export async function searched(): Promise<void> {
+  await split("retrieval", 1000, `&section=${encodeURIComponent(FIRST)}`);
+  await vi.waitFor(() => expect(document.querySelector<HTMLInputElement>("#retrieval-query")!.value).toBe("digital twin definition"));
+  (document.querySelector("[data-retrieval-form] button[type=submit]") as HTMLButtonElement).click();
+  await vi.waitFor(() => expect(hits()).toHaveLength(3));
+}
+
+export function typeQuery(words: string): void {
+  const box = document.querySelector<HTMLInputElement>("#retrieval-query")!;
+  box.value = words;
+  box.dispatchEvent(new Event("input"));
 }

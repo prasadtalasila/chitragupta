@@ -14,7 +14,7 @@ const DIALOG = "[data-confirm-write]";
 const ABSENT = "sample_absent_2020";
 
 interface Outline {
-  sections: { heading: string; picks: { citekey: string; page: number | null; span: string }[] }[];
+  sections: { heading: string; queries: string[]; picks: { citekey: string; page: number | null; span: string }[] }[];
 }
 
 const LOG = '[role="log"]';
@@ -78,7 +78,7 @@ describe("authored content, on a copy of the sample project", () => {
   let page: Page;
 
   beforeAll(async () => {
-    app = await launch({ sample: true, papers: PAPERS, start: `#/paper/${OVERVIEW}` });
+    app = await launch({ sample: true, papers: ["--paragraphs", OVERVIEW, ...PAPERS], start: `#/paper/${OVERVIEW}` });
     page = app.page;
   });
 
@@ -116,19 +116,29 @@ describe("authored content, on a copy of the sample project", () => {
     expect(app.problems).toEqual([]);
   });
 
-  it("picks from Prepare › Retrieval: a section's search, a hit's paper read beside the outline, and its passage filed", async () => {
+  it("searches Prepare › Retrieval's paragraphs with no dialog, files one at once, and adds the query to the outline after asking", async () => {
     const third = (await outline(page)).sections[2]!.heading;
+    const hit = `[data-hit][data-citekey="${OVERVIEW}"]`;
     await go(page, `#/draft/${SURVEY}?step=retrieval&section=${encoded(third)}`, "#retrieval-query");
     await page.$eval("#retrieval-query", (found) => ((found as HTMLInputElement).value = ""));
     await page.type("#retrieval-query", "digital twin simulation");
     await page.click("[data-retrieval-form] button[type=submit]");
     await logged(page, "chitragupta draft retrieve search");
-    await page.waitForSelector(`[data-hit][data-citekey="${OVERVIEW}"] [data-read-hit]`);
-    await page.click(`[data-hit][data-citekey="${OVERVIEW}"] [data-read-hit]`);
-    await selectLong(page);
-    await page.click("article[data-passage][aria-current] [data-pick]");
+    await page.waitForSelector(`${hit} [data-pick]:not([aria-disabled])`);
+    expect(await page.$(`${DIALOG}, [data-confirm-query]`)).toBeNull();
+    expect(await page.$eval(hit, (found) => found.textContent ?? "")).toContain(LONG);
+    await page.click(`${hit} [data-pick]`);
     await toast(page, `Filed under §3 ${third}`);
-    expect((await outline(page)).sections[2]!.picks.map((pick) => pick.citekey)).toEqual([OVERVIEW]);
+    const filed = (await outline(page)).sections[2]!;
+    expect(filed.picks.map((pick) => pick.citekey)).toEqual([OVERVIEW]);
+    expect(filed.picks[0]!.span.startsWith(LONG)).toBe(true);
+    await page.click("[data-add-query]");
+    await page.waitForSelector("[data-confirm-query] [data-confirm-add]");
+    expect(await page.$eval("[data-confirm-query]", (found) => found.textContent ?? "")).toContain(`Add 'digital twin simulation' to ${third}'s queries in outline.md?`);
+    await page.click("[data-confirm-query] [data-confirm-add]");
+    await logged(page, `webapp: add a query to ${third}`);
+    await page.waitForFunction(() => !document.querySelector("[data-confirm-query]") && !document.querySelector("[data-add-query]"));
+    expect((await outline(page)).sections[2]!.queries).toEqual(["digital twin simulation"]);
     expect(app.problems).toEqual([]);
   });
 

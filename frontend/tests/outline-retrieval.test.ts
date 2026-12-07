@@ -1,15 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import { h, nextTick, ref } from "vue";
 
+import { digestOf } from "@/api/picks";
 import OutlineSplit from "@/outline/OutlineSplit.vue";
 import { useConsoleStore } from "@/stores/console";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
-import { answer, hitOf, OVERVIEW, searchAnswer } from "./corpus-data";
+import { answer, hitOf, INTEROP, OVERVIEW, searchAnswer } from "./corpus-data";
 import { mountWithApp } from "./helpers";
-import { observer, sections, split } from "./outline-dom";
-import { FIRST, NOTES, outlinePayload, outlineServer, sent, SURVEY } from "./outline-data";
+import { hits, observer, searched, sections, split, typeQuery } from "./outline-dom";
+import { asked, FIRST, NOTES, outlinePayload, outlineServer, sent, SURVEY } from "./outline-data";
 import { settle } from "./paper-dom";
 
 function retrieved(): string {
@@ -18,17 +19,6 @@ function retrieved(): string {
 
 function alert(): string | undefined {
   return document.querySelector('[data-retrieval] [role="alert"]')?.textContent ?? undefined;
-}
-
-function hits(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>("[data-hit]")];
-}
-
-async function searched(): Promise<void> {
-  await split("retrieval", 1000, `&section=${encodeURIComponent(FIRST)}`);
-  await vi.waitFor(() => expect(document.querySelector<HTMLInputElement>("#retrieval-query")!.value).toBe("digital twin definition"));
-  (document.querySelector("[data-retrieval-form] button[type=submit]") as HTMLButtonElement).click();
-  await vi.waitFor(() => expect(hits()).toHaveLength(3));
 }
 
 function submit(): void {
@@ -78,17 +68,27 @@ describe("the paper chooser", () => {
 });
 
 describe("Pick from Prepare › Retrieval", () => {
-  it("runs the cursor section's query and lists its passages best first", async () => {
-    outlineServer();
+  it("runs the cursor section's query as a paragraph search with no dialog, and lists its paragraphs best first", async () => {
+    const fetcher = outlineServer();
     await searched();
     expect([...document.querySelectorAll("#retrieval-queries option")].map((found) => found.getAttribute("value"))).toEqual(["digital twin definition", "twin taxonomy"]);
-    expect(document.querySelector("#retrieval-title")!.textContent).toBe(`Retrieved for ${FIRST} · 3 passages`);
+    expect(document.querySelector("#retrieval-title")!.textContent).toBe(`Retrieved for ${FIRST} · 3 paragraphs`);
+    expect(asked(fetcher, "/api/draft/retrieve/search")[0]).toContain("unit=passage");
+    expect(document.querySelector("[data-confirm-query]")).toBeNull();
     expect(useConsoleStore().last!.command).toBe("draft retrieve search");
     expect(hits().map((found) => found.dataset.citekey)).toEqual([OVERVIEW, "sample_dt_sync_2023", "sample_dt_factory_2022"]);
-    expect(hits()[2]!.querySelector("[data-pick]")).toBeNull();
+    expect(hits().map((found) => found.querySelector("[data-hit-paper]")!.textContent)).toEqual([
+      "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+      "State Synchronisation Strategies for Operational Digital Twins",
+      "sample_dt_factory_2022",
+    ]);
+    expect(hits()[0]!.querySelector("[data-hit-paper]")!.getAttribute("title")).toBe(OVERVIEW);
+    expect(hits()[0]!.textContent).toContain(" · Page 1");
+    expect(hits()[2]!.querySelector("[data-pick]")!.getAttribute("aria-disabled")).toBe("true");
+    expect(document.querySelector("[data-add-query]")).toBeNull();
   });
 
-  it("opens a hit that names no passage as its paper, to pick there, and goes back to the passages", async () => {
+  it("opens a hit's paper here, and goes back to the paragraphs", async () => {
     outlineServer();
     await searched();
     hits()[2]!.querySelector<HTMLButtonElement>("[data-read-hit]")!.click();
@@ -101,12 +101,12 @@ describe("Pick from Prepare › Retrieval", () => {
     expect(hits()).toHaveLength(3);
   });
 
-  it("picks a passage under the cursor, says a paper that would not load, and shows a paper's evidence", async () => {
+  it("picks a paragraph under the cursor at once, says a paper that would not load, and shows a paper's evidence", async () => {
     const fetcher = outlineServer();
     await searched();
     hits()[0]!.querySelector<HTMLButtonElement>("[data-pick]")!.click();
     await vi.waitFor(() => expect(sent(fetcher, "/api/draft/dossier/pick")).toHaveLength(1));
-    expect(sent(fetcher, "/api/draft/dossier/pick")[0]).toMatchObject({ heading: FIRST, citekey: OVERVIEW, passage: 1 });
+    expect(sent(fetcher, "/api/draft/dossier/pick")[0]).toMatchObject({ heading: FIRST, citekey: OVERVIEW, passage: 1, digest: await digestOf("A digital twin mirrors a physical asset.") });
     await vi.waitFor(() => expect(hits()[0]!.querySelector("[data-picked]")?.textContent).toBe(`✓ Picked into §2 ${FIRST}`));
     hits()[1]!.querySelector<HTMLButtonElement>("[data-pick]")!.click();
     await vi.waitFor(() => expect(useShellStore().toast?.text).toContain("is not in the corpus"));
@@ -124,9 +124,8 @@ describe("Pick from Prepare › Retrieval", () => {
     submit();
     await settle();
     expect(useConsoleStore().entries).toHaveLength(0);
-    const box = document.querySelector<HTMLInputElement>("#retrieval-query")!;
-    box.value = "asset models";
-    box.dispatchEvent(new Event("input"));
+    typeQuery("asset models");
+    expect(document.querySelector("[data-add-query]")).toBeNull();
     submit();
     submit();
     await vi.waitFor(() => expect(alert()).toContain("could not load (500: boom)"));
@@ -136,18 +135,26 @@ describe("Pick from Prepare › Retrieval", () => {
     await vi.waitFor(() => expect(alert()).toBe("The server is not answering."));
     search = () => answer(searchAnswer("x", []));
     submit();
-    await vi.waitFor(() => expect(retrieved()).toContain("No passage matches."));
+    await vi.waitFor(() => expect(retrieved()).toContain("No paragraph matches."));
   });
 
-  it("picks a passage the paper no longer holds by its index, and says why its evidence would not load", async () => {
+  it("picks by the reader's own index where it numbers the paper another way, and says a paragraph the reader does not show", async () => {
     let evidence: () => Promise<unknown> = () => answer({ detail: "no" }, 500);
-    const fetcher = outlineServer({ search: () => answer(searchAnswer("x", [{ ...hitOf(OVERVIEW, "Only."), passage_index: 9 }])), evidence: () => evidence() });
+    const rows = [
+      { ...hitOf(OVERVIEW, "A digital twin mirrors a physical asset."), passage_index: 9, page: 1 },
+      { ...hitOf(OVERVIEW, "Only."), score: 1, passage_index: 4, page: 2 },
+      { ...hitOf(INTEROP, "Standards name the asset."), score: 0.5, passage_index: 0 },
+      { ...hitOf(INTEROP, "Untitled."), title: null, score: 0.1, passage_index: 1 },
+    ];
+    const fetcher = outlineServer({ search: () => answer(searchAnswer("x", rows)), evidence: () => evidence() });
     const { router } = await split("retrieval");
-    const box = document.querySelector<HTMLInputElement>("#retrieval-query")!;
-    box.value = "asset models";
-    box.dispatchEvent(new Event("input"));
+    typeQuery("asset models");
     submit();
-    await vi.waitFor(() => expect(document.querySelectorAll("[data-hit]")).toHaveLength(1));
+    await vi.waitFor(() => expect(hits()).toHaveLength(4));
+    expect(hits().map((found) => found.querySelector("[data-hit-paper]")!.textContent).slice(2)).toEqual([
+      "Interoperability Standards for Industrial Asset Models: a Field Guide",
+      INTEROP,
+    ]);
     document.querySelector<HTMLButtonElement>("[data-evidence]")!.click();
     await vi.waitFor(() => expect(alert()).toContain("could not load (500: no)"));
     evidence = () => Promise.reject(new TypeError("network"));
@@ -156,8 +163,12 @@ describe("Pick from Prepare › Retrieval", () => {
     expect(document.querySelector("[data-hit] [data-pick]")!.getAttribute("aria-disabled")).toBe("true");
     await router.replace({ query: { ...router.currentRoute.value.query, section: FIRST } });
     await settle();
-    document.querySelector<HTMLButtonElement>("[data-hit] [data-pick]")!.click();
-    await vi.waitFor(() => expect(sent(fetcher, "/api/draft/dossier/pick")[0]).toMatchObject({ citekey: OVERVIEW, passage: 9 }));
+    hits()[0]!.querySelector<HTMLButtonElement>("[data-pick]")!.click();
+    await vi.waitFor(() => expect(sent(fetcher, "/api/draft/dossier/pick")[0]).toMatchObject({ citekey: OVERVIEW, passage: 1 }));
+    await vi.waitFor(() => expect(hits()[0]!.querySelector("[data-picked]")?.textContent).toBe(`✓ Picked into §2 ${FIRST}`));
+    hits()[1]!.querySelector<HTMLButtonElement>("[data-pick]")!.click();
+    await vi.waitFor(() => expect(useShellStore().toast?.text).toBe("The reader shows another parse of this paper: read the paper to pick there."));
+    expect(sent(fetcher, "/api/draft/dossier/pick")).toHaveLength(1);
   });
 });
 

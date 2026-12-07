@@ -41,9 +41,9 @@ watch(draft, () => {
   view.value = "sections";
   opened.value = false;
 });
-// A pick wrote the file, which Pick allows only with no unsaved edits: an open copy loads it again.
+// A pick or a query wrote the file, which both allow only with no unsaved edits: an open copy loads it again.
 watch(
-  () => props.outline.picks.value,
+  () => props.outline.written.value,
   () => void shown.value?.reload(),
 );
 </script>

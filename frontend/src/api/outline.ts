@@ -11,8 +11,8 @@ export function getOutline(draft: string): Promise<DossierOutlinePayload> {
   return getPayload(at("/api/draft/dossier/outline", { draft }), validateOutline);
 }
 
-export function retrieveSearch(q: string): Promise<RetrieveSearchPayload> {
-  return getPayload(at("/api/draft/retrieve/search", { q }), validateSearch);
+export function searchPassages(q: string): Promise<RetrieveSearchPayload> {
+  return getPayload(at("/api/draft/retrieve/search", { q, unit: "passage" }), validateSearch);
 }
 
 export function retrieveEvidence(query: string, citekey: string): Promise<RetrieveEvidencePayload> {

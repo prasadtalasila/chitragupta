@@ -75,12 +75,13 @@ export function outlineStub(fields: Partial<Outline> = {}): Outline {
     section: computed(() => SECTION),
     dirty: ref(false),
     busy: ref(false),
-    picks: ref(0),
+    written: ref(0),
     why: computed(() => null),
     setSection: vi.fn(),
     setDirty: vi.fn(),
     reload: vi.fn(),
     pick: vi.fn(),
+    addQuery: vi.fn(),
     ...fields,
   };
 }

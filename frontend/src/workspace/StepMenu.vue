@@ -48,12 +48,12 @@ function move(event: KeyboardEvent): void {
               type="button"
               :data-step-id="found.id"
               :aria-current="found.id === current ? 'page' : undefined"
-              class="hover:bg-accent aria-[current=page]:bg-accent flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left"
+              class="hover:bg-accent aria-[current=page]:bg-accent group flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left"
               @click="emit('select', found.id)"
             >
               <span aria-hidden="true" class="w-4 text-center">{{ markOf(found, entry)?.icon }}</span>
               <span>{{ found.label }}</span>
-              <span v-if="markOf(found, entry)" class="text-muted-foreground ms-auto text-xs" :class="markOf(found, entry)!.quiet && 'sr-only'">
+              <span v-if="markOf(found, entry)" class="text-muted-foreground group-aria-[current=page]:text-accent-foreground ms-auto text-xs" :class="markOf(found, entry)!.quiet && 'sr-only'">
                 <span class="sr-only">, </span>{{ markOf(found, entry)!.words }}
               </span>
             </button>

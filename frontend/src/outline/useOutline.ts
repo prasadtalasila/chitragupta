@@ -3,17 +3,21 @@ import { useRoute, useRouter } from "vue-router";
 
 import { noticeOf } from "@/agent/problems";
 import { Refusal } from "@/api/client";
+import { getDossierFile, saveDossierFile } from "@/api/dossierFile";
 import type { DossierOutlinePayload } from "@/api/generated/draft/dossier/outline";
 import { getOutline } from "@/api/outline";
 import { digestOf, getPickTargets, postPick } from "@/api/picks";
-import { loadProblem } from "@/api/problems";
+import { loadProblem, writeProblem } from "@/api/problems";
 import { saidOf } from "@/paper/pick";
-import { logged, OFFLINE } from "@/stores/console";
+import { logged, OFFLINE, useConsoleStore } from "@/stores/console";
 import { useShellStore } from "@/stores/shell";
+
+import { withQuery } from "./outlineQueries";
 
 export const NO_DRAFT = "Choose a draft first";
 export const NO_SECTION = "Choose a section in the outline first";
 export const UNSAVED = "Save or discard the outline first";
+export const OUTLINE_MD = "outline.md";
 
 export interface Outline {
   draft: Readonly<Ref<string | null>>;
@@ -23,13 +27,15 @@ export interface Outline {
   section: ComputedRef<string | null>;
   dirty: Ref<boolean>;
   busy: Ref<boolean>;
-  // Counts the picks filed, so an open outline file knows to load again.
-  picks: Ref<number>;
+  // Counts this page's writes to outline.md, so an open copy of the file knows to load again.
+  written: Ref<number>;
   why: ComputedRef<string | null>;
   setSection(heading: string): void;
   setDirty(now: boolean): void;
   reload(): Promise<void>;
   pick(citekey: string, index: number, text: string): Promise<void>;
+  // The refusal's words, or null once the query is in the cursor section's queries.
+  addQuery(query: string): Promise<string | null>;
 }
 
 export const OUTLINE: InjectionKey<Outline> = Symbol("outline");
@@ -43,7 +49,7 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
   const problem = ref<string | null>(null);
   const dirty = ref(false);
   const busy = ref(false);
-  const picks = ref(0);
+  const written = ref(0);
 
   const asked = computed(() => (typeof route.query.section === "string" ? route.query.section : null));
   const section = computed(() => payload.value?.sections.find((found) => found.heading === asked.value)?.heading ?? null);
@@ -94,7 +100,7 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
       shell.picked = { ...shell.picked, [`${citekey}#${index}`]: saidOf(picked) };
       const said = picked.added ? `Filed under §${picked.section} ${picked.heading} in ${picked.outline.split("/").pop()}` : saidOf(picked);
       shell.toast = route.name === "draft" ? { text: said } : { text: said, action: "Open outline", to: `/draft/${picked.draft}?step=outline` };
-      picks.value += 1;
+      written.value += 1;
       onPicked();
     } catch (error) {
       shell.toast = { text: noticeOf(error) };
@@ -104,5 +110,26 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
     await reload();
   }
 
-  return { draft, payload, absent, problem, section, dirty, busy, picks, why, setSection, setDirty: (now) => (dirty.value = now), reload, pick };
+  async function addQuery(query: string): Promise<string | null> {
+    const [wanted, heading] = [draft.value!, section.value!];
+    let said: string | null = null;
+    busy.value = true;
+    try {
+      const file = await getDossierFile(wanted, OUTLINE_MD);
+      const text = withQuery(file.text, heading, query);
+      if (text === null) said = `${OUTLINE_MD} has no section ${heading} any more.`;
+      else {
+        await saveDossierFile(wanted, OUTLINE_MD, text, file.expect);
+        written.value += 1;
+      }
+    } catch (error) {
+      said = writeProblem(error);
+    }
+    busy.value = false;
+    useConsoleStore().webapp(`add a query to ${heading}`, said ?? `- ${query}`, said !== null);
+    await reload();
+    return said;
+  }
+
+  return { draft, payload, absent, problem, section, dirty, busy, written, why, setSection, setDirty: (now) => (dirty.value = now), reload, pick, addQuery };
 }
