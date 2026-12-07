@@ -13,7 +13,19 @@ export interface Editor {
   replace(text: string): void;
   show(findings: readonly Finding[]): void;
   goto(line: number): void;
+  topLine(): number;
+  scrollToLine(line: number): void;
+  readonly scroller: HTMLElement;
   destroy(): void;
+}
+
+export function topLineOf(view: EditorView): number {
+  return view.state.doc.lineAt(view.lineBlockAtHeight(view.scrollDOM.scrollTop).from).number;
+}
+
+export function scrollViewTo(view: EditorView, line: number): void {
+  const at = view.state.doc.line(Math.min(Math.max(line, 1), view.state.doc.lines));
+  view.scrollDOM.scrollTop = view.lineBlockAt(at.from).top;
 }
 
 // Loaded only when the editor opens. Its runtime styles carry this page load's nonce, so the CSP admits them and
@@ -29,7 +41,8 @@ export function createEditor(parent: HTMLElement, doc: string, mode: Mode, nonce
         keymap.of([...defaultKeymap, ...historyKeymap]),
         mode === "latex" ? StreamLanguage.define(stex) : markdown(),
         EditorView.lineWrapping,
-        EditorView.contentAttributes.of({ spellcheck: "true", "aria-label": "Draft text" }),
+        EditorView.theme({ "&": { height: "100%" } }),
+        EditorView.contentAttributes.of({ spellcheck: "true", tabindex: "0", "aria-label": "Draft text" }),
         EditorView.updateListener.of((update) => update.docChanged && onChange()),
         lintGutter(),
         ...(nonce ? [EditorView.cspNonce.of(nonce)] : []),
@@ -52,6 +65,9 @@ export function createEditor(parent: HTMLElement, doc: string, mode: Mode, nonce
       view.dispatch({ selection: { anchor: at }, scrollIntoView: true });
       view.focus();
     },
+    topLine: () => topLineOf(view),
+    scrollToLine: (line) => scrollViewTo(view, line),
+    scroller: view.scrollDOM,
     destroy: () => view.destroy(),
   };
 }

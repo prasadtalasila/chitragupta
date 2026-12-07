@@ -34,6 +34,17 @@ Cytoscape Consortium). The build lists it, with its licence text, in
 `assets/webapp/app/THIRD-PARTY-LICENSES.txt` like every other bundled
 package.
 
+## markdown-it and KaTeX
+
+The webapp's Read view bundles the npm packages `markdown-it@15.0.3`
+(MIT), with its dependencies `entities` (BSD-2-Clause), `linkify-it`,
+`mdurl`, `punycode.js` and `uc.micro` (MIT), and `katex@0.19.1` (MIT),
+both pinned in `frontend/package.json`. They load on the first Read,
+never in the initial JS. KaTeX writes MathML only, so none of its fonts
+or style sheets ship. The build lists each, with its licence text, in
+`assets/webapp/app/THIRD-PARTY-LICENSES.txt` like every other bundled
+package.
+
 ## IEEE citation style
 
 - **Where:** `assets/csl/ieee.csl`
@@ -147,11 +158,11 @@ runs, is named here:
 - `argparse` 3.0.4 and 2.0.1, <https://github.com/nodeca/argparse>,
   PSF-2.0 (2.0.1 names it by its older identifier, Python-2.0).
   `json-schema-to-typescript` pulls both in through `js-yaml`.
-- `markdown-it` 15.0.3, <https://github.com/markdown-it/markdown-it>,
-  MIT, with `yaml` 2.9.1, <https://github.com/eemeli/yaml>, ISC. The
-  build reads `mkdocs.yml` with `yaml` and converts each page of its
-  nav with `markdown-it` into the HTML fragments the Help sheet shows,
-  under `assets/webapp/app/help/`. No module of either is bundled.
+- `yaml` 2.9.1, <https://github.com/eemeli/yaml>, ISC. The build reads
+  `mkdocs.yml` with `yaml` and converts each page of its nav with
+  `markdown-it`, which the Read view also bundles (above), into the
+  HTML fragments the Help sheet shows, under `assets/webapp/app/help/`.
+  No module of `yaml` is bundled.
 - `axe-core` 4.14.1, <https://github.com/dequelabs/axe-core>, MPL-2.0.
   The end-to-end test reads it from `node_modules/` and runs it in the
   browser to check accessibility. It is never imported by the page, and

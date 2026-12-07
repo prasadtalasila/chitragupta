@@ -163,3 +163,72 @@
   height: auto;
   background: oklch(1 0 0);
 }
+
+/* A draft in Read: markdown-it's HTML and KaTeX's MathML, which Tailwind never sees. */
+.draft-read > [data-line]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.draft-cite {
+  position: relative;
+  display: inline-block;
+}
+
+.draft-cite-key {
+  border-radius: 4px;
+  background: var(--muted);
+  padding: 0 0.3em;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85em;
+}
+
+.draft-cite-key:focus-visible {
+  outline: 2px solid var(--ring);
+}
+
+/* Unknown is said in words to a screen reader, and by a wavy underline as well as colour. */
+.draft-cite[data-unknown] .draft-cite-key {
+  color: var(--destructive);
+  text-decoration: underline wavy;
+}
+
+.draft-cite-tip {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 10;
+  display: none;
+  width: max-content;
+  max-width: 20rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  padding: 0.25em 0.5em;
+  font-size: 0.8rem;
+}
+
+.draft-cite:is(:hover, :focus-within) .draft-cite-tip {
+  display: block;
+}
+
+.draft-figure figcaption {
+  color: var(--muted-foreground);
+  font-size: 0.9em;
+}
+
+.draft-figure-twin {
+  display: block;
+  overflow-x: auto;
+  font-family: ui-monospace, monospace;
+  white-space: pre;
+}
+
+.draft-math {
+  overflow-x: auto;
+  margin: 0.75em 0;
+}
+
+.draft-tex-heading {
+  font-weight: 600;
+}

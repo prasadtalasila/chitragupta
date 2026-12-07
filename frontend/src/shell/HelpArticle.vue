@@ -56,7 +56,7 @@ function follow(event: MouseEvent): void {
     <Button variant="outline" size="sm" @click="help.show('')">Contents</Button>
     <p v-if="title === undefined">There is no help page by that name.</p>
     <p v-else-if="problem" role="alert">{{ problem }}</p>
-    <!-- The one v-html in the app: a fragment the build converted from the repository's docs and checked. -->
+    <!-- A fragment the build converted from the repository's docs and checked. -->
     <article v-else ref="article" class="help-article" :aria-label="title" v-html="html" @click="follow" />
   </div>
 </template>

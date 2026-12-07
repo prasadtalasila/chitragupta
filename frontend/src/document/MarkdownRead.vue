@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
+
+import { dataUrlOf, getFigure } from "@/api/dossierFile";
+import { step } from "@/lib/roving";
+import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
+
+import { createRenderer, type Figure, renderMarkdown } from "./render";
+
+const props = defineProps<{ draft: string; text: string; unknown: readonly string[] }>();
+const emit = defineEmits<{ edit: [line: number]; scrolled: [] }>();
+const ledger = useLedgerTitlesStore();
+const md = createRenderer();
+const figures = reactive<Record<string, Figure>>({});
+const asked = new Set<string>();
+const root = ref<HTMLElement | null>(null);
+
+const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures }));
+
+async function fetchFigure(path: string): Promise<void> {
+  try {
+    const blob = await getFigure(props.draft, path);
+    figures[path] = path.endsWith(".txt") ? { kind: "text", text: await blob.text() } : { kind: "image", url: await dataUrlOf(blob) };
+  } catch {
+    figures[path] = { kind: "absent" };
+  }
+}
+
+watch(
+  () => rendered.value.wanted,
+  (wanted) => {
+    for (const path of wanted.filter((found) => !asked.has(found))) {
+      asked.add(path);
+      void fetchFigure(path);
+    }
+  },
+  { immediate: true },
+);
+
+function blocks(): HTMLElement[] {
+  return [...root.value!.querySelectorAll<HTMLElement>(":scope > [data-line]")];
+}
+
+// One block in the tab order at a time; the arrows move between them.
+watch(
+  () => rendered.value.html,
+  async () => {
+    await nextTick();
+    blocks().forEach((block, index) => (block.tabIndex = index === 0 ? 0 : -1));
+  },
+  { immediate: true, flush: "post" },
+);
+
+function lineOf(target: EventTarget | null): number | null {
+  const block = (target as Element | null)?.closest<HTMLElement>("[data-line]");
+  return block ? Number(block.dataset.line) : null;
+}
+
+function onDblclick(event: MouseEvent): void {
+  const line = lineOf(event.target);
+  if (line !== null) emit("edit", line);
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  const all = blocks();
+  const index = all.indexOf(event.target as HTMLElement);
+  if (index === -1) return;
+  if (event.key === "Enter") {
+    event.preventDefault();
+    emit("edit", Number(all[index]!.dataset.line));
+    return;
+  }
+  const next = step(event.key, index, all.length);
+  if (next === null) return;
+  event.preventDefault();
+  all[index]!.tabIndex = -1;
+  all[next]!.tabIndex = 0;
+  all[next]!.focus();
+}
+
+function topLine(): number {
+  const top = root.value!.getBoundingClientRect().top;
+  const seen = blocks().find((block) => block.getBoundingClientRect().bottom > top);
+  return seen ? Number(seen.dataset.line) : 1;
+}
+
+function scrollToLine(line: number): void {
+  const before = blocks().filter((block) => Number(block.dataset.line) <= line);
+  const block = before.at(-1);
+  root.value!.scrollTop = block ? block.offsetTop : 0;
+}
+
+onMounted(() => void ledger.load());
+defineExpose({ topLine, scrollToLine });
+</script>
+
+<template>
+  <div ref="root" data-read class="help-article draft-read relative h-full overflow-y-auto px-4 py-2" @dblclick="onDblclick" @keydown="onKeydown" @scroll="emit('scrolled')" v-html="rendered.html" />
+</template>

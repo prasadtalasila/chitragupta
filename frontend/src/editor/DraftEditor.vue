@@ -2,21 +2,25 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 import { Refusal } from "@/api/client";
+import { getDossierFile, saveDossierFile } from "@/api/dossierFile";
 import { getDraftText, getStyle, saveDraftText } from "@/api/draftText";
 import type { DraftSaved } from "@/api/generated/api/draft-saved";
+import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { cspNonce } from "@/lib/nonce";
 
+import { buffers } from "./buffers";
 import type { Editor } from "./codemirror";
 import { type Finding, gateFindings, modeOf, styleFindings } from "./findings";
 
-const MOVED = "This draft changed on disk since you opened it, perhaps by the agent or in a terminal.";
+const MOVED = /changed on disk since you opened it/;
 const OFFLINE = "The server is not answering.";
 
-const props = defineProps<{ draft: string }>();
-const emit = defineEmits<{ saved: [] }>();
+// `name`: one of the dossier's own files, saved through its route with no gate; none is the draft.
+const props = defineProps<{ draft: string; name?: string | null }>();
+const emit = defineEmits<{ saved: [text: string, gate: GatePayload | null]; dirty: [dirty: boolean]; scrolled: [] }>();
 const host = ref<HTMLElement | null>(null);
 const expect = ref("");
 const problem = ref<string | null>(null);
@@ -32,7 +36,17 @@ const comparing = ref(false);
 const replacing = ref(false);
 const fill = useFillPrompt();
 let editor: Editor | null = null;
+const key = computed(() => `${props.draft}\n${props.name ?? ""}`);
+const dossier = computed(() => Boolean(props.name));
 
+function setDirty(now: boolean): void {
+  dirty.value = now;
+  emit("dirty", now);
+}
+
+function read(): Promise<{ text: string; expect: string }> {
+  return props.name ? getDossierFile(props.draft, props.name) : getDraftText(props.draft);
+}
 // Read only once a save has answered; the save gates its one draft, so the gate holds one file.
 const gateSaid = computed(() => {
   const { problem, files } = saved.value!.gate;
@@ -43,10 +57,15 @@ const gateSaid = computed(() => {
 
 async function load(): Promise<void> {
   try {
-    const found = await getDraftText(props.draft);
+    const kept = buffers.get(key.value);
+    buffers.delete(key.value);
+    const found = kept ?? (await read());
     expect.value = found.expect;
     const { createEditor } = await import("./codemirror");
-    editor = createEditor(host.value!, found.text, modeOf(props.draft), cspNonce(document), () => (dirty.value = true));
+    editor = createEditor(host.value!, found.text, modeOf(props.name ?? props.draft), cspNonce(document), () => setDirty(true));
+    editor.scroller.addEventListener("scroll", () => emit("scrolled"));
+    if (kept) setDirty(true);
+    if (pending !== null) editor.goto(pending);
   } catch (error) {
     problem.value = loadProblem(error, "list") ?? OFFLINE;
   }
@@ -68,18 +87,24 @@ async function save(over?: string): Promise<void> {
   busy.value = true;
   problem.value = null;
   try {
-    saved.value = await saveDraftText(props.draft, editor!.text(), over ?? expect.value);
-    expect.value = saved.value.expect;
-    dirty.value = false;
+    const text = editor!.text();
+    if (dossier.value) {
+      expect.value = (await saveDossierFile(props.draft, props.name!, text, over ?? expect.value)).expect;
+      emit("saved", text, null);
+    } else {
+      saved.value = await saveDraftText(props.draft, text, over ?? expect.value);
+      expect.value = saved.value.expect;
+      emit("saved", text, saved.value.gate as GatePayload);
+    }
+    setDirty(false);
     theirs.value = null;
-    emit("saved");
-    await check();
+    if (saved.value) await check();
   } catch (error) {
     const said = loadProblem(error, "list") ?? OFFLINE;
     problem.value = said;
-    if (error instanceof Refusal && said === MOVED) {
+    if (error instanceof Refusal && MOVED.test(said)) {
       mine.value = editor!.text();
-      theirs.value = await getDraftText(props.draft).catch(() => null);
+      theirs.value = await read().catch(() => null);
     }
   } finally {
     busy.value = false;
@@ -90,13 +115,16 @@ async function save(over?: string): Promise<void> {
 function discard(): void {
   expect.value = theirs.value!.expect;
   editor!.replace(theirs.value!.text);
-  dirty.value = false;
+  setDirty(false);
   theirs.value = null;
   problem.value = null;
 }
 
+// A line asked for before the editor has loaded is gone to once it has.
+let pending: number | null = null;
 function goto(line: number): void {
-  editor!.goto(line);
+  if (editor) editor.goto(line);
+  else pending = line;
 }
 
 function tell(): void {
@@ -104,17 +132,25 @@ function tell(): void {
 }
 
 onMounted(load);
-onBeforeUnmount(() => editor?.destroy());
-defineExpose({ save });
+onBeforeUnmount(() => {
+  if (dirty.value) buffers.set(key.value, { text: editor!.text(), expect: expect.value });
+  editor?.destroy();
+});
+defineExpose({
+  save,
+  goto,
+  topLine: () => editor?.topLine() ?? 1,
+  scrollToLine: (line: number) => editor?.scrollToLine(line),
+});
 </script>
 
 <template>
-  <section class="flex min-h-0 flex-1 flex-col gap-2" aria-label="Draft editor">
+  <section class="flex h-full min-h-0 flex-1 flex-col gap-2" :aria-label="name ? `Editor for ${name}` : 'Draft editor'">
     <div class="flex flex-wrap items-center gap-2">
       <Button size="sm" data-editor-save :disabled="busy" @click="save()">Save</Button>
       <span class="text-muted-foreground text-xs">{{ dirty ? "Unsaved changes" : "Saved on disk" }}</span>
     </div>
-    <div ref="host" data-editor class="min-h-64 flex-1 overflow-auto rounded-md border" />
+    <div ref="host" data-editor class="min-h-64 flex-1 overflow-hidden rounded-md border" />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <div v-if="theirs" data-moved class="flex flex-wrap gap-2">
       <Button variant="outline" size="sm" @click="comparing = !comparing">Compare</Button>

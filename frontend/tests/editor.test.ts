@@ -73,8 +73,11 @@ describe("CodeMirror", () => {
     expect(editor.text()).toBe("# Other");
     expect(changed).toHaveBeenCalledOnce();
     editor.destroy();
-    const tex = createEditor(parent, "\\section{A}", "latex", undefined, changed);
-    expect(tex.text()).toBe("\\section{A}");
+    const tex = createEditor(parent, "\\section{A}\ntwo", "latex", undefined, changed);
+    expect(tex.text()).toBe("\\section{A}\ntwo");
+    expect(tex.topLine()).toBe(1);
+    tex.scrollToLine(9);
+    expect(tex.scroller).toBe(parent.querySelector(".cm-scroller"));
     tex.destroy();
   });
 });
