@@ -126,7 +126,7 @@ def test_the_index_table_names_no_page_that_is_not_there():
 def test_every_webapp_page_sits_in_the_nav_section():
     section = _nav_section("In the webapp")
     named = set(re.findall(r"docs/web/[A-Z-]+\.md", section))
-    expected = {str(path.relative_to(REPO_ROOT)) for path in [OVERVIEW, *TASK_PAGES]}
+    expected = {path.relative_to(REPO_ROOT).as_posix() for path in [OVERVIEW, *TASK_PAGES]}
     assert named == expected
 
 
