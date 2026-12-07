@@ -34,9 +34,10 @@ chitragupta webapp
 Open the link it prints. The server listens on the loopback interface
 only, and the link carries the token every request needs
 ([SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md)).
-A button runs one of the CLI's commands, and the console shows the
-command a terminal would run; handing a draft to the agent and saving a
-file you edited are the webapp's own. The census in
+
+Each button runs one of the CLI's commands, and the console shows the
+command a terminal would run. Two actions have no CLI command: handing
+a draft to the agent, and saving a file you edited. The census in
 [CLI.md](../CLI.md#-where-each-command-lives-in-the-webapp) says where
 each command lives.
 
@@ -58,28 +59,31 @@ the bottom](../images/web/draft-read-desktop.png)
 - **The status bar**: the last sync, how many dossiers have drifted,
   **Health** and **Sync**.
 
-Each pane's handle resizes it with the mouse or with `←` and `→`, and
-`Enter` on a handle collapses or restores the pane. Widths are kept in
-the browser.
+Drag a pane's handle to resize the pane, or focus the handle and press
+`←` or `→`. `Enter` on a handle collapses or restores the pane. The
+browser keeps the widths.
 
-From 900 to 1199px a draft's steps, the Corpus menu and the book's
-subway become an icon strip, one icon per group, whose icons open that
-group in a sheet; a paper's results open in a sheet from a button. Below
-900px each screen is a row of tabs (a draft's are Steps, Draft and
-Agent; the Corpus screen's are Corpus, View and Agent), and the console
-is a bar above them.
+On narrower windows the layout folds:
+
+- **900 to 1199px:** a draft's steps, the Corpus menu and the book's
+  subway become an icon strip, one icon per group. An icon opens its
+  group in a sheet. A paper's results open in a sheet from a button.
+- **Below 900px:** each screen becomes a row of tabs, and the console a
+  bar above them. A draft's tabs are Steps, Draft and Agent; the Corpus
+  screen's are Corpus, View and Agent.
 
 ## 📝 A draft and its steps
 
-`#/draft/<path>?step=&mode=&section=` opens a draft in **Read** on its
-**Content** step. Home's Continue list and its New draft cards lead
-there; a document with no dossier goes back Home with a notice, since a
-dossier is made from New draft. The last draft opened is remembered, and
-the reader's draft selector starts on it. Read, Edit and the toolbar are
-[Iterating on a draft](DRAFT-ITERATION.md)'s.
+A draft opens at `#/draft/<path>?step=&mode=&section=`, in **Read** on
+its **Content** step. Home's Continue list and its New draft cards lead
+there. A document with no dossier goes back Home with a notice, since a
+dossier is made from New draft. The webapp remembers the last draft
+opened, and the reader's draft selector starts on it.
+[Iterating on a draft](DRAFT-ITERATION.md) covers Read, Edit and the
+toolbar.
 
-The side pane is the step menu, which lists the steps ticked for this
-draft. A draft starts with the guided ones:
+The side pane is the step menu. It lists the steps ticked for this
+draft, and a draft starts with the guided ones:
 
 | Group | Guided steps |
 | --- | --- |
@@ -88,15 +92,19 @@ draft. A draft starts with the guided ones:
 | Review | Style, Text overlap, Report |
 | Backup | Snapshot, Versions, Restore, Reviewer copy |
 
-**Guided** and **Advanced** list the same steps; Advanced adds **+ Add a
-step**, which opens every step in the catalogue with a box to tick, and
-a search that finds a step by its name or its command. Ticking shows a
-step and unticking hides it, a guided one included; **Reset to guided**
-puts the list back. The ticks are kept in this browser, per draft. The
-fifth group, **Dossier** (Status, Brief, Check evidence, Acronyms,
-Prune, Style sample, Steering), shows only once one of its steps is
-ticked. A link can name a step that is not ticked: it shows, marked "Not
-in your steps", with **Add**.
+To change which steps show:
+
+- **Guided** and **Advanced** list the same steps. Advanced adds
+  **+ Add a step**, which opens every step in the catalogue with a box
+  to tick, and a search that finds a step by its name or its command.
+- Ticking a step shows it; unticking hides it, a guided one included.
+  **Reset to guided** puts the list back.
+- This browser keeps the ticks, per draft.
+- The fifth group, **Dossier** (Status, Brief, Check evidence, Acronyms,
+  Prune, Style sample, Steering), shows only once one of its steps is
+  ticked.
+- A link can name a step that is not ticked. The step then shows,
+  marked "Not in your steps", with **Add**.
 
 ![+ Add a step open under Advanced: every step in the catalogue by
 group, each with a box to tick, the guided ones ticked and marked
@@ -112,10 +120,10 @@ The steps beyond the guided ones, by group:
 | Review | Style notes, Figure, Verbatim, Coverage, Provenance, Quotation, Support, Synthesis, Uncited, Union, Digest |
 | Backup | Mark revision, Export |
 
-A step's mark comes from `draft dossier status --steps`: ✓ done, ▸
-current, ○ pending, – not used, ◌ not recorded by any file, and ? unknown,
-each with its word for a screen reader. A step the status does not
-report shows no mark.
+Each step's mark comes from `draft dossier status --steps`: ✓ done,
+▸ current, ○ pending, – not used, ◌ not recorded by any file, and
+? unknown. A screen reader hears the word. A step the status does not
+report has no mark.
 
 What a step shows:
 
@@ -133,8 +141,8 @@ What a step shows:
 
 ## 📚 The Corpus screen
 
-`#/corpus/<view>` gathers every corpus command, under a menu of four
-groups:
+The Corpus screen, `#/corpus/<view>`, gathers every corpus command
+under a menu of four groups:
 
 | Group | View | What it is |
 | --- | --- | --- |
@@ -151,12 +159,17 @@ twin" listing four papers, the chosen paper's details beside the table
 with Open paper, Ask agent and Copy citekey, and the ledger's rows in
 the console](../images/web/corpus-search-desktop.png)
 
-A row's details sit beside the table. Opening a paper goes to the
-reader, `#/paper/<citekey>`: the results list on the left, the paper's
-passages beside an outline, and a draft selector in the paper's header.
-It starts on the last draft opened, or "Choose a draft"; Pick waits for
-a draft and a section. The breadcrumb's Search, the ← Results button and
-`Esc` go back to the table as you left it.
+Choosing a row shows its details beside the table. **Open paper** goes
+to the reader, `#/paper/<citekey>`:
+
+- the results list on the left;
+- the paper's passages beside an outline;
+- a draft selector in the paper's header, which starts on the last
+  draft opened, or on "Choose a draft". Pick waits until a draft and a
+  section are chosen.
+
+The breadcrumb's Search, the ← Results button and `Esc` go back to the
+table as you left it.
 
 Old addresses still work: `#/corpus` opens Search, `#/topics` and
 `#/topics/graph` open Table and Graph, and `#/commands/doctor` opens
@@ -164,19 +177,25 @@ Doctor, each keeping its query.
 
 ## 🧾 The console
 
-Every command a person starts appends one entry: the command as
+Every command you start adds one entry to the console: the command as
 `chitragupta …` with its flags, then the answer as plain text built from
-its JSON. A refusal names the command and gives the core's words. Hand
-to agent, Take back and Roll back have no CLI command, so their entries
-read "webapp: …". A sync or enrich is one entry that grows as the job
-runs. **Copy** copies every entry, **Clear** empties the console, and
-nothing is kept after a reload.
+its JSON. For example, Gate adds `$ chitragupta draft gate
+content/drafts/…` followed by the gate's files and citations.
 
-The console's bar folds it to one line showing the last command; its
-height and the fold are kept with the pane widths. A run opens it,
-except below 900px, where the bar marks new output instead. The
-console is the one place the webapp shows flags; every form names its
-options in words.
+- A refusal names the command and gives the core's words.
+- Hand to agent, Take back and Roll back have no CLI command, so their
+  entries read "webapp: …".
+- A sync or enrich is one entry that grows as the job runs.
+- **Copy** copies every entry and **Clear** empties the console. A
+  reload empties it too.
+
+The console's bar folds it to one line showing the last command. The
+browser keeps its height and the fold with the pane widths. A run opens
+the console, except below 900px, where the bar marks new output
+instead.
+
+The console is the one place the webapp shows flags. Every form names
+its options in words.
 
 ![A phone-width draft: the toolbar with Side by side disabled and
 "Needs more width" beside it, the draft in Read, the console showing a
@@ -185,9 +204,9 @@ bottom](../images/web/console-narrow.png)
 
 ## ⌨ Keyboard shortcuts
 
-`Ctrl` is `Cmd` on macOS for the rows marked *primary*; the pane keys,
-the console and the mode switch use `Ctrl` everywhere, since macOS
-takes `Cmd+Shift+3` for a screenshot.
+On macOS, `Ctrl` becomes `Cmd` in the rows marked *primary*. The pane
+keys, the console and the mode switch use `Ctrl` everywhere, since
+macOS takes `Cmd+Shift+3` for a screenshot.
 
 | Keys | What they do |
 | --- | --- |
@@ -212,4 +231,5 @@ takes `Cmd+Shift+3` for a screenshot.
 | `↑ ↓` | Make the console taller or shorter, on its resize handle |
 
 Below 900px the pane keys switch the tab instead. `Ctrl+/` shows this
-list in the webapp, from the same table the keys are matched against.
+list in the webapp, drawn from the same table the keys are matched
+against.

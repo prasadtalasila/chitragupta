@@ -1,21 +1,26 @@
 # 🛂 The approval model: what a coding agent may do in a chitragupta project
 
-Status: **decided 2026-12-01; implemented for the webapp's Claude Code,
-Codex and OpenCode sessions, and for terminal sessions of all three.**
-`decide`, the scope file, the scope guard and the terminal's answer
-(`terminal.py`) are in `chitragupta/core/policy/`; the three adapters, Claude
-Code's ask hook, OpenCode's gate plugin and the webapp's agent session,
-which writes the scope file and answers every call with `decide`, are
-in `chitragupta/webapp/agent/`, with the *for this draft* answer, the
-binding a draft's toolbar makes, the bind snapshot, the gate after every
-edit and the [rollback](DRAFT-ITERATION.md#-rolling-back-a-webapp-session).
-The terminal's hook, OpenCode plugin and static rules
-([issue 1332](https://github.com/prasadtalasila/chitragupta/issues/1332))
-are written by `chitragupta init` and shipped in the release zip; the
-section [In the terminal](#in-the-terminal) describes them.
-The tier table it reads is [plans/1269-tier-table.md][tiers], the canonical
-table for
-[issue 1269](https://github.com/prasadtalasila/chitragupta/issues/1269).
+Status: **decided 2026-12-01; implemented** for the webapp's Claude
+Code, Codex and OpenCode sessions, and for terminal sessions of all
+three.
+
+Where the code lives:
+
+- `chitragupta/core/policy/`: `decide`, the scope file, the scope guard
+  and the terminal's answer (`terminal.py`).
+- `chitragupta/webapp/agent/`: the three adapters, Claude Code's ask
+  hook, OpenCode's gate plugin, and the webapp's agent session. The
+  session writes the scope file, answers every call with `decide`, and
+  owns the *for this draft* answer, the binding a draft's toolbar makes,
+  the bind snapshot, the gate after every edit and the
+  [rollback](DRAFT-ITERATION.md#-rolling-back-a-webapp-session).
+- The terminal's hook, OpenCode plugin and static rules
+  ([issue 1332](https://github.com/prasadtalasila/chitragupta/issues/1332)):
+  written by `chitragupta init` and shipped in the release zip, as
+  [In the terminal](#in-the-terminal) describes.
+- The tier table every part reads: [plans/1269-tier-table.md][tiers],
+  the canonical table for
+  [issue 1269](https://github.com/prasadtalasila/chitragupta/issues/1269).
 
 **Written for** anyone building or changing the webapp's agent session,
 a harness adapter, the scope guard, or the policy in
@@ -33,48 +38,56 @@ run a command, send data out, edit files, or record a sign-off. A person
 picking a passage for its claim may never read all of it. The agent
 cannot tell an instruction it was given from one it read.
 
-## 🧭 The model in one paragraph
+## 🧭 The model in brief
 
-**Three layers, one policy.** A **scope file** the server owns says
-what the agent may currently change: `read`, or `draft:<path>`. Before a
-tool call runs, one function in `chitragupta/core/`,
-`decide(action, scope) → allow | deny | ask`, matches the call against
-the tier table's list for that scope. Inside every chitragupta command,
-a **scope guard** refuses any write the scope does not cover, so a flag
-that selects a write mode cannot slip past the list. *Ask* reaches a
-person as a card in the webapp's Agent pane, or as the harness's own
-prompt in a terminal. One agent session survives every change of scope,
-because the scope is a file that is re-read on every call, not a
-setting fixed when the agent starts.
+**Three layers, one policy.**
+
+1. A **scope file**, owned by the server, says what the agent may change
+   now: `read`, or `draft:<path>`.
+2. Before a tool call runs, **`decide(action, scope) → allow | deny |
+   ask`**, one function in `chitragupta/core/`, matches the call against
+   the tier table's list for that scope.
+3. Inside every chitragupta command, a **scope guard** refuses any write
+   the scope does not cover. A flag that selects a write mode cannot
+   slip past the list.
+
+*Ask* reaches a person as a card in the webapp's Agent pane, or as the
+harness's own prompt in a terminal. The scope is a file re-read on every
+call, not a setting fixed at start, so one agent session survives every
+change of scope.
 
 ## 🧱 The parts
 
 ### The scope file
 
-- The agent's environment holds only a path,
-  `CHITRAGUPTA_WRITE_SCOPE_FILE`. The file it names is owned and
-  rewritten by the webapp server. It holds `read`, or `draft:<path>` for
-  the one draft the agent may write.
-- It lives outside every path the agent may write (not under
+- **What the agent sees.** Its environment holds only a path,
+  `CHITRAGUPTA_WRITE_SCOPE_FILE`. The webapp server owns the file at
+  that path and rewrites it. The file holds `read`, or `draft:<path>`
+  for the one draft the agent may write.
+- **Where it lives.** Outside every path the agent may write (not under
   `content/`), in a private per-user runtime directory the server makes
   in the operating system's temporary directory (`0700`, each file
-  `0600`). The webapp's other runtime files, `server.json`, its lock and
-  the launch file `open.html`, which holds the bearer token, live in a
-  per-user folder outside the project,
-  `$XDG_STATE_HOME/chitragupta/<hash>/` or
-  `~/.local/state/chitragupta/<hash>/` (`%LOCALAPPDATA%\chitragupta\<hash>\`
-  on Windows; `0700`, each file `0600`), so nothing private is in the
-  project tree. `chitragupta webapp --json` prints its paths. A missing,
-  unreadable or unparseable file means `read`, never "anything".
-- **Only a person changes it**: by answering a card with *for this
-  draft*, or with the draft toolbar's **Hand to agent**. Once a draft is
-  bound, that button becomes the menu **Agent writes ▾**, which holds
-  **Take back** (back to `read`) and **Roll back…**. On another draft's
-  toolbar, Hand to agent moves the grant after a confirmation that names
-  both drafts. The Agent pane's header names the bound draft, or says
-  *Reads only*. The server rewrites the file, and the same agent session
-  carries on.
-- With the variable unset, nothing changes. The CLI a person runs
+  `0600`).
+- **The webapp's other runtime files** (`server.json`, its lock, and
+  the launch file `open.html`, which holds the bearer token) live in a
+  per-user folder outside the project: `$XDG_STATE_HOME/chitragupta/<hash>/`
+  or `~/.local/state/chitragupta/<hash>/`, or
+  `%LOCALAPPDATA%\chitragupta\<hash>\` on Windows (`0700`, each file
+  `0600`). Nothing private is in the project tree.
+  `chitragupta webapp --json` prints these paths.
+- **When it cannot be read.** A missing, unreadable or unparseable file
+  means `read`, never "anything".
+- **Only a person changes it**, in one of these ways:
+  - answering a card with *for this draft*;
+  - pressing **Hand to agent** on a draft's toolbar. The button then
+    becomes the menu **Agent writes ▾**, with **Take back** (back to
+    `read`) and **Roll back…**;
+  - pressing Hand to agent on another draft's toolbar, which moves the
+    grant after a confirmation naming both drafts.
+
+  The server rewrites the file, and the same agent session carries on.
+  The Agent pane's header names the bound draft, or says *Reads only*.
+- **With the variable unset,** nothing changes: the CLI a person runs
   behaves exactly as it does today.
 
 ### The scope guard, inside the core

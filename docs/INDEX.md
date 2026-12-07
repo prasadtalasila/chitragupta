@@ -3,12 +3,13 @@
 Status: **reference.**
 
 [README.md](../README.md) is the overview: what the pipeline is, how to
-get it running, and what it needs. Everything else lives in one document
-per question, listed here and split by what you are doing: using the
-pipeline, or working on it.
-Which of those you are doing can change within a session, and the split
-follows the task rather than the person; [CLAUDE.md](../CLAUDE.md) is the
-one-screen router for that.
+get it running, and what it needs. Every other question has one
+document, listed here under what you are doing: using the pipeline, or
+working on it.
+
+The split follows the task, not the person, and one session can switch
+between the two. [CLAUDE.md](../CLAUDE.md) is the one-screen router for
+that switch.
 
 ## ▶ Using it
 
@@ -64,10 +65,10 @@ one-screen router for that.
 
 ## ↔ Terminal and webapp, side by side
 
-Each task with terminal steps has a page in `docs/web/` that does it in
-the webapp, with the same headings in the same order where the webapp
-can follow them. Each page names its twin in its first line. This table
-is the one place listing both.
+Each task with terminal steps has a page in `docs/web/` that does the
+same task in the webapp. Where the webapp can follow the terminal's
+steps, the page keeps the same headings in the same order. Each page
+names its twin in its first line, and this table lists both.
 
 | Task | Terminal | Webapp |
 | --- | --- | --- |

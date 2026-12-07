@@ -12,10 +12,10 @@ Status: **how-to.**
 **Written for** someone drafting a book through the browser.
 **Assumed:** a synced corpus, and the terminal twin's opening sections,
 which say why a book has two human sign-offs and everything between them
-is mechanical. **Not covered here:** the workflows for front matter,
-appendices, back matter, the index, a changed outline and a retrofit,
-which have no screen of their own: follow the terminal twin's workflow
-pages, and use the Book screen's rows below where they name a command.
+is mechanical. **Not covered here:** front matter, appendices, back matter, the
+index, a changed outline and a retrofit. They have no screen of their
+own: follow the terminal twin's workflow pages, and use the Book
+screen's rows below where those pages name a command.
 
 ## 🔭 The steps, at a glance
 
@@ -71,12 +71,17 @@ the sign-off is yours and only yours.
 
 ## 📖 Step 5: build the registries
 
-**Assemble › Build** runs `draft registry build`, **Build the back
-matter** also writes the Glossary, the List of Symbols, the index's
-term table and the solutions, and **Check** runs `draft registry check`.
-**Excerpt** prints what one chapter's generation should be told the
-rest of the book settled. [Build the registries](../book/REGISTRIES.md)
-says what each holds.
+The **Assemble** stop's row holds the registry commands:
+
+- **Build** runs `draft registry build`.
+- **Build the back matter** runs it and also writes the Glossary, the
+  List of Symbols, the index's term table and the
+  [solutions](../book/SOLUTIONS.md).
+- **Check** runs `draft registry check`.
+- **Excerpt** prints what the rest of the book settled that one
+  chapter's generation should be told.
+
+[Build the registries](../book/REGISTRIES.md) says what each holds.
 
 ## 📦 Steps 6 to 8: assemble, build and sign off
 

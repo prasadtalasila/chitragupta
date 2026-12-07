@@ -26,9 +26,10 @@ someone else changed.
 
 ## 📸 Take a snapshot
 
-**Backup › Snapshot** asks for a **Label** (required: the milestone's
-name, not all digits) and, after a confirmation, runs `draft dossier
-snapshot --label`. The console shows the snapshot's number and name.
+**Backup › Snapshot** asks for a **Label**: the milestone's name,
+required, and not all digits. After a confirmation it runs `draft
+dossier snapshot --label`, and the console shows the snapshot's number
+and name.
 
 ![Backup › Snapshot: the Label box holding "before the review" and the
 Snapshot button, and the console showing the draft dossier snapshot
@@ -51,10 +52,10 @@ the one you name.
 
 ## 🖍 Read the redline
 
-**Backup › Reviewer copy** runs `draft diff --format pdf`: the change
-report, and a redline PDF built from both versions, listed below the
-button with **Open** and **Download**. What a reviewer copy is not is
-the first terminal twin's last section.
+**Backup › Reviewer copy** runs `draft diff --format pdf`. It writes
+the change report and a redline PDF built from both versions, listed
+below the button with **Open** and **Download**. The first terminal
+twin's last section says what a reviewer copy is not.
 
 ## 💾 Backing up drafts: export and restore
 

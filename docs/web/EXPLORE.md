@@ -4,11 +4,11 @@
 
 Status: **how-to.**
 
-What the webapp's Topics views do, under **Corpus › Topics**, for
-whoever is deciding where the next draft starts.
-[TOPIC-DISCOVERY.md](../TOPIC-DISCOVERY.md) is the reference for how every
-number is computed, and each view below names the command that answers
-the same question in a terminal.
+**Written for** whoever is deciding where the next draft starts. This
+page covers the webapp's Topics views, under **Corpus › Topics**. Each
+view below names the command that answers the same question in a
+terminal. **Not covered here:** how each number is computed, which is
+[TOPIC-DISCOVERY.md](../TOPIC-DISCOVERY.md)'s.
 
 The screenshots come from the five-paper
 [sample project](../examples/README.md) this repository commits, so a
@@ -37,15 +37,21 @@ The Topics group holds four views of one state:
 | **Path** | `#/corpus/topics/path` | two pinned topics, the path between them or why they share no edge |
 | **Disagreements** | `#/corpus/topics/disagreements` | the disagreement grid, asked for on arriving |
 
-Moving between them in the menu changes the view and nothing else:
-pins, filters, the cut, the selected topic and the search text all
-carry over, and the table's sort and the canvas's zoom and pan are kept
-for when you come back. All of it is in the address too, so a reload or
-a shared link opens the same state. The old addresses still work:
-`#/topics` opens the Table and `#/topics/graph` the Graph, each with its
-query kept. Details for whatever you chose sit in a split beside each
-view, which becomes two tabs, the view's and **Details**, where two
-halves of 380px do not fit. The Agent keeps its own column, as on every
+Moving between the views in the menu changes the view and nothing
+else:
+
+- Pins, filters, the cut, the selected topic and the search text carry
+  over.
+- The table's sort and the canvas's zoom and pan wait for you to come
+  back.
+- The address holds all of it, so a reload or a shared link opens the
+  same state.
+- The old addresses still work: `#/topics` opens the Table and
+  `#/topics/graph` the Graph, each with its query kept.
+
+**Details**, for whatever you chose, sits in a split beside each view.
+Where two halves of 380px do not fit, the split becomes two tabs, the
+view's and **Details**. The Agent keeps its own column, as on every
 screen.
 
 ![Topics · Table on a phone: the Table and Details tabs above the

@@ -62,12 +62,14 @@ sent yet. If the file exists already, the dialog says so and offers
 
 ## 🗂 Step 2: the dossier
 
-The webapp cannot open a dossier on its own: there is no New dossier
-button, and the skill makes one when it starts. To settle the reader,
-the scope and the glossary first, as the terminal twin's Step 2 does,
-run its `chitragupta draft dossier init` in a terminal, then open the
-draft from Home's Continue list and edit **Prepare › Scope**, which
-shows `scope.md` with the same toolbar as the draft.
+The webapp has no New dossier button: the skill makes the dossier when
+it starts. To settle the reader, the scope and the glossary first, as
+the terminal twin's Step 2 does:
+
+1. Run its `chitragupta draft dossier init` in a terminal.
+2. Open the draft from Home's Continue list.
+3. Edit **Prepare › Scope**, which shows `scope.md` with the same
+   toolbar as the draft.
 
 ## 🗺 Step 3: an outline (optional)
 
@@ -95,16 +97,16 @@ list; its dialog offers **Agent**, **Read** and **Edit**:
 | Button | What it does |
 | --- | --- |
 | Agent | binds the agent to this draft, then opens it |
-| Read | opens it in Read, the agent still bound where it was |
-| Edit | opens it in Edit, the same |
+| Read | opens it in Read, leaving the agent's grant as it was |
+| Edit | opens it in Edit, leaving the agent's grant as it was |
 
 ![Home with a textbook chapter's Open dialog: its title, "Let the
 agent write it, read it, or edit it yourself", and the Agent, Read and
 Edit buttons](../images/web/home-desktop.png)
 
-On a draft's own toolbar **Hand to agent** does the same as Agent: the
-button becomes the menu **Agent writes ▾**, with **Take back** and
-**Roll back…** ([Iterating on a draft](DRAFT-ITERATION.md)).
+**Hand to agent**, on a draft's own toolbar, does the same as Agent.
+The button then becomes the menu **Agent writes ▾**, with **Take back**
+and **Roll back…** ([Iterating on a draft](DRAFT-ITERATION.md)).
 
 ![A draft handed to the agent: the toolbar's Agent writes menu open on
 Take back and Roll back, and the Agent pane's header naming the draft
@@ -112,8 +114,8 @@ it writes](../images/web/agent-desktop.png)
 
 ## ✅ Step 6: gate, references, render
 
-The skill runs these itself; after a hand edit, run them from the
-guided steps, in order:
+The skill runs these itself. After a hand edit, run them yourself, in
+order:
 
 1. **Gate**, on the toolbar, runs `draft gate`; the console shows the
    result, and Read marks any citekey the gate did not know.
@@ -142,7 +144,7 @@ A digest's own report is **Review › Digest**, under Advanced.
 
 Ask in the Agent pane, in plain words, as the terminal twin does: the
 bound agent revises the draft with `draft-reviser`. Or change it
-yourself in Edit; Save runs the gate first.
+yourself in Edit: Save writes the file, then runs the gate on it.
 [Iterating on a draft](DRAFT-ITERATION.md) has both.
 
 ## 💾 Step 9: back it up
@@ -153,6 +155,6 @@ yourself in Edit; Save runs the gate first.
 ## 🚑 When something goes wrong
 
 A refusal in the console names the command and gives the core's words,
-as a terminal would; a refused write leaves the files as they were. The
-terminal twin's last section applies unchanged. **Corpus › Health ›
-Doctor** runs `chitragupta doctor` when the toolchain is in doubt.
+as a terminal would. A refused write leaves the files as they were. The
+terminal twin's last section applies unchanged. When you doubt the
+toolchain, **Corpus › Health › Doctor** runs `chitragupta doctor`.

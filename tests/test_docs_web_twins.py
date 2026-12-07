@@ -37,7 +37,9 @@ def _opening(path: Path, anchor: str) -> str:
     lines = path.read_text(encoding="utf-8").split("\n")
     if anchor:
         found = [
-            i for i, line in enumerate(lines) if line.startswith("#") and _slug(line.lstrip("#")) == anchor
+            i
+            for i, line in enumerate(lines)
+            if line.startswith("#") and _slug(line.lstrip("#")) == anchor
         ]
         assert found, f"{path.relative_to(REPO_ROOT)} has no heading #{anchor}"
         lines = lines[found[0] :]
@@ -87,7 +89,9 @@ def test_each_page_names_a_terminal_twin_that_exists(page):
     assert twins, f"{page.relative_to(REPO_ROOT)}'s first line links no terminal twin"
     for twin, anchor in twins:
         assert twin.is_file(), f"{page.relative_to(REPO_ROOT)} names {twin}, which does not exist"
-        assert WEB not in twin.parents, f"{page.relative_to(REPO_ROOT)} names another webapp page as its twin"
+        assert WEB not in twin.parents, (
+            f"{page.relative_to(REPO_ROOT)} names another webapp page as its twin"
+        )
         _opening(twin, anchor)
 
 
@@ -106,7 +110,9 @@ def test_each_twin_names_its_webapp_page_back_at_its_top(page):
 def test_the_index_table_lists_each_page_with_all_its_twins(page):
     rows = [row.split(" | ") for row in _index_rows()]
     matching = [row for row in rows if page.resolve() in _cell_targets(row[-1])]
-    assert len(matching) == 1, f"docs/INDEX.md's table lists {page.name} {len(matching)} times, not once"
+    assert len(matching) == 1, (
+        f"docs/INDEX.md's table lists {page.name} {len(matching)} times, not once"
+    )
     terminal = _cell_targets(matching[0][1])
     missing = [twin for twin, _ in _twins(page) if twin not in terminal]
     assert not missing, f"docs/INDEX.md's row for {page.name} leaves out the twins {missing}"
@@ -130,6 +136,6 @@ def test_the_overview_lists_every_shortcut_the_webapp_matches():
     overview = OVERVIEW.read_text(encoding="utf-8")
     table = [line for line in overview.split("\n") if line.startswith("| ")]
     for keys, description in rows:
-        assert any(description in line and keys.split(",")[0].split(" ")[0] in line for line in table), (
-            f"docs/web/README.md's shortcut table has no row for {keys!r}: {description!r}"
-        )
+        assert any(
+            description in line and keys.split(",")[0].split(" ")[0] in line for line in table
+        ), f"docs/web/README.md's shortcut table has no row for {keys!r}: {description!r}"
