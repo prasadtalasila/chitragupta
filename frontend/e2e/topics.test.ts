@@ -19,6 +19,15 @@ async function visit(page: Page, hash: string): Promise<void> {
   await page.waitForSelector('[data-screen="corpus"] [data-topics-view] [data-split]');
 }
 
+async function pin(page: Page, label: string, chips: number): Promise<void> {
+  const shown = () => page.waitForFunction((want) => document.querySelectorAll("[data-pair-row] [data-chip]").length === want, { timeout: 5_000 }, chips);
+  await page.$eval(`[aria-label="Pin ${label}"]`, (tick) => (tick as HTMLInputElement).click());
+  await shown().catch(async () => {
+    await page.$eval(`[aria-label="Pin ${label}"]:not(:checked)`, (tick) => (tick as HTMLInputElement).click());
+    await shown();
+  });
+}
+
 async function choose(page: Page, view: (typeof VIEWS)[number]): Promise<void> {
   await page.click(`[data-corpus-menu] [data-view-id="topics-${view}"]`);
   await page.waitForSelector(`[data-topics-view="${view}"] ${READY[view]}`);
@@ -78,10 +87,9 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
   it("answers Why no edge in Path for two topics pinned in the table, with the core's sentence, the pins kept on the graph", async () => {
     await visit(page, "#/corpus/topics/table");
     await page.waitForSelector("[data-topic-row]");
-    for (const label of ["digital twin", "anomaly detection"]) {
-      await page.$eval(`[aria-label="Pin ${label}"]`, (tick) => (tick as HTMLInputElement).click());
+    for (const [count, label] of ["digital twin", "anomaly detection"].entries()) {
+      await pin(page, label, count + 1);
     }
-    await page.waitForFunction(() => document.querySelectorAll("[data-pair-row] [data-chip]").length === 2);
     expect(await page.$('[data-pair-row] [data-ask="why"]')).toBeNull();
     await choose(page, "path");
     await page.$eval('[data-pair-row] [data-ask="why"]', (found) => (found as HTMLElement).click());
