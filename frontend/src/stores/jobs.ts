@@ -9,6 +9,7 @@ import { applyMessage, emptyView, type JobView, type Listed, outcomeWord } from 
 import { useConsoleStore } from "@/stores/console";
 import { useCorpusStore } from "@/stores/corpus";
 import { useLandingStore } from "@/stores/landing";
+import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 import { usePaperStore } from "@/stores/paper";
 import { useStatusStore } from "@/stores/status";
 
@@ -42,6 +43,7 @@ function refreshReads(): void {
   if (landing.state !== "idle") void landing.load();
   useCorpusStore().forget();
   usePaperStore().forget();
+  void useLedgerTitlesStore().reload();
 }
 
 export const useJobsStore = defineStore("jobs", {
@@ -94,7 +96,7 @@ export const useJobsStore = defineStore("jobs", {
       this.$patch({ starting: true, notice: null });
       try {
         const job = verb === "corpus sync" ? await startSync(body as SyncBody) : await startEnrich(body as EnrichBody);
-        this.entry = useConsoleStore().add({ command: job.command && shellCommand(job.command), title: verb, text: "", failed: false, running: true });
+        this.entry = useConsoleStore().add({ command: job.command ? shellCommand(job.command) : null, title: verb, text: "", failed: false, running: true });
         await this.follow(job, true);
       } catch (error) {
         useConsoleStore().refused(verb, error);
@@ -171,7 +173,11 @@ export const useJobsStore = defineStore("jobs", {
       this.control.controller = null;
       if (this.view.job?.state === "ended") return;
       this.problem = streamProblem(error);
-      if (this.problem) return;
+      if (this.problem) {
+        if (this.entry !== null) useConsoleStore().update(this.entry, { running: false, failed: true, ended: `${NAMES[this.view.job!.verb]} lost: ${this.problem}` });
+        this.entry = null;
+        return;
+      }
       this.offline = true;
       const delay = retryDelay(this.control.attempt);
       this.control.attempt += 1;

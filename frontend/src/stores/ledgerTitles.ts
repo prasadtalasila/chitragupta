@@ -19,5 +19,10 @@ export const useLedgerTitlesStore = defineStore("ledgerTitles", {
         this.asked = false;
       }
     },
+    async reload(): Promise<void> {
+      if (!this.asked) return;
+      this.asked = false;
+      await this.load();
+    },
   },
 });
