@@ -2,9 +2,9 @@ import os
 
 import pytest
 
-from chitragupta.webapp._routes import dossier_file, draft_text
+from chitragupta.webapp._routes import dossier_file
 from tests.webapp._tree import tree_state
-from tests.webapp.authored import HEADERS, SURVEY, SURVEY_DOSSIER
+from tests.webapp.authored import HEADERS, check_bound_save, SURVEY, SURVEY_DOSSIER
 
 FILE = "/api/draft/dossier/file"
 
@@ -112,22 +112,14 @@ def test_a_dossier_whose_draft_is_gone_saves_with_no_snapshot(project, client):
     assert saved["snapshot"] is None
 
 
-class _Session:
-    def __init__(self, running):
-        self.running = running
-
-
 @pytest.mark.parametrize("running, status", [(True, 409), (False, 200)])
 def test_a_running_bound_turn_refuses_the_save_and_one_between_turns_says_so(
     project, client, monkeypatch, running, status
 ):
-    sessions = client.app.app.state.sessions
-    monkeypatch.setattr(
-        sessions, "bound_to", lambda draft: [_Session(running)] if draft == SURVEY else []
+    check_bound_save(
+        client,
+        monkeypatch,
+        running,
+        status,
+        lambda: _save(client, "# Mine\n", _read(client)["expect"]),
     )
-    answer = _save(client, "# Mine\n", _read(client)["expect"])
-    assert answer.status_code == status
-    if running:
-        assert answer.json()["refusal"]["message"] == draft_text.WRITING
-    else:
-        assert answer.json()["agent_bound"] is True
