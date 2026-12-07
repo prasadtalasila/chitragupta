@@ -17,6 +17,9 @@ import {
 } from "./harness";
 import { panesShown } from "./page-checks";
 
+const ICONS = 'nav[aria-label="Draft steps, icons"]';
+const STEPS = `${ICONS} button[aria-label="Steps"]`;
+
 describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
   let app: App;
   let page: Page;
@@ -29,10 +32,10 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
   afterAll(() => app?.close());
 
   it.each([
-    [1440, "wide", ["rail", "corpus", "step", "paper", "agent"]],
-    [1024, "medium", ["step", "paper", "agent"]],
-    [768, "narrow", ["step", "corpus"]],
-    [375, "narrow", ["step", "corpus"]],
+    [1440, "wide", ["rail", "step", "agent"]],
+    [1024, "medium", ["step", "agent"]],
+    [768, "narrow", ["step"]],
+    [375, "narrow", ["step"]],
   ])("at %ipx lays out the %s tier with no horizontal scroll", async (width, tier, panes) => {
     const agent = await page.$('[data-pane="agent"]');
     await atWidth(page, width, tier);
@@ -44,7 +47,7 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
 
   it("scrolls each pane on its own, never the page", async () => {
     await atWidth(page, 1440, "wide");
-    await page.$eval('[data-pane="paper"] [data-pane-body]', (body) => {
+    await page.$eval('[data-pane="step"] [data-pane-body]', (body) => {
       const filler = document.createElement("div");
       filler.id = "filler";
       filler.style.height = "3000px";
@@ -52,20 +55,20 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     });
     const scroll = await page.evaluate(() => ({
       page: document.documentElement.scrollHeight > document.documentElement.clientHeight,
-      paper: (document.getElementById("filler")?.parentElement as HTMLElement).scrollHeight > 2000,
+      step: (document.getElementById("filler")?.parentElement as HTMLElement).scrollHeight > 2000,
       panes: [...document.querySelectorAll("[data-pane-body]")].map((body) => getComputedStyle(body).overflowY),
     }));
     await page.$eval("#filler", (filler) => filler.remove());
-    expect(scroll).toEqual({ page: false, paper: true, panes: ["auto", "auto", "auto", "auto", "auto"] });
+    expect(scroll).toEqual({ page: false, step: true, panes: ["auto", "auto", "auto"] });
   });
 
-  it("opens the Corpus drawer on a medium screen and closes it with Esc", async () => {
+  it("opens the steps drawer on a medium screen and closes it with Esc", async () => {
     await atWidth(page, 1024, "medium");
-    await page.locator("button::-p-text(Corpus)").click();
-    await page.waitForFunction(() => document.querySelector('[data-pane="corpus"]')?.checkVisibility());
-    expect(await focusedPane(page)).toBe("corpus");
+    await page.locator(STEPS).click();
+    await page.waitForFunction(() => document.querySelector('[data-pane="rail"]')?.checkVisibility());
+    expect(await page.evaluate(() => document.activeElement?.closest('[data-slot="sheet-content"]')?.contains(document.querySelector('[data-pane="rail"]')))).toBe(true);
     await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !document.querySelector('[data-pane="corpus"]')?.checkVisibility());
+    await page.waitForFunction(() => !document.querySelector('[data-pane="rail"]')?.checkVisibility());
   });
 
   it("switches the bottom tabs on a narrow screen, by the route's pane", async () => {
@@ -83,16 +86,16 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     await page.evaluate(() => {
       const box = document.createElement("textarea");
       box.id = "probe";
-      document.querySelector('[data-pane="paper"]')?.append(box);
+      document.querySelector('[data-pane="step"]')?.append(box);
     });
-    for (const [digit, pane] of [["1", "corpus"], ["3", "agent"], ["2", "paper"]]) {
+    for (const [digit, pane] of [["1", "rail"], ["3", "agent"], ["2", "step"]]) {
       await page.focus("#probe");
       await shortcut(page, digit as string);
       await paneFocused(page, pane as string);
     }
     await page.focus("#probe");
     await page.keyboard.press("Escape");
-    expect(await focusedPane(page)).toBe("paper");
+    expect(await focusedPane(page)).toBe("step");
     await page.$eval("#probe", (box) => box.remove());
   });
 
@@ -115,14 +118,16 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     expect(await widthOf(page, "#agent")).toBeLessThan(60);
     await page.keyboard.press("Enter");
     await page.waitForFunction((px) => Math.abs(document.getElementById("agent")!.getBoundingClientRect().width - px) < 2, {}, wider);
-    await page.focus('[aria-label="Resize Corpus pane"]');
+    await page.focus('[aria-label="Resize draft steps"]');
     await page.keyboard.press("Enter");
-    await page.waitForSelector('[aria-label="Show the Corpus pane"]');
+    await page.waitForSelector(ICONS);
     await page.reload();
-    await page.waitForSelector('[aria-label="Show the Corpus pane"]');
+    await page.waitForSelector(ICONS);
+    expect(await page.$('[data-pane="rail"]').then((rail) => rail?.isVisible() ?? false)).toBe(false);
     expect(Math.abs((await widthOf(page, "#agent")) - wider)).toBeLessThan(2);
-    await page.locator('[aria-label="Show the Corpus pane"]').click();
-    await page.waitForFunction(() => document.querySelector('[data-pane="corpus"]')?.checkVisibility());
+    await page.focus('[aria-label="Resize draft steps"]');
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.querySelector('[data-pane="rail"]')?.checkVisibility());
   });
 
   it("resets a pane to its default width on a double-click of its handle", async () => {
@@ -189,7 +194,7 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
   it.skipIf(FIREFOX)("runs no sheet transition under prefers-reduced-motion", async () => {
     await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
     await atWidth(page, 1024, "medium");
-    await page.locator("button::-p-text(Corpus)").click();
+    await page.locator(STEPS).click();
     await page.waitForSelector('[data-slot="sheet-content"][data-state="open"]');
     const motion = await page.$eval('[data-slot="sheet-content"][data-state="open"]', (sheet) => {
       const style = getComputedStyle(sheet);
@@ -214,16 +219,15 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
-  it("keeps the Outline step wide when a drag stops at the step's minimum, the rail in its icon form, and after a reload", async () => {
-    const four = ["rail", "corpus", "step", "paper", "agent"];
+  it("keeps the step wide when a drag stops at its minimum, the rail yielding to its icon form after a reload", async () => {
     await page.evaluate(() => {
-      localStorage.setItem("chitragupta.layout.draft.corpus", "260");
-      localStorage.setItem("chitragupta.layout.draft.corpus.collapsed", "false");
+      localStorage.setItem("chitragupta.layout.draft.rail", "280");
+      localStorage.setItem("chitragupta.layout.draft.rail.collapsed", "false");
       localStorage.setItem("chitragupta.layout.agent", "380");
     });
     await page.reload();
     await atWidth(page, 1440, "wide");
-    expect(await panesShown(page, four.length)).toEqual(four);
+    expect(await panesShown(page, 3)).toEqual(["rail", "step", "agent"]);
     const step = await widthOf(page, "#step");
     const box = await page.$eval('[aria-label="Resize Agent pane"]', (handle) => {
       const rect = handle.getBoundingClientRect();
@@ -241,21 +245,21 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     expect(await widthOf(page, "#step")).toBeGreaterThan(379.5);
     await page.reload();
     await page.waitForSelector('body [data-tier="wide"]');
-    expect(await panesShown(page, 4)).toEqual(["corpus", "step", "paper", "agent"]);
-    expect(await page.$('nav[aria-label="Draft steps, icons"]')).not.toBeNull();
+    expect(await panesShown(page, 2)).toEqual(["step", "agent"]);
+    expect(await page.$(ICONS)).not.toBeNull();
     expect(await widthOf(page, "#step")).toBeGreaterThan(379.5);
   });
 
   it("fits saved widths too wide for the window beside the step, the rail in its icon form", async () => {
     await page.evaluate(() => {
-      localStorage.setItem("chitragupta.layout.draft.corpus", "700");
+      localStorage.setItem("chitragupta.layout.draft.rail", "700");
       localStorage.setItem("chitragupta.layout.agent", "700");
-      localStorage.setItem("chitragupta.layout.draft.corpus.collapsed", "false");
+      localStorage.setItem("chitragupta.layout.draft.rail.collapsed", "false");
     });
     await page.reload();
     await atWidth(page, 1440, "wide");
-    expect(await panesShown(page, 4)).toEqual(["corpus", "step", "paper", "agent"]);
-    expect(await page.$('nav[aria-label="Draft steps, icons"]')).not.toBeNull();
+    expect(await panesShown(page, 2)).toEqual(["step", "agent"]);
+    expect(await page.$(ICONS)).not.toBeNull();
     expect(await widthOf(page, "#step")).toBeGreaterThan(379.5);
     expect(await hasHorizontalScroll(page)).toBe(false);
   });

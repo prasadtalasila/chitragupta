@@ -11,6 +11,7 @@ const GRID = "[data-results-grid]";
 const SCROLLER = "[data-results-scroller]";
 const LIST = "[data-reader-list]";
 const LISTED = "q=twin&status=parsed&sort=year";
+const SHORT = 560;
 
 // A new screen's heading takes focus a tick after the route changes: wait for it before moving focus.
 async function visit(page: Page, hash: string, screen: string): Promise<void> {
@@ -65,7 +66,7 @@ describe("R1 and its ways back, on the sample project's papers", () => {
   beforeAll(async () => {
     app = await launch({ papers: KEYS, start: "" });
     page = app.page;
-    await page.setViewport({ width: 1440, height: 330 });
+    await page.setViewport({ width: 1440, height: SHORT });
   });
 
   afterAll(() => app?.close());
@@ -126,7 +127,7 @@ describe("R1 and its ways back, on the sample project's papers", () => {
     await textOf(page, '[data-pane="paper"]', SYNC);
     await page.locator("[data-results-back]").click();
     await page.waitForSelector('[data-screen="explorer"]');
-    await page.setViewport({ width: 1440, height: 330 });
+    await page.setViewport({ width: 1440, height: SHORT });
   });
 
   it.each(["light", "dark"])("has no serious or critical axe-core violation in R1 in the %s theme", async (theme) => {

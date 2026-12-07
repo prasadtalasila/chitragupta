@@ -4,22 +4,14 @@ import { join } from "node:path";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { type App, atWidth, focusedPane, hasHorizontalScroll, launch, paneFocused, seriousViolations, textOf } from "./harness";
+import { type App, atWidth, hasHorizontalScroll, launch, paneFocused, seriousViolations, textOf } from "./harness";
 
-const CORPUS = '[data-pane="corpus"]';
-const ROWS = `${CORPUS} [role="option"]`;
-const LISTBOX = `${CORPUS} [role="listbox"]`;
-const COUNT = `${CORPUS} [data-corpus-count]`;
-const STATUS = `${CORPUS} [role="status"]`;
 const BOX = "[data-search-box]";
 const PROMPT = "#agent-prompt";
+const SAID = "[data-search-said]";
+const LOG = "[data-console-log]";
 const SYNC = "sample_dt_sync_2023";
 const KEYS = ["sample_dt_overview_2024", SYNC, "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
-
-async function rowsShown(page: Page, count: number): Promise<string[]> {
-  await page.waitForFunction((where, n) => document.querySelectorAll(where).length === n, {}, ROWS, count);
-  return page.$$eval(ROWS, (rows) => rows.map((row) => row.textContent?.replace(/\s+/g, " ").trim() ?? ""));
-}
 
 async function controlK(page: Page): Promise<void> {
   await page.keyboard.down("Control");
@@ -27,13 +19,17 @@ async function controlK(page: Page): Promise<void> {
   await page.keyboard.up("Control");
 }
 
-function inBox(page: Page): Promise<boolean> {
-  return page.evaluate((box) => document.activeElement?.matches(box) ?? false, BOX);
-}
-
 async function searchFor(page: Page, query: string): Promise<void> {
   await page.focus(BOX);
   await page.keyboard.type(query);
+}
+
+function said(page: Page, expected: string): Promise<string> {
+  return textOf(page, SAID, expected);
+}
+
+function lastEntry(page: Page): Promise<string> {
+  return page.$eval(LOG, (log) => log.querySelector("article:last-of-type")?.textContent ?? "");
 }
 
 // Quick-find's popup takes the first Esc while it is open, before the search's own steps.
@@ -49,7 +45,7 @@ async function cleared(page: Page): Promise<void> {
     await closeQuickFind(page);
     await page.keyboard.press("Escape");
   }
-  await rowsShown(page, 5);
+  await page.waitForFunction((box, where) => (document.querySelector(box) as HTMLInputElement).value === "" && document.querySelector(where)?.textContent === "", {}, BOX, SAID);
 }
 
 describe("the search box, on the sample project's papers", () => {
@@ -60,52 +56,22 @@ describe("the search box, on the sample project's papers", () => {
     app = await launch({ papers: KEYS });
     page = app.page;
     await textOf(page, "header", "Connected");
-    await rowsShown(page, 5);
   });
 
   beforeEach(() => cleared(page));
 
   afterAll(() => app?.close());
 
-  it("narrows the list to the papers that match, with their snippets, and holds the status at Parsed", async () => {
+  it("counts the papers that match, asking for every parsed paper, and logs the search to the console", async () => {
     await searchFor(page, "synchronisation");
-    const rows = await rowsShown(page, 1);
-    expect(rows[0]).toContain(SYNC);
-    expect(await page.$eval(`${ROWS} p`, (snippet) => snippet.textContent)).toContain("Synchronisation");
-    expect(await textOf(page, COUNT, "match")).toBe("1 paper matches");
-    expect(await textOf(page, STATUS, "title alone")).toContain("1 parsed paper has no text on disk and was ranked on its title alone.");
-    const status = `${CORPUS} [aria-labelledby="corpus-status-label corpus-status-parsed"]`;
-    expect(await page.$eval(status, (button) => [button.getAttribute("aria-disabled"), button.textContent?.trim()])).toEqual(["true", "Parsed"]);
+    expect(await said(page, "match")).toBe("1 paper matches. 0 matches in the conversation.");
+    const entry = await lastEntry(page);
+    expect(entry).toContain("$ chitragupta draft retrieve search synchronisation --k 4 --chars 300");
+    expect(entry).toContain(`Citekey: ${SYNC}`);
+    expect(entry).toContain("Missing parsed: 1");
     await cleared(page);
-  });
-
-  it("puts back the five rows, their scroll and their active row on Esc, keeping focus in the box", async () => {
-    await page.setViewport({ width: 1440, height: 380 });
-    await rowsShown(page, 5);
-    await page.focus(LISTBOX);
-    for (const pressed of ["Home", "ArrowDown", "ArrowDown", "ArrowDown"]) await page.keyboard.press(pressed as never);
-    const scrolled = await page.$eval(LISTBOX, (list) => {
-      const scroller = list.parentElement as HTMLElement;
-      scroller.scrollTop = scroller.scrollHeight;
-      return scroller.scrollTop;
-    });
-    expect(scrolled).toBeGreaterThan(0);
-    await controlK(page);
-    await page.waitForFunction((box) => document.activeElement?.matches(box), {}, BOX);
-    await page.keyboard.type("synchronisation");
-    await rowsShown(page, 1);
-    await page.waitForSelector("#quick-find");
-    await closeQuickFind(page);
-    await page.keyboard.press("Escape");
-    await rowsShown(page, 5);
-    expect(await inBox(page)).toBe(true);
-    expect(await page.$eval(BOX, (box) => (box as HTMLInputElement).value)).toBe("");
-    await page.waitForFunction((list, top) => list && (document.querySelector(list)?.parentElement?.scrollTop ?? 0) === top, {}, LISTBOX, scrolled);
-    expect(await page.$eval(LISTBOX, (list) => list.getAttribute("aria-activedescendant"))).toBe("corpus-row-3");
-    expect(await textOf(page, COUNT, "papers")).toBe("5 papers");
-    await page.keyboard.press("Escape");
-    expect(await focusedPane(page)).toBe("corpus");
-    await atWidth(page, 1440, "wide");
+    await searchFor(page, "twin");
+    expect(await said(page, "match")).toMatch(/^[2-4] papers match\./);
   });
 
   it("reaches the box from the prompt box with Ctrl+K, stopping the browser's own action", async () => {
@@ -122,36 +88,38 @@ describe("the search box, on the sample project's papers", () => {
 
   it("leaves the prompt box on Esc without clearing the search, and a second Esc clears it", async () => {
     await searchFor(page, "synchronisation");
-    await rowsShown(page, 1);
+    await said(page, "1 paper matches");
     await page.focus(PROMPT);
     await page.keyboard.press("Escape");
     await paneFocused(page, "agent");
-    expect(await page.$$(ROWS)).toHaveLength(1);
+    expect(await page.$eval(BOX, (box) => (box as HTMLInputElement).value)).toBe("synchronisation");
+    expect(await page.$eval(SAID, (found) => found.textContent)).toContain("1 paper matches");
     await page.keyboard.press("Escape");
-    await rowsShown(page, 5);
+    await page.waitForFunction((box) => (document.querySelector(box) as HTMLInputElement).value === "", {}, BOX);
   });
 
-  it("says no paper matches, and shows the core's note for a word too short to search on", async () => {
+  it("says no paper matches, and logs the core's note for a word too short to search on", async () => {
     await searchFor(page, "zebra");
-    expect(await textOf(page, STATUS, "No paper matches")).toContain("No paper matches “zebra”.");
-    expect(await page.$(LISTBOX)).toBeNull();
+    expect(await said(page, "match")).toBe("0 papers match. 0 matches in the conversation.");
     await cleared(page);
     await searchFor(page, "x");
-    expect(await textOf(page, STATUS, "too short")).toContain("[note] too short to search on (dropped): x");
-    expect(await textOf(page, COUNT, "match")).toBe("0 papers match");
-    await cleared(page);
+    await said(page, "match");
+    await page.waitForFunction((log) => document.querySelector(log)?.textContent?.includes("too short"), {}, LOG);
+    expect(await lastEntry(page)).toContain("[note] too short to search on (dropped): x");
   });
 
-  it("shows a refused search's words, and Try again searches once the ledger is back", async () => {
+  it("logs a refused search's words as failed, and searches once the ledger is back", async () => {
     const ledger = join(app.project, "content", "ledger.sqlite");
     app.expected.push("409 /api/draft/retrieve/search?q=synchronisation&k=4&chars=300");
     renameSync(ledger, `${ledger}.kept`);
     await searchFor(page, "synchronisation");
-    expect(await textOf(page, STATUS, "corpus sync")).toContain("corpus sync");
+    await page.waitForSelector(`${LOG} article[data-failed]:last-of-type`);
+    expect(await lastEntry(page)).toContain("corpus sync");
+    expect(await page.$eval(SAID, (found) => found.textContent)).toBe("");
     renameSync(`${ledger}.kept`, ledger);
-    await page.$$eval(`${CORPUS} button`, (buttons) => (buttons.find((b) => b.textContent?.trim() === "Try again") as HTMLButtonElement).click());
-    await rowsShown(page, 1);
     await cleared(page);
+    await searchFor(page, "synchronisation");
+    expect(await said(page, "match")).toContain("1 paper matches");
   });
 
   it.each([
@@ -162,7 +130,7 @@ describe("the search box, on the sample project's papers", () => {
     await controlK(page);
     await page.waitForFunction((box) => document.activeElement?.matches(box), {}, BOX);
     await page.keyboard.type("synchronisation");
-    await textOf(page, COUNT, "match");
+    await said(page, "match");
     expect(await hasHorizontalScroll(page)).toBe(false);
     expect(await seriousViolations(page)).toEqual([]);
     await closeQuickFind(page);

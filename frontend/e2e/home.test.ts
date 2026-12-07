@@ -1,7 +1,7 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, launch, sendSteps, seriousViolations, shortcut, textOf } from "./harness";
+import { type App, atWidth, foldConsole, launch, sendSteps, seriousViolations, shortcut, textOf } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const PANE = '[data-pane="agent"]';
@@ -42,7 +42,7 @@ async function landed(page: Page): Promise<void> {
 async function kept(page: Page): Promise<void> {
   expect(await page.evaluate((pane) => document.querySelector(pane) === (window as unknown as { agentPane: Element }).agentPane, PANE)).toBe(true);
   expect(await page.$eval(PANE, (pane) => pane.textContent ?? "")).toContain(REPLY);
-  expect(await page.$eval(PANE, (pane) => pane.textContent ?? "")).toContain(`You let the agent write ${DRAFT}`);
+  expect(await page.$eval(PANE, (pane) => pane.textContent ?? "")).toContain(`You let the agent write ${TITLE}`);
 }
 
 describe("the way home, on a copy of the sample project with a stand-in Claude Code", () => {
@@ -56,7 +56,7 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
     await page.locator(SELECTOR).click();
     await page.locator(`${POPOVER} [role="treeitem"][title="${DRAFT}"]`).click();
     await page.waitForFunction((popover) => !document.querySelector(popover), {}, POPOVER);
-    await textOf(page, PANE, `You let the agent write ${DRAFT}`);
+    await textOf(page, PANE, `You let the agent write ${TITLE}`);
     await sendSteps(page, [{ text: REPLY }]);
     await textOf(page, PANE, REPLY);
     await page.evaluate((pane) => ((window as unknown as { agentPane: Element | null }).agentPane = document.querySelector(pane)), PANE);
@@ -103,6 +103,7 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
     await textOf(page, 'nav[aria-label="Breadcrumb"]', "“twin”");
     expect(await seriousViolations(page)).toEqual([]);
     await atWidth(page, 375, "narrow");
+    await foldConsole(page);
     expect(await seriousViolations(page)).toEqual([]);
     await atWidth(page, 1440, "wide");
     await visit(page, "#/", "landing");

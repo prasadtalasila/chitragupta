@@ -91,8 +91,9 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
 
   it("binds a draft from the selector, says so, and gates it with one quiet line", async () => {
     await choose(page, PASSING_TITLE);
-    await textOf(page, PANE, `You let the agent write ${PASSING}`);
-    expect(await textOf(page, `${PANE} [data-item="gate"]`, "passed")).toContain(PASSING);
+    await textOf(page, PANE, `You let the agent write ${PASSING_TITLE}`);
+    expect(await textOf(page, `${PANE} [data-item="gate"]`, "passed")).toContain(PASSING_TITLE);
+    expect(await page.$(`${PANE} [data-item="gate"] [title="${PASSING}"]`)).not.toBeNull();
     await gateMark(page, "pass");
     expect(await selectorText(page)).toContain(PASSING_TITLE);
   });
@@ -100,7 +101,8 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
   it("shows a failing gate open with each key and line, marks the selector, and Send to the agent sends nothing", async () => {
     await choose(page, FAILING_TITLE);
     const failed = `${PANE} [data-item="gate"] details[open]`;
-    expect(await textOf(page, failed, "sample_ml_anomaly_2023")).toContain(`The citation gate failed on ${FAILING}`);
+    expect(await textOf(page, failed, "sample_ml_anomaly_2023")).toContain(`The citation gate failed on ${FAILING_TITLE}`);
+    expect(await page.$(`${failed} summary [title="${FAILING}"]`)).not.toBeNull();
     await gateMark(page, "fail");
     await page.locator(`${failed} button::-p-text(Send to the agent)`).click();
     await page.waitForFunction((box) => (document.querySelector(box) as HTMLTextAreaElement).value.includes("The citation gate failed"), {}, BOX);
@@ -119,7 +121,8 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
     expect(named).toContain(`For this draft: ${UNLISTED}`);
     await page.locator(`${CARD} button::-p-text(For this draft)`).click();
     await page.waitForFunction((card) => !document.querySelector(card), {}, CARD);
-    await textOf(page, PANE, `You let the agent write ${UNLISTED}`);
+    await textOf(page, PANE, "You let the agent write ch-staleness.md");
+    expect(await page.$(`${PANE} [title="${UNLISTED}"]`)).not.toBeNull();
     await textOf(page, PANE, "You allowed this for the draft.");
     await idle(page);
     expect(await selectorText(page)).toContain("ch-staleness.md");
@@ -135,7 +138,8 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
     await page.locator(`${DIALOG} button::-p-text(Roll back)`).click();
     await page.waitForFunction((dialog) => !document.querySelector(dialog), {}, DIALOG);
     const rolled = await textOf(page, `${PANE} [data-item="rollback"]`, "has not been told");
-    expect(rolled).toMatch(new RegExp(`You rolled ${UNLISTED} back to \\d+-webapp-bind-[\\d-]+[0-9a-f]{4}\\.`));
+    expect(rolled).toMatch(/You rolled ch-staleness\.md back to \d+-webapp-bind-[\d-]+[0-9a-f]{4}\./);
+    expect(await page.$(`${PANE} [data-item="rollback"] [title="${UNLISTED}"]`)).not.toBeNull();
     expect(rolled).toContain("webapp-before-rollback-");
     expect(draft(UNLISTED)).toContain(OLD_TEXT);
     expect(draft(UNLISTED)).not.toContain(NEW_TEXT);

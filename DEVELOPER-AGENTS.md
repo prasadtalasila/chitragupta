@@ -635,7 +635,7 @@ Before saying so, run, in this repo:
   webapp` serves, built from `frontend/`, has its own end-to-end test
   in `frontend/e2e/`: `app.test.ts`, `shell.test.ts`, `agent.test.ts`,
   `card.test.ts`, `help.test.ts`,
-  `paper.test.ts`, `corpus.test.ts`, `search.test.ts`, `marks.test.ts`,
+  `paper.test.ts`, `search.test.ts`, `marks.test.ts`,
   `draft.test.ts`, `screens.test.ts`, `landing.test.ts`,
   `explorer.test.ts`, `reader.test.ts`, `steps.test.ts`, `book.test.ts`,
   `outputs.test.ts`, `jobs.test.ts`, `home.test.ts`, `authored.test.ts`,
@@ -646,7 +646,7 @@ Before saying so, run, in this repo:
   server's `PATH` (`fake_codex.py` for `codex` and `fake_opencode.py`
   for `opencode` in the last two), and `CODEX_HOME` and the XDG
   directories in the scratch directory; `paper.test.ts`,
-  `corpus.test.ts`, `search.test.ts`, `marks.test.ts`, `draft.test.ts`,
+  `search.test.ts`, `marks.test.ts`, `draft.test.ts`,
   `landing.test.ts`, `explorer.test.ts`, `reader.test.ts`,
   `steps.test.ts`, `outputs.test.ts`, `jobs.test.ts`, `home.test.ts`,
   `authored.test.ts`, `topics.test.ts` and `app.test.ts`'s Commands screen

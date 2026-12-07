@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, launch, seriousViolations } from "./harness";
+import { type App, atWidth, foldConsole, launch, seriousViolations } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const OVERVIEW = "sample_dt_overview_2024";
@@ -89,6 +89,7 @@ describe("authored content, on a copy of the sample project", () => {
 
   it("picks at 375px into the last draft, Enter on the default, and says a duplicate added nothing", async () => {
     await atWidth(page, 375, "narrow");
+    await foldConsole(page);
     await selectLong(page);
     await openPick(page);
     await page.waitForSelector(`${POPOVER} [data-pick-default]`);
