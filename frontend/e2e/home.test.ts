@@ -18,7 +18,7 @@ const BY_CRUMB: Way = (page) => page.locator(CRUMB_HOME).click();
 const BY_KEY: Way = (page) => shortcut(page, "0");
 
 const TRIPS: readonly (readonly [string, string, string, Way])[] = [
-  ["the explorer", "#/corpus", "explorer", BY_CRUMB],
+  ["the corpus screen", "#/corpus/search", "corpus", BY_CRUMB],
   ["the reader", `#/paper/${PAPERS[0]}?q=twin`, "reader", BY_NAME],
   ["the reader", `#/paper/${PAPERS[0]}?q=twin`, "reader", BY_KEY],
   ["the draft", `#/draft/${DRAFT}`, "draft", BY_KEY],
@@ -72,11 +72,11 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
   it("starts every breadcrumb with Home", async () => {
     const crumbs = () => page.$eval('nav[aria-label="Breadcrumb"]', (nav) => [...nav.querySelectorAll("li")].map((item) => item.textContent?.replace("▸", "").trim()));
     expect(await crumbs()).toEqual(["Home"]);
-    await visit(page, "#/corpus", "explorer");
-    expect(await crumbs()).toEqual(["Home", "Corpus"]);
+    await visit(page, "#/corpus/search", "corpus");
+    expect(await crumbs()).toEqual(["Home", "Corpus", "Search"]);
     await visit(page, `#/paper/${PAPERS[0]}?q=twin`, "reader");
     await textOf(page, 'nav[aria-label="Breadcrumb"]', "“twin”");
-    expect((await crumbs()).slice(0, 3)).toEqual(["Home", "Corpus", "“twin”"]);
+    expect((await crumbs()).slice(0, 4)).toEqual(["Home", "Corpus", "Search", "“twin”"]);
     await visit(page, "#/", "landing");
   });
 

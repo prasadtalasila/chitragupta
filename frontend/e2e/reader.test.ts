@@ -28,7 +28,7 @@ async function rowsAre(page: Page, count: number): Promise<void> {
 
 // Search, sort by year, filter by status, scroll, select, open with Enter, then two moves in R1's list.
 async function openFromTheTable(page: Page): Promise<number> {
-  await visit(page, `#/corpus?${LISTED}`, "explorer");
+  await visit(page, `#/corpus/search?${LISTED}`, "corpus");
   await rowsAre(page, 4);
   await page.focus(GRID);
   await page.keyboard.press("Home");
@@ -50,10 +50,10 @@ async function openFromTheTable(page: Page): Promise<number> {
 }
 
 async function restored(page: Page, scrolled: number): Promise<void> {
-  await page.waitForSelector(`[data-screen="explorer"] ${GRID} [aria-selected="true"][data-citekey="${OVERVIEW}"]`);
+  await page.waitForSelector(`[data-screen="corpus"] ${GRID} [aria-selected="true"][data-citekey="${OVERVIEW}"]`);
   await page.waitForFunction(() => location.hash.includes("sel=sample_dt_overview_2024"));
   const hash = await page.evaluate(() => location.hash);
-  expect(hash).toBe(`#/corpus?${LISTED}&sel=${OVERVIEW}`);
+  expect(hash).toBe(`#/corpus/search?${LISTED}&sel=${OVERVIEW}`);
   expect(await page.$$eval(`${GRID} [role="columnheader"]`, (heads) => heads.map((head) => head.getAttribute("aria-sort")))).toEqual(["none", "none", "none", "ascending", "none"]);
   const top = await page.$eval(SCROLLER, (scroller) => scroller.scrollTop);
   expect(Math.abs(top - scrolled)).toBeLessThanOrEqual(36);
@@ -75,7 +75,7 @@ describe("R1 and its ways back, on the sample project's papers", () => {
   it.each([
     ["← Results", (p: Page) => p.locator("[data-results-back]").click()],
     ["⤢ Table", (p: Page) => p.locator('[aria-label="Table: back to the results"]').click()],
-    ["the breadcrumb", (p: Page) => p.locator('nav[aria-label="Breadcrumb"] a::-p-text(Corpus)').click()],
+    ["the breadcrumb", (p: Page) => p.locator('nav[aria-label="Breadcrumb"] a::-p-text(Search)').click()],
     ["Back", (p: Page) => p.goBack().then(() => undefined)],
     ["Esc", async (p: Page) => {
       await p.focus(LIST);
@@ -99,7 +99,7 @@ describe("R1 and its ways back, on the sample project's papers", () => {
     await textOf(page, '[data-pane="paper"]', "sample_std_interop_2021");
     expect(requests.filter((path) => path === "/api/paper")).toHaveLength(1);
     await page.goBack();
-    await page.waitForSelector('[data-screen="explorer"]');
+    await page.waitForSelector('[data-screen="corpus"]');
   });
 
   it("keeps its list on a reload", async () => {
@@ -128,7 +128,7 @@ describe("R1 and its ways back, on the sample project's papers", () => {
     await visit(page, `#/paper/${SYNC}?q=twin&sel=${SYNC}`, "reader");
     await textOf(page, '[data-pane="paper"]', SYNC);
     await page.locator("[data-results-back]").click();
-    await page.waitForSelector('[data-screen="explorer"]');
+    await page.waitForSelector('[data-screen="corpus"]');
     await page.setViewport({ width: 1440, height: SHORT });
   });
 

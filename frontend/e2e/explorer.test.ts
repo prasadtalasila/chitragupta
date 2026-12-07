@@ -41,7 +41,7 @@ describe("the corpus explorer and quick-find, on the sample project's papers", (
     app = await launch({ papers: KEYS, start: "" });
     page = app.page;
     page.on("request", count);
-    await visit(page, "#/corpus", "explorer");
+    await visit(page, "#/corpus/search", "corpus");
     await page.waitForSelector(`${GRID} [role="row"][data-citekey]`);
   });
 
@@ -92,7 +92,7 @@ describe("the corpus explorer and quick-find, on the sample project's papers", (
     await page.waitForSelector('[data-screen="reader"]');
     expect(await page.evaluate(() => location.hash)).toContain("#/paper/sample_dt_overview_2024?");
     await page.goBack();
-    await page.waitForSelector('[data-screen="explorer"]');
+    await page.waitForSelector('[data-screen="corpus"]');
   });
 
   it("finds a paper from the top bar with Ctrl+K, and opens it from a title", async () => {
@@ -128,7 +128,7 @@ describe("the corpus explorer and quick-find, on the sample project's papers", (
     await page.keyboard.press("ArrowDown");
     await page.waitForSelector("#quick-find [aria-selected='true']");
     await page.keyboard.press("Enter");
-    await page.waitForSelector('[data-screen="explorer"] [data-author-heading]');
+    await page.waitForSelector('[data-screen="corpus"] [data-author-heading]');
     expect(await textOf(page, "[data-author-heading]", "in the corpus")).toBe("C. Chen · Author · 1 paper in the corpus");
     await rowsAre(page, [SYNC]);
   });
@@ -136,14 +136,15 @@ describe("the corpus explorer and quick-find, on the sample project's papers", (
   it.each([
     [1024, "medium"],
     [375, "narrow"],
-  ] as const)("shows the details at %ipx in a sheet or full screen, and Back closes them", async (width, tier) => {
+  ] as const)("shows the details at %ipx in the Details tab or full screen, and goes back to the table", async (width, tier) => {
     await atWidth(page, width, tier);
-    await visit(page, "#/corpus", "explorer");
+    await visit(page, "#/corpus/search", "corpus");
     if (tier === "medium") {
       await page.locator(`${GRID} [data-citekey="${SYNC}"]`).click();
-      await textOf(page, '[role="dialog"] [data-detail-title]', "Synchronisation");
-      await page.keyboard.press("Escape");
-      await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+      await textOf(page, "[data-split-second] [data-detail-title]", "Synchronisation");
+      expect(await seriousViolations(page)).toEqual([]);
+      await page.locator('[role="tablist"][aria-label="Table | Details"] [role="tab"]::-p-text(Table)').click();
+      await page.waitForSelector(`${GRID} [data-citekey="${SYNC}"]`, { visible: true });
     } else {
       await page.locator(`[aria-label="Papers"] button[data-citekey="${SYNC}"]`).click();
       await textOf(page, "[data-detail-title]", "Synchronisation");

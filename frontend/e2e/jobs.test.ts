@@ -52,7 +52,7 @@ async function confirmReparse(page: Page): Promise<void> {
 // The running job's words on the landing, then the explorer at both widths, then after a reload.
 async function followed(page: Page): Promise<void> {
   await lineIs(page, "^Syncing \\d of 5$");
-  await page.evaluate(() => (window.location.hash = "#/corpus"));
+  await page.evaluate(() => (window.location.hash = "#/corpus/search"));
   await lineIs(page, "^Syncing \\d of 5$");
   await atWidth(page, 375, "narrow");
   await lineIs(page, "^Sync \\d/5$");

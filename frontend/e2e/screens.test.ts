@@ -4,11 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type App, atWidth, hasHorizontalScroll, launch, OUTLINE, widthOf } from "./harness";
 
 const OVERVIEW = "sample_dt_overview_2024";
-const SCREENS = ["#/", "#/corpus", `#/paper/${OVERVIEW}`, OUTLINE];
-const NAMES: Readonly<Record<string, string>> = { "#/": "landing", "#/corpus": "explorer", [`#/paper/${OVERVIEW}`]: "reader", [OUTLINE]: "draft" };
+const CORPUS = "#/corpus/search";
+const SCREENS = ["#/", CORPUS, `#/paper/${OVERVIEW}`, OUTLINE];
+const NAMES: Readonly<Record<string, string>> = { "#/": "landing", [CORPUS]: "corpus", [`#/paper/${OVERVIEW}`]: "reader", [OUTLINE]: "draft" };
 const HANDLES: Readonly<Record<string, readonly string[]>> = {
   "#/": ["Resize the console", "Resize Agent pane"],
-  "#/corpus": ["Resize details", "Resize the console", "Resize Agent pane"],
+  [CORPUS]: ["Resize the corpus menu", "Resize the console", "Resize Agent pane"],
   [`#/paper/${OVERVIEW}`]: ["Resize results list", "Resize the console", "Resize Agent pane"],
   [OUTLINE]: ["Resize draft steps", "Resize the console", "Resize Agent pane"],
 };
@@ -36,9 +37,9 @@ const SEEDED: Readonly<Record<string, string>> = {
   "chitragupta.layout.agent": "380",
   "chitragupta.layout.draft.rail": "280",
   "chitragupta.layout.reader.list": "260",
-  "chitragupta.layout.explorer.detail": "320",
+  "chitragupta.layout.corpus.menu": "240",
   ...Object.fromEntries(
-    ["draft.rail", "reader.list", "explorer.detail", "draft.agent", "reader.agent", "explorer.agent"].map((pane) => [
+    ["draft.rail", "reader.list", "corpus.menu", "draft.agent", "reader.agent", "corpus.agent"].map((pane) => [
       `chitragupta.layout.${pane}.collapsed`,
       "false",
     ]),
@@ -117,16 +118,16 @@ describe("the screens and their pane widths", () => {
   });
 
   it("stops the Agent's drag at the work column's minimum, keeping the side pane's saved width", async () => {
-    await visit(page, "#/corpus");
+    await visit(page, `#/paper/${OVERVIEW}`);
     const before = await widths(page);
-    const saved = await page.evaluate(() => localStorage.getItem("chitragupta.layout.explorer.detail"));
+    const saved = await page.evaluate(() => localStorage.getItem("chitragupta.layout.reader.list"));
     await page.focus('[aria-label="Resize Agent pane"]');
     for (let press = 0; press < 30; press += 1) await page.keyboard.press("ArrowLeft");
     const after = await widths(page);
-    expect(after.detail).toBeGreaterThan(238);
-    expect(after.table).toBeGreaterThan(378);
+    expect(after.list).toBeGreaterThan(198);
+    expect(after.reader).toBeGreaterThan(378);
     expect(after.agent).toBeGreaterThan(before.agent! + 200);
-    expect(await page.evaluate(() => localStorage.getItem("chitragupta.layout.explorer.detail"))).toBe(saved);
+    expect(await page.evaluate(() => localStorage.getItem("chitragupta.layout.reader.list"))).toBe(saved);
     await page.click('[aria-label="Resize Agent pane"]', { count: 2 });
   });
 
@@ -163,8 +164,7 @@ describe("the screens and their pane widths", () => {
 
   it.each([
     [OUTLINE, "Resize Agent pane", "agent", 5, [], ["rail"]],
-    ["#/corpus", "Resize Agent pane", "agent", 5, [], ["detail"]],
-    ["#/corpus", "Resize details", "detail", 1435, ["agent"], ["agent"]],
+    [CORPUS, "Resize Agent pane", "agent", 5, [], ["menu"]],
     [`#/paper/${OVERVIEW}`, "Resize Agent pane", "agent", 5, [], ["list"]],
     [`#/paper/${OVERVIEW}`, "Resize results list", "list", 1435, ["agent"], ["agent"]],
   ] as const)("on %s, a mouse drag of %s past the flexible pane's minimum leaves every far pane drawn and stored as it was", async (hash, handle, own, toX, drawn, stored) => {

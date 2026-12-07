@@ -59,7 +59,7 @@ describe("the landing, on a copy of the sample project", () => {
     const drifted = drift.filter((entry) => entry.corpus_available && !entry.clean).length;
     for (const [width, tier] of [[1440, "wide"], [375, "narrow"]] as const) {
       await atWidth(page, width, tier);
-      for (const [hash, screen] of [["#/", "landing"], ["#/corpus", "explorer"], [`#/paper/${PAPERS[0]}`, "reader"], [OUTLINE, "draft"], ["#/book/content/drafts/twin-basics", "book"]] as const) {
+      for (const [hash, screen] of [["#/", "landing"], ["#/corpus/search", "corpus"], [`#/paper/${PAPERS[0]}`, "reader"], [OUTLINE, "draft"], ["#/book/content/drafts/twin-basics", "book"]] as const) {
         await visit(page, hash, screen);
         const said = await barSays(page, drifted);
         expect(said.drifted).toBe(drifted ? `${drifted} dossier${drifted === 1 ? "" : "s"} drifted` : null);
