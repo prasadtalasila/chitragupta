@@ -144,11 +144,12 @@ Both split the pane: the outline on the right, and on the left a paper
 (Outline) or the passages a search found (Retrieval). The outline shows
 each section's brief, claims, queries and picks, and the problems
 `draft dossier outline` reports. A pick whose citekey the ledger does not
-hold is marked "Not in the ledger". With no `outline.md` it offers
-**Write the outline**. Clicking a section makes it the cursor
-(`?section=`), and every Pick files into that section. The outline's own
-Read, Edit and Side by side sit in its header, so `outline.md` is edited
-like any other dossier file and checked again after each save.
+hold is marked "Not in the ledger". With no `outline.md` it offers a
+link to Prepare › Skeleton, which writes it. Clicking a section makes it
+the cursor (`?section=`), and every Pick files into that section. The
+outline's own Read, Edit and Side by side sit in its header, so
+`outline.md` is edited like any other dossier file and checked again
+after each save.
 
 - **Prepare › Outline**: find a paper by citekey, author or title,
   then pick from its passages. Each passage's **Pick → *section***
@@ -249,6 +250,7 @@ takes `Cmd+Shift+3` for a screenshot.
 | `↑` | Recall the last message, in an empty prompt box |
 | `←` `→` | Resize the pane, on a resize handle |
 | `Enter` | Collapse or restore the pane, on a resize handle |
+| `↑` `↓` | Make the console taller or shorter, on its resize handle |
 
 Below 900px the pane keys switch the tab instead. `Ctrl+/` shows this
 list in the webapp, from the same table the keys are matched against.

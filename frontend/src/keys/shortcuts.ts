@@ -52,6 +52,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { action: "recall", keys: "↑", description: "Recall the last message, in an empty prompt box", key: "ArrowUp" },
   { keys: "← →", description: "Resize the pane, on a resize handle" },
   { keys: "Enter", description: "Collapse or restore the pane, on a resize handle" },
+  { keys: "↑ ↓", description: "Make the console taller or shorter, on its resize handle" },
 ];
 
 type Modifiers = Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;

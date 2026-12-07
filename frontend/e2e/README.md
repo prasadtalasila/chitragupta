@@ -145,8 +145,8 @@ The draft scope's page (S4 of `plans/1339-draft-scope.md`), measured on
 
 | # | Fact | Chrome |
 | --- | --- | --- |
-| S1 | the initial JS | 108,530 bytes gzipped, the draft selector and its menu loaded once the top bar is drawn (10.5 KB and the menu's 10.0 KB popper); 126,032 with them in the initial JS |
-| S2 | `axe-core` with the selector's menu open | no serious violation with the menu non-modal; a modal menu hides the page with `aria-hidden` while its buttons stay focusable (`aria-hidden-focus`) |
+| S1 | the initial JS | 108,530 bytes gzipped when measured, with the top-bar draft selector then on the page. `plans/1423-draft-workspace.md` removed the selector: the Agent pane's header names the draft the agent writes, and the draft's own toolbar hands it over, so this figure no longer describes the page |
+| S2 | `axe-core` with the selector's menu open | no longer applies: the top-bar draft selector and its menu went with `plans/1423-draft-workspace.md` |
 | S3 | `axe-core` with the rollback dialog open | no serious violation (`draft`) |
 
 The Corpus pane's facts (C1 and C6 of `plans/1338-corpus-pane.md`;

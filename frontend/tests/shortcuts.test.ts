@@ -33,6 +33,7 @@ describe("SHORTCUTS", () => {
       "↑",
       "← →",
       "Enter",
+      "↑ ↓",
     ]);
     expect(SHORTCUTS.flatMap((row) => row.action ?? [])).toEqual([
       "search",
