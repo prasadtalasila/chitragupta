@@ -1,5 +1,7 @@
 # ⌨ Explore the graph from the CLI
 
+**Webapp twin:** [Explore the graph in the webapp](web/EXPLORE.md).
+
 Status: **how-to.**
 
 **Written for** you at a terminal with a synced corpus, asking "what is
@@ -8,7 +10,7 @@ opening a browser.
 
 [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) says how every number here is
 computed and [CLI.md](CLI.md#-chitragupta-corpus-discover) documents
-every flag. [EXPLORE-WEB.md](EXPLORE-WEB.md) is the interactive twin; it
+every flag. [web/EXPLORE.md](web/EXPLORE.md) is the interactive twin; it
 reads the same stored artefacts, so the two cannot disagree. Every
 command honours `--json`.
 
@@ -191,7 +193,7 @@ chitragupta corpus discover --paper kritzinger_digital_2018
 | a topic's neighbourhood as rings | `chitragupta corpus discover "PHRASE" --hops 2` |
 | a Markdown overview to seed a draft | `chitragupta corpus discover "PHRASE" --out overview.md` |
 | only the topics you named, or only the emergent ones | `chitragupta corpus discover --origins seed,corroborated` |
-| the whole graph, drawn | the webapp's Corpus › Topics › Graph ([EXPLORE-WEB.md](EXPLORE-WEB.md)) |
+| the whole graph, drawn | the webapp's Corpus › Topics › Graph ([web/EXPLORE.md](web/EXPLORE.md)) |
 | any of the above, machine-readable | add `--json` |
 
 Every one of the webapp's Topics views has a terminal twin here, and

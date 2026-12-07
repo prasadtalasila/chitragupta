@@ -28,7 +28,7 @@ export const PANE = '[data-pane="agent"]';
 export const LONG = "A digital twin is more than a simulation";
 
 // The demo recorder's 704x648 frame, doubled for the desktop and at twice the density for the narrow layout;
-// the Topics pictures at the size and density docs/EXPLORE-WEB.md names.
+// the Topics pictures at the size and density docs/web/EXPLORE.md names.
 export const DESKTOP = { width: 1408, height: 1296, deviceScaleFactor: 1 };
 export const NARROW = { width: 704, height: 648, deviceScaleFactor: 2 };
 export const TOPICS = { width: 1200, height: 760, deviceScaleFactor: 1.5 };

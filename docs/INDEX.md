@@ -19,7 +19,7 @@ one-screen router for that.
 | [SOUL.md](../SOUL.md) | One page: why this exists, the one invariant, and what it refuses to become |
 | [FEATURES.md](FEATURES.md) | What can it do for me? The whole capability surface in one place, written for someone deciding whether it fits: from getting a library in, through topic discovery, drafting and review, to what it deliberately does not do |
 | [DEMO.md](DEMO.md) | What does running it look like? A short recorded pass through the spine, as video and GIF, made against the committed sample project |
-| [WEBAPP.md](WEBAPP.md) | How do I draft in a browser instead of a terminal? The webapp's steps, its Read and Edit modes, the console and the agent pane; [EXPLORE-WEB.md](EXPLORE-WEB.md) has its Topics views |
+| [web/README.md](web/README.md) | How do I draft in a browser instead of a terminal? The webapp's screens, its step menu, the console and its keyboard shortcuts; each task has its own page beside its terminal twin, listed in [the table below](#-terminal-and-webapp-side-by-side) |
 | [GLOSSARY.md](GLOSSARY.md) | The working vocabulary (citekey, ledger, dossier, gate, topic, review aid), each defined by what it is *to you*, grouped by when you first meet it. Read it once and every other document gets easier |
 | [MIGRATION.md](MIGRATION.md) | How do I back up my drafts, restore them, or move a project to another directory, another computer or a container without parsing my library again? |
 | [ZOTERO.md](ZOTERO.md) | How do I get my library and its PDFs into the shape this expects? Includes the attachment-path trap that silently leaves every entry without a PDF |
@@ -61,6 +61,26 @@ one-screen router for that.
 | [CITATION-PROVENANCE.md](CITATION-PROVENANCE.md) | What does the provenance report say, and how do I read it? |
 | [PLAGIARISM.md](PLAGIARISM.md) | How much of a draft's wording came from its sources? What the verbatim `overlap`/`scan` checks catch, and (just as important) what they cannot see, since these drafts are LLM-written and the tier that catches a genuine restatement does not run everywhere |
 | [WRITING-STANDARDS.md](WRITING-STANDARDS.md) | What prose standards do the genre skills follow? (Where they come from is in [INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md).) |
+
+## ↔ Terminal and webapp, side by side
+
+Each task with terminal steps has a page in `docs/web/` that does it in
+the webapp, with the same headings in the same order where the webapp
+can follow them. Each page names its twin in its first line. This table
+is the one place listing both.
+
+| Task | Terminal | Webapp |
+| --- | --- | --- |
+| Get started, from a project to a first draft | [README.md's Quickstart](../README.md#-quickstart) | [web/QUICKSTART.md](web/QUICKSTART.md) |
+| Get a library in and sync it | [ZOTERO.md](ZOTERO.md) | [web/IMPORT-LIBRARY.md](web/IMPORT-LIBRARY.md) |
+| Write a survey, chapter, tutorial, report or digest | [WRITE-A-SURVEY.md](WRITE-A-SURVEY.md), [WRITE-A-THESIS-CHAPTER.md](WRITE-A-THESIS-CHAPTER.md), [WRITE-A-TEXTBOOK-CHAPTER.md](WRITE-A-TEXTBOOK-CHAPTER.md), [WRITE-A-TUTORIAL.md](WRITE-A-TUTORIAL.md), [WRITE-A-DEEP-RESEARCH-REPORT.md](WRITE-A-DEEP-RESEARCH-REPORT.md), [VERBATIM-DIGEST.md](VERBATIM-DIGEST.md) | [web/WRITING-A-DRAFT.md](web/WRITING-A-DRAFT.md) |
+| Plan the outline and gather evidence | [WRITING-PROCESS.md](WRITING-PROCESS.md) | [web/OUTLINE-AND-RETRIEVAL.md](web/OUTLINE-AND-RETRIEVAL.md) |
+| Write a book | [WRITE-A-BOOK.md](WRITE-A-BOOK.md), [book/OUTLINE.md](book/OUTLINE.md), [book/SIGN-OFF.md](book/SIGN-OFF.md), [book/CHAPTERS.md](book/CHAPTERS.md), [book/REGISTRIES.md](book/REGISTRIES.md), [book/ASSEMBLE.md](book/ASSEMBLE.md) | [web/WRITING-A-BOOK.md](web/WRITING-A-BOOK.md) |
+| Revise or hand-edit a draft | [DRAFT-ITERATION.md](DRAFT-ITERATION.md), [USER-EDITS.md](USER-EDITS.md) | [web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md) |
+| Summaries and figures | [TLDR.md](TLDR.md), [FIGURE-DRAWER.md](FIGURE-DRAWER.md), [MANUAL-FIGURE.md](MANUAL-FIGURE.md) | [web/FIGURES-AND-TLDR.md](web/FIGURES-AND-TLDR.md) |
+| Review a draft | [REVIEW.md](REVIEW.md), [AGENDA.md](AGENDA.md), [CITATION-PROVENANCE.md](CITATION-PROVENANCE.md), [PLAGIARISM.md](PLAGIARISM.md) | [web/REVIEW.md](web/REVIEW.md) |
+| Snapshot, compare, back up and move | [REVIEWER-COPY.md](REVIEWER-COPY.md), [MIGRATION.md](MIGRATION.md) | [web/BACKUP.md](web/BACKUP.md) |
+| Explore the topic graph | [EXPLORE-CLI.md](EXPLORE-CLI.md) | [web/EXPLORE.md](web/EXPLORE.md) |
 
 ## 🤝 Working on it
 

@@ -7,7 +7,7 @@ Topics: Table, Graph, Path and Disagreements at `#/corpus/topics/<view>`,
 `frontend/src/topics/`), the routes behind them, or the
 `topic-graph` stage that feeds them.
 [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) is the reference for how each
-number is computed, and [EXPLORE-WEB.md](EXPLORE-WEB.md) is the tour of
+number is computed, and [web/EXPLORE.md](web/EXPLORE.md) is the tour of
 what the views show. This page records the rules any change has to
 keep, and the ideas that were weighed and not built.
 

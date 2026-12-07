@@ -1,5 +1,7 @@
 # 📋 The verbatim digest
 
+**Webapp twin:** [Write a draft in the webapp](web/WRITING-A-DRAFT.md).
+
 Status: **reference.**
 
 **Written for** someone studying a topic who wants the papers' own

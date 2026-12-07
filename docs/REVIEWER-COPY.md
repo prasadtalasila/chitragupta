@@ -1,5 +1,7 @@
 # 🔀 Reviewer copy: snapshot a draft, then diff it
 
+**Webapp twin:** [Back up a draft in the webapp](web/BACKUP.md).
+
 Status: **reference.**
 
 **Written for** an author who wants to keep earlier versions of a draft

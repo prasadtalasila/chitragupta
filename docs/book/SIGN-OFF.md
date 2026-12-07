@@ -1,5 +1,7 @@
 # ✅ Sign the outline off
 
+**Webapp twin:** [Write a book in the webapp](../web/WRITING-A-BOOK.md).
+
 Status: **tutorial**, step 2 of [Write a book](../WRITE-A-BOOK.md).
 
 **Written for** the person who decides what the book is. **Assumed:**

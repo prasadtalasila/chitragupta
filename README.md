@@ -160,7 +160,7 @@ corpus is about: its
 topics, their papers, and the links between them
 ([docs/TOPIC-DISCOVERY.md](docs/TOPIC-DISCOVERY.md); worked tours in
 [docs/EXPLORE-CLI.md](docs/EXPLORE-CLI.md) and
-[docs/EXPLORE-WEB.md](docs/EXPLORE-WEB.md)).
+[docs/web/EXPLORE.md](docs/web/EXPLORE.md)).
 
 [docs/DIAGRAMS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/DIAGRAMS.md)
 draws this workflow fourteen ways
@@ -192,6 +192,8 @@ output over a five-paper sample corpus:
 [see examples](docs/examples/README.md).
 
 ## 🚀 Quickstart
+
+**Webapp twin:** [Quickstart in the webapp](docs/web/QUICKSTART.md).
 
 Two ways to get a project directory, and everything from step 2 onward
 is identical either way. Pick whichever matches what you're doing:

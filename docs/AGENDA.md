@@ -1,5 +1,7 @@
 # 🗺 The agenda file, section by section
 
+**Webapp twin:** [Review a draft in the webapp](web/REVIEW.md).
+
 Status: **reference.**
 
 **Written for** anyone reading an agenda report for the first time.

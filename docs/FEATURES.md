@@ -177,7 +177,7 @@ Nothing is generated: relations are computed from shared papers and
 closeness in meaning, and every link names the papers behind it. You
 can score the lookup on your own corpus with questions you write.
 [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) has the detail;
-[EXPLORE-CLI.md](EXPLORE-CLI.md) and [EXPLORE-WEB.md](EXPLORE-WEB.md)
+[EXPLORE-CLI.md](EXPLORE-CLI.md) and [web/EXPLORE.md](web/EXPLORE.md)
 are worked tours of the terminal and the app.
 
 ## ✍ Drafting layer: writing something grounded
@@ -401,7 +401,7 @@ carries the evidence for the topic stages,
 | `--help` everywhere | every layer and command has `--help` in one layout | [CLI.md](CLI.md#-every-command-and-flag) |
 | `chitragupta init` | scaffolds a project directory to draft in | [PACKAGING.md](PACKAGING.md) |
 | `chitragupta doctor` | tells you what is missing and what to type next | [CLI.md](CLI.md) |
-| `chitragupta webapp` | a local browser app over the same commands: a draft in Read or Edit beside its steps, a console showing each command a terminal would run, one Corpus screen and the agent's pane | [WEBAPP.md](WEBAPP.md) |
+| `chitragupta webapp` | a local browser app over the same commands: a draft in Read or Edit beside its steps, a console showing each command a terminal would run, one Corpus screen and the agent's pane | [web/README.md](web/README.md) |
 | `chitragupta figure sync` | keeps the house figure-style block current in every figure file, and never overwrites one you edited | [CLI.md](CLI.md#-chitragupta-figure-sync) |
 | `chitragupta figure check` | reports every rule one figure file breaks, by rule id, including WCAG 2 contrast; exits 0 whatever it finds | [CLI.md](CLI.md#-chitragupta-figure-check) |
 | `chitragupta figure new` | starts a figure from a layout's scaffold, and never overwrites a figure | [CLI.md](CLI.md#-chitragupta-figure-new) |

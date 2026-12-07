@@ -1,5 +1,8 @@
 # 🖍 Drawing a figure: the `figure-drawer` skill
 
+**Webapp twin:**
+[TL;DR summaries and figures in the webapp](web/FIGURES-AND-TLDR.md).
+
 Status: **how-to.**
 
 **Written for** anyone who wants a figure in a draft, drawn once as TikZ

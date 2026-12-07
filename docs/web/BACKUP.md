@@ -1,0 +1,75 @@
+# 💾 Back up a draft in the webapp
+
+**Terminal twins:** [Reviewer copy: snapshot a draft, then diff
+it](../REVIEWER-COPY.md) and
+[Backing up, restoring and moving a project](../MIGRATION.md).
+
+Status: **how-to.**
+
+**Written for** an author who wants to keep earlier versions of a
+draft, see what changed between them, or bundle drafts up, from the
+browser. **Assumed:** a draft with a dossier
+([Write a draft](WRITING-A-DRAFT.md)). **Not covered here:** moving a
+project to another directory, computer or container, which the webapp
+cannot do: follow the second terminal twin.
+
+The **Backup** group's guided steps are Snapshot, Versions, Restore and
+Reviewer copy; Mark revision and Export are under Advanced.
+
+## 🎯 Why keep snapshots at all
+
+For the same reason as in a terminal: a snapshot is the baseline a
+reviewer copy is drawn against. The webapp also takes snapshots of its
+own, which **Versions** lists beside yours: one when you hand a draft to
+the agent, one before a rollback, and one before a Save over a file
+someone else changed.
+
+## 📸 Take a snapshot
+
+**Backup › Snapshot** asks for a **Label** (required: the milestone's
+name, not all digits) and, after a confirmation, runs `draft dossier
+snapshot --label`. The console shows the snapshot's number and name.
+
+![Backup › Snapshot: the Label box holding "before the review" and the
+Snapshot button, and the console showing the draft dossier snapshot
+command with the new snapshot, 001-before-the-review, and its
+number](../images/web/snapshot-desktop.png)
+
+**Backup › Mark revision**, under Advanced, runs `draft dossier
+mark-revision`: a revision boundary in `retrieval.md` and a numbered
+snapshot, skipped when the draft is unchanged.
+
+## 🔍 Compare two versions
+
+**Backup › Versions** runs `draft dossier versions`: every snapshot,
+oldest first, with its number, date, trigger and label.
+
+**Draft › Redline**, under Advanced, runs `draft diff` and writes the
+change report: sections added, removed, moved or changed, citekeys
+added and dropped, and figures changed, against the latest snapshot or
+the one you name.
+
+## 🖍 Read the redline
+
+**Backup › Reviewer copy** runs `draft diff --format pdf`: the change
+report, and a redline PDF built from both versions, listed below the
+button with **Open** and **Download**. What a reviewer copy is not is
+the first terminal twin's last section.
+
+## 💾 Backing up drafts: export and restore
+
+**Backup › Export**, under Advanced, runs `draft dossier export`: one
+`.tar.gz` of drafts, their dossiers and their review reports, with
+**Download** below the button.
+
+**Backup › Restore** runs `draft dossier restore --force` on an archive
+you name. Its confirmation shows what the restore would write, as the
+command's dry run does, and nothing is written until you confirm.
+
+## 🧳 Moving a project
+
+Not in the webapp. A full backup, a move to another directory or
+computer, and sharing a project with a container are the second terminal
+twin's, from its "A full backup" section on. Once the project has
+moved, start `chitragupta webapp` there and run **Corpus › Maintain ›
+Sync**, as its last step says.

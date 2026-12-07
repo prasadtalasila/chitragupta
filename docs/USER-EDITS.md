@@ -1,5 +1,7 @@
 # ✏ Hand-editing a draft, and handing it back
 
+**Webapp twin:** [Iterating on a draft in the webapp](web/DRAFT-ITERATION.md).
+
 Status: **reference.**
 
 **Written for** an author who wants to edit `content/drafts/<slug>.md`

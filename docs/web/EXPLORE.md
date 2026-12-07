@@ -1,16 +1,17 @@
 # 🕸 Explore the graph in the webapp
 
+**Terminal twin:** [Explore the graph, CLI](../EXPLORE-CLI.md).
+
 Status: **how-to.**
 
 What the webapp's Topics views do, under **Corpus › Topics**, for
 whoever is deciding where the next draft starts.
-[TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) is the reference for how every
-number is computed;
-[EXPLORE-CLI.md](EXPLORE-CLI.md) is the terminal twin, and each view
-below names the command that answers the same question there.
+[TOPIC-DISCOVERY.md](../TOPIC-DISCOVERY.md) is the reference for how every
+number is computed, and each view below names the command that answers
+the same question in a terminal.
 
 The screenshots come from the five-paper
-[sample project](examples/README.md) this repository commits, so a
+[sample project](../examples/README.md) this repository commits, so a
 five-topic graph stands in for a large one throughout. Each shows the
 Corpus screen with its menu on the left, the view, Details beside it,
 and the Agent pane folded to its strip on the right.
@@ -24,7 +25,7 @@ chitragupta webapp
 Open the link it prints, then **Topics** on the landing page, or
 **Corpus** and then the **Topics** group in its menu. Nothing in these
 views writes to the project: every answer is a read of the topic
-artefacts. [WEBAPP.md](WEBAPP.md) describes the Corpus screen around
+artefacts. [The overview](README.md) describes the Corpus screen around
 them.
 
 The Topics group holds four views of one state:
@@ -50,7 +51,7 @@ screen.
 ![Topics · Table on a phone: the Table and Details tabs above the
 filter, the Nodes, Edges and Groups controls, topics grouped under a
 cut of two, and the Corpus, View and Agent tabs at the
-bottom](images/discovery/phone.png)
+bottom](../images/discovery/phone.png)
 
 *Sample project, 390px wide.* On a phone the Corpus screen's tabs are
 Corpus (the menu), View and Agent. The table scrolls sideways for its
@@ -94,7 +95,7 @@ screen never computes the missing field itself.
 
 ![Topics · Graph at a cut of two groups: two grey boxes with their
 member counts and one bundled dashed edge between them, and Details
-beside the canvas](images/discovery/grouped.png)
+beside the canvas](../images/discovery/grouped.png)
 
 *Sample project, Groups at 2.* A large graph drawn loose is a hairball,
 so the Table and the Graph open at a cut of the stored merge tree of
@@ -117,7 +118,7 @@ this very cut.
 
 ![Topics · Table under a cut of three groups, each a heading over its
 topics, with the Groups slider at 3 in the
-toolbar](images/discovery/resolution.png)
+toolbar](../images/discovery/resolution.png)
 
 *Sample project, Groups at 3.* The Groups slider walks the same merge
 tree from one group to one per topic; every position is a cut of the
@@ -133,7 +134,7 @@ open it.
 
 ![Topics · Graph with "digital twin" pinned at the centre and every
 other topic one hop out, and its brokerage per family and its papers in
-Details](images/discovery/ego-rings.png)
+Details](../images/discovery/ego-rings.png)
 
 *Sample project, "digital twin" pinned and selected.* In the Table or
 the Graph, type in the search box: in the table it filters the rows by
@@ -155,7 +156,7 @@ for the rings.
 
 ![Topics · Disagreements: pairs that talk alike but share no papers or
 few, under an Inflation slider at
-2.0](images/discovery/disagreement.png)
+2.0](../images/discovery/disagreement.png)
 
 *Sample project, inflation 2.0.* **Corpus › Topics › Disagreements**
 asks for the disagreement grid as it opens, and shows where the two
@@ -163,7 +164,7 @@ families' stored MCL partitions split. Two topics in one semantic
 cluster that share no papers are a literature that has not met itself,
 which a survey wants to open with. The grid's own **Inflation** slider
 reads another stored partition when you let go of it; the
-[plain-terms section](TOPIC-DISCOVERY.md#-in-plain-terms-the-two-families-and-the-inflation-dial)
+[plain-terms section](../TOPIC-DISCOVERY.md#-in-plain-terms-the-two-families-and-the-inflation-dial)
 explains the dial.
 
 **Terminal:** `chitragupta corpus discover --clusters [--inflation X]`.
@@ -172,7 +173,7 @@ explains the dial.
 
 ![Topics · Graph with two pinned topics and their path over semantic
 nearness drawn on the canvas, the hop listed in Details with its
-papers](images/discovery/path.png)
+papers](../images/discovery/path.png)
 
 *Sample project, "digital twin" and "interoperability standards"
 pinned, the semantic path asked for and the Graph open.*
@@ -193,7 +194,7 @@ overlap|semantic`.
 
 ![Topics · Path with two pinned topics and Why no edge? chosen: the
 answer says the two papers they share are what chance predicts, so the
-gate drew no edge](images/discovery/absence.png)
+gate drew no edge](../images/discovery/absence.png)
 
 *Sample project, "digital twin" and "anomaly detection" pinned.* These
 topics share two papers and have no overlap edge: two shared papers
@@ -210,7 +211,7 @@ whatever the filters.
 
 ![Topics · Graph with two topics opened into their member papers, drawn
 as diamonds, the papers in both highlighted as bridges, and one of them
-chosen, its entry and topics in Details](images/discovery/papers.png)
+chosen, its entry and topics in Details](../images/discovery/papers.png)
 
 *Sample project, "digital twin" and "anomaly detection" opened,
 sample_dt_factory_2022 chosen.* Double-click a topic on the
@@ -230,7 +231,7 @@ topics.
 
 ![The Nodes picker open over Topics · Table, reading "all but
 emergent", with seed, keyword and corroborated
-ticked](images/discovery/origins.png)
+ticked](../images/discovery/origins.png)
 
 *Sample project, emergent unticked.* The **Nodes** picker says its state
 when closed ("all 4 origins", or "all but emergent") and opens to one
@@ -259,7 +260,7 @@ extractor agreed; `corroborated` alone asks for the intersection.
 
 ![The Edges picker open over Topics · Graph, reading "semantically near
 only", with "digital twin" pinned and every ring drawn in dashed
-lines](images/discovery/families.png)
+lines](../images/discovery/families.png)
 
 *Sample project, one topic pinned at every hop, shared papers off.* The
 **Edges** picker does the same for the two edge families: **shares
@@ -284,7 +285,7 @@ reports the two partitions separately.
 `frontend/e2e/docs-screenshots.test.ts` the webapp's other screenshots
 under `docs/images/web/`. It starts
 `chitragupta webapp` on a copy of the
-[sample project](examples/README.md) with its five papers seeded, as
+[sample project](../examples/README.md) with its five papers seeded, as
 the end-to-end tests do, opens each view in headless Chrome at 1200x760
 (the phone at 390x800) and 1.5 times the pixel density, with the Agent
 pane and the console folded, by loading the address that carries the

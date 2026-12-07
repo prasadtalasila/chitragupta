@@ -1,5 +1,7 @@
 # 📐 Plan the outline
 
+**Webapp twin:** [Write a book in the webapp](../web/WRITING-A-BOOK.md).
+
 Status: **tutorial**, step 1 of [Write a book](../WRITE-A-BOOK.md).
 
 **Written for** someone starting a book with this pipeline. **Assumed:**

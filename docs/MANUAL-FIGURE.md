@@ -1,5 +1,8 @@
 # ✍ Hand-drawn figures: correcting or adding a figure on paper
 
+**Webapp twin:**
+[TL;DR summaries and figures in the webapp](web/FIGURES-AND-TLDR.md).
+
 Status: **how-to.**
 
 **Written for** an author who would rather mark a figure with a pen

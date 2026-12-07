@@ -139,7 +139,6 @@ nav:
       - Import library: docs/ZOTERO.md
       - Backing up and moving a project: docs/MIGRATION.md
       - Commands: docs/CLI.md
-      - The webapp: docs/WEBAPP.md
       - Example artefacts: docs/examples/README.md
       - Configuration: docs/CONFIG.md
   - Writing:
@@ -208,7 +207,22 @@ nav:
   - Discovery:
       - Topic discovery: docs/TOPIC-DISCOVERY.md
       - Explore the graph, CLI: docs/EXPLORE-CLI.md
-      - Explore the graph, Web: docs/EXPLORE-WEB.md
+  - In the webapp:
+      - Overview: docs/web/README.md
+      - Getting started:
+          - Quickstart: docs/web/QUICKSTART.md
+          - Import library: docs/web/IMPORT-LIBRARY.md
+      - Writing:
+          - Write a draft: docs/web/WRITING-A-DRAFT.md
+          - Outline and retrieval: docs/web/OUTLINE-AND-RETRIEVAL.md
+          - Write a book: docs/web/WRITING-A-BOOK.md
+          - TL;DR and figures: docs/web/FIGURES-AND-TLDR.md
+          - Iterating on a draft: docs/web/DRAFT-ITERATION.md
+          - Back up a draft: docs/web/BACKUP.md
+      - Review:
+          - Review a draft: docs/web/REVIEW.md
+      - Discovery:
+          - Explore the graph: docs/web/EXPLORE.md
   - Understanding the system:
       - Why this exists: SOUL.md
       - Which guide applies: CLAUDE.md

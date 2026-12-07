@@ -1,5 +1,7 @@
 # ✍ Iterating on a draft
 
+**Webapp twin:** [Iterating on a draft in the webapp](web/DRAFT-ITERATION.md).
+
 Status: **implemented.**
 
 **If you are here to change a draft you wrote weeks ago, read the

@@ -15,7 +15,7 @@ describe.skipIf(!SHOTS)("the docs' Topics screenshots, on a copy of the sample p
 
   afterAll(() => app?.close());
 
-  it("the Topics views at the size and density docs/EXPLORE-WEB.md names, the Agent and the console folded", { timeout: SLOW }, async () => {
+  it("the Topics views at the size and density docs/web/EXPLORE.md names, the Agent and the console folded", { timeout: SLOW }, async () => {
     await page.evaluate(() => localStorage.setItem("chitragupta.layout.corpus.agent.collapsed", "true"));
     await size(page, TOPICS, "wide");
     const topics = async (hash: string, ready: string, name: string, open?: string) => {

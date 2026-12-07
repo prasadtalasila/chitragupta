@@ -1,5 +1,7 @@
 # 📖 Citation provenance
 
+**Webapp twin:** [Review a draft in the webapp](web/REVIEW.md).
+
 Status: **implemented.**
 
 **Written for** anyone reading a provenance report and deciding what to

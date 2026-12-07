@@ -427,7 +427,7 @@ The webapp's Topics views (`chitragupta webapp`, then Corpus › Topics,
 `#/corpus/topics/table`) draw the whole graph as a table or as a canvas,
 and ask the same views `corpus discover` prints: Path asks for the path
 between two pinned topics or why they share no edge, and Disagreements
-for the disagreement grid. [EXPLORE-WEB.md](EXPLORE-WEB.md) covers each
+for the disagreement grid. [web/EXPLORE.md](web/EXPLORE.md) covers each
 view and its terminal twin. It reads the same artefacts
 `--json` reads, through the server's routes, so it cannot disagree with
 the terminal.

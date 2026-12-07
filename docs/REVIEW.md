@@ -1,5 +1,7 @@
 # 🔍 The review layer
 
+**Webapp twin:** [Review a draft in the webapp](web/REVIEW.md).
+
 Status: **reference.**
 
 **Written for** you, after a draft is finished: someone deciding

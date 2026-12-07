@@ -1,5 +1,7 @@
 # 📘 Write a textbook chapter, start to finish
 
+**Webapp twin:** [Write a draft in the webapp](web/WRITING-A-DRAFT.md).
+
 Status: **tutorial.**
 
 **Written for** a lecturer or course author who wants a chapter of
