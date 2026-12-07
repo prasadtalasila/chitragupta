@@ -53,6 +53,7 @@ export const useLayoutStore = defineStore("layout", {
     // On the narrow tier the console is a fold bar until a person opens it there; never saved.
     narrowConsoleOpen: false,
     consoleHeight: Math.max(CONSOLE_MIN, parseWidth(readItem(local(), CONSOLE_HEIGHT_KEY), CONSOLE_HEIGHT)),
+    columnHeight: null as number | null,
     // The pane whose handle a person works. Reka also reports the layout it refits to a group whose width changed
     // before the shell's, collapsing panes on the way to another tier, and the work column's group when the Agent's
     // handle moves; only a person's resize of a pane by its own handle is saved.
@@ -62,6 +63,10 @@ export const useLayoutStore = defineStore("layout", {
     heldYield: null as boolean | null,
   }),
   getters: {
+    consoleMax: (state): number => (state.columnHeight === null ? Infinity : Math.max(CONSOLE_MIN, Math.floor(state.columnHeight / 2))),
+    consoleShownHeight(state): number {
+      return Math.min(state.consoleHeight, this.consoleMax);
+    },
     collapsed(state): Record<SidePane, boolean> {
       return Object.fromEntries(SIDES.map((pane) => [pane, Boolean(state.folds[collapsedKey(pane, state.screen)])])) as Record<SidePane, boolean>;
     },
@@ -142,7 +147,7 @@ export const useLayoutStore = defineStore("layout", {
       writeItem(local(), CONSOLE_OPEN_KEY, String(open));
     },
     setConsoleHeight(px: number): void {
-      this.consoleHeight = Math.max(CONSOLE_MIN, Math.round(px));
+      this.consoleHeight = Math.min(this.consoleMax, Math.max(CONSOLE_MIN, Math.round(px)));
       writeItem(local(), CONSOLE_HEIGHT_KEY, String(this.consoleHeight));
     },
     setCollapsed(pane: SidePane, collapsed: boolean): void {

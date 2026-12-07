@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronUp } from "lucide-vue-next";
-import { computed, ref, watch } from "vue";
+import { useResizeObserver } from "@vueuse/core";
+import { computed, onMounted, ref, watch } from "vue";
 
 import { Button } from "@/components/ui/button";
 import { CONSOLE_MIN, useLayoutStore } from "@/stores/layout";
@@ -11,6 +12,8 @@ const STEP = 16;
 const layout = useLayoutStore();
 const store = useConsoleStore();
 const log = ref<HTMLElement | null>(null);
+const root = ref<HTMLElement | null>(null);
+const column = ref<HTMLElement | null>(null);
 const copied = ref("");
 const narrow = computed(() => layout.tier === "narrow");
 const open = computed(() => layout.consoleShown);
@@ -25,6 +28,9 @@ watch(
   () => (log.value!.scrollTop = log.value!.scrollHeight),
   { flush: "post" },
 );
+
+onMounted(() => (column.value = root.value!.closest<HTMLElement>("[data-work-column]")));
+useResizeObserver(column, ([entry]) => (layout.columnHeight = entry!.contentRect.height));
 
 function toggle(): void {
   layout.setConsoleOpen(!open.value);
@@ -47,12 +53,12 @@ function onKeydown(event: KeyboardEvent): void {
   const by = { ArrowUp: STEP, ArrowDown: -STEP }[event.key];
   if (by === undefined) return;
   event.preventDefault();
-  layout.setConsoleHeight(layout.consoleHeight + by);
+  layout.setConsoleHeight(layout.consoleShownHeight + by);
 }
 
 function onPointerdown(event: PointerEvent): void {
   const startY = event.clientY;
-  const startHeight = layout.consoleHeight;
+  const startHeight = layout.consoleShownHeight;
   const move = (moved: PointerEvent) => layout.setConsoleHeight(startHeight + startY - moved.clientY);
   const up = () => {
     window.removeEventListener("pointermove", move);
@@ -64,15 +70,16 @@ function onPointerdown(event: PointerEvent): void {
 </script>
 
 <template>
-  <section aria-label="Console" data-console class="bg-background flex shrink-0 flex-col border-t">
+  <section ref="root" aria-label="Console" data-console class="bg-background flex shrink-0 flex-col border-t">
     <div
       v-if="open && !narrow"
       role="separator"
       tabindex="0"
       aria-orientation="horizontal"
       aria-label="Resize the console"
-      :aria-valuenow="layout.consoleHeight"
+      :aria-valuenow="layout.consoleShownHeight"
       :aria-valuemin="CONSOLE_MIN"
+      :aria-valuemax="Number.isFinite(layout.consoleMax) ? layout.consoleMax : undefined"
       data-console-handle
       class="bg-border focus-visible:ring-ring h-px cursor-row-resize focus-visible:ring-1 focus-visible:outline-hidden"
       @keydown="onKeydown"
@@ -100,7 +107,7 @@ function onPointerdown(event: PointerEvent): void {
       tabindex="0"
       data-console-log
       :class="['overflow-y-auto px-3 pb-2 font-mono text-xs', narrow && 'max-h-[40vh]']"
-      :style="narrow ? undefined : { height: `${layout.consoleHeight}px` }"
+      :style="narrow ? undefined : { height: `${layout.consoleShownHeight}px` }"
     >
       <p v-if="!store.entries.length" class="text-muted-foreground">Nothing has run yet.</p>
       <article v-for="entry in store.entries" :key="entry.id" class="border-b py-1 last:border-b-0" :data-failed="entry.failed || undefined">
