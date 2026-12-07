@@ -36,7 +36,8 @@ const comparing = ref(false);
 const replacing = ref(false);
 const fill = useFillPrompt();
 let editor: Editor | null = null;
-const key = computed(() => `${props.draft}\n${props.name ?? ""}`);
+// Fixed at mount: an unsaved buffer belongs to the file this editor opened.
+const key = `${props.draft}\n${props.name ?? ""}`;
 const dossier = computed(() => Boolean(props.name));
 
 function setDirty(now: boolean): void {
@@ -57,8 +58,8 @@ const gateSaid = computed(() => {
 
 async function load(): Promise<void> {
   try {
-    const kept = buffers.get(key.value);
-    buffers.delete(key.value);
+    const kept = buffers.get(key);
+    buffers.delete(key);
     const found = kept ?? (await read());
     expect.value = found.expect;
     const { createEditor } = await import("./codemirror");
@@ -133,7 +134,7 @@ function tell(): void {
 
 onMounted(load);
 onBeforeUnmount(() => {
-  if (dirty.value) buffers.set(key.value, { text: editor!.text(), expect: expect.value });
+  if (dirty.value) buffers.set(key, { text: editor!.text(), expect: expect.value });
   editor?.destroy();
 });
 defineExpose({

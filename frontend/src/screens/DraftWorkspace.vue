@@ -126,7 +126,7 @@ useShortcuts((action) => {
     </template>
     <template #flex>
       <PaneSection pane="step" :title="step.id === 'content' ? title : `${step.label} · ${title}`" lead>
-        <StepView ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" @mode="choose" @changed="steps.refresh(draft)" />
+        <StepView :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" @mode="choose" @changed="steps.refresh(draft)" />
       </PaneSection>
     </template>
   </ScreenLayout>
