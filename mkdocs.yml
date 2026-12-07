@@ -127,6 +127,7 @@ exclude_docs: |
 nav:
   - Home: README.md
   - Getting started:
+      - Documentation index: docs/INDEX.md
       - What it does: docs/FEATURES.md
       - The name: docs/NAME.md
       - Demo recording: docs/DEMO.md

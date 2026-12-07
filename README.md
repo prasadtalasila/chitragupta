@@ -37,23 +37,6 @@ dossier, and running the review agenda, against the committed sample
 project." width="840">
 </p>
 
-<p align="center">
-<a href="https://github.com/prasadtalasila/chitragupta/blob/main/docs/EXPLORE-WEB.md"
-><img src="docs/images/discovery/phone.png"
-alt="The webapp's Topics screen on a phone: the Table and Graph switch
-above the table, the Nodes, Edges and Groups controls, and topics
-grouped under a cut of two" width="390"></a>
-<br>
-<sub>The webapp's topic table on a phone, taken before 9.2.0 moved it
-under Corpus › Topics; <a
-href="https://github.com/prasadtalasila/chitragupta/blob/main/docs/EXPLORE-WEB.md"
->docs/EXPLORE-WEB.md</a> walks through its views, and <a
-href="https://github.com/prasadtalasila/chitragupta/blob/main/docs/WEBAPP.md"
->docs/WEBAPP.md</a> through the whole webapp. <a
-href="https://github.com/prasadtalasila/chitragupta/blob/main/docs/DEMO.md"
->docs/DEMO.md</a> has the recording above as video and GIF.</sub>
-</p>
-
 ---
 
 ## 🔑 The one rule
@@ -361,93 +344,9 @@ publisher = {GitHub}
 
 ## 🗂 Documentation
 
-This file is the overview: what the pipeline is, how to get it running,
-and what it needs. Everything else lives in one document per question,
-split by what you are doing: using the pipeline, or working on it.
-Which of those you are doing can change within a session, and the split
-follows the task rather than the person; [CLAUDE.md](CLAUDE.md) is the
-one-screen router for that.
-
-### ▶ Using it
-
-#### 🚀 Getting started
-
-| Document | Answers |
-| --- | --- |
-| [SOUL.md](SOUL.md) | One page: why this exists, the one invariant, and what it refuses to become |
-| [docs/FEATURES.md](docs/FEATURES.md) | What can it do for me? The whole capability surface in one place, written for someone deciding whether it fits: from getting a library in, through topic discovery, drafting and review, to what it deliberately does not do |
-| [docs/DEMO.md](docs/DEMO.md) | What does running it look like? A short recorded pass through the spine, as video and GIF, made against the committed sample project |
-| [docs/GLOSSARY.md](docs/GLOSSARY.md) | The working vocabulary (citekey, ledger, dossier, gate, topic, review aid), each defined by what it is *to you*, grouped by when you first meet it. Read it once and every other document gets easier |
-| [docs/MIGRATION.md](docs/MIGRATION.md) | How do I back up my drafts, restore them, or move a project to another directory, another computer or a container without parsing my library again? |
-| [docs/ZOTERO.md](docs/ZOTERO.md) | How do I get my library and its PDFs into the shape this expects? Includes the attachment-path trap that silently leaves every entry without a PDF |
-| [docs/GENRE.md](docs/GENRE.md) | Which of the twelve skills writes what? How to pick a genre, what each one refuses to do, and why changing an existing draft never goes back through the genre skill |
-| [docs/FIGURE-DRAWER.md](docs/FIGURE-DRAWER.md) | How do I get a figure into a draft? What to ask for, what the `figure-drawer` skill writes, a worked example, and what to do when a figure breaks the PDF |
-| [docs/MANUAL-FIGURE.md](docs/MANUAL-FIGURE.md) | How do I correct a figure with a pen, or add one from a hand sketch? What to photograph, the read-back of your marks, and how unclear marks are handled |
-| [docs/figure-checks/README.md](docs/figure-checks/README.md) | What does a `figure check` finding mean, and how do I fix it? Every rule in one sentence, then a page per family with a faulty and a fixed figure for each |
-| [docs/VERBATIM-DIGEST.md](docs/VERBATIM-DIGEST.md) | How do I get the papers' own words on a topic into one private study file, and how do I know which sentences in it are not the papers'? The `review-digest` skill and the `review digest` aid |
-| [docs/WRITING-PROCESS.md](docs/WRITING-PROCESS.md) | How do I go from a bare corpus to a finished draft, or a whole book, in order? The step-by-step walkthrough tying the rest of this table together |
-| [docs/CLI.md](docs/CLI.md) | What commands are there, what flags does each take, and which interpreter does it need? |
-| [docs/CONFIG.md](docs/CONFIG.md) | What settings exist, what values does each accept, and what is the default? Starts with a minimal `config.toml`. Includes `[parser].backend`, which decides how faithfully your PDFs are read |
-| [DOCKER.md](DOCKER.md) | How do I run this in a container? |
-
-#### 🔭 Understanding the system
-
-| Document | Answers |
-| --- | --- |
-| [CLAUDE.md](CLAUDE.md) | One screen: which of the two agent guides applies to the task you are about to start, and the one rule that binds both |
-| [AGENTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/AGENTS.md) | The rules an agent *drafting with* this pipeline must follow; above all, never fabricate a citekey |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | What runs, what does each part write, which parts are optional, and why do some commands need the venv? |
-| [docs/DIAGRAMS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/DIAGRAMS.md) | The workflow drawn fourteen ways: six by depth, three by genre, three in an appendix, two for topic discovery. Pick the one that matches what you already know |
-| [docs/LADDERS.md](docs/LADDERS.md) | Where does the pipeline choose between two ways of doing one job? Every ladder it walks for you and every tier you pick yourself, and what the bottom rung costs |
-| [docs/RETRIEVAL.md](docs/RETRIEVAL.md) | BM25, embeddings, topic models: which one answers my question, and which is worth building? |
-| [docs/DRAFT-ITERATION.md](docs/DRAFT-ITERATION.md) | What does a draft's dossier hold, and how do I change a draft weeks later without re-running the pipeline that produced it? |
-| [docs/USER-EDITS.md](docs/USER-EDITS.md) | I edited a draft myself, by hand. How do I hand it back so the pipeline picks the edit up cleanly, and what does it check for when I do? |
-| [docs/PROMPTS.md](docs/PROMPTS.md) | What does the prompt sent to the model contain, layer by layer, for a single-context genre skill and for the multi-agent `deep-research` skill, and why don't the two look the same? |
-
-#### ⚙ Choosing settings
-
-| Document | Answers |
-| --- | --- |
-| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | What does each setting *cost*? Every measured figure in one place, organised by setting |
-| [docs/PDF-PARSER.md](docs/PDF-PARSER.md) | Which PDF backend should I use, why were two dropped, and why was each newer candidate not adopted? |
-
-#### 🔍 Reading the output
-
-| Document | Answers |
-| --- | --- |
-| [docs/CITATION-PROVENANCE.md](docs/CITATION-PROVENANCE.md) | What does the provenance report say, and how do I read it? |
-| [docs/PLAGIARISM.md](docs/PLAGIARISM.md) | How much of a draft's wording came from its sources? What the verbatim `overlap`/`scan` checks catch, and (just as important) what they cannot see, since these drafts are LLM-written and the tier that catches a genuine restatement does not run everywhere |
-| [docs/WRITING-STANDARDS.md](docs/WRITING-STANDARDS.md) | What prose standards do the genre skills follow? (Where they come from is in [docs/INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md).) |
-
-### 🤝 Working on it
-
-| Document | Answers |
-| --- | --- |
-| [docs/RENDERING-FLOW.md](docs/RENDERING-FLOW.md) | How does a draft's citation resolve into a rendered bibliography, which of four possible stores does a `.tex` fragment's citation defer to, and what happens to a figure on the way through? |
-| [docs/REJECTION.md](docs/REJECTION.md) | Why is turning a source *down* the judgment this pipeline is most careful about? The reasoning behind a retrieval change that was built and then withdrawn, and what was kept from it |
-| [docs/TOKENS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOKENS.md) | Where do a run's tokens go, which of them get billed once and which get billed every turn, and how do I measure that without paying for a full run? |
-| [docs/DESIGN.md](docs/DESIGN.md) | Why does this refuse what it refuses? The hard constraints, the conflict policy when two runs collide, and the failure analysis behind both |
-| [docs/REQUIREMENTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/REQUIREMENTS.md) | What must a grounded long-form writing system do, how do closed- and open-source tools compare against that bar, and where does this pipeline stand against its own requirement set: what's built, what was measured and declined, and what's left? |
-| [docs/PARALLELISM.md](docs/PARALLELISM.md) | How does the parallel parse work, what is each component for, and what is planned next? |
-| [docs/GROBID-CITATION-GRAPH.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/GROBID-CITATION-GRAPH.md) | **A proposal, not a plan.** What would it take to build a corpus-internal citation graph, and is it worth a JDK and a long-running service? |
-| [docs/TLDR.md](docs/TLDR.md) | What does `chitragupta draft tldr` cache today, and (**parked, not built**) what would it take to generate it unattended: the two-path design, what was measured on the real corpus, and why it's waiting on an acceptance workflow that doesn't exist yet? |
-| [docs/AUTO-IMPROVEMENT.md](docs/AUTO-IMPROVEMENT.md) | **Built, one step declined.** The pipeline assembles its own worklist (`review agenda`) and `agenda-reviser` attempts the mechanical repairs: what was built, and what it has to satisfy. Normative, and carries no argument |
-| [docs/AUTO-IMPROVEMENT-RATIONALE.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTO-IMPROVEMENT-RATIONALE.md) | Why that loop, and where its line falls: why every quality signal here currently ends in prose a human must act on, what a machine may never repair, and the one documented rule this cannot satisfy without the user's approval |
-| [docs/FIGURE-ROADMAP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/FIGURE-ROADMAP.md) | **Proposal.** What has shipped for figures, the figure work still open, and the order to build it in |
-| [docs/HOUSE-STYLE.md](docs/HOUSE-STYLE.md) | Why prose is the axis a machine improves *best*, why a readability score is the wrong target, and which of your preferences should outlive the draft that prompted them |
-| `DEVELOPER.md` (git checkout only; `chitragupta init` deliberately does not scaffold it) | How do I run the tests, where does everything live, and what is unbuilt? |
-| `DOCKER-DEVELOPER.md` (git checkout only) | How are the Docker images themselves built and verified before a release? |
-| `DEVELOPER-AGENTS.md` (git checkout only) | The rules an agent *changing this repo* must follow: test policy, the local check suite, code standards, commit/PR/release conventions |
-| [docs/CODE-STANDARDS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/CODE-STANDARDS.md) | What must the code itself look like? The clean-code checklist mapped rule by rule, the two size rules that are machine-checked as a ratchet, why they count statements rather than lines, and why the rest is left to review |
-| [docs/INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md) | What did this project borrow, and from whom? Every external idea, what was taken, and (where the licence requires it) what was deliberately not |
-
-Every prose document ships in the release archive (everything under
-`docs/`, plus `README.md`, `SOUL.md`, `CLAUDE.md`, `AGENTS.md`,
-`DEVELOPER-AGENTS.md`, `DEVELOPER.md`, `DOCKER.md`, `DOCKER-DEVELOPER.md`
-and `THIRD-PARTY-NOTICES.md`), as do the genre skills in `.claude/`,
-`.agents/` and `.opencode/`. Only this repo's own machinery stays behind:
-`tests/`, `bench/` (the measurement harness and its raw timings), `plans/`,
-`.github/`, `.gitignore` and a few root-level CI and tooling files.
+Everything beyond this overview lives in one document per question.
+[docs/INDEX.md](docs/INDEX.md) lists them all, split by whether you are
+using the pipeline or working on it.
 
 ## 🙏 Acknowledgements
 

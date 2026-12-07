@@ -151,8 +151,8 @@ DOCKER-DEVELOPER.md       how the toolchain and agent images are built and verif
                           automatically and RELEASE_TEMPLATE.md (copied by hand)
 docs/                     reference docs that ship in the release zip -- everything except the
                           root-level ones above, which stay put because they're what a reader looks
-                          for first. README.md's Documentation tables and mkdocs.yml's nav index
-                          them. Every file here carries a status line on its third line,
+                          for first. docs/INDEX.md's tables and mkdocs.yml's nav index them.
+                          Every file here carries a status line on its third line,
                           `Status: **<kind>.**`, so a reader can tell what they are holding before
                           reading it -- one of:
                             tutorial.                a lesson a reader follows start to finish
