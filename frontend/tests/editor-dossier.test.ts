@@ -4,6 +4,7 @@ import { h, ref } from "vue";
 
 import * as client from "@/api/client";
 import DraftEditor from "@/editor/DraftEditor.vue";
+import { useAgentStore } from "@/stores/agent";
 
 import { answer } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
@@ -54,6 +55,18 @@ describe("the editor on a dossier file", () => {
     expect(fetcher.mock.calls.some(([path]) => String(path).startsWith("/api/draft/style"))).toBe(false);
     expect(dirty).toHaveBeenLastCalledWith(false);
     expect(document.body.textContent).not.toContain("The gate");
+  });
+
+  it("offers to tell a bound agent about a saved dossier file, naming the file", async () => {
+    dossierServer(() => answer({ draft: DRAFT, name: "scope.md", expect: "f".repeat(64), snapshot: null, agent_bound: true }));
+    await mountWithApp(DraftEditor, { draft: DRAFT, name: "scope.md" });
+    await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
+    expect(document.body.textContent).not.toContain("has not been told");
+    click("[data-editor-save]");
+    await vi.waitFor(() => expect(document.body.textContent).toContain("The agent bound to this draft has not been told."));
+    expect(document.body.textContent).not.toContain("The gate");
+    [...document.querySelectorAll("button")].find((found) => found.textContent?.trim() === "Tell the agent")!.click();
+    await vi.waitFor(() => expect(useAgentStore().draftText).toContain(`I edited scope.md in the dossier of ${DRAFT}`));
   });
 
   it("reads the file again on a moved file, for Compare", async () => {

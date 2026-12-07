@@ -28,6 +28,7 @@ const saved = ref<DraftSaved | null>(null);
 const findings = ref<Finding[]>([]);
 const styleProblem = ref<string | null>(null);
 const busy = ref(false);
+const agentBound = ref(false);
 const dirty = ref(false);
 // The version on disk after a refused save: what Compare shows and Keep mine replaces.
 const theirs = ref<{ text: string; expect: string } | null>(null);
@@ -90,11 +91,14 @@ async function save(over?: string): Promise<void> {
   try {
     const text = editor!.text();
     if (dossier.value) {
-      expect.value = (await saveDossierFile(props.draft, props.name!, text, over ?? expect.value)).expect;
+      const answered = await saveDossierFile(props.draft, props.name!, text, over ?? expect.value);
+      expect.value = answered.expect;
+      agentBound.value = answered.agent_bound;
       emit("saved", text, null);
     } else {
       saved.value = await saveDraftText(props.draft, text, over ?? expect.value);
       expect.value = saved.value.expect;
+      agentBound.value = saved.value.agent_bound;
       emit("saved", text, saved.value.gate as GatePayload);
     }
     setDirty(false);
@@ -129,7 +133,8 @@ function goto(line: number): void {
 }
 
 function tell(): void {
-  void fill(`I edited ${props.draft} in the webapp's editor and saved it. Read it again before you change it.`, "Told the agent in the prompt box");
+  const edited = props.name ? `${props.name} in the dossier of ${props.draft}` : props.draft;
+  void fill(`I edited ${edited} in the webapp's editor and saved it. Read it again before you change it.`, "Told the agent in the prompt box");
 }
 
 onMounted(load);
@@ -167,10 +172,12 @@ defineExpose({
       <pre class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="Yours">{{ mine }}</pre>
       <pre class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="On disk">{{ theirs.text }}</pre>
     </div>
-    <div v-if="saved" role="status" class="flex flex-col gap-1 text-sm">
-      <p>{{ gateSaid }}</p>
-      <p v-if="saved.snapshot">A snapshot was taken first: {{ saved.snapshot }}.</p>
-      <p v-if="saved.agent_bound">
+    <div v-if="saved || agentBound" role="status" class="flex flex-col gap-1 text-sm">
+      <template v-if="saved">
+        <p>{{ gateSaid }}</p>
+        <p v-if="saved.snapshot">A snapshot was taken first: {{ saved.snapshot }}.</p>
+      </template>
+      <p v-if="agentBound">
         The agent bound to this draft has not been told.
         <Button variant="link" size="sm" @click="tell">Tell the agent</Button>
       </p>
