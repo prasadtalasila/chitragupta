@@ -98,6 +98,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
   });
 
   it(`switches Read and Edit with Ctrl+Shift+E${FIREFOX ? ", over Firefox's own binding" : ""}, and Esc in Edit with nothing unsaved goes back to Read`, async () => {
+    await page.waitForSelector(`${READ} h1`);
     await page.click(`${READ} h1`);
     await pressModeKey(page);
     await modeIs(page, "edit");
