@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { mathml } from "@/document/math";
 import { chip, createRenderer, escapeHtml, type Figure, type ReadContext, renderMarkdown, twinOf } from "@/document/render";
+import { createTexView } from "@/document/tex";
 
 import { FACTORY, OVERVIEW, SYNC } from "./corpus-data";
 
@@ -42,6 +43,8 @@ describe("math", () => {
     ["Ends in $x$", 1],
     ["Ends in $", 0],
     ["A $x $ closed after a space.", 0],
+    ["Pandoc reads \\(s = t\\) as an escaped bracket.", 0],
+    ["Pandoc reads \\[x\\] as an escaped bracket.", 0],
   ])("reads Pandoc's inline dollars in %j", (source, count) => {
     expect(dom(source).querySelectorAll("math").length).toBe(count);
   });
@@ -183,5 +186,19 @@ describe("the Read renderer", () => {
 
   it("builds the same chip for the TeX view", () => {
     expect(chip(OVERVIEW, context())).toContain(`data-citekey="${OVERVIEW}"`);
+  });
+});
+
+describe("the TeX view's math", () => {
+  it("draws \\(…\\) inline as the LaTeX reader does, and leaves an escaped or doubled backslash alone", () => {
+    const parent = document.body.appendChild(document.createElement("div"));
+    const text = ["Let \\(s = t_r - t_w\\) hold.", "Break \\\\[2pt] and \\\\(no\\\\) then \\\\\\(z\\).", "\\\\[3pt] \\[ e \\]"].join("\n");
+    const view = createTexView(parent, text, { titles: {}, unknown: new Set(), figures: {} }, undefined);
+    const inline = [...parent.querySelectorAll(".draft-tex-inline math")].map((found) => found.querySelector("annotation")?.textContent);
+    expect(inline).toEqual(["s = t_r - t_w", "z"]);
+    expect([...parent.querySelectorAll("div.draft-math annotation")].map((found) => found.textContent)).toEqual(["e"]);
+    expect(parent.textContent).toContain("\\\\[2pt] and \\\\(no\\\\)");
+    expect(parent.querySelector(".draft-tex-inline [style], .draft-math [style]")).toBeNull();
+    view.destroy();
   });
 });

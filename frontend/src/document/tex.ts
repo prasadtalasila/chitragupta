@@ -9,7 +9,9 @@ import { mathml } from "./math";
 import { chip, type ReadContext } from "./render";
 
 const HEADING = /^\s*\\(?:part|chapter|section|subsection|subsubsection)\*?[[{]/;
-const MATH = /\\begin\{(equation\*?)\}([\s\S]*?)\\end\{\1\}|\\\[([\s\S]*?)\\\]|(?<!\\)\$\$([\s\S]+?)\$\$|(?<![\\$])\$([^$\n]+?)\$/g;
+// What pandoc's LaTeX reader takes as math. An odd run of backslashes escapes the delimiter: `\\[2pt]` is a line break.
+const MATH =
+  /(?<!(?<!\\)(?:\\\\)*\\)(?:\\begin\{(equation\*?)\}([\s\S]*?)\\end\{\1\}|\\\[([\s\S]*?)\\\]|\$\$([\s\S]+?)\$\$|(?<!\$)\$([^$\n]+?)\$|\\\(([\s\S]*?)\\\))/g;
 const CITE = /\\cite[pt]?\*?(?:\[[^\]]*\]){0,2}\{([^}]*)\}/g;
 
 class HtmlWidget extends WidgetType {
@@ -39,7 +41,8 @@ function widget(from: number, to: number, html: string, block: boolean): Range<D
 function matches(text: string, context: ReadContext): Range<Decoration>[] {
   const found: Range<Decoration>[] = [];
   for (const math of text.matchAll(MATH)) {
-    const [, , environment, bracket, display, inline] = math;
+    const [, , environment, bracket, display, dollar, paren] = math;
+    const inline = dollar ?? paren;
     const tex = environment ?? bracket ?? display ?? inline!;
     found.push(widget(math.index, math.index + math[0].length, mathml(tex.trim(), inline === undefined), inline === undefined));
   }
