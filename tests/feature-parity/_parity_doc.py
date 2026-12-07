@@ -40,8 +40,9 @@ def render(table: Iterable[Row], cases: Iterable, jobs: Iterable[JobCase], no_ro
         f"{len(routes)} of the {len(found)} commands and modes have a route in the webapp; "
         f"{len(found) - len(routes)} do not, and each line says why. A test renders this table "
         "from the parity census in `tests/feature-parity/`, and fails when the two differ. The "
-        "page's own buttons and the routes they post are the webapp's actions table "
-        "(`frontend/src/actions/actions.ts`)."
+        "page's buttons and the routes they post are listed in `frontend/src/workspace/catalogue.ts` "
+        "(a draft's steps), `frontend/src/corpus/views.ts` (the Corpus screen), "
+        "`frontend/src/book/rows.ts` and `frontend/src/actions/actions.ts` (the Book screen)."
     )
     lines = [
         HEADING,

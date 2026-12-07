@@ -2,44 +2,60 @@
 
 Status: **how-to.**
 
-What the webapp's Topics screen does, for whoever is deciding where the
-next draft starts. [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) is the
-reference for how every number is computed;
+What the webapp's Topics views do, under **Corpus › Topics**, for
+whoever is deciding where the next draft starts.
+[TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) is the reference for how every
+number is computed;
 [EXPLORE-CLI.md](EXPLORE-CLI.md) is the terminal twin, and each view
 below names the command that answers the same question there.
 
 The screenshots come from the five-paper
 [sample project](examples/README.md) this repository commits, so a
-five-topic graph stands in for a large one throughout.
+five-topic graph stands in for a large one throughout. They were taken
+before 9.2.0, when Topics was a screen of its own with a **Table |
+Graph** switch in its header. The Corpus menu replaces that switch, and
+Path and Disagreements are views of their own now; the table, the
+canvas and Details still look as the pictures show.
 
-## 🧾 Getting the screen in front of you
+## 🧾 Getting the views in front of you
 
 ```console
 chitragupta webapp
 ```
 
-Open the link it prints, then **Topics** on the landing page or in the
-corpus explorer's header (`#/topics`). Nothing on the screen writes to
-the project: every answer is a read of the topic artefacts.
+Open the link it prints, then **Topics** on the landing page, or
+**Corpus** and then the **Topics** group in its menu. Nothing in these
+views writes to the project: every answer is a read of the topic
+artefacts. [WEBAPP.md](WEBAPP.md) describes the Corpus screen around
+them.
 
-The screen has two views of one state. The **table** (`#/topics`) opens
-first: a sortable list of topics, grouped under the Groups cut. The
-**graph** (`#/topics/graph`) draws the same topics on a canvas. The
-**Table | Graph** switch in the header changes the view and nothing
-else: pins, filters, the cut, the selected topic, the open answer and
-the search text all carry over, both ways, and the table's sort and the
-canvas's zoom and pan are kept for when you come back. All of it is in
-the address too, so a reload or a shared link opens the same state in
-either view. Details for whatever you chose sit in a column beside both
-views, with the Agent in its own column as on every screen.
+The Topics group holds four views of one state:
+
+| View | Address | What it shows |
+| --- | --- | --- |
+| **Table** | `#/corpus/topics/table` | a sortable list of topics, grouped under the Groups cut, and **Seed topic matches** below it |
+| **Graph** | `#/corpus/topics/graph` | the same topics on a canvas |
+| **Path** | `#/corpus/topics/path` | two pinned topics, the path between them or why they share no edge |
+| **Disagreements** | `#/corpus/topics/disagreements` | the disagreement grid, asked for on arriving |
+
+Moving between them in the menu changes the view and nothing else:
+pins, filters, the cut, the selected topic and the search text all
+carry over, and the table's sort and the canvas's zoom and pan are kept
+for when you come back. All of it is in the address too, so a reload or
+a shared link opens the same state. The old addresses still work:
+`#/topics` opens the Table and `#/topics/graph` the Graph, each with its
+query kept. Details for whatever you chose sit in a split beside each
+view, which becomes two tabs, the view's and **Details**, where two
+halves of 380px do not fit. The Agent keeps its own column, as on every
+screen.
 
 ![The table view on a phone: the switch above the table, the Nodes,
 Edges and Groups controls, and topics grouped under a cut of
 two](images/discovery/phone.png)
 
-*Sample project, 390px wide.* On a phone the switch sits above the
-table, the table scrolls sideways for its last columns, and the graph
-view fills the screen with Details in a bottom sheet.
+*Sample project, 390px wide, before 9.2.0.* On a phone the Corpus
+screen's tabs are Corpus (the menu), View and Agent. The table scrolls
+sideways for its last columns, and Details is a tab beside the view.
 
 ## ⚖ What the pipeline computes, and what the webapp computes
 
@@ -82,8 +98,8 @@ their member counts and one bundled edge between
 them](images/discovery/grouped.png)
 
 *Sample project, Groups at 2.* A large graph drawn loose is a hairball,
-so the screen opens at a cut of the stored merge tree of about eight
-groups. In the table each group is a heading over its topics, which
+so the Table and the Graph open at a cut of the stored merge tree of
+about eight groups. In the table each group is a heading over its topics, which
 folds and unfolds; on the canvas each closed group is a grey box with
 its member count. Edges between boxes are bundled, one per group pair
 per family, solid for shared papers and dashed for semantic nearness,
@@ -91,9 +107,9 @@ never fused. Click a box to list its members in Details;
 double-click to open it in place.
 
 When the corpus has papers no topic holds, an **Uncovered · N** button
-lists them, each linking to the reader; it hides itself when there are
-none. Details also holds the stored **Merge hierarchy** when nothing is
-chosen.
+in the Table's and the Graph's toolbar lists them, each linking to the
+reader; it hides itself when there are none. Details also holds the
+stored **Merge hierarchy** when nothing is chosen.
 
 **Terminal:** `chitragupta corpus discover`, and `--groups 8` prints
 this very cut.
@@ -119,18 +135,18 @@ open it.
 topic one hop out, and its papers, brokerage and linked topics in
 Details](images/discovery/ego-rings.png)
 
-*Sample project, "digital twin" pinned and selected.* Type in the
-search box: in the table it filters the rows by label and topic terms;
-on the canvas it offers matching topics, and Enter pins one as a chip.
-In the table, tick a topic's **Pin** box. Pins compose, and grouping is
-suspended while anything is pinned: the canvas lays every topic out in
-rings by its hop from the nearest pin, and the table gains a **Hop**
-column. **Show** chooses one hop ("what is next to this"), two ("what
-would a chapter around this have to cover") or everything reachable.
-Click a topic, in either view, for Details: its papers with their
-ledger entries, each linking to the reader, its stored brokerage per
-family with the reading the terminal prints (theme or bridge?), and its
-linked topics.
+*Sample project, "digital twin" pinned and selected.* In the Table or
+the Graph, type in the search box: in the table it filters the rows by
+label and topic terms; on the canvas it offers matching topics, and
+Enter pins one as a chip. In the table, tick a topic's **Pin** box. Pins
+compose, and grouping is suspended while anything is pinned: the canvas
+lays every topic out in rings by its hop from the nearest pin, and the
+table gains a **Hop** column. **Show** chooses one hop ("what is next to
+this"), two ("what would a chapter around this have to cover") or
+everything reachable. Click a topic, in either view, for Details: its
+papers with their ledger entries, each linking to the reader, its stored
+brokerage per family with the reading the terminal prints (theme or
+bridge?), and its linked topics.
 
 **Terminal:** `chitragupta corpus discover "digital twin"`; `--hops 2`
 for the rings.
@@ -141,8 +157,9 @@ for the rings.
 but share no papers or few, under an inflation slider at
 2.0](images/discovery/disagreement.png)
 
-*Sample project, inflation 2.0.* **Disagreement grid** shows where the
-two families' stored MCL partitions split. Two topics in one semantic
+*Sample project, inflation 2.0.* **Corpus › Topics › Disagreements**
+asks for the disagreement grid as it opens, and shows where the two
+families' stored MCL partitions split. Two topics in one semantic
 cluster that share no papers are a literature that has not met itself,
 which a survey wants to open with. The grid's own **Inflation** slider
 reads another stored partition when you let go of it; the
@@ -158,10 +175,12 @@ canvas and listed hop by hop in Details, each hop with its
 papers](images/discovery/path.png)
 
 *Sample project, "digital twin" and "interoperability standards"
-pinned.* With exactly two pins, the pair row offers **Path · shares
-papers** and **Path · semantic**, never fused into one weight. Details
-lists every hop with its evidence (the shared citekeys, or the bridging
-pair), each linking to the reader, and the canvas draws the path. "No
+pinned.* **Corpus › Topics › Path** has its own search box for pinning,
+and the pins made in the Table or the Graph carry over. With exactly two
+pins, its pair row offers **Path · shares papers** and **Path ·
+semantic**, never fused into one weight. The answer lists every hop
+with its evidence (the shared citekeys, or the bridging pair), each
+linking to the reader, and the Graph draws the path on its canvas. "No
 path over shared papers" is a real answer, and often the interesting
 one. A path is walked over the whole graph whatever the Nodes choice,
 and a hop that leaves the filter says so.
@@ -179,7 +198,8 @@ edge](images/discovery/absence.png)
 topics share two papers and have no overlap edge: two shared papers
 between topics of size 5 and 2 in a five-paper corpus is what chance
 predicts, and the hypergeometric gate refuses edges chance explains.
-**Why no edge?** shows the sentence the terminal prints for the stored
+**Why no edge?**, the Path view's third button, shows the sentence the
+terminal prints for the stored
 refusal (`edges_withheld`), with the gate's threshold, corpus-wide
 whatever the filters.
 
@@ -261,7 +281,9 @@ Each view was opened in `chitragupta webapp` on a copy of the
 [sample project](examples/README.md) with its five papers synced, in
 headless Chrome at 1200x760 (the phone at 390x800) and 1.5 times the
 pixel density, by loading the address that carries the state shown
-(`#/topics/graph?pin=...&ask=path-semantic`, for instance) and, for the
-two pickers, clicking the picker open. No screenshot was edited beyond
+(`#/topics/graph?pin=...&ask=path-semantic`, for instance, which now
+redirects to `#/corpus/topics/graph` with the same query) and, for the
+two pickers, clicking the picker open. They predate 9.2.0's Corpus
+screen and have not been retaken. No screenshot was edited beyond
 `pngquant` compression; every one is reproducible from the committed
 sample project after a `corpus sync` there.

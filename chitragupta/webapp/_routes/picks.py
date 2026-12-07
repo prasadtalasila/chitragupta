@@ -1,7 +1,8 @@
-"""A pick from the Paper pane: `GET /api/draft/dossier/pick-targets`, where
+"""A pick from a paper's passages: `GET /api/draft/dossier/pick-targets`, where
 a pick on a draft can go, and `POST /api/draft/dossier/pick`, which files
-one. The popover the page draws is the pick's confirmation; its `expect`
-covers the outline and the draft, so a change while it was open is 409."""
+one. The page files a pick at once into the outline's cursor section; its
+`expect` covers the outline and the draft, so a change since the page read
+them is 409."""
 
 from pathlib import Path
 from typing import Annotated, TypedDict

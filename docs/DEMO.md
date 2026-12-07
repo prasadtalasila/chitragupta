@@ -7,7 +7,7 @@ the rest of the documentation. The recording makes one pass through the
 spine (corpus sync, topic discovery, an already-drafted unit and its
 dossier, the citation gate, the review agenda, one more review aid), then
 opens the offline topic-graph viewer in a browser. That viewer was
-removed in 9.0.0; the webapp's Topics screen replaces it
+removed in 9.0.0; the webapp's Topics views, under Corpus › Topics, replace it
 ([EXPLORE-WEB.md](EXPLORE-WEB.md)), and the demo-recorder skill now
 records the terminal tour alone, so the next recording ends there. It
 was recorded against the committed sample project ([docs/examples/](examples/README.md)),

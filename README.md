@@ -44,9 +44,12 @@ alt="The webapp's Topics screen on a phone: the Table and Graph switch
 above the table, the Nodes, Edges and Groups controls, and topics
 grouped under a cut of two" width="390"></a>
 <br>
-<sub>The webapp's Topics screen on a phone; <a
+<sub>The webapp's topic table on a phone, taken before 9.2.0 moved it
+under Corpus › Topics; <a
 href="https://github.com/prasadtalasila/chitragupta/blob/main/docs/EXPLORE-WEB.md"
->docs/EXPLORE-WEB.md</a> walks through its views. <a
+>docs/EXPLORE-WEB.md</a> walks through its views, and <a
+href="https://github.com/prasadtalasila/chitragupta/blob/main/docs/WEBAPP.md"
+>docs/WEBAPP.md</a> through the whole webapp. <a
 href="https://github.com/prasadtalasila/chitragupta/blob/main/docs/DEMO.md"
 >docs/DEMO.md</a> has the recording above as video and GIF.</sub>
 </p>
@@ -289,7 +292,7 @@ optional pass over the same corpus that buys four things: layout-aware
 parsing that yields quotable passages, semantic search that finds a
 paper arguing your point in different words, topic modelling over the
 whole corpus, and the topic graph that `corpus discover` and the
-webapp's Topics screen read.
+webapp's Topics views read.
 
 ```bash
 chitragupta enrich --stages docling,embed      # or: python -m chitragupta.enrich --stages docling,embed

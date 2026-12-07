@@ -139,6 +139,7 @@ nav:
       - Import library: docs/ZOTERO.md
       - Backing up and moving a project: docs/MIGRATION.md
       - Commands: docs/CLI.md
+      - The webapp: docs/WEBAPP.md
       - Example artefacts: docs/examples/README.md
       - Configuration: docs/CONFIG.md
   - Writing:

@@ -2,12 +2,13 @@
 
 Status: **reasoning document.**
 
-**Written for** someone changing the webapp's Topics screen
-(`#/topics`, `frontend/src/topics/`), the routes behind it, or the
+**Written for** someone changing the webapp's Topics views (Corpus ›
+Topics: Table, Graph, Path and Disagreements at `#/corpus/topics/<view>`,
+`frontend/src/topics/`), the routes behind them, or the
 `topic-graph` stage that feeds them.
 [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) is the reference for how each
 number is computed, and [EXPLORE-WEB.md](EXPLORE-WEB.md) is the tour of
-what the screen shows. This page records the rules any change has to
+what the views show. This page records the rules any change has to
 keep, and the ideas that were weighed and not built.
 
 ---

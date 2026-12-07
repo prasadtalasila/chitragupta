@@ -4,7 +4,7 @@ Status: **reference.**
 
 Built in full: the `topic-graph` enrichment stage and the analytics it
 stores, the `corpus discover` reader and its views, the precision tier,
-the gold-set benchmark, and the webapp's Topics screen.
+the gold-set benchmark, and the webapp's Topics views (Corpus › Topics).
 [TOPIC-MODELLING.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOPIC-MODELLING.md)
 covers how topics come to exist; this page covers relating them, finding
 them and reading them.
@@ -127,7 +127,7 @@ $ chitragupta corpus discover "cyber replica of a physical system" --json
 ## 📦 The topic graph file, and when to look inside it
 
 You normally never open `content/topic_graph.json`; `corpus discover`
-and the webapp's Topics screen read it for you. `chitragupta enrich --stages
+and the webapp's Topics views read it for you. `chitragupta enrich --stages
 topic-graph` (the seventh and last stage) writes it from the topics
 earlier stages found; if those inputs are missing, or were built under a
 different embedding model, the stage stops and names the stage to re-run.
@@ -423,10 +423,12 @@ need one value per family.
 
 ## 🖼 Seeing the graph
 
-The webapp's Topics screen (`chitragupta webapp`, then `#/topics`)
-draws the whole graph, as a table or as a canvas, and asks the same
-views `corpus discover` prints. [EXPLORE-WEB.md](EXPLORE-WEB.md) covers
-each of its views and its terminal twin. It reads the same artefacts
+The webapp's Topics views (`chitragupta webapp`, then Corpus › Topics,
+`#/corpus/topics/table`) draw the whole graph as a table or as a canvas,
+and ask the same views `corpus discover` prints: Path asks for the path
+between two pinned topics or why they share no edge, and Disagreements
+for the disagreement grid. [EXPLORE-WEB.md](EXPLORE-WEB.md) covers each
+view and its terminal twin. It reads the same artefacts
 `--json` reads, through the server's routes, so it cannot disagree with
 the terminal.
 

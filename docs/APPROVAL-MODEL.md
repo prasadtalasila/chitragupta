@@ -7,8 +7,8 @@ Codex and OpenCode sessions, and for terminal sessions of all three.**
 Code's ask hook, OpenCode's gate plugin and the webapp's agent session,
 which writes the scope file and answers every call with `decide`, are
 in `chitragupta/webapp/agent/`, with the *for this draft* answer, the
-draft selector's binding, the bind snapshot, the gate after every edit
-and the [rollback](DRAFT-ITERATION.md#-rolling-back-a-webapp-session).
+binding a draft's toolbar makes, the bind snapshot, the gate after every
+edit and the [rollback](DRAFT-ITERATION.md#-rolling-back-a-webapp-session).
 The terminal's hook, OpenCode plugin and static rules
 ([issue 1332](https://github.com/prasadtalasila/chitragupta/issues/1332))
 are written by `chitragupta init` and shipped in the release zip; the
@@ -67,8 +67,13 @@ setting fixed when the agent starts.
   project tree. `chitragupta webapp --json` prints its paths. A missing,
   unreadable or unparseable file means `read`, never "anything".
 - **Only a person changes it**: by answering a card with *for this
-  draft*, or by choosing a draft in the top bar's draft selector. The
-  server rewrites the file, and the same agent session carries on.
+  draft*, or with the draft toolbar's **Hand to agent**. Once a draft is
+  bound, that button becomes the menu **Agent writes ▾**, which holds
+  **Take back** (back to `read`) and **Roll back…**. On another draft's
+  toolbar, Hand to agent moves the grant after a confirmation that names
+  both drafts. The Agent pane's header names the bound draft, or says
+  *Reads only*. The server rewrites the file, and the same agent session
+  carries on.
 - With the variable unset, nothing changes. The CLI a person runs
   behaves exactly as it does today.
 
@@ -252,6 +257,13 @@ A file tool may write less than a command:
 `stamp` write it; `outline.md` (the person's picks) and `versions/`
 (what a rollback trusts) are written by commands only. Any other write
 asks as before.
+
+The person, not the agent, may also edit `outline.md` in the webapp, as
+in a text editor: Prepare › Outline's Edit saves it through the
+dossier-file route (`/api/draft/dossier/file`), which refuses a save
+while the bound agent has a turn running. The pick route is unchanged:
+it names a passage by citekey and index and never carries the passage's
+text, so a pick still files only words the parse holds.
 
 **Moving to a draft.** A file write to another draft, or a draft row
 naming one, asks with the reason `first_write` under `read` and

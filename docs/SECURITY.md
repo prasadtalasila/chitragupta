@@ -589,6 +589,33 @@ printed for them:
   a snapshot first. Every save is gated and its result returned. The
   editor, CodeMirror, is loaded only when it opens, and passes its
   runtime styles this page load's style nonce.
+- **A dossier file saves like a draft, with no gate.** `GET` and
+  `POST /api/draft/dossier/file` read and save one of the person's own
+  dossier files, named by `name`: `scope.md`, `outline.md`,
+  `sections.md` or `steering.md`, and nothing else (`422`). The path
+  must resolve inside the dossiers folder, under that draft's own
+  dossier, and a symlink below the project root is refused with `403`.
+  An absent file is `404`, naming the action that creates it (for
+  `outline.md`, Write the outline); a save never creates one. A save
+  is `409` when the file moved since it was read, and while a session
+  bound to that draft has a turn running. When the bytes on disk are
+  not the ones this server last saved, a snapshot of the draft with
+  its dossier is taken first. No save is gated: the citation gate
+  reads the draft, not these files. After a save of `outline.md` the
+  page reads the outline again with `draft dossier outline` and shows
+  its problems, and marks any pick whose citekey the ledger does not
+  hold. So the person may edit `outline.md` as in a text editor, while
+  the pick route above still names a passage and never carries its
+  text.
+- **A draft's figures are served as images only.** `GET
+  /api/draft/figure` serves one file a draft references, as the draft
+  names it: it must resolve inside the draft's own folder, no symlink
+  below the project root (`403`), with the suffix `.png`, `.jpg`,
+  `.jpeg` or `.svg`, or `.txt` for a TikZ figure's ASCII twin, and at
+  most 10 MB. Read fetches each image with the token and shows it
+  through a `data:` URL, which `img-src 'self' data:` already allows;
+  an SVG is shown only in an `<img>`, never inlined, so its scripts
+  never run.
 - **A written file is fetched through `/api/`, with the token.**
   `GET /api/output` serves one file a write produced: a path in
   `content/rendered/` or `content/review/`, or a dossier archive

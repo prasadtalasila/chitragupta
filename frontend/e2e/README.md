@@ -105,7 +105,7 @@ reduced-motion check is Chrome's. The harness accepts each browser's
 name for the session stream's deliberate abort on a reload
 (`net::ERR_ABORTED` in Chrome, `NS_BINDING_ABORTED` in Firefox).
 Firefox also aborts every other request a page still has in flight
-when a reload or navigation leaves it, such as the Corpus pane's list
+when a reload or navigation leaves it, such as Corpus › Search's list
 or collections, and reports each abort just before or just after the
 navigation's own request. The harness accepts such an abort only when
 it is reported back to back with that navigation request, or after it
@@ -248,8 +248,10 @@ the Safari version (Safari, About Safari) in the PR.
      draft's steps, its step and the Agent pane, or switch the bottom tab below
      900px. Safari takes no screenshot: the pane keys use `Ctrl`, not
      `Cmd`.
-   - `Ctrl+Shift+0` goes to the home screen from the explorer, a
+   - `Ctrl+Shift+0` goes to the home screen from Corpus › Search, a
      paper and a draft, with the conversation still in the Agent pane.
+   - ``Ctrl+Shift+` `` (backquote) folds the console under the work
+     column and opens it again; Safari does not take it.
    - `F1` (with `fn` on a laptop keyboard) opens Help, and `Esc` closes
      it with focus back in the prompt box.
    - `Cmd+/` opens the shortcut list, which names `Cmd`, not `Ctrl`.
@@ -270,8 +272,7 @@ the Safari version (Safari, About Safari) in the PR.
 6. Stop the server. From the checkout, seed one paper into the scratch
    project with `CHITRAGUPTA_PROJECT=<scratch project>
    python3 -m tests.webapp.seed_reader_project sample_dt_overview_2024`,
-   start the server again and open
-   `#/draft/content/drafts/notes.md?step=outline&paper=sample_dt_overview_2024`
+   start the server again and open `#/paper/sample_dt_overview_2024`
    after the token in the address. At about 1440 and 375px:
    - `Tab` to the list of passages and `↓` to the third; `Cmd+Enter`
      puts "From sample_dt_overview_2024, page 2 (passage 3 of 4,
@@ -287,7 +288,8 @@ the Safari version (Safari, About Safari) in the PR.
      one, with focus left in the box and Safari's own find-next not
      opening; `Esc` removes every mark and count.
 7. Seed all five papers the same way (no key names them all), start the
-   server again and open `#/corpus?q=twin&sort=year` at about 1440px:
+   server again and open `#/corpus/search?q=twin&sort=year` at about
+   1440px:
    - `Tab` to the table, `↓` to a row and `Enter`: the paper opens
      beside its results list; `↓` twice in the list opens the paper two
      rows on after a short rest;
@@ -299,14 +301,18 @@ the Safari version (Safari, About Safari) in the PR.
      leaves the box;
    - `Cmd+K`, type `fac`, `↓` and `Enter` open the factory paper; with
      the popup open the first `Esc` closes it and leaves the text.
-8. Open `#/draft/content/drafts/notes.md?step=outline` at about 1440
-   and 1024px: `Ctrl+Shift+1` focuses the Corpus list (at 1024px in its
-   drawer), `Ctrl+Shift+2` the Paper pane and `Ctrl+Shift+3` the Agent;
-   on `?step=scope`, `Ctrl+Shift+1` and `2` focus the rail (at 1024px in
-   its sheet) and the step. Open the rail's sheet from the icon strip
-   at 1024px and close it with `Esc`: focus is back on the strip (Y5).
-   At 375px, `↑ ↓ Home End` move along the rail and the book's
-   subway.
+8. Open `#/draft/content/drafts/notes.md` at about 1440 and 1024px:
+   `Ctrl+Shift+1` focuses the step menu (at 1024px in its sheet),
+   `Ctrl+Shift+2` the step and `Ctrl+Shift+3` the Agent. Open a group's
+   sheet from the icon strip at 1024px and close it with `Esc`: focus is
+   back on that icon (Y5). At 375px, `↑ ↓ Home End` move along the step
+   menu and the book's subway.
+9. On the same draft at about 1440px, in Read:
+   - `Ctrl+Shift+E` opens Edit and again goes back to Read; Safari
+     does not take it;
+   - a double-click on a paragraph, or `Enter` on a focused one, opens
+     Edit at that line;
+   - `Esc` in Edit with nothing unsaved goes back to Read.
 
 Record each step as holds or fails, with the Safari version.
 

@@ -171,7 +171,7 @@ named by its real citekey.
 | `corpus discover "digital twin"` (any phrasing) | the nearest topic's papers, their other topics, and the linked topics with the shared papers that link them |
 | `... --groups`, `--clusters`, `--hops`, `--path`, `--compare`, `--why` | broad areas, disagreements between relations, neighbourhoods, chains, side-by-side views, and why two topics have no edge |
 | `... --out` | a topic overview to seed a draft |
-| `chitragupta webapp`, then the Topics screen | the whole graph as a table or a canvas, with every view above one click away |
+| `chitragupta webapp`, then Corpus › Topics | the whole graph as a table or a canvas, the path between two topics and the disagreement grid, each one click away in the menu |
 
 Nothing is generated: relations are computed from shared papers and
 closeness in meaning, and every link names the papers behind it. You
@@ -340,7 +340,7 @@ figures from one the docling stage has not reached
 ### 📄 One paper's passages
 
 `draft paper <citekey>` prints one synced paper's passages in reading
-order, as the webapp's paper pane shows them: each with its page, its
+order, as the webapp's reader shows them: each with its page, its
 label, and, for a quotable passage, the first eight digits of its
 digest. The index and the digest are what `draft dossier pick` names a
 passage by ([CLI.md](CLI.md#-chitragupta-draft-paper)).
@@ -401,6 +401,7 @@ carries the evidence for the topic stages,
 | `--help` everywhere | every layer and command has `--help` in one layout | [CLI.md](CLI.md#-every-command-and-flag) |
 | `chitragupta init` | scaffolds a project directory to draft in | [PACKAGING.md](PACKAGING.md) |
 | `chitragupta doctor` | tells you what is missing and what to type next | [CLI.md](CLI.md) |
+| `chitragupta webapp` | a local browser app over the same commands: a draft in Read or Edit beside its steps, a console showing each command a terminal would run, one Corpus screen and the agent's pane | [WEBAPP.md](WEBAPP.md) |
 | `chitragupta figure sync` | keeps the house figure-style block current in every figure file, and never overwrites one you edited | [CLI.md](CLI.md#-chitragupta-figure-sync) |
 | `chitragupta figure check` | reports every rule one figure file breaks, by rule id, including WCAG 2 contrast; exits 0 whatever it finds | [CLI.md](CLI.md#-chitragupta-figure-check) |
 | `chitragupta figure new` | starts a figure from a layout's scaffold, and never overwrites a figure | [CLI.md](CLI.md#-chitragupta-figure-new) |

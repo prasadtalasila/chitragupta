@@ -580,8 +580,11 @@ its schema change alone is a PATCH.
 97 of the 104 commands and modes have a route in the webapp; 7 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
-own buttons and the routes they post are the webapp's actions table
-(`frontend/src/actions/actions.ts`).
+buttons and the routes they post are listed in
+`frontend/src/workspace/catalogue.ts` (a draft's steps),
+`frontend/src/corpus/views.ts` (the Corpus screen),
+`frontend/src/book/rows.ts` and `frontend/src/actions/actions.ts` (the
+Book screen).
 
 | Command | What it writes | In the webapp |
 | --- | --- | --- |
