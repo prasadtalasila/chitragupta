@@ -11,11 +11,9 @@ below names the command that answers the same question there.
 
 The screenshots come from the five-paper
 [sample project](examples/README.md) this repository commits, so a
-five-topic graph stands in for a large one throughout. They were taken
-before 9.2.0, when Topics was a screen of its own with a **Table |
-Graph** switch in its header. The Corpus menu replaces that switch, and
-Path and Disagreements are views of their own now; the table, the
-canvas and Details still look as the pictures show.
+five-topic graph stands in for a large one throughout. Each shows the
+Corpus screen with its menu on the left, the view, Details beside it,
+and the Agent pane folded to its strip on the right.
 
 ## 🧾 Getting the views in front of you
 
@@ -49,13 +47,14 @@ view, which becomes two tabs, the view's and **Details**, where two
 halves of 380px do not fit. The Agent keeps its own column, as on every
 screen.
 
-![The table view on a phone: the switch above the table, the Nodes,
-Edges and Groups controls, and topics grouped under a cut of
-two](images/discovery/phone.png)
+![Topics · Table on a phone: the Table and Details tabs above the
+filter, the Nodes, Edges and Groups controls, topics grouped under a
+cut of two, and the Corpus, View and Agent tabs at the
+bottom](images/discovery/phone.png)
 
-*Sample project, 390px wide, before 9.2.0.* On a phone the Corpus
-screen's tabs are Corpus (the menu), View and Agent. The table scrolls
-sideways for its last columns, and Details is a tab beside the view.
+*Sample project, 412px wide.* On a phone the Corpus screen's tabs are
+Corpus (the menu), View and Agent. The table scrolls sideways for its
+last columns, and Details is a tab beside the view.
 
 ## ⚖ What the pipeline computes, and what the webapp computes
 
@@ -93,9 +92,9 @@ screen never computes the missing field itself.
 
 ## 🗺 The grouped opening view
 
-![The graph view opened at a cut of two groups: two grey boxes with
-their member counts and one bundled edge between
-them](images/discovery/grouped.png)
+![Topics · Graph at a cut of two groups: two grey boxes with their
+member counts and one bundled dashed edge between them, and Details
+beside the canvas](images/discovery/grouped.png)
 
 *Sample project, Groups at 2.* A large graph drawn loose is a hairball,
 so the Table and the Graph open at a cut of the stored merge tree of
@@ -116,7 +115,8 @@ this very cut.
 
 ## 🎚 The resolution slider
 
-![The table under a cut of three groups, the Groups slider at 3 in the
+![Topics · Table under a cut of three groups, each a heading over its
+topics, with the Groups slider at 3 in the
 toolbar](images/discovery/resolution.png)
 
 *Sample project, Groups at 3.* The Groups slider walks the same merge
@@ -131,8 +131,8 @@ open it.
 
 ## 🞋 Pinning topics: the ego view
 
-![The graph view with "digital twin" pinned at the centre, every other
-topic one hop out, and its papers, brokerage and linked topics in
+![Topics · Graph with "digital twin" pinned at the centre and every
+other topic one hop out, and its brokerage per family and its papers in
 Details](images/discovery/ego-rings.png)
 
 *Sample project, "digital twin" pinned and selected.* In the Table or
@@ -153,8 +153,8 @@ for the rings.
 
 ## 🤝 Where the two families disagree
 
-![Details showing where the families disagree: pairs that talk alike
-but share no papers or few, under an inflation slider at
+![Topics · Disagreements: pairs that talk alike but share no papers or
+few, under an Inflation slider at
 2.0](images/discovery/disagreement.png)
 
 *Sample project, inflation 2.0.* **Corpus › Topics › Disagreements**
@@ -170,12 +170,13 @@ explains the dial.
 
 ## 🛤 The path between two pinned topics
 
-![Two pinned topics with their path over semantic nearness drawn on the
-canvas and listed hop by hop in Details, each hop with its
+![Topics · Graph with two pinned topics and their path over semantic
+nearness drawn on the canvas, the hop listed in Details with its
 papers](images/discovery/path.png)
 
 *Sample project, "digital twin" and "interoperability standards"
-pinned.* **Corpus › Topics › Path** has its own search box for pinning,
+pinned, the semantic path asked for and the Graph open.*
+**Corpus › Topics › Path** has its own search box for pinning,
 and the pins made in the Table or the Graph carry over. With exactly two
 pins, its pair row offers **Path · shares papers** and **Path ·
 semantic**, never fused into one weight. The answer lists every hop
@@ -190,9 +191,9 @@ overlap|semantic`.
 
 ## 🚫 Why is there *no* edge here?
 
-![Two pinned topics with no overlap edge: Details says the two papers
-they share are what chance predicts, so the gate drew no
-edge](images/discovery/absence.png)
+![Topics · Path with two pinned topics and Why no edge? chosen: the
+answer says the two papers they share are what chance predicts, so the
+gate drew no edge](images/discovery/absence.png)
 
 *Sample project, "digital twin" and "anomaly detection" pinned.* These
 topics share two papers and have no overlap edge: two shared papers
@@ -207,11 +208,12 @@ whatever the filters.
 
 ## 💠 Papers as nodes
 
-![Two topics opened into their member papers, drawn as diamonds; a paper
-in both is highlighted as a bridge and its entry is in
-Details](images/discovery/papers.png)
+![Topics · Graph with two topics opened into their member papers, drawn
+as diamonds, the papers in both highlighted as bridges, and one of them
+chosen, its entry and topics in Details](images/discovery/papers.png)
 
-*Sample project, two seed topics opened.* Double-click a topic on the
+*Sample project, "digital twin" and "anomaly detection" opened,
+sample_dt_factory_2022 chosen.* Double-click a topic on the
 canvas, or use **Open papers as nodes** in its Details, and its papers
 join the canvas as diamonds labelled by citekey, with the ledger title
 on hover. A paper in more than one opened topic is drawn once, linked to
@@ -226,8 +228,9 @@ topics.
 
 ## 🏷 Filtering by where a topic came from
 
-![The Nodes picker open over the table, reading "all but emergent",
-with seed, keyword and corroborated ticked](images/discovery/origins.png)
+![The Nodes picker open over Topics · Table, reading "all but
+emergent", with seed, keyword and corroborated
+ticked](images/discovery/origins.png)
 
 *Sample project, emergent unticked.* The **Nodes** picker says its state
 when closed ("all 4 origins", or "all but emergent") and opens to one
@@ -254,8 +257,8 @@ extractor agreed; `corroborated` alone asks for the intersection.
 
 ## 🔗 Filtering by which kind of edge
 
-![The Edges picker open over the graph, reading "semantically near
-only", with one topic pinned and every ring drawn in dashed
+![The Edges picker open over Topics · Graph, reading "semantically near
+only", with "digital twin" pinned and every ring drawn in dashed
 lines](images/discovery/families.png)
 
 *Sample project, one topic pinned at every hop, shared papers off.* The
@@ -277,13 +280,22 @@ reports the two partitions separately.
 
 ## 📷 How the screenshots were made
 
-Each view was opened in `chitragupta webapp` on a copy of the
-[sample project](examples/README.md) with its five papers synced, in
-headless Chrome at 1200x760 (the phone at 390x800) and 1.5 times the
-pixel density, by loading the address that carries the state shown
-(`#/topics/graph?pin=...&ask=path-semantic`, for instance, which now
-redirects to `#/corpus/topics/graph` with the same query) and, for the
-two pickers, clicking the picker open. They predate 9.2.0's Corpus
-screen and have not been retaken. No screenshot was edited beyond
-`pngquant` compression; every one is reproducible from the committed
-sample project after a `corpus sync` there.
+`frontend/e2e/docs-topics-screenshots.test.ts` takes them, and
+`frontend/e2e/docs-screenshots.test.ts` the webapp's other screenshots
+under `docs/images/web/`. It starts
+`chitragupta webapp` on a copy of the
+[sample project](examples/README.md) with its five papers seeded, as
+the end-to-end tests do, opens each view in headless Chrome at 1200x760
+(the phone at 412x800) and 1.5 times the pixel density, with the Agent
+pane and the console folded, by loading the address that carries the
+state shown (`#/corpus/topics/graph?pin=...&ask=path-semantic`, for
+instance) and, for the two pickers, clicking the picker open. From
+`frontend/`, after `npm run build`:
+
+```console
+E2E_DOCS_SHOTS=1 npx vitest run --config vitest.e2e.config.ts e2e/docs-topics-screenshots.test.ts
+```
+
+The normal end-to-end run skips both files. No screenshot was edited
+beyond `pngquant` compression, which the script applies when `pngquant`
+is on `PATH`.

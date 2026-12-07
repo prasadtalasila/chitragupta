@@ -112,6 +112,19 @@ it is reported back to back with that navigation request, or after it
 for a request the old page sent. An abort the page makes itself is
 still a failure, and `app.test.ts` checks both cases.
 
+`docs-screenshots.test.ts` and `docs-topics-screenshots.test.ts` retake
+the documentation's screenshots, `docs/images/web/` and
+`docs/images/discovery/`, on copies of the sample project. Both are
+skipped unless `E2E_DOCS_SHOTS` is set:
+
+```sh
+E2E_DOCS_SHOTS=1 CHITRAGUPTA_PYTHON=../.venv-full/bin/python \
+  npx vitest run --config vitest.e2e.config.ts e2e/docs-screenshots.test.ts e2e/docs-topics-screenshots.test.ts
+```
+
+They compress each picture with `pngquant` when that is on `PATH`.
+Look at every picture before committing it.
+
 ## Browser facts
 
 Measured on 2026-12-02 with chrome-headless-shell 158.0.8127.88 and

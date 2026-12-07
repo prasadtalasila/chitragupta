@@ -1,0 +1,72 @@
+import type { Page } from "puppeteer-core";
+import { afterAll, beforeAll, describe, it } from "vitest";
+
+import { clickText, CORPUS_VIEW, DESKTOP, DISCOVERY, foldConsole, go, PAPERS, PHONE, shot, SHOTS, size, SLOW, TOPICS, WEB } from "./docs-shots";
+import { type App, launch } from "./harness";
+
+describe.skipIf(!SHOTS)("the docs' Topics screenshots, on a copy of the sample project", () => {
+  let app: App;
+  let page: Page;
+
+  beforeAll(async () => {
+    app = await launch({ sample: true, papers: PAPERS, start: "" });
+    page = app.page;
+  }, SLOW);
+
+  afterAll(() => app?.close());
+
+  it("the Topics views at the size and density docs/EXPLORE-WEB.md names, the Agent and the console folded", { timeout: SLOW }, async () => {
+    await page.evaluate(() => localStorage.setItem("chitragupta.layout.corpus.agent.collapsed", "true"));
+    await size(page, TOPICS, "wide");
+    const topics = async (hash: string, ready: string, name: string, open?: string) => {
+      await go(page, hash, ready);
+      await page.reload();
+      await page.waitForSelector(ready, { timeout: SLOW });
+      await foldConsole(page);
+      if (open) {
+        await page.click(open);
+        await page.waitForSelector("[data-choice]");
+      }
+      await shot(page, DISCOVERY, name);
+      if (open) await page.keyboard.press("Escape");
+    };
+    await topics("#/corpus/topics/graph?groups=2", "[data-topic-canvas] canvas", "grouped");
+    await topics("#/corpus/topics/table?groups=3", "[data-topic-row]", "resolution");
+    await topics("#/corpus/topics/graph?pin=digital%20twin&sel=digital%20twin", "[data-topic-canvas] canvas", "ego-rings");
+    await topics("#/corpus/topics/disagreements", "[data-answer-card] [data-semantic-only]", "disagreement");
+    await topics("#/corpus/topics/graph?pin=digital%20twin&pin=interoperability%20standards&ask=path-semantic", "[data-topic-canvas] canvas", "path");
+    await topics("#/corpus/topics/path?pin=digital%20twin&pin=anomaly%20detection&ask=why", "[data-split-first] [data-answer-card] [data-says]", "absence");
+    await topics("#/corpus/topics/graph?open=digital%20twin&open=anomaly%20detection&paper=sample_dt_factory_2022", "[data-topic-canvas] canvas", "papers");
+    await topics("#/corpus/topics/table?origins=seed,keyword,corroborated", "[data-topic-row]", "origins", '[data-picker="Nodes"]');
+    await topics("#/corpus/topics/graph?pin=digital%20twin&edges=semantic&hops=all", "[data-topic-canvas] canvas", "families", '[data-picker="Edges"]');
+    await size(page, PHONE, "narrow");
+    await topics("#/corpus/topics/table?groups=2", "[data-topic-row]", "phone");
+  });
+});
+
+describe.skipIf(!SHOTS)("the docs' sync screenshot, on a copy of the sample project with a slow stand-in pdftotext", () => {
+  let app: App;
+  let page: Page;
+
+  beforeAll(async () => {
+    process.env.PARSER_WORKERS = "2";
+    app = await launch({ sample: true, papers: PAPERS, start: "#/corpus/sync", slow: 8 });
+    page = app.page;
+    await size(page, DESKTOP, "wide");
+  }, SLOW);
+
+  afterAll(async () => {
+    delete process.env.PARSER_WORKERS;
+    await app?.close();
+  });
+
+  it("Maintain › Sync while it runs", { timeout: SLOW }, async () => {
+    await page.waitForSelector(`${CORPUS_VIEW} [data-sync-form]`);
+    await page.locator(`${CORPUS_VIEW} [data-sync-form] input[name="reparse"]`).click();
+    await clickText(page, `${CORPUS_VIEW} [data-sync-form]`, "Start");
+    await page.waitForSelector('[role="dialog"] [data-confirm-option="reparse"]');
+    await clickText(page, '[role="dialog"]', "Confirm and start");
+    await page.waitForFunction(() => /Syncing [2-4] of 5/.test(document.querySelector("[data-status-bar] [data-job-line]")?.textContent ?? ""), { timeout: SLOW });
+    await shot(page, WEB, "sync-desktop");
+  });
+});
