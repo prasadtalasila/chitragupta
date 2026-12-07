@@ -2,7 +2,7 @@ import type { SidePane } from "@/layout/sizes";
 
 export type Screen = "landing" | "corpus" | "reader" | "draft" | "book";
 
-export type Tab = "home" | "corpus" | "view" | "paper" | "steps" | "draft" | "book" | "agent";
+export type Tab = "home" | "corpus" | "view" | "steps" | "draft" | "book" | "agent";
 
 export interface ScreenSpec {
   // The pane that absorbs window changes; it never collapses.
@@ -30,7 +30,7 @@ export const SCREENS: Readonly<Record<Screen, ScreenSpec>> = {
   book: { flex: "stop", side: "subway", tabs: ["book", "agent"], first: "subway", middle: "stop", yields: true },
 };
 
-export const TAB_TITLES: Readonly<Record<Tab, string>> = { home: "Home", corpus: "Corpus", view: "View", paper: "Paper", steps: "Steps", draft: "Draft", book: "Book", agent: "Agent" };
+export const TAB_TITLES: Readonly<Record<Tab, string>> = { home: "Home", corpus: "Corpus", view: "View", steps: "Steps", draft: "Draft", book: "Book", agent: "Agent" };
 
 const OWN: Partial<Record<Screen, Tab>> = { landing: "home", draft: "steps", book: "book" };
 

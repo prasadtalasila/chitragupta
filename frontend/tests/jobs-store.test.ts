@@ -61,11 +61,11 @@ describe("starting", () => {
     const status = useStatusStore();
     const landing = useLandingStore();
     const corpus = useCorpusStore();
+    corpus.summary = { view: "summary" } as never;
     const paper = usePaperStore();
     status.summaryState = "ready";
     landing.state = "ready";
-    corpus.state = "ready";
-    const spied = [vi.spyOn(status, "refresh").mockResolvedValue(), vi.spyOn(landing, "load").mockResolvedValue(), vi.spyOn(corpus, "load").mockResolvedValue(), vi.spyOn(paper, "forget")];
+    const spied = [vi.spyOn(status, "refresh").mockResolvedValue(), vi.spyOn(landing, "load").mockResolvedValue(), vi.spyOn(paper, "forget")];
     await jobs.start("corpus sync", SYNC_BODY);
     await settled();
     expect(jobs.view.job?.state).toBe("ended");
@@ -74,6 +74,7 @@ describe("starting", () => {
     expect(jobs.announcement).toBe("Sync ended: Synced.");
     expect(jobs.lastStale).toEqual([{ citekey: OVERVIEW_KEY, detail: "gone" }]);
     for (const spy of spied) expect(spy).toHaveBeenCalledTimes(1);
+    expect(corpus.summary).toBeNull();
   });
 
   it("announces the start once, and not each line", async () => {

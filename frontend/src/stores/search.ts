@@ -40,7 +40,7 @@ export const useSearchStore = defineStore("search", () => {
     state.value = "loading";
     await corpus.loadSummary();
     const k = sizeOf(corpus.summary?.counts.parsed);
-    return searchCorpus({ q: text, k, chars: SNIPPET_CHARS, collection: corpus.collection });
+    return searchCorpus({ q: text, k, chars: SNIPPET_CHARS });
   }
 
   function deliver(_text: string, outcome: Outcome<RetrieveSearchPayload>): void {
@@ -50,7 +50,6 @@ export const useSearchStore = defineStore("search", () => {
       payload.value = outcome.value;
       problem.value = null;
       state.value = "ready";
-      corpus.top();
       marks.forget();
       said.value = summaryLine(marks.counts.value);
       return;
@@ -69,14 +68,11 @@ export const useSearchStore = defineStore("search", () => {
     state.value = "idle";
     said.value = "";
     marks.forget();
-    corpus.restoreList();
   }
 
   function type(text: string): void {
-    const was = active.value;
     query.value = text;
     if (!active.value) return clear();
-    if (!was) corpus.snapshotList();
     typed.type(text);
   }
 
@@ -84,5 +80,5 @@ export const useSearchStore = defineStore("search", () => {
     if (active.value) typed.type(query.value);
   }
 
-  return { query, state, problem, payload, active, busy, terms, count, said, ...marks, type, clear, refresh, retry: refresh };
+  return { query, state, problem, payload, active, busy, terms, count, said, ...marks, type, clear, retry: refresh };
 });

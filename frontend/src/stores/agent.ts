@@ -30,7 +30,7 @@ export const useAgentStore = defineStore("agent", {
     // Why the last answer to this card was refused, shown beside its buttons.
     cardNotice: null as { request: string; text: string } | null,
     sending: false,
-    // The draft selector's choice in flight, and why the last choice was refused.
+    // A hand-over or take-back in flight, and why the last one was refused.
     choosing: false,
     scopeNotice: null as string | null,
     rolling: false,
@@ -180,7 +180,7 @@ export const useAgentStore = defineStore("agent", {
       }
       this.cardNotice = { request, text: noticeOf(error) };
     },
-    // The server's session event moves the selector; a refusal leaves it where it was.
+    // The server's session event moves the grant; a refusal leaves it where it was.
     async bind(draft: string | null): Promise<void> {
       if (this.choosing) return;
       this.choosing = true;

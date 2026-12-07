@@ -7,8 +7,6 @@ import validateSearch from "@/api/generated/draft/retrieve/search.validate.js";
 // The CLI's options, one to one; the core's own precedence decides which view answers.
 export interface LedgerQuery {
   list?: boolean;
-  status?: string | null;
-  collection?: string | null;
   collections?: boolean;
 }
 
@@ -16,7 +14,6 @@ export interface SearchQuery {
   q: string;
   k: number;
   chars: number;
-  collection: string | null;
 }
 
 function queryOf(entries: [string, string | number | boolean | null | undefined][]): string {
@@ -27,11 +24,11 @@ function queryOf(entries: [string, string | number | boolean | null | undefined]
 }
 
 export function getLedger(asked: LedgerQuery): Promise<LedgerPayload> {
-  const query = queryOf([["list", asked.list], ["status", asked.status], ["collection", asked.collection], ["collections", asked.collections]]);
+  const query = queryOf([["list", asked.list], ["collections", asked.collections]]);
   return getPayload(`/api/corpus/ledger${query}`, validateLedger);
 }
 
 export function searchCorpus(asked: SearchQuery): Promise<RetrieveSearchPayload> {
-  const query = queryOf([["q", asked.q], ["k", asked.k], ["chars", asked.chars], ["collection", asked.collection]]);
+  const query = queryOf([["q", asked.q], ["k", asked.k], ["chars", asked.chars]]);
   return getPayload(`/api/draft/retrieve/search${query}`, validateSearch);
 }

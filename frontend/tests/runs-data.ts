@@ -30,25 +30,7 @@ export const VIEW: ReadView = {
   optional: [],
 };
 
-export const GATE_VIEW: ReadView = {
-  path: "/api/draft/gate",
-  leaf: "draft gate",
-  fields: { draft: "paths" },
-  only: { book: "The CLI gates the book's rendered book.tex by its path." },
-  single: ["draft"],
-  optional: ["draft"],
-};
-
 export const LIST_VIEW: ReadView = { path: "/api/draft/dossier/list", leaf: "draft dossier list", fields: {}, only: {}, single: [], optional: [] };
-
-export const COVERAGE_VIEW: ReadView = {
-  path: "/api/review/coverage",
-  leaf: "review coverage",
-  fields: { draft: "draft", query: "queries", k: "k" },
-  only: {},
-  single: [],
-  optional: [],
-};
 
 export const DOCTOR_VIEW: ReadView = { path: "/api/doctor", leaf: "doctor", fields: {}, only: {}, single: [], optional: [] };
 
