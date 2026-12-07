@@ -26,7 +26,7 @@ type EditorApi = Scrolling & { goto(line: number): void };
 
 // `name`: one of the dossier's own files; none is the draft.
 const props = defineProps<{ draft: string; name?: string | null; mode: Mode }>();
-const emit = defineEmits<{ mode: [mode: Mode]; saved: [gate: GatePayload | null] }>();
+const emit = defineEmits<{ mode: [mode: Mode]; saved: [gate: GatePayload | null]; dirty: [dirty: boolean] }>();
 const layout = useLayoutStore();
 const gates = useGateMarksStore();
 const root = ref<HTMLElement | null>(null);
@@ -116,7 +116,7 @@ defineExpose({ fits, reload: load, editAt });
     </Tabs>
     <div :class="['grid min-h-0 flex-1 gap-2', sideBySide ? 'grid-cols-2' : 'grid-cols-1']" data-document :data-mode="mode">
       <div v-if="opened" v-show="editShown" data-edit-side class="flex min-h-0 flex-col" @keydown="onKeydown">
-        <DraftEditor ref="editor" :draft="draft" :name="name" @saved="saved" @dirty="dirty = $event" @scrolled="follow(editor, reader)" />
+        <DraftEditor ref="editor" :draft="draft" :name="name" @saved="saved" @dirty="(dirty = $event), emit('dirty', $event)" @scrolled="follow(editor, reader)" />
       </div>
       <div v-show="readShown" data-read-side class="min-h-0 overflow-hidden rounded-md border">
         <p v-if="problem" role="status" class="p-3 text-sm">{{ problem }}</p>

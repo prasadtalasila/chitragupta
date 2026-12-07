@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { defaultDraft, lastSection, LAST_SECTIONS, preselected, remember, saidOf } from "@/paper/pick";
+import { saidOf } from "@/paper/pick";
 import ToastNote from "@/shell/ToastNote.vue";
 import { useShellStore } from "@/stores/shell";
 
@@ -8,7 +8,6 @@ import { mountWithApp, unmountAll } from "./helpers";
 import { articles, FACTORY, OVERVIEW, pickButtons, reader, settle, stubPage } from "./paper-dom";
 
 const SURVEY = "content/drafts/survey.md";
-const NOTES = "content/drafts/notes.md";
 const SECTIONS = ["1. Introduction", "2. Keeping the twin true", "3. Gaps"].map((heading, index) => ({
   number: index + 1,
   heading,
@@ -38,6 +37,13 @@ describe("Pick on a passage", () => {
     expect(articles()[1]?.textContent).toContain("Pick");
   });
 
+  it("draws no Pick without an outline beside the paper", async () => {
+    await reader(OVERVIEW, null);
+    articles()[1]?.click();
+    await settle();
+    expect(pickButtons()).toEqual([]);
+  });
+
   it("keeps Pick disabled on a whole page, with why", async () => {
     await reader(FACTORY);
     articles()[0]?.click();
@@ -51,32 +57,7 @@ describe("Pick on a passage", () => {
 
 });
 
-describe("the pick's own helpers", () => {
-  it("defaults to the screen's draft, then the bound one, then the last one picked into", () => {
-    expect(defaultDraft(null, null)).toBeNull();
-    remember(SURVEY, "Gaps");
-    expect(defaultDraft(null, null)).toBe(SURVEY);
-    expect(defaultDraft(null, NOTES)).toBe(NOTES);
-    expect(defaultDraft("content/drafts/a.md", NOTES)).toBe("content/drafts/a.md");
-    expect(lastSection(SURVEY)).toBe("Gaps");
-    expect(lastSection(NOTES)).toBeNull();
-  });
-
-  it("reads a damaged memory as none", () => {
-    localStorage.setItem(LAST_SECTIONS, "[1]");
-    expect(lastSection(SURVEY)).toBeNull();
-    localStorage.setItem(LAST_SECTIONS, "{");
-    expect(lastSection(SURVEY)).toBeNull();
-    localStorage.setItem(LAST_SECTIONS, '{"content/drafts/survey.md": 3}');
-    expect(lastSection(SURVEY)).toBeNull();
-  });
-
-  it("preselects the last section used, else the first, else none", () => {
-    expect(preselected(SECTIONS, SECTIONS[2]!.heading)).toBe(SECTIONS[2]!.heading);
-    expect(preselected(SECTIONS, "Gone")).toBe(SECTIONS[0]!.heading);
-    expect(preselected([], null)).toBeNull();
-  });
-
+describe("the pick's own words", () => {
   it("says where a pick went, or that it was already there", () => {
     expect(saidOf(picked() as never)).toBe("✓ Picked into §2 2. Keeping the twin true");
     expect(saidOf(picked({ added: false }) as never)).toBe("Already picked under §2: nothing added");
@@ -100,8 +81,9 @@ describe("the toast", () => {
     await settle();
     vi.advanceTimersByTime(8000);
     expect(shell.toast).toBeNull();
-    shell.toast = { text: "Fourth", action: "Open outline", to: "/" };
+    shell.toast = { text: "Fourth" };
     await settle();
+    expect(document.querySelectorAll("[data-toast] button")).toHaveLength(1);
     (document.querySelector('[aria-label="Dismiss"]') as HTMLButtonElement).click();
     expect(shell.toast).toBeNull();
     vi.useRealTimers();

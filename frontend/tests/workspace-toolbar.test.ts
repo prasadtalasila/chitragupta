@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { h, ref } from "vue";
 
 import AgentGrant from "@/agent/AgentGrant.vue";
 import DraftTree from "@/landing/DraftTree.vue";
+import type { DossierEntry } from "@/api/generated/draft/dossier/list";
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import { useAgentStore } from "@/stores/agent";
 import { useConsoleStore } from "@/stores/console";
@@ -173,17 +175,24 @@ describe("the draft's toolbar", () => {
     expect(agent.scopeNotice).toBe("the agent is still working");
   });
 
-  it("chooses a draft from the tree in its choosing form", async () => {
-    const chosen = vi.fn();
-    await mountWithApp(DraftTree, { entries: LIST.dossiers.filter((entry) => entry.draft !== null), mode: "choose", chosen: FAILING, label: "Drafts", onChoose: chosen });
+  it("opens a draft from the tree, folds a group from the keyboard, and keeps the fold when the list loads again", async () => {
+    const opened = vi.fn();
+    const entries = ref<DossierEntry[]>([]);
+    await mountWithApp({ setup: () => () => h(DraftTree, { entries: entries.value, label: "Drafts", onOpen: opened }) });
+    entries.value = LIST.dossiers.filter((entry) => entry.draft !== null);
     await settle();
     treeItem(PASSING_TITLE).click();
     await settle();
-    expect(chosen).toHaveBeenCalledWith(PASSING);
+    expect(opened).toHaveBeenCalledWith(PASSING, PASSING_TITLE);
     const group = document.querySelector<HTMLElement>('[role="treeitem"][aria-expanded="true"]')!;
     group.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await settle();
     expect(group.getAttribute("aria-expanded")).toBe("false");
+    const expanded = () => document.querySelectorAll('[role="treeitem"][aria-expanded="true"]').length;
+    const before = expanded();
+    entries.value = [...entries.value];
+    await settle();
+    expect(expanded()).toBe(before);
   });
 
   it("disables Hand to agent with no session", async () => {

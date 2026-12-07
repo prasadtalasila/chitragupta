@@ -135,7 +135,7 @@ describe("AppShell", () => {
     const { router } = await shellAt(375);
     await router.replace({ path: router.currentRoute.value.path, query: { ...router.currentRoute.value.query, pane: "agent" } });
     await settle();
-    expect(document.querySelector('[role="tablist"]')?.getAttribute("aria-label")).toBe("Screens");
+    expect(document.querySelector('[role="tablist"][aria-label="Screens"]')).not.toBeNull();
     key({ code: "Digit2", key: "@", ctrlKey: true, shiftKey: true });
     await settle();
     expect(router.currentRoute.value.query.pane).toBe("draft");

@@ -13,8 +13,8 @@ export interface PickBody {
   expect: string;
 }
 
-export function getPickTargets(draft: string | null): Promise<PickTargetsAnswer> {
-  return getPayload(`/api/draft/dossier/pick-targets${draft ? `?${new URLSearchParams({ draft })}` : ""}`, validateTargets);
+export function getPickTargets(draft: string): Promise<PickTargetsAnswer> {
+  return getPayload(`/api/draft/dossier/pick-targets?${new URLSearchParams({ draft })}`, validateTargets);
 }
 
 export async function postPick(body: PickBody): Promise<Picked> {

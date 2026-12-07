@@ -68,3 +68,8 @@ export function rowsKey(state: ExplorerQuery): string {
 export function emptyQuery(): ExplorerQuery {
   return parseQuery({});
 }
+
+export function readerQuery(state: ExplorerQuery, current: LocationQuery): LocationQueryRaw {
+  const section = text(current.section);
+  return section === null ? toQuery(state) : { ...toQuery(state), section };
+}

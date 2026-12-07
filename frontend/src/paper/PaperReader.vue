@@ -71,10 +71,10 @@ defineExpose({
 
 <template>
   <div class="flex h-full min-h-0 flex-col" :aria-busy="view === 'loading' || undefined">
-    <header class="mb-2 flex shrink-0 items-start gap-2">
+    <header class="mb-2 flex shrink-0 flex-wrap items-start gap-2">
       <slot name="start" />
-      <div class="min-w-0 flex-1">
-        <h3 class="text-base font-semibold">{{ payload?.title ?? payload?.citekey ?? citekey }}</h3>
+      <div class="min-w-0 flex-1 basis-48">
+        <h3 class="text-base font-semibold break-words">{{ payload?.title ?? payload?.citekey ?? citekey }}</h3>
         <p class="text-muted-foreground text-xs">
           {{ payload ? `${payload.citekey} · ${countOf(payload)}` : citekey }}
         </p>

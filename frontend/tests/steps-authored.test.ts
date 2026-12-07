@@ -56,6 +56,20 @@ describe("tier-4 writes on the draft's steps", () => {
     await vi.waitFor(() => expect(calls(next.fetcher, "/api/draft/references")).toBe(1));
   });
 
+  it("logs a retrieval search through its confirmation and reads the steps again", async () => {
+    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=retrieval");
+    (document.querySelector('[data-retrieval-logs] [data-run="POST /api/draft/retrieve/search/log"]') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(document.querySelector("#command-field-query")).not.toBeNull());
+    const input = document.querySelector<HTMLInputElement>("#command-field-query")!;
+    input.value = "twin";
+    input.dispatchEvent(new Event("input"));
+    const before = calls(fetcher, "steps=true");
+    await submit();
+    await go();
+    await vi.waitFor(() => expect(calls(fetcher, "/api/draft/retrieve/search/log")).toBe(1));
+    await vi.waitFor(() => expect(calls(fetcher, "steps=true")).toBe(before + 1));
+  });
+
   it("sends nothing when a confirmation is cancelled", async () => {
     const { fetcher } = await stepsAt(observer, 1440, {}, "?step=references");
     await submit();

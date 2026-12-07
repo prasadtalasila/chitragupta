@@ -76,7 +76,7 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     await page.locator('[role="tab"]::-p-text(Agent)').click();
     await page.waitForFunction(() => location.hash.includes("pane=agent"));
     expect(await visiblePanes(page)).toEqual(["agent"]);
-    expect(await page.$eval('[role="tablist"]', (list) => list.getAttribute("aria-label"))).toBe("Screens");
+    expect(await page.$('[role="tablist"][aria-label="Screens"]')).not.toBeNull();
     await page.locator('[role="tab"]::-p-text(Steps)').click();
     await page.waitForFunction(() => !location.hash.includes("pane=agent"));
   });

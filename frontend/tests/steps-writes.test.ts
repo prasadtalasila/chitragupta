@@ -30,7 +30,7 @@ describe("the output steps' writes", () => {
     expect(document.querySelector('[aria-label="Open survey.pdf"]')).not.toBeNull();
     expect(document.querySelector("[data-run-file]")).toBeNull();
     const [, init] = fetcher.mock.calls.find(([path]) => path === "/api/draft/render")! as unknown as [string, RequestInit];
-    expect(JSON.parse(String(init.body))).toEqual({ input_path: DRAFT });
+    expect(JSON.parse(String(init.body))).toEqual({ input_path: DRAFT, output_format: "pdf" });
     expect(calls(fetcher, "steps=true")).toBe(before + 1);
     expect(useConsoleStore().last!.text).toContain("Format: pdf");
     expectNoNumberedReference();

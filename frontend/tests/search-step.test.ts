@@ -124,7 +124,7 @@ describe("marks and counts", () => {
     useSearchStore().type("asset");
     await vi.advanceTimersByTimeAsync(DELAY);
     await frame();
-    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const tabs = [...document.querySelectorAll('[role="tablist"][aria-label="Screens"] [role="tab"]')];
     expect(tabs.map((tab) => tab.querySelector("[data-count-badge]")?.textContent)).toEqual([undefined, undefined, "3"]);
     expect(tabs.map(nameOf)).toEqual(["Home", "Corpus", "Agent, 3 matches"]);
   });

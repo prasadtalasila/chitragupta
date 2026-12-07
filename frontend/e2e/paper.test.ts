@@ -141,7 +141,7 @@ describe("the Paper pane, on the sample project's papers", () => {
     expect(await overlaps(page)).toBe(0);
   });
 
-  it.each(["light", "dark"])("fills the pane with a passage's lines, up to the measure, in the %s theme", async (theme) => {
+  it.each(["light", "dark"])("fills the paper's half of the pane with a passage's lines, up to the measure, in the %s theme", async (theme) => {
     await page.evaluate((mode) => localStorage.setItem("chitragupta.theme", mode), theme);
     await page.reload();
     await atWidth(page, 1440, "wide");
@@ -154,9 +154,9 @@ describe("the Paper pane, on the sample project's papers", () => {
     await atWidth(page, 3840, "wide");
     await page.waitForSelector('[data-pane="list"]', { visible: true });
     const wide = await longestText(page);
-    expect(wide.width).toBeCloseTo(wide.measure, 0);
-    expect(wide.room).toBeGreaterThan(wide.measure);
-    expect(Math.max(...(await lineLengths(page)))).toBeGreaterThan(150);
+    expect(wide.width).toBeCloseTo(Math.min(wide.room, wide.measure), 0);
+    expect(wide.width).toBeGreaterThan(narrow.width);
+    expect(Math.max(...(await lineLengths(page)))).toBeGreaterThan(80);
     await atWidth(page, 1440, "wide");
   });
 

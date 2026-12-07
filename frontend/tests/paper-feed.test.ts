@@ -16,6 +16,7 @@ import {
   scroll,
   settle,
   stubPage,
+  SECTION,
   SYNC,
   text,
 } from "./paper-dom";
@@ -38,7 +39,7 @@ describe("choosing a passage", () => {
     const pick = pickButtons()[0] as HTMLButtonElement;
     expect(articles()[1]?.contains(pick)).toBe(true);
     expect(pick.getAttribute("aria-disabled")).toBeNull();
-    expect(pick.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(pick.textContent?.trim()).toBe(`Pick → ${SECTION}`);
     expect(usePaperStore().selected[OVERVIEW]).toBe(1);
   });
 

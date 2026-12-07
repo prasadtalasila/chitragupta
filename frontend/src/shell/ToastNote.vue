@@ -35,7 +35,7 @@ function go(to: string): void {
   <div role="status" aria-live="polite" class="pointer-events-none fixed inset-x-0 bottom-16 z-50 flex justify-center px-4">
     <div v-if="shell.toast" data-toast class="bg-foreground text-background pointer-events-auto flex items-center gap-3 rounded-md px-3 py-2 text-sm shadow-md">
       <span>{{ shell.toast.text }}</span>
-      <Button variant="secondary" size="sm" @click="go(shell.toast.to)">{{ shell.toast.action }}</Button>
+      <Button v-if="shell.toast.action" variant="secondary" size="sm" @click="go(shell.toast.to!)">{{ shell.toast.action }}</Button>
       <Button variant="ghost" size="sm" aria-label="Dismiss" class="text-background" @click="shell.toast = null">×</Button>
     </div>
   </div>

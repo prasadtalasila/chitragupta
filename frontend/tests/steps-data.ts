@@ -2,7 +2,7 @@ import { vi } from "vitest";
 
 import type { DossierStatusPayload, StepsEntry, StepStage, StepTask } from "@/api/generated/draft/dossier/status";
 
-import { answer, ledgerAnswer } from "./corpus-data";
+import { answer, ledgerAnswer, searchAnswer } from "./corpus-data";
 import { served } from "./paper-dom";
 
 export const DRAFT = "content/drafts/dt-overview/survey.md";
@@ -153,6 +153,7 @@ const WRITTEN: Record<string, unknown> = {
   "/api/draft/render": RENDERED,
   "/api/draft/evidence": EVIDENCE,
   "/api/draft/diff/redline": REDLINED,
+  "/api/draft/retrieve/search/log": { payload: { ...searchAnswer("twin"), logged: "content/dossiers/dt-overview/survey/searches.md" }, snapshot: null, gate: null },
 };
 
 function pick(value: unknown, fallback: unknown) {
