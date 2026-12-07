@@ -312,3 +312,32 @@ These are real webapp screenshots from PR #1425 on a copy of the sample project,
 ![Retrieval: Add to queries disabled](wireframes/screens/1423/c-retrieval-add-query-disabled.png)
 
 **Retrieval.** The same problem: "Add to … queries" is disabled with the same reason.
+
+## #1423 demo recordings (2026-12-07)
+
+Recorded from PR #1425's branch with the `demo-recorder` skill, each on a throwaway copy of the sample project. The owner chooses which of these go into `docs/DEMO.md` and the README.
+
+**CLI tour** (36 numbered steps, from `pip install` to `review verbatim overlap`; 80×32 terminal, retimed):
+
+| File | Length | Size |
+| --- | --- | --- |
+| [cli.mp4](demo/1423/cli.mp4) (704×648) | 1:48 | 3.7 MB |
+| [cli.webm](demo/1423/cli.webm) (704×648) | 1:48 | 1.4 MB |
+| [cli.gif](demo/1423/cli.gif) (691×647) | 1:48 | 5.4 MB |
+| [cli.svg](demo/1423/cli.svg) (animated, svg-term) | 2:19 | 0.3 MB |
+
+**Webapp tour, desktop** (1408×1296 viewport at scale 1): Home and the Agent/Read/Edit dialog; Read with citation chips, Edit, Side by side; Gate and Stamp in the console; Guided, Advanced and + Add a step with a Dossier step ticked; Outline with Skeleton and Pick; Retrieval with Pick and Add to queries; Discard outline changes; Review › Verbatim and Report; Render; Snapshot; Hand to agent with a stand-in agent's edit, then Agent writes ▾ › Take back; Corpus › Ledger, Search and the reader's draft selector; Topics Table, Graph, Path and Disagreements; a re-parse Sync running into the Book screen. Waits on the server are sped up ×4 and say so.
+
+| File | Length | Size |
+| --- | --- | --- |
+| [webapp-desktop.mp4](demo/1423/webapp-desktop.mp4) (1408×1296) | 3:33 | 5.7 MB |
+| [webapp-desktop.webm](demo/1423/webapp-desktop.webm) (1408×1296) | 3:33 | 6.7 MB |
+| [webapp-desktop.gif](demo/1423/webapp-desktop.gif) (704 wide, 6 fps) | 3:33 | 4.7 MB |
+
+**Webapp tour, narrow** (704×648 viewport at scale 2, so 1408×1296 frames): the same flow through the tabs where the layout differs: Home and the dialog, the Draft tab's Read and Edit, Gate and the folded console, the Steps tab, Outline's Paper and Outline tabs with Skeleton and Pick, the Agent tab with a stand-in turn and Take back, the Corpus tab, Topics Table and Graph, and the Book screen.
+
+| File | Length | Size |
+| --- | --- | --- |
+| [webapp-narrow.mp4](demo/1423/webapp-narrow.mp4) (1408×1296) | 1:36 | 0.9 MB |
+| [webapp-narrow.webm](demo/1423/webapp-narrow.webm) (1408×1296) | 1:36 | 1.0 MB |
+| [webapp-narrow.gif](demo/1423/webapp-narrow.gif) (704 wide, 6 fps) | 1:36 | 2.4 MB |
