@@ -12,6 +12,7 @@ const SCROLLER = "[data-results-scroller]";
 const LIST = "[data-reader-list]";
 const LISTED = "q=twin&status=parsed&sort=year";
 const SHORT = 560;
+const DRAFTS_LISTED = "[data-draft-chooser] option:nth-child(2)";
 
 // A new screen's heading takes focus a tick after the route changes: wait for it before moving focus.
 async function visit(page: Page, hash: string, screen: string): Promise<void> {
@@ -103,6 +104,7 @@ describe("R1 and its ways back, on the sample project's papers", () => {
 
   it("keeps its list on a reload", async () => {
     await visit(page, `#/paper/${SYNC}?q=twin&sel=${SYNC}`, "reader");
+    await page.waitForSelector(DRAFTS_LISTED);
     await page.reload();
     await page.waitForSelector(`${LIST} [aria-current="true"][data-citekey="${SYNC}"]`);
     expect(await page.$$eval(`${LIST} [role="option"]`, (rows) => rows.length)).toBe(4);
@@ -134,6 +136,7 @@ describe("R1 and its ways back, on the sample project's papers", () => {
     await page.setViewport({ width: 1440, height: 900 });
     await page.evaluate((mode) => localStorage.setItem("chitragupta.theme", mode), theme);
     await page.evaluate((to) => (location.hash = to), `#/paper/${OVERVIEW}?q=twin&sel=${OVERVIEW}`);
+    await page.waitForSelector(DRAFTS_LISTED);
     await page.reload();
     await page.waitForSelector(`${LIST} [aria-current="true"]`);
     await textOf(page, '[data-pane="paper"]', "passages");
