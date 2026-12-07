@@ -79,6 +79,10 @@ a phrase, and gives the PDF page the phrase is on. The
 tiers each check runs, and what none of them can see, are
 [PLAGIARISM.md](../PLAGIARISM.md)'s.
 
+![Review › Verbatim: the filed scan's Markdown, TeX, PDF and JSON files,
+each with Download and the PDF with Open, above the scan report shown
+read-only](../images/web/verbatim-desktop.png)
+
 ## ⏱ What the review costs
 
 The same as in a terminal:

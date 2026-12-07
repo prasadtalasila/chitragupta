@@ -69,6 +69,11 @@ outline changes**, which asks first, drops the edits and enables Pick
 and Add again; `outline.md` is not written. Where two halves of 380px do
 not fit, the split becomes the tabs Paper | Outline.
 
+![Prepare › Outline with unsaved outline edits: "Save or discard the
+outline first" and Discard outline changes above the outline, and a
+passage's Pick button disabled with that reason as its
+tooltip](../images/web/outline-discard-desktop.png)
+
 ## 📖 Picking from the reader
 
 Opening a paper from the Corpus screen goes to the reader,

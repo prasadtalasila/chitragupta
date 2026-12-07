@@ -138,7 +138,7 @@ Firefox 161.0.1, at initial JS 103,086 bytes gzipped.
 | R3 | Reka's resize handle moves with `← →` and keeps `aria-valuenow`; its own `Enter` collapses only the panel before it, so `PaneHandle` handles `Enter` | holds (`shell`, vitest) | `← →` and `Enter` hold (`shell`) | not checked |
 | R4 | `<Teleport defer>` with a changing `to` keeps the Agent pane's element and instance across tiers | holds (`shell`, `agent`, vitest) | holds (`shell`, `agent`) | not checked |
 | R5 | `axe-core` run through `page.evaluate` raises no `securitypolicyviolation` | holds | holds | not checked |
-| R6 | the Help folder's size | 5,986,006 bytes in 169 files; the build caps it at 7,000,000 | | |
+| R6 | the Help folder's size | 5,986,006 bytes in 169 files; the build capped it at 7,000,000, raised to 7,500,000 by `plans/1423-draft-workspace.md` (7,414,627 bytes in 239 files on 2026-12-07) | | |
 | R7 | the initial JS | 103,086 bytes gzipped; `npm run size` fails above 150,000 | | |
 
 The Paper pane's facts (P1 to P6 of `plans/1337-paper-pane.md`),

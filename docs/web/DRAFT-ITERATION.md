@@ -72,6 +72,10 @@ it wrote:
 drops it and loads the saved file again. A dossier file saves the same
 way, with no gate.
 
+![Edit: the draft's Markdown in the editor with line numbers, Save and
+"Saved on disk" above it, and the console showing the gate's
+result](../images/web/draft-edit-desktop.png)
+
 ## 🗂 Step 2: leave the dossier alone
 
 The webapp opens Scope, Sections and Steering in the same editor, but

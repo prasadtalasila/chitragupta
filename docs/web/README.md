@@ -98,6 +98,11 @@ Prune, Style sample, Steering), shows only once one of its steps is
 ticked. A link can name a step that is not ticked: it shows, marked "Not
 in your steps", with **Add**.
 
+![+ Add a step open under Advanced: every step in the catalogue by
+group, each with a box to tick, the guided ones ticked and marked
+"guided", with Reset to guided and Done at the
+foot](../images/web/steps-palette-desktop.png)
+
 The steps beyond the guided ones, by group:
 
 | Group | Further steps |
@@ -141,6 +146,11 @@ groups:
 | Maintain | Discover | `corpus discover`: **Ask**, and **Write the overview** to a Markdown file |
 | Health | Doctor | `chitragupta doctor` |
 
+![Corpus › Search: the Corpus menu on the left, a search for "digital
+twin" listing four papers, the chosen paper's details beside the table
+with Open paper, Ask agent and Copy citekey, and the ledger's rows in
+the console](../images/web/corpus-search-desktop.png)
+
 A row's details sit beside the table. Opening a paper goes to the
 reader, `#/paper/<citekey>`: the results list on the left, the paper's
 passages beside an outline, and a draft selector in the paper's header.
@@ -167,6 +177,11 @@ height and the fold are kept with the pane widths. A run opens it,
 except below 900px, where the bar marks new output instead. The
 console is the one place the webapp shows flags; every form names its
 options in words.
+
+![A phone-width draft: the toolbar with Side by side disabled and
+"Needs more width" beside it, the draft in Read, the console showing a
+gate run, and the Steps, Draft and Agent tabs at the
+bottom](../images/web/console-narrow.png)
 
 ## ⌨ Keyboard shortcuts
 

@@ -579,5 +579,8 @@ above.
     section of `docs/CLI.md` now names the catalogue, the Corpus views
     and the Book rows as the page's buttons, since `actions.ts` holds
     only the Book screen's and the status bar's.
+  - The owner raised the Help folder's cap from 7,000,000 to 7,500,000
+    bytes on 2026-12-07, so the `docs/web/` pages show all their
+    screenshots; the folder then held 7,414,627 bytes in 239 files.
   - The topic screenshots under `docs/images/discovery/` predate the
     Corpus screen and were not retaken; the pages say so.
