@@ -16,8 +16,9 @@ chitragupta webapp
 Open the link it prints. The server listens on the loopback interface
 only, and the link carries the token every request needs
 ([SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md)).
-Everything the webapp does is one of the CLI's commands: it shows the
-command a terminal would run in its console, and the census in
+A button runs one of the CLI's commands, and the console shows the
+command a terminal would run; handing a draft to the agent and saving a
+file you edited are the webapp's own. The census in
 [CLI.md](CLI.md#-where-each-command-lives-in-the-webapp) says where each
 command lives.
 
@@ -95,8 +96,8 @@ Gate and Stamp show their mark from the draft's steps.
 
 ### The steps
 
-The side pane is the step menu. **Guided** shows the steps a draft
-starts with:
+The side pane is the step menu, which lists the steps ticked for this
+draft. A draft starts with the guided ones:
 
 | Group | Guided steps |
 | --- | --- |
@@ -105,14 +106,15 @@ starts with:
 | Review | Style, Text overlap, Report |
 | Backup | Snapshot, Versions, Restore, Reviewer copy |
 
-**Advanced** adds **+ Add a step**, which opens every step in the
-catalogue with a box to tick, and a search that finds a step by its name
-or its command. Ticking shows a step and unticking hides it, a guided
-one included; **Reset to guided** puts the list back. The ticks are
-kept in this browser, per draft. The fifth group, **Dossier** (Status,
-Brief, Check evidence, Acronyms, Prune, Style sample, Steering), shows
-only once one of its steps is ticked. A link can name a step that is not
-ticked: it shows, marked "Not in your steps", with **Add**.
+**Guided** and **Advanced** list the same steps; Advanced adds **+ Add a
+step**, which opens every step in the catalogue with a box to tick, and
+a search that finds a step by its name or its command. Ticking shows a
+step and unticking hides it, a guided one included; **Reset to guided**
+puts the list back. The ticks are kept in this browser, per draft. The
+fifth group, **Dossier** (Status, Brief, Check evidence, Acronyms,
+Prune, Style sample, Steering), shows only once one of its steps is
+ticked. A link can name a step that is not ticked: it shows, marked "Not
+in your steps", with **Add**.
 
 A step's mark comes from `draft dossier status --steps`: ✓ done, ▸
 current, ○ pending, – not used, ◌ not recorded by any file, and ? unknown,
