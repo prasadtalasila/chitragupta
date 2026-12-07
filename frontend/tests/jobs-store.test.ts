@@ -84,13 +84,14 @@ describe("starting", () => {
     expect(jobs.announcement).toBe("Sync started.");
   });
 
-  it("asks nothing again of a read view never loaded, and keeps no stale keys from an enrich", async () => {
+  it("asks nothing again of a read view never loaded, forgets a summary only the search read, and keeps no stale keys from an enrich", async () => {
     const enrichEnd = runner({ kind: "job", job: job({ ...ENDED, verb: "enrich", outcome: "refusal", exit_code: 1 }) });
     jobsServer({ start: { body: { job: job({ verb: "enrich" }) } }, streams: [[enrichEnd]] });
     const jobs = useJobsStore();
     jobs.open = true;
     const refresh = vi.spyOn(useStatusStore(), "refresh");
     const load = vi.spyOn(useLandingStore(), "load");
+    useCorpusStore().summary = { view: "summary" } as never;
     await jobs.start("enrich", { target: "host" });
     await settled();
     expect(jobs.announcement).toBe("Enrich ended: Refused.");
@@ -98,6 +99,7 @@ describe("starting", () => {
     expect(jobs.lastStale).toBeNull();
     expect(refresh).not.toHaveBeenCalled();
     expect(load).not.toHaveBeenCalled();
+    expect(useCorpusStore().summary).toBeNull();
   });
 
   it("shows a refused start and, when a job already runs, attaches to that one", async () => {

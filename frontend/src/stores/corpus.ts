@@ -70,6 +70,16 @@ export const useCorpusStore = defineStore("corpus", {
         if (found.view === "summary" && found.total > 0) await this.fill(asked);
       });
     },
+    // The summary alone, for a screen that shows no ledger list; one that cannot be read leaves it unknown.
+    async loadSummary(): Promise<void> {
+      if (this.summary !== null) return;
+      try {
+        const found = await getLedger({});
+        if (found.view === "summary") this.summary = found;
+      } catch {
+        this.summary = null;
+      }
+    },
     async list(): Promise<void> {
       const asked = this.begin();
       if (this.snapshot) this.snapshot = { active: 0, scrollTop: 0 };

@@ -42,6 +42,7 @@ function refreshReads(): void {
   if (landing.state !== "idle") void landing.load();
   const corpus = useCorpusStore();
   if (corpus.state !== "idle") void corpus.load();
+  else corpus.summary = null;
   usePaperStore().forget();
 }
 

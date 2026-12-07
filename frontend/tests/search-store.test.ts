@@ -169,13 +169,30 @@ describe("the search store", () => {
     expect([search.state, search.problem, search.payload?.results.length]).toEqual(["offline", null, 2]);
   });
 
-  it("asks for one paper before the ledger's summary has come", async () => {
-    const fetcher = vi.fn(() => answer(searchAnswer("twin")));
+  it("reads the ledger's summary once when no screen has, and asks for every parsed paper", async () => {
+    const fetcher = serving({ hits: { synchronisation: HITS } });
+    vi.stubGlobal("fetch", fetcher);
+    const search = useSearchStore();
+    await typed(search, "synchronisation");
+    await typed(search, "synchronisation twin");
+    expect(pathsOf(fetcher)).toEqual(["/api/corpus/ledger", `${SEARCH}?q=synchronisation&k=3&chars=300`, `${SEARCH}?q=synchronisation+twin&k=3&chars=300`]);
+  });
+
+  it("asks for one paper when the ledger's summary cannot be read", async () => {
+    const fetcher = vi.fn((path: string) => (path.startsWith(SEARCH) ? answer(searchAnswer("twin")) : Promise.reject(new TypeError("network"))));
     const search = useSearchStore();
     vi.stubGlobal("fetch", fetcher);
     await typed(search, "twin");
-    expect(pathsOf(fetcher)).toEqual([`${SEARCH}?q=twin&k=1&chars=300`]);
+    expect(pathsOf(fetcher)).toEqual(["/api/corpus/ledger", `${SEARCH}?q=twin&k=1&chars=300`]);
     expect(search.count).toBe("0 papers match");
+  });
+
+  it("asks for one paper when the project has no ledger", async () => {
+    const fetcher = serving({ absent: true });
+    vi.stubGlobal("fetch", fetcher);
+    const search = useSearchStore();
+    await typed(search, "twin");
+    expect(searches(fetcher)[0]).toBe(`${SEARCH}?q=twin&k=1&chars=300`);
   });
 });
 

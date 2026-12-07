@@ -36,8 +36,9 @@ export const useSearchStore = defineStore("search", () => {
   // The search landmark's polite live region: a summary after each result, then each step.
   const said = ref("");
 
-  function run(text: string): Promise<RetrieveSearchPayload> {
+  async function run(text: string): Promise<RetrieveSearchPayload> {
     state.value = "loading";
+    await corpus.loadSummary();
     const k = sizeOf(corpus.summary?.counts.parsed);
     return searchCorpus({ q: text, k, chars: SNIPPET_CHARS, collection: corpus.collection });
   }

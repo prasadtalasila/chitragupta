@@ -104,7 +104,7 @@ describe("the search box", () => {
     useConnectionStore().link = "connected";
     await vi.advanceTimersByTimeAsync(DELAY);
     await settle();
-    expect(pathsOf(fetcher)).toEqual([`${SEARCH}?q=synchronisation&k=1&chars=300`]);
+    expect(pathsOf(fetcher)).toEqual(["/api/corpus/ledger", `${SEARCH}?q=synchronisation&k=3&chars=300`]);
     expect(box()?.hasAttribute("aria-describedby")).toBe(false);
   });
 
