@@ -97,3 +97,22 @@ export function watchProblems(page: Page, problems: string[], expected: readonly
     if (status >= 400 && !asked(expected, status, response.url())) problems.push(`${status}: ${response.url()}`);
   });
 }
+
+// Each pair of the top bar's controls whose boxes cross, and each control that leaves the bar.
+export function topBarOverlaps(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const header = document.querySelector("header")!;
+    const bar = header.getBoundingClientRect();
+    const name = (found: Element) => found.getAttribute("aria-label") || found.textContent?.trim() || found.tagName;
+    const controls = [...header.querySelectorAll("a, button, input, :scope > span, [role=status]")]
+      .filter((found) => found.checkVisibility() && found.getBoundingClientRect().width > 0)
+      .map((found) => ({ name: name(found), box: found.getBoundingClientRect() }));
+    const crossed = controls.flatMap((one, index) =>
+      controls
+        .slice(index + 1)
+        .filter(({ box }) => box.left < one.box.right - 0.5 && box.right > one.box.left + 0.5 && box.top < one.box.bottom && box.bottom > one.box.top)
+        .map((other) => `${one.name} / ${other.name}`),
+    );
+    return [...crossed, ...controls.filter(({ box }) => box.left < bar.left || box.right > bar.right).map(({ name: left }) => `${left} leaves the bar`)];
+  });
+}

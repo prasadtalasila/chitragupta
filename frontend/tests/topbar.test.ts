@@ -49,6 +49,7 @@ describe("TopBar", () => {
     expect(header.textContent).toContain("demo");
     expect(header.textContent).toContain("7.7.9");
     expect(header.textContent).not.toContain("reading only");
+    expect(header.querySelector("[role=status] .sr-only")).toBeNull();
     expect(button("Theme: system")).toBeDefined();
   });
 
@@ -58,7 +59,7 @@ describe("TopBar", () => {
     await nextTick();
     const header = document.querySelector("header") as HTMLElement;
     expect(button("Theme: system")).toBeUndefined();
-    expect(header.textContent).toContain("Connecting");
+    expect(header.querySelector("[role=status] .sr-only")?.textContent).toBe("Connecting");
     button("Menu").click();
     await settle();
     expect(useShellStore().menuOpen).toBe(true);

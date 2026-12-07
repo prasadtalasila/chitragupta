@@ -30,15 +30,15 @@ function openMenu(): void {
 </script>
 
 <template>
-  <header class="relative flex h-12 shrink-0 items-center gap-2 border-b px-3">
-    <RouterLink to="/" aria-label="chitragupta, Home" class="inline-flex items-center justify-center rounded-md font-semibold underline-offset-2 hover:underline">chitragupta</RouterLink>
+  <header class="relative flex h-12 shrink-0 items-center border-b px-3" :class="layout.tier === 'narrow' ? 'gap-1' : 'gap-2'">
+    <RouterLink to="/" aria-label="chitragupta, Home" class="inline-flex shrink-0 items-center justify-center rounded-md font-semibold underline-offset-2 hover:underline">chitragupta</RouterLink>
     <span class="min-w-0 truncate text-sm">{{ connection.project }}</span>
     <span v-if="layout.tier !== 'narrow'" class="text-muted-foreground text-xs">{{ connection.version }}</span>
     <BreadcrumbNav v-if="layout.tier !== 'narrow'" />
-    <div class="flex min-w-0 flex-1" :class="layout.tier === 'narrow' ? 'justify-end' : 'justify-center'">
+    <div class="flex" :class="layout.tier === 'narrow' ? 'ml-auto shrink-0' : 'min-w-0 flex-1 justify-center'">
       <SearchBox />
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex shrink-0 items-center" :class="layout.tier === 'narrow' ? 'gap-1' : 'gap-2'">
       <ConnectionIndicator />
       <ThemeToggle v-if="layout.tier !== 'narrow'" />
       <IconButton label="Help" @click="help.show()">

@@ -2,6 +2,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, launch, sendSteps, seriousViolations, shortcut, textOf } from "./harness";
+import { topBarOverlaps } from "./page-checks";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const PANE = '[data-pane="agent"]';
@@ -90,6 +91,14 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
     await landed(page);
     await kept(page);
     await atWidth(page, 1440, "wide");
+  });
+
+  it.each([320, 375, 390])("lays the top bar out at %ipx with no control over another", async (width) => {
+    await atWidth(page, width, "narrow");
+    await visit(page, `#/draft/${DRAFT}`, "draft");
+    expect(await topBarOverlaps(page)).toEqual([]);
+    await atWidth(page, 1440, "wide");
+    await visit(page, "#/", "landing");
   });
 
   it.each(["light", "dark"])("has no serious or critical axe-core violation on the reader's breadcrumb in the %s theme", async (theme) => {
