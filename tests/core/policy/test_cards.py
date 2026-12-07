@@ -110,8 +110,8 @@ def test_an_ask_that_names_a_draft_also_offers_it():
 def test_why_fills_in_the_draft_to_bind_and_the_bound_one():
     assert cards.why("first_write", "content/drafts/b.md") == (
         "First write to `content/drafts/b.md`. *For this draft* lets the agent write it, "
-        "its dossier and its figures without asking, until you choose No draft or start "
-        "a new conversation."
+        "its dossier and its figures without asking, until you choose Take back in the "
+        "draft's toolbar or start a new conversation."
     )
     assert cards.why("other_draft", "content/drafts/b.md", "content/drafts/a.md") == (
         "Outside the bound draft, `content/drafts/a.md`. *For this draft* moves the "
