@@ -15,7 +15,7 @@ from chitragupta.core.draft.dossier._picks import PickAdded, PickTargets
 from chitragupta.core.draft.dossier._skeleton import outline_of
 from chitragupta.core.policy.scope import READ, UNRESTRICTED
 from chitragupta.core.refusals import Conflict
-from chitragupta.core.results import ENVELOPE_KEYS, printed
+from chitragupta.core.results import printed
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
 from chitragupta.webapp._routes._authored import CHANGED, Expect, fingerprint
@@ -34,6 +34,8 @@ class PickTargetsAnswer(TypedDict):
 
 
 class Picked(PickAdded):
+    command: str
+    notes: list[str]
     expect: str
 
 
@@ -72,7 +74,7 @@ def _pick(body: PickBody, draft: str) -> Picked:
         apply=True,
         write_scope=UNRESTRICTED,
     )
-    return Picked(**printed(added, (*ENVELOPE_KEYS, "view")), expect=fingerprint(_watched(path)))
+    return Picked(**printed(added, ("verb", "version", "view")), expect=fingerprint(_watched(path)))
 
 
 async def targets(

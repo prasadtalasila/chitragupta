@@ -74,6 +74,13 @@ def test_a_pick_on_a_draft_with_no_outline_writes_the_skeleton_and_files_it(proj
     assert found["expect"] == _targets(client)["expect"]
 
 
+def test_a_pick_answers_its_command_and_notes_but_not_its_verb_or_version(project, client):
+    found = _pick(client).json()
+    assert found["command"].startswith("python -m chitragupta.draft dossier pick ")
+    assert isinstance(found["notes"], list)
+    assert not {"verb", "version", "view"} & found.keys()
+
+
 def test_a_second_pick_never_regenerates_and_a_duplicate_adds_nothing(project, client):
     _pick(client)
     first = (project / OUTLINE).read_text("utf-8")
