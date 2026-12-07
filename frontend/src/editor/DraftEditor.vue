@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { cspNonce } from "@/lib/nonce";
 
-import { buffers } from "./buffers";
+import { bufferKey, buffers } from "./buffers";
 import type { Editor } from "./codemirror";
 import { type Finding, gateFindings, modeOf, styleFindings } from "./findings";
 
@@ -38,7 +38,7 @@ const replacing = ref(false);
 const fill = useFillPrompt();
 let editor: Editor | null = null;
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
-const key = `${props.draft}\n${props.name ?? ""}`;
+const key = bufferKey(props.draft, props.name);
 const dossier = computed(() => Boolean(props.name));
 
 function setDirty(now: boolean): void {

@@ -1,6 +1,7 @@
 import { EditorView } from "@codemirror/view";
 import { describe, expect, it, vi } from "vitest";
 
+import { bufferKey, buffers } from "@/editor/buffers";
 import OutlineSplit from "@/outline/OutlineSplit.vue";
 import { NO_SECTION, UNSAVED } from "@/outline/useOutline";
 import { useConsoleStore } from "@/stores/console";
@@ -121,6 +122,21 @@ describe("the outline pane", () => {
     pickNamed()!.click();
     await vi.waitFor(() => expect(count(fetcher, "/api/draft/dossier/file?")).toBe(files + 1));
     expect(sent(fetcher, "/api/draft/dossier/pick")).toHaveLength(1);
+  });
+});
+
+describe("an unsaved outline kept from before", () => {
+  it("counts as unsaved edits on coming back to the step, before Edit opens it", async () => {
+    buffers.set(bufferKey(SURVEY, "outline.md"), { text: "# Kept\n", expect: "e".repeat(64) });
+    outlineServer();
+    await split("paper", 1000, `&section=${encodeURIComponent(SECOND)}`);
+    await vi.waitFor(() => expect(sections()).toHaveLength(2));
+    await choosePaper();
+    expect(pickNamed()!.getAttribute("aria-disabled")).toBe("true");
+    pickNamed()!.focus();
+    await settle();
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe(UNSAVED);
+    buffers.clear();
   });
 });
 

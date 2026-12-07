@@ -8,6 +8,7 @@ import type { DossierOutlinePayload } from "@/api/generated/draft/dossier/outlin
 import { getOutline } from "@/api/outline";
 import { digestOf, getPickTargets, postPick } from "@/api/picks";
 import { loadProblem, writeProblem } from "@/api/problems";
+import { bufferKey, buffers } from "@/editor/buffers";
 import { saidOf } from "@/paper/pick";
 import { logged, OFFLINE, useConsoleStore } from "@/stores/console";
 import { useShellStore } from "@/stores/shell";
@@ -81,8 +82,9 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
     }
   }
 
-  watch(draft, () => {
-    dirty.value = false;
+  // Unsaved text an editor kept when it was taken down is still unsaved, though no editor shows it yet.
+  watch(draft, (found) => {
+    dirty.value = found !== null && buffers.has(bufferKey(found, OUTLINE_MD));
     void reload();
   }, { immediate: true });
 
