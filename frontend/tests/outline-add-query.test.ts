@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 import RetrievalList from "@/outline/RetrievalList.vue";
 import { UNSAVED } from "@/outline/useOutline";
@@ -70,6 +70,17 @@ describe("Add to a section's queries", () => {
     await vi.waitFor(() => expect(dialog()).toBeNull());
     await asking();
     expect(dialog()!.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("keeps a query typed before the outline arrives, and offers to add it", async () => {
+    const arrived = ref<string | null>(null);
+    await mountWithApp(RetrievalList, { outline: outlineStub({ section: computed(() => arrived.value) }) });
+    typeQuery("asset models");
+    await settle();
+    arrived.value = FIRST;
+    await settle();
+    expect(document.querySelector<HTMLInputElement>("#retrieval-query")!.value).toBe("asset models");
+    expect(addButton()!.textContent).toBe(`Add to ${FIRST}'s queries`);
   });
 
   it("is unavailable, with why, while the outline has unsaved edits", async () => {

@@ -47,8 +47,12 @@ const titleOf = (hit: SearchHit) => ledger.titles[hit.citekey] ?? hit.title ?? h
 const pickedOf = (hit: SearchHit) => shell.picked[`${hit.citekey}#${filed.value[keyOf(hit)] ?? hit.passage_index}`];
 
 onMounted(() => void ledger.load());
-// On a new section only: a pick or an added query reloads the outline, and the box keeps what was typed.
-watch(section, () => (query.value = queries.value[0] ?? ""), { immediate: true });
+// On a new section only: a pick or an added query reloads the outline, and the box keeps what was typed, as it does
+// when the outline first arrives after the person has started typing.
+watch(section, (_, before) => {
+  if (!before && query.value.trim()) return;
+  query.value = queries.value[0] ?? "";
+}, { immediate: true });
 watch(asking, () => (refused.value = null));
 
 async function search(): Promise<void> {
