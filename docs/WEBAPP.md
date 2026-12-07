@@ -69,7 +69,8 @@ the reader's draft selector starts on it.
 - **Edit** is the editor in the same pane. A draft saves through the
   citation gate, and a failing gate's citekey shows at its line. A
   dossier file saves with no gate. Unsaved text survives a switch to
-  Read and back.
+  Read and back. **Discard**, beside Save while there is unsaved text,
+  asks first, then drops it and loads the saved file again.
 - **⫼ Side by side** shows Edit on the left and Read on the right,
   scrolled together, and Read refreshes on Save. It needs two halves of
   at least 380px; where they do not fit, the two become tabs, and the
@@ -167,8 +168,11 @@ after each save.
   writes the query into `outline.md`.
 
 Pick is disabled, with the reason, while the outline has unsaved edits
-or no section is chosen. Where two halves of 380px do not fit, the split
-becomes the tabs Paper | Outline.
+or no section is chosen. With unsaved edits, the outline's sections and
+Retrieval say "Save or discard the outline first" beside **Discard
+outline changes**, which asks first, drops the edits and enables Pick
+and Add again; `outline.md` is not written. Where two halves of 380px
+do not fit, the split becomes the tabs Paper | Outline.
 
 ## 📚 The Corpus screen
 

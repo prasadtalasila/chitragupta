@@ -14,6 +14,7 @@ import { logged, OFFLINE } from "@/stores/console";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 import { useShellStore } from "@/stores/shell";
 
+import DiscardOutline from "./DiscardOutline.vue";
 import { queryOf } from "./outlineQueries";
 import PickButton from "./PickButton.vue";
 import { type Outline, UNSAVED } from "./useOutline";
@@ -134,6 +135,7 @@ async function addQuery(): Promise<void> {
       <UnavailableButton v-if="outline.dirty.value" :why="UNSAVED" data-add-query>Add to {{ section }}'s queries</UnavailableButton>
       <Button v-else variant="outline" size="sm" data-add-query :disabled="outline.busy.value" @click="asking = true">Add to {{ section }}'s queries</Button>
     </div>
+    <DiscardOutline :outline="outline" />
     <p v-if="!section" class="text-muted-foreground text-xs">Choose a section in the outline to search its queries.</p>
     <p v-if="problem" role="alert" class="text-sm">{{ problem }}</p>
     <p v-if="answer && !hits.length" role="status" class="text-sm">No paragraph matches.</p>

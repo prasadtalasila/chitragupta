@@ -6,6 +6,7 @@ import { createEditor } from "@/editor/codemirror";
 import DraftEditor from "@/editor/DraftEditor.vue";
 import { gateFindings, modeOf, styleFindings } from "@/editor/findings";
 import { useAgentStore } from "@/stores/agent";
+import { useDraftTitlesStore } from "@/stores/draftTitles";
 
 import { answer } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
@@ -174,6 +175,19 @@ describe("the draft editor", () => {
     await vi.waitFor(() => expect(document.querySelector("[data-moved]")).toBeNull());
     expect(document.querySelector('[role="alert"]')).toBeNull();
     expect(document.body.textContent).toContain("Saved on disk");
+  });
+
+  it("asks before discarding unsaved edits to a draft, naming the draft by its title", async () => {
+    server();
+    await opened();
+    useDraftTitlesStore().remember([{ draft: DRAFT, title: "Digital twins: a survey" } as never]);
+    EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!.dispatch({ changes: { from: 0, insert: "x" } });
+    await settle();
+    click("[data-discard]");
+    await vi.waitFor(() => expect(document.querySelector("[data-confirm-discard]")?.textContent).toContain("Discard your unsaved changes to Digital twins: a survey?"));
+    click("[data-discard-confirm]");
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Saved on disk"));
+    expect(EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!.state.doc.toString()).toBe("# Twins\nteh\n");
   });
 
   it("says a gate that could not run, and a moved draft it could not read again", async () => {

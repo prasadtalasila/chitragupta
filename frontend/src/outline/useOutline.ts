@@ -30,6 +30,8 @@ export interface Outline {
   busy: Ref<boolean>;
   // Counts this page's writes to outline.md, so an open copy of the file knows to load again.
   written: Ref<number>;
+  // Counts discards of unsaved edits, so an open editor of the file drops them too.
+  discarded: Ref<number>;
   why: ComputedRef<string | null>;
   setSection(heading: string): void;
   setDirty(now: boolean): void;
@@ -37,6 +39,7 @@ export interface Outline {
   pick(citekey: string, index: number, text: string): Promise<void>;
   // The refusal's words, or null once the query is in the cursor section's queries.
   addQuery(query: string): Promise<string | null>;
+  discard(): void;
 }
 
 export const OUTLINE: InjectionKey<Outline> = Symbol("outline");
@@ -51,6 +54,7 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
   const dirty = ref(false);
   const busy = ref(false);
   const written = ref(0);
+  const discarded = ref(0);
 
   const asked = computed(() => (typeof route.query.section === "string" ? route.query.section : null));
   const section = computed(() => payload.value?.sections.find((found) => found.heading === asked.value)?.heading ?? null);
@@ -133,5 +137,11 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
     return said;
   }
 
-  return { draft, payload, absent, problem, section, dirty, busy, written, why, setSection, setDirty: (now) => (dirty.value = now), reload, pick, addQuery };
+  function discard(): void {
+    buffers.delete(bufferKey(draft.value!, OUTLINE_MD));
+    dirty.value = false;
+    discarded.value += 1;
+  }
+
+  return { draft, payload, absent, problem, section, dirty, busy, written, discarded, why, setSection, setDirty: (now) => (dirty.value = now), reload, pick, addQuery, discard };
 }

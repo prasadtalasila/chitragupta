@@ -94,4 +94,23 @@ describe("Add to a section's queries", () => {
     await settle();
     expect(dialog()).toBeNull();
   });
+
+  it("offers to discard the outline's unsaved edits beside why, and does it only after asking", async () => {
+    const outline = outlineStub({ dirty: ref(true), discard: vi.fn() });
+    await mountWithApp(RetrievalList, { outline });
+    typeQuery("asset models");
+    await settle();
+    const unsaved = document.querySelector<HTMLElement>("[data-retrieval] [data-outline-unsaved]")!;
+    expect(unsaved.textContent).toContain(UNSAVED);
+    expect(unsaved.querySelector("[data-discard]")!.textContent!.trim()).toBe("Discard outline changes");
+    unsaved.querySelector<HTMLButtonElement>("[data-discard]")!.click();
+    await vi.waitFor(() => expect(document.querySelector("[data-confirm-discard]")?.textContent).toContain("Discard your unsaved changes to outline.md?"));
+    document.querySelector<HTMLButtonElement>("[data-discard-cancel]")!.click();
+    await settle();
+    expect(outline.discard).not.toHaveBeenCalled();
+    unsaved.querySelector<HTMLButtonElement>("[data-discard]")!.click();
+    await vi.waitFor(() => expect(document.querySelector("[data-discard-confirm]")).not.toBeNull());
+    document.querySelector<HTMLButtonElement>("[data-discard-confirm]")!.click();
+    expect(outline.discard).toHaveBeenCalledOnce();
+  });
 });

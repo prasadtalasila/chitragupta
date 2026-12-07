@@ -22,7 +22,7 @@ interface Scrolling {
   topLine(): number;
   scrollToLine(line: number): void;
 }
-type EditorApi = Scrolling & { goto(line: number): void };
+type EditorApi = Scrolling & { goto(line: number): void; drop(): Promise<void> };
 
 // `name`: one of the dossier's own files; none is the draft.
 const props = defineProps<{ draft: string; name?: string | null; mode: Mode }>();
@@ -106,7 +106,7 @@ function follow(from: Scrolling | null, to: Scrolling | null): void {
 }
 onBeforeUnmount(() => clearTimeout(quiet));
 
-defineExpose({ fits, reload: load, editAt });
+defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
 </script>
 
 <template>

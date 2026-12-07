@@ -9,6 +9,7 @@ import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 import DraftDocument from "@/workspace/DraftDocument.vue";
 import { type Mode, NEEDS_WIDTH } from "@/workspace/modes";
 
+import DiscardOutline from "./DiscardOutline.vue";
 import type { Outline } from "./useOutline";
 
 type View = "sections" | Mode;
@@ -46,6 +47,10 @@ watch(
   () => props.outline.written.value,
   () => void shown.value?.reload(),
 );
+watch(
+  () => props.outline.discarded.value,
+  () => void shown.value?.drop(),
+);
 </script>
 
 <template>
@@ -68,6 +73,7 @@ watch(
     <p v-else-if="!payload" role="status" class="text-sm">Loading the outline…</p>
     <div v-show="payload && view === 'sections'" class="min-h-0 flex-1 overflow-y-auto" data-outline-body>
       <template v-if="payload">
+        <DiscardOutline :outline="outline" class="mb-2" />
         <section v-if="payload.problems.length" aria-labelledby="outline-problems" data-outline-problems class="mb-3 rounded-md border p-2 text-sm">
           <h4 id="outline-problems" class="font-semibold">Problems in outline.md</h4>
           <ul class="list-disc ps-5">

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, ref } from "vue";
 
 import * as client from "@/api/client";
+import { bufferKey, buffers } from "@/editor/buffers";
 import DraftEditor from "@/editor/DraftEditor.vue";
 import { useAgentStore } from "@/stores/agent";
 
@@ -18,6 +19,10 @@ Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 
 function click(selector: string): void {
   (document.querySelector(selector) as HTMLButtonElement).click();
+}
+
+function shownText(): string {
+  return EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!.state.doc.toString();
 }
 
 const SCOPE = "# Scope\n- genre: survey\n";
@@ -103,5 +108,48 @@ describe("the editor on a dossier file", () => {
     expect(document.body.textContent).toContain("Unsaved changes");
     shown.value = false;
     await settle();
+  });
+
+  it("offers Discard only with unsaved changes, asks naming the file, keeps them on Cancel, and reloads the saved text on Discard", async () => {
+    const fetcher = dossierServer(() => new Promise(() => undefined));
+    buffers.set(bufferKey(DRAFT, "scope.md"), { text: "Kept.\n", expect: "d".repeat(64) });
+    const dirty = vi.fn();
+    const shown = ref(true);
+    await mountWithApp({ setup: () => () => (shown.value ? h(DraftEditor, { draft: DRAFT, name: "scope.md", onDirty: dirty }) : null) });
+    await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
+    expect(shownText()).toBe("Kept.\n");
+    click("[data-discard]");
+    await vi.waitFor(() => expect(document.querySelector("[data-confirm-discard]")).not.toBeNull());
+    expect(document.querySelector("[data-confirm-discard]")!.textContent).toContain("Discard your unsaved changes to scope.md?");
+    click("[data-discard-cancel]");
+    await vi.waitFor(() => expect(document.querySelector("[data-confirm-discard]")).toBeNull());
+    expect(shownText()).toBe("Kept.\n");
+    expect(document.body.textContent).toContain("Unsaved changes");
+    click("[data-discard]");
+    await vi.waitFor(() => expect(document.querySelector("[data-discard-confirm]")).not.toBeNull());
+    click("[data-discard-confirm]");
+    await vi.waitFor(() => expect(shownText()).toBe(SCOPE));
+    expect(document.body.textContent).toContain("Saved on disk");
+    expect(document.querySelector("[data-discard]")).toBeNull();
+    expect(dirty).toHaveBeenLastCalledWith(false);
+    expect(fetcher.mock.calls.some(([path]) => path === "/api/draft/dossier/file")).toBe(false);
+    shown.value = false;
+    await settle();
+    expect(buffers.has(bufferKey(DRAFT, "scope.md"))).toBe(false);
+  });
+
+  it("offers Discard once the text is edited here, and says a saved text that would not load", async () => {
+    let reads = 0;
+    dossierServer(() => new Promise(() => undefined), () => (reads++ ? Promise.reject(new TypeError("network")) : answer({ draft: DRAFT, name: "scope.md", text: SCOPE, expect: "e".repeat(64) })));
+    await mountWithApp(DraftEditor, { draft: DRAFT, name: "scope.md" });
+    await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
+    expect(document.querySelector("[data-discard]")).toBeNull();
+    EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!.dispatch({ changes: { from: 0, insert: "Mine. " } });
+    await settle();
+    click("[data-discard]");
+    await vi.waitFor(() => expect(document.querySelector("[data-discard-confirm]")).not.toBeNull());
+    click("[data-discard-confirm]");
+    await vi.waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toBe("The server is not answering."));
+    expect(shownText()).toBe(`Mine. ${SCOPE}`);
   });
 });

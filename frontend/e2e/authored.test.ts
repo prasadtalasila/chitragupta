@@ -35,6 +35,27 @@ async function selectLong(page: Page): Promise<void> {
   await page.waitForSelector("article[data-passage][aria-current] [data-pick]");
 }
 
+async function chooseOverview(page: Page): Promise<void> {
+  await page.type('[aria-label="Find a paper"]', OVERVIEW);
+  await page.waitForSelector(`[data-choose-paper][data-citekey="${OVERVIEW}"]`);
+  await page.click(`[data-choose-paper][data-citekey="${OVERVIEW}"]`);
+  await selectLong(page);
+}
+
+async function editOutline(page: Page, typed: string): Promise<void> {
+  await page.click('[data-outline-view="edit"]');
+  await page.waitForSelector("[data-outline] .cm-content");
+  await page.click("[data-outline] .cm-content");
+  await page.keyboard.type(typed);
+  await page.waitForFunction(() => document.querySelector("[data-outline]")?.textContent?.includes("Unsaved changes"));
+}
+
+async function askToDiscard(page: Page, answer: string): Promise<string> {
+  await page.click("[data-outline-body] [data-outline-unsaved] [data-discard]");
+  await page.waitForSelector(`[data-confirm-discard] ${answer}`);
+  return page.$eval("[data-confirm-discard]", (found) => found.textContent ?? "");
+}
+
 async function pickSays(page: Page): Promise<{ text: string; why: string | null }> {
   return page.$eval("article[data-passage][aria-current] [data-pick]", (found) => ({ text: found.textContent?.trim() ?? "", why: found.getAttribute("aria-disabled") }));
 }
@@ -100,10 +121,7 @@ describe("authored content, on a copy of the sample project", () => {
 
   it("picks from Prepare › Outline into the cursor section at once: the file lands, the count rises, the console says it", async () => {
     await go(page, `#/draft/${SURVEY}?step=outline&section=${encoded(SECOND)}`, "[data-section][aria-current]");
-    await page.type('[aria-label="Find a paper"]', OVERVIEW);
-    await page.waitForSelector(`[data-choose-paper][data-citekey="${OVERVIEW}"]`);
-    await page.click(`[data-choose-paper][data-citekey="${OVERVIEW}"]`);
-    await selectLong(page);
+    await chooseOverview(page);
     expect(await pickSays(page)).toEqual({ text: `Pick → ${SECOND}`, why: null });
     await page.click("article[data-passage][aria-current] [data-pick]");
     await toast(page, `Filed under §2 ${SECOND} in outline.md`);
@@ -139,6 +157,30 @@ describe("authored content, on a copy of the sample project", () => {
     await logged(page, `webapp: add a query to ${third}`);
     await page.waitForFunction(() => !document.querySelector("[data-confirm-query]") && !document.querySelector("[data-add-query]"));
     expect((await outline(page)).sections[2]!.queries).toEqual(["digital twin simulation"]);
+    expect(app.problems).toEqual([]);
+  });
+
+  it("discards outline edits kept from a step left unsaved, from the sections after asking, and Pick comes back", async () => {
+    const file = join(app.project, "content", "dossiers", "dt-overview", "survey", "outline.md");
+    const before = readFileSync(file, "utf8");
+    await go(page, `#/draft/${SURVEY}?step=outline&section=${encoded(SECOND)}`, "[data-section][aria-current]");
+    await editOutline(page, "Unsaved. ");
+    await go(page, `#/draft/${SURVEY}?step=skeleton`, '[data-step-view][data-step="skeleton"]');
+    await go(page, `#/draft/${SURVEY}?step=outline&section=${encoded(SECOND)}`, "[data-outline-body] [data-outline-unsaved]");
+    await chooseOverview(page);
+    expect(await pickSays(page)).toEqual({ text: `Pick → ${SECOND}`, why: "true" });
+    await tooltip(page, "Save or discard the outline first");
+    expect(await page.$eval("[data-outline-body] [data-outline-unsaved]", (found) => found.textContent ?? "")).toContain("Save or discard the outline first");
+    expect(await askToDiscard(page, "[data-discard-cancel]")).toContain("Discard your unsaved changes to outline.md?");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("[data-confirm-discard]"));
+    expect((await pickSays(page)).why).toBe("true");
+    await askToDiscard(page, "[data-discard-confirm]");
+    await page.click("[data-confirm-discard] [data-discard-confirm]");
+    await page.waitForFunction(() => !document.querySelector("[data-outline-unsaved]"));
+    expect(await pickSays(page)).toEqual({ text: `Pick → ${SECOND}`, why: null });
+    expect(readFileSync(file, "utf8")).toBe(before);
+    expect(await page.$eval(LOG, (found) => found.textContent ?? "")).not.toContain("iscard");
     expect(app.problems).toEqual([]);
   });
 

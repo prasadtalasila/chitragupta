@@ -138,6 +138,52 @@ describe("an unsaved outline kept from before", () => {
     expect(document.querySelector('[role="tooltip"]')?.textContent).toBe(UNSAVED);
     buffers.clear();
   });
+
+  it("is discarded from the sections after asking, naming outline.md, and Pick comes back with no write", async () => {
+    buffers.set(bufferKey(SURVEY, "outline.md"), { text: "# Kept\n", expect: "e".repeat(64) });
+    const fetcher = outlineServer();
+    await split("paper", 1000, `&section=${encodeURIComponent(SECOND)}`);
+    await vi.waitFor(() => expect(sections()).toHaveLength(2));
+    await choosePaper();
+    const unsaved = body().querySelector<HTMLElement>("[data-outline-unsaved]")!;
+    expect(unsaved.textContent).toContain(UNSAVED);
+    unsaved.querySelector<HTMLButtonElement>("[data-discard]")!.click();
+    await vi.waitFor(() => expect(document.querySelector("[data-confirm-discard]")?.textContent).toContain("Discard your unsaved changes to outline.md?"));
+    document.querySelector<HTMLButtonElement>("[data-discard-cancel]")!.click();
+    await vi.waitFor(() => expect(document.querySelector("[data-confirm-discard]")).toBeNull());
+    expect(pickNamed()!.getAttribute("aria-disabled")).toBe("true");
+    expect(buffers.has(bufferKey(SURVEY, "outline.md"))).toBe(true);
+    body().querySelector<HTMLButtonElement>("[data-outline-unsaved] [data-discard]")!.click();
+    await vi.waitFor(() => expect(document.querySelector("[data-discard-confirm]")).not.toBeNull());
+    document.querySelector<HTMLButtonElement>("[data-discard-confirm]")!.click();
+    await vi.waitFor(() => expect(pickNamed()!.getAttribute("aria-disabled")).toBeNull());
+    expect(buffers.has(bufferKey(SURVEY, "outline.md"))).toBe(false);
+    expect(body().querySelector("[data-outline-unsaved]")).toBeNull();
+    expect(sent(fetcher, "/api/draft/dossier/file")).toHaveLength(0);
+    expect(useConsoleStore().entries.some((entry) => `${entry.title} ${entry.command}`.includes("iscard"))).toBe(false);
+    await showAs("edit");
+    await vi.waitFor(() => expect(document.querySelector("[data-outline] .cm-content")).not.toBeNull());
+    expect(EditorView.findFromDOM(document.querySelector("[data-outline] .cm-editor") as HTMLElement)!.state.doc.toString()).toBe(`# Survey\n\n## ${FIRST}\n`);
+  });
+
+  it("discards edits still open in the outline's editor from the sections", async () => {
+    outlineServer();
+    await split("paper", 1000, `&section=${encodeURIComponent(SECOND)}`);
+    await vi.waitFor(() => expect(sections()).toHaveLength(2));
+    await showAs("edit");
+    await vi.waitFor(() => expect(document.querySelector("[data-outline] .cm-content")).not.toBeNull());
+    const view = EditorView.findFromDOM(document.querySelector("[data-outline] .cm-editor") as HTMLElement)!;
+    view.dispatch({ changes: { from: 0, insert: "x" } });
+    await settle();
+    await showAs("sections");
+    body().querySelector<HTMLButtonElement>("[data-outline-unsaved] [data-discard]")!.click();
+    await vi.waitFor(() => expect(document.querySelector("[data-discard-confirm]")).not.toBeNull());
+    document.querySelector<HTMLButtonElement>("[data-discard-confirm]")!.click();
+    await vi.waitFor(() => expect(view.state.doc.toString()).toBe(`# Survey\n\n## ${FIRST}\n`));
+    expect(body().querySelector("[data-outline-unsaved]")).toBeNull();
+    await showAs("edit");
+    expect(document.querySelector("[data-outline]")!.textContent).toContain("Saved on disk");
+  });
 });
 
 describe("Pick from Prepare › Outline", () => {

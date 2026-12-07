@@ -10,9 +10,11 @@ import { loadProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { cspNonce } from "@/lib/nonce";
+import { useDraftTitlesStore } from "@/stores/draftTitles";
 
 import { bufferKey, buffers } from "./buffers";
 import type { Editor } from "./codemirror";
+import DiscardButton from "./DiscardButton.vue";
 import { type Finding, gateFindings, modeOf, styleFindings } from "./findings";
 
 const MOVED = /changed on disk since you opened it/;
@@ -36,10 +38,12 @@ const mine = ref("");
 const comparing = ref(false);
 const replacing = ref(false);
 const fill = useFillPrompt();
+const titles = useDraftTitlesStore();
 let editor: Editor | null = null;
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
 const dossier = computed(() => Boolean(props.name));
+const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
 function setDirty(now: boolean): void {
   dirty.value = now;
@@ -125,6 +129,19 @@ function discard(): void {
   problem.value = null;
 }
 
+async function drop(): Promise<void> {
+  buffers.delete(key);
+  problem.value = null;
+  try {
+    const found = await read();
+    expect.value = found.expect;
+    editor!.replace(found.text);
+    setDirty(false);
+  } catch (error) {
+    problem.value = loadProblem(error, "list") ?? OFFLINE;
+  }
+}
+
 // A line asked for before the editor has loaded is gone to once it has.
 let pending: number | null = null;
 function goto(line: number): void {
@@ -144,6 +161,7 @@ onBeforeUnmount(() => {
 });
 defineExpose({
   save,
+  drop,
   goto,
   topLine: () => editor?.topLine() ?? 1,
   scrollToLine: (line: number) => editor?.scrollToLine(line),
@@ -154,6 +172,7 @@ defineExpose({
   <section class="flex h-full min-h-0 flex-1 flex-col gap-2" :aria-label="name ? `Editor for ${name}` : 'Draft editor'">
     <div class="flex flex-wrap items-center gap-2">
       <Button size="sm" data-editor-save :disabled="busy" @click="save()">Save</Button>
+      <DiscardButton v-if="dirty && !theirs" :what="named" @discard="drop" />
       <span class="text-muted-foreground text-xs">{{ dirty ? "Unsaved changes" : "Saved on disk" }}</span>
     </div>
     <div ref="host" data-editor class="min-h-64 flex-1 overflow-hidden rounded-md border" />
