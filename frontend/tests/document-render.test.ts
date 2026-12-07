@@ -140,9 +140,28 @@ describe("the Read renderer", () => {
     expect(root.querySelector("h1")?.dataset.line).toBe("1");
     expect([...root.querySelectorAll("th")].map((found) => found.className)).toEqual(["align-left", "align-right", "align-center", ""]);
     expect(root.querySelector("ul")?.dataset.line).toBe("11");
-    expect(root.querySelector("code")?.dataset.line).toBe("14");
+    expect(root.querySelector<HTMLElement>(":scope > pre")?.dataset.line).toBe("14");
+    expect(root.querySelector<HTMLElement>("pre > code")?.dataset.line).toBeUndefined();
+    expect(dom("    indented\n").querySelector<HTMLElement>(":scope > pre")?.dataset.line).toBe("1");
     expect(root.querySelector("[style]")).toBeNull();
     expect(html("<b>raw</b>")).toContain("&lt;b&gt;");
+  });
+
+  it("keeps an image's alt text as written, replacement patterns and all", () => {
+    const root = dom("![Costs $& and $' and $$ more](figures/a.png)", context({ "figures/a.png": { kind: "image", url: "data:image/png;base64,AA==" } }));
+    expect(root.querySelector("img")?.getAttribute("alt")).toBe("Costs $& and $' and $$ more");
+    expect(root.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AA==");
+  });
+
+  it("opens an outside link in a new tab with no opener or referrer, and keeps an in-app link in place", () => {
+    const root = dom("[out](https://example.org/x) [mail](mailto:a@b.c) [in](#/draft/content/drafts/x.md) [here](#top)");
+    const links = [...root.querySelectorAll("a")].map((found) => [found.getAttribute("href"), found.getAttribute("target"), found.getAttribute("rel")]);
+    expect(links).toEqual([
+      ["https://example.org/x", "_blank", "noopener noreferrer"],
+      ["mailto:a@b.c", "_blank", "noopener noreferrer"],
+      ["#/draft/content/drafts/x.md", null, null],
+      ["#top", null, null],
+    ]);
   });
 
   it("builds the same chip for the TeX view", () => {

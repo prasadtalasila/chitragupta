@@ -115,7 +115,7 @@ function image(token: Token, env: Env): string {
   if (!local) return `<span class="draft-figure-file">${alt} <code>${escapeHtml(src)}</code></span>`;
   if (IMAGE.test(src)) {
     const body = figureBody(src, env, false);
-    return body.startsWith("<img") ? body.replace('alt=""', `alt="${alt}"`) : `<span class="draft-figure-file">${body}${alt} <code>${file}</code></span>`;
+    return body.startsWith("<img") ? body.replace('alt=""', () => `alt="${alt}"`) : `<span class="draft-figure-file">${body}${alt} <code>${file}</code></span>`;
   }
   if (/\.tex$/i.test(src)) return `<span class="draft-figure-file">${figureBody(twinOf(src), env, false)}${alt}</span>`;
   return `<span class="draft-figure-file">${alt} <code>${file}</code></span>`;
@@ -146,6 +146,23 @@ export function createRenderer(): MarkdownIt {
     return `<figure class="draft-figure"${lineAttr(token.map!)}>${figureBody(meta.path, env as Env, true)}${caption}</figure>\n`;
   };
   md.renderer.rules.image = (tokens, index, _options, env) => image(tokens[index]!, env as Env);
+  // An in-app link is a hash route; any other leaves the webapp, so it gets a tab of its own and no opener.
+  md.renderer.rules.link_open = (tokens, index, options, _env, self) => {
+    const token = tokens[index]!;
+    if (!String(token.attrGet("href")).startsWith("#")) {
+      token.attrSet("target", "_blank");
+      token.attrSet("rel", "noopener noreferrer");
+    }
+    return self.renderToken(tokens, index, options);
+  };
+  const fence = md.renderer.rules.fence!;
+  // The block's own element carries its line, as every other block's does, so the arrows and scroll sync find it.
+  md.renderer.rules.fence = (tokens, index, options, env, self) => {
+    const token = tokens[index]!;
+    const line = token.attrGet("data-line")!;
+    token.attrs = token.attrs!.filter(([name]) => name !== "data-line");
+    return fence(tokens, index, options, env, self).replace(/^<pre/, () => `<pre data-line="${line}"`);
+  };
   return md;
 }
 
