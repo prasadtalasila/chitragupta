@@ -296,3 +296,19 @@ Rendered from `wireframes/src/selected-draft-workspace.html#<board>` (boards `S1
 Still open: where a Pick goes when no draft is on screen, and whether the top-bar draft selector stays.
 
 ![Question: Pick target and the selector](wireframes/selected/draft-workspace/06-question-pick-target-and-selector.png)
+
+## #1423: no way to discard a kept outline buffer (screenshots, 2026-12-07)
+
+These are real webapp screenshots from PR #1425 on a copy of the sample project, at 1440×900. They show what happens after you edit `outline.md` in the Outline step's Edit mode, leave the step without saving, and come back.
+
+![Sections view: Pick disabled, no Discard](wireframes/screens/1423/a-outline-sections-pick-disabled.png)
+
+**Sections view.** Pick is disabled, and its tooltip says "Save or discard the outline first". The outline's header offers only Sections, Side by side, Read and Edit, so there is nothing to discard with.
+
+![Edit: only Save](wireframes/screens/1423/b-outline-edit-no-discard.png)
+
+**After you click Edit.** The kept text is there (line 15 is the unsaved note), but the editor offers only **Save** and the words "Unsaved changes". Its one discard control, "Discard mine", appears only when the file changed on disk. So the only way out is to save the text, or to delete it by hand and then save.
+
+![Retrieval: Add to queries disabled](wireframes/screens/1423/c-retrieval-add-query-disabled.png)
+
+**Retrieval.** The same problem: "Add to … queries" is disabled with the same reason.
