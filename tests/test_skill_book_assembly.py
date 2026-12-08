@@ -182,6 +182,10 @@ def test_the_book_loads_the_float_settings_and_reports_a_lone_figure():
     assert "not a failure of the build" in body, "a tall figure is the author's call"
 
 
+def test_the_check_note_is_kept_for_the_skeleton_step():
+    assert "`[floats]`, `[check]` and `[unicode]` line the renders print" in _body()
+
+
 def test_the_book_loads_the_check_yourself_box_after_the_float_settings():
     skeleton = SKELETON.read_text(encoding="utf-8")
     assert skeleton.index(r"\input{chitragupta-floats}") < skeleton.index(

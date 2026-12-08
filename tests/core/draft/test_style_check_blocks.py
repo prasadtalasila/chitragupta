@@ -115,3 +115,28 @@ def test_a_term_split_across_a_line_wrap_counts(isolated_config):
         + "\n## Two\n\nA digital twin.\n"
     )
     assert matches(make(isolated_config, body)) == []
+
+
+def test_a_y_to_ies_plural_counts(isolated_config):
+    glossary = "- **Fidelity** -- how closely a model tracks its twin.\n"
+    body = "## Levels\n\nTwo fidelities are compared.\n"
+    assert matches(make(isolated_config, body, glossary=glossary)) == ["Levels"]
+
+
+def test_a_parenthetical_qualifier_is_not_an_acronym(isolated_config):
+    glossary = "- **Twin (physical)** -- the asset itself.\n"
+    body = "## Assets\n\nA physical asset.\n\n## Twins\n\nThe twin is measured.\n"
+    assert matches(make(isolated_config, body, glossary=glossary)) == ["Twins"]
+
+
+def test_a_body_section_starting_with_summary_is_checked(isolated_config):
+    body = "## Summary statistics of the pump\n\nA digital twin logs them.\n"
+    assert matches(make(isolated_config, body)) == ["Summary statistics of the pump"]
+
+
+def test_chapter_summary_and_further_reading_are_apparatus(isolated_config):
+    body = (
+        "## Chapter summary\n\nA digital twin.\n\n## Summary and where to go next\n\nA DS.\n\n"
+        "## Further reading\n\nA digital shadow.\n\n## Exercises and solutions\n\nA DS.\n"
+    )
+    assert matches(make(isolated_config, body)) == []

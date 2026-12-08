@@ -21,17 +21,29 @@ REFERENCE = ".claude/skills/textbook-chapter-writer/references/check-yourself.md
 _SECTION = re.compile(r"^##[ \t]+(?P<title>\S.*?)[ \t]*(?:\{[^}]*\})?[ \t]*$", re.MULTILINE)
 _APPARATUS = re.compile(
     r"^(?:\d+(?:\.\d+)*[.)]?[ \t]*)?(?:before you start|background|(?:learning )?objectives"
-    rf"|summary\b.*|exercises\b.*|glossary|{REFERENCE_TITLE})$",
+    r"|(?:chapter )?summary(?:\s+and\b.*)?|exercises(?:\s+and\b.*)?|further reading|glossary"
+    rf"|{REFERENCE_TITLE})$",
     re.IGNORECASE,
 )
-_ACRONYM = re.compile(r"^(?P<name>.+?)\s*\((?P<acronym>[^()]+)\)$")
+_PARENTHETICAL = re.compile(r"^(?P<name>.+?)\s*\((?P<inside>[^()]+)\)$")
+_ACRONYM = re.compile(r"(?=(?:.*[A-Z]){2})[A-Z][A-Za-z0-9&/-]*")
+
+
+def _plural(word: str) -> str:
+    if len(word) > 1 and word[-1] in "yY" and word[-2].lower() not in "aeiou":
+        return rf"{re.escape(word[:-1])}(?:y|ies)"
+    return rf"{re.escape(word)}(?:e?s)?"
 
 
 def _pattern(term: str) -> "re.Pattern[str]":
-    found = _ACRONYM.match(term)
-    name, acronym = (found["name"], found["acronym"]) if found else (term, None)
-    words = r"\s+".join(re.escape(word) for word in name.split())
-    spelled = rf"(?i:{words}(?:e?s)?)"
+    """A qualifier in brackets is dropped; an acronym in brackets is a
+    second, case-sensitive spelling."""
+    found = _PARENTHETICAL.match(term)
+    name = found["name"] if found else term
+    acronym = found["inside"] if found and _ACRONYM.fullmatch(found["inside"]) else None
+    *head, last = name.split()
+    words = r"\s+".join([*(re.escape(word) for word in head), _plural(last)])
+    spelled = rf"(?i:{words})"
     if acronym:
         spelled += rf"|{re.escape(acronym)}s?"
     return re.compile(rf"(?<![\w-])(?:{spelled})(?![\w-])")

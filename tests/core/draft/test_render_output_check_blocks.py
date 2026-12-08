@@ -14,7 +14,7 @@ from tests.conftest import (
 
 BLOCK = (
     "::: {.check}\n**Check yourself.** Which is the twin?\n\n"
-    "(a) A.\\\n(b) B.\n\n*Answer: (b).* B closes both arrows.\n:::\n"
+    "(a) A.\n\n(b) B.\n\n*Answer: (b).* B closes both arrows.\n:::\n"
 )
 DRAFT = "## Twins\n\nBoth arrows are automated.\n\n" + BLOCK
 
@@ -79,9 +79,19 @@ def test_a_fragment_without_a_block_gets_no_copy(tmp_path):
 
 def test_the_box_definition_loads_tcolorbox_and_breaks():
     text = _check_blocks.path().read_text()
-    assert "tcolorbox" in text
+    assert "\\@ifpackageloaded{tcolorbox}{}{\\usepackage{tcolorbox}}" in text
+    assert "\\tcbuselibrary{breakable,skins}" in text
+    assert "[most]" not in text
     assert "\\newtcolorbox{checkbox}" in text
     assert "breakable" in text
+
+
+def test_the_box_takes_the_figure_accent_through_one_macro():
+    text = _check_blocks.path().read_text()
+    assert "\\providecolor{cgAccent}{HTML}{D55E00}" in text
+    assert "\\providecommand{\\cgcheckcolors}" in text
+    assert "colframe=cgCheckLine" in text
+    assert "colback=cgCheckFill" in text
 
 
 def _pandoc(tmp_path, to):
@@ -111,20 +121,46 @@ def test_the_filter_leaves_html_alone(tmp_path):
     not (pandoc_available and lualatex_available and pdftotext_available),
     reason="pandoc/lualatex/poppler not installed",
 )
+def _page_text(pdf, page):
+    cmd = ["pdftotext", "-f", str(page), "-l", str(page), str(pdf), "-"]
+    return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+
+
 def test_a_long_block_compiles_and_breaks_across_pages(isolated_config):
     isolated_config.BIB_FILE_PATH.write_text("")
     draft = content_draft(isolated_config, "draft.md")
-    long_block = BLOCK.replace("B closes both arrows.", "B closes both arrows. " * 400)
-    draft.write_text("## Twins\n\nText.\n\n" + long_block, encoding="utf-8")
+    long_block = BLOCK.replace("B closes both arrows.", "B closes both arrows. " * 400 + "SENTINEL")
+    draft.write_text(
+        "## Twins\n\nText.\n\n" + long_block + "\nAFTERBOX follows.\n", encoding="utf-8"
+    )
     out = render_output.render(str(draft), output_format="pdf")
     info = subprocess.run(["pdfinfo", str(out)], capture_output=True, text=True, check=True)
     pages = int(
         next(line for line in info.stdout.splitlines() if line.startswith("Pages:")).split()[1]
     )
-    assert pages >= 2
-    text = subprocess.run(["pdftotext", str(out), "-"], capture_output=True, text=True).stdout
-    assert ":::" not in text
-    assert "Check yourself." in text
+    assert "Check yourself." in _page_text(out, 1)
+    later = "".join(_page_text(out, page) for page in range(2, pages + 1))
+    assert "SENTINEL" in later
+    assert "AFTERBOX" in later
+    assert ":::" not in _page_text(out, 1) + later
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(
+    not (pandoc_available and lualatex_available),
+    reason="pandoc/lualatex not installed",
+)
+def test_a_preamble_that_already_loads_tcolorbox_compiles(tmp_path):
+    doc = tmp_path / "book.tex"
+    doc.write_text(
+        "\\documentclass{article}\n\\usepackage[most]{tcolorbox}\n"
+        f"\\input{{{_check_blocks.path().with_suffix('')}}}\n"
+        "\\begin{document}\n\\begin{checkbox}Q?\\end{checkbox}\n\\end{document}\n",
+        encoding="utf-8",
+    )
+    cmd = ["lualatex", "-interaction=nonstopmode", "-halt-on-error", doc.name]
+    done = subprocess.run(cmd, cwd=tmp_path, capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout[-2000:]
 
 
 @pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
