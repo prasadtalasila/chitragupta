@@ -192,7 +192,8 @@ it: it governs the sentences around every symbol and derivation.
 
    Every quantity follows `docs/writing-standards/mathematics.md` §12,
    with a row in the dossier's `math.md` and a displayed equation under
-   a `<!-- math -->` marker. To number an equation, put
+   a `<!-- math -->` marker. In Markdown, inline math is `$…$`, never
+   `\(…\)`. To number an equation, put
    `<!-- equation: <id> -->` above it and `<!-- equationref: <id> -->` in
    the sentence that names it. Before adding a figure or numbering an
    equation, read `docs/writing-standards/genres/textbook-chapter.md`.

@@ -79,6 +79,9 @@ from skill_commands import (  # noqa: E402
     skill_files,
 )
 
+# ai-images writes an image and no draft, so it has nothing for Tier 2 to gate.
+NO_TIER2 = {"ai-images"}
+
 EXAMPLES = REPO_ROOT / "docs" / "examples"
 BASE_URL = os.environ.get("BASE_URL", "http://127.0.0.1:18080/v1")
 LOCAL_MODEL = os.environ.get("MODEL", "qwen3.6-35b-a3b")
@@ -223,7 +226,22 @@ def init_argv(harness: str, project: Path, source: Path) -> list:
     return [sys.executable, "-m", "chitragupta.init", *agent, str(project)]
 
 
-def scaffold(harness: str, project: Path, sync: bool, source: Path = REPO_ROOT) -> Path:
+# What init adds for its terminal policy: chitragupta/core/terminal_profile.py.
+POLICY_CONFIGS = (".claude/settings.json", ".codex/hooks.json", ".opencode/opencode.json")
+POLICY_FILES = (".opencode/plugins/chitragupta-policy.js", ".opencode/chitragupta/policy.json")
+
+
+def without_terminal_policy(project: Path, source: Path) -> None:
+    for rel in POLICY_CONFIGS:
+        if (source / rel).is_file():
+            shutil.copy(source / rel, project / rel)
+    for rel in POLICY_FILES:
+        (project / rel).unlink(missing_ok=True)
+
+
+def scaffold(
+    harness: str, project: Path, sync: bool, source: Path = REPO_ROOT, policy: bool = True
+) -> Path:
     """A fresh project from `source`'s tree, not an installed one.
 
     `init` takes its source tree from its own `__file__`, and `-m` imports
@@ -241,6 +259,8 @@ def scaffold(harness: str, project: Path, sync: bool, source: Path = REPO_ROOT) 
         check=True,
         stdout=subprocess.DEVNULL,
     )
+    if not policy:
+        without_terminal_policy(project, source)
     shutil.copytree(EXAMPLES / "codex" / "papers", project / "papers", dirs_exist_ok=True)
     shutil.copy(EXAMPLES / "codex" / "config.toml", project / "config.toml")
     if sync:
@@ -466,7 +486,7 @@ def score_tier1(project: Path, harness: str, name: str, log: Path) -> dict:
 def tier1(args) -> list:
     results = []
     for harness in args.harness:
-        project = scaffold(harness, args.out / harness / "project", False, args.source)
+        project = scaffold(harness, args.out / harness / "project", False, args.source, args.policy)
         for name in args.skill:
             loaded = f"{name}{SUFFIX[harness]}"
             log = args.out / harness / f"t1-{name}.jsonl"
@@ -602,7 +622,7 @@ def tier2_job(args, harness: str, skill: str, k: int, servers: "queue.Queue") ->
     included, so two jobs never share a llama-server slot."""
     task = TIER2_TASKS[skill]
     root = args.out / harness / skill / f"run-{k}"
-    project = scaffold(harness, root / "project", True, args.source)
+    project = scaffold(harness, root / "project", True, args.source, args.policy)
     if task.setup is not None:
         task.setup(project)
     url = servers.get() if harness != "claude" else BASE_URL
@@ -624,6 +644,7 @@ def tier2_job(args, harness: str, skill: str, k: int, servers: "queue.Queue") ->
             servers.put(url)
     outcome.update(harness=harness, skill=skill, run=k, references=references_read(log))
     outcome["prompt"] = "skill-only" if args.skill_only else "full"
+    outcome["terminal_policy"] = args.policy
     outcome["model"] = run_model(harness)
     if args.outline and skill in OUTLINE_TASKS:
         outcome["prompt"] += "+outline"
@@ -1266,9 +1287,7 @@ def _check_flag_guards(tmp: Path) -> None:
     busy = argparse.Namespace(source=REPO_ROOT, jobs=3, base_url=[BASE_URL], harness=["codex"])
     assert check_args(busy) is None and jobs_warning(busy), "3 jobs on 1 server warns"
     assert not jobs_warning(good), "1 job on 1 server is quiet"
-    assert set(TIER2_TASKS) == set(USER_SKILLS) - {"figure-drawer"} or set(TIER2_TASKS) == set(
-        USER_SKILLS
-    ), "every user skill has a Tier 2 task"
+    assert set(TIER2_TASKS) == set(USER_SKILLS) - NO_TIER2, "no Tier 2 task missing"
     for name, task in TIER2_TASKS.items():
         assert task.after is None or task.after in TIER2_TASKS, f"{name} runs after a task"
 
@@ -1285,6 +1304,13 @@ def parse(argv) -> argparse.Namespace:
         action="store_true",
         help="tier 2: leave every task's closing steps out of its prompt, so only the "
         "skill asks for them (the arm a shrink is gated on)",
+    )
+    parser.add_argument(
+        "--no-terminal-policy",
+        dest="policy",
+        action="store_false",
+        help="scaffold each project without init's terminal policy, whose hook refuses "
+        "in a run that cannot ask, so the arm measures the skills alone",
     )
     parser.add_argument(
         "--outline",
@@ -1322,7 +1348,7 @@ def parse(argv) -> argparse.Namespace:
     args.source = args.source.resolve()
     args.base_url = args.base_url or [BASE_URL]
     args.harness = args.harness or list(HARNESSES)
-    args.skill = args.skill or list(USER_SKILLS)
+    args.skill = args.skill or [s for s in USER_SKILLS if args.tier != 2 or s not in NO_TIER2]
     return args
 
 

@@ -213,7 +213,9 @@ is the one skill allowed to widen.
 
    A quantity the lesson reasons about follows
    `docs/writing-standards/mathematics.md` §12; a value the learner
-   types stays code. When the lesson reasons about one, read
+   types stays code. In Markdown, inline math is `$…$`, never
+   `\(…\)`.
+   When the lesson reasons about one, read
    `.claude/skills-common/references/mathematical-prose.md` now and
    follow it. To number a reused formula, put `<!-- equation: <id> -->`
    above its `<!-- math -->` block and `<!-- equationref: <id> -->` at

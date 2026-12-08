@@ -5,7 +5,7 @@
 - draft: content/drafts/dt-overview/staleness-chapter.md
 - created: 2026-09-02
 - corpus: 5 citekeys, digest `ded95cf5e89c`
-- draft digest: `47eacb6e5fd9`
+- draft digest: `f8e52ba913f6`
 
 ## Reader
 

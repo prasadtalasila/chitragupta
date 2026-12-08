@@ -363,6 +363,7 @@ four is `review`.
 | A numbered equation's id is unique and kebab-case, and every `equationref` resolves | §12 | yes | `EquationMalformedId`, `EquationDuplicateId`, `EquationUnknownRef`, `EquationRefOutsideSection`, `EquationOrphanMarker`: yes |
 | Some sentence refers to each numbered equation | §12 | yes; whether that sentence explains the equation is not | `EquationUnreferenced`: yes, for the reference only |
 | Whether an equation should have been numbered at all | §12 | **no** | not checked: there is no mechanical proxy |
+| A Markdown draft writes math as `$…$` or `$$…$$`, never `\(…\)` or `\[…\]` | §12 | yes | `TexMathDelimiter`: yes |
 | A matrix with two or more columns is displayed, not set inline | §12 | yes | not checked: whether one overflows depends on the math font ([§12](writing-standards/mathematics.md#-what-is-checked-and-what-you-still-have-to-look-for)) |
 | A URL is written as a `[text](https://…)` link rather than printed raw | §14 | yes | `BareUrl`: yes |
 | A citekey is cited as a marker, never printed as the key itself | §16 | yes | `BareCitekey`: yes for a parsed key in prose (the repair is `[@key]`); no (`review`) for a key set as code, or one with no parsed PDF ([§16](#-16-a-citation-is-always-a-marker)) |

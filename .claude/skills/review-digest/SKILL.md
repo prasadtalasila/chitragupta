@@ -219,7 +219,9 @@ argument fields, so those parts of steps 0, 4, 6 and 14 do not apply.
    cleaned. Every equation, copied or your own, is typeset in a
    `<!-- math -->` display mapped in the dossier's `math.md`; one a run
    introduces or explains is never left out, and none is ever written
-   as text. Before you write a sentence of your own around a symbol, or
+   as text. In Markdown, inline math is `$…$`, never
+   `\(…\)`.
+   Before you write a sentence of your own around a symbol, or
    an equation of your own, read
    `.claude/skills-common/references/mathematical-prose.md`. Done when
    every section is drafted.

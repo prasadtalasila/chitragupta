@@ -13,11 +13,17 @@ Fenced code is not blanked first, unlike tables and figures: an
 equation's block is a fence, so blanking would erase every real one. A
 tutorial showing equation markup as an example is therefore read as a
 real equation; accepted, as no fence pattern avoids that.
+
+`TexMathDelimiter` is the exception, scanning a blanked copy: `\\(…\\)`
+and `\\[…\\]` are math only in a `.tex` draft. Pandoc's default
+Markdown reader reads each backslash as an escape, so the pdf and the
+webapp's Read view print the math as plain text.
 """
 
+import re
 from pathlib import Path
 
-from chitragupta.core.draft import style_elements
+from chitragupta.core.draft import citation_gate, style_elements
 from chitragupta.core.draft.render_output import _equation_captions, _paths
 
 RULES = {
@@ -27,7 +33,19 @@ RULES = {
     "unreferenced": "chitragupta.EquationUnreferenced",
     "unknown-ref": "chitragupta.EquationUnknownRef",
     "ref-outside-section": "chitragupta.EquationRefOutsideSection",
+    "tex-delimiter": "chitragupta.TexMathDelimiter",
 }
+
+# One pair inside one paragraph: a blank line ends the search, so a lone
+# escaped `\(` never pairs with a closer paragraphs away.
+_PARAGRAPH_BODY = r"(?P<body>(?:[^\n]|\n(?![ \t]*\n))+?)"
+_TEX_MATH = (
+    (re.compile(r"(?<!\\)\\\(" + _PARAGRAPH_BODY + r"\\\)"), "$"),
+    (re.compile(r"(?<!\\)\\\[" + _PARAGRAPH_BODY + r"\\\]"), "$$"),
+)
+# `\[sic\]` is the escaped bracket Markdown needs to keep text from
+# reading as a link, so a bracket pair counts only with a math sign in it.
+_MATH_SIGN_RE = re.compile(r"[\\_^=<>{}+]")
 
 
 def _finding(rule: str, match: str, line: int, message: str) -> dict:
@@ -61,6 +79,30 @@ def _orphaned(text: str) -> "list[dict]":
     return found
 
 
+def _tex_delimited(text: str) -> "list[dict]":
+    """Every `\\(…\\)` or `\\[…\\]` pair pandoc would print as text."""
+    prose = citation_gate._blank_code(text, prose_only=True)
+    found = []
+    for pattern, dollars in _TEX_MATH:
+        for pair in pattern.finditer(prose):
+            body = " ".join(pair.group("body").split())
+            if dollars == "$$" and not _MATH_SIGN_RE.search(body):
+                continue
+            shown = " ".join(pair.group(0).split())
+            found.append(
+                _finding(
+                    "tex-delimiter",
+                    shown,
+                    _equation_captions.line_of(text, pair.start()),
+                    f"Write `{dollars}{body}{dollars}`, not `{shown}`: pandoc's "
+                    "Markdown reader reads LaTeX's math delimiters as escaped "
+                    "punctuation, so the pdf prints the math as plain text "
+                    "(docs/writing-standards/mathematics.md §12).",
+                )
+            )
+    return found
+
+
 def findings(draft: Path) -> "list[dict]":
     """Every equation finding for `draft`, ordered by where it is."""
     # `render`'s own Markdown test, so a draft is checked and rendered
@@ -71,7 +113,8 @@ def findings(draft: Path) -> "list[dict]":
     text = draft.read_text(encoding="utf-8")
     equations = _equation_captions.equations(text)
     found = (
-        _orphaned(text)
+        _tex_delimited(text)
+        + _orphaned(text)
         + style_elements.id_problems(RULES, equations, "equation", "eq")
         + style_elements.reference_problems(
             RULES,

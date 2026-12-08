@@ -35,3 +35,4 @@
 | date | mode | query | asked | results | chars | collection | origin |
 |---|---|---|---|---|---|---|---|
 | 2026-09-02 | search | operator trust staleness silent divergence | 5 | 2 | 796 |  | declared |
+| 2026-12-08 | revision | copy-edit: inline math as $…$ per mathematics.md §12 | 0 | 0 | 0 | | |
