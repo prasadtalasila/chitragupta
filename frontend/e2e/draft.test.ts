@@ -116,6 +116,20 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
     expect(draft(UNLISTED)).toContain(NEW_TEXT);
   });
 
+  it("keeps text the agent streams after an edit in one block, with the edit's gate line after it", async () => {
+    const sentence = "One sentence made precise, streamed while the citation gate checks the edit.";
+    const input = { file_path: UNLISTED, old_string: NEW_TEXT, new_string: OLD_TEXT };
+    const gates = await count(page, `${PANE} [data-item="gate"]`);
+    await send(page, [{ tool: "Edit", input, apply: true }, { text: sentence, chunks: 20, delay: 0.1 }]);
+    await idle(page);
+    await page.waitForFunction((pane, before) => document.querySelectorAll(`${pane} [data-item="gate"]`).length > before, {}, PANE, gates);
+    const order = await page.$$eval(`${PANE} [data-item]`, (found) => found.map((item) => ({ kind: item.getAttribute("data-item"), text: (item.textContent ?? "").trim() })));
+    const at = order.findIndex(({ text }) => text.includes(sentence));
+    expect(at).toBeGreaterThan(-1);
+    expect(order.slice(at + 1).map(({ kind }) => kind)).toContain("gate");
+    expect(order.filter(({ kind, text }) => kind === "text" && sentence.includes(text) && text !== sentence)).toEqual([]);
+  });
+
   it("rolls the draft back from its toolbar's menu, with no serious axe-core violation while the dialog is open", async () => {
     await open(page, UNLISTED);
     await agentMenu(page, "[data-roll-back]");
