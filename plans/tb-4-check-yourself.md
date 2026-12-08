@@ -50,8 +50,10 @@ reread before moving on.
    ::: {.check}
    **Check yourself.** Two systems watch the same pump. ... Which is the digital twin?
 
-   (a) A: forty sensors and a faithful replica is more of a twin.\
-   (b) B: both arrows are automated.\
+   (a) A: forty sensors and a faithful replica is more of a twin.
+
+   (b) B: both arrows are automated.
+
    (c) Neither, until A's model is at least as good as B's control.
 
    *Answer: (b).* B closes both arrows without a person. (a) ranks by
@@ -71,6 +73,12 @@ reread before moving on.
    (2026-12-08): the student reads the PDF or the book, and an alert's
    title cannot say "Check yourself". The webapp needs nothing: it shows
    a draft's source in its editor and opens the PDF output.
+8. **Options are separated by blank lines, and the box takes the figure
+   accent** (2026-12-08, after side-by-side renders). Blank lines keep
+   the PDF list tight and give one option per line on GitHub and in the
+   webapp's Read view. The box is framed in the figure style's `cgAccent`
+   through one macro, `\cgcheckcolors`, and reuses a tcolorbox the book
+   preamble already loads. No skill-bench run for this change.
 
 ## Goals, non-goals, anti-goals
 

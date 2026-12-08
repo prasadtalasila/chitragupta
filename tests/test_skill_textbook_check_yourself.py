@@ -53,14 +53,16 @@ def test_references_to_other_steps_follow_the_renumbering(path):
 
 
 def test_the_reference_states_the_block_and_its_rules():
-    text = read(REFERENCE)
+    raw = (REPO_ROOT / REFERENCE).read_text(encoding="utf-8")
+    text = collapsed(raw)
     assert "::: {.check}" in text
     assert "**Check yourself.**" in text
     assert "*Answer: (" in text
     assert "rebutted by a sentence in the same section" in text
     assert "never a joke" in text
     assert "cites nothing" in text
-    assert "no backslash" in text
+    assert "a blank line between options" in text
+    assert "(a) A: forty sensors and a faithful replica is more of a twin.\n\n(b)" in raw
     for apparatus in ("Before You Start", "Summary", "Exercises", "Glossary", "References"):
         assert apparatus in text
     assert "Teaching Tech Together" in text

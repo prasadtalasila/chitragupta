@@ -8,8 +8,9 @@
 \tcbuselibrary{breakable,skins}
 % The colour is the figure style's cgAccent (assets/tikz/cg-figstyle.tex),
 % so a box and a figure on one page agree. \providecolor keeps a colour a
-% book or a figure already defined; a book restyles every box by defining
-% \cgcheckcolors before this file is read.
+% book or a figure already defined; a book restyles every box by
+% redefining \cgcheckcolors in its preamble.tex, which loads later, and
+% calling it.
 \providecolor{cgInk}{HTML}{1A1A1A}
 \providecolor{cgAccent}{HTML}{D55E00}
 \providecommand{\cgcheckcolors}{%

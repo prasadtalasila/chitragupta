@@ -418,7 +418,12 @@ beside it:
 
 If any unit printed it, keep the `\input{chitragupta-check}` line in the
 skeleton; if none did, drop it. Without it, LaTeX stops at the first
-`\begin{checkbox}` with an undefined environment.
+`\begin{checkbox}` with an undefined environment. The file reuses a
+tcolorbox the preamble already loads, and takes its colours from
+`\cgcheckcolors`, which defaults to the figures' `cgAccent`. A book that
+wants other colours redefines that macro in `preamble.tex`, which loads
+after it, and calls it there:
+`\renewcommand{\cgcheckcolors}{\colorlet{cgCheckLine}{...}\colorlet{cgCheckFill}{...}}\cgcheckcolors`.
 
 ### Unicode characters
 

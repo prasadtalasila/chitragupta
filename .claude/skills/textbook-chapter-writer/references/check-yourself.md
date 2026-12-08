@@ -26,7 +26,9 @@ pump by hand. System B is a two-line model fed by one probe; it writes
 a speed limit to the pump's drive on its own. Which is the digital twin?
 
 (a) A: forty sensors and a faithful replica is more of a twin.
+
 (b) B: both arrows are automated.
+
 (c) Neither, until A's model is at least as good as B's control.
 
 *Answer: (b).* B closes both arrows without a person. (a) ranks by
@@ -41,8 +43,10 @@ classification question; reread the paragraph after the figure.
   Markdown keeps it as written.
 - The question opens with **Check yourself.** in bold.
 - One right answer and two or three wrong ones, labelled (a), (b), (c),
-  (d), one per line with no blank line between them and no backslash at
-  the end of a line, so they render as one tight list.
+  (d), one per paragraph with a blank line between options. The PDF
+  still sets them as one tight list, and GitHub and the webapp's Read
+  view show one option per line; without the blank line they run
+  together there. No backslash at the end of a line: it prints.
 - The answer follows at once, opening *Answer: (x).*, then one
   sentence per wrong answer saying why it is wrong and what to reread.
   Not in Solutions and hints: the reader has no later moment to be told.
