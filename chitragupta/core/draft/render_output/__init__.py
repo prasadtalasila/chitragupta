@@ -46,6 +46,7 @@ from chitragupta.core.draft.render_output._citeproc import (
 )
 from chitragupta.core.draft.render_output import (
     _assets,
+    _check_blocks,
     _equation_captions,
     _math,
     _tables,
@@ -277,6 +278,7 @@ def render(
             _unicode.preamble_files(draft_text, output_format, fragment, Path(tmp), out_dir),
             index_terms,
             defer_citations,
+            _check_blocks.has_check_block(draft_text),
         )
         _run_pandoc(cmd, env)
     _split_solutions(out_path)  # pragma: no cover-windows

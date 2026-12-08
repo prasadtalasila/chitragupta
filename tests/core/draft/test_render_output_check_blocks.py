@@ -1,0 +1,147 @@
+import subprocess
+
+import pytest
+
+from chitragupta.core.draft import render_output
+from chitragupta.core.draft.render_output import _check_blocks
+from tests.conftest import (
+    content_draft,
+    lualatex_available,
+    pandoc_available,
+    pdftotext_available,
+    reported,
+)
+
+BLOCK = (
+    "::: {.check}\n**Check yourself.** Which is the twin?\n\n"
+    "(a) A.\\\n(b) B.\n\n*Answer: (b).* B closes both arrows.\n:::\n"
+)
+DRAFT = "## Twins\n\nBoth arrows are automated.\n\n" + BLOCK
+
+
+def test_a_check_div_is_found():
+    assert _check_blocks.has_check_block(DRAFT)
+
+
+def test_the_bare_class_form_is_found():
+    assert _check_blocks.has_check_block("::: check\nQ?\n:::\n")
+
+
+def test_a_div_with_more_classes_is_found():
+    assert _check_blocks.has_check_block("::: {.check .wide}\nQ?\n:::\n")
+
+
+def test_text_without_a_check_div_is_not_found():
+    assert not _check_blocks.has_check_block("::: {.note}\nQ\n:::\n\nchecked ::: check\n")
+
+
+def test_a_check_div_inside_a_code_fence_is_not_found():
+    assert not _check_blocks.has_check_block("```markdown\n::: {.check}\nQ\n:::\n```\n")
+
+
+@pytest.mark.parametrize("fmt", ["pdf", "tex", "latex"])
+def test_a_standalone_latex_render_gets_the_header(tmp_path, fmt):
+    assert _check_blocks.preamble_args(fmt, False, True, tmp_path) == [
+        "--include-in-header",
+        str(_check_blocks.path()),
+    ]
+
+
+def test_no_block_gets_nothing(tmp_path):
+    assert _check_blocks.preamble_args("pdf", False, False, tmp_path) == []
+
+
+def test_a_non_latex_writer_gets_nothing(tmp_path):
+    assert _check_blocks.preamble_args("html", False, True, tmp_path) == []
+    assert not (tmp_path / "chitragupta-check.tex").exists()
+
+
+def test_a_fragment_with_a_block_gets_a_copy_beside_it(tmp_path, emitted):
+    assert _check_blocks.preamble_args("tex", True, True, tmp_path / "out") == []
+    copied = tmp_path / "out" / "chitragupta-check.tex"
+    assert copied.read_text() == _check_blocks.path().read_text()
+    assert "\\input{chitragupta-check}" in reported(emitted, "note")
+
+
+def test_a_fragment_without_a_block_gets_no_copy(tmp_path):
+    assert _check_blocks.preamble_args("tex", True, False, tmp_path) == []
+    assert not (tmp_path / "chitragupta-check.tex").exists()
+
+
+def test_the_box_definition_loads_tcolorbox_and_breaks():
+    text = _check_blocks.path().read_text()
+    assert "tcolorbox" in text
+    assert "\\newtcolorbox{checkbox}" in text
+    assert "breakable" in text
+
+
+def _pandoc(tmp_path, to):
+    source = tmp_path / "d.md"
+    source.write_text(DRAFT, encoding="utf-8")
+    cmd = ["pandoc", str(source), "-t", to, "--lua-filter", str(_check_blocks.FILTER)]
+    return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+
+
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+def test_the_filter_boxes_latex(tmp_path):
+    latex = _pandoc(tmp_path, "latex")
+    assert "\\begin{checkbox}" in latex
+    assert "\\end{checkbox}" in latex
+    assert latex.index("\\begin{checkbox}") < latex.index("Check yourself")
+
+
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+def test_the_filter_leaves_html_alone(tmp_path):
+    html = _pandoc(tmp_path, "html")
+    assert '<div class="check">' in html
+    assert "checkbox" not in html
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(
+    not (pandoc_available and lualatex_available and pdftotext_available),
+    reason="pandoc/lualatex/poppler not installed",
+)
+def test_a_long_block_compiles_and_breaks_across_pages(isolated_config):
+    isolated_config.BIB_FILE_PATH.write_text("")
+    draft = content_draft(isolated_config, "draft.md")
+    long_block = BLOCK.replace("B closes both arrows.", "B closes both arrows. " * 400)
+    draft.write_text("## Twins\n\nText.\n\n" + long_block, encoding="utf-8")
+    out = render_output.render(str(draft), output_format="pdf")
+    info = subprocess.run(["pdfinfo", str(out)], capture_output=True, text=True, check=True)
+    pages = int(next(line for line in info.stdout.splitlines() if line.startswith("Pages:")).split()[1])
+    assert pages >= 2
+    text = subprocess.run(["pdftotext", str(out), "-"], capture_output=True, text=True).stdout
+    assert ":::" not in text
+    assert "Check yourself." in text
+
+
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+def test_a_standalone_tex_render_boxes_the_block(isolated_config):
+    isolated_config.BIB_FILE_PATH.write_text("")
+    draft = content_draft(isolated_config, "draft.md")
+    draft.write_text(DRAFT, encoding="utf-8")
+    tex = render_output.render(str(draft), output_format="tex").read_text(encoding="utf-8")
+    assert "\\newtcolorbox{checkbox}" in tex
+    assert tex.index("\\newtcolorbox{checkbox}") < tex.index("\\begin{document}")
+    assert "\\begin{checkbox}" in tex
+
+
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+def test_a_fragment_render_boxes_the_block_and_copies_the_definition(isolated_config, emitted):
+    isolated_config.BIB_FILE_PATH.write_text("")
+    draft = content_draft(isolated_config, "draft.md")
+    draft.write_text(DRAFT, encoding="utf-8")
+    out = render_output.render(str(draft), output_format="tex", fragment=True)
+    assert "\\begin{checkbox}" in out.read_text(encoding="utf-8")
+    assert (out.parent / "chitragupta-check.tex").exists()
+    assert "[check]" in reported(emitted, "note")
+
+
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+def test_a_draft_without_a_block_gets_no_box(isolated_config):
+    isolated_config.BIB_FILE_PATH.write_text("")
+    draft = content_draft(isolated_config, "draft.md")
+    draft.write_text("## Twins\n\nText.\n", encoding="utf-8")
+    tex = render_output.render(str(draft), output_format="tex").read_text(encoding="utf-8")
+    assert "tcolorbox" not in tex

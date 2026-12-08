@@ -1,0 +1,14 @@
+% A textbook chapter's Check yourself block (assets/pandoc/check_blocks.lua).
+% Breakable, so a long block splits across pages; a dark frame on a light
+% fill so it survives greyscale printing.
+\usepackage[most]{tcolorbox}
+\newtcolorbox{checkbox}{%
+  breakable,
+  enhanced jigsaw,
+  colback=blue!4,
+  colframe=blue!45!black,
+  boxrule=0.6pt,
+  arc=2pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  before skip=10pt, after skip=10pt,
+}

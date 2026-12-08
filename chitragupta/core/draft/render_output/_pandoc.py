@@ -12,7 +12,13 @@ from chitragupta.core import config
 from chitragupta.core import events, install, pdf_fonts, programs, tex_engine
 from chitragupta.core.draft.render_output._csl import _collapsed_csl, _resolve_csl
 from chitragupta.core.draft.render_output._errors import MissingBinary, _require
-from chitragupta.core.draft.render_output import _floats, _index_terms, _tex_preview, _unit_labels
+from chitragupta.core.draft.render_output import (
+    _check_blocks,
+    _floats,
+    _index_terms,
+    _tex_preview,
+    _unit_labels,
+)
 from chitragupta.core.draft.render_output._tables import _LATEX_BOUND
 from chitragupta.core.draft.render_output._tikz_libraries import header_include, preamble_libraries
 from chitragupta.core.draft.render_output._unicode import font_header_path
@@ -84,6 +90,7 @@ def _pandoc_command(
     preamble_files: list[Path] | None = None,
     index_terms: str | Path | None = None,
     defer_citations: bool = False,
+    has_check_block: bool = False,
 ) -> tuple[list[str], dict[str, str] | None]:
     """The pandoc argv and the environment to run it in.
 
@@ -143,6 +150,8 @@ def _pandoc_command(
         # a no-op for other writers, so safe unconditionally.
         "--lua-filter",
         str(config.shipped("assets", "pandoc", "breakable_inline_code.lua")),
+        "--lua-filter",
+        str(_check_blocks.FILTER),
     ]
     # A deferred standalone render names its own style (the template default
     # is author-year `plainnat`): IEEEtran with compressed numeric natbib,
@@ -191,6 +200,7 @@ def _pandoc_command(
     # Where a figure may float (#1065): every standalone LaTeX-bound render,
     # and a copy beside a fragment that draws one. `_floats` has why.
     cmd += _floats.preamble_args(output_format, fragment, figure_refs, out_path.parent)
+    cmd += _check_blocks.preamble_args(output_format, fragment, has_check_block, out_path.parent)
     if output_format in _LATEX_BOUND:  # pragma: no cover-windows
         cmd += ["--variable", _LONGTABLE_CAPTION_WIDTH]
     env = None
