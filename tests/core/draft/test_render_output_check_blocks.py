@@ -116,16 +116,16 @@ def test_the_filter_leaves_html_alone(tmp_path):
     assert "checkbox" not in html
 
 
-@pytest.mark.slow
-@pytest.mark.skipif(
-    not (pandoc_available and lualatex_available and pdftotext_available),
-    reason="pandoc/lualatex/poppler not installed",
-)
 def _page_text(pdf, page):
     cmd = ["pdftotext", "-f", str(page), "-l", str(page), str(pdf), "-"]
     return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
 
 
+@pytest.mark.slow
+@pytest.mark.skipif(
+    not (pandoc_available and lualatex_available and pdftotext_available),
+    reason="pandoc/lualatex/poppler not installed",
+)
 def test_a_long_block_compiles_and_breaks_across_pages(isolated_config):
     isolated_config.BIB_FILE_PATH.write_text("")
     draft = content_draft(isolated_config, "draft.md")
