@@ -109,7 +109,9 @@ def test_a_long_block_compiles_and_breaks_across_pages(isolated_config):
     draft.write_text("## Twins\n\nText.\n\n" + long_block, encoding="utf-8")
     out = render_output.render(str(draft), output_format="pdf")
     info = subprocess.run(["pdfinfo", str(out)], capture_output=True, text=True, check=True)
-    pages = int(next(line for line in info.stdout.splitlines() if line.startswith("Pages:")).split()[1])
+    pages = int(
+        next(line for line in info.stdout.splitlines() if line.startswith("Pages:")).split()[1]
+    )
     assert pages >= 2
     text = subprocess.run(["pdftotext", str(out), "-"], capture_output=True, text=True).stdout
     assert ":::" not in text

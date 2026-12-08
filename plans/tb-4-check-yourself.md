@@ -40,7 +40,7 @@ reread before moving on.
    References. A term first met in Background is first counted at the
    next body section that uses it.
 4. **Shape:** one question, one right answer, two or three wrong ones,
-   labelled (a), (b), (c)[, (d)]; then *Answer: (x).* with one explanation
+   labelled (a), (b), (c) and an optional (d); then *Answer: (x).* with one explanation
    per wrong answer, immediately after the options (not in Solutions and
    hints: the reader has no later moment to be told).
 5. **It renders as a boxed callout** (owner chose this over a plain bold
@@ -78,7 +78,8 @@ reread before moving on.
   boxed render in a standalone PDF/tex and in an assembled book; the
   `SectionNoCheck` advisory.
 - **Non-goals:** any `scope.md` or dossier field; reordering the drafting
-  steps; a box in the `.md` render or the webapp (decision 7); thesis, survey or tutorial genres.
+  steps; a box in the `.md` render or the webapp (decision 7); thesis,
+  survey or tutorial genres.
 - **Anti-goals:** a check that blocks the gate; a citekey anywhere in a
   block (a block cites nothing); a wrong answer the section never
   rebuts; a "trick" or joke option.
@@ -133,9 +134,10 @@ was rejected because nothing could ever check it. The in-section anchor
    each, and the two sources credited.
 2. **Skill step** in `SKILL.md`, inserted after the figure step (step 7)
    so a block can point at a figure that exists; the existing steps keep
-   their order and are renumbered. Write a block closing each section that introduces a
-   glossary term, reading the reference file first. Done when every such
-   section ends in one, or the agent has said why a section has none.
+   their order and are renumbered. Write a block closing each section
+   that introduces a glossary term, reading the reference file first.
+   Done when every such section ends in one, or the agent has said why a
+   section has none.
 3. **Render:** `assets/pandoc/check_blocks.lua` turns a `check` div into a
    `checkbox` environment for LaTeX-bound output and leaves other writers
    alone; `assets/latex/chitragupta-check.tex` defines the environment;

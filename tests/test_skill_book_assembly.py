@@ -184,7 +184,9 @@ def test_the_book_loads_the_float_settings_and_reports_a_lone_figure():
 
 def test_the_book_loads_the_check_yourself_box_after_the_float_settings():
     skeleton = SKELETON.read_text(encoding="utf-8")
-    assert skeleton.index(r"\input{chitragupta-floats}") < skeleton.index(r"\input{chitragupta-check}")
+    assert skeleton.index(r"\input{chitragupta-floats}") < skeleton.index(
+        r"\input{chitragupta-check}"
+    )
     conventions = (SKILL.parent / "references" / "latex-conventions.md").read_text(encoding="utf-8")
     assert "### Check yourself boxes" in conventions
     assert "[check] chitragupta-check.tex copied beside the fragment" in conventions

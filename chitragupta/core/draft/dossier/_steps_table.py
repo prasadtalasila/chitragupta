@@ -115,7 +115,7 @@ TEXTBOOK = (
     _t("evidence", "retrieve", "Retrieve for the motivation", _SEARCH, "3", "retrieved"),
     _t("evidence", "score", "Keep diverse evidence per section", "", "4", "scored"),
     _t("outline", "queries", "Run the declared queries", _QUERIES, "3", "outline"),
-    _t("draft", "write", "Write examples, checks, exercises and summary", "", "5 6 7 8 9", "drafted"),
+    _t("draft", "write", "Write examples, checks, exercises, summary", "", "5 6 7 8 9", "drafted"),
     _t("draft", "map", "Map the chapter's sections", _MAP, "11", "sections"),
     _t("check", "reread", "Read it as the student", "", "10", "unrecorded"),
     _t("check", "critique", "Critique against the evidence", "", "12", "unrecorded"),
