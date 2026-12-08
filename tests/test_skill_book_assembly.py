@@ -182,6 +182,14 @@ def test_the_book_loads_the_float_settings_and_reports_a_lone_figure():
     assert "not a failure of the build" in body, "a tall figure is the author's call"
 
 
+def test_the_book_loads_the_check_yourself_box_after_the_float_settings():
+    skeleton = SKELETON.read_text(encoding="utf-8")
+    assert skeleton.index(r"\input{chitragupta-floats}") < skeleton.index(r"\input{chitragupta-check}")
+    conventions = (SKILL.parent / "references" / "latex-conventions.md").read_text(encoding="utf-8")
+    assert "### Check yourself boxes" in conventions
+    assert "[check] chitragupta-check.tex copied beside the fragment" in conventions
+
+
 def test_the_index_is_built_only_with_its_outline_entry_and_prints_last():
     body = _body()
     assert "--index content/rendered/<book>/index-terms.json # only with {#index}" in body

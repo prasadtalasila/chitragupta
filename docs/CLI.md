@@ -1438,6 +1438,11 @@ half-page figure stays on a text page; a `--fragment` gets the file
 copied beside it. A figure still alone on a page is reported as a
 `[float-page]` note.
 
+**Check yourself boxes.** A `::: {.check}` div is drawn as a box from
+`assets/latex/chitragupta-check.tex` in `tex`/`latex`/`pdf` output; a
+`--fragment` with one gets the file copied beside it and a `[check]`
+note. Other formats keep the div as written.
+
 **Figure looks.** After a `pdf` render, every figure gets the pictures
 [`figure look`](#-chitragupta-figure-look) writes, under `figures/`
 beside the PDF, reported as `[figure-look]` notes; they never fail the

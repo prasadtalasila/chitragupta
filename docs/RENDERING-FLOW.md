@@ -248,6 +248,13 @@ What sits beside the table:
   it records each figure still on a float-only page in the pdf's Info
   dictionary (pandoc has deleted the log by then), and `_run_pandoc`
   prints a `[float-page]` line for each.
+- **A Check yourself block is boxed in LaTeX-bound output only.**
+  `assets/pandoc/check_blocks.lua` turns a `::: {.check}` div into the
+  `checkbox` environment that `assets/latex/chitragupta-check.tex`
+  defines (a breakable `tcolorbox`). A standalone render with a block
+  includes the file; a `--fragment` gets it copied beside it and a
+  `[check]` line. Other writers, and the md-to-md render, keep the div as
+  written.
 - **A `pdf` render marks each figure's page.** In a Markdown draft the
   `\input` is followed, inside the figure's paragraph, by a PDF named
   destination `cgfig:<marker base>` (`core/draft/render_output/_figure_anchor.py`):
