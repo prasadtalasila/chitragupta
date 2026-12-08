@@ -56,7 +56,8 @@ person does that.
 
    ```bash
    python bench/bench_skill_harnesses.py --tier 2 --skill-only --skill <name> \
-     --runs 3 --jobs <n> --timeout 1500 --source <worktree> --out <dir> <base-urls>
+     --no-terminal-policy --runs 3 --jobs <n> --timeout 1500 \
+     --source <worktree> --out <dir> <base-urls>
    ```
 
    `--skill-only` keeps the closing steps out of the prompt, so only the

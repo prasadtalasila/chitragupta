@@ -1064,3 +1064,16 @@ on them too.
 [MODEL-COMPLIANCE.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/MODEL-COMPLIANCE.md)
 lists which steps the local model runs every time, never, or now and
 then, and the reasons its transcripts give.
+
+**The terminal policy is off in a bench project (2026-12-08).** Since
+8.0.0, `chitragupta init` merges a terminal policy into each harness's
+config: a `PreToolUse` hook, deny rules, and OpenCode's policy plugin.
+`bypassPermissions` does not turn a hook off. In a run nobody can answer
+the hook's asks are refusals, and they fall on steps a skill requires,
+so an arm with the policy measures the policy. `--no-terminal-policy`
+restores the three configs from `--source` and drops the plugin, and
+each row records `terminal_policy`. Give both arms the same setting. A
+commit before 8.0.0 has no policy to drop. Issue #1433 has the effect
+with the policy on. PR #1430's skills, measured against `387bd334a`
+with the policy off, passed on Claude Code at 6 runs against 6:
+`bench/results/2026-12-08-markdown-math-delimiters/`.
