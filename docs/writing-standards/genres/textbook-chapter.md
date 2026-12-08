@@ -80,6 +80,14 @@ the field is usually presented or how the sources are arranged.
   Collect several candidate examples for each idea and choose the one
   that shows it most plainly and fails in the most instructive way; the
   first example that came to mind is rarely that one.
+- **Close a section that introduces a term with a Check yourself
+  block.** A short multiple-choice question in a box, `::: {.check}`,
+  with its answer straight after it, so a student reading alone finds
+  out which passage to reread before the exercises. Each wrong answer is
+  one the section itself has just rebutted, never a joke option.
+  `draft style` reports a section where a glossary term first appears
+  and no block closes it (`SectionNoCheck`); the shape and the rules are
+  in the skill's `references/check-yourself.md`.
 
 ## 🖋 House style for this genre
 
@@ -138,6 +146,7 @@ yourself. In a textbook chapter, check specifically for:
   list;
 - a term that arrives before it is defined;
 - a step in a worked example that skips its reasoning;
+- a Check yourself wrong answer that nothing in its section rebuts;
 - notation that changes meaning partway through the chapter.
 
 This pass catches more real problems in a chapter than any other single
