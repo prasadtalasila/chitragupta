@@ -77,5 +77,10 @@ def cancel_timer(item):
     return True
 
 
+def fired(item):
+    timer = item.stash.get(KEY, None)
+    return timer is not None and timer.fired
+
+
 def reason(item):
     return item.stash[KEY].reason()

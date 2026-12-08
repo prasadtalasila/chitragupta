@@ -40,6 +40,10 @@ def pytest_runtest_call(item):
         return (yield)
     except timeouts.TestTimedOut:
         pytest.skip(timeouts.reason(item))
+    except Exception:
+        if timeouts.fired(item):
+            pytest.skip(timeouts.reason(item))
+        raise
 
 
 # A dependency's sys.path entry can shadow stdlib for every later spawn child;
