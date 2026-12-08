@@ -198,9 +198,11 @@ def _pandoc_command(
     # which stays last. `_tex_preview` has why.
     cmd += _tex_preview.pandoc_args(input_path, output_format, fragment)
     # Where a figure may float (#1065): every standalone LaTeX-bound render,
-    # and a copy beside a fragment that draws one. `_floats` has why.
-    cmd += _floats.preamble_args(output_format, fragment, figure_refs, out_path.parent)
-    cmd += _check_blocks.preamble_args(output_format, fragment, has_check_block, out_path.parent)
+    # and a copy beside a fragment that draws one. `_floats` has why. The
+    # Check yourself box rides the same way, only for a draft with a block.
+    cmd += _floats.preamble_args(
+        output_format, fragment, figure_refs, out_path.parent
+    ) + _check_blocks.preamble_args(output_format, fragment, has_check_block, out_path.parent)
     if output_format in _LATEX_BOUND:  # pragma: no cover-windows
         cmd += ["--variable", _LONGTABLE_CAPTION_WIDTH]
     env = None
