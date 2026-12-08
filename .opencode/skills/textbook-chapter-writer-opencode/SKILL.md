@@ -200,15 +200,23 @@ it: it governs the sentences around every symbol and derivation.
    equation, read `docs/writing-standards/genres/textbook-chapter.md`.
    Done when each figure has both files and a caption, and each numbered
    equation a sentence that refers to it.
-8. **Close the loop.** End with a short summary of what the chapter
+8. **Check yourself blocks.** Close each `##` section where a term from
+   `scope.md`'s glossary first appears with one `::: {.check}` block: a
+   question, one right answer, two or three wrong ones, then the answer.
+   Before the first, read
+   `.claude/skills/textbook-chapter-writer/references/check-yourself.md`.
+   `draft style` reports a section without one as `SectionNoCheck`. Done
+   when each such section ends in a block, or you have said why it needs
+   none.
+9. **Close the loop.** End with a short summary of what the chapter
    established, tied back to its objectives, and where a student who
    wants more goes next, including corpus papers you consulted but did
    not cite inline. Done when every objective is named in it.
-9. **Read it once as the student.** Before presenting, reread the draft
-   as the reader in `scope.md`, against the checklist in
-   `docs/writing-standards/genres/textbook-chapter.md`. Done when every
-   problem it found is fixed.
-10. **Map the chapter's sections.** Once the draft is saved:
+10. **Read it once as the student.** Before presenting, reread the draft
+    as the reader in `scope.md`, against the checklist in
+    `docs/writing-standards/genres/textbook-chapter.md`. Done when every
+    problem it found is fixed.
+11. **Map the chapter's sections.** Once the draft is saved:
 
     ```bash
     python -m chitragupta.draft dossier sections content/drafts/<slug>.md --citekeys --write
@@ -216,9 +224,9 @@ it: it governs the sentences around every symbol and derivation.
 
     A chapter with no citations still gets this map, with empty citekey
     cells. Done when `sections.md` is written.
-11. **Critique against the evidence packet, before gating.** Skip this
-    entirely if the chapter has no citations at all, as step 12 does.
-    Otherwise it runs once the draft is written and before step 12's
+12. **Critique against the evidence packet, before gating.** Skip this
+    entirely if the chapter has no citations at all, as step 13 does.
+    Otherwise it runs once the draft is written and before step 13's
     gate. Read the dossier's `evidence.md` -- the `claim:`/`quote:`
     blocks recorded when a source was judged -- against the chapter's
     prose, section by section, and list in priority order up to five
@@ -234,10 +242,10 @@ it: it governs the sentences around every symbol and derivation.
     logged in the dossier's `revisions.md`. It is never a condition of
     presenting. Come back with the list, each repair kept or reverted,
     the scan's `tiers_not_run` reason if it gave one, and whether the
-    declared queries are exhausted; then continue to step 12. Done when
+    declared queries are exhausted; then continue to step 13. Done when
     the loop has returned and every attempt is logged, you have said
     that nothing cleared the bar, or the chapter cites nothing.
-12. **Never write a citekey you didn't get from a search result.** If the
+13. **Never write a citekey you didn't get from a search result.** If the
     chapter cites anything, save it as `content/drafts/<slug>.md` and
     gate it:
 
@@ -248,23 +256,23 @@ it: it governs the sentences around every symbol and derivation.
     Fix and re-run until `OK` before presenting. With no citations at
     all, just save it. Done when it reports `OK`, or the chapter cites
     nothing.
-13. **Build the References section.** If the chapter cites anything,
+14. **Build the References section.** If the chapter cites anything,
     follow `.claude/skills-common/references/render-and-references.md`
     §1 for `content/drafts/<slug>.md`, including its `--heading` rule if
     the chapter numbers its own headings. Done when `draft references`
     has run, or the chapter cites nothing.
-14. **Render tex, pdf and md, then the evidence sidecar.** Follow
+15. **Render tex, pdf and md, then the evidence sidecar.** Follow
     `.claude/skills-common/references/render-and-references.md` §2 and
     §3 for the same draft: tex, pdf and md, then the sidecar in pdf
     only. Expect it to be thin or absent; if it prints
     `no quoted evidence recorded`, or the user asks why there is none,
     read `.claude/skills/textbook-chapter-writer/references/textbook.md`
     §5. Done when each command has run or its warning is reported.
-15. **Record any steering.** If the user shaped this chapter in chat
+16. **Record any steering.** If the user shaped this chapter in chat
     ("second-years, not first-years", "assume no probability"), append
     it to the dossier's `steering.md`, dated. Done when every in-chat
     instruction is there.
-16. **Run the prose check.** After the gate passes and before
+17. **Run the prose check.** After the gate passes and before
     presenting:
 
     ```bash
@@ -277,7 +285,7 @@ it: it governs the sentences around every symbol and derivation.
     acronym findings rather than skipping them: a student is precisely
     the outsider an unexpanded acronym is a defect for. Done when every
     finding is reported.
-17. **Run the verbatim scan.** Before presenting, rebuild the section map
+18. **Run the verbatim scan.** Before presenting, rebuild the section map
     and scan:
 
     ```bash
@@ -285,14 +293,14 @@ it: it governs the sentences around every symbol and derivation.
     python -m chitragupta.review verbatim scan content/drafts/<slug>.md
     ```
 
-    The first command is not optional and not a repeat of step 10. The
+    The first command is not optional and not a repeat of step 11. The
     scan matters most in the connective prose between worked examples,
     which cites nothing. **A review aid, not a gate: it is never a
     condition of presenting.** Read
     `.claude/skills-common/references/verbatim-scan.md` now and follow
     it. Repairing a finding is `agenda-reviser-opencode`'s job, and only if the
     user asks. Done when the findings are shown.
-18. **Stamp the draft fingerprint, then present.** Read
+19. **Stamp the draft fingerprint, then present.** Read
     `.claude/skills-common/references/genre-steps.md` §7 first, then:
 
     ```bash

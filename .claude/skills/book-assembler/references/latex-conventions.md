@@ -404,6 +404,27 @@ the text height cannot share a page with text, which is why the fix is a
 shorter figure. An empty list means no figure is alone on a page, but
 only if the skeleton loads that file: it is what writes these lines.
 
+### Check yourself boxes
+
+`chitragupta-check.tex`, for the same `--fragment` reason. A textbook
+unit's Check yourself blocks (`::: {.check}`) are drawn as a breakable
+`tcolorbox`, which the file loads and defines. A unit rendered with
+`--fragment` that has one prints one line and gets the file copied
+beside it:
+
+```text
+[check] chitragupta-check.tex copied beside the fragment -- a fragment has no preamble; \input{chitragupta-check} in the assembling document's preamble
+```
+
+If any unit printed it, keep the `\input{chitragupta-check}` line in the
+skeleton; if none did, drop it. Without it, LaTeX stops at the first
+`\begin{checkbox}` with an undefined environment. The file reuses a
+tcolorbox the preamble already loads, and takes its colours from
+`\cgcheckcolors`, which defaults to the figures' `cgAccent`. A book that
+wants other colours redefines that macro in `preamble.tex`, which loads
+after it, and calls it there:
+`\renewcommand{\cgcheckcolors}{\colorlet{cgCheckLine}{...}\colorlet{cgCheckFill}{...}}\cgcheckcolors`.
+
 ### Unicode characters
 
 The book is LuaLaTeX, with the render's fonts. A unit's text reaches

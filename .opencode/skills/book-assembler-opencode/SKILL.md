@@ -114,7 +114,8 @@ author, in the book's `preamble.tex` or in the unit through
    already drafted as `.tex` by `thesis-chapter-writer-opencode` needs no
    conversion. Never move or rename a unit's `.md`: its dossier and its
    `math.md` are found by path alone. Keep every `[tikz-libraries]`,
-   `[floats]` and `[unicode]` line the renders print, for step 5.
+   `[floats]`, `[check]` and `[unicode]` line the renders print, for
+   step 5.
 
    Then put `\label{<unit-id>}` (plus `\label{ch-NN}`) immediately after
    each chapter's `\chapter`. If the user asks what `--fragment` changes,

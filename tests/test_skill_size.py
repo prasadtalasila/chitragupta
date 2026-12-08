@@ -74,7 +74,8 @@ BUDGET = {
         "guideline (plans/1091-skill-shrink.md, Decision 1)",
     ),
     "textbook-chapter-writer": (
-        16_500,
+        17_000,
+        "#1132: +500 for the Check yourself step, its rules behind a reference file. "
         "#1139: +500 to name the Solutions and hints subsection a book moves or hides. "
         "#1091: deduplicated from 32 KB, with the critique loop behind its pointer; "
         "the rest is commands, tested text and the steps an optional-citation genre "

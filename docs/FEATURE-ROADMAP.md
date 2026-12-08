@@ -50,6 +50,22 @@ A new item goes here as one row once it has been proposed and costed.
 | Item | Theme | Size | Depends on |
 | --- | --- | --- | --- |
 | Figure work: the remaining figure-drawer items and the parts not yet built | Figures | see there | [FIGURE-ROADMAP.md](FIGURE-ROADMAP.md) owns the list and the order |
+| **TB-2**: `<!-- objective: ob-N -->` and `<!-- objectiveref: ob-N -->` markers, six `draft style` findings they make possible (an objective no exercise exercises, an exercise with no objective, a section with none, an unknown or duplicate id, an unobservable verb), and a cross-unit id check in `book-assembler` ([#1130](https://github.com/prasadtalasila/chitragupta/issues/1130)) | Textbook pedagogy | One PR | None |
+| **TB-5**: a catalogue of exercise forms keyed to the objective's verb (`references/exercise-types.md`), named subgoals in worked examples that the faded ones reuse, and the exercise's form following its objective ([#1133](https://github.com/prasadtalasila/chitragupta/issues/1133)) | Textbook pedagogy | One PR | None |
+| **TB-6**: section-level objectives (2-4 per section), a ceiling of four new glossary terms per section recorded in `scope.md`, "Questions this chapter answers" in Before You Start, and one key point per objective in the Summary ([#1134](https://github.com/prasadtalasila/chitragupta/issues/1134)) | Textbook pedagogy | One PR | TB-2, for the tag each section carries |
+| An edited-volume genre: "Edited by" on the title page, each chapter's authors under its title and in the contents, one bibliography per chapter, a List of Contributors, and the shared parts of `book-assembler` moved into references both skills read ([#1157](https://github.com/prasadtalasila/chitragupta/issues/1157)) | Books | Several PRs: the shared references first, then the skill | `book-assembler`'s outline and front/back matter ([#1137](https://github.com/prasadtalasila/chitragupta/issues/1137), shipped) |
+| **WA-12**: tighten the webapp's Content-Security-Policy: `default-src 'none'`, scripts, styles and fonts only from `/assets/`, no inline handlers or style attributes, Trusted Types with one sanitising HTML entry point, no `data:` images, `fetch` only to `/api/`, plus COOP and a `Permissions-Policy` ([#1284](https://github.com/prasadtalasila/chitragupta/issues/1284)) | Webapp security | One PR | None |
+| The terminal policy's known gaps under Codex and OpenCode: setters later in a command, git-relevant variables on a line without git, a bare repository's config, the unmeasured M1 and M4 harness measurements and `\|\| exit 2` on a Windows hook shell; each closed with a test or recorded in SECURITY.md as an accepted residual ([#1409](https://github.com/prasadtalasila/chitragupta/issues/1409)) | Security | One PR per gap | Real Codex and OpenCode sessions, and a Windows runner, for the measurements |
+
+The three TB rows are what remains open of the textbook-pedagogy epic,
+[#1128](https://github.com/prasadtalasila/chitragupta/issues/1128).
+Of its eleven items, TB-1, TB-7, TB-9, TB-10 and TB-11 shipped, TB-4
+(Check yourself blocks,
+[#1132](https://github.com/prasadtalasila/chitragupta/issues/1132))
+ships with this roadmap's update, and TB-3 and TB-8 are below under
+closed without building. Every new check the epic proposes is a review
+aid in `draft style` or `registry check`, never a gate, and none
+touches a citekey.
 
 Check a new proposal against two rules before costing it. An item that
 makes something run without a person asking needs the amendment in
@@ -71,6 +87,8 @@ reopen it.
 | **C6**: measure negative rejection (how often a draft asserts what the corpus cannot support) | Skipped by evidence | On a single-subject corpus, neither construction of a negative query set works: unparsed bib entries and held-out shelves still match parsed papers on the same topic. No logged retrieval call has returned fewer results than asked, so the rate would be zero over zero | The corpus spans more than one subject, or a hand-authored negative query set is accepted as ground truth |
 | **D4**: an optional vision critique of rendered figures | Skipped by evidence | A full visual pass over the 43 figures of this project's drafted book found nothing beyond what `review figure` already reports. Routing defects are measured by `figure check`'s connector rules | A denser figure set where the checks come back clean and a reader still disagrees |
 | **D5**: two figure checks computed from source | Closed, not planned ([#624](https://github.com/prasadtalasila/chitragupta/issues/624)) | The point-size half is `figure check`'s `type-below-floor` rule. Whether two declared colours stay apart in a greyscale print is still a human judgement on [TIKZ-STYLE.md](TIKZ-STYLE.md)'s pre-flight list | Someone wants the greyscale half; the design is in the issue |
+| **TB-3**: backward design (exercises with solutions before the prose), a four-field learner persona and an expected-misconceptions table in `scope.md` | Closed, not planned ([#1131](https://github.com/prasadtalasila/chitragupta/issues/1131)) | The project owner decided on 2026-12-07 that an exercises-before-prose drafting sequence is not wanted. The persona fields and the misconceptions table went with it; TB-4's Check yourself blocks take each wrong answer from what its own section rebuts instead | The owner asks for a different drafting order, or for a reader record in `scope.md` |
+| **TB-8**: `DismissiveWord` ("just", "simply", "obviously", "clearly", "trivially", "of course") and `HeadingLevelSkipped` findings in `draft style` | Closed, not planned ([#1136](https://github.com/prasadtalasila/chitragupta/issues/1136)) | No reason was recorded in the issue. `draft style` already reports *easy* and a tentative *just* | Someone wants the rest of the list or the heading check; the design is in the issue |
 | **F4**: a blocking overlap gate | Declined | Measured on this project's own 178,000-word book, no span-length threshold separated the one genuine violation from correctly quoted passages several corpus papers share | A corpus of real rather than planted reuse, or a version-controlled seed allowlist |
 
 ## 🔑 Five constraints every item respects

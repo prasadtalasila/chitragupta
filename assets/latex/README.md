@@ -56,6 +56,19 @@ file reaches a render behind a shim that defines
 `\DeclareUnicodeCharacter` on `newunicodechar` where the engine lacks it,
 so the same line also works in chitragupta's own LuaLaTeX pdf render.
 
+## `chitragupta-check.tex`
+
+The `checkbox` environment a textbook chapter's Check yourself block
+(`::: {.check}`) is drawn in, by `assets/pandoc/check_blocks.lua`: a
+breakable `tcolorbox` framed in the figure style's `cgAccent`, so a box
+and a figure on one page agree, and it splits across pages. tcolorbox is
+loaded only if the preamble has not loaded it already. The colours come
+from one macro, `\cgcheckcolors`; a book that wants others redefines it
+in its `preamble.tex`, which loads after this file, and calls it. A
+standalone render with a block includes this file; a `--fragment` gets
+it copied beside it, and a book `\input`s it (book-assembler's
+`references/latex-conventions.md`).
+
 ## `chitragupta-index.ist`
 
 The `upmendex` style for a book's index (#1168). `python -m

@@ -1,0 +1,30 @@
+% A textbook chapter's Check yourself block (assets/pandoc/check_blocks.lua).
+% A book preamble may already load tcolorbox with options of its own, so it
+% is loaded only if missing, and only the two libraries the box needs are
+% added: a second \usepackage with other options would be an option clash.
+\makeatletter
+\@ifpackageloaded{tcolorbox}{}{\usepackage{tcolorbox}}
+\makeatother
+\tcbuselibrary{breakable,skins}
+% The colour is the figure style's cgAccent (assets/tikz/cg-figstyle.tex),
+% so a box and a figure on one page agree. \providecolor keeps a colour a
+% book or a figure already defined; a book restyles every box by
+% redefining \cgcheckcolors in its preamble.tex, which loads later, and
+% calling it.
+\providecolor{cgInk}{HTML}{1A1A1A}
+\providecolor{cgAccent}{HTML}{D55E00}
+\providecommand{\cgcheckcolors}{%
+  \colorlet{cgCheckLine}{cgAccent!100!cgInk}%
+  \colorlet{cgCheckFill}{cgAccent!5!white}%
+}
+\cgcheckcolors
+\newtcolorbox{checkbox}{%
+  breakable,
+  enhanced jigsaw,
+  colback=cgCheckFill,
+  colframe=cgCheckLine,
+  boxrule=0.6pt,
+  arc=2pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  before skip=10pt, after skip=10pt,
+}

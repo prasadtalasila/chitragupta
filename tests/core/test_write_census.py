@@ -107,6 +107,7 @@ REGISTER = {
     "draft/render_output/_assets.py::_copy_book_bibliography": RENDERS,
     "draft/render_output/_citeproc.py::_safe_render_inputs": "temp",
     "draft/render_output/_csl.py::_collapsed_csl": "temp",
+    "draft/render_output/_check_blocks.py::pandoc_args": RENDERS,
     "draft/render_output/_floats.py::preamble_args": RENDERS,
     "draft/render_output/_unicode.py::_overlay_header": "temp",
     "draft/render_output/_unicode.py::preamble_files": RENDERS,
