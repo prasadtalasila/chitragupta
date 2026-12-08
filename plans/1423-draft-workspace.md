@@ -1,13 +1,16 @@
 # #1423: a draft workspace and one Corpus screen
 
-Status: **design decided by the owner on 2026-12-05, 2026-12-06 and
-2026-12-07**; revised after Fable's design review of 2026-12-07 (B1 to
-B9, then R1 to R5, and the non-blocking notes folded in below).
-**Design signed off by Fable on 2026-12-07.** One PR, one MINOR bump
-(9.2.0, since #1424 took 9.1.0 on `main` while this was built), no
-release until the owner says so. **Built:** slices S1 to S6 on
-`1423-draft-workspace`; "What changed on the way" below records where
-the build departs from this design.
+Status: **shipped**, by
+[PR #1425](https://github.com/prasadtalasila/chitragupta/pull/1425),
+merged 2026-12-08 and released as 9.2.0. Design decided by the owner on
+2026-12-05, 2026-12-06 and 2026-12-07, revised after Fable's design
+review of 2026-12-07 (B1 to B9, then R1 to R5) and signed off by Fable
+the same day. "What changed on the way" below records where the build
+departs from this design. Two follow-ups were filed rather than built
+here: [#1426](https://github.com/prasadtalasila/chitragupta/issues/1426)
+(`\(…\)` math in Markdown drafts) and
+[#1427](https://github.com/prasadtalasila/chitragupta/issues/1427)
+(the Agent pane splits streaming text around a gate line).
 
 **Written for** the agent or subagent building a slice of #1423, and
 for the reviewer signing off its design and its code.
