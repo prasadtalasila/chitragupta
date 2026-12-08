@@ -174,6 +174,7 @@ describe("the draft's steps, on a copy of the sample project", () => {
 
   it("runs Text overlap as the overlap read and Verbatim's Scan read, each building its index in content/overlap", async () => {
     await goTo(page, "overlap");
+    await page.waitForSelector(`${VIEW} [data-run-form]`);
     expect(await page.$(`${VIEW} [data-run]`)).toBeNull();
     expect(await page.$eval(`${VIEW} [data-run-form]`, (found) => found.getAttribute("data-for"))).toBe("GET /api/review/verbatim/overlap");
     await page.type(`${VIEW} #command-field-citekey`, PAPERS[1]!);
