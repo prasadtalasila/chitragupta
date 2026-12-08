@@ -61,16 +61,21 @@ watchEffect(() => (document.documentElement.dataset.tier = layout.tier));
 // The drawer leaves with its tier, and the menu belongs to the narrow one.
 watch(
   () => layout.tier,
-  () => shell.$patch({ corpusDrawerOpen: false, outlineCorpusOpen: false, menuOpen: false }),
+  () => shell.$patch({ corpusDrawerOpen: false, menuOpen: false }),
 );
 
 function paneFor(action: Action): string | null | undefined {
-  const screenSpec = SCREENS[screen.value];
-  // Below 900px the shortcuts choose the screen's own tab, as on every other step.
-  const spec = layout.inner && layout.tier !== "narrow" ? screenSpec.inner! : screenSpec;
+  const spec = SCREENS[screen.value];
   if (action === "focus-corpus") return spec.first;
   if (action === "focus-paper") return spec.middle;
   return action === "focus-agent" ? "agent" : undefined;
+}
+
+function toggled(action: Action): boolean {
+  if (action === "console") layout.setConsoleOpen(!layout.consoleShown);
+  else if (action === "home") void router.push("/");
+  else return false;
+  return true;
 }
 
 useShortcuts((action, event) => {
@@ -87,10 +92,7 @@ useShortcuts((action, event) => {
   if (action === "escape") return searchKeys.escape();
   if (action === "search") return searchKeys.find();
   if (action === "step") return stepping(event.shiftKey ? -1 : 1);
-  if (action === "home") {
-    void router.push("/");
-    return true;
-  }
+  if (toggled(action)) return true;
   if (action === "help") {
     shell.shortcutsOpen = false;
     void help.show();
@@ -106,21 +108,21 @@ useShortcuts((action, event) => {
 
 // A new screen's heading takes focus, so a screen reader starts there; a way back from R1 lands on the grid.
 const stopFocus = router.afterEach((to, from) => {
-  if (to.name === "explorer") shell.explorerPath = to.fullPath;
-  if (to.name === "paper" && from.name !== "paper") shell.readerFrom = from.name === "explorer" ? (from.query as Record<string, string>) : null;
+  if (to.meta.screen === "corpus") shell.explorerPath = to.fullPath;
+  if (to.name === "paper" && from.name !== "paper") shell.readerFrom = from.name === "search" ? (from.query as Record<string, string>) : null;
   if (from.name === undefined || to.name === from.name) return;
-  const back = from.name === "paper" && to.name === "explorer";
+  const back = from.name === "paper" && to.name === "search";
   // Without a scroll of its own: the grid's restored offset is the way back's.
   void nextTick(() => ((back && document.querySelector<HTMLElement>("[data-results-grid]")) || document.querySelector<HTMLElement>("[data-screen-heading]"))?.focus({ preventScroll: true }));
 });
 // Back from R1 lands on the entry before it, whose selection is the paper first opened: it lands on the last one
 // instead, before the explorer draws, so the restored scroll is measured against it.
 const stopSelect = router.beforeEach((to, from) => {
-  if (from.name !== "paper" || to.name !== "explorer") return true;
+  if (from.name !== "paper" || to.name !== "search") return true;
   const state = parseQuery(to.query);
   const citekey = String(from.params.citekey);
   if (state.sel === citekey || rowsKey(state) !== rowsKey(parseQuery(from.query))) return true;
-  return { name: "explorer", query: toQuery({ ...state, sel: citekey }), replace: true };
+  return { name: "search", query: toQuery({ ...state, sel: citekey }), replace: true };
 });
 
 onMounted(() => {

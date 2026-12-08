@@ -5,10 +5,10 @@ import type { Plugin } from "vite";
 
 import type { HelpEntry } from "../src/help/contents";
 import { type Anchor, assertClean, convert, linkedDocuments } from "./help-markdown";
-import { type NavPage, readNav, slugOf } from "./help-nav";
+import { type NavPage, readNav, slugOf, webappFirst } from "./help-nav";
 
 // Set from the first measurement (fact R6 of plans/1336-shell-agent-pane.md), with room to grow.
-export const HELP_CAP = 7_000_000;
+export const HELP_CAP = 7_500_000;
 
 export interface HelpFile {
   fileName: string;
@@ -88,7 +88,7 @@ export function buildHelp(root: string, cap = HELP_CAP): HelpFile[] {
   const assets = new Set<string>();
   const anchors: Anchor[] = [];
   const html = new Map<string, string>();
-  const files: HelpFile[] = [{ fileName: "help/index.json", source: JSON.stringify(contentsOf(entries, others)) }];
+  const files: HelpFile[] = [{ fileName: "help/index.json", source: JSON.stringify(contentsOf(webappFirst(entries), others)) }];
   for (const page of all) {
     const converted = convert(text(page.path), { ...page, slugs, version });
     assertClean(page.slug, converted.html);

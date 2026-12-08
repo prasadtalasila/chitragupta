@@ -1,5 +1,7 @@
 # ✏ Write and accept the chapters
 
+**Webapp twin:** [Write a book in the webapp](../web/WRITING-A-BOOK.md).
+
 Status: **tutorial**, steps 3, 3b and 4 of [Write a book](../WRITE-A-BOOK.md).
 
 **Written for** whoever writes the chapters: you, a co-author, or a

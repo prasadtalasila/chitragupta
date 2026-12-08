@@ -32,18 +32,8 @@ primary button, named for the write, posts anything. -->
       </DialogHeader>
       <label v-if="field" class="flex flex-col gap-1 text-sm">
         {{ field.label }}
-        <select
-          v-if="field.choices"
-          :value="store.body[field.name] ?? ''"
-          :name="field.name"
-          class="border-input rounded-md border px-2 py-1"
-          @change="store.type(($event.target as HTMLSelectElement).value)"
-        >
-          <option value="" disabled>Choose…</option>
-          <option v-for="choice in field.choices" :key="choice" :value="choice">{{ choice }}</option>
-        </select>
         <textarea
-          v-else-if="field.multiline"
+          v-if="field.multiline"
           :value="String(store.body[field.name] ?? '')"
           :name="field.name"
           rows="6"

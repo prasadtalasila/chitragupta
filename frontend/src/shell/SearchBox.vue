@@ -56,7 +56,7 @@ function typed(value: string): void {
 // A citekey or a title opens the paper on its own, with the whole ledger as its list; an author lists theirs.
 function choose(choice: Choice): void {
   quick.close();
-  if (choice.kind === "author") void router.push({ name: "explorer", query: { author: choice.name } });
+  if (choice.kind === "author") void router.push({ name: "search", query: { author: choice.name } });
   else void router.push({ name: "paper", params: { citekey: choice.citekey } });
 }
 

@@ -89,17 +89,17 @@ describe("the status bar", () => {
     for (const words of said) expect(document.querySelector('[role="dialog"]')?.textContent).toContain(words);
   });
 
-  it("checks the toolchain from Health on the Commands screen's doctor view, closing the sheet", async () => {
+  it("checks the toolchain from Health on Corpus › Doctor, closing the sheet", async () => {
     const { router } = await landing();
     button("Health").click();
     await vi.dynamicImportSettled();
     await settle();
     const check = [...document.querySelectorAll<HTMLAnchorElement>('[role="dialog"] a')].find((found) => found.textContent === "Check the toolchain")!;
-    expect(check.getAttribute("href")).toBe("#/commands/doctor");
+    expect(check.getAttribute("href")).toBe("#/corpus/doctor");
     check.click();
     await vi.dynamicImportSettled();
     await settle();
-    expect(router.currentRoute.value.path).toBe("/commands/doctor");
+    expect(router.currentRoute.value.path).toBe("/corpus/doctor");
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 

@@ -1,7 +1,7 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, hasHorizontalScroll, launch, OUTLINE, PAGES, seriousViolations, stop, textOf, widthOf } from "./harness";
+import { type App, atWidth, hasHorizontalScroll, launch, PAGES, seriousViolations, stop, textOf, widthOf } from "./harness";
 import { lineLengths, longestText, overlaps, PANE } from "./paper-measure";
 
 const BOX = "#agent-prompt";
@@ -11,8 +11,8 @@ const ANOMALY = "sample_ml_anomaly_2023";
 const INTEROP = "sample_std_interop_2021";
 const SYNC = "sample_dt_sync_2023";
 
-async function open(page: Page, citekey: string, query = ""): Promise<void> {
-  await page.evaluate((hash) => (location.hash = hash), `${OUTLINE}&paper=${citekey}${query}`);
+async function open(page: Page, citekey: string): Promise<void> {
+  await page.evaluate((hash) => (location.hash = hash), `#/paper/${citekey}`);
 }
 
 async function focusedName(page: Page): Promise<string | null> {
@@ -130,7 +130,7 @@ describe("the Paper pane, on the sample project's papers", () => {
     expect(await overlaps(page)).toBe(0);
     await atWidth(page, 1024, "medium");
     expect(await overlaps(page)).toBe(0);
-    const handle = await page.$('[role="separator"]');
+    const handle = await page.$('[aria-label="Resize Agent pane"]');
     const box = await handle?.boundingBox();
     await page.mouse.move((box?.x ?? 0) + 2, (box?.y ?? 0) + 40);
     await page.mouse.down();
@@ -141,7 +141,7 @@ describe("the Paper pane, on the sample project's papers", () => {
     expect(await overlaps(page)).toBe(0);
   });
 
-  it.each(["light", "dark"])("fills the pane with a passage's lines, up to the measure, in the %s theme", async (theme) => {
+  it.each(["light", "dark"])("fills the paper's half of the pane with a passage's lines, up to the measure, in the %s theme", async (theme) => {
     await page.evaluate((mode) => localStorage.setItem("chitragupta.theme", mode), theme);
     await page.reload();
     await atWidth(page, 1440, "wide");
@@ -152,11 +152,11 @@ describe("the Paper pane, on the sample project's papers", () => {
     expect(narrow.width).toBeLessThan(narrow.measure);
     expect(narrow.right).toBeLessThanOrEqual(await widthOf(page, PANE));
     await atWidth(page, 3840, "wide");
-    await page.waitForSelector('nav[aria-label="Draft steps"]', { visible: true });
+    await page.waitForSelector('[data-pane="list"]', { visible: true });
     const wide = await longestText(page);
-    expect(wide.width).toBeCloseTo(wide.measure, 0);
-    expect(wide.room).toBeGreaterThan(wide.measure);
-    expect(Math.max(...(await lineLengths(page)))).toBeGreaterThan(150);
+    expect(wide.width).toBeCloseTo(Math.min(wide.room, wide.measure), 0);
+    expect(wide.width).toBeGreaterThan(narrow.width);
+    expect(Math.max(...(await lineLengths(page)))).toBeGreaterThan(80);
     await atWidth(page, 1440, "wide");
   });
 

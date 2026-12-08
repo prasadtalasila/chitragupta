@@ -22,8 +22,23 @@ JOBS = {
 Route = tuple[str, str]
 
 
-def label(row: Row) -> str:
-    words = list(row.flags) or [f"--{name.replace('_', '-')}" for name in row.when]
+def _flag(name: str) -> str:
+    return f"--{name.replace('_', '-')}"
+
+
+def label(row: Row, table: Iterable[Row] = rows.ROWS) -> str:
+    if row.flags:
+        words = list(row.flags)
+    elif row.base:
+        words = [
+            _flag(name)
+            for other in table
+            if other.verb == row.verb
+            for name, state in other.when.items()
+            if state is False
+        ]
+    else:
+        words = [_flag(name) for name, state in row.when.items() if state is not False]
     return " ".join([row.verb, *words])
 
 

@@ -1,5 +1,7 @@
 # ✍ Write a book, start to finish
 
+**Webapp twin:** [Write a book in the webapp](web/WRITING-A-BOOK.md).
+
 Status: **tutorial.**
 
 **Written for** someone drafting a document larger than a chapter with

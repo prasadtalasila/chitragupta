@@ -98,6 +98,7 @@ SEARCH_CASES = (
         {"q": "digital twin", "k": "2", "chars": "40"}, "digital twin", "--k", "2", "--chars", "40"
     ),
     _search({"q": "digital", "collection": "twins"}, "digital", "--collection", "twins"),
+    _search({"q": "digital twin", "unit": "passage"}, "digital twin", "--unit", "passage"),
 )
 
 

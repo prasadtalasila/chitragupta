@@ -2,9 +2,9 @@
 ledger and the BM25 search, read-only, each answering what the CLI's
 `--json` prints for the same arguments.
 
-The search route never accepts `log`, `unit`, `y_prev` or `origin`: `log`
-writes a dossier, and without them the only write is the named cache,
-`retrieval_index.json`."""
+The search route never accepts `log`, `y_prev` or `origin`: `log` writes a
+dossier, and without them its only writes are the two named caches,
+`retrieval_index.json` and, for `unit=passage`, `retrieval_passage_index.json`."""
 
 from typing import Annotated, Literal
 
@@ -26,6 +26,7 @@ Text = Annotated[str | None, Query(max_length=MAX_TEXT)]
 Words = Annotated[str | None, Query(min_length=1, max_length=MAX_TEXT)]
 Field = Literal["all", "citekey", "author", "title"]
 Sort = Literal["match", "citekey", "title", "authors", "year", "status"]
+Unit = Literal["document", "passage"]
 
 
 async def read_ledger(  # pylint: disable=too-many-arguments
@@ -68,6 +69,7 @@ async def search(
     q: Annotated[str, Query(min_length=1, max_length=MAX_TEXT)],
     k: Annotated[int, Query(ge=1, le=MAX_K)] = 5,
     chars: Annotated[int, Query(ge=1, le=MAX_CHARS)] = 500,
+    unit: Unit = "document",
     collection: Text = None,
 ) -> JSONResponse:
     payload = await _executor.call(
@@ -76,6 +78,7 @@ async def search(
         q,
         k=k,
         chars=chars,
+        unit=unit,
         collection=collection,
         write_scope=READ,
     )

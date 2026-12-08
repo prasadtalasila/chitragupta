@@ -8,7 +8,7 @@ const text = ref("");
 // No suggestions here: the top bar's box has them, and two lists on one screen would compete for the arrow keys.
 function find(): void {
   const q = text.value.trim();
-  void router.push({ name: "explorer", query: q ? { q } : {} });
+  void router.push({ name: "search", query: q ? { q } : {} });
 }
 </script>
 

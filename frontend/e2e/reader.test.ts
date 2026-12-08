@@ -11,6 +11,8 @@ const GRID = "[data-results-grid]";
 const SCROLLER = "[data-results-scroller]";
 const LIST = "[data-reader-list]";
 const LISTED = "q=twin&status=parsed&sort=year";
+const SHORT = 560;
+const DRAFTS_LISTED = "[data-draft-chooser] option:nth-child(2)";
 
 // A new screen's heading takes focus a tick after the route changes: wait for it before moving focus.
 async function visit(page: Page, hash: string, screen: string): Promise<void> {
@@ -26,7 +28,7 @@ async function rowsAre(page: Page, count: number): Promise<void> {
 
 // Search, sort by year, filter by status, scroll, select, open with Enter, then two moves in R1's list.
 async function openFromTheTable(page: Page): Promise<number> {
-  await visit(page, `#/corpus?${LISTED}`, "explorer");
+  await visit(page, `#/corpus/search?${LISTED}`, "corpus");
   await rowsAre(page, 4);
   await page.focus(GRID);
   await page.keyboard.press("Home");
@@ -48,10 +50,10 @@ async function openFromTheTable(page: Page): Promise<number> {
 }
 
 async function restored(page: Page, scrolled: number): Promise<void> {
-  await page.waitForSelector(`[data-screen="explorer"] ${GRID} [aria-selected="true"][data-citekey="${OVERVIEW}"]`);
+  await page.waitForSelector(`[data-screen="corpus"] ${GRID} [aria-selected="true"][data-citekey="${OVERVIEW}"]`);
   await page.waitForFunction(() => location.hash.includes("sel=sample_dt_overview_2024"));
   const hash = await page.evaluate(() => location.hash);
-  expect(hash).toBe(`#/corpus?${LISTED}&sel=${OVERVIEW}`);
+  expect(hash).toBe(`#/corpus/search?${LISTED}&sel=${OVERVIEW}`);
   expect(await page.$$eval(`${GRID} [role="columnheader"]`, (heads) => heads.map((head) => head.getAttribute("aria-sort")))).toEqual(["none", "none", "none", "ascending", "none"]);
   const top = await page.$eval(SCROLLER, (scroller) => scroller.scrollTop);
   expect(Math.abs(top - scrolled)).toBeLessThanOrEqual(36);
@@ -65,7 +67,7 @@ describe("R1 and its ways back, on the sample project's papers", () => {
   beforeAll(async () => {
     app = await launch({ papers: KEYS, start: "" });
     page = app.page;
-    await page.setViewport({ width: 1440, height: 330 });
+    await page.setViewport({ width: 1440, height: SHORT });
   });
 
   afterAll(() => app?.close());
@@ -73,7 +75,7 @@ describe("R1 and its ways back, on the sample project's papers", () => {
   it.each([
     ["← Results", (p: Page) => p.locator("[data-results-back]").click()],
     ["⤢ Table", (p: Page) => p.locator('[aria-label="Table: back to the results"]').click()],
-    ["the breadcrumb", (p: Page) => p.locator('nav[aria-label="Breadcrumb"] a::-p-text(Corpus)').click()],
+    ["the breadcrumb", (p: Page) => p.locator('nav[aria-label="Breadcrumb"] a::-p-text(Search)').click()],
     ["Back", (p: Page) => p.goBack().then(() => undefined)],
     ["Esc", async (p: Page) => {
       await p.focus(LIST);
@@ -97,11 +99,12 @@ describe("R1 and its ways back, on the sample project's papers", () => {
     await textOf(page, '[data-pane="paper"]', "sample_std_interop_2021");
     expect(requests.filter((path) => path === "/api/paper")).toHaveLength(1);
     await page.goBack();
-    await page.waitForSelector('[data-screen="explorer"]');
+    await page.waitForSelector('[data-screen="corpus"]');
   });
 
   it("keeps its list on a reload", async () => {
     await visit(page, `#/paper/${SYNC}?q=twin&sel=${SYNC}`, "reader");
+    await page.waitForSelector(DRAFTS_LISTED);
     await page.reload();
     await page.waitForSelector(`${LIST} [aria-current="true"][data-citekey="${SYNC}"]`);
     expect(await page.$$eval(`${LIST} [role="option"]`, (rows) => rows.length)).toBe(4);
@@ -125,14 +128,15 @@ describe("R1 and its ways back, on the sample project's papers", () => {
     await visit(page, `#/paper/${SYNC}?q=twin&sel=${SYNC}`, "reader");
     await textOf(page, '[data-pane="paper"]', SYNC);
     await page.locator("[data-results-back]").click();
-    await page.waitForSelector('[data-screen="explorer"]');
-    await page.setViewport({ width: 1440, height: 330 });
+    await page.waitForSelector('[data-screen="corpus"]');
+    await page.setViewport({ width: 1440, height: SHORT });
   });
 
   it.each(["light", "dark"])("has no serious or critical axe-core violation in R1 in the %s theme", async (theme) => {
     await page.setViewport({ width: 1440, height: 900 });
     await page.evaluate((mode) => localStorage.setItem("chitragupta.theme", mode), theme);
     await page.evaluate((to) => (location.hash = to), `#/paper/${OVERVIEW}?q=twin&sel=${OVERVIEW}`);
+    await page.waitForSelector(DRAFTS_LISTED);
     await page.reload();
     await page.waitForSelector(`${LIST} [aria-current="true"]`);
     await textOf(page, '[data-pane="paper"]', "passages");

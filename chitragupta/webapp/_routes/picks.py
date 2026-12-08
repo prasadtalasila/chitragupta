@@ -1,7 +1,8 @@
-"""A pick from the Paper pane: `GET /api/draft/dossier/pick-targets`, where
+"""A pick from a paper's passages: `GET /api/draft/dossier/pick-targets`, where
 a pick on a draft can go, and `POST /api/draft/dossier/pick`, which files
-one. The popover the page draws is the pick's confirmation; its `expect`
-covers the outline and the draft, so a change while it was open is 409."""
+one. The page files a pick at once into the outline's cursor section; its
+`expect` covers the outline and the draft, so a change since the page read
+them is 409."""
 
 from pathlib import Path
 from typing import Annotated, TypedDict
@@ -15,7 +16,7 @@ from chitragupta.core.draft.dossier._picks import PickAdded, PickTargets
 from chitragupta.core.draft.dossier._skeleton import outline_of
 from chitragupta.core.policy.scope import READ, UNRESTRICTED
 from chitragupta.core.refusals import Conflict
-from chitragupta.core.results import ENVELOPE_KEYS, printed
+from chitragupta.core.results import printed
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
 from chitragupta.webapp._routes._authored import CHANGED, Expect, fingerprint
@@ -34,6 +35,8 @@ class PickTargetsAnswer(TypedDict):
 
 
 class Picked(PickAdded):
+    command: str
+    notes: list[str]
     expect: str
 
 
@@ -72,7 +75,7 @@ def _pick(body: PickBody, draft: str) -> Picked:
         apply=True,
         write_scope=UNRESTRICTED,
     )
-    return Picked(**printed(added, (*ENVELOPE_KEYS, "view")), expect=fingerprint(_watched(path)))
+    return Picked(**printed(added, ("verb", "version", "view")), expect=fingerprint(_watched(path)))
 
 
 async def targets(

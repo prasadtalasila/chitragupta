@@ -2,7 +2,7 @@ import { focusPane, type Pane } from "@/shell/panes";
 
 export const SEARCH_BOX = "data-search-box";
 
-// Sent to the Paper pane's feed or the Corpus pane's list: go to the passage or row of a search match.
+// Sent to the Paper pane's feed: go to the passage of a search match.
 export const STEP_EVENT = "search-step";
 
 export interface StepDetail {

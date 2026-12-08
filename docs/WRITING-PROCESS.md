@@ -1,5 +1,8 @@
 # ✍ Writing process: from a bare corpus to a finished draft or book
 
+**Webapp twin:**
+[Outline and retrieval in the webapp](web/OUTLINE-AND-RETRIEVAL.md).
+
 Status: **reference.**
 
 **Written for** someone about to write with this pipeline, start to

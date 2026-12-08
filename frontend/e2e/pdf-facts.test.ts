@@ -12,7 +12,7 @@ import { type App, launch } from "./harness";
 const RUN = process.env.E2E_PDF_FACTS === "1";
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const SURVEY = "content/drafts/dt-overview/staleness-tutorial.md";
-const OPEN = '[role="dialog"][data-state="open"]';
+const OPEN = '[data-step-view="outputs"]';
 const RENDERING = 180_000;
 
 interface Embedded {
@@ -66,8 +66,8 @@ describe.skipIf(!RUN)("a rendered PDF opened from the page (V1, V2, V4)", () => 
   let app: App;
 
   beforeAll(async () => {
-    app = await launch({ sample: true, papers: PAPERS, start: `#/draft/${SURVEY}?step=output` });
-    await app.page.locator('[data-pane="step"] [data-action="render"]').click();
+    app = await launch({ sample: true, papers: PAPERS, start: `#/draft/${SURVEY}?step=render` });
+    await app.page.locator(`${OPEN} [data-run-form] button[type=submit]`).click();
     await app.page.waitForSelector(`${OPEN} [aria-label="Open staleness-tutorial.pdf"]`, { timeout: RENDERING });
   }, RENDERING + 60_000);
 

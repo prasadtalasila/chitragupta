@@ -151,8 +151,8 @@ DOCKER-DEVELOPER.md       how the toolchain and agent images are built and verif
                           automatically and RELEASE_TEMPLATE.md (copied by hand)
 docs/                     reference docs that ship in the release zip -- everything except the
                           root-level ones above, which stay put because they're what a reader looks
-                          for first. README.md's Documentation tables and mkdocs.yml's nav index
-                          them. Every file here carries a status line on its third line,
+                          for first. docs/INDEX.md's tables and mkdocs.yml's nav index them.
+                          Every file here carries a status line on its third line,
                           `Status: **<kind>.**`, so a reader can tell what they are holding before
                           reading it -- one of:
                             tutorial.                a lesson a reader follows start to finish
@@ -178,8 +178,11 @@ docs/                     reference docs that ship in the release zip -- everyth
                               --sync (house theme + .mmd copy), then re-render, which writes both
     svg/sources.json          which .mmd fingerprint each svg/pdf pair was rendered from; pinned by a
                               test, as is every export's width (at most 920px, to read on the site)
-  images/                   demo recording (svg, mp4, webm, gif) and its poster still, and the
-                            Topics screen screenshots under discovery/ (captured at 1.5x density)
+  images/                   demo recording (svg, mp4, webm, gif) and its poster still, the Topics
+                            views' screenshots under discovery/ (captured at 1.5x density), and
+                            the webapp's under web/ (<page>-desktop.png at 1408x1296, 1x;
+                            <page>-narrow.png at 704x648, 2x); frontend/e2e/docs-*screenshots.test.ts
+                            retake both sets with E2E_DOCS_SHOTS=1
   figure-checks/            one page per `figure check` rule family, with faulty/fixed examples
   writing-standards/        the element and genre files the drafting skills read as rules
   book/                     the step-by-step pages of the book tutorial

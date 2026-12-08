@@ -67,13 +67,12 @@ describe("AppShell", () => {
     await shellAt(1440);
     expect(document.querySelector("header")).not.toBeNull();
     expect(document.querySelector("main")).not.toBeNull();
-    for (const [name, title] of [["corpus", "Corpus"], ["paper", "Paper"], ["agent", "Agent"]] as const) {
+    for (const [name, title] of [["rail", "Steps"], ["step", "Outline · content/drafts/notes.md"], ["agent", "Agent"]] as const) {
       const section = pane(name);
       expect(section.tagName).toBe("SECTION");
       expect(document.getElementById(section.getAttribute("aria-labelledby") as string)?.textContent).toBe(title);
     }
-    expect(pane("corpus").querySelector('[role="status"]')).not.toBeNull();
-    expect(pane("paper").textContent).toContain("Choose a paper in the Corpus list.");
+    expect(pane("rail").querySelector('[role="status"]')).not.toBeNull();
   });
 
   it("starts with a skip link to the Agent pane", async () => {
@@ -90,7 +89,7 @@ describe("AppShell", () => {
   it("focuses a pane with Ctrl+Shift+1/2/3 from inside a text box, by code", async () => {
     await shellAt(1440);
     const box = document.createElement("textarea");
-    pane("paper").append(box);
+    pane("step").append(box);
     box.focus();
     const event = key({ code: "Digit3", key: "#", ctrlKey: true, shiftKey: true }, box);
     await settle();
@@ -98,10 +97,10 @@ describe("AppShell", () => {
     expect(document.activeElement).toBe(pane("agent"));
     key({ code: "Digit2", key: "@", ctrlKey: true, shiftKey: true });
     await settle();
-    expect(document.activeElement).toBe(pane("paper"));
+    expect(document.activeElement).toBe(pane("step"));
     key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
     await settle();
-    expect(document.activeElement).toBe(pane("corpus"));
+    expect(document.activeElement).toBe(pane("rail"));
   });
 
   it("focuses the rail and the step with Ctrl+Shift+1/2 on a step other than the Outline", async () => {
@@ -116,19 +115,8 @@ describe("AppShell", () => {
     expect(document.activeElement).toBe(pane("step"));
   });
 
-  it("opens the Corpus drawer for Ctrl+Shift+1 on the Outline step at a medium width, and focuses the list", async () => {
+  it("opens the rail's sheet for Ctrl+Shift+1 at a medium width, and focuses the rail", async () => {
     await shellAt(1024);
-    key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
-    await settle();
-    expect(useShellStore().outlineCorpusOpen).toBe(true);
-    expect(useShellStore().corpusDrawerOpen).toBe(false);
-    expect(document.activeElement).toBe(pane("corpus"));
-  });
-
-  it("opens the rail's sheet for Ctrl+Shift+1 on another step at a medium width, and focuses the rail", async () => {
-    const { router } = await shellAt(1024);
-    await router.replace({ path: router.currentRoute.value.path, query: { step: "scope" } });
-    await settle();
     key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
     await settle();
     expect(useShellStore().corpusDrawerOpen).toBe(true);
@@ -136,41 +124,45 @@ describe("AppShell", () => {
   });
 
   it("expands a collapsed pane it is asked to focus", async () => {
-    localStorage.setItem("chitragupta.layout.draft.corpus.collapsed", "true");
+    localStorage.setItem("chitragupta.layout.draft.rail.collapsed", "true");
     await shellAt(1440);
     key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
     await settle();
-    expect(useLayoutStore().collapsed.corpus).toBe(false);
+    expect(useLayoutStore().collapsed.rail).toBe(false);
   });
 
   it("switches to the screen's own tab on a narrow screen, through the route", async () => {
     const { router } = await shellAt(375);
     await router.replace({ path: router.currentRoute.value.path, query: { ...router.currentRoute.value.query, pane: "agent" } });
     await settle();
-    expect(document.querySelector('[role="tablist"]')?.getAttribute("aria-label")).toBe("Screens");
+    expect(document.querySelector('[role="tablist"][aria-label="Screens"]')).not.toBeNull();
     key({ code: "Digit2", key: "@", ctrlKey: true, shiftKey: true });
     await settle();
-    expect(router.currentRoute.value.query.pane).toBeUndefined();
+    expect(router.currentRoute.value.query.pane).toBe("draft");
     expect(document.activeElement).toBe(pane("step"));
+    key({ code: "Digit1", key: "!", ctrlKey: true, shiftKey: true });
+    await settle();
+    expect(router.currentRoute.value.query.pane).toBeUndefined();
+    expect(document.activeElement).toBe(pane("rail"));
     expect(pane("agent").closest("[hidden]")).not.toBeNull();
   });
 
   it("leaves a text box for its pane on Esc, and leaves Esc alone otherwise", async () => {
     await shellAt(1440);
     const box = document.createElement("input");
-    pane("paper").append(box);
+    pane("step").append(box);
     box.focus();
     expect(key({ key: "Escape" }, box).defaultPrevented).toBe(true);
-    expect(document.activeElement).toBe(pane("paper"));
+    expect(document.activeElement).toBe(pane("step"));
     expect(key({ key: "Escape" }).defaultPrevented).toBe(false);
   });
 
   it("lets an open sheet take Esc", async () => {
     await shellAt(1024);
-    useShellStore().outlineCorpusOpen = true;
+    useShellStore().corpusDrawerOpen = true;
     await settle();
     const box = document.createElement("input");
-    pane("corpus").append(box);
+    pane("rail").append(box);
     box.focus();
     expect(key({ key: "Escape" }, box).defaultPrevented).toBe(false);
   });
@@ -179,13 +171,12 @@ describe("AppShell", () => {
     await shellAt(1024);
     const shell = useShellStore();
     shell.corpusDrawerOpen = true;
-    shell.outlineCorpusOpen = true;
     shell.menuOpen = true;
     observer.resize(shellRoot(), 1440);
     await settle();
     expect(shell.anyOpen).toBe(false);
     const box = document.createElement("input");
-    pane("paper").append(box);
+    pane("step").append(box);
     box.focus();
     expect(key({ key: "Escape" }, box).defaultPrevented).toBe(true);
   });

@@ -16,7 +16,7 @@ from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.policy.scope import READ
-from chitragupta.core.refusals import Conflict
+from chitragupta.core.refusals import Conflict, NotFound
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
 from chitragupta.webapp._routes._authored import Expect, dossier_files, fingerprint
@@ -56,6 +56,8 @@ def _digest(path: Path) -> str:
 
 def _read(draft: str) -> DraftText:
     path = Path(draft)
+    if not path.is_file():
+        raise NotFound(f"No draft at {draft}: its dossier is there, but the draft is not.")
     return DraftText(draft=draft, text=path.read_text(encoding="utf-8"), expect=fingerprint([path]))
 
 

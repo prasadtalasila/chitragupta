@@ -28,7 +28,7 @@ function summary(picker: string): string {
 const pair = `pin=${encodeURIComponent(TWIN)}&pin=${encodeURIComponent(STANDARDS)}`;
 const EVERY = `${pair}&sel=${encodeURIComponent(TWIN)}&paper=${FACTORY}&origins=seed&edges=semantic&groups=2&inflation=1.5&ask=path-semantic&q=twin&hops=1&open=${encodeURIComponent(TWIN)}&open=${encodeURIComponent(ANOMALY)}`;
 
-describe("every setting survives the switch, both ways (continued)", () => {
+describe("every setting survives a move between the Table and the Graph from the menu (continued)", () => {
   it("keeps the Nodes choice", async () => {
     await topicsAt();
     await choose("Nodes", "emergent", false);
@@ -43,7 +43,7 @@ describe("every setting survives the switch, both ways (continued)", () => {
   });
 
   it("keeps the Edges choice", async () => {
-    await topicsAt(`/topics?${pair}`);
+    await topicsAt(`/corpus/topics/table?${pair}`);
     await choose("Edges", "overlap", false);
     await switchTo("graph");
     expect(summary("Edges")).toBe("Edges: semantically near only");
@@ -56,7 +56,7 @@ describe("every setting survives the switch, both ways (continued)", () => {
   });
 
   it("keeps the opened topics and the selected paper", async () => {
-    const { topics } = await topicsAt(`/topics?sel=${encodeURIComponent(TWIN)}`);
+    const { topics } = await topicsAt(`/corpus/topics/table?sel=${encodeURIComponent(TWIN)}`);
     await click(document.querySelector("[data-open-papers]") as HTMLElement);
     await switchTo("graph");
     expect(last().ids()).toContain(`p:${FACTORY}`);
@@ -68,7 +68,7 @@ describe("every setting survives the switch, both ways (continued)", () => {
     expect(document.querySelector("[data-paper-card] h3")?.textContent).toBe(FACTORY);
   });
 
-  it.each(["/topics", "/topics/graph"])("opens a link carrying every setting at %s, and writes the same link back", async (view) => {
+  it.each(["/corpus/topics/table", "/corpus/topics/graph"])("opens a link carrying every setting at %s, and writes the same link back", async (view) => {
     const { topics, router } = await topicsAt(`${view}?${EVERY}`);
     expect(topics.settings).toEqual({
       pins: [TWIN, STANDARDS],
@@ -90,7 +90,7 @@ describe("every setting survives the switch, both ways (continued)", () => {
     expect((document.querySelector("#topic-hops") as HTMLSelectElement).value).toBe("1");
     expect([...document.querySelectorAll("[data-chip]")].map((chip) => chip.textContent?.trim())).toEqual([TWIN, STANDARDS]);
     expect(document.querySelector("[data-answer-card] h3")?.textContent).toBe("Path over semantic nearness");
-    if (view === "/topics/graph") expect(last().ids()).toContain(`p:${FACTORY}`);
+    if (view === "/corpus/topics/graph") expect(last().ids()).toContain(`p:${FACTORY}`);
     else expect(document.querySelector(`[data-topic-row][data-label="${TWIN}"]`)?.getAttribute("aria-selected")).toBe("true");
     await settled();
     expect(new URLSearchParams(router.currentRoute.value.fullPath.split("?")[1]).toString()).toBe(new URLSearchParams(EVERY).toString());

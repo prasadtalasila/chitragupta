@@ -1,0 +1,134 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+
+import { useShortcuts } from "@/composables/useShortcuts";
+import { storageOf, writeItem } from "@/lib/storage";
+import PaneSection from "@/panes/PaneSection.vue";
+import ScreenLayout from "@/shell/ScreenLayout.vue";
+import { useAgentStore } from "@/stores/agent";
+import { useLayoutStore } from "@/stores/layout";
+import { useShellStore } from "@/stores/shell";
+import { useStepsStore } from "@/stores/steps";
+import { type Group, stepOf } from "@/workspace/catalogue";
+import { LAST_DRAFT_KEY, type Mode, modeOf, OLD_STEPS } from "@/workspace/modes";
+import StepIcons from "@/workspace/StepIcons.vue";
+import StepPalette from "@/workspace/StepPalette.vue";
+import StepsSide from "@/workspace/StepsSide.vue";
+import StepView from "@/workspace/StepView.vue";
+import { useTicks } from "@/workspace/ticks";
+
+const route = useRoute();
+const router = useRouter();
+const steps = useStepsStore();
+const shell = useShellStore();
+const layout = useLayoutStore();
+const agent = useAgentStore();
+const shown = ref<InstanceType<typeof StepView> | null>(null);
+const advanced = ref(false);
+const paletteOpen = ref(false);
+const only = ref<Group | null>(null);
+
+const draft = computed(() => String(route.params.draft));
+const load = computed(() => steps.drafts[draft.value]);
+const entry = computed(() => load.value?.entry ?? null);
+// The core's title once the steps load; the path until then, and for a draft no longer on disk.
+const title = computed(() => entry.value?.title ?? draft.value);
+const step = computed(() => stepOf(typeof route.query.step === "string" ? route.query.step : "") ?? stepOf("content")!);
+const mode = computed(() => modeOf(route.query.mode));
+const gatesRun = computed(() => agent.items.filter((item) => item.kind === "gate" && item.gate.draft === draft.value).length);
+const ticks = useTicks(draft);
+const side = computed(() => ({ load: load.value, entry: entry.value, ticked: ticks.ticked.value, current: step.value.id }));
+
+function setQuery(changes: Record<string, string | undefined>): void {
+  void router.replace({ path: route.path, query: { ...route.query, ...changes } });
+}
+
+// A link from before the workspace names the old screen's stage; it is the step that stage became.
+watch(
+  () => route.query.step,
+  (asked) => {
+    if (typeof asked === "string" && asked in OLD_STEPS && OLD_STEPS[asked] !== asked) setQuery({ step: OLD_STEPS[asked] });
+  },
+  { immediate: true },
+);
+watch(
+  draft,
+  (found) => {
+    void steps.refresh(found);
+    writeItem(storageOf(window, "localStorage"), LAST_DRAFT_KEY, found);
+  },
+  { immediate: true },
+);
+// A document with no dossier is not a draft: it never keeps the draft screen.
+watch(entry, (found) => {
+  if (!found?.dossier_missing) return;
+  shell.landingNotice = `${draft.value.split("/").pop()} is not a draft: it has no dossier. Start it from a card to create one.`;
+  void router.replace("/");
+});
+// A bound draft follows the agent's edits: each gate the agent runs on it is a refresh.
+watch(gatesRun, () => {
+  void steps.refresh(draft.value);
+  void shown.value?.reload();
+});
+watch(
+  () => shell.corpusDrawerOpen,
+  (open) => {
+    if (!open) only.value = null;
+  },
+);
+
+function choose(next: Mode): void {
+  setQuery({ mode: next === "read" ? undefined : next });
+}
+
+// On the narrow tier the step's view is the Draft tab, so choosing a step goes there.
+function select(id: string): void {
+  shell.corpusDrawerOpen = false;
+  setQuery({ step: id, pane: layout.tier === "narrow" ? "draft" : (route.query.pane as string | undefined) });
+}
+
+function openGroup(group: Group | null): void {
+  only.value = group;
+  shell.corpusDrawerOpen = true;
+}
+
+function addStep(id: string): void {
+  ticks.set(id, true);
+}
+
+function openPalette(): void {
+  shell.corpusDrawerOpen = false;
+  paletteOpen.value = true;
+}
+
+useShortcuts((action) => {
+  if (action !== "mode") return false;
+  choose(mode.value === "edit" ? "read" : "edit");
+  return true;
+});
+</script>
+
+<template>
+  <ScreenLayout screen="draft" side-title="Draft steps">
+    <template #side>
+      <PaneSection pane="rail" title="Steps">
+        <StepsSide v-model:advanced="advanced" v-bind="side" :only="only" @select="select" @tick="addStep" @palette="openPalette" />
+      </PaneSection>
+    </template>
+    <template #narrow>
+      <PaneSection pane="rail" title="Steps">
+        <StepsSide v-model:advanced="advanced" v-bind="side" @select="select" @tick="addStep" @palette="openPalette" />
+      </PaneSection>
+    </template>
+    <template #strip>
+      <StepIcons :ticked="ticks.ticked.value" :current="step.id" @open="openGroup" />
+    </template>
+    <template #flex>
+      <PaneSection pane="step" :title="step.id === 'content' ? title : `${step.label} · ${title}`" lead>
+        <StepView :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" @mode="choose" @changed="steps.refresh(draft)" />
+      </PaneSection>
+    </template>
+  </ScreenLayout>
+  <StepPalette v-model:open="paletteOpen" :ticked="ticks.ticked.value" @tick="ticks.set" @reset="ticks.reset" />
+</template>

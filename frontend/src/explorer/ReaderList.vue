@@ -6,7 +6,7 @@ import { step } from "@/lib/roving";
 import { useExplorerStore } from "@/stores/explorer";
 
 import { REST } from "./lines";
-import { toQuery } from "./query";
+import { readerQuery } from "./query";
 
 const explorer = useExplorerStore();
 const route = useRoute();
@@ -23,7 +23,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 function openAt(index: number): void {
   clearTimeout(timer);
   const citekey = explorer.rows[index]!.citekey;
-  void router.replace({ name: "paper", params: { citekey }, query: toQuery({ ...explorer.query, sel: citekey }) });
+  void router.replace({ name: "paper", params: { citekey }, query: readerQuery({ ...explorer.query, sel: citekey }, route.query) });
 }
 
 // A move selects at once and opens after the rest, so a walk through ten rows loads one paper.

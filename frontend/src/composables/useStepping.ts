@@ -4,7 +4,7 @@ import { STEP_EVENT } from "@/search/focus";
 import type { Pane } from "@/shell/panes";
 import { useSearchStore } from "@/stores/search";
 
-const TARGETS: Readonly<Partial<Record<Pane, string>>> = { paper: '[role="feed"]', corpus: '[role="listbox"]' };
+const TARGETS: Readonly<Partial<Record<Pane, string>>> = { paper: '[role="feed"]' };
 
 // A collapsed command item opens when the current mark is in its output.
 async function reveal(pane: Pane): Promise<void> {
@@ -30,7 +30,7 @@ export function useStepping(): (direction: 1 | -1) => boolean {
       const detail = { index: found.slot, focus: inPane };
       document.querySelector(`[data-pane="${found.pane}"] ${target}`)?.dispatchEvent(new CustomEvent(STEP_EVENT, { detail }));
     }
-    if (found.slot !== null && found.pane !== "corpus") await reveal(found.pane);
+    if (found.slot !== null) await reveal(found.pane);
     else await nextTick();
     search.said = found.line;
   }

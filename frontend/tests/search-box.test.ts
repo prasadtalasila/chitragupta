@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 describe("the search box", () => {
-  it("sits in a search landmark between the project and the draft selector, with its shortcut", async () => {
+  it("sits in a search landmark after the project, with its shortcut", async () => {
     await bar();
     const landmark = document.querySelector('[role="search"]') as HTMLElement;
     expect(landmark.contains(box())).toBe(true);
@@ -62,7 +62,6 @@ describe("the search box", () => {
     await settle();
     const header = (document.querySelector("header") as HTMLElement).textContent as string;
     expect(header.indexOf("demo")).toBeLessThan(header.indexOf("Ctrl K"));
-    expect(header.indexOf("Ctrl K")).toBeLessThan(header.indexOf("No draft"));
   });
 
   it("shows Cmd's sign on macOS", async () => {
@@ -104,7 +103,7 @@ describe("the search box", () => {
     useConnectionStore().link = "connected";
     await vi.advanceTimersByTimeAsync(DELAY);
     await settle();
-    expect(pathsOf(fetcher)).toEqual([`${SEARCH}?q=synchronisation&k=1&chars=300`]);
+    expect(pathsOf(fetcher)).toEqual(["/api/corpus/ledger", `${SEARCH}?q=synchronisation&k=3&chars=300`]);
     expect(box()?.hasAttribute("aria-describedby")).toBe(false);
   });
 

@@ -6,6 +6,7 @@ import { findRows } from "@/api/explorer";
 import { parseQuery } from "@/explorer/query";
 import { SEARCH_BOX } from "@/search/focus";
 import { DELAY } from "@/search/schedule";
+import { useConsoleStore } from "@/stores/console";
 import { useDetailStore } from "@/stores/detail";
 import { KEPT, useExplorerStore } from "@/stores/explorer";
 import { usePaperStore } from "@/stores/paper";
@@ -47,6 +48,44 @@ describe("the explorer store", () => {
     await rested();
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(explorer.selected?.citekey).toBe(OVERVIEW);
+  });
+
+  it("logs a search the person typed, or its refusal, and never the table's own listing", async () => {
+    explorerServer();
+    const explorer = useExplorerStore();
+    explorer.show(parseQuery({}));
+    await rested();
+    expect(useConsoleStore().entries).toEqual([]);
+    explorer.show(parseQuery({ q: "twin" }));
+    await rested();
+    expect(useConsoleStore().last).toMatchObject({ command: "corpus ledger", failed: false });
+    expect(useConsoleStore().last!.text).toContain("Find: twin");
+    explorerServer({ fail: 500 });
+    explorer.show(parseQuery({ q: "sync" }));
+    await rested();
+    expect(useConsoleStore().last).toMatchObject({ command: null, title: "corpus ledger", text: "The list could not load (500: boom).", failed: true });
+  });
+
+  it("runs a key again when its timer fires after its answer came", async () => {
+    const served = explorerServer();
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((done) => (release = done));
+    const fetcher = vi.fn(async (path: string) => {
+      if (path.includes("find=a&")) await held;
+      return served(path);
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const explorer = useExplorerStore();
+    explorer.show(parseQuery({ q: "a" }));
+    await rested();
+    explorer.show(parseQuery({ q: "b" }));
+    await rested();
+    explorer.show(parseQuery({ q: "b" }));
+    release();
+    await settle();
+    await rested();
+    expect(asked(fetcher, "/api/corpus/ledger?list=true&find=b")).toHaveLength(2);
+    expect(explorer.state).toBe("ready");
   });
 
   it("keeps the last five lists, and shows a kept one with no request", async () => {

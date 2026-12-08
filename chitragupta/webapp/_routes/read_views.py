@@ -97,7 +97,7 @@ VIEWS = (
     ReadView(
         "/api/draft/retrieve/search",
         "draft retrieve search",
-        {"q": "query", **_same("k", "chars", "collection")},
+        {"q": "query", **_same("k", "chars", "unit", "collection")},
     ),
     ReadView(
         "/api/draft/retrieve/evidence",

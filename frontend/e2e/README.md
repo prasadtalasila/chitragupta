@@ -1,39 +1,42 @@
 # The webapp's end-to-end test
 
-Twenty-three files, each starting its own `chitragupta webapp` and its own
-headless browser through `harness.ts`, and a twenty-fourth, `pdf-facts.test.ts`,
+Twenty-four files, each starting its own `chitragupta webapp` and its own
+headless browser through `harness.ts`, and a twenty-fifth, `pdf-facts.test.ts`,
 that skips unless run by hand (below):
 
 | File | What it drives |
 | --- | --- |
 | `app.test.ts` | the top bar, the token, the licence notices, the style nonce, `axe-core` finding a seeded violation |
-| `shell.test.ts` | the four widths, the panes, `Ctrl+Shift+1/2/3` and `Esc` from a text box, the resize handles, the Outline step's four panels kept after a drag to the step's minimum, and its saved widths too wide for the window fitted beside the step with the rail in its icon form, landmarks, 44px targets, reduced motion, `axe-core` in both themes |
+| `shell.test.ts` | the four widths on a draft's Outline step (its steps, the step and the Agent pane), each pane scrolling on its own, the steps drawer at 1024px closed by `Esc`, `Ctrl+Shift+1/2/3` and `Esc` from a text box, the resize handles and the steps collapsed to their icon form by `Enter` and kept after a reload, landmarks, 44px targets, reduced motion, `axe-core` in both themes, the step kept at its minimum after a drag of the Agent's handle with the steps yielding to their icon form after a reload, and saved widths too wide for the window fitted beside the step |
 | `agent.test.ts` | a streamed reply, Stop and `Ctrl+.`, `Ctrl+Enter`, `↑`, the stream across the four widths with `Esc` pressed, a reload, New conversation, offline |
 | `card.test.ts` | the approval card: focus, `inert`, `Tab`, `Esc` and `Enter`, a reload, each answer, a sign-off, two requests at once ("1 of 2"), `Ctrl+Shift+3`, Stop |
 | `help.test.ts` | the Help sheet, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |
-| `corpus.test.ts` | the Corpus pane on the sample project's papers: the five rows, the status and collection filters and the count, the empty list and Clear filters, opening a paper with `Enter` or a click at 1440, 1024 and 375px, the loading, unreadable, no-ledger and offline states, `axe-core` on the list in both themes and at 375px |
-| `search.test.ts` | the top-bar search on the sample project's papers: the list narrowed to the hits with their snippets and count, the status held at Parsed, `Esc` restoring the five rows, their scroll and active row, `Ctrl+K` from the prompt box, `Esc` leaving the prompt box before clearing, no match, the core's note, a refused search and Try again, `axe-core` with a search active at 1440 and 375px |
-| `marks.test.ts` | the search's marks on the sample project's papers: a paper open and a reply streamed, the marks and counts in all three panes at 1440px and on the three tabs at 375px, `F3`, `Shift+F3` and `Enter` in the box stepping through the Paper's marks and the live region naming each, `Esc` removing every mark and count, `axe-core` with a search active in both themes |
-| `paper.test.ts` | the Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, lines of 65 to 85 characters, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes, and the cost of a 20,300-passage paper (P2) on a second server |
-| `draft.test.ts` | the draft scope on a copy of the sample project: the draft selector's popover, its dossier drafts as genre, folder and title (`axe-core` while it is open), a draft bound from the selector and its passing gate, a failing gate shown open with the selector's mark and Send to the agent filling the prompt box, an unlisted draft bound from a card's For this draft and the edit it allows, a rollback from the selector's dialog (`axe-core` while it is open) and Tell the agent, neither sending anything, and a draft bound from the tree in the menu sheet at 375px, on 44px rows |
+| `search.test.ts` | the top-bar search on the sample project's papers: the papers that match counted in the box's live region, every parsed paper asked for (the ledger's summary read first), the search logged to the console with the core's words, `Ctrl+K` from the prompt box, `Esc` leaving the prompt box before clearing, no match, the core's note for a word too short, a refused search logged as failed and the search working once the ledger is back, `axe-core` with a search active at 1440 and 375px |
+| `marks.test.ts` | the search's marks on the sample project's papers: a paper open in the reader and a reply streamed, the marks and counts in the Paper and Agent panes at 1440px and on the Agent's tab at 375px, `F3`, `Shift+F3` and `Enter` in the box stepping through the Paper's marks and the live region naming each, `Esc` removing every mark and count, `axe-core` with a search active in both themes |
+| `paper.test.ts` | the reader's Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, lines of 65 to 85 characters, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes, and the cost of a 20,300-passage paper (P2) on a second server |
+| `draft.test.ts` | the agent's grant on a copy of the sample project: the Agent pane's header reading only, a draft handed to the agent from its toolbar and its passing gate, the header naming it with the gate's mark and a link to it, the grant moved to another draft only after a confirmation naming both (`axe-core` while it is open), a failing gate shown open with the header's mark and Send to the agent filling the prompt box, Take back from the toolbar's menu, an unlisted draft bound from a card's For this draft and the edit it allows, a rollback from the toolbar's menu (`axe-core` while its dialog is open) and Tell the agent, neither sending anything, and the toolbar on the Draft tab at 375px, on 44px targets |
+| `workspace.test.ts` | the draft workspace on a copy of the sample project's survey: the draft opened in Read, its citations chips titled from the ledger and no `style` attribute, Gate's command and result in the console and the citekey it does not know marked in Read, a double-click in Read opening Edit and a save shown in Read, Side by side at 1440px, as tabs at 1024px and disabled with "Needs more width" at 375px, `Ctrl+Shift+E` switching Read and Edit (over Firefox's own binding in the Firefox run) and `Esc` going back to Read, `axe-core` on Read at 1440 and 375px and on Edit in both themes |
 | `codex.test.ts` | the server run with `--agent codex`: a card answered Once, then the command's result, and the header's resume command |
 | `opencode.test.ts` | the same with `--agent opencode` |
-| `explorer.test.ts` | the corpus explorer and quick-find on the sample project's papers: a search in each field, a sort by a header and its reverse with `aria-sort`, thirty held `↓` asking for one paper's details, `Enter` opening R1 and Back returning, `Ctrl+K` and a title opening R1, an author's papers, the details in a sheet at 1024px and full screen at 375px with Back, `axe-core` on the grid and the popup in both themes |
+| `explorer.test.ts` | Corpus › Search and quick-find on the sample project's papers: a search in each field, a sort by a header and its reverse with `aria-sort`, thirty held `↓` asking for one paper's details, `Enter` opening R1 and Back returning, `Ctrl+K` and a title opening R1, an author's papers, the details in the Table \| Details split's Details tab at 1024px (`axe-core` there) and full screen at 375px with Back, `axe-core` on the grid and the popup in both themes |
+| `corpus.test.ts` | the corpus screen on a copy of the sample project with all five papers seeded: its menu (a `nav`, no Registry) through every view, each with its heading and `aria-current`; `#/commands/doctor` sent to Health › Doctor, whose check prints `chitragupta doctor` in the console; any other `#/commands` link sent home; a plain sync started from Maintain › Sync, its options in words, its result shown in the view and its command in the console; a group's icon opening only that group's views in a sheet at 1024px (`axe-core` on it); the View tab opened first at 375px, the menu in the Corpus tab on 44px targets; `axe-core` on Search, Ledger, Sync and Doctor in both themes at 1440, 1024 and 375px, with no horizontal scroll |
 | `landing.test.ts` | the landing on a copy of the sample project: its three layouts at 1440, 1024 and 375px (the genre cards only at 1440), the status bar's last sync and drift count against the routes' payloads on all four screens (along the bottom, and above the tabs at 375px), Health, Book asking first with its folder and sending nothing on Cancel, and Sync enabled, the Survey card binding a new draft and filling the prompt box without sending, a document with no dossier sent from the draft screen to the landing with a notice, `axe-core` in both themes |
 | `reader.test.ts` | R1 on the sample project's papers: search, filter, sort by year, scroll, select and open with `Enter`, two moves in the list, then each way back (← Results, ⤢ Table, the breadcrumb, Back, `Esc`) restoring the query, filter, sort, scroll and the last paper opened, with focus on the table; thirty held `↓` in the list loading one paper; a reload keeping the list; the drawer with Prev and Next at 1024px; the full-screen reader and ← at 375px; `axe-core` in both themes |
-| `book.test.ts` | the book on a copy of the sample project's `twin-basics`: its three layouts at 1440, 1024 and 375px, each stop and chapter drawn as `spec status --pipeline --json` and `unit status --json` report them, Sign-off 2 not recorded, Spec status and Show outline answering from the core, Sign the outline ready, a stop's panel in a bottom sheet at 375px with 44px targets, `axe-core` at the three widths in both themes and on the sheet, and the project unchanged after the session |
-| `steps.test.ts` | the draft steps on a copy of the sample project's survey: its three layouts at 1440, 1024 and 375px, each stage and task drawn as `dossier status --steps --json` reports it, Gate and Check outline answering with the CLI's verdicts, every write of the Scope, Draft and Output stages ready, References among them, focus back on the icon strip when the rail's sheet closes, 44px targets at 375px, `axe-core` at the three widths and on the rail's sheet in both themes, and the project unchanged after the session |
-| `screens.test.ts` | the landing, explorer, reader and a draft's Outline step: each screen's resize handles by keyboard, the Agent one width on every screen after a resize and after a reload, no horizontal scroll at 375px, a drag past a neighbour's minimum taking nothing from the pane beyond it, and the same with the Outline step's four panels and three handles, a mouse drag of each handle on the Outline step, the explorer and the reader past the flexible pane's minimum leaving every pane beyond the handle's neighbours drawn and stored as it was, after a reload too, and a pane dragged to its outer edge by its own handle still collapsing |
-| `outputs.test.ts` | the draft's writes on a copy of the sample project with all five papers seeded: Evidence writing its sidecar and the result listing it, the static mount answering `404` for it, its Download saved byte for byte with no CSP refusal (V3, Chrome only, through `Browser.setDownloadBehavior`), Render answering with its PDF or the core's refusal (the gate, or no pandoc or LuaLaTeX, as on CI), Rerun agenda and the Check stage's count from the refreshed steps, Recheck agenda drawn once an agenda is filed, `axe-core` with a result open in both themes at 1440 and 375px |
-| `jobs.test.ts` | Sync on a copy of the sample project with all five papers seeded and a slow stand-in `pdftotext`: the re-parse confirmation at 375 and 1440px with focus on Cancel, Cancel and `Esc` sending nothing, Confirm and start sending the confirmed option (read back from the server's job), a real re-parse's progress in the status bar on the landing and the explorer at 1440 and 375px, the same job after a reload, the ledger read again when it ends, its result in the sheet, `axe-core` on the dialog and on the sheet while the job runs |
-| `home.test.ts` | the way home on a copy of the sample project, with a draft bound and a reply streamed: from the explorer, the reader, the draft and the book by the top bar's name, the breadcrumb's Home and `Ctrl+Shift+0`, the same Agent pane, conversation and bound draft after each; every breadcrumb starting with Home; the name a 44px target at 375px; `axe-core` on the reader in both themes at 1440 and 375px |
-| `authored.test.ts` | a person's own writes on a copy of the sample project with all five papers seeded: a passage picked from the Paper pane into the survey, draft then section, the skeleton outline written first and the outline read back through its route; the same pick at 375px from the last draft with `Enter`, saying it added nothing; Snapshot asking first with focus on Cancel and taking one only on its button, `axe-core` on the dialog; the draft editor (CodeMirror) with its runtime styles under the page's style nonce and no CSP refusal (E1), the browser's spell checker on (E4), and a save whose failing gate's citekey shows at its line |
-| `topics.test.ts` | the topic screen on a copy of the sample project with all five papers seeded: cytoscape's canvas drawn under `style-src 'self'` with no `<style>` of its own and no CSP refusal (#1277's B3), the Groups cut kept across the Table and Graph switch both ways and in the URL, two topics pinned in the table answering Why no edge with the core's sentence, kept on the graph, `axe-core` on both views in both themes and at 375px, and no horizontal scroll there |
+| `book.test.ts` | the book on a copy of the sample project's `twin-basics`: its three layouts at 1440, 1024 and 375px, each stop and chapter drawn as `spec status --pipeline --json` and `unit status --json` report them, Sign-off 2 not recorded, Assemble's row of registry commands with Check run from it, the book filled in, and printed to the console, Spec status and Show outline answering from the core, Sign the outline ready, a stop's panel in a bottom sheet at 375px with 44px targets, `axe-core` at the three widths in both themes and on the sheet, and the project unchanged after the session |
+| `steps.test.ts` | the draft's step menu on a copy of the sample project's survey: its three layouts at 1440, 1024 and 375px, the guided groups and each mapped step's mark as `dossier status --steps --json` reports it, + Add a step in Advanced ticking a Dossier step (its group appearing), unticking a guided one and Reset to guided, the ticks kept in the browser, a search finding a step by its command, a step a link names shown though not ticked and its read printed to the console, Text overlap running the overlap read from its form, Verbatim's Scan, File scan report, Overlap, Locate… and Recheck with Scan printing its read and Locate… asking in words and printing its answer, Gate from the toolbar in the console, a group's icon opening its steps in a sheet at 1024px and focus back on that icon when it closes, 44px targets at 375px, `axe-core` at the three widths, on the sheet and on the palette in both themes, and the project unchanged after the session |
+| `screens.test.ts` | the landing, Corpus › Search, the reader and a draft's Outline step: each screen's resize handles by keyboard, the Agent one width on every screen after a resize and after a reload, no horizontal scroll at 375px, a drag past a neighbour's minimum taking nothing from the pane beyond it, and the same with the Outline step's four panels and three handles, a mouse drag of each handle on the Outline step, the corpus screen and the reader past the flexible pane's minimum leaving every pane beyond the handle's neighbours drawn and stored as it was, after a reload too, and a pane dragged to its outer edge by its own handle still collapsing |
+| `outputs.test.ts` | the draft's writes on a copy of the sample project with all five papers seeded: Evidence sidecar writing its file, listed and opened read-only below its form, the static mount answering `404` for it, its Download saved byte for byte with no CSP refusal (V3, Chrome only, through `Browser.setDownloadBehavior`), Render answering with its PDF or the core's refusal (the gate, or no pandoc or LuaLaTeX, as on CI), Report's Rerun the agenda showing the filed report and drawing Recheck once an agenda is filed, `axe-core` with a result open in both themes at 1440 and 375px |
+| `jobs.test.ts` | Sync on a copy of the sample project with all five papers seeded and a slow stand-in `pdftotext`: the re-parse confirmation at 375 and 1440px with focus on Cancel, Cancel and `Esc` sending nothing, Confirm and start sending the confirmed option (read back from the server's job), a real re-parse's progress in the status bar on the landing and Corpus › Search at 1440 and 375px, the same job after a reload, the ledger read again when it ends, its result in the sheet, `axe-core` on the dialog and on the sheet while the job runs |
+| `home.test.ts` | the way home on a copy of the sample project, with a draft bound and a reply streamed: from Corpus › Search, the reader, the draft and the book by the top bar's name, the breadcrumb's Home and `Ctrl+Shift+0`, the same Agent pane, conversation and bound draft after each; every breadcrumb starting with Home; the name a 44px target at 375px; no top-bar control over another or outside the bar at 320, 375 and 390px; `axe-core` on the reader in both themes at 1440 and 375px |
+| `authored.test.ts` | a person's own writes on a copy of the sample project with all five papers seeded: the survey's Outline step offering Prepare › Skeleton where it has no `outline.md`, and the skeleton written through its confirmation; a pick from Prepare › Outline (a paper found by the chooser, a passage's Pick naming the cursor section) landing in `outline.md` at once, the section's count rising, a toast saying where and the console line; Prepare › Retrieval's paragraph search (`unit=passage`, the overview paper given a paragraph sidecar by `--paragraphs`) run with no dialog, a paragraph's Pick filing it at once, and Add to the section's queries asking first and landing the query in `outline.md`; a pick from the reader through its draft selector, starting on "Choose a draft", Pick disabled with "Choose a draft first" and then "Choose a section in the outline first"; `axe-core` on the reader's and the Outline step's splits at 1440, 1024 and 375px in both themes; the reader's split as Paper \| Outline tabs at 1024 and 375px with no horizontal scroll and no header control over the paper's title; the Snapshot step's label typed in its form, then its confirmation asking first with focus on Cancel and taking one only on its button, `axe-core` on the dialog; the draft editor (CodeMirror) opened from the toolbar's Edit in the draft's pane with its runtime styles under the page's style nonce and no CSP refusal (E1), the browser's spell checker on (E4), and a save whose failing gate's citekey shows at its line |
+| `topics.test.ts` | the corpus screen's Topics views on a copy of the sample project with all five papers seeded: cytoscape's canvas drawn under `style-src 'self'` with no `<style>` of its own and no CSP refusal (#1277's B3), the Groups cut kept between Table and Graph from the menu both ways and in the URL, two topics pinned in the table and Why no edge asked in Path with the core's sentence, the pins kept on the graph, Disagreements asking for the grid on opening, `#/topics` and `#/topics/graph` sent to the Table and the Graph with their query, `axe-core` on all four views in both themes at 1440, 1024 and 375px, and no horizontal scroll |
 
 The first page goes to `#/draft/content/drafts/notes.md?step=outline`,
-the Outline step whose Corpus, Paper and Agent panes the earlier files
+the Outline step whose steps, step and Agent pane the earlier files
 drive (the harness gives `notes.md` a dossier, since the draft screen
-sends a document with none to the landing) (the retired `#/workspace` now redirects), once the router has finished its first navigation
+sends a document with none to the landing, and the file itself, which
+Read shows) (the retired `#/workspace` now redirects), once the router
+has finished its first navigation
 (it ignores a changed fragment before then); `launch({ start: "" })`
 stays on the landing, as `app.test.ts` and `screens.test.ts` do.
 
@@ -44,9 +47,10 @@ stands in for `codex`, and in `opencode.test.ts`
 The webapp chooses OpenCode only with a real `rg` on `PATH`
 (`bash scripts/install_full_pipeline.sh ripgrep`, or the `ripgrep`
 package), though the fake never runs it. A prompt that is a JSON list
-of steps tells the fake what to do: text in timed chunks, a tool call that asks (with
-`run` to run the approved command), or, for Claude Code, `together`, a
-list of calls that all wait for their answers at once. No real model
+of steps tells the fake what to do: text in timed chunks, a tool call
+that asks (with `run` to run the approved command), or, for Claude
+Code, `together`, a list of calls that all wait for their answers at
+once. No real model
 runs and nothing is written outside a scratch directory: the server's
 `CODEX_HOME` and its four XDG directories point into it, so the
 webapp's Codex and OpenCode homes are never built under `~/.codex` or
@@ -59,10 +63,10 @@ rung of the passage ladder, and a stand-in `pdftotext` on the server's
 `PATH` prints 800 short pages for the paper on the last rung, so the
 test reads the same on every host and has a long list to scroll.
 `sample_dt_sync_2023` is left out, so asking for it is the error state.
-`corpus.test.ts`, `search.test.ts` and `marks.test.ts` seed all five,
+`search.test.ts` and `marks.test.ts` seed all five,
 and the seed
 files three of them in two collections, `twins` and
-`twins.operations`, for the collection filter.
+`twins.operations`.
 A test that asks for an error status on purpose adds it to
 `app.expected`, and the harness does not report it.
 
@@ -101,12 +105,25 @@ reduced-motion check is Chrome's. The harness accepts each browser's
 name for the session stream's deliberate abort on a reload
 (`net::ERR_ABORTED` in Chrome, `NS_BINDING_ABORTED` in Firefox).
 Firefox also aborts every other request a page still has in flight
-when a reload or navigation leaves it, such as the Corpus pane's list
+when a reload or navigation leaves it, such as Corpus › Search's list
 or collections, and reports each abort just before or just after the
 navigation's own request. The harness accepts such an abort only when
 it is reported back to back with that navigation request, or after it
 for a request the old page sent. An abort the page makes itself is
 still a failure, and `app.test.ts` checks both cases.
+
+`docs-screenshots.test.ts` and `docs-topics-screenshots.test.ts` retake
+the documentation's screenshots, `docs/images/web/` and
+`docs/images/discovery/`, on copies of the sample project. Both are
+skipped unless `E2E_DOCS_SHOTS` is set:
+
+```sh
+E2E_DOCS_SHOTS=1 CHITRAGUPTA_PYTHON=../.venv-full/bin/python \
+  npx vitest run --config vitest.e2e.config.ts e2e/docs-screenshots.test.ts e2e/docs-topics-screenshots.test.ts
+```
+
+They compress each picture with `pngquant` when that is on `PATH`.
+Look at every picture before committing it.
 
 ## Browser facts
 
@@ -121,7 +138,7 @@ Firefox 161.0.1, at initial JS 103,086 bytes gzipped.
 | R3 | Reka's resize handle moves with `← →` and keeps `aria-valuenow`; its own `Enter` collapses only the panel before it, so `PaneHandle` handles `Enter` | holds (`shell`, vitest) | `← →` and `Enter` hold (`shell`) | not checked |
 | R4 | `<Teleport defer>` with a changing `to` keeps the Agent pane's element and instance across tiers | holds (`shell`, `agent`, vitest) | holds (`shell`, `agent`) | not checked |
 | R5 | `axe-core` run through `page.evaluate` raises no `securitypolicyviolation` | holds | holds | not checked |
-| R6 | the Help folder's size | 5,986,006 bytes in 169 files; the build caps it at 7,000,000 | | |
+| R6 | the Help folder's size | 5,986,006 bytes in 169 files; the build capped it at 7,000,000, raised to 7,500,000 by `plans/1423-draft-workspace.md` (7,416,687 bytes in 239 files on 2026-12-07) | | |
 | R7 | the initial JS | 103,086 bytes gzipped; `npm run size` fails above 150,000 | | |
 
 The Paper pane's facts (P1 to P6 of `plans/1337-paper-pane.md`),
@@ -141,8 +158,8 @@ The draft scope's page (S4 of `plans/1339-draft-scope.md`), measured on
 
 | # | Fact | Chrome |
 | --- | --- | --- |
-| S1 | the initial JS | 108,530 bytes gzipped, the draft selector and its menu loaded once the top bar is drawn (10.5 KB and the menu's 10.0 KB popper); 126,032 with them in the initial JS |
-| S2 | `axe-core` with the selector's menu open | no serious violation with the menu non-modal; a modal menu hides the page with `aria-hidden` while its buttons stay focusable (`aria-hidden-focus`) |
+| S1 | the initial JS | 108,530 bytes gzipped when measured, with the top-bar draft selector then on the page. `plans/1423-draft-workspace.md` removed the selector: the Agent pane's header names the draft the agent writes, and the draft's own toolbar hands it over, so this figure no longer describes the page |
+| S2 | `axe-core` with the selector's menu open | no longer applies: the top-bar draft selector and its menu went with `plans/1423-draft-workspace.md` |
 | S3 | `axe-core` with the rollback dialog open | no serious violation (`draft`) |
 
 The Corpus pane's facts (C1 and C6 of `plans/1338-corpus-pane.md`;
@@ -241,11 +258,13 @@ the Safari version (Safari, About Safari) in the PR.
    (Develop, Enter Responsive Design Mode, for the narrow two), with the
    cursor in the prompt box:
    - `Ctrl+Shift+1`, `Ctrl+Shift+2` and `Ctrl+Shift+3` focus the
-     Corpus, Paper and Agent pane, or switch the bottom tab below
+     draft's steps, its step and the Agent pane, or switch the bottom tab below
      900px. Safari takes no screenshot: the pane keys use `Ctrl`, not
      `Cmd`.
-   - `Ctrl+Shift+0` goes to the home screen from the explorer, a
+   - `Ctrl+Shift+0` goes to the home screen from Corpus › Search, a
      paper and a draft, with the conversation still in the Agent pane.
+   - ``Ctrl+Shift+` `` (backquote) folds the console under the work
+     column and opens it again; Safari does not take it.
    - `F1` (with `fn` on a laptop keyboard) opens Help, and `Esc` closes
      it with focus back in the prompt box.
    - `Cmd+/` opens the shortcut list, which names `Cmd`, not `Ctrl`.
@@ -266,8 +285,7 @@ the Safari version (Safari, About Safari) in the PR.
 6. Stop the server. From the checkout, seed one paper into the scratch
    project with `CHITRAGUPTA_PROJECT=<scratch project>
    python3 -m tests.webapp.seed_reader_project sample_dt_overview_2024`,
-   start the server again and open
-   `#/draft/content/drafts/notes.md?step=outline&paper=sample_dt_overview_2024`
+   start the server again and open `#/paper/sample_dt_overview_2024`
    after the token in the address. At about 1440 and 375px:
    - `Tab` to the list of passages and `↓` to the third; `Cmd+Enter`
      puts "From sample_dt_overview_2024, page 2 (passage 3 of 4,
@@ -283,7 +301,8 @@ the Safari version (Safari, About Safari) in the PR.
      one, with focus left in the box and Safari's own find-next not
      opening; `Esc` removes every mark and count.
 7. Seed all five papers the same way (no key names them all), start the
-   server again and open `#/corpus?q=twin&sort=year` at about 1440px:
+   server again and open `#/corpus/search?q=twin&sort=year` at about
+   1440px:
    - `Tab` to the table, `↓` to a row and `Enter`: the paper opens
      beside its results list; `↓` twice in the list opens the paper two
      rows on after a short rest;
@@ -295,14 +314,18 @@ the Safari version (Safari, About Safari) in the PR.
      leaves the box;
    - `Cmd+K`, type `fac`, `↓` and `Enter` open the factory paper; with
      the popup open the first `Esc` closes it and leaves the text.
-8. Open `#/draft/content/drafts/notes.md?step=outline` at about 1440
-   and 1024px: `Ctrl+Shift+1` focuses the Corpus list (at 1024px in its
-   drawer), `Ctrl+Shift+2` the Paper pane and `Ctrl+Shift+3` the Agent;
-   on `?step=scope`, `Ctrl+Shift+1` and `2` focus the rail (at 1024px in
-   its sheet) and the step. Open the rail's sheet from the icon strip
-   at 1024px and close it with `Esc`: focus is back on the strip (Y5).
-   At 375px, `↑ ↓ Home End` move along the rail and the book's
-   subway.
+8. Open `#/draft/content/drafts/notes.md` at about 1440 and 1024px:
+   `Ctrl+Shift+1` focuses the step menu (at 1024px in its sheet),
+   `Ctrl+Shift+2` the step and `Ctrl+Shift+3` the Agent. Open a group's
+   sheet from the icon strip at 1024px and close it with `Esc`: focus is
+   back on that icon (Y5). At 375px, `↑ ↓ Home End` move along the step
+   menu and the book's subway.
+9. On the same draft at about 1440px, in Read:
+   - `Ctrl+Shift+E` opens Edit and again goes back to Read; Safari
+     does not take it;
+   - a double-click on a paragraph, or `Enter` on a focused one, opens
+     Edit at that line;
+   - `Esc` in Edit with nothing unsaved goes back to Read.
 
 Record each step as holds or fails, with the Safari version.
 
@@ -312,7 +335,7 @@ chrome-headless-shell 158.0.8127.88 and Firefox 161.0.1:
 
 | # | Fact | Chrome | Firefox |
 | --- | --- | --- | --- |
-| X1 | Reka 2.12's Splitter takes width from a panel that is not the handle's neighbour | it does: thirty `←` on the explorer's Agent handle at 1440px collapsed the details and then took the table from 739 to 420px. Reka also lays the whole group out afresh whenever a panel's minimum changes, which drops a pointer drag in progress, so `PaneHandle` pins every other panel at its width (less a pixel) only while the handle has keyboard focus: the table then stays at 738px (`screens`). A pointer drag cannot be pinned, so when it ends `farRestore.ts` puts every panel beyond the handle's neighbours back at the width the drag found it at, taking the difference from the neighbour that grew; it reads Reka's own layout sizes, since the drawn widths are rounded to three figures, and holds the rail's icon form until the drag ends, since a change of it lays the group out afresh and drops the drag (`screens`) | the pinned drag and the restored pointer drag hold (`screens`) |
+| X1 | Reka 2.12's Splitter takes width from a panel that is not the handle's neighbour | it does: thirty `←` on the explorer's Agent handle at 1440px collapsed the details and then took the table from 739 to 420px. Reka also lays the whole group out afresh, from each panel's default size, whenever a panel's minimum changes, which drops a pointer drag in progress. Since #1423 no group has a third panel: the Agent sits beside the work column, and the side and flexible panes share a group inside it, so every handle has only its two neighbours. The work column's and the flexible pane's minimums are in px and read no saved width, so no drag changes them; the Agent's drag stops at the side pane's minimum beside the flexible pane's, and a side pane it narrows keeps its saved width, which only its own handle writes (`screens`) | holds (`screens`) |
 | X2 | `axe-core` on the virtualised grid with `aria-activedescendant`, and on quick-find's popup with an active option | no serious violation in either theme (`explorer`) | holds (`explorer`) |
 | X3 | `--find`, `--grouped` and `dossier status --all` times | on the sample project only (five papers, four dossiers), the builders timed in-process at the 90th percentile of ten runs: 0.37 ms, 0.36 ms and 6.6 ms. The owner's corpus is not on this host, so the budgets of 200 ms, 100 ms and 2 s are not yet tested at its size | |
 | X4 | requests for a held `↓` through thirty rows of the table | one `figures`, one `tldr show` and at most one paper, for the row the selection rested on (`explorer`); the sample project has five rows, so the last twenty-five presses hold the selection at the end | holds (`explorer`) |

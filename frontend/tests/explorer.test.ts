@@ -98,7 +98,7 @@ describe("the explorer at 1440px", () => {
     ]);
     expect(push).not.toHaveBeenCalled();
     expect(replace).toHaveBeenCalled();
-    expect(router.currentRoute.value.fullPath).toBe("/corpus?q=twin&in=title&status=parsed&sort=year");
+    expect(router.currentRoute.value.fullPath).toBe("/corpus/search?q=twin&in=title&status=parsed&sort=year");
   });
 
   it("sorts by a header, reverses on a second click, and dims the rows while the next ones load", async () => {
@@ -123,11 +123,11 @@ describe("the explorer at 1440px", () => {
     expect(router.currentRoute.value.query.collection).toBe("twins");
     type('input[aria-label="Find papers"]', "");
     await rested();
-    expect(router.currentRoute.value.fullPath).toBe("/corpus?collection=twins");
+    expect(router.currentRoute.value.fullPath).toBe("/corpus/search?collection=twins");
     collection!.value = "";
     collection!.dispatchEvent(new Event("change"));
     await rested();
-    expect(router.currentRoute.value.fullPath).toBe("/corpus");
+    expect(router.currentRoute.value.fullPath).toBe("/corpus/search");
   });
 
   it("moves the selection at both ends with the arrows, Home and End, by replace", async () => {
@@ -226,7 +226,7 @@ describe("the explorer at 1440px", () => {
     [{ rows: [] }, "No paper matches."],
   ] as const)("says %j as %s", async (plan, said) => {
     await explorerAt(1440, "/corpus", plan as never);
-    expect(document.querySelector('[data-pane="table"] [role="status"]')?.textContent).toContain(said);
+    expect(document.querySelector('[data-pane="view"] [data-split-first] [role="status"]')?.textContent).toContain(said);
   });
 
   it("asks again from Try again", async () => {

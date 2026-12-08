@@ -7,7 +7,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type App, atWidth, launch, sendSteps as send, seriousViolations, textOf } from "./harness";
 
 const PANE = '[data-pane="agent"]';
-const HEADER = "header";
 const CARD = '[role="alertdialog"]';
 const DIALOG = '[role="dialog"]';
 const BOX = "#agent-prompt";
@@ -17,35 +16,23 @@ const FAILING = "content/drafts/dt-overview/survey.md";
 const UNLISTED = "content/drafts/twin-basics/ch-staleness.md";
 const PASSING_TITLE = "Detect a Stale Digital Twin in Twenty Minutes";
 const FAILING_TITLE = "Digital Twins in Operation: a Short Survey of the Sample Corpus";
-const POPOVER = '[data-slot="popover-content"]';
-const TRIGGER = `${HEADER} button[aria-haspopup="dialog"]`;
+const GRANT = "[data-agent-grant]";
 const OLD_TEXT = "# Synchronisation and Staleness";
 const NEW_TEXT = "# Synchronisation, and Staleness";
 
-async function openMenu(page: Page): Promise<void> {
-  await page.locator(TRIGGER).click();
-  await page.waitForSelector(`${POPOVER} [role="treeitem"]`);
-  await page.waitForFunction((popover) => !document.querySelector(`${popover} [role="status"]`), {}, POPOVER);
-}
-
-async function choose(page: Page, name: string): Promise<void> {
-  await openMenu(page);
-  await page.locator(`${POPOVER} ::-p-text(${name})`).click();
-  await page.waitForFunction((popover) => !document.querySelector(popover), {}, POPOVER);
-}
-
-function selectorText(page: Page): Promise<string> {
-  return page.$eval(TRIGGER, (button) => button.textContent ?? "");
-}
-
-function labels(page: Page, where: string): Promise<string[]> {
-  return page.$$eval(`${where} :is(button, [role="treeitem"])`, (found) =>
-    found.map((item) => (item.querySelector("[data-part=label]") ?? item).textContent?.trim() ?? ""),
-  );
+async function open(page: Page, path: string): Promise<void> {
+  await page.evaluate((hash) => (location.hash = hash), `#/draft/${path}`);
+  await page.waitForSelector('[role="toolbar"][aria-label="Draft"] :is([data-hand], [data-agent-menu])');
 }
 
 async function gateMark(page: Page, mark: string): Promise<void> {
-  await page.waitForFunction((want) => document.querySelector(`header [data-gate="${want}"]`), {}, mark);
+  await page.waitForFunction((want) => document.querySelector(`[data-agent-grant] [data-gate="${want}"]`), {}, mark);
+}
+
+async function agentMenu(page: Page, item: string): Promise<void> {
+  await page.locator("[data-agent-menu]").click();
+  await page.waitForSelector(item);
+  await page.locator(item).click();
 }
 
 function count(page: Page, selector: string): Promise<number> {
@@ -77,30 +64,31 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
 
   afterAll(() => app?.close());
 
-  it("lists reading only and the project's dossier drafts as a tree by title, with no serious axe-core violation while it is open", async () => {
-    await openMenu(page);
-    const listed = await labels(page, POPOVER);
-    expect(listed[0]).toBe("No draft: reading only");
-    expect(listed).toEqual(expect.arrayContaining(["Survey", "Tutorial", "dt-overview", PASSING_TITLE, FAILING_TITLE]));
-    expect(listed.join(" ")).not.toContain("Synchronisation and Staleness");
-    expect(await page.$eval(`${POPOVER} [title="${PASSING}"]`, (row) => row.getAttribute("role"))).toBe("treeitem");
-    expect(await seriousViolations(page)).toEqual([]);
-    await page.keyboard.press("Escape");
-    await page.waitForFunction((popover) => !document.querySelector(popover), {}, POPOVER);
-  });
-
-  it("binds a draft from the selector, says so, and gates it with one quiet line", async () => {
-    await choose(page, PASSING_TITLE);
-    await textOf(page, PANE, `You let the agent write ${PASSING}`);
-    expect(await textOf(page, `${PANE} [data-item="gate"]`, "passed")).toContain(PASSING);
+  it("names no draft in the Agent pane's header, and hands one to the agent from its toolbar, which gates it with one quiet line", async () => {
+    expect(await textOf(page, GRANT, "Reads only")).toContain("Reads only");
+    await open(page, PASSING);
+    await page.locator("[data-hand]").click();
+    await textOf(page, PANE, `You let the agent write ${PASSING_TITLE}`);
+    expect(await textOf(page, `${PANE} [data-item="gate"]`, "passed")).toContain(PASSING_TITLE);
+    expect(await page.$(`${PANE} [data-item="gate"] [title="${PASSING}"]`)).not.toBeNull();
     await gateMark(page, "pass");
-    expect(await selectorText(page)).toContain(PASSING_TITLE);
+    expect(await textOf(page, GRANT, "Writes:")).toContain(`Writes: ${PASSING_TITLE}`);
+    expect(await page.$eval(`${GRANT} a`, (link) => link.getAttribute("href"))).toBe(`#/draft/${PASSING}`);
+    await page.waitForSelector("[data-agent-menu]");
   });
 
-  it("shows a failing gate open with each key and line, marks the selector, and Send to the agent sends nothing", async () => {
-    await choose(page, FAILING_TITLE);
+  it("moves the grant from another draft only after a confirmation naming both, with no serious axe-core violation while it is open", async () => {
+    await open(page, FAILING);
+    expect(await textOf(page, "[data-agent-note]", PASSING_TITLE)).toBe(`The agent writes ${PASSING_TITLE}`);
+    await page.locator("[data-hand]").click();
+    await page.waitForSelector(DIALOG);
+    expect(await page.$eval(DIALOG, (found) => found.textContent ?? "")).toContain(`It will write ${FAILING_TITLE} instead`);
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.locator("[data-move-grant]").click();
+    await page.waitForFunction((dialog) => !document.querySelector(dialog), {}, DIALOG);
     const failed = `${PANE} [data-item="gate"] details[open]`;
-    expect(await textOf(page, failed, "sample_ml_anomaly_2023")).toContain(`The citation gate failed on ${FAILING}`);
+    expect(await textOf(page, failed, "sample_ml_anomaly_2023")).toContain(`The citation gate failed on ${FAILING_TITLE}`);
+    expect(await page.$(`${failed} summary [title="${FAILING}"]`)).not.toBeNull();
     await gateMark(page, "fail");
     await page.locator(`${failed} button::-p-text(Send to the agent)`).click();
     await page.waitForFunction((box) => (document.querySelector(box) as HTMLTextAreaElement).value.includes("The citation gate failed"), {}, BOX);
@@ -109,9 +97,10 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
     await emptyBox(page);
   });
 
-  it("binds an unlisted draft from a card's For this draft, which names its path, and runs the edit", async () => {
-    await choose(page, "No draft: reading only");
+  it("takes the draft back from the toolbar's menu, then binds an unlisted draft from a card's For this draft, which names its path, and runs the edit", async () => {
+    await agentMenu(page, "[data-take-back]");
     await textOf(page, PANE, "No draft: the agent reads only.");
+    await textOf(page, GRANT, "Reads only");
     const input = { file_path: UNLISTED, old_string: OLD_TEXT, new_string: NEW_TEXT };
     await send(page, [{ tool: "Edit", input, apply: true }]);
     await page.waitForSelector(CARD);
@@ -119,23 +108,25 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
     expect(named).toContain(`For this draft: ${UNLISTED}`);
     await page.locator(`${CARD} button::-p-text(For this draft)`).click();
     await page.waitForFunction((card) => !document.querySelector(card), {}, CARD);
-    await textOf(page, PANE, `You let the agent write ${UNLISTED}`);
+    await textOf(page, PANE, "You let the agent write ch-staleness.md");
+    expect(await page.$(`${PANE} [title="${UNLISTED}"]`)).not.toBeNull();
     await textOf(page, PANE, "You allowed this for the draft.");
     await idle(page);
-    expect(await selectorText(page)).toContain("ch-staleness.md");
+    expect(await textOf(page, GRANT, "Writes:")).toContain("ch-staleness.md");
     expect(draft(UNLISTED)).toContain(NEW_TEXT);
   });
 
-  it("rolls the draft back from the selector's dialog, with no serious axe-core violation while it is open", async () => {
-    await openMenu(page);
-    await page.locator(`${POPOVER} ::-p-text(Roll back…)`).click();
+  it("rolls the draft back from its toolbar's menu, with no serious axe-core violation while the dialog is open", async () => {
+    await open(page, UNLISTED);
+    await agentMenu(page, "[data-roll-back]");
     await page.waitForSelector(DIALOG);
     await page.waitForFunction((dialog) => document.querySelector(dialog)?.contains(document.activeElement), {}, DIALOG);
     expect(await seriousViolations(page)).toEqual([]);
     await page.locator(`${DIALOG} button::-p-text(Roll back)`).click();
     await page.waitForFunction((dialog) => !document.querySelector(dialog), {}, DIALOG);
     const rolled = await textOf(page, `${PANE} [data-item="rollback"]`, "has not been told");
-    expect(rolled).toMatch(new RegExp(`You rolled ${UNLISTED} back to \\d+-webapp-bind-[\\d-]+[0-9a-f]{4}\\.`));
+    expect(rolled).toMatch(/You rolled ch-staleness\.md back to \d+-webapp-bind-[\d-]+[0-9a-f]{4}\./);
+    expect(await page.$(`${PANE} [data-item="rollback"] [title="${UNLISTED}"]`)).not.toBeNull();
     expect(rolled).toContain("webapp-before-rollback-");
     expect(draft(UNLISTED)).toContain(OLD_TEXT);
     expect(draft(UNLISTED)).not.toContain(NEW_TEXT);
@@ -148,22 +139,13 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
     expect(await count(page, `${PANE} [data-item="prompt"]`)).toBe(prompts);
   });
 
-  it("binds a draft from the tree drawn in the menu sheet below 900px, on 44px rows", async () => {
+  it("draws the toolbar on the Draft tab below 900px, on 44px targets", async () => {
     await atWidth(page, 375, "narrow");
-    await page.locator(`${HEADER} button[aria-label="Menu"]`).click();
-    const row = `${DIALOG} [role="treeitem"][title="${PASSING}"]`;
-    await page.waitForSelector(`${DIALOG} [role="treeitem"]`);
-    if (!(await page.$(row))) {
-      await page.$$eval(`${DIALOG} [role="treeitem"]`, (found) => {
-        const genre = found.find((item) => item.querySelector("[data-part=label]")?.textContent?.trim() === "Tutorial") as HTMLElement;
-        genre.click();
-      });
-    }
-    await page.waitForSelector(row);
-    expect(await page.$eval(row, (found) => Math.round(found.getBoundingClientRect().height))).toBeGreaterThanOrEqual(44);
-    await page.locator(row).click();
-    await page.waitForFunction((where) => document.querySelector(where)?.getAttribute("aria-selected") === "true", {}, row);
+    await page.locator('[role="tab"]::-p-text(Draft)').click();
+    await page.waitForFunction(() => document.querySelector("[data-agent-menu]")?.checkVisibility());
+    expect(await page.$eval("[data-agent-menu]", (found) => Math.round(found.getBoundingClientRect().height))).toBeGreaterThanOrEqual(44);
     expect(await seriousViolations(page)).toEqual([]);
+    await atWidth(page, 1440, "wide");
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

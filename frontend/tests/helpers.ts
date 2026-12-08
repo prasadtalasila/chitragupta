@@ -29,9 +29,9 @@ export function stubResizeObserver() {
   }
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   return {
-    resize(target: Element, width: number) {
+    resize(target: Element, width: number, height = 800) {
       for (const observed of observers.filter((o) => o.targets.includes(target))) {
-        const entry = { target, contentRect: { width, height: 800 } } as unknown as ResizeObserverEntry;
+        const entry = { target, contentRect: { width, height } } as unknown as ResizeObserverEntry;
         observed.callback([entry], observed as unknown as ResizeObserver);
       }
     },

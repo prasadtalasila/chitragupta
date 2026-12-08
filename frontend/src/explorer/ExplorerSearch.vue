@@ -10,6 +10,8 @@ import type { Field } from "./query";
 
 const FIELD_NAMES: readonly [Field, string][] = [["all", "All"], ["citekey", "Citekey"], ["author", "Author"], ["title", "Title"]];
 
+// `query`: whether the search box and its fields show; the Ledger lists every paper and filters only.
+withDefaults(defineProps<{ query?: boolean }>(), { query: true });
 const { explorer, change } = useExplorer();
 const status = useStatusStore();
 const text = ref(explorer.query.q);
@@ -30,8 +32,9 @@ onMounted(() => void explorer.loadCollections());
 </script>
 
 <template>
-  <div role="search" aria-label="Search the corpus by field" class="flex shrink-0 flex-wrap items-center gap-2 pb-2">
+  <div :role="query ? 'search' : 'group'" :aria-label="query ? 'Search the corpus by field' : 'Filter the ledger'" class="flex shrink-0 flex-wrap items-center gap-2 pb-2">
     <input
+      v-if="query"
       type="search"
       aria-label="Find papers"
       placeholder="Find papers: citekey, author or title"
@@ -40,6 +43,7 @@ onMounted(() => void explorer.loadCollections());
       @input="typed(($event.target as HTMLInputElement).value)"
     >
     <ToggleGroupRoot
+      v-if="query"
       type="single"
       aria-label="Search in"
       :model-value="explorer.query.in"

@@ -22,6 +22,14 @@ SCOPE_PROOF = (
 ROLLBACK_PROOF = (
     "tests/webapp/agent/test_draft_gate.py::test_a_rollback_restores_the_bind_snapshot_and_gates_it"
 )
+DOSSIER_TESTS = "tests/webapp/test_webapp_dossier_file.py::"
+DOSSIER_READ_PROOF = (
+    DOSSIER_TESTS + "test_a_dossier_file_is_read_with_the_fingerprint_a_save_must_carry"
+)
+DOSSIER_SAVE_PROOF = DOSSIER_TESTS + "test_a_save_is_written_as_sent_and_snapshotted_first"
+FIGURE_PROOF = (
+    "tests/webapp/test_webapp_draft_figure.py::test_an_image_beside_the_draft_is_served_as_its_type"
+)
 CONVERSATION = "the agent's conversation: what the agent runs meets the approval policy"
 
 WEBAPP_ONLY: dict[tuple[str, str], Only] = {
@@ -50,6 +58,17 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ),
     ("POST", "/api/draft/text"): Only(
         "EDITOR", "a draft saved, as an editor saves it, then gated", SAVE_PROOF
+    ),
+    ("GET", "/api/draft/dossier/file"): Only(
+        "EDITOR",
+        "a dossier file the human writes, which a terminal opens in an editor",
+        DOSSIER_READ_PROOF,
+    ),
+    ("POST", "/api/draft/dossier/file"): Only(
+        "EDITOR", "a dossier file saved, as an editor saves it", DOSSIER_SAVE_PROOF
+    ),
+    ("GET", "/api/draft/figure"): Only(
+        "EDITOR", "an image a draft references, which a terminal opens in a viewer", FIGURE_PROOF
     ),
 }
 

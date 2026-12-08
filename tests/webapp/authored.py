@@ -1,3 +1,4 @@
+from chitragupta.webapp._routes import draft_text
 from tests.webapp.conftest import AUTH, PORT
 
 BASE = f"http://127.0.0.1:{PORT}"
@@ -18,3 +19,21 @@ def confirmed(client, route, body):
     answer = confirm(client, route, body)
     assert answer.status_code == 200, answer.text
     return client.post(route, json={**body, "expect": answer.json()["expect"]}, headers=HEADERS)
+
+
+class _Session:
+    def __init__(self, running):
+        self.running = running
+
+
+def check_bound_save(client, monkeypatch, running, status, save):
+    sessions = client.app.app.state.sessions
+    monkeypatch.setattr(
+        sessions, "bound_to", lambda draft: [_Session(running)] if draft == SURVEY else []
+    )
+    answer = save()
+    assert answer.status_code == status
+    if running:
+        assert answer.json()["refusal"]["message"] == draft_text.WRITING
+    else:
+        assert answer.json()["agent_bound"] is True

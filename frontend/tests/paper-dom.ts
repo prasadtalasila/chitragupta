@@ -1,9 +1,10 @@
 import { flushPromises } from "@vue/test-utils";
 import { vi } from "vitest";
-import { h, nextTick, ref } from "vue";
+import { computed, h, nextTick, provide, ref } from "vue";
 
 import * as client from "@/api/client";
 import type { PaperPayload } from "@/api/generated/api/paper";
+import { OUTLINE, type Outline } from "@/outline/useOutline";
 import PaperReader from "@/paper/PaperReader.vue";
 
 import { mountWithApp, stubResizeObserver } from "./helpers";
@@ -63,12 +64,39 @@ export async function settle() {
   await flushPromises();
 }
 
-export async function reader(citekey = OVERVIEW) {
+export const SECTION = "2. Keeping the twin true";
+
+export function outlineStub(fields: Partial<Outline> = {}): Outline {
+  return {
+    draft: ref("content/drafts/survey.md"),
+    payload: ref(null),
+    absent: ref(false),
+    problem: ref(null),
+    section: computed(() => SECTION),
+    dirty: ref(false),
+    busy: ref(false),
+    written: ref(0),
+    discarded: ref(0),
+    why: computed(() => null),
+    setSection: vi.fn(),
+    setDirty: vi.fn(),
+    reload: vi.fn(),
+    pick: vi.fn(),
+    addQuery: vi.fn(),
+    discard: vi.fn(),
+    ...fields,
+  };
+}
+
+export async function reader(citekey = OVERVIEW, outline: Outline | null = outlineStub()) {
   const key = ref(citekey);
   const loaded = vi.fn();
   const exposed = ref<InstanceType<typeof PaperReader> | null>(null);
   const mounted = await mountWithApp({
-    setup: () => () => h(PaperReader, { citekey: key.value, onLoaded: loaded, ref: exposed }),
+    setup: () => {
+      if (outline) provide(OUTLINE, outline);
+      return () => h(PaperReader, { citekey: key.value, onLoaded: loaded, ref: exposed });
+    },
   });
   await settle();
   return { ...mounted, key, loaded, exposed };
@@ -89,7 +117,7 @@ export function key(target: Element, init: KeyboardEventInit): KeyboardEvent {
 }
 
 export function pickButtons(): HTMLButtonElement[] {
-  return [...document.querySelectorAll<HTMLButtonElement>("button")].filter((b) => /^Pick( ▾)?$/.test(b.textContent?.trim() ?? ""));
+  return [...document.querySelectorAll<HTMLButtonElement>("button")].filter((b) => /^Pick( → .+)?$/.test(b.textContent?.trim() ?? ""));
 }
 
 export function stubPage() {

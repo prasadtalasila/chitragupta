@@ -25,7 +25,6 @@ function resultLines(found: Result): string[] {
 
 <template>
   <section aria-label="Result" data-job-result class="space-y-2">
-    <p class="font-mono text-xs" data-command>{{ job.command }}</p>
     <template v-if="terminal?.kind === 'result'">
       <ul data-result-lines>
         <li v-for="line in resultLines(terminal)" :key="line">{{ line }}</li>

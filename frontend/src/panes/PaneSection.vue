@@ -9,8 +9,7 @@ import { useSearchStore } from "@/stores/search";
 const props = defineProps<{ pane: string; title: string; lead?: boolean }>();
 const search = useSearchStore();
 const marked = computed(() => (PANES as readonly string[]).includes(props.pane) ? (props.pane as Pane) : null);
-// The Corpus pane's header says how many papers match itself, in place of its paper count.
-const count = computed(() => (marked.value === null || marked.value === "corpus" ? null : search.counts[marked.value]));
+const count = computed(() => (marked.value === null ? null : search.counts[marked.value]));
 
 function stepHere(): void {
   if (marked.value !== null) search.stepPane = marked.value;
@@ -36,6 +35,7 @@ function stepHere(): void {
       <p v-if="count !== null" data-match-count class="text-muted-foreground text-xs">{{ marksLine(count) }}</p>
       <slot name="end" />
     </div>
+    <slot name="below" />
     <div data-pane-body class="min-h-0 flex-1 overflow-y-auto p-3 text-sm">
       <slot />
     </div>

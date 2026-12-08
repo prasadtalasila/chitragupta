@@ -1,8 +1,8 @@
 import { vi } from "vitest";
 
 import type { Binding } from "@/api/generated/webapp/agent-event";
-import DraftSelector from "@/shell/DraftSelector.vue";
 import { useAgentStore } from "@/stores/agent";
+import DraftToolbar from "@/workspace/DraftToolbar.vue";
 
 import { SESSION, settle } from "./agent-dom";
 import { mountWithApp } from "./helpers";
@@ -47,45 +47,25 @@ export function binding(draft: string, fields: Partial<Binding> = {}): Binding {
 }
 
 export function trigger(): HTMLButtonElement {
-  return document.querySelector("button") as HTMLButtonElement;
-}
-
-export function labelOf(found: HTMLElement): string {
-  return (found.querySelector("[data-part=label]")?.textContent ?? found.textContent ?? "").trim();
-}
-
-export function menuItems(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>('[data-slot="popover-content"] button, [data-slot="popover-content"] [role="treeitem"]')];
-}
-
-export function item(name: string): HTMLElement {
-  return menuItems().find((found) => labelOf(found) === name) as HTMLElement;
+  return document.querySelector("[data-agent-menu]") as HTMLButtonElement;
 }
 
 export function buttonNamed(name: string): HTMLButtonElement {
   return [...document.querySelectorAll("button")].find((found) => found.textContent?.trim() === name) as HTMLButtonElement;
 }
 
-export function mountSelector() {
-  return mountWithApp(DraftSelector);
-}
-
-export async function selector(bound: Binding | null = null, state: Record<string, unknown> = {}) {
-  await mountSelector();
+export async function selector(bound: Binding | null = null, state: Record<string, unknown> = {}, draft = bound?.draft ?? PASSING) {
+  await mountWithApp(DraftToolbar, { draft, mode: "read", fits: true, entry: null });
   const agent = useAgentStore();
   agent.$patch({ session: { ...SESSION, scope: bound ? `draft:${bound.draft}` : "read", binding: bound }, ...state });
   await settle();
   return agent;
 }
 
-export async function openMenu() {
+export async function openDialog() {
   trigger().click();
   await settle();
-}
-
-export async function openDialog() {
-  await openMenu();
-  item("Roll back…").click();
+  buttonNamed("Roll back…").click();
   await settle();
   await settle();
 }

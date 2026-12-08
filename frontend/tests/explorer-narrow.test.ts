@@ -47,25 +47,25 @@ function grid(): HTMLElement {
   return document.querySelector("[data-results-grid]") as HTMLElement;
 }
 
-
-
-
-
 describe("the explorer at 1024px", () => {
-  it("shows the details in a sheet on a click or the first Enter, and the second Enter opens the paper", async () => {
+  it("puts the table and the details in tabs, shows the details on a click or Enter, and opens the paper from them", async () => {
     const { router } = await explorerAt(1024);
-    const shell = useShellStore();
+    expect([...document.querySelectorAll('[role="tablist"][aria-label="Table | Details"] [role="tab"]')].map((found) => found.textContent)).toEqual(["Table", "Details"]);
+    const second = document.querySelector("[data-split-second]") as HTMLElement;
+    expect(second.style.display).toBe("none");
     (document.querySelector(`[data-citekey="${SYNC}"]`) as HTMLElement).click();
     await settle();
-    expect(shell.corpusDrawerOpen).toBe(true);
-    shell.corpusDrawerOpen = false;
+    expect(second.style.display).toBe("");
+    expect(useShellStore().corpusDrawerOpen).toBe(false);
+    (document.querySelector('[role="tablist"][aria-label="Table | Details"] [role="tab"]') as HTMLElement).dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     await settle();
+    expect(second.style.display).toBe("none");
     grid().focus();
     key(grid(), { key: "Enter" });
     await settle();
-    expect(shell.corpusDrawerOpen).toBe(true);
-    grid().focus();
-    key(grid(), { key: "Enter" });
+    expect(second.style.display).toBe("");
+    expect(router.currentRoute.value.path).toBe("/corpus/search");
+    [...second.querySelectorAll("button")].find((found) => found.textContent?.trim() === "Open paper")!.click();
     await rested();
     expect(router.currentRoute.value.path).toBe(`/paper/${SYNC}`);
   });
@@ -75,7 +75,7 @@ describe("the explorer below 900px", () => {
   it("lists cards, opens the details full screen by a push, and goes back from them", async () => {
     const { router } = await explorerAt(375);
     expect([...document.querySelectorAll('[aria-label="Papers"] button[data-citekey]')]).toHaveLength(5);
-    expect(document.querySelector('[data-pane="table"] [role="status"]')?.textContent).toContain("5 · sorted by citekey");
+    expect(document.querySelector('[data-pane="view"] [role="status"]')?.textContent).toContain("5 · sorted by citekey");
     (document.querySelector(`[aria-label="Papers"] button[data-citekey="${SYNC}"]`) as HTMLButtonElement).click();
     await rested();
     expect(router.currentRoute.value.query).toMatchObject({ sel: SYNC, view: "detail" });
@@ -92,6 +92,6 @@ describe("the explorer below 900px", () => {
     [{ rows: [] }, "No paper matches."],
   ] as const)("says %j as %s", async (plan, said) => {
     await explorerAt(375, "/corpus", plan as never);
-    expect(document.querySelector('[data-pane="table"] [role="status"]')?.textContent).toContain(said);
+    expect(document.querySelector('[data-pane="view"] [role="status"]')?.textContent).toContain(said);
   });
 });

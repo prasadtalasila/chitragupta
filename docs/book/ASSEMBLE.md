@@ -1,5 +1,7 @@
 # 📦 Assemble, build and sign off the book
 
+**Webapp twin:** [Write a book in the webapp](../web/WRITING-A-BOOK.md).
+
 Status: **tutorial**, steps 6 to 8 of [Write a book](../WRITE-A-BOOK.md).
 
 **Written for** anyone turning accepted chapters into one PDF.

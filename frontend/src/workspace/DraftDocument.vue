@@ -1,0 +1,133 @@
+<script setup lang="ts">
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from "vue";
+
+import { getDossierFile } from "@/api/dossierFile";
+import { getDraftText } from "@/api/draftText";
+import type { GatePayload } from "@/api/generated/draft/gate";
+import { loadProblem } from "@/api/problems";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useShellWidth } from "@/composables/useShellWidth";
+import { PAPER_MIN } from "@/layout/tiers";
+import { useGateMarksStore } from "@/stores/gateMarks";
+import { useLayoutStore } from "@/stores/layout";
+
+import type { Mode } from "./modes";
+
+// Loaded on the first Read and the first Edit: markdown-it, KaTeX and CodeMirror stay out of the initial JS.
+const MarkdownRead = defineAsyncComponent(() => import("@/document/MarkdownRead.vue"));
+const TexRead = defineAsyncComponent(() => import("@/document/TexRead.vue"));
+const DraftEditor = defineAsyncComponent(() => import("@/editor/DraftEditor.vue"));
+
+interface Scrolling {
+  topLine(): number;
+  scrollToLine(line: number): void;
+}
+type EditorApi = Scrolling & { goto(line: number): void; drop(): Promise<void> };
+
+// `name`: one of the dossier's own files; none is the draft.
+const props = defineProps<{ draft: string; name?: string | null; mode: Mode }>();
+const emit = defineEmits<{ mode: [mode: Mode]; saved: [gate: GatePayload | null]; dirty: [dirty: boolean] }>();
+const layout = useLayoutStore();
+const gates = useGateMarksStore();
+const root = ref<HTMLElement | null>(null);
+const editor = ref<EditorApi | null>(null);
+const reader = ref<Scrolling | null>(null);
+const width = ref(Infinity);
+const text = ref<string | null>(null);
+const problem = ref<string | null>(null);
+const dirty = ref(false);
+const opened = ref(props.mode !== "read");
+const tab = ref<"edit" | "read">("edit");
+
+const file = computed(() => props.name ?? props.draft);
+const tex = computed(() => file.value.endsWith(".tex"));
+const unknown = computed(() => (props.name ? [] : (gates.unknown[props.draft] ?? [])));
+// Two halves of the pane's minimum each, or tabs.
+const fits = computed(() => width.value >= 2 * PAPER_MIN);
+const tabbed = computed(() => props.mode === "split" && (!fits.value || layout.tier !== "wide"));
+const editShown = computed(() => props.mode === "edit" || (props.mode === "split" && (!tabbed.value || tab.value === "edit")));
+const readShown = computed(() => props.mode === "read" || (props.mode === "split" && (!tabbed.value || tab.value === "read")));
+const sideBySide = computed(() => props.mode === "split" && !tabbed.value);
+
+// The pane's own width, padding and all: the halves split the pane, as two panes would.
+const measured = computed(() => root.value?.closest<HTMLElement>("[data-pane]") ?? root.value);
+useShellWidth(measured, (found) => (width.value = found));
+
+async function load(): Promise<void> {
+  problem.value = null;
+  try {
+    text.value = (props.name ? await getDossierFile(props.draft, props.name) : await getDraftText(props.draft)).text;
+  } catch (error) {
+    problem.value = loadProblem(error, "list") ?? "The server is not answering.";
+  }
+}
+
+watch(file, load, { immediate: true });
+watch(
+  () => props.mode,
+  (mode) => (opened.value ||= mode !== "read"),
+);
+
+function saved(next: string, gate: GatePayload | null): void {
+  text.value = next;
+  if (gate) gates.gated(props.draft, gate);
+  emit("saved", gate);
+}
+
+// The editor loads on its first Edit: the line waits for it.
+const wanted = ref<number | null>(null);
+watch([editor, wanted], ([found, line]) => {
+  if (!found || line === null) return;
+  found.goto(line);
+  wanted.value = null;
+});
+
+function editAt(line: number): void {
+  if (props.mode === "read") emit("mode", "edit");
+  tab.value = "edit";
+  opened.value = true;
+  wanted.value = line;
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === "Escape" && props.mode === "edit" && !dirty.value) emit("mode", "read");
+}
+
+// The followed side's scroll events arrive a frame or more later; taken as the person's, they snap the other side back.
+const ECHO_MS = 150;
+let echo: Scrolling | null = null;
+let quiet: ReturnType<typeof setTimeout> | undefined;
+function follow(from: Scrolling | null, to: Scrolling | null): void {
+  if (!sideBySide.value || !from || !to || from === echo) return;
+  echo = to;
+  to.scrollToLine(from.topLine());
+  clearTimeout(quiet);
+  quiet = setTimeout(() => (echo = null), ECHO_MS);
+}
+onBeforeUnmount(() => clearTimeout(quiet));
+
+defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
+</script>
+
+<template>
+  <div ref="root" class="flex h-full min-h-0 flex-col gap-2">
+    <slot name="toolbar" :fits="fits" />
+    <Tabs v-if="tabbed" v-model="tab" class="shrink-0">
+      <TabsList aria-label="Side by side">
+        <TabsTrigger value="edit">Edit</TabsTrigger>
+        <TabsTrigger value="read">Read</TabsTrigger>
+      </TabsList>
+    </Tabs>
+    <div :class="['grid min-h-0 flex-1 gap-2', sideBySide ? 'grid-cols-2' : 'grid-cols-1']" data-document :data-mode="mode">
+      <div v-if="opened" v-show="editShown" data-edit-side class="flex min-h-0 flex-col" @keydown="onKeydown">
+        <DraftEditor ref="editor" :draft="draft" :name="name" @saved="saved" @dirty="(dirty = $event), emit('dirty', $event)" @scrolled="follow(editor, reader)" />
+      </div>
+      <div v-show="readShown" data-read-side class="min-h-0 overflow-hidden rounded-md border">
+        <p v-if="problem" role="status" class="p-3 text-sm">{{ problem }}</p>
+        <p v-else-if="text === null" role="status" class="p-3 text-sm">Loading the text…</p>
+        <TexRead v-else-if="tex" ref="reader" :text="text" :unknown="unknown" @edit="editAt" @scrolled="follow(reader, editor)" />
+        <MarkdownRead v-else ref="reader" :draft="draft" :text="text" :unknown="unknown" @edit="editAt" @scrolled="follow(reader, editor)" />
+      </div>
+    </div>
+  </div>
+</template>

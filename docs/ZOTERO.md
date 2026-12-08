@@ -1,5 +1,8 @@
 # 📚 Getting your library in from Zotero
 
+**Webapp twin:**
+[Getting your library in, in the webapp](web/IMPORT-LIBRARY.md).
+
 Status: **how-to.**
 
 **Written for** anyone getting their own library into this pipeline for

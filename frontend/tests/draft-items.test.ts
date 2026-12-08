@@ -9,6 +9,7 @@ import { button, pane, paneText, promptBox, settle } from "./agent-dom";
 import { stubResizeObserver, unmountAll } from "./helpers";
 
 const DRAFT = "content/drafts/dt-overview/survey.md";
+const NAME = "survey.md";
 
 function file(fields: Partial<GateFile> = {}): GateFile {
   return { path: DRAFT, ok: false, citations: 4, unknown: [{ line: 12, citekey: "<citekey>", status: null }], outside: null, ...fields };
@@ -59,8 +60,8 @@ describe("the scope line", () => {
   it("names the draft the person let the agent write, and says when it reads only again", async () => {
     await pane(items({ kind: "scope", key: 3, agent: null, draft: DRAFT }, { kind: "scope", key: 4, agent: null, draft: null }));
     const lines = [...document.querySelectorAll('[data-item="scope"]')].map((line) => line.textContent?.replace(/\s+/g, " ").trim());
-    expect(lines).toEqual([`You let the agent write ${DRAFT}.`, "No draft: the agent reads only."]);
-    expect(document.querySelector('[data-item="scope"] code')?.textContent).toBe(DRAFT);
+    expect(lines).toEqual([`You let the agent write ${NAME}.`, "No draft: the agent reads only."]);
+    expect(document.querySelector('[data-item="scope"] [title]')?.getAttribute("title")).toBe(DRAFT);
   });
 });
 
@@ -68,7 +69,7 @@ describe("a gate item", () => {
   it("is one quiet line when the gate passes, with no button", async () => {
     await pane(items({ kind: "gate", key: 7, agent: null, gate: gate({ ok: true, verdict: 0, files: [file({ ok: true, unknown: [] })], notes: ["a note"] }) }));
     const item = document.querySelector('[data-item="gate"]') as HTMLElement;
-    expect(item.textContent?.replace(/\s+/g, " ").trim()).toBe(`The citation gate passed on ${DRAFT}.`);
+    expect(item.textContent?.replace(/\s+/g, " ").trim()).toBe(`The citation gate passed on ${NAME}.`);
     expect(item.querySelector("details, button")).toBeNull();
   });
 
@@ -85,7 +86,7 @@ describe("a gate item", () => {
     await pane(items({ kind: "gate", key: 7, agent: null, gate: failed }));
     const details = document.querySelector('[data-item="gate"] details') as HTMLDetailsElement;
     expect(details.open).toBe(true);
-    expect(details.querySelector("summary")?.textContent?.replace(/\s+/g, " ").trim()).toBe(`The citation gate failed on ${DRAFT}`);
+    expect(details.querySelector("summary")?.textContent?.replace(/\s+/g, " ").trim()).toBe(`The citation gate failed on ${NAME}`);
     const keys = [...details.querySelectorAll("li")].map((li) => li.textContent?.replace(/\s+/g, " ").trim());
     expect(keys).toEqual(["Line 12: <citekey>", "Line 30: sample_dt_sync_2023 (ignored)", "The gate ran at a version no hook saw."]);
     expect(details.querySelector("ul")?.getAttribute("aria-label")).toBe(`Citekeys not in the ledger, in ${DRAFT}`);
@@ -132,7 +133,7 @@ describe("a rollback item", () => {
     await pane(items({ kind: "rollback", key: 9, agent: null, rollback: rollback({ left: ["content/drafts/dt-overview/figures/new.tex"] }) }));
     const item = document.querySelector('[data-item="rollback"]') as HTMLElement;
     const text = item.textContent?.replace(/\s+/g, " ") ?? "";
-    expect(text).toContain(`You rolled ${DRAFT} back to webapp-bind-20261202-101500-ab12.`);
+    expect(text).toContain(`You rolled ${NAME} back to webapp-bind-20261202-101500-ab12.`);
     expect(text).toContain("What it replaced is saved as webapp-before-rollback-20261202-102000-cd34.");
     expect(item.querySelector("summary")?.textContent).toBe("Restored 2 files");
     expect(text).toContain("Made since you bound it, and left as they are:");

@@ -9,6 +9,7 @@ import { loadProblem } from "@/api/problems";
 import { emptyQuery, type ExplorerQuery, rowsKey } from "@/explorer/query";
 import { type Outcome, schedule } from "@/search/schedule";
 
+import { useConsoleStore } from "./console";
 import type { Region } from "./status";
 
 // A bound on memory, and enough for a way back to find its rows with no request.
@@ -38,6 +39,7 @@ export const useExplorerStore = defineStore("explorer", () => {
   const listing = computed(() => listings.value[key.value] ?? null);
   const rows = computed(() => (listing.value ?? listings.value[last.value ?? ""])?.rows ?? []);
   const selected = computed(() => rows.value.find((row) => row.citekey === query.value.sel) ?? null);
+  // Kept until its listing is evicted: a timer may run the same key again after its answer came.
   const asked = new Map<string, ExplorerQuery>();
 
   function keep(at: string, found: Listing): void {
@@ -47,11 +49,19 @@ export const useExplorerStore = defineStore("explorer", () => {
     for (const gone of order.value.splice(0, Math.max(0, order.value.length - KEPT))) {
       delete listings.value[gone];
       delete scrollTop.value[gone];
+      asked.delete(gone);
     }
   }
 
+  // Only a search the person typed is a run of theirs; the table's own listing is not.
+  function log(at: string, outcome: Outcome<LedgerPayload>): void {
+    if (!asked.get(at)!.q.trim()) return;
+    if (outcome.ok) useConsoleStore().payload(outcome.value);
+    else useConsoleStore().refused("corpus ledger", outcome.error);
+  }
+
   function deliver(at: string, outcome: Outcome<LedgerPayload>): void {
-    asked.delete(at);
+    log(at, outcome);
     try {
       if (!outcome.ok) throw outcome.error;
       keep(at, listingOf(outcome.value));

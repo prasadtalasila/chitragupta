@@ -1,8 +1,8 @@
 import type { SidePane } from "@/layout/sizes";
 
-export type Screen = "landing" | "explorer" | "reader" | "draft" | "book" | "commands" | "topics";
+export type Screen = "landing" | "corpus" | "reader" | "draft" | "book";
 
-export type Tab = "home" | "corpus" | "paper" | "steps" | "book" | "commands" | "topics" | "agent";
+export type Tab = "home" | "corpus" | "view" | "steps" | "draft" | "book" | "agent";
 
 export interface ScreenSpec {
   // The pane that absorbs window changes; it never collapses.
@@ -14,33 +14,37 @@ export interface ScreenSpec {
   // The pane Ctrl+Shift+1/2 focus; null where the screen has no such pane.
   first: string;
   middle: string | null;
-  // Whether the side pane sits left of the flexible one, and yields to its icon form before a tier drops.
-  before?: boolean;
+  // Whether the side pane, which sits left of the flexible one, yields to its icon form before a tier drops.
   yields?: boolean;
-  // The panes Ctrl+Shift+1/2 focus from 900px while a second side pane is drawn, as on the Outline step.
-  inner?: { first: string; middle: string };
+  // A second tab of the screen's own below 900px, which holds the flexible pane.
+  second?: Tab;
+  // The tab a link with no `pane` opens below 900px, where it is not the screen's own first tab.
+  start?: Tab;
 }
 
 export const SCREENS: Readonly<Record<Screen, ScreenSpec>> = {
   landing: { flex: "main", side: null, tabs: ["home", "corpus", "agent"], first: "main", middle: null },
-  explorer: { flex: "table", side: "detail", tabs: ["home", "corpus", "agent"], first: "table", middle: "detail" },
-  reader: { flex: "reader", side: "list", before: true, tabs: ["home", "corpus", "agent"], first: "list", middle: "reader" },
-  draft: {
-    flex: "step",
-    side: "rail",
-    tabs: ["steps", "agent"],
-    first: "rail",
-    middle: "step",
-    before: true,
-    yields: true,
-    inner: { first: "corpus", middle: "paper" },
-  },
-  book: { flex: "stop", side: "subway", tabs: ["book", "agent"], first: "subway", middle: "stop", before: true, yields: true },
-  commands: { flex: "view", side: "commands", tabs: ["commands", "agent"], first: "commands", middle: "view", before: true },
-  topics: { flex: "topics", side: "inspector", tabs: ["home", "topics", "agent"], first: "topics", middle: "inspector" },
+  corpus: { flex: "view", side: "menu", tabs: ["corpus", "view", "agent"], second: "view", start: "view", first: "menu", middle: "view", yields: true },
+  reader: { flex: "reader", side: "list", tabs: ["home", "corpus", "agent"], first: "list", middle: "reader" },
+  draft: { flex: "step", side: "rail", tabs: ["steps", "draft", "agent"], second: "draft", first: "rail", middle: "step", yields: true },
+  book: { flex: "stop", side: "subway", tabs: ["book", "agent"], first: "subway", middle: "stop", yields: true },
 };
 
-export const TAB_TITLES: Readonly<Record<Tab, string>> = { home: "Home", corpus: "Corpus", paper: "Paper", steps: "Steps", book: "Book", commands: "Commands", topics: "Topics", agent: "Agent" };
+export const TAB_TITLES: Readonly<Record<Tab, string>> = { home: "Home", corpus: "Corpus", view: "View", steps: "Steps", draft: "Draft", book: "Book", agent: "Agent" };
+
+const OWN: Partial<Record<Screen, Tab>> = { landing: "home", draft: "steps", book: "book" };
+
+// The screen's own first tab below 900px; Corpus for the screens that list papers.
+export function ownTab(screen: Screen): Tab {
+  return OWN[screen] ?? "corpus";
+}
+
+// The narrow tier's tab for a pane, undefined where it is the tab a link with no `pane` opens.
+export function tabOf(pane: string, screen: Screen): Tab | undefined {
+  const spec = SCREENS[screen];
+  const found = pane === "agent" ? "agent" : spec.second && pane === spec.flex ? spec.second : ownTab(screen);
+  return found === (spec.start ?? ownTab(screen)) ? undefined : found;
+}
 
 export function screenOf(meta: unknown): Screen {
   const named = (meta as { screen?: unknown } | null)?.screen;

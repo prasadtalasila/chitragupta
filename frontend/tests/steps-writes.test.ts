@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useConsoleStore } from "@/stores/console";
+
 import { stubResizeObserver, unmountAll } from "./helpers";
-import { button, expectNoNumberedReference, stubLanding } from "./landing-dom";
-import { DRAFT, stepsAnswer, stepsEntry } from "./steps-data";
+import { expectNoNumberedReference, stubLanding } from "./landing-dom";
+import { DRAFT } from "./steps-data";
 import { calls, stepsAt } from "./steps-dom";
 
 let observer: ReturnType<typeof stubResizeObserver>;
@@ -13,56 +15,46 @@ beforeEach(() => {
 
 afterEach(unmountAll);
 
-function sheet(): Element {
-  return [...document.querySelectorAll('[role="dialog"]')].at(-1)!;
+async function submit(): Promise<void> {
+  await vi.waitFor(() => expect(document.querySelector("[data-run-form] form button[type=submit]")).not.toBeNull());
+  (document.querySelector("[data-run-form] form button[type=submit]") as HTMLButtonElement).click();
 }
 
-// The leaf's validator loads on first use, so a write answers after more than one tick.
-async function shows(selector: string): Promise<void> {
-  await vi.waitFor(() => expect(sheet()?.querySelector(selector)).toBeTruthy());
-}
-
-describe("the output step's writes", () => {
-  it("renders, redlines and writes the evidence with no confirmation, listing what each wrote", async () => {
-    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=output");
+describe("the output steps' writes", () => {
+  it("renders with no confirmation, offering the PDF to open or download and reading the steps again", async () => {
+    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=render");
+    expect(document.querySelector("[data-step-view]")?.getAttribute("data-step-view")).toBe("outputs");
     const before = calls(fetcher, "steps=true");
-    button("Render").click();
-    await shows('[aria-label="Download survey.pdf"]');
-    expect(sheet().textContent).toContain("[pandoc] one warning");
-    expect(sheet().querySelector('[aria-label="Open survey.pdf"]')).not.toBeNull();
+    await submit();
+    await vi.waitFor(() => expect(document.querySelector('[aria-label="Download survey.pdf"]')).not.toBeNull());
+    expect(document.querySelector('[aria-label="Open survey.pdf"]')).not.toBeNull();
+    expect(document.querySelector("[data-run-file]")).toBeNull();
     const [, init] = fetcher.mock.calls.find(([path]) => path === "/api/draft/render")! as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({ input_path: DRAFT, output_format: "pdf" });
     expect(calls(fetcher, "steps=true")).toBe(before + 1);
-    button("Redline").click();
-    await shows('[aria-label="Download survey.diff.pdf"]');
-    button("Evidence").click();
-    await shows('[aria-label="Download survey.evidence.md"]');
-    expect(sheet().querySelector('[aria-label="Open survey.evidence.md"]')).toBeNull();
+    expect(useConsoleStore().last!.text).toContain("Format: pdf");
     expectNoNumberedReference();
   });
 
-  it("says a write's refusal in the sheet, with no file", async () => {
+  it("writes the reviewer copy and the evidence sidecar, listing what each wrote", async () => {
+    await stepsAt(observer, 1440, {}, "?step=reviewer-copy");
+    await submit();
+    await vi.waitFor(() => expect(document.querySelector('[aria-label="Download survey.diff.pdf"]')).not.toBeNull());
+    unmountAll();
+    observer = stubLanding();
+    await stepsAt(observer, 1440, {}, "?step=evidence-sidecar");
+    await submit();
+    await vi.waitFor(() => expect(document.querySelector('[aria-label="Download survey.evidence.md"]')).not.toBeNull());
+    expect(document.querySelector('[aria-label="Open survey.evidence.md"]')).toBeNull();
+    await vi.waitFor(() => expect(document.querySelector("[data-run-file]")?.getAttribute("aria-label")).toBe("survey.evidence.md"));
+  });
+
+  it("says a write's refusal in the pane, with no file", async () => {
     const refused = { refusal: { reason: "tool_missing", message: "'pandoc' is not on PATH.", exit_code: 1 } };
-    await stepsAt(observer, 1440, { writes: { "/api/draft/render": { status: 503, body: refused } } }, "?step=output");
-    button("Render").click();
-    await shows('[role="alert"]');
-    expect(sheet().textContent).toContain("'pandoc' is not on PATH.");
-    expect(sheet().querySelector('[aria-label="Files written"]')).toBeNull();
-  });
-
-  it("reruns the agenda, and rechecks it against the filed agenda the payload names", async () => {
-    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=check");
-    button("Rerun agenda").click();
-    await shows('[aria-label="Download survey.agenda.md"]');
-    button("Recheck agenda").click();
-    await vi.waitFor(() => expect(calls(fetcher, "/api/review/agenda/baseline")).toBe(1));
-    const [, init] = fetcher.mock.calls.find(([path]) => path === "/api/review/agenda/baseline")! as unknown as [string, RequestInit];
-    expect(JSON.parse(String(init.body))).toEqual({ draft: DRAFT, baseline: "content/review/dt-overview/survey.agenda.json" });
-  });
-
-  it("draws no Recheck agenda before an agenda is filed", async () => {
-    await stepsAt(observer, 1440, { steps: stepsAnswer(stepsEntry({ agenda: null })) }, "?step=check");
-    expect(document.querySelector('[data-action="recheck-agenda"]')).toBeNull();
-    expect(document.querySelector('[data-action="rerun-agenda"]')).not.toBeNull();
+    await stepsAt(observer, 1440, { writes: { "/api/draft/render": { status: 503, body: refused } } }, "?step=render");
+    await submit();
+    await vi.waitFor(() => expect(document.querySelector('[data-step-view] [role="alert"]')?.textContent).toContain("'pandoc' is not on PATH."));
+    expect(document.querySelector('[aria-label="Files written"]')).toBeNull();
+    expect(useConsoleStore().last!.failed).toBe(true);
   });
 });

@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import ConsolePane from "@/console/ConsolePane.vue";
 import CountBadge from "@/search/CountBadge.vue";
 import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
@@ -11,9 +12,7 @@ import { useShellStore } from "@/stores/shell";
 import AgentHost from "./AgentHost.vue";
 import { hostId } from "./panes";
 import StatusBar from "./StatusBar.vue";
-import { type Screen, SCREENS, type Tab, TAB_TITLES } from "./screens";
-
-const OWN: Partial<Record<Screen, Tab>> = { landing: "home", draft: "steps", book: "book", commands: "commands", topics: "topics" };
+import { ownTab, type Screen, SCREENS, type Tab, TAB_TITLES } from "./screens";
 
 const props = defineProps<{ screen: Screen }>();
 const route = useRoute();
@@ -22,15 +21,17 @@ const agent = useAgentStore();
 const layout = useLayoutStore();
 const shell = useShellStore();
 
-const own = computed<Tab>(() => OWN[props.screen] ?? "corpus");
-const showing = computed(() => (route.query.pane === "agent" ? "agent" : "main"));
+const own = computed<Tab>(() => ownTab(props.screen));
+const second = computed(() => SCREENS[props.screen].second);
+
+const start = computed(() => SCREENS[props.screen].start ?? own.value);
+const mine = computed(() => ["agent", own.value, second.value].filter(Boolean) as Tab[]);
 
 // Home and Corpus are links between screens; the Agent is a tab of every screen, so its pane is never remounted.
 const tab = computed({
-  get: (): Tab => (showing.value === "agent" ? "agent" : own.value),
+  get: (): Tab => mine.value.find((found) => found === route.query.pane) ?? start.value,
   set: (chosen: Tab) => {
-    if (chosen === "agent") void router.replace({ path: route.path, query: { ...route.query, pane: "agent" } });
-    else if (chosen === own.value) void router.replace({ path: route.path, query: { ...route.query, pane: undefined } });
+    if (mine.value.includes(chosen)) void router.replace({ path: route.path, query: { ...route.query, pane: chosen === start.value ? undefined : chosen } });
     else void router.push(chosen === "home" ? "/" : shell.explorerPath);
   },
 });
@@ -41,9 +42,13 @@ const tab = computed({
     <TabsContent :value="own" class="min-h-0">
       <slot />
     </TabsContent>
+    <TabsContent v-if="second" :value="second" class="min-h-0">
+      <slot name="second" />
+    </TabsContent>
     <TabsContent value="agent" class="min-h-0">
       <AgentHost :id="hostId(screen, layout.tier, 'agent')" />
     </TabsContent>
+    <ConsolePane />
     <StatusBar />
     <TabsList aria-label="Screens" class="h-auto w-full shrink-0 rounded-none border-t">
       <TabsTrigger v-for="name in SCREENS[screen].tabs" :key="name" :value="name">{{ TAB_TITLES[name] }}<CountBadge v-if="name === 'agent'" pane="agent" /><template v-if="name === 'agent' && agent.waiting">

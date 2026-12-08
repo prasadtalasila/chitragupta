@@ -19,6 +19,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
 import { useBookStore } from "@/stores/book";
+import { logged } from "@/stores/console";
 import { useLayoutStore } from "@/stores/layout";
 import { useStepsStore } from "@/stores/steps";
 
@@ -55,9 +56,9 @@ function statusLines(payload: SpecStatusPayload): string[] {
 }
 
 const READS: Partial<Record<ActionId, [string, () => Promise<readonly string[]>]>> = {
-  "spec-status": ["Spec status", async () => statusLines((await getSpecStatus({ book: book.value })) as SpecStatusPayload)],
-  "show-outline": ["Outline", async () => (await showSpec(book.value)).units.map((found) => `${"  ".repeat(found.depth - 1)}${found.title} [${found.id}]`)],
-  gate: ["Gate", async () => gateLines(await (draft.value ? gate(draft.value) : gateBook(book.value)))],
+  "spec-status": ["Spec status", async () => statusLines((await logged("draft spec status", getSpecStatus({ book: book.value }))) as SpecStatusPayload)],
+  "show-outline": ["Outline", async () => (await logged("draft spec show", showSpec(book.value))).units.map((found) => `${"  ".repeat(found.depth - 1)}${found.title} [${found.id}]`)],
+  gate: ["Gate", async () => gateLines(await logged("draft gate", draft.value ? gate(draft.value) : gateBook(book.value)))],
 };
 
 // The name is remembered per browser, a convenience only: the dialog shows the words recorded with it.
@@ -83,8 +84,8 @@ function run(id: ActionId): void {
   if (id === "sign-outline") void reads.write(id, "Sign the outline", sign);
   else if (id === "accept-chapter") void reads.write(id, "Accept chapter", accept);
   else if (id === "status") {
-    void books.refresh(book.value);
-    if (draft.value) void steps.refresh(draft.value);
+    void books.refresh(book.value, true);
+    if (draft.value) void steps.refresh(draft.value, true);
   } else {
     const [title, fetch] = READS[id]!;
     void reads.read(id, title, fetch);

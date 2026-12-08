@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+
+import type { StepsEntry } from "@/api/generated/draft/dossier/status";
+import OutlineSplit from "@/outline/OutlineSplit.vue";
+import RunsView from "@/runs/RunsView.vue";
+
+import AgendaView from "./AgendaView.vue";
+import type { Step } from "./catalogue";
+import DraftDocument from "./DraftDocument.vue";
+import DraftToolbar from "./DraftToolbar.vue";
+import type { Mode } from "./modes";
+
+const props = defineProps<{ step: Step; draft: string; entry: StepsEntry | null; mode: Mode }>();
+const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
+const shown = ref<InstanceType<typeof DraftDocument> | null>(null);
+const logs = computed(() => props.step.runs.filter((run) => run.startsWith("POST ")));
+const fixed = computed(() => ({ draft: props.draft, drafts: [props.draft], input_path: props.draft }));
+
+defineExpose({ reload: () => shown.value?.reload() });
+</script>
+
+<template>
+  <div class="flex h-full min-h-0 flex-col gap-3" :data-step-view="step.view" :data-step="step.id">
+    <AgendaView v-if="step.view === 'agenda'" :step="step" :draft="draft" :entry="entry" @changed="emit('changed')" />
+    <template v-else-if="step.view === 'outline' || step.view === 'retrieval'">
+      <details v-if="logs.length" data-retrieval-logs class="shrink-0 text-sm">
+        <summary class="cursor-pointer">Record a search in the dossier's log</summary>
+        <RunsView :runs="logs" :fixed="fixed" :title="`${step.label} logs`" class="mt-2" @wrote="emit('changed')" />
+      </details>
+      <OutlineSplit :key="step.id" :draft="draft" :left="step.view === 'outline' ? 'paper' : 'retrieval'" class="min-h-0 flex-1" @changed="emit('changed')" />
+    </template>
+    <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :title="step.label" @wrote="emit('changed')" />
+    <DraftDocument v-if="step.view === 'document'" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
+      <template #toolbar="{ fits }">
+        <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" @mode="emit('mode', $event)" @changed="emit('changed')" />
+      </template>
+    </DraftDocument>
+  </div>
+</template>

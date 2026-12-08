@@ -10,8 +10,6 @@ README = REPO_ROOT / "README.md"
 COLUMN_PX = 830
 SMALLEST_SCALE = 0.75
 
-PIXEL_DENSITY = {"docs/images/discovery/phone.png": 1.5}
-
 NOT_FIGURES = {"docs/logo.svg"}
 
 
@@ -28,7 +26,10 @@ def _drawn_width(path: Path) -> float:
     if path.suffix == ".png":
         with path.open("rb") as image:
             pixels = struct.unpack(">I", image.read(24)[16:20])[0]
-        return pixels / PIXEL_DENSITY.get(path.relative_to(REPO_ROOT).as_posix(), 1)
+        return pixels
+    if path.suffix == ".gif":
+        with path.open("rb") as image:
+            return struct.unpack("<H", image.read(8)[6:8])[0]
     head = path.read_text(encoding="utf-8")[:4000]
     max_width = re.search(r"max-width:\s*([\d.]+)px", head)
     if max_width:
@@ -52,7 +53,7 @@ FIGURES = [
 
 
 def test_the_readme_has_figures_to_check():
-    assert len(FIGURES) >= 3
+    assert len(FIGURES) >= 2
 
 
 @pytest.mark.parametrize(("src", "width"), FIGURES, ids=[src for src, _ in FIGURES])

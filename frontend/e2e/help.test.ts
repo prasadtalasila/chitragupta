@@ -30,8 +30,14 @@ describe("the webapp's Help sheet and shortcut list", () => {
     expect(await page.evaluate(() => location.hash)).toContain("help=");
     await page.waitForSelector(`${SHEET} nav a`);
     const titles = await page.$$eval(`${SHEET} nav a`, (links) => links.map((link) => link.textContent));
+    expect(await page.$eval(`${SHEET} nav > ul > li:first-child > span`, (span) => span.textContent)).toBe("In the webapp");
+    expect(titles[0]).toBe("Overview");
     expect(titles).toContain("Home");
-    expect(titles).toContain("Approval model");
+    expect(titles).toContain("Harnesses");
+    expect(titles).not.toContain("Documentation index");
+    expect(titles).not.toContain("Approval model");
+    expect(titles).toContain("docs/APPROVAL-MODEL.md");
+    expect(titles).toContain("docs/INDEX.md");
   });
 
   it("shows a page's diagram from this server, under the page's policy", async () => {

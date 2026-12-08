@@ -161,9 +161,9 @@ describe("leaving the search box", () => {
   });
 
   it("goes on to the Paper pane when the step pane cannot take focus, as in a closed drawer", () => {
-    document.body.innerHTML = '<section data-pane="corpus"></section><section data-pane="paper" tabindex="-1"></section>';
+    document.body.innerHTML = '<section data-pane="agent"></section><section data-pane="paper" tabindex="-1"></section>';
     cameFrom(null);
-    leaveSearch("corpus");
+    leaveSearch("agent");
     expect(document.activeElement).toBe(document.querySelector('[data-pane="paper"]'));
   });
 });

@@ -46,7 +46,7 @@ function card(): HTMLElement {
 
 describe("searching and pinning on the graph", () => {
   it("offers drawn topics by label or term, moves with the arrows and pins on Enter", async () => {
-    const { topics } = await topicsAt("/topics/graph");
+    const { topics } = await topicsAt("/corpus/topics/graph");
     await key("ArrowDown");
     await type("synthetic");
     expect(offered()).toEqual(["topic-0", "topic-1"]);
@@ -66,7 +66,7 @@ describe("searching and pinning on the graph", () => {
   });
 
   it("pins nothing on Enter with no match, and closes the list when the box loses focus", async () => {
-    const { topics } = await topicsAt("/topics/graph");
+    const { topics } = await topicsAt("/corpus/topics/graph");
     await type("zzz");
     await key("Enter");
     await type("twin");
@@ -76,7 +76,7 @@ describe("searching and pinning on the graph", () => {
   });
 
   it("closes the list on Esc, clears the box on the next, then lets go of the latch, never a pin", async () => {
-    const { topics } = await topicsAt(`/topics/graph?pin=${encodeURIComponent(TWIN)}&sel=${encodeURIComponent(ANOMALY)}`);
+    const { topics } = await topicsAt(`/corpus/topics/graph?pin=${encodeURIComponent(TWIN)}&sel=${encodeURIComponent(ANOMALY)}`);
     await type("topic");
     await key("Escape");
     expect([offered(), topics.settings.q, topics.settings.sel]).toEqual([[], "topic", ANOMALY]);
@@ -87,7 +87,7 @@ describe("searching and pinning on the graph", () => {
   });
 
   it("unpins from a chip, and asks each pin's rings again when the hops change", async () => {
-    const { topics, fetched } = await topicsAt(`/topics/graph?pin=${encodeURIComponent(TWIN)}&pin=${encodeURIComponent(ANOMALY)}`);
+    const { topics, fetched } = await topicsAt(`/corpus/topics/graph?pin=${encodeURIComponent(TWIN)}&pin=${encodeURIComponent(ANOMALY)}`);
     expect(fetched.asks).toEqual(expect.arrayContaining([{ phrase: TWIN, hops: "2", family: undefined, origins: undefined }]));
     const hops = document.querySelector("#topic-hops") as HTMLSelectElement;
     hops.value = "all";
@@ -102,7 +102,7 @@ describe("searching and pinning on the graph", () => {
   });
 
   it("restyles in place when only a mark changes, and previews a hovered topic's neighbourhood", async () => {
-    await topicsAt("/topics/graph?groups=5");
+    await topicsAt("/corpus/topics/graph?groups=5");
     const cy = last();
     cy.emit("tap", cy.node(`t:${TWIN}`));
     await settled();
@@ -140,14 +140,14 @@ describe("pinning and filtering in the table", () => {
   it("marks a topic no pin reached with a dash", async () => {
     topicsServer();
     vi.spyOn(topicsApi, "discover").mockImplementation((ask) => Promise.resolve(ask.hops ? { ...DATA.hops[TWIN]!, rings: [] } : answerFor(ask)));
-    await topicsAt(`/topics?pin=${encodeURIComponent(TWIN)}`, 1440, () => ({ asks: [] }) as never);
+    await topicsAt(`/corpus/topics/table?pin=${encodeURIComponent(TWIN)}`, 1440, () => ({ asks: [] }) as never);
     expect(document.querySelector(`[data-topic-row][data-label="${ANOMALY}"] [data-hop]`)?.textContent).toBe("—");
   });
 });
 
 describe("the chosen topic in Details", () => {
   it("shows the core's topic view: papers linking to the reader, brokerage with its reading, linked topics", async () => {
-    const { topics } = await topicsAt(`/topics?sel=${encodeURIComponent(TWIN)}`);
+    const { topics } = await topicsAt(`/corpus/topics/table?sel=${encodeURIComponent(TWIN)}`);
     expect(card().querySelector("h3")?.textContent).toBe(TWIN);
     expect(card().textContent).toContain("seed · 5 papers");
     expect(card().querySelector('[data-brokerage="semantic"]')?.textContent).toContain("Semantically near: reads as a theme");
@@ -171,7 +171,7 @@ describe("the chosen topic in Details", () => {
     };
     topicsServer();
     vi.spyOn(topicsApi, "discover").mockImplementation((ask) => Promise.resolve(ask.phrase ? shaped : answerFor(ask)));
-    await topicsAt("/topics?sel=topic-0", 1440, () => ({ asks: [] }) as never);
+    await topicsAt("/corpus/topics/table?sel=topic-0", 1440, () => ({ asks: [] }) as never);
     expect(card().textContent).toContain("synthetic");
     expect(card().textContent).toContain("a note from the core");
     expect(card().textContent).toContain("shares 1 paper (Jaccard 0.25)");
@@ -182,7 +182,7 @@ describe("the chosen topic in Details", () => {
       Promise.resolve(ask.phrase ? { ...shaped, linked: { overlap: [{ ...shaped.linked.overlap[0]!, shared: ["a", "b"] }], semantic: [] } } : answerFor(ask)),
     );
     unmountAll();
-    const { topics } = await topicsAt("/topics?sel=topic-1", 1440, () => ({ asks: [] }) as never);
+    const { topics } = await topicsAt("/corpus/topics/table?sel=topic-1", 1440, () => ({ asks: [] }) as never);
     expect(card().textContent).toContain("shares 2 papers");
     vi.spyOn(topicsApi, "discover").mockImplementation((ask) => Promise.resolve(ask.phrase ? { ...shaped, linked: { overlap: [], semantic: [] } } : answerFor(ask)));
     topics.select(ANOMALY);
@@ -192,7 +192,7 @@ describe("the chosen topic in Details", () => {
 
   it("reads the role from the graph only where the graph has it", async () => {
     const plain = { ...GRAPH, topics: GRAPH.topics.map((topic) => ({ ...topic, roles: undefined })) };
-    await topicsAt(`/topics?sel=${encodeURIComponent(TWIN)}`, 1440, () => topicsServer(() => Promise.resolve(plain)));
+    await topicsAt(`/corpus/topics/table?sel=${encodeURIComponent(TWIN)}`, 1440, () => topicsServer(() => Promise.resolve(plain)));
     expect(card().querySelector('[data-brokerage="semantic"] dt')?.textContent).toBe("Semantically near");
   });
 
@@ -200,7 +200,7 @@ describe("the chosen topic in Details", () => {
     topicsServer();
     let fail: (error: Error) => void = () => {};
     vi.spyOn(topicsApi, "discover").mockImplementation((ask) => (ask.phrase ? new Promise((_, reject) => (fail = reject)) : Promise.resolve(answerFor(ask))));
-    const { topics } = await topicsAt(`/topics?sel=${encodeURIComponent(TWIN)}`, 1440, () => ({ asks: [] }) as never);
+    const { topics } = await topicsAt(`/corpus/topics/table?sel=${encodeURIComponent(TWIN)}`, 1440, () => ({ asks: [] }) as never);
     const details = () => document.querySelector("[data-topic-details]")?.textContent;
     expect(details()).toContain(`Reading ${TWIN}`);
     fail(new Refusal("404", "", { reason: "not_found", message: "No topic matched", exit_code: 1 }));

@@ -2,12 +2,13 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { adoptToken } from "@/api/client";
-import { matchLine, missingLine } from "@/corpus/labels";
+import { matchLine } from "@/corpus/labels";
 import { DELAY } from "@/search/schedule";
+import { useConsoleStore } from "@/stores/console";
 import { useCorpusStore } from "@/stores/corpus";
 import { MAX_K, SNIPPET_CHARS, sizeOf, useSearchStore } from "@/stores/search";
 
-import { answer, HITS, pathsOf, ROWS, searchAnswer, serving } from "./corpus-data";
+import { answer, HITS, pathsOf, searchAnswer, serving } from "./corpus-data";
 
 const SEARCH = "/api/draft/retrieve/search";
 
@@ -15,8 +16,8 @@ async function loaded(hits: Record<string, typeof HITS> = { synchronisation: HIT
   const fetcher = serving({ hits });
   vi.stubGlobal("fetch", fetcher);
   const corpus = useCorpusStore();
-  await corpus.load();
-  return { fetcher, corpus, search: useSearchStore() };
+  await corpus.loadSummary();
+  return { fetcher, search: useSearchStore() };
 }
 
 async function typed(search: ReturnType<typeof useSearchStore>, text: string) {
@@ -57,18 +58,9 @@ describe("the search store", () => {
     expect(search.count).toBe("2 papers match");
   });
 
-  it("passes the collection filter to the search, and searches again when it changes", async () => {
-    const { fetcher, corpus, search } = await loaded();
-    await corpus.setCollection("twins");
-    await typed(search, "synchronisation");
-    search.refresh();
-    await vi.advanceTimersByTimeAsync(DELAY);
-    expect(searches(fetcher)).toEqual([`${SEARCH}?q=synchronisation&k=3&chars=300&collection=twins`, `${SEARCH}?q=synchronisation&k=3&chars=300&collection=twins`]);
-  });
-
-  it("searches nothing again on a filter change while no search is active", async () => {
+  it("searches nothing again on a retry while no search is active", async () => {
     const { fetcher, search } = await loaded();
-    search.refresh();
+    search.retry();
     await vi.advanceTimersByTimeAsync(DELAY);
     expect(searches(fetcher)).toEqual([]);
   });
@@ -85,62 +77,25 @@ describe("the search store", () => {
     expect([search.busy, search.count]).toEqual([false, "1 paper matches"]);
   });
 
-  it("snapshots the list's active row and scroll on the first character, and moves to the top on a result", async () => {
-    const { corpus, search } = await loaded();
-    corpus.activate(3);
-    corpus.remember(160);
-    search.type("s");
-    expect(corpus.snapshot).toEqual({ active: 3, scrollTop: 160 });
-    expect([corpus.active, corpus.scrollTop]).toEqual([3, 160]);
-    search.type("sy");
-    corpus.activate(1);
-    expect(corpus.snapshot).toEqual({ active: 3, scrollTop: 160 });
+  it("drops the result, the terms and the problem on clear", async () => {
+    const { search } = await loaded();
     await typed(search, "synchronisation");
-    expect([corpus.active, corpus.scrollTop]).toEqual([0, 0]);
-  });
-
-  it("restores the list on clear, dropping the result, the terms and the problem", async () => {
-    const { corpus, search } = await loaded();
-    corpus.activate(3);
-    corpus.remember(160);
-    await typed(search, "synchronisation");
-    corpus.activate(1);
     search.clear();
     expect([search.query, search.active, search.payload, search.terms, search.state]).toEqual(["", false, null, [], "idle"]);
-    expect([corpus.active, corpus.scrollTop, corpus.snapshot]).toEqual([3, 160, null]);
-    expect(corpus.rows).toHaveLength(ROWS.length);
   });
 
-  it("leaves the list where it is when a search clears that never began", async () => {
-    const { corpus, search } = await loaded();
-    corpus.activate(2);
-    search.clear();
-    expect([corpus.active, corpus.snapshot]).toEqual([2, null]);
-  });
-
-  it("restores the list when the text is deleted, and drops a result still on its way", async () => {
-    const { fetcher, corpus, search } = await loaded();
-    corpus.activate(2);
+  it("clears when the text is deleted, and drops a result still on its way", async () => {
+    const { fetcher, search } = await loaded();
     search.type("synchronisation");
     await vi.advanceTimersByTimeAsync(DELAY - 1);
     search.type("  ");
     await vi.advanceTimersByTimeAsync(DELAY);
     expect(searches(fetcher)).toEqual([]);
-    expect([search.active, corpus.active, corpus.snapshot]).toEqual([false, 2, null]);
+    expect(search.active).toBe(false);
     await typed(search, "synchronisation");
     search.type("");
     await vi.advanceTimersByTimeAsync(DELAY);
     expect([search.payload, search.state]).toEqual([null, "idle"]);
-  });
-
-  it("forgets the snapshot's place when a filter changes the list underneath a search", async () => {
-    const { corpus, search } = await loaded();
-    corpus.activate(3);
-    corpus.remember(160);
-    await typed(search, "synchronisation");
-    await corpus.setCollection("twins");
-    search.clear();
-    expect([corpus.active, corpus.scrollTop]).toEqual([0, 0]);
   });
 
   it("holds the core's words for a refusal, and asks again on retry", async () => {
@@ -153,6 +108,11 @@ describe("the search store", () => {
     search.retry();
     await vi.advanceTimersByTimeAsync(DELAY);
     expect([search.state, search.problem, search.count]).toEqual(["ready", null, "2 papers match"]);
+    expect(useConsoleStore().entries.map((entry) => [entry.command ?? entry.title, entry.failed])).toEqual([
+      ["draft retrieve search", true],
+      ["draft retrieve search", false],
+    ]);
+    expect(useConsoleStore().last!.text).toContain("Query: synchronisation");
   });
 
   it("is offline when the server does not answer, keeping the last result", async () => {
@@ -163,24 +123,35 @@ describe("the search store", () => {
     expect([search.state, search.problem, search.payload?.results.length]).toEqual(["offline", null, 2]);
   });
 
-  it("asks for one paper before the ledger's summary has come", async () => {
-    const fetcher = vi.fn(() => answer(searchAnswer("twin")));
+  it("reads the ledger's summary once when no screen has, and asks for every parsed paper", async () => {
+    const fetcher = serving({ hits: { synchronisation: HITS } });
+    vi.stubGlobal("fetch", fetcher);
+    const search = useSearchStore();
+    await typed(search, "synchronisation");
+    await typed(search, "synchronisation twin");
+    expect(pathsOf(fetcher)).toEqual(["/api/corpus/ledger", `${SEARCH}?q=synchronisation&k=3&chars=300`, `${SEARCH}?q=synchronisation+twin&k=3&chars=300`]);
+  });
+
+  it("asks for one paper when the ledger's summary cannot be read", async () => {
+    const fetcher = vi.fn((path: string) => (path.startsWith(SEARCH) ? answer(searchAnswer("twin")) : Promise.reject(new TypeError("network"))));
     const search = useSearchStore();
     vi.stubGlobal("fetch", fetcher);
     await typed(search, "twin");
-    expect(pathsOf(fetcher)).toEqual([`${SEARCH}?q=twin&k=1&chars=300`]);
+    expect(pathsOf(fetcher)).toEqual(["/api/corpus/ledger", `${SEARCH}?q=twin&k=1&chars=300`]);
     expect(search.count).toBe("0 papers match");
+  });
+
+  it("asks for one paper when the project has no ledger", async () => {
+    const fetcher = serving({ absent: true });
+    vi.stubGlobal("fetch", fetcher);
+    const search = useSearchStore();
+    await typed(search, "twin");
+    expect(searches(fetcher)[0]).toBe(`${SEARCH}?q=twin&k=1&chars=300`);
   });
 });
 
 describe("the search's words", () => {
   it("counts the papers that match", () => {
     expect([matchLine(0), matchLine(1), matchLine(12)]).toEqual(["0 papers match", "1 paper matches", "12 papers match"]);
-  });
-
-  it("says how many parsed papers were ranked on their title alone", () => {
-    expect(missingLine(0)).toBe("");
-    expect(missingLine(1)).toBe("1 parsed paper has no text on disk and was ranked on its title alone.");
-    expect(missingLine(3)).toBe("3 parsed papers have no text on disk and were ranked on their title alone.");
   });
 });

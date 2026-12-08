@@ -1,0 +1,207 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import * as client from "@/api/client";
+import * as commands from "@/api/commands";
+import { CORPUS_VIEWS, corpusView, keptQuery } from "@/corpus/views";
+import { DELAY } from "@/search/schedule";
+import AppShell from "@/shell/AppShell.vue";
+import { useConsoleStore } from "@/stores/console";
+import { useJobsStore } from "@/stores/jobs";
+import { useShellStore } from "@/stores/shell";
+
+import { asked, explorerServer } from "./explorer-data";
+import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { calls, jobsServer } from "./jobs-data";
+import { settle } from "./paper-dom";
+
+vi.mock("@/api/commands", async (original) => ({ ...(await original<typeof import("@/api/commands")>()), getView: vi.fn() }));
+
+const DOCTOR = { verb: "doctor", command: "python -m chitragupta.doctor --json", version: "9.0.0", notes: [], checks: [] };
+
+let observer: ReturnType<typeof stubResizeObserver>;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  localStorage.clear();
+  sessionStorage.setItem("chitragupta.token", "t");
+  client.adoptToken(window);
+  observer = stubResizeObserver();
+  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "9.0.0", min_passage_chars: 0 });
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 1200, height: 600, top: 0, bottom: 600 } as DOMRect);
+  vi.mocked(commands.getView).mockResolvedValue(DOCTOR);
+});
+
+afterEach(() => {
+  useJobsStore().detach();
+  unmountAll();
+  vi.useRealTimers();
+});
+
+async function rested() {
+  await vi.advanceTimersByTimeAsync(DELAY);
+  await vi.dynamicImportSettled();
+  await settle();
+}
+
+async function corpusAt(at: string, width = 1440) {
+  const mounted = await mountWithApp(AppShell, {}, at);
+  observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
+  await rested();
+  return mounted;
+}
+
+function menuLink(id: string): HTMLAnchorElement {
+  return document.querySelector(`[data-corpus-menu] [data-view-id="${id}"]`) as HTMLAnchorElement;
+}
+
+function current(): string[] {
+  return [...document.querySelectorAll('[data-corpus-menu] [aria-current="page"]')].map((found) => found.getAttribute("data-view-id") as string);
+}
+
+function heading(): string {
+  return document.querySelector("[data-screen-heading]")?.textContent ?? "";
+}
+
+function button(name: string, root: ParentNode = document): HTMLButtonElement {
+  return [...root.querySelectorAll<HTMLButtonElement>("button")].find((found) => found.textContent?.trim() === name) as HTMLButtonElement;
+}
+
+describe("the corpus menu", () => {
+  it("lists every view under its group, marks the open one, and has no Registry", async () => {
+    explorerServer();
+    await corpusAt("/corpus/search");
+    const groups = [...document.querySelectorAll("[data-corpus-menu] section")].map((section) => [
+      section.querySelector("h3")?.textContent,
+      [...section.querySelectorAll("a")].map((link) => link.textContent),
+    ]);
+    expect(groups).toEqual([
+      ["Papers", ["Ledger", "Search"]],
+      ["Topics", ["Table", "Graph", "Path", "Disagreements"]],
+      ["Maintain", ["Sync", "Enrich", "Discover"]],
+      ["Health", ["Doctor"]],
+    ]);
+    expect(document.querySelector("[data-corpus-menu]")?.tagName).toBe("NAV");
+    expect(current()).toEqual(["search"]);
+    expect(document.querySelector("[data-corpus-menu]")?.textContent).not.toContain("Registry");
+  });
+
+  it("goes through every view from the menu, each with its own heading", async () => {
+    explorerServer();
+    const { router } = await corpusAt("/corpus/search");
+    for (const view of CORPUS_VIEWS) {
+      menuLink(view.id).click();
+      await rested();
+      expect(router.currentRoute.value.path).toBe(view.path);
+      expect(current()).toEqual([view.id]);
+      expect(heading()).toBe(view.group === "topics" ? `Topics · ${view.label}` : view.label);
+    }
+  });
+
+  it("keeps the papers' filters between Ledger and Search, the query only in Search, and nothing across groups", () => {
+    const [ledger, search, table, graph, sync] = ["ledger", "search", "topics-table", "topics-graph", "sync"].map(corpusView) as [never, never, never, never, never];
+    const query = { q: "twin", in: "title", status: "parsed", pane: "agent", pin: "x", ask: "grid" };
+    expect(keptQuery(search, ledger, query)).toEqual({ status: "parsed" });
+    expect(keptQuery(ledger, search, query)).toEqual({ q: "twin", in: "title", status: "parsed" });
+    expect(keptQuery(table, graph, query)).toEqual({ q: "twin", pin: "x" });
+    expect(keptQuery(search, table, query)).toEqual({});
+    expect(keptQuery(sync, sync, query)).toEqual({});
+    expect(corpusView("nothing").id).toBe("search");
+  });
+
+  it("opens one group's views in a sheet from its icon on a medium screen, and closes it on a choice", async () => {
+    explorerServer();
+    const { router } = await corpusAt("/corpus/search", 1024);
+    const icons = document.querySelector('nav[aria-label="Corpus, icons"]') as HTMLElement;
+    expect([...icons.querySelectorAll("[data-group-icon]")].map((found) => found.getAttribute("aria-label"))).toEqual(["Papers", "Topics", "Maintain", "Health"]);
+    expect(icons.querySelector('[aria-current="true"]')?.getAttribute("data-group-icon")).toBe("papers");
+    (icons.querySelector('[data-group-icon="health"]') as HTMLElement).click();
+    await settle();
+    expect(useShellStore().corpusDrawerOpen).toBe(true);
+    const sheet = document.querySelector('[role="dialog"]') as HTMLElement;
+    expect([...sheet.querySelectorAll("[data-corpus-menu] a")].map((found) => found.textContent)).toEqual(["Doctor"]);
+    (sheet.querySelector('[data-view-id="doctor"]') as HTMLElement).click();
+    await rested();
+    expect(router.currentRoute.value.path).toBe("/corpus/doctor");
+    expect(useShellStore().corpusDrawerOpen).toBe(false);
+    useShellStore().corpusDrawerOpen = true;
+    await settle();
+    expect(document.querySelectorAll('[role="dialog"] [data-corpus-menu] a')).toHaveLength(CORPUS_VIEWS.length);
+  });
+});
+
+describe("the old links", () => {
+  it.each([
+    ["/corpus?q=twin&sel=x", "/corpus/search?q=twin&sel=x"],
+    ["/topics?pin=a&groups=2", "/corpus/topics/table?pin=a&groups=2"],
+    ["/topics/graph?pin=a", "/corpus/topics/graph?pin=a"],
+    ["/commands/doctor", "/corpus/doctor"],
+    ["/commands/review/coverage?draft=x", "/"],
+    ["/commands", "/"],
+    ["/nowhere", "/"],
+  ])("send %s to %s", async (from, to) => {
+    explorerServer();
+    const { router } = await corpusAt(from);
+    expect(router.currentRoute.value.fullPath).toBe(to);
+  });
+});
+
+describe("Papers › Ledger", () => {
+  it("lists every paper with filters and no search box, and keeps its own path on a change", async () => {
+    const fetcher = explorerServer();
+    const { router } = await corpusAt("/corpus/ledger?q=twin&sort=match");
+    expect(document.querySelector('input[aria-label="Find papers"]')).toBeNull();
+    expect(document.querySelector('[aria-label="Search in"]')).toBeNull();
+    expect(document.querySelector('[role="group"][aria-label="Filter the ledger"]')).not.toBeNull();
+    expect(asked(fetcher, "/api/corpus/ledger?list")).toEqual(["/api/corpus/ledger?list=true&sort=citekey"]);
+    const status = document.querySelector('[aria-label="Filter the ledger"] select') as HTMLSelectElement;
+    status.value = "parsed";
+    status.dispatchEvent(new Event("change"));
+    await rested();
+    expect(router.currentRoute.value.fullPath).toBe("/corpus/ledger?status=parsed");
+    expect(asked(fetcher, "/api/corpus/ledger?list").at(-1)).toBe("/api/corpus/ledger?list=true&status=parsed&sort=citekey");
+  });
+});
+
+describe("Maintain", () => {
+  it("starts a sync from Sync, its options in words, and shows its progress there", async () => {
+    const fetcher = jobsServer();
+    await corpusAt("/corpus/sync");
+    const view = document.querySelector('[data-pane="view"]') as HTMLElement;
+    expect(view.querySelector("[data-sync-form]")).not.toBeNull();
+    expect(view.querySelector("[data-enrich-form]")).toBeNull();
+    expect(view.textContent).toContain("Re-parse every PDF");
+    expect(view.textContent).not.toContain("--");
+    button("Start", view).click();
+    await rested();
+    expect(calls(fetcher, "/api/corpus/sync")).toHaveLength(1);
+    expect(view.querySelector("[data-job-progress]")).not.toBeNull();
+  });
+
+  it("offers Enrich's stages and target in words", async () => {
+    jobsServer({ drafts: 500 });
+    await corpusAt("/corpus/enrich");
+    const view = document.querySelector('[data-pane="view"]') as HTMLElement;
+    expect(view.querySelector("[data-sync-form]")).toBeNull();
+    expect([...view.querySelectorAll('select[name="target"] option')].map((found) => found.textContent)).toEqual(["On this machine", "In Docker"]);
+    expect(view.textContent).toContain("Join seed and emergent topics");
+  });
+
+  it("offers Discover's read and its write as two commands", async () => {
+    explorerServer();
+    await corpusAt("/corpus/discover");
+    expect([...document.querySelectorAll('[data-pane="view"] [data-run]')].map((found) => found.textContent)).toEqual(["Ask", "Write the overview"]);
+  });
+});
+
+describe("Health › Doctor", () => {
+  it("checks the toolchain and sends the answer to the console", async () => {
+    explorerServer();
+    await corpusAt("/corpus/doctor");
+    const form = document.querySelector('[data-pane="view"] [data-run-form]') as HTMLElement;
+    expect(form.getAttribute("data-for")).toBe("GET /api/doctor");
+    button("Check the toolchain", form).click();
+    await rested();
+    expect(commands.getView).toHaveBeenCalledWith(expect.objectContaining({ path: "/api/doctor" }), {});
+    expect(useConsoleStore().last!.command).toBe("chitragupta doctor");
+  });
+});

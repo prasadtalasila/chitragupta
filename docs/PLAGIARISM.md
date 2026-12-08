@@ -1,5 +1,7 @@
 # 🔍 Plagiarism / verbatim-reuse detection
 
+**Webapp twin:** [Review a draft in the webapp](web/REVIEW.md).
+
 Status: **implemented.**
 
 Three detection tiers are built. The second and third are advisory

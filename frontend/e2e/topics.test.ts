@@ -6,12 +6,34 @@ import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } fro
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const CANVAS = "[data-topic-canvas] canvas";
 
+const VIEWS = ["table", "graph", "path", "disagreements"] as const;
+const READY: Readonly<Record<(typeof VIEWS)[number], string>> = {
+  table: "[data-topic-row]",
+  graph: CANVAS,
+  path: "[data-topic-search]",
+  disagreements: "[data-answer-card] [data-semantic-only]",
+};
+
 async function visit(page: Page, hash: string): Promise<void> {
   await page.evaluate((to) => (location.hash = to), hash);
-  await page.waitForSelector('[data-screen="topics"] [data-screen-heading]');
+  await page.waitForSelector('[data-screen="corpus"] [data-topics-view] [data-split]');
 }
 
-describe("the topic screen, on a copy of the sample project", () => {
+async function pin(page: Page, label: string, chips: number): Promise<void> {
+  const shown = () => page.waitForFunction((want) => document.querySelectorAll("[data-pair-row] [data-chip]").length === want, { timeout: 5_000 }, chips);
+  await page.$eval(`[aria-label="Pin ${label}"]`, (tick) => (tick as HTMLInputElement).click());
+  await shown().catch(async () => {
+    await page.$eval(`[aria-label="Pin ${label}"]:not(:checked)`, (tick) => (tick as HTMLInputElement).click());
+    await shown();
+  });
+}
+
+async function choose(page: Page, view: (typeof VIEWS)[number]): Promise<void> {
+  await page.click(`[data-corpus-menu] [data-view-id="topics-${view}"]`);
+  await page.waitForSelector(`[data-topics-view="${view}"] ${READY[view]}`);
+}
+
+describe("the corpus screen's Topics views, on a copy of the sample project", () => {
   let app: App;
   let page: Page;
 
@@ -29,7 +51,7 @@ describe("the topic screen, on a copy of the sample project", () => {
       document.addEventListener("securitypolicyviolation", (event) => seen.push(`${event.effectiveDirective}: ${event.sample}`));
       (window as unknown as { styles: number }).styles = document.querySelectorAll("style").length;
     });
-    await visit(page, "#/topics/graph");
+    await visit(page, "#/corpus/topics/graph");
     await page.waitForSelector(CANVAS);
     const found = await page.evaluate(() => {
       const container = document.querySelector("[data-topic-canvas]") as HTMLElement;
@@ -46,8 +68,8 @@ describe("the topic screen, on a copy of the sample project", () => {
     expect(found).toEqual({ violations: [], added: 0, placeholder: "SPAN", managed: true, position: "relative", canvases: 3, policy: true });
   });
 
-  it("keeps the Groups cut across the switch both ways, in the URL too", async () => {
-    await visit(page, "#/topics");
+  it("keeps the Groups cut between the Table and the Graph from the menu, in the URL too", async () => {
+    await visit(page, "#/corpus/topics/table");
     await page.waitForSelector("[data-topic-row]");
     await page.$eval("#topic-groups", (slider) => {
       (slider as HTMLInputElement).value = "2";
@@ -55,43 +77,57 @@ describe("the topic screen, on a copy of the sample project", () => {
       slider.dispatchEvent(new Event("change"));
     });
     await page.waitForFunction(() => document.querySelectorAll("[data-topic-table] tbody").length === 2);
-    await page.click('[data-view="graph"]');
-    await page.waitForSelector(CANVAS);
-    expect(await page.evaluate(() => location.hash)).toBe("#/topics/graph?groups=2");
+    await choose(page, "graph");
+    expect(await page.evaluate(() => location.hash)).toBe("#/corpus/topics/graph?groups=2");
     expect(await page.$eval("#topic-groups-reached", (out) => out.textContent)).toBe("2");
-    await page.click('[data-view="table"]');
-    await page.waitForSelector("[data-topic-row]");
+    await choose(page, "table");
     expect(await page.$$eval("[data-topic-table] tbody", (bodies) => bodies.map((body) => body.getAttribute("data-group")))).toEqual(["topic-0 +1", "digital twin +2"]);
   });
 
-  it("answers Why no edge for two topics pinned in the table with the core's sentence, kept on the graph", async () => {
-    await visit(page, "#/topics");
+  it("answers Why no edge in Path for two topics pinned in the table, with the core's sentence, the pins kept on the graph", async () => {
+    await visit(page, "#/corpus/topics/table");
     await page.waitForSelector("[data-topic-row]");
-    for (const label of ["digital twin", "anomaly detection"]) {
-      await page.$eval(`[aria-label="Pin ${label}"]`, (tick) => (tick as HTMLInputElement).click());
+    for (const [count, label] of ["digital twin", "anomaly detection"].entries()) {
+      await pin(page, label, count + 1);
     }
-    await page.waitForSelector('[data-pair-row] [data-ask="why"]');
+    expect(await page.$('[data-pair-row] [data-ask="why"]')).toBeNull();
+    await choose(page, "path");
     await page.$eval('[data-pair-row] [data-ask="why"]', (found) => (found as HTMLElement).click());
-    const says = await page.waitForSelector("[data-answer-card] [data-says]");
+    const says = await page.waitForSelector("[data-split-first] [data-answer-card] [data-says]");
     expect(await says!.evaluate((found) => found.textContent)).toContain("is what chance predicts");
-    await page.click('[data-view="graph"]');
-    await page.waitForSelector(CANVAS);
-    expect(await page.$eval("[data-answer-card] [data-says]", (found) => found.textContent)).toContain("is what chance predicts");
+    await choose(page, "graph");
     expect(await page.$$eval("[data-chip]", (chips) => chips.map((chip) => chip.textContent?.trim()))).toEqual(["digital twin", "anomaly detection"]);
-    await page.evaluate(() => (location.hash = "#/topics"));
+    await page.evaluate(() => (location.hash = "#/corpus/topics/table"));
   });
 
-  it.each(["#/topics", "#/topics/graph"])("has no serious axe-core violation at %s, in both themes and at 375px", async (hash) => {
+  it("asks for the disagreement grid on opening Disagreements, beside the details", async () => {
+    await visit(page, "#/corpus/topics/disagreements");
+    await page.waitForSelector("[data-split-first] [data-answer-card] [data-semantic-only]");
+    expect(await page.evaluate(() => location.hash)).toBe("#/corpus/topics/disagreements?ask=grid");
+    expect(await page.$eval("[data-split-second]", (found) => found.textContent ?? "")).toContain("Choose a topic");
+  });
+
+  it("sends the old topic links to the Table and the Graph, keeping their query", async () => {
+    await page.evaluate(() => (location.hash = "#/topics?groups=2"));
+    await page.waitForFunction(() => location.hash === "#/corpus/topics/table?groups=2");
+    await page.evaluate(() => (location.hash = "#/topics/graph?groups=3"));
+    await page.waitForFunction(() => location.hash === "#/corpus/topics/graph?groups=3");
+    await page.waitForSelector(CANVAS);
+  });
+
+  it.each(VIEWS)("has no serious axe-core violation on %s, in both themes at 1440, 1024 and 375px, and no horizontal scroll", async (view) => {
     await atWidth(page, 1440, "wide");
-    await visit(page, hash);
-    await page.waitForSelector(hash.endsWith("graph") ? CANVAS : "[data-topic-row]");
-    for (const theme of ["light", "dark"]) {
-      await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), theme);
-      expect(await seriousViolations(page)).toEqual([]);
+    await visit(page, `#/corpus/topics/${view}`);
+    await page.waitForSelector(READY[view]);
+    for (const [width, tier] of [[1440, "wide"], [1024, "medium"], [375, "narrow"]] as const) {
+      await atWidth(page, width, tier);
+      for (const theme of ["light", "dark"]) {
+        await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), theme);
+        expect(await seriousViolations(page)).toEqual([]);
+      }
+      expect(await hasHorizontalScroll(page)).toBe(false);
     }
-    await atWidth(page, 375, "narrow");
-    expect(await seriousViolations(page)).toEqual([]);
-    expect(await hasHorizontalScroll(page)).toBe(false);
+    await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
     await atWidth(page, 1440, "wide");
   });
 

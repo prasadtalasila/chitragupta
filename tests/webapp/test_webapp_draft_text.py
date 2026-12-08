@@ -3,7 +3,7 @@ import pytest
 from chitragupta.core.draft.dossier import _versions
 from chitragupta.webapp._routes import draft_text
 from tests.webapp._tree import tree_state
-from tests.webapp.authored import HEADERS, SURVEY, TRUST, confirmed
+from tests.webapp.authored import HEADERS, check_bound_save, SURVEY, TRUST, confirmed
 
 TEXT = "/api/draft/text"
 BROKEN = "\n\nA sentence that cites [@sample_not_in_the_ledger_2020].\n"
@@ -27,6 +27,13 @@ def test_a_draft_is_read_with_the_fingerprint_a_save_must_carry(project, client)
     found = _read(client)
     assert found["text"] == (project / SURVEY).read_text("utf-8")
     assert len(found["expect"]) == 64
+
+
+def test_a_draft_whose_file_is_gone_is_404(project, client):
+    (project / SURVEY).unlink()
+    answer = client.get(TEXT, params={"draft": SURVEY}, headers=HEADERS)
+    assert answer.status_code == 404
+    assert answer.json()["refusal"]["message"].startswith(f"No draft at {SURVEY}")
 
 
 def test_a_save_is_written_as_sent_and_gated(project, client):
@@ -81,25 +88,17 @@ def test_a_draft_with_no_dossier_saves_with_no_snapshot(project, client):
     assert saved["snapshot"] is None
 
 
-class _Session:
-    def __init__(self, running):
-        self.running = running
-
-
 @pytest.mark.parametrize("running, status", [(True, 409), (False, 200)])
 def test_a_running_bound_turn_refuses_the_save_and_one_between_turns_says_so(
     project, client, monkeypatch, running, status
 ):
-    sessions = client.app.app.state.sessions
-    monkeypatch.setattr(
-        sessions, "bound_to", lambda draft: [_Session(running)] if draft == SURVEY else []
+    check_bound_save(
+        client,
+        monkeypatch,
+        running,
+        status,
+        lambda: _save(client, "# Mine\n", _read(client)["expect"]),
     )
-    answer = _save(client, "# Mine\n", _read(client)["expect"])
-    assert answer.status_code == status
-    if running:
-        assert answer.json()["refusal"]["message"] == draft_text.WRITING
-    else:
-        assert answer.json()["agent_bound"] is True
 
 
 def test_a_tex_draft_saves_too(project, client):

@@ -134,3 +134,20 @@ def test_the_rendered_area_holds_the_rendered_mirror_alone(mirrors):
     )
     with pytest.raises(OutsideProject, match="^`glossary` resolves outside the rendered folder.$"):
         confined("content/review/b/glossary.tex", "glossary", RENDERED)
+
+
+def test_a_project_whose_root_sits_behind_a_symlink_is_not_refused(root, tmp_path, monkeypatch):
+    os.symlink(root, tmp_path / "link")
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path / "link")
+    assert _paths.unlinked("content/drafts/a.md", "draft") is None
+
+
+def test_a_symlink_below_the_root_is_refused(root):
+    os.symlink(root / "content" / "drafts" / "a.md", root / "content" / "drafts" / "b.md")
+    with pytest.raises(OutsideProject, match="symlink below the project root"):
+        _paths.unlinked("content/drafts/b.md", "draft")
+
+
+def test_a_path_outside_the_project_is_refused_before_any_symlink_is_looked_at(root, tmp_path):
+    with pytest.raises(OutsideProject, match="resolves outside the project"):
+        _paths.unlinked(str(tmp_path / "outside" / "secret.md"), "draft")

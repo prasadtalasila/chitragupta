@@ -3,10 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations, textOf } from "./harness";
 
-const CORPUS = '[data-pane="corpus"]';
 const PAPER = '[data-pane="paper"]';
 const AGENT = '[data-pane="agent"]';
-const ROWS = `${CORPUS} [role="option"]`;
 const BOX = "[data-search-box]";
 const PROMPT = "#agent-prompt";
 const SAID = "[data-search-said]";
@@ -16,8 +14,6 @@ const REPLY = "Synchronisation keeps the twin close to its asset.";
 const WORDS = "synchronisation asset";
 
 async function openOverview(page: Page): Promise<void> {
-  await page.waitForFunction((rows, key) => [...document.querySelectorAll(rows)].some((row) => row.textContent?.includes(key)), {}, ROWS, OVERVIEW);
-  await page.$$eval(ROWS, (rows, key) => (rows.find((row) => row.textContent?.includes(key)) as HTMLElement).click(), OVERVIEW);
   await page.waitForSelector(`${PAPER} article[data-passage]`);
 }
 
@@ -36,7 +32,7 @@ async function replied(page: Page): Promise<void> {
 async function searchFor(page: Page, query: string): Promise<void> {
   await page.focus(BOX);
   await page.keyboard.type(query);
-  await textOf(page, `${CORPUS} [data-corpus-count]`, "match");
+  await page.waitForSelector(`${PAPER} [data-match-count]`);
   await page.waitForSelector(`${AGENT} [data-match-count]`);
 }
 
@@ -66,7 +62,7 @@ describe("marks, counts and stepping, on the sample project's papers", () => {
   let paperMarks = 0;
 
   beforeAll(async () => {
-    app = await launch({ papers: KEYS });
+    app = await launch({ papers: KEYS, start: `#/paper/${OVERVIEW}` });
     page = app.page;
     await textOf(page, "header", "Connected");
     await openOverview(page);
@@ -82,7 +78,6 @@ describe("marks, counts and stepping, on the sample project's papers", () => {
     expect(await countOf(page, AGENT)).toBe("4 matches");
     expect(await marksIn(page, AGENT)).toBe(4);
     expect(await marksIn(page, PAPER)).toBeGreaterThan(0);
-    expect(await marksIn(page, CORPUS)).toBeGreaterThan(0);
     expect(await textOf(page, SAID, "in the conversation")).toBe("1 paper matches. 7 matches in the paper. 4 matches in the conversation.");
   });
 
@@ -113,9 +108,9 @@ describe("marks, counts and stepping, on the sample project's papers", () => {
 
   it("puts the Agent's count on its tab at 375px", async () => {
     await atWidth(page, 375, "narrow");
-    await page.waitForFunction(() => document.querySelectorAll('[role="tab"] [data-count-badge]').length === 1);
-    const names = await page.$$eval('[role="tab"]', (tabs) => tabs.map((tab) => tab.querySelector(".sr-only")?.textContent ?? ""));
-    expect(names).toEqual(["", ", 4 matches"]);
+    await page.waitForFunction(() => document.querySelectorAll('[role="tablist"][aria-label="Screens"] [role="tab"] [data-count-badge]').length === 1);
+    const names = await page.$$eval('[role="tablist"][aria-label="Screens"] [role="tab"]', (tabs) => tabs.map((tab) => tab.querySelector(".sr-only")?.textContent ?? ""));
+    expect(names).toEqual(["", "", ", 4 matches"]);
     expect(await hasHorizontalScroll(page)).toBe(false);
     expect(await seriousViolations(page)).toEqual([]);
     await atWidth(page, 1440, "wide");

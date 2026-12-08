@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DraftName from "@/drafts/DraftName.vue";
 import { computed } from "vue";
 
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ function closing(event: Event): void {
       <DialogHeader>
         <DialogTitle>Roll back the draft?</DialogTitle>
         <DialogDescription>
-          This puts back <code class="break-all">{{ binding?.draft }}</code>, its figures and its dossier as they were when
+          This puts back <DraftName v-if="binding" :draft="binding.draft" />, its figures and its dossier as they were when
           you let the agent write it. What they hold now is saved as a snapshot first, and files made since are left. The
           agent is not told.
         </DialogDescription>

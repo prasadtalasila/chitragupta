@@ -1,5 +1,7 @@
 # 🔬 Write a deep-research report, start to finish
 
+**Webapp twin:** [Write a draft in the webapp](web/WRITING-A-DRAFT.md).
+
 Status: **tutorial.**
 
 **Written for** an author who wants a multi-perspective, contradiction-

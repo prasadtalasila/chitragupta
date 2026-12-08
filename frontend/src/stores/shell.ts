@@ -2,10 +2,8 @@ import { defineStore } from "pinia";
 
 export const useShellStore = defineStore("shell", {
   state: () => ({
-    // The medium tier's sheet holding a screen's third pane: the Corpus, the results list or the details.
+    // The medium tier's sheet holding a screen's third pane: the results list, the rail or the details.
     corpusDrawerOpen: false,
-    // The Outline step's Corpus list, in a drawer at the medium tier.
-    outlineCorpusOpen: false,
     menuOpen: false,
     newConversationOpen: false,
     rollbackOpen: false,
@@ -14,19 +12,19 @@ export const useShellStore = defineStore("shell", {
     searchOpen: false,
     // Said politely outside the panes, so it is heard while the pane that said it is a background tab.
     said: "",
-    // The explorer's last URL, where the Corpus tab returns.
-    explorerPath: "/corpus",
+    // The corpus screen's last URL, where the Corpus tab returns.
+    explorerPath: "/corpus/search",
     // The explorer query R1 was entered from, the history entry before it; null when it was not the explorer.
     readerFrom: null as Record<string, string> | null,
     // Said once on the landing, as why a draft link went there instead.
     landingNotice: null as string | null,
     // A short note with one way on, such as where a pick was filed; it hides by itself.
-    toast: null as { text: string; action: string; to: string } | null,
+    toast: null as { text: string; action?: string; to?: string } | null,
     // What the last pick of each passage said, by `citekey#index`, drawn on that passage.
     picked: {} as Record<string, string>,
   }),
   getters: {
     anyOpen: (state): boolean =>
-      state.corpusDrawerOpen || state.outlineCorpusOpen || state.menuOpen || state.newConversationOpen || state.rollbackOpen || state.shortcutsOpen,
+      state.corpusDrawerOpen || state.menuOpen || state.newConversationOpen || state.rollbackOpen || state.shortcutsOpen,
   },
 });

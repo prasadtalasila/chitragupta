@@ -2,21 +2,27 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 import { Refusal } from "@/api/client";
+import { getDossierFile, saveDossierFile } from "@/api/dossierFile";
 import { getDraftText, getStyle, saveDraftText } from "@/api/draftText";
 import type { DraftSaved } from "@/api/generated/api/draft-saved";
+import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { cspNonce } from "@/lib/nonce";
+import { useDraftTitlesStore } from "@/stores/draftTitles";
 
+import { bufferKey, buffers } from "./buffers";
 import type { Editor } from "./codemirror";
+import DiscardButton from "./DiscardButton.vue";
 import { type Finding, gateFindings, modeOf, styleFindings } from "./findings";
 
-const MOVED = "This draft changed on disk since you opened it, perhaps by the agent or in a terminal.";
+const MOVED = /changed on disk since you opened it/;
 const OFFLINE = "The server is not answering.";
 
-const props = defineProps<{ draft: string }>();
-const emit = defineEmits<{ saved: [] }>();
+// `name`: one of the dossier's own files, saved through its route with no gate; none is the draft.
+const props = defineProps<{ draft: string; name?: string | null }>();
+const emit = defineEmits<{ saved: [text: string, gate: GatePayload | null]; dirty: [dirty: boolean]; scrolled: [] }>();
 const host = ref<HTMLElement | null>(null);
 const expect = ref("");
 const problem = ref<string | null>(null);
@@ -24,6 +30,7 @@ const saved = ref<DraftSaved | null>(null);
 const findings = ref<Finding[]>([]);
 const styleProblem = ref<string | null>(null);
 const busy = ref(false);
+const agentBound = ref(false);
 const dirty = ref(false);
 // The version on disk after a refused save: what Compare shows and Keep mine replaces.
 const theirs = ref<{ text: string; expect: string } | null>(null);
@@ -31,8 +38,21 @@ const mine = ref("");
 const comparing = ref(false);
 const replacing = ref(false);
 const fill = useFillPrompt();
+const titles = useDraftTitlesStore();
 let editor: Editor | null = null;
+// Fixed at mount: an unsaved buffer belongs to the file this editor opened.
+const key = bufferKey(props.draft, props.name);
+const dossier = computed(() => Boolean(props.name));
+const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
+function setDirty(now: boolean): void {
+  dirty.value = now;
+  emit("dirty", now);
+}
+
+function read(): Promise<{ text: string; expect: string }> {
+  return props.name ? getDossierFile(props.draft, props.name) : getDraftText(props.draft);
+}
 // Read only once a save has answered; the save gates its one draft, so the gate holds one file.
 const gateSaid = computed(() => {
   const { problem, files } = saved.value!.gate;
@@ -43,10 +63,15 @@ const gateSaid = computed(() => {
 
 async function load(): Promise<void> {
   try {
-    const found = await getDraftText(props.draft);
+    const kept = buffers.get(key);
+    buffers.delete(key);
+    const found = kept ?? (await read());
     expect.value = found.expect;
     const { createEditor } = await import("./codemirror");
-    editor = createEditor(host.value!, found.text, modeOf(props.draft), cspNonce(document), () => (dirty.value = true));
+    editor = createEditor(host.value!, found.text, modeOf(props.name ?? props.draft), cspNonce(document), () => setDirty(true));
+    editor.scroller.addEventListener("scroll", () => emit("scrolled"));
+    if (kept) setDirty(true);
+    if (pending !== null) editor.goto(pending);
   } catch (error) {
     problem.value = loadProblem(error, "list") ?? OFFLINE;
   }
@@ -68,18 +93,27 @@ async function save(over?: string): Promise<void> {
   busy.value = true;
   problem.value = null;
   try {
-    saved.value = await saveDraftText(props.draft, editor!.text(), over ?? expect.value);
-    expect.value = saved.value.expect;
-    dirty.value = false;
+    const text = editor!.text();
+    if (dossier.value) {
+      const answered = await saveDossierFile(props.draft, props.name!, text, over ?? expect.value);
+      expect.value = answered.expect;
+      agentBound.value = answered.agent_bound;
+      emit("saved", text, null);
+    } else {
+      saved.value = await saveDraftText(props.draft, text, over ?? expect.value);
+      expect.value = saved.value.expect;
+      agentBound.value = saved.value.agent_bound;
+      emit("saved", text, saved.value.gate as GatePayload);
+    }
+    setDirty(false);
     theirs.value = null;
-    emit("saved");
-    await check();
+    if (saved.value) await check();
   } catch (error) {
     const said = loadProblem(error, "list") ?? OFFLINE;
     problem.value = said;
-    if (error instanceof Refusal && said === MOVED) {
+    if (error instanceof Refusal && MOVED.test(said)) {
       mine.value = editor!.text();
-      theirs.value = await getDraftText(props.draft).catch(() => null);
+      theirs.value = await read().catch(() => null);
     }
   } finally {
     busy.value = false;
@@ -90,31 +124,58 @@ async function save(over?: string): Promise<void> {
 function discard(): void {
   expect.value = theirs.value!.expect;
   editor!.replace(theirs.value!.text);
-  dirty.value = false;
+  setDirty(false);
   theirs.value = null;
   problem.value = null;
 }
 
+async function drop(): Promise<void> {
+  buffers.delete(key);
+  problem.value = null;
+  try {
+    const found = await read();
+    expect.value = found.expect;
+    editor!.replace(found.text);
+    setDirty(false);
+  } catch (error) {
+    problem.value = loadProblem(error, "list") ?? OFFLINE;
+  }
+}
+
+// A line asked for before the editor has loaded is gone to once it has.
+let pending: number | null = null;
 function goto(line: number): void {
-  editor!.goto(line);
+  if (editor) editor.goto(line);
+  else pending = line;
 }
 
 function tell(): void {
-  void fill(`I edited ${props.draft} in the webapp's editor and saved it. Read it again before you change it.`, "Told the agent in the prompt box");
+  const edited = props.name ? `${props.name} in the dossier of ${props.draft}` : props.draft;
+  void fill(`I edited ${edited} in the webapp's editor and saved it. Read it again before you change it.`, "Told the agent in the prompt box");
 }
 
 onMounted(load);
-onBeforeUnmount(() => editor?.destroy());
-defineExpose({ save });
+onBeforeUnmount(() => {
+  if (dirty.value) buffers.set(key, { text: editor!.text(), expect: expect.value });
+  editor?.destroy();
+});
+defineExpose({
+  save,
+  drop,
+  goto,
+  topLine: () => editor?.topLine() ?? 1,
+  scrollToLine: (line: number) => editor?.scrollToLine(line),
+});
 </script>
 
 <template>
-  <section class="flex min-h-0 flex-1 flex-col gap-2" aria-label="Draft editor">
+  <section class="flex h-full min-h-0 flex-1 flex-col gap-2" :aria-label="name ? `Editor for ${name}` : 'Draft editor'">
     <div class="flex flex-wrap items-center gap-2">
       <Button size="sm" data-editor-save :disabled="busy" @click="save()">Save</Button>
+      <DiscardButton v-if="dirty && !theirs" :what="named" @discard="drop" />
       <span class="text-muted-foreground text-xs">{{ dirty ? "Unsaved changes" : "Saved on disk" }}</span>
     </div>
-    <div ref="host" data-editor class="min-h-64 flex-1 overflow-auto rounded-md border" />
+    <div ref="host" data-editor class="min-h-64 flex-1 overflow-hidden rounded-md border" />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <div v-if="theirs" data-moved class="flex flex-wrap gap-2">
       <Button variant="outline" size="sm" @click="comparing = !comparing">Compare</Button>
@@ -130,10 +191,12 @@ defineExpose({ save });
       <pre class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="Yours">{{ mine }}</pre>
       <pre class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="On disk">{{ theirs.text }}</pre>
     </div>
-    <div v-if="saved" role="status" class="flex flex-col gap-1 text-sm">
-      <p>{{ gateSaid }}</p>
-      <p v-if="saved.snapshot">A snapshot was taken first: {{ saved.snapshot }}.</p>
-      <p v-if="saved.agent_bound">
+    <div v-if="saved || agentBound" role="status" class="flex flex-col gap-1 text-sm">
+      <template v-if="saved">
+        <p>{{ gateSaid }}</p>
+        <p v-if="saved.snapshot">A snapshot was taken first: {{ saved.snapshot }}.</p>
+      </template>
+      <p v-if="agentBound">
         The agent bound to this draft has not been told.
         <Button variant="link" size="sm" @click="tell">Tell the agent</Button>
       </p>

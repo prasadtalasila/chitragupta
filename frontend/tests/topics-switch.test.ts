@@ -56,7 +56,7 @@ async function chooseHops(value: string) {
 }
 afterEach(() => unmountAll());
 
-describe("every setting survives the switch, both ways", () => {
+describe("every setting survives a move between the Table and the Graph from the menu", () => {
   it("keeps the Groups cut", async () => {
     await topicsAt();
     await slide(2);
@@ -109,7 +109,7 @@ describe("every setting survives the switch, both ways", () => {
   });
 
   it("keeps the hops, chosen in either view", async () => {
-    await topicsAt(`/topics/graph?pin=${encodeURIComponent(TWIN)}`);
+    await topicsAt(`/corpus/topics/graph?pin=${encodeURIComponent(TWIN)}`);
     await chooseHops("1");
     await switchTo("table");
     expect(hops().value).toBe("1");
@@ -118,29 +118,28 @@ describe("every setting survives the switch, both ways", () => {
     expect(hops().value).toBe("all");
   });
 
-  it("keeps the open answer: a path and its family, then why, chosen in either view", async () => {
-    await topicsAt(`/topics?pin=${encodeURIComponent(TWIN)}&pin=${encodeURIComponent(STANDARDS)}`);
+  it("keeps the pins across the views, and leaves a path's answer in the Path view", async () => {
+    const { router } = await topicsAt(`/corpus/topics/path?pin=${encodeURIComponent(TWIN)}&pin=${encodeURIComponent(STANDARDS)}`);
     await click(document.querySelector('[data-ask="path-semantic"]') as HTMLElement);
-    await switchTo("graph");
     expect(document.querySelector("[data-answer-card] h3")?.textContent).toBe("Path over semantic nearness");
-    expect(last().classesOf(`t:${STANDARDS}`)).toContain("path");
+    await switchTo("graph");
+    expect(router.currentRoute.value.query).toEqual({ pin: [TWIN, STANDARDS] });
+    expect(last().classesOf(`t:${STANDARDS}`)).not.toContain("path");
+    await switchTo("path");
+    expect(document.querySelectorAll("[data-pair-row] [data-chip]")).toHaveLength(2);
     await click(document.querySelector('[data-ask="why"]') as HTMLElement);
-    await switchTo("table");
     expect(document.querySelector("[data-answer-card] h3")?.textContent).toBe("Why no edge?");
     expect(document.querySelector('[data-ask="why"]')?.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("keeps the grid and its inflation, changed in either view", async () => {
-    await topicsAt("/topics/graph");
-    await click(document.querySelector('[data-ask="grid"]') as HTMLElement);
+  it("keeps the grid's inflation across the views", async () => {
+    await topicsAt("/corpus/topics/disagreements");
     await inflate("1.5");
     await switchTo("table");
+    expect(document.querySelector("[data-answer-card]")).toBeNull();
+    await switchTo("disagreements");
     expect(inflation().value).toBe("1.5");
     expect(document.querySelector("[data-answer-card]")?.textContent).toContain("at inflation 1.5");
-    await inflate("3");
-    await switchTo("graph");
-    expect(inflation().value).toBe("3");
-    expect(document.querySelector('[data-ask="grid"]')?.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("keeps the table's sort and the canvas's zoom and pan, each in its own view", async () => {
@@ -162,27 +161,27 @@ describe("every setting survives the switch, both ways", () => {
     vi.spyOn(FakeCy.prototype, "fit").mockImplementation(function (this: FakeCy) {
       this.zoom(3);
     });
-    await topicsAt("/topics/graph");
+    await topicsAt("/corpus/topics/graph");
     expect(last().zoom()).toBe(1.25);
   });
 
   it("restores a selected group's members in the phone's sheet after a switch", async () => {
-    const { topics } = await topicsAt("/topics/graph?groups=2", 375);
+    const { topics } = await topicsAt("/corpus/topics/graph?groups=2", 375);
     last().emit("tap", last().node("g:topic-0 +1"));
     await switchTo("table");
     expect(topics.group).toBe("topic-0 +1");
-    expect(document.querySelector('[data-pane="topics"] [data-topic-details]')?.textContent).toContain("topic-0 +1");
+    expect(document.querySelector('[data-pane="view"] [data-topic-details]')?.textContent).toContain("topic-0 +1");
   });
 
   it("opens a shared link in either view with its settings, and a bare link with the defaults", async () => {
-    const { topics, router } = await topicsAt("/topics/graph?groups=2&q=twin");
+    const { topics, router } = await topicsAt("/corpus/topics/graph?groups=2&q=twin");
     expect(topics.settings).toMatchObject({ groups: 2, q: "twin" });
-    await router.push("/topics");
+    await router.push("/corpus/topics/table");
     await settled();
     expect(topics.settings).toMatchObject({ groups: 8, q: "" });
     topics.setGroups(3);
     await settled();
-    expect(router.currentRoute.value.fullPath).toBe("/topics?groups=3");
+    expect(router.currentRoute.value.fullPath).toBe("/corpus/topics/table?groups=3");
   });
 });
 

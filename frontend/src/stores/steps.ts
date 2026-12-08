@@ -5,6 +5,8 @@ import { loadProblem } from "@/api/problems";
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import { getSteps } from "@/api/steps";
 
+import { logged } from "./console";
+
 export type StepsState = "loading" | "ready" | "error" | "offline";
 
 export interface StepsLoad {
@@ -17,15 +19,15 @@ export interface StepsLoad {
 export const useStepsStore = defineStore("steps", {
   state: () => ({ drafts: {} as Record<string, StepsLoad>, flights: markRaw(new Map<string, Promise<void>>()) }),
   actions: {
-    refresh(draft: string): Promise<void> {
-      if (!this.flights.has(draft)) this.flights.set(draft, this.load(draft).finally(() => this.flights.delete(draft)));
+    refresh(draft: string, asked = false): Promise<void> {
+      if (!this.flights.has(draft)) this.flights.set(draft, this.load(draft, asked).finally(() => this.flights.delete(draft)));
       return this.flights.get(draft)!;
     },
-    async load(draft: string): Promise<void> {
+    async load(draft: string, asked = false): Promise<void> {
       const kept = this.drafts[draft];
       this.drafts[draft] = { state: "loading", entry: kept?.entry ?? null, problem: null };
       try {
-        const entry = (await getSteps(draft)).dossiers[0] as StepsEntry;
+        const entry = (await (asked ? logged("draft dossier status", getSteps(draft)) : getSteps(draft))).dossiers[0] as StepsEntry;
         this.drafts[draft] = { state: "ready", entry, problem: null };
       } catch (error) {
         const problem = loadProblem(error, "list");

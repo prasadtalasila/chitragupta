@@ -20,6 +20,9 @@ describe("SHORTCUTS", () => {
       "Ctrl+Shift+2",
       "Ctrl+Shift+3",
       "Ctrl+Shift+0",
+      "Ctrl+Shift+`",
+      "Ctrl+Shift+E",
+      "Double-click, or Enter on a block",
       "F1",
       "Ctrl+/",
       "Esc",
@@ -30,6 +33,7 @@ describe("SHORTCUTS", () => {
       "↑",
       "← →",
       "Enter",
+      "↑ ↓",
     ]);
     expect(SHORTCUTS.flatMap((row) => row.action ?? [])).toEqual([
       "search",
@@ -37,6 +41,8 @@ describe("SHORTCUTS", () => {
       "focus-paper",
       "focus-agent",
       "home",
+      "console",
+      "mode",
       "help",
       "shortcuts",
       "escape",
@@ -87,6 +93,19 @@ describe("match", () => {
   it.each(["mac", "other"] as const)("keeps Ctrl for the pane shortcuts on %s, never Cmd", (platform) => {
     expect(match(press({ code: "Digit3", metaKey: true, shiftKey: true }), platform)).toBeNull();
     expect(match(press({ code: "Digit3", ctrlKey: true, metaKey: true, shiftKey: true }), platform)).toBeNull();
+  });
+
+  it.each(["mac", "other"] as const)("toggles the console with Ctrl+Shift+Backquote by code on %s, never Cmd", (platform) => {
+    expect(match(press({ code: "Backquote", key: "~", ctrlKey: true, shiftKey: true }), platform)).toBe("console");
+    expect(match(press({ code: "Backquote", key: "~", metaKey: true, shiftKey: true }), platform)).toBeNull();
+    expect(keysFor(SHORTCUTS.find((row) => row.action === "console")!, platform)).toBe("Ctrl+Shift+`");
+  });
+
+  it.each(["mac", "other"] as const)("switches Read and Edit with Ctrl+Shift+E by code on %s, never Cmd", (platform) => {
+    expect(match(press({ code: "KeyE", key: "E", ctrlKey: true, shiftKey: true }), platform)).toBe("mode");
+    expect(match(press({ code: "KeyE", key: "e", ctrlKey: true }), platform)).toBeNull();
+    expect(match(press({ code: "KeyE", key: "E", metaKey: true, shiftKey: true }), platform)).toBeNull();
+    expect(keysFor(SHORTCUTS.find((row) => row.action === "mode")!, platform)).toBe("Ctrl+Shift+E");
   });
 
   it.each(["mac", "other"] as const)("goes home with Ctrl+Shift+0 by code on %s, never Cmd", (platform) => {

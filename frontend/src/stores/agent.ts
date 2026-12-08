@@ -7,7 +7,10 @@ import { forgetSession, newTab, saveSession, savedSession, tabOf } from "@/agent
 import { answerApproval, chooseScope, type EventReader, interrupt, openSession, rollBack, sendPrompt, startNew } from "@/api/agent";
 import { Refusal } from "@/api/client";
 import type { AgentEvent } from "@/api/generated/webapp/agent-event";
+import { writeProblem } from "@/api/problems";
+import { consoleText } from "@/console/text";
 import { useConnectionStore } from "@/stores/connection";
+import { useConsoleStore } from "@/stores/console";
 
 export type View = "superseded" | "error" | "offline" | "loading" | "empty" | "conversation";
 
@@ -27,7 +30,7 @@ export const useAgentStore = defineStore("agent", {
     // Why the last answer to this card was refused, shown beside its buttons.
     cardNotice: null as { request: string; text: string } | null,
     sending: false,
-    // The draft selector's choice in flight, and why the last choice was refused.
+    // A hand-over or take-back in flight, and why the last one was refused.
     choosing: false,
     scopeNotice: null as string | null,
     rolling: false,
@@ -177,23 +180,33 @@ export const useAgentStore = defineStore("agent", {
       }
       this.cardNotice = { request, text: noticeOf(error) };
     },
-    // The server's session event moves the selector; a refusal leaves it where it was.
+    // The server's session event moves the grant; a refusal leaves it where it was.
     async bind(draft: string | null): Promise<void> {
       if (this.choosing) return;
       this.choosing = true;
       this.scopeNotice = null;
       try {
-        await chooseScope(this.tab, draft);
+        await this.scoped(draft);
       } catch (error) {
         this.scopeNotice = noticeOf(error);
       } finally {
         this.choosing = false;
       }
     },
+    // Hand to agent and Take back have no CLI command: the console names them as the webapp's own.
+    async scoped(draft: string | null): Promise<void> {
+      const what = draft === null ? "Take back" : `Hand ${draft} to the agent`;
+      try {
+        useConsoleStore().webapp(what, consoleText(await chooseScope(this.tab, draft)));
+      } catch (error) {
+        useConsoleStore().webapp(what, writeProblem(error), true);
+        throw error;
+      }
+    },
     // A bind whose refusal the caller shows in its own place, as a genre card's dialog does.
     async claim(draft: string): Promise<Refusal | null> {
       try {
-        await chooseScope(this.tab, draft);
+        await this.scoped(draft);
         return null;
       } catch (error) {
         return error as Refusal;
@@ -204,9 +217,10 @@ export const useAgentStore = defineStore("agent", {
       this.rolling = true;
       this.rollbackNotice = null;
       try {
-        await rollBack(this.tab);
+        useConsoleStore().webapp("Roll back", consoleText(await rollBack(this.tab)));
         return true;
       } catch (error) {
+        useConsoleStore().webapp("Roll back", writeProblem(error), true);
         this.rollbackNotice = noticeOf(error);
         return false;
       } finally {

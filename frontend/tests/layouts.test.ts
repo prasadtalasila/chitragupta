@@ -8,7 +8,9 @@ import AppShell from "@/shell/AppShell.vue";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { mountWithApp, OUTLINE, stubResizeObserver, unmountAll } from "./helpers";
+
+const READER = "/paper/sample_dt_overview_2024";
 
 async function settle() {
   await flushPromises();
@@ -36,8 +38,8 @@ describe("the layouts", () => {
 
   afterEach(unmountAll);
 
-  async function shellAt(width: number) {
-    const mounted = await mountWithApp(AppShell);
+  async function shellAt(width: number, at = OUTLINE) {
+    const mounted = await mountWithApp(AppShell, {}, at);
     observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
     await settle();
     for (const group of document.querySelectorAll("[data-panel-group-id]:not([data-panel])")) {
@@ -49,16 +51,16 @@ describe("the layouts", () => {
 
   it("names each handle and puts a separator between the panes", async () => {
     await shellAt(1440);
-    for (const name of ["Resize Corpus pane", "Resize Agent pane"]) {
+    for (const name of ["Resize draft steps", "Resize Agent pane"]) {
       expect(handle(name).getAttribute("role")).toBe("separator");
     }
   });
 
   it.each([
-    ["Resize Corpus pane", "corpus", "Show the Corpus pane"],
+    ["Resize results list", "list", "Show the results list"],
     ["Resize Agent pane", "agent", "Show the Agent pane"],
   ] as const)("collapses and restores with Enter on %s, exactly once each", async (name, pane, strip) => {
-    await shellAt(1440);
+    await shellAt(1440, READER);
     const layout = useLayoutStore();
     enter(handle(name));
     await settle();
@@ -85,10 +87,10 @@ describe("the layouts", () => {
     expect(useLayoutStore().collapsed.agent).toBe(false);
   });
 
-  it.each([["Resize Corpus pane", "corpus", 260], ["Resize Agent pane", "agent", 380]] as const)(
+  it.each([["Resize draft steps", "rail", 280], ["Resize Agent pane", "agent", 380]] as const)(
     "resets %s to its default on a double-click",
     async (name, pane, px) => {
-      localStorage.setItem(pane === "agent" ? "chitragupta.layout.agent" : "chitragupta.layout.draft.corpus", "300");
+      localStorage.setItem(pane === "agent" ? "chitragupta.layout.agent" : "chitragupta.layout.draft.rail", "300");
       await shellAt(1440);
       handle(name).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
       await settle();
@@ -104,7 +106,7 @@ describe("the layouts", () => {
     }
     await settle();
     expect(JSON.stringify(localStorage)).toBe(saved);
-    expect(useLayoutStore().collapsed).toMatchObject({ rail: false, corpus: false, agent: false });
+    expect(useLayoutStore().collapsed).toMatchObject({ rail: false, agent: false });
   });
 
   it.each(["keyup", "blur"])("counts a handle as in use from a key down until its %s", async (type) => {
@@ -112,9 +114,9 @@ describe("the layouts", () => {
     const layout = useLayoutStore();
     const target = handle("Resize Agent pane");
     target.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-    expect(layout.handling).toBe(true);
+    expect(layout.handling).toBe("agent");
     target.dispatchEvent(type === "blur" ? new FocusEvent("blur") : new KeyboardEvent("keyup", { key: "ArrowLeft", bubbles: true }));
-    expect(layout.handling).toBe(false);
+    expect(layout.handling).toBeNull();
   });
 
   it("resets the Agent on a medium screen too", async () => {
@@ -125,28 +127,18 @@ describe("the layouts", () => {
     expect(useLayoutStore().widths.agent).toBe(380);
   });
 
-  it("opens the Corpus drawer from the Paper pane's button on a medium screen", async () => {
-    await shellAt(1024);
-    const open = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Corpus");
-    open?.click();
-    await settle();
-    expect(useShellStore().outlineCorpusOpen).toBe(true);
-    expect(document.activeElement?.getAttribute("data-pane")).toBe("corpus");
-  });
-
-  it("shows the Corpus side panel from its shortcut on a wide screen, however wide the saved panes", async () => {
-    localStorage.setItem("chitragupta.layout.draft.corpus", "700");
+  it("shows the results list from its shortcut on a wide screen, however wide the saved panes", async () => {
+    localStorage.setItem("chitragupta.layout.reader.list", "700");
     localStorage.setItem("chitragupta.layout.agent", "700");
-    localStorage.setItem("chitragupta.layout.draft.corpus.collapsed", "true");
-    await shellAt(1440);
+    localStorage.setItem("chitragupta.layout.reader.list.collapsed", "true");
+    await shellAt(1440, READER);
     const layout = useLayoutStore();
     document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit1", key: "!", ctrlKey: true, shiftKey: true, bubbles: true }));
     await settle();
     expect(layout.tier).toBe("wide");
-    expect(layout.collapsed.corpus).toBe(false);
-    expect(useShellStore().outlineCorpusOpen).toBe(false);
+    expect(layout.collapsed.list).toBe(false);
     expect(useShellStore().corpusDrawerOpen).toBe(false);
-    expect(document.querySelector('[data-pane="corpus"]')?.closest("[hidden]")).toBeNull();
+    expect(document.querySelector('[data-pane="list"]')?.closest("[hidden]")).toBeNull();
   });
 
   it("switches to the Agent with the bottom tabs on a narrow screen", async () => {

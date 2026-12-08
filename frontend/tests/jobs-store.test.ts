@@ -61,11 +61,11 @@ describe("starting", () => {
     const status = useStatusStore();
     const landing = useLandingStore();
     const corpus = useCorpusStore();
+    corpus.summary = { view: "summary" } as never;
     const paper = usePaperStore();
     status.summaryState = "ready";
     landing.state = "ready";
-    corpus.state = "ready";
-    const spied = [vi.spyOn(status, "refresh").mockResolvedValue(), vi.spyOn(landing, "load").mockResolvedValue(), vi.spyOn(corpus, "load").mockResolvedValue(), vi.spyOn(paper, "forget")];
+    const spied = [vi.spyOn(status, "refresh").mockResolvedValue(), vi.spyOn(landing, "load").mockResolvedValue(), vi.spyOn(paper, "forget")];
     await jobs.start("corpus sync", SYNC_BODY);
     await settled();
     expect(jobs.view.job?.state).toBe("ended");
@@ -74,6 +74,7 @@ describe("starting", () => {
     expect(jobs.announcement).toBe("Sync ended: Synced.");
     expect(jobs.lastStale).toEqual([{ citekey: OVERVIEW_KEY, detail: "gone" }]);
     for (const spy of spied) expect(spy).toHaveBeenCalledTimes(1);
+    expect(corpus.summary).toBeNull();
   });
 
   it("announces the start once, and not each line", async () => {
@@ -84,13 +85,14 @@ describe("starting", () => {
     expect(jobs.announcement).toBe("Sync started.");
   });
 
-  it("asks nothing again of a read view never loaded, and keeps no stale keys from an enrich", async () => {
+  it("asks nothing again of a read view never loaded, forgets a summary only the search read, and keeps no stale keys from an enrich", async () => {
     const enrichEnd = runner({ kind: "job", job: job({ ...ENDED, verb: "enrich", outcome: "refusal", exit_code: 1 }) });
     jobsServer({ start: { body: { job: job({ verb: "enrich" }) } }, streams: [[enrichEnd]] });
     const jobs = useJobsStore();
     jobs.open = true;
     const refresh = vi.spyOn(useStatusStore(), "refresh");
     const load = vi.spyOn(useLandingStore(), "load");
+    useCorpusStore().summary = { view: "summary" } as never;
     await jobs.start("enrich", { target: "host" });
     await settled();
     expect(jobs.announcement).toBe("Enrich ended: Refused.");
@@ -98,6 +100,7 @@ describe("starting", () => {
     expect(jobs.lastStale).toBeNull();
     expect(refresh).not.toHaveBeenCalled();
     expect(load).not.toHaveBeenCalled();
+    expect(useCorpusStore().summary).toBeNull();
   });
 
   it("shows a refused start and, when a job already runs, attaches to that one", async () => {

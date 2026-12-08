@@ -8,21 +8,21 @@ import AnswerCard from "./AnswerCard.vue";
 import PaperCard from "./PaperCard.vue";
 import TopicCard from "./TopicCard.vue";
 
+// `answers`: whether an asked answer shows here; the Path and Disagreements views show theirs beside.
+const props = withDefaults(defineProps<{ answers?: boolean }>(), { answers: true });
 const topics = useTopicsStore();
 const group = computed(() => topics.cut.value?.groups.find((one) => one.label === topics.group) ?? null);
 // The stored merge tree as written; a row naming a topic the Nodes choice hid is left out, a merge's own id kept.
-// Details stands beside the screen before the graph has come, so it may have none to read.
 const merges = computed(() => {
-  const graph = topics.graph.value;
-  if (!graph) return [];
+  const graph = topics.graph.value!;
   const shownLabels = new Set(graph.topics.map((topic) => topic.label));
   const ids = new Set(graph.hierarchy.map((merge) => merge.id));
   const drawn = (end: string) => shownLabels.has(end) || ids.has(end);
   return graph.hierarchy.filter((merge) => drawn(merge.a) && drawn(merge.b));
 });
 const shown = computed(() => {
-  if (topics.settings.answer === "uncovered") return "uncovered";
-  if (topics.settings.answer && topics.answered.state !== "idle") return "answer";
+  if (props.answers && topics.settings.answer === "uncovered") return "uncovered";
+  if (props.answers && topics.settings.answer && topics.answered.state !== "idle") return "answer";
   if (group.value) return "group";
   if (topics.settings.paper) return "paper";
   if (topics.settings.sel) return "topic";

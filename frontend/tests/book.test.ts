@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as steps from "@/api/steps";
 import AppShell from "@/shell/AppShell.vue";
+import { useConsoleStore } from "@/stores/console";
 import { useLayoutStore } from "@/stores/layout";
 
 import { BOOK, bookServer, type BookPlan, pipeline, UNIT_DRAFT } from "./book-data";
@@ -81,14 +82,14 @@ describe("the book at 1440px", () => {
 
   it("shows a chapter's checks from its draft's steps, and opens it through the bind dialog", async () => {
     const { fetcher, router } = await bookAt(1440, {}, "?stop=chapters&unit=ch-staleness");
-    expect(text()).toContain(UNIT_DRAFT);
+    expect(text()).not.toContain(UNIT_DRAFT);
     expect(text()).toContain("Gate: FAIL");
     expect(text()).toContain("Agenda: 2 open");
     expect(text()).toContain("Draft: current");
     expect(button("Accept chapter").getAttribute("aria-disabled")).toBeNull();
     button("Open chapter ▸").click();
     await settle();
-    button("Open read-only").click();
+    button("Read").click();
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/draft/${UNIT_DRAFT}`));
     expect(fetcher.mock.calls.filter(([path]) => path === "/api/agent/scope")).toHaveLength(0);
   });
@@ -116,6 +117,7 @@ describe("the book at 1440px", () => {
     button("Show agenda").click();
     await settle();
     expect(dialogText()).toContain("A missing citekey");
+    expect(useConsoleStore().entries.map((entry) => entry.failed)).toEqual([false, false, false, false, false, false]);
   });
 
   it.each(["assembled", "stale"] as const)("gates the book's book.tex from an Assemble stop that is %s", async (state) => {

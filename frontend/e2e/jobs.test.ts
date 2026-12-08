@@ -44,15 +44,15 @@ async function confirmReparse(page: Page): Promise<void> {
   await clickText(page, "[data-sync-form]", "Start");
   await page.waitForSelector(`${DIALOG} [data-confirm-option="reparse"]`);
   await clickText(page, DIALOG, "Confirm and start");
-  const command = `${SHEET} [data-job-progress] [data-command]`;
-  await page.waitForSelector(command);
-  await page.waitForFunction((where) => document.querySelector(where)?.textContent !== "Starting…", {}, command);
+  const started = `${SHEET} [data-job-progress] [data-job-started]`;
+  await page.waitForSelector(started);
+  await page.waitForFunction((where) => document.querySelector(where)?.textContent !== "Starting…", {}, started);
 }
 
 // The running job's words on the landing, then the explorer at both widths, then after a reload.
 async function followed(page: Page): Promise<void> {
   await lineIs(page, "^Syncing \\d of 5$");
-  await page.evaluate(() => (window.location.hash = "#/corpus"));
+  await page.evaluate(() => (window.location.hash = "#/corpus/search"));
   await lineIs(page, "^Syncing \\d of 5$");
   await atWidth(page, 375, "narrow");
   await lineIs(page, "^Sync \\d/5$");

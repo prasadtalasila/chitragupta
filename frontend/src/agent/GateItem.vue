@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DraftName from "@/drafts/DraftName.vue";
 import { computed } from "vue";
 
 import type { GateEvent } from "@/api/generated/webapp/agent-event";
@@ -15,11 +16,11 @@ const failed = computed(() => props.gate.files.filter((file) => !file.ok));
 
 <template>
   <p v-if="gate.ok" class="text-muted-foreground text-xs">
-    The citation gate passed on <code class="break-all">{{ gate.draft }}</code>.
+    The citation gate passed on <DraftName :draft="gate.draft" />.
   </p>
   <details v-else open class="rounded-md border-2 border-dashed p-2">
     <summary class="cursor-pointer font-semibold">
-      The citation gate failed on <code class="break-all">{{ gate.draft }}</code>
+      The citation gate failed on <DraftName :draft="gate.draft" />
     </summary>
     <p v-if="gate.problem" class="mt-2 whitespace-pre-wrap">{{ gate.problem }}</p>
     <div v-for="file in failed" :key="file.path" class="mt-2">

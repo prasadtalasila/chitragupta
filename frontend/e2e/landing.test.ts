@@ -59,7 +59,7 @@ describe("the landing, on a copy of the sample project", () => {
     const drifted = drift.filter((entry) => entry.corpus_available && !entry.clean).length;
     for (const [width, tier] of [[1440, "wide"], [375, "narrow"]] as const) {
       await atWidth(page, width, tier);
-      for (const [hash, screen] of [["#/", "landing"], ["#/corpus", "explorer"], [`#/paper/${PAPERS[0]}`, "reader"], [OUTLINE, "draft"], ["#/book/content/drafts/twin-basics", "book"]] as const) {
+      for (const [hash, screen] of [["#/", "landing"], ["#/corpus/search", "corpus"], [`#/paper/${PAPERS[0]}`, "reader"], [OUTLINE, "draft"], ["#/book/content/drafts/twin-basics", "book"]] as const) {
         await visit(page, hash, screen);
         const said = await barSays(page, drifted);
         expect(said.drifted).toBe(drifted ? `${drifted} dossier${drifted === 1 ? "" : "s"} drifted` : null);
@@ -100,7 +100,7 @@ describe("the landing, on a copy of the sample project", () => {
     await page.waitForFunction((file) => (document.querySelector('[role="dialog"] input') as HTMLInputElement).value === file, {}, FILE);
     await page.locator('[role="dialog"] button::-p-text(Start)').click();
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
-    await textOf(page, 'header button[aria-haspopup="dialog"]', FILE.split("/").pop()!.replace(/\.md$/, ""));
+    await textOf(page, "[data-agent-grant]", FILE.split("/").pop()!.replace(/\.md$/, ""));
     const prompt = await page.$eval(BOX, (area) => (area as HTMLTextAreaElement).value);
     expect(prompt).toBe(`Start a Survey in ${FILE} with the survey-writer skill. Topic: ${TOPIC}.`);
     expect(await page.$$eval('[data-pane="agent"] [data-item="prompt"]', (found) => found.length)).toBe(0);

@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+
+import { ACTION_VIEWS } from "@/actions/actions";
+import { BOOK_ROWS } from "@/book/rows";
+import { CORPUS_VIEWS } from "@/corpus/views";
+import { READ_VIEWS, WRITE_VIEWS } from "@/runs/specs";
+import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, OVERLAP, type Run, stepOf } from "@/workspace/catalogue";
+import { readTicks, ticksKey } from "@/workspace/ticks";
+
+import { stepsEntry } from "./steps-data";
+
+const TOOLBAR: readonly Run[] = ["GET /api/draft/gate", "POST /api/draft/dossier/stamp"];
+const NEW_DRAFT: readonly Run[] = [
+  "POST /api/draft/dossier/init",
+  "POST /api/draft/dossier/init/outline",
+  "POST /api/draft/dossier/init/style",
+  "POST /api/draft/spec/init",
+];
+const EXCLUDED: Readonly<Record<Run, string>> = {
+  "GET /api/draft/dossier/list": "The webapp reads it for its own lists of drafts.",
+};
+
+const SHARED: Readonly<Record<Run, string>> = {
+  [OVERLAP]: "Text overlap is Verbatim's Overlap, kept in the guided steps as the owner published it.",
+};
+
+function homes(): Map<string, string[]> {
+  const found = new Map<string, string[]>();
+  const add = (run: string, home: string) => found.set(run, [...(found.get(run) ?? []), home]);
+  for (const step of CATALOGUE) for (const run of [...step.runs, ...(step.also ?? [])]) add(run, `step ${step.id}`);
+  for (const [stop, runs] of Object.entries(BOOK_ROWS)) for (const run of runs!) add(run, `book ${stop}`);
+  for (const [id, run] of Object.entries(ACTION_VIEWS)) add(run, `action ${id}`);
+  for (const run of TOOLBAR) add(run, "toolbar");
+  for (const view of CORPUS_VIEWS) for (const run of view.runs) add(run, `corpus ${view.id}`);
+  for (const run of NEW_DRAFT) add(run, "new draft");
+  for (const run of Object.keys(EXCLUDED)) add(run, "excluded");
+  return found;
+}
+
+describe("the step catalogue", () => {
+  it("gives every read and write view exactly one home", () => {
+    const views = [...READ_VIEWS.map((view) => `GET ${view.path}`), ...WRITE_VIEWS.map((view) => `POST ${view.path}`)];
+    const found = homes();
+    expect(views.filter((view) => found.get(view)?.length !== (view in SHARED ? 2 : 1))).toEqual([]);
+    expect(found.get(OVERLAP)).toEqual(["step overlap", "step verbatim"]);
+    expect([...found.keys()].filter((run) => !views.includes(run))).toEqual([]);
+  });
+
+  it("starts guided with the owner's steps, in the groups' order", () => {
+    expect(GROUPS.map((group) => group.label)).toEqual(["Prepare", "Draft", "Review", "Backup", "Dossier"]);
+    expect(GUIDED_IDS.map((id) => stepOf(id)!.label)).toEqual([
+      "Scope",
+      "Outline",
+      "Content",
+      "References",
+      "Render",
+      "Style",
+      "Text overlap",
+      "Report",
+      "Snapshot",
+      "Versions",
+      "Restore",
+      "Reviewer copy",
+    ]);
+    expect(CATALOGUE.filter((step) => step.group === "dossier" && step.guided)).toEqual([]);
+    expect(new Set(CATALOGUE.map((step) => step.id)).size).toBe(CATALOGUE.length);
+    expect(stepOf("nothing")).toBeNull();
+  });
+
+  it("marks a step from the stage or task it maps to, and nothing for the rest", () => {
+    const entry = stepsEntry();
+    const words = (id: string) => markOf(stepOf(id)!, entry)?.words ?? null;
+    expect([words("scope"), words("outline"), words("retrieval"), words("content"), words("report"), words("style"), words("brief")]).toEqual([
+      "done",
+      "not used",
+      "done",
+      "pending",
+      "done",
+      null,
+      null,
+    ]);
+    const noAgenda = { ...entry, stages: entry.stages.map((stage) => (stage.id === "check" ? { ...stage, tasks: [] } : stage)) };
+    expect(markOf(stepOf("report")!, noAgenda)?.words).toBe("pending");
+    expect(markOf(stepOf("scope")!, null)).toBeNull();
+  });
+});
+
+describe("the ticks", () => {
+  function storage(items: Record<string, string> = {}): Storage {
+    return { getItem: (key: string) => items[key] ?? null } as Storage;
+  }
+
+  it("reads the ticked ids in the catalogue's order, or the guided steps", () => {
+    const key = ticksKey("d.md");
+    expect(key).toBe("chitragupta.steps.d.md");
+    expect(readTicks(storage({ [key]: '["brief","scope","gone"]' }), "d.md")).toEqual(["scope", "brief"]);
+    expect(readTicks(storage(), "d.md")).toEqual(GUIDED_IDS);
+    expect(readTicks(storage({ [key]: "{}" }), "d.md")).toEqual(GUIDED_IDS);
+    expect(readTicks(storage({ [key]: "not json" }), "d.md")).toEqual(GUIDED_IDS);
+    expect(readTicks(null, "d.md")).toEqual(GUIDED_IDS);
+  });
+});

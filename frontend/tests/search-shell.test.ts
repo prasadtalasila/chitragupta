@@ -138,10 +138,12 @@ describe("Esc", () => {
   });
 
   it("leaves an empty box for the Paper pane when focus came from nowhere", async () => {
-    await shellAt(1440);
+    const { router } = await shellAt(1440);
+    await router.push("/paper/sample_dt_overview_2024");
+    await frame();
     box()?.focus();
     key({ key: "Escape" });
-    expect(document.activeElement).toBe(pane("paper"));
+    expect(document.activeElement?.closest('[data-pane="paper"]')).toBe(pane("paper"));
   });
 
   it("leaves another text box without clearing the search, and a second Esc clears it", async () => {

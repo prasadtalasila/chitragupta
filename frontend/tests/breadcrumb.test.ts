@@ -14,11 +14,6 @@ function shellRoot(): HTMLElement {
   return document.querySelector("body [data-tier]") as HTMLElement;
 }
 
-
-
-
-
-
 async function settle() {
   await flushPromises();
   await nextTick();
@@ -50,14 +45,16 @@ async function visit(router: Awaited<ReturnType<typeof shellAt>>["router"], path
 }
 
 describe("the breadcrumb", () => {
-  it("says Home on the landing and Home ▸ Corpus on the explorer, and sends the retired workspace home", async () => {
+  it("says Home on the landing and Home ▸ Corpus ▸ view on a corpus view, and sends the retired workspace home", async () => {
     const { router } = await shellAt(1440);
     const crumbs = () => document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent?.trim() ?? null;
     expect(crumbs()).toBe("Home");
     expect(document.querySelector('nav[aria-label="Breadcrumb"] a')).toBeNull();
     await visit(router, "/corpus");
-    expect(crumbs()).toBe("Home▸Corpus");
+    expect(crumbs()).toBe("Home▸Corpus▸Search");
     expect(document.querySelector('nav[aria-label="Breadcrumb"] a')?.getAttribute("href")).toBe("#/");
+    await visit(router, "/corpus/topics/path");
+    expect(crumbs()).toBe("Home▸Corpus▸Topics▸Path");
     await visit(router, "/workspace");
     expect(router.currentRoute.value.path).toBe("/");
     expect(crumbs()).toBe("Home");
@@ -65,15 +62,16 @@ describe("the breadcrumb", () => {
     expect(router.currentRoute.value.path).toBe(`/paper/${OVERVIEW}`);
   });
 
-  it("names R1's query and paper after Home, linking back to the explorer", async () => {
+  it("names R1's query and paper after Home ▸ Corpus ▸ Search, linking back to the search", async () => {
     const { router } = await shellAt(1440);
     await visit(router, `/paper/${OVERVIEW}?q=twin`);
     const items = [...document.querySelectorAll('nav[aria-label="Breadcrumb"] li')];
-    expect(items.map((item) => item.textContent?.replace("▸", "").trim())).toEqual(["Home", "Corpus", "“twin”", OVERVIEW]);
+    expect(items.map((item) => item.textContent?.replace("▸", "").trim())).toEqual(["Home", "Corpus", "Search", "“twin”", OVERVIEW]);
     expect(items[0]?.querySelector("a")?.getAttribute("href")).toBe("#/");
-    expect(items[1]?.querySelector("a")?.getAttribute("href")).toBe(`#/corpus?q=twin&sel=${OVERVIEW}`);
+    expect(items[1]?.querySelector("a")).toBeNull();
+    expect(items[2]?.querySelector("a")?.getAttribute("href")).toBe(`#/corpus/search?q=twin&sel=${OVERVIEW}`);
     await visit(router, `/paper/${OVERVIEW}`);
-    expect(document.querySelectorAll('nav[aria-label="Breadcrumb"] li')).toHaveLength(3);
+    expect(document.querySelectorAll('nav[aria-label="Breadcrumb"] li')).toHaveLength(4);
   });
 
   it("does not link a crumb with nowhere to go", async () => {

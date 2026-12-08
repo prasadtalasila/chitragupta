@@ -740,8 +740,9 @@ block, or anything persisted beyond the query string.
 `python -m chitragupta.draft dossier status <draft> --steps` prints the
 genre's steps as a checklist: six stages (scope, evidence, outline,
 draft, check, output), each task under its stage with the commands it
-runs and why it is marked as it is. The webapp's steps rail draws the
-same payload, so the terminal and the page never disagree.
+runs and why it is marked as it is. The webapp's step menu marks its
+steps from the same payload, so the terminal and the page never
+disagree.
 
 Each genre's table is in `chitragupta/core/draft/dossier/_steps_table.py`,
 one task per thing its skill numbers; a test fails when a skill gains a

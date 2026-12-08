@@ -8,6 +8,7 @@ import { matchLine } from "@/corpus/labels";
 import { type Outcome, schedule } from "@/search/schedule";
 import { useMarks } from "@/search/useMarks";
 import { summaryLine } from "@/search/words";
+import { useConsoleStore } from "@/stores/console";
 import { useCorpusStore } from "@/stores/corpus";
 
 export const SNIPPET_CHARS = 300;
@@ -35,18 +36,20 @@ export const useSearchStore = defineStore("search", () => {
   // The search landmark's polite live region: a summary after each result, then each step.
   const said = ref("");
 
-  function run(text: string): Promise<RetrieveSearchPayload> {
+  async function run(text: string): Promise<RetrieveSearchPayload> {
     state.value = "loading";
+    await corpus.loadSummary();
     const k = sizeOf(corpus.summary?.counts.parsed);
-    return searchCorpus({ q: text, k, chars: SNIPPET_CHARS, collection: corpus.collection });
+    return searchCorpus({ q: text, k, chars: SNIPPET_CHARS });
   }
 
   function deliver(_text: string, outcome: Outcome<RetrieveSearchPayload>): void {
+    if (outcome.ok) useConsoleStore().payload(outcome.value);
+    else useConsoleStore().refused("draft retrieve search", outcome.error);
     if (outcome.ok) {
       payload.value = outcome.value;
       problem.value = null;
       state.value = "ready";
-      corpus.top();
       marks.forget();
       said.value = summaryLine(marks.counts.value);
       return;
@@ -65,14 +68,11 @@ export const useSearchStore = defineStore("search", () => {
     state.value = "idle";
     said.value = "";
     marks.forget();
-    corpus.restoreList();
   }
 
   function type(text: string): void {
-    const was = active.value;
     query.value = text;
     if (!active.value) return clear();
-    if (!was) corpus.snapshotList();
     typed.type(text);
   }
 
@@ -80,5 +80,5 @@ export const useSearchStore = defineStore("search", () => {
     if (active.value) typed.type(query.value);
   }
 
-  return { query, state, problem, payload, active, busy, terms, count, said, ...marks, type, clear, refresh, retry: refresh };
+  return { query, state, problem, payload, active, busy, terms, count, said, ...marks, type, clear, retry: refresh };
 });

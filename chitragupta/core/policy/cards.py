@@ -42,8 +42,8 @@ WHY: dict[str, str] = {
     "unlisted": "This command is on neither list the agent may run without asking.",
     "outside_scope": "It writes outside what this conversation may change.",
     "first_write": "First write to `{bind}`. *For this draft* lets the agent write it, its "
-    "dossier and its figures without asking, until you choose No draft or start a new "
-    "conversation.",
+    "dossier and its figures without asking, until you choose Take back in the draft's "
+    "toolbar or start a new conversation.",
     "other_draft": "Outside the bound draft, `{draft}`. *For this draft* moves the "
     "conversation to `{bind}`, and `{draft}` becomes read only.",
     "write_flag": "An option on this command selects a write this conversation may not make.",

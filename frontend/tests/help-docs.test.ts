@@ -6,7 +6,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildHelp, HELP_CAP, helpDocs, sizeLine } from "../build/help-docs";
-import { readNav, slugOf } from "../build/help-nav";
+import { readNav, slugOf, WEBAPP_SECTION, webappFirst } from "../build/help-nav";
 
 const MKDOCS = `
 markdown_extensions:
@@ -97,6 +97,25 @@ describe("readNav", () => {
   });
 });
 
+describe("webappFirst", () => {
+  const home = { title: "Home", slug: "readme" };
+  const writing = { title: "Writing", children: [{ title: "Survey", slug: "write-a-survey" }] };
+  const webapp = { title: WEBAPP_SECTION, children: [{ title: "Overview", slug: "web-readme" }] };
+
+  it("puts the webapp's section first and keeps the rest in the site's order", () => {
+    expect(webappFirst([home, writing, webapp])).toEqual([webapp, home, writing]);
+  });
+
+  it("keeps the site's order when there is no such section", () => {
+    expect(webappFirst([home, writing])).toEqual([home, writing]);
+  });
+
+  it("moves no page that happens to carry the section's title", () => {
+    const page = { title: WEBAPP_SECTION, slug: "web-readme" };
+    expect(webappFirst([home, page])).toEqual([home, page]);
+  });
+});
+
 describe("buildHelp", () => {
   it("writes the contents, one fragment per page and each image once, under help/", () => {
     const files = buildHelp(repo(DOCS));
@@ -116,6 +135,14 @@ describe("buildHelp", () => {
     expect(String(files[1]?.source)).toContain('href="https://github.com/prasadtalasila/chitragupta/blob/v7.8.9/chitragupta/x.py"');
     expect(String(files[5]?.source)).toContain('<a href="#/?help=soul" data-help="soul" data-at="why">');
     expect(Buffer.from(files[7]?.source as Uint8Array).toString()).toBe("PNG");
+  });
+
+  it("lists the webapp's section first in the contents, as Help opens on it", () => {
+    const mkdocs = `${MKDOCS}  - ${WEBAPP_SECTION}:\n      - Overview: docs/web/README.md\n`;
+    const files = buildHelp(repo({ ...DOCS, "mkdocs.yml": mkdocs, "docs/web/README.md": "# The webapp" }));
+    const contents = JSON.parse(String(files[0]?.source));
+    expect(contents[0]).toEqual({ title: WEBAPP_SECTION, children: [{ title: "Overview", slug: "web-readme" }] });
+    expect(contents[1]).toEqual({ title: "Home", slug: "readme" });
   });
 
   it("reads the version from a pyproject.toml with Windows line endings", () => {

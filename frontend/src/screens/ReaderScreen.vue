@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2, PanelLeftOpen } from "lucide-vue-next";
-import { computed, defineAsyncComponent, ref, watch } from "vue";
+import { computed, defineAsyncComponent, provide, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { Button } from "@/components/ui/button";
 import { useWayBack } from "@/composables/useWayBack";
-import { parseQuery, toQuery } from "@/explorer/query";
+import { parseQuery, readerQuery } from "@/explorer/query";
+import { readItem, storageOf, writeItem } from "@/lib/storage";
+import DraftChooser from "@/outline/DraftChooser.vue";
+import OutlinePane from "@/outline/OutlinePane.vue";
+import SplitPane from "@/outline/SplitPane.vue";
+import { OUTLINE, useOutline } from "@/outline/useOutline";
 import ReaderList from "@/explorer/ReaderList.vue";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
 import { useExplorerStore } from "@/stores/explorer";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
+import { LAST_DRAFT_KEY } from "@/workspace/modes";
 
 // Loaded with this screen's first visit, with its windowed list.
 const PaperReader = defineAsyncComponent(() => import("@/paper/PaperReader.vue"));
@@ -29,19 +35,25 @@ const results = computed(() => `Results ${explorer.rows.length}`);
 watch(() => route.query, (query) => explorer.show(parseQuery(query)), { immediate: true });
 watch(() => explorer.query.q, (q) => (text.value = q));
 
+const local = storageOf(window, "localStorage");
+const draft = ref<string | null>(readItem(local, LAST_DRAFT_KEY));
+const outline = useOutline(draft);
+provide(OUTLINE, outline);
+watch(draft, (found) => found && writeItem(local, LAST_DRAFT_KEY, found));
+
 const openIndex = computed(() => explorer.rows.findIndex((row) => row.citekey === citekey.value));
 
 // Prev and Next at 900-1199px, where the list is in a sheet: the neighbour opens by replace, as a move does.
 function neighbour(by: 1 | -1): void {
   const next = explorer.rows[openIndex.value + by];
   if (next === undefined) return;
-  void router.replace({ name: "paper", params: { citekey: next.citekey }, query: toQuery({ ...explorer.query, sel: next.citekey }) });
+  void router.replace({ name: "paper", params: { citekey: next.citekey }, query: readerQuery({ ...explorer.query, sel: next.citekey }, route.query) });
 }
 
 // Editing the list's search refetches and stays in R1, with the open paper still open.
 function typed(value: string): void {
   text.value = value;
-  const query = toQuery({ ...explorer.query, q: value, sort: value.trim() ? "match" : "citekey", desc: false, sel: citekey.value });
+  const query = readerQuery({ ...explorer.query, q: value, sort: value.trim() ? "match" : "citekey", desc: false, sel: citekey.value }, route.query);
   void router.replace({ name: "paper", params: { citekey: citekey.value }, query });
 }
 </script>
@@ -68,26 +80,36 @@ function typed(value: string): void {
     </template>
     <template #flex>
       <PaneSection pane="paper" title="Paper" lead>
-        <PaperReader :citekey="citekey">
-          <template #start>
-            <div class="flex shrink-0 flex-wrap items-center gap-1">
-              <Button variant="outline" size="sm" data-results-back @click="wayBack()">
-                <ArrowLeft aria-hidden="true" />Results
-              </Button>
-              <template v-if="layout.tier === 'medium'">
-                <Button variant="outline" size="sm" @click="shell.corpusDrawerOpen = true">
-                  <PanelLeftOpen aria-hidden="true" />{{ results }}
-                </Button>
-                <Button variant="outline" size="sm" aria-label="Previous paper" @click="neighbour(-1)">
-                  <ChevronLeft aria-hidden="true" />Prev
-                </Button>
-                <Button variant="outline" size="sm" aria-label="Next paper" @click="neighbour(1)">
-                  Next<ChevronRight aria-hidden="true" />
-                </Button>
+        <SplitPane :labels="['Paper', 'Outline']">
+          <template #first>
+            <PaperReader :citekey="citekey">
+              <template #start>
+                <div class="flex shrink-0 flex-wrap items-center gap-1">
+                  <Button variant="outline" size="sm" data-results-back @click="wayBack()">
+                    <ArrowLeft aria-hidden="true" />Results
+                  </Button>
+                  <template v-if="layout.tier === 'medium'">
+                    <Button variant="outline" size="sm" @click="shell.corpusDrawerOpen = true">
+                      <PanelLeftOpen aria-hidden="true" />{{ results }}
+                    </Button>
+                    <Button variant="outline" size="sm" aria-label="Previous paper" @click="neighbour(-1)">
+                      <ChevronLeft aria-hidden="true" />Previous
+                    </Button>
+                    <Button variant="outline" size="sm" aria-label="Next paper" @click="neighbour(1)">
+                      Next<ChevronRight aria-hidden="true" />
+                    </Button>
+                  </template>
+                </div>
               </template>
-            </div>
+              <template #end>
+                <DraftChooser v-model="draft" />
+              </template>
+            </PaperReader>
           </template>
-        </PaperReader>
+          <template #second="{ half }">
+            <OutlinePane :outline="outline" :half="half" />
+          </template>
+        </SplitPane>
       </PaneSection>
     </template>
   </ScreenLayout>

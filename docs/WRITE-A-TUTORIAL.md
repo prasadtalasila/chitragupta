@@ -1,5 +1,7 @@
 # 🧪 Write a tutorial, start to finish
 
+**Webapp twin:** [Write a draft in the webapp](web/WRITING-A-DRAFT.md).
+
 Status: **tutorial.**
 
 **Written for** anyone who wants a hands-on lesson (a lab exercise, a

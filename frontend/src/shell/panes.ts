@@ -2,11 +2,9 @@ import type { Tier } from "@/layout/tiers";
 
 import type { Screen } from "./screens";
 
-export type Pane = "corpus" | "paper" | "agent";
+export type Pane = "paper" | "agent";
 
-export const PANES: readonly Pane[] = ["corpus", "paper", "agent"];
-
-export const TITLES: Readonly<Record<Pane, string>> = { corpus: "Corpus", paper: "Paper", agent: "Agent" };
+export const PANES: readonly Pane[] = ["paper", "agent"];
 
 export function hostId(screen: Screen, tier: Tier, pane: string): string {
   return `host-${screen}-${tier}-${pane}`;

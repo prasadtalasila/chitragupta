@@ -37,15 +37,15 @@ describe("the landing at 1440px", () => {
     expectNoNumberedReference();
   });
 
-  it("offers All commands under the Continue list", async () => {
+  it("offers Topics under the Continue list, opening the corpus screen's topics table, and no Commands", async () => {
     const { router } = await landing();
-    const all = document.querySelector<HTMLAnchorElement>("[data-all-commands]")!;
-    expect(all.closest('[aria-labelledby="continue-title"]')).not.toBeNull();
-    expect(all.textContent).toBe("All commands");
-    all.click();
+    const topics = document.querySelector<HTMLAnchorElement>("[data-topics-link]")!;
+    expect(topics.closest('[aria-labelledby="continue-title"]')).not.toBeNull();
+    expect(document.querySelector("[data-all-commands]")).toBeNull();
+    topics.click();
     await vi.dynamicImportSettled();
     await settle();
-    expect(router.currentRoute.value.path).toBe("/commands");
+    expect(router.currentRoute.value.path).toBe("/corpus/topics/table");
   });
 
   it("opens a book from its row", async () => {
@@ -75,27 +75,27 @@ describe("the landing at 1440px", () => {
     treeItem(PASSING_TITLE).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await settle();
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(`Open ${PASSING_TITLE}`);
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(PASSING);
+    expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain(PASSING);
   });
 
-  it("routes the paper search's Enter to the explorer with its text, or with none", async () => {
+  it("routes the paper search's Enter to Corpus › Search with its text, or with none", async () => {
     const { router } = await landing();
     const box = document.querySelector<HTMLInputElement>('input[type="search"][aria-label^="Find a paper"]')!;
     box.value = "  twin state ";
     box.dispatchEvent(new Event("input"));
     box.form!.requestSubmit();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus?q=twin+state"));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus/search?q=twin+state"));
     await router.push("/");
     await settle();
     document.querySelector<HTMLFormElement>('form[aria-label="Find a paper"]')!.requestSubmit();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus"));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus/search"));
   });
 
   it("opens a draft from Continue, binding it only when the person chooses to", async () => {
     const { fetcher, router } = await landing();
     treeItem(FAILING_TITLE).click();
     await settle();
-    button(`Let the agent write ${FAILING_TITLE}`).click();
+    button("Agent").click();
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/draft/${FAILING}`));
     const posted = (fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope");
     expect(posted).toHaveLength(1);
@@ -106,13 +106,23 @@ describe("the landing at 1440px", () => {
     const { fetcher, router } = await landing(1440, { scope: { status: 409, body: { detail: "This draft is open for writing in another tab" } } });
     treeItem(PASSING_TITLE).click();
     await settle();
-    button(`Let the agent write ${PASSING_TITLE}`).click();
+    button("Agent").click();
     await settle();
     expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toContain("another tab");
     expect(router.currentRoute.value.path).toBe("/");
-    button("Open read-only").click();
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/draft/${PASSING}`));
+    button("Read").click();
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(`/draft/${PASSING}?mode=read`));
     expect((fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope")).toHaveLength(1);
+  });
+
+  it("opens a draft from Continue in its editor, binding nothing", async () => {
+    const { fetcher, router } = await landing();
+    treeItem(PASSING_TITLE).click();
+    await settle();
+    button("Edit").click();
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(`/draft/${PASSING}?mode=edit`));
+    await vi.waitFor(() => expect(document.querySelector("[data-edit-side] [data-editor]")).not.toBeNull());
+    expect((fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope")).toHaveLength(0);
   });
 
   it("lists each dossier's drift, a missing draft and an unreadable corpus", async () => {

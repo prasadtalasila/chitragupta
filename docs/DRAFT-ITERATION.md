@@ -1,5 +1,7 @@
 # ✍ Iterating on a draft
 
+**Webapp twin:** [Iterating on a draft in the webapp](web/DRAFT-ITERATION.md).
+
 Status: **implemented.**
 
 **If you are here to change a draft you wrote weeks ago, read the
@@ -293,11 +295,13 @@ Sections: 2. Background, 4.1 Synchronisation
 
 ### ↩ Rolling back a webapp session
 
-The webapp's agent may write one draft once you bind it, by choosing
-the draft in the top bar or answering a card *For this draft*
-([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). **Roll back…**, in the draft
-selector's popover, puts that draft back as it was at the bind: one click
-undoes everything the agent did to it since.
+The webapp's agent may write one draft once you bind it, by pressing
+**Hand to agent** in the draft's toolbar or answering a card *For this
+draft* ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). The button then becomes
+a menu, **Agent writes ▾**. Its **Roll back…** puts that draft back as it
+was at the bind: one click undoes everything the agent did to it since.
+The menu is on the bound draft's toolbar only, so open that draft first;
+the Agent pane's header names it and links to it.
 
 **At the bind.** Before the agent can write, the server takes a
 `webapp-bind-<date>-<time>-<hex>` snapshot. Unlike `dossier snapshot`,
@@ -313,7 +317,8 @@ Binding the same draft again in the same conversation reuses it.
    are written back, byte for byte.
 3. Nothing is deleted. A figure or dossier file created since the bind
    stays on disk, and the conversation lists it under what was left.
-4. The draft is gated again, and the top bar's gate mark follows.
+4. The draft is gated again, and the gate mark beside its name in the
+   Agent pane's header follows.
 
 The agent is not told. The conversation shows a rollback item, and
 **Tell the agent** fills the prompt box for you to send. A stale

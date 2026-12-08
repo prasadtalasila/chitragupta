@@ -2,12 +2,22 @@ import type { Body } from "@/api/authored";
 import type { AuthoredResult } from "@/api/generated/api/authored";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { gateLines, type Shown } from "@/actions/lines";
+import { verbOf } from "@/console/text";
 import { type ConfirmOptions, useConfirmStore } from "@/stores/confirm";
+import { useConsoleStore } from "@/stores/console";
 
 // The one way the page posts a tier-4 route: it asks the server what the write does, shows it, and posts only on the
 // dialog's primary button. Null: the person cancelled, and nothing was sent.
-export function confirmThen(route: string, body: Body, options: ConfirmOptions): Promise<AuthoredResult | null> {
-  return useConfirmStore().open(route, body, options);
+export async function confirmThen(route: string, body: Body, options: ConfirmOptions): Promise<AuthoredResult | null> {
+  let result: AuthoredResult | null;
+  try {
+    result = await useConfirmStore().open(route, body, options);
+  } catch (error) {
+    useConsoleStore().refused(verbOf(route), error);
+    throw error;
+  }
+  if (result !== null) useConsoleStore().payload(result.payload);
+  return result;
 }
 
 export function authoredShown(result: AuthoredResult, done: string): Shown {
@@ -15,5 +25,5 @@ export function authoredShown(result: AuthoredResult, done: string): Shown {
   const snapshot = result.snapshot ? [`A snapshot was taken first: ${result.snapshot}.`] : [];
   // The wrapper's schema holds the gate's shape; only its verb is a plain string there.
   const gate = result.gate ? gateLines(result.gate as GatePayload) : [];
-  return { lines: [...(notes.length ? notes : [done]), ...snapshot, ...gate], files: [] };
+  return { lines: [...(notes.length ? notes : [done]), ...snapshot, ...gate] };
 }

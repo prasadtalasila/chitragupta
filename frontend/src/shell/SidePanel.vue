@@ -27,12 +27,12 @@ watch(
 );
 
 function reset(): void {
-  layout.handle(true);
+  layout.handle(props.pane);
   panel.value!.resize(DEFAULTS[props.pane]);
-  layout.handle(false);
+  layout.handle(null);
 }
 
-defineExpose({ reset, resize: (px: number) => panel.value!.resize(px) });
+defineExpose({ reset });
 </script>
 
 <template>
@@ -42,11 +42,11 @@ defineExpose({ reset, resize: (px: number) => panel.value!.resize(px) });
     :order="order"
     size-unit="px"
     :default-size="yielded ? foldedWidth(pane) : layout.px[pane]"
-    :min-size="layout.pins[pane] ?? MINIMUMS[pane]"
+    :min-size="MINIMUMS[pane]"
     :max-size="yielded ? foldedWidth(pane) : undefined"
     collapsible
     :collapsed-size="foldedWidth(pane)"
-    @resize="(px: number) => yielded || !layout.handling || layout.resize(pane, px)"
+    @resize="(px: number) => yielded || layout.handling !== pane || layout.resize(pane, px)"
   >
     <template v-if="folded">
       <slot name="strip"><PaneStrip :pane="pane" /></slot>

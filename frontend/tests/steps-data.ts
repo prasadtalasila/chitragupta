@@ -2,7 +2,7 @@ import { vi } from "vitest";
 
 import type { DossierStatusPayload, StepsEntry, StepStage, StepTask } from "@/api/generated/draft/dossier/status";
 
-import { answer, ledgerAnswer } from "./corpus-data";
+import { answer, ledgerAnswer, searchAnswer } from "./corpus-data";
 import { served } from "./paper-dom";
 
 export const DRAFT = "content/drafts/dt-overview/survey.md";
@@ -104,7 +104,6 @@ export interface StepsPlan {
   steps?: unknown;
   outline?: unknown;
   gate?: unknown;
-  synthesis?: unknown;
   scope?: { status: number; body: unknown };
   writes?: Record<string, { status: number; body: unknown }>;
 }
@@ -146,6 +145,7 @@ const WRITTEN: Record<string, unknown> = {
   "/api/confirm": CONFIRMED,
   "/api/draft/dossier/snapshot": SNAPPED,
   "/api/draft/dossier/skeleton": SKELETONED,
+  "/api/draft/dossier/stamp": { payload: { ...ENVELOPE, verb: "draft dossier stamp", draft: DRAFT, digest: "d".repeat(64) }, snapshot: null, gate: null },
   "/api/review/agenda/accept": { payload: FILED, snapshot: null, gate: null },
   "/api/draft/references": { payload: { ...ENVELOPE, verb: "draft references", path: DRAFT, citekeys: ["k1", "k2"] }, snapshot: "webapp-37-x", gate: { ...GATE, verb: "draft gate" } },
   "/api/review/agenda": FILED,
@@ -153,6 +153,7 @@ const WRITTEN: Record<string, unknown> = {
   "/api/draft/render": RENDERED,
   "/api/draft/evidence": EVIDENCE,
   "/api/draft/diff/redline": REDLINED,
+  "/api/draft/retrieve/search/log": { payload: { ...searchAnswer("twin"), logged: "content/dossiers/dt-overview/survey/searches.md" }, snapshot: null, gate: null },
 };
 
 function pick(value: unknown, fallback: unknown) {
@@ -170,9 +171,10 @@ export function stepsServer(plan: StepsPlan = {}) {
     if (path.startsWith("/api/draft/dossier/status")) return answer({ ...stepsAnswer(), dossiers: [] });
     if (path.startsWith("/api/draft/dossier/outline")) return pick(plan.outline, OUTLINE);
     if (path.startsWith("/api/draft/gate")) return pick(plan.gate, GATE);
-    if (path.startsWith("/api/review/synthesis")) return pick(plan.synthesis, SYNTHESIS);
     if (path === "/api/agent/scope") return answer(plan.scope?.body ?? { scope: "draft" }, plan.scope?.status ?? 200);
     if (path.startsWith("/api/draft/text?")) return answer({ draft: DRAFT, text: "# Twins\n", expect: "e".repeat(64) });
+    if (path.startsWith("/api/draft/dossier/file?")) return answer({ draft: DRAFT, name: "scope.md", text: "# Scope\n", expect: "e".repeat(64) });
+    if (path.startsWith("/api/output?")) return Promise.resolve(new Response("# Agenda\n", { status: 200 }));
     if (path === "/api/draft/text") return answer({ draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: { ...GATE, verb: "draft gate" }, agent_bound: false });
     if (path.startsWith("/api/draft/style")) return answer({ ...ENVELOPE, verb: "draft style", notice: "n", warnings: [], drafts: [] });
     if (path in WRITTEN) {

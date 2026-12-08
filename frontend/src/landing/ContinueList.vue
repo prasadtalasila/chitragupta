@@ -45,7 +45,7 @@ onMounted(() => void landing.load());
           <p v-else-if="landing.state === 'ready' && !landing.drafts.length && !landing.books.length">No drafts yet. Start one from a card.</p>
         </div>
         <Button v-if="landing.state === 'error' || landing.state === 'offline'" variant="outline" size="sm" class="mt-2" @click="landing.load()">Try again</Button>
-        <DraftTree v-if="landing.drafts.length || landing.books.length" :entries="landing.drafts" :books="landing.books" mode="open" label="Drafts" @open="confirm" />
+        <DraftTree v-if="landing.drafts.length || landing.books.length" :entries="landing.drafts" :books="landing.books" label="Drafts" @open="confirm" />
       </TabsContent>
       <TabsContent value="dossiers">
         <div role="status" :aria-busy="status.driftState === 'loading' || undefined">
@@ -64,8 +64,7 @@ onMounted(() => void landing.load());
       </TabsContent>
     </Tabs>
     <div class="flex gap-4 self-start text-sm">
-      <RouterLink to="/commands" data-all-commands class="underline underline-offset-4">All commands</RouterLink>
-      <RouterLink to="/topics" data-topics-link class="underline underline-offset-4">Topics</RouterLink>
+      <RouterLink to="/corpus/topics/table" data-topics-link class="underline underline-offset-4">Topics</RouterLink>
     </div>
     <ConfirmBind v-if="chosen.draft" v-model:open="confirming" :draft="chosen.draft" :title="chosen.title" />
   </section>

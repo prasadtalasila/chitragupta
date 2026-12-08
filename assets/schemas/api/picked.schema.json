@@ -25,6 +25,15 @@
     "entry": {
       "type": "string"
     },
+    "command": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "expect": {
       "type": "string"
     }
@@ -37,6 +46,8 @@
     "added",
     "skeleton",
     "entry",
+    "command",
+    "notes",
     "expect"
   ],
   "additionalProperties": false

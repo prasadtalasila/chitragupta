@@ -57,12 +57,15 @@ function startButtons(): HTMLButtonElement[] {
 }
 
 describe("the job sheet", () => {
-  it("opens from Sync with both forms, each showing the command it will run", async () => {
+  it("opens from Sync with both forms, every option in words and no flag", async () => {
     await opened();
     expect(sheet().textContent).toContain("Sync and enrich");
-    expect([...sheet().querySelectorAll("[data-command]")].map((found) => found.textContent)).toEqual(["chitragupta corpus sync", "chitragupta enrich"]);
-    await tick(box("reparse"));
-    expect(sheet().querySelector("[data-sync-form] [data-command]")?.textContent).toBe("chitragupta corpus sync --reparse");
+    expect(sheet().querySelectorAll("[data-sync-form], [data-enrich-form]")).toHaveLength(2);
+    expect(sheet().querySelector("[data-job-started]")).toBeNull();
+    expect(sheet().textContent).toContain("Re-parse every PDF");
+    expect(sheet().textContent).toContain("Build the topic graph");
+    expect(sheet().textContent).toContain("In Docker");
+    expect(sheet().textContent).not.toMatch(/--|docling\b|topic-graph/);
     expectNoNumberedReference();
   });
 
@@ -135,9 +138,6 @@ describe("the job sheet", () => {
     target.value = "docker";
     target.dispatchEvent(new Event("change"));
     await settle();
-    expect(sheet().querySelector("[data-enrich-form] [data-command]")?.textContent).toBe(
-      "chitragupta enrich --target docker --stages seed-topics --for-draft content/drafts/dt-overview/survey.md",
-    );
     startButtons()[1]!.click();
     await settle();
     expect(posted(fetcher, "/api/enrich")).toEqual([{ target: "docker", stages: ["seed-topics"], for_draft: "content/drafts/dt-overview/survey.md" }]);
@@ -164,7 +164,7 @@ describe("a running job in the sheet", () => {
     const { fetcher, jobs } = await opened();
     jobs.view = { ...emptyView(job({ verb: "enrich", command: "python -m chitragupta.enrich --json" })), notices: ["a notice"], invalid: 2, missed: 3, stages: [{ name: "docling", status: "running", progress: { done: 1, total: 4, label: SYNC_KEY } }, { name: "embed", status: "ok", progress: null }] };
     await settle();
-    for (const words of ["python -m chitragupta.enrich --json", "docling: running", "embed: ok", "a notice", "3 earlier lines are no longer held.", "2 events could not be shown."]) expect(sheet().textContent).toContain(words);
+    for (const words of ["Running. The console shows its command.", "docling: running", "embed: ok", "a notice", "3 earlier lines are no longer held.", "2 events could not be shown."]) expect(sheet().textContent).toContain(words);
     button("Stop").click();
     await settle();
     expect(calls(fetcher, `/api/jobs/${ID}/cancel`)).toHaveLength(1);

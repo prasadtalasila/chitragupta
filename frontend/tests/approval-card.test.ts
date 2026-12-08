@@ -74,7 +74,8 @@ describe("what the approval card shows", () => {
 
   it("names the draft the conversation may write, and leaves out empty last lines", async () => {
     await pane({ pending: [approval("r1", { draft: "content/drafts/x.md", last_lines: [] })] });
-    expect(card().textContent).toContain("content/drafts/x.md");
+    expect(card().textContent).toContain("x.md");
+    expect(card().querySelector('[title="content/drafts/x.md"]')).not.toBeNull();
     expect(card().textContent).not.toContain("last lines");
   });
 

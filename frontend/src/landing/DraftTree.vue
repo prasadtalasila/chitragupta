@@ -12,15 +12,14 @@ import { useLayoutStore } from "@/stores/layout";
 import { ageOf } from "./age";
 import { buildTree, initialExpanded, type TreeNode } from "./tree";
 
-const props = defineProps<{ entries: readonly DossierEntry[]; books?: readonly BookEntry[]; mode: "open" | "choose"; chosen?: string | null; label: string }>();
-const emit = defineEmits<{ open: [draft: string, title: string]; choose: [draft: string] }>();
+const props = defineProps<{ entries: readonly DossierEntry[]; books?: readonly BookEntry[]; label: string }>();
+const emit = defineEmits<{ open: [draft: string, title: string] }>();
 
 const layout = useLayoutStore();
 const router = useRouter();
 const narrow = computed(() => layout.tier === "narrow");
-const tree = computed(() => buildTree(props.entries, props.mode === "open" ? props.books : []));
+const tree = computed(() => buildTree(props.entries, props.books));
 const expanded = ref<string[]>([]);
-const chosenNode = computed(() => (props.chosen ? ({ key: `draft:${props.chosen}` } as TreeNode) : undefined));
 
 let seeded = false;
 // Seeded once, when the tree first has groups: a reload does not undo a person's own folding.
@@ -51,8 +50,7 @@ function activate(event: CustomEvent<{ originalEvent: Event }>, node: TreeNode):
   if (node.children) {
     if (event.detail.originalEvent instanceof KeyboardEvent) toggle(node.key);
   } else if (node.kind === "book") void router.push(`/book/${node.book}`);
-  else if (props.mode === "open") emit("open", node.draft!, node.label);
-  else emit("choose", node.draft!);
+  else emit("open", node.draft!, node.label);
 }
 
 function secondary(node: TreeNode): string | null {
@@ -68,7 +66,6 @@ function secondary(node: TreeNode): string | null {
     :items="tree"
     :get-key="keyOf"
     :get-children="childrenOf"
-    :model-value="chosenNode"
     :aria-label="label"
     class="flex flex-col text-sm"
   >

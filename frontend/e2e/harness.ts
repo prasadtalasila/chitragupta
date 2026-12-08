@@ -75,19 +75,23 @@ function seedPapers(python: string, env: NodeJS.ProcessEnv, keys: readonly strin
 
 export const SAMPLE = join(ROOT, "docs", "examples", "sample-project");
 
-// A draft's Outline step: the Corpus, Paper and Agent panes side by side, which the earlier tests drive.
+// A draft's Outline step: its steps, the step and the Agent pane side by side.
 export const OUTLINE = "#/draft/content/drafts/notes.md?step=outline";
 
 // The draft screen opens only a draft with a dossier, so OUTLINE's draft is given one, recording no genre
-// so that its steps are not known and the Outline step draws its panes at every width.
+// so that its steps are not known, and a file for Read to show.
 function outlineDossier(project: string): void {
   const dossier = join(project, "content", "dossiers", "notes");
   mkdirSync(dossier, { recursive: true });
   writeFileSync(join(dossier, "scope.md"), "# Scope\n");
+  const drafts = join(project, "content", "drafts");
+  mkdirSync(drafts, { recursive: true });
+  if (!existsSync(join(drafts, "notes.md"))) writeFileSync(join(drafts, "notes.md"), "# Notes\n");
 }
 
 // `agent`: the stand-in harness the server runs, Claude Code by default. `papers`: the sample keys to seed,
-// one per rung of the passage ladder; none are seeded without it. `sample`: start from a copy of the sample
+// one per rung of the passage ladder, after `--paragraphs KEY` to give KEY paragraphs the passage search ranks;
+// none are seeded without it. `sample`: start from a copy of the sample
 // project, its drafts, dossiers and config included. `start`: the route the first page goes to once the token
 // has left the URL, a draft's Outline step by default; empty stays on the landing. `slow`: seconds the stand-in
 // `pdftotext` takes per paper, so a sync the page starts is still running when a test looks.
@@ -264,23 +268,26 @@ export async function launch(options: ServerOptions = {}): Promise<App> {
   const project = join(scratch, "a-project");
   mkdirSync(project);
   const started = startServer(project, options);
-  const url = await started.url;
-  const browser = await puppeteer.launch(
-    FIREFOX ? { browser: "firefox", executablePath: executable } : { executablePath: executable, args: ["--no-sandbox"] },
-  );
-  const problems: string[] = [];
-  const expected: string[] = [];
-  const page = await watchedPage(browser, problems, expected);
-  await page.setViewport({ width: 1440, height: 900 });
-  await page.goto(url);
-  const start = options.start ?? OUTLINE;
-  await goToStart(page, start);
-  // The Outline step's Paper pane is a lazily loaded chunk that can arrive after the heading takes focus.
-  if (start === OUTLINE) await page.waitForSelector('[data-pane="paper"]');
+  let browser: Browser | undefined;
   const close = async () => {
-    await browser.close();
+    await browser?.close();
     await stop(started.server);
     rmSync(scratch, { recursive: true, force: true });
   };
-  return { server: started.server, project, browser, page, url, problems, expected, close };
+  try {
+    const url = await started.url;
+    browser = await puppeteer.launch(
+      FIREFOX ? { browser: "firefox", executablePath: executable } : { executablePath: executable, args: ["--no-sandbox"] },
+    );
+    const problems: string[] = [];
+    const expected: string[] = [];
+    const page = await watchedPage(browser, problems, expected);
+    await page.setViewport({ width: 1440, height: 900 });
+    await page.goto(url);
+    await goToStart(page, options.start ?? OUTLINE);
+    return { server: started.server, project, browser, page, url, problems, expected, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
 }

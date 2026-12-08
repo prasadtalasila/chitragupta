@@ -12,7 +12,7 @@ import { useLayoutStore } from "@/stores/layout";
 import { usePaperStore } from "@/stores/paper";
 
 import { promptBox, SESSION } from "./agent-dom";
-import { mountWithApp, OUTLINE, stubResizeObserver, unmountAll } from "./helpers";
+import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { articles, FACTORY, key, OVERVIEW, PAPERS, reader, served, settle, stubPage } from "./paper-dom";
 
 const CARD: ApprovalEvent = {
@@ -71,7 +71,7 @@ async function shellAt(width: number, citekey = OVERVIEW) {
   agent.$patch({ session: { ...SESSION } });
   useConnectionStore().link = "connected";
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
-  await router.push(`${OUTLINE}&paper=${citekey}`);
+  await router.push(`/paper/${citekey}`);
   await frame();
   return { agent, router };
 }
@@ -192,7 +192,7 @@ describe("Ask agent in the shell", () => {
     askButtons().find((button) => articles()[0]?.contains(button))?.click();
     await frame();
     expect(router.currentRoute.value.query.pane).toBe("agent");
-    expect(router.currentRoute.value.query.paper).toBe(OVERVIEW);
+    expect(router.currentRoute.value.path).toBe(`/paper/${OVERVIEW}`);
     expect(document.activeElement).toBe(promptBox());
   });
 
@@ -209,7 +209,7 @@ describe("Ask agent in the shell", () => {
   });
 
   it("restores a collapsed Agent strip", async () => {
-    localStorage.setItem("chitragupta.layout.draft.agent.collapsed", "true");
+    localStorage.setItem("chitragupta.layout.reader.agent.collapsed", "true");
     await shellAt(1440);
     expect(useLayoutStore().collapsed.agent).toBe(true);
     (articles()[0] as HTMLElement).focus();
