@@ -349,6 +349,7 @@ four is `review`.
 | A significant result with its effect size, and a null result with its power | §7 | detectable: "significant" with only a p-value beside it, "no significant difference" | `EffectSize`: no (`review`): the repair is evidence. Where `Journals.Significant` reports the same word, that finding is kept |
 | A gap names what is unknown: not "little is known", "remains poorly understood" | §7 | detectable | `VagueGap`: no (`review`) |
 | Each body section uses at least one of the author's key terms | §3 | detectable, given `scope.md`'s `key_terms` field; skipped when it is empty | `KeyTermsAbsent`: no (`review`): a section may rightly stand apart, so a person decides whether it serves the argument |
+| A textbook section that introduces a glossary term closes with a Check yourself block | [textbook genre](writing-standards/genres/textbook-chapter.md) | detectable, given `scope.md`'s `## Glossary`; textbook chapters only, apparatus sections skipped | `SectionNoCheck`: no (`review`): a section may rightly need no check |
 | The draft ends on a concrete next question, not "more research is needed" | §7 | detectable in the last section | `WeakEnding`: no (`review`) |
 | Sources are not the subjects of a paragraph's sentences | §11 | detectable: two or more sentences in a paragraph opening with a citation | `CitationAsSubject`: no (`review`): a two-author contrast is legitimate |
 | Main clause early | §4 | **no: length is a score** | not checked |

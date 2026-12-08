@@ -110,6 +110,10 @@ An engineer joining a digital-twin project who has read none of the corpus.
   return flow that exists but is carried by a person.
 ```
 
+In a textbook chapter, `draft style` also reads the glossary to find the
+body section where each term first appears, and reports one that closes
+with no Check yourself block (`SectionNoCheck`).
+
 **The argument fields** are five bullets in the header block, shipped
 empty: `problem.condition`, `problem.consequence`, `question`,
 `key_terms` and `objections`. They are yours: no skill writes them,

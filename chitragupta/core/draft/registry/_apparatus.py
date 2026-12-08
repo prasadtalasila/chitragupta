@@ -7,7 +7,7 @@ from pathlib import Path
 from chitragupta.core.draft import apparatus, spec
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line
 
-# Self-checks join this when their block has a fixed shape.
+# Self-checks are reported per section by `draft style`, not here.
 REQUIRED = (apparatus.OBJECTIVES, apparatus.SUMMARY, apparatus.EXERCISES)
 
 

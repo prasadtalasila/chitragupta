@@ -7,6 +7,7 @@ from chitragupta.core.draft.style_acronym_case import findings as acronym_case_f
 from chitragupta.core.draft.style_acronym_drift import findings as acronym_drift_findings
 from chitragupta.core.draft.style_argument import findings as argument_findings
 from chitragupta.core.draft.style_bare_citekeys import findings as bare_citekey_findings
+from chitragupta.core.draft.style_check_blocks import findings as check_block_findings
 from chitragupta.core.draft.style_equations import findings as equation_findings
 from chitragupta.core.draft.style_figures import findings as figure_findings
 from chitragupta.core.draft.style_headings import findings as heading_findings
@@ -30,6 +31,7 @@ PYTHON_CHECKS = (
     bare_citekey_findings,
     argument_findings,
     key_term_findings,
+    check_block_findings,
 )
 
 # Which rule to keep for a BCP-47 tag. An unknown tag disables dialect
