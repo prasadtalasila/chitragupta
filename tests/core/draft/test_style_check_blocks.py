@@ -106,3 +106,12 @@ def test_a_survey_is_not_checked(isolated_config):
 
 def test_style_rules_runs_it():
     assert style_check_blocks.findings in style_rules.PYTHON_CHECKS
+
+
+def test_a_term_split_across_a_line_wrap_counts(isolated_config):
+    body = (
+        "## One\n\nThe digital\ntwin closes both arrows.\n\n"
+        + BLOCK
+        + "\n## Two\n\nA digital twin.\n"
+    )
+    assert matches(make(isolated_config, body)) == []

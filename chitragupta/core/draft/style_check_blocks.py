@@ -30,7 +30,8 @@ _ACRONYM = re.compile(r"^(?P<name>.+?)\s*\((?P<acronym>[^()]+)\)$")
 def _pattern(term: str) -> "re.Pattern[str]":
     found = _ACRONYM.match(term)
     name, acronym = (found["name"], found["acronym"]) if found else (term, None)
-    spelled = rf"(?i:{re.escape(name)}(?:e?s)?)"
+    words = r"\s+".join(re.escape(word) for word in name.split())
+    spelled = rf"(?i:{words}(?:e?s)?)"
     if acronym:
         spelled += rf"|{re.escape(acronym)}s?"
     return re.compile(rf"(?<![\w-])(?:{spelled})(?![\w-])")

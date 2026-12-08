@@ -150,8 +150,6 @@ def _pandoc_command(
         # a no-op for other writers, so safe unconditionally.
         "--lua-filter",
         str(config.shipped("assets", "pandoc", "breakable_inline_code.lua")),
-        "--lua-filter",
-        str(_check_blocks.FILTER),
     ]
     # A deferred standalone render names its own style (the template default
     # is author-year `plainnat`): IEEEtran with compressed numeric natbib,
@@ -202,7 +200,7 @@ def _pandoc_command(
     # Check yourself box rides the same way, only for a draft with a block.
     cmd += _floats.preamble_args(
         output_format, fragment, figure_refs, out_path.parent
-    ) + _check_blocks.preamble_args(output_format, fragment, has_check_block, out_path.parent)
+    ) + _check_blocks.pandoc_args(output_format, fragment, has_check_block, out_path.parent)
     if output_format in _LATEX_BOUND:  # pragma: no cover-windows
         cmd += ["--variable", _LONGTABLE_CAPTION_WIDTH]
     env = None

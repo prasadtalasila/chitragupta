@@ -1,6 +1,6 @@
 # TB-4: Check yourself blocks in textbook chapters
 
-Status: **designed, unbuilt.** Written 2026-12-08, for
+Status: **built, in review.** Written 2026-12-08, for
 [issue 1132](https://github.com/prasadtalasila/chitragupta/issues/1132),
 part of [epic 1128](https://github.com/prasadtalasila/chitragupta/issues/1128).
 
