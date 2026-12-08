@@ -79,6 +79,9 @@ from skill_commands import (  # noqa: E402
     skill_files,
 )
 
+# ai-images writes an image and no draft, so it has nothing for Tier 2 to gate.
+NO_TIER2 = {"ai-images"}
+
 EXAMPLES = REPO_ROOT / "docs" / "examples"
 BASE_URL = os.environ.get("BASE_URL", "http://127.0.0.1:18080/v1")
 LOCAL_MODEL = os.environ.get("MODEL", "qwen3.6-35b-a3b")
@@ -1266,9 +1269,7 @@ def _check_flag_guards(tmp: Path) -> None:
     busy = argparse.Namespace(source=REPO_ROOT, jobs=3, base_url=[BASE_URL], harness=["codex"])
     assert check_args(busy) is None and jobs_warning(busy), "3 jobs on 1 server warns"
     assert not jobs_warning(good), "1 job on 1 server is quiet"
-    assert set(TIER2_TASKS) == set(USER_SKILLS) - {"figure-drawer"} or set(TIER2_TASKS) == set(
-        USER_SKILLS
-    ), "every user skill has a Tier 2 task"
+    assert set(TIER2_TASKS) == set(USER_SKILLS) - NO_TIER2, "no Tier 2 task missing"
     for name, task in TIER2_TASKS.items():
         assert task.after is None or task.after in TIER2_TASKS, f"{name} runs after a task"
 
@@ -1322,7 +1323,7 @@ def parse(argv) -> argparse.Namespace:
     args.source = args.source.resolve()
     args.base_url = args.base_url or [BASE_URL]
     args.harness = args.harness or list(HARNESSES)
-    args.skill = args.skill or list(USER_SKILLS)
+    args.skill = args.skill or [s for s in USER_SKILLS if args.tier != 2 or s not in NO_TIER2]
     return args
 
 
