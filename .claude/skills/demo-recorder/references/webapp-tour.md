@@ -5,7 +5,7 @@
 | `frontend/node_modules` (`npm ci` in `frontend/`) and a built webapp (`npm run build`) | puppeteer-core, vitest and the e2e harness the tour reuses |
 | chrome-headless-shell | the browser; `npm run e2e:browser` in `frontend/` installs the pinned one, or pass any as `CHROME_PATH` |
 | a venv with the enrich extra | the server and the tour's `enrich --stages embed`; pass it as `CHITRAGUPTA_PYTHON` |
-| ffmpeg | frames to MP4, WebM and GIF |
+| ffmpeg | frames to the master MP4, MP4, WebM and GIF |
 
 `scripts/webapp_tour.test.ts` is the tour, a vitest file that imports
 `frontend/e2e/harness.ts` and `docs-shots.ts`: it starts the webapp on a
@@ -21,7 +21,8 @@ still screen costs nothing; waits on the server (a verbatim scan, a
 render, a sync) play four times faster and say so in the caption.
 
 `TOUR_PACE=0.2` shortens every pause for a quick dry run. Each run
-writes `$OUT/frames-<size>/` and `$OUT/webapp-<size>.{mp4,webm,gif}`
-(the GIF scaled to 704 wide at 6 fps), and prints each file's length and
-size. The desktop tour runs about 3.5 minutes; the narrow one, which
-covers only what its tabs change, about 1.5.
+writes `$OUT/frames-<size>/` and `$OUT/webapp-<size>.master.mp4`, then
+`scripts/encode.sh` makes `webapp-<size>.{mp4,webm,gif}` from them and
+prints each file's length and size. The desktop tour runs about 3.5
+minutes; the narrow one, which covers only what its tabs change, about
+1.5.

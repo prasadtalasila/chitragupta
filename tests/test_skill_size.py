@@ -46,7 +46,7 @@ BUDGET = {
         "dispatch packets, transcription and commands remain, and the target is "
         "a guideline (plans/1091-skill-shrink.md, Decision 1)",
     ),
-    "demo-recorder": (6_000, None),
+    "demo-recorder": (5_000, None),
     "draft-reviser": (
         24_000,
         "#1272: +500 to read outline.md's picks: as evidence the person chose. "

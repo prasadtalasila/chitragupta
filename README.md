@@ -31,10 +31,12 @@ against it. This does the same to citations.
 
 <!-- markdownlint-disable-next-line MD033 -->
 <p align="center">
-<img src="docs/images/demo.svg" alt="Animated terminal recording: syncing
-the corpus, discovering its topics, reading a gate-passed draft and its
-dossier, and running the review agenda, against the committed sample
-project." width="840">
+<img src="docs/images/demo.gif" alt="Animated recording: the webapp
+opens a draft of the sample project, gates it, works its outline,
+retrieval and review steps, hands it to an agent, browses the corpus and
+its topics, and syncs; then a terminal runs the same pipeline's
+commands, from corpus sync and topic discovery to the citation gate and
+the review aids." width="704">
 </p>
 
 ---

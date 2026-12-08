@@ -27,6 +27,9 @@ def _drawn_width(path: Path) -> float:
         with path.open("rb") as image:
             pixels = struct.unpack(">I", image.read(24)[16:20])[0]
         return pixels
+    if path.suffix == ".gif":
+        with path.open("rb") as image:
+            return struct.unpack("<H", image.read(8)[6:8])[0]
     head = path.read_text(encoding="utf-8")[:4000]
     max_width = re.search(r"max-width:\s*([\d.]+)px", head)
     if max_width:

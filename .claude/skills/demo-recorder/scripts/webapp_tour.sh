@@ -14,7 +14,7 @@
 set -euo pipefail
 
 LAYOUT=${1:?desktop or narrow}
-OUT=$(mkdir -p "${2:?an output folder outside the checkout}" && cd "$2" && pwd)
+OUT=$(mkdir -p "${2:?the recordings folder}" && cd "$2" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE" && git rev-parse --show-toplevel)
 FRAMES="$OUT/frames-$LAYOUT"
@@ -24,11 +24,5 @@ NAME="webapp-$LAYOUT"
 
 ffmpeg -loglevel error -y -f concat -safe 0 -i "$FRAMES/frames.txt" \
   -vf "fps=25,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p" \
-  -c:v libx264 -crf 26 -preset slow -movflags +faststart "$OUT/$NAME.mp4"
-ffmpeg -loglevel error -y -i "$OUT/$NAME.mp4" -c:v libvpx-vp9 -b:v 0 -crf 40 -row-mt 1 "$OUT/$NAME.webm"
-ffmpeg -loglevel error -y -i "$OUT/$NAME.mp4" \
-  -vf "fps=6,scale=704:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" \
-  "$OUT/$NAME.gif"
-for file in "$OUT/$NAME".{mp4,webm,gif}; do
-  printf '%s  %ss  %s bytes\n' "$file" "$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$file")" "$(stat -c %s "$file")"
-done
+  -c:v libx264 -crf 18 -preset slow -movflags +faststart "$OUT/$NAME.master.mp4"
+bash "$HERE/encode.sh" "$OUT/$NAME" "$FRAMES/frames.txt"
