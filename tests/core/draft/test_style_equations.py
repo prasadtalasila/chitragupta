@@ -1,5 +1,5 @@
 from chitragupta.core.draft import style_equations
-from tests.conftest import draft_with
+from tests.conftest import REPO_ROOT, draft_with
 
 EQUATION = "<!-- equation: energy -->\n<!-- math -->\n```\nE = m * c^2\n```\n"
 
@@ -95,3 +95,94 @@ class TestFindingShape:
         fragment = tmp_path / "chapter.tex"
         fragment.write_text("\\[E = mc^2\\]\n", encoding="utf-8")
         assert style_equations.findings(fragment) == []
+
+
+SAMPLE_CHAPTER = (
+    REPO_ROOT
+    / "docs"
+    / "examples"
+    / "sample-project"
+    / "content"
+    / "drafts"
+    / "dt-overview"
+    / "staleness-chapter.md"
+)
+
+PRE_FIX_DEFINITIONS = (
+    "## 3.2 Definitions\n\n"
+    "Let a reading be a pair \\(v, t_w\\): a value and the time it was\n"
+    "written. A reader at time \\(t_r\\) observes **staleness**\n"
+    "\\(s = t_r - t_w\\). A **staleness budget** \\(B\\) is the largest \\(s\\) a\n"
+    "given decision tolerates; a reading with \\(s > B\\) is **stale for that\n"
+    "decision**.\n"
+)
+
+PRE_FIX_BUDGET = (
+    "## 3.4 Worked example: choosing a budget\n\n"
+    "therefore tolerate at most \\(10 - 4 = 6\\,\\text{s}\\) between the jam\n"
+)
+
+
+def delimiter_findings(found: list[dict]) -> list[dict]:
+    return [f for f in found if f["rule"] == "chitragupta.TexMathDelimiter"]
+
+
+class TestTexMathDelimiters:
+    def test_the_sample_chapters_inline_math_is_reported_per_span(self, tmp_path):
+        found = delimiter_findings(
+            style_equations.findings(draft_with(PRE_FIX_DEFINITIONS, tmp_path))
+        )
+        assert [(f["line"], f["match"]) for f in found] == [
+            (3, "\\(v, t_w\\)"),
+            (4, "\\(t_r\\)"),
+            (5, "\\(s = t_r - t_w\\)"),
+            (5, "\\(B\\)"),
+            (5, "\\(s\\)"),
+            (6, "\\(s > B\\)"),
+        ]
+
+    def test_the_message_names_the_dollar_form_and_the_standard(self, tmp_path):
+        found = delimiter_findings(style_equations.findings(draft_with(PRE_FIX_BUDGET, tmp_path)))
+        assert found[0]["line"] == 3
+        assert found[0]["message"].startswith("Write `$10 - 4 = 6\\,\\text{s}$`, not")
+        assert "mathematics.md §12" in found[0]["message"]
+        assert found[0]["repair"] == "edit"
+
+    def test_inline_math_may_run_onto_the_next_line(self, tmp_path):
+        body = "# S\n\nwith \\(s =\nt_r\\) here.\n"
+        found = delimiter_findings(style_equations.findings(draft_with(body, tmp_path)))
+        assert [f["line"] for f in found] == [3]
+        assert "`$s = t_r$`" in found[0]["message"]
+
+    def test_a_blank_line_ends_the_search_for_a_closer(self, tmp_path):
+        body = "# S\n\nan escaped \\( paren.\n\nAnother \\) paragraph.\n"
+        assert delimiter_findings(style_equations.findings(draft_with(body, tmp_path))) == []
+
+    def test_displayed_tex_math_names_the_double_dollar_form(self, tmp_path):
+        body = "# S\n\nThe law:\n\n\\[\nm(t) = m_0 - k\\,t\n\\]\n"
+        found = delimiter_findings(style_equations.findings(draft_with(body, tmp_path)))
+        assert [f["line"] for f in found] == [5]
+        assert "`$$m(t) = m_0 - k\\,t$$`" in found[0]["message"]
+
+    def test_escaped_brackets_around_words_are_markdown_not_math(self, tmp_path):
+        body = "# S\n\nThe source writes \\[sic\\] and \\[1\\] here.\n"
+        assert delimiter_findings(style_equations.findings(draft_with(body, tmp_path))) == []
+
+    def test_code_spans_fences_and_comments_are_not_prose(self, tmp_path):
+        body = (
+            "# S\n\nWrite `\\(x\\)` in a `.tex` draft.\n\n"
+            "```latex\n\\(y\\) and \\[z = 1\\]\n```\n\n"
+            "<!-- \\(w\\) -->\n"
+        )
+        assert delimiter_findings(style_equations.findings(draft_with(body, tmp_path))) == []
+
+    def test_an_escaped_backslash_opens_nothing(self, tmp_path):
+        body = "# S\n\nA path C:\\\\(x\\) stays.\n"
+        assert delimiter_findings(style_equations.findings(draft_with(body, tmp_path))) == []
+
+    def test_dollar_math_is_clean(self, tmp_path):
+        body = "# S\n\nA reader observes $s = t_r - t_w$, and\n\n$$B = 4\\,\\text{s}$$\n"
+        assert delimiter_findings(style_equations.findings(draft_with(body, tmp_path))) == []
+
+    def test_the_committed_sample_chapter_is_clean(self):
+        assert delimiter_findings(style_equations.findings(SAMPLE_CHAPTER)) == []

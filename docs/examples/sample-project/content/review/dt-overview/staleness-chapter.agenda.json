@@ -4,7 +4,7 @@
   "verb": "review agenda",
   "draft": "content/drafts/dt-overview/staleness-chapter.md",
   "command": "python -m chitragupta.review agenda content/drafts/dt-overview/staleness-chapter.md --json",
-  "version": "7.6.1",
+  "version": "9.3.0",
   "view": "report",
   "sources": {
     "aids": {
@@ -84,7 +84,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "chitragupta.Just: 'just' (1x)",
+      "summary": "chitragupta.Just: `just` (1x)",
       "detail": {
         "message": "'just' -- adverb or adjective? Only the adverb is a defect marker (WRITING-STANDARDS.md \u00a72, \u00a79).",
         "severity": "suggestion",
@@ -102,7 +102,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "`[@sample_dt_factory_2022]` scores weak: Field studies report that the costly failures are precisely the quiet ones, wher",
+      "summary": "`[@sample_dt_factory_2022]` scores weak: `Field studies report that the costly failures are precisely the quiet ones, wher`",
       "detail": {
         "band": "weak",
         "score": 0.25,
@@ -121,7 +121,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "`[@sample_dt_sync_2023]` scores weak: Field studies report that the costly failures are precisely the quiet ones, wher",
+      "summary": "`[@sample_dt_sync_2023]` scores weak: `Field studies report that the costly failures are precisely the quiet ones, wher`",
       "detail": {
         "band": "weak",
         "score": 0.25,
@@ -140,7 +140,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "`[@sample_dt_factory_2022]` scores weak: Staleness is the age of a value at the moment it is used; a budget turns a decis",
+      "summary": "`[@sample_dt_factory_2022]` scores weak: `Staleness is the age of a value at the moment it is used; a budget turns a decis`",
       "detail": {
         "band": "weak",
         "score": 0.25,
@@ -165,7 +165,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "`[@sample_dt_sync_2023]` scores weak: Staleness is the age of a value at the moment it is used; a budget turns a decis",
+      "summary": "`[@sample_dt_sync_2023]` scores weak: `Staleness is the age of a value at the moment it is used; a budget turns a decis`",
       "detail": {
         "band": "weak",
         "score": 0.21428571428571427,

@@ -14,3 +14,4 @@
 | 3.5 What a stale read must do |  |
 | Exercises |  |
 | Summary | `sample_dt_sync_2023`, `sample_dt_factory_2022` |
+| References |  |

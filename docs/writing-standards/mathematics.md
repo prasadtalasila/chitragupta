@@ -6,8 +6,9 @@ Status: **reference.** An element file of the
 Assumes the core, §1–9 of [WRITING-STANDARDS.md](../WRITING-STANDARDS.md).
 This file holds §12, under the number it had in the core, so a
 citation reads `docs/writing-standards/mathematics.md` §12.
-`chitragupta/core/draft/style_equations.py` reports its numbered-equation part as
-`draft style` findings, and `render` reports its `[math]` warnings.
+`chitragupta/core/draft/style_equations.py` reports its numbered-equation part
+and its delimiter rule as `draft style` findings, and `render` reports its
+`[math]` warnings.
 
 ## 🔢 12. Mathematics
 
@@ -23,6 +24,15 @@ use either, but only one of them per quantity, and consistently.
 A `.tex` draft (`thesis-chapter-writer`'s) writes `\(…\)` and `\[…\]`
 directly and has no third option; the rest of this section still applies
 to it.
+
+**A Markdown draft never writes `\(…\)` or `\[…\]`.** Pandoc's Markdown
+reader reads each of those backslashes as an escape, so the pdf and the
+webapp's Read view print the mathematics as plain text: `\(s = t_r - t_w\)`
+comes out as "(s = t_r - t_w)", subscripts shown as underscores. Write
+`$s = t_r - t_w$` and `$$…$$` instead. `draft style` reports each pair as
+`chitragupta.TexMathDelimiter`, naming the line and the `$` form to write;
+a `\[…\]` pair with no math sign in it is left alone, since `\[sic\]` is
+how Markdown escapes a bracket.
 
 The failure is invisible in the draft and appears only downstream.
 Pandoc's Markdown reader turns a code span into `\texttt{}` and escapes

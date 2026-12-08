@@ -1,9 +1,10 @@
 {
   "notice": "Review aid, not a gate. This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's \"Layer 4: the review layer\".",
   "aid": "support",
+  "verb": "review support",
   "draft": "content/drafts/dt-overview/staleness-chapter.md",
-  "command": "python -m chitragupta.review support content/drafts/dt-overview/staleness-chapter.md --write",
-  "version": "6.166.1",
+  "command": "python -m chitragupta.review support content/drafts/dt-overview/staleness-chapter.md --write --json",
+  "version": "9.3.0",
   "scored": 0,
   "unscoreable": {
     "sample_dt_factory_2022": "the source's passages carry no readable text to score against (page-level only)",
@@ -42,5 +43,6 @@
       "score": 0.0,
       "note": "the source's passages carry no readable text to score against (page-level only)"
     }
-  ]
+  ],
+  "notes": []
 }

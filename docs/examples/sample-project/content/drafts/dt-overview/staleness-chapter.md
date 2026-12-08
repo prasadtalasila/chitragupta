@@ -22,19 +22,19 @@ honesty: knowing, at every read, how old a value is.
 
 ## 3.2 Definitions
 
-Let a reading be a pair \(v, t_w\): a value and the time it was
-written. A reader at time \(t_r\) observes **staleness**
-\(s = t_r - t_w\). A **staleness budget** \(B\) is the largest \(s\) a
-given decision tolerates; a reading with \(s > B\) is **stale for that
+Let a reading be a pair $v, t_w$: a value and the time it was
+written. A reader at time $t_r$ observes **staleness**
+$s = t_r - t_w$. A **staleness budget** $B$ is the largest $s$ a
+given decision tolerates; a reading with $s > B$ is **stale for that
 decision**. Staleness is a property of a read, not of a value: the same
 reading can be fresh for a daily report and stale for a safety stop.
 
 ## 3.3 Worked example: one sensor, two decisions
 
 A temperature reading is written at 09:00:00. A control loop with
-\(B = 2\,\text{s}\) reads at 09:00:03: \(s = 3\,\text{s} > B\), stale
+$B = 2\,\text{s}$ reads at 09:00:03: $s = 3\,\text{s} > B$, stale
 -- the loop must fall back to its safe action. A shift report with
-\(B = 15\,\text{min}\) reads at 09:04:00: \(s = 4\,\text{min} < B\),
+$B = 15\,\text{min}$ reads at 09:04:00: $s = 4\,\text{min} < B$,
 fresh -- the same value serves both readers differently, which is why
 the budget belongs to the decision.
 
@@ -47,10 +47,10 @@ report's budget by five minutes.)
 
 A packaging line stops safely within 4 s of a jam signal, and a jammed
 line damages product after roughly 10 s. The decision "stop on jam" can
-therefore tolerate at most \(10 - 4 = 6\,\text{s}\) between the jam
+therefore tolerate at most $10 - 4 = 6\,\text{s}$ between the jam
 occurring and the decision seeing it. If sensing and transport already
 consume up to 2 s, the staleness budget for the jam signal is
-\(B = 4\,\text{s}\). The number came from the decision's physics, not
+$B = 4\,\text{s}$. The number came from the decision's physics, not
 from how often the network happens to deliver.
 
 ## 3.5 What a stale read must do
@@ -66,8 +66,8 @@ one timestamp per reading.
 
 ## Exercises
 
-1. A reading carries \(t_w\) from a device whose clock runs 3 s ahead
-   of the reader's. What does naive \(s = t_r - t_w\) report for a
+1. A reading carries $t_w$ from a device whose clock runs 3 s ahead
+   of the reader's. What does naive $s = t_r - t_w$ report for a
    just-written value, and what could go wrong at a 2 s budget?
 2. Extend the marked-read rule to a twin aggregating five sensors:
    propose and defend a definition of the aggregate's staleness.

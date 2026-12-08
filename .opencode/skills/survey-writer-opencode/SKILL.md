@@ -210,7 +210,9 @@ If asked what bears on a survey, read
    - **A caption line directly below the marker**, and
      `<!-- figureref: <name> -->` where the prose points at it.
 
-   A quantity follows `docs/writing-standards/mathematics.md` §12. To
+   A quantity follows `docs/writing-standards/mathematics.md` §12.
+   In Markdown, inline math is `$…$`, never
+   `\(…\)`. To
    number an equation, put `<!-- equation: <id> -->` above its
    `<!-- math -->` block and `<!-- equationref: <id> -->` in the
    sentence that explains it. Before adding a figure or numbering an

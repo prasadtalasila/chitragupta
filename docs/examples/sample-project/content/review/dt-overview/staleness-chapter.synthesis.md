@@ -3,8 +3,8 @@
 > **Review aid, not a gate.** This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's "Layer 4: the review layer".
 
 - Draft: `content/drafts/dt-overview/staleness-chapter.md`
-- Command: `python -m chitragupta.review synthesis content/drafts/dt-overview/staleness-chapter.md --write`
-- chitragupta 6.166.1
+- Command: `python -m chitragupta.review synthesis content/drafts/dt-overview/staleness-chapter.md --write --json`
+- chitragupta 9.3.0
 
 ## How to read this
 

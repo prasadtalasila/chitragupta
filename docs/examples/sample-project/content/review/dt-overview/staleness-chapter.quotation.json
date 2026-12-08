@@ -1,10 +1,12 @@
 {
   "notice": "Review aid, not a gate. This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's \"Layer 4: the review layer\".",
   "aid": "quotation",
+  "verb": "review quotation",
   "draft": "content/drafts/dt-overview/staleness-chapter.md",
-  "command": "python -m chitragupta.review quotation content/drafts/dt-overview/staleness-chapter.md --write",
-  "version": "6.179.0",
+  "command": "python -m chitragupta.review quotation content/drafts/dt-overview/staleness-chapter.md --write --json",
+  "version": "9.3.0",
   "universe": "checked",
+  "prose_universe": "no-prose-quotes",
   "quotes_total": 2,
   "found": 0,
   "absent": 0,
@@ -18,7 +20,8 @@
       "pages": [],
       "reason": "no reading-ordered passages -- only page-level text",
       "index": 1,
-      "of": 1
+      "of": 1,
+      "origin": "dossier"
     },
     {
       "id": "96ff258b3e52",
@@ -28,8 +31,10 @@
       "pages": [],
       "reason": "no reading-ordered passages -- only page-level text",
       "index": 1,
-      "of": 1
+      "of": 1,
+      "origin": "dossier"
     }
   ],
-  "findings": []
+  "findings": [],
+  "notes": []
 }
