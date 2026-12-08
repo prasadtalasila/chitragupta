@@ -39,6 +39,14 @@ function rollback(): RollbackEvent {
   }) as RollbackEvent;
 }
 
+function text(delta: string): AgentEvent {
+  return event({ kind: "text", delta });
+}
+
+function command(): AgentEvent {
+  return event({ kind: "command", call: "toolu_1", tool: "Edit", subject: DRAFT });
+}
+
 function run(...events: AgentEvent[]): Conversation {
   const state = emptyConversation();
   for (const each of events) applyEvent(state, each);
@@ -101,6 +109,25 @@ describe("the gate", () => {
     expect(unbound.session?.binding).toBeNull();
     expect(kinds(unbound)).toEqual(["gate"]);
     expect(kinds(run(gate(true)))).toEqual(["gate"]);
+  });
+
+  it("keeps streaming text in one block and puts the gates it interrupted after it", () => {
+    const state = run(session(bound(DRAFT)), text("One se"), gate(true), gate(false), text("ntence made precise."));
+    expect(kinds(state)).toEqual(["text", "gate", "gate"]);
+    expect(state.items[0]).toMatchObject({ kind: "text", text: "One sentence made precise." });
+  });
+
+  it("keeps a gate after the command it followed", () => {
+    const state = run(session(bound(DRAFT)), text("Before."), command(), gate(true), text("After."));
+    expect(kinds(state)).toEqual(["text", "command", "gate", "text"]);
+    const streaming = run(session(bound(DRAFT)), command(), text("Wri"), gate(true), text("ting."));
+    expect(kinds(streaming)).toEqual(["command", "text", "gate"]);
+    expect(streaming.items[1]).toMatchObject({ text: "Writing." });
+  });
+
+  it("starts a new block after a gate once the text it interrupted has closed", () => {
+    const state = run(session(bound(DRAFT)), text("Done."), event({ kind: "turn_end", stop: "end_turn", session_id: "s1", resume: null }), gate(true), text("Next."));
+    expect(kinds(state)).toEqual(["text", "end", "gate", "text"]);
   });
 });
 

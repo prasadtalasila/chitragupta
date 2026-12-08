@@ -61,8 +61,10 @@ function base(event: AgentEvent): Base {
   return { key: event.seq, agent: event.agent };
 }
 
-function lastOf(state: Conversation, agent: string | null): Item | undefined {
-  return state.items.findLast((item) => item.agent === agent);
+// A gate arrives whenever its check ends, so text still streaming when it lands keeps going above it.
+function streamingText(state: Conversation, agent: string | null): Extract<Item, { kind: "text" }> | undefined {
+  const last = state.items.findLast((item) => item.agent === agent && item.kind !== "gate");
+  return last?.kind === "text" && last.open ? last : undefined;
 }
 
 function closeText(state: Conversation): void {
@@ -122,8 +124,8 @@ const HANDLERS: Handlers = {
     if (!held) state.items.push({ ...base(event), kind: "prompt", turn: event.turn, text: event.text });
   },
   text(state, event) {
-    const last = lastOf(state, event.agent);
-    if (last?.kind === "text" && last.open) last.text += event.delta;
+    const last = streamingText(state, event.agent);
+    if (last) last.text += event.delta;
     else state.items.push({ ...base(event), kind: "text", text: event.delta, open: true });
   },
   command(state, event) {
