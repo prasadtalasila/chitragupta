@@ -1,0 +1,72 @@
+"""The security log: every approval decision, answer, run and hook failure,
+one JSON line each, in the project's private runtime folder (#1435)."""
+
+import json
+import os
+from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+
+from chitragupta.core import webapp_runtime
+from chitragupta.core.policy.actions import Action, Command, ReadFile, WriteFile
+
+LOG_FILE = webapp_runtime.SECURITY_LOG
+ROTATED = "security.1.jsonl"
+ROTATE_AT = 10 * 1024 * 1024
+MAX_FIELD = 4096
+VERSION = 1
+
+
+def path(root: Path, environ: Mapping[str, str] | None = None) -> Path:
+    return webapp_runtime.folder(root, environ) / LOG_FILE
+
+
+def _cut(text: str) -> tuple[str, bool]:
+    return (text[:MAX_FIELD], True) if len(text) > MAX_FIELD else (text, False)
+
+
+def call(actions: Sequence[Action], tool: str) -> dict:
+    """What the agent asked to do, each value cut to `MAX_FIELD` characters."""
+    found: dict = {"tool": tool}
+    truncated = False
+    named = []
+    for action in actions:
+        if isinstance(action, Command):
+            found["line"], cut = _cut(action.line)
+            truncated |= cut
+        elif isinstance(action, ReadFile | WriteFile):
+            text, cut = _cut(action.path)
+            truncated |= cut
+            named.append(text)
+    if len(named) == 1:
+        found["path"] = named[0]
+    elif named:
+        found["paths"] = named
+    found["truncated"] = truncated
+    return found
+
+
+def _rotate(log: Path) -> None:
+    try:
+        if log.stat().st_size >= ROTATE_AT:
+            os.replace(log, log.with_name(ROTATED))
+    except FileNotFoundError:
+        pass
+
+
+# One os.write of one line through O_APPEND: parallel hooks never interleave.
+# A failure to log never changes a verdict, so every OSError is swallowed.
+def write(root: Path, event: dict, environ: Mapping[str, str] | None = None) -> None:
+    stamp = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    line = json.dumps({"v": VERSION, "ts": stamp, **event}, ensure_ascii=False) + "\n"
+    log = path(root, environ)
+    try:
+        log.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        _rotate(log)
+        fd = os.open(log, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        try:
+            os.write(fd, line.encode("utf-8"))
+        finally:
+            os.close(fd)
+    except OSError:
+        pass
