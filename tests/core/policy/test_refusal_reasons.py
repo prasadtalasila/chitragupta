@@ -33,7 +33,8 @@ def test_a_directory_above_a_private_one_is_refused_naming_it(layout):
     above = layout.runtime_dir.parent.parent.parent.as_posix()
     decision = _denied(f"ls {above}", layout)
     assert decision.reason == "above_private"
-    assert f"`{above}`" in decision.message
+    assert decision.message == cards.message("above_private", above)
+    assert above[: cards.SHOWN_WORD - 1] in decision.message
     assert "Name a path below it" in decision.message
 
 

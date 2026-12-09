@@ -74,7 +74,7 @@ def write(root: Path, event: dict, environ: Mapping[str, str] | None = None) -> 
         _rotate(log)
         fd = os.open(log, _FLAGS, 0o600)
         try:
-            if stat.S_ISREG(os.fstat(fd).st_mode):
+            if stat.S_ISREG(os.fstat(fd).st_mode):  # pragma: no cover-windows
                 os.write(fd, line.encode("utf-8"))
         finally:
             os.close(fd)

@@ -8,7 +8,7 @@ import pytest
 from chitragupta.cli import terminal_hook
 from chitragupta.core import security_log
 from chitragupta.core import terminal_hook as core_hook
-from chitragupta.core.terminal_profile import merged
+from chitragupta.core.terminal_profile import merged, quoted
 
 from tests.cli.test_terminal_hook import project, run, webapp_session  # noqa: F401
 
@@ -114,8 +114,9 @@ def test_the_deadline_is_logged_with_where_the_hook_waited(project, monkeypatch,
 def test_claude_settings_run_the_ran_form_after_each_tool():
     out = merged(".claude/settings.json", {}, "/venv/python", None)
     [entry] = out["hooks"]["PostToolUse"]
-    assert " ran claude" in entry["hooks"][0]["command"]
-    assert " ran " not in out["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+    ran = f" {quoted('ran')} {quoted('claude')} "
+    assert ran in entry["hooks"][0]["command"]
+    assert f" {quoted('ran')} " not in out["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
 
 
 def test_the_ran_entry_is_replaced_not_duplicated_on_a_second_init():
