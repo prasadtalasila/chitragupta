@@ -94,7 +94,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
     expect(await page.$eval(READ, (pane) => [location.hash, pane.scrollTop])).toEqual([route, scrolled]);
   });
 
-  it("keeps the followed heading focused when the ledger's titles arrive after it", async () => {
+  it.skipIf(FIREFOX)("keeps the followed heading focused when the ledger's titles arrive after it", async () => {
     const cdp = await page.createCDPSession();
     const held: string[] = [];
     cdp.on("Fetch.requestPaused", (event: { requestId: string }) => held.push(event.requestId));
