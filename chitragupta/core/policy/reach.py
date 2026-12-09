@@ -2,7 +2,7 @@
 by `decide` under every harness."""
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from chitragupta.core.policy import homes, lines, private
@@ -46,21 +46,25 @@ def oversized(line: str) -> bool:
     return len(line) > MAX_LINE or any(len(word) > MAX_WORD for word in line.split())
 
 
-def _reaches(word: str, layout, hidden: list[Path], exempt: set[Path]) -> bool:
+def _reaches(word: str, layout, hidden: list[Path], exempt: set[Path]) -> str | None:
     if homes.unexpanded(word, layout.home):
-        return True
+        return "expansion"
     word = homes.expanded(word, layout.home)
     try:
         resolved = _folded((layout.base / word).resolve())
     except (OSError, ValueError):
-        return True
-    return resolved not in exempt and any(d.is_relative_to(resolved) for d in hidden)
+        return "scope_file"
+    if resolved in exempt:
+        return None
+    if resolved in hidden:
+        return "scope_file"
+    return "above_private" if any(d.is_relative_to(resolved) for d in hidden) else None
 
 
 # An option's value may be attached after any letter of a short-option
 # cluster (`-xzvC~`), so one candidate per letter, never per character: the
 # work stays linear in the word. `--name=value` is split at the `=`.
-def _candidates(words: set[str]) -> Iterator[str]:
+def _candidates(words: Iterable[str]) -> Iterator[str]:
     for word in words:
         yield word
         cluster = _CLUSTER.match(word)
@@ -71,14 +75,22 @@ def _candidates(words: set[str]) -> Iterator[str]:
 # Fails closed, on every word of every line, whatever the program: what reads
 # a path, and whether it recurses, is not parsed. The root and its read
 # roots keep their own rules.
+def blocked_word(line: str, layout) -> tuple[str, str] | None:
+    """The first word of the line, or option's value, that names a directory
+    at or above a private one or holds an expansion that could, and why."""
+    hidden = [_folded(d.resolve()) for d in private.owned(layout)]
+    exempt = {_folded(d.resolve()) for d in (layout.root, *read_roots(layout))}
+    words = dict.fromkeys(w for text in lines.spellings(line) for w in _WORDS.split(text) if w)
+    for word in _candidates(words):
+        if _GLOB & set(word):
+            continue
+        reason = _reaches(word, layout, hidden, exempt)
+        if reason is not None:
+            return reason, word
+    return None
+
+
 def names_above(line: str, layout) -> bool:
     """Whether a word of the line, or an option's value, names a directory
     at or above a private one, or holds an expansion that could."""
-    if oversized(line):
-        return True
-    hidden = [_folded(d.resolve()) for d in private.owned(layout)]
-    exempt = {_folded(d.resolve()) for d in (layout.root, *read_roots(layout))}
-    words = {w for text in lines.spellings(line) for w in _WORDS.split(text) if w}
-    return any(
-        _reaches(w, layout, hidden, exempt) for w in _candidates(words) if not _GLOB & set(w)
-    )
+    return oversized(line) or blocked_word(line, layout) is not None

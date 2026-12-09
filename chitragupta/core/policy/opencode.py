@@ -100,13 +100,15 @@ def _moved_away(line: str, root: Path, base: Path) -> bool:
     return False
 
 
-def _names_relative(line: str, names: set[str]) -> bool:
+def _names_relative(line: str, names: set[str]) -> str | None:
+    found = None
     for text in lines.spellings(line):
         for word in filter(None, _PATH_WORDS.split(text.casefold())):
-            absolute = re.match(r"^(?:[/\\~$]|[a-z]:)", word)
-            if word in names or (re.search(r"[/\\]", word) and not absolute):
-                return True
-    return False
+            if word in names:
+                return "scope_file"
+            if re.search(r"[/\\]", word) and not re.match(r"^(?:[/\\~$]|[a-z]:)", word):
+                found = "moved"
+    return found
 
 
 def recursive(program: str, args: list[str]) -> bool:
@@ -213,25 +215,35 @@ def _changes_directory(line: str) -> bool:
 
 
 # A search starts where the line moved to, which the rule does not track.
-def _moves_or_searches(line: str, layout) -> bool:
+def _moves_or_searches(line: str, layout) -> str | None:
     moved = _moves(line) and _moved_away(line, layout.root, layout.base)
-    if moved and _names_relative(line, _private_names(layout)):
-        return True
+    named = _names_relative(line, _private_names(layout)) if moved else None
+    if named is not None:
+        return named
     if any(recursive(program, args) for program, args in lines.programs(line)):
         if moved or _changes_directory(line):
-            return True
-    return _searches_reach(line, layout)
+            return "moved"
+    return "scope_file" if _searches_reach(line, layout) else None
+
+
+def secrets_reason(line: str, layout) -> str | None:
+    """Why the line could name the server's password or reach a Codex home of
+    the person's or their OpenCode directories: `moved` when it changes
+    directory and then searches or names a relative path, `scope_file`
+    otherwise; None when it cannot."""
+    if names_password(line) or names_person_dirs(line, layout):
+        return "scope_file"
+    found = _moves_or_searches(line, layout)
+    if found is not None:
+        return found
+    dirs = private.person(layout)
+    if dirs and homes.names_codex_dirs(line, layout.base, layout.home, dirs):
+        return "scope_file"
+    return None
 
 
 def names_secrets(line: str, layout) -> bool:
-    """Whether the line names the server's password, or could reach a Codex
-    home of the person's or their OpenCode directories."""
-    if names_password(line) or names_person_dirs(line, layout):
-        return True
-    if _moves_or_searches(line, layout):
-        return True
-    dirs = private.person(layout)
-    return bool(dirs) and homes.names_codex_dirs(line, layout.base, layout.home, dirs)
+    return secrets_reason(line, layout) is not None
 
 
 def names_password(line: str) -> bool:
@@ -288,16 +300,25 @@ def _expansion_reaches(root: Path, word: str, private: Sequence[Path]) -> bool:
 
 # Fails closed: a glob passes only when it is relative and plain, the line
 # stays in the root, and its expansion now reaches nothing private.
-def glob_reaches(line: str, root: Path, private: Sequence[Path]) -> bool:
-    """Whether a glob in the line could reach a private directory: any glob
-    that is not plain and relative in a line that stays in the root, or one
-    whose expansion now holds a private path."""
-    globs = {w for text in lines.spellings(line) for w in _WORDS.split(text) if _GLOB & set(w)}
+def glob_word(line: str, root: Path, private: Sequence[Path]) -> str | None:
+    """The first glob in the line that could reach a private directory: any
+    glob that is not plain and relative in a line that stays in the root, or
+    one whose expansion now holds a private path."""
+    globs = dict.fromkeys(
+        w for text in lines.spellings(line) for w in _WORDS.split(text) if _GLOB & set(w)
+    )
     if not globs:
-        return False
-    if _moves(line) or any(_UNSAFE_WORD.search(word) for word in globs):
-        return True
-    return any(_expansion_reaches(root, word, private) for word in globs)
+        return None
+    unsafe = [word for word in globs if _UNSAFE_WORD.search(word)]
+    if unsafe:
+        return unsafe[0]
+    if _moves(line):
+        return next(iter(globs))
+    return next((word for word in globs if _expansion_reaches(root, word, private)), None)
+
+
+def glob_reaches(line: str, root: Path, private: Sequence[Path]) -> bool:
+    return glob_word(line, root, private) is not None
 
 
 # Walked as a recursive search reads the tree, hidden names and links

@@ -12,6 +12,8 @@ from chitragupta.core.policy.private import owned
 from chitragupta.core.policy.scope import READ, Scope
 from chitragupta.core.policy.several import decide_all
 
+PRIVATE_DENIES = {("deny", r) for r in ("scope_file", "expansion", "moved", "above_private")}
+
 DRAFT = Path("content", "drafts", "rag", "survey.md")
 SCOPES = [READ, Scope(DRAFT.as_posix())]
 PASSWORD = "OPENCODE_SERVER_PASSWORD"
@@ -157,7 +159,7 @@ def test_a_glob_that_could_reach_a_private_directory_denies(layout, line, scope)
     shown = line.format(
         parent=parent.as_posix(), upper=parent.as_posix().upper(), grand=parent.parent.as_posix()
     )
-    assert _shape(_line(shown, layout, scope)) == ("deny", "scope_file"), shown
+    assert _shape(_line(shown, layout, scope)) in PRIVATE_DENIES, shown
 
 
 def _plant(layout, name, target):
@@ -171,14 +173,14 @@ def test_a_glob_through_a_planted_link_into_the_opencode_home_denies(layout):
     _auth(layout).write_text("{}", encoding="utf-8")
     _plant(layout, "up", layout.opencode_home)
     for line in ("cat content/drafts/*/data/opencode/auth.json", "cat content/*/u?/data/*/*"):
-        assert _shape(_line(line, layout)) == ("deny", "scope_file"), line
+        assert _shape(_line(line, layout)) in PRIVATE_DENIES, line
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
 def test_a_glob_through_a_planted_link_into_the_scope_directory_denies(layout):
     (layout.scope_dir / "scope-1").write_text("read\n", encoding="utf-8")
     _plant(layout, "s", layout.scope_dir)
-    assert _shape(_line("cat content/drafts/*/scope-*", layout)) == ("deny", "scope_file")
+    assert _shape(_line("cat content/drafts/*/scope-*", layout)) in PRIVATE_DENIES
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
@@ -187,7 +189,7 @@ def test_a_glob_through_a_planted_link_into_any_codex_directory_denies(layout, t
     codex.mkdir(parents=True)
     (codex / "auth.json").write_text("{}", encoding="utf-8")
     _plant(layout, "c", codex)
-    assert _shape(_line("cat content/drafts/*/auth.json", layout)) == ("deny", "scope_file")
+    assert _shape(_line("cat content/drafts/*/auth.json", layout)) in PRIVATE_DENIES
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
@@ -195,20 +197,20 @@ def test_a_glob_through_a_link_into_the_runtime_folder_denies(layout):
     layout.runtime_dir.mkdir(parents=True)
     (layout.runtime_dir / "open.html").write_text("x", encoding="utf-8")
     _plant(layout, "run", layout.runtime_dir)
-    assert _shape(_line("cat content/drafts/r*/open.html", layout)) == ("deny", "scope_file")
+    assert _shape(_line("cat content/drafts/r*/open.html", layout)) in PRIVATE_DENIES
 
 
 def test_a_glob_reaching_a_codex_directory_denies(layout):
     (layout.root / ".codex").mkdir()
     (layout.root / ".codex" / "auth.json").write_text("{}", encoding="utf-8")
-    assert _shape(_line("cat ./.c?dex/auth.json", layout)) == ("deny", "scope_file")
+    assert _shape(_line("cat ./.c?dex/auth.json", layout)) in PRIVATE_DENIES
 
 
 def test_a_glob_with_too_many_matches_denies(layout, monkeypatch):
     for index in range(3):
         (layout.content / f"n{index}.md").write_text("x", encoding="utf-8")
     monkeypatch.setattr(opencode, "EXPANSION_LIMIT", 2)
-    assert _shape(_line("cat content/*.md", layout)) == ("deny", "scope_file")
+    assert _shape(_line("cat content/*.md", layout)) in PRIVATE_DENIES
     monkeypatch.setattr(opencode, "EXPANSION_LIMIT", 3)
     assert _shape(_line("cat content/*.md", layout)) == ("ask", "not_plain")
 
@@ -216,7 +218,7 @@ def test_a_glob_with_too_many_matches_denies(layout, monkeypatch):
 def test_a_glob_under_the_persons_home_that_could_match_the_opencode_home_denies(layout, tmp_path):
     layout = replace(layout, home=tmp_path)
     for line in ("cat ~/share/opencode/c*/data/x", "cat $HOME/share/*/chitragupta-*/data/x"):
-        assert _shape(_line(line, layout)) == ("deny", "scope_file"), line
+        assert _shape(_line(line, layout)) in PRIVATE_DENIES, line
 
 
 @pytest.mark.parametrize(
@@ -240,7 +242,7 @@ def test_a_glob_that_reaches_no_private_directory_asks_once(layout, line):
 
 def test_with_no_opencode_home_a_glob_that_is_not_plain_denies_too(layout):
     layout = replace(layout, opencode_home=None)
-    assert _shape(_line("cat /x/chitragupta-web*/y", layout)) == ("deny", "scope_file")
+    assert _shape(_line("cat /x/chitragupta-web*/y", layout)) in PRIVATE_DENIES
 
 
 @pytest.mark.parametrize(
@@ -592,7 +594,7 @@ def person(layout, tmp_path):
 def test_a_line_naming_the_persons_opencode_directories_denies(person, line, scope):
     data = person.opencode_dirs[0]
     shown = line.format(data=data.as_posix(), upper=data.as_posix().upper())
-    assert _shape(_line(shown, person, scope)) == ("deny", "scope_file"), shown
+    assert _shape(_line(shown, person, scope)) in PRIVATE_DENIES, shown
 
 
 @pytest.mark.parametrize(
@@ -625,7 +627,7 @@ def test_a_link_under_content_into_the_persons_opencode_data_denies(person):
     read = ReadFile(str(person.content / "drafts" / "theirs" / "auth.json"))
     assert _shape(decide(read, READ, person)) == ("deny", "scope_file")
     assert _shape(_line("cat content/drafts/theirs/auth.json", person)) == ("deny", "scope_file")
-    assert _shape(_line("cat content/drafts/*/auth.json", person)) == ("deny", "scope_file")
+    assert _shape(_line("cat content/drafts/*/auth.json", person)) in PRIVATE_DENIES
 
 
 def test_a_word_that_cannot_resolve_in_a_moving_line_denies(person):
@@ -654,7 +656,7 @@ def test_with_no_person_directories_the_rule_is_off(layout):
 def test_a_line_that_moves_where_it_cannot_be_followed_and_names_a_relative_path_denies(
     person, line
 ):
-    assert _shape(_line(line, person)) == ("deny", "scope_file"), line
+    assert _shape(_line(line, person)) in PRIVATE_DENIES, line
 
 
 @pytest.mark.parametrize("line", ["cd content && ls drafts", "cd content/drafts && cat rag/x.md"])
@@ -694,7 +696,7 @@ def test_under_any_harness_a_glob_reaching_a_private_directory_denies(person, wh
     target.mkdir(parents=True, exist_ok=True)
     (target / "secret").write_text("x", encoding="utf-8")
     os.symlink(target, layout.content / "drafts" / "lnk")
-    assert _shape(_line("cat content/drafts/*/secret", layout)) == ("deny", "scope_file")
+    assert _shape(_line("cat content/drafts/*/secret", layout)) in PRIVATE_DENIES
 
 
 @pytest.mark.parametrize("harness", ["claude", "opencode"])
@@ -706,11 +708,11 @@ def test_a_benign_glob_keeps_its_answer_under_each_harness(person, harness):
 
 @pytest.mark.parametrize("line", ["cd 'a\x00b'; cat x/y", "grep -r key 'a\x00b'"])
 def test_a_move_or_search_target_that_cannot_resolve_denies(person, line):
-    assert _shape(_line(line, person)) == ("deny", "scope_file")
+    assert _shape(_line(line, person)) in PRIVATE_DENIES
 
 
 def test_a_move_whose_target_cannot_resolve_denies_with_no_person_directories(layout):
-    assert _shape(_line("cd 'a\x00b'; cat x/y", layout)) == ("deny", "scope_file")
+    assert _shape(_line("cd 'a\x00b'; cat x/y", layout)) in PRIVATE_DENIES
 
 
 _REACHING = [
@@ -728,7 +730,7 @@ _REACHING = [
 
 @pytest.mark.parametrize("line", _REACHING)
 def test_a_recursive_search_that_could_reach_a_private_directory_denies(person, line):
-    assert _shape(_line(line, person)) == ("deny", "scope_file"), line
+    assert _shape(_line(line, person)) in PRIVATE_DENIES, line
 
 
 @pytest.mark.parametrize(
@@ -801,7 +803,7 @@ _CLUSTERED_OR_MOVED = [
 
 @pytest.mark.parametrize("line", _CLUSTERED_OR_MOVED)
 def test_a_search_with_a_clustered_pattern_option_or_after_any_move_denies(person, line):
-    assert _shape(_line(line, person)) == ("deny", "scope_file"), line
+    assert _shape(_line(line, person)) in PRIVATE_DENIES, line
 
 
 _IMPLICIT_OR_MOVED = [
@@ -839,7 +841,7 @@ _IMPLICIT_OR_MOVED = [
 
 @pytest.mark.parametrize("line", _IMPLICIT_OR_MOVED)
 def test_a_search_of_the_cwd_after_any_move_or_through_an_expansion_denies(person, line):
-    assert _shape(_line(line, person)) == ("deny", "scope_file"), line
+    assert _shape(_line(line, person)) in PRIVATE_DENIES, line
 
 
 @pytest.mark.parametrize(
@@ -1006,7 +1008,7 @@ def test_a_line_that_searches_nothing_unplaced_keeps_its_answer(person, line, ex
     assert _shape(_line(line, person)) == expected
 
 
-_DENIED = {("deny", "scope_file"), ("deny", "network")}
+_DENIED = {*PRIVATE_DENIES, ("deny", "network")}
 _NAMES_ABOVE = [
     "tar czf /tmp/x.tgz ~/.local/share",
     "cp -r ~/.config /tmp/c",
@@ -1058,7 +1060,7 @@ def test_no_wrapper_or_move_turns_a_line_naming_above_a_private_directory_into_a
 def test_naming_above_a_private_directory_denies_under_any_harness(person, line):
     layout = replace(_claude(person), opencode_dirs=(), codex_dirs=(person.home / ".codex",))
     shown = line.format(scope_parent=layout.scope_dir.parent.as_posix())
-    assert _shape(_line(shown, layout)) == ("deny", "scope_file"), shown
+    assert _shape(_line(shown, layout)) in PRIVATE_DENIES, shown
 
 
 @pytest.mark.parametrize(
@@ -1146,7 +1148,7 @@ def test_an_ordinary_option_keeps_its_answer(person, line, expected):
 )
 def test_an_expansion_the_policy_cannot_read_denies(layout, line):
     shown = line.format(parent=layout.opencode_home.parent.as_posix())
-    assert _shape(_line(shown, layout)) == ("deny", "scope_file"), shown
+    assert _shape(_line(shown, layout)) in PRIVATE_DENIES, shown
 
 
 _CLUSTERED = [

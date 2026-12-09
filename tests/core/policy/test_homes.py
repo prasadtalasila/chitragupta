@@ -11,6 +11,8 @@ from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, UNRESTRICTED, Scope
 from chitragupta.core.policy.several import decide_all
 
+PRIVATE_DENIES = {("deny", r) for r in ("scope_file", "expansion", "moved", "above_private")}
+
 DRAFT = Path("content", "drafts", "rag", "survey.md")
 SCOPES = [READ, Scope(DRAFT.as_posix())]
 
@@ -292,7 +294,7 @@ SEGMENT_LINES = [
 @pytest.mark.parametrize("bare", [False, True])
 def test_a_line_naming_a_codex_segment_anywhere_denies(layout, line, bare):
     used = replace(layout, home=None, codex_dirs=()) if bare else layout
-    assert _shape(_line(line, used)) == ("deny", "scope_file")
+    assert _shape(_line(line, used)) in PRIVATE_DENIES
 
 
 @pytest.mark.parametrize(

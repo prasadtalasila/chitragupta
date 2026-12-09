@@ -56,8 +56,8 @@ def _allow(reason: cards.Reason, row: int | None = None) -> Decision:
     return Decision("allow", reason, row=row)
 
 
-def _deny(reason: cards.Reason) -> Decision:
-    return Decision("deny", reason, message=cards.MESSAGES[reason])
+def _deny(reason: cards.Reason, word: str = "") -> Decision:
+    return Decision("deny", reason, message=cards.message(reason, word))
 
 
 def _ask(reason: cards.Reason, grant: tuple[str, ...] | None = None, row=None) -> Decision:
@@ -148,20 +148,25 @@ def _tool(name: str) -> Decision:
     return _ask("unknown_tool")
 
 
-def _names_webapp_files(line: str, layout: Layout) -> bool:
+def _webapp_files(line: str, layout: Layout) -> tuple[cards.Reason, str] | None:
     forms = {
         f for d in private.named(layout) for f in (str(d), d.as_posix(), str(d.resolve()), d.name)
     }
     for text in lines.spellings(line):
         if any(form.casefold() in text.casefold() for form in forms):
-            return True
+            return "scope_file", ""
     if homes.names_variable(line, SCOPE_VARIABLE) or homes.names_codex_variable(line):
-        return True
-    if homes.names_codex_segment(line) or state_home.named(line):
-        return True
-    if opencode.names_secrets(line, layout):
-        return True
-    return opencode.glob_reaches(line, layout.base, private.owned(layout))
+        return "scope_file", ""
+    segment = homes.codex_segment(line)
+    if segment == ".codex" or state_home.named(line):
+        return "scope_file", ""
+    found = opencode.secrets_reason(line, layout)
+    if found is not None:
+        return found, ""
+    if segment is not None:
+        return "expansion", segment
+    glob = opencode.glob_word(line, layout.base, private.owned(layout))
+    return None if glob is None else ("expansion", glob)
 
 
 def _always_denied(line: str) -> bool:
@@ -183,16 +188,18 @@ def _environment(line: str, decided: Decision) -> Decision:
 def _refused(line: str, layout: Layout) -> Decision | None:
     if reach.oversized(line):
         return _deny("too_long")
-    if _names_webapp_files(line, layout):
-        return _deny("scope_file")
+    webapp_files = _webapp_files(line, layout)
+    if webapp_files is not None:
+        return _deny(*webapp_files)
     if opencode.unplaced_search(line, layout):
         return _deny("unplaced_search")
     if network.reaches(line):
         return _deny("network")
     if _always_denied(line):
         return _deny("always_denied")
-    if reach.names_above(line, layout):
-        return _deny("scope_file")
+    blocked = reach.blocked_word(line, layout)
+    if blocked is not None:
+        return _deny(*blocked)
     if _searched(line, layout) == "outside":
         return _deny("search_action")
     return None

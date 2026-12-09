@@ -148,7 +148,10 @@
             "environment",
             "unplaced_search",
             "search_action",
-            "too_long"
+            "too_long",
+            "expansion",
+            "above_private",
+            "moved"
           ],
           "type": "string"
         },
