@@ -29,6 +29,9 @@ Reason = Literal[
     "unplaced_search",
     "search_action",
     "too_long",
+    "expansion",
+    "above_private",
+    "moved",
 ]
 
 Answer = Literal["once", "draft", "conversation", "deny"]
@@ -80,13 +83,31 @@ MESSAGES: dict[str, str] = {
     "protected": "Refused: the agent never writes the bibliography, `papers/`, the ledger, "
     "the agent configuration directories, the root's `AGENTS.md` and `CLAUDE.md`, or its "
     "`opencode.json` and `opencode.jsonc`.",
+    "expansion": "Refused: the shell would expand `{word}`, so the approval policy cannot "
+    "tell what it reaches. Write the value out, and run each command on its own: no "
+    "loop, no `cd` and no `$?` in the same line.",
+    "moved": "Refused: the line changes directory (`cd`, `pushd` or a subshell) and then "
+    "searches or names a relative path, so the approval policy cannot tell where it "
+    "reaches. Drop the `cd` and run each command from the project root, naming paths "
+    "such as `content/drafts`.",
+    "above_private": "Refused: `{word}` holds folders the agent may not reach, so the "
+    "approval policy refuses any line naming it. Name a path below it, such as `content`.",
 }
+
+SHOWN_WORD = 80
 
 
 # A sentence a row adds to its card, after the reason's.
 ROW_NOTES: dict[int, str] = {
     106: "It is refused if the draft has no outline yet: only a person starts one.",
 }
+
+
+def message(reason: str, word: str = "") -> str:
+    shown = word.replace("`", "'")
+    if len(shown) > SHOWN_WORD:
+        shown = shown[: SHOWN_WORD - 1] + "…"
+    return MESSAGES[reason].format(word=shown) if "{word}" in MESSAGES[reason] else MESSAGES[reason]
 
 
 def why(reason: str, bind: str | None = None, draft: str | None = None) -> str:

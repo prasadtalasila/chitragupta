@@ -44,9 +44,13 @@ class ProfileUnmergeable(ValueError):
     pass
 
 
-def launcher_argv(harness: Harness, python: str | None, root: Path | None) -> list[str]:
+def launcher_argv(
+    harness: Harness, python: str | None, root: Path | None, ran: bool = False
+) -> list[str]:
     where = ["--root", str(root)] if root else []
-    return [python or "python", "-I", "-c", GUARD if python else RELEASE_GUARD, harness, *where]
+    event = ["ran"] if ran else []
+    guard = GUARD if python else RELEASE_GUARD
+    return [python or "python", "-I", "-c", guard, *event, harness, *where]
 
 
 def quoted(word: str) -> str:
@@ -55,8 +59,8 @@ def quoted(word: str) -> str:
 
 # The shell exits 127 when the interpreter is gone, which both harnesses
 # treat as non-blocking, so any exit but 0 or 2 becomes 2.
-def hook_command(harness: Harness, python: str | None, root: Path | None) -> str:
-    words = " ".join(quoted(word) for word in launcher_argv(harness, python, root))
+def hook_command(harness: Harness, python: str | None, root: Path | None, ran: bool = False) -> str:
+    words = " ".join(quoted(word) for word in launcher_argv(harness, python, root, ran))
     return f"{words} || exit 2"
 
 
@@ -112,8 +116,11 @@ def _shaped(rel: str, holder: dict, key: str, kind: type, default: object) -> ob
     return value
 
 
-def _entry(harness: Harness, matcher: str, python: str | None, root: Path | None) -> dict:
-    hook = {"type": "command", "command": hook_command(harness, python, root), "timeout": TIMEOUT}
+def _entry(
+    harness: Harness, matcher: str, python: str | None, root: Path | None, ran: bool = False
+) -> dict:
+    command = hook_command(harness, python, root, ran)
+    hook = {"type": "command", "command": command, "timeout": TIMEOUT}
     return {"matcher": matcher, "hooks": [hook]}
 
 
@@ -124,10 +131,10 @@ def ours(entry: object) -> bool:
     )
 
 
-def _hooked(rel: str, out: dict, entry: dict) -> dict:
+def _hooked(rel: str, out: dict, entry: dict, event: str = "PreToolUse") -> dict:
     events = _shaped(rel, out, "hooks", dict, {})
-    kept = [old for old in _shaped(rel, events, "PreToolUse", list, []) if not ours(old)]
-    events["PreToolUse"] = [*kept, entry]
+    kept = [old for old in _shaped(rel, events, event, list, []) if not ours(old)]
+    events[event] = [*kept, entry]
     return out
 
 
@@ -135,6 +142,7 @@ def _claude(rel: str, out: dict, python: str | None, root: Path | None) -> dict:
     permissions = _shaped(rel, out, "permissions", dict, {})
     deny = _shaped(rel, permissions, "deny", list, [])
     _hooked(rel, out, _entry("claude", "*", python, root))
+    _hooked(rel, out, _entry("claude", "*", python, root, ran=True), "PostToolUse")
     deny.extend(rule for rule in claude_deny(python is None) if rule not in deny)
     return out
 

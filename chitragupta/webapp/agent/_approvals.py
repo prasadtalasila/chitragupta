@@ -2,9 +2,12 @@
 *ask* waits for the person with no timeout, and every way a card can end
 unanswered refuses it. Nothing here allows a call `decide` did not."""
 
+import contextlib
 import logging
+import time
 from collections.abc import Awaitable, Callable
 
+from chitragupta.core import security_log
 from chitragupta.core.policy.actions import Decision, Layout
 from chitragupta.core.policy.several import decide_all
 from chitragupta.webapp.agent import _approval, _signoff
@@ -42,6 +45,7 @@ class Approvals:
             raise NoRequest(request)
         if answer not in found.decision.answers:
             raise NotOffered(answer)
+        self._log(_approval.logged_answer(found.request, answer))
         if answer != "deny" and found.decision.reason == "sign_off":
             self._recheck(found)
         if answer == "draft":
@@ -66,7 +70,9 @@ class Approvals:
             await self._refuse(request, "closed", BY_CLOSED, "closed")
             return
         try:
+            started = time.monotonic()
             decision = decide_all(request.actions, self.scope_file.scope, self.layout)
+            self._log_decision(request, decision, started)
             if decision.verdict == "ask" and self._held(decision):
                 await self._allow(request, None, False)
             elif decision.verdict == "allow":
@@ -78,6 +84,25 @@ class Approvals:
         except Exception:
             log.exception("judging a tool call failed")
             await self._refuse(request, "error", UNJUDGED, "policy")
+
+    def _log(self, event: dict) -> None:
+        security_log.write(self.layout.root, event)
+
+    # Logging never changes a verdict: an error here must not reach `_judge`'s refusal.
+    def _log_decision(self, request: ApprovalRequest, decision: Decision, started: float) -> None:
+        with contextlib.suppress(Exception):
+            self._logged_decision(request, decision, started)
+
+    def _logged_decision(
+        self, request: ApprovalRequest, decision: Decision, started: float
+    ) -> None:
+        draft = self.scope_file.scope.draft
+        scope = "read" if draft is None else f"draft:{draft}"
+        adapter = self.adapter
+        event = _approval.logged_decision(
+            request, decision, adapter.harness, adapter.session_id, scope
+        )
+        self._log({**event, "ms": round((time.monotonic() - started) * 1000)})
 
     # Every key held, and at least one: a joined ask with a call that has no
     # grant carries none, and must ask.
@@ -126,6 +151,7 @@ class Approvals:
         found = self.pending.pop(item.request, None)
         if found is None:
             return
+        self._log(_approval.logged_answer(found.request, "closed"))
         self._answered(found, "deny")
         message = {"interrupt": BY_INTERRUPT, "closed": BY_CLOSED}.get(item.by, BY_CHANGED)
         self._refusal(found.request, found.decision.reason, message, item.by)
@@ -136,6 +162,7 @@ class Approvals:
     async def _settle_all(self, by: str, message: str) -> None:
         settled, self.pending = list(self.pending.values()), {}
         for found in settled:
+            self._log(_approval.logged_answer(found.request, "closed"))
             await self._refuse(found.request, found.decision.reason, message, by, found)
 
     def _drop_once(self, call: str | None) -> None:

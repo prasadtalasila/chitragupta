@@ -13,7 +13,6 @@ from chitragupta.core.policy import (
     lines,
     network,
     opencode,
-    private,
     reach,
     rows,
     search_options,
@@ -56,8 +55,8 @@ def _allow(reason: cards.Reason, row: int | None = None) -> Decision:
     return Decision("allow", reason, row=row)
 
 
-def _deny(reason: cards.Reason) -> Decision:
-    return Decision("deny", reason, message=cards.MESSAGES[reason])
+def _deny(reason: cards.Reason, word: str = "") -> Decision:
+    return Decision("deny", reason, message=cards.message(reason, word))
 
 
 def _ask(reason: cards.Reason, grant: tuple[str, ...] | None = None, row=None) -> Decision:
@@ -148,22 +147,6 @@ def _tool(name: str) -> Decision:
     return _ask("unknown_tool")
 
 
-def _names_webapp_files(line: str, layout: Layout) -> bool:
-    forms = {
-        f for d in private.named(layout) for f in (str(d), d.as_posix(), str(d.resolve()), d.name)
-    }
-    for text in lines.spellings(line):
-        if any(form.casefold() in text.casefold() for form in forms):
-            return True
-    if homes.names_variable(line, SCOPE_VARIABLE) or homes.names_codex_variable(line):
-        return True
-    if homes.names_codex_segment(line) or state_home.named(line):
-        return True
-    if opencode.names_secrets(line, layout):
-        return True
-    return opencode.glob_reaches(line, layout.base, private.owned(layout))
-
-
 def _always_denied(line: str) -> bool:
     for words in lines.invocations(line):
         head = tuple(word.lower() for word in words if not word.startswith("-"))[:3]
@@ -183,16 +166,18 @@ def _environment(line: str, decided: Decision) -> Decision:
 def _refused(line: str, layout: Layout) -> Decision | None:
     if reach.oversized(line):
         return _deny("too_long")
-    if _names_webapp_files(line, layout):
-        return _deny("scope_file")
+    private_line = reach.private_line(line, layout)
+    if private_line is not None:
+        return _deny(*private_line)
     if opencode.unplaced_search(line, layout):
         return _deny("unplaced_search")
     if network.reaches(line):
         return _deny("network")
     if _always_denied(line):
         return _deny("always_denied")
-    if reach.names_above(line, layout):
-        return _deny("scope_file")
+    blocked = reach.blocked_word(line, layout)
+    if blocked is not None:
+        return _deny(*blocked)
     if _searched(line, layout) == "outside":
         return _deny("search_action")
     return None

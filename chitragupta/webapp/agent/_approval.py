@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from chitragupta.core import security_log
 from chitragupta.core.policy import cards, lines
 from chitragupta.core.policy.actions import Command, Decision
 from chitragupta.webapp.agent.adapter import ApprovalRequest
@@ -82,4 +83,35 @@ def refusal(request: ApprovalRequest, reason: str, message: str, by: str, root: 
         "reason": reason,
         "message": message,
         "by": by,
+    }
+
+
+def logged_decision(
+    request: ApprovalRequest, decision: Decision, harness: str, session: str | None, scope: str
+) -> dict:
+    return {
+        "event": "decision",
+        "id": request.call or request.request,
+        "surface": "webapp",
+        "harness": harness,
+        "session": session,
+        "mode": "strict",
+        "scope": scope,
+        "cwd": ".",
+        "call": security_log.call(request.actions, request.tool),
+        "verdict": decision.verdict,
+        "reason": decision.reason,
+        "row": decision.row,
+        "offered": list(decision.answers),
+        "message": decision.message or decision.card or "",
+    }
+
+
+def logged_answer(request: ApprovalRequest, answer: str) -> dict:
+    """`closed` is a card that ended unanswered."""
+    return {
+        "event": "answer",
+        "id": request.call or request.request,
+        "answer": answer,
+        "by": "person",
     }

@@ -1,6 +1,7 @@
 """The webapp's private runtime folder, per user and outside the project
-(#1339): `server.json`, its lock and `open.html`, which holds the bearer
-token. Nothing private stays under `content/`.
+(#1339): `server.json`, its lock, `open.html`, which holds the bearer
+token, and `security.jsonl`, the approval log (#1435). Nothing private
+stays under `content/`.
 
 `$XDG_STATE_HOME/chitragupta/<hash>/` when that variable is an absolute
 path, else `~/.local/state/chitragupta/<hash>/`; on Windows,
@@ -27,7 +28,8 @@ SERVER_FILE = "server.json"
 LOCK_FILE = "server.lock"
 # `runlock.pipeline_lock` writes its holder's details beside the lock.
 HOLDER_FILE = LOCK_FILE + ".holder"
-FILES = (SERVER_FILE, LOCK_FILE, HOLDER_FILE, OPEN_FILE)
+SECURITY_LOG = "security.jsonl"
+FILES = (SERVER_FILE, LOCK_FILE, HOLDER_FILE, OPEN_FILE, SECURITY_LOG)
 HASH_DIGITS = 16
 OUTSIDE = "not inside a chitragupta project (no config.toml); run 'chitragupta init'"
 

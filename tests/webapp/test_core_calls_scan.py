@@ -101,6 +101,8 @@ REGISTER = {
     ("agent/_approval.py", "chitragupta.core.policy.lines.plain"): PURE,
     ("agent/_approval.py", "chitragupta.core.policy.cards.why"): PURE,
     ("agent/_approvals.py", "chitragupta.core.policy.several.decide_all"): POLICY,
+    ("agent/_approval.py", "chitragupta.core.security_log.call"): PURE,
+    ("agent/_approvals.py", "chitragupta.core.security_log.write"): RUNTIME,
     ("agent/_claude_messages.py", "chitragupta.core.policy.claude_calls.action"): POLICY,
     ("agent/_codex_start.py", "chitragupta.core.version.installed_version"): PURE,
     ("agent/_opencode_hook.py", "chitragupta.core.policy.opencode_calls.actions"): HOOK,

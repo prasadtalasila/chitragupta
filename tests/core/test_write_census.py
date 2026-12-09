@@ -35,7 +35,9 @@ WRITE_MODES = frozenset("wax+")
 SYNC = (1, 2, 3)
 REPORTS = (61, 64, 68, 70, 72, 74, 76, 78, 80, 81, 82, 84, 85)
 RENDERS = (38, 39, 60, *REPORTS)
-CATEGORIES = frozenset({"cache", "gate-seen", "temp", "lock", "guard", "read", "person"})
+CATEGORIES = frozenset(
+    {"cache", "gate-seen", "temp", "lock", "guard", "read", "person", "security-log"}
+)
 
 REGISTER = {
     "_atomic_write.py::write_atomically": (*SYNC, 91, 94, 95),
@@ -147,6 +149,8 @@ REGISTER = {
     "review/figure_layout/_probe.py::measure": "temp",
     "runlock.py::pipeline_lock._record_holder": "lock",
     "runlock.py::pipeline_lock.__enter__": "lock",
+    "security_log.py::_rotate": "security-log",
+    "security_log.py::write": "security-log",
 }
 
 

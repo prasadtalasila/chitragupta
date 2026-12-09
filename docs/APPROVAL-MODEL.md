@@ -139,8 +139,9 @@ data in `core/policy/rows.py`.
   `scope-<16 hex digits>` in a private directory named
   `chitragupta-webapp-…` in the operating system's temporary directory
   (`0700`, each file `0600`).
-- **The webapp's other runtime files** (`server.json`, its lock, and
-  `open.html`, which holds the bearer token) live in
+- **The webapp's other runtime files** (`server.json`, its lock,
+  `open.html`, which holds the bearer token, and `security.jsonl`,
+  [the security log](#the-security-log)) live in
   `$XDG_STATE_HOME/chitragupta/<hash>/`, else
   `~/.local/state/chitragupta/<hash>/`, or
   `%LOCALAPPDATA%\chitragupta\<hash>\` on Windows (`0700`, each file
@@ -150,6 +151,29 @@ data in `core/policy/rows.py`.
   "anything". So does anything but a regular file (a FIFO, a directory,
   a device), which is never opened for a blocking read.
 - **With the variable unset,** the CLI behaves as it always has.
+
+### The security log
+
+Every approval decision is appended to `security.jsonl` in the runtime
+folder beside `open.html`, one JSON object a line. The folder is on the
+private list, so no agent can read, change or name the log, and nothing
+syncs or commits it. `chitragupta webapp --json` prints its path. It is
+rotated at 10 MB to `security.1.jsonl`, keeping one. A line is kept as
+the agent wrote it, so a token in a command line is in the log too.
+
+Each event has `v` (1), `ts` (UTC, milliseconds), `event` and `id`, the
+harness's call id (Claude Code's `tool_use_id`, Codex's `call_id`,
+OpenCode's `callID`), which joins one call's events:
+
+| `event` | Written by | Fields |
+| --- | --- | --- |
+| `decision` | the terminal hook, outside a webapp session; the webapp's server, inside one | `surface` (`terminal` or `webapp`), `harness`, `session`, `mode` (`strict`), `scope`, `cwd`, `call` (`tool`, then `line`, `path` or `paths`, and `truncated` past 4 KiB), `verdict`, `reason`, `row`, `offered` (the card's answers), `message`, `ms` |
+| `answer` | the webapp, when a card is answered | `answer`: `once`, `draft`, `conversation`, `deny`, or `closed` for a card withdrawn or open when the conversation ended; `by` |
+| `ran` | Claude Code's `PostToolUse` hook, in the terminal | `harness`, `session`. A terminal *ask* followed by `ran` was approved at the prompt; one without was declined |
+| `hook_failed` | the terminal hook, on a crash or at its deadline | `harness`, `error`, `traceback` (the deadline's is the stack it waited in), `ms` |
+
+A log that cannot be written changes no verdict, and the hook's
+deadline exit never waits on it for more than half a second.
 
 ### The scope guard, inside the core
 
@@ -433,6 +457,18 @@ links, `~`, `$HOME` and the expanded home.
   matches in any case, without its path, its extension or a leading
   `!`, quote or backslash (`/usr/bin/RG.exe` is `rg`). `grep` without a
   recursive option on named files stays a read.
+- **What a refusal says.** The rules above share four reasons, so the
+  model learns what to change:
+  - `expansion` names the word the shell would expand: a `$`, backtick,
+    brace, `~` or glob the policy cannot check, as in `echo $?`,
+    `content/$d` or `drafts/*` after a `cd`. Written out, run on its
+    own, the line is judged again;
+  - `moved`: the line changes directory and then searches or names a
+    relative path;
+  - `above_private` names a path at or above a private directory, such
+    as the person's home;
+  - `scope_file`: the line names a private directory, a private name or
+    a variable above.
 - **OpenCode's `glob` and `grep` tools** whose root is at, above or
   inside a private directory or any `.codex` directory (`~` and `/`
   among them), or whose tree, walked with hidden names and links,

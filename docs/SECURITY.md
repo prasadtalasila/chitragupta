@@ -327,8 +327,10 @@ printed for them:
   by every port on the host, so none is set. The browser is opened on a
   private redirect file (`open.html`, mode 0600), so the token is never
   on a process command line that `ps` would show another user.
-- **Nothing private in the project.** `open.html`, `server.json` and
-  the server's lock live in a per-user folder outside the project:
+- **Nothing private in the project.** `open.html`, `server.json`, the
+  server's lock and `security.jsonl`, the log of every approval
+  decision ([APPROVAL-MODEL.md](APPROVAL-MODEL.md#the-security-log)),
+  live in a per-user folder outside the project:
   `$XDG_STATE_HOME/chitragupta/<hash>/` when `XDG_STATE_HOME` is an
   absolute path, else `~/.local/state/chitragupta/<hash>/`, and
   `%LOCALAPPDATA%\chitragupta\<hash>\` on Windows. `<hash>` is the
