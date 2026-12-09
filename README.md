@@ -369,3 +369,23 @@ Hiding the left panel and the Agent panel: header collapse buttons, top-bar togg
 ![The Collection filter](wireframes/proposals/collection-filter-1209.png)
 
 The Collection select is capped to the results column instead of growing to its longest option.
+
+### Selected 2026-12-09, at three widths
+
+Chosen by the owner on 2026-12-09: Collection filter A, Continue B, dossier page A, review page A, hide panels A, and the project folder name removed from the top bar. Rendered from the same source (boards `SC`, `SN`, `SD`, `SR`, `SH`) at 1440, 1024 and 375 px.
+
+![Collection filter, selected](wireframes/selected/layout-1209/01-collection-filter.png)
+
+![Continue tree, selected](wireframes/selected/layout-1209/02-continue-tree.png)
+
+![Dossier page, selected](wireframes/selected/layout-1209/03-dossier-page.png)
+
+![Review page, selected](wireframes/selected/layout-1209/04-review-page.png)
+
+![Hide panels, selected](wireframes/selected/layout-1209/05-hide-panels.png)
+
+### A corpus button inside the search bar (proposal, board `SB`)
+
+Not yet selected. Replaces the top-bar board's ways to the corpus: a button inside the top-bar search field (and Home's "Find papers" field) opens the corpus, or searches it when the field holds text.
+
+![Corpus button in the search bar](wireframes/proposals/corpus-button-1209.png)
