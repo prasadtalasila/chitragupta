@@ -1,6 +1,6 @@
 # Security log and precise refusal reasons
 
-Status: **design, approved by the owner 2026-12-09; not built.** Issue
+Status: **built on branch `1435-security-log`, 2026-12-09.** Issue
 [#1435](https://github.com/prasadtalasila/chitragupta/issues/1435).
 
 **Written for** whoever builds the two changes below. **Assumed:**
@@ -58,22 +58,23 @@ to add a looser mode.
 
 ## Part 1: refusal reasons
 
-`reach.names_above` answers one boolean for two causes, and `_refused`
-maps both to `scope_file`. Split them:
+Re-running the session's lines through `decide` showed three rules
+behind the one `scope_file` refusal, none of them the one first
+suspected:
 
-| Reason | When | Message (gist) |
+| Rule | Lines in the session | Reason now |
 | --- | --- | --- |
-| `expansion` | a word still holds a `$`, backtick, brace or `~` after a leading home is replaced (`homes.unexpanded`) | "It holds `<word>`, which the shell would expand, so the policy cannot tell what it reaches. Write the value out." |
-| `above_private` | a word resolves to a directory at or above a private one | "`<word>` contains folders the agent may not reach. Name a path below it, such as `content`." |
-| `scope_file` | unchanged: the line names a private directory, the scope variable, `CODEX_HOME` or the OpenCode password | unchanged |
+| `opencode.glob_word`: a glob word (`$?` holds `?`) in a line that moves or expands | `cmp a b; echo $?`, `diff -rq a b; echo $?` | `expansion`, naming the word |
+| `opencode.secrets_reason`: a `cd`, then a recursive search or a relative path | `cd content && find drafts -type l`, `cd x && ls drafts/*` | `moved` |
+| `reach.blocked_word`: a `$var`, or a path at or above a private folder | `content/$d`, the person's home | `expansion` or `above_private` |
 
-- The message names the first offending word, cut to 80 characters.
-  It never names a private directory.
-- The word that names the scope variable itself stays `scope_file`;
-  `homes.names_variable` runs first, as now.
-- `cards.Reason` and every table keyed on it gain the two codes; the
-  terminal answer and the webapp's refusal event carry them unchanged.
-- `docs/APPROVAL-MODEL.md` lists the two reasons.
+- A line naming anything private keeps `scope_file`, and those checks
+  run first. `homes.codex_segment` tells a literal `.codex` from a glob
+  that could match it.
+- The message quotes the word, cut to 80 characters, backticks
+  replaced.
+- What is refused does not change: each rule's truth value is as
+  before; only the reason and message are new.
 
 ## Part 2: the security log
 
@@ -158,14 +159,11 @@ MINOR bump to 9.5.0 and a release, the owner's call (2026-12-09).
 
 ### Task 1: refusal reasons
 
-- `reach.blocked_word(line, layout) -> tuple[Reason, str] | None`: the
-  first offending word in line order. `expansion` for
-  `homes.unexpanded`; `above_private` when a hidden directory is
-  strictly below the resolved word; `scope_file` when the word *is* a
-  hidden directory or cannot resolve. `names_above` becomes
-  `oversized(line) or blocked_word(...) is not None`.
-- `decide._refused` uses it; `_deny(reason, word="")` fills `{word}` in
-  `cards.MESSAGES` through `cards.shown_word(word)` (80 characters).
+- `reach.blocked_word` and `reach.private_line` (moved from `decide`)
+  return `(reason, word)`; `opencode.secrets_reason`, `opencode.glob_word`
+  and `homes.codex_segment` replace their boolean forms.
+- `decide._deny(reason, word="")` fills `{word}` through
+  `cards.message`.
 - `cards.Reason` gains both codes; `python -m scripts.gen_schemas`
   regenerates `agent-event.schema.json`.
 - Tests in `tests/core/policy/test_refusal_reasons.py`: `echo cmp-exit
@@ -209,5 +207,6 @@ MINOR bump to 9.5.0 and a release, the owner's call (2026-12-09).
 
 ### Task 5: docs and version
 
-- `docs/APPROVAL-MODEL.md`: the two reasons, and a "Security log"
-  section with the format. `pyproject.toml` 9.5.0.
+- `docs/APPROVAL-MODEL.md`: the reasons, and a "The security log"
+  section with the format; `chitragupta doctor` names the log and
+  counts `hook_failed` events. `pyproject.toml` 9.5.0.
