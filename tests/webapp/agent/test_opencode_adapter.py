@@ -711,27 +711,31 @@ def test_stopping_during_any_stage_of_the_start_leaves_no_server(
 ):
     launched = []
     real_launch, real = server_.launch, getattr(server_, stage)
+    done, release = asyncio.Event(), asyncio.Event()
 
     async def launch(*args):
         launched.append(await real_launch(*args))
         return launched[-1]
 
-    async def slowly(*args):
+    async def held(*args):
         found = await (launch(*args) if stage == "launch" else real(*args))
-        await asyncio.sleep(0.6)
+        done.set()
+        await release.wait()
         return found
 
     monkeypatch.setattr(server_, "launch", launch)
-    monkeypatch.setattr(server_, stage, slowly)
+    monkeypatch.setattr(server_, stage, held)
 
     async def body():
         adapter = _adapter(tmp_path, root)
         stream = adapter.messages()
         await adapter.start()
-        while not launched:
-            await asyncio.sleep(0.02)
-        await asyncio.sleep(0.2)
-        await adapter.stop()
+        await done.wait()
+        stopping = asyncio.create_task(adapter.stop())
+        while not adapter._stopping:
+            await asyncio.sleep(0)
+        release.set()
+        await stopping
         return [item async for item in stream], launched[0].process
 
     items, process = _run(body)
