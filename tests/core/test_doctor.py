@@ -347,6 +347,7 @@ def _stub_checks(monkeypatch, single, listed):
         "_check_pdf_fonts",
     ):
         monkeypatch.setattr(doctor, name, lambda *a: listed)
+    monkeypatch.setattr(doctor.security_log, "doctor_line", lambda root: single)
 
 
 @pytest.fixture
@@ -360,7 +361,7 @@ class TestBuildDoctor:
     def test_each_line_becomes_a_tag_and_a_message(self, monkeypatch, tmp_path):
         _stub_checks(monkeypatch, "[ok] one", ["[missing-binary] two"])
         checks = doctor.build_doctor(tmp_path)["checks"]
-        assert len(checks) == 10
+        assert len(checks) == 11
         assert checks[0] == {"tag": "missing-binary", "message": "two"}
         assert checks[1] == {"tag": "ok", "message": "one"}
 

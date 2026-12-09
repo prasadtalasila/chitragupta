@@ -4,11 +4,15 @@ import json
 import os
 import sys
 import threading
+import time
+import traceback
 from collections.abc import Mapping
 from pathlib import Path
 
 DEADLINE = 5.0
+LOG_WAIT = 0.5
 HARNESSES = ("claude", "codex", "opencode")
+RAN = "ran"
 MARKER = "config.toml"
 FAILED = "chitragupta: the terminal policy hook failed ({}); refused. Run chitragupta doctor.\n"
 ELSEWHERE = (
@@ -26,9 +30,44 @@ def fail(why: str) -> None:
     sys.stderr.flush()
 
 
-def refuse(why: str) -> None:
+# Never raises: a failure is refused whether or not it can be logged.
+def log_failure(harness: str, error: str, trace: str, started: float) -> None:
+    try:
+        root = os.environ.get("CHITRAGUPTA_PROJECT")
+        if not root:
+            return
+        from chitragupta.core import security_log
+
+        event = {
+            "event": "hook_failed",
+            "id": None,
+            "harness": harness,
+            "error": error,
+            "traceback": trace[-security_log.MAX_FIELD :],
+            "ms": round((time.monotonic() - started) * 1000),
+        }
+        security_log.write(Path(root), event)
+    except BaseException:  # noqa: BLE001
+        pass
+
+
+def _main_stack() -> str:
+    frame = sys._current_frames().get(threading.main_thread().ident)
+    return "".join(traceback.format_stack(frame)) if frame is not None else ""
+
+
+# The refusal is written first and the exit never waits on the log longer
+# than LOG_WAIT: a stalled log must not let the harness time the hook out,
+# which Claude Code and Codex treat as a pass.
+def refuse(why: str, harness: str = "", started: float | None = None) -> None:
     try:
         fail(why)
+        if started is not None:
+            logger = threading.Thread(
+                target=lambda: log_failure(harness, why, _main_stack(), started), daemon=True
+            )
+            logger.start()
+            logger.join(LOG_WAIT)
     finally:
         os._exit(2)
 
@@ -74,24 +113,45 @@ def chosen_root(args: list[str], environ: Mapping[str, str]) -> Path | None:
     return None
 
 
-def main(argv: list[str] | None = None) -> None:
-    args = sys.argv[1:] if argv is None else argv
-    timer = threading.Timer(DEADLINE, refuse, ("it reached its deadline",))
-    timer.daemon = True
-    timer.start()
+def _answer(args: list[str]) -> int:
+    root = chosen_root(args, os.environ)
+    if root is not None:
+        os.environ["CHITRAGUPTA_PROJECT"] = str(root)
+    from chitragupta.core import terminal_hook
+
+    out, err, code = terminal_hook.decide(args[0], json.loads(sys.stdin.read()), os.environ)
+    for stream, text in ((sys.stdout, out), (sys.stderr, err)):
+        if text:
+            stream.write(text + "\n")
+            stream.flush()
+    return code
+
+
+# After the tool ran, so it never blocks and always exits 0.
+def ran(args: list[str]) -> None:
     try:
         root = chosen_root(args, os.environ)
         if root is not None:
             os.environ["CHITRAGUPTA_PROJECT"] = str(root)
         from chitragupta.core import terminal_hook
 
-        out, err, code = terminal_hook.decide(args[0], json.loads(sys.stdin.read()), os.environ)
-        if out:
-            sys.stdout.write(out + "\n")
-            sys.stdout.flush()
-        if err:
-            sys.stderr.write(err + "\n")
-            sys.stderr.flush()
+        terminal_hook.ran(args[0], json.loads(sys.stdin.read()), os.environ)
+    except BaseException:  # noqa: BLE001
+        pass
+    sys.exit(0)
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = sys.argv[1:] if argv is None else argv
+    if args[:1] == [RAN]:
+        ran(args[1:])
+    started = time.monotonic()
+    harness = args[0] if args else ""
+    timer = threading.Timer(DEADLINE, refuse, ("it reached its deadline", harness, started))
+    timer.daemon = True
+    timer.start()
+    try:
+        code = _answer(args)
     except BaseException as exc:  # noqa: BLE001
         timer.cancel()
         try:
@@ -99,6 +159,7 @@ def main(argv: list[str] | None = None) -> None:
                 sys.stderr.write(ELSEWHERE.format(exc))
                 sys.stderr.flush()
             else:
+                log_failure(harness, type(exc).__name__, traceback.format_exc(), started)
                 fail(type(exc).__name__)
         finally:
             sys.exit(2)

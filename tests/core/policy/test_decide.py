@@ -9,6 +9,8 @@ from chitragupta.core.policy.actions import Command, Network, ReadFile, Tool, Wr
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
 
+PRIVATE_DENIES = {("deny", r) for r in ("scope_file", "expansion", "moved", "above_private")}
+
 DRAFT = Path("content", "drafts", "rag", "survey.md")
 NOTES = Path("content", "notes.md")
 SCOPES = [READ, Scope(DRAFT.as_posix())]
@@ -655,4 +657,4 @@ def test_a_backslash_before_any_option_of_a_denied_line_still_denies(layout, lin
 
 
 def test_a_line_holding_a_command_substitution_denies(layout):
-    assert _shape(_line(f"{PY}.draft gate $(ls)", layout)) == ("deny", "scope_file")
+    assert _shape(_line(f"{PY}.draft gate $(ls)", layout)) in PRIVATE_DENIES

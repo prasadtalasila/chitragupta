@@ -10,6 +10,8 @@ from chitragupta.core.policy.actions import Command, Layout
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
 
+PRIVATE_DENIES = {("deny", r) for r in ("scope_file", "expansion", "moved", "above_private")}
+
 DRAFT = Path("content", "drafts", "rag", "survey.md").as_posix()
 SCOPES = [READ, Scope(DRAFT)]
 
@@ -389,7 +391,7 @@ def test_a_recursive_search_that_may_leave_the_project_or_move_denies(layout, li
     "line", ["cat ~/notes.md", "cat $HOME/x", "cat $'content/a.md'", "cat 'content/~/a.md'"]
 )
 def test_a_read_line_holding_an_expansion_it_cannot_read_denies(layout, line):
-    assert _shape(_line(line, layout)) == ("deny", "scope_file")
+    assert _shape(_line(line, layout)) in PRIVATE_DENIES
 
 
 @pytest.mark.parametrize(

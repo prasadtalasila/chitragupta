@@ -24,9 +24,11 @@ function load(path, read) {
   return { argv };
 }
 
-function hookAnswer(state, tool, args, env, spawn) {
+function hookAnswer(state, input, args, env, spawn) {
+  const call = isText(input.callID) ? input.callID : null;
+  const session = isText(input.sessionID) ? input.sessionID : null;
   const result = spawn(state.argv[0], state.argv.slice(1), {
-    input: JSON.stringify({ tool, args: args ?? {}, cwd: state.cwd }),
+    input: JSON.stringify({ tool: input.tool, args: args ?? {}, cwd: state.cwd, call, session }),
     cwd: state.cwd,
     encoding: "utf8",
     timeout: HOOK_TIMEOUT_MS,
@@ -50,7 +52,7 @@ function before(state, input, output, env, spawn) {
     throw new Error(`${PREFIX}: the policy plugin is not set up (${state.problem}); run \`chitragupta doctor\`.`);
   }
   if (!isText(input?.tool)) throw new Error(`${PREFIX}: the call names no tool.`);
-  const answer = hookAnswer(state, input.tool, output?.args, env, spawn);
+  const answer = hookAnswer(state, input, output?.args, env, spawn);
   if (answer.deny) throw new Error(isText(answer.message) ? answer.message : `${PREFIX} by its policy.`);
 }
 

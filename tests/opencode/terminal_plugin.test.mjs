@@ -41,10 +41,19 @@ test("a call the hook passes runs, with the argv spawned and no shell", async ()
     tool: "bash",
     args: { command: "ls" },
     cwd: "/project/content",
+    call: null,
+    session: null,
   });
   assert.equal(options.cwd, "/project/content");
   assert.equal(options.timeout, 10_000);
   assert.equal(options.shell, undefined);
+});
+
+test("a call sends OpenCode's call and session ids for the security log", async () => {
+  const { hooks: h, seen } = await hooks();
+  await h["tool.execute.before"]({ ...CALL, callID: "c1", sessionID: "s2" }, ARGS);
+  const sent = JSON.parse(seen.spawned[0][2].input);
+  assert.deepEqual([sent.call, sent.session], ["c1", "s2"]);
 });
 
 test("a call with no arguments sends an empty object", async () => {

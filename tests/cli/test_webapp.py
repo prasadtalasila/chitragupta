@@ -121,7 +121,13 @@ def test_json_prints_the_runtime_folder_and_its_files_and_serves_nothing(project
     assert (document["project"], document["folder"]) == (str(project), str(folder))
     assert [(f["name"], f["path"], f["exists"]) for f in document["files"]] == [
         (name, str(folder / name), False)
-        for name in ("server.json", "server.lock", "server.lock.holder", "open.html")
+        for name in (
+            "server.json",
+            "server.lock",
+            "server.lock.holder",
+            "open.html",
+            "security.jsonl",
+        )
     ]
     assert document["notes"] == []
     assert mismatch(document, "webapp") is None
