@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 DEADLINE = 5.0
+LOG_WAIT = 0.5
 HARNESSES = ("claude", "codex", "opencode")
 RAN = "ran"
 MARKER = "config.toml"
@@ -55,11 +56,18 @@ def _main_stack() -> str:
     return "".join(traceback.format_stack(frame)) if frame is not None else ""
 
 
+# The refusal is written first and the exit never waits on the log longer
+# than LOG_WAIT: a stalled log must not let the harness time the hook out,
+# which Claude Code and Codex treat as a pass.
 def refuse(why: str, harness: str = "", started: float | None = None) -> None:
     try:
-        if started is not None:
-            log_failure(harness, why, _main_stack(), started)
         fail(why)
+        if started is not None:
+            logger = threading.Thread(
+                target=lambda: log_failure(harness, why, _main_stack(), started), daemon=True
+            )
+            logger.start()
+            logger.join(LOG_WAIT)
     finally:
         os._exit(2)
 

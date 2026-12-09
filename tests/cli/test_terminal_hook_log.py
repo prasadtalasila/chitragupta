@@ -133,3 +133,15 @@ def test_stdin_is_read_once_by_ran(project, monkeypatch, capsys):  # noqa: F811
     with pytest.raises(SystemExit) as stop:
         terminal_hook.main(["ran", "claude"])
     assert stop.value.code == 0
+
+
+def test_a_stalled_log_never_holds_the_deadlines_exit(monkeypatch, capsys):
+    exits = []
+    stall = threading.Event()
+    monkeypatch.setattr(terminal_hook, "LOG_WAIT", 0.05)
+    monkeypatch.setattr(terminal_hook, "log_failure", lambda *a: stall.wait(5))
+    monkeypatch.setattr(terminal_hook.os, "_exit", exits.append)
+    terminal_hook.refuse("it reached its deadline", "claude", 0.0)
+    stall.set()
+    assert exits == [2]
+    assert "(it reached its deadline)" in capsys.readouterr().err

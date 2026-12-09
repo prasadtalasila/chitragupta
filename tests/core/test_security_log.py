@@ -76,3 +76,23 @@ def test_a_log_that_cannot_be_written_raises_nothing(root, env, monkeypatch):
 
     monkeypatch.setattr(os, "open", refused)
     security_log.write(root, {"event": "ran", "id": "a"}, env)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX FIFOs and links")
+def test_a_fifo_in_the_logs_place_is_never_waited_on(root, env):
+    log = security_log.path(root, env)
+    log.parent.mkdir(parents=True)
+    os.mkfifo(log)
+    security_log.write(root, {"event": "ran", "id": "a"}, env)
+    assert stat.S_ISFIFO(log.stat().st_mode)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX links")
+def test_a_link_in_the_logs_place_is_not_followed(root, env, tmp_path):
+    target = tmp_path / "elsewhere.txt"
+    target.write_text("", encoding="utf-8")
+    log = security_log.path(root, env)
+    log.parent.mkdir(parents=True)
+    log.symlink_to(target)
+    security_log.write(root, {"event": "ran", "id": "a"}, env)
+    assert target.read_text(encoding="utf-8") == ""

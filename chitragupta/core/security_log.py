@@ -3,6 +3,7 @@ one JSON line each, in the project's private runtime folder (#1435)."""
 
 import json
 import os
+import stat
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,6 +16,13 @@ ROTATED = "security.1.jsonl"
 ROTATE_AT = 10 * 1024 * 1024
 MAX_FIELD = 4096
 VERSION = 1
+_FLAGS = (
+    os.O_WRONLY
+    | os.O_APPEND
+    | os.O_CREAT
+    | getattr(os, "O_NONBLOCK", 0)
+    | getattr(os, "O_NOFOLLOW", 0)
+)
 
 
 def path(root: Path, environ: Mapping[str, str] | None = None) -> Path:
@@ -55,7 +63,9 @@ def _rotate(log: Path) -> None:
 
 
 # One os.write of one line through O_APPEND: parallel hooks never interleave.
-# A failure to log never changes a verdict, so every OSError is swallowed.
+# Non-blocking, no links followed, regular files only: a FIFO or a link in
+# the log's place must never stall the hook past its deadline. A failure to
+# log never changes a verdict, so every OSError is swallowed.
 def write(root: Path, event: dict, environ: Mapping[str, str] | None = None) -> None:
     stamp = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     line = json.dumps({"v": VERSION, "ts": stamp, **event}, ensure_ascii=False) + "\n"
@@ -63,9 +73,10 @@ def write(root: Path, event: dict, environ: Mapping[str, str] | None = None) -> 
     try:
         log.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         _rotate(log)
-        fd = os.open(log, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        fd = os.open(log, _FLAGS, 0o600)
         try:
-            os.write(fd, line.encode("utf-8"))
+            if stat.S_ISREG(os.fstat(fd).st_mode):
+                os.write(fd, line.encode("utf-8"))
         finally:
             os.close(fd)
     except OSError:
