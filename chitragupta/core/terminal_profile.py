@@ -104,8 +104,14 @@ def _words(command: str) -> tuple[str, str]:
 
 def claude_deny(release: bool = False) -> list[str]:
     rules = [f"Bash({word})" for command in _commands() for word in _words(command)]
-    rules += [f"{tool}({path})" for path in _paths(release) for tool in ("Edit", "Write")]
+    rules += [f"Edit({path})" for path in _paths(release)]
     return [*rules, "WebFetch", "WebSearch"]
+
+
+# Claude Code matches an Edit rule for every file tool and warns that a
+# Write rule never matches, so the ones an older init wrote are removed.
+def _stale_writes() -> set[str]:
+    return {f"Write({path})" for release in (False, True) for path in _paths(release)}
 
 
 def opencode_deny(release: bool = False) -> dict[str, dict[str, str]]:
@@ -147,6 +153,7 @@ def _hooked(rel: str, out: dict, entry: dict, event: str = "PreToolUse") -> dict
 def _claude(rel: str, out: dict, python: str | None, root: Path | None) -> dict:
     permissions = _shaped(rel, out, "permissions", dict, {})
     deny = _shaped(rel, permissions, "deny", list, [])
+    deny[:] = [rule for rule in deny if rule not in _stale_writes()]
     _hooked(rel, out, _entry("claude", "*", python, root))
     _hooked(rel, out, _entry("claude", "*", python, root, ran=True), "PostToolUse")
     deny.extend(rule for rule in claude_deny(python is None) if rule not in deny)
