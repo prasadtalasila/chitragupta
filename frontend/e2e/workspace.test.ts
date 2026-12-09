@@ -94,6 +94,24 @@ describe("the draft workspace, on a copy of the sample project", () => {
     expect(await page.$eval(READ, (pane) => [location.hash, pane.scrollTop])).toEqual([route, scrolled]);
   });
 
+  it("keeps the followed heading focused when the ledger's titles arrive after it", async () => {
+    const cdp = await page.createCDPSession();
+    const held: string[] = [];
+    cdp.on("Fetch.requestPaused", (event: { requestId: string }) => held.push(event.requestId));
+    await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*/api/corpus/ledger*", requestStage: "Response" }] });
+    await page.reload();
+    await page.waitForSelector(`${READ} a[href="#gaps"]`);
+    await page.click(`${READ} a[href="#gaps"]`);
+    await page.waitForFunction(() => document.activeElement?.textContent === "5. Gaps");
+    await new Promise((done) => setTimeout(done, 200));
+    expect(held.length).toBeGreaterThan(0);
+    await Promise.all(held.map((requestId) => cdp.send("Fetch.continueRequest", { requestId })));
+    await cdp.send("Fetch.disable");
+    await cdp.detach();
+    await page.waitForFunction((key) => document.querySelector(`[data-citekey="${key}"] .draft-cite-tip`)?.textContent !== key, {}, OVERVIEW);
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("5. Gaps");
+  });
+
   it("puts Edit and Read side by side at 1440px, as tabs at 1024px, and disables it where the halves do not fit", async () => {
     await atWidth(page, 1440, "wide");
     await page.locator(`${TOOLBAR} [data-mode="split"]`).click();

@@ -41,12 +41,29 @@ function blocks(): HTMLElement[] {
   return [...root.value!.querySelectorAll<HTMLElement>(":scope > [data-line]")];
 }
 
+// A re-render (the ledger's titles, a figure arriving) replaces every block: the focused one keeps the focus.
+let focused: { line: string; anchor?: string } | null = null;
+watch(
+  () => rendered.value.html,
+  () => {
+    const active = document.activeElement as HTMLElement | null;
+    const block = blocks().find((found) => found.contains(active));
+    focused = block ? { line: block.dataset.line!, anchor: active!.dataset.anchor } : null;
+  },
+);
+
 // One block in the tab order at a time; the arrows move between them.
 watch(
   () => rendered.value.html,
   async () => {
     await nextTick();
-    blocks().forEach((block, index) => (block.tabIndex = index === 0 ? 0 : -1));
+    const all = blocks();
+    const block = all.find((found) => found.dataset.line === focused?.line);
+    all.forEach((found, index) => (found.tabIndex = (block ? found === block : index === 0) ? 0 : -1));
+    const anchored = focused?.anchor === undefined ? null : block?.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(focused.anchor)}"]`);
+    if (anchored) anchored.tabIndex = -1;
+    (anchored ?? block)?.focus({ preventScroll: true });
+    focused = null;
   },
   { immediate: true, flush: "post" },
 );

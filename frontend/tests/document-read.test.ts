@@ -154,6 +154,48 @@ describe("MarkdownRead", () => {
     expect(window.location.hash).toBe(before);
   });
 
+  it("keeps the followed heading focused when the ledger's titles arrive after it", async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((done) => (release = done));
+    const served = serve();
+    const fetcher = vi.fn(async (path: string) => {
+      if (path.startsWith("/api/corpus/")) await held;
+      return served(path);
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const text = `${SOURCE}\n\n## Methods {#how}\n\nSee [how](#how).`;
+    const shown = ref(text);
+    await mountWithApp({ setup: () => () => h(MarkdownRead, { draft: DRAFT, text: shown.value, unknown: [] }) });
+    await vi.waitFor(() => expect(document.querySelector("[data-read] img")).not.toBeNull());
+    const root = document.querySelector<HTMLElement>("[data-read]")!;
+    root.querySelector<HTMLAnchorElement>("p a[href='#how']")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    expect(document.activeElement?.textContent).toBe("Methods");
+    release();
+    await vi.waitFor(() => expect(root.querySelector(`[data-citekey="${OVERVIEW}"] .draft-cite-tip`)?.textContent).toContain("Digital Twins"));
+    await settle();
+    const heading = root.querySelector<HTMLElement>("[data-anchor='how']")!;
+    expect(document.activeElement).toBe(heading);
+    expect([...root.querySelectorAll<HTMLElement>(":scope > [data-line]")].filter((found) => found.tabIndex === 0)).toEqual([heading]);
+  });
+
+  it("keeps a focused heading inside a block, or the block, across a redraw, and lets go of one whose line is gone", async () => {
+    serve();
+    const { root, shown } = await markdown(`${SOURCE}\n\nSee [q](#quoted).\n\n> ## Quoted\n\nLast.`);
+    root.querySelector<HTMLAnchorElement>("p a[href='#quoted']")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    shown.value = `${shown.value}\n\nMore.`;
+    await settle();
+    expect(document.activeElement).toBe(root.querySelector("blockquote h2"));
+    const last = [...root.querySelectorAll<HTMLElement>(":scope > [data-line]")].find((found) => found.textContent === "Last.")!;
+    last.focus();
+    shown.value = `${shown.value}\n\nMore again.`;
+    await settle();
+    expect(document.activeElement?.textContent).toBe("Last.");
+    shown.value = "# Only";
+    await settle();
+    expect(document.activeElement).toBe(document.body);
+    expect([...root.querySelectorAll<HTMLElement>(":scope > [data-line]")].map((found) => found.tabIndex)).toEqual([0]);
+  });
+
   it("leaves an in-app route, an outside link and a click off any link to the browser", async () => {
     serve();
     const { root } = await markdown(`${SOURCE}\n\n[draft](#/draft/x.md) [out](https://example.org)`);
