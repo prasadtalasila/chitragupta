@@ -80,3 +80,20 @@ def test_cards_left_open_when_the_conversation_closes_log_closed(made):  # noqa:
 
     asyncio.run(body())
     assert _events(found)[-1]["answer"] == "closed"
+
+
+def test_an_error_building_the_log_event_leaves_the_card(made, monkeypatch):  # noqa: F811
+    found, adapter = made
+
+    def broken(*args):
+        raise ValueError("bad request")
+
+    monkeypatch.setattr(found, "_logged_decision", broken)
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_patch("r1", "content/drafts/a.md"))
+        await _drained(adapter)
+
+    asyncio.run(body())
+    assert list(found.pending) == ["r1"]

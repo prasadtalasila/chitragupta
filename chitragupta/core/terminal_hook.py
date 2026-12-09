@@ -1,5 +1,6 @@
 """Turns one harness call into the terminal policy's answer, in that harness's shape (#1332)."""
 
+import contextlib
 import json
 import os
 import time
@@ -190,9 +191,11 @@ def decide(harness: str, payload: dict, environ: Mapping[str, str]) -> tuple[str
         answer = terminal.Answer("deny", PACKAGE_WRITE, "package_write")
     else:
         answer = terminal.answer(found, harness, environ, layout)
-    # Inside a webapp session the server logs every call it judges.
+    # Inside a webapp session the server logs every call it judges. Logging
+    # never changes a verdict, so nothing it raises reaches the answer.
     if not webapp:
-        _logged(harness, payload, found, layout, answer, started)
+        with contextlib.suppress(Exception):
+            _logged(harness, payload, found, layout, answer, started)
     if harness == "opencode":
         return json.dumps({"deny": answer.verdict == "deny", "message": answer.message}), "", 0
     if harness == "claude":

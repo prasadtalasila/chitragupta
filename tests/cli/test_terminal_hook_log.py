@@ -165,3 +165,13 @@ def test_ran_inside_a_webapp_session_logs_nothing(project, tmp_path, monkeypatch
     webapp_session(tmp_path, monkeypatch)
     assert run(monkeypatch, capsys, "ran", BASH, "claude")[0] == 0
     assert _events(project) == []
+
+
+def test_an_error_building_the_log_event_leaves_the_verdict(project, monkeypatch, capsys):  # noqa: F811
+    def broken(*args):
+        raise ValueError("bad payload")
+
+    monkeypatch.setattr(core_hook, "_logged", broken)
+    code, out, _ = run(monkeypatch, capsys, "claude", BASH)
+    assert code == 0
+    assert json.loads(out)["hookSpecificOutput"]["permissionDecision"] == "deny"

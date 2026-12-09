@@ -2,6 +2,7 @@
 *ask* waits for the person with no timeout, and every way a card can end
 unanswered refuses it. Nothing here allows a call `decide` did not."""
 
+import contextlib
 import logging
 import time
 from collections.abc import Awaitable, Callable
@@ -87,7 +88,14 @@ class Approvals:
     def _log(self, event: dict) -> None:
         security_log.write(self.layout.root, event)
 
+    # Logging never changes a verdict: an error here must not reach `_judge`'s refusal.
     def _log_decision(self, request: ApprovalRequest, decision: Decision, started: float) -> None:
+        with contextlib.suppress(Exception):
+            self._logged_decision(request, decision, started)
+
+    def _logged_decision(
+        self, request: ApprovalRequest, decision: Decision, started: float
+    ) -> None:
         draft = self.scope_file.scope.draft
         scope = "read" if draft is None else f"draft:{draft}"
         adapter = self.adapter
