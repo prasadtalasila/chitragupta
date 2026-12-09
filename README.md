@@ -341,3 +341,31 @@ Recorded from PR #1425's branch with the `demo-recorder` skill, each on a throwa
 | [webapp-narrow.mp4](demo/1423/webapp-narrow.mp4) (1408×1296) | 1:36 | 0.9 MB |
 | [webapp-narrow.webm](demo/1423/webapp-narrow.webm) (1408×1296) | 1:36 | 1.0 MB |
 | [webapp-narrow.gif](demo/1423/webapp-narrow.gif) (704 wide, 6 fps) | 1:36 | 2.4 MB |
+
+## Proposals for the 2026-12-09 layout requests
+
+Not yet selected: drawn 2026-12-09 for discussion, three options (A, B, C) per request, each with its trade-off; "my pick" marks a recommendation, not a decision. Numbered orange markers point at what changes. Rendered from `wireframes/src/proposals-layout-2026-12-09.html#<board>` (boards `CT`, `DS`, `RV`, `NV`, `PN`, `CO`) with headless Chrome at device scale factor 2, desktop width only.
+
+![Continue: Dossiers and Reviews as the genre tree](wireframes/proposals/continue-tree-1209.png)
+
+Continue's Dossiers and Reviews tabs take the Drafts tab's genre ▸ draft tree, one row per draft. Dossier folders with no draft on disk (the backup copies) leave the main list.
+
+![The dossier page](wireframes/proposals/dossier-page-1209.png)
+
+A dossier opens a page whose left panel lists its files; the paper panel reads or edits the chosen one.
+
+![The review page](wireframes/proposals/review-page-1209.png)
+
+A draft's reviews open the same way: one row per review kind on the left, the report in the paper panel.
+
+![Top bar, breadcrumbs and the corpus](wireframes/proposals/topbar-crumbs-corpus-1209.png)
+
+The top bar keeps the linked name and the version and drops the repeated folder name; every crumb but the last is a link; three ways to reach the corpus directly.
+
+![Hide the side panels](wireframes/proposals/hide-panels-1209.png)
+
+Hiding the left panel and the Agent panel: header collapse buttons, top-bar toggles, or a Focus mode.
+
+![The Collection filter](wireframes/proposals/collection-filter-1209.png)
+
+The Collection select is capped to the results column instead of growing to its longest option.

@@ -1,0 +1,216 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+:root{--bg:#eef1f5;--pane:#fff;--bd:#d5dae1;--tx:#1f2933;--mu:#8a94a3;--ln:#e3e7ec;--ac:#4f6bed;--acl:#e6ebfd;--ok:#2f9e66;--okl:#e2f4ea;--wa:#d9822b;--wal:#fbeedd;--er:#c2410c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter","Segoe UI",Helvetica,Arial,sans-serif;color:var(--tx);background:#fafbfc;padding:28px 32px;width:1660px}
+h1{font-size:26px;font-weight:700}
+.sub{color:#52606d;font-size:15px;margin:4px 0 18px;max-width:1560px;line-height:1.45}
+.opt{display:flex;gap:24px;align-items:flex-start;margin-bottom:26px}
+.cap{font-size:15px;color:var(--tx);font-weight:700;margin-bottom:6px}
+.wrap{overflow:hidden;border-radius:10px;box-shadow:0 1px 0 #c9cfd8,0 6px 18px rgba(30,40,60,.10);border:1px solid #c9cfd8;flex:none}
+.dev{transform-origin:0 0;background:var(--bg);display:flex;flex-direction:column;font-size:14px;position:relative}
+.note{flex:1;font-size:14px;line-height:1.5;color:#323f4b;background:#fff;border:1px solid var(--bd);border-radius:8px;padding:12px 14px;margin-top:28px}
+.note b{color:var(--tx)}.note ol{padding-left:20px;margin-top:4px}.note li{margin-bottom:3px}
+.pro{color:#1d5a34}.con{color:#9b2c1d}
+.pick{display:inline-block;background:#1d5a34;color:#fff;border-radius:4px;padding:1px 7px;font-size:12px;margin-left:8px;vertical-align:2px}
+.top{height:52px;flex:none;background:#fff;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px;padding:0 16px}
+.logo{font-weight:700;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#c9cfd8}.mu{color:var(--mu)}
+.sp{flex:1}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block}
+.ico{width:30px;height:30px;border:1px solid var(--bd);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#52606d;flex:none}
+.ico.on{background:var(--acl);border-color:var(--ac);color:var(--ac)}
+.body{flex:1;display:flex;min-height:0;gap:8px;padding:8px}
+.pane{background:var(--pane);border:1px solid var(--bd);border-radius:8px;display:flex;flex-direction:column;min-width:0;overflow:hidden;position:relative}
+.ph{height:40px;flex:none;border-bottom:1px solid var(--ln);display:flex;align-items:center;padding:0 12px;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#52606d;white-space:nowrap}
+.pb{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;overflow:hidden}
+.ln{height:8px;border-radius:4px;background:var(--ln)}.ln.d{background:#cdd3db}
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--bd);border-radius:6px;font-size:12px;background:#fff;color:#323f4b;white-space:nowrap}
+.btn.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.in{height:32px;border:1px solid var(--bd);border-radius:6px;display:flex;align-items:center;padding:0 10px;color:var(--mu);font-size:13px;flex:none;gap:6px;white-space:nowrap;overflow:hidden}
+.chip{display:inline-flex;height:22px;align-items:center;padding:0 8px;border-radius:11px;font-size:11px;background:var(--bg);color:#52606d;white-space:nowrap}
+.chip.ok{background:var(--okl);color:var(--ok)}.chip.wa{background:var(--wal);color:var(--wa)}.chip.ac{background:var(--acl);color:var(--ac)}
+.rowi{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;font-size:13px;white-space:nowrap}
+.rowi.sel{background:var(--acl)}
+.psg{border:1px solid var(--ln);border-radius:6px;padding:9px;display:flex;flex-direction:column;gap:6px}
+.msg{border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}.msg.u{background:var(--acl);align-self:flex-end;width:78%}
+.prompt{border-top:1px solid var(--ln);padding:10px;display:flex;gap:6px;align-items:center;flex:none}.prompt .in{flex:1}
+.tabsx{display:flex;gap:2px;background:var(--bg);border-radius:7px;padding:2px;flex:none}
+.tabsx span{padding:3px 10px;border-radius:5px;font-size:12px;color:#52606d}.tabsx span.on{background:#fff;color:var(--tx);font-weight:600;box-shadow:0 1px 2px #0002}
+.crumb{display:inline-flex;gap:6px;align-items:center;white-space:nowrap;padding:4px 10px;border-radius:6px;background:var(--bg);font-size:13px}
+.crumb a{color:var(--ac);text-decoration:underline;text-underline-offset:2px}
+.strip{width:30px;flex:none;background:#fff;border:1px solid var(--bd);border-radius:8px;display:flex;flex-direction:column;align-items:center;padding-top:8px;gap:10px;font-size:11px;font-weight:700;color:#52606d;letter-spacing:.08em}
+.strip .v{writing-mode:vertical-rl;transform:rotate(180deg)}
+.sheet{position:absolute;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;border:1px solid var(--bd);border-radius:8px;padding:6px;z-index:4}
+.rail{width:56px;flex:none;background:#fff;border-right:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px}
+.rail div{width:46px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:#52606d;gap:2px}
+.rail div i{font-style:normal;font-size:16px}.rail div.on{background:var(--acl);color:var(--ac);font-weight:700}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.tbl{display:flex;flex-direction:column;font-size:12px}
+.tbl .r{display:flex;gap:10px;padding:6px 4px;border-bottom:1px solid var(--ln);white-space:nowrap;overflow:hidden}
+.tbl .r.h{font-weight:700;color:#52606d}.tbl .r.sel{background:var(--acl)}
+.sel select,.sel{font-size:12px}
+.field{display:flex;align-items:center;gap:6px;font-size:12px;color:#52606d;white-space:nowrap}
+.dd{height:30px;border:1px solid var(--bd);border-radius:6px;display:flex;align-items:center;padding:0 8px;font-size:12px;color:var(--tx);gap:6px;min-width:0;overflow:hidden;white-space:nowrap;background:#fff}
+.dd.bad{outline:2.5px solid var(--er);outline-offset:1px}
+.ed{font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.6;color:#323f4b;white-space:pre;overflow:hidden}
+.gut{color:var(--mu);display:inline-block;width:24px}
+</style></head><body><div id="out"></div>
+<script>
+const SCALE=.52, FW=1440, FH=720;
+const NEW='#e8590c';
+const mk=n=>`<span style="display:inline-flex;width:20px;height:20px;border-radius:50%;background:${NEW};color:#fff;font:700 12px system-ui;align-items:center;justify-content:center;flex:none">${n}</span>`;
+const L=(w,d)=>`<div class="ln${d?' d':''}" style="width:${w}%"></div>`;
+const lines=ws=>ws.map(w=>L(w)).join('');
+function frame(html){return `<div class="wrap" style="width:${FW*SCALE}px;height:${FH*SCALE}px"><div class="dev" style="width:${FW}px;height:${FH}px;transform:scale(${SCALE})">${html}</div></div>`}
+function option(cap,html,note,pick){return `<div class="opt">${frame(html)}<div style="flex:1"><div class="cap">${cap}${pick?'<span class="pick">my pick</span>':''}</div><div class="note" style="margin-top:0">${note}</div></div></div>`}
+function board(title,sub,opts){return `<h1>${title}</h1><div class="sub">${sub}</div>${opts.map(o=>option(...o)).join('')}`}
+
+// --- shared pieces ---------------------------------------------------------
+const crumbs=xs=>`<span class="crumb">${xs.map((x,i)=>i<xs.length-1?`<a>${x}</a><span class="mu">▸</span>`:`<b>${x}</b>`).join('')}</span>`;
+function topbar(o={}){
+  const c=o.crumbs||['Home'];
+  return `<div class="top"><span class="logo">chitragupta</span><span class="mu" style="font-size:12px">v9.6.0</span>${o.m1?mk(o.m1):''}${o.nav||''}${crumbs(c)}${o.m2?mk(o.m2):''}<span class="sp"></span><div class="in" style="width:${o.searchW||260}px">⌕ Search  Ctrl K</div><span class="sp"></span>${o.toggles||''}<span class="dot"></span><span style="font-size:12px">Connected</span><div class="ico">◐</div><div class="ico">?</div></div>`;
+}
+function agent(w,extra=''){return `<div class="pane" style="width:${w}px;flex:none"><div class="ph">AGENT <span class="mu" style="font-weight:400;letter-spacing:0">session 7b01…</span><span class="sp"></span>${extra}<span class="btn">New</span></div>
+<div class="pb"><div class="msg u">${L(90,1)}${L(60,1)}</div><div class="msg" style="background:var(--bg)">${lines([95,88,92,70])}</div><div class="msg u">${L(70,1)}</div><div class="msg" style="background:var(--bg)">${lines([90,60])}</div></div>
+<div class="prompt"><div class="in">Type a prompt…</div><span class="btn p">Send</span></div></div>`}
+const DRAFTS=[
+ ["Survey",[["Digital twin architectures: a survey","survey/digital-twin-architectures.md","1d",8,2,"5 reviews","3 open"],["Digital twin applications survey","survey/digital-twin-applications-survey.md","4d",8,0,"2 reviews",""]]],
+ ["Digest",[["Digital twin configuration","digests/digital-twin-configuration.md","2d",7,1,"1 review",""]]],
+ ["Deep research",[["Digital twin platforms","deep-research/digital-twin-platforms.md","5d",9,0,"",""]]],
+ ["Thesis chapter",[["The digital twin ecosystem","thesis-chapter/dt-ecosystem.tex","6d",8,0,"4 reviews","1 open"]]],
+];
+function tree(kind,o={}){
+  let first=true;
+  const rows=DRAFTS.map(([g,ds])=>`<div class="rowi" style="font-weight:700"><span class="mu">▾</span>${g}<span class="chip">${ds.length}</span></div>`+ds.map(d=>{
+    const sel=o.sel&&first; first=false;
+    let sec, right='';
+    if(kind=='drafts'){sec=`${d[1]} · ${d[2]} ago`;}
+    else if(kind=='dossiers'){sec=`${d[3]} files · ${d[4]?d[4]+' papers moved since':'in step with the corpus'}`;right=d[4]?'<span class="chip wa">drift</span>':'';}
+    else {sec=d[5]?`${d[5]} · agenda ${d[2]} ago`:'no review yet';right=d[6]?`<span class="chip wa">${d[6]}</span>`:'';}
+    if(o.actions){right=`<span class="chip ac">Draft</span><span class="chip ${d[4]?'wa':''}">Dossier${d[4]?' · drift':''}</span><span class="chip">${d[5]?'Reviews · '+d[5].split(' ')[0]:'No reviews'}</span>`;}
+    return `<div class="rowi${sel?' sel':''}" style="padding-left:26px;min-height:${o.tall?44:40}px"><div style="display:flex;flex-direction:column;min-width:0;flex:1"><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis">${d[0]}</span><span class="mu" style="font-size:11px;overflow:hidden;text-overflow:ellipsis">${o.actions?d[1]:sec}</span></div>${right}</div>`}).join('')).join('');
+  return rows+(kind=='dossiers'&&!o.noOrphans?`<div class="rowi" style="font-weight:700;color:var(--mu);margin-top:4px"><span>▸</span>No draft on disk<span class="chip">3</span>${o.m?mk(o.m):''}</div>`:'');
+}
+function tabs(on,labels=['Drafts','Dossiers','Reviews']){return `<div class="tabsx">${labels.map(l=>`<span class="${l==on?'on':''}">${l}</span>`).join('')}</div>`}
+function genres(w){return `<div class="pane" style="width:${w}px;flex:none"><div class="ph">NEW DRAFT</div><div class="pb" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start">${["Survey","Thesis chapter","Textbook chapter","Tutorial","Deep research","Digest","Book"].map(x=>`<div class="psg" style="font-size:12px;font-weight:600;${x=='Book'?'border-style:dashed':''}">${x}</div>`).join('')}</div></div>`}
+function landing(cont,o={}){return `${topbar({crumbs:['Home'],...o.top})}<div class="body"><div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:0"><div class="in">⌕ Find papers: citekey, author or title</div><div style="display:flex;gap:8px;flex:1;min-height:0">${o.noGenres?'':genres(300)}${cont}</div></div>${agent(320)}</div>`}
+function contPane(head,body){return `<div class="pane" style="flex:1"><div class="ph">CONTINUE<span class="sp"></span>${head}</div><div class="pb" style="gap:0">${body}</div></div>`}
+
+const DOSSIER_FILES=[["scope.md","Scope, reader, glossary"],["sections.md","Section plan"],["outline.md","Outline and picks"],["evidence.md","Kept evidence · 41"],["rejected.md","Rejected · 17"],["retrieval.md","Queries run · 12"],["steering.md","Steering notes"],["revisions.md","Revision log · 6"],["README.md","What a dossier is"]];
+const REVIEW_FILES=[["agenda","Agenda","3 open","wa"],["coverage","Coverage","",""],["provenance","Provenance","",""],["support","Support","2 weak","wa"],["synthesis","Synthesis","",""],["uncited","Uncited","",""],["verbatim","Verbatim","ok","ok"],["quotation","Quotation","not run",""]];
+function fileList(files,selIdx,o={}){return files.map((f,i)=>`<div class="rowi${i==selIdx?' sel':''}" style="flex-direction:column;align-items:flex-start;gap:0;padding:6px 8px"><span class="code" style="font-weight:600;font-size:12.5px">${f[0]}</span>${o.nosub?'':`<span class="mu" style="font-size:11px">${f[1]}</span>`}</div>`).join('')}
+function reviewList(selIdx,fmt){return REVIEW_FILES.map((f,i)=>`<div class="rowi${i==selIdx?' sel':''}" style="padding:7px 8px"><span style="font-weight:600">${f[1]}</span><span class="sp"></span>${f[2]?`<span class="chip ${f[3]}">${f[2]}</span>`:''}${fmt?`<span class="mu code" style="font-size:11px">${fmt}</span>`:''}</div>`).join('')}
+function editorBody(name){return `<div class="ed"><span class="gut">1</span># Evidence: digital twin architectures
+<span class="gut">2</span>
+<span class="gut">3</span>## Interoperability and standards
+<span class="gut">4</span>- citekey: aidasso_towards_2025
+<span class="gut">5</span>  quote: "a novel idea of build digital twins…"
+<span class="gut">6</span>  why: shows DT used for CI build optimisation
+<span class="gut">7</span>- citekey: aguzzi_modron_2021
+<span class="gut">8</span>  quote: "a scalable and interoperable web of …"
+<span class="gut">9</span>  why: platform-level interoperability
+<span class="gut">10</span>
+<span class="gut">11</span>## Federation
+<span class="gut">12</span>- citekey: aheleroff_digital_2021</div>`}
+function paperPanel(title,mode,o={}){return `<div class="pane" style="flex:1"><div class="ph" style="letter-spacing:0;font-size:13px;color:var(--tx)"><b class="code" style="font-size:13px">${title}</b><span class="mu" style="font-weight:400;font-size:12px">${o.sub||''}</span><span class="sp"></span>${o.extra||''}${tabs(mode,['Read','Edit'])}${o.save?'<span class="btn p">Save</span>':''}</div><div class="pb">${mode=='Edit'?editorBody(title):`<div style="font-size:18px;font-weight:700">${o.h||'Evidence: digital twin architectures'}</div><div style="font-weight:700;font-size:14px;margin-top:4px">Interoperability and standards</div>${lines([96,92,70])}<div class="psg"><span class="code" style="font-size:12px;color:var(--ac)">aidasso_towards_2025</span>${lines([94,60])}</div><div class="psg"><span class="code" style="font-size:12px;color:var(--ac)">aguzzi_modron_2021</span>${lines([90,72])}</div><div style="font-weight:700;font-size:14px">Federation</div>${lines([92,80])}`}</div></div>`}
+
+// --- board CT: Continue tabs -------------------------------------------------
+const CT=board("Continue: Dossiers and Reviews use the Drafts tab's genre tree",
+"Today the Drafts tab is a genre ▸ draft tree, while Dossiers is a flat list of every dossier folder (backup copies included) and Reviews says “not yet available”. In every option the three share one tree with one row per draft, so a draft appears once in each tab. Dossier folders whose draft file is not on disk (the backup and renamed copies) are folded into one collapsed “No draft on disk” group at the bottom, never shown as rows next to the live draft. Orange markers point at what changes.",[
+ ["A · Same tree in each tab, a different second line",
+  landing(contPane(tabs('Dossiers'),tree('dossiers',{sel:1,m:2})).replace('CONTINUE','CONTINUE '+mk(1))),
+  `<ol><li>Drafts, Dossiers and Reviews draw the same genre ▸ draft tree; only the second line and the chip change. Dossiers: file count and drift. Reviews: how many reviews and the agenda's age, with open items as a chip.</li><li>Folders with no draft on disk (the backups) sit in a collapsed group at the bottom, so nothing is hidden for good and nothing sits next to the live draft.</li></ol>Clicking a row opens the dossier page (or review page) below.<br><span class="pro">+ Smallest change: it reuses <span class="code">DraftTree</span> with a different row slot.</span> <span class="con">− Three tabs still look alike; a person has to choose a tab first.</span>`,1],
+ ["B · One tree, no tabs: each draft row carries Draft · Dossier · Reviews",
+  landing(contPane(mk(1),tree('drafts',{sel:1,actions:1}))),
+  `<ol><li>The tabs go. Every draft row ends in three chips that open the draft, its dossier page or its review page. A drifted dossier's chip turns amber; a draft with no review shows “No reviews” greyed out.</li></ol>Backups are not listed at all: the tree is driven by draft files, so a dossier folder without a draft simply has no row. A “Show folders without a draft” link at the bottom lists them.<br><span class="pro">+ One place per draft; the three things about it are side by side.</span> <span class="con">− Wider rows: below 1200px the chips collapse into a ⋯ menu.</span>`],
+ ["C · Tabs stay, with a preview column for the selected draft",
+  landing(contPane(tabs('Dossiers'),`<div style="display:flex;gap:10px;height:100%"><div style="flex:1;min-width:0">${tree('dossiers',{sel:1,noOrphans:1})}</div><div style="width:270px;border-left:1px solid var(--ln);padding-left:10px;display:flex;flex-direction:column;gap:4px"><div style="font-weight:700;font-size:13px">Digital twin architectures ${mk(1)}</div><span class="mu" style="font-size:11px">content/dossiers/survey/digital-twin-architectures/</span>${fileList(DOSSIER_FILES.slice(0,6),-1,{nosub:1})}<span class="btn p" style="align-self:flex-start;margin-top:4px">Open dossier ▸</span></div></div>`),{noGenres:1}),
+  `<ol><li>Selecting a draft in Dossiers or Reviews shows its files on the right before anything opens; Open goes to the dossier or review page. The genre cards move behind “+ New”, as at tablet width today.</li></ol>Backups: as in A, a collapsed group at the end of the tree.<br><span class="pro">+ A person sees what is in a dossier without leaving Home.</span> <span class="con">− Two clicks to reach a file; the preview duplicates the dossier page's left panel.</span>`],
+]);
+
+// --- board DS: dossier page ---------------------------------------------------
+const DS=board("The dossier page: its files on the left, each read or edited in the paper panel",
+"Clicking a dossier opens a page of its own. The URL is <span class='code'>/#/dossier/&lt;genre&gt;/&lt;slug&gt;</span>; the breadcrumb reads Home ▸ Dossiers ▸ genre ▸ draft title, every crumb a link. The paper panel shows the chosen file rendered (Read) or in the same CodeMirror editor the draft screen uses (Edit). An edit goes through the same write approval as a draft file.",[
+ ["A · File list in the left panel, Read | Edit in the paper panel",
+  `${topbar({crumbs:['Home','Dossiers','Survey','Digital twin architectures'],searchW:220})}<div class="body"><div class="pane" style="width:250px;flex:none"><div class="ph">DOSSIER · 9 FILES ${mk(1)}</div><div class="pb" style="gap:2px">${fileList(DOSSIER_FILES,3)}<div class="sp"></div><span class="btn">Open the draft ▸</span></div></div>${paperPanel('evidence.md','Edit',{sub:'· 41 entries',save:1,extra:mk(2)})}${agent(300)}</div>`,
+  `<ol><li>The left panel lists the dossier's files with a one-line description and a count where it means something (evidence, rejected, queries, revisions).</li><li>The paper panel opens the chosen file in Read; Edit swaps in the editor with Save. Unsaved edits warn when another file is chosen.</li></ol><span class="pro">+ Same three-pane shape as the draft screen; the Agent pane stays to ask about a file.</span> <span class="con">− Files are listed by name, which means little to a newcomer without the subtitle.</span>`,1],
+ ["B · File list as tabs over the paper panel; left panel is the file's outline",
+  `${topbar({crumbs:['Home','Dossiers','Survey','Digital twin architectures'],searchW:220})}<div class="body"><div class="pane" style="width:230px;flex:none"><div class="ph">IN EVIDENCE.MD</div><div class="pb" style="gap:2px">${["Interoperability and standards","Federation","Ontologies","Smart cities","Asset Administration Shell","DTDL"].map((s,i)=>`<div class="rowi${i==0?' sel':''}">${s}</div>`).join('')}</div></div><div style="flex:1;display:flex;flex-direction:column;gap:0;min-width:0"><div style="display:flex;gap:2px;padding:0 4px">${DOSSIER_FILES.slice(0,8).map((f,i)=>`<span style="padding:6px 10px;border:1px solid var(--bd);border-bottom:${i==3?'0':'1px solid var(--bd)'};border-radius:6px 6px 0 0;font-size:12px;background:${i==3?'#fff':'var(--bg)'};font-weight:${i==3?700:400}" class="code">${f[0]}</span>`).join('')}${mk(1)}</div>${paperPanel('evidence.md','Read',{sub:'· 41 entries'})}</div>${agent(300)}</div>`,
+  `<ol><li>Files become tabs across the paper panel, like editor tabs. The left panel shows the headings of the open file and scrolls the paper panel to one.</li></ol><span class="pro">+ Long files such as evidence.md are easy to move around in.</span> <span class="con">− Nine tabs overflow below 1440px; does not match what you asked for (files in the left panel).</span>`],
+ ["C · Inside the draft screen: a Dossier group in the draft's left rail",
+  `${topbar({crumbs:['Home','Survey','Digital twin architectures','Dossier'],searchW:220})}<div class="body"><div class="pane" style="width:250px;flex:none"><div class="ph">DRAFT</div><div class="pb" style="gap:2px"><div class="rowi">📄 survey.md</div><div class="rowi" style="font-weight:700"><span class="mu">▾</span>Dossier ${mk(1)}</div>${fileList(DOSSIER_FILES.slice(0,7),3,{nosub:1}).replace(/padding:6px 8px/g,'padding:4px 8px 4px 28px')}<div class="rowi" style="font-weight:700"><span class="mu">▸</span>Reviews<span class="chip wa">3 open</span></div></div></div>${paperPanel('evidence.md','Read',{sub:'· 41 entries'})}${agent(300)}</div>`,
+  `<ol><li>No separate page: the dossier link opens the draft screen with its left rail showing the draft, a Dossier group and a Reviews group, each file one click away.</li></ol><span class="pro">+ The draft and its dossier are never two places; the Agent pane stays bound to that draft.</span> <span class="con">− The draft screen's Steps rail has to share space with the file list (a Steps | Files switch at the top of the rail).</span>`],
+]);
+
+// --- board RV: review page ---------------------------------------------------
+const RV=board("The review page: a draft's review reports on the left, each read or edited in the paper panel",
+"A review report is a pair: <span class='code'>&lt;draft&gt;.&lt;kind&gt;.md</span> for people and <span class='code'>.json</span> for the pipeline, under <span class='code'>content/review/&lt;folder&gt;/</span>. Every option lists one row per kind, opens the Markdown by default, and keeps the JSON a click away. Edit is offered on the Markdown only: the JSON is rewritten by the next review run. URL <span class='code'>/#/review/&lt;genre&gt;/&lt;slug&gt;</span>.",[
+ ["A · One row per review kind, with its state",
+  `${topbar({crumbs:['Home','Reviews','Survey','Digital twin architectures'],searchW:220})}<div class="body"><div class="pane" style="width:250px;flex:none"><div class="ph">REVIEWS · 8 ${mk(1)}</div><div class="pb" style="gap:2px">${reviewList(0)}<div class="sp"></div><span class="mu" style="font-size:11px">Last run 2d ago</span><span class="btn">Open the draft ▸</span></div></div>${paperPanel('survey.agenda.md','Read',{h:'Review agenda: 3 open items',extra:`<span class="btn">.json</span>${mk(2)}`})}${agent(300)}</div>`,
+  `<ol><li>Rows are named for the review (Agenda, Coverage, Support…) rather than the file, with a chip for what needs attention; a kind never run shows “not run”.</li><li>The paper panel shows the Markdown report with Read | Edit; “.json” shows the machine copy read-only.</li></ol><span class="pro">+ Same layout as the dossier page (A), so one component serves both.</span> <span class="con">− Hides the file names, which the CLI and agent use.</span>`,1],
+ ["B · Raw files, grouped by kind (md and json under each)",
+  `${topbar({crumbs:['Home','Reviews','Survey','Digital twin architectures'],searchW:220})}<div class="body"><div class="pane" style="width:270px;flex:none"><div class="ph">CONTENT/REVIEW/SURVEY/ ${mk(1)}</div><div class="pb" style="gap:1px">${REVIEW_FILES.slice(0,6).map((f,i)=>`<div class="rowi" style="font-weight:700;padding:4px 6px"><span class="mu">▾</span>${f[1]}</div><div class="rowi${i==1?' sel':''} code" style="padding:2px 6px 2px 26px;font-size:12px">survey.${f[0]}.md</div><div class="rowi code" style="padding:2px 6px 2px 26px;font-size:12px;color:var(--mu)">survey.${f[0]}.json</div>`).join('')}</div></div>${paperPanel('survey.coverage.md','Edit',{save:1})}${agent(300)}</div>`,
+  `<ol><li>The left panel is the plain file tree of the draft's reviews, both files of each kind listed.</li></ol><span class="pro">+ Exactly what is on disk; nothing to learn.</span> <span class="con">− Twice as many rows; JSON files offered for editing invite edits the next run overwrites.</span>`],
+ ["C · Agenda first: open items on the left, the report beside the item",
+  `${topbar({crumbs:['Home','Reviews','Survey','Digital twin architectures'],searchW:220})}<div class="body"><div class="pane" style="width:300px;flex:none"><div class="ph">OPEN ITEMS · 3 ${mk(1)}<span class="sp"></span>${tabs('Items',['Items','Reports'])}</div><div class="pb" style="gap:6px">${[["Support","§2 claim has one weak citation"],["Agenda","§4 cites a paper that left the corpus"],["Coverage","Sub-theme “federation” has 1 source"]].map((x,i)=>`<div class="psg" style="${i==0?'border:2px solid var(--ac);background:#f7f9ff':''}"><span class="chip wa" style="align-self:flex-start">${x[0]}</span><span style="font-size:12px">${x[1]}</span></div>`).join('')}<span class="mu" style="font-size:11px">5 reports with nothing open are under Reports</span></div></div>${paperPanel('survey.support.md','Read',{h:'Support: 2 weak citations'})}${agent(300)}</div>`,
+  `<ol><li>The left panel starts on what needs doing, across every report; choosing an item opens the report at that item. A Reports tab gives the plain list of A.</li></ol><span class="pro">+ Goes straight to the work.</span> <span class="con">− Needs the agenda's items as structured data in the API; larger build than A.</span>`],
+]);
+
+// --- board NV: header, breadcrumbs, corpus -------------------------------------
+function corpusMenu(sel){return `<div class="pane" style="width:200px;flex:none"><div class="ph">CORPUS</div><div class="pb" style="gap:1px">${[["PAPERS"],["Ledger",1],["Search",1],["TOPICS"],["Table",1],["Graph",1],["MAINTAIN"],["Sync",1],["HEALTH"],["Doctor",1]].map(x=>x[1]?`<div class="rowi${x[0]==sel?' sel':''}" style="padding-left:12px">${x[0]}</div>`:`<div class="mu" style="font-size:10px;font-weight:700;letter-spacing:.06em;margin-top:6px">${x[0]}</div>`).join('')}</div></div>`}
+function ledgerPane(){return `<div class="pane" style="flex:1"><div class="ph">LEDGER<span class="sp"></span><span class="chip">638 papers</span></div><div class="pb"><div class="tbl"><div class="r h"><span style="width:180px">Citekey</span><span style="width:330px">Title</span><span>Authors</span></div>${["agrawal_coupled_2024","aguzzi_cloud_2020","aguzzi_modron_2021","aheleroff_digital_2021","aidasso_towards_2025","alam_c2ps_2017","barricelli_survey_2019"].map((k,i)=>`<div class="r${i==4?' sel':''}"><span class="code" style="width:180px">${k}</span><span style="width:330px">${L(70+(i*9)%25)}</span><span style="flex:1">${L(50)}</span></div>`).join('')}</div></div></div>`}
+const navTabs=`<span style="display:flex;gap:2px;margin-left:4px">${["Home","Corpus","Topics"].map(x=>`<span style="padding:6px 10px;border-radius:6px;font-size:13px;${x=='Corpus'?'background:var(--acl);color:var(--ac);font-weight:700':''}">${x}</span>`).join('')}</span>${mk(3)}<span style="width:1px;height:24px;background:var(--bd)"></span>`;
+const crumbMenu=`<div class="sheet" style="left:330px;top:44px;width:200px"><div class="mu" style="font-size:10px;font-weight:700;padding:4px 6px">CORPUS</div>${["Ledger","Search","Topics","Sync","Doctor"].map((x,i)=>`<div class="rowi${i==0?' sel':''}">${x}</div>`).join('')}</div>`;
+const NV=board("The top bar: one name, every breadcrumb a link, and a direct way to the corpus",
+"Today the top bar reads “chitragupta · chitragupta · v9.6.0”: the first is the Home link, the second is the project folder's name, which in this project is also chitragupta. All options keep the linked name and the version and drop the folder name from the bar; it moves into the name's tooltip and the Health sheet, so a project in another folder can still be told apart. Every crumb but the last becomes a link: Corpus goes to the Ledger, a group (Papers, Topics) to its first view, a genre to Home with that genre's group opened, a quoted query back to its results.",[
+ ["A · Home | Corpus | Topics links in the top bar",
+  `${topbar({crumbs:['Home','Corpus','Papers','Ledger'],m1:1,m2:2,nav:navTabs,searchW:220})}<div class="body">${corpusMenu('Ledger')}${ledgerPane()}${agent(300)}</div>`,
+  `<ol><li>“chitragupta” (link home) and the version; the folder name is gone.</li><li>Every crumb but the last is a link.</li><li>Three top-level links: Corpus opens <span class="code">/corpus/ledger</span>, Topics the topic table. The one that holds the page is highlighted. (No new shortcut: Ctrl+Shift+C is the browser's DevTools.)</li></ol><span class="pro">+ Visible from every screen, one click; it says what the app's places are.</span> <span class="con">− Uses ~200px of the bar; below 1200px the links move into the ☰ menu.</span>`,1],
+ ["B · A left icon rail for places",
+  `${topbar({crumbs:['Home','Corpus','Papers','Ledger'],m1:1,m2:2,searchW:260})}<div style="flex:1;display:flex;min-height:0"><div class="rail">${[["⌂","Home"],["▤","Corpus",1],["◎","Topics"],["✎","Drafts"]].map(x=>`<div class="${x[2]?'on':''}"><i>${x[0]}</i>${x[1]}</div>`).join('')}<div style="flex:1"></div>${mk(3)}</div><div class="body">${corpusMenu('Ledger')}${ledgerPane()}${agent(300)}</div></div>`,
+  `<ol><li>Name and version only, as in A.</li><li>All crumbs are links, as in A.</li><li>A 56px rail on the far left: Home, Corpus, Topics, Drafts. It can also hold the panel toggles of the next board.</li></ol><span class="pro">+ Familiar from VS Code and similar apps; leaves the top bar to the breadcrumb.</span> <span class="con">− 56px less width for the panes on every screen; on the corpus screen the rail and the Corpus menu sit side by side.</span>`],
+ ["C · No new chrome: a Corpus entry on Home and menus on the crumbs",
+  `<div style="position:relative;display:flex;flex-direction:column;height:100%">${topbar({crumbs:['Home','Corpus ▾','Papers ▾','Ledger'],m1:1,m2:2,searchW:260})}<div class="body">${corpusMenu('Ledger')}${ledgerPane()}${agent(300)}</div>${crumbMenu}<div style="position:absolute;left:540px;top:60px">${mk(3)}</div><div style="position:absolute;left:24px;bottom:16px;width:560px;background:#fff;border:1px solid var(--bd);border-radius:8px;padding:10px 12px;font-size:13px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 18px rgba(30,40,60,.15)"><b>On Home:</b><span>⌕ Find papers…</span><span class="btn p">Browse all 638 papers ▸</span><span class="mu">Topics</span></div></div>`,
+  `<ol><li>Name and version, as in A.</li><li>All crumbs are links.</li><li>Each crumb also has a ▾ menu of its siblings (Corpus ▾ lists Ledger, Search, Topics, Sync, Doctor). Home gets a “Browse all 638 papers” button beside the paper search, next to the existing Topics link.</li></ol><span class="pro">+ Nothing new on screen; the paper count on Home is useful by itself.</span> <span class="con">− The way in is only from Home or an existing corpus crumb; less discoverable than A or B.</span>`],
+]);
+
+// --- board PN: hide panels ----------------------------------------------------
+function steps(w){const S=["Scope","Evidence","Outline","Draft","Check","Output"];return `<div class="pane" style="width:${w}px;flex:none"><div class="ph">SURVEY · STEPS<span class="sp"></span><span class="ico" style="width:24px;height:24px">«</span>${mk(1)}</div><div class="pb" style="gap:3px">${S.map((s,i)=>`<div class="rowi${i==2?' sel':''}"><span style="width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:2px solid ${i<2?'var(--ok)':i==2?'var(--ac)':'var(--bd)'};background:${i<2?'var(--ok)':i==2?'var(--ac)':'#fff'};color:${i<=2?'#fff':'var(--mu)'}">${i<2?'✓':i+1}</span>${s}</div>`).join('')}</div></div>`}
+function draftPaper(extra=''){return `<div class="pane" style="flex:1"><div class="ph" style="letter-spacing:0;font-size:13px;color:var(--tx)"><b>Digital twin architectures: a survey</b><span class="sp"></span>${extra}${tabs('Read',['Read','Edit'])}</div><div class="pb"><div style="font-size:18px;font-weight:700">2 Interoperability</div>${lines([96,92,95,70,94,88,97,60,93,90,85,40])}</div></div>`}
+const togg=`<div class="ico on" title="Left panel  Ctrl+Shift+8">◧</div><div class="ico on" title="Agent panel  Ctrl+Shift+9">◨</div>${mk(1)}<span style="width:1px;height:24px;background:var(--bd)"></span>`;
+const PN=board("Hide the left panel and the Agent panel",
+"Shown on the draft screen; the same control works on every screen with a left panel (Steps, the Corpus menu, a dossier's files) and the Agent pane. A hidden panel keeps its state: the conversation keeps running, and an approval card that arrives while the Agent pane is hidden reopens it, because a card must never wait unseen. Hidden state is remembered per screen in the browser.",[
+ ["A · Collapse buttons in each panel's header, leaving a thin labelled strip",
+  `${topbar({crumbs:['Home','Survey','Digital twin architectures'],searchW:240})}<div class="body"><div class="strip"><span>»</span><span class="v">STEPS</span></div>${draftPaper()}<div class="strip"><span>«</span><span class="v">AGENT</span><span class="dot" style="background:var(--ac)"></span>${mk(2)}</div></div>`,
+  `<ol><li>Each panel's header has « (left) or » (Agent). The frame shows both collapsed.</li><li>A collapsed panel is a 30px strip with its name written down it; click anywhere on it to reopen. The Agent strip shows a dot while the agent is working.</li></ol>Keys: Ctrl+Shift+8 left, Ctrl+Shift+9 Agent, next to the existing Ctrl+Shift+0–3 (Ctrl+B and Ctrl+J are taken by browsers).<br><span class="pro">+ The control sits on the thing it hides; you can always see what is folded away.</span> <span class="con">− Two strips still take 76px.</span>`,1],
+ ["B · Layout toggles in the top bar",
+  `${topbar({crumbs:['Home','Survey','Digital twin architectures'],searchW:220,toggles:togg.replace(/ico on/,'ico')})}<div class="body">${draftPaper()}${agent(330)}</div>`,
+  `<ol><li>Two toggle buttons at the right of the top bar, as in VS Code: ◧ left panel, ◨ Agent. Shown with the left panel hidden and the Agent shown. Panels slide fully out.</li></ol>Keys: Ctrl+Shift+8 and Ctrl+Shift+9; both listed in the shortcut dialog.<br><span class="pro">+ Gives the paper panel every pixel; one consistent place on every screen.</span> <span class="con">− Nothing on screen marks where a hidden panel went; a person must know the top-bar icons.</span>`],
+ ["C · A Focus button on the paper panel, plus drag-to-close",
+  `${topbar({crumbs:['Home','Survey','Digital twin architectures'],searchW:240})}<div class="body" style="position:relative">${draftPaper(`<span class="btn p">⤢ Focus</span>${mk(1)}`)}<div style="position:absolute;right:20px;bottom:20px;background:#1f2933;color:#fff;border-radius:8px;padding:8px 12px;font-size:12px">Focus · Esc to bring the panels back</div></div>`,
+  `<ol><li>Focus hides both side panels at once; Esc or the button again restores them. Separately, dragging a pane handle below its minimum width snaps the panel shut (and dragging from the edge reopens it).</li></ol><span class="pro">+ One click for the common case (read or write without distraction).</span> <span class="con">− Cannot hide just one panel without dragging; drag is hard to discover and awkward on touch.</span>`],
+]);
+
+// --- board CO: collection dropdown --------------------------------------------
+function searchScreen(filters,o={}){return `${topbar({crumbs:['Home','Corpus','Papers','Search'],searchW:240})}<div class="body"><div class="pane" style="flex:1"><div class="ph">SEARCH</div><div style="flex:1;display:flex;min-height:0"><div style="flex:1.2;min-width:0;padding:12px;display:flex;flex-direction:column;gap:8px;border-right:1px solid var(--ln)"><div style="display:flex;gap:8px"><div class="in" style="flex:1">Find papers: citekey, author or title</div>${tabs('All',['All','Citekey','Author','Title'])}</div>${filters}<span class="mu" style="font-size:12px">638 · sorted by citekey</span><div class="tbl"><div class="r h"><span style="width:170px">Citekey</span><span style="width:190px">Title</span><span>Authors</span></div>${["agrawal_coupled_2024","aguzzi_cloud_2020","aguzzi_modron_2021","aheleroff_digital_2021","aidasso_towards_2025"].map((k,i)=>`<div class="r${i==4?' sel':''}"><span class="code" style="width:170px">${k}</span><span style="width:190px">${L(80)}</span><span style="flex:1">${L(60)}</span></div>`).join('')}</div></div><div style="flex:1;min-width:0;padding:12px;display:flex;flex-direction:column;gap:6px;position:relative">${o.over||''}<b>Towards Build Optimization Using Digital Twins</b><span class="mu" style="font-size:12px">Henri Aïdasso, Francis Bordeleau, Ali Tizghadam</span><span class="code" style="font-size:12px">aidasso_towards_2025 · 2025 · Parsed</span><div style="font-size:12px"><b>Text</b> parsed · docling · 137 passages</div><div style="font-size:12px"><b>Figures</b> 2 figures</div><b style="font-size:13px;margin-top:6px">Abstract</b>${lines([96,92,95,88,94,60])}</div></div></div>${agent(300)}</div>`}
+const statusDD=`<span class="field">Status <span class="dd" style="width:130px">All<span class="sp"></span>▾</span></span>`;
+const CO=board("The Collection filter stays inside the results half of the paper panel",
+"Today the Collection <span class='code'>&lt;select&gt;</span> (<span class='code'>frontend/src/explorer/ExplorerSearch.vue</span>) has no width cap, so it grows to its longest option, “name (paper count)”, and runs past the results column over the paper's Text and Figures lines. The first frame shows today (red outline); A, B and C each show a fix. In every option the filters are capped to the results column's width; long collection names are shortened in the middle and given in full in the option's tooltip.",[
+ ["A · Stacked fields, each capped to the column",
+  searchScreen(`<div style="display:flex;flex-direction:column;gap:6px">${statusDD}<span class="field">Collection <span class="dd" style="flex:1;max-width:100%">All<span class="sp"></span>▾</span>${mk(1)}</span></div>`),
+  `<ol><li>Collection gets <span class="code">width:100%; max-width:100%</span> of the results column and the select's text is truncated (<span class="code">min-width:0</span> on its flex parent). The dropdown list itself may be wider than the field, which is normal for a native select.</li></ol><span class="pro">+ A one-line CSS fix; the layout you have today, minus the overflow.</span> <span class="con">− Two rows of filters push the table down by ~40px.</span>`,1],
+ ["B · Status and Collection on one row",
+  searchScreen(`<div style="display:flex;gap:10px;align-items:center;min-width:0">${statusDD}<span class="field" style="flex:1;min-width:0">Collection <span class="dd" style="flex:1">Thesis ▸ Ch 2 ▸ … ▸ Digital twins<span class="sp"></span>▾</span></span>${mk(1)}</div>`),
+  `<ol><li>Both filters share one row; Collection takes the remaining width and shortens a long path in the middle (“Thesis ▸ Ch 2 ▸ … ▸ Digital twins”).</li></ol><span class="pro">+ The table starts higher.</span> <span class="con">− At 1024px the row is tight; it wraps to A's stacked layout below 1100px.</span>`],
+ ["C · A Filters button with a popover, and chips for what is set",
+  searchScreen(`<div style="display:flex;gap:6px;align-items:center;position:relative"><span class="btn">⚲ Filters ▾</span>${mk(1)}<span class="chip ac">Status: Parsed ✕</span><span class="chip ac">Collection: …Digital twins ✕</span><div class="sheet" style="left:0;top:34px;width:330px;gap:8px;padding:10px"><span class="field">Status <span class="dd" style="flex:1">Parsed<span class="sp"></span>▾</span></span><span class="field">Collection</span><div style="display:flex;flex-direction:column;gap:2px;font-size:12px">${["All","Thesis","  Ch 2 background","    Digital twins","Teaching"].map((x,i)=>`<div class="rowi${i==3?' sel':''}" style="padding:3px 6px;white-space:pre">${x}</div>`).join('')}</div></div></div>`),
+  `<ol><li>Filters live in a popover the width of the results column; Collection becomes an indented tree instead of a flat select of paths. What is set shows as removable chips.</li></ol><span class="pro">+ Scales to many filters and deep collection trees.</span> <span class="con">− One more click to change a filter; the largest build of the three.</span>`],
+]);
+// today's bug, drawn once above the options
+const TODAY=`<div class="opt"><div style="flex:none">${frame(searchScreen(`<div style="display:flex;flex-direction:column;gap:6px">${statusDD}<span class="field">Collection <span class="dd bad" style="width:900px;position:relative;z-index:3">All<span class="sp"></span>▾</span></span></div>`))}</div><div style="flex:1"><div class="cap">Today</div><div class="note" style="margin-top:0">The select is as wide as its longest option and crosses into the paper half, covering “Text” and “Figures”.</div></div></div>`;
+
+const BX={CT,DS,RV,NV,PN,CO:CO.replace('<div class="opt">',TODAY+'<div class="opt">')};
+document.getElementById('out').innerHTML=BX[location.hash.slice(1)];
+</script></body></html>
