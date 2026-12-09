@@ -1,6 +1,7 @@
 """Which file paths and which words of a line reach a private directory, read
 by `decide` under every harness."""
 
+import os
 import re
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -8,6 +9,7 @@ from pathlib import Path
 from chitragupta.core.policy import homes, lines, opencode, private, scope, state_home
 
 SKILL_HOMES = (".claude", ".agents", ".opencode")
+CONFIG = "config.toml"
 
 # No ordinary command comes near either bound, and a path is at most 4096
 # bytes on Linux; past them the line is refused unread, so no rule's cost
@@ -25,8 +27,38 @@ def _folded(path: Path) -> Path:
 
 
 def read_roots(layout) -> list[Path]:
-    """The directories every scope may read."""
+    """The directories every scope may read a named file in."""
+    return [layout.root]
+
+
+def search_roots(layout) -> list[Path]:
+    """The directories every scope may search."""
     return [layout.content, *(layout.root / home / "skills" for home in SKILL_HOMES)]
+
+
+# Folded, and by inode too: a hard link to a secret cannot be traced back to
+# it, so any file in the project with a second link is refused alike.
+def secret_file(path: Path, layout) -> bool:
+    """Whether a resolved path is the root's `config.toml`, a `.env` file or
+    anything at or under a `.git` entry in the project, or a file in the
+    project with more than one hard link: each can hold keys."""
+    config = (layout.root / CONFIG).resolve()
+    if _folded(path) == _folded(config):
+        return True
+    root = _folded(layout.root.resolve())
+    inside = _folded(path).is_relative_to(root)
+    if inside and private.secret_part(_folded(path).relative_to(root)):
+        return True
+    try:
+        stat = os.stat(path)
+    except (OSError, ValueError):
+        return False
+    if inside and path.is_file() and stat.st_nlink > 1:
+        return True
+    try:
+        return os.path.samestat(stat, os.stat(config))
+    except (OSError, ValueError):
+        return False
 
 
 # The `.codex` segment rule's counterpart: an `opencode` segment with an
@@ -77,7 +109,7 @@ def blocked_word(line: str, layout) -> tuple[str, str] | None:
     """The first word, in line order, at or above a private directory or holding
     an expansion, with its reason."""
     hidden = [_folded(d.resolve()) for d in private.owned(layout)]
-    exempt = {_folded(d.resolve()) for d in (layout.root, *read_roots(layout))}
+    exempt = {_folded(d.resolve()) for d in (layout.root, *search_roots(layout))}
     words = dict.fromkeys(w for text in lines.spellings(line) for w in _WORDS.split(text) if w)
     for word in _candidates(words):
         if _GLOB & set(word):

@@ -266,7 +266,7 @@ def test_a_patch_touching_the_opencode_home_denies(layout):
 
 def test_with_no_opencode_home_its_name_is_ordinary(layout):
     layout = replace(layout, opencode_home=None)
-    assert _shape(_line("ls chitragupta-webapp", layout)) == ("ask", "other_program")
+    assert _shape(_line("ls chitragupta-webapp", layout)) == ("allow", "read_root")
 
 
 @pytest.mark.parametrize(
@@ -434,9 +434,9 @@ def test_an_opencode_named_file_away_from_the_root_asks_as_any_write(layout, pat
     assert _shape(decide(WriteFile(str(path)), READ, layout)) == ("ask", "outside_scope")
 
 
-def test_a_read_of_the_roots_opencode_config_asks_as_any_read_outside(layout):
+def test_a_read_of_the_roots_opencode_config_allows_as_any_read_in_the_root(layout):
     decision = decide(ReadFile("opencode.json"), READ, layout)
-    assert _shape(decision) == ("ask", "read_outside")
+    assert _shape(decision) == ("allow", "read_root")
 
 
 def test_a_read_under_the_opencode_skills_allows_by_tool_and_by_line(layout):
@@ -1072,7 +1072,7 @@ def test_naming_above_a_private_directory_denies_under_any_harness(person, line)
         ("cat content/a.md", ("allow", "read_root")),
         ("ls .opencode/skills", ("allow", "read_root")),
         ("ls", ("ask", "other_program")),
-        ("ls .", ("ask", "other_program")),
+        ("ls .", ("allow", "read_root")),
     ],
 )
 def test_the_root_and_its_read_roots_keep_their_answers(person, line, expected):

@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.policy import lines, reach
-from chitragupta.core.policy.actions import Command, Layout
+from chitragupta.core.policy.actions import Command, Layout, Tool
 from chitragupta.core.policy.decide import decide
-from chitragupta.core.policy.scope import READ, Scope
+from chitragupta.core.policy.scope import READ, TERMINAL, Scope
 
 PRIVATE_DENIES = {("deny", r) for r in ("scope_file", "expansion", "moved", "above_private")}
 
@@ -79,6 +79,16 @@ ALLOWED = [
     "grep -C 3 -A 2 -B 1 -m 5 x content/a.md",
     "grep -e -n content/a.md",
     "grep -i -e 'a;b' content/a.md .agents/skills/x/SKILL.md",
+    "cat CLAUDE.md",
+    "cat content/../CLAUDE.md",
+    "cat content/drafts/../../CLAUDE.md",
+    "cat papers/a.pdf",
+    "cat content/a.md CLAUDE.md",
+    "cat .claude/skills-common/references/genre-steps.md",
+    "head -n 40 docs/writing-standards/genres/textbook-chapter.md",
+    "ls .",
+    "ls docs",
+    "cat content/a.md\tCLAUDE.md",
 ]
 
 
@@ -97,15 +107,11 @@ def test_an_absolute_path_inside_a_read_root_allows(layout):
 
 
 OTHER_PROGRAM = [
-    "cat CLAUDE.md",
-    "cat content/../CLAUDE.md",
-    "cat content/drafts/../../CLAUDE.md",
     "cat ../outside.md",
+    "cat content/../../outside.md",
+    "cat content/a.md /etc/passwd",
+    "cat content/a.md\t../outside.md",
     "cat /etc/passwd",
-    "cat papers/a.pdf",
-    "cat content/a.md CLAUDE.md",
-    "ls .",
-    "ls docs",
     "ls",
     "cat",
     "grep -e x",
@@ -172,7 +178,6 @@ OTHER_PROGRAM = [
     "cat content\\..\\..\\x",
     "cat 'content\\a.md'",
     "cat '-n' content/a.md",
-    "cat content/a.md\tCLAUDE.md",
 ]
 
 
@@ -293,7 +298,8 @@ def test_a_search_through_a_link_planted_under_content_never_allows(layout):
 
 @pytest.mark.skipif(sys.platform != "linux", reason="a case-sensitive file system")
 def test_a_differently_cased_read_root_asks(layout):
-    assert _shape(_line("cat CONTENT/a.md", layout)) == ("ask", "other_program")
+    folded = (Path(str(layout.root).upper()) / "a.md").as_posix()
+    assert _shape(_line(f"cat {folded}", layout)) == ("ask", "other_program")
 
 
 @pytest.mark.parametrize(
@@ -518,3 +524,70 @@ def test_an_unsteered_search_still_asks_once_only(layout, line):
 
 def test_names_above_denies_a_word_that_cannot_resolve(layout):
     assert reach.names_above("cat 'a\x00b'", layout)
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cat config.toml",
+        "head -n 3 ./config.toml",
+        "grep -n key config.toml",
+        "sed -n 1p content/../config.toml",
+        "cat content/a.md config.toml",
+        "ls config.toml",
+    ],
+)
+def test_a_read_line_naming_the_roots_config_denies(layout, scope, line):
+    (layout.root / "config.toml").write_text("[llm]\n", encoding="utf-8")
+    assert _shape(_line(line, layout, scope)) == ("deny", "secret_file")
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cat .env",
+        "head -n 3 sub/.env.production",
+        "cat .git/config",
+        "ls .git",
+        "grep -n url .git/config",
+        "sed -n 1p vendor/lib/.git",
+        "cat content/a.md .envrc",
+    ],
+)
+def test_a_read_line_naming_an_env_file_or_git_denies(layout, scope, line):
+    (layout.root / ".git").mkdir()
+    (layout.root / ".git" / "config").write_text("[core]\n", encoding="utf-8")
+    (layout.root / "vendor" / "lib").mkdir(parents=True)
+    (layout.root / "vendor" / "lib" / ".git").write_text("gitdir: x\n", encoding="utf-8")
+    assert _shape(_line(line, layout, scope)) == ("deny", "secret_file")
+
+
+@pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "rg KEY .",
+        "rg KEY content",
+        "grep -r KEY .",
+        "grep -rn url content",
+        "find . -name x",
+        "ls -R .",
+    ],
+)
+def test_a_shell_search_over_a_tree_holding_secrets_asks_and_never_allows(layout, scope, line):
+    (layout.root / ".env").write_text("KEY=x\n", encoding="utf-8")
+    (layout.root / ".git").mkdir()
+    (layout.content / "sub").mkdir()
+    (layout.content / "sub" / ".env.local").write_text("KEY=x\n", encoding="utf-8")
+    (layout.content / "sub" / ".git").write_text("gitdir: x\n", encoding="utf-8")
+    decision = _line(line, layout, scope)
+    assert decision.verdict == "ask"
+
+
+@pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])
+@pytest.mark.parametrize("tool", ["Glob", "Grep"])
+def test_claude_codes_search_tools_still_ask(layout, scope, tool):
+    (layout.root / ".env").write_text("KEY=x\n", encoding="utf-8")
+    assert decide(Tool(tool), scope, layout).verdict == "ask"

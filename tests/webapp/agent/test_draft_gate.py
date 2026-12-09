@@ -134,7 +134,7 @@ def test_a_rollback_waits_for_the_turn_the_card_and_the_background_subagent(agen
             await stream.kind("text")
             found = [await roll_back(client)]
             await stream.until(turn_end)
-            await prompt(client, steps(bash("ls papers")))
+            await prompt(client, steps(bash("ls /elsewhere")))
             card = await stream.kind("approval")
             found.append(await roll_back(client))
             await answer(client, card["request"], "deny")

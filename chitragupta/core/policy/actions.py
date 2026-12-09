@@ -20,6 +20,13 @@ class ReadFile:
     path: str
 
 
+# A search tool's directory: it reaches whatever a pattern or a link under
+# it names, so it is held to the narrower search roots.
+@dataclass(frozen=True)
+class Search:
+    path: str
+
+
 @dataclass(frozen=True)
 class WriteFile:
     path: str
@@ -35,7 +42,7 @@ class Tool:
     name: str
 
 
-Action = Command | ReadFile | WriteFile | Network | Tool
+Action = Command | ReadFile | Search | WriteFile | Network | Tool
 
 
 @dataclass(frozen=True)

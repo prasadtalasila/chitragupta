@@ -778,11 +778,12 @@ printed for them:
   cannot stop an agent that runs as the same user, so `decide` refuses
   any call that names the directory or the variable. No route lets the
   agent change the file: only a person's *once* adds a one-shot entry,
-  for exactly one plain `python -m chitragupta.<layer>` command, and
+  for exactly one plain `python -P -m chitragupta.<layer>` command (or
+  one without `-P`), and
   the server removes it when the call ends.
 - **An answer must name a request this tab's session is waiting on**,
   with an answer that request offers; anything else is refused (404 or
-  422) and changes nothing. A sign-off, a read outside the read roots
+  422) and changes nothing. A sign-off, a read outside the project
   and an unknown tool offer only *once* or *deny*. A conversation id to
   resume must start with a letter or a digit, so it can never be read
   as an option on Claude Code's command line.
@@ -1065,6 +1066,16 @@ What remains, and what to do about it:
   it are denied by the static rules and by the hook, but a Codex shell
   line that writes there is not seen as a file write and remains
   possible.
+- **The agent reads the whole project without asking, but its secret
+  files** (owner, #1433), so a skill can read its shared references,
+  `docs/` and `assets/`. Refused by any name or link: the root's
+  `config.toml`, every `.env...` file, everything under a `.git` entry,
+  and any project file with a second hard link. Everything else stays
+  readable, the project's `.codex/` and a root `opencode.json`
+  included, and anything else you keep in the project: keep keys out of
+  it, since an injected passage could ask the agent to copy one into a
+  draft. A search (`Glob`, `Grep`, OpenCode's `glob` and `grep`, `rg`,
+  `grep -r`) outside `content/` and the skill directories still asks.
 - **`config.toml` is not a protected write.** It says where the
   bibliography, the ledger and the content directory are, so an agent
   that edits it can move the paths the policy protects. Claude Code

@@ -196,6 +196,8 @@ def test_deny_rules_come_from_the_data(monkeypatch):
     for rule in (
         "Bash(python -m chitragupta.corpus sync)",
         "Bash(python -m chitragupta.corpus sync *)",
+        "Bash(python -P -m chitragupta.corpus sync)",
+        "Bash(python -P -m chitragupta.corpus sync *)",
         "Bash(chitragupta corpus sync *)",
         "Bash(cg corpus sync *)",
         "Bash(curl)",
@@ -352,7 +354,15 @@ def test_whole_word_patterns_under_opencode_glob_and_claude_prefix_semantics_mis
 
 
 @pytest.mark.parametrize(
-    "command", ["nc host 1", "curl x", "curl", "git push origin", "cg corpus sync --all"]
+    "command",
+    [
+        "nc host 1",
+        "curl x",
+        "curl",
+        "git push origin",
+        "cg corpus sync --all",
+        "python -P -m chitragupta.corpus sync --reparse",
+    ],
 )
 def test_whole_word_patterns_under_opencode_glob_and_claude_prefix_semantics_hit(command):
     assert any(_opencode_matches(p, command) for p in opencode_deny()["bash"])

@@ -70,8 +70,14 @@ def _commands() -> list[str]:
     found = []
     for layer, *rest in chains:
         tail = " ".join(rest)
-        for spelling in (f"python -m chitragupta.{layer}", f"chitragupta {layer}", f"cg {layer}"):
-            found.append(f"{spelling} {tail}".rstrip())
+        module = f"-m chitragupta.{layer}"
+        spellings = (
+            f"python {module}",
+            f"python -P {module}",
+            f"chitragupta {layer}",
+            f"cg {layer}",
+        )
+        found += [f"{spelling} {tail}".rstrip() for spelling in spellings]
     found += sorted(network.NETWORK)
     found += [f"git {verb}" for verb in sorted(network.GIT_NETWORK)]
     return found

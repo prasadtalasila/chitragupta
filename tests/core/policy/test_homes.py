@@ -306,8 +306,8 @@ def test_a_line_with_codex_not_as_a_segment_is_not_denied_for_it(layout, line):
 
 def test_the_projects_own_codex_directory_is_still_read_by_path_only(layout):
     assert _shape(decide(ReadFile(str(Path(".codex", "hooks.json"))), READ, layout)) == (
-        "ask",
-        "read_outside",
+        "allow",
+        "read_root",
     )
 
 

@@ -7,7 +7,7 @@ import pytest
 from chitragupta.core.policy import rows
 from chitragupta.core.policy.actions import Command, Network, ReadFile, Tool, WriteFile
 from chitragupta.core.policy.decide import decide
-from chitragupta.core.policy.scope import READ, Scope
+from chitragupta.core.policy.scope import READ, TERMINAL, Scope
 
 PRIVATE_DENIES = {("deny", r) for r in ("scope_file", "expansion", "moved", "above_private")}
 
@@ -148,7 +148,7 @@ def test_network_programs_in_command_position_deny(layout, line):
 
 
 @pytest.mark.parametrize(
-    "line", ["grep curl notes.md", "git status", "git -C content log", "git --version"]
+    "line", ["grep curl /elsewhere/notes.md", "git status", "git -C content log", "git --version"]
 )
 def test_a_network_word_outside_command_position_is_not_network(layout, line):
     assert _shape(_line(line, layout)) == ("ask", "other_program")
@@ -181,7 +181,7 @@ def test_a_line_that_is_not_one_plain_command_asks_with_no_grant(layout, line):
 @pytest.mark.parametrize(
     "line",
     [
-        "ls papers",
+        "ls /elsewhere",
         "python3 -m chitragupta.draft gate a.md",
         f"{PY} draft gate a.md",
         f"uv run {PY}.draft gate a.md",
@@ -397,29 +397,167 @@ def test_a_read_inside_a_read_root_allows(layout, path):
         assert _shape(decision) == ("allow", "read_root")
 
 
+@pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])
 @pytest.mark.parametrize(
     "path",
     [
         Path("CLAUDE.md"),
         Path(".claude", "settings.json"),
-        Path(".claude", "skills-extra", "x.md"),
+        Path(".claude", "skills-common", "references", "genre-steps.md"),
         Path("content", "..", "CLAUDE.md"),
         Path("papers", "a.pdf"),
-        Path("docs", "AGENTS.md"),
+        Path("docs", "writing-standards", "genres", "textbook-chapter.md"),
+        Path("assets", "tikz", "comparison.tex"),
+        Path("content", "config.toml"),
+        Path("."),
     ],
 )
-def test_a_read_outside_the_read_roots_asks_for_one_call_only(layout, path):
-    decision = decide(ReadFile(str(path)), READ, layout)
-    assert _shape(decision) == ("ask", "read_outside")
-    assert decision.grant is None
-    assert decision.answers == ("once", "deny")
+def test_a_read_anywhere_in_the_project_root_allows(layout, scope, path):
+    for given in (path, layout.root / path):
+        decision = decide(ReadFile(str(given)), scope, layout)
+        assert _shape(decision) == ("allow", "read_root")
+
+
+@pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])
+@pytest.mark.parametrize(
+    "path",
+    [
+        Path("config.toml"),
+        Path(".", "config.toml"),
+        Path("content", "..", "config.toml"),
+        Path("CONFIG.TOML"),
+    ],
+)
+def test_a_read_of_the_roots_config_denies(layout, scope, path):
+    (layout.root / "config.toml").write_text("[llm]\n", encoding="utf-8")
+    for given in (path, layout.root / path):
+        decision = decide(ReadFile(str(given)), scope, layout)
+        assert _shape(decision) == ("deny", "secret_file")
+        assert "config.toml" in decision.message
+
+
+def test_a_read_of_the_roots_config_denies_before_it_exists(layout):
+    assert _shape(decide(ReadFile("config.toml"), READ, layout)) == ("deny", "secret_file")
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
-def test_a_read_through_a_link_leaving_content_asks(layout):
-    os.symlink(layout.root, layout.content / "up")
-    decision = decide(ReadFile(str(Path("content", "up", "CLAUDE.md"))), READ, layout)
+def test_a_read_through_a_link_to_the_roots_config_denies(layout):
+    (layout.root / "config.toml").write_text("[llm]\n", encoding="utf-8")
+    os.symlink(layout.root / "config.toml", layout.content / "settings.md")
+    decision = decide(ReadFile(str(Path("content", "settings.md"))), READ, layout)
+    assert _shape(decision) == ("deny", "secret_file")
+
+
+def test_a_read_of_a_hard_link_to_the_roots_config_denies(layout):
+    (layout.root / "config.toml").write_text("[llm]\n", encoding="utf-8")
+    os.link(layout.root / "config.toml", layout.content / "copy.md")
+    decision = decide(ReadFile(str(Path("content", "copy.md"))), READ, layout)
+    assert _shape(decision) == ("deny", "secret_file")
+
+
+@pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])
+def test_a_read_outside_the_project_root_asks_for_one_call_only(layout, scope, tmp_path):
+    (tmp_path / "outside.md").write_text("x", encoding="utf-8")
+    for given in (Path("..", "outside.md"), tmp_path / "outside.md"):
+        decision = decide(ReadFile(str(given)), scope, layout)
+        assert _shape(decision) == ("ask", "read_outside")
+        assert decision.grant is None
+        assert decision.answers == ("once", "deny")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_read_through_a_link_leaving_the_root_asks(layout, tmp_path):
+    os.symlink(tmp_path, layout.content / "up")
+    decision = decide(ReadFile(str(Path("content", "up", "x.md"))), READ, layout)
     assert _shape(decision) == ("ask", "read_outside")
+
+
+SECRETS = [
+    Path(".env"),
+    Path(".env.local"),
+    Path(".envrc"),
+    Path("sub", ".env.production"),
+    Path("content", "drafts", ".env"),
+    Path(".git", "config"),
+    Path(".git"),
+    Path(".git", "refs", "heads", "main"),
+    Path("vendor", "lib", ".git"),
+    Path("vendor", "lib", ".git", "config"),
+    Path("content", ".git", "HEAD"),
+    Path(".GIT", "config"),
+    Path(".ENV"),
+]
+
+
+def _plant(layout, path):
+    target = layout.root / path
+    if path.name.casefold() == ".git" and len(path.parts) > 1:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("gitdir: ../../.git/modules/lib\n", encoding="utf-8")
+        return target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if path.parts[-1].casefold() == ".git":
+        target.mkdir(exist_ok=True)
+        return target
+    target.write_text("KEY=x\n", encoding="utf-8")
+    return target
+
+
+@pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])
+@pytest.mark.parametrize("path", SECRETS)
+def test_a_read_of_an_env_file_or_a_git_entry_denies(layout, scope, path):
+    _plant(layout, path)
+    for given in (path, layout.root / path, Path("content", "..") / path):
+        decision = decide(ReadFile(str(given)), scope, layout)
+        assert _shape(decision) == ("deny", "secret_file")
+
+
+@pytest.mark.parametrize("path", SECRETS)
+def test_a_read_of_a_missing_env_file_or_git_entry_denies(layout, path):
+    assert _shape(decide(ReadFile(str(path)), READ, layout)) == ("deny", "secret_file")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+@pytest.mark.parametrize("path", [Path(".env"), Path("sub", ".env.production"), Path(".git")])
+def test_a_read_through_a_link_to_an_env_file_or_git_denies(layout, path):
+    target = _plant(layout, path)
+    os.symlink(target, layout.content / "innocent.md")
+    decision = decide(ReadFile(str(Path("content", "innocent.md"))), READ, layout)
+    assert _shape(decision) == ("deny", "secret_file")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_read_through_a_link_into_a_git_directory_denies(layout):
+    _plant(layout, Path(".git", "config"))
+    os.symlink(layout.root / ".git", layout.content / "meta")
+    decision = decide(ReadFile(str(Path("content", "meta", "config"))), READ, layout)
+    assert _shape(decision) == ("deny", "secret_file")
+
+
+def test_a_read_of_a_hard_link_to_an_env_file_denies(layout):
+    target = _plant(layout, Path(".env"))
+    os.link(target, layout.content / "copy.md")
+    decision = decide(ReadFile(str(Path("content", "copy.md"))), READ, layout)
+    assert _shape(decision) == ("deny", "secret_file")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        Path(".codex", "config.toml"),
+        Path("opencode.json"),
+        Path("environment.md"),
+        Path("content", "my.env"),
+        Path("docs", "git", "x.md"),
+        Path(".gitignore"),
+        Path(".github", "workflows", "ci.yml"),
+        Path("content", "notes.git"),
+    ],
+)
+def test_a_name_near_a_secret_stays_readable(layout, path):
+    (layout.root / path).parent.mkdir(parents=True, exist_ok=True)
+    (layout.root / path).write_text("x", encoding="utf-8")
+    assert _shape(decide(ReadFile(str(path)), READ, layout)) == ("allow", "read_root")
 
 
 @pytest.mark.parametrize("action", [ReadFile, WriteFile])
@@ -479,7 +617,7 @@ def test_any_other_tool_asks_for_one_call_only(layout, name, scope):
 @pytest.mark.parametrize(
     "action",
     [
-        Command("ls papers"),
+        Command("ls /elsewhere"),
         Command(f"{PY}.draft render x.md"),
         WriteFile(str(NOTES)),
     ],
@@ -496,7 +634,7 @@ def test_an_ask_with_a_grant_also_offers_the_conversation(layout, action):
         Command("ls | wc"),
         Command(f"{PY}.draft spec sign dt --by Ann"),
         Command(f"{PY}.review agenda x.md --accept"),
-        ReadFile("CLAUDE.md"),
+        ReadFile("/elsewhere/CLAUDE.md"),
         Tool("Grep"),
     ],
 )
@@ -554,8 +692,9 @@ def test_a_differently_cased_protected_write_denies(layout, path):
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="a case-sensitive file system")
-def test_a_differently_cased_content_is_not_a_read_root(layout):
-    assert decide(ReadFile(str(Path("CONTENT", "x.md"))), READ, layout).verdict == "ask"
+def test_a_differently_cased_root_is_not_a_read_root(layout):
+    folded = Path(str(layout.root).upper()) / "x.md"
+    assert decide(ReadFile(str(folded)), READ, layout).verdict == "ask"
 
 
 @pytest.mark.parametrize(
@@ -658,3 +797,131 @@ def test_a_backslash_before_any_option_of_a_denied_line_still_denies(layout, lin
 
 def test_a_line_holding_a_command_substitution_denies(layout):
     assert _shape(_line(f"{PY}.draft gate $(ls)", layout)) in PRIVATE_DENIES
+
+
+HELP_LINES = [
+    f"{PY}.draft --help",
+    f"{PY}.draft -h",
+    f"{PY}.draft dossier --help",
+    f"{PY}.draft dossier init --help",
+    f"{PY}.review agenda -h",
+    f"{PY}.figure new --help",
+    f"{PY}.draft spec sign --help",
+    f"{PY}.doctor --help",
+    "python -P -m chitragupta.draft dossier init --help",
+]
+
+
+@pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])
+@pytest.mark.parametrize("line", HELP_LINES)
+def test_a_chitragupta_help_line_allows_under_every_scope(layout, scope, line):
+    assert _shape(_line(line, layout, scope)) == ("allow", "listed")
+
+
+@pytest.mark.parametrize(
+    ("line", "shape"),
+    [
+        (f"{PY}.draft dossier init content/drafts/a/a.md --help", ("ask", "first_write")),
+        (f"{PY}.draft --help --json", ("ask", "unlisted")),
+        (f"{PY}.draft --json --help", ("ask", "unlisted")),
+        (f"{PY}.draft --help --help", ("ask", "unlisted")),
+        (f"{PY}.draft --help dossier", ("ask", "unlisted")),
+        (f"{PY}.draft dossier steering --help", ("ask", "unlisted")),
+        (f"{PY}.draft content/x --help", ("ask", "unlisted")),
+        (f"{PY}.terminal_hook --help", ("ask", "unlisted")),
+        (f"{PY}.corpus sync --help", ("deny", "always_denied")),
+        (f"{PY}.init --help", ("deny", "always_denied")),
+        ("python -m pytest --help", ("ask", "other_program")),
+        ("python -I -m chitragupta.draft --help", ("ask", "other_program")),
+        (f"{PY}.draft --help | sh", ("ask", "not_plain")),
+    ],
+)
+def test_anything_else_on_a_help_line_keeps_its_verdict(layout, line, shape):
+    assert _shape(_line(line, layout)) == shape
+
+
+UNFLAGGED = "python -P -m chitragupta"
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+@pytest.mark.parametrize("row", [row for row in rows.ROWS if row.read])
+def test_every_read_entry_spelled_with_dash_p_allows(layout, scope, row):
+    line = row.entry.replace("python -m chitragupta", UNFLAGGED, 1)
+    decision = _line(f"{line} x", layout, scope)
+    assert _shape(decision) == ("allow", "listed")
+    assert decision.row == rows.base_row(row.verb).number
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"{UNFLAGGED}.corpus sync",
+        f"{UNFLAGGED}.corpus sync --reparse",
+        f"{UNFLAGGED}.draft dossier skeleton content/drafts/a/a.md",
+        "python -P -m chitragupta corpus sync",
+        f"{UNFLAGGED}.enrich",
+    ],
+)
+def test_a_denied_command_spelled_with_dash_p_denies(layout, line):
+    assert _shape(_line(line, layout, TERMINAL)) == ("deny", "always_denied")
+
+
+@pytest.mark.parametrize(
+    ("unflagged", "shape"),
+    [
+        ("draft spec sign content/drafts/book", ("ask", "sign_off")),
+        ("draft unit accept book unit", ("ask", "sign_off")),
+        ("review agenda content/drafts/a/a.md --accept", ("ask", "every_time")),
+        ("draft dossier set-language content/drafts/a/a.md en-GB", ("ask", "every_time")),
+        ("review coverage content/drafts/a/a.md --write ../x.md", ("ask", "write_flag")),
+        ("draft references content/drafts/a/a.md ../x.md", ("ask", "outside_scope")),
+        ("review coverage content/drafts/a/a.md --write", ("allow", "listed")),
+        ("figure new content/drafts/a/figures flow --layout pipeline", ("allow", "listed")),
+    ],
+)
+def test_a_dash_p_line_gets_the_unflagged_lines_verdict_in_the_terminal(layout, unflagged, shape):
+    flagged = _line(f"{UNFLAGGED}.{unflagged}", layout, TERMINAL)
+    plain = _line(f"{PY}.{unflagged}", layout, TERMINAL)
+    assert _shape(flagged) == _shape(plain) == shape
+    assert flagged.row == plain.row
+
+
+def test_a_dash_p_line_binds_as_the_unflagged_line_under_read(layout):
+    flagged = _line(f"{UNFLAGGED}.draft dossier init content/drafts/a/a.md", layout)
+    assert (flagged.verdict, flagged.reason, flagged.bind) == (
+        "ask",
+        "first_write",
+        "content/drafts/a/a.md",
+    )
+
+
+def test_a_dash_p_unlisted_line_grants_its_unflagged_words(layout):
+    decision = _line(f"{UNFLAGGED}.draft dossier steering x", layout)
+    assert _shape(decision) == ("ask", "unlisted")
+    assert decision.grant == ("command", *f"{PY}.draft dossier steering x".split())
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "python -m -P chitragupta.corpus ledger",
+        "python -P -P -m chitragupta.corpus ledger",
+        "python3 -P -m chitragupta.corpus ledger",
+        "python -PI -m chitragupta.corpus ledger",
+    ],
+)
+def test_other_interpreter_options_still_ask(layout, line):
+    assert _line(line, layout).verdict == "ask"
+
+
+@pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])
+def test_a_secret_read_is_a_plain_deny_naming_the_file(layout, scope):
+    _plant(layout, Path("sub", ".env.production"))
+    decision = decide(ReadFile(str(Path("sub", ".env.production"))), scope, layout)
+    assert (decision.verdict, decision.card, decision.grant, decision.answers) == (
+        "deny",
+        None,
+        None,
+        (),
+    )
+    assert "may not read `sub/.env.production`" in decision.message

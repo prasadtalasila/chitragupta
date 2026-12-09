@@ -32,6 +32,7 @@ Reason = Literal[
     "expansion",
     "above_private",
     "moved",
+    "secret_file",
 ]
 
 Answer = Literal["once", "draft", "conversation", "deny"]
@@ -53,8 +54,8 @@ WHY: dict[str, str] = {
     "every_time": "Only a person decides this: it asks every time, and no answer covers "
     "the next one.",
     "sign_off": "It records a sign-off in your name.",
-    "read_outside": "It reads a file outside `content/`, the skill directories and `AGENTS.md`, "
-    "or searches a directory, which can reach past them.",
+    "read_outside": "It reads a file outside the project, or searches a directory other than "
+    "`content/` and the skill directories, which can reach past them.",
     "unknown_tool": "It uses a tool the approval policy does not know.",
     "environment": "It can print the environment, which holds secrets such as the OpenCode "
     "server's password. It asks every time.",
@@ -90,6 +91,9 @@ MESSAGES: dict[str, str] = {
     "searches or names a relative path, so the approval policy cannot tell where it "
     "reaches. Drop the `cd` and run each command from the project root, naming paths "
     "such as `content/drafts`.",
+    "secret_file": "Refused: the agent may not read `{word}`. The root's `config.toml`, any "
+    "`.env` file, anything under a `.git` entry and a file with a second hard link can hold "
+    "keys, so none is read by any name or link. Ask the person for what you need from it.",
     "above_private": "Refused: `{word}` holds folders the agent may not reach, so the "
     "approval policy refuses any line naming it. Name a path below it, such as `content`.",
 }
@@ -171,7 +175,7 @@ def _parse(rest: tuple[str, ...], options: dict[str, str]) -> tuple[list, dict] 
 
 def sign_off_subject(line: str) -> SignOff | None:
     """What a sign-off line records, or None when its words cannot be read."""
-    words = lines.plain(line)
+    words = lines.command(line)
     entry = lines.entry(words) if words else None
     verb = rows.ENTRIES[entry] if entry else None
     if verb not in _SHAPES:

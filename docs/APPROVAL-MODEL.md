@@ -39,10 +39,12 @@ on through every change of scope.
 
 For you, that means:
 
-- **The agent runs without asking:** reads in `content/`, the skill
-  directories and the root's `AGENTS.md`; the tier table's 45 read
-  commands, such as `draft gate` and `review support`; and, once you
-  hand it a draft, the writes that keep that draft.
+- **The agent runs without asking:** reads of any file in the
+  project but its secret files (`config.toml`, `.env` files, `.git`);
+  the tier table's 45 read commands,
+  such as `draft gate` and `review support`, and any command's
+  `--help`; and, once you hand it a draft, the writes that keep that
+  draft. In a terminal, the writes that keep any draft it names.
 - **It asks for everything else:** another program, a write outside
   the bound draft, an unlisted command, a line with a pipe or redirect,
   a sign-off. The webapp shows a card in the Agent pane; a terminal
@@ -73,7 +75,8 @@ why it asks ("first write to this draft", "outside the draft",
   `decide` would allow the call under that draft.
 - *For this conversation* needs a grant: another program's exact line,
   a chitragupta command, or a write to a path.
-- Only *Once* or *Deny* is offered for a read outside the read roots;
+- Only *Once* or *Deny* is offered for a read outside the project, or
+  a search outside the search roots;
   an unknown or MCP tool, Claude Code's `Glob` and `Grep` included; a
   line that is neither one plain command nor a sequence of reads; a
   draft command naming another draft, since a grant on its words would
@@ -208,6 +211,16 @@ line gets:
   [<mode>]`. Under `read` these are the 45 read rows and plain reads
   under [the read rule](#the-read-rule); `draft:<path>` adds
   [the draft scope's rows](#the-draft-scopes-rows) for the bound draft.
+  `python -P -m chitragupta.<layer> ...`, the form every skill spells,
+  is the same command: `-P` only keeps the working directory off
+  `sys.path`. No other interpreter option is read this way.
+- **allow**, under every scope, for `python -P -m
+  chitragupta.<layer> [<verb words>] --help` (or `-h`, and with or
+  without `-P`): the words
+  before it a prefix of a listed entry, and nothing after it. argparse
+  answers it before reading anything else. Any other word on the line,
+  a path or another option, gives the line the verdict it had without
+  `--help`; an always-denied command stays denied.
 - **deny** for [the always-denied list](#the-always-denied-list),
   under any scope.
 - **ask** for the rest: another chitragupta command or mode, the
@@ -254,19 +267,42 @@ was written for.
 
 ### The read rule
 
-A read is *allow* when every path it names resolves inside the **read
-roots**: `content/`; `.claude/skills/`, `.agents/skills/` and
-`.opencode/skills/`; and the root's `AGENTS.md`. A read of a private
-directory is *deny*. Any other read asks, *Once* or *Deny*.
+A read is *allow* when every path it names resolves inside the
+**project root**, by any spelling, link or `..`: the skills'
+`references/` and `skills-common/`, `docs/`, `assets/`, `content/` and
+the rest (owner, #1433). Two kinds of read are *deny*, never asked
+about: anything in a private directory, and a **secret file**, as
+`secret_file`, with a message naming it. The secret files are the
+root's `config.toml`; any file or directory whose name starts with
+`.env` (`.env`, `.env.local`, `.envrc`), anywhere in the project; and
+anything at or under a `.git` entry, a directory or a submodule's or
+worktree's `.git` file, anywhere in the project. Names are compared
+case-folded on the resolved path, so a symbolic link reaches the same
+verdict; a hard link cannot be traced to its target, so any file in
+the project with a second hard link is refused alike. Each can hold
+keys. Any other read asks, *Once* or *Deny*. A file tool's path that still holds
+a `~`, `$` or brace once a known home is replaced is held to the
+search roots below, since the harness may expand it where the policy
+cannot.
+
+A **search** keeps the narrower **search roots**: `content/`;
+`.claude/skills/`, `.agents/skills/` and `.opencode/skills/`; and the
+root's `AGENTS.md`. OpenCode's `glob` and `grep` there are *allow*;
+anywhere else, the root included, they ask once only, since a pattern
+or a link can reach past where they start, `config.toml` among it. One
+whose tree or pattern reaches a `.env` file or a `.git` entry is
+refused, so in a git checkout a search of the root is refused.
 
 | Harness | What counts as a read |
 | --- | --- |
 | Claude Code | the `Read` and `NotebookRead` tools. `Glob` and `Grep` always ask once only: a pattern can reach past the root it names, and `Grep` reads hidden files |
 | Codex | no read tool: a plain read line |
-| OpenCode | the `read`, `glob` and `grep` tools |
+| OpenCode | the `read` tool; `glob` and `grep` are searches |
 
 A plain read line run through Claude Code's `Bash` or OpenCode's `bash`
-is a read too. **A plain read line** is one command with no pipe,
+is a read too, under the same project root: `cat config.toml`,
+`cat .env` and `cat .git/config` are *deny*. **A plain read line**
+is one command with no pipe,
 redirect, substitution or assignment, whose program and options are
 listed here, options first and each its own word, then at least one
 path:
@@ -329,8 +365,10 @@ shared by every draft there; its mirrors are its directory under
 **A file tool may write less than a command:** the draft; in its
 dossier, `evidence.md`, `rejected.md`, `sections.md`, `steering.md`,
 `revisions.md`, `retrieval.md`, `paper.md`, `math.md` and `style.md`;
-and a `.tex` or `.txt` directly in `figures/`. `scope.md` asks, as
-`set-language` and `stamp` write it. Only commands write `outline.md`
+and a `.tex` or `.txt` directly in `figures/`. In the webapp
+`scope.md` asks, as `set-language` and `stamp` write it; in the
+terminal a file tool may write it like the others (owner, #1433).
+Only commands write `outline.md`
 (the person's picks) and `versions/` (what a rollback trusts). Any other
 write asks.
 
@@ -356,7 +394,8 @@ folder. Paths are compared resolved and case-folded, through `..`,
 links, `~`, `$HOME` and the expanded home.
 
 - **Commands:** `corpus sync`, `enrich`, `init`, `install`, `webapp`,
-  and the `outline.md` generator `draft dossier skeleton` (row 98).
+  and the `outline.md` generator `draft dossier skeleton` (row 98),
+  spelled with `python -P -m` too.
 - **The network**, from the agent's shell.
 - **Writes** to a `.bib` file, `papers/`, the ledger and its `-wal`,
   `-shm` and `-journal` files, the scope file, `.claude/`, `.codex/`,
@@ -364,6 +403,11 @@ links, `~`, `$HOME` and the expanded home.
   `opencode.json` and `opencode.jsonc`, through a link too. These hold
   the hooks, skills, instructions and agent configuration, where an
   edit would make an attack persist. Reading `AGENTS.md` stays allowed.
+- **Reads of a secret file**, as `secret_file`: the root's
+  `config.toml`, a `.env...` file and anything at or under a `.git`
+  entry, anywhere in the project, and any project file with a second
+  hard link; by a file tool, a plain read line or an OpenCode search,
+  by any spelling or link. The message names the file.
 - **Long lines**, as `too_long`, before any other rule: over 16 KiB
   (16,384 characters), or a word over 4 KiB (4,096, a Linux path's
   limit). No rule's work grows with what the agent sends.
@@ -394,8 +438,8 @@ links, `~`, `$HOME` and the expanded home.
   or `~` once a leading home is replaced (`$XDG_DATA_HOME`,
   `${HOME:-x}`, `$(echo ~)`, `~name`). What the program does is not
   parsed: `tar czf x ~/.local/share`, `cp -r ~/.config x`, `zip -r x ~`
-  and `du -a ~` are refused alike. The root and its read roots keep
-  their rules, so `ls content` is a read.
+  and `du -a ~` are refused alike. The root and its search roots
+  keep their rules, so `ls content` is a read.
 - **Globs** (`*`, `?`, `[`, `{`), unless every glob word is relative
   with no `..`, `$`, `~`, backslash, brace or drive letter; the line
   changes no directory (`cd`, `pushd`, `popd`, `-C`, `-D`, `--chdir`,
@@ -522,7 +566,14 @@ The webapp drives the harness and answers every approval request with
 There is no server, so no scope file and no card. The scope is fixed,
 `terminal`: the draft scope's rows for any draft under
 `content/drafts/` and its dossier, the draft being whichever one the
-call names. No scope file parses to `terminal`. `core/policy/terminal.py`
+call names. No scope file parses to `terminal`. A file write names its
+draft by its path: the draft itself; a file in
+`content/dossiers/<rel>/`, the draft `content/drafts/<rel>.md` or
+`.tex`, whether or not it exists yet, unless `<rel>` runs through
+another dossier's `versions/`; a file directly in a `figures/`
+directory, the drafts beside it. `figure new <figures> <name>` takes a
+bare name (letters, digits, `_`, `-`) as its second word. The file
+tool's list adds `scope.md` here. `core/policy/terminal.py`
 turns `decide_all`'s verdict into each harness's answer; the hook and
 plugin turn the harness's call into actions. OpenCode's `task` call,
 which starts a subagent, is judged like Claude Code's `Agent` tool.
@@ -693,8 +744,9 @@ every configured deny, so a broader rule would change its outcomes.
 Command rules match whole words.
 
 - **Claude Code** `permissions.deny`: `Bash(<cmd>)` and `Bash(<cmd>
-  *)`; the always-denied paths as `Edit(...)` and `Write(...)`;
-  `WebFetch` and `WebSearch`.
+  *)`, each chitragupta command spelled `python -m`, `python -P -m`,
+  `chitragupta` and `cg`; the always-denied paths as `Edit(...)` and
+  `Write(...)`; `WebFetch` and `WebSearch`.
 - **OpenCode** `permission`: `<cmd>` and `<cmd> *` as `deny` under
   `bash`, and the paths under `edit`, each beside `"*": "ask"`; and
   `webfetch: deny`. Never a top-level `permission["*"]` or an `allow`:

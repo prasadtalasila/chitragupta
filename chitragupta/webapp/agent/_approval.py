@@ -34,14 +34,16 @@ def subject(request: ApprovalRequest, root: Path | None = None) -> str:
     return ", ".join(name for name in named if name) or request.tool
 
 
-# The words a one-shot entry binds: a plain `python -m chitragupta.<layer>` line only.
+# The words a one-shot entry binds: a plain `python [-P] -m chitragupta.<layer>`
+# line only, `-P` kept, since the guard matches `sys.orig_argv[1:]`.
 def once_words(request: ApprovalRequest) -> tuple[str, ...] | None:
     if not isinstance(request.action, Command):
         return None
     words = lines.plain(request.action.line)
-    if not words or words[:2] != ("python", "-m") or not words[2:3]:
+    form = words and lines.module_form(words)
+    if not form or form[:2] != ("python", "-m") or not form[2:3]:
         return None
-    return words[1:] if words[2].startswith("chitragupta.") else None
+    return words[1:] if form[2].startswith("chitragupta.") else None
 
 
 def approval(

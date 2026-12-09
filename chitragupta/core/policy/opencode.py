@@ -270,19 +270,20 @@ def _moves(line: str) -> bool:
     return False
 
 
-def _private(path: Path, private: Sequence[Path]) -> bool:
+def _private(path: Path, hidden: Sequence[Path], secret: bool = False) -> bool:
     folded = Path(str(path).casefold())
-    if ".codex" in folded.parts:
+    if ".codex" in folded.parts or (secret and private.secret_part(folded)):
         return True
-    return any(folded.is_relative_to(Path(str(d.resolve()).casefold())) for d in private)
+    return any(folded.is_relative_to(Path(str(d.resolve()).casefold())) for d in hidden)
 
 
 # Expanded on disk, each match resolved, so a link or `..` in what the glob
 # reaches is followed; capped, as `**` over a cycle need not end.
-def _expansion_reaches(root: Path, word: str, private: Sequence[Path]) -> bool:
+# With `secret`, a `.env` file or `.git` entry is refused as a read of it is.
+def _expansion_reaches(root: Path, word: str, hidden: Sequence[Path], secret=False) -> bool:
     matches = glob.iglob(os.path.join(root, word), recursive=True, include_hidden=True)
     for count, match in enumerate(matches, start=1):
-        if count > EXPANSION_LIMIT or _private(Path(match).resolve(), private):
+        if count > EXPANSION_LIMIT or _private(Path(match).resolve(), hidden, secret):
             return True
     return False
 
@@ -304,14 +305,14 @@ def glob_word(line: str, root: Path, private: Sequence[Path]) -> str | None:
 
 # Walked as a recursive search reads the tree, hidden names and links
 # included, so a private directory linked in, or any `.codex`, is found.
-def search_reaches(path: Path, private: Sequence[Path]) -> bool:
-    """Whether a recursive search from the resolved `path` could read a
-    private directory: one at, inside or below it, or reached through it."""
+def search_reaches(path: Path, hidden: Sequence[Path], secret: bool = False) -> bool:
+    """Whether a recursive search from the resolved `path` could read a private
+    directory, or with `secret` a `.env` file or `.git` entry, at, below or through it."""
     folded = Path(str(path).casefold())
-    if any(Path(str(d.resolve()).casefold()).is_relative_to(folded) for d in private):
+    if any(Path(str(d.resolve()).casefold()).is_relative_to(folded) for d in hidden):
         return True
     tree = Path(glob.escape(str(path)))
-    return _private(path, private) or _expansion_reaches(tree, "**", private)
+    return _private(path, hidden) or _expansion_reaches(tree, "**", hidden, secret)
 
 
 def _ps_environment(args: list[str]) -> bool:
@@ -335,7 +336,7 @@ def prints_environment(line: str) -> bool:
 # backslash, a drive or an absolute start, or a `..` anywhere fails closed.
 def pattern_reaches(pattern: str, base: Path, private: Sequence[Path]) -> bool:
     """Whether a search tool's glob, matched under the resolved `base`, could
-    leave it or reach a private directory once expanded."""
+    leave it or reach a private directory or secret file once expanded."""
     if _UNSAFE_WORD.search(pattern):
         return True
-    return _expansion_reaches(Path(glob.escape(str(base))), pattern, private)
+    return _expansion_reaches(Path(glob.escape(str(base))), pattern, private, secret=True)

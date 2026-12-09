@@ -35,7 +35,7 @@ def _write(harness, root, relative):
 SCENARIOS = {
     "a streamed reply": (lambda h, r: [{"text": "one two three", "chunks": 3}], []),
     "a call that asks, answered once": (
-        lambda h, r: [_line(h, "ls papers"), {"text": "listed"}],
+        lambda h, r: [_line(h, "ls /elsewhere"), {"text": "listed"}],
         ["once"],
     ),
     "an always-denied line": (
