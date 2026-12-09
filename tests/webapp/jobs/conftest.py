@@ -1,5 +1,6 @@
 import os
 import signal
+import sys
 
 import pytest
 
@@ -16,6 +17,9 @@ def _no_coverage_in_the_child(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _sigint_caught():
+    if sys.platform == "win32":
+        yield
+        return
     previous = signal.signal(signal.SIGINT, signal.default_int_handler)
     yield
     signal.signal(signal.SIGINT, previous)
