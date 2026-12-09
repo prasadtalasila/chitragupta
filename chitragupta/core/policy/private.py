@@ -18,6 +18,11 @@ def person(layout) -> list[Path]:
     return [*layout.codex_dirs, *layout.opencode_dirs, layout.runtime_dir.parent]
 
 
+def secret_part(path: Path) -> bool:
+    """Whether a path has a `.git` part or a part named `.env...`, folded."""
+    return any(p == ".git" or p.startswith(".env") for p in Path(str(path).casefold()).parts)
+
+
 def owned(layout) -> list[Path]:
     """Every private directory: the webapp's and the person's."""
     return [*named(layout), *person(layout)]

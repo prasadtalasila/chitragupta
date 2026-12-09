@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy.actions import Command, Layout, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.actions import Command, Layout, ReadFile, Search, Tool, WriteFile
 from chitragupta.core.policy import opencode_calls as oa
 from chitragupta.webapp.agent import _opencode_items as oi
 from chitragupta.webapp.agent._codex_messages import OUTPUT_LIMIT
@@ -111,7 +111,7 @@ def test_the_recorded_tools_convert(tmp_path):
     assert Command("cd content && pwd") in [r.action for r in cds]
     searches = [r.actions for r in _of(items, ApprovalRequest) if r.tool in ("glob", "grep")]
     drafts = (root / "content" / "drafts").as_posix()
-    assert searches == [(ReadFile(drafts),), (ReadFile(str(root)),)] * 2
+    assert searches == [(Search(drafts),), (Search(str(root)),)] * 2
     assert _kinds(items, "refusal") == []
     failed = [r for r in _kinds(items, "result") if not r["ok"]]
     assert any("unavailable tool" in r["output"] for r in failed)

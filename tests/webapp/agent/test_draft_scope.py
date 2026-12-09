@@ -88,7 +88,7 @@ def test_the_selector_binds_moves_and_unbinds_and_leaves_pending_cards_pending(a
             async with opened(client, "tab-2") as other:
                 await stream.next()
                 await other.next()
-                await prompt(client, steps(bash("ls papers"), {"text": "done"}))
+                await prompt(client, steps(bash("ls /elsewhere"), {"text": "done"}))
                 card = await stream.kind("approval")
                 found = [await choose(client, PASSING)]
                 bound = await stream.kind("session")

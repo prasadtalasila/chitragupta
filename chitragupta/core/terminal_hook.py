@@ -18,7 +18,7 @@ from chitragupta.core.policy import (
     terminal,
 )
 from chitragupta.core.policy import decide as policy
-from chitragupta.core.policy.actions import Action, Layout, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.actions import Action, Layout, ReadFile, Search, Tool, WriteFile
 
 PACKAGE_WRITE = (
     "The chitragupta package in this project runs this hook, so the agent may not write it."
@@ -79,10 +79,8 @@ def _anchored(path: str, layout: Layout) -> bool:
 # Relative paths run where the session is, not at the root `decide` judges from.
 def _placed(action: Action, cwd: Path, layout: Layout) -> Action:
     match action:
-        case ReadFile(path) if not _anchored(path, layout):
-            return ReadFile(os.path.join(cwd, path))
-        case WriteFile(path) if not _anchored(path, layout):
-            return WriteFile(os.path.join(cwd, path))
+        case ReadFile(path) | Search(path) | WriteFile(path) if not _anchored(path, layout):
+            return replace(action, path=os.path.join(cwd, path))
     return action
 
 

@@ -92,7 +92,7 @@ def test_an_ask_shows_its_card_and_waits_however_far_the_clock_runs(agent):
     async def body():
         async with served(agent) as client, opened(client) as stream:
             await stream.next()
-            await prompt(client, steps({"command": "ls papers"}))
+            await prompt(client, steps({"command": "ls /elsewhere"}))
             asked = await stream.kind("approval")
             agent.clock.advance(10**9)
             await asyncio.sleep(0.5)
@@ -102,7 +102,7 @@ def test_an_ask_shows_its_card_and_waits_however_far_the_clock_runs(agent):
         return asked, waiting, rest
 
     asked, waiting, rest = asyncio.run(body())
-    assert (asked["subject"], asked["reason"]) == ("ls papers", "other_program")
+    assert (asked["subject"], asked["reason"]) == ("ls /elsewhere", "other_program")
     assert asked["answers"] == ["once", "conversation", "deny"] and asked["card"]
     assert waiting == [asked["request"]]
     assert kinds(rest)[:3] == ["answered", "refusal", "result"]
@@ -115,7 +115,7 @@ def test_a_closed_tab_declines_its_pending_request_after_the_grace(agent):
         async with served(agent) as client:
             async with opened(client) as stream:
                 await stream.next()
-                await prompt(client, steps({"command": "ls papers"}))
+                await prompt(client, steps({"command": "ls /elsewhere"}))
                 await stream.kind("approval")
                 tab = agent.sessions.session(TAB)
             await expire(agent)

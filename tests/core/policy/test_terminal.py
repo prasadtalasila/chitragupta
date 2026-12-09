@@ -754,3 +754,53 @@ def test_a_glob_that_skips_hidden_names_passes(layout, harness):
     assert answer([Command("rm content/drafts/*/old.md")], harness, {}, layout) == Answer(
         "pass", ""
     )
+
+
+UNFLAGGED_SIGN = "python -P -m chitragupta.draft spec sign content/drafts/book"
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+def test_a_dash_p_sign_off_is_refused_under_the_others(layout, harness):
+    expected = Answer("deny", f"Sign-offs are yours to run: `{UNFLAGGED_SIGN}`")
+    assert answer([Command(UNFLAGGED_SIGN)], harness, {}, layout) == expected
+
+
+def test_a_dash_p_sign_off_asks_under_claude(layout):
+    decided = answer([Command(UNFLAGGED_SIGN)], "claude", {}, layout)
+    assert (decided.verdict, decided.reason) == ("ask", "sign_off")
+
+
+@pytest.mark.parametrize(
+    ("line", "verdict"),
+    [
+        ("python -P -m chitragupta.corpus ledger", "allow"),
+        ("python -P -m chitragupta.draft --help", "allow"),
+        ("python -P -m chitragupta.corpus sync", "deny"),
+    ],
+)
+def test_a_dash_p_line_under_claude(layout, line, verdict):
+    assert answer([Command(line)], "claude", {}, layout).verdict == verdict
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+def test_a_dash_p_listed_line_passes_under_the_others(layout, harness):
+    line = Command("python -P -m chitragupta.corpus ledger")
+    assert answer([line], harness, {}, layout).verdict == "pass"
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+def test_a_dash_p_unlisted_line_is_refused_as_the_unflagged_one_under_the_others(layout, harness):
+    line = "python -P -m chitragupta.draft dossier steering content/drafts/a/a.md"
+    expected = Answer("deny", f"{terminal.CANNOT_ASK}`{line}`")
+    assert answer([Command(line)], harness, {}, layout) == expected
+
+
+@pytest.mark.parametrize("harness", HARNESSES)
+def test_a_figure_new_in_any_drafts_figures_is_not_refused(layout, harness):
+    line = Command(f"{PY}.figure new content/drafts/dt/figures flow --layout comparison")
+    assert answer([line], harness, {}, layout).verdict in ("allow", "pass")
+
+
+def test_a_dossier_write_in_the_terminal_allows_under_claude(layout):
+    write = WriteFile("content/dossiers/dt/survey/steering.md")
+    assert answer([write], "claude", {}, layout).verdict == "allow"

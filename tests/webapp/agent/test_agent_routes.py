@@ -47,7 +47,7 @@ def test_two_prompts_share_one_process_and_the_reply_streams_after_a_202(agent):
     async def body():
         async with served(agent) as client, opened(client) as stream:
             start = await stream.next()
-            text = steps(bash("ls papers"), {"text": "one two", "chunks": 2})
+            text = steps(bash("ls /elsewhere"), {"text": "one two", "chunks": 2})
             reply = await prompt(client, text)
             asked = await stream.until(lambda event: event["kind"] == "approval")
             busy = await prompt(client, "again")
@@ -94,7 +94,7 @@ def test_an_interrupt_ends_a_streaming_turn_and_withdraws_a_pending_card(agent):
             await stream.kind("text")
             stopped = await client.post("/api/agent/interrupt", json={"tab": TAB})
             streaming = await stream.until(turn_end)
-            await prompt(client, steps(bash("ls papers")))
+            await prompt(client, steps(bash("ls /elsewhere")))
             await stream.kind("approval")
             await client.post("/api/agent/interrupt", json={"tab": TAB})
             pending = await stream.until(turn_end)
@@ -114,7 +114,7 @@ def test_a_reload_within_the_grace_keeps_the_process_and_replays_the_turn(agent)
         async with served(agent) as client:
             async with opened(client) as stream:
                 await stream.next()
-                await prompt(client, steps(bash("ls papers"), {"text": "done"}))
+                await prompt(client, steps(bash("ls /elsewhere"), {"text": "done"}))
                 before = await stream.until(lambda event: event["kind"] == "approval")
             await eventually(lambda: agent.clock._waiting)
             agent.clock.advance(29)
@@ -141,7 +141,7 @@ def test_a_closed_tab_stops_its_process_and_denies_its_card_after_the_grace(agen
         async with served(agent) as client:
             async with opened(client) as stream:
                 await stream.next()
-                await prompt(client, steps(bash("ls papers")))
+                await prompt(client, steps(bash("ls /elsewhere")))
                 await stream.kind("approval")
                 tab = agent.sessions.session(TAB)
             await expire(agent)
@@ -181,7 +181,7 @@ def test_an_ask_waits_however_far_the_clock_runs(agent):
     async def body():
         async with served(agent) as client, opened(client) as stream:
             await stream.next()
-            await prompt(client, steps(bash("ls papers")))
+            await prompt(client, steps(bash("ls /elsewhere")))
             asked = await stream.kind("approval")
             agent.clock.advance(10**9)
             await asyncio.sleep(0.5)
@@ -201,7 +201,7 @@ def test_a_crash_with_a_card_pending_refuses_it(agent):
     async def body():
         async with served(agent) as client, opened(client) as stream:
             await stream.next()
-            await prompt(client, steps(bash("ls papers")))
+            await prompt(client, steps(bash("ls /elsewhere")))
             await stream.kind("approval")
             agent.sessions.session(TAB).adapter.kill()
             return await stream.until(turn_end)
@@ -298,7 +298,7 @@ def test_a_conversation_grant_covers_its_line_but_never_a_sign_off(tmp_path, app
     async def body():
         async with served(agent) as client, opened(client) as stream:
             await stream.next()
-            calls = [bash("ls papers"), bash("ls papers"), bash(sign), bash(sign)]
+            calls = [bash("ls /elsewhere"), bash("ls /elsewhere"), bash(sign), bash(sign)]
             await prompt(client, steps(*calls))
             line = await stream.kind("approval")
             granted = await answer(client, line["request"], "conversation")
@@ -369,13 +369,13 @@ def test_a_new_conversation_starts_afresh_at_read_with_no_grant(agent):
     async def body():
         async with served(agent) as client, opened(client) as stream:
             await stream.next()
-            await prompt(client, steps(bash("ls papers")))
+            await prompt(client, steps(bash("ls /elsewhere")))
             asked = await stream.kind("approval")
             await answer(client, asked["request"], "conversation")
             ended = await stream.kind("turn_end")
             renewed = await client.post("/api/agent/new", json={"tab": TAB})
             fresh = await stream.kind("session")
-            await prompt(client, steps(bash("ls papers")))
+            await prompt(client, steps(bash("ls /elsewhere")))
             again = await stream.kind("approval")
             text = agent.sessions.session(TAB).scope_file.path.read_text(encoding="utf-8")
         return ended, renewed, fresh, again, text
@@ -472,7 +472,7 @@ def test_an_answer_must_name_a_pending_request_of_this_session(agent):
         ):
             await stream.next()
             await other.next()
-            await prompt(client, steps(bash("ls papers")))
+            await prompt(client, steps(bash("ls /elsewhere")))
             asked = await stream.kind("approval")
             elsewhere = await answer(client, asked["request"], "once", tab="tab-2")
             once = await answer(client, asked["request"], "once")

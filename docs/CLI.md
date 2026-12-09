@@ -227,6 +227,9 @@ Every command above is also `python -m chitragupta.<layer> <verb>`, for
 example `python -m chitragupta.corpus sync` or
 `python -m chitragupta.draft gate content/drafts/<slug>.md`. This is the
 form hooks and skills invoke, and it works however the package got here.
+Skills spell it `python -P -m ...`, which keeps the working directory off
+`sys.path`; the approval policy reads the two as one command
+([APPROVAL-MODEL.md](APPROVAL-MODEL.md#decide-and-the-tier-table)).
 
 ### 📦 Checkout and `pip install` side by side
 

@@ -26,7 +26,8 @@ FILE_TOOL_DOSSIER = frozenset(
     }
 )
 # `set-language`, which asks every time, and `stamp` write `scope.md`, and
-# the skills write it too: a file tool asks.
+# the skills write it too: a file tool asks in the webapp, where a person
+# can answer, and may write it in the terminal.
 ASKING_DOSSIER = frozenset({"scope.md"})
 # The person's picks, and what a rollback trusts: commands only. The human
 # may edit `outline.md` in the webapp as in a text editor, while the pick
@@ -73,15 +74,16 @@ def of(roots: Roots, draft: str) -> DraftPaths | None:
     )
 
 
-def file_writable(paths: DraftPaths, path: Path) -> bool:
+def file_writable(paths: DraftPaths, path: Path, terminal: bool = False) -> bool:
     """Whether a file tool may write `path`, resolved: the draft, one of
-    `FILE_TOOL_DOSSIER` in its dossier, or a figure's `.tex` or `.txt`
-    directly in `figures/`."""
+    `FILE_TOOL_DOSSIER` in its dossier (and `ASKING_DOSSIER` in the
+    terminal), or a figure's `.tex` or `.txt` directly in `figures/`."""
     if path == paths.draft:
         return True
     if path.parent == paths.figures:
         return path.suffix in FIGURE_SUFFIXES
-    return path.parent == paths.dossier and path.name in FILE_TOOL_DOSSIER
+    names = FILE_TOOL_DOSSIER | ASKING_DOSSIER if terminal else FILE_TOOL_DOSSIER
+    return path.parent == paths.dossier and path.name in names
 
 
 def draft_named(roots: Roots, path: Path) -> str | None:
@@ -94,3 +96,27 @@ def draft_named(roots: Roots, path: Path) -> str | None:
     if scope.draft_problem(relative) or not path.is_relative_to(real(roots.drafts)):
         return None
     return relative
+
+
+# A dossier below another's `versions/` would let a file tool into what a
+# rollback trusts, so one there names no draft.
+def _dossier_draft(roots: Roots, path: Path) -> str | None:
+    try:
+        below = path.parent.relative_to(real(roots.dossiers))
+    except ValueError:
+        return None
+    if not below.parts or COMMAND_DOSSIER & set(below.parts[1:]):
+        return None
+    return draft_named(roots, real(roots.drafts) / below.parent / f"{below.name}.md")
+
+
+def terminal_draft(roots: Roots, path: Path) -> str | None:
+    """The draft a file write in the terminal scope is judged under: the
+    draft `path` is, the draft whose dossier holds it (whether or not the
+    draft exists yet), or a draft beside the `figures/` holding it."""
+    named = draft_named(roots, path)
+    if named is not None:
+        return named
+    if path.parent.name == "figures":
+        return draft_named(roots, path.parent.parent / "sibling.md")
+    return _dossier_draft(roots, path)

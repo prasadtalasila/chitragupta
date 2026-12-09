@@ -52,7 +52,7 @@ def test_a_refused_call_logs_its_reason_and_message(made):  # noqa: F811
     asyncio.run(body())
     [decision] = _events(found)
     assert decision["verdict"] in ("ask", "deny")
-    assert decision["call"] == {"tool": "Bash", "line": "ls papers", "truncated": False}
+    assert decision["call"] == {"tool": "Bash", "line": "ls /elsewhere", "truncated": False}
 
 
 def test_a_card_withdrawn_unanswered_logs_closed(made):  # noqa: F811

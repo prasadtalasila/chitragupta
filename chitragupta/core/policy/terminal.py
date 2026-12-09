@@ -96,7 +96,7 @@ def _chitragupta_ish(line: str) -> bool:
 
 
 def _listed(line: str) -> bool:
-    words = lines.plain(line)
+    words = lines.command(line)
     entry = None if words is None else lines.entry(words)
     if entry is None:
         return False
