@@ -82,6 +82,20 @@ describe("the draft workspace, on a copy of the sample project", () => {
   it("follows a link to a heading of the draft in Read, keeping the route, and ignores one to no heading", async () => {
     const path = join(app.project, SURVEY);
     writeFileSync(path, `${readFileSync(path, "utf8")}\nSee [the gaps](#gaps) and [nowhere](#nowhere).\n`);
+    await page.evaluateOnNewDocument(() => {
+      const seen: string[] = [];
+      (window as unknown as { routeLog: string[] }).routeLog = seen;
+      const note = (kind: string) => seen.push(`${Math.round(performance.now())} ${kind} ${location.hash} ${(new Error().stack ?? "").split("\n").slice(2, 5).join(" < ")}`);
+      for (const name of ["pushState", "replaceState"] as const) {
+        const real = history[name].bind(history);
+        history[name] = (...args: Parameters<History["pushState"]>) => {
+          real(...args);
+          note(name);
+        };
+      }
+      addEventListener("hashchange", () => note("hashchange"));
+      addEventListener("click", (event) => note(`click ${(event.target as Element).outerHTML.slice(0, 60)} prevented=${event.defaultPrevented}`));
+    });
     await page.reload();
     await page.waitForSelector(`${READ} a[href="#gaps"]`);
     const route = await page.evaluate(() => location.hash);
@@ -91,6 +105,8 @@ describe("the draft workspace, on a copy of the sample project", () => {
     expect(scrolled).toBeGreaterThan(0);
     await page.$eval(`${READ} a[href="#nowhere"]`, (link) => (link as HTMLElement).click());
     await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+    const left = await page.evaluate((read) => (document.querySelector(read) ? null : `${location.hash} screen=${document.querySelector("[data-screen]")?.getAttribute("data-screen")} main=${document.querySelector("main")?.textContent?.slice(0, 200)} :: ${(window as unknown as { routeLog: string[] }).routeLog.join(" || ")}`), READ);
+    expect(left).toBeNull();
     expect(await page.$eval(READ, (pane) => [location.hash, pane.scrollTop])).toEqual([route, scrolled]);
   });
 
