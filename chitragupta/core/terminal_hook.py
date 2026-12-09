@@ -2,12 +2,13 @@
 
 import json
 import os
+import time
 from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
 
 import chitragupta
-from chitragupta.core import agent_layout, config
+from chitragupta.core import agent_layout, config, security_log
 from chitragupta.core.policy import (
     claude_calls,
     codex_calls,
@@ -127,7 +128,56 @@ def _writes_the_package(found: tuple[Action, ...], layout: Layout) -> bool:
     )
 
 
+def call_id(payload: dict) -> str | None:
+    for key in ("tool_use_id", "call_id", "call"):
+        if isinstance(payload.get(key), str):
+            return payload[key]
+    return None
+
+
+def _session(payload: dict) -> str | None:
+    for key in ("session_id", "session"):
+        if isinstance(payload.get(key), str):
+            return payload[key]
+    return None
+
+
+def _tool(harness: str, payload: dict) -> str:
+    return str(payload.get("tool" if harness == "opencode" else "tool_name", ""))
+
+
+def _cwd_shown(layout: Layout) -> str:
+    base = layout.base.resolve()
+    root = layout.root.resolve()
+    return base.relative_to(root).as_posix() if base.is_relative_to(root) else str(base)
+
+
+def _logged(harness, payload, found, layout, answer, started) -> None:
+    actions = () if isinstance(found, opencode_calls.Refused) else found
+    security_log.write(
+        layout.root,
+        {
+            "event": "decision",
+            "id": call_id(payload),
+            "surface": "terminal",
+            "harness": harness,
+            "session": _session(payload),
+            "mode": "strict",
+            "scope": "terminal",
+            "cwd": _cwd_shown(layout),
+            "call": security_log.call(actions, _tool(harness, payload)),
+            "verdict": answer.verdict,
+            "reason": answer.reason,
+            "row": None,
+            "offered": [],
+            "message": answer.message,
+            "ms": round((time.monotonic() - started) * 1000),
+        },
+    )
+
+
 def decide(harness: str, payload: dict, environ: Mapping[str, str]) -> tuple[str, str, int]:
+    started = time.monotonic()
     root = config.discover_project_root()
     if root is None:
         raise RuntimeError("no project found")
@@ -135,11 +185,14 @@ def decide(harness: str, payload: dict, environ: Mapping[str, str]) -> tuple[str
     webapp = terminal.in_webapp(environ) is not None
     found, layout = _actions(harness, payload, layout, webapp)
     if isinstance(found, opencode_calls.Refused):
-        answer = terminal.Answer("deny", found.message)
+        answer = terminal.Answer("deny", found.message, "refused")
     elif _writes_the_package(found, layout):
-        answer = terminal.Answer("deny", PACKAGE_WRITE)
+        answer = terminal.Answer("deny", PACKAGE_WRITE, "package_write")
     else:
         answer = terminal.answer(found, harness, environ, layout)
+    # Inside a webapp session the server logs every call it judges.
+    if not webapp:
+        _logged(harness, payload, found, layout, answer, started)
     if harness == "opencode":
         return json.dumps({"deny": answer.verdict == "deny", "message": answer.message}), "", 0
     if harness == "claude":
@@ -149,3 +202,13 @@ def decide(harness: str, payload: dict, environ: Mapping[str, str]) -> tuple[str
     if answer.verdict == "deny":
         return claude_output("deny", answer.message), answer.message, 2
     return "", "", 0
+
+
+def ran(harness: str, payload: dict, environ: Mapping[str, str]) -> None:
+    """Records that a call the hook judged has run; nothing inside a webapp
+    session, whose server logs every call it judges."""
+    root = config.discover_project_root()
+    if root is None or terminal.in_webapp(environ) is not None:
+        return
+    event = {"event": "ran", "id": call_id(payload), "harness": harness}
+    security_log.write(root, {**event, "session": _session(payload)})

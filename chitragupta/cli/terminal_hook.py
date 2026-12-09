@@ -4,11 +4,14 @@ import json
 import os
 import sys
 import threading
+import time
+import traceback
 from collections.abc import Mapping
 from pathlib import Path
 
 DEADLINE = 5.0
 HARNESSES = ("claude", "codex", "opencode")
+RAN = "ran"
 MARKER = "config.toml"
 FAILED = "chitragupta: the terminal policy hook failed ({}); refused. Run chitragupta doctor.\n"
 ELSEWHERE = (
@@ -26,8 +29,36 @@ def fail(why: str) -> None:
     sys.stderr.flush()
 
 
-def refuse(why: str) -> None:
+# Never raises: a failure is refused whether or not it can be logged.
+def log_failure(harness: str, error: str, trace: str, started: float) -> None:
     try:
+        root = os.environ.get("CHITRAGUPTA_PROJECT")
+        if not root:
+            return
+        from chitragupta.core import security_log
+
+        event = {
+            "event": "hook_failed",
+            "id": None,
+            "harness": harness,
+            "error": error,
+            "traceback": trace[-security_log.MAX_FIELD :],
+            "ms": round((time.monotonic() - started) * 1000),
+        }
+        security_log.write(Path(root), event)
+    except BaseException:  # noqa: BLE001
+        pass
+
+
+def _main_stack() -> str:
+    frame = sys._current_frames().get(threading.main_thread().ident)
+    return "".join(traceback.format_stack(frame)) if frame is not None else ""
+
+
+def refuse(why: str, harness: str = "", started: float | None = None) -> None:
+    try:
+        if started is not None:
+            log_failure(harness, why, _main_stack(), started)
         fail(why)
     finally:
         os._exit(2)
@@ -74,9 +105,27 @@ def chosen_root(args: list[str], environ: Mapping[str, str]) -> Path | None:
     return None
 
 
+# After the tool ran, so it never blocks and always exits 0.
+def ran(args: list[str]) -> None:
+    try:
+        root = chosen_root(args, os.environ)
+        if root is not None:
+            os.environ["CHITRAGUPTA_PROJECT"] = str(root)
+        from chitragupta.core import terminal_hook
+
+        terminal_hook.ran(args[0], json.loads(sys.stdin.read()), os.environ)
+    except BaseException:  # noqa: BLE001
+        pass
+    sys.exit(0)
+
+
 def main(argv: list[str] | None = None) -> None:
     args = sys.argv[1:] if argv is None else argv
-    timer = threading.Timer(DEADLINE, refuse, ("it reached its deadline",))
+    if args[:1] == [RAN]:
+        ran(args[1:])
+    started = time.monotonic()
+    harness = args[0] if args else ""
+    timer = threading.Timer(DEADLINE, refuse, ("it reached its deadline", harness, started))
     timer.daemon = True
     timer.start()
     try:
@@ -99,6 +148,7 @@ def main(argv: list[str] | None = None) -> None:
                 sys.stderr.write(ELSEWHERE.format(exc))
                 sys.stderr.flush()
             else:
+                log_failure(harness, type(exc).__name__, traceback.format_exc(), started)
                 fail(type(exc).__name__)
         finally:
             sys.exit(2)

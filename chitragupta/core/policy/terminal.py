@@ -6,7 +6,7 @@ import os
 import re
 import stat
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal
 
@@ -37,6 +37,7 @@ Harness = Literal["claude", "codex", "opencode"]
 class Answer:
     verdict: Literal["allow", "deny", "ask", "pass"]
     message: str
+    reason: str | None = field(default=None, compare=False)
 
 
 def scope_file_name(name: str) -> bool:
@@ -189,7 +190,9 @@ def answer(
     current = scope.TERMINAL if file is None else scope.parse(_scope_text(file), file)
     decided = decide_all(actions, current, layout)
     if decided.verdict == "deny":
-        return Answer("deny", decided.message or "")
-    if file is not None:
-        return Answer("pass", "")
-    return _terminal(actions, harness, decided, layout)
+        found = Answer("deny", decided.message or "")
+    elif file is not None:
+        found = Answer("pass", "")
+    else:
+        found = _terminal(actions, harness, decided, layout)
+    return replace(found, reason=decided.reason)
