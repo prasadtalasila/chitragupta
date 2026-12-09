@@ -145,3 +145,23 @@ def test_a_stalled_log_never_holds_the_deadlines_exit(monkeypatch, capsys):
     stall.set()
     assert exits == [2]
     assert "(it reached its deadline)" in capsys.readouterr().err
+
+
+def test_a_log_failure_on_the_failure_path_is_swallowed(project, monkeypatch):  # noqa: F811
+    def broken(*args):
+        raise RuntimeError("no log")
+
+    monkeypatch.setattr(security_log, "write", broken)
+    terminal_hook.log_failure("claude", "TimeoutError", "trace", 0.0)
+
+
+def test_ran_with_a_root_argument_logs_into_that_project(project, monkeypatch, capsys):  # noqa: F811
+    monkeypatch.delenv("CHITRAGUPTA_PROJECT")
+    assert run(monkeypatch, capsys, "ran", BASH, "claude", "--root", str(project))[0] == 0
+    assert [e["event"] for e in _events(project)] == ["ran"]
+
+
+def test_ran_inside_a_webapp_session_logs_nothing(project, tmp_path, monkeypatch, capsys):  # noqa: F811
+    webapp_session(tmp_path, monkeypatch)
+    assert run(monkeypatch, capsys, "ran", BASH, "claude")[0] == 0
+    assert _events(project) == []

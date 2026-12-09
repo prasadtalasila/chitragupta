@@ -5,7 +5,7 @@ import re
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
-from chitragupta.core.policy import homes, lines, private
+from chitragupta.core.policy import homes, lines, opencode, private, scope, state_home
 
 SKILL_HOMES = (".claude", ".agents", ".opencode")
 
@@ -56,8 +56,6 @@ def _reaches(word: str, layout, hidden: list[Path], exempt: set[Path]) -> str | 
         return "scope_file"
     if resolved in exempt:
         return None
-    if resolved in hidden:
-        return "scope_file"
     return "above_private" if any(d.is_relative_to(resolved) for d in hidden) else None
 
 
@@ -76,8 +74,8 @@ def _candidates(words: Iterable[str]) -> Iterator[str]:
 # a path, and whether it recurses, is not parsed. The root and its read
 # roots keep their own rules.
 def blocked_word(line: str, layout) -> tuple[str, str] | None:
-    """The first word of the line, or option's value, that names a directory
-    at or above a private one or holds an expansion that could, and why."""
+    """The first word, in line order, at or above a private directory or holding
+    an expansion, with its reason."""
     hidden = [_folded(d.resolve()) for d in private.owned(layout)]
     exempt = {_folded(d.resolve()) for d in (layout.root, *read_roots(layout))}
     words = dict.fromkeys(w for text in lines.spellings(line) for w in _WORDS.split(text) if w)
@@ -94,3 +92,26 @@ def names_above(line: str, layout) -> bool:
     """Whether a word of the line, or an option's value, names a directory
     at or above a private one, or holds an expansion that could."""
     return oversized(line) or blocked_word(line, layout) is not None
+
+
+# `scope_file` checks run first: a line that names something private keeps
+# that reason whatever else it holds.
+def private_line(line: str, layout) -> tuple[str, str] | None:
+    forms = {
+        f for d in private.named(layout) for f in (str(d), d.as_posix(), str(d.resolve()), d.name)
+    }
+    for text in lines.spellings(line):
+        if any(form.casefold() in text.casefold() for form in forms):
+            return "scope_file", ""
+    if homes.names_variable(line, scope.VARIABLE) or homes.names_codex_variable(line):
+        return "scope_file", ""
+    segment = homes.codex_segment(line)
+    if segment == ".codex" or state_home.named(line):
+        return "scope_file", ""
+    found = opencode.secrets_reason(line, layout)
+    if found is not None:
+        return found, ""
+    if segment is not None:
+        return "expansion", segment
+    glob = opencode.glob_word(line, layout.base, private.owned(layout))
+    return None if glob is None else ("expansion", glob)

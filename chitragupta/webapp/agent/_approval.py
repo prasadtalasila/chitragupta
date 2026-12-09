@@ -89,7 +89,6 @@ def refusal(request: ApprovalRequest, reason: str, message: str, by: str, root: 
 def logged_decision(
     request: ApprovalRequest, decision: Decision, harness: str, session: str | None, scope: str
 ) -> dict:
-    """The security log's `decision` event for a call the webapp judged."""
     return {
         "event": "decision",
         "id": request.call or request.request,
@@ -109,8 +108,7 @@ def logged_decision(
 
 
 def logged_answer(request: ApprovalRequest, answer: str) -> dict:
-    """The security log's `answer` event: `once`, `draft`, `conversation`,
-    `deny`, or `closed` for a card that ended unanswered."""
+    """`closed` is a card that ended unanswered."""
     return {
         "event": "answer",
         "id": request.call or request.request,

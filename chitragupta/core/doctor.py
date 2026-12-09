@@ -38,6 +38,7 @@ from chitragupta.core import (
     pdf_fonts,
     programs,
     results,
+    security_log,
     terminal_policy_check,
     webapp_build,
 )
@@ -284,6 +285,7 @@ def build_doctor(root: Path) -> DoctorPayload:
         _check_competing_distribution(),
         *_check_launchers(root),
         *terminal_policy_check.check(root),
+        security_log.doctor_line(root),
         *_check_opencode_skills(root),
         *_check_pdf_fonts(),
         _check_webapp_build(),

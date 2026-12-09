@@ -46,8 +46,8 @@ def names_codex_variable(line: str) -> bool:
 # Wherever the line runs from (a `cd`, `env -C`, `git -C`, a subshell), any
 # path segment that is, or could glob to, `.codex` may reach a Codex home.
 def codex_segment(line: str) -> str | None:
-    """`.codex` when a path segment of the line is `.codex`, in any case; else
-    the first glob that could match it and is more than wildcards; else None."""
+    """`.codex` for a literal segment, in any case; else the first glob, more
+    than wildcards, that could match it."""
     found = None
     for text in lines.spellings(line):
         for segment in _SEGMENTS.split(text.casefold()):
@@ -62,10 +62,6 @@ def codex_segment(line: str) -> str | None:
                 if fnmatch.fnmatchcase(".codex", _BRACES.sub("*", segment)):
                     found = segment
     return found
-
-
-def names_codex_segment(line: str) -> bool:
-    return codex_segment(line) is not None
 
 
 def expanded(path: str, home: Path | None) -> str:

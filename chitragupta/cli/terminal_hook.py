@@ -113,6 +113,20 @@ def chosen_root(args: list[str], environ: Mapping[str, str]) -> Path | None:
     return None
 
 
+def _answer(args: list[str]) -> int:
+    root = chosen_root(args, os.environ)
+    if root is not None:
+        os.environ["CHITRAGUPTA_PROJECT"] = str(root)
+    from chitragupta.core import terminal_hook
+
+    out, err, code = terminal_hook.decide(args[0], json.loads(sys.stdin.read()), os.environ)
+    for stream, text in ((sys.stdout, out), (sys.stderr, err)):
+        if text:
+            stream.write(text + "\n")
+            stream.flush()
+    return code
+
+
 # After the tool ran, so it never blocks and always exits 0.
 def ran(args: list[str]) -> None:
     try:
@@ -137,18 +151,7 @@ def main(argv: list[str] | None = None) -> None:
     timer.daemon = True
     timer.start()
     try:
-        root = chosen_root(args, os.environ)
-        if root is not None:
-            os.environ["CHITRAGUPTA_PROJECT"] = str(root)
-        from chitragupta.core import terminal_hook
-
-        out, err, code = terminal_hook.decide(args[0], json.loads(sys.stdin.read()), os.environ)
-        if out:
-            sys.stdout.write(out + "\n")
-            sys.stdout.flush()
-        if err:
-            sys.stderr.write(err + "\n")
-            sys.stderr.flush()
+        code = _answer(args)
     except BaseException as exc:  # noqa: BLE001
         timer.cancel()
         try:

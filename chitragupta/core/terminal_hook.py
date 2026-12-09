@@ -205,8 +205,6 @@ def decide(harness: str, payload: dict, environ: Mapping[str, str]) -> tuple[str
 
 
 def ran(harness: str, payload: dict, environ: Mapping[str, str]) -> None:
-    """Records that a call the hook judged has run; nothing inside a webapp
-    session, whose server logs every call it judges."""
     root = config.discover_project_root()
     if root is None or terminal.in_webapp(environ) is not None:
         return

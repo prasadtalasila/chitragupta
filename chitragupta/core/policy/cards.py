@@ -104,7 +104,6 @@ ROW_NOTES: dict[int, str] = {
 
 
 def message(reason: str, word: str = "") -> str:
-    """The message a *deny* sends the model, naming the word that caused it."""
     shown = word.replace("`", "'")
     if len(shown) > SHOWN_WORD:
         shown = shown[: SHOWN_WORD - 1] + "…"

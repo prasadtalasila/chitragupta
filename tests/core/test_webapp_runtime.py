@@ -68,7 +68,7 @@ def test_the_payload_names_every_file_in_the_folder(tmp_path):
     payload = webapp_runtime.paths(root)
     folder = Path(payload["folder"])
     assert folder == webapp_runtime.folder(root)
-    assert [Path(f["path"]).parent for f in payload["files"]] == [folder] * 4
+    assert [Path(f["path"]).parent for f in payload["files"]] == [folder] * 5
     assert list(payload) == [
         "verb",
         "command",

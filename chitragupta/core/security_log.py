@@ -34,7 +34,6 @@ def _cut(text: str) -> tuple[str, bool]:
 
 
 def call(actions: Sequence[Action], tool: str) -> dict:
-    """What the agent asked to do, each value cut to `MAX_FIELD` characters."""
     found: dict = {"tool": tool}
     truncated = False
     named = []
@@ -81,3 +80,24 @@ def write(root: Path, event: dict, environ: Mapping[str, str] | None = None) -> 
             os.close(fd)
     except OSError:
         pass
+
+
+def doctor_line(root: Path) -> str:
+    log = path(root)
+    try:
+        text = log.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return f"[ok] no approval decision logged yet; the log will be {log}"
+    except (OSError, UnicodeDecodeError) as exc:
+        return f"[policy] the security log {log} cannot be read: {exc}"
+    failed = [line for line in text.splitlines() if '"event": "hook_failed"' in line]
+    if not failed:
+        return f"[ok] approval decisions are logged to {log}"
+    try:
+        last = json.loads(failed[-1]).get("error", "?")
+    except ValueError:
+        last = "?"
+    return (
+        f"[policy] the terminal policy hook failed {len(failed)} time(s), last with {last} "
+        f"-- each traceback is in {log}"
+    )

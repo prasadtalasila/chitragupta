@@ -13,7 +13,6 @@ from chitragupta.core.policy import (
     lines,
     network,
     opencode,
-    private,
     reach,
     rows,
     search_options,
@@ -148,27 +147,6 @@ def _tool(name: str) -> Decision:
     return _ask("unknown_tool")
 
 
-def _webapp_files(line: str, layout: Layout) -> tuple[cards.Reason, str] | None:
-    forms = {
-        f for d in private.named(layout) for f in (str(d), d.as_posix(), str(d.resolve()), d.name)
-    }
-    for text in lines.spellings(line):
-        if any(form.casefold() in text.casefold() for form in forms):
-            return "scope_file", ""
-    if homes.names_variable(line, SCOPE_VARIABLE) or homes.names_codex_variable(line):
-        return "scope_file", ""
-    segment = homes.codex_segment(line)
-    if segment == ".codex" or state_home.named(line):
-        return "scope_file", ""
-    found = opencode.secrets_reason(line, layout)
-    if found is not None:
-        return found, ""
-    if segment is not None:
-        return "expansion", segment
-    glob = opencode.glob_word(line, layout.base, private.owned(layout))
-    return None if glob is None else ("expansion", glob)
-
-
 def _always_denied(line: str) -> bool:
     for words in lines.invocations(line):
         head = tuple(word.lower() for word in words if not word.startswith("-"))[:3]
@@ -188,9 +166,9 @@ def _environment(line: str, decided: Decision) -> Decision:
 def _refused(line: str, layout: Layout) -> Decision | None:
     if reach.oversized(line):
         return _deny("too_long")
-    webapp_files = _webapp_files(line, layout)
-    if webapp_files is not None:
-        return _deny(*webapp_files)
+    private_line = reach.private_line(line, layout)
+    if private_line is not None:
+        return _deny(*private_line)
     if opencode.unplaced_search(line, layout):
         return _deny("unplaced_search")
     if network.reaches(line):
