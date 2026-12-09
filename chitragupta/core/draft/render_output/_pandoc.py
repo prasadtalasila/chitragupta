@@ -143,7 +143,19 @@ def _pandoc_command(
         ),
         # `--natbib` and `--citeproc` are alternatives, not additions:
         # one defers every citation to LaTeX, the other resolves it here.
-        *(["--natbib"] if deferred else ["--citeproc", "--csl", str(csl_path)]),
+        # drop_csl_path.lua after citeproc: a Markdown output printed the
+        # style's (temporary) path.
+        *(
+            ["--natbib"]
+            if deferred
+            else [
+                "--citeproc",
+                "--csl",
+                str(csl_path),
+                "--lua-filter",
+                str(config.shipped("assets", "pandoc", "drop_csl_path.lua")),
+            ]
+        ),
         "--bibliography",
         str(safe_bib),
         # Lets a long inline code span break in LaTeX (see the filter's header);

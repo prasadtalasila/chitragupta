@@ -36,6 +36,14 @@ citation's prefix and suffix, which the author typed, into the same Cite
 node as the `.bib` text: walking that node turned an author's
 `[\emph{cf.} @key]` into visible `\emph{cf.}` (#1022).
 
+`drop_csl_path.lua` is loaded wherever `--citeproc` is, straight
+after it. `--csl` sets the `csl` metadata field, and the Markdown writer
+prints the metadata, so a `.tex` draft rendered to `md` named the style
+file: the temporary copy that collapses citation runs, deleted when the
+render ends and named anew each run, or else a path on the rendering
+machine. citeproc has already formatted the citations by then, so the
+field is dropped; no other writer prints it.
+
 `unit_labels.lua` (#1122) is loaded on a `--fragment` render only, via
 `chitragupta/core/draft/render_output/_unit_labels.py`, which passes the draft's
 stem plus a hyphen as `chitragupta-label-prefix` metadata. It prefixes
