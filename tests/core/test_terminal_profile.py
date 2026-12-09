@@ -205,10 +205,9 @@ def test_deny_rules_come_from_the_data(monkeypatch):
         "Bash(git push *)",
         "Bash(chitragupta draft dossier skeleton *)",
         "Edit(**/*.bib)",
-        "Write(**/*.bib)",
         "Edit(papers/**)",
         "Edit(content/ledger.sqlite-wal)",
-        "Write(.opencode/**)",
+        "Edit(.opencode/**)",
         "Edit(opencode.jsonc)",
         "WebFetch",
         "WebSearch",
@@ -221,14 +220,7 @@ def test_deny_rules_come_from_the_data(monkeypatch):
     assert opencode_deny()["bash"]["cg frobnicate *"] == "deny"
 
 
-RELEASE_RULES = {
-    "Edit(chitragupta/**)",
-    "Write(chitragupta/**)",
-    "Edit(pyproject.toml)",
-    "Write(pyproject.toml)",
-    "Edit(scripts/**)",
-    "Write(scripts/**)",
-}
+RELEASE_RULES = {"Edit(chitragupta/**)", "Edit(pyproject.toml)", "Edit(scripts/**)"}
 
 
 def test_the_release_form_denies_writes_to_its_own_tree():
@@ -502,3 +494,19 @@ def test_a_persons_pattern_named_like_ours_moves_after_theirs():
     edit = list(out["permission"]["edit"])
     assert edit.index("x") < edit.index("papers/**")
     assert out["permission"]["edit"]["papers/**"] == "deny"
+
+
+def test_no_write_rule_is_written_since_claude_code_matches_edit_for_every_file_tool():
+    for release in (False, True):
+        assert not [rule for rule in claude_deny(release) if rule.startswith("Write(")]
+
+
+@pytest.mark.parametrize("python", [PYTHON, None])
+def test_a_second_init_removes_the_write_rules_an_earlier_version_wrote(python):
+    stale = ["Write(**/*.bib)", "Write(papers/**)", "Write(chitragupta/**)", "Write(AGENTS.md)"]
+    mine = ["Write(notes/**)", "Bash(rm:*)"]
+    current = {"permissions": {"deny": [*mine, *stale]}}
+    deny = merged(".claude/settings.json", current, python, ROOT)["permissions"]["deny"]
+    assert deny[:2] == mine
+    assert not set(stale) & set(deny)
+    assert "Edit(**/*.bib)" in deny
