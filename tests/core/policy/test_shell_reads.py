@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.policy import lines, reach
-from chitragupta.core.policy.actions import Command, Layout
+from chitragupta.core.policy.actions import Command, Layout, Tool
 from chitragupta.core.policy.decide import decide
-from chitragupta.core.policy.scope import READ, Scope
+from chitragupta.core.policy.scope import READ, TERMINAL, Scope
 
 PRIVATE_DENIES = {("deny", r) for r in ("scope_file", "expansion", "moved", "above_private")}
 
@@ -562,3 +562,32 @@ def test_a_read_line_naming_an_env_file_or_git_denies(layout, scope, line):
     (layout.root / "vendor" / "lib").mkdir(parents=True)
     (layout.root / "vendor" / "lib" / ".git").write_text("gitdir: x\n", encoding="utf-8")
     assert _shape(_line(line, layout, scope)) == ("deny", "secret_file")
+
+
+@pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "rg KEY .",
+        "rg KEY content",
+        "grep -r KEY .",
+        "grep -rn url content",
+        "find . -name x",
+        "ls -R .",
+    ],
+)
+def test_a_shell_search_over_a_tree_holding_secrets_asks_and_never_allows(layout, scope, line):
+    (layout.root / ".env").write_text("KEY=x\n", encoding="utf-8")
+    (layout.root / ".git").mkdir()
+    (layout.content / "sub").mkdir()
+    (layout.content / "sub" / ".env.local").write_text("KEY=x\n", encoding="utf-8")
+    (layout.content / "sub" / ".git").write_text("gitdir: x\n", encoding="utf-8")
+    decision = _line(line, layout, scope)
+    assert decision.verdict == "ask"
+
+
+@pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])
+@pytest.mark.parametrize("tool", ["Glob", "Grep"])
+def test_claude_codes_search_tools_still_ask(layout, scope, tool):
+    (layout.root / ".env").write_text("KEY=x\n", encoding="utf-8")
+    assert decide(Tool(tool), scope, layout).verdict == "ask"
