@@ -78,11 +78,7 @@ def _digest(path):
             return {m.name: archive.extractfile(m).read() for m in archive if m.isfile()}
     if path.suffix == ".docx":
         with zipfile.ZipFile(path) as archive:
-            return {
-                name: archive.read(name)
-                for name in archive.namelist()
-                if name not in DATED
-            }
+            return {name: archive.read(name) for name in archive.namelist() if name not in DATED}
     text = STAMPED.sub(b"%DIF", path.read_bytes())
     return hashlib.sha256(text).hexdigest()
 
