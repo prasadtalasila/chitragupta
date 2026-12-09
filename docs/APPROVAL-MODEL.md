@@ -40,7 +40,8 @@ on through every change of scope.
 For you, that means:
 
 - **The agent runs without asking:** reads of any file in the
-  project but its `config.toml`; the tier table's 45 read commands,
+  project but its secret files (`config.toml`, `.env` files, `.git`);
+  the tier table's 45 read commands,
   such as `draft gate` and `review support`, and any command's
   `--help`; and, once you hand it a draft, the writes that keep that
   draft. In a terminal, the writes that keep any draft it names.
@@ -269,10 +270,17 @@ was written for.
 A read is *allow* when every path it names resolves inside the
 **project root**, by any spelling, link or `..`: the skills'
 `references/` and `skills-common/`, `docs/`, `assets/`, `content/` and
-the rest (owner, #1433). Two reads are *deny*: anything in a private
-directory, and the root's **`config.toml`**, which can hold keys, by
-any name that resolves to it, a symbolic or hard link included. Any
-other read asks, *Once* or *Deny*. A file tool's path that still holds
+the rest (owner, #1433). Two kinds of read are *deny*, never asked
+about: anything in a private directory, and a **secret file**, as
+`secret_file`, with a message naming it. The secret files are the
+root's `config.toml`; any file or directory whose name starts with
+`.env` (`.env`, `.env.local`, `.envrc`), anywhere in the project; and
+anything at or under a `.git` entry, a directory or a submodule's or
+worktree's `.git` file, anywhere in the project. Names are compared
+case-folded on the resolved path, so a symbolic link reaches the same
+verdict; a hard link cannot be traced to its target, so any file in
+the project with a second hard link is refused alike. Each can hold
+keys. Any other read asks, *Once* or *Deny*. A file tool's path that still holds
 a `~`, `$` or brace once a known home is replaced is held to the
 search roots below, since the harness may expand it where the policy
 cannot.
@@ -281,7 +289,9 @@ A **search** keeps the narrower **search roots**: `content/`;
 `.claude/skills/`, `.agents/skills/` and `.opencode/skills/`; and the
 root's `AGENTS.md`. OpenCode's `glob` and `grep` there are *allow*;
 anywhere else, the root included, they ask once only, since a pattern
-or a link can reach past where they start, `config.toml` among it.
+or a link can reach past where they start, `config.toml` among it. One
+whose tree or pattern reaches a `.env` file or a `.git` entry is
+refused, so in a git checkout a search of the root is refused.
 
 | Harness | What counts as a read |
 | --- | --- |
@@ -290,8 +300,9 @@ or a link can reach past where they start, `config.toml` among it.
 | OpenCode | the `read` tool; `glob` and `grep` are searches |
 
 A plain read line run through Claude Code's `Bash` or OpenCode's `bash`
-is a read too, under the same project root: `cat config.toml` is
-*deny*. **A plain read line** is one command with no pipe,
+is a read too, under the same project root: `cat config.toml`,
+`cat .env` and `cat .git/config` are *deny*. **A plain read line**
+is one command with no pipe,
 redirect, substitution or assignment, whose program and options are
 listed here, options first and each its own word, then at least one
 path:
@@ -392,9 +403,11 @@ links, `~`, `$HOME` and the expanded home.
   `opencode.json` and `opencode.jsonc`, through a link too. These hold
   the hooks, skills, instructions and agent configuration, where an
   edit would make an attack persist. Reading `AGENTS.md` stays allowed.
-- **Reads of the root's `config.toml`**, as `config_file`: by a file
-  tool or a plain read line, by any spelling, symbolic link or hard
-  link that reaches it. It can hold keys.
+- **Reads of a secret file**, as `secret_file`: the root's
+  `config.toml`, a `.env...` file and anything at or under a `.git`
+  entry, anywhere in the project, and any project file with a second
+  hard link; by a file tool, a plain read line or an OpenCode search,
+  by any spelling or link. The message names the file.
 - **Long lines**, as `too_long`, before any other rule: over 16 KiB
   (16,384 characters), or a word over 4 KiB (4,096, a Linux path's
   limit). No rule's work grows with what the agent sends.

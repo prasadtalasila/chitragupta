@@ -540,4 +540,25 @@ def test_names_above_denies_a_word_that_cannot_resolve(layout):
 )
 def test_a_read_line_naming_the_roots_config_denies(layout, scope, line):
     (layout.root / "config.toml").write_text("[llm]\n", encoding="utf-8")
-    assert _shape(_line(line, layout, scope)) == ("deny", "config_file")
+    assert _shape(_line(line, layout, scope)) == ("deny", "secret_file")
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cat .env",
+        "head -n 3 sub/.env.production",
+        "cat .git/config",
+        "ls .git",
+        "grep -n url .git/config",
+        "sed -n 1p vendor/lib/.git",
+        "cat content/a.md .envrc",
+    ],
+)
+def test_a_read_line_naming_an_env_file_or_git_denies(layout, scope, line):
+    (layout.root / ".git").mkdir()
+    (layout.root / ".git" / "config").write_text("[core]\n", encoding="utf-8")
+    (layout.root / "vendor" / "lib").mkdir(parents=True)
+    (layout.root / "vendor" / "lib" / ".git").write_text("gitdir: x\n", encoding="utf-8")
+    assert _shape(_line(line, layout, scope)) == ("deny", "secret_file")

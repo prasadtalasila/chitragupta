@@ -432,12 +432,12 @@ def test_a_read_of_the_roots_config_denies(layout, scope, path):
     (layout.root / "config.toml").write_text("[llm]\n", encoding="utf-8")
     for given in (path, layout.root / path):
         decision = decide(ReadFile(str(given)), scope, layout)
-        assert _shape(decision) == ("deny", "config_file")
+        assert _shape(decision) == ("deny", "secret_file")
         assert "config.toml" in decision.message
 
 
 def test_a_read_of_the_roots_config_denies_before_it_exists(layout):
-    assert _shape(decide(ReadFile("config.toml"), READ, layout)) == ("deny", "config_file")
+    assert _shape(decide(ReadFile("config.toml"), READ, layout)) == ("deny", "secret_file")
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
@@ -445,14 +445,14 @@ def test_a_read_through_a_link_to_the_roots_config_denies(layout):
     (layout.root / "config.toml").write_text("[llm]\n", encoding="utf-8")
     os.symlink(layout.root / "config.toml", layout.content / "settings.md")
     decision = decide(ReadFile(str(Path("content", "settings.md"))), READ, layout)
-    assert _shape(decision) == ("deny", "config_file")
+    assert _shape(decision) == ("deny", "secret_file")
 
 
 def test_a_read_of_a_hard_link_to_the_roots_config_denies(layout):
     (layout.root / "config.toml").write_text("[llm]\n", encoding="utf-8")
     os.link(layout.root / "config.toml", layout.content / "copy.md")
     decision = decide(ReadFile(str(Path("content", "copy.md"))), READ, layout)
-    assert _shape(decision) == ("deny", "config_file")
+    assert _shape(decision) == ("deny", "secret_file")
 
 
 @pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])
@@ -470,6 +470,94 @@ def test_a_read_through_a_link_leaving_the_root_asks(layout, tmp_path):
     os.symlink(tmp_path, layout.content / "up")
     decision = decide(ReadFile(str(Path("content", "up", "x.md"))), READ, layout)
     assert _shape(decision) == ("ask", "read_outside")
+
+
+SECRETS = [
+    Path(".env"),
+    Path(".env.local"),
+    Path(".envrc"),
+    Path("sub", ".env.production"),
+    Path("content", "drafts", ".env"),
+    Path(".git", "config"),
+    Path(".git"),
+    Path(".git", "refs", "heads", "main"),
+    Path("vendor", "lib", ".git"),
+    Path("vendor", "lib", ".git", "config"),
+    Path("content", ".git", "HEAD"),
+    Path(".GIT", "config"),
+    Path(".ENV"),
+]
+
+
+def _plant(layout, path):
+    target = layout.root / path
+    if path.name.casefold() == ".git" and len(path.parts) > 1:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("gitdir: ../../.git/modules/lib\n", encoding="utf-8")
+        return target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if path.parts[-1].casefold() == ".git":
+        target.mkdir(exist_ok=True)
+        return target
+    target.write_text("KEY=x\n", encoding="utf-8")
+    return target
+
+
+@pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])
+@pytest.mark.parametrize("path", SECRETS)
+def test_a_read_of_an_env_file_or_a_git_entry_denies(layout, scope, path):
+    _plant(layout, path)
+    for given in (path, layout.root / path, Path("content", "..") / path):
+        decision = decide(ReadFile(str(given)), scope, layout)
+        assert _shape(decision) == ("deny", "secret_file")
+
+
+@pytest.mark.parametrize("path", SECRETS)
+def test_a_read_of_a_missing_env_file_or_git_entry_denies(layout, path):
+    assert _shape(decide(ReadFile(str(path)), READ, layout)) == ("deny", "secret_file")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+@pytest.mark.parametrize("path", [Path(".env"), Path("sub", ".env.production"), Path(".git")])
+def test_a_read_through_a_link_to_an_env_file_or_git_denies(layout, path):
+    target = _plant(layout, path)
+    os.symlink(target, layout.content / "innocent.md")
+    decision = decide(ReadFile(str(Path("content", "innocent.md"))), READ, layout)
+    assert _shape(decision) == ("deny", "secret_file")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_read_through_a_link_into_a_git_directory_denies(layout):
+    _plant(layout, Path(".git", "config"))
+    os.symlink(layout.root / ".git", layout.content / "meta")
+    decision = decide(ReadFile(str(Path("content", "meta", "config"))), READ, layout)
+    assert _shape(decision) == ("deny", "secret_file")
+
+
+def test_a_read_of_a_hard_link_to_an_env_file_denies(layout):
+    target = _plant(layout, Path(".env"))
+    os.link(target, layout.content / "copy.md")
+    decision = decide(ReadFile(str(Path("content", "copy.md"))), READ, layout)
+    assert _shape(decision) == ("deny", "secret_file")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        Path(".codex", "config.toml"),
+        Path("opencode.json"),
+        Path("environment.md"),
+        Path("content", "my.env"),
+        Path("docs", "git", "x.md"),
+        Path(".gitignore"),
+        Path(".github", "workflows", "ci.yml"),
+        Path("content", "notes.git"),
+    ],
+)
+def test_a_name_near_a_secret_stays_readable(layout, path):
+    (layout.root / path).parent.mkdir(parents=True, exist_ok=True)
+    (layout.root / path).write_text("x", encoding="utf-8")
+    assert _shape(decide(ReadFile(str(path)), READ, layout)) == ("allow", "read_root")
 
 
 @pytest.mark.parametrize("action", [ReadFile, WriteFile])
@@ -824,3 +912,16 @@ def test_a_dash_p_unlisted_line_grants_its_unflagged_words(layout):
 )
 def test_other_interpreter_options_still_ask(layout, line):
     assert _line(line, layout).verdict == "ask"
+
+
+@pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])
+def test_a_secret_read_is_a_plain_deny_naming_the_file(layout, scope):
+    _plant(layout, Path("sub", ".env.production"))
+    decision = decide(ReadFile(str(Path("sub", ".env.production"))), scope, layout)
+    assert (decision.verdict, decision.card, decision.grant, decision.answers) == (
+        "deny",
+        None,
+        None,
+        (),
+    )
+    assert "may not read `sub/.env.production`" in decision.message

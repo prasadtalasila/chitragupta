@@ -1066,14 +1066,16 @@ What remains, and what to do about it:
   it are denied by the static rules and by the hook, but a Codex shell
   line that writes there is not seen as a file write and remains
   possible.
-- **The agent reads the whole project but `config.toml` without
-  asking** (owner, #1433), so a skill can read its shared references,
-  `docs/` and `assets/`. Keep secrets out of the project: a key in a
-  `.env`, an `opencode.json` or the project's `.codex/` is readable, and
-  an injected passage could ask the agent to copy one into a draft. Only
-  the root's `config.toml` is refused, by any name or link. A search
-  (`Glob`, `Grep`, OpenCode's `glob` and `grep`, `rg`, `grep -r`)
-  outside `content/` and the skill directories still asks.
+- **The agent reads the whole project without asking, but its secret
+  files** (owner, #1433), so a skill can read its shared references,
+  `docs/` and `assets/`. Refused by any name or link: the root's
+  `config.toml`, every `.env...` file, everything under a `.git` entry,
+  and any project file with a second hard link. Everything else stays
+  readable, the project's `.codex/` and a root `opencode.json`
+  included, and anything else you keep in the project: keep keys out of
+  it, since an injected passage could ask the agent to copy one into a
+  draft. A search (`Glob`, `Grep`, OpenCode's `glob` and `grep`, `rg`,
+  `grep -r`) outside `content/` and the skill directories still asks.
 - **`config.toml` is not a protected write.** It says where the
   bibliography, the ledger and the content directory are, so an agent
   that edits it can move the paths the policy protects. Claude Code

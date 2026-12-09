@@ -108,8 +108,9 @@ def _within_folded(path: Path, base: Path) -> bool:
 def _read(path: Path, layout: Layout, wide: bool = True) -> Decision:
     if reach.private_path(path, layout):
         return _deny("scope_file")
-    if reach.config_file(path, layout):
-        return _deny("config_file")
+    if reach.secret_file(path, layout):
+        shown = path.relative_to(layout.root.resolve()) if _within(path, layout.root) else path
+        return _deny("secret_file", shown.as_posix())
     roots = reach.read_roots(layout) if wide else reach.search_roots(layout)
     if any(_within(path, root) for root in roots) or path == (layout.root / "AGENTS.md").resolve():
         return _allow("read_root")

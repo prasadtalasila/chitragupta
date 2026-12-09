@@ -152,7 +152,7 @@
             "expansion",
             "above_private",
             "moved",
-            "config_file"
+            "secret_file"
           ],
           "type": "string"
         },

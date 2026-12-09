@@ -1078,7 +1078,8 @@ with the policy on. PR #1430's skills, measured against `387bd334a`
 with the policy off, passed on Claude Code at 6 runs against 6:
 `bench/results/2026-12-08-markdown-math-delimiters/`. Since 9.6.0
 (#1433) the policy allows what that issue found refused: a read of any
-project file but `config.toml`, a file tool's write to any draft's
-dossier and figures, `scope.md` included, `figure new` with a name, a
-command's `--help`, and `python -P -m`. A compound line or an unlisted
+project file but the secret files (`config.toml`, `.env`, `.git`), a
+file tool's write to any draft's dossier and figures, `scope.md`
+included, `figure new` with a name, a command's `--help`, and
+`python -P -m`. A compound line or an unlisted
 command still asks, so keep the setting.

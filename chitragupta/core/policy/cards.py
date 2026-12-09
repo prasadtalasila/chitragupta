@@ -32,7 +32,7 @@ Reason = Literal[
     "expansion",
     "above_private",
     "moved",
-    "config_file",
+    "secret_file",
 ]
 
 Answer = Literal["once", "draft", "conversation", "deny"]
@@ -91,8 +91,9 @@ MESSAGES: dict[str, str] = {
     "searches or names a relative path, so the approval policy cannot tell where it "
     "reaches. Drop the `cd` and run each command from the project root, naming paths "
     "such as `content/drafts`.",
-    "config_file": "Refused: the project's `config.toml` can hold keys, so the agent never "
-    "reads it, by any name or link. Ask the person for the setting you need.",
+    "secret_file": "Refused: the agent may not read `{word}`. The root's `config.toml`, any "
+    "`.env` file, anything under a `.git` entry and a file with a second hard link can hold "
+    "keys, so none is read by any name or link. Ask the person for what you need from it.",
     "above_private": "Refused: `{word}` holds folders the agent may not reach, so the "
     "approval policy refuses any line naming it. Name a path below it, such as `content`.",
 }

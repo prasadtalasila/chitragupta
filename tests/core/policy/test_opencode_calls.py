@@ -370,3 +370,27 @@ def test_a_search_of_a_search_root_still_allows(layout, tool, path):
 def test_a_search_of_another_project_directory_still_asks(layout, tool, path):
     found = oa.actions(tool, {"pattern": "*.md", "path": path}, layout.root, layout=layout)
     assert decide_all(found, READ, layout).reason == "read_outside"
+
+
+@pytest.mark.parametrize("tool", ["glob", "grep"])
+@pytest.mark.parametrize("planted", [".env", "sub/.env.local", ".git/config", "lib/.git"])
+def test_a_search_whose_tree_reaches_an_env_file_or_git_is_refused(layout, tool, planted):
+    target = layout.content / "drafts" / planted
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("KEY=x\n", encoding="utf-8")
+    args = {"pattern": "**/*", "path": "content/drafts"}
+    assert oa.actions(tool, args, layout.root, layout=layout) == oa.Refused(oa.SEARCH_REACHES)
+
+
+@pytest.mark.parametrize("tool", ["glob", "grep"])
+def test_a_search_naming_a_git_directory_is_refused(layout, tool):
+    (layout.content / ".git").mkdir()
+    args = {"pattern": "*", "path": "content/.git"}
+    assert oa.actions(tool, args, layout.root, layout=layout) == oa.Refused(oa.SEARCH_REACHES)
+
+
+def test_an_opencode_read_of_an_env_file_denies(layout):
+    (layout.root / ".env").write_text("KEY=x\n", encoding="utf-8")
+    found = oa.actions("read", {"filePath": ".env"}, layout.root, layout=layout)
+    decision = decide_all(found, READ, layout)
+    assert (decision.verdict, decision.reason) == ("deny", "secret_file")

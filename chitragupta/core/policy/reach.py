@@ -36,14 +36,27 @@ def search_roots(layout) -> list[Path]:
     return [layout.content, *(layout.root / home / "skills" for home in SKILL_HOMES)]
 
 
-# Folded, and by inode too: a link of either kind must not read it.
-def config_file(path: Path, layout) -> bool:
-    """Whether a resolved path is the root's `config.toml`, which can hold keys."""
+# Folded, and by inode too: a hard link to a secret cannot be traced back to
+# it, so any file in the project with a second link is refused alike.
+def secret_file(path: Path, layout) -> bool:
+    """Whether a resolved path is the root's `config.toml`, a `.env` file or
+    anything at or under a `.git` entry in the project, or a file in the
+    project with more than one hard link: each can hold keys."""
     config = (layout.root / CONFIG).resolve()
     if _folded(path) == _folded(config):
         return True
+    root = _folded(layout.root.resolve())
+    inside = _folded(path).is_relative_to(root)
+    if inside and private.secret_part(_folded(path).relative_to(root)):
+        return True
     try:
-        return os.path.samefile(path, config)
+        stat = os.stat(path)
+    except (OSError, ValueError):
+        return False
+    if inside and path.is_file() and stat.st_nlink > 1:
+        return True
+    try:
+        return os.path.samestat(stat, os.stat(config))
     except (OSError, ValueError):
         return False
 
