@@ -82,6 +82,20 @@ describe("the draft workspace, on a copy of the sample project", () => {
   it("follows a link to a heading of the draft in Read, keeping the route, and ignores one to no heading", async () => {
     const path = join(app.project, SURVEY);
     writeFileSync(path, `${readFileSync(path, "utf8")}\nSee [the gaps](#gaps) and [nowhere](#nowhere).\n`);
+    await page.evaluateOnNewDocument(() => {
+      const seen: string[] = [];
+      (window as unknown as { routeLog: string[] }).routeLog = seen;
+      const note = (kind: string) => seen.push(`${Math.round(performance.now())} ${kind} ${location.hash} ${(new Error().stack ?? "").split("\n").slice(2, 5).join(" < ")}`);
+      for (const name of ["pushState", "replaceState"] as const) {
+        const real = history[name].bind(history);
+        history[name] = (...args: Parameters<History["pushState"]>) => {
+          real(...args);
+          note(name);
+        };
+      }
+      addEventListener("hashchange", () => note("hashchange"));
+      addEventListener("click", (event) => note(`click ${(event.target as Element).outerHTML.slice(0, 60)} prevented=${event.defaultPrevented}`));
+    });
     await page.reload();
     await page.waitForSelector(`${READ} a[href="#gaps"]`);
     const route = await page.evaluate(() => location.hash);
@@ -91,7 +105,27 @@ describe("the draft workspace, on a copy of the sample project", () => {
     expect(scrolled).toBeGreaterThan(0);
     await page.$eval(`${READ} a[href="#nowhere"]`, (link) => (link as HTMLElement).click());
     await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+    const left = await page.evaluate((read) => (document.querySelector(read) ? null : `${location.hash} screen=${document.querySelector("[data-screen]")?.getAttribute("data-screen")} main=${document.querySelector("main")?.textContent?.slice(0, 200)} :: ${(window as unknown as { routeLog: string[] }).routeLog.join(" || ")}`), READ);
+    expect(left).toBeNull();
     expect(await page.$eval(READ, (pane) => [location.hash, pane.scrollTop])).toEqual([route, scrolled]);
+  });
+
+  it.skipIf(FIREFOX)("keeps the followed heading focused when the ledger's titles arrive after it", async () => {
+    const cdp = await page.createCDPSession();
+    const held: string[] = [];
+    cdp.on("Fetch.requestPaused", (event: { requestId: string }) => held.push(event.requestId));
+    await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*/api/corpus/ledger*", requestStage: "Response" }] });
+    await page.reload();
+    await page.waitForSelector(`${READ} a[href="#gaps"]`);
+    await page.click(`${READ} a[href="#gaps"]`);
+    await page.waitForFunction(() => document.activeElement?.textContent === "5. Gaps");
+    await new Promise((done) => setTimeout(done, 200));
+    expect(held.length).toBeGreaterThan(0);
+    await Promise.all(held.map((requestId) => cdp.send("Fetch.continueRequest", { requestId })));
+    await cdp.send("Fetch.disable");
+    await cdp.detach();
+    await page.waitForFunction((key) => document.querySelector(`[data-citekey="${key}"] .draft-cite-tip`)?.textContent !== key, {}, OVERVIEW);
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("5. Gaps");
   });
 
   it("puts Edit and Read side by side at 1440px, as tabs at 1024px, and disables it where the halves do not fit", async () => {

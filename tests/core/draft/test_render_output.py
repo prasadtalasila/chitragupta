@@ -136,6 +136,32 @@ class TestRenderMarkdown:
         assert out_path == isolated_config.RENDERED_DIR / "chapter.md"
         assert "Intro" in out_path.read_text()
 
+    @pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+    @pytest.mark.parametrize("collapse", [True, False])
+    def test_a_latex_input_to_md_names_no_style_path_and_renders_the_same_twice(
+        self, isolated_config, collapse
+    ):
+        con = ledger.connect()
+        add_citable(con, "a_2024", title="A Paper", year="2024")
+        con.close()
+        isolated_config.BIB_FILE_PATH.write_text(
+            "@article{a_2024,\n  author={Doe, Jane},\n  title={A Paper},\n  year={2024},\n}\n"
+        )
+        fragment = content_draft(isolated_config, "chapter.tex")
+        fragment.write_text("\\section{Intro}\nA claim \\citep{a_2024}.\n")
+
+        renders = {
+            render_output.render(
+                str(fragment), output_format="md", collapse_citations=collapse
+            ).read_text()
+            for _ in range(8)
+        }
+
+        assert len(renders) == 1
+        (rendered,) = renders
+        assert "a_2024" in rendered
+        assert "csl:" not in rendered
+
     def test_lands_beside_the_draft_when_the_draft_is_in_a_topic_directory(
         self, isolated_config, monkeypatch
     ):

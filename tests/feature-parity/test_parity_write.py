@@ -26,8 +26,6 @@ PDFTOTEXT = shutil.which("pdftotext") or "pdftotext"
 # Windows' CI leg has no pandoc: there both sides refuse alike, which the case still compares.
 PANDOC = shutil.which("pandoc") is not None
 DATED = ("docProps/core.xml",)
-# Pandoc records the CSL file render copies into a fresh temporary folder.
-TEMPORARY = re.compile(rb"tmp[a-z0-9_]{8}")
 # latexdiff dates each side's file in the redline's header.
 STAMPED = re.compile(rb"%DIF (?:DEL|ADD) [^\n]*")
 CACHES = ("content/retrieval_index.json", "content/retrieval_passage_index.json")
@@ -80,12 +78,8 @@ def _digest(path):
             return {m.name: archive.extractfile(m).read() for m in archive if m.isfile()}
     if path.suffix == ".docx":
         with zipfile.ZipFile(path) as archive:
-            return {
-                name: TEMPORARY.sub(b"tmp", archive.read(name))
-                for name in archive.namelist()
-                if name not in DATED
-            }
-    text = STAMPED.sub(b"%DIF", TEMPORARY.sub(b"tmp", path.read_bytes()))
+            return {name: archive.read(name) for name in archive.namelist() if name not in DATED}
+    text = STAMPED.sub(b"%DIF", path.read_bytes())
     return hashlib.sha256(text).hexdigest()
 
 

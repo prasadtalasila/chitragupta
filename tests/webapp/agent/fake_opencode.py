@@ -18,7 +18,6 @@ lock = threading.Lock()
 subscribers = []
 replies = {}
 listed = {}
-aborted = {}
 running = {}
 
 
@@ -68,9 +67,10 @@ class Turn:
         self.session = session
         self.text = text
         self.message = new_id("msg")
+        self.aborted = False
 
     def check(self):
-        if aborted.get(self.session):
+        if self.aborted:
             raise Aborted
 
     def wait(self, seconds):
@@ -83,11 +83,12 @@ class Turn:
         publish("message.part.updated", sessionID=self.session, part=part)
 
     def run(self, steps):
-        running[self.session] = True
+        running[self.session] = self
         try:
             self.steps(steps)
         finally:
-            running[self.session] = False
+            if running.get(self.session) is self:
+                del running[self.session]
 
     def steps(self, steps):
         publish("session.status", sessionID=self.session, status={"type": "busy"})
@@ -102,7 +103,6 @@ class Turn:
             publish("session.error", sessionID=self.session, error=error)
             publish("session.idle", sessionID=self.session)
             publish("session.idle", sessionID=self.session)
-            aborted[self.session] = False
             return
         publish("session.status", sessionID=self.session, status={"type": "idle"})
         publish("session.idle", sessionID=self.session)
@@ -342,7 +342,9 @@ class Handler(BaseHTTPRequestHandler):
         elif parts[2] == "prompt_async":
             self.prompt(parts[1], body)
         elif parts[2] == "abort":
-            aborted[parts[1]] = running.get(parts[1], False)
+            turn = running.get(parts[1])
+            if turn is not None:
+                turn.aborted = True
             self.reply(200, True)
 
     def patch_session(self, parts, body):

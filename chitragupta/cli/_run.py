@@ -5,8 +5,10 @@ final shape is the builder's (#1275 attaches the envelope there).
 """
 
 import json
+import os
 import signal
 import sys
+import threading
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import AbstractContextManager, contextmanager
 from functools import partial
@@ -200,12 +202,26 @@ def _sigint_held() -> Iterator[None]:
         mask(signal.SIG_SETMASK, previous)
 
 
+_WRITING = threading.local()
+
+
 def write_line(line: Mapping[str, Any]) -> None:
     """One JSON Lines object in one write, flushed, so a signal handler
     cannot split it and a pipe reader gets it at once (#1275 E1)."""
+    text = json.dumps(line) + "\n"
+    # The mask is per thread: with a pool's threads running, the kernel hands
+    # SIGINT to one of them and the guard still runs inside this flush, where
+    # stdout's buffer is locked. Its line goes to the descriptor itself.
+    if getattr(_WRITING, "busy", False):
+        os.write(sys.stdout.fileno(), text.encode("utf-8"))
+        return
     with _sigint_held():
-        sys.stdout.write(json.dumps(line) + "\n")
-        sys.stdout.flush()
+        _WRITING.busy = True
+        try:
+            sys.stdout.write(text)
+            sys.stdout.flush()
+        finally:
+            _WRITING.busy = False
 
 
 def write_event(event: events.Event) -> None:

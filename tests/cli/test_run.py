@@ -1,5 +1,6 @@
 import ast
 import json
+import os
 import signal
 import sys
 from pathlib import Path
@@ -279,3 +280,36 @@ def test_with_no_signal_mask_a_line_is_written_all_the_same(monkeypatch, capsys)
     monkeypatch.delattr(signal, "pthread_sigmask", raising=False)
     _run.write_line(START)
     assert capsys.readouterr().out == json.dumps(START) + "\n"
+
+
+class _Buffered:
+    def __init__(self, fd, inside):
+        self.fd, self.inside, self.text, self.busy = fd, inside, "", False
+
+    def fileno(self):
+        return self.fd
+
+    def write(self, text):
+        if self.busy:
+            raise RuntimeError("reentrant call inside <_io.BufferedWriter name='<stdout>'>")
+        self.text += text
+
+    def flush(self):
+        if self.busy:
+            raise RuntimeError("reentrant call inside <_io.BufferedWriter name='<stdout>'>")
+        self.busy = True
+        try:
+            self.inside()
+        finally:
+            self.busy = False
+
+
+def test_a_line_written_by_a_handler_inside_a_flush_reaches_the_descriptor(monkeypatch):
+    read, write = os.pipe()
+    stopped = {"kind": "interrupted", "detail": "fake pool"}
+    monkeypatch.setattr(sys, "stdout", _Buffered(write, lambda: _run.write_line(stopped)))
+    _run.write_line(START)
+    os.close(write)
+    with os.fdopen(read, encoding="utf-8") as found:
+        assert found.read() == json.dumps(stopped) + "\n"
+    assert sys.stdout.text == json.dumps(START) + "\n"
