@@ -745,8 +745,10 @@ Command rules match whole words.
 
 - **Claude Code** `permissions.deny`: `Bash(<cmd>)` and `Bash(<cmd>
   *)`, each chitragupta command spelled `python -m`, `python -P -m`,
-  `chitragupta` and `cg`; the always-denied paths as `Edit(...)` and
-  `Write(...)`; `WebFetch` and `WebSearch`.
+  `chitragupta` and `cg`; the always-denied paths as `Edit(...)`, which
+  Claude Code applies to every file tool; `WebFetch` and `WebSearch`.
+  `init` removes the `Write(...)` rules an older version wrote for
+  those paths.
 - **OpenCode** `permission`: `<cmd>` and `<cmd> *` as `deny` under
   `bash`, and the paths under `edit`, each beside `"*": "ask"`; and
   `webfetch: deny`. Never a top-level `permission["*"]` or an `allow`:
