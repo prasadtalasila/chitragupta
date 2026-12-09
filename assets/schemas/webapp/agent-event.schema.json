@@ -151,7 +151,8 @@
             "too_long",
             "expansion",
             "above_private",
-            "moved"
+            "moved",
+            "config_file"
           ],
           "type": "string"
         },

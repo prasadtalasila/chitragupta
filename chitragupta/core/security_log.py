@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from chitragupta.core import webapp_runtime
-from chitragupta.core.policy.actions import Action, Command, ReadFile, WriteFile
+from chitragupta.core.policy.actions import Action, Command, ReadFile, Search, WriteFile
 
 LOG_FILE = webapp_runtime.SECURITY_LOG
 ROTATED = "security.1.jsonl"
@@ -41,7 +41,7 @@ def call(actions: Sequence[Action], tool: str) -> dict:
         if isinstance(action, Command):
             found["line"], cut = _cut(action.line)
             truncated |= cut
-        elif isinstance(action, ReadFile | WriteFile):
+        elif isinstance(action, ReadFile | Search | WriteFile):
             text, cut = _cut(action.path)
             truncated |= cut
             named.append(text)

@@ -79,6 +79,16 @@ ALLOWED = [
     "grep -C 3 -A 2 -B 1 -m 5 x content/a.md",
     "grep -e -n content/a.md",
     "grep -i -e 'a;b' content/a.md .agents/skills/x/SKILL.md",
+    "cat CLAUDE.md",
+    "cat content/../CLAUDE.md",
+    "cat content/drafts/../../CLAUDE.md",
+    "cat papers/a.pdf",
+    "cat content/a.md CLAUDE.md",
+    "cat .claude/skills-common/references/genre-steps.md",
+    "head -n 40 docs/writing-standards/genres/textbook-chapter.md",
+    "ls .",
+    "ls docs",
+    "cat content/a.md\tCLAUDE.md",
 ]
 
 
@@ -97,15 +107,11 @@ def test_an_absolute_path_inside_a_read_root_allows(layout):
 
 
 OTHER_PROGRAM = [
-    "cat CLAUDE.md",
-    "cat content/../CLAUDE.md",
-    "cat content/drafts/../../CLAUDE.md",
     "cat ../outside.md",
+    "cat content/../../outside.md",
+    "cat content/a.md /etc/passwd",
+    "cat content/a.md\t../outside.md",
     "cat /etc/passwd",
-    "cat papers/a.pdf",
-    "cat content/a.md CLAUDE.md",
-    "ls .",
-    "ls docs",
     "ls",
     "cat",
     "grep -e x",
@@ -172,7 +178,6 @@ OTHER_PROGRAM = [
     "cat content\\..\\..\\x",
     "cat 'content\\a.md'",
     "cat '-n' content/a.md",
-    "cat content/a.md\tCLAUDE.md",
 ]
 
 
@@ -293,7 +298,8 @@ def test_a_search_through_a_link_planted_under_content_never_allows(layout):
 
 @pytest.mark.skipif(sys.platform != "linux", reason="a case-sensitive file system")
 def test_a_differently_cased_read_root_asks(layout):
-    assert _shape(_line("cat CONTENT/a.md", layout)) == ("ask", "other_program")
+    folded = (Path(str(layout.root).upper()) / "a.md").as_posix()
+    assert _shape(_line(f"cat {folded}", layout)) == ("ask", "other_program")
 
 
 @pytest.mark.parametrize(
@@ -518,3 +524,20 @@ def test_an_unsteered_search_still_asks_once_only(layout, line):
 
 def test_names_above_denies_a_word_that_cannot_resolve(layout):
     assert reach.names_above("cat 'a\x00b'", layout)
+
+
+@pytest.mark.parametrize("scope", SCOPES)
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cat config.toml",
+        "head -n 3 ./config.toml",
+        "grep -n key config.toml",
+        "sed -n 1p content/../config.toml",
+        "cat content/a.md config.toml",
+        "ls config.toml",
+    ],
+)
+def test_a_read_line_naming_the_roots_config_denies(layout, scope, line):
+    (layout.root / "config.toml").write_text("[llm]\n", encoding="utf-8")
+    assert _shape(_line(line, layout, scope)) == ("deny", "config_file")

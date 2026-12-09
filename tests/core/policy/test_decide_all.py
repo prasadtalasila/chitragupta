@@ -50,7 +50,7 @@ def _write(path):
 
 
 ONE = [
-    Command("ls papers"),
+    Command("ls /elsewhere"),
     Command("python -m chitragupta.draft gate a.md"),
     Command("python -m chitragupta.draft spec sign dt --by Ann"),
     Command("curl x"),
@@ -123,7 +123,7 @@ OTHER = Path("content", "drafts", "kg", "review.md")
         (SCOPES[1], (_write(OTHER), _write(OTHER)), "other_draft", OTHER),
         (SCOPES[1], (_write(DRAFT), _write(OTHER)), "outside_scope", None),
         (READ, (_write(DRAFT), _write(OTHER)), "outside_scope", None),
-        (READ, (_write(DRAFT), Command("ls papers")), "outside_scope", None),
+        (READ, (_write(DRAFT), Command("ls /elsewhere")), "outside_scope", None),
         (SCOPES[1], (_write(OTHER), _write(FIGURE.parent / "x.png")), "outside_scope", None),
     ],
 )
@@ -154,8 +154,8 @@ def test_the_same_grant_twice_is_held_once(layout):
 @pytest.mark.parametrize(
     "actions, reason",
     [
-        ((_write(DRAFT), ReadFile("CLAUDE.md")), "read_outside"),
-        ((ReadFile("CLAUDE.md"), _write(DRAFT)), "read_outside"),
+        ((_write(DRAFT), ReadFile("/elsewhere/CLAUDE.md")), "read_outside"),
+        ((ReadFile("/elsewhere/CLAUDE.md"), _write(DRAFT)), "read_outside"),
         ((Tool("Grep"), _write(DRAFT)), "unknown_tool"),
     ],
 )
@@ -184,10 +184,10 @@ def test_the_card_names_why_and_lists_every_path_with_its_verdict(layout):
 
 def test_the_card_shows_a_path_outside_the_root_whole_and_a_line_as_given(layout, tmp_path):
     outside = tmp_path / "elsewhere.md"
-    actions = (_write(outside), Command("ls papers"))
+    actions = (_write(outside), Command("ls /elsewhere"))
     card = decide_all(actions, READ, layout).card
     assert f"`{outside.resolve().as_posix()}`: asks" in card
-    assert "`ls papers`: asks" in card
+    assert "`ls /elsewhere`: asks" in card
 
 
 def test_several_actions_keep_decides_row(layout):
@@ -196,10 +196,10 @@ def test_several_actions_keep_decides_row(layout):
 
 
 def test_a_held_grant_set_is_every_asking_actions_grant(layout):
-    decided = decide_all((_write(DRAFT), Command("ls papers")), READ, layout)
+    decided = decide_all((_write(DRAFT), Command("ls /elsewhere")), READ, layout)
     assert decided.grants == (
         ("write", str((layout.root / DRAFT).resolve())),
-        ("line", "ls papers"),
+        ("line", "ls /elsewhere"),
     )
 
 
@@ -314,7 +314,7 @@ def test_a_chain_asks_with_its_strongest_reason_and_every_parts_grant(layout):
         "setopt chase_links; ls content",
         "ln -s papers content/x; cat content/x/a.pdf",
         "touch content/a; ls content",
-        "cat README.md; ls content",
+        "cat /elsewhere/README.md; ls content",
         "python -m chitragupta.draft gate content/drafts/rag/survey.md; ls content",
     ],
 )

@@ -7,8 +7,18 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.policy import private
-from chitragupta.core.policy.actions import Command, Layout, Network, ReadFile, Tool, WriteFile
+from chitragupta.core.policy.actions import (
+    Command,
+    Layout,
+    Network,
+    ReadFile,
+    Search,
+    Tool,
+    WriteFile,
+)
 from chitragupta.core.policy import opencode_calls as oa
+from chitragupta.core.policy.scope import READ, TERMINAL, Scope
+from chitragupta.core.policy.several import decide_all
 from tests.conftest import load_hook
 
 ROOT = Path("/project").resolve()
@@ -57,12 +67,12 @@ def test_a_read_is_its_file():
 def test_a_search_reads_its_directory(tool):
     path = str(ROOT / "content" / "drafts")
     found = oa.actions(tool, {"pattern": "**/*.md", "path": path, "include": "*.md"}, ROOT)
-    assert found == (ReadFile(path),)
+    assert found == (Search(path),)
 
 
 @pytest.mark.parametrize("tool", ["glob", "grep"])
 def test_a_search_with_no_directory_reads_the_root(tool):
-    assert oa.actions(tool, {"pattern": "twin"}, ROOT) == (ReadFile(str(ROOT)),)
+    assert oa.actions(tool, {"pattern": "twin"}, ROOT) == (Search(str(ROOT)),)
 
 
 @pytest.mark.parametrize(
@@ -75,14 +85,14 @@ def test_a_search_with_no_directory_reads_the_root(tool):
 def test_a_glob_whose_pattern_leaves_its_directory_reads_where_it_goes(pattern, reached):
     path = str(ROOT / "content")
     found = oa.actions("glob", {"pattern": pattern, "path": path}, ROOT)
-    assert found == (ReadFile(path), ReadFile(os.path.normpath(ROOT / reached)))
+    assert found == (Search(path), Search(os.path.normpath(ROOT / reached)))
 
 
 def test_an_absolute_glob_pattern_reads_its_own_directory():
     outside = Path("/elsewhere").resolve()
     pattern = (outside / "*.json").as_posix()
     found = oa.actions("glob", {"pattern": pattern}, ROOT)
-    assert found == (ReadFile(str(ROOT)), ReadFile(str(outside)))
+    assert found == (Search(str(ROOT)), Search(str(outside)))
 
 
 @pytest.mark.parametrize("tool", ["write", "edit"])
@@ -210,7 +220,7 @@ def test_any_other_tool_is_itself(tool):
         ("bash", {"command": ["ls"]}, (Command(""),)),
         ("read", {"filePath": 7}, (ReadFile(""),)),
         ("write", {}, (WriteFile(""),)),
-        ("glob", {"path": {"x": 1}, "pattern": 3}, (ReadFile(str(ROOT)),)),
+        ("glob", {"path": {"x": 1}, "pattern": 3}, (Search(str(ROOT)),)),
         ("skill", {"name": None}, (Tool("Skill"),)),
     ],
 )
@@ -260,7 +270,7 @@ def test_a_search_at_or_above_a_private_directory_is_refused(layout, tool, path)
 def test_a_search_of_the_project_reads_its_directory(layout, tool, path):
     args = {"pattern": "*"} if path is None else {"pattern": "*", "path": path}
     found = oa.actions(tool, args, layout.root, layout=layout)
-    assert found == (ReadFile(str(layout.root) if path is None else path),)
+    assert found == (Search(str(layout.root) if path is None else path),)
 
 
 def test_a_glob_whose_pattern_climbs_above_a_private_directory_is_refused(layout):
@@ -271,7 +281,7 @@ def test_a_glob_whose_pattern_climbs_above_a_private_directory_is_refused(layout
 @pytest.mark.parametrize("tool", ["glob", "grep"])
 def test_a_search_inside_the_project_that_reaches_nothing_private_reads_its_directory(layout, tool):
     args = {"pattern": "*.md", "path": "content/drafts"}
-    assert oa.actions(tool, args, layout.root, layout=layout) == (ReadFile("content/drafts"),)
+    assert oa.actions(tool, args, layout.root, layout=layout) == (Search("content/drafts"),)
 
 
 def test_a_read_of_the_home_directory_is_not_a_search(layout):
@@ -306,7 +316,7 @@ def test_a_grep_include_that_could_leave_its_directory_is_refused(layout, includ
 def test_a_grep_pattern_is_a_regular_expression_not_a_path(layout):
     args = {"pattern": "\\d{3}$|../x", "path": "content/drafts", "include": "*.md"}
     found = oa.actions("grep", args, layout.root, layout=layout)
-    assert found == (ReadFile("content/drafts"),)
+    assert found == (Search("content/drafts"),)
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
@@ -323,9 +333,9 @@ def test_a_glob_reaching_a_planted_link_into_the_home_is_refused(layout, tmp_pat
 def test_a_benign_glob_keeps_its_answer(layout):
     (layout.content / "drafts" / "a.md").write_text("x", encoding="utf-8")
     args = {"pattern": "**/*.md", "path": "content/drafts"}
-    assert oa.actions("glob", args, layout.root, layout=layout) == (ReadFile("content/drafts"),)
+    assert oa.actions("glob", args, layout.root, layout=layout) == (Search("content/drafts"),)
     args = {"pattern": "**/*.md", "path": "content"}
-    assert oa.actions("glob", args, layout.root, layout=layout) == (ReadFile("content"),)
+    assert oa.actions("glob", args, layout.root, layout=layout) == (Search("content"),)
 
 
 def test_a_search_reads_the_one_private_list(layout, tmp_path, monkeypatch):
@@ -335,3 +345,28 @@ def test_a_search_reads_the_one_private_list(layout, tmp_path, monkeypatch):
     monkeypatch.setattr(private, "owned", lambda found: [*real(found), hidden])
     args = {"pattern": "x", "path": "content/drafts"}
     assert oa.actions("grep", args, layout.root, layout=layout) == oa.Refused(oa.SEARCH_REACHES)
+
+
+@pytest.mark.parametrize("tool", ["glob", "grep"])
+@pytest.mark.parametrize("scope", [READ, Scope("content/drafts/rag/survey.md"), TERMINAL])
+def test_a_search_of_the_root_still_asks_once(layout, tool, scope):
+    (layout.root / "config.toml").write_text("[llm]\n", encoding="utf-8")
+    for args in ({"pattern": "*"}, {"pattern": "config.toml", "path": "."}, {"include": "*.toml"}):
+        found = oa.actions(tool, args, layout.root, layout=layout)
+        decision = decide_all(found, scope, layout)
+        assert (decision.verdict, decision.reason) == ("ask", "read_outside")
+        assert decision.answers == ("once", "deny")
+
+
+@pytest.mark.parametrize("tool", ["glob", "grep"])
+@pytest.mark.parametrize("path", ["content", ".opencode/skills", "content/drafts"])
+def test_a_search_of_a_search_root_still_allows(layout, tool, path):
+    found = oa.actions(tool, {"pattern": "*.md", "path": path}, layout.root, layout=layout)
+    assert decide_all(found, READ, layout).verdict == "allow"
+
+
+@pytest.mark.parametrize("tool", ["glob", "grep"])
+@pytest.mark.parametrize("path", ["docs", ".claude/skills-common", "assets"])
+def test_a_search_of_another_project_directory_still_asks(layout, tool, path):
+    found = oa.actions(tool, {"pattern": "*.md", "path": path}, layout.root, layout=layout)
+    assert decide_all(found, READ, layout).reason == "read_outside"

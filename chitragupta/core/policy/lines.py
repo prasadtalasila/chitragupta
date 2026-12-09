@@ -70,6 +70,19 @@ def plain(line: str) -> tuple[str, ...] | None:
     return tuple(words)
 
 
+# `-P` only keeps the working directory off `sys.path`, and every skill
+# spells it; no other interpreter option is read as this form.
+def module_form(words: tuple[str, ...]) -> tuple[str, ...]:
+    """`python -P -m <module> ...` as `python -m <module> ...`; other words as given."""
+    return ("python", *words[2:]) if words[:3] == ("python", "-P", "-m") else words
+
+
+def command(line: str) -> tuple[str, ...] | None:
+    """`plain`'s words, in `module_form`."""
+    words = plain(line)
+    return None if words is None else module_form(words)
+
+
 def spellings(line: str) -> list[str]:
     """The line, and as the shell would read its quotes and escapes."""
     found = [line, line.translate(_STRIPPED)]
@@ -181,6 +194,18 @@ def abbreviates(word: str, option: str) -> bool:
     one letter, alone or before `=`."""
     head = word.partition("=")[0]
     return len(head) >= 3 and head.startswith("--") and option.startswith(head)
+
+
+_HELP = frozenset({"--help", "-h"})
+_COMMAND_PATHS = frozenset(key[:size] for key in rows.ENTRIES for size in range(3, len(key) + 1))
+
+
+# argparse answers `--help` before it reads any other word, so only words of
+# a listed command's own path may come before it.
+def help_line(words: tuple[str, ...]) -> bool:
+    """Whether `module_form` words are `python -m chitragupta.<layer>
+    [<verb words>...] --help` (or `-h`), with nothing else."""
+    return bool(words) and words[-1] in _HELP and words[:-1] in _COMMAND_PATHS
 
 
 def entry(words: tuple[str, ...]) -> tuple[str, ...] | None:

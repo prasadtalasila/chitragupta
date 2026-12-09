@@ -26,6 +26,7 @@ from chitragupta.core.policy.actions import (
     Layout,
     Network,
     ReadFile,
+    Search,
     WriteFile,
 )
 from chitragupta.core.policy.scope import VARIABLE, Scope
@@ -74,10 +75,13 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
     match action:
         case Command(line):
             return _environment(line, _command(line, scope, layout))
-        case ReadFile(path) | WriteFile(path) if state_home.named(path):
+        case ReadFile(path) | Search(path) | WriteFile(path) if state_home.named(path):
             return _deny("scope_file")
         case ReadFile(path):
-            return _read(_resolved(layout, path), layout)
+            wide = not homes.unexpanded(path, layout.home)
+            return _read(_resolved(layout, path), layout, wide)
+        case Search(path):
+            return _read(_resolved(layout, path), layout, wide=False)
         case WriteFile(path):
             return _write(_resolved(layout, path), scope, layout)
         case Network():
@@ -99,10 +103,14 @@ def _within_folded(path: Path, base: Path) -> bool:
     return Path(str(path).casefold()).is_relative_to(Path(str(base.resolve()).casefold()))
 
 
-def _read(path: Path, layout: Layout) -> Decision:
+# A search, or a path holding an expansion the harness may make where the
+# policy does not, keeps to the search roots.
+def _read(path: Path, layout: Layout, wide: bool = True) -> Decision:
     if reach.private_path(path, layout):
         return _deny("scope_file")
-    roots = reach.read_roots(layout)
+    if reach.config_file(path, layout):
+        return _deny("config_file")
+    roots = reach.read_roots(layout) if wide else reach.search_roots(layout)
     if any(_within(path, root) for root in roots) or path == (layout.root / "AGENTS.md").resolve():
         return _allow("read_root")
     return _ask("read_outside")
@@ -130,10 +138,11 @@ def _write(path: Path, scope: Scope, layout: Layout) -> Decision:
         return _deny("protected")
     bind = draft_paths.draft_named(layout.roots, path)
     if scope.terminal:
-        bound = bind and draft_paths.of(layout.roots, bind)
+        named = draft_paths.terminal_draft(layout.roots, path)
+        bound = named and draft_paths.of(layout.roots, named)
     else:
         bound = draft_paths.of(layout.roots, scope.draft) if scope.draft else None
-    if bound and draft_paths.file_writable(bound, path):
+    if bound and draft_paths.file_writable(bound, path, scope.terminal):
         return _allow("listed")
     grant = ("write", str(path))
     if bind is None or scope.terminal:
@@ -187,7 +196,7 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
     refused = _refused(line, layout)
     if refused is not None:
         return refused
-    words = lines.plain(line)
+    words = lines.command(line)
     if words is None:
         return _ask("not_plain")
     # Every rule that could deny it has passed: it reaches nothing private,
@@ -200,6 +209,8 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return read
     if words[:2] != ("python", "-m") or not words[2:3] or not words[2].startswith("chitragupta."):
         return _ask("other_program", ("line", line))
+    if lines.help_line(words):
+        return _allow("listed")
     entry = lines.entry(words)
     if entry is None:
         return _ask("unlisted", ("command", *words))

@@ -1,5 +1,7 @@
 import pytest
 
+from chitragupta.core.figure._new import _NAME_RE
+from chitragupta.core.policy import terminal_rows
 from chitragupta.core.policy.actions import Command, WriteFile
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import TERMINAL
@@ -96,3 +98,116 @@ def test_terminal_decisions_never_bind(layout):
 def test_a_log_write_with_a_figures_shaped_word_does_not_allow(layout):
     line = f"{PY}.draft retrieve search content/drafts/a/figures/x --log content/drafts/a/a.md"
     assert decide(Command(line), TERMINAL, layout).verdict == "ask"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "content/dossiers/a/a/steering.md",
+        "content/dossiers/a/a/evidence.md",
+        "content/dossiers/rag/survey/revisions.md",
+        "content/dossiers/dt/new-draft/steering.md",
+        "content/dossiers/top/math.md",
+    ],
+)
+def test_a_file_write_to_any_drafts_dossier_file_is_allowed(layout, path):
+    for given in (path, layout.root / path):
+        decision = decide(WriteFile(str(given)), TERMINAL, layout)
+        assert (decision.verdict, decision.reason) == ("allow", "listed")
+
+
+def test_a_file_write_to_a_dossier_file_of_an_existing_tex_draft_is_allowed(layout):
+    (layout.drafts / "rag" / "ch-2.tex").write_text("x", encoding="utf-8")
+    decision = decide(WriteFile("content/dossiers/rag/ch-2/steering.md"), TERMINAL, layout)
+    assert decision.verdict == "allow"
+
+
+def test_scope_md_is_writable_by_a_file_tool_in_the_terminal(layout):
+    decision = decide(WriteFile("content/dossiers/rag/survey/scope.md"), TERMINAL, layout)
+    assert (decision.verdict, decision.reason) == ("allow", "listed")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "content/dossiers/rag/survey/outline.md",
+        "content/dossiers/rag/survey/versions",
+        "content/dossiers/rag/survey/versions/v1/survey.md",
+        "content/dossiers/rag/survey/versions/v1/steering.md",
+        "content/dossiers/rag/survey/versions/steering.md",
+        "content/dossiers/rag/survey/notes.md",
+        "content/dossiers/steering.md",
+        "content/dossiers/rag/figures/steering.md",
+        "content/dossiers/rag/survey/sub/steering.md/x",
+    ],
+)
+def test_a_file_write_to_the_rest_of_a_dossier_asks(layout, path):
+    decision = decide(WriteFile(path), TERMINAL, layout)
+    assert (decision.verdict, decision.reason, decision.bind) == ("ask", "outside_scope", None)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "content/drafts/dt/figures/flow.tex",
+        "content/drafts/dt/figures/flow.txt",
+        "content/drafts/rag/figures/flow.tex",
+        "content/drafts/figures/flow.tex",
+        "content/drafts/a/b/figures/f.txt",
+    ],
+)
+def test_a_file_write_to_any_drafts_figure_is_allowed(layout, path):
+    for given in (path, layout.root / path):
+        decision = decide(WriteFile(str(given)), TERMINAL, layout)
+        assert (decision.verdict, decision.reason) == ("allow", "listed")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "content/drafts/dt/figures/flow.pdf",
+        "content/drafts/dt/figures/sub/flow.tex",
+        "content/drafts/dt/figures",
+        "content/figures/flow.tex",
+        "figures/flow.tex",
+        "content/drafts/dt/figures/figures/flow.tex",
+    ],
+)
+def test_a_file_write_to_anything_else_in_figures_asks(layout, path):
+    decision = decide(WriteFile(path), TERMINAL, layout)
+    assert (decision.verdict, decision.reason, decision.bind) == ("ask", "outside_scope", None)
+
+
+@pytest.mark.parametrize("figures", ["content/drafts/dt/figures", "content/drafts/rag/figures"])
+def test_figure_new_with_a_name_and_layout_is_allowed_for_any_drafts_figures(layout, figures):
+    line = f"{PY}.figure new {figures} flow --layout comparison"
+    decision = decide(Command(line), TERMINAL, layout)
+    assert (decision.verdict, decision.reason) == ("allow", "listed")
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "../flow --layout comparison",
+        "sub/flow --layout comparison",
+        "flow.tex --layout comparison",
+        "flow ../x --layout comparison",
+        "flow --layout ../x",
+    ],
+)
+def test_figure_new_with_a_path_for_its_name_asks(layout, words):
+    line = f"{PY}.figure new content/drafts/dt/figures {words}"
+    assert decide(Command(line), TERMINAL, layout).verdict == "ask"
+
+
+def test_a_figure_name_word_is_not_skipped_for_figure_look(layout):
+    line = f"{PY}.figure look content/drafts/dt/figures/flow.tex flow"
+    assert decide(Command(line), TERMINAL, layout).verdict == "ask"
+
+
+def test_a_figure_name_the_terminal_skips_is_one_figure_new_accepts():
+    for name in ("flow", "a-b_c", "x1", "_x"):
+        assert terminal_rows.FIGURE_NAME.fullmatch(name)
+        assert _NAME_RE.fullmatch(name)
+    for name in ("../x", "a/b", "a.tex", "-x", "", "a b", "~x", "$x"):
+        assert not terminal_rows.FIGURE_NAME.fullmatch(name)

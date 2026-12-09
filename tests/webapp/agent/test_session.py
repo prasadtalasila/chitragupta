@@ -19,7 +19,7 @@ from tests.webapp.agent.agent_app import eventually
 
 STREAMS = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads" / "claude_stream"
 PROJECT = Path("/project")
-LS = Command("ls papers")
+LS = Command("ls /elsewhere")
 
 
 class Scripted:
@@ -251,10 +251,23 @@ def test_a_held_grant_answers_a_plain_chitragupta_line_with_a_one_shot_entry(mad
 
 @pytest.mark.parametrize(
     "line",
-    ["ls papers", "python -m json.tool x", "python -m", "python3 -m chitragupta.draft x"],
+    [
+        "ls papers",
+        "python -m json.tool x",
+        "python -m",
+        "python3 -m chitragupta.draft x",
+        "python -P -m json.tool x",
+        "python -I -m chitragupta.draft x",
+    ],
 )
 def test_only_a_plain_chitragupta_line_gets_a_one_shot_entry(line):
     assert _approval.once_words(_request("r", Command(line))) is None
+
+
+def test_a_dash_p_line_gets_a_one_shot_entry_with_its_flag():
+    line = Command("python -P -m chitragupta.draft dossier snapshot a.md")
+    words = ("-P", "-m", "chitragupta.draft", "dossier", "snapshot", "a.md")
+    assert _approval.once_words(_request("r", line)) == words
 
 
 def test_the_expiry_of_a_replaced_session_leaves_the_new_one(tmp_path):

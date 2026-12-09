@@ -16,6 +16,7 @@ from chitragupta.core.policy.actions import (
     Layout,
     Network,
     ReadFile,
+    Search,
     Tool,
     WriteFile,
 )
@@ -85,14 +86,14 @@ def _literal(pattern: str) -> str:
 # reaches is read too, so a union can only ask or refuse more.
 def _search(tool: str, args: object, root: Path) -> tuple[Action, ...]:
     path = _text(args, "path") or str(root)
-    found: list[Action] = [ReadFile(path)]
+    found: list[Action] = [Search(path)]
     literal = _literal(_text(args, "pattern")) if tool == "glob" else ""
     if (
         literal.startswith(("/", "\\"))
         or os.path.isabs(literal)
         or ".." in re.split(r"[/\\]", literal)
     ):
-        found.append(ReadFile(os.path.normpath(os.path.join(path, literal))))
+        found.append(Search(os.path.normpath(os.path.join(path, literal))))
     return tuple(found)
 
 
@@ -104,7 +105,7 @@ def _resolved(path: str, layout: Layout) -> Path:
 # like glob's `pattern`, is a glob over paths.
 def _search_reaches(tool: str, args: object, found: tuple[Action, ...], layout: Layout) -> bool:
     hidden = private.owned(layout)
-    roots = [_resolved(a.path, layout) for a in found if isinstance(a, ReadFile)]
+    roots = [_resolved(a.path, layout) for a in found if isinstance(a, Search)]
     if any(opencode.search_reaches(root, hidden) for root in roots):
         return True
     pattern = _text(args, "pattern" if tool == "glob" else "include")

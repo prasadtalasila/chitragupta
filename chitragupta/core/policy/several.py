@@ -11,6 +11,7 @@ from chitragupta.core.policy.actions import (
     Decision,
     Layout,
     ReadFile,
+    Search,
     Tool,
     WriteFile,
 )
@@ -20,7 +21,7 @@ from chitragupta.core.policy.scope import Scope
 
 def _subject(action: Action, layout: Layout) -> str:
     match action:
-        case ReadFile(path) | WriteFile(path):
+        case ReadFile(path) | Search(path) | WriteFile(path):
             resolved = (layout.root / path).resolve()
             root = layout.root.resolve()
             shown = resolved.relative_to(root) if resolved.is_relative_to(root) else resolved

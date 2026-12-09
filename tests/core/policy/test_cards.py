@@ -20,6 +20,10 @@ ACCEPT = "python -m chitragupta.draft unit accept"
         (f"{SIGN} dt --json", cards.SignOff("draft spec sign", "dt", None, "")),
         (f"{ACCEPT} dt intro", cards.SignOff("draft unit accept", "dt", "intro", None)),
         (
+            "python -P -m chitragupta.draft spec sign dt --by Ann",
+            cards.SignOff("draft spec sign", "dt", None, "Ann"),
+        ),
+        (
             f"{ACCEPT} dt intro --source a.md --sou=b.md",
             cards.SignOff("draft unit accept", "dt", "intro", None),
         ),
