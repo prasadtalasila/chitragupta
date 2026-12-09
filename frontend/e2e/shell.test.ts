@@ -164,7 +164,7 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
 
   it("has landmarks, a skip link first in the tab order, and a visible focus ring", async () => {
     await page.reload();
-    await page.waitForSelector("header");
+    await page.waitForSelector('[data-screen="draft"] [data-pane="agent"]');
     expect(await page.$$eval("header, main", (found) => found.length)).toBe(2);
     await page.keyboard.press("Tab");
     const skip = await page.evaluate(() => {
