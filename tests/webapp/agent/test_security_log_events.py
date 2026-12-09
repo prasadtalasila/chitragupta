@@ -1,0 +1,82 @@
+import asyncio
+import json
+
+from chitragupta.core import security_log
+from chitragupta.webapp.agent.adapter import Withdrawn
+from tests.webapp.agent.test_session import _drained, _patch, _request, made  # noqa: F401
+
+
+def _events(found):
+    log = security_log.path(found.layout.root)
+    return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+
+
+def test_a_card_logs_its_decision_and_the_persons_answer(made):  # noqa: F811
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        adapter.session_id = "conv-1"
+        adapter.queue.put_nowait(_patch("r1", "content/drafts/a.md"))
+        await _drained(adapter)
+        await found.answer("r1", "once")
+
+    asyncio.run(body())
+    decision, answer = _events(found)
+    assert decision["event"] == "decision"
+    assert (decision["surface"], decision["harness"], decision["session"]) == (
+        "webapp",
+        "claude",
+        "conv-1",
+    )
+    assert (decision["id"], decision["scope"], decision["verdict"]) == ("call-r1", "read", "ask")
+    assert decision["offered"] == ["once", "draft", "conversation", "deny"]
+    assert decision["call"]["path"] == "content/drafts/a.md"
+    assert answer == {
+        **answer,
+        "event": "answer",
+        "id": "call-r1",
+        "answer": "once",
+        "by": "person",
+    }
+
+
+def test_a_refused_call_logs_its_reason_and_message(made):  # noqa: F811
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_request("r1", tool="Bash"))
+        await _drained(adapter)
+
+    asyncio.run(body())
+    [decision] = _events(found)
+    assert decision["verdict"] in ("ask", "deny")
+    assert decision["call"] == {"tool": "Bash", "line": "ls papers", "truncated": False}
+
+
+def test_a_card_withdrawn_unanswered_logs_closed(made):  # noqa: F811
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_patch("r1", "content/drafts/a.md"))
+        await _drained(adapter)
+        adapter.queue.put_nowait(Withdrawn("r1", "interrupt"))
+        await _drained(adapter)
+
+    asyncio.run(body())
+    assert [e.get("answer") for e in _events(found)] == [None, "closed"]
+
+
+def test_cards_left_open_when_the_conversation_closes_log_closed(made):  # noqa: F811
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_patch("r1", "content/drafts/a.md"))
+        await _drained(adapter)
+        await found.close()
+
+    asyncio.run(body())
+    assert _events(found)[-1]["answer"] == "closed"
