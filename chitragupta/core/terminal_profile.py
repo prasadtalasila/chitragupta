@@ -153,7 +153,8 @@ def _hooked(rel: str, out: dict, entry: dict, event: str = "PreToolUse") -> dict
 def _claude(rel: str, out: dict, python: str | None, root: Path | None) -> dict:
     permissions = _shaped(rel, out, "permissions", dict, {})
     deny = _shaped(rel, permissions, "deny", list, [])
-    deny[:] = [rule for rule in deny if rule not in _stale_writes()]
+    stale = _stale_writes()
+    deny[:] = [rule for rule in deny if rule not in stale]
     _hooked(rel, out, _entry("claude", "*", python, root))
     _hooked(rel, out, _entry("claude", "*", python, root, ran=True), "PostToolUse")
     deny.extend(rule for rule in claude_deny(python is None) if rule not in deny)
