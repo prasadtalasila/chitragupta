@@ -50,7 +50,10 @@ describe("the landing, on a copy of the sample project", () => {
     expect(await page.$('form[aria-label="Find a paper"]')).not.toBeNull();
     expect(Boolean(await page.$('[data-genre="survey"]'))).toBe(cards);
     expect(Boolean(await page.$("::-p-text(+ New)"))).toBe(!cards);
-    expect(await page.$('[aria-label="Continue"][role="tablist"]')).not.toBeNull();
+    expect(await page.$('[aria-label="Continue"][role="tablist"]')).toBeNull();
+    await page.waitForSelector('[role="tree"][aria-label="Drafts"] [data-kind="draft"]');
+    expect(Boolean(await page.$("[data-draft-actions] a"))).toBe(tier === "wide");
+    expect(Boolean(await page.$("[data-draft-actions] button"))).toBe(tier === "medium");
     expect(await hasHorizontalScroll(page)).toBe(false);
   });
 

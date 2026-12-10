@@ -5,7 +5,7 @@ import { GENRES } from "@/landing/genres";
 import { FAILING, FAILING_TITLE, PASSING, PASSING_TITLE } from "./draft-dom";
 import { unmountAll, stubResizeObserver } from "./helpers";
 import { BOOKS, driftAnswer } from "./landing-data";
-import { button, choose, expectNoNumberedReference, landingAt, settle, stubLanding, tab, text, treeItem, treeLabels } from "./landing-dom";
+import { button, expectNoNumberedReference, landingAt, settle, stubLanding, tab, text, treeItem, treeLabels } from "./landing-dom";
 
 let observer: ReturnType<typeof stubResizeObserver>;
 
@@ -33,7 +33,7 @@ describe("the landing at 1440px", () => {
     expect(treeItem(PASSING_TITLE).getAttribute("title")).toBe(PASSING);
     expect(treeItem("Digital Twin Basics").textContent).toContain("signed");
     expect(treeItem(PASSING_TITLE).classList.contains("min-h-11")).toBe(false);
-    expect(text()).not.toContain("gone");
+    expect(document.querySelector('[role="tree"]')?.textContent).not.toContain("gone");
     expectNoNumberedReference();
   });
 
@@ -125,50 +125,25 @@ describe("the landing at 1440px", () => {
     expect((fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope")).toHaveLength(0);
   });
 
-  it("lists each dossier's drift, a missing draft and an unreadable corpus", async () => {
-    await landing();
-    await choose("Dossiers");
-    const rows = [...document.querySelectorAll('[aria-label="Dossiers"] li')].map((row) => [...row.children].map((part) => part.textContent?.trim()).join(" "));
-    expect(rows).toEqual([
-      "ch-staleness No drift",
-      "survey 1 missing citekey, 1 renamed citekey, 1 unresolved collection, 2 candidates",
-      "gone (draft missing) 1 missing citekey",
-      "offline Drift unavailable",
-    ]);
-    expectNoNumberedReference();
-  });
-
-  it("says the Reviews tab is not yet available, with no count", async () => {
-    await landing();
-    await choose("Reviews");
-    expect(tab("Reviews").textContent?.trim()).toBe("Reviews");
-    expect(document.querySelector('[role="tabpanel"]:not([hidden])')?.textContent?.trim()).toBe("Not yet available in the webapp.");
-  });
-
   it.each([
-    ["never", "Loading the drafts…", "Checking every dossier for drift…"],
-    [500, "The list could not load (500: boom).", "The list could not load (500: boom)."],
-    ["offline", "This cannot load while the server is not answering.", "This cannot load while the server is not answering."],
-  ] as const)("shows each tab's own state for a %s answer, and Try again asks once more", async (answered, drafts, dossiers) => {
-    const { fetcher } = await landing(1440, { list: answered, drift: answered });
-    expect(text()).toContain(drafts);
-    await choose("Dossiers");
-    expect(text()).toContain(dossiers);
+    ["never", "Loading the drafts…"],
+    [500, "The list could not load (500: boom)."],
+    ["offline", "This cannot load while the server is not answering."],
+  ] as const)("shows the list's own state for a %s answer, and Try again asks once more", async (answered, said) => {
+    const { fetcher } = await landing(1440, { list: answered });
+    expect(text()).toContain(said);
     expectNoNumberedReference();
     if (answered === "never") return;
     const asked = fetcher.mock.calls.length;
     button("Try again").click();
-    await choose("Drafts");
-    button("Try again").click();
     await settle();
-    expect(fetcher.mock.calls.length).toBe(asked + 3);
+    expect(fetcher.mock.calls.length).toBe(asked + 2);
   });
 
   it("says there are no drafts and no dossiers yet", async () => {
     await landing(1440, { list: { dossiers: [], verb: "draft dossier list", command: "x", version: "1", dossiers_dir: "d", relpath: "d", notes: [] }, drift: driftAnswer([]), books: { ...BOOKS, books: [] } });
     expect(text()).toContain("No drafts yet. Start one from a card.");
-    await choose("Dossiers");
-    expect(text()).toContain("No dossiers yet. Start one from a card.");
+    expect(tab("Dossiers")).toBeUndefined();
   });
 });
 

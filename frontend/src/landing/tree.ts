@@ -14,6 +14,7 @@ export interface TreeNode {
   modified?: string | null;
   book?: string;
   state?: string;
+  entry?: DossierEntry;
 }
 
 const NO_GENRE = "\u0000none";
@@ -29,7 +30,7 @@ function newestFirst(a: TreeNode, b: TreeNode): number {
 
 function draftNode(entry: DossierEntry & { draft: string }): TreeNode {
   const file = entry.draft.split("/").pop()!;
-  return { key: `draft:${entry.draft}`, kind: "draft", label: entry.title ?? file, draft: entry.draft, file, modified: entry.modified };
+  return { key: `draft:${entry.draft}`, kind: "draft", label: entry.title ?? file, draft: entry.draft, file, modified: entry.modified, entry };
 }
 
 function genreNode(genre: string, entries: readonly (DossierEntry & { draft: string })[]): TreeNode {

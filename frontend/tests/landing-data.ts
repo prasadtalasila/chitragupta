@@ -74,11 +74,14 @@ export const BOOKS = {
   notes: [],
 };
 
+export const INDEX = { drafts: [{ draft: PASSING, reports: 5 }, { draft: FAILING, reports: 0 }] };
+
 export interface Plan {
   books?: unknown;
   ledger?: unknown;
   drift?: unknown;
   list?: unknown;
+  index?: unknown;
   scope?: { status: number; body: unknown };
 }
 
@@ -98,6 +101,7 @@ export function landingServer(plan: Plan = {}) {
     if (path.startsWith("/api/draft/dossier/status")) return pick(plan.drift, driftAnswer());
     if (path.startsWith("/api/draft/dossier/list")) return pick(plan.list, LIST);
     if (path.startsWith("/api/draft/spec/status")) return pick(plan.books, BOOKS);
+    if (path === "/api/review/index") return pick(plan.index, INDEX);
     if (path === "/api/agent/scope") return answer(plan.scope?.body ?? { scope: "draft" }, plan.scope?.status ?? 200);
     return new Promise(() => undefined);
   });
