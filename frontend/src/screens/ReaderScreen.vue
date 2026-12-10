@@ -14,6 +14,7 @@ import { OUTLINE, useOutline } from "@/outline/useOutline";
 import ReaderList from "@/explorer/ReaderList.vue";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
+import PaneCollapse from "@/shell/PaneCollapse.vue";
 import { useExplorerStore } from "@/stores/explorer";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
@@ -66,6 +67,7 @@ function typed(value: string): void {
           <Button variant="ghost" size="sm" class="ms-auto" aria-label="Table: back to the results" @click="wayBack()">
             <Maximize2 aria-hidden="true" />Table
           </Button>
+          <PaneCollapse pane="list" />
         </template>
         <input
           type="search"

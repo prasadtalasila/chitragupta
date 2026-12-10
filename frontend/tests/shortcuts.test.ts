@@ -19,6 +19,8 @@ describe("SHORTCUTS", () => {
       "Ctrl+Shift+1",
       "Ctrl+Shift+2",
       "Ctrl+Shift+3",
+      "Ctrl+Shift+8",
+      "Ctrl+Shift+9",
       "Ctrl+Shift+0",
       "Ctrl+Shift+`",
       "Ctrl+Shift+E",
@@ -40,6 +42,8 @@ describe("SHORTCUTS", () => {
       "focus-corpus",
       "focus-paper",
       "focus-agent",
+      "toggle-side",
+      "toggle-agent",
       "home",
       "console",
       "mode",
@@ -184,6 +188,14 @@ describe("match", () => {
     expect(match(press({ key: ".", metaKey: true }), "other", table)).toBeNull();
     expect(match(press({ key: ".", metaKey: true }), "mac", table)).toBe("escape");
     expect(match(press({ key: ".", ctrlKey: true }), "mac", table)).toBeNull();
+  });
+});
+
+describe("the collapse shortcuts", () => {
+  it.each(["mac", "other"] as const)("match Ctrl+Shift+8 and Ctrl+Shift+9 by code on %s, never Cmd", (platform) => {
+    expect(match(press({ code: "Digit8", key: "*", ctrlKey: true, shiftKey: true }), platform)).toBe("toggle-side");
+    expect(match(press({ code: "Digit9", key: "(", ctrlKey: true, shiftKey: true }), platform)).toBe("toggle-agent");
+    expect(match(press({ code: "Digit9", key: "(", metaKey: true, shiftKey: true }), platform)).toBeNull();
   });
 });
 

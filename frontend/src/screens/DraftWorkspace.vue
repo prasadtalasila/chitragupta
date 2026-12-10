@@ -7,6 +7,7 @@ import { draftOf, notADraft } from "@/lib/draftUrls";
 import { storageOf, writeItem } from "@/lib/storage";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
+import PaneCollapse from "@/shell/PaneCollapse.vue";
 import { useAgentStore } from "@/stores/agent";
 import { useLandingStore } from "@/stores/landing";
 import { useLayoutStore } from "@/stores/layout";
@@ -128,6 +129,7 @@ useShortcuts((action) => {
   <ScreenLayout screen="draft" side-title="Draft steps">
     <template #side>
       <PaneSection pane="rail" title="Steps">
+        <template #end><PaneCollapse pane="rail" class="ms-auto" /></template>
         <StepsSide v-if="draft" v-model:advanced="advanced" v-bind="side" :only="only" @select="select" @tick="addStep" @palette="openPalette" />
       </PaneSection>
     </template>

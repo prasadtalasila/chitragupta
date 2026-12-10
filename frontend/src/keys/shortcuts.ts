@@ -6,6 +6,8 @@ export type Action =
   | "focus-corpus"
   | "focus-paper"
   | "focus-agent"
+  | "toggle-side"
+  | "toggle-agent"
   | "home"
   | "console"
   | "mode"
@@ -38,6 +40,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { action: "focus-corpus", keys: "Ctrl+Shift+1", description: "Focus the side pane: the steps, the Corpus menu or the results", code: "Digit1", ctrl: true, shift: true },
   { action: "focus-paper", keys: "Ctrl+Shift+2", description: "Focus the main pane: the step, the view or the paper", code: "Digit2", ctrl: true, shift: true },
   { action: "focus-agent", keys: "Ctrl+Shift+3", description: "Focus the Agent pane", code: "Digit3", ctrl: true, shift: true },
+  { action: "toggle-side", keys: "Ctrl+Shift+8", description: "Hide or show the side pane: the steps, the Corpus menu or the results", code: "Digit8", ctrl: true, shift: true },
+  { action: "toggle-agent", keys: "Ctrl+Shift+9", description: "Hide or show the Agent pane", code: "Digit9", ctrl: true, shift: true },
   { action: "home", keys: "Ctrl+Shift+0", description: "Go to the home screen", code: "Digit0", ctrl: true, shift: true },
   { action: "console", keys: "Ctrl+Shift+`", description: "Open or fold the console", code: "Backquote", ctrl: true, shift: true },
   { action: "mode", keys: "Ctrl+Shift+E", description: "Switch the draft between Read and Edit", code: "KeyE", ctrl: true, shift: true },

@@ -1,5 +1,16 @@
 export type SidePane = "list" | "rail" | "subway" | "menu" | "agent";
 
+export const PANE_NAMES: Readonly<Record<SidePane, string>> = {
+  list: "results list",
+  rail: "draft steps",
+  subway: "book pipeline",
+  menu: "corpus menu",
+  agent: "Agent pane",
+};
+
+// The name a collapsed pane's strip shows down its length.
+export const STRIP_NAMES: Readonly<Record<SidePane, string>> = { list: "Results", rail: "Steps", subway: "Pipeline", menu: "Corpus", agent: "Agent" };
+
 export const DEFAULTS: Readonly<Record<SidePane, number>> = { list: 260, rail: 280, subway: 260, menu: 240, agent: 380 };
 export const MINIMUMS: Readonly<Record<SidePane, number>> = { list: 200, rail: 200, subway: 200, menu: 200, agent: 280 };
 export const STRIP = 40;
