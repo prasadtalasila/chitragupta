@@ -10,7 +10,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core.policy import decide, lines, rows, scope, terminal_paths
+from chitragupta.core.policy import lines, reads, rows, scope, terminal_paths
 from chitragupta.core.policy.actions import Action, Command, Decision, Layout, Tool, WriteFile
 from chitragupta.core.policy.several import decide_all
 
@@ -169,7 +169,7 @@ def _terminal(
         return Answer("allow", "")
     for action in actions:
         if isinstance(action, WriteFile) and terminal_paths.git_config(
-            decide._resolved(layout, action.path), layout
+            reads.resolved(layout, action.path), layout
         ):
             return Answer("deny", GIT_WRITE)
     if decided.verdict == "ask":

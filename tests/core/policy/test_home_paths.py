@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core import agent_layout
-from chitragupta.core.policy import lines, terminal
+from chitragupta.core.policy import spelling, terminal
 from chitragupta.core.policy.actions import Command, Layout
 from chitragupta.core.policy.several import decide_all
 from chitragupta.core.policy.scope import READ, TERMINAL, Scope
@@ -113,8 +113,8 @@ def test_a_home_spelled_secret_file_denies(placed, name):
 
 
 def test_a_home_that_is_not_a_bare_word_is_not_expanded():
-    assert lines.home_expanded("cat ~/a", Path("/h/RUNNER~1")) is None
-    assert lines.home_expanded("cat ~/a", Path("/h/my home")) is None
+    assert spelling.home_expanded("cat ~/a", Path("/h/RUNNER~1")) is None
+    assert spelling.home_expanded("cat ~/a", Path("/h/my home")) is None
 
 
 def test_a_home_spelled_path_without_a_home_keeps_todays_verdict(placed):
@@ -158,5 +158,5 @@ def test_the_terminal_hook_and_the_webapp_answer_alike(placed, home, monkeypatch
     ],
 )
 def test_home_expanded_replaces_only_a_word_leading_tilde(line, spelled):
-    assert lines.home_expanded(line, Path("/h")) == spelled
-    assert lines.home_expanded(line, None) is None
+    assert spelling.home_expanded(line, Path("/h")) == spelled
+    assert spelling.home_expanded(line, None) is None

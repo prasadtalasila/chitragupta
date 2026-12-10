@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy import lines, opencode, reach, terminal
+from chitragupta.core.policy import lines, opencode, reach, spelling, terminal
 from chitragupta.core.policy.actions import Command, Tool
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.several import decide_all
@@ -335,7 +335,7 @@ def test_read_line_reads_the_widened_shapes(line, read):
     ],
 )
 def test_untrailed_strips_one_trailer(line, bare):
-    assert lines.untrailed(line) == bare
+    assert spelling.untrailed(line) == bare
 
 
 @pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])

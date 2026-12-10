@@ -14,7 +14,10 @@ from chitragupta.core.policy import (
     network,
     opencode,
     reach,
+    reads,
+    rejudged,
     rows,
+    spelling,
     search_options,
     state_home,
     terminal_rows,
@@ -79,42 +82,20 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
             return _deny("scope_file")
         case ReadFile(path):
             wide = not homes.unexpanded(path, layout.home)
-            return _read(_resolved(layout, path), layout, wide)
+            return reads.read(reads.resolved(layout, path), layout, wide)
         case Search(path):
-            return _read(_resolved(layout, path), layout, wide=False)
+            return reads.read(reads.resolved(layout, path), layout, wide=False)
         case WriteFile(path):
-            return _write(_resolved(layout, path), scope, layout)
+            return _write(reads.resolved(layout, path), scope, layout)
         case Network():
             return _deny("network")
     return _tool(action.name)
-
-
-def _resolved(layout: Layout, path: str) -> Path:
-    return (layout.base / homes.expanded(path, layout.home)).resolve()
-
-
-def _within(path: Path, base: Path) -> bool:
-    return path.is_relative_to(base.resolve())
 
 
 # Case-folded, for the deny checks only: a case-insensitive file system
 # must not let `.WEBAPP` past, and folding an allow check would widen it.
 def _within_folded(path: Path, base: Path) -> bool:
     return Path(str(path).casefold()).is_relative_to(Path(str(base.resolve()).casefold()))
-
-
-# A search, or a path holding an expansion the harness may make where the
-# policy does not, keeps to the search roots.
-def _read(path: Path, layout: Layout, wide: bool = True) -> Decision:
-    if reach.private_path(path, layout):
-        return _deny("scope_file")
-    if reach.secret_file(path, layout):
-        shown = path.relative_to(layout.root.resolve()) if _within(path, layout.root) else path
-        return _deny("secret_file", shown.as_posix())
-    roots = reach.read_roots(layout) if wide else reach.search_roots(layout)
-    if any(_within(path, root) for root in roots) or path == (layout.root / "AGENTS.md").resolve():
-        return _allow("read_root")
-    return _ask("read_outside")
 
 
 def _protected(path: Path, layout: Layout) -> bool:
@@ -185,7 +166,7 @@ def _refused(line: str, layout: Layout) -> Decision | None:
         return _deny("network")
     if _always_denied(line):
         return _deny("always_denied")
-    blocked = reach.blocked_word(lines.literal_dollars(line), layout)
+    blocked = reach.blocked_word(spelling.literal_dollars(line), layout)
     if blocked is not None:
         return _deny(*blocked)
     if _searched(line, layout) == "outside":
@@ -199,13 +180,18 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return refused
     words = lines.command(line)
     if words is None:
-        return _home_spelled(line, scope, layout) or _trailed(line, scope, layout)
+
+        def judge(spelled: str) -> Decision:
+            return _command(spelled, scope, layout)
+
+        decided = rejudged.home_spelled(line, layout.home, judge)
+        return decided or rejudged.trailed(line, scope, judge) or _ask("not_plain")
     # Every rule that could deny it has passed: it reaches nothing private,
     # and it is a read only when every option on it is listed as one.
     searched = _searched(line, layout)
     if searched is not None:
-        return _search(line, layout) if searched == "read" else _ask("other_program")
-    read = _shell_read(line, layout)
+        return reads.search(line, layout) if searched == "read" else _ask("other_program")
+    read = reads.shell_read(line, layout)
     if read is not None:
         return read
     if words[:2] != ("python", "-m") or not words[2:3] or not words[2].startswith("chitragupta."):
@@ -219,96 +205,10 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
     return _write_flags(_entry(rows.base_row(call.verb), call), call)
 
 
-# A `~/` path is judged as the path it names; only an allow or a deny
-# carries over, so no grant is offered on a line the person never saw.
-def _home_spelled(line: str, scope: Scope, layout: Layout) -> Decision | None:
-    spelled = lines.home_expanded(line, layout.home)
-    if spelled is None:
-        return None
-    decided = _command(spelled, scope, layout)
-    return decided if decided.verdict in ("allow", "deny") else None
-
-
-# Judged as the plain line before the trailer, and only a read's allow
-# carries over: an ask's grant would cover the line without what it pipes
-# into, and a write cut short by the pipe would still exit 0.
-def _trailed(line: str, scope: Scope, layout: Layout) -> Decision:
-    bare = lines.untrailed(line)
-    words = None if bare is None else lines.command(bare)
-    if bare is None or words is None:
-        return _ask("not_plain")
-    decided = _command(bare, scope, layout)
-    if decided.verdict == "allow" and not _writes(words, scope):
-        return decided
-    return _ask("not_plain")
-
-
-# The guard's facts, read from the words: a row that is not a read may
-# hold, and an always-filing aid files under every scope but `read`.
-def _writes(words: tuple[str, ...], scope: Scope) -> bool:
-    entry = lines.entry(words)
-    if entry is None or lines.help_line(words):
-        return False
-    rest = words[len(entry) :]
-    filing = scope.draft is not None or scope.terminal or scope.unrestricted
-    return any(
-        _may_hold(row, rest)
-        for row in rows.rows_of(rows.ENTRIES[entry])
-        if row.tier != 1 and (filing or not row.unfiled_under_read)
-    )
-
-
-# A flag row holds when one of its flags is carried; a row asking for a
-# flag's absence holds unless it is carried and no `--` could make it an
-# operand; any other row is taken to hold.
-def _may_hold(row: rows.Row, rest: tuple[str, ...]) -> bool:
-    if row.flags:
-        return any(lines.abbreviates(word, flag) for flag in row.flags for word in rest)
-    absent = [f"--{name.replace('_', '-')}" for name, wanted in row.when.items() if wanted is False]
-    if not absent or "--" in rest:
-        return True
-    return not any(lines.abbreviates(word, flag) for flag in absent for word in rest)
-
-
-# A recursive read line allows only where every start's whole tree, walked
-# with its links, stays in the project and holds no secret file.
-def _search(line: str, layout: Layout) -> Decision:
-    read = lines.read_line(line)
-    if read is None:
-        return _ask("read_outside")
-    resolved = [_resolved(layout, path) for path in read[1]]
-    decided = [_read(path, layout, wide=False) for path in resolved]
-    denied = [decision for decision in decided if decision.verdict == "deny"]
-    if denied:
-        return denied[0]
-    if all(d.verdict == "allow" for d in decided) and all(
-        reach.search_stays(path, layout) for path in resolved
-    ):
-        return _allow("read_root")
-    return _ask("read_outside")
-
-
 def _searched(line: str, layout: Layout) -> str | None:
     if not opencode.searches(line):
         return None
     return search_options.judged(line, opencode.recursive, layout)
-
-
-def _shell_read(line: str, layout: Layout) -> Decision | None:
-    read = lines.read_line(line)
-    if read is None:
-        return None
-    resolved = [_resolved(layout, path) for path in read[1]]
-    decided = [_read(path, layout) for path in resolved]
-    denied = [decision for decision in decided if decision.verdict == "deny"]
-    if denied:
-        return denied[0]
-    # A `grep` on a directory recurses where GREP_OPTIONS still counts.
-    if read[0] == "grep" and any(path.is_dir() for path in resolved):
-        return _ask("read_outside")
-    if any(decision.verdict != "allow" for decision in decided):
-        return None
-    return _allow("read_root")
 
 
 def _bound(row: rows.Row, call: _Call, bound: str) -> bool:
@@ -316,7 +216,7 @@ def _bound(row: rows.Row, call: _Call, bound: str) -> bool:
         return True
     if not call.rest:
         return False
-    first = _resolved(call.layout, call.rest[0])
+    first = reads.resolved(call.layout, call.rest[0])
     draft = (call.layout.root / bound).resolve()
     if row.draft_arg == rows.DRAFT:
         return first == draft
@@ -328,7 +228,7 @@ def _bound(row: rows.Row, call: _Call, bound: str) -> bool:
 def _named(row: rows.Row, call: _Call) -> str | None:
     if row.draft_arg != rows.DRAFT or not call.rest or call.scope.terminal:
         return None
-    bind = draft_paths.draft_named(call.layout.roots, _resolved(call.layout, call.rest[0]))
+    bind = draft_paths.draft_named(call.layout.roots, reads.resolved(call.layout, call.rest[0]))
     if not terminal_rows.kept(call.layout, bind, call.rest[1:]):
         return None
     under = replace(call, scope=Scope(bind))
@@ -339,7 +239,7 @@ def _listed(row: rows.Row, call: _Call) -> bool:
     if row.read:
         return True
     if call.scope.terminal:
-        first = call.rest and _resolved(call.layout, call.rest[0])
+        first = call.rest and reads.resolved(call.layout, call.rest[0])
         return terminal_rows.listed(row, call.layout, first, call.rest[1:])
     bound = call.scope.draft
     return bound is not None and row.draft and _bound(row, call, bound)

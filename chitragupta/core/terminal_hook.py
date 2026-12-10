@@ -15,6 +15,7 @@ from chitragupta.core.policy import (
     codex_calls,
     homes,
     opencode_calls,
+    reads,
     terminal,
 )
 from chitragupta.core.policy import decide as policy
@@ -122,7 +123,7 @@ def _writes_the_package(found: tuple[Action, ...], layout: Layout) -> bool:
         return False
     return any(
         isinstance(action, WriteFile)
-        and policy._within_folded(policy._resolved(layout, action.path), package)
+        and policy._within_folded(reads.resolved(layout, action.path), package)
         for action in found
     )
 
