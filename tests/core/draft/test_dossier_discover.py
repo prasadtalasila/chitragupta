@@ -79,8 +79,41 @@ def test_title_matching_several_lists_candidates(project):
 
 
 def test_unknown_paper_hints_find(project):
+    key = "sample_ml_anomaly_2023"
+    for path in (project / "dt-overview").rglob("*.md"):
+        text = path.read_text(encoding="utf-8")
+        if key not in text:
+            continue
+        if path.name in {"evidence.md", "rejected.md"}:
+            blocks = text.split("\n## ")
+            text = "\n## ".join(b for b in blocks if key not in b)
+        else:
+            text = text.replace(key, "")
+        path.write_text(text, encoding="utf-8")
+    for path in config.DRAFTS_DIR.rglob("*"):
+        if path.is_file() and key in path.read_text(encoding="utf-8"):
+            path.write_text(path.read_text(encoding="utf-8").replace(key, ""), encoding="utf-8")
     with pytest.raises(NotFound, match='dossier discover "<text>"'):
-        build_dossier_discover(paper="sample_zzz_0000")
+        build_dossier_discover(paper=key)
+
+
+def test_limit_marks_truncated(project):
+    assert build_dossier_discover(paper="sample_dt_sync_2023", limit=1)["truncated"] is True
+    assert build_dossier_discover(paper="sample_dt_sync_2023")["truncated"] is False
+
+
+def test_rows_carry_draft_path(project):
+    rows = build_dossier_discover(paper="sample_dt_sync_2023")["rows"]
+    by_draft = {r["draft"]: r["path"] for r in rows}
+    assert by_draft["dt-overview/trust-chapter"].endswith(".tex")
+    assert by_draft["dt-overview/survey"].endswith(".md")
+    assert by_draft["dt-overview/survey"].startswith("content/drafts/")
+
+
+def test_missing_draft_path_is_null(project):
+    (config.DRAFTS_DIR / "dt-overview" / "survey.md").unlink()
+    rows = build_dossier_discover(paper="sample_dt_sync_2023")["rows"]
+    assert next(r for r in rows if r["draft"] == "dt-overview/survey")["path"] is None
 
 
 def test_one_view_only(project):

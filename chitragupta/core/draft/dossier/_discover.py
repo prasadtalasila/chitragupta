@@ -31,6 +31,17 @@ class DossierDiscoverPayload(Envelope, results.Noted):
     rows: list[dict]
     gaps: list[dict]
     drafts_read: int
+    truncated: bool = False
+
+
+def _with_paths(rows: list[dict], paths: dict[str, str | None]) -> list[dict]:
+    for row in rows:
+        if "draft" in row:
+            row["path"] = paths.get(row["draft"])
+        for side in ("kept", "rejected"):
+            for entry in row.get(side, []):
+                entry["path"] = paths.get(entry["draft"])
+    return rows
 
 
 def _flag(known: set[str] | None, citekey: str) -> bool | None:
@@ -243,15 +254,19 @@ def build_dossier_discover(
     known = known_citekeys()
     with closing(open_index(collected)) as con:
         if title:
-            rows = _paper_rows(con, _title_key(title), limit, known)
+            rows = _paper_rows(con, _title_key(title), limit + 1, known)
         elif paper:
-            rows = _paper_rows(con, paper, limit, known)
+            rows = _paper_rows(con, paper, limit + 1, known)
         elif draft:
-            rows = _draft_rows(con, _resolve_draft(collected, draft), limit, known)
+            rows = _draft_rows(con, _resolve_draft(collected, draft), limit + 1, known)
         elif contested:
-            rows = _contested_rows(con, limit, known)
+            rows = _contested_rows(con, limit + 1, known)
         else:
-            rows = _find_rows(con, query or "", limit, known)
+            rows = _find_rows(con, query or "", limit + 1, known)
     return DossierDiscoverPayload(
-        view=view, rows=rows, gaps=_gaps(collected.gaps), drafts_read=len(collected.drafts)
+        view=view,
+        rows=_with_paths(rows[:limit], collected.paths),
+        gaps=_gaps(collected.gaps),
+        drafts_read=len(collected.drafts),
+        truncated=len(rows) > limit,
     )

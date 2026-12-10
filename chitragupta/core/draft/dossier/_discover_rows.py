@@ -54,6 +54,7 @@ class Collected:
     citations: list[Citation]
     gaps: list[Gap]
     drafts: list[str]
+    paths: dict[str, str | None]
 
 
 def _name(dossier: Path) -> str:
@@ -122,6 +123,7 @@ def collect(dossiers: list[Path] | None = None) -> Collected:
     citations: list[Citation] = []
     gaps: list[Gap] = []
     names: list[str] = []
+    paths: dict[str, str | None] = {}
     for dossier in targets:
         name = _name(dossier)
         names.append(name)
@@ -129,8 +131,9 @@ def collect(dossiers: list[Path] | None = None) -> Collected:
         judgements += found
         gaps += missing
         draft = find_draft(dossier)
+        paths[name] = draft.relative_to(config.CONTENT_DIR.parent).as_posix() if draft else None
         if draft is None:
             gaps.append(Gap(name, "draft", 0, "no draft file for this dossier"))
             continue
         citations += _citations(draft, name)
-    return Collected(judgements, citations, gaps, names)
+    return Collected(judgements, citations, gaps, names, paths)

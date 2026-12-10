@@ -28,6 +28,9 @@
     "drafts_read": {
       "type": "integer"
     },
+    "truncated": {
+      "type": "boolean"
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -43,6 +46,7 @@
     "rows",
     "gaps",
     "drafts_read",
+    "truncated",
     "notes"
   ],
   "additionalProperties": false

@@ -66,3 +66,10 @@ def test_help_shows_each_example_on_its_own_line(capsys):
         "--contested",
     ):
         assert f"{prefix} {tail}" in lines
+
+
+def test_cli_text_says_when_cut(project, capsys):  # noqa: F811
+    _, cut = _run(capsys, "--paper", SYNC, "--limit", "1")
+    assert "showing first 1; raise --limit to see more" in cut
+    _, whole = _run(capsys, "--paper", SYNC)
+    assert "showing first" not in whole

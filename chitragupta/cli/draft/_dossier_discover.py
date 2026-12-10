@@ -56,6 +56,8 @@ def discover_lines(payload: DossierDiscoverPayload) -> Iterator[Line]:
     for row in payload["rows"]:
         for text in BLOCKS[payload["view"]](row):
             yield out(text)
+    if payload["truncated"]:
+        yield out(f"showing first {len(payload['rows'])}; raise --limit to see more\n")
     gaps = payload["gaps"]
     if gaps:
         for gap in gaps:
