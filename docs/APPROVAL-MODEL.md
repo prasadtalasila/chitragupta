@@ -46,9 +46,10 @@ For you, that means:
   `--help`; and, once you hand it a draft, the writes that keep that
   draft. In a terminal, the writes that keep any draft it names.
 - **It asks for everything else:** another program, a write outside
-  the bound draft, an unlisted command, a line with a pipe or redirect,
-  a sign-off. The webapp shows a card in the Agent pane; a terminal
-  shows the harness's own prompt.
+  the bound draft, an unlisted command, a line with a pipe or redirect
+  (but a read followed only by `2>&1` or `| head`), a sign-off. The
+  webapp shows a card in the Agent pane; a terminal shows the
+  harness's own prompt.
 - **It is refused, whatever you click:** `corpus sync`, `enrich`,
   `init`, `install`, `webapp`, `draft dossier skeleton`, the network,
   writes to the bibliography, `papers/`, the ledger and the agent's own
@@ -247,8 +248,9 @@ line gets:
   (below); a line that is not one plain chitragupta command (a pipe,
   `$(...)`, a redirect, an assignment such as
   `CHITRAGUPTA_WRITE_SCOPE_FILE=... python -m ...`, another program),
-  except a plain read line and a sequence of reads; and a file write
-  outside the scope.
+  except a plain read line, a sequence of reads, a read followed by one
+  trailer and a line allowed once its `~/` paths are expanded (all
+  below); and a file write outside the scope.
 
 **Write flags turn *allow* into *ask*.** A word that selects a write
 mode the scope does not list asks: the option, any abbreviation of it
