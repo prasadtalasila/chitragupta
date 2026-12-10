@@ -259,6 +259,18 @@ def test_an_auto_allowed_read_is_answered_without_a_card(agent):
     assert all(event["ok"] for event in found if event["kind"] == "result")
 
 
+def test_a_question_and_a_content_listing_are_answered_without_a_card(agent):
+    async def body():
+        async with served(agent) as client, opened(client) as stream:
+            await stream.next()
+            ask = {"tool": "AskUserQuestion", "input": {"questions": []}}
+            await prompt(client, steps(ask, bash("ls -la content/ 2>&1 | head -30")))
+            return await stream.until(turn_end)
+
+    found = asyncio.run(body())
+    assert kinds(found) == ["prompt", "command", "result", "command", "result", "turn_end"]
+
+
 @pytest.mark.parametrize(
     "call, reason",
     [

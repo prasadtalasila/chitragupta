@@ -221,6 +221,16 @@ line gets:
   answers it before reading anything else. Any other word on the line,
   a path or another option, gives the line the verdict it had without
   `--help`; an always-denied command stays denied.
+- **allow**, under every scope, for a line that would be *allow*
+  without one trailer: a `2>&1`, a `| head` or `| tail` with
+  `-n <number>`, `-<number>` or nothing, or both in that order
+  (`python -P -m chitragupta.draft retrieve search "x" 2>&1 | head
+  -60`). Anything else after it, a redirect to a file, a second pipe or
+  another program, leaves the line not plain. A line that asks or is
+  denied without the trailer is not plain with it.
+- **allow**, under every scope, for Claude Code's `Agent`, `TodoWrite`,
+  `Skill` and `AskUserQuestion` tools, as `known_tool`. A question only
+  asks the person; asking leave to ask it would be one card too many.
 - **deny** for [the always-denied list](#the-always-denied-list),
   under any scope.
 - **ask** for the rest: another chitragupta command or mode, the
@@ -311,23 +321,31 @@ path:
 | --- | --- |
 | `cat` | none |
 | `head`, `tail` | `-n <number>` |
-| `ls` | `-l`, `-a`, `-1` |
+| `ls` | any of `l`, `a`, `1`, `t`, `h`, `S`, `r`, `d`, `F`, alone or bundled (`-la`, `-ltr`); `R` too, as a search (below) |
 | `sed` | `-n`, then one script `<n>p` or `<n>,<m>p` |
-| `grep` | `-n`, `-i`, `-l`, `-c`, `-w`, `-F`; `-e <pattern>`, `--glob <pattern>`; `-C`, `-A`, `-B`, `-m` with a number. The pattern comes first unless `-e` gives it; files only |
+| `grep` | `-n`, `-i`, `-l`, `-c`, `-w`, `-F`; `-r`, `-R` as a search (below); `-e <pattern>`, `--glob <pattern>`; `-C`, `-A`, `-B`, `-m` with a number. The pattern comes first unless `-e` gives it; files only |
 
 Each word reads alike in a POSIX shell, zsh and PowerShell: bare
 (letters, digits, `.`, `_`, `/`, `-`), or wholly in single or double
-quotes holding printable ASCII without a quote, backslash, backtick or
-`$`. A path holds no glob character, comma, tilde or non-ASCII letter;
-an absolute Windows path never counts. Anything else (`sed -i`, `ls
--R`, `wc`, an option after a path, a combined `-in`, no path) asks as
-another program's line.
+quotes holding printable ASCII without a quote, backtick or `$`, and a
+backslash only in `\|`, `\(`, `\)` or `\.` (`grep -n "a\|b"`), which
+all three shells pass as written. A path holds no glob character,
+comma, tilde, backslash or non-ASCII letter; an absolute Windows path
+never counts. Anything else (`sed -i`, `wc`, an option after a path, a
+combined `-in`, no path) asks as another program's line. A `$` in a
+pattern is refused before this rule, as an expansion.
 
-**A search is never a read.** `rg`, `rgrep`, a `grep` with a recursive
-option (`-r`, `-R`, `-d`, `--recursive` in any spelling) and a `grep`
-naming a directory ask once only, as a read outside the roots: a
-recursive search can follow a link planted under `content/` to files
-outside it.
+**A search is a read only inside the search roots.** An `ls` with `R`
+among its letters, or a `grep` with `-r` or `-R`, that is otherwise a
+plain read line is *allow* when every path it names is inside
+`content/` or a skill directory and the tree under each, walked with
+hidden names and links, stays inside the project, holds no secret file
+and no file with a second hard link, and has at most 10,000 entries.
+Any other recursive search asks once only, as a read outside the
+roots: `rg`, `rgrep`, `grep -rn` and any other combined or long
+recursive option, a `grep` naming a directory, a search from the root
+or `docs/`, and one whose tree follows a link out of the project. A
+search that reaches a private directory is refused, as below.
 
 ### The draft scope's rows
 

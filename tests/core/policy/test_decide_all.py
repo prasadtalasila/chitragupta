@@ -355,4 +355,4 @@ def test_a_chain_beside_another_call_joins_its_grants(layout):
 
 
 def test_a_pipe_still_asks_once_only(layout):
-    assert _shape(_chain(layout, "ls content | head")) == ("ask", "not_plain")
+    assert _shape(_chain(layout, "ls content | sort")) == ("ask", "not_plain")

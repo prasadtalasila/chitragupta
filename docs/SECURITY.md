@@ -760,10 +760,12 @@ printed for them:
   plugin and the server both refuse writes to the root's
   `opencode.json` and `opencode.jsonc`, whatever is answered.
 - **Some harmless searches are refused.** A recursive search inside
-  the project (`rg x content`, `grep -r x content/drafts`, `find
+  the project (`rg x content`, `grep -rn x content/drafts`, `find
   content`) asks for one call only, since nothing private is under the
-  root. The approval policy still refuses a recursive search on a line
-  that changes directory, any line naming a search program it cannot
+  root; only a plain `ls -R` or `grep -r` over `content/` or a skill
+  directory whose tree stays in the project is allowed. The approval
+  policy still refuses a recursive search on a line that changes
+  directory, any line naming a search program it cannot
   place (`which rg`, `watch rg x content/drafts`), and a shell line
   naming a draft file named like one (`cat content/drafts/tree.md`),
   under every harness. This over-denial is accepted by the owner's

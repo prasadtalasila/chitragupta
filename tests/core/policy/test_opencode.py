@@ -674,7 +674,11 @@ def test_a_recursive_search_from_above_the_persons_directories_denies(person, li
 
 
 def test_a_recursive_search_of_the_project_asks_for_one_call_only(person):
-    assert _shape(_line("ls -R content/drafts", person)) == ("ask", "read_outside")
+    assert _shape(_line("ls -R .", person)) == ("ask", "read_outside")
+
+
+def test_a_recursive_listing_of_content_allows(person):
+    assert _shape(_line("ls -R content/drafts", person)) == ("allow", "read_root")
 
 
 def _claude(person):
@@ -738,9 +742,9 @@ def test_a_recursive_search_that_could_reach_a_private_directory_denies(person, 
     [
         ("grep x content/a.md", ("allow", "read_root")),
         ("grep x content/drafts/a.md", ("allow", "read_root")),
-        ("ls -R content/drafts", ("ask", "read_outside")),
+        ("ls -R content/drafts", ("allow", "read_root")),
         ("rg x content", ("ask", "read_outside")),
-        ("grep -r x content", ("ask", "read_outside")),
+        ("grep -r x content", ("allow", "read_root")),
         ("tree content", ("ask", "read_outside")),
         ("rg x", ("ask", "read_outside")),
         ("du -a", ("ask", "read_outside")),
@@ -848,7 +852,7 @@ def test_a_search_of_the_cwd_after_any_move_or_through_an_expansion_denies(perso
     "line",
     [
         "rg x content/drafts",
-        "grep -r x content/drafts",
+        "grep -rn x content/drafts",
         "find content",
         "grep -r -e x",
         "grep -r -e x -e y",
@@ -999,7 +1003,7 @@ def test_no_unknown_runner_hides_an_always_recursive_program(person, runner):
     "line, expected",
     [
         ("grep x content/drafts/a.md", ("allow", "read_root")),
-        ("ls -R content/drafts", ("ask", "read_outside")),
+        ("ls -R content/drafts", ("allow", "read_root")),
         ("watch grep x content/drafts/a.md", ("ask", "other_program")),
     ],
 )
@@ -1178,7 +1182,8 @@ def test_no_wrapper_or_move_turns_a_clustered_option_into_an_answer(person, pref
     "line, expected",
     [
         ("grep -rn x", ("ask", "read_outside")),
-        ("ls -la content", ("ask", "other_program")),
+        ("ls -lax content", ("ask", "other_program")),
+        ("ls -la content", ("allow", "read_root")),
         ("grep -n x content/a.md", ("allow", "read_root")),
         ("ls -la content/*.md", ("ask", "not_plain")),
     ],

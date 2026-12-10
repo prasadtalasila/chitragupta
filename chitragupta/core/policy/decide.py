@@ -39,7 +39,7 @@ DENIED_VERBS = frozenset({"sync", "enrich", "init", "install", "webapp"})
 DENIED_PAIRS = frozenset({("corpus", "sync")})
 DENIED_LEAVES = frozenset(tuple(row.verb.split()) for row in rows.ROWS if row.refused)
 
-KNOWN_TOOLS = frozenset({"Agent", "TodoWrite", "Skill"})
+KNOWN_TOOLS = frozenset({"Agent", "TodoWrite", "Skill", "AskUserQuestion"})
 AGENT_HOMES = (".claude", ".codex", ".agents", ".opencode")
 
 
@@ -199,12 +199,12 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return refused
     words = lines.command(line)
     if words is None:
-        return _ask("not_plain")
+        return _trailed(line, scope, layout)
     # Every rule that could deny it has passed: it reaches nothing private,
     # and it is a read only when every option on it is listed as one.
     searched = _searched(line, layout)
     if searched is not None:
-        return _ask("read_outside") if searched == "read" else _ask("other_program")
+        return _search(line, layout) if searched == "read" else _ask("other_program")
     read = _shell_read(line, layout)
     if read is not None:
         return read
@@ -217,6 +217,34 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return _ask("unlisted", ("command", *words))
     call = _Call(rows.ENTRIES[entry], entry, words[len(entry) :], scope, layout)
     return _write_flags(_entry(rows.base_row(call.verb), call), call)
+
+
+# Judged as the plain line before the trailer, and only an allow carries
+# over: an ask's grant would cover the line without what it pipes into.
+def _trailed(line: str, scope: Scope, layout: Layout) -> Decision:
+    bare = lines.untrailed(line)
+    if bare is None or lines.command(bare) is None:
+        return _ask("not_plain")
+    decided = _command(bare, scope, layout)
+    return decided if decided.verdict == "allow" else _ask("not_plain")
+
+
+# A recursive read line allows only where every start's whole tree, walked
+# with its links, stays in the project and holds no secret file.
+def _search(line: str, layout: Layout) -> Decision:
+    read = lines.read_line(line)
+    if read is None:
+        return _ask("read_outside")
+    resolved = [_resolved(layout, path) for path in read[1]]
+    decided = [_read(path, layout, wide=False) for path in resolved]
+    denied = [decision for decision in decided if decision.verdict == "deny"]
+    if denied:
+        return denied[0]
+    if all(d.verdict == "allow" for d in decided) and all(
+        reach.search_stays(path, layout) for path in resolved
+    ):
+        return _allow("read_root")
+    return _ask("read_outside")
 
 
 def _searched(line: str, layout: Layout) -> str | None:

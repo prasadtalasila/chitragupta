@@ -217,10 +217,11 @@ def entry(words: tuple[str, ...]) -> tuple[str, ...] | None:
 
 # A shell read line is spelled so that a POSIX shell, PowerShell and shlex
 # agree on every word: bare words of these characters, or wholly quoted
-# ones holding no quote, backslash, backtick, dollar or non-ASCII. A path
-# word also holds no glob, comma or tilde, which PowerShell would expand.
+# ones holding no quote, backtick, dollar or non-ASCII, and a backslash
+# only before `|`, `(`, `)` or `.`, which all three keep as written. A path
+# word also holds no glob, comma, tilde or backslash.
 _BARE = r"[A-Za-z0-9._/-]+"
-_TEXT = r"[^'\"\\`$\x00-\x1f\x7f-\U0010ffff]*"
+_TEXT = r"(?:[^'\"\\`$\x00-\x1f\x7f-\U0010ffff]|\\[|().])*"
 _WORD = re.compile(rf"{_BARE}|'{_TEXT}'|\"{_TEXT}\"")
 _SPELLED = re.compile(rf"[ \t]*(?:{_WORD.pattern})(?:[ \t]+(?:{_WORD.pattern}))*[ \t]*")
 _PATH = re.compile(r"[A-Za-z0-9._/ -]+")
@@ -229,18 +230,20 @@ _SED_SCRIPT = re.compile(r"[0-9]+(,[0-9]+)?p")
 _ANY = re.compile(r".*", re.DOTALL)
 
 _SEARCH = (
-    frozenset({"-n", "-i", "-l", "-c", "-w", "-F"}),
+    frozenset({"-n", "-i", "-l", "-c", "-w", "-F", "-r", "-R"}),
     {"-e": _ANY, "-C": _NUMBER, "-A": _NUMBER, "-B": _NUMBER, "-m": _NUMBER, "--glob": _ANY},
 )
 _READERS: dict[str, tuple[frozenset[str], dict[str, re.Pattern[str]]]] = {
     "cat": (frozenset(), {}),
     "head": (frozenset(), {"-n": _NUMBER}),
     "tail": (frozenset(), {"-n": _NUMBER}),
-    "ls": (frozenset({"-l", "-a", "-1"}), {}),
+    "ls": (frozenset(), {}),
     "sed": (frozenset({"-n"}), {}),
     "grep": _SEARCH,
 }
 
+# Letters a program takes bundled in one word, as `ls -laR`.
+_BUNDLED = {"ls": frozenset("la1thSrdFR")}
 _GREPS = frozenset({"grep", "egrep", "fgrep"})
 _RECURSIVE = ("--recursive", "--dereference-recursive", "--directories")
 
@@ -253,6 +256,11 @@ def _spelled(line: str) -> list[str] | None:
     return [word[1:-1] if word[0] in "'\"" else word for word in words]
 
 
+def _bundled(program: str, option: str) -> bool:
+    letters = set(option[1:])
+    return bool(letters) and letters <= _BUNDLED.get(program, frozenset())
+
+
 # Options come first and alone, so a shell that stops at the first operand
 # (BSD getopt, POSIXLY_CORRECT) reads the same options as one that does not.
 def _options(program: str, words: list[str]) -> tuple[list[str], set[str]] | None:
@@ -263,7 +271,7 @@ def _options(program: str, words: list[str]) -> tuple[list[str], set[str]] | Non
         option = words[at]
         if option in valued and at + 1 < len(words) and valued[option].fullmatch(words[at + 1]):
             at += 2
-        elif option in flags:
+        elif option in flags or _bundled(program, option):
             at += 1
         else:
             return None
@@ -302,3 +310,20 @@ def read_line(line: str) -> tuple[str, tuple[str, ...]] | None:
     if not operands or not all(_PATH.fullmatch(word) and word[0] != "-" for word in operands):
         return None
     return words[0], tuple(operands)
+
+
+# One trailer only, after the line it reads: what it adds prints less of
+# the same output and runs nothing else.
+_TRAILER = re.compile(
+    r"(?P<line>.*?)(?P<redirect>[ \t]+2>&1)?"
+    r"(?P<pipe>[ \t]*\|[ \t]*(?:head|tail)(?:[ \t]+(?:-n[ \t]+[0-9]+|-[0-9]+))?)?[ \t]*"
+)
+
+
+def untrailed(line: str) -> str | None:
+    """The line without a trailing `2>&1`, `| head` or `| tail` (with `-n N`
+    or `-N`), or both in that order; None when it has neither."""
+    found = _TRAILER.fullmatch(line)
+    if found is None or not (found["redirect"] or found["pipe"]) or not found["line"].strip():
+        return None
+    return found["line"]
