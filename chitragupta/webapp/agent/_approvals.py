@@ -74,6 +74,7 @@ class Approvals:
             decision = decide_all(request.actions, self.scope_file.scope, self.layout)
             self._log_decision(request, decision, started)
             if decision.verdict == "ask" and self._held(decision):
+                self._log(_approval.logged_answer(request, "conversation", "grant"))
                 await self._allow(request, None, False)
             elif decision.verdict == "allow":
                 await self.adapter.answer(request, True)

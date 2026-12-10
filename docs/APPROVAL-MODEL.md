@@ -174,7 +174,7 @@ OpenCode's `callID`), which joins one call's events:
 | `event` | Written by | Fields |
 | --- | --- | --- |
 | `decision` | the terminal hook, outside a webapp session; the webapp's server, inside one | `surface` (`terminal` or `webapp`), `harness`, `session`, `mode` (`strict`), `scope`, `cwd`, `call` (`tool`, then `line`, `path` or `paths`, and `truncated` past 4 KiB), `verdict`, `reason`, `row`, `offered` (the card's answers), `message`, `ms` |
-| `answer` | the webapp, when a card is answered | `answer`: `once`, `draft`, `conversation`, `deny`, or `closed` for a card withdrawn or open when the conversation ended; `by` |
+| `answer` | the webapp, when a card is answered, or when an earlier *For this conversation* answer covers a call with no card | `answer`: `once`, `draft`, `conversation`, `deny`, or `closed` for a card withdrawn or open when the conversation ended; `by`: `person`, or `grant` for a call the earlier answer covered |
 | `ran` | Claude Code's `PostToolUse` hook, in the terminal | `harness`, `session`. A terminal *ask* followed by `ran` was approved at the prompt; one without was declined |
 | `hook_failed` | the terminal hook, on a crash or at its deadline | `harness`, `error`, `traceback` (the deadline's is the stack it waited in), `ms` |
 

@@ -109,11 +109,12 @@ def logged_decision(
     }
 
 
-def logged_answer(request: ApprovalRequest, answer: str) -> dict:
-    """`closed` is a card that ended unanswered."""
+def logged_answer(request: ApprovalRequest, answer: str, by: str = "person") -> dict:
+    """`closed` is a card that ended unanswered; `by` is `grant` for a call an
+    earlier *for this conversation* answer covered, with no card."""
     return {
         "event": "answer",
         "id": request.call or request.request,
         "answer": answer,
-        "by": "person",
+        "by": by,
     }
