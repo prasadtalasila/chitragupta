@@ -17,8 +17,8 @@ from chitragupta.core.policy import (
     reads,
     rejudged,
     rows,
-    spelling,
     search_options,
+    spelling,
     state_home,
     terminal_rows,
 )
@@ -31,6 +31,9 @@ from chitragupta.core.policy.actions import (
     ReadFile,
     Search,
     WriteFile,
+    allow,
+    ask,
+    deny,
 )
 from chitragupta.core.policy.scope import VARIABLE, Scope
 
@@ -55,19 +58,6 @@ class _Call:
     layout: Layout
 
 
-def _allow(reason: cards.Reason, row: int | None = None) -> Decision:
-    return Decision("allow", reason, row=row)
-
-
-def _deny(reason: cards.Reason, word: str = "") -> Decision:
-    return Decision("deny", reason, message=cards.message(reason, word))
-
-
-def _ask(reason: cards.Reason, grant: tuple[str, ...] | None = None, row=None) -> Decision:
-    card = " ".join(filter(None, (cards.why(reason), cards.ROW_NOTES.get(row))))
-    return Decision("ask", reason, card=card, grant=grant, row=row)
-
-
 def _rebind(scope: Scope, bind: str, grant: tuple[str, ...] | None, row=None) -> Decision:
     reason: cards.Reason = "first_write" if scope.draft is None else "other_draft"
     card = cards.why(reason, bind, scope.draft)
@@ -79,7 +69,7 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
         case Command(line):
             return _environment(line, _command(line, scope, layout))
         case ReadFile(path) | Search(path) | WriteFile(path) if state_home.named(path):
-            return _deny("scope_file")
+            return deny("scope_file")
         case ReadFile(path):
             wide = not homes.unexpanded(path, layout.home)
             return reads.read(reads.resolved(layout, path), layout, wide)
@@ -88,7 +78,7 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
         case WriteFile(path):
             return _write(reads.resolved(layout, path), scope, layout)
         case Network():
-            return _deny("network")
+            return deny("network")
     return _tool(action.name)
 
 
@@ -115,9 +105,9 @@ def _protected(path: Path, layout: Layout) -> bool:
 
 def _write(path: Path, scope: Scope, layout: Layout) -> Decision:
     if reach.private_path(path, layout):
-        return _deny("scope_file")
+        return deny("scope_file")
     if _protected(path, layout):
-        return _deny("protected")
+        return deny("protected")
     bind = draft_paths.draft_named(layout.roots, path)
     if scope.terminal:
         named = draft_paths.terminal_draft(layout.roots, path)
@@ -125,17 +115,17 @@ def _write(path: Path, scope: Scope, layout: Layout) -> Decision:
     else:
         bound = draft_paths.of(layout.roots, scope.draft) if scope.draft else None
     if bound and draft_paths.file_writable(bound, path, scope.terminal):
-        return _allow("listed")
+        return allow("listed")
     grant = ("write", str(path))
     if bind is None or scope.terminal:
-        return _ask("outside_scope", grant)
+        return ask("outside_scope", grant)
     return _rebind(scope, bind, grant)
 
 
 def _tool(name: str) -> Decision:
     if name in KNOWN_TOOLS:
-        return _allow("known_tool")
-    return _ask("unknown_tool")
+        return allow("known_tool")
+    return ask("unknown_tool")
 
 
 def _always_denied(line: str) -> bool:
@@ -151,26 +141,26 @@ def _always_denied(line: str) -> bool:
 def _environment(line: str, decided: Decision) -> Decision:
     if decided.verdict == "deny" or not opencode.prints_environment(line):
         return decided
-    return _ask("environment")
+    return ask("environment")
 
 
 def _refused(line: str, layout: Layout) -> Decision | None:
     if reach.oversized(line):
-        return _deny("too_long")
+        return deny("too_long")
     private_line = reach.private_line(line, layout)
     if private_line is not None:
-        return _deny(*private_line)
+        return deny(*private_line)
     if opencode.unplaced_search(line, layout):
-        return _deny("unplaced_search")
+        return deny("unplaced_search")
     if network.reaches(line):
-        return _deny("network")
+        return deny("network")
     if _always_denied(line):
-        return _deny("always_denied")
+        return deny("always_denied")
     blocked = reach.blocked_word(spelling.literal_dollars(line), layout)
     if blocked is not None:
-        return _deny(*blocked)
+        return deny(*blocked)
     if _searched(line, layout) == "outside":
-        return _deny("search_action")
+        return deny("search_action")
     return None
 
 
@@ -185,22 +175,22 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
             return _command(spelled, scope, layout)
 
         decided = rejudged.home_spelled(line, layout.home, judge)
-        return decided or rejudged.trailed(line, scope, judge) or _ask("not_plain")
+        return decided or rejudged.trailed(line, scope, judge) or ask("not_plain")
     # Every rule that could deny it has passed: it reaches nothing private,
     # and it is a read only when every option on it is listed as one.
     searched = _searched(line, layout)
     if searched is not None:
-        return reads.search(line, layout) if searched == "read" else _ask("other_program")
+        return reads.search(line, layout) if searched == "read" else ask("other_program")
     read = reads.shell_read(line, layout)
     if read is not None:
         return read
     if words[:2] != ("python", "-m") or not words[2:3] or not words[2].startswith("chitragupta."):
-        return _ask("other_program", ("line", line))
+        return ask("other_program", ("line", line))
     if lines.help_line(words):
-        return _allow("listed")
+        return allow("listed")
     entry = lines.entry(words)
     if entry is None:
-        return _ask("unlisted", ("command", *words))
+        return ask("unlisted", ("command", *words))
     call = _Call(rows.ENTRIES[entry], entry, words[len(entry) :], scope, layout)
     return _write_flags(_entry(rows.base_row(call.verb), call), call)
 
@@ -247,15 +237,15 @@ def _listed(row: rows.Row, call: _Call) -> bool:
 
 def _entry(base: rows.Row, call: _Call) -> Decision:
     if base.sign_off:
-        return _ask("sign_off", row=base.number)
+        return ask("sign_off", row=base.number)
     if base.every_time:
-        return _ask("every_time", row=base.number)
+        return ask("every_time", row=base.number)
     if _listed(base, call):
-        return _allow("listed", base.number)
+        return allow("listed", base.number)
     if base.draft and (bind := _named(base, call)):
         return _rebind(call.scope, bind, None, base.number)
     reason = "outside_scope" if base.draft else "unlisted"
-    return _ask(reason, ("command", *call.entry), base.number)
+    return ask(reason, ("command", *call.entry), base.number)
 
 
 def _carried(row: rows.Row, call: _Call) -> str | None:
@@ -282,8 +272,8 @@ def _write_flags(decided: Decision, call: _Call) -> Decision:
         return decided
     human = next((row for row, _ in flagged if row.every_time), None)
     if human:
-        return _ask("every_time", row=human.number)
+        return ask("every_time", row=human.number)
     row, option = flagged[0]
     if row.draft and (bind := _named(row, call)):
         return _rebind(call.scope, bind, None, row.number)
-    return _ask("write_flag", ("command", *call.entry, option), row.number)
+    return ask("write_flag", ("command", *call.entry, option), row.number)
