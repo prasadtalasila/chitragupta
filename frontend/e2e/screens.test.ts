@@ -197,4 +197,19 @@ describe("the screens and their pane widths", () => {
     await page.click('[aria-label="Show the results list"]');
     await page.waitForFunction(() => (document.querySelector("#list")?.getBoundingClientRect().width ?? 0) > 199);
   });
+  it("draws the dossier page as files, file and Agent at 1440px, a strip at 1024px and tabs at 375px", async () => {
+    await atWidth(page, 1440, "wide");
+    await page.evaluate(() => (location.hash = "#/drafts/notes/-/dossier"));
+    await page.waitForSelector('[data-screen="dossier"] [data-dossier-file="scope.md"][aria-current]');
+    await page.waitForFunction(() => document.querySelector('[data-pane="file"] [data-read-side]')?.textContent?.includes("Scope"));
+    expect(Math.round(await widthOf(page, '[data-pane="files"]'))).toBeGreaterThanOrEqual(200);
+    await atWidth(page, 1024, "medium");
+    await page.waitForSelector('[aria-label="Show the file list"]');
+    expect(await page.$('[data-pane="files"]')).toBeNull();
+    await atWidth(page, 375, "narrow");
+    const tabs = await page.$$eval('[aria-label="Screens"] [role="tab"]', (found) => found.map((tab) => tab.textContent?.trim()));
+    expect(tabs).toEqual(["Files", "File", "Agent"]);
+    expect(await hasHorizontalScroll(page)).toBe(false);
+    await atWidth(page, 1440, "wide");
+  });
 });

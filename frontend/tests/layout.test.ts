@@ -30,8 +30,8 @@ describe("tierFor", () => {
 
 describe("sizes", () => {
   it("holds the defaults, the minimums and a collapsed strip narrower than both", () => {
-    expect(DEFAULTS).toEqual({ list: 260, rail: 280, subway: 260, menu: 240, agent: 380 });
-    expect(MINIMUMS).toEqual({ list: 200, rail: 200, subway: 200, menu: 200, agent: 280 });
+    expect(DEFAULTS).toEqual({ list: 260, rail: 280, subway: 260, menu: 240, files: 260, agent: 380 });
+    expect(MINIMUMS).toEqual({ list: 200, rail: 200, subway: 200, menu: 200, files: 200, agent: 280 });
     expect(PAPER_MIN).toBe(380);
     expect(STRIP).toBeLessThan(MINIMUMS.list);
   });

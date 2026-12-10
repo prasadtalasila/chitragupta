@@ -9,6 +9,7 @@ const CorpusScreen = () => import("@/screens/CorpusScreen.vue");
 const ReaderScreen = () => import("@/screens/ReaderScreen.vue");
 const DraftWorkspace = () => import("@/screens/DraftWorkspace.vue");
 const BookScreen = () => import("@/screens/BookScreen.vue");
+const DossierScreen = () => import("@/screens/DossierScreen.vue");
 
 const CORPUS: RouteRecordRaw[] = CORPUS_VIEWS.map((view) => ({ path: view.path, name: view.id, component: CorpusScreen, meta: { screen: "corpus", view: view.id } }));
 
@@ -33,7 +34,7 @@ export function createAppRouter(): Router {
       // The retired workspace: its Corpus and Paper live in a draft's Outline step now.
       { path: "/workspace/:citekey(.*)?", redirect: (to) => (to.params.citekey ? `/paper/${String(to.params.citekey)}` : "/") },
       // The key is the dossier list's `name`; the views after "/-/" are matched first.
-      { path: "/drafts/:key(.*)/-/dossier/:file?", name: "dossier", component: DraftWorkspace, meta: { screen: "draft" } },
+      { path: "/drafts/:key(.*)/-/dossier/:file?", name: "dossier", component: DossierScreen, meta: { screen: "dossier" } },
       { path: "/drafts/:key(.*)/-/reviews/:kind?", name: "reviews", component: DraftWorkspace, meta: { screen: "draft" } },
       { path: "/drafts/:key(.*)", name: "drafts", component: DraftWorkspace, meta: { screen: "draft" } },
       // An old link names the draft's path; the dossier list gives its key.

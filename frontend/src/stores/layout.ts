@@ -17,6 +17,7 @@ const HOME: Readonly<Record<Exclude<SidePane, "agent">, Screen>> = {
   rail: "draft",
   subway: "book",
   menu: "corpus",
+  files: "dossier",
 };
 const SIDES = Object.keys(DEFAULTS) as SidePane[];
 
@@ -25,9 +26,9 @@ export function paneKey(pane: SidePane): string {
   return pane === "agent" ? AGENT_KEY : `chitragupta.layout.${HOME[pane]}.${pane}`;
 }
 
-// A collapse is per screen, the Agent's included.
+// A collapse is per screen, the Agent's and the shared file list's included.
 export function collapsedKey(pane: SidePane, screen: Screen = "landing"): string {
-  return `chitragupta.layout.${pane === "agent" ? screen : HOME[pane]}.${pane}.collapsed`;
+  return `chitragupta.layout.${pane === "agent" || pane === "files" ? screen : HOME[pane]}.${pane}.collapsed`;
 }
 
 function local(): Storage | null {
