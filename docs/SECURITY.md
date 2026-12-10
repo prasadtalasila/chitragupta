@@ -591,10 +591,15 @@ printed for them:
   a snapshot first. Every save is gated and its result returned. The
   editor, CodeMirror, is loaded only when it opens, and passes its
   runtime styles this page load's style nonce.
-- **A dossier file saves like a draft, with no gate.** `GET` and
-  `POST /api/draft/dossier/file` read and save one of the person's own
-  dossier files, named by `name`: `scope.md`, `outline.md`,
-  `sections.md` or `steering.md`, and nothing else (`422`). The path
+- **A dossier file saves like a draft, with no gate.**
+  `POST /api/draft/dossier/file` saves one of the person's own dossier
+  files, named by `name`: `scope.md`, `outline.md`, `sections.md` or
+  `steering.md`, and nothing else (`422`). `GET` on the same route reads
+  those four or one of the files the pipeline writes (`evidence.md`,
+  `rejected.md`, `retrieval.md`, `revisions.md`, `README.md`), which the
+  dossier page shows read only; any other name is `422`.
+  `GET /api/draft/dossier/files` lists which of those nine exist,
+  leaving out a symlinked one. The path
   must resolve inside the dossiers folder, under that draft's own
   dossier, and a symlink below the project root is refused with `403`.
   An absent file is `404`, naming the action that creates it (for
