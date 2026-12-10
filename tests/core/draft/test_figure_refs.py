@@ -145,3 +145,8 @@ def test_resolver_reads_each_index_once(figured_paper, monkeypatch):
     resolver.resolve("a2024", "Figure 3")
     resolver.resolve("a2024", "Figure 14")
     assert calls == ["a2024"]
+
+
+def test_a_huge_range_is_capped_before_it_is_built():
+    numbers = [ref["number"] for ref in figure_refs.references("Figures 1-999999999999")]
+    assert numbers == [str(n) for n in range(1, 21)]

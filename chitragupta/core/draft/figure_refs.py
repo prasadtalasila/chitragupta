@@ -37,10 +37,12 @@ class FigureRefs(TypedDict):
     unresolved: list[str]
 
 
-def _between(start: str, end: str) -> list[str] | None:
+def _between(start: str, end: str, budget: int) -> list[str] | None:
+    """The numbers after `start` up to `end`, at most `budget` of them,
+    bounded before they are built: a range's end is untrusted text."""
     if "." in start or "." in end or int(end) <= int(start):
         return None
-    return [str(n) for n in range(int(start) + 1, int(end) + 1)]
+    return [str(n) for n in range(int(start) + 1, min(int(end), int(start) + budget) + 1)]
 
 
 def _items(match: re.Match) -> list[FigureRef]:
@@ -52,12 +54,11 @@ def _items(match: re.Match) -> list[FigureRef]:
         sep = part.group("sep") or ""
         number = part.group("number")
         between = (
-            _between(found[-1]["number"], number)
+            _between(found[-1]["number"], number, _RANGE_CAP - len(found))
             if sep.strip() in ("-", "\u2013") and found
             else None
         )
         if between:
-            between = between[: _RANGE_CAP - len(found)]
             found.extend(FigureRef(number=n, panel=None, raw=f"{head}{n}") for n in between[:-1])
             if between[-1] != number:
                 found.append(FigureRef(number=between[-1], panel=None, raw=f"{head}{between[-1]}"))
