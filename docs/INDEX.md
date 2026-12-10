@@ -27,6 +27,7 @@ that switch.
 | [GENRE.md](GENRE.md) | Which of the twelve skills writes what? How to pick a genre, what each one refuses to do, and why changing an existing draft never goes back through the genre skill |
 | [FIGURE-DRAWER.md](FIGURE-DRAWER.md) | How do I get a figure into a draft? What to ask for, what the `figure-drawer` skill writes, a worked example, and what to do when a figure breaks the PDF |
 | [MANUAL-FIGURE.md](MANUAL-FIGURE.md) | How do I correct a figure with a pen, or add one from a hand sketch? What to photograph, the read-back of your marks, and how unclear marks are handled |
+| [ARTWORK.md](ARTWORK.md) | How do I make a cover or an illustration, repeat it exactly, or refine it from a reference image? The `ai-images` skill, the settings each PNG records, and `--from` and `--ref` |
 | [figure-checks/README.md](figure-checks/README.md) | What does a `figure check` finding mean, and how do I fix it? Every rule in one sentence, then a page per family with a faulty and a fixed figure for each |
 | [VERBATIM-DIGEST.md](VERBATIM-DIGEST.md) | How do I get the papers' own words on a topic into one private study file, and how do I know which sentences in it are not the papers'? The `review-digest` skill and the `review digest` aid |
 | [WRITING-PROCESS.md](WRITING-PROCESS.md) | How do I go from a bare corpus to a finished draft, or a whole book, in order? The step-by-step walkthrough tying the rest of this table together |
