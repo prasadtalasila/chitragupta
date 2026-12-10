@@ -253,7 +253,7 @@ def _add_discover_parser(sub) -> None:
     p_discover.add_argument(
         "--topics",
         action="store_true",
-        help="Every topic label with how many members are kept, rejected or unused",
+        help="Every topic label with how many members are kept or cited, rejected or unused",
     )
     p_discover.add_argument(
         "--limit", type=int, default=20, help="At most this many rows (default 20)"

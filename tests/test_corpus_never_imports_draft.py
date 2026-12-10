@@ -21,7 +21,7 @@ def _imported(path: Path) -> set[str]:
     return names
 
 
-def test_corpus_never_imports_draft_dossier():
+def test_corpus_never_imports_dossier():
     offenders = [
         str(path.relative_to(REPO_ROOT))
         for path in sorted(CORPUS.rglob("*.py"))

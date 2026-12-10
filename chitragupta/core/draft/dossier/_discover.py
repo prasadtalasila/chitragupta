@@ -42,8 +42,9 @@ def _with_paths(rows: list[dict], paths: dict[str, str | None]) -> list[dict]:
     for row in rows:
         if "draft" in row:
             row["path"] = paths.get(row["draft"])
-        for side in ("kept", "rejected"):
-            for entry in row.get(side, []):
+        for side in ("kept", "rejected", "cited"):
+            entries = row.get(side)
+            for entry in entries if isinstance(entries, list) else []:
                 entry["path"] = paths.get(entry["draft"])
     return rows
 
@@ -245,20 +246,25 @@ def _label(topic_set: dict, phrase: str) -> str:
     )
 
 
-def _verdicts(con: sqlite3.Connection) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+def _verdicts(
+    con: sqlite3.Connection,
+) -> tuple[dict[str, list[str]], dict[str, list[str]], dict[str, list[str]]]:
     kept: dict[str, list[str]] = {}
     rejected: dict[str, list[str]] = {}
+    cited: dict[str, list[str]] = {}
     for r in con.execute("SELECT citekey, draft, verdict FROM judgements ORDER BY draft"):
         side = kept if r["verdict"] == "kept" else rejected
         if r["draft"] not in side.setdefault(r["citekey"], []):
             side[r["citekey"]].append(r["draft"])
-    return kept, rejected
+    for r in con.execute("SELECT DISTINCT citekey, draft FROM citations ORDER BY draft"):
+        cited.setdefault(r["citekey"], []).append(r["draft"])
+    return kept, rejected, cited
 
 
 def _topic_rows(con: sqlite3.Connection, phrase: str, known: set[str] | None) -> list[dict]:
     topic_set = _topic_set()
     label = _label(topic_set, phrase)
-    kept, rejected = _verdicts(con)
+    kept, rejected, cited = _verdicts(con)
     rows = []
     for member in _data.members_of(topic_set)[label]:
         key = member["citekey"]
@@ -270,14 +276,17 @@ def _topic_rows(con: sqlite3.Connection, phrase: str, known: set[str] | None) ->
                 "in_ledger": _flag(known, key),
                 "kept": [{"draft": d} for d in kept.get(key, [])],
                 "rejected": [{"draft": d} for d in rejected.get(key, [])],
-                "unused": key not in kept and key not in rejected,
+                "cited": [{"draft": d} for d in cited.get(key, [])],
+                "used": key in kept or key in cited,
+                "unused": key not in kept and key not in rejected and key not in cited,
             }
         )
     return rows
 
 
 def _topics_rows(con: sqlite3.Connection) -> list[dict]:
-    kept, rejected = _verdicts(con)
+    kept, rejected, cited = _verdicts(con)
+    used = kept.keys() | cited.keys()
     rows = []
     for label, members in _data.members_of(_topic_set()).items():
         keys = [m["citekey"] for m in members]
@@ -285,9 +294,9 @@ def _topics_rows(con: sqlite3.Connection) -> list[dict]:
             {
                 "topic": label,
                 "members": len(keys),
-                "kept": sum(1 for k in keys if k in kept),
-                "rejected": sum(1 for k in keys if k in rejected and k not in kept),
-                "unused": sum(1 for k in keys if k not in kept and k not in rejected),
+                "kept": sum(1 for k in keys if k in used),
+                "rejected": sum(1 for k in keys if k in rejected and k not in used),
+                "unused": sum(1 for k in keys if k not in used and k not in rejected),
             }
         )
     return rows

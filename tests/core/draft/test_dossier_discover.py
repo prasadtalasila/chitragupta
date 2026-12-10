@@ -248,3 +248,25 @@ def test_topic_returns_every_member_despite_limit(project):
     topic = next(t for t in _topic_set() if t["label"] == "digital twin")
     got = build_dossier_discover(topic="digital twin", limit=1)
     assert len(got["rows"]) == len(topic["members"])
+
+
+def _strip_evidence(key):
+    for path in config.DOSSIERS_DIR.rglob("*.md"):
+        blocks = path.read_text(encoding="utf-8").split("\n## ")
+        kept = [b for i, b in enumerate(blocks) if not b.lstrip("## ").startswith(f"`{key}`")]
+        lines = "\n## ".join(kept).splitlines(keepends=True)
+        path.write_text("".join(ln for ln in lines if key not in ln), encoding="utf-8")
+
+
+def test_topics_counts_cited_member_as_kept(project):
+    key = "sample_std_interop_2021"
+    before = next(r for r in build_dossier_discover(topics=True)["rows"] if r["topic"] == "topic-1")
+    _strip_evidence(key)
+    view = build_dossier_discover(topic="topic-1")
+    row = next(r for r in view["rows"] if r["citekey"] == key)
+    assert row["kept"] == [] and row["rejected"] == []
+    assert row["cited"]
+    assert row["used"] and not row["unused"]
+    after = next(r for r in build_dossier_discover(topics=True)["rows"] if r["topic"] == "topic-1")
+    assert after["kept"] == before["kept"]
+    assert after["kept"] + after["rejected"] + after["unused"] == after["members"]

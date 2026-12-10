@@ -52,7 +52,7 @@ def _contested(row: dict) -> Iterator[str]:
 def _topic(row: dict) -> Iterator[str]:
     sides = [
         f"{side} in {', '.join(e['draft'] for e in row[side])}"
-        for side in ("kept", "rejected")
+        for side in ("kept", "rejected", "cited")
         if row[side]
     ]
     state = "; ".join(sides) or "unused"

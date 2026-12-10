@@ -209,7 +209,7 @@ none of the chain below. [GENRE.md](GENRE.md) says what each produces.
 The layer's code lives in `chitragupta/core/draft/`, its front ends in
 `chitragupta/cli/draft/`, and `chitragupta/draft.py` is its one entry
 point. It reads `core.corpus.discover`'s data helpers for topic
-membership, and the corpus layer never imports its dossier code.
+membership, and the corpus layer never reads a dossier.
 
 Each skill retrieves from the corpus layer, drafts into
 `content/drafts/`, then runs the same chain on its own output:
