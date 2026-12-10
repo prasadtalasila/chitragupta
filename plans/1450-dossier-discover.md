@@ -1,6 +1,9 @@
 # Dossier discover: questions across every draft
 
-Status: **plan.** Written 2026-12-10 for #1450. Not yet built.
+Status: **plan, in progress.** Written 2026-12-10 for #1450. Tasks 1-3
+are built on branch `1450-dossier-discover`. Amended 2026-12-10: the
+owner added the two webapp follow-ups (Tasks 7 and 8), and Task 6 gained
+the all-topics summary that Task 8 reads.
 
 **Written for** whoever builds #1450. **Assumed:**
 [docs/DOSSIER.md](../docs/DOSSIER.md) for the dossier's files,
@@ -17,7 +20,9 @@ MCP front end. Both are later and separate.
 **Goal:** one read-only verb, `draft dossier discover`, that answers
 questions across every dossier: where a paper is used, why it was kept
 or rejected in each draft, what a draft depends on, which papers the
-drafts disagree on, and how a topic's papers were used.
+drafts disagree on, and how a topic's papers were used. The webapp
+shows it in three places: Corpus › Papers › Usage, a Usage pane beside
+each paper in the reader, and a Drafts column in Topics › Table.
 
 **Architecture:** each call parses every dossier and draft with the
 existing parsers, loads the rows into an in-memory SQLite database with
@@ -43,6 +48,44 @@ decisions in "Two changes from the issue" below.
 2. **One verb, `dossier discover`, not `context`, `why` and `find`.**
    It lines up with `corpus discover` (next section), so one skill
    teaches one shape for both.
+3. **No `--since` or `--depth`.** The comment proposed them to bound
+   output size. `--limit` bounds it already, and every view is one hop
+   (a paper's drafts, or a draft's papers), so a depth has nothing to
+   walk. Add them when a view needs them.
+
+## Rulings made during the build
+
+1. `--topic` (and now `--topics`) arrive whole in Task 6, so every
+   earlier commit works on its own.
+2. `docs/APPROVAL-MODEL.md`'s "45 read" becomes "46 read" wherever it
+   occurs; `main` moved the lines.
+3. Tests that need a ledger build it with `tests/_ledger_items.py`,
+   from the sample bib's citekeys and titles only.
+4. Citations come from the citation gate's own extractor, because the
+   section parser misses `\citep{}`.
+5. A dossier whose draft is missing reports a gap.
+6. Contested means kept somewhere and rejected somewhere, the same draft
+   included; `across_drafts` is true when some keeping draft differs
+   from some rejecting draft.
+7. The skill bench is run by the controller after the code tasks.
+8. Plan review, 2026-12-10: approved with changes, all applied here,
+   then approved. Two changes fix code already built: a test key
+   outside the sample bib (Task 3) and a placeholder key (Task 4).
+9. **Limits.** `paper`, `draft`, `contested` and `find` honour
+   `--limit` (default 20), and the payload carries `truncated: bool` so
+   a cut list never looks complete. `topics` ignores `--limit` and
+   returns every label. `topic` returns every member of the one topic.
+10. **Draft paths.** Every row that names a draft carries `path`, the
+    draft file relative to the project
+    (`content/drafts/dt-overview/survey.md`, or `.tex`), so the webapp
+    links to `/drafts/<path>` without guessing an extension. `path` is
+    `null` when the draft file is missing (Ruling 5); `topics` rows name
+    no draft and have no `path`. The webapp then shows the draft name
+    without a link.
+11. **Topic labels resolve cheaply.** `--topic` uses only the exact and
+    fuzzy label matchers of `corpus discover`, never the embedding or
+    reranker rungs, so it stays cheap and works without `enrich`. A
+    label that matches nothing is refused with the five closest labels.
 
 ## The topic graph and dossier discovery: how they differ
 
@@ -232,8 +275,10 @@ every edit, so a stored copy would only add staleness.
   `ledger.read_connection()` for `--title`.
 - Produces:
   - `DossierDiscoverPayload(Envelope, results.Noted)` with keys `view:
-    str` (`paper`, `draft`, `contested`, `find` or `topic`), `rows:
-    list[dict]`, `gaps: list[dict]`, `drafts_read: int`.
+    str` (`paper`, `draft`, `contested`, `find`; Task 6 adds `topic`
+    and `topics`), `rows: list[dict]`, `gaps: list[dict]`,
+    `drafts_read: int`, `truncated: bool` (Ruling 9). Every row names
+    its draft by `draft` (dossier key) and `path` (Ruling 10).
   - `build_dossier_discover(query: str | None = None, *, paper: str |
     None = None, title: str | None = None, draft: str | None = None,
     contested: bool = False, topic: str | None = None, limit: int = 20)
@@ -249,7 +294,7 @@ every edit, so a stored copy would only add staleness.
     - `contested=True`: citekeys kept in one draft or section and
       rejected in another, with both reasons.
     - `query=<text>`: the `find` view, over `search()`.
-    - `topic=`: Task 6.
+    - `topic=` and `topics=`: added by Task 6, not here (Ruling 1).
 
 - [ ] **Step 1: Write the failing tests:**
   - `test_paper_view_lists_each_draft`: `paper="sample_dt_sync_2023"`
@@ -265,8 +310,17 @@ every edit, so a stored copy would only add staleness.
   - `test_title_resolves_through_ledger`: one title word unique to a
     sample paper resolves to its citekey; a word matching none raises
     `NotFound` whose hint names `retrieve search`.
-  - `test_unknown_paper_hints_find`: `paper` with a key in no dossier
-    raises `NotFound` whose hint names `dossier discover "<text>"`.
+  - `test_unknown_paper_hints_find`: in the copied project, delete every
+    row for `sample_ml_anomaly_2023` from the evidence and rejected files
+    and its citations from the drafts, then ask for that real key; it
+    raises `NotFound` whose hint names `dossier discover "<text>"`. Never
+    query a key outside the sample bib.
+  - `test_limit_marks_truncated`: `limit=1` on `paper` gives
+    `truncated is True`; the default gives `False`.
+  - `test_rows_carry_draft_path`: the `trust-chapter` row's `path` ends
+    in `.tex`, the survey's in `.md`.
+  - `test_missing_draft_path_is_null`: with the survey's draft file
+    deleted from the copied project, its rows have `path is None`.
   - `test_one_view_only`: `paper` and `contested` together raise
     `UsageRefused`.
   - `test_no_dossiers_is_empty_not_error`: an empty `content/` gives
@@ -289,18 +343,20 @@ every edit, so a stored copy would only add staleness.
 - Modify:
   - `chitragupta/cli/draft/dossier.py`: `_add_discover_parser`; flags
     `query` (positional, optional), `--paper`, `--title`, `--draft`,
-    `--contested`, `--topic`, `--limit`, `--json`; help with one example
-    each.
+    `--contested`, `--limit`, `--json`; help with one example each.
+    No `--topic` here; Task 6 adds it (Ruling 1).
   - `chitragupta/cli/draft/_dossier_reads.py`: `BUILDS`, `RENDERS`,
     `LINES`, `ARGS`, `REFUSALS`.
   - `chitragupta/core/policy/rows.py`: `Row(107, "draft dossier
     discover", 1, **_RD)`, and a `DISPLAY` entry `"draft dossier
-    discover": "query paper title draft contested topic limit"`.
+    discover": "query paper title draft contested limit"`; Task 6
+    adds "topic topics".
   - `chitragupta/webapp/_routes/draft_reads.py`: a `ReadRoute` for
     `/api/draft/dossier/discover`.
   - `chitragupta/webapp/_routes/read_views.py`: its `VIEWS` entry.
   - `tests/feature-parity/test_parity_read.py`: add 107 to
-    `DRAFTING_ROWS`.
+    `DRAFTING_ROWS`, raise its path count, and add row-107 cases to
+    `tests/feature-parity/_parity_cases_read.py`.
   - `frontend/src/corpus/views.ts`: a `CORPUS_VIEWS` entry `{ id:
     "usage", group: "papers", label: "Usage", path: "/corpus/usage",
     kind: "runs", runs: ["GET /api/draft/dossier/discover"] }`, its one
@@ -308,7 +364,7 @@ every edit, so a stored copy would only add staleness.
     screen, not in one draft's steps. `frontend/tests/corpus-screen.test.ts`
     lists the new view.
   - `docs/APPROVAL-MODEL.md`: "45 read" becomes "46 read" at lines 44,
-    211 and 242.
+    214 and 273 (Ruling 2).
 - Test: `tests/cli/draft/test_dossier_discover.py`
 
 **Interfaces:**
@@ -324,7 +380,8 @@ every edit, so a stored copy would only add staleness.
   - `test_cli_text_ends_with_gaps`: text output ends with an `unparsed:`
     line when a gap exists, and has no such line otherwise.
   - `test_policy_allows_discover`: `decide` on `python -P -m
-    chitragupta.draft dossier discover --paper x` under the `read`
+    chitragupta.draft dossier discover --paper sample_dt_sync_2023`
+    under the `read`
     scope answers allow.
 - [ ] **Step 2: Run** `uv run pytest tests/cli/draft/test_dossier_discover.py
   -q`. Expect: FAIL.
@@ -336,6 +393,34 @@ every edit, so a stored copy would only add staleness.
   corpus-screen`. Expect: PASS, including the one-home census.
 - [ ] **Step 5: Commit** `Add draft dossier discover to the CLI, the
   policy and the webapp`.
+
+### Task 4a: Corrections from the plan review (about 2 h)
+
+Runs after Task 4. It brings the Task 3 code already built up to
+Rulings 9 and 10, and removes a test key that is not in the sample bib.
+
+**Files:**
+
+- Modify: `chitragupta/core/draft/dossier/_discover.py`,
+  `chitragupta/cli/draft/_dossier_discover.py` (print "showing first N"
+  when truncated), the regenerated schemas and frontend types
+- Test: `tests/core/draft/test_dossier_discover.py`,
+  `tests/cli/draft/test_dossier_discover.py`
+
+- [ ] **Step 1: Write the failing tests** `test_limit_marks_truncated`,
+  `test_rows_carry_draft_path` and the new `test_unknown_paper_hints_find`
+  (Task 3's list), and remove `sample_zzz_0000` from the test file.
+  Confirm by `grep -rnE "sample_zzz|--paper x\b" tests/` returning
+  nothing.
+- [ ] **Step 2: Run** `uv run pytest tests/core/draft/test_dossier_discover.py
+  -q`. Expect: FAIL on the two new fields.
+- [ ] **Step 3: Implement** `truncated` and `path`; run `uv run python
+  scripts/gen_schemas.py`.
+- [ ] **Step 4: Run** `uv run pytest tests/core/draft tests/cli/draft
+  tests/feature-parity tests/test_schemas_current.py -q -k "discover or
+  parity or schemas"`. Expect: PASS.
+- [ ] **Step 5: Commit** `Mark cut lists and name each draft's file in
+  dossier discover`.
 
 ### Task 5: The `dossier-explorer` skill (about 3 h)
 
@@ -380,20 +465,36 @@ The body holds, in this order:
 - [ ] **Step 3: Run** the same command. Expect: PASS.
 - [ ] **Step 4: Commit** `Add the dossier-explorer skill`.
 
-### Task 6: The topic join, `--topic` (about 2 h)
+### Task 6: The topic join, `--topic` and `--topics` (about 4 h)
 
 **Files:**
 
-- Modify: `chitragupta/core/draft/dossier/_discover.py`
-- Test: `tests/core/draft/test_dossier_discover.py`
+- Modify:
+  - `chitragupta/core/draft/dossier/_discover.py` (`topic` and `topics`
+    parameters; both join the one-view-only refusal and its message)
+  - `chitragupta/cli/draft/dossier.py` and `_dossier_reads.py` `ARGS`
+    (`--topic`, `--topics`)
+  - `chitragupta/core/policy/rows.py` `DISPLAY` (add "topic topics")
+  - `chitragupta/webapp/_routes/draft_reads.py` (the query model and its
+    kwargs) and `read_views.py` (the field list)
+  - the generated schemas and frontend types (`uv run python
+    scripts/gen_schemas.py`)
+  - `tests/feature-parity/_parity_cases_read.py`: row-107 cases for
+    `--topic` and `--topics`
+  - `docs/ARCHITECTURE.md`: the drafting layer now reads
+    `core.corpus.discover`'s data helpers; also correct the count of
+    `_dossier_*.py` modules
+- Test: `tests/core/draft/test_dossier_discover.py`, and a new
+  `tests/test_corpus_never_imports_draft.py`
 
 **Interfaces:**
 
 - Consumes: `members_of()` and `topics_of()` from
-  `chitragupta/core/corpus/discover/_data.py`; the topic-label resolver
-  `corpus discover` uses (`chitragupta/core/corpus/discover/_resolve.py`)
-  and its refusal when `topic_set.json` is missing. Drafting imports
-  corpus; never the reverse.
+  `chitragupta/core/corpus/discover/_data.py`; only the exact and fuzzy
+  label matchers in `chitragupta/core/corpus/discover/_resolve.py`, never
+  `resolve()` itself, which can load an embedding model (Ruling 11); and
+  `corpus discover`'s refusal when `topic_set.json` is missing.
+  Drafting imports corpus; never the reverse.
 - Produces:
   - The `topic` view: one row per member citekey with `score`, the
     drafts that kept it, the drafts that rejected it, and `unused`
@@ -401,6 +502,13 @@ The body holds, in this order:
   - On the `paper` view, a `topics` list per paper from `topics_of()`.
     Topic membership and verdicts stay in separate fields, never
     combined into one score.
+  - A `topics=True` view (CLI `--topics`): one row per topic label with
+    `members`, `kept` (members kept in at least one draft), `rejected`
+    (members rejected somewhere and kept nowhere) and `unused`, as four
+    separate counts. This is what Task 8's column reads.
+  - The `topic` parameter, the `--topic` and `--topics` flags, and the
+    words "topic topics" in the `DISPLAY` entry, all added in this task
+    (Ruling 1).
 
 - [ ] **Step 1: Write the failing tests:**
   - `test_topic_view_uses_sample_topic_set`: on the sample project, a
@@ -411,14 +519,126 @@ The body holds, in this order:
     does.
   - `test_paper_view_lists_topics`: the `paper` view's row for
     `sample_dt_sync_2023` carries its labels from `topics_of()`.
+  - `test_topics_summary_counts`: on the sample project, every label in
+    `topic_set.json` has one row, and for each row `kept + rejected +
+    unused == members`.
+  - `test_topic_unknown_label_refuses_with_closest`: a label matching
+    nothing is refused, naming up to five labels from `topic_set.json`.
+  - `test_topics_ignores_limit`: `topics=True, limit=1` still returns
+    every label.
+  - `test_one_view_only` gains `topic` and `topics`.
+  - `test_corpus_never_imports_draft` (new file): no module under
+    `chitragupta/core/corpus/` imports `chitragupta.core.draft`, checked
+    by parsing each file's imports with `ast`.
 - [ ] **Step 2: Run** `uv run pytest tests/core/draft/test_dossier_discover.py
   -q -k topic`. Expect: FAIL.
 - [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command and `uv run pytest
-  tests/test_import_direction_scan.py -q`. Expect: PASS.
+- [ ] **Step 4: Run** the same command, `uv run pytest
+  tests/test_corpus_never_imports_draft.py tests/feature-parity
+  tests/test_schemas_current.py -q`, and `uv run python
+  scripts/gen_schemas.py` before it. Expect: PASS.
 - [ ] **Step 5: Commit** `Join topic membership to dossier verdicts`.
 
-### Task 7: Docs, bench task, version, local checks (about 4 h plus the bench run)
+### Task 7: A Usage pane beside each paper in the reader (about 4 h)
+
+**Files:**
+
+- Create: `frontend/src/paper/PaperUsage.vue`
+- Modify: `frontend/src/screens/ReaderScreen.vue`. The second half of
+  its `SplitPane` gets a two-tab strip, `Outline | Usage`, owned by the
+  reader; `SplitPane.vue` and `split.ts` stay two-pane and unchanged.
+  `Usage` renders `PaperUsage` for the open citekey.
+- Test: `frontend/tests/paper-usage.test.ts`
+
+**Interfaces:**
+
+- Consumes: `GET /api/draft/dossier/discover` with `paper=<citekey>`
+  (Task 4), through the generated client and types under
+  `frontend/src/api/generated/`. The route's one home stays Corpus ›
+  Papers › Usage. The census in `workspace-catalogue.test.ts` counts
+  only the declared registries, never a component's fetch, so this pane
+  leaves it unchanged.
+- Produces: a pane listing, per row, the draft, the verdict, the claim
+  or reason, and the sections citing the paper; each draft links to
+  `/drafts/<path>` from the row's `path` (Ruling 10). When the payload's
+  `truncated` is true, a line says "Showing the first N; see all in
+  Usage". Below the list, a link to `/corpus/usage`. The pane asks with
+  `limit=100`.
+
+The pane computes nothing. It displays the payload's rows in the order
+given. It fetches only when the pane is shown, and again when the
+citekey changes while the Usage tab is chosen.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `renders one row per draft from the payload`: a mocked payload with
+    two rows for `sample_std_interop_2021` (kept and rejected in
+    `dt-overview/survey`) renders two rows, each with its verdict word.
+  - `says when no draft uses the paper`: `rows: []` renders "Not used in
+    any draft".
+  - `shows the gap count when the answer is incomplete`: a payload with
+    two gaps renders "2 dossier blocks could not be read".
+  - `refetches when the citekey changes`: changing the route's citekey
+    issues a second request with the new `paper`.
+  - `fetches nothing until the Usage tab is chosen`.
+  - `links each draft by its path`: a `.tex` row links to its `.tex`
+    path; a row with `path: null` shows the draft name with no link.
+  - `says when the list is cut`: `truncated: true` renders the "Showing
+    the first" line.
+- [ ] **Step 2: Run** `npm --prefix frontend test -- paper-usage`.
+  Expect: FAIL.
+- [ ] **Step 3: Implement** `PaperUsage.vue` and the `Outline | Usage`
+  tab strip. Use the
+  existing table and empty-state components the reader already uses.
+- [ ] **Step 4: Run** `npm --prefix frontend test -- paper-usage reader
+  paper-reader`, plus the frontend lint and typecheck scripts. Expect:
+  PASS.
+- [ ] **Step 5: Commit** `Show where a paper is used beside it in the
+  reader`.
+
+### Task 8: A Drafts column in Topics › Table (about 3 h)
+
+**Files:**
+
+- Modify: `frontend/src/stores/topics.ts` (`Column` gains `"drafts"`;
+  the store fetches the summary once, as it fetches the graph, and keeps
+  it apart from the graph's numbers), `frontend/src/topics/rows.ts` (the
+  `KEYS` record and the label lookup), `frontend/src/topics/TopicsTable.vue`
+  (the column)
+- Test: `frontend/tests/topics-rows.test.ts`,
+  `frontend/tests/topics-store.test.ts` and
+  `frontend/tests/topics-screen.test.ts`, extended
+
+**Interfaces:**
+
+- Consumes: Task 6's `topics=True` view: one row per label with
+  `members`, `kept`, `rejected` and `unused`.
+- Produces: a sortable `Drafts` column showing `kept · rejected ·
+  unused` as three numbers, joined to each topic row by its label, the
+  same keyed lookup `rows.ts` already does for the Groups cut. A topic
+  missing from the summary shows an em dash and sorts last in either
+  direction. The column never
+  merges with the overlap or semantic numbers, and the browser derives
+  no count.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `shows kept, rejected and unused per topic`: with a mocked summary,
+    the row for a sample label shows its three numbers.
+  - `shows a dash when the summary lacks a topic`.
+  - `shows the table without the column when the summary request
+    fails`: a refused summary leaves the rest of the table as it was.
+  - `sorts by kept`: clicking the header orders rows by `kept`, dashes
+    last.
+  - `ignores the edge family`: switching Edges between overlap and
+    semantic leaves every Drafts cell unchanged.
+- [ ] **Step 2: Run** `npm --prefix frontend test -- topics`. Expect:
+  FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** the same command and the frontend lint and
+  typecheck scripts. Expect: PASS.
+- [ ] **Step 5: Commit** `Show how the drafts used each topic's
+  papers`.
+
+### Task 9: Docs, bench task, version, local checks (about 4 h plus the bench run)
 
 **Files:**
 
@@ -429,7 +649,12 @@ The body holds, in this order:
   - `docs/CLI.md`: the verb's entry and its webapp route row.
   - `docs/FEATURES.md`: a row.
   - `docs/TOPIC-DISCOVERY.md`: one paragraph pointing to `--topic` and
-    stating the one-way dependency.
+    `--topics`, and stating the one-way dependency.
+  - `docs/web/EXPLORE.md`: the Usage view, the reader's Usage pane and
+    the Topics › Table Drafts column.
+  - `docs/DOSSIER.md`'s timing note: measure one `--topics` call and one
+    `--paper` call through the webapp on the owner's project, and record
+    both next to the 1 s revisit threshold.
   - `bench/skill_bench_tasks.py`: a `TIER2_TASKS["dossier-explorer"]`
     task. Seed it by copying the sample project and making the
     disagreement as in Task 3, then ask 10 questions; the expected
@@ -452,9 +677,10 @@ The body holds, in this order:
 
 ## Self-review
 
-- **Coverage:** every view, approval row, webapp route, skill, bench
-  task and topic join from the issue and this plan's decisions has a
-  task. ChromaDB and MCP are out of scope, as stated at the top.
+- **Coverage:** every view, approval row, webapp route and place, skill,
+  bench task and topic join from the issue, this plan's decisions and
+  the owner's follow-ups has a task. ChromaDB and MCP are out of scope,
+  as stated at the top.
 - **Names:** `build_dossier_discover`, `Collected`, `open_index`,
   `search` and Row 107 are spelled the same in every task.
 - **Proportion:** signatures, test names and values only; no function

@@ -25,6 +25,7 @@ came from.
 - [The feature roadmap](#-the-feature-roadmap)
 - [Topic discovery](#-topic-discovery)
 - [A local wiki builder, read under GPL-3.0](#-a-local-wiki-builder-read-under-gpl-30)
+- [A local knowledge graph, read under AGPL-3.0](#-a-local-knowledge-graph-read-under-agpl-30)
 - [Image generation](#-image-generation)
 - [The rule on borrowing](#-the-rule-on-borrowing)
 
@@ -574,6 +575,58 @@ here only so that a later reader does not credit them upstream by
 association. Capping passages per paper, which one of them uses, is
 already credited above to OpenScholar.
 
+## 🗂 A local knowledge graph, read under AGPL-3.0
+
+- **[basicmachines-co/basic-memory](https://github.com/basicmachines-co/basic-memory)**:
+  a local-first memory for LLM agents. It stores plain Markdown notes
+  with typed observations and relations, indexes them in SQLite with
+  full-text and vector search, and serves them through MCP tools. Its
+  README and documentation pages were read on **2026-12-10**, at commit
+  **`ad3694e01e547f50ec50cec477b377933471f281`** (2026-12-08). Its
+  source code was not read.
+
+Its licence is **AGPL-3.0**, so the llm_wiki rule above applies
+unchanged: **no file, function, prompt string, identifier set or
+documentation paragraph moves between the two projects**, and every
+mechanism below is a concept reimplemented here from scratch.
+
+The comparison that led here is
+[#1450](https://github.com/prasadtalasila/chitragupta/issues/1450).
+Its finding was about scope. A dossier is a memory of **one** draft,
+and no surface answered questions across drafts: where a paper is
+used, and why one draft kept it while another rejected it.
+
+Mechanisms taken **as concept only**:
+
+| Upstream mechanism | Taken here as | Where it is |
+| --- | --- | --- |
+| Markdown files stay the source of truth; the index is derived from them | `draft dossier discover` parses every dossier and draft into an in-memory SQLite with FTS5 on each call, then discards it | Building; [#1450](https://github.com/prasadtalasila/chitragupta/issues/1450) |
+| Typed relations between notes | Kept, rejected and cited, read from the dossier's existing `evidence.md`, `rejected.md` and the draft's citations; no new syntax | Building; #1450 |
+| Building context by following a note's relations | The `--paper` and `--draft` views, one hop across every draft | Building; #1450 |
+| MCP tools marked read-only or destructive | Read-only dossier tools for harnesses without hooks | Not built; [#901](https://github.com/prasadtalasila/chitragupta/issues/901) |
+
+Two of those are **inversions**. Upstream keeps its index on disk and
+runs a file watcher to keep it current. Here the index is rebuilt on
+every call: 23 dossiers parse in 0.039 s, so a stored copy would add
+staleness, a lock and a rebuild step to save 40 ms. Upstream folds
+every relation into one graph and one ranking. Here topic membership
+(what the corpus says) and a draft's verdict (what a writer decided)
+are never merged into one score, for the same reason the topic graph
+keeps its two edge families apart.
+
+*Not taken, deliberately.*
+
+- **Its observation and relation syntax.** Adopting it would mean
+  rewriting the dossier format every parser and skill reads, or keeping
+  a generated second copy that drifts.
+- **Document and conversation import, and cloud sync.** Both break the
+  invariant that a `.bib` export is the only entrance to the corpus
+  ([SOUL.md](../SOUL.md)).
+- **Write tools served over MCP.** They are a second write path that
+  the citation gate does not guard ([HARNESS.md](HARNESS.md)).
+- **Vector search on by default.** Embeddings stay in the optional
+  `enrich` extra, so the default install keeps working without torch.
+
 ## 🖼 Image generation
 
 Two upstreams behind the `ai-images` skill and its `gen.py`
@@ -605,9 +658,9 @@ Stated once, because it is the same rule the pipeline applies to drafts:
 
 **Attribute the idea, and never copy the text.** Where an upstream is
 permissively licensed the adaptation is still written from scratch, and
-where it is not, as with `academic-research-skills` (CC-BY-NC 4.0) and
-`llm_wiki` (GPL-3.0), only the concept is taken and the entry above
-says so explicitly. The rule held
+where it is not, as with `academic-research-skills` (CC-BY-NC 4.0),
+`llm_wiki` (GPL-3.0) and `basic-memory` (AGPL-3.0), only the concept is
+taken and the entry above says so explicitly. The rule held
 when it was tested: copying from two permissively-licensed upstreams was
 offered for the feature roadmap and declined, at a measured cost of
 about one PR. That is
