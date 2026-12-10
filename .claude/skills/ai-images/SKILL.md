@@ -1,6 +1,6 @@
 ---
 name: ai-images
-description: Generates one image from a text prompt with FLUX.2 klein 4B (Apache-2.0, ungated) on this machine's GPU -- runs a script in the project's `.venv-full` that takes the prompt and a model and writes a PNG, and installs the `images` extra there first if it is missing. Triggers when the user asks to generate, draw, render or make an image, picture, illustration, cover or title artwork from a prompt, or to try another diffusers model on the same prompt. For a figure inside a draft, use figure-drawer instead, since that is a TikZ picture and not a generated one. Writes no draft and cites nothing, and a generated image is never evidence for a claim.
+description: Generates one image from a text prompt, and optionally reference images, with FLUX.2 klein 4B (Apache-2.0, ungated) on this machine's GPU -- runs a script in the project's `.venv-full` that takes the prompt and a model and writes a PNG, and installs the `images` extra there first if it is missing. Triggers when the user asks to generate, draw, render or make an image, picture, illustration, cover or title artwork from a prompt or from reference images, or to try another diffusers model on the same prompt. For a figure inside a draft, use figure-drawer instead, since that is a TikZ picture and not a generated one. Writes no draft and cites nothing, and a generated image is never evidence for a claim.
 tags: [images, flux, diffusion]
 ---
 
@@ -60,7 +60,11 @@ echo, or a commit.
    outside every tracked directory, and never `content/` or `papers/`:
    a generated image is not a draft, and a committed one is rarely
    wanted. `--seed N` repeats a result; without it the seed is random
-   and the last line prints it. `--model <hub id>` or `$AI_IMAGES_MODEL`
+   and the last line prints it; the PNG's `generation-settings` text field
+   records every setting that repeats it. Each `--ref <path>`
+   (repeatable) is an image the model keeps a subject or style from;
+   to refine, pass the output back with an edit prompt. References
+   outweigh the prompt. `--model <hub id>` or `$AI_IMAGES_MODEL`
    picks another diffusers model. *Done when* the last line starts
    `saved` and names a file that exists.
 4. **Show it.** Open the PNG with whatever your harness offers for

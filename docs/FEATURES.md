@@ -203,7 +203,7 @@ drafting chain. Asking in ordinary words selects one
 | `agenda-reviser` | repairs the unattended findings a review agenda found | (one item at a time) |
 | `book-assembler` | one LaTeX book from accepted units | [WRITE-A-BOOK.md](WRITE-A-BOOK.md) |
 | `figure-drawer` | one TikZ figure and its ASCII twin, for a draft | [FIGURE-DRAWER.md](FIGURE-DRAWER.md) |
-| `ai-images` | one PNG from a text prompt, made on your GPU with FLUX.2 klein 4B (Apache-2.0); no draft, no citekey | someone who wants a picture, such as a cover; the weights download once into the Hugging Face cache |
+| `ai-images` | one PNG from a text prompt, and optionally reference images to keep a subject or style from or to refine, made on your GPU with FLUX.2 klein 4B (Apache-2.0); no draft, no citekey | someone who wants a picture, such as a cover; the weights download once into the Hugging Face cache |
 
 The rule that saves the most money is never to re-run a genre skill to
 change a draft that exists

@@ -1,4 +1,6 @@
+import hashlib
 import importlib.util
+import json
 import sys
 import types
 from pathlib import Path
@@ -32,6 +34,7 @@ class FakeGenerator:
 
 def fake_torch(cuda=True, mps=False):
     return types.SimpleNamespace(
+        __version__="2.14.1",
         bfloat16="bf16",
         Generator=FakeGenerator,
         cuda=types.SimpleNamespace(is_available=lambda: cuda),
@@ -40,8 +43,35 @@ def fake_torch(cuda=True, mps=False):
 
 
 class FakeImage:
-    def save(self, path):
+    saved_info = None
+
+    def save(self, path, pnginfo=None):
+        FakeImage.saved_info = pnginfo
         Path(path).write_bytes(b"png")
+
+
+class FakePngInfo:
+    def __init__(self):
+        self.text = {}
+
+    def add_text(self, key, value):
+        self.text[key] = value
+
+
+class FakeRef:
+    def __init__(self, path):
+        self.path = path
+        self.mode = None
+
+    def convert(self, mode):
+        self.mode = mode
+        return self
+
+
+def fake_pil():
+    image = types.SimpleNamespace(open=FakeRef)
+    png = types.SimpleNamespace(PngInfo=FakePngInfo)
+    return types.SimpleNamespace(Image=image, PngImagePlugin=png)
 
 
 class FakePipe:
@@ -65,8 +95,17 @@ class FakePipe:
 @pytest.fixture(name="stand_ins")
 def _stand_ins(monkeypatch):
     FakePipe.loaded, FakePipe.called = {}, {}
+    FakeImage.saved_info = None
+    pil = fake_pil()
     monkeypatch.setitem(sys.modules, "torch", fake_torch())
-    monkeypatch.setitem(sys.modules, "diffusers", types.SimpleNamespace(DiffusionPipeline=FakePipe))
+    monkeypatch.setitem(
+        sys.modules,
+        "diffusers",
+        types.SimpleNamespace(DiffusionPipeline=FakePipe, __version__="0.39.0"),
+    )
+    monkeypatch.setitem(sys.modules, "PIL", pil)
+    monkeypatch.setitem(sys.modules, "PIL.Image", pil.Image)
+    monkeypatch.setitem(sys.modules, "PIL.PngImagePlugin", pil.PngImagePlugin)
 
 
 class TestParseArgs:
@@ -75,6 +114,13 @@ class TestParseArgs:
         args = gen.parse_args(["a lighthouse"])
         assert (args.prompt, args.model, args.out) == ("a lighthouse", KLEIN, Path("ai-image.png"))
         assert (args.seed, args.steps, args.width, args.height) == (None, None, 1024, 1024)
+        assert args.ref == []
+
+    def test_ref_repeats(self):
+        assert gen.parse_args(["x", "--ref", "a.png", "--ref", "b.png"]).ref == [
+            Path("a.png"),
+            Path("b.png"),
+        ]
 
     def test_the_environment_picks_the_model(self, monkeypatch):
         monkeypatch.setenv("AI_IMAGES_MODEL", "some/model")
@@ -141,3 +187,54 @@ class TestMain:
         seed = FakePipe.called["generator"].seed
         assert 0 <= seed < 2**32
         assert f"seed {seed})" in capsys.readouterr().out
+
+    def test_without_ref_the_call_gets_no_image(self, tmp_path):
+        gen.main(["p", "--out", str(tmp_path / "x.png"), "--seed", "1"])
+        assert "image" not in FakePipe.called
+
+    def test_each_ref_is_passed_as_an_rgb_reference_image(self, tmp_path):
+        refs = [tmp_path / "a.png", tmp_path / "b.png"]
+        for ref in refs:
+            ref.write_bytes(ref.name.encode())
+        gen.main(
+            [
+                "p",
+                "--out",
+                str(tmp_path / "x.png"),
+                "--seed",
+                "1",
+                "--ref",
+                str(refs[0]),
+                "--ref",
+                str(refs[1]),
+            ]
+        )
+        images = FakePipe.called["image"]
+        assert [image.path for image in images] == refs
+        assert {image.mode for image in images} == {"RGB"}
+
+    def test_a_missing_ref_stops_before_the_model_loads(self, tmp_path):
+        with pytest.raises(SystemExit) as refused:
+            gen.main(["p", "--out", str(tmp_path / "x.png"), "--ref", str(tmp_path / "nope.png")])
+        assert "nope.png" in str(refused.value)
+        assert not FakePipe.loaded
+
+    def test_the_png_records_everything_needed_to_repeat_it(self, tmp_path):
+        ref = tmp_path / "a.png"
+        ref.write_bytes(b"reference")
+        gen.main(["a prompt", "--out", str(tmp_path / "x.png"), "--seed", "9", "--ref", str(ref)])
+        settings = json.loads(FakeImage.saved_info.text["generation-settings"])
+        assert settings == {
+            "prompt": "a prompt",
+            "model": KLEIN,
+            "seed": 9,
+            "width": 1024,
+            "height": 1024,
+            "num_inference_steps": 4,
+            "guidance_scale": 1.0,
+            "refs": [
+                {"path": str(ref.resolve()), "sha256": hashlib.sha256(b"reference").hexdigest()}
+            ],
+            "diffusers": "0.39.0",
+            "torch": "2.14.1",
+        }
