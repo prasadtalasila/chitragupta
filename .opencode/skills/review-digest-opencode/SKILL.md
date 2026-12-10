@@ -178,19 +178,24 @@ argument fields, so those parts of steps 0, 4, 6 and 14 do not apply.
    and need nothing before them
    (`.claude/skills-common/references/digest-copying.md` §4): a whole
    paragraph beats three sentences from three places. Aim for two or
-   more papers per point. For each kept source, list its figures:
+   more papers per point. Place each figure a theme's
+   `figures (<theme>):` lines name directly after the run that names
+   it; list them with:
 
    ```bash
-   python -m chitragupta.draft figures <citekey>
+   python -m chitragupta.draft figures --draft content/drafts/<topic>/<name>.md --section "<theme>"
    ```
 
-   Keep a crop where a figure says what a paragraph circles around
+   A run naming a figure with no such line (`not indexed`,
+   `unresolved:`) is repaired as `docs/VERBATIM-DIGEST.md`'s
+   `dangling-reference` row says. You may add a crop where a figure says
+   what a paragraph circles around
    (`.claude/skills-common/references/digest-copying.md` §3). None of
    this is a precondition: a corpus parsed without `docling_images` has
    no crops, the command says so, you note it to the user in one line,
    and the digest goes on from the prose alone. Never run the
    enrichment stage yourself to change that. Done when every theme has
-   its passages and every kept source's figures were listed.
+   its passages and every referenced figure is placed or repaired.
 
 5. **Find the disagreements.** Where two papers say opposite things,
    both will be copied, each under its own citation, and a `see`

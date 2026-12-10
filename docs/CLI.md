@@ -1200,6 +1200,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--genre GENRE` | `init` | Required: `survey`, `thesis-chapter`, `textbook-chapter`, `tutorial`, `deep-research`, `digest`, `research-paper` (which also gets a `paper.md`) |
 | `--outline` | `init` | Also create `outline.md`. Opt-in |
 | `--style-from SPEC` | `init` | Learn the writing style from example papers (`collection "<name>"` or a comma-separated citekey list): writes `style.md` unless one exists, adds a `- style:` line to `scope.md`, and fills an unset `language:` from the papers' dialect. Refused for the `digest` genre |
+| `--figure-conventions` | `init` | Opt in to figure conventions: writes `figure-conventions.md` unless one exists and a `- figure-conventions: on` line in `scope.md`. Safe on an existing dossier. Refused, writing nothing, unless the genre (as `scope.md` records it, else `--genre`) is `survey`, `thesis-chapter` or `textbook-chapter` ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)) |
 | `--all` | `status` | Report every dossier. Mutually exclusive with a draft path |
 | `--json` | `status`, `versions`, `apply-renames`, `sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `list` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
 | `--from SPEC` | `style` | The example papers: `collection "<name>"` or a comma-separated citekey list |
@@ -1312,6 +1313,18 @@ venv. [RETRIEVAL.md](RETRIEVAL.md) has the ranking details.
 not enough to judge a source. Nothing is obliged to call it
 ([REJECTION.md](REJECTION.md) has why a mandatory first pass was
 withdrawn).
+
+Under each search hit and each evidence window, a `figures:` line names
+the source figures that text references (`Fig. 3`, `Figs. 5 and 6`,
+`Figures 2-4`, `FIGURE 7`, `Fig. 4(b)`, `Fig. 14.3`), as the cite
+strings of `draft figures`: `figures: Figure 3 of [@<citekey>], p.7`. A
+passage hit adds those of the next paragraph, marked `(next paragraph)`.
+A number no caption carries follows as `unresolved:`; the line reads
+`none referenced`, or `not indexed (run enrich --stages docling)` when
+the paper has no figure index. Under `--json` it is `figures` (and
+`figures_next`) on each hit, and `passage_figures`, one per window, on
+`evidence`. The skills copy it into `evidence.md`
+([DOSSIER.md](DOSSIER.md#-evidencemds-claimquote-contract-a2)).
 
 | Flag | Applies to | Default | What it does |
 | --- | --- | --- | --- |
@@ -1739,11 +1752,13 @@ while grounding a claim about it.
 ```bash
 chitragupta draft figures smith2024
 chitragupta draft figures smith2024 --json
+chitragupta draft figures --draft content/drafts/survey.md --section "2. Layers"
 ```
 
 | Command | Does | Exit |
 | --- | --- | --- |
 | `<citekey> [--json]` | list that paper's figures | 1 if the citekey isn't in the ledger, or its figure index names an image outside `content/docling/`; **0** otherwise |
+| `--draft DRAFT --section "<heading>" [--json]` | list the figures the section's kept evidence names in `figures (<heading>):` lines, across papers, each with its `citekey`, and as `unmatched:` any cite no index record carries | **0**, an unknown section included; 2 unless exactly one of a citekey or `--draft` with `--section` is given |
 
 **Consider, never replicate.** Having a paper in your library grants no
 right to reproduce its figures; the `cite` string is what belongs in a

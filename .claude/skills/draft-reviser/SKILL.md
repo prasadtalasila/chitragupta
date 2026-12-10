@@ -261,7 +261,8 @@ Done when every change is an edit inside its section.
 Update only what actually changed:
 
 - `evidence.md` -- new kept citekeys, in the block shape
-  `.claude/skills-common/references/genre-steps.md` §5 gives
+  `.claude/skills-common/references/genre-steps.md` §5 gives, with any
+  `figures (<section>):` line it names from what you re-retrieved
 - `rejected.md` -- anything newly retrieved and turned down, with a
   reason worth reading later: later revisions trust this file rather
   than re-judge it (`docs/REJECTION.md`)
