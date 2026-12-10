@@ -35,8 +35,9 @@ pick another passage.
 
 A digest typesets every equation it carries, exactly as a book chapter
 does (`docs/WRITING-STANDARDS.md` §12, mapped form). A source equation
-sits in the sidecar as its own passage with `"label": "formula"` and
-LaTeX text, between the paragraphs around it:
+sits in the sidecar (`python -m chitragupta.draft paper <citekey>
+--json`) as its own passage with `"label": "formula"` and LaTeX text,
+between the paragraphs around it:
 
 ```text
 formula | C _ { h } \frac { d T _ { h } } { d t } = H _ { h } \cdot V _ { h } \cdot I _ { h } - ...

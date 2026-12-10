@@ -111,6 +111,7 @@ def test_a_chain_refused_on_the_whole_line_stays_refused(tree):
         "cat content/parsed/k.passages.json 2>&1 | grep -v -w -F 'x'",
         "cat content/parsed/k.passages.json | wc -l",
         f"{PY}.draft paper k | grep -n -i -C 2 'twin'",
+        'python -m chitragupta.draft paper k --json | grep -n -i -C 2 "digital twin"',
     ],
 )
 def test_a_grep_or_wc_trailer_after_a_read_allows(tree, scope, line):
