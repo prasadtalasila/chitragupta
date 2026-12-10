@@ -2,7 +2,8 @@ import asyncio
 import json
 
 from chitragupta.core import security_log
-from chitragupta.webapp.agent.adapter import Withdrawn
+from chitragupta.core.policy.actions import WriteFile
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 from tests.webapp.agent.test_session import _drained, _patch, _request, made  # noqa: F401
 
 
@@ -97,3 +98,33 @@ def test_an_error_building_the_log_event_leaves_the_card(made, monkeypatch):  # 
 
     asyncio.run(body())
     assert list(found.pending) == ["r1"]
+
+
+def _edit(request, path):
+    action = WriteFile(path)
+    return ApprovalRequest(request, f"call-{request}", None, "Edit", {}, action, (action,))
+
+
+def test_a_conversation_answer_holds_the_next_edit_and_logs_who_answered(made):  # noqa: F811
+    found, adapter = made
+    draft, scope_md = "content/drafts/digest/dta/digest.md", "content/dossiers/digest/dta/scope.md"
+
+    async def body():
+        await found.start()
+        found.scope_file.bind(draft)
+        adapter.queue.put_nowait(_edit("r1", scope_md))
+        await _drained(adapter)
+        await found.answer("r1", "conversation")
+        adapter.queue.put_nowait(_edit("r2", scope_md))
+        await _drained(adapter)
+
+    asyncio.run(body())
+    assert [answer[:2] for answer in adapter.answers] == [("r1", True), ("r2", True)]
+    assert [event["kind"] for event in found.buffer] == ["approval", "answered"]
+    logged = [(e["event"], e["id"], e.get("answer"), e.get("by")) for e in _events(found)]
+    assert logged == [
+        ("decision", "call-r1", None, None),
+        ("answer", "call-r1", "conversation", "person"),
+        ("decision", "call-r2", None, None),
+        ("answer", "call-r2", "conversation", "grant"),
+    ]

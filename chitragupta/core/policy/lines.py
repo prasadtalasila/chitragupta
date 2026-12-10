@@ -217,11 +217,14 @@ def entry(words: tuple[str, ...]) -> tuple[str, ...] | None:
 
 # A shell read line is spelled so that a POSIX shell, PowerShell and shlex
 # agree on every word: bare words of these characters, or wholly quoted
-# ones holding no quote, backslash, backtick, dollar or non-ASCII. A path
-# word also holds no glob, comma or tilde, which PowerShell would expand.
+# ones holding no quote, backtick, dollar or non-ASCII, and a backslash
+# only before `|`, `(`, `)` or `.`, which all three keep as written; a
+# dollar only in single quotes, where all three keep it too. A path word
+# also holds no glob, comma, tilde, dollar or backslash.
 _BARE = r"[A-Za-z0-9._/-]+"
-_TEXT = r"[^'\"\\`$\x00-\x1f\x7f-\U0010ffff]*"
-_WORD = re.compile(rf"{_BARE}|'{_TEXT}'|\"{_TEXT}\"")
+_TEXT = r"(?:[^'\"\\`$\x00-\x1f\x7f-\U0010ffff]|\\[|().])*"
+_SINGLE = r"(?:[^'\"\\`\x00-\x1f\x7f-\U0010ffff]|\\[|().])*"
+_WORD = re.compile(rf"{_BARE}|'{_SINGLE}'|\"{_TEXT}\"")
 _SPELLED = re.compile(rf"[ \t]*(?:{_WORD.pattern})(?:[ \t]+(?:{_WORD.pattern}))*[ \t]*")
 _PATH = re.compile(r"[A-Za-z0-9._/ -]+")
 _NUMBER = re.compile(r"[0-9]+")
@@ -229,18 +232,23 @@ _SED_SCRIPT = re.compile(r"[0-9]+(,[0-9]+)?p")
 _ANY = re.compile(r".*", re.DOTALL)
 
 _SEARCH = (
-    frozenset({"-n", "-i", "-l", "-c", "-w", "-F"}),
+    frozenset({"-n", "-i", "-l", "-c", "-w", "-F", "-r", "-R"}),
     {"-e": _ANY, "-C": _NUMBER, "-A": _NUMBER, "-B": _NUMBER, "-m": _NUMBER, "--glob": _ANY},
 )
 _READERS: dict[str, tuple[frozenset[str], dict[str, re.Pattern[str]]]] = {
     "cat": (frozenset(), {}),
     "head": (frozenset(), {"-n": _NUMBER}),
     "tail": (frozenset(), {"-n": _NUMBER}),
-    "ls": (frozenset({"-l", "-a", "-1"}), {}),
+    "ls": (frozenset(), {}),
     "sed": (frozenset({"-n"}), {}),
+    "wc": (frozenset({"-l", "-w", "-c", "-m"}), {}),
     "grep": _SEARCH,
 }
 
+# Letters a program takes bundled in one word, as `ls -laR`.
+# A grep bundle must recurse, so `-in` stays refused as before.
+_BUNDLED = {"ls": frozenset("la1thSrdFR"), "grep": frozenset("rRnilwF")}
+_MUST_BUNDLE = {"grep": frozenset("rR")}
 _GREPS = frozenset({"grep", "egrep", "fgrep"})
 _RECURSIVE = ("--recursive", "--dereference-recursive", "--directories")
 
@@ -253,6 +261,12 @@ def _spelled(line: str) -> list[str] | None:
     return [word[1:-1] if word[0] in "'\"" else word for word in words]
 
 
+def _bundled(program: str, option: str) -> bool:
+    letters = set(option[1:])
+    needed = _MUST_BUNDLE.get(program, letters)
+    return bool(letters & needed) and letters <= _BUNDLED.get(program, frozenset())
+
+
 # Options come first and alone, so a shell that stops at the first operand
 # (BSD getopt, POSIXLY_CORRECT) reads the same options as one that does not.
 def _options(program: str, words: list[str]) -> tuple[list[str], set[str]] | None:
@@ -263,7 +277,7 @@ def _options(program: str, words: list[str]) -> tuple[list[str], set[str]] | Non
         option = words[at]
         if option in valued and at + 1 < len(words) and valued[option].fullmatch(words[at + 1]):
             at += 2
-        elif option in flags:
+        elif option in flags or _bundled(program, option):
             at += 1
         else:
             return None

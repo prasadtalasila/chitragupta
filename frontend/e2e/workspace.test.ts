@@ -2,9 +2,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Page } from "puppeteer-core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type App, atWidth, FIREFOX, hasHorizontalScroll, launch, seriousViolations, textOf } from "./harness";
+import { type Hold, holdResponses, logRoutes, routesSeen } from "./page-checks";
 import { cliJson } from "./reads";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
@@ -12,6 +13,7 @@ const SURVEY = "content/drafts/dt-overview/survey.md";
 const TUTORIAL = "content/drafts/dt-overview/staleness-tutorial.md";
 const OVERVIEW = "sample_dt_overview_2024";
 const UNKNOWN = "sample_ml_anomaly_2023";
+const START = "#/drafts/dt-overview/survey";
 const READ = '[data-read-side] [data-read]';
 const TOOLBAR = '[role="toolbar"][aria-label="Draft"]';
 const ADDED = "A sentence the person added in the webapp.";
@@ -25,6 +27,12 @@ async function modeIs(page: Page, want: string): Promise<void> {
   await page.waitForFunction((name) => document.querySelector("[data-document]")?.getAttribute("data-mode") === name, {}, want);
 }
 
+function withLinks(project: string): void {
+  const path = join(project, SURVEY);
+  const text = readFileSync(path, "utf8");
+  if (!text.includes("(#nowhere)")) writeFileSync(path, `${text}\nSee [the gaps](#gaps) and [nowhere](#nowhere).\n`);
+}
+
 async function pressModeKey(page: Page): Promise<void> {
   await page.keyboard.down("Control");
   await page.keyboard.down("Shift");
@@ -36,11 +44,28 @@ async function pressModeKey(page: Page): Promise<void> {
 describe("the draft workspace, on a copy of the sample project", () => {
   let app: App;
   let page: Page;
+  let hold: Hold | null = null;
 
   beforeAll(async () => {
-    app = await launch({ sample: true, papers: PAPERS, start: "#/drafts/dt-overview/survey" });
+    app = await launch({ sample: true, papers: PAPERS, start: START });
     page = app.page;
+    await logRoutes(page);
     await page.waitForSelector(`${READ} h1`);
+  });
+
+  beforeEach(async () => {
+    await atWidth(page, 1440, "wide");
+    await page.evaluate((start) => {
+      localStorage.clear();
+      location.hash = start;
+    }, START);
+    await page.reload();
+    await page.waitForSelector(`${READ} h1`);
+  });
+
+  afterEach(async () => {
+    await hold?.release();
+    hold = null;
   });
 
   afterAll(() => app?.close());
@@ -80,52 +105,50 @@ describe("the draft workspace, on a copy of the sample project", () => {
   });
 
   it("follows a link to a heading of the draft in Read, keeping the route, and ignores one to no heading", async () => {
-    const path = join(app.project, SURVEY);
-    writeFileSync(path, `${readFileSync(path, "utf8")}\nSee [the gaps](#gaps) and [nowhere](#nowhere).\n`);
-    await page.evaluateOnNewDocument(() => {
-      const seen: string[] = [];
-      (window as unknown as { routeLog: string[] }).routeLog = seen;
-      const note = (kind: string) => seen.push(`${Math.round(performance.now())} ${kind} ${location.hash} ${(new Error().stack ?? "").split("\n").slice(2, 5).join(" < ")}`);
-      for (const name of ["pushState", "replaceState"] as const) {
-        const real = history[name].bind(history);
-        history[name] = (...args: Parameters<History["pushState"]>) => {
-          real(...args);
-          note(name);
-        };
-      }
-      addEventListener("hashchange", () => note("hashchange"));
-      addEventListener("click", (event) => note(`click ${(event.target as Element).outerHTML.slice(0, 60)} prevented=${event.defaultPrevented}`));
-    });
+    withLinks(app.project);
     await page.reload();
     await page.waitForSelector(`${READ} a[href="#gaps"]`);
     const route = await page.evaluate(() => location.hash);
     await page.click(`${READ} a[href="#gaps"]`);
     await page.waitForFunction(() => document.activeElement?.textContent === "5. Gaps");
+    await page.waitForSelector(READ);
     const scrolled = await page.$eval(READ, (pane) => pane.scrollTop);
     expect(scrolled).toBeGreaterThan(0);
     await page.$eval(`${READ} a[href="#nowhere"]`, (link) => (link as HTMLElement).click());
     await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
-    const left = await page.evaluate((read) => (document.querySelector(read) ? null : `${location.hash} screen=${document.querySelector("[data-screen]")?.getAttribute("data-screen")} main=${document.querySelector("main")?.textContent?.slice(0, 200)} :: ${(window as unknown as { routeLog: string[] }).routeLog.join(" || ")}`), READ);
-    expect(left).toBeNull();
+    expect(await page.evaluate(() => location.hash), await routesSeen(page)).toBe(route);
+    await page.waitForSelector(READ);
     expect(await page.$eval(READ, (pane) => [location.hash, pane.scrollTop])).toEqual([route, scrolled]);
   });
 
   it.skipIf(FIREFOX)("keeps the followed heading focused when the ledger's titles arrive after it", async () => {
-    const cdp = await page.createCDPSession();
-    const held: string[] = [];
-    cdp.on("Fetch.requestPaused", (event: { requestId: string }) => held.push(event.requestId));
-    await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*/api/corpus/ledger*", requestStage: "Response" }] });
+    withLinks(app.project);
+    const paused = (hold = await holdResponses(page, "*/api/corpus/ledger*"));
     await page.reload();
     await page.waitForSelector(`${READ} a[href="#gaps"]`);
     await page.click(`${READ} a[href="#gaps"]`);
     await page.waitForFunction(() => document.activeElement?.textContent === "5. Gaps");
     await new Promise((done) => setTimeout(done, 200));
-    expect(held.length).toBeGreaterThan(0);
-    await Promise.all(held.map((requestId) => cdp.send("Fetch.continueRequest", { requestId })));
-    await cdp.send("Fetch.disable");
-    await cdp.detach();
+    expect(paused.held.length).toBeGreaterThan(0);
+    await paused.release();
     await page.waitForFunction((key) => document.querySelector(`[data-citekey="${key}"] .draft-cite-tip`)?.textContent !== key, {}, OVERVIEW);
     expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("5. Gaps");
+  });
+
+  it.skipIf(FIREFOX)("keeps the route when a link the ledger's titles redrew away is followed", async () => {
+    withLinks(app.project);
+    const paused = (hold = await holdResponses(page, "*/api/corpus/ledger*"));
+    await page.reload();
+    const stale = (await page.waitForSelector(`${READ} a[href="#nowhere"]`))!;
+    const route = await page.evaluate(() => location.hash);
+    await vi.waitFor(() => expect(paused.held.length).toBeGreaterThan(0));
+    await paused.release();
+    await page.waitForFunction((key) => document.querySelector(`[data-citekey="${key}"] .draft-cite-tip`)?.textContent !== key, {}, OVERVIEW);
+    expect(await stale.evaluate((link) => link.isConnected)).toBe(false);
+    await stale.evaluate((link) => (link as HTMLElement).click());
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+    expect(await page.evaluate(() => location.hash), await routesSeen(page)).toBe(route);
+    await page.waitForSelector(READ);
   });
 
   it("puts Edit and Read side by side at 1440px, as tabs at 1024px, and disables it where the halves do not fit", async () => {
@@ -179,7 +202,6 @@ describe("the draft workspace, on a copy of the sample project", () => {
   });
 
   it(`switches Read and Edit with Ctrl+Shift+E${FIREFOX ? ", over Firefox's own binding" : ""}, and Esc in Edit with nothing unsaved goes back to Read`, async () => {
-    await page.waitForSelector(`${READ} h1`);
     await page.click(`${READ} h1`);
     await pressModeKey(page);
     await modeIs(page, "edit");
@@ -187,6 +209,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
     await modeIs(page, "read");
     await pressModeKey(page);
     await modeIs(page, "edit");
+    await page.waitForSelector("[data-edit-side] .cm-content");
     await page.click("[data-edit-side] .cm-content");
     await page.keyboard.press("Escape");
     await modeIs(page, "read");

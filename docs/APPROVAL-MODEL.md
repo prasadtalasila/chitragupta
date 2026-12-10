@@ -46,9 +46,12 @@ For you, that means:
   `--help`; and, once you hand it a draft, the writes that keep that
   draft. In a terminal, the writes that keep any draft it names.
 - **It asks for everything else:** another program, a write outside
-  the bound draft, an unlisted command, a line with a pipe or redirect,
-  a sign-off. The webapp shows a card in the Agent pane; a terminal
-  shows the harness's own prompt.
+  the bound draft, an unlisted command, a line with a pipe or redirect
+  (but an allowed line followed only by `2>&1`, a read piped into
+  `head`, `tail`, `wc -l` or a read-only `grep`, and a chain of
+  allowed commands), a sign-off. The
+  webapp shows a card in the Agent pane; a terminal shows the
+  harness's own prompt.
 - **It is refused, whatever you click:** `corpus sync`, `enrich`,
   `init`, `install`, `webapp`, `draft dossier skeleton`, the network,
   writes to the bibliography, `papers/`, the ledger and the agent's own
@@ -78,7 +81,7 @@ why it asks ("first write to this draft", "outside the draft",
 - Only *Once* or *Deny* is offered for a read outside the project, or
   a search outside the search roots;
   an unknown or MCP tool, Claude Code's `Glob` and `Grep` included; a
-  line that is neither one plain command nor a sequence of reads; a
+  line that is neither one plain command nor a chain the rules allow; a
   draft command naming another draft, since a grant on its words would
   cover every draft; a sign-off; a mode that asks every time; and a
   line that could print the environment.
@@ -171,7 +174,7 @@ OpenCode's `callID`), which joins one call's events:
 | `event` | Written by | Fields |
 | --- | --- | --- |
 | `decision` | the terminal hook, outside a webapp session; the webapp's server, inside one | `surface` (`terminal` or `webapp`), `harness`, `session`, `mode` (`strict`), `scope`, `cwd`, `call` (`tool`, then `line`, `path` or `paths`, and `truncated` past 4 KiB), `verdict`, `reason`, `row`, `offered` (the card's answers), `message`, `ms` |
-| `answer` | the webapp, when a card is answered | `answer`: `once`, `draft`, `conversation`, `deny`, or `closed` for a card withdrawn or open when the conversation ended; `by` |
+| `answer` | the webapp, when a card is answered, or when an earlier *For this conversation* answer covers a call with no card | `answer`: `once`, `draft`, `conversation`, `deny`, or `closed` for a card withdrawn or open when the conversation ended; `by`: `person`, or `grant` for a call the earlier answer covered |
 | `ran` | Claude Code's `PostToolUse` hook, in the terminal | `harness`, `session`. A terminal *ask* followed by `ran` was approved at the prompt; one without was declined |
 | `hook_failed` | the terminal hook, on a crash or at its deadline | `harness`, `error`, `traceback` (the deadline's is the stack it waited in), `ms` |
 
@@ -221,6 +224,33 @@ line gets:
   answers it before reading anything else. Any other word on the line,
   a path or another option, gives the line the verdict it had without
   `--help`; an always-denied command stays denied.
+- **allow** for a line that would be *allow* without a trailing bare
+  `2>&1`, a write included, since the redirect cuts nothing short.
+- **allow** for a read that would be *allow* without one piped trailer:
+  a `| head` or `| tail` with `-n <number>`, `-<number>` or nothing; a
+  `| wc -l`; or a `| grep` with only `-i`, `-n`, `-c`, `-v`, `-w`, `-F`
+  and `-E` (alone or bundled) and `-C`, `-A`, `-B` or `-m` with a
+  number, then one pattern, quoted as a read line's words are or bare,
+  never starting with `-` once its quotes are gone (grep would read
+  `'--file=x'` as an option);
+  each after an optional `2>&1` (`python -P -m chitragupta.draft paper
+  <citekey> | grep -n -i -C 2 "phrase"`). Only a line that writes
+  nothing and files nothing under the scope counts: a write the pipe
+  cuts short would still exit 0. So a plain read line, `--help`, or a chitragupta
+  command none of whose write rows can hold: a row selected by a flag
+  holds when the line carries the flag, `figure sync`'s write holds
+  unless the line carries `--check` and no `--`, and every other
+  write row, `draft render`'s among them, holds. The always-filing aids
+  (`review provenance`, `review agenda`, `review digest`) count as
+  writes under every scope but `read`, where they file nothing.
+  Anything else after it, a redirect to a file, a second pipe or
+  another program, leaves the line not plain, as does a trailer on a
+  line that asks without it; a line *deny* without its trailer is
+  *deny* with it.
+- **allow**, under every scope, for Claude Code's `Agent`, `TodoWrite`
+  and `Skill` tools, as `known_tool`. `AskUserQuestion` is allowed only
+  by the terminal hook, where Claude Code shows the question itself; the
+  webapp does not show it, so there it asks as an unknown tool.
 - **deny** for [the always-denied list](#the-always-denied-list),
   under any scope.
 - **ask** for the rest: another chitragupta command or mode, the
@@ -228,8 +258,9 @@ line gets:
   (below); a line that is not one plain chitragupta command (a pipe,
   `$(...)`, a redirect, an assignment such as
   `CHITRAGUPTA_WRITE_SCOPE_FILE=... python -m ...`, another program),
-  except a plain read line and a sequence of reads; and a file write
-  outside the scope.
+  except a plain read line, a chain, a line followed by one trailer and
+  a line allowed once its `~/` paths are expanded (all below); and a
+  file write outside the scope.
 
 **Write flags turn *allow* into *ask*.** A word that selects a write
 mode the scope does not list asks: the option, any abbreviation of it
@@ -255,15 +286,21 @@ reason is the strongest asking one, in any order of calls: a mode that
 asks every time; then an unknown tool, a read outside the roots or a
 line that is not plain; then the rest.
 
-**A sequence of reads.** Plain commands joined only by `;` or `&&`,
-every one but the last a plain read the read rule allows, are judged as
-calls of one request. `ls content/drafts; ls content/dossiers` is
-allowed; `ls content; make test` offers *For this conversation* with
-the grant for `make test`. Any other sequence asks once as a line that
-is not plain, since a `cd`, a link or a written file would move what a
-later read reaches. So does a sequence ending in a chitragupta command
-that asks, since its one-shot entry matches only the one command it
-was written for.
+**A chain.** Plain commands joined only by `;` or `&&`, each perhaps
+with one trailer as above and never split inside quotes, are judged one
+by one under the same scope, after the whole line has passed the deny
+rules. Every part *allow*, and every part but the last writing and
+filing nothing, allows the line: `python -P -m chitragupta.draft gate
+<draft> && python -P -m chitragupta.review digest <draft>`. A part that
+is *deny* denies the line. Otherwise, when every part but the last is a
+plain read the read rule allows, they are judged as calls of one
+request: `ls content; make test` offers *For this conversation* with the
+grant for `make test`. Any other chain asks once as a line that is not
+plain, with no grant, since a `cd`, a link or a written file would move
+what a later part reaches. So does a chain ending in a chitragupta
+command that asks, since its one-shot entry matches only the one
+command it was written for. A redirect to a file, `|`, `||` or `&`
+between parts is never a chain.
 
 ### The read rule
 
@@ -311,23 +348,55 @@ path:
 | --- | --- |
 | `cat` | none |
 | `head`, `tail` | `-n <number>` |
-| `ls` | `-l`, `-a`, `-1` |
+| `ls` | any of `l`, `a`, `1`, `t`, `h`, `S`, `r`, `d`, `F`, alone or bundled (`-la`, `-ltr`); `R` too, as a search (below) |
 | `sed` | `-n`, then one script `<n>p` or `<n>,<m>p` |
-| `grep` | `-n`, `-i`, `-l`, `-c`, `-w`, `-F`; `-e <pattern>`, `--glob <pattern>`; `-C`, `-A`, `-B`, `-m` with a number. The pattern comes first unless `-e` gives it; files only |
+| `wc` | `-l`, `-w`, `-c`, `-m` |
+| `grep` | `-n`, `-i`, `-l`, `-c`, `-w`, `-F`; `-r`, `-R` as a search (below); `-e <pattern>`, `--glob <pattern>`; `-C`, `-A`, `-B`, `-m` with a number. The pattern comes first unless `-e` gives it; files only |
 
 Each word reads alike in a POSIX shell, zsh and PowerShell: bare
 (letters, digits, `.`, `_`, `/`, `-`), or wholly in single or double
-quotes holding printable ASCII without a quote, backslash, backtick or
-`$`. A path holds no glob character, comma, tilde or non-ASCII letter;
-an absolute Windows path never counts. Anything else (`sed -i`, `ls
--R`, `wc`, an option after a path, a combined `-in`, no path) asks as
-another program's line.
+quotes holding printable ASCII without a quote or backtick, and a
+backslash only in `\|`, `\(`, `\)` or `\.` (`grep -n "a\|b"`), which
+all three shells pass as written. A `$` counts only in single quotes
+(`grep -n 'a$'`), where all three keep it literal. A path holds no glob character,
+comma, tilde, backslash or non-ASCII letter; an absolute Windows path
+never counts. Anything else (`sed -i`, `wc -L`, an option after a path, a
+combined `-in`, no path) asks as another program's line. A `$` in
+double quotes or unquoted is refused before this rule, as an expansion,
+and so is any `$` on a line with a trailer; any `$` on a recursive
+search is refused as `scope_file`, since the search rules read it as a
+start they cannot place.
 
-**A search is never a read.** `rg`, `rgrep`, a `grep` with a recursive
-option (`-r`, `-R`, `-d`, `--recursive` in any spelling) and a `grep`
-naming a directory ask once only, as a read outside the roots: a
-recursive search can follow a link planted under `content/` to files
-outside it.
+**A path from the home directory.** A word that starts with an unquoted,
+unescaped `~/` is read as the person's home directory followed by the
+rest, as the shell expands it, and the line is judged again with that
+absolute path: `cat ~/git/proj/content/drafts/a.md` is *allow* when the
+project is `~/git/proj`, under every rule above and below, links and
+private directories included. Only an *allow* or a *deny* of that
+judgement counts; anything else keeps the verdict of the line as
+written. `~` alone, `~user/...`, `~+`, `~-`, `$HOME/...`,
+`${HOME}/...`, a `~` inside a word, a quoted `'~/x'` or `"~/x"`, an
+escaped `\~/x` and a `~/` directly after `;`, `|`, `>` or `=` with no
+space between are not expanded and keep the verdict they had; nor is any
+`~/` when the home is unknown or its path holds a character a bare word
+may not.
+
+**A search is a read only inside the search roots.** An `ls` with `R`
+among its letters, or a `grep` with `-r` or `-R` alone or bundled with
+letters of `rRnilwF` (`-rn`, `-rnw`), that is otherwise a plain read
+line is *allow* when every path it names is inside
+`content/` or a skill directory and the tree under each, walked with
+hidden names and links, stays inside the project, holds no secret file
+and no file with a second hard link, and has at most 10,000 entries.
+Any other recursive search asks once only, as a read outside the
+roots: `rg`, `rgrep`, a bundle with any other letter (`grep -rnE`) or a
+long recursive option, a `grep` naming a directory, a search from the root
+or `docs/`, and one whose tree follows a link out of the project. A
+search that reaches a private directory is refused, as below, and so
+is a bundle holding `c` or `C` (`grep -rc`, `grep -rnC2`), as `moved`,
+since the directory-change rule reads `-c` as `-C`. The tree
+is walked when the line is judged: a tree changed between judging and
+running is not checked again.
 
 ### The draft scope's rows
 
@@ -428,7 +497,13 @@ links, `~`, `$HOME` and the expanded home.
   A line that could print the environment without naming it (`env`
   alone, `printenv`, `set`, `export -p`, `declare -x`, `compgen`, `ps
   e`, `/proc/<pid>/environ`, `os.environ`, `process.env`, PowerShell's
-  `env:`) asks every time, with no answer for the conversation.
+  `env:`) asks every time, with no answer for the conversation. A
+  quoted phrase is not a program: on a line where every program reads
+  its words as data (`cat`, `head`, `tail`, `ls`, `grep`, `wc`, `echo`,
+  or `python -m chitragupta.<layer>`), the
+  `ps` in `"(PS is an objective)"` is not `ps`. A double-quoted word
+  holding a `$`, backtick or backslash is never read so, nor is any word
+  under `sh -c`, `python -c`, `awk` or another program that runs one.
 - **A word at or above a private directory**, in any position, after
   any program: `~`, `$HOME`, `~/.local/share`, `~/.config`, `/`, the
   directory holding the scope directory, `..` from the root. An

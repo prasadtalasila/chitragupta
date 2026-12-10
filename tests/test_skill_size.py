@@ -57,7 +57,9 @@ BUDGET = {
     ),
     "figure-drawer": (7_500, None),
     "review-digest": (
-        17_500,
+        18_000,
+        "#1448: +500 to name draft paper for reading and finding a source's "
+        "passages, in place of the raw sidecar path. "
         "#1393: +500 for the one line saying a digest takes no arc and no "
         "argument framing from survey-writer's steps. "
         "#1091: deduplicated, then the six passages #1173 cut restored; the rest is "

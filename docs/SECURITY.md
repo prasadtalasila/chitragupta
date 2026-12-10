@@ -591,10 +591,15 @@ printed for them:
   a snapshot first. Every save is gated and its result returned. The
   editor, CodeMirror, is loaded only when it opens, and passes its
   runtime styles this page load's style nonce.
-- **A dossier file saves like a draft, with no gate.** `GET` and
-  `POST /api/draft/dossier/file` read and save one of the person's own
-  dossier files, named by `name`: `scope.md`, `outline.md`,
-  `sections.md` or `steering.md`, and nothing else (`422`). The path
+- **A dossier file saves like a draft, with no gate.**
+  `POST /api/draft/dossier/file` saves one of the person's own dossier
+  files, named by `name`: `scope.md`, `outline.md`, `sections.md` or
+  `steering.md`, and nothing else (`422`). `GET` on the same route reads
+  those four or one of the files the pipeline writes (`evidence.md`,
+  `rejected.md`, `retrieval.md`, `revisions.md`, `README.md`), which the
+  dossier page shows read only; any other name is `422`.
+  `GET /api/draft/dossier/files` lists which of those nine exist,
+  leaving out a symlinked one. The path
   must resolve inside the dossiers folder, under that draft's own
   dossier, and a symlink below the project root is refused with `403`.
   An absent file is `404`, naming the action that creates it (for
@@ -760,10 +765,12 @@ printed for them:
   plugin and the server both refuse writes to the root's
   `opencode.json` and `opencode.jsonc`, whatever is answered.
 - **Some harmless searches are refused.** A recursive search inside
-  the project (`rg x content`, `grep -r x content/drafts`, `find
+  the project (`rg x content`, `grep -rnE x content/drafts`, `find
   content`) asks for one call only, since nothing private is under the
-  root. The approval policy still refuses a recursive search on a line
-  that changes directory, any line naming a search program it cannot
+  root; only a plain `ls -R` or `grep -r` over `content/` or a skill
+  directory whose tree stays in the project is allowed. The approval
+  policy still refuses a recursive search on a line that changes
+  directory, any line naming a search program it cannot
   place (`which rg`, `watch rg x content/drafts`), and a shell line
   naming a draft file named like one (`cat content/drafts/tree.md`),
   under every harness. This over-denial is accepted by the owner's

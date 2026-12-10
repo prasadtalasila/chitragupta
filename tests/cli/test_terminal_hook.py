@@ -56,6 +56,23 @@ def test_claude_bash_allow(project, monkeypatch, capsys):
     assert decision["permissionDecision"] == "allow"
 
 
+@pytest.mark.parametrize(
+    "tool, tool_input",
+    [
+        ("AskUserQuestion", {"questions": []}),
+        ("Bash", {"command": "ls -la content/ 2>&1 | head -30"}),
+        ("Bash", {"command": "ls -lR content"}),
+        ("Bash", {"command": "ls -la content; wc -l content/a.md"}),
+        ("Bash", {"command": "cat content/a.md | grep -n -i -C 2 'twin'"}),
+    ],
+)
+def test_claude_question_and_content_listing_allow(project, monkeypatch, capsys, tool, tool_input):
+    (project / "content").mkdir()
+    code, out, _ = run(monkeypatch, capsys, "claude", {"tool_name": tool, "tool_input": tool_input})
+    assert code == 0
+    assert json.loads(out)["hookSpecificOutput"]["permissionDecision"] == "allow"
+
+
 def test_claude_pass_prints_nothing(project, monkeypatch, capsys):
     monkeypatch.setattr(terminal, "answer", lambda *a: terminal.Answer("pass", ""))
     code, out, err = run(
@@ -472,6 +489,12 @@ def test_opencode_task_is_refused_in_a_webapp_session(project, tmp_path, monkeyp
     code, out, _ = run(monkeypatch, capsys, "opencode", TASK)
     assert code == 0
     assert json.loads(out) == {"deny": True, "message": opencode_calls.NO_SUBAGENT}
+
+
+def test_claude_question_passes_in_a_webapp_session(project, tmp_path, monkeypatch, capsys):
+    webapp_session(tmp_path, monkeypatch)
+    payload = {"tool_name": "AskUserQuestion", "tool_input": {"questions": []}}
+    assert run(monkeypatch, capsys, "claude", payload) == (0, "", "")
 
 
 SKILL = {"tool": "skill", "args": {"name": "customize-opencode"}}

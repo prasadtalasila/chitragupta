@@ -239,7 +239,7 @@ def test_with_no_codex_dir_its_files_are_ordinary(layout):
     layout = replace(layout, codex_home=None)
     decision = decide(ReadFile(str(Path("content", "a.md"))), READ, layout)
     assert _shape(decision) == ("allow", "read_root")
-    assert _shape(decide(Command("wc -c 0123456789abcdef"), READ, layout)) == (
+    assert _shape(decide(Command("md5sum 0123456789abcdef"), READ, layout)) == (
         "ask",
         "other_program",
     )
@@ -315,7 +315,7 @@ def test_a_chain_asks_with_its_strongest_reason_and_every_parts_grant(layout):
         "ln -s papers content/x; cat content/x/a.pdf",
         "touch content/a; ls content",
         "cat /elsewhere/README.md; ls content",
-        "python -m chitragupta.draft gate content/drafts/rag/survey.md; ls content",
+        "python -m chitragupta.draft render content/drafts/rag/survey.md; ls content",
     ],
 )
 def test_a_chain_with_anything_but_an_allowed_read_before_its_last_command_stays_unplain(
@@ -355,4 +355,4 @@ def test_a_chain_beside_another_call_joins_its_grants(layout):
 
 
 def test_a_pipe_still_asks_once_only(layout):
-    assert _shape(_chain(layout, "ls content | head")) == ("ask", "not_plain")
+    assert _shape(_chain(layout, "ls content | sort")) == ("ask", "not_plain")

@@ -38,12 +38,14 @@ build stage.** Before the first retrieval, read
 `.claude/skills-common/references/genre-steps.md` §1: what the corpus
 holds, and why those are the user's to run.
 
-You copy from `content/parsed/<citekey>.passages.json`, the Docling
-sidecar: reading-ordered text, never memory. Its `formula` passages are
-the source's equations. A source with no sidecar cannot be checked: do
-not copy from `content/parsed/<citekey>.txt`, whose text has no reading
-order. Tell the user which cited sources lack one and that `chitragupta
-enrich --stages docling` (the user's to run, never yours) gives them one.
+You copy from a source's Docling sidecar, never memory: `python -m
+chitragupta.draft paper <citekey> --json` prints its passages in reading
+order (a `\uXXXX` is the character it names), and `... --json | grep -n
+-i -C 2 "<phrase>"` finds one. Its `formula` passages are the source's
+equations. One whose `source` is not `docling` cannot be checked: never
+copy its unordered text. Tell the user which cited sources lack a
+sidecar and that `chitragupta enrich --stages docling` (the user's to
+run, never yours) gives them one.
 
 **If the ledger is empty, stop.** Check before anything else:
 
@@ -149,8 +151,9 @@ argument fields, so those parts of steps 0, 4, 6 and 14 do not apply.
    python -m chitragupta.draft retrieve search "<query>" --k 15 --log content/drafts/<topic>/<name>.md
    ```
 
-   Then read the candidates' sidecar text. Done when every theme's
-   query has run, each with `--log`.
+   Then read each candidate with `python -m chitragupta.draft paper
+   <citekey> --json`. Done when every theme's query has run, each with
+   `--log`.
 
 2. **Score every candidate, and record its main passages as
    `quote:` lines.** Before your first `evidence.md` block, read

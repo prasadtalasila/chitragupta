@@ -10,7 +10,7 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
-from chitragupta.core.policy import homes, lines, private
+from chitragupta.core.policy import homes, lines, private, spelling
 
 PASSWORD = "OPENCODE_SERVER_PASSWORD"
 ROOT_CONFIGS = ("opencode.json", "opencode.jsonc")
@@ -324,12 +324,13 @@ def prints_environment(line: str) -> bool:
     """Whether the line could print the environment, the password with it."""
     if any(_ENVIRONMENT_TEXT.search(text.casefold()) for text in lines.spellings(line)):
         return True
-    for program, args in lines.programs(line):
+    placed = spelling.programs_line(line)
+    for program, args in lines.programs(placed):
         if program in _ENVIRONMENT_PROGRAMS:
             return True
         if program == "ps" and _ps_environment(args):
             return True
-    return any("env" in found for found in lines.bare_prefixes(line))
+    return any("env" in found for found in lines.bare_prefixes(placed))
 
 
 # The shell glob rule's test, in every position: braces, a variable, `~`, a

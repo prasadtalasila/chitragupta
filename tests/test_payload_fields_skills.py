@@ -64,6 +64,12 @@ AGENDA_RECHECK_PATHS = (
     "objective_new",
     "objective_after",
 )
+DIGESTS = (
+    ".claude/skills/review-digest/SKILL.md",
+    ".agents/skills/review-digest/SKILL.md",
+    ".opencode/skills/review-digest-opencode/SKILL.md",
+)
+DIGEST_COPYING = ".claude/skills-common/references/digest-copying.md"
 REPAIR_PROSE = ".claude/skills/agenda-reviser/references/repair-prose.md"
 REPAIR_MISSING = ".claude/skills/agenda-reviser/references/repair-missing-citekey.md"
 REPAIR_VERBATIM = ".claude/skills/agenda-reviser/references/repair-verbatim-run.md"
@@ -118,6 +124,9 @@ ROWS = (
     Row(REPAIR_VERBATIM, "review agenda", "items[].detail.verbatim_id", REPORT),
     *(Row(REPAIR_VERBATIM, "review verbatim scan", p) for p in VERBATIM_FINDING_PATHS),
     *(Row(RE_GROUNDING, "draft dossier status", p) for p in DOSSIER_PATHS),
+    *(Row(r, "draft paper", p) for r in DIGESTS for p in ("source", "passages[].label")),
+    *(Row(r, "draft paper", "passages[].text") for r in DIGESTS),
+    Row(DIGEST_COPYING, "draft paper", "passages[].label"),
     Row(DIGEST_REPAIR, "review digest", "resolved[].id", RECHECK),
     Row(DIGEST_REPAIR, "review digest", "new", RECHECK),
     Row(DIGEST_REPAIR, "review digest", "fell", RECHECK),

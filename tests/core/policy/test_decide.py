@@ -162,7 +162,7 @@ def test_network_tools_deny(layout, tool):
 @pytest.mark.parametrize(
     "line",
     [
-        f"{PY}.draft gate a.md | head",
+        f"{PY}.draft gate a.md | sort",
         f"{PY}.draft gate a.md && ls",
         f"{PY}.draft gate a.md; ls",
         f"{PY}.draft gate a.md > out.txt",

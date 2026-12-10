@@ -110,3 +110,16 @@ class Decision:
     @property
     def answers(self) -> tuple[cards.Answer, ...]:
         return cards.answers(self.grants, self.bind) if self.verdict == "ask" else ()
+
+
+def allow(reason: cards.Reason, row: int | None = None) -> Decision:
+    return Decision("allow", reason, row=row)
+
+
+def deny(reason: cards.Reason, word: str = "") -> Decision:
+    return Decision("deny", reason, message=cards.message(reason, word))
+
+
+def ask(reason: cards.Reason, grant: tuple[str, ...] | None = None, row=None) -> Decision:
+    card = " ".join(filter(None, (cards.why(reason), cards.ROW_NOTES.get(row))))
+    return Decision("ask", reason, card=card, grant=grant, row=row)
