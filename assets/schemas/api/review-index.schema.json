@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/review-index",
+  "title": "ReviewIndex",
+  "type": "object",
+  "properties": {
+    "drafts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ReviewCount"
+      }
+    }
+  },
+  "required": [
+    "drafts"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "ReviewCount": {
+      "title": "ReviewCount",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "reports": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "draft",
+        "reports"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

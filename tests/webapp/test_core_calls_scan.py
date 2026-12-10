@@ -28,6 +28,7 @@ SAVED = "inside _save, which the draft save runs only on the executor"
 DOSSIER_SAVED = (
     "inside _list, _read or _save, which the dossier-file routes run only on the executor"
 )
+REVIEW_FILES = "inside _files or _index, which the review-file routes run only on the executor"
 VERBS = "reads which verb a builder is registered under, in memory, and no project file"
 
 REGISTER = {
@@ -90,6 +91,9 @@ REGISTER = {
     ): DOSSIER_SAVED,
     ("_routes/dossier_file.py", "chitragupta.core.draft.dossier.dossier_dir"): DOSSIER_SAVED,
     ("_routes/dossier_file.py", "chitragupta.core.draft.dossier.draft_relpath"): DOSSIER_SAVED,
+    ("_routes/review_files.py", "chitragupta.core.draft.dossier.draft_relpath"): REVIEW_FILES,
+    ("_routes/review_files.py", "chitragupta.core.draft.dossier.build_dossier_list"): REVIEW_FILES,
+    ("_routes/review_files.py", "chitragupta.core.review._paths.report_dir"): REVIEW_FILES,
     (
         "_routes/picks.py",
         "chitragupta.core.draft.dossier._pick_command.build_dossier_pick",

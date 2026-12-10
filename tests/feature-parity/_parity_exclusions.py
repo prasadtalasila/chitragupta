@@ -38,6 +38,12 @@ CONVERSATION = "the agent's conversation: what the agent runs meets the approval
 WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ("GET", "/api/status"): Only("SUPPORT", "the top bar's project name and version"),
     ("GET", "/api/output"): Only("SUPPORT", "downloads a file a write route produced"),
+    ("GET", "/api/review/files"): Only(
+        "SUPPORT", "the paths of a draft's review reports, which a terminal shows with ls"
+    ),
+    ("GET", "/api/review/index"): Only(
+        "SUPPORT", "how many review reports each draft has, which a terminal shows with ls"
+    ),
     ("GET", "/api/corpus/discover/graph"): Only(
         "SUPPORT", "the whole topic graph the topic view draws, which no CLI leaf prints"
     ),
