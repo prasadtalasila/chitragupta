@@ -3,7 +3,7 @@ path it names, and a line before its trailer. Each takes the judge, so
 the rules stay `decide`'s."""
 
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import PurePath
 
 from chitragupta.core.policy import lines, rows, spelling
 from chitragupta.core.policy.actions import Decision
@@ -14,7 +14,7 @@ Judge = Callable[[str], Decision]
 
 # Only an allow or a deny carries over, so no grant is offered on a line
 # the person never saw.
-def home_spelled(line: str, home: Path | None, judge: Judge) -> Decision | None:
+def home_spelled(line: str, home: PurePath | None, judge: Judge) -> Decision | None:
     """The verdict of the line with its `~/` paths expanded, when it allows
     or denies; else None."""
     spelled = spelling.home_expanded(line, home)

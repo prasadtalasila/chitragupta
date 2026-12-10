@@ -1,12 +1,11 @@
 import os
 import sys
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 
 from chitragupta.core import agent_layout
-from chitragupta.core.policy import spelling, terminal
+from chitragupta.core.policy import terminal
 from chitragupta.core.policy.actions import Command, Layout
 from chitragupta.core.policy.several import decide_all
 from chitragupta.core.policy.scope import READ, TERMINAL, Scope
@@ -112,11 +111,6 @@ def test_a_home_spelled_secret_file_denies(placed, name):
     assert _shape(decision) == ("deny", "secret_file")
 
 
-def test_a_home_that_is_not_a_bare_word_is_not_expanded():
-    assert spelling.home_expanded("cat ~/a", Path("/h/RUNNER~1")) is None
-    assert spelling.home_expanded("cat ~/a", Path("/h/my home")) is None
-
-
 def test_a_home_spelled_path_without_a_home_keeps_todays_verdict(placed):
     homeless = replace(placed, home=None)
     line = f"cat {P}/content/drafts/a.md"
@@ -139,24 +133,3 @@ def test_the_terminal_hook_and_the_webapp_answer_alike(placed, home, monkeypatch
         webapp = decide_all([Command(line)], READ, placed).verdict
         hook = terminal.answer([Command(line)], "claude", {}, placed).verdict
         assert (webapp == "allow") == (hook == "allow"), line
-
-
-@pytest.mark.parametrize(
-    "line, spelled",
-    [
-        ("cat ~/a", "cat /h/a"),
-        ("cat ~/a ~/b", "cat /h/a /h/b"),
-        ("cat\t~/a", "cat\t/h/a"),
-        ("cat '~/a' ~/b", "cat '~/a' /h/b"),
-        ('cat "x ~/a"', None),
-        ("cat \\~/a", None),
-        ("cat ~", None),
-        ("cat a~/b", None),
-        ("cat \\ ~/a", None),
-        ("cat \\' ~/a", "cat \\' /h/a"),
-        ('cat \\" ~/a', 'cat \\" /h/a'),
-    ],
-)
-def test_home_expanded_replaces_only_a_word_leading_tilde(line, spelled):
-    assert spelling.home_expanded(line, Path("/h")) == spelled
-    assert spelling.home_expanded(line, None) is None

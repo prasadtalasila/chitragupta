@@ -2,7 +2,7 @@
 with a single-quoted `$` dropped, and with a leading `~/` expanded."""
 
 import re
-from pathlib import Path
+from pathlib import PurePath
 
 from chitragupta.core.policy.lines import read_line
 
@@ -42,7 +42,7 @@ def literal_dollars(line: str) -> str:
 
 # Only where a POSIX shell expands it: a `~/` that starts an unquoted,
 # unescaped word. `~` alone, `~user`, `~+`, `~-` and a quoted `~` stay.
-def home_expanded(line: str, home: Path | None) -> str | None:
+def home_expanded(line: str, home: PurePath | None) -> str | None:
     """The line with each word-leading `~/` replaced by `home`, or None when
     there is no home, it is not a bare path word, or there is no such word."""
     if home is None or not _HOME.fullmatch(str(home)):
