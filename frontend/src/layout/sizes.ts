@@ -9,6 +9,11 @@ export const PANE_NAMES: Readonly<Record<SidePane, string>> = {
   agent: "Agent pane",
 };
 
+// The side pane the dossier and review pages share is named for what it lists there.
+export function paneName(pane: SidePane, screen: string): string {
+  return pane === "files" && screen === "review" ? "review list" : PANE_NAMES[pane];
+}
+
 // The name a collapsed pane's strip shows down its length.
 export const STRIP_NAMES: Readonly<Record<SidePane, string>> = { list: "Results", rail: "Steps", subway: "Pipeline", menu: "Corpus", files: "Files", agent: "Agent" };
 

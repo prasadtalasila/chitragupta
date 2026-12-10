@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getReviewIndex } from "@/api/reviewFiles";
+import { commandFor } from "@/review/kinds";
 import AppShell from "@/shell/AppShell.vue";
 import { useLandingStore } from "@/stores/landing";
 import { useShellStore } from "@/stores/shell";
@@ -119,7 +120,9 @@ describe("the review page at 1440px", () => {
   it.each([
     ["agenda", `python -m chitragupta.review agenda ${DRAFT}`],
     ["coverage", `python -m chitragupta.review coverage ${DRAFT} --query "…" --write`],
-    ["verbatim", `python -m chitragupta.review verbatim scan ${DRAFT}`],
+    ["verbatim", `python -m chitragupta.review verbatim scan ${DRAFT} --write`],
+    ["provenance", `python -m chitragupta.review provenance ${DRAFT}`],
+    ["support", `python -m chitragupta.review support ${DRAFT} --write`],
   ])("names %s's own command", async (kind, command) => {
     await reviewAt(1440, `${AT}/${kind}`, { run: [] });
     expect(document.querySelector('[data-pane="report"] code')?.textContent).toBe(command);
@@ -151,24 +154,31 @@ describe("the review page at 1440px", () => {
     expect(text()).toContain("The server is not answering.");
   });
 
-  it("names a kind it does not know by its own word", async () => {
+  it("names a kind it does not know by its own word, and makes up no command for it", async () => {
     await reviewAt(1440, `${AT}/figure`, { reports: () => answer({ draft: DRAFT, folder: FOLDER, reports: [report("agenda", true), report("figure", false)] }) });
     expect(row("figure").querySelector("[data-part=label]")?.textContent).toBe("Figure");
-    expect(document.querySelector('[data-pane="report"] code')?.textContent).toBe(`python -m chitragupta.review figure ${DRAFT}`);
+    expect(text()).toContain("Not run yet");
+    expect(document.querySelector('[data-pane="report"] code')).toBeNull();
+  });
+
+  it("quotes a draft path the shell would split", () => {
+    expect(commandFor("agenda", "content/drafts/my draft's.md")).toBe("python -m chitragupta.review agenda 'content/drafts/my draft'\\''s.md'");
+    expect(commandFor("support", "content/drafts/a$b.md")).toBe("python -m chitragupta.review support 'content/drafts/a$b.md' --write");
   });
 });
 
 describe("the review page's list and its reads", () => {
   it("reopens a hidden list from its strip at 1440px, and opens the drawer from it at 1024px", async () => {
     await reviewAt();
-    button("Hide the file list")!.click();
+    expect(document.querySelector('[aria-label="Resize the review list"]')).not.toBeNull();
+    button("Hide the review list")!.click();
     await settle();
-    button("Show the file list")!.click();
+    button("Show the review list")!.click();
     await settle();
     expect(document.querySelector('[data-pane="files"]')?.closest("[hidden]")).toBeNull();
     unmountAll();
     await reviewAt(1024);
-    button("Show the file list")!.click();
+    button("Show the review list")!.click();
     await settle();
     expect(useShellStore().corpusDrawerOpen).toBe(true);
     await choose("coverage");

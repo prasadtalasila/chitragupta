@@ -33,7 +33,7 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <ResizableHandle
     with-handle
-    :aria-label="NAMES[pane]"
+    :aria-label="pane === 'files' && layout.screen === 'review' ? 'Resize the review list' : NAMES[pane]"
     @keydown="onKeydown"
     @dblclick="emit('reset')"
     @keyup="layout.handle(null)"

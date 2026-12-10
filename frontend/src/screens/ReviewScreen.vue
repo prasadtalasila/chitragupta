@@ -97,7 +97,7 @@ function showList(): void {
     <template #strip>
       <button
         type="button"
-        aria-label="Show the file list"
+        aria-label="Show the review list"
         class="hover:bg-accent focus-visible:ring-ring flex h-full w-full flex-col items-center gap-2 py-2 outline-none focus-visible:ring-2"
         @click="showList"
       >
@@ -116,8 +116,8 @@ function showList(): void {
         <p v-if="problem" role="alert">{{ problem }}</p>
         <p v-else-if="!reports" role="status">Loading the review reports…</p>
         <div v-else-if="current && !path" class="flex flex-col items-start gap-2">
-          <p>Not run yet. This runs it:</p>
-          <code class="bg-muted rounded px-2 py-1 font-mono text-xs break-all">{{ commandFor(current, draft) }}</code>
+          <p>Not run yet.<template v-if="commandFor(current, draft)"> This runs it:</template></p>
+          <code v-if="commandFor(current, draft)" class="bg-muted rounded px-2 py-1 font-mono text-xs break-all">{{ commandFor(current, draft) }}</code>
         </div>
         <p v-else-if="failed" role="alert">{{ failed }}</p>
         <p v-else-if="text === null" role="status">Loading the report…</p>
