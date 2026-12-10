@@ -14,9 +14,11 @@ a dossier or a draft. Paths in this skill are from the project root.
 
 If the question names a paper by title or author, not by citekey, get
 the citekey before anything else. Run
-`python -m chitragupta.draft dossier discover --title "<words>"`, or
-`python -m chitragupta.draft retrieve search "<words>" --log`. Never guess or
-reconstruct a citekey. If neither finds one, say so and stop.
+`python -m chitragupta.draft dossier discover --title "<words>" --json`.
+If it is refused as ambiguous or not found, run
+`python -m chitragupta.corpus ledger --find "<words>"`, which only
+reads, and pick the citekey from its output with the person. Never
+guess or reconstruct a citekey. If neither finds one, say so and stop.
 
 ## 2. Pick the view
 
@@ -47,6 +49,10 @@ is not done until the command has run.
   is non-empty, say the answer is incomplete and what is missing.
 - `truncated` true means more rows exist than `--limit` shows. Say so,
   and rerun with a higher `--limit` if the question needs all of them.
+
+If `--topics` or `--topic` is refused because `content/topic_set.json` is
+missing, topics have not been built. Tell the person to run
+`python -m chitragupta.enrich --stages converge`, and stop; do not run it.
 
 ## 4. Answer, and write nothing
 
