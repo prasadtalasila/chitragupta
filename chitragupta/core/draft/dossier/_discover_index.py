@@ -1,3 +1,6 @@
+"""In-memory index over collected dossier rows, built per call and never stored;
+user text is quoted before it reaches MATCH."""
+
 import sqlite3
 
 from chitragupta.core.draft.dossier._discover_rows import Collected
