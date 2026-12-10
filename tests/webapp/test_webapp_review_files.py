@@ -82,3 +82,12 @@ def test_the_index_counts_each_listed_drafts_reports(project, client):
 
 def test_the_index_takes_no_parameter(project, client):
     assert client.get("/api/review/index", params={"x": "1"}, headers=HEADERS).status_code == 422
+
+
+def test_a_draft_named_with_brackets_finds_its_own_other_kinds(project, client):
+    draft = "content/drafts/dt-overview/a[1].md"
+    (project / draft).write_text("# A\n", encoding="utf-8")
+    (project / REVIEW / "a[1].zeta.md").write_text("z", encoding="utf-8")
+    (project / REVIEW / "a1.yolo.md").write_text("y", encoding="utf-8")
+    kinds = [report["kind"] for report in _reports(client, draft)["reports"]]
+    assert kinds == [*review_files.KINDS, "zeta"]

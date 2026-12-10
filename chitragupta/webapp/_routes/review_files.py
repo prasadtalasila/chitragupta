@@ -2,6 +2,7 @@
 of them each draft in the dossier list has. Read only: every review run
 rewrites its report, so the page never edits one."""
 
+import glob
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -71,7 +72,11 @@ def _report(folder: Path, draft: str, kind: str) -> ReviewReport:
 
 def _kinds(folder: Path, stem: str) -> list[str]:
     pattern = re.compile(rf"{re.escape(stem)}\.([^.]+)\.(?:md|json)")
-    found = {m.group(1) for p in folder.glob(f"{stem}.*") if (m := pattern.fullmatch(p.name))}
+    found = {
+        m.group(1)
+        for p in folder.glob(f"{glob.escape(stem)}.*")
+        if (m := pattern.fullmatch(p.name))
+    }
     return [*KINDS, *sorted(found - set(KINDS))]
 
 
