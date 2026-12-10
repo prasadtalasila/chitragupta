@@ -1,6 +1,8 @@
 import json
 import shutil
 
+import pytest
+
 from chitragupta.cli.draft import _dossier_reads
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core import config
@@ -49,3 +51,18 @@ def test_render_reads_the_payload_alone(project, tmp_path, monkeypatch):  # noqa
 def test_policy_allows_discover(layout):  # noqa: F811
     line = "python -P -m chitragupta.draft dossier discover --paper sample_dt_sync_2023"
     assert decide(Command(line), READ, layout).verdict == "allow"
+
+
+def test_help_shows_each_example_on_its_own_line(capsys):
+    with pytest.raises(SystemExit):
+        dossier_cli.main(["discover", "--help"])
+    lines = [line.strip() for line in capsys.readouterr().out.splitlines()]
+    prefix = "$ python -m chitragupta.draft dossier discover"
+    for tail in (
+        '"staleness"',
+        "--paper sample_dt_sync_2023",
+        '--title "state synchronisation"',
+        "--draft survey",
+        "--contested",
+    ):
+        assert f"{prefix} {tail}" in lines

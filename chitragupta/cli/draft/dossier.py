@@ -228,12 +228,12 @@ def _add_discover_parser(sub) -> None:
     p_discover = sub.add_parser(
         "discover",
         help="Ask the dossiers across drafts: which drafts kept, rejected or cited a paper",
-        epilog="examples:\n"
-        '  discover "staleness"                search every dossier row and citation\n'
-        "  discover --paper sample_dt_sync_2023   every draft that judged or cited it\n"
-        '  discover --title "state synchronisation"   the same, found by title words\n'
-        "  discover --draft survey             one draft's rows (a partial path works)\n"
-        "  discover --contested                kept in one place, rejected in another",
+        epilog="Examples:\n"
+        '$ python -m chitragupta.draft dossier discover "staleness"\n'
+        "$ python -m chitragupta.draft dossier discover --paper sample_dt_sync_2023\n"
+        '$ python -m chitragupta.draft dossier discover --title "state synchronisation"\n'
+        "$ python -m chitragupta.draft dossier discover --draft survey\n"
+        "$ python -m chitragupta.draft dossier discover --contested",
     )
     p_discover.add_argument("query", nargs="?", help="Text to search for in the dossiers")
     p_discover.add_argument("--paper", help="A citekey: every draft that judged or cited it")
