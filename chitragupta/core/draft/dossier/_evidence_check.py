@@ -134,7 +134,11 @@ def figure_fields(block: str) -> list[tuple[str, str]]:
         if end < 0:
             continue
         section = rest[:end].strip()
-        found.extend((section, cite.strip()) for cite in rest[end + 3 :].split(";") if "[@" in cite)
+        found.extend(
+            (section, cite.strip().removesuffix("(next paragraph)").strip())
+            for cite in rest[end + 3 :].split(";")
+            if "[@" in cite
+        )
     return found
 
 

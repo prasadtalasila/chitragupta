@@ -6,6 +6,7 @@ import sys
 from collections.abc import Iterator
 
 from chitragupta.cli.help_format import ClickParser
+from chitragupta.core.draft.dossier import DossierError
 from chitragupta.core.draft.draft_figures import FigureIndexError, FiguresPayload, build_figures
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import NotFound, Refusal, UsageRefused
@@ -17,6 +18,7 @@ REFUSALS = {
     NotFound: ("[error] ", "stderr"),
     FigureIndexError: ("[error] ", "stderr"),
     UsageRefused: ("[error] ", "stderr"),
+    DossierError: ("[error] ", "stderr"),
 }
 
 DESCRIPTION = (
@@ -44,7 +46,7 @@ def main(argv: "list[str] | None" = None) -> int:
 
     try:
         payload = build_figures(args.citekey, draft=args.draft, section=args.section)
-    except (NotFound, FigureIndexError, UsageRefused) as exc:
+    except (NotFound, FigureIndexError, UsageRefused, DossierError) as exc:
         return print_refusal(exc, REFUSALS, as_json=args.json)
     except Refusal as exc:
         if not dispatched(exc, args.json, "draft"):

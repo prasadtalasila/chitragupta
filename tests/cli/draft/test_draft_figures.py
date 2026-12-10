@@ -155,3 +155,11 @@ class TestSectionMode:
         assert capsys.readouterr().out == (
             "3. Loop: 1 figure(s) from kept evidence.\n\n  the figure on p.9 of [@a2024]\n"
         )
+
+    def test_a_draft_outside_the_drafts_tree_is_refused_not_a_traceback(
+        self, figured_paper, capsys
+    ):
+        assert figures.main(["--draft", "/etc/passwd", "--section", "s", "--json"]) == 1
+        captured = capsys.readouterr()
+        assert "[error]" in captured.err
+        refusal_in(captured.out, "draft figures", "refused", 1)

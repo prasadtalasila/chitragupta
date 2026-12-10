@@ -37,6 +37,10 @@ class FigureRefs(TypedDict):
     unresolved: list[str]
 
 
+def _too_far(start: str, end: str) -> bool:
+    return "." not in start + end and int(end) - int(start) > _RANGE_CAP
+
+
 def _between(start: str, end: str, budget: int) -> list[str] | None:
     """The numbers after `start` up to `end`, at most `budget` of them,
     bounded before they are built: a range's end is untrusted text."""
@@ -53,11 +57,11 @@ def _items(match: re.Match) -> list[FigureRef]:
     for part in _PARTS.finditer(text, keyword.end()):
         sep = part.group("sep") or ""
         number = part.group("number")
-        between = (
-            _between(found[-1]["number"], number, _RANGE_CAP - len(found))
-            if sep.strip() in ("-", "\u2013") and found
-            else None
-        )
+        ranged = bool(found) and sep.strip() in ("-", "\u2013")
+        if ranged and _too_far(found[-1]["number"], number):
+            # `Fig. 2 - 2020 data` is a figure and a year, not 2019 figures.
+            continue
+        between = _between(found[-1]["number"], number, _RANGE_CAP - len(found)) if ranged else None
         if between:
             found.extend(FigureRef(number=n, panel=None, raw=f"{head}{n}") for n in between[:-1])
             if between[-1] != number:

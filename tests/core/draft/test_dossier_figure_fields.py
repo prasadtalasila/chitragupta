@@ -58,3 +58,13 @@ def test_a_rename_rewrites_the_cite_in_a_figures_field(renames_draft):
     seed_renames(["new_2023"], [("old_2023", "new_2023", True)])
     _renames.apply_renames(renames_draft)
     assert "- figures (1. First): Figure 3 of [@new_2023], p.7" in evidence.read_text()
+
+
+def test_a_copied_next_paragraph_mark_is_dropped():
+    block = (
+        "- figures (Intro): Figure 3 of [@a2024], p.7 (next paragraph); Figure 1 of [@a2024], p.4\n"
+    )
+    assert _evidence_check.figure_fields(block) == [
+        ("Intro", "Figure 3 of [@a2024], p.7"),
+        ("Intro", "Figure 1 of [@a2024], p.4"),
+    ]

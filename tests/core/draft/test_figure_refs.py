@@ -65,7 +65,7 @@ def _index(records=RECORDS):
         ("Fig. 2 and again Fig. 2", ["2"]),
         ("Figs. 1 & 2", ["1", "2"]),
         ("figure 9 in prose", ["9"]),
-        ("Figures 1–100", [str(n) for n in range(1, 21)]),
+        ("Figures 1–100", ["1"]),
         ("Figures 5–3", ["5", "3"]),
         ("Figures 1-20 and 22", [str(n) for n in range(1, 21)]),
     ],
@@ -149,7 +149,7 @@ def test_resolver_reads_each_index_once(figured_paper, monkeypatch):
 
 def test_a_huge_range_is_capped_before_it_is_built():
     numbers = [ref["number"] for ref in figure_refs.references("Figures 1-999999999999")]
-    assert numbers == [str(n) for n in range(1, 21)]
+    assert numbers == ["1"]
 
 
 def test_an_untrustworthy_index_reads_as_not_indexed(figured_paper):
@@ -159,3 +159,15 @@ def test_an_untrustworthy_index_reads_as_not_indexed(figured_paper):
 
 def test_a_citekey_the_ledger_lacks_reads_as_not_indexed(figured_paper):
     assert figure_refs.resolve("gone2024", "Figure 3")["status"] == "not_indexed"
+
+
+@pytest.mark.parametrize(
+    ("text", "numbers"),
+    [
+        ("Fig. 2 - 2020 data", ["2"]),
+        ("Figs. 2-30", ["2"]),
+        ("Figs. 2-22", [str(n) for n in range(2, 23)][:20]),
+    ],
+)
+def test_a_range_past_the_cap_is_not_a_range(text, numbers):
+    assert [ref["number"] for ref in figure_refs.references(text)] == numbers
