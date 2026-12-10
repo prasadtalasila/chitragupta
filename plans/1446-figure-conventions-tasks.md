@@ -22,7 +22,7 @@ gains the opt-in. Skill text changes last.
 **Tech Stack:** Python >=3.12, stdlib `re`, pytest at 100% line and
 branch, `scripts/gen_schemas.py` for `assets/schemas/`.
 
-**Spec:** `plans/figure-conventions-from-source-figures.md` (approved
+**Spec:** `plans/1446-figure-conventions.md` (approved
 2026-12-10, commit fe3333f1a). Read it before any task.
 
 ## Global Constraints

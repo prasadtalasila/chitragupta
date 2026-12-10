@@ -1,7 +1,7 @@
 # Figure conventions from the source figures a draft's passages reference
 
-Status: **design, not yet built.** Written 2026-12-10. No issue filed
-yet; rename this file `<issue>-figure-conventions.md` once one is.
+Status: **built** for issue #1446. Written 2026-12-10. Departures made
+while building are the rulings recorded in the PR description.
 
 **Written for** whoever builds the optional "figure conventions" step
 for `survey-writer`, `thesis-chapter-writer` and
