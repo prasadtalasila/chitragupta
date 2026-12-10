@@ -98,10 +98,27 @@ describe("the usage pane", () => {
     expect(document.querySelector<HTMLAnchorElement>('a[href="#/corpus/usage"]')).not.toBeNull();
   });
 
-  it("states a refusal", async () => {
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({ refusal: { reason: "not_found", message: "nothing here", exit_code: 1 } }) })));
+  it("shows the empty state when no draft uses the paper", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({ refusal: { reason: "not_found", message: "no judgements", exit_code: 1 } }) })));
     await pane();
-    expect(text()).toContain("nothing here");
+    expect(text()).toContain("Not used in any draft");
+    expect(text()).not.toContain("no judgements");
+    expect(document.querySelector("[aria-busy]")).toBeNull();
+  });
+
+  it("says plainly when the read fails", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({ detail: "boom" }) })));
+    await pane();
+    expect(text()).toContain("The list could not load (500");
+    expect(text()).not.toContain("Not used in any draft");
+  });
+
+  it("says the server is not answering, and stops loading", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("network"))));
+    await pane();
+    expect(text()).toContain("The server is not answering.");
+    expect(text()).not.toContain("Loading usage");
+    expect(document.querySelector("[aria-busy]")).toBeNull();
   });
 });
 

@@ -2,6 +2,7 @@
 import { ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 
+import { Refusal } from "@/api/client";
 import { getUsage, USAGE_LIMIT, type Usage } from "@/api/paper";
 import { writeProblem } from "@/api/problems";
 import { draftUrl } from "@/lib/draftUrls";
@@ -12,6 +13,7 @@ const props = defineProps<{ citekey: string }>();
 const usage = ref<Usage | null>(null);
 const problem = ref<string | null>(null);
 let asked = 0;
+const NONE: Usage = { verb: "draft dossier discover", command: "", version: "", view: "paper", rows: [], gaps: [], drafts_read: 0, truncated: false, notes: [] };
 
 async function load(citekey: string): Promise<void> {
   const mine = ++asked;
@@ -21,7 +23,9 @@ async function load(citekey: string): Promise<void> {
     const found = await getUsage(citekey);
     if (mine === asked) usage.value = found;
   } catch (error) {
-    if (mine === asked) problem.value = writeProblem(error);
+    if (mine !== asked) return;
+    if (error instanceof Refusal && error.refusal?.reason === "not_found") usage.value = { ...NONE };
+    else problem.value = writeProblem(error);
   }
 }
 
