@@ -60,7 +60,7 @@ export function sorted(rows: Row[], sort: Sort): Row[] {
 // The Groups cut's groups in the core's order, each its matching topics sorted; an empty group is left out.
 export function groupRows(graph: TopicGraph, groups: readonly TopicGroup[], families: readonly Family[], text: string, sort: Sort, use: readonly DraftUse[] | null = null): GroupRows[] {
   const byLabel = new Map(graph.topics.map((topic) => [topic.label, topic]));
-  const usedBy = new Map((use ?? []).map((one) => [one.label, one]));
+  const usedBy = new Map((use ?? []).map((one) => [one.topic, one]));
   return groups
     .map((group) => ({
       label: group.label,

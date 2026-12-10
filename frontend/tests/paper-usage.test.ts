@@ -17,6 +17,7 @@ function row(draft: string, verdict: string, path: string | null, extra = {}) {
     path,
     citekey: INTEROP,
     in_ledger: true,
+    topics: [],
     verdicts: [verdict],
     judgements: [{ verdict, relevance: "", claim: verdict === "kept" ? "States the interop claim." : "", query: "", reason: verdict === "kept" ? "" : "Out of scope." }],
     citations: verdict === "kept" ? [{ section: "2. Interop", line: 4, text: "x" }] : [],
@@ -66,7 +67,7 @@ describe("the usage pane", () => {
   });
 
   it("shows the gap count when the answer is incomplete", async () => {
-    serve(payload([], { gaps: [{}, {}] }));
+    serve(payload([], { gaps: [{ draft: SURVEY, file: "evidence.md", line: 3, why: "no claim" }, { draft: SURVEY, file: "evidence.md", line: 9, why: "no claim" }] }));
     await pane();
     expect(text()).toContain("2 dossier blocks could not be read");
   });

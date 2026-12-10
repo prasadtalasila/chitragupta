@@ -16,6 +16,7 @@ from chitragupta.cli.draft._dossier_outline_parsers import (
     add_outline_parser,
     add_skeleton_parser,
 )
+from chitragupta.cli.draft._dossier_discover_parser import add_discover_parser
 from chitragupta.cli.draft._dossier_pick import add_pick_parser
 from chitragupta.cli.draft._dossier_run import BUILDS, RENDERS, run
 from chitragupta.cli.help_format import ClickParser
@@ -224,43 +225,6 @@ def _add_check_evidence_parser(sub) -> None:
     p_check_evidence.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
-def _add_discover_parser(sub) -> None:
-    p_discover = sub.add_parser(
-        "discover",
-        help="Ask the dossiers across drafts: which drafts kept, rejected or cited a paper",
-        epilog="Examples:\n"
-        '$ python -m chitragupta.draft dossier discover "staleness"\n'
-        "$ python -m chitragupta.draft dossier discover --paper sample_dt_sync_2023\n"
-        '$ python -m chitragupta.draft dossier discover --title "state synchronisation"\n'
-        "$ python -m chitragupta.draft dossier discover --draft survey\n"
-        "$ python -m chitragupta.draft dossier discover --contested\n"
-        '$ python -m chitragupta.draft dossier discover --topic "digital twin"\n'
-        "$ python -m chitragupta.draft dossier discover --topics",
-    )
-    p_discover.add_argument("query", nargs="?", help="Text to search for in the dossiers")
-    p_discover.add_argument("--paper", help="A citekey: every draft that judged or cited it")
-    p_discover.add_argument("--title", help="Words of a paper's title, in place of its citekey")
-    p_discover.add_argument("--draft", help="A draft's dossier path, or part of it")
-    p_discover.add_argument(
-        "--contested",
-        action="store_true",
-        help="Citekeys kept in one place and rejected in another",
-    )
-    p_discover.add_argument(
-        "--topic",
-        help="A topic label: each member paper, with the drafts that kept or rejected it",
-    )
-    p_discover.add_argument(
-        "--topics",
-        action="store_true",
-        help="Every topic label with how many members are kept or cited, rejected or unused",
-    )
-    p_discover.add_argument(
-        "--limit", type=int, default=20, help="At most this many rows (default 20)"
-    )
-    p_discover.add_argument("--json", action="store_true", help=_JSON_HELP)
-
-
 def _add_list_parser(sub) -> None:
     p_list = sub.add_parser("list", help="Every dossier on this machine")
     p_list.add_argument("--json", action="store_true", help=_JSON_HELP)
@@ -313,7 +277,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_set_language_parser(sub)
     _add_acronyms_suggest_parser(sub)
     _add_check_evidence_parser(sub)
-    _add_discover_parser(sub)
+    add_discover_parser(sub)
     _add_list_parser(sub)
     _add_export_parser(sub)
     _add_restore_parser(sub)

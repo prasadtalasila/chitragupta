@@ -19,11 +19,34 @@
     },
     "rows": {
       "type": "array",
-      "items": {}
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/PaperRow"
+          },
+          {
+            "$ref": "#/$defs/DraftRow"
+          },
+          {
+            "$ref": "#/$defs/ContestedRow"
+          },
+          {
+            "$ref": "#/$defs/FindRow"
+          },
+          {
+            "$ref": "#/$defs/TopicRow"
+          },
+          {
+            "$ref": "#/$defs/TopicsRow"
+          }
+        ]
+      }
     },
     "gaps": {
       "type": "array",
-      "items": {}
+      "items": {
+        "$ref": "#/$defs/GapRow"
+      }
     },
     "drafts_read": {
       "type": "integer"
@@ -49,5 +72,502 @@
     "truncated",
     "notes"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "CitationEntry": {
+      "title": "CitationEntry",
+      "type": "object",
+      "properties": {
+        "section": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "section",
+        "line",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "ContestedRow": {
+      "title": "ContestedRow",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "in_ledger": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "drafts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "across_drafts": {
+          "type": "boolean"
+        },
+        "kept": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KeptEntry"
+          }
+        },
+        "rejected": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RejectedEntry"
+          }
+        }
+      },
+      "required": [
+        "citekey",
+        "in_ledger",
+        "drafts",
+        "across_drafts",
+        "kept",
+        "rejected"
+      ],
+      "additionalProperties": false
+    },
+    "DraftRef": {
+      "title": "DraftRef",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "draft"
+      ],
+      "additionalProperties": false
+    },
+    "DraftRow": {
+      "title": "DraftRow",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "in_ledger": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verdicts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cited": {
+          "type": "boolean"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "draft",
+        "citekey",
+        "in_ledger",
+        "verdicts",
+        "reasons",
+        "cited",
+        "sections"
+      ],
+      "additionalProperties": false
+    },
+    "FindRow": {
+      "title": "FindRow",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "in_ledger": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "body": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "number"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "draft",
+        "citekey",
+        "in_ledger",
+        "body",
+        "rank"
+      ],
+      "additionalProperties": false
+    },
+    "GapRow": {
+      "title": "GapRow",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "draft",
+        "file",
+        "line",
+        "why"
+      ],
+      "additionalProperties": false
+    },
+    "JudgementEntry": {
+      "title": "JudgementEntry",
+      "type": "object",
+      "properties": {
+        "verdict": {
+          "type": "string"
+        },
+        "relevance": {
+          "type": "string"
+        },
+        "claim": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "verdict",
+        "relevance",
+        "claim",
+        "query",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "KeptEntry": {
+      "title": "KeptEntry",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "relevance": {
+          "type": "string"
+        },
+        "claim": {
+          "type": "string"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "draft",
+        "relevance",
+        "claim"
+      ],
+      "additionalProperties": false
+    },
+    "PaperRow": {
+      "title": "PaperRow",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "in_ledger": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TopicRef"
+          }
+        },
+        "verdicts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "judgements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JudgementEntry"
+          }
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CitationEntry"
+          }
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "draft",
+        "citekey",
+        "in_ledger",
+        "topics",
+        "verdicts",
+        "judgements",
+        "citations"
+      ],
+      "additionalProperties": false
+    },
+    "RejectedEntry": {
+      "title": "RejectedEntry",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "draft",
+        "query",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "TopicRef": {
+      "title": "TopicRef",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "label",
+        "score"
+      ],
+      "additionalProperties": false
+    },
+    "TopicRow": {
+      "title": "TopicRow",
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        },
+        "in_ledger": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kept": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DraftRef"
+          }
+        },
+        "rejected": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DraftRef"
+          }
+        },
+        "cited": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DraftRef"
+          }
+        },
+        "used": {
+          "type": "boolean"
+        },
+        "unused": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "topic",
+        "citekey",
+        "score",
+        "in_ledger",
+        "kept",
+        "rejected",
+        "cited",
+        "used",
+        "unused"
+      ],
+      "additionalProperties": false
+    },
+    "TopicsRow": {
+      "title": "TopicsRow",
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string"
+        },
+        "members": {
+          "type": "integer"
+        },
+        "kept": {
+          "type": "integer"
+        },
+        "rejected": {
+          "type": "integer"
+        },
+        "unused": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "topic",
+        "members",
+        "kept",
+        "rejected",
+        "unused"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

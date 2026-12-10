@@ -57,10 +57,10 @@ export function filtered(origins?: string): TopicGraph {
 }
 
 export const USE: DraftUse[] = [
-  { label: "topic-0", members: 2, kept: 1, rejected: 1, unused: 0 },
-  { label: TWIN, members: 5, kept: 3, rejected: 1, unused: 1 },
-  { label: ANOMALY, members: 1, kept: 0, rejected: 0, unused: 1 },
-  { label: STANDARDS, members: 4, kept: 2, rejected: 0, unused: 2 },
+  { topic: "topic-0", members: 2, kept: 1, rejected: 1, unused: 0 },
+  { topic: TWIN, members: 5, kept: 3, rejected: 1, unused: 1 },
+  { topic: ANOMALY, members: 1, kept: 0, rejected: 0, unused: 1 },
+  { topic: STANDARDS, members: 4, kept: 2, rejected: 0, unused: 2 },
 ];
 
 export function topicsServer(graph: (origins?: string) => Promise<TopicGraph> = (origins) => Promise.resolve(filtered(origins)), use: DraftUse[] | null = null) {

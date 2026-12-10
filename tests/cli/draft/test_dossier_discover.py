@@ -10,6 +10,7 @@ from chitragupta.core.policy.actions import Command
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from tests.core.draft.conftest import project  # noqa: F401  pylint: disable=unused-import
 from tests.core.policy.conftest import layout  # noqa: F401  pylint: disable=unused-import
 
@@ -75,3 +76,8 @@ def test_cli_text_says_when_cut(project, capsys):  # noqa: F811
     assert "showing first 1; raise --limit to see more" in cut
     _, whole = _run(capsys, "--paper", SYNC)
     assert "showing first" not in whole
+
+
+def test_text_is_rendered_from_its_document(project, capsys):  # noqa: F811
+    document = assert_same_dict("draft dossier discover", ["--paper", SYNC], capsys)
+    assert document["view"] == "paper"
