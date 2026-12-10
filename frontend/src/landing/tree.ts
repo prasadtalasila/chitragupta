@@ -78,7 +78,11 @@ function drafts(node: TreeNode): TreeNode[] {
 }
 
 // Below 900px only the genre holding the most recently modified draft starts open; folders always do.
-export function initialExpanded(tree: readonly TreeNode[], narrow: boolean): string[] {
+// A genre the address names opens alone, at every width.
+export function initialExpanded(tree: readonly TreeNode[], narrow: boolean, genre?: string): string[] {
+  const named = tree.find((node) => node.key === `genre:${genre}`);
+  const folders = groups(tree).filter((node) => node.kind === "folder").map((node) => node.key);
+  if (named) return [named.key, ...folders];
   const open = groups(tree).filter((node) => !narrow || node.kind === "folder");
   const newest = tree.flatMap(drafts).sort(newestFirst)[0];
   const home = tree.find((genre) => narrow && newest && drafts(genre).includes(newest));

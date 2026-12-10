@@ -12,7 +12,7 @@ import { useLayoutStore } from "@/stores/layout";
 import { ageOf } from "./age";
 import { buildTree, initialExpanded, type TreeNode } from "./tree";
 
-const props = defineProps<{ entries: readonly DossierEntry[]; books?: readonly BookEntry[]; label: string }>();
+const props = defineProps<{ entries: readonly DossierEntry[]; books?: readonly BookEntry[]; label: string; open?: string }>();
 const emit = defineEmits<{ open: [draft: string, title: string] }>();
 
 const layout = useLayoutStore();
@@ -28,9 +28,16 @@ watch(
   (now) => {
     if (seeded || !now.length) return;
     seeded = true;
-    expanded.value = initialExpanded(now, narrow.value);
+    expanded.value = initialExpanded(now, narrow.value, props.open);
   },
   { immediate: true },
+);
+
+watch(
+  () => props.open,
+  (genre) => {
+    if (genre) expanded.value = initialExpanded(tree.value, narrow.value, genre);
+  },
 );
 
 function keyOf(node: { key: string }): string {

@@ -74,7 +74,7 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
     const crumbs = () => page.$eval('nav[aria-label="Breadcrumb"]', (nav) => [...nav.querySelectorAll("li")].map((item) => item.textContent?.replace("▸", "").trim()));
     expect(await crumbs()).toEqual(["Home"]);
     await visit(page, "#/corpus/search", "corpus");
-    expect(await crumbs()).toEqual(["Home", "Corpus", "Search"]);
+    expect(await crumbs()).toEqual(["Home", "Corpus", "Papers", "Search"]);
     await visit(page, `#/paper/${PAPERS[0]}?q=twin`, "reader");
     await textOf(page, 'nav[aria-label="Breadcrumb"]', "“twin”");
     expect((await crumbs()).slice(0, 4)).toEqual(["Home", "Corpus", "Search", "“twin”"]);

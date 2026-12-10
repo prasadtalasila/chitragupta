@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
-import { RouterLink } from "vue-router";
+import { computed, onMounted, ref } from "vue";
+import { RouterLink, useRoute } from "vue-router";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,6 +15,8 @@ const UNAVAILABLE = "Not yet available in the webapp.";
 const OFFLINE = "This cannot load while the server is not answering.";
 
 const landing = useLandingStore();
+const route = useRoute();
+const genre = computed(() => (typeof route.query.genre === "string" ? route.query.genre : undefined));
 const status = useStatusStore();
 const chosen = ref({ draft: "", title: "" });
 const confirming = ref(false);
@@ -45,7 +47,7 @@ onMounted(() => void landing.load());
           <p v-else-if="landing.state === 'ready' && !landing.drafts.length && !landing.books.length">No drafts yet. Start one from a card.</p>
         </div>
         <Button v-if="landing.state === 'error' || landing.state === 'offline'" variant="outline" size="sm" class="mt-2" @click="landing.load()">Try again</Button>
-        <DraftTree v-if="landing.drafts.length || landing.books.length" :entries="landing.drafts" :books="landing.books" label="Drafts" @open="confirm" />
+        <DraftTree v-if="landing.drafts.length || landing.books.length" :entries="landing.drafts" :books="landing.books" label="Drafts" :open="genre" @open="confirm" />
       </TabsContent>
       <TabsContent value="dossiers">
         <div role="status" :aria-busy="status.driftState === 'loading' || undefined">

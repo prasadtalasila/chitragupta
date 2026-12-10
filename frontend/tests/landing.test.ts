@@ -172,6 +172,34 @@ describe("the landing at 1440px", () => {
   });
 });
 
+describe("a genre named in the address", () => {
+  it.each([1440, 375])("opens only that genre's group at %ipx", async (width) => {
+    await landingAt(observer, width, {}, "/?genre=tutorial");
+    expect(treeItem("Tutorial").getAttribute("aria-expanded")).toBe("true");
+    expect(treeItem("Book").getAttribute("aria-expanded")).toBe("false");
+    expect(treeItem("No genre recorded").getAttribute("aria-expanded")).toBe("false");
+    expect(treeItem(PASSING_TITLE)).not.toBeUndefined();
+  });
+
+  it("opens the genre a later link names, folding the others", async () => {
+    const { router } = await landing();
+    expect(treeItem("No genre recorded").getAttribute("aria-expanded")).toBe("true");
+    await router.push("/?genre=tutorial");
+    await settle();
+    expect(treeItem("Tutorial").getAttribute("aria-expanded")).toBe("true");
+    expect(treeItem("No genre recorded").getAttribute("aria-expanded")).toBe("false");
+    await router.push("/");
+    await settle();
+    expect(treeItem("No genre recorded").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("opens every group as before when the genre has no drafts", async () => {
+    await landingAt(observer, 1440, {}, "/?genre=thesis");
+    expect(treeItem("Tutorial").getAttribute("aria-expanded")).toBe("true");
+    expect(treeItem("No genre recorded").getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
 describe("at 900 to 1199px", () => {
   it("shows + New in place of the genre cards, opening the same sheet", async () => {
     await landing(1024);

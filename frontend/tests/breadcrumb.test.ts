@@ -45,14 +45,13 @@ async function visit(router: Awaited<ReturnType<typeof shellAt>>["router"], path
 }
 
 describe("the breadcrumb", () => {
-  it("says Home on the landing and Home ▸ Corpus ▸ view on a corpus view, and sends the retired workspace home", async () => {
+  it("says Home on the landing and Home ▸ Corpus ▸ group ▸ view on a corpus view, and sends the retired workspace home", async () => {
     const { router } = await shellAt(1440);
     const crumbs = () => document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent?.trim() ?? null;
     expect(crumbs()).toBe("Home");
     expect(document.querySelector('nav[aria-label="Breadcrumb"] a')).toBeNull();
     await visit(router, "/corpus");
-    expect(crumbs()).toBe("Home▸Corpus▸Search");
-    expect(document.querySelector('nav[aria-label="Breadcrumb"] a')?.getAttribute("href")).toBe("#/");
+    expect(crumbs()).toBe("Home▸Corpus▸Papers▸Search");
     await visit(router, "/corpus/topics/path");
     expect(crumbs()).toBe("Home▸Corpus▸Topics▸Path");
     await visit(router, "/workspace");
@@ -62,13 +61,27 @@ describe("the breadcrumb", () => {
     expect(router.currentRoute.value.path).toBe(`/paper/${OVERVIEW}`);
   });
 
+  it.each([
+    ["/corpus/ledger", ["#/", "#/corpus/ledger", "#/corpus/ledger", null]],
+    ["/corpus/search", ["#/", "#/corpus/ledger", "#/corpus/ledger", null]],
+    ["/corpus/topics/graph", ["#/", "#/corpus/ledger", "#/corpus/topics/table", null]],
+    ["/corpus/enrich", ["#/", "#/corpus/ledger", "#/corpus/sync", null]],
+    ["/corpus/doctor", ["#/", "#/corpus/ledger", "#/corpus/doctor", null]],
+  ])("links every corpus crumb but the last on %s, a group to its first view", async (path, hrefs) => {
+    const { router } = await shellAt(1440);
+    await visit(router, path);
+    const items = [...document.querySelectorAll('nav[aria-label="Breadcrumb"] li')];
+    expect(items.map((item) => item.querySelector("a")?.getAttribute("href") ?? null)).toEqual(hrefs);
+    expect(items.at(-1)?.querySelector("[aria-current]")).not.toBeNull();
+  });
+
   it("names R1's query and paper after Home ▸ Corpus ▸ Search, linking back to the search", async () => {
     const { router } = await shellAt(1440);
     await visit(router, `/paper/${OVERVIEW}?q=twin`);
     const items = [...document.querySelectorAll('nav[aria-label="Breadcrumb"] li')];
     expect(items.map((item) => item.textContent?.replace("▸", "").trim())).toEqual(["Home", "Corpus", "Search", "“twin”", OVERVIEW]);
     expect(items[0]?.querySelector("a")?.getAttribute("href")).toBe("#/");
-    expect(items[1]?.querySelector("a")).toBeNull();
+    expect(items[1]?.querySelector("a")?.getAttribute("href")).toBe("#/corpus/ledger");
     expect(items[2]?.querySelector("a")?.getAttribute("href")).toBe(`#/corpus/search?q=twin&sel=${OVERVIEW}`);
     await visit(router, `/paper/${OVERVIEW}`);
     expect(document.querySelectorAll('nav[aria-label="Breadcrumb"] li')).toHaveLength(4);
