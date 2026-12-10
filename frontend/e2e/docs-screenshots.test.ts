@@ -40,7 +40,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
   });
 
   it("the draft workspace in Read, with a Gate run in the console", { timeout: SLOW }, async () => {
-    await go(page, `#/draft/${CHAPTER}`, `${READ} h1`);
+    await go(page, `#/drafts/dt-overview/staleness-chapter`, `${READ} h1`);
     await page.waitForSelector(`${READ} [data-citekey]`);
     await page.locator(`${TOOLBAR} [data-gate]`).click();
     await logged(page, `$ chitragupta draft gate ${CHAPTER}`);
@@ -74,14 +74,14 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
 
   it("Prepare › Outline, a passage picked into the outline's cursor section", { timeout: SLOW }, async () => {
     await clearConsole(page);
-    await go(page, `#/draft/${SURVEY}?step=outline`, "[data-outline-absent] a");
+    await go(page, `#/drafts/dt-overview/survey?step=outline`, "[data-outline-absent] a");
     await clickIn(page, "[data-outline-absent] a");
     await page.waitForSelector('[data-step-view][data-step="skeleton"] [data-run-form] button[type=submit]');
     await page.click("[data-run-form] button[type=submit]");
     await confirmWrite(page);
     await logged(page, "chitragupta draft dossier skeleton");
     await clearConsole(page);
-    await go(page, `#/draft/${SURVEY}?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section][aria-current]");
+    await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section][aria-current]");
     await chooseOverview(page);
     await page.click("article[data-passage][aria-current] [data-pick]");
     await page.waitForFunction(() => document.querySelector("[data-outline-section] [data-section][aria-current]")?.textContent?.includes("1 pick"));
@@ -91,7 +91,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
 
   it("Prepare › Retrieval, paragraph hits with Pick and Add to queries", { timeout: SLOW }, async () => {
     await clearConsole(page);
-    await go(page, `#/draft/${SURVEY}?step=retrieval&section=${encodeURIComponent(SECOND)}`, "#retrieval-query");
+    await go(page, `#/drafts/dt-overview/survey?step=retrieval&section=${encodeURIComponent(SECOND)}`, "#retrieval-query");
     await page.$eval("#retrieval-query", (found) => ((found as HTMLInputElement).value = ""));
     await page.type("#retrieval-query", "digital twin simulation");
     await page.click("[data-retrieval-form] button[type=submit]");
@@ -104,14 +104,14 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
 
   it("the outline's Save or discard state, with Discard outline changes", { timeout: SLOW }, async () => {
     await clearConsole(page);
-    await go(page, `#/draft/${SURVEY}?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section][aria-current]");
+    await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section][aria-current]");
     await clickIn(page, '[data-outline-view="edit"]');
     await page.waitForSelector("[data-outline] .cm-content");
     await page.click("[data-outline] .cm-content");
     await page.keyboard.type("Unsaved. ");
     await page.waitForFunction(() => document.querySelector("[data-outline]")?.textContent?.includes("Unsaved changes"));
-    await go(page, `#/draft/${SURVEY}?step=skeleton`, '[data-step-view][data-step="skeleton"]');
-    await go(page, `#/draft/${SURVEY}?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-outline-body] [data-outline-unsaved]");
+    await go(page, `#/drafts/dt-overview/survey?step=skeleton`, '[data-step-view][data-step="skeleton"]');
+    await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-outline-body] [data-outline-unsaved]");
     await chooseOverview(page);
     await page.focus("article[data-passage][aria-current] [data-pick]");
     await page.waitForFunction(() => [...document.querySelectorAll('[role="tooltip"]')].some((found) => found.textContent === "Save or discard the outline first"));
@@ -124,7 +124,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
 
   it("Review › Verbatim with a filed scan report, and Review › Report's agenda", { timeout: SLOW }, async () => {
     await clearConsole(page);
-    await go(page, `#/draft/${SURVEY}?step=verbatim`, `${VIEW}[data-step="verbatim"] [data-run]`);
+    await go(page, `#/drafts/dt-overview/survey?step=verbatim`, `${VIEW}[data-step="verbatim"] [data-run]`);
     await page.click(`${VIEW} [data-run="POST /api/review/verbatim/scan/write"]`);
     if (await page.$(`${VIEW} [data-run-form] button[type=submit]`)) await page.click(`${VIEW} [data-run-form] button[type=submit]`);
     await page.waitForSelector(`${VIEW} [data-run-file] pre, [data-confirm-write] [data-confirm-go]`, { timeout: SLOW });
@@ -134,20 +134,20 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await page.$eval(`${VIEW} [aria-label="Files written"]`, (found) => found.scrollIntoView({ block: "start" }));
     await shot(page, WEB, "verbatim-desktop");
     await clearConsole(page);
-    await go(page, `#/draft/${SURVEY}?step=report`, `${VIEW}[data-step="report"] button`);
+    await go(page, `#/drafts/dt-overview/survey?step=report`, `${VIEW}[data-step="report"] button`);
     await page.waitForSelector(`${VIEW} [aria-label="Filed agenda"]`);
     await shot(page, WEB, "report-desktop");
   });
 
   it("Draft › Render's written PDF, and Backup › Snapshot with its console output", { timeout: SLOW }, async () => {
-    await go(page, `#/draft/${CHAPTER}?step=render`, `${VIEW}[data-step="render"] button`);
+    await go(page, `#/drafts/dt-overview/staleness-chapter?step=render`, `${VIEW}[data-step="render"] button`);
     await page.locator(`${VIEW} [data-run-form] button[type=submit]`).click();
     await page.waitForSelector(`${VIEW} [aria-label="Files written"], ${VIEW} [role="alert"]`, { timeout: SLOW });
     await clearConsole(page);
     await page.$eval(`${VIEW} [aria-label="Files written"], ${VIEW} [role="alert"]`, (found) => found.scrollIntoView({ block: "end" }));
     await shot(page, WEB, "render-desktop");
     await clearConsole(page);
-    await go(page, `#/draft/${CHAPTER}?step=snapshot`, "[data-run-form] #command-field-label");
+    await go(page, `#/drafts/dt-overview/staleness-chapter?step=snapshot`, "[data-run-form] #command-field-label");
     await page.type("[data-run-form] #command-field-label", "before the review");
     await page.click("[data-run-form] button[type=submit]");
     await confirmWrite(page);
@@ -157,7 +157,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
 
   it("the toolbar after Hand to agent, its Agent writes menu open", { timeout: SLOW }, async () => {
     await clearConsole(page);
-    await go(page, `#/draft/${CHAPTER}`, `${TOOLBAR} [data-hand]`);
+    await go(page, `#/drafts/dt-overview/staleness-chapter`, `${TOOLBAR} [data-hand]`);
     await page.locator("[data-hand]").click();
     await textOf(page, "[data-agent-grant]", "Writes:");
     await page.waitForSelector("[data-agent-grant] [data-gate]");
@@ -221,7 +221,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await size(page, NARROW, "narrow");
     await go(page, "#/", '[data-screen="landing"] [data-screen-heading]');
     await shot(page, WEB, "home-narrow");
-    await go(page, `#/draft/${CHAPTER}`, '[role="tab"]');
+    await go(page, `#/drafts/dt-overview/staleness-chapter`, '[role="tab"]');
     await page.locator('[role="tab"]::-p-text(Steps)').click();
     await page.waitForSelector(MENU, { visible: true });
     await shot(page, WEB, "draft-steps-narrow");

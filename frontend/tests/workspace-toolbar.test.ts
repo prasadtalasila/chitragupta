@@ -216,7 +216,7 @@ describe("the Agent pane's grant", () => {
       expect(grant().textContent).toContain(said);
       expect(grant().querySelector("[data-gate]")?.getAttribute("data-gate") ?? null).toBe(mark);
     }
-    expect(grant().querySelector("a")?.getAttribute("href")).toBe(`#/draft/${PASSING}`);
+    expect(grant().querySelector("a")?.getAttribute("href")).toBe("#/drafts/twin-basics/ch-staleness");
     agent.scopeNotice = "The agent is still working.";
     await settle();
     expect(grant().querySelector('[role="alert"]')?.textContent).toBe("The agent is still working.");

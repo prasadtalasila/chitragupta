@@ -76,7 +76,7 @@ function seedPapers(python: string, env: NodeJS.ProcessEnv, keys: readonly strin
 export const SAMPLE = join(ROOT, "docs", "examples", "sample-project");
 
 // A draft's Outline step: its steps, the step and the Agent pane side by side.
-export const OUTLINE = "#/draft/content/drafts/notes.md?step=outline";
+export const OUTLINE = "#/drafts/notes?step=outline";
 
 // The draft screen opens only a draft with a dossier, so OUTLINE's draft is given one, recording no genre
 // so that its steps are not known, and a file for Read to show.

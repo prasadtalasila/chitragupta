@@ -78,9 +78,9 @@ describe("the step menu at 1440px", () => {
   });
 
   it("reads another draft's own ticks when the workspace moves to it", async () => {
-    localStorage.setItem("chitragupta.steps.content/drafts/other.md", '["brief"]');
+    localStorage.setItem("chitragupta.steps.content/drafts/dt-overview/other.md", '["brief"]');
     const { router } = await stepsAt(observer);
-    await router.replace("/draft/content/drafts/other.md");
+    await router.replace("/drafts/dt-overview/other");
     await settle();
     expect(menu()).toEqual(["Draft: ○Content, pending", "Dossier: Brief"]);
   });

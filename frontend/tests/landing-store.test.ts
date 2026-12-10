@@ -4,9 +4,12 @@ import { h } from "vue";
 import GenreCards from "@/landing/GenreCards.vue";
 import { driftedLine, findingsLine } from "@/landing/findings";
 import { GENRES } from "@/landing/genres";
+import { draftOf } from "@/lib/draftUrls";
+import { useLandingStore } from "@/stores/landing";
 import { useStatusStore } from "@/stores/status";
 
 import { items } from "./corpus-data";
+import { FAILING } from "./draft-dom";
 import { mountWithApp, unmountAll } from "./helpers";
 import { DRIFT, drift, landingServer } from "./landing-data";
 import { stubLanding } from "./landing-dom";
@@ -100,3 +103,45 @@ describe("the genre cards", () => {
   });
 });
 
+
+describe("the landing store's dossier list", () => {
+  function listCalls(fetcher: ReturnType<typeof landingServer>): number {
+    return fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/dossier/list")).length;
+  }
+
+  it("lists once for callers arriving together, each waiting for the same answer", async () => {
+    const fetcher = landingServer();
+    await mountWithApp({ render: () => h("p") }, {}, "/");
+    const landing = useLandingStore();
+    const first = landing.ensure();
+    const second = landing.ensure();
+    landing.problem = "unrelated";
+    await Promise.all([first, second]);
+    expect(landing.listed).toBe("ready");
+    expect(listCalls(fetcher)).toBe(1);
+    await landing.ensure();
+    expect(listCalls(fetcher)).toBe(1);
+  });
+
+  it("reads the list again once for a name it does not hold, but not on its first read", async () => {
+    const fetcher = landingServer();
+    await mountWithApp({ render: () => h("p") }, {}, "/");
+    const landing = useLandingStore();
+    expect(await landing.lookup((entries) => draftOf("nope", entries))).toBeNull();
+    expect(listCalls(fetcher)).toBe(1);
+    expect(await landing.lookup((entries) => draftOf("dt-overview/survey", entries))).toBe(FAILING);
+    expect(listCalls(fetcher)).toBe(1);
+    expect(await landing.lookup((entries) => draftOf("nope", entries))).toBeNull();
+    expect(listCalls(fetcher)).toBe(2);
+  });
+
+  it("does not read a failed list again, and says it failed", async () => {
+    const fetcher = landingServer({ list: 500 });
+    await mountWithApp({ render: () => h("p") }, {}, "/");
+    const landing = useLandingStore();
+    await landing.list();
+    expect(landing.listed).toBe("failed");
+    expect(await landing.lookup((entries) => draftOf("nope", entries))).toBeNull();
+    expect(listCalls(fetcher)).toBe(1);
+  });
+});

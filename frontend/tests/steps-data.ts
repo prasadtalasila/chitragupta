@@ -4,6 +4,7 @@ import type { DossierStatusPayload, StepsEntry, StepStage, StepTask } from "@/ap
 
 import { answer, ledgerAnswer, searchAnswer } from "./corpus-data";
 import { served } from "./paper-dom";
+import { dossierList } from "./runs-data";
 
 export const DRAFT = "content/drafts/dt-overview/survey.md";
 export const KEY = "sample_dt_sync_2023";
@@ -166,6 +167,7 @@ function pick(value: unknown, fallback: unknown) {
 export function stepsServer(plan: StepsPlan = {}) {
   const fetcher = vi.fn((path: string) => {
     if (path.startsWith("/api/corpus/")) return answer(ledgerAnswer(path));
+    if (path.startsWith("/api/draft/dossier/list")) return answer(dossierList(["dt-overview/survey", "dt-overview/other"]));
     if (path.startsWith("/api/paper")) return served(path);
     if (path.includes("steps=true")) return pick(plan.steps, stepsAnswer());
     if (path.startsWith("/api/draft/dossier/status")) return answer({ ...stepsAnswer(), dossiers: [] });

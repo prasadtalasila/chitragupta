@@ -5,6 +5,8 @@ import { RouterLink, type RouteLocationRaw, useRoute } from "vue-router";
 import { CORPUS_GROUPS, CORPUS_VIEWS, corpusView } from "@/corpus/views";
 import { parseQuery, toQuery } from "@/explorer/query";
 import { genreLabel } from "@/landing/genres";
+import { draftOf } from "@/lib/draftUrls";
+import { useLandingStore } from "@/stores/landing";
 import { usePaperStore } from "@/stores/paper";
 import { useBookStore } from "@/stores/book";
 import { useStepsStore } from "@/stores/steps";
@@ -19,6 +21,7 @@ const route = useRoute();
 const paper = usePaperStore();
 const steps = useStepsStore();
 const books = useBookStore();
+const landing = useLandingStore();
 
 const SCREEN_CRUMBS: Readonly<Record<string, readonly Crumb[]>> = {
   landing: [{ label: "Home" }],
@@ -43,9 +46,10 @@ function readerCrumbs(): Crumb[] {
   return [{ label: "Home", to: "/" }, CORPUS, { label: "Search", to: back }, ...query, { label: title }];
 }
 
-// The draft's: "Home ▸ genre ▸ title", both as the core read them; the path until its steps load.
+// The draft's: "Home ▸ genre ▸ title", both as the core read them; the path, or the key, until its steps load.
 function draftCrumbs(): Crumb[] {
-  const draft = String(route.params.draft);
+  const key = String(route.params.key);
+  const draft = draftOf(key, landing.dossiers) ?? key;
   const entry = steps.drafts[draft]?.entry;
   if (!entry) return [{ label: "Home", to: "/" }, { label: draft }];
   const genre = entry.genre ? { path: "/", query: { genre: entry.genre } } : undefined;
@@ -58,7 +62,7 @@ function bookCrumbs(): Crumb[] {
   return [{ label: "Home", to: "/" }, { label: `${books.books[book]?.pipeline?.title ?? book} · Book` }];
 }
 
-const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, draft: draftCrumbs, book: bookCrumbs };
+const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, drafts: draftCrumbs, dossier: draftCrumbs, reviews: draftCrumbs, book: bookCrumbs };
 
 const crumbs = computed(
   () => props.trail ?? BUILT[String(route.name)]?.() ?? (route.meta.screen === "corpus" ? corpusCrumbs() : null) ?? SCREEN_CRUMBS[String(route.name)] ?? [],

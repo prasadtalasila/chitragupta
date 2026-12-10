@@ -15,16 +15,48 @@ export const useLandingStore = defineStore("landing", {
     books: [] as BookEntry[],
     state: "idle" as Region,
     problem: null as string | null,
+    listed: "idle" as "idle" | "loading" | "ready" | "failed",
   }),
   getters: {
     drafts: (state): DossierEntry[] => state.dossiers.filter((entry) => entry.draft !== null),
   },
   actions: {
+    // The dossier list alone, which the draft links and the draft screen read; Continue's load fills it too.
+    async list(): Promise<void> {
+      this.listed = "loading";
+      try {
+        this.dossiers = (await listDrafts()).dossiers;
+        this.listed = "ready";
+      } catch {
+        this.listed = "failed";
+      }
+    },
+    // Lists once; a caller arriving while it lists waits for that same request.
+    async ensure(): Promise<void> {
+      if (this.listed === "idle") return this.list();
+      if (this.listed !== "loading") return;
+      await new Promise<void>((done) => {
+        const stop = this.$subscribe(() => {
+          if (this.listed === "loading") return;
+          stop();
+          done();
+        });
+      });
+    },
+    // A key or path the list does not hold may be newer than the list, so it is read again once.
+    async lookup(find: (entries: readonly DossierEntry[]) => string | null): Promise<string | null> {
+      const fresh = this.listed === "idle";
+      await this.ensure();
+      const found = find(this.dossiers);
+      if (found !== null || fresh || this.listed !== "ready") return found;
+      await this.list();
+      return find(this.dossiers);
+    },
     async load(): Promise<void> {
       this.$patch({ state: "loading", problem: null });
       try {
         const [list, books] = await Promise.all([listDrafts(), getSpecStatus({ all: "true" })]);
-        this.$patch({ dossiers: list.dossiers, books: (books as SpecBooksPayload).books, state: "ready" });
+        this.$patch({ dossiers: list.dossiers, books: (books as SpecBooksPayload).books, state: "ready", listed: "ready" });
       } catch (error) {
         this.problem = loadProblem(error, "list");
         this.state = this.problem === null ? "offline" : "error";

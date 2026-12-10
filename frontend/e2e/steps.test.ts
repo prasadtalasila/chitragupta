@@ -31,7 +31,7 @@ async function groups(page: Page): Promise<string[]> {
 }
 
 async function goTo(page: Page, step: string): Promise<void> {
-  await page.evaluate((hash) => (location.hash = hash), `#/draft/${SURVEY}?step=${step}`);
+  await page.evaluate((hash) => (location.hash = hash), `#/drafts/dt-overview/survey?step=${step}`);
   await page.waitForSelector(`${VIEW}[data-step="${step}"]`);
 }
 
@@ -55,7 +55,7 @@ describe("the draft's steps, on a copy of the sample project", () => {
   let before: string;
 
   beforeAll(async () => {
-    app = await launch({ sample: true, papers: PAPERS, start: `#/draft/${SURVEY}` });
+    app = await launch({ sample: true, papers: PAPERS, start: "#/drafts/dt-overview/survey" });
     page = app.page;
     await page.waitForSelector(`${MENU} [data-step-id]`);
     before = projectState(app.project);

@@ -31,7 +31,7 @@ that skips unless run by hand (below):
 | `authored.test.ts` | a person's own writes on a copy of the sample project with all five papers seeded: the survey's Outline step offering Prepare › Skeleton where it has no `outline.md`, and the skeleton written through its confirmation; a pick from Prepare › Outline (a paper found by the chooser, a passage's Pick naming the cursor section) landing in `outline.md` at once, the section's count rising, a toast saying where and the console line; Prepare › Retrieval's paragraph search (`unit=passage`, the overview paper given a paragraph sidecar by `--paragraphs`) run with no dialog, a paragraph's Pick filing it at once, and Add to the section's queries asking first and landing the query in `outline.md`; a pick from the reader through its draft selector, starting on "Choose a draft", Pick disabled with "Choose a draft first" and then "Choose a section in the outline first"; `axe-core` on the reader's and the Outline step's splits at 1440, 1024 and 375px in both themes; the reader's split as Paper \| Outline tabs at 1024 and 375px with no horizontal scroll and no header control over the paper's title; the Snapshot step's label typed in its form, then its confirmation asking first with focus on Cancel and taking one only on its button, `axe-core` on the dialog; the draft editor (CodeMirror) opened from the toolbar's Edit in the draft's pane with its runtime styles under the page's style nonce and no CSP refusal (E1), the browser's spell checker on (E4), and a save whose failing gate's citekey shows at its line |
 | `topics.test.ts` | the corpus screen's Topics views on a copy of the sample project with all five papers seeded: cytoscape's canvas drawn under `style-src 'self'` with no `<style>` of its own and no CSP refusal (#1277's B3), the Groups cut kept between Table and Graph from the menu both ways and in the URL, two topics pinned in the table and Why no edge asked in Path with the core's sentence, the pins kept on the graph, Disagreements asking for the grid on opening, `#/topics` and `#/topics/graph` sent to the Table and the Graph with their query, `axe-core` on all four views in both themes at 1440, 1024 and 375px, and no horizontal scroll |
 
-The first page goes to `#/draft/content/drafts/notes.md?step=outline`,
+The first page goes to `#/drafts/notes?step=outline`,
 the Outline step whose steps, step and Agent pane the earlier files
 drive (the harness gives `notes.md` a dossier, since the draft screen
 sends a document with none to the landing, and the file itself, which
@@ -314,7 +314,7 @@ the Safari version (Safari, About Safari) in the PR.
      leaves the box;
    - `Cmd+K`, type `fac`, `↓` and `Enter` open the factory paper; with
      the popup open the first `Esc` closes it and leaves the text.
-8. Open `#/draft/content/drafts/notes.md` at about 1440 and 1024px:
+8. Open `#/drafts/notes` at about 1440 and 1024px:
    `Ctrl+Shift+1` focuses the step menu (at 1024px in its sheet),
    `Ctrl+Shift+2` the step and `Ctrl+Shift+3` the Agent. Open a group's
    sheet from the icon strip at 1024px and close it with `Esc`: focus is

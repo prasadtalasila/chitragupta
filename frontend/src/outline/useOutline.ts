@@ -9,8 +9,10 @@ import { getOutline } from "@/api/outline";
 import { digestOf, getPickTargets, postPick } from "@/api/picks";
 import { loadProblem, writeProblem } from "@/api/problems";
 import { bufferKey, buffers } from "@/editor/buffers";
+import { draftUrl, keyOf } from "@/lib/draftUrls";
 import { saidOf } from "@/paper/pick";
 import { logged, OFFLINE, useConsoleStore } from "@/stores/console";
+import { useLandingStore } from "@/stores/landing";
 import { useShellStore } from "@/stores/shell";
 
 import { withQuery } from "./outlineQueries";
@@ -105,7 +107,8 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
       const picked = await logged("draft dossier pick", postPick({ ...chosen, citekey, passage: index, digest, expect: targets.expect! }));
       shell.picked = { ...shell.picked, [`${citekey}#${index}`]: saidOf(picked) };
       const said = picked.added ? `Filed under §${picked.section} ${picked.heading} in ${picked.outline.split("/").pop()}` : saidOf(picked);
-      shell.toast = route.name === "draft" ? { text: said } : { text: said, action: "Open outline", to: `/draft/${picked.draft}?step=outline` };
+      const key = route.name === "drafts" ? null : await useLandingStore().lookup((entries) => keyOf(picked.draft, entries));
+      shell.toast = key ? { text: said, action: "Open outline", to: `${draftUrl(key)}?step=outline` } : { text: said };
       written.value += 1;
       onPicked();
     } catch (error) {
