@@ -14,9 +14,11 @@ _HOME = re.compile(r"[A-Za-z0-9._/-]+")
 
 # A pattern word as `lines` spells one: quoted with no backtick, a `$` only
 # in single quotes and a backslash only before `|`, `(`, `)` or `.`; or bare.
+# Never a leading `-` inside the quotes: the shell strips them, and grep
+# would read `'--file=x'` as an option that reads a file.
 _PATTERN = (
-    r"(?:'(?:[^'\"\\`\x00-\x1f\x7f-\U0010ffff]|\\[|().])*'"
-    r"|\"(?:[^'\"\\`$\x00-\x1f\x7f-\U0010ffff]|\\[|().])*\""
+    r"(?:'(?!-)(?:[^'\"\\`\x00-\x1f\x7f-\U0010ffff]|\\[|().])*'"
+    r"|\"(?!-)(?:[^'\"\\`$\x00-\x1f\x7f-\U0010ffff]|\\[|().])*\""
     r"|[A-Za-z0-9_][A-Za-z0-9._]*)"
 )
 _GREP = rf"grep(?:[ \t]+(?:-[incvwFE]+|-[CABm][ \t]*[0-9]+))*[ \t]+{_PATTERN}"
@@ -120,17 +122,16 @@ _SCRIPT_OPTIONS = frozenset({"-I", "-P", "-u", "-B", "-E", "-s", "-S"})
 
 
 # A program that only reads its words as data: a reader, or `python`
-# running a script file or a chitragupta module, never `-c` or another
-# module, which run a word as code.
+# running a chitragupta module; a script or another module may run a word.
 def _reads_its_words(program: str, args: list[str]) -> bool:
     if program in _DATA_PROGRAMS:
         return True
     rest = list(itertools.dropwhile(_SCRIPT_OPTIONS.__contains__, args))
-    if program not in ("python", "python3") or not rest:
-        return False
-    if rest[0] == "-m":
-        return rest[1:2] != [] and rest[1].startswith("chitragupta.")
-    return rest[0].endswith(".py")
+    return (
+        program in ("python", "python3")
+        and rest[:1] == ["-m"]
+        and (rest[1:2] != [] and rest[1].startswith("chitragupta."))
+    )
 
 
 # Masked only where every program the line runs reads its words as data:

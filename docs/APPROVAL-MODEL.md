@@ -230,7 +230,9 @@ line gets:
   a `| head` or `| tail` with `-n <number>`, `-<number>` or nothing; a
   `| wc -l`; or a `| grep` with only `-i`, `-n`, `-c`, `-v`, `-w`, `-F`
   and `-E` (alone or bundled) and `-C`, `-A`, `-B` or `-m` with a
-  number, then one pattern, quoted as a read line's words are or bare;
+  number, then one pattern, quoted as a read line's words are or bare,
+  never starting with `-` once its quotes are gone (grep would read
+  `'--file=x'` as an option);
   each after an optional `2>&1` (`python -P -m chitragupta.draft paper
   <citekey> | grep -n -i -C 2 "phrase"`). Only a line that writes
   nothing and files nothing under the scope counts: a write the pipe
@@ -241,9 +243,10 @@ line gets:
   write row, `draft render`'s among them, holds. The always-filing aids
   (`review provenance`, `review agenda`, `review digest`) count as
   writes under every scope but `read`, where they file nothing.
-  Anything else after it, a redirect to a file, a
-  second pipe or another program, leaves the line not plain, as does a
-  trailer on a line that asks or is denied without it.
+  Anything else after it, a redirect to a file, a second pipe or
+  another program, leaves the line not plain, as does a trailer on a
+  line that asks without it; a line *deny* without its trailer is
+  *deny* with it.
 - **allow**, under every scope, for Claude Code's `Agent`, `TodoWrite`
   and `Skill` tools, as `known_tool`. `AskUserQuestion` is allowed only
   by the terminal hook, where Claude Code shows the question itself; the
@@ -497,7 +500,7 @@ links, `~`, `$HOME` and the expanded home.
   `env:`) asks every time, with no answer for the conversation. A
   quoted phrase is not a program: on a line where every program reads
   its words as data (`cat`, `head`, `tail`, `ls`, `grep`, `wc`, `echo`,
-  or `python` running a script file or a chitragupta module), the
+  or `python -m chitragupta.<layer>`), the
   `ps` in `"(PS is an objective)"` is not `ps`. A double-quoted word
   holding a `$`, backtick or backslash is never read so, nor is any word
   under `sh -c`, `python -c`, `awk` or another program that runs one.

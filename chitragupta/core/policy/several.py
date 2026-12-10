@@ -91,7 +91,7 @@ def _judged(action: Action, scope: Scope, layout: Layout) -> Decision:
     if all(d.verdict == "allow" for d in each) and not any(
         _writes(part, scope) for part in parts[:-1]
     ):
-        return each[0]
+        return each[-1]
     reads = all(
         lines.read_line(c.line) and d.verdict == "allow" for c, d in zip(commands, each[:-1])
     )

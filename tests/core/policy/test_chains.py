@@ -1,3 +1,6 @@
+import os
+import sys
+
 import pytest
 
 from chitragupta.core.policy import opencode, several, spelling
@@ -163,10 +166,9 @@ SHOW = "python -I /tmp/s/show.py content/parsed/k.passages.json"
 @pytest.mark.parametrize(
     "line",
     [
-        f'{SHOW} "twin (PS is an objective)" --ctx 3',
-        f'{SHOW} "a; ps e" --ctx 3',
-        f"{SHOW} 'a | env' --ctx 3",
+        'grep -n -i "twin (PS is an objective)" content/a.md',
         "cat content/a.md 'x (printenv)'",
+        "cat content/a.md | grep -c 'a; ps e'",
         f'{PY}.draft retrieve search "a (PS is an objective)"',
     ],
 )
@@ -193,6 +195,7 @@ def test_a_quoted_phrase_is_never_a_program_for_the_environment_check(tree, line
         'cat content/a.md "x (ps e)',
         'xargs "x; ps e"',
         f'{SHOW} "x" | ps e',
+        f'{SHOW} "twin (PS is an objective)" --ctx 3',
     ],
 )
 def test_every_real_environment_print_is_still_caught(line):
@@ -218,3 +221,76 @@ def test_quoted_masked_replaces_each_literal_quoted_word(line, masked):
 def test_a_part_the_rule_cannot_read_counts_as_a_write():
     assert several._writes("cat a | sort", SCOPE)
     assert not several._writes("cat a | head", SCOPE)
+
+
+@pytest.fixture
+def links(tree):
+    (tree.root / ".env").write_text("KEY=x\n", encoding="utf-8")
+    (tree.root / ".git").mkdir()
+    (tree.root / ".git" / "config").write_text("[core]\n", encoding="utf-8")
+    (tree.content / "a.md").write_text("a\n", encoding="utf-8")
+    return tree
+
+
+OPTION_PATTERNS = [
+    "cat content/a.md | grep '--file=content/slink'",
+    "cat content/a.md | grep '--file=.env'",
+    'cat content/a.md | grep "-fcontent/envlink"',
+    "cat content/a.md | grep '--file=.git/config'",
+    "cat content/a.md | grep '--file=/etc/shadow'",
+    'cat content/a.md | grep -c "-e"',
+    "cat content/a.md | grep '-'",
+    f"{PY}.draft paper k --json | grep -n -i -C 2 '--file=.env'",
+    "cat content/a.md; cat content/a.md | grep '--file=.env'",
+    "grep -n '--file=.env' content/a.md",
+    'grep -n "-fcontent/a.md" content/a.md',
+    "grep -n '--' content/a.md",
+    "grep '-e' content/a.md",
+    "head -n '-5' content/a.md",
+    "sed -n '-1p' content/a.md",
+    "cat '--' content/a.md",
+]
+
+
+@pytest.mark.parametrize("line", OPTION_PATTERNS)
+def test_a_quoted_word_that_reads_as_an_option_is_never_allowed(links, line):
+    assert _decided(line, links).verdict != "allow", line
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cat content/a.md | grep 'a-b'",
+        'cat content/a.md | grep -c "x-ray"',
+        "grep -n 'a-b' content/a.md",
+        "grep -e '-f' content/a.md",
+    ],
+)
+def test_a_pattern_holding_a_dash_after_its_first_letter_still_allows(links, line):
+    assert _decided(line, links).verdict == "allow", line
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "cat .env | grep K",
+        "cat .git/config | wc -l",
+        "cat .env 2>&1",
+        "cat content/a.md; cat .env | head",
+    ],
+)
+def test_a_trailer_never_turns_a_deny_into_an_ask(links, line):
+    assert _shape(line, links) == ("deny", "secret_file"), line
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a symlink needs a privilege on Windows")
+def test_a_trailer_on_a_read_of_the_scope_file_denies(links):
+    os.symlink(links.scope_dir, links.content / "slink")
+    assert _shape("cat content/slink/x | wc -l", links) == ("deny", "scope_file")
+
+
+def test_an_allowed_chain_carries_its_last_parts_decision(tree):
+    decision = _decided(f"cat {DIGEST}; {PY}.draft render {DIGEST}", tree)
+    alone = _decided(f"{PY}.draft render {DIGEST}", tree)
+    assert (decision.verdict, decision.reason, decision.row) == ("allow", "listed", alone.row)
+    assert decision.row is not None
