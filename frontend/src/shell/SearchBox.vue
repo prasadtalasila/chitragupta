@@ -5,6 +5,7 @@ import { useRouter } from "vue-router";
 
 import { useStepping } from "@/composables/useStepping";
 import { platformOf } from "@/keys/shortcuts";
+import CorpusButton from "@/search/CorpusButton.vue";
 import QuickFind from "@/search/QuickFind.vue";
 import { cameFrom, leaveSearch, SEARCH_BOX } from "@/search/focus";
 import { useConnectionStore } from "@/stores/connection";
@@ -118,19 +119,20 @@ watch(
         :aria-describedby="offline ? 'search-offline' : undefined"
         :value="search.query"
         class="border-input bg-background h-8 w-full rounded-md border px-2 text-sm"
+        :class="layout.tier === 'wide' ? 'pe-36' : 'pe-24'"
         @input="typed(($event.target as HTMLInputElement).value)"
         @focus="cameFrom($event.relatedTarget)"
         @keydown="onKey"
       >
-      <kbd
-        v-if="!narrow && !search.query"
-        aria-hidden="true"
-        class="text-muted-foreground pointer-events-none absolute inset-y-0 right-2 flex items-center font-mono text-xs"
-      >{{ mac ? "⌘ K" : "Ctrl K" }}</kbd>
+      <div class="pointer-events-none absolute inset-y-0 right-1 flex items-center gap-2">
+        <kbd v-if="!narrow && !search.query" aria-hidden="true" class="text-muted-foreground font-mono text-xs">{{ mac ? "⌘ K" : "Ctrl K" }}</kbd>
+        <CorpusButton v-if="!narrow" :query="search.query" :compact="layout.tier !== 'wide'" />
+      </div>
       <QuickFind @choose="choose" />
     </div>
     <p aria-live="polite" data-search-said class="sr-only">{{ search.said }}</p>
     <span v-if="offline" id="search-offline" class="text-muted-foreground shrink-0 text-xs">Search needs the server</span>
+    <CorpusButton v-if="narrow" :query="search.query" compact />
     <IconButton v-if="narrow" label="Close search" @click="close">
       <X aria-hidden="true" />
     </IconButton>
