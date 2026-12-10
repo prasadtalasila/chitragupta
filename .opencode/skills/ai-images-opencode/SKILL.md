@@ -1,6 +1,6 @@
 ---
 name: ai-images-opencode
-description: Generates one image from a text prompt, and optionally reference images, with FLUX.2 klein 4B (Apache-2.0, ungated) on this machine's GPU -- runs a script in the project's `.venv-full` that takes the prompt and a model and writes a PNG, and installs the `images` extra there first if it is missing. Triggers when the user asks to generate, draw, render or make an image, picture, illustration, cover or title artwork from a prompt or from reference images, or to try another diffusers model on the same prompt. For a figure inside a draft, use figure-drawer instead, since that is a TikZ picture and not a generated one. Writes no draft and cites nothing, and a generated image is never evidence for a claim.
+description: Generates one image from a text prompt, and optionally reference images, with FLUX.2 klein 4B (Apache-2.0, ungated) on this machine's GPU -- runs a script in the project's `.venv-full` that takes the prompt and a model and writes a PNG, and installs the `images` extra there first if it is missing. Triggers when the user asks to generate, draw, render or make an image, picture, illustration, cover or title artwork from a prompt or from reference images, or to change, redo or repeat a picture made earlier, or to try another diffusers model on the same prompt. For a figure inside a draft, use figure-drawer instead, since that is a TikZ picture and not a generated one. Writes no draft and cites nothing, and a generated image is never evidence for a claim.
 tags: [images, flux, diffusion]
 ---
 
@@ -50,6 +50,27 @@ echo, or a commit.
    ambiguous (a name that is a person, a place and a deity), add the
    detail that picks the meaning and tell them what you added. Do not
    add style words they did not ask for.
+
+   **To change or repeat a picture made earlier**, find its PNG
+   first: the path the person names, or ask which one when more than
+   one fits; never guess. Read what it records:
+
+   ```bash
+   .venv-full/bin/python -c "from PIL import Image; print(Image.open('<png>').text.get('generation-settings'))"
+   ```
+
+   To repeat it, pass `--from <png>` alone. To change it, copy the
+   recorded `prompt`, edit only what the person asked, and pass the
+   whole edited prompt with `--from <png>`: a prompt beside `--from`
+   replaces the recorded one, so a prompt of only the change loses the
+   rest. Pass `--ref <png>` too, unless the person asks for a new
+   layout or a fresh look: without it, even a one-line edit redraws
+   the whole picture. Never add it to a repeat, which it changes. If
+   it prints `None`, look beside the PNG for the notes it was made
+   from (a prompt file, a seed) and pass them as the prompt, `--seed`,
+   `--width` and `--height`, the prompt copied byte for byte, since
+   one changed line break changes the picture. With no notes, say it
+   cannot be repeated.
 3. **Generate.**
 
    ```bash
@@ -61,8 +82,7 @@ echo, or a commit.
    a generated image is not a draft, and a committed one is rarely
    wanted. `--seed N` repeats a result; without it the seed is random
    and the last line prints it. Every PNG records its settings, so
-   `--from <png>` repeats it bit for bit, and a flag beside `--from`
-   (a new prompt, say) changes just that. Each `--ref <path>`
+   `--from <png>` repeats it bit for bit (step 2). Each `--ref <path>`
    (repeatable) is an image the model keeps a subject or style from;
    to refine, pass the output back with an edit prompt. References
    outweigh the prompt. `--model <hub id>` or `$AI_IMAGES_MODEL`

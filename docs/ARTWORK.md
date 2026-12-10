@@ -108,14 +108,20 @@ Some things to know:
 That is how a picture is refined:
 
 1. Make a first picture, or pick one you like.
-2. Run it again with a new prompt, keeping the seed, size and model:
+2. Copy the prompt round 1 records and edit only what should change.
+   The prompt you give replaces the recorded one, so a prompt holding
+   only the change loses the rest.
+3. Run it with the picture itself as a reference, keeping the seed,
+   size and model:
 
    ```bash
-   gen.py "<the new prompt>" --from round1.png --out round2.png
+   gen.py "<the whole edited prompt>" --from round1.png --ref round1.png --out round2.png
    ```
 
-3. Add the picture itself as a reference when its look must survive the
-   change: `--ref round1.png`.
+   Leave `--ref` out only when you want a new layout or a fresh look.
+   Without it, even a one-sentence edit redraws the whole picture: on the
+   cover below, the edit without a reference turned two panels into a
+   grid of four plants.
 4. Repeat from the round you like best. Each round's PNG records its own
    settings, so any round can be made again later.
 
