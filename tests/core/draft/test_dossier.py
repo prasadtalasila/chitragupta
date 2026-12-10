@@ -7,6 +7,7 @@ import pytest
 from chitragupta.core.draft import acronyms
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
+from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.draft.dossier import (
     _acronyms,
     _archive,
@@ -558,6 +559,15 @@ class TestList:
         assert dossier.all_dossiers() == [
             config.DOSSIERS_DIR / "dt-for-engineers" / "survey",
             config.DOSSIERS_DIR / "other",
+        ]
+
+    def test_leaves_out_the_dossier_copies_snapshots_hold(self, draft, isolated_config):
+        dossier.init(draft, "survey")
+        take_webapp_snapshot(draft, "edit")
+        take_webapp_snapshot(draft, "edit")
+        assert dossier.all_dossiers() == [config.DOSSIERS_DIR / "dt-for-engineers" / "survey"]
+        assert [e["name"] for e in dossier.build_dossier_list()["dossiers"]] == [
+            "dt-for-engineers/survey"
         ]
 
     def test_no_dossiers_directory_is_not_an_error(self, isolated_config):
