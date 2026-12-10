@@ -250,7 +250,9 @@ class TestFigureReferences:
         (hit,) = payload["results"]
         assert (hit["figures"]["cites"], hit["figures_next"]) == ([], [])
 
-    def test_document_unit_hit_has_no_figures(self, twin_patterns):
-        payload = retrieve.build_retrieve_search("architecture patterns")
-        assert payload["results"][0]["figures"] is None
-        assert payload["results"][0]["figures_next"] == []
+    def test_document_unit_hit_resolves_its_snippet(self, figured_patterns):
+        _figure_index()
+        payload = retrieve.build_retrieve_search("architecture patterns catalog")
+        (hit,) = payload["results"]
+        assert hit["figures"]["cites"] == ["Figure 3 of [@a2024], p.7"]
+        assert hit["figures_next"] == []

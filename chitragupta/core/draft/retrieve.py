@@ -144,6 +144,7 @@ def _document_hits(query: str, k: int, chars: int, collection, y_prev) -> dict:
         )
     else:
         (found, missing), truncated = rank(query, k, chars, collection), False
+    resolver = figure_refs.Resolver()
     hits = [
         SearchHit(
             citekey=r.citekey,
@@ -152,7 +153,7 @@ def _document_hits(query: str, k: int, chars: int, collection, y_prev) -> dict:
             text=r.snippet,
             page=None,
             passage_index=None,
-            figures=None,
+            figures=resolver.resolve(r.citekey, r.snippet),
             figures_next=[],
         )
         for r in found

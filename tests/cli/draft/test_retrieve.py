@@ -136,8 +136,13 @@ class TestRenderText:
         ) in text
         assert "  figures: none referenced\n" in text
 
-    def test_a_document_hit_prints_no_figures_line(self):
+    def test_a_hit_without_figures_prints_no_figures_line(self):
         assert "figures:" not in retrieve.render_search(SEARCHED)
+
+    def test_a_document_hit_prints_its_figures_line(self):
+        hit = {**HIT, "figures": FOUND}
+        text = retrieve.render_search({**SEARCHED, "results": [hit]})
+        assert "  figures: Figure 3 of [@a2024], p.7; unresolved: Fig. 4\n" in text
 
     def test_evidence_with_nothing_found_says_so(self):
         assert retrieve.render_evidence(EVIDENCED[1]) == (

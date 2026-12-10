@@ -97,7 +97,12 @@ class Resolver:
 
     def _numbered(self, citekey: str) -> dict[str, str] | None:
         if citekey not in self._indexes:
-            records, _reason = draft_figures.figures(citekey)
+            try:
+                records, _reason = draft_figures.figures(citekey)
+            except (KeyError, draft_figures.FigureIndexError):
+                # One paper's missing row or tampered index must not
+                # sink a search over all of them.
+                records = None
             if records is None:
                 self._indexes[citekey] = None
             else:
