@@ -60,8 +60,9 @@ echo, or a commit.
    outside every tracked directory, and never `content/` or `papers/`:
    a generated image is not a draft, and a committed one is rarely
    wanted. `--seed N` repeats a result; without it the seed is random
-   and the last line prints it; the PNG's `generation-settings` text field
-   records every setting that repeats it. Each `--ref <path>`
+   and the last line prints it. Every PNG records its settings, so
+   `--from <png>` repeats it bit for bit, and a flag beside `--from`
+   (a new prompt, say) changes just that. Each `--ref <path>`
    (repeatable) is an image the model keeps a subject or style from;
    to refine, pass the output back with an edit prompt. References
    outweigh the prompt. `--model <hub id>` or `$AI_IMAGES_MODEL`
