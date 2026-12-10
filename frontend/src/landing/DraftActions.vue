@@ -15,6 +15,12 @@ const open = defineModel<boolean>("open", { default: false });
 const title = computed(() => props.entry.title ?? props.entry.name);
 const links = computed(() => ({ draft: draftUrl(props.entry.name), dossier: draftUrl(props.entry.name, "dossier"), reviews: draftUrl(props.entry.name, "reviews") }));
 const none = computed(() => props.reviews === 0);
+// Each chip's name starts with its words and names the draft, so the rows' chips are told apart.
+const names = computed(() => ({
+  draft: `Draft: ${title.value}`,
+  dossier: `Dossier${props.drifted ? " · drift" : ""}: ${title.value}`,
+  reviews: none.value ? `No reviews: ${title.value}` : `Reviews${props.reviews === null ? "" : ` · ${props.reviews}`}: ${title.value}`,
+}));
 
 const CHIP = "rounded-full border px-2 py-0.5 text-xs underline-offset-2 hover:underline";
 const DRIFT = "border-amber-600 text-amber-800 dark:border-amber-400 dark:text-amber-300";
@@ -23,10 +29,10 @@ const ROW = "hover:bg-accent flex min-h-11 items-center justify-between gap-2 ro
 
 <template>
   <div v-if="mode === 'chips'" data-draft-actions class="ms-auto flex shrink-0 items-center gap-1" @click.stop @keydown.stop>
-    <RouterLink :to="links.draft" :class="CHIP">Draft</RouterLink>
-    <RouterLink :to="links.dossier" :class="[CHIP, drifted && DRIFT]">Dossier<template v-if="drifted"> · drift</template></RouterLink>
-    <span v-if="none" aria-disabled="true" :class="[CHIP, 'text-muted-foreground no-underline hover:no-underline']">No reviews</span>
-    <RouterLink v-else :to="links.reviews" :class="CHIP">Reviews<template v-if="reviews !== null"> · {{ reviews }}</template></RouterLink>
+    <RouterLink :to="links.draft" :aria-label="names.draft" :class="CHIP">Draft</RouterLink>
+    <RouterLink :to="links.dossier" :aria-label="names.dossier" :class="[CHIP, drifted && DRIFT]">Dossier<template v-if="drifted"> · drift</template></RouterLink>
+    <span v-if="none" aria-disabled="true" :aria-label="names.reviews" :class="[CHIP, 'text-muted-foreground no-underline hover:no-underline']">No reviews</span>
+    <RouterLink v-else :to="links.reviews" :aria-label="names.reviews" :class="CHIP">Reviews<template v-if="reviews !== null"> · {{ reviews }}</template></RouterLink>
   </div>
   <div v-else-if="mode === 'menu'" data-draft-actions class="ms-auto shrink-0" @click.stop @keydown.stop>
     <Popover>

@@ -142,6 +142,8 @@ describe("the corpus button in the search box", () => {
     expect(corpus().textContent?.trim()).toBe("");
     expect(corpus().getAttribute("aria-label")).toBe("Open the corpus");
     expect(corpus().classList.contains("size-11")).toBe(true);
+    expect(box()!.classList.contains("pe-24")).toBe(false);
+    expect(box()!.classList.contains("pe-36")).toBe(false);
   });
 
   it.each([

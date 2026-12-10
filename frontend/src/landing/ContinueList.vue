@@ -16,6 +16,12 @@ const landing = useLandingStore();
 const route = useRoute();
 // The tree is driven by draft files: a dossier folder whose draft is not on disk is listed apart.
 const orphans = computed(() => (status.drift ?? []).filter((found) => found.draft === null));
+// No drift mark is not "no drift" while the check failed or could not read the corpus.
+const driftNote = computed(() => {
+  if (status.driftState === "error") return `Drift is unknown: ${status.driftProblem}`;
+  if (status.driftState === "offline") return "Drift is unknown while the server is not answering.";
+  return status.drift?.some((found) => !found.corpus_available) ? "Drift is unknown: the corpus could not be read." : null;
+});
 const genre = computed(() => (typeof route.query.genre === "string" ? route.query.genre : undefined));
 const status = useStatusStore();
 const chosen = ref({ draft: "", title: "" });
@@ -44,6 +50,7 @@ onMounted(() => {
     </div>
     <Button v-if="landing.state === 'error' || landing.state === 'offline'" variant="outline" size="sm" class="self-start" @click="landing.load()">Try again</Button>
     <DraftTree v-if="landing.drafts.length || landing.books.length" :entries="landing.drafts" :books="landing.books" label="Drafts" :open="genre" @open="confirm" />
+    <p v-if="driftNote" data-drift-note class="text-muted-foreground text-xs">{{ driftNote }}</p>
     <details v-if="orphans.length" data-folders-without-draft class="text-sm">
       <summary class="cursor-pointer underline-offset-4 hover:underline">Show folders without a draft ({{ orphans.length }})</summary>
       <ul aria-label="Folders without a draft">

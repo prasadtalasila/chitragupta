@@ -244,7 +244,7 @@ macOS takes `Cmd+Shift+3` for a screenshot.
 | `Ctrl+Shift+1` | Focus the side pane: the steps, the Corpus menu or the results |
 | `Ctrl+Shift+2` | Focus the main pane: the step, the view or the paper |
 | `Ctrl+Shift+3` | Focus the Agent pane |
-| `Ctrl+Shift+8` | Hide or show the side pane: the steps, the Corpus menu or the results |
+| `Ctrl+Shift+8` | Hide or show the side pane: the steps, the Corpus menu, the results, or a dossier's files or a draft's reviews |
 | `Ctrl+Shift+9` | Hide or show the Agent pane |
 | `Ctrl+Shift+0` | Go to the home screen |
 | ``Ctrl+Shift+` `` | Open or fold the console |

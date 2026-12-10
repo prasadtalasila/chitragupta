@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FAILING_TITLE, PASSING_TITLE } from "./draft-dom";
 import { unmountAll, stubResizeObserver } from "./helpers";
-import { LIST } from "./landing-data";
+import { DRIFT, driftAnswer, LIST } from "./landing-data";
 import { landingAt, settle, stubLanding, tab, treeItem } from "./landing-dom";
 
 let observer: ReturnType<typeof stubResizeObserver>;
@@ -35,6 +35,11 @@ describe("Continue as one tree at 1440px", () => {
     expect(chip(PASSING_TITLE, "Dossier").getAttribute("href")).toBe(`#/drafts/${PASSING_KEY}/-/dossier`);
     expect(chip(PASSING_TITLE, "Reviews").getAttribute("href")).toBe(`#/drafts/${PASSING_KEY}/-/reviews`);
     expect(chip(PASSING_TITLE, "Reviews").textContent?.replace(/\s+/g, " ").trim()).toBe("Reviews · 5");
+    expect(["Draft", "Dossier", "Reviews"].map((name) => chip(PASSING_TITLE, name).getAttribute("aria-label"))).toEqual([
+      `Draft: ${PASSING_TITLE}`,
+      `Dossier: ${PASSING_TITLE}`,
+      `Reviews · 5: ${PASSING_TITLE}`,
+    ]);
   });
 
   it("marks a drifted dossier's chip and disables Reviews for a draft with none", async () => {
@@ -44,6 +49,8 @@ describe("Continue as one tree at 1440px", () => {
     const none = chip(FAILING_TITLE, "No reviews");
     expect(none.tagName).not.toBe("A");
     expect(none.getAttribute("aria-disabled")).toBe("true");
+    expect(none.getAttribute("aria-label")).toBe(`No reviews: ${FAILING_TITLE}`);
+    expect(chip(FAILING_TITLE, "Dossier").getAttribute("aria-label")).toBe(`Dossier · drift: ${FAILING_TITLE}`);
   });
 
   it("follows a chip without opening the draft's dialog", async () => {
@@ -67,9 +74,26 @@ describe("Continue as one tree at 1440px", () => {
   it("keeps the tree with chips but no counts when the review index fails, and no drift mark while drift is unknown", async () => {
     await landingAt(observer, 1440, { index: 500, drift: "never" });
     expect(chip(PASSING_TITLE, "Reviews").textContent?.trim()).toBe("Reviews");
+    expect(chip(PASSING_TITLE, "Reviews").getAttribute("aria-label")).toBe(`Reviews: ${PASSING_TITLE}`);
     expect(chip(FAILING_TITLE, "Reviews").getAttribute("href")).toBe(`#/drafts/${FAILING_KEY}/-/reviews`);
     expect(chip(FAILING_TITLE, "Dossier").textContent?.trim()).toBe("Dossier");
     expect(document.querySelector("details[data-folders-without-draft]")).toBeNull();
+  });
+});
+
+describe("the drift note under the tree", () => {
+  it.each([
+    [{}, "Drift is unknown: the corpus could not be read."],
+    [{ drift: 500 }, "Drift is unknown: The list could not load (500: boom)."],
+    [{ drift: "offline" }, "Drift is unknown while the server is not answering."],
+  ] as const)("says drift is unknown for %j", async (plan, said) => {
+    await landingAt(observer, 1440, plan);
+    expect(document.querySelector("[data-drift-note]")?.textContent).toBe(said);
+  });
+
+  it("says nothing when every dossier's corpus was read", async () => {
+    await landingAt(observer, 1440, { drift: driftAnswer(DRIFT.filter((entry) => entry.corpus_available)) });
+    expect(document.querySelector("[data-drift-note]")).toBeNull();
   });
 });
 

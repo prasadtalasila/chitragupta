@@ -119,7 +119,7 @@ watch(
         :aria-describedby="offline ? 'search-offline' : undefined"
         :value="search.query"
         class="border-input bg-background h-8 w-full rounded-md border px-2 text-sm"
-        :class="layout.tier === 'wide' ? 'pe-36' : 'pe-24'"
+        :class="{ 'pe-36': layout.tier === 'wide', 'pe-24': layout.tier === 'medium' }"
         @input="typed(($event.target as HTMLInputElement).value)"
         @focus="cameFrom($event.relatedTarget)"
         @keydown="onKey"
