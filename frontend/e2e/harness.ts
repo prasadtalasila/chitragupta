@@ -225,11 +225,15 @@ export function focusedPane(page: Page): Promise<string | null> {
 }
 
 export async function paneFocused(page: Page, pane: string): Promise<void> {
-  await page.waitForFunction(
-    (name) => document.activeElement?.closest("[data-pane]")?.getAttribute("data-pane") === name,
-    {},
-    pane,
-  );
+  try {
+    await page.waitForFunction((name) => document.activeElement?.closest("[data-pane]")?.getAttribute("data-pane") === name, {}, pane);
+  } catch (error) {
+    const active = await page.evaluate(() => {
+      const found = document.activeElement;
+      return found ? `${found.tagName.toLowerCase()} in ${found.closest("[data-pane]")?.getAttribute("data-pane") ?? "no pane"}` : "nothing";
+    });
+    throw new Error(`Focus never reached the ${pane} pane: it is on ${active}`, { cause: error });
+  }
 }
 
 // Through page.evaluate, never addScriptTag, which script-src 'self' would refuse.

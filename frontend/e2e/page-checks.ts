@@ -116,3 +116,50 @@ export function topBarOverlaps(page: Page): Promise<string[]> {
     return [...crossed, ...controls.filter(({ box }) => box.left < bar.left || box.right > bar.right).map(({ name: left }) => `${left} leaves the bar`)];
   });
 }
+
+// Every history change and hash change of each page load, with its caller, for a failure message to show.
+export async function logRoutes(page: Page): Promise<void> {
+  await page.evaluateOnNewDocument(() => {
+    const seen: string[] = [];
+    (window as unknown as { routeLog: string[] }).routeLog = seen;
+    const note = (kind: string) => seen.push(`${Math.round(performance.now())} ${kind} ${location.hash} ${(new Error().stack ?? "").split("\n").slice(2, 5).join(" < ")}`);
+    for (const name of ["pushState", "replaceState"] as const) {
+      const real = history[name].bind(history);
+      history[name] = (...args: Parameters<History["pushState"]>) => {
+        real(...args);
+        note(name);
+      };
+    }
+    addEventListener("hashchange", () => note("hashchange"));
+    addEventListener("click", (event) => note(`click ${(event.target as Element).outerHTML.slice(0, 60)} prevented=${event.defaultPrevented}`));
+  });
+}
+
+export function routesSeen(page: Page): Promise<string> {
+  return page.evaluate(() => `screen=${document.querySelector("[data-screen]")?.getAttribute("data-screen")} :: ${(window as unknown as { routeLog?: string[] }).routeLog?.join(" || ")}`);
+}
+
+export interface Hold {
+  held: string[];
+  release(): Promise<void>;
+}
+
+// Pauses the responses whose URL matches until release, which a test's teardown calls too, so a failed test
+// never leaves later reloads waiting on a paused response.
+export async function holdResponses(page: Page, urlPattern: string): Promise<Hold> {
+  const cdp = await page.createCDPSession();
+  const held: string[] = [];
+  let open = true;
+  cdp.on("Fetch.requestPaused", (event: { requestId: string }) => held.push(event.requestId));
+  await cdp.send("Fetch.enable", { patterns: [{ urlPattern, requestStage: "Response" }] });
+  return {
+    held,
+    async release() {
+      if (!open) return;
+      open = false;
+      await Promise.all(held.splice(0).map((requestId) => cdp.send("Fetch.continueRequest", { requestId }).catch(() => undefined)));
+      await cdp.send("Fetch.disable");
+      await cdp.detach();
+    },
+  };
+}
