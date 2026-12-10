@@ -356,9 +356,11 @@ project is `~/git/proj`, under every rule above and below, links and
 private directories included. Only an *allow* or a *deny* of that
 judgement counts; anything else keeps the verdict of the line as
 written. `~` alone, `~user/...`, `~+`, `~-`, `$HOME/...`,
-`${HOME}/...`, a `~` inside a word and a quoted `'~/x'` or `"~/x"` are
-not expanded, and neither is any `~/` when the home is unknown or its
-path holds a character a bare word may not.
+`${HOME}/...`, a `~` inside a word, a quoted `'~/x'` or `"~/x"`, an
+escaped `\~/x` and a `~/` directly after `;`, `|`, `>` or `=` with no
+space between are not expanded and keep the verdict they had; nor is any
+`~/` when the home is unknown or its path holds a character a bare word
+may not.
 
 **A search is a read only inside the search roots.** An `ls` with `R`
 among its letters, or a `grep` with `-r` or `-R` alone or bundled with

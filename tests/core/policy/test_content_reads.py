@@ -202,6 +202,13 @@ def test_the_dangerous_shapes_keep_their_reason(tree, line, reason):
     assert _line(line, tree) == ("ask", reason)
 
 
+@pytest.mark.parametrize(
+    "line", ["grep -rn x content/drafts | head", "grep -rn x content/drafts 2>&1 | head -5"]
+)
+def test_a_recursive_search_with_a_trailer_allows(tree, line):
+    assert _line(line, tree) == ("allow", "read_root")
+
+
 def test_a_trailer_on_a_line_that_asks_keeps_the_not_plain_card(tree):
     decision = decide(Command("cat ../x.md | head"), READ, tree)
     assert _shape(decision) == ("ask", "not_plain")

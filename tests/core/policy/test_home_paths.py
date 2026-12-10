@@ -95,6 +95,23 @@ def test_any_other_home_spelling_does_not_allow(placed, line):
     assert decide_all([Command(line)], READ, placed).verdict != "allow", line
 
 
+@pytest.mark.parametrize("line", ["cat ~/other/x.md", "cat ~/../sib/x.md", "cat ~/.ssh/id_rsa"])
+def test_a_home_spelled_line_that_would_ask_keeps_the_written_lines_card(placed, line):
+    decision = decide_all([Command(line)], READ, placed)
+    assert _shape(decision) == ("ask", "not_plain")
+    assert decision.grant is None and decision.grants == ()
+
+
+@pytest.mark.parametrize("name", [".env", ".git/config", "content/linked"])
+def test_a_home_spelled_secret_file_denies(placed, name):
+    (placed.root / ".env").write_text("KEY=x\n", encoding="utf-8")
+    (placed.root / ".git").mkdir()
+    (placed.root / ".git" / "config").write_text("[core]\n", encoding="utf-8")
+    os.symlink(placed.root / ".git" / "config", placed.content / "linked")
+    decision = decide_all([Command(f"cat {P}/{name}")], READ, placed)
+    assert _shape(decision) == ("deny", "secret_file")
+
+
 def test_a_home_that_is_not_a_bare_word_is_not_expanded():
     assert lines.home_expanded("cat ~/a", Path("/h/RUNNER~1")) is None
     assert lines.home_expanded("cat ~/a", Path("/h/my home")) is None
@@ -135,6 +152,9 @@ def test_the_terminal_hook_and_the_webapp_answer_alike(placed, home, monkeypatch
         ("cat \\~/a", None),
         ("cat ~", None),
         ("cat a~/b", None),
+        ("cat \\ ~/a", None),
+        ("cat \\' ~/a", "cat \\' /h/a"),
+        ('cat \\" ~/a', 'cat \\" /h/a'),
     ],
 )
 def test_home_expanded_replaces_only_a_word_leading_tilde(line, spelled):
