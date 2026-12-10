@@ -65,12 +65,13 @@ watch(
   () => shell.$patch({ corpusDrawerOpen: false, menuOpen: false }),
 );
 
-// A card never waits unseen: it reopens a collapsed Agent pane.
+// A card never waits unseen: while one waits, the Agent pane stays open on every screen.
 watch(
-  () => agent.waiting,
-  (waiting) => {
-    if (waiting) layout.setCollapsed("agent", false);
+  () => agent.waiting && layout.collapsed.agent,
+  (hidden) => {
+    if (hidden) layout.setCollapsed("agent", false);
   },
+  { immediate: true },
 );
 
 function paneFor(action: Action): string | null | undefined {

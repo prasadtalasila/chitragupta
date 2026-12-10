@@ -21,7 +21,10 @@ const agent = useAgentStore();
     <PanelLeftOpen v-if="pane !== 'agent'" aria-hidden="true" class="size-4" />
     <PanelRightOpen v-else aria-hidden="true" class="size-4" />
     <span data-strip-label class="text-muted-foreground text-xs font-semibold tracking-wide uppercase [writing-mode:vertical-rl]">{{ STRIP_NAMES[pane] }}</span>
-    <span v-if="pane === 'agent' && agent.running" class="size-2 rounded-full bg-emerald-600" data-running>
+    <span v-if="pane === 'agent' && agent.waiting" class="bg-foreground size-2 rounded-full" data-waiting>
+      <span class="sr-only">A card waits for you</span>
+    </span>
+    <span v-else-if="pane === 'agent' && agent.running" class="size-2 rounded-full bg-emerald-600" data-running>
       <span class="sr-only">The agent is working</span>
     </span>
   </button>

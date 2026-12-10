@@ -4,6 +4,7 @@ import { nextTick } from "vue";
 
 import * as client from "@/api/client";
 import AppShell from "@/shell/AppShell.vue";
+import PaneStrip from "@/shell/PaneStrip.vue";
 import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
@@ -118,6 +119,34 @@ describe("collapsing a side pane", () => {
     await shellAt(1440, "/");
     expect(key("Digit8").defaultPrevented).toBe(false);
     expect(useShellStore().corpusDrawerOpen).toBe(false);
+  });
+
+  it("reopens the Agent pane on a screen where it was hidden while a card waits, and will not hide it then", async () => {
+    localStorage.setItem("chitragupta.layout.reader.agent.collapsed", "true");
+    const { router } = await shellAt(1440);
+    const layout = useLayoutStore();
+    const card = { kind: "approval", seq: 5, agent: null, request: "r1", call: null, tool: "Bash", subject: "ls", reason: "other_program", why: "", card: "", answers: ["once", "deny"], draft: null, bind: null, last_lines: [] };
+    useAgentStore().$patch({ session: { ...SESSION }, pending: [card as never] });
+    await settle();
+    await router.push(READER);
+    await settle();
+    expect(layout.screen).toBe("reader");
+    expect(layout.collapsed.agent).toBe(false);
+    named("Hide the Agent pane")!.click();
+    await settle();
+    expect(layout.collapsed.agent).toBe(false);
+    key("Digit9");
+    await settle();
+    expect(layout.collapsed.agent).toBe(false);
+  });
+
+  it("marks the Agent's strip while a card waits, apart from while it works", async () => {
+    await mountWithApp(PaneStrip, { pane: "agent" }, "/");
+    const agent = useAgentStore();
+    agent.$patch({ pending: [{ kind: "approval" } as never] });
+    await settle();
+    expect(document.querySelector("[data-waiting]")?.textContent).toBe("A card waits for you");
+    expect(document.querySelector("[data-running]")).toBeNull();
   });
 
   it("reopens a collapsed Agent pane when a card starts waiting", async () => {
