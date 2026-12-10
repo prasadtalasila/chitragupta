@@ -28,7 +28,7 @@ function serve(plan: Plan = {}) {
     if (path === "/api/draft/text") return answer({ draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: FAILING, agent_bound: false });
     if (path.startsWith("/api/draft/style")) return answer({ command: "c", version: "1", notes: [], verb: "draft style", notice: "n", warnings: [], drafts: [] });
     if (path === "/api/draft/dossier/file") return answer({ draft: DRAFT, name: "scope.md", expect: "f".repeat(64), snapshot: null, agent_bound: false });
-    if (path.startsWith("/api/draft/dossier/file?")) return plan.file ? plan.file() : answer({ draft: DRAFT, name: "scope.md", text: "# Scope\n", expect: "e".repeat(64) });
+    if (path.startsWith("/api/draft/dossier/file?")) return plan.file ? plan.file() : answer({ draft: DRAFT, name: "scope.md", text: "# Scope\n", expect: "e".repeat(64), editable: true });
     return new Promise(() => undefined);
   });
   vi.stubGlobal("fetch", fetcher);

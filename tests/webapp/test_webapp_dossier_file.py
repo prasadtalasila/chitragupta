@@ -67,8 +67,7 @@ def test_an_absent_file_is_404_naming_the_action_and_a_save_creates_nothing(proj
 
 
 @pytest.mark.parametrize("name", ["evidence.md", "../survey/scope.md", "README.md"])
-def test_only_the_humans_own_files_are_read_or_saved(project, client, name):
-    assert _get(client, name).status_code == 422
+def test_only_the_humans_own_files_are_saved(project, client, name):
     assert _save(client, "x", "0" * 64, name).status_code == 422
 
 
@@ -123,3 +122,90 @@ def test_a_running_bound_turn_refuses_the_save_and_one_between_turns_says_so(
         status,
         lambda: _save(client, "# Mine\n", _read(client)["expect"]),
     )
+
+
+FILES = "/api/draft/dossier/files"
+LISTED = [
+    "scope.md",
+    "sections.md",
+    "evidence.md",
+    "rejected.md",
+    "retrieval.md",
+    "steering.md",
+    "revisions.md",
+    "README.md",
+]
+
+
+def _files(client, draft=SURVEY, **extra):
+    return client.get(FILES, params={"draft": draft, **extra}, headers=HEADERS)
+
+
+def test_a_dossiers_files_are_listed_in_order_the_humans_own_editable(project, client):
+    answer = _files(client)
+    assert answer.status_code == 200, answer.text
+    found = answer.json()
+    assert (found["draft"], found["dossier"]) == (SURVEY, SURVEY_DOSSIER)
+    assert [entry["name"] for entry in found["files"]] == LISTED
+    editable = {entry["name"] for entry in found["files"] if entry["editable"]}
+    assert editable == {"scope.md", "sections.md", "steering.md"}
+    assert all(entry["modified"].endswith("Z") for entry in found["files"])
+
+
+def test_an_outline_written_since_is_listed_in_its_place(project, client):
+    (project / SURVEY_DOSSIER / "outline.md").write_text("# Outline\n", encoding="utf-8")
+    names = [entry["name"] for entry in _files(client).json()["files"]]
+    assert names[:4] == ["scope.md", "sections.md", "outline.md", "evidence.md"]
+
+
+def test_a_file_the_list_does_not_name_is_left_out(project, client):
+    (project / SURVEY_DOSSIER / "notes.md").write_text("x", encoding="utf-8")
+    assert "notes.md" not in [entry["name"] for entry in _files(client).json()["files"]]
+
+
+def test_a_pipeline_file_is_read_but_not_editable(project, client):
+    found = _read(client, "evidence.md")
+    assert found["text"] == (project / SURVEY_DOSSIER / "evidence.md").read_text("utf-8")
+    assert found["editable"] is False
+    assert _read(client, "scope.md")["editable"] is True
+    assert _save(client, "x", found["expect"], "evidence.md").status_code == 422
+
+
+@pytest.mark.parametrize("name", ["../scope.md", "notes.md"])
+def test_a_name_outside_the_list_is_refused(project, client, name):
+    assert _get(client, name).status_code == 422
+
+
+def test_a_draft_with_no_dossier_lists_nothing_and_answers_404(project, client):
+    (project / "content" / "drafts" / "loose.md").write_text("# Loose\n", encoding="utf-8")
+    assert _files(client, "content/drafts/loose.md").status_code == 404
+
+
+@pytest.mark.parametrize("draft", ["papers/a.md", "config.toml"])
+def test_only_a_drafts_dossier_is_listed(project, client, draft):
+    assert _files(client, draft).status_code == 422
+
+
+def test_the_list_takes_no_other_parameter(project, client):
+    assert _files(client, write="1").status_code == 422
+
+
+def test_an_absent_pipeline_file_is_404_saying_the_pipeline_writes_it(project, client):
+    (project / SURVEY_DOSSIER / "rejected.md").unlink()
+    answer = _get(client, "rejected.md")
+    assert answer.status_code == 404
+    assert "The pipeline creates it" in answer.json()["refusal"]["message"]
+
+
+def test_a_symlinked_file_is_left_out_of_the_list(project, client):
+    target = project / SURVEY_DOSSIER / "rejected.md"
+    target.unlink()
+    os.symlink(project / SURVEY_DOSSIER / "scope.md", target)
+    assert "rejected.md" not in [entry["name"] for entry in _files(client).json()["files"]]
+
+
+def test_a_symlinked_dossier_is_not_listed(project, client):
+    folder = project / SURVEY_DOSSIER
+    os.rename(folder, folder.with_name("moved"))
+    os.symlink(folder.with_name("moved"), folder)
+    assert _files(client).status_code == 403
