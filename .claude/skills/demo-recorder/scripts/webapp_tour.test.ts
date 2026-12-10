@@ -267,7 +267,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
 
-  await go(page, `#/draft/${CHAPTER}`, `${READ} h1`);
+  await go(page, `#/drafts/dt-overview/staleness-chapter`, `${READ} h1`);
   await page.waitForSelector(`${READ} [data-citekey]`);
   await caption(page, r, "Read: the draft rendered, each citation a chip", 2);
   await pointAt(page, `${READ} [data-citekey]`);
@@ -304,7 +304,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await page.waitForFunction(() => !document.querySelector("[data-step-palette]"));
   await tap(page, `${MENU} [data-menu-mode="guided"]`);
 
-  await go(page, `#/draft/${SURVEY}?step=outline`, "[data-outline-absent] a");
+  await go(page, `#/drafts/dt-overview/survey?step=outline`, "[data-outline-absent] a");
   await caption(page, r, "Prepare › Outline: this survey has no outline yet", 2.5);
   await tap(page, "[data-outline-absent] a");
   await page.waitForSelector('[data-step-view][data-step="skeleton"] [data-run-form] button[type=submit]');
@@ -313,7 +313,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await confirmIfAsked(page);
   await logged(page, "chitragupta draft dossier skeleton");
   await quietConsole(page);
-  await go(page, `#/draft/${SURVEY}?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section][aria-current]");
+  await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section][aria-current]");
   await caption(page, r, "The outline beside a paper's paragraphs", 2.5);
   await chooseOverview(page);
   await caption(page, r, "Pick a paragraph into the section the cursor is in", 2);
@@ -322,7 +322,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await caption(page, r, "The pick is recorded in the outline, with its citekey", 3);
   await quietConsole(page);
 
-  await go(page, `#/draft/${SURVEY}?step=retrieval&section=${encodeURIComponent(SECOND)}`, "#retrieval-query");
+  await go(page, `#/drafts/dt-overview/survey?step=retrieval&section=${encodeURIComponent(SECOND)}`, "#retrieval-query");
   await caption(page, r, "Prepare › Retrieval: search the corpus by paragraph", 2.5);
   await page.$eval("#retrieval-query", (found) => ((found as HTMLInputElement).value = ""));
   await typeSlowly(page, "#retrieval-query", "digital twin simulation");
@@ -341,7 +341,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await hold(1.5);
   await quietConsole(page);
 
-  await go(page, `#/draft/${SURVEY}?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section][aria-current]");
+  await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section][aria-current]");
   await tap(page, '[data-outline-view="edit"]');
   await page.waitForSelector("[data-outline] .cm-content");
   await caption(page, r, "Edit the outline by hand", 1.5);
@@ -363,7 +363,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await hold(1);
 
   await quietConsole(page);
-  await go(page, `#/draft/${SURVEY}?step=verbatim`, `${VIEW}[data-step="verbatim"] [data-run]`);
+  await go(page, `#/drafts/dt-overview/survey?step=verbatim`, `${VIEW}[data-step="verbatim"] [data-run]`);
   await caption(page, r, "Review › Verbatim: near-copies of the corpus's own phrasing", 2.5);
   await masked(page, async () => {
     await tap(page, `${VIEW} [data-run="POST /api/review/verbatim/scan/write"]`);
@@ -376,11 +376,11 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   });
   await page.$eval(`${VIEW} [aria-label="Files written"]`, (found) => found.scrollIntoView({ block: "start", behavior: "smooth" }));
   await caption(page, r, "The scan's report is filed with the draft and shown here", 3.5);
-  await go(page, `#/draft/${SURVEY}?step=report`, `${VIEW}[data-step="report"] button`);
+  await go(page, `#/drafts/dt-overview/survey?step=report`, `${VIEW}[data-step="report"] button`);
   await page.waitForSelector(`${VIEW} [aria-label="Filed agenda"]`);
   await caption(page, r, "Review › Report: every review aid, merged into one agenda", 3.5);
 
-  await go(page, `#/draft/${CHAPTER}?step=render`, `${VIEW}[data-step="render"] button`);
+  await go(page, `#/drafts/dt-overview/staleness-chapter?step=render`, `${VIEW}[data-step="render"] button`);
   await caption(page, r, "Draft › Render: Markdown, LaTeX and PDF outputs", 2);
   await masked(page, async () => {
     await tap(page, `${VIEW} [data-run-form] button[type=submit]`);
@@ -390,7 +390,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   });
   await page.$eval(`${VIEW} [aria-label="Files written"], ${VIEW} [role="alert"]`, (found) => found.scrollIntoView({ block: "end", behavior: "smooth" }));
   await caption(page, r, "The rendered files, ready to open", 3.5);
-  await go(page, `#/draft/${CHAPTER}?step=snapshot`, "[data-run-form] #command-field-label");
+  await go(page, `#/drafts/dt-overview/staleness-chapter?step=snapshot`, "[data-run-form] #command-field-label");
   await caption(page, r, "Backup › Snapshot: a labelled copy of the draft and its dossier", 2);
   await typeSlowly(page, "[data-run-form] #command-field-label", "before the review");
   await tap(page, "[data-run-form] button[type=submit]");
@@ -399,7 +399,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await caption(page, r, "Every button shows the command it ran in the console", 3.5);
   await quietConsole(page);
 
-  await go(page, `#/draft/${CHAPTER}`, `${TOOLBAR} [data-hand]`);
+  await go(page, `#/drafts/dt-overview/staleness-chapter`, `${TOOLBAR} [data-hand]`);
   await caption(page, r, "The agent only reads until you hand it a draft", 2.5);
   await tap(page, "[data-hand]");
   await textOf(page, "[data-agent-grant]", "Writes:");
@@ -491,11 +491,11 @@ async function narrowTour(page: Page, r: Recorder): Promise<void> {
   await hold(0.8);
   await tapText(page, '[aria-label="Drafts"]', CHAPTER_TITLE);
   await page.waitForSelector('[role="dialog"] button');
-  await caption(page, r, "Open a draft with the Agent, to Read, or to Edit", 3);
+  await caption(page, r, "A tap offers the draft, its dossier and its reviews", 3);
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
 
-  await go(page, `#/draft/${CHAPTER}`, '[role="tab"]::-p-text(Steps)');
+  await go(page, `#/drafts/dt-overview/staleness-chapter`, '[role="tab"]::-p-text(Steps)');
   await tapText(page, '[role="tab"]', "Steps");
   await page.waitForSelector(MENU, { visible: true });
   await tapText(page, MENU, "Content");
@@ -522,7 +522,7 @@ async function narrowTour(page: Page, r: Recorder): Promise<void> {
   await caption(page, r, "Advanced shows every step", 2.5);
   await tap(page, `${MENU} [data-menu-mode="guided"]`);
 
-  await go(page, `#/draft/${SURVEY}?step=outline`, '[role="tab"]');
+  await go(page, `#/drafts/dt-overview/survey?step=outline`, '[role="tab"]');
   await onDraftTab(page, '[role="tab"]::-p-text(Outline)');
   await tapText(page, '[role="tab"]', "Outline");
   await page.waitForSelector("[data-outline-absent] a", { visible: true });
@@ -533,7 +533,7 @@ async function narrowTour(page: Page, r: Recorder): Promise<void> {
   await tap(page, '[data-step-view][data-step="skeleton"] [data-run-form] button[type=submit]');
   await confirmIfAsked(page);
   await logged(page, "chitragupta draft dossier skeleton");
-  await go(page, `#/draft/${SURVEY}?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section]");
+  await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section]");
   await onDraftTab(page, '[role="tab"]::-p-text(Paper)');
   await tapText(page, '[role="tab"]', "Paper");
   await chooseOverview(page);
@@ -545,7 +545,7 @@ async function narrowTour(page: Page, r: Recorder): Promise<void> {
   await page.waitForFunction(() => /1 pick/.test(document.querySelector("[data-section][aria-current]")?.textContent ?? ""), { timeout: 10_000 }).catch(() => undefined);
   await caption(page, r, "Pick puts the paragraph in the section", 3);
 
-  await go(page, `#/draft/${CHAPTER}`, '[role="tab"]');
+  await go(page, `#/drafts/dt-overview/staleness-chapter`, '[role="tab"]');
   await tapText(page, '[role="tab"]', "Draft");
   await tap(page, `${TOOLBAR} [data-hand]`);
   await textOf(page, "[data-agent-grant]", "Writes:");
