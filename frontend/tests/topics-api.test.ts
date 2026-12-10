@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { adoptToken } from "@/api/client";
-import { asked, discover, getTopicGraph } from "@/api/topics";
+import { asked, discover, getDraftUse, getTopicGraph } from "@/api/topics";
 
-import { DATA, GRAPH } from "./topics-fixture";
+import { DATA, GRAPH, USE } from "./topics-fixture";
 
 let fetcher: ReturnType<typeof vi.fn>;
 
@@ -39,5 +39,14 @@ describe("the topic routes", () => {
     expect(fetcher.mock.calls[0]![0]).toBe("/api/corpus/discover?why=digital+twin&why=anomaly+detection");
     answering({ view: "why" });
     await expect(discover({})).rejects.toThrow("refused: shape");
+  });
+
+  it("read the drafts' summary of the topics, and refuse another view", async () => {
+    const payload = { verb: "draft dossier discover", command: "x", version: "1", view: "topics", rows: USE, gaps: [], drafts_read: 1, truncated: false, notes: [] };
+    answering(payload);
+    expect(await getDraftUse()).toEqual(USE);
+    expect(fetcher.mock.calls[0]![0]).toBe("/api/draft/dossier/discover?topics=true");
+    answering({ ...payload, view: "paper" });
+    await expect(getDraftUse()).rejects.toThrow("shape: paper");
   });
 });

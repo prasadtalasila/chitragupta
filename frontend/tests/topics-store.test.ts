@@ -10,7 +10,7 @@ import { shellCommand } from "@/console/text";
 import { useConsoleStore } from "@/stores/console";
 import { useTopicsStore } from "@/stores/topics";
 
-import { ANOMALY, DATA, EMERGENT, GRAPH, STANDARDS, topicsServer, TWIN } from "./topics-fixture";
+import { ANOMALY, DATA, EMERGENT, filtered, GRAPH, STANDARDS, topicsServer, TWIN, USE } from "./topics-fixture";
 
 beforeEach(() => setActivePinia(createPinia()));
 afterEach(() => vi.restoreAllMocks());
@@ -181,5 +181,27 @@ describe("the topic store", () => {
     store.ask("grid");
     store.ask("grid");
     expect(store.settings.answer).toBeNull();
+  });
+});
+
+describe("the topic store's draft summary", () => {
+  it("is fetched once beside the graph and kept apart from it", async () => {
+    const server = topicsServer(undefined, USE);
+    const store = useTopicsStore();
+    await flushPromises();
+    expect(store.use).toMatchObject({ value: USE, state: "ready" });
+    store.setFamily("overlap", false);
+    store.settings.origins = ["seed"];
+    await flushPromises();
+    expect(server.used).toHaveBeenCalledTimes(1);
+    expect(store.graph.value).toEqual(filtered("seed"));
+  });
+
+  it("leaves the graph loaded when the summary is refused", async () => {
+    topicsServer();
+    const store = useTopicsStore();
+    await flushPromises();
+    expect(store.use).toMatchObject({ value: null, state: "error" });
+    expect(store.graph.state).toBe("ready");
   });
 });
