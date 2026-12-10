@@ -80,13 +80,15 @@ describe("the usage pane", () => {
     expect(String((fetcher.mock.calls[1] as unknown[])[0])).toContain(`paper=${SYNC}`);
   });
 
-  it("links each draft by its path, and shows a missing file without a link", async () => {
-    serve(payload([row(SURVEY, "kept", "content/drafts/dt-overview/survey.tex"), row(TRUST, "kept", null)]));
+  it("links each draft by its key, and shows a missing file without a link", async () => {
+    serve(payload([row(SURVEY, "kept", null), row(TRUST, "kept", "content/drafts/dt-overview/trust-chapter.tex")]));
     await pane();
     const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-usage-row] a")];
     expect(links).toHaveLength(1);
-    expect(links[0]?.getAttribute("href")).toBe("#/drafts/content/drafts/dt-overview/survey.tex");
-    expect(document.querySelectorAll("[data-usage-row]")[1]?.textContent).toContain(TRUST);
+    expect(links[0]?.getAttribute("href")).toBe("#/drafts/dt-overview/trust-chapter");
+    const rows = document.querySelectorAll("[data-usage-row]");
+    expect(rows[0]?.querySelector("a")).toBeNull();
+    expect(rows[0]?.textContent).toContain(SURVEY);
   });
 
   it("says when the list is cut", async () => {

@@ -40,7 +40,7 @@ watch(() => props.citekey, (citekey) => void load(citekey), { immediate: true })
       <ul v-else class="flex flex-col gap-3" aria-label="Drafts that use this paper">
         <li v-for="(row, index) in usage.rows" :key="index" data-usage-row class="flex flex-col gap-1">
           <p class="font-medium break-words">
-            <RouterLink v-if="row.path" :to="draftUrl(row.path)" class="underline">{{ row.draft }}</RouterLink>
+            <RouterLink v-if="row.path" :to="draftUrl(row.draft)" class="underline">{{ row.draft }}</RouterLink>
             <template v-else>{{ row.draft }}</template>
             <span class="text-muted-foreground ms-2 font-normal">{{ row.verdicts.join(", ") }}</span>
           </p>
