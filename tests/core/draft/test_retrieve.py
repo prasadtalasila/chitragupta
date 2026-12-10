@@ -182,3 +182,75 @@ class TestBuildRetrieveEvidence:
     def test_no_matching_passage_is_an_empty_list(self, twin_patterns):
         payload = retrieve.build_retrieve_evidence("quantum chromodynamics", citekey="a2024")
         assert (payload["passages"], payload["chars"]) == ([], 0)
+
+
+def _figure_index(citekey="a2024"):
+    import json
+
+    config.DOCLING_DIR.mkdir(parents=True, exist_ok=True)
+    (config.DOCLING_DIR / f"{citekey}.figures.json").write_text(
+        json.dumps(
+            [
+                {"page": 7, "caption": "Figure 3. Layers", "cite": "Figure 3 of [@a2024], p.7"},
+                {"page": 8, "caption": "Fig. 9. Loop", "cite": "Figure 9 of [@a2024], p.8"},
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+
+@pytest.fixture
+def figured_patterns(ledger_con):
+    from tests.conftest import parsed_file
+
+    parsed = parsed_file("a2024")
+    parsed.write_text(
+        "padding " * 50 + "digital twin architecture patterns catalog, see Figure 3 and Fig. 4",
+        encoding="utf-8",
+    )
+    add_citable(ledger_con, "a2024", title="Twin Patterns")
+    ledger.mark_parsed(ledger_con, "a2024", parsed)
+    return ledger_con
+
+
+class TestFigureReferences:
+    def test_evidence_payload_has_figures_per_window(self, figured_patterns):
+        _figure_index()
+        payload = retrieve.build_retrieve_evidence("architecture patterns", citekey="a2024")
+        assert len(payload["passage_figures"]) == len(payload["passages"]) == 1
+        assert payload["passage_figures"][0] == {
+            "status": "indexed",
+            "cites": ["Figure 3 of [@a2024], p.7"],
+            "unresolved": ["Fig. 4"],
+        }
+
+    def test_evidence_without_an_index_is_not_indexed(self, figured_patterns):
+        payload = retrieve.build_retrieve_evidence("architecture patterns", citekey="a2024")
+        assert payload["passage_figures"][0]["status"] == "not_indexed"
+
+    def test_passage_hit_figures_and_next_paragraph(self, ledger_con):
+        seeded(
+            ledger_con,
+            "a2024",
+            [
+                paragraph(f"greenhouse humidity as in Fig. 3 {FILLER}", page=7),
+                paragraph(f"the loop of Figure 9 and Figure 3 {FILLER}", page=8),
+            ],
+        )
+        _figure_index()
+        payload = retrieve.build_retrieve_search("greenhouse humidity", unit=retrieve.PASSAGE)
+        (hit,) = payload["results"]
+        assert hit["figures"]["cites"] == ["Figure 3 of [@a2024], p.7"]
+        assert hit["figures_next"] == ["Figure 9 of [@a2024], p.8"]
+
+    def test_last_passage_has_no_next_paragraph(self, ledger_con):
+        seeded(ledger_con, "a2024", [paragraph(f"greenhouse humidity {FILLER}", page=7)])
+        _figure_index()
+        payload = retrieve.build_retrieve_search("greenhouse humidity", unit=retrieve.PASSAGE)
+        (hit,) = payload["results"]
+        assert (hit["figures"]["cites"], hit["figures_next"]) == ([], [])
+
+    def test_document_unit_hit_has_no_figures(self, twin_patterns):
+        payload = retrieve.build_retrieve_search("architecture patterns")
+        assert payload["results"][0]["figures"] is None
+        assert payload["results"][0]["figures_next"] == []

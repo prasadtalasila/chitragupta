@@ -11,7 +11,8 @@ from typing import Literal, TypedDict
 
 from chitragupta.core import collection_filter, events, results
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import retrieval_added, retrieval_iterative
+from chitragupta.core.draft import figure_refs, passages, retrieval_added, retrieval_iterative
+from chitragupta.core.draft.figure_refs import FigureRefs
 from chitragupta.core.draft.retrieval import _full_text, _windows, query_terms, rank
 from chitragupta.core.draft.retrieval import short_query_terms
 from chitragupta.core.envelope import Envelope
@@ -42,6 +43,8 @@ class SearchHit(TypedDict):
     text: str
     page: int | None
     passage_index: int | None
+    figures: FigureRefs | None
+    figures_next: list[str]
 
 
 class RetrieveSearchPayload(Envelope, results.Noted):
@@ -62,6 +65,7 @@ class RetrieveEvidencePayload(Envelope, results.Noted):
     query: str
     citekey: str
     passages: list[str]
+    passage_figures: list[FigureRefs]
     chars: int
     logged: str | None
     log_error: str | None
@@ -148,6 +152,8 @@ def _document_hits(query: str, k: int, chars: int, collection, y_prev) -> dict:
             text=r.snippet,
             page=None,
             passage_index=None,
+            figures=None,
+            figures_next=[],
         )
         for r in found
     ]
@@ -164,17 +170,24 @@ def _passage_hits(query: str, k: int, collection) -> dict:
     from chitragupta.core.draft import retrieval_passages
 
     found = retrieval_passages.search_passages(query, k=k, collection=collection)
-    hits = [
-        SearchHit(
-            citekey=r.citekey,
-            title=r.title,
-            score=r.score,
-            text=r.text,
-            page=r.page,
-            passage_index=r.passage_index,
+    resolver = figure_refs.Resolver()
+    hits = []
+    for r in found.results:
+        figures = resolver.resolve(r.citekey, r.text)
+        following = (passages.corpus_passages(r.citekey) or [])[r.passage_index + 1 :][:1]
+        after = resolver.resolve(r.citekey, following[0].text)["cites"] if following else []
+        hits.append(
+            SearchHit(
+                citekey=r.citekey,
+                title=r.title,
+                score=r.score,
+                text=r.text,
+                page=r.page,
+                passage_index=r.passage_index,
+                figures=figures,
+                figures_next=[cite for cite in after if cite not in figures["cites"]],
+            )
         )
-        for r in found.results
-    ]
     return {
         "y_prev_truncated": False,
         "missing_parsed": 0,
@@ -274,10 +287,12 @@ def build_retrieve_evidence(
         passages = evidence(citekey, query, chars, windows)
     except KeyError as exc:
         raise NotFound(str(exc)) from exc
+    resolver = figure_refs.Resolver()
     shown = RetrieveEvidencePayload(
         query=query,
         citekey=citekey,
         passages=passages,
+        passage_figures=[resolver.resolve(citekey, window) for window in passages],
         chars=sum(len(passage) for passage in passages),
         logged=None,
         log_error=None,
