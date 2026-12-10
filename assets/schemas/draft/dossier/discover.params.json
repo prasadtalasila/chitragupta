@@ -1,0 +1,72 @@
+{
+  "leaf": "draft dossier discover",
+  "help": "Ask the dossiers across drafts: which drafts kept, rejected or cited a paper",
+  "parameters": [
+    {
+      "dest": "query",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Text to search for in the dossiers"
+    },
+    {
+      "dest": "paper",
+      "flag": "--paper",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A citekey: every draft that judged or cited it"
+    },
+    {
+      "dest": "title",
+      "flag": "--title",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Words of a paper's title, in place of its citekey"
+    },
+    {
+      "dest": "draft",
+      "flag": "--draft",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A draft's dossier path, or part of it"
+    },
+    {
+      "dest": "contested",
+      "flag": "--contested",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Citekeys kept in one place and rejected in another"
+    },
+    {
+      "dest": "limit",
+      "flag": "--limit",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 20,
+      "default_from": null,
+      "help": "At most this many rows (default 20)"
+    }
+  ]
+}

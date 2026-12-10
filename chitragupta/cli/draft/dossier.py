@@ -224,6 +224,32 @@ def _add_check_evidence_parser(sub) -> None:
     p_check_evidence.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
+def _add_discover_parser(sub) -> None:
+    p_discover = sub.add_parser(
+        "discover",
+        help="Ask the dossiers across drafts: which drafts kept, rejected or cited a paper",
+        epilog="examples:\n"
+        '  discover "staleness"                search every dossier row and citation\n'
+        "  discover --paper sample_dt_sync_2023   every draft that judged or cited it\n"
+        '  discover --title "state synchronisation"   the same, found by title words\n'
+        "  discover --draft survey             one draft's rows (a partial path works)\n"
+        "  discover --contested                kept in one place, rejected in another",
+    )
+    p_discover.add_argument("query", nargs="?", help="Text to search for in the dossiers")
+    p_discover.add_argument("--paper", help="A citekey: every draft that judged or cited it")
+    p_discover.add_argument("--title", help="Words of a paper's title, in place of its citekey")
+    p_discover.add_argument("--draft", help="A draft's dossier path, or part of it")
+    p_discover.add_argument(
+        "--contested",
+        action="store_true",
+        help="Citekeys kept in one place and rejected in another",
+    )
+    p_discover.add_argument(
+        "--limit", type=int, default=20, help="At most this many rows (default 20)"
+    )
+    p_discover.add_argument("--json", action="store_true", help=_JSON_HELP)
+
+
 def _add_list_parser(sub) -> None:
     p_list = sub.add_parser("list", help="Every dossier on this machine")
     p_list.add_argument("--json", action="store_true", help=_JSON_HELP)
@@ -276,6 +302,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_set_language_parser(sub)
     _add_acronyms_suggest_parser(sub)
     _add_check_evidence_parser(sub)
+    _add_discover_parser(sub)
     _add_list_parser(sub)
     _add_export_parser(sub)
     _add_restore_parser(sub)

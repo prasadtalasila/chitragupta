@@ -580,7 +580,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-97 of the 104 commands and modes have a route in the webapp; 7 do not,
+98 of the 105 commands and modes have a route in the webapp; 7 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -695,6 +695,7 @@ Book screen).
 | `draft paper` | nothing | `GET /api/paper` |
 | `draft dossier pick` | nothing | `GET /api/draft/dossier/pick-targets` |
 | `draft dossier pick --apply` | authored content, after a confirmation | `POST /api/draft/dossier/pick` |
+| `draft dossier discover` | nothing | `GET /api/draft/dossier/discover` |
 
 ## ⌨ Every command and flag
 
@@ -1184,6 +1185,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `acronyms-suggest <draft> --apply` | The same, then writes them to your acronyms file. Refuses if `[style].acronyms` is unset, rather than writing into the vendored `assets/style/acronyms.toml` |
 | `brief <draft> [citekey ...]` | The kept-evidence blocks for a section or citekeys, for a subagent to read. **Exits 1 if nothing resolves** |
 | `check-evidence <draft>` | Advisory: a citekey with **more than one block** (readers get only the first), a block that repeats `claim:`, `relevance:` or `support:` (only the first is read), and a `claim:` that reads like one of its block's `quote:` lines with the words moved. Exits 1 only when there is no dossier |
+| `discover [query]` | Read-only, across every dossier: a text query, `--paper KEY` or `--title WORDS` (every draft that kept, rejected or cited the paper), `--draft PATH` (one draft's rows), or `--contested` (kept in one place, rejected in another). Pass exactly one; `--limit N` caps the rows. Rows a dossier could not give are counted on a final `unparsed: N gaps` line. Exits 2 on a usage mistake, 1 for an unknown paper or draft |
 | `prune <draft>` | A **dry run** listing the `evidence.md` blocks for citekeys the draft no longer cites. Exits 0 |
 | `prune <draft> --apply` | The same, and removes them by line span, from `evidence.md` only, never `sections.md` or `rejected.md` |
 | `prune <draft> --citekey <key>` | Restrict to one citekey (repeatable). Exits **1** if a named citekey was refused (still cited, unrecorded, `sections.md`-only, or with more than one block) |
@@ -1202,7 +1204,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--style-from SPEC` | `init` | Learn the writing style from example papers (`collection "<name>"` or a comma-separated citekey list): writes `style.md` unless one exists, adds a `- style:` line to `scope.md`, and fills an unset `language:` from the papers' dialect. Refused for the `digest` genre |
 | `--figure-conventions` | `init` | Opt in to figure conventions: writes `figure-conventions.md` unless one exists and a `- figure-conventions: on` line in `scope.md`. Safe on an existing dossier. Refused, writing nothing, unless the genre (as `scope.md` records it, else `--genre`) is `survey`, `thesis-chapter` or `textbook-chapter` ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)) |
 | `--all` | `status` | Report every dossier. Mutually exclusive with a draft path |
-| `--json` | `status`, `versions`, `apply-renames`, `sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `list` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
+| `--json` | `status`, `versions`, `apply-renames`, `sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `discover`, `list` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
 | `--from SPEC` | `style` | The example papers: `collection "<name>"` or a comma-separated citekey list |
 | `--check` | `style` | Scan instead of measure; mutually exclusive with `--from` |
 | `--json` | `init`, `mark-revision`, `snapshot`, `stamp`, `prune`, `set-language`, `restore`, `style` | Print what the command wrote as JSON; it writes the same files either way |

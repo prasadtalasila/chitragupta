@@ -146,6 +146,21 @@
     "optional": []
   },
   {
+    "path": "/api/draft/dossier/discover",
+    "leaf": "draft dossier discover",
+    "fields": {
+      "query": "query",
+      "paper": "paper",
+      "title": "title",
+      "draft": "draft",
+      "contested": "contested",
+      "limit": "limit"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/draft/dossier/list",
     "leaf": "draft dossier list",
     "fields": {},

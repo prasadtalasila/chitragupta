@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/discover",
+  "title": "DossierDiscoverPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier discover",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "view": {
+      "type": "string"
+    },
+    "rows": {
+      "type": "array",
+      "items": {}
+    },
+    "gaps": {
+      "type": "array",
+      "items": {}
+    },
+    "drafts_read": {
+      "type": "integer"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "view",
+    "rows",
+    "gaps",
+    "drafts_read",
+    "notes"
+  ],
+  "additionalProperties": false
+}

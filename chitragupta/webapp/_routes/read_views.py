@@ -93,6 +93,11 @@ VIEWS = (
         "draft dossier check-evidence",
         _same("draft", "score"),
     ),
+    ReadView(
+        "/api/draft/dossier/discover",
+        "draft dossier discover",
+        _same("query", "paper", "title", "draft", "contested", "limit"),
+    ),
     ReadView("/api/draft/dossier/list", "draft dossier list", {}),
     ReadView(
         "/api/draft/retrieve/search",

@@ -43,6 +43,7 @@ PATHLESS = {
     "/api/review/verbatim/locate",
     "/api/corpus/topics",
     "/api/corpus/discover",
+    "/api/draft/dossier/discover",
     "/api/doctor",
     "/api/draft/style-notes/show",
 }

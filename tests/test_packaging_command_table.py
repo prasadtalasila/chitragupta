@@ -31,6 +31,7 @@ DRAFT_SUBCOMMANDS = {
         "set-language",
         "acronyms-suggest",
         "check-evidence",
+        "discover",
         "list",
         "export",
         "restore",

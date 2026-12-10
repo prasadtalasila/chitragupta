@@ -41,7 +41,7 @@ For you, that means:
 
 - **The agent runs without asking:** reads of any file in the
   project but its secret files (`config.toml`, `.env` files, `.git`);
-  the tier table's 45 read commands,
+  the tier table's 46 read commands,
   such as `draft gate` and `review support`, and any command's
   `--help`; and, once you hand it a draft, the writes that keep that
   draft. In a terminal, the writes that keep any draft it names.
@@ -211,7 +211,7 @@ line gets:
 
 - **allow** when it starts with an entry the scope lists, one per
   command and mode, in the form `python -m chitragupta.<layer> <verb>
-  [<mode>]`. Under `read` these are the 45 read rows and plain reads
+  [<mode>]`. Under `read` these are the 46 read rows and plain reads
   under [the read rule](#the-read-rule); `draft:<path>` adds
   [the draft scope's rows](#the-draft-scopes-rows) for the bound draft.
   `python -P -m chitragupta.<layer> ...`, the form every skill spells,
@@ -269,8 +269,8 @@ from `--` and one letter, or either with `=`. So `review agenda
 --write` reach a card, though each shares an entry with an allowed mode.
 The rule never turns anything into *allow*.
 
-The tier table has 104 rows (74 commands, 30 flag-selected modes) in
-five classes: 45 read, 25 regenerable output, 4 pipeline writers, 26
+The tier table has 105 rows (75 commands, 30 flag-selected modes) in
+five classes: 46 read, 25 regenerable output, 4 pipeline writers, 26
 authored content, 4 excluded. A write whose only effect is a
 rebuildable cache (`retrieval_index.json`,
 `retrieval_passage_index.json`, `content/overlap/`, and chromadb's
