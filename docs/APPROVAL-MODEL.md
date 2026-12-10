@@ -348,6 +348,18 @@ and so is any `$` on a line with a trailer; any `$` on a recursive
 search is refused as `scope_file`, since the search rules read it as a
 start they cannot place.
 
+**A path from the home directory.** A word that starts with an unquoted,
+unescaped `~/` is read as the person's home directory followed by the
+rest, as the shell expands it, and the line is judged again with that
+absolute path: `cat ~/git/proj/content/drafts/a.md` is *allow* when the
+project is `~/git/proj`, under every rule above and below, links and
+private directories included. Only an *allow* or a *deny* of that
+judgement counts; anything else keeps the verdict of the line as
+written. `~` alone, `~user/...`, `~+`, `~-`, `$HOME/...`,
+`${HOME}/...`, a `~` inside a word and a quoted `'~/x'` or `"~/x"` are
+not expanded, and neither is any `~/` when the home is unknown or its
+path holds a character a bare word may not.
+
 **A search is a read only inside the search roots.** An `ls` with `R`
 among its letters, or a `grep` with `-r` or `-R` alone or bundled with
 letters of `rRnilwF` (`-rn`, `-rnw`), that is otherwise a plain read

@@ -3,6 +3,7 @@ command position, the chitragupta invocations, and entry matching."""
 
 import re
 import shlex
+from pathlib import Path
 
 from chitragupta.core.policy import rows
 
@@ -345,3 +346,30 @@ def literal_dollars(line: str) -> str:
     if read_line(line) is None:
         return line
     return _QUOTED.sub(lambda quoted: quoted[0].replace("$", ""), line)
+
+
+# Only where a POSIX shell expands it: a `~/` that starts an unquoted,
+# unescaped word. `~` alone, `~user`, `~+`, `~-` and a quoted `~` stay.
+def home_expanded(line: str, home: Path | None) -> str | None:
+    """The line with each word-leading `~/` replaced by `home`, or None when
+    there is no home, it is not a bare path word, or there is no such word."""
+    if home is None or not re.fullmatch(_BARE, str(home)):
+        return None
+    out, quote, start, found = [], None, True, False
+    chars = iter(enumerate(line))
+    for at, char in chars:
+        if quote is None and start and line.startswith("~/", at):
+            out.append(str(home))
+            found = True
+        elif quote is None and char == "\\":
+            out.append(char + next(chars, (at, ""))[1])
+            start = False
+            continue
+        else:
+            out.append(char)
+        if quote is not None:
+            quote = None if char == quote else quote
+        elif char in "'\"":
+            quote = char
+        start = quote is None and char in " \t"
+    return "".join(out) if found else None

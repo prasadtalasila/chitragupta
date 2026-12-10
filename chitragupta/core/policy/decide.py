@@ -199,7 +199,7 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return refused
     words = lines.command(line)
     if words is None:
-        return _trailed(line, scope, layout)
+        return _home_spelled(line, scope, layout) or _trailed(line, scope, layout)
     # Every rule that could deny it has passed: it reaches nothing private,
     # and it is a read only when every option on it is listed as one.
     searched = _searched(line, layout)
@@ -217,6 +217,16 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
         return _ask("unlisted", ("command", *words))
     call = _Call(rows.ENTRIES[entry], entry, words[len(entry) :], scope, layout)
     return _write_flags(_entry(rows.base_row(call.verb), call), call)
+
+
+# A `~/` path is judged as the path it names; only an allow or a deny
+# carries over, so no grant is offered on a line the person never saw.
+def _home_spelled(line: str, scope: Scope, layout: Layout) -> Decision | None:
+    spelled = lines.home_expanded(line, layout.home)
+    if spelled is None:
+        return None
+    decided = _command(spelled, scope, layout)
+    return decided if decided.verdict in ("allow", "deny") else None
 
 
 # Judged as the plain line before the trailer, and only a read's allow
