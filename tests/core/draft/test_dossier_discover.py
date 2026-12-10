@@ -110,6 +110,19 @@ def test_rows_carry_draft_path(project):
     assert by_draft["dt-overview/survey"].startswith("content/drafts/")
 
 
+def test_path_is_relative_to_project_root_when_content_dir_is_nested(project, monkeypatch):
+    monkeypatch.setattr(config, "PROJECT_ROOT", config.CONTENT_DIR.parent.parent)
+    rows = build_dossier_discover(paper="sample_dt_sync_2023")["rows"]
+    row = next(r for r in rows if r["draft"] == "dt-overview/survey")
+    assert row["path"] == f"{config.CONTENT_DIR.parent.name}/content/drafts/dt-overview/survey.md"
+
+
+def test_path_outside_project_root_is_null(project, monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path / "elsewhere")
+    rows = build_dossier_discover(paper="sample_dt_sync_2023")["rows"]
+    assert all(r["path"] is None for r in rows)
+
+
 def test_missing_draft_path_is_null(project):
     (config.DRAFTS_DIR / "dt-overview" / "survey.md").unlink()
     rows = build_dossier_discover(paper="sample_dt_sync_2023")["rows"]

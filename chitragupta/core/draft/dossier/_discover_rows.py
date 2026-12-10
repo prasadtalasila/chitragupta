@@ -64,6 +64,15 @@ def _name(dossier: Path) -> str:
         return dossier.name
 
 
+def _project_path(draft: Path | None) -> str | None:
+    if draft is None:
+        return None
+    try:
+        return draft.resolve().relative_to(config.PROJECT_ROOT.resolve()).as_posix()
+    except ValueError:
+        return None
+
+
 def _judgements(
     dossier: Path, name: str, known: set[str] | None
 ) -> tuple[list[Judgement], list[Gap]]:
@@ -131,7 +140,7 @@ def collect(dossiers: list[Path] | None = None) -> Collected:
         judgements += found
         gaps += missing
         draft = find_draft(dossier)
-        paths[name] = draft.relative_to(config.CONTENT_DIR.parent).as_posix() if draft else None
+        paths[name] = _project_path(draft)
         if draft is None:
             gaps.append(Gap(name, "draft", 0, "no draft file for this dossier"))
             continue

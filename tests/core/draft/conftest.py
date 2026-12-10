@@ -19,8 +19,9 @@ KEYS = {
 
 
 @pytest.fixture
-def project(isolated_config):
+def project(isolated_config, monkeypatch):
     shutil.copytree(SAMPLE / "content", config.CONTENT_DIR, dirs_exist_ok=True)
     for key, title in KEYS.items():
         add_item(key, title=title)
+    monkeypatch.setattr(config, "PROJECT_ROOT", config.CONTENT_DIR.parent)
     return config.DOSSIERS_DIR
