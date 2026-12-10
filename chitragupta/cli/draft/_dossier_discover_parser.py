@@ -35,6 +35,9 @@ def add_discover_parser(sub) -> None:
         help="Every topic label with how many members are kept or cited, rejected or unused",
     )
     p_discover.add_argument(
-        "--limit", type=int, default=20, help="At most this many rows (default 20)"
+        "--limit",
+        type=int,
+        default=20,
+        help="At most this many rows (default 20); --topic and --topics ignore it",
     )
     p_discover.add_argument("--json", action="store_true", help=JSON_HELP)

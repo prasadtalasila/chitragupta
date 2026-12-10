@@ -801,8 +801,8 @@ dropped. A row's `path` is the draft file, and is `null` when that file is
 missing. What a dossier could not give (a block with no `claim:`, a
 dossier whose draft is gone) is listed under `gaps` and counted on a
 final `unparsed: N gaps` line; read it before trusting an answer.
-`--limit` bounds every view but `--topics`, and `truncated` says when a
-list was cut.
+`--limit` bounds every view but `--topic` and `--topics`, and `truncated`
+says when a list was cut.
 
 `--topic` and `--topics` join the topic sets in `content/topic_set.json`
 to the dossiers. The dependency runs one way: the drafting layer reads

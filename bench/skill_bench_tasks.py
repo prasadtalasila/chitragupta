@@ -146,9 +146,9 @@ def seed_agenda_reviser(project: Path) -> None:
 
 def seed_dossier_explorer(project: Path) -> None:
     """The sample project's four dossiers and drafts, its topic sets, and
-    one disagreement: the survey's own rejected row for
-    `sample_std_interop_2021`, copied into the trust chapter's
-    `rejected.md`, where the same key is kept."""
+    one disagreement: `sample_std_interop_2021` is kept in the survey, and
+    the survey's own rejected row for it is copied into the trust chapter's
+    `rejected.md`."""
     for part in ("dossiers", "drafts"):
         shutil.copytree(
             SAMPLE / "content" / part / "dt-overview",
@@ -267,6 +267,19 @@ WITH_OUTLINE = (
 assert NO_OUTLINE in SURVEY_BODY
 OUTLINE_TASKS = {
     "survey-writer": Task(SURVEY_BODY.replace(NO_OUTLINE, WITH_OUTLINE), SURVEY_TAIL, SURVEY),
+}
+
+DOSSIER_EXPLORER_EXPECTED: dict[int, tuple[str, ...]] = {
+    1: ("paper",),
+    2: ("title",),
+    3: ("draft",),
+    4: ("contested",),
+    5: ("topic",),
+    6: ("topics",),
+    7: ("paper", "draft"),
+    8: ("draft",),
+    9: ("topic",),
+    10: ("find",),
 }
 
 TIER2_TASKS = {

@@ -88,7 +88,7 @@
       "choices": null,
       "default": 20,
       "default_from": null,
-      "help": "At most this many rows (default 20)"
+      "help": "At most this many rows (default 20); --topic and --topics ignore it"
     }
   ]
 }
