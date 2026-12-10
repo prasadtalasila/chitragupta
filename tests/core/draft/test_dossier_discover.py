@@ -31,6 +31,23 @@ def test_contested_view_needs_two_verdicts(project):
     assert row["across_drafts"] is True
 
 
+def test_contested_across_drafts_when_both_keep_and_reject(project):
+    survey = project / "dt-overview" / "survey"
+    trust = project / "dt-overview" / "trust-chapter"
+    shutil.copy(survey / "rejected.md", trust / "rejected.md")
+    text = (survey / "evidence.md").read_text(encoding="utf-8")
+    block = text[text.index(f"## `{INTEROP}`") :].split("\n## ")[0]
+    with (trust / "evidence.md").open("a", encoding="utf-8") as handle:
+        handle.write("\n" + block.rstrip() + "\n")
+    row = next(r for r in build_dossier_discover(contested=True)["rows"] if r["citekey"] == INTEROP)
+    assert {k["draft"] for k in row["kept"]} >= {"dt-overview/survey", "dt-overview/trust-chapter"}
+    assert {r["draft"] for r in row["rejected"]} == {k["draft"] for k in row["kept"]} & {
+        "dt-overview/survey",
+        "dt-overview/trust-chapter",
+    }
+    assert row["across_drafts"] is True
+
+
 def test_contested_within_one_draft(project):
     got = build_dossier_discover(contested=True)
     row = next(r for r in got["rows"] if r["citekey"] == INTEROP)

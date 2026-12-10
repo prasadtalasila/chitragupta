@@ -178,7 +178,7 @@ def _contested_rows(con: sqlite3.Connection, limit: int, known: set[str] | None)
                 "citekey": key,
                 "in_ledger": _flag(known, key),
                 "drafts": sorted({r["draft"] for r in kept} | {r["draft"] for r in rejected}),
-                "across_drafts": {r["draft"] for r in kept} != {r["draft"] for r in rejected},
+                "across_drafts": any(k["draft"] != r["draft"] for k in kept for r in rejected),
                 "kept": [dict(r) for r in kept],
                 "rejected": [dict(r) for r in rejected],
             }
