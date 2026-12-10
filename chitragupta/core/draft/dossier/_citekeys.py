@@ -42,16 +42,16 @@ def cited_citekeys(dossier: Path, known: "set[str] | None" = None) -> set[str]:
     return _citekeys_in(dossier, MENTIONED_FILES, known)
 
 
-def rejected_reasons(dossier: Path) -> dict[str, str]:
-    """citekey -> why `rejected.md` says this draft turned it down.
+def rejected_rows(dossier: Path) -> list[tuple[str, str, str]]:
+    """`(citekey, query, reason)` for every row of `rejected.md`, in file order.
 
-    The reason matters: "nothing better in the corpus" is worth revisiting
-    when the corpus grows, "different field" is not.
+    A row naming no citekey is skipped; one naming several yields one
+    tuple per key.
     """
     path = dossier / REJECTED_MD
     if not path.is_file():
-        return {}
-    found: dict[str, str] = {}
+        return []
+    found: list[tuple[str, str, str]] = []
     for line in path.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
         if not stripped.startswith("|"):
@@ -59,9 +59,17 @@ def rejected_reasons(dossier: Path) -> dict[str, str]:
         cells = [cell.strip() for cell in _ROW_SPLIT.split(stripped.strip("|"))]
         if len(cells) != 3:
             continue
-        for citekey in _citekeys(cells[0]):
-            found[citekey] = cells[2]
+        found.extend((citekey, cells[1], cells[2]) for citekey in _citekeys(cells[0]))
     return found
+
+
+def rejected_reasons(dossier: Path) -> dict[str, str]:
+    """citekey -> why `rejected.md` says this draft turned it down.
+
+    The reason matters: "nothing better in the corpus" is worth revisiting
+    when the corpus grows, "different field" is not.
+    """
+    return {citekey: reason for citekey, _, reason in rejected_rows(dossier)}
 
 
 def section_citekeys(dossier: Path, known: "set[str] | None" = None) -> dict[str, list[str]]:
