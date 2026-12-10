@@ -1,0 +1,55 @@
+---
+name: dossier-explorer
+description: Answers questions about how papers are used across the drafts in content/drafts/, read-only, from the dossiers -- picks the right `python -m chitragupta.draft dossier discover` view and answers from its JSON. Triggers when the user asks "which drafts cite", "why was this paper rejected", "where is this paper used", "compare how drafts treated", "what did we decide about", or which topics have papers no draft uses. Writes nothing. To change a draft, use draft-reviser instead. Never guesses a citekey.
+tags: [dossier, citation, search]
+---
+
+# dossier-explorer
+
+Answers a question about how papers are used across drafts from the
+dossiers under `content/dossiers/`. It reads and reports; it never edits
+a dossier or a draft. Paths in this skill are from the project root.
+
+## 1. Resolve the paper first
+
+If the question names a paper by title or author, not by citekey, get
+the citekey before anything else. Run
+`python -m chitragupta.draft dossier discover --title "<words>"`, or
+`python -m chitragupta.draft retrieve search "<words>" --log`. Never guess or
+reconstruct a citekey. If neither finds one, say so and stop.
+
+## 2. Pick the view
+
+| The user asks... | Run |
+| --- | --- |
+| Where or how is paper X used, or why was it rejected? | `--paper <citekey>` |
+| What does draft D depend on? | `--draft "<partial path>"` |
+| Where do the drafts disagree? | `--contested` |
+| How were topic T's papers used? Or which topics have papers no draft uses? | `--topic "<label>"`, or `--topics` for every topic |
+| Anything else | the free-text query: `dossier discover "<words>"` |
+
+Every command is `python -m chitragupta.draft dossier discover <view>
+--json`. Add `--limit <n>` for more than the default 20 rows. The answer
+is not done until the command has run.
+
+## 3. Read the JSON before answering
+
+- `view` says which view answered; check it matches the question.
+- `rows` holds the findings. Each row's `path` names the dossier file it
+  came from; quote it so the user can open it. `in_ledger` is false when
+  the paper is no longer in the corpus: say so, never present it as
+  citable.
+- In `--contested`, each row's `across_drafts` lists the drafts that
+  kept the paper and the drafts that rejected it. Compare those, and
+  report the recorded reason on each side.
+- `gaps` lists what the command could not see, such as a dossier with no
+  evidence file. The answer is not done until you have read `gaps`; if it
+  is non-empty, say the answer is incomplete and what is missing.
+- `truncated` true means more rows exist than `--limit` shows. Say so,
+  and rerun with a higher `--limit` if the question needs all of them.
+
+## 4. Answer, and write nothing
+
+Answer in plain language, citing each dossier `path`. Make no dossier or
+draft edit, ever. If the user then wants a draft changed, hand off to
+`draft-reviser`.
