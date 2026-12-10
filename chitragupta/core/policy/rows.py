@@ -193,7 +193,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft dossier brief": "section check",
         "draft dossier check-evidence": "score",
         "draft dossier export": "out with_rendered",
-        "draft dossier init": "genre",
+        "draft dossier init": "genre figure_conventions",
         "draft dossier mark-revision": "label",
         "draft dossier outline": "check",
         "draft dossier pick": "heading citekey passage digest",

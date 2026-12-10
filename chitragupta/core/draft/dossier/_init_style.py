@@ -11,6 +11,7 @@ from chitragupta.core.draft.dossier import (
     known_citekeys,
 )
 from chitragupta.core.draft.dossier._create import init
+from chitragupta.core.draft.dossier._figure_conventions import check_genre, switch_on
 from chitragupta.core.draft.dossier._language import set_language
 from chitragupta.core.draft.dossier._style import learnt_from, read_doc, remeasure
 from chitragupta.core.draft.dossier._style_scope import record_style, source_line
@@ -63,18 +64,28 @@ INIT = Invocation(
     Option("genre", "--genre"),
     Flag("outline", "--outline"),
     Option("style_from", "--style-from"),
+    Flag("figure_conventions", "--figure-conventions"),
 )
 
 
 @results.command(INIT)
 def build_dossier_init(
-    draft: str, genre: str, *, outline: bool = False, style_from: str | None = None
+    draft: str,
+    genre: str,
+    *,
+    outline: bool = False,
+    style_from: str | None = None,
+    figure_conventions: bool = False,
 ) -> DossierInitPayload:
     path = Path(draft)
+    if figure_conventions:
+        check_genre(path, genre)
     if style_from is None:
         written, style, language_set = init(path, genre, outline), None, None
     else:
         written, style, language_set = init_styled(path, genre, outline, style_from)
+    if figure_conventions:
+        written = [*written, *switch_on(path, genre)]
     return DossierInitPayload(
         dossier=draft_relpath(dossier_dir(path)),
         created=[written_path.name for written_path in written],

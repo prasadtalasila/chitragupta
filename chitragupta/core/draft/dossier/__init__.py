@@ -77,6 +77,7 @@ PAPER_MD = "paper.md"
 # `style.md`: what `dossier style --from` measured. Outside `FILES`, as
 # `paper.md` is. See `_style.py`.
 STYLE_MD = "style.md"
+FIGURE_CONVENTIONS_MD = "figure-conventions.md"
 
 
 # The files `init` writes, in `status` order; the value is how `status`
