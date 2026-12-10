@@ -13,14 +13,16 @@ import stays absent.
 """
 
 import json
+import re
+from pathlib import Path
 from typing import NotRequired, TypedDict
 
 from chitragupta.core import config, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import citekey_path
 from chitragupta.core.envelope import Envelope
-from chitragupta.core.invocation import Invocation, Positional
-from chitragupta.core.refusals import NotFound, OutsideProject
+from chitragupta.core.invocation import Invocation, Option, Positional
+from chitragupta.core.refusals import NotFound, OutsideProject, UsageRefused
 
 # Names the stage: a full `python -m chitragupta.enrich` is a much longer
 # answer to "why can't I see the figures".
@@ -70,6 +72,8 @@ class FigureRecord(TypedDict):
     # An index the docling stage wrote before #657 has no `bbox`.
     bbox: NotRequired[list[float] | None]
     image_path: str | None
+    # Set in the section mode, which gathers figures across papers.
+    citekey: NotRequired[str]
 
 
 def figures(citekey: str) -> "tuple[list[FigureRecord] | None, str | None]":
@@ -99,23 +103,82 @@ def figures(citekey: str) -> "tuple[list[FigureRecord] | None, str | None]":
 
 
 class FiguresPayload(Envelope, results.Noted):
-    citekey: str
+    citekey: str | None
     figures: list[FigureRecord] | None  # None: no figure index yet
     reason: str | None
+    draft: str | None
+    section: str | None
+    unmatched: list[str]
 
 
-INVOCATION = Invocation("draft figures", Positional("citekey"))
+INVOCATION = Invocation(
+    "draft figures",
+    Positional("citekey"),
+    Option("draft", "--draft", kind="path"),
+    Option("section", "--section"),
+)
+
+
+def _collapsed(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _section_figures(draft: str, section: str) -> tuple[list[FigureRecord], list[str]]:
+    """The figures `draft`'s kept evidence names under `section`, and the
+    cites no indexed record carries."""
+    from chitragupta.core.draft.dossier import dossier_dir
+    from chitragupta.core.draft.dossier._citekeys import evidence_blocks
+    from chitragupta.core.draft.dossier._evidence_check import figure_fields
+
+    found: list[FigureRecord] = []
+    unmatched: list[str] = []
+    for citekey, block in evidence_blocks(dossier_dir(Path(draft))).items():
+        cites = [cite for name, cite in figure_fields(block) if _collapsed(name) == section]
+        if not cites:
+            continue
+        try:
+            records, _reason = figures(citekey)
+        except KeyError:
+            records = None
+        by_cite = {record["cite"]: record for record in records or []}
+        for cite in cites:
+            if cite in by_cite:
+                found.append(FigureRecord(**by_cite[cite], citekey=citekey))
+            else:
+                unmatched.append(cite)
+    return found, unmatched
 
 
 @results.command(INVOCATION)
-def build_figures(citekey: str) -> FiguresPayload:
-    """No index and no figures are answers, never refusals; a citekey the
-    ledger lacks raises `NotFound`, an untrustworthy index `FigureIndexError`."""
+def build_figures(
+    citekey: str | None = None, *, draft: str | None = None, section: str | None = None
+) -> FiguresPayload:
+    """One paper's figures by `citekey`, or by `draft` and `section` the
+    figures that section's kept evidence names. No index and no figures
+    are answers, never refusals; a citekey the ledger lacks raises
+    `NotFound`, an untrustworthy index `FigureIndexError`, and anything
+    but exactly one mode `UsageRefused`."""
+    if (citekey is None) == (draft is None and section is None) or (draft is None) != (
+        section is None
+    ):
+        raise UsageRefused("give a citekey, or --draft and --section together")
+    if citekey is None:
+        records, unmatched = _section_figures(draft, _collapsed(section))
+        return FiguresPayload(
+            citekey=None,
+            figures=records,
+            reason=None,
+            draft=draft,
+            section=section,
+            unmatched=unmatched,
+        )
     try:
         records, reason = figures(citekey)
     except KeyError as exc:
         raise NotFound(str(exc)) from exc
-    return FiguresPayload(citekey=citekey, figures=records, reason=reason)
+    return FiguresPayload(
+        citekey=citekey, figures=records, reason=reason, draft=None, section=None, unmatched=[]
+    )
 
 
 # No `__main__` block: `python -m chitragupta.draft figures` is the entry

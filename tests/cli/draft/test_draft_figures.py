@@ -121,3 +121,37 @@ class TestRenderText:
             "    caption: Figure 3. Sensor placement\n"
             f"    image:   {figures.build_figures('a2024')['figures'][0]['image_path']}\n"
         )
+
+
+from tests.core.draft.test_draft_figures import evidenced_draft  # noqa: E402,F401
+
+
+class TestSectionMode:
+    def test_it_prints_the_sections_figures(self, evidenced_draft, capsys):
+        assert figures.main(["--draft", str(evidenced_draft), "--section", "2. Layers"]) == 0
+        out = capsys.readouterr().out
+        assert out.startswith("2. Layers: 1 figure(s) from kept evidence.\n")
+        assert "Figure 3 of [@a2024], p.7" in out
+        assert "picture_000002.png" in out
+        assert "  unmatched: Figure 8 of [@a2024], p.9\n" in out
+
+    def test_nothing_kept_says_so(self, evidenced_draft, capsys):
+        assert figures.main(["--draft", str(evidenced_draft), "--section", "9. None"]) == 0
+        assert capsys.readouterr().out == "9. None: no figure named in kept evidence.\n"
+
+    def test_the_text_is_rendered_from_the_printed_document(self, evidenced_draft, capsys):
+        document = assert_same_dict(
+            "draft figures", ["--draft", str(evidenced_draft), "--section", "2. Layers"], capsys
+        )
+        assert document["section"] == "2. Layers"
+
+    @pytest.mark.parametrize("argv", [[], ["a2024", "--draft", "x.md", "--section", "s"]])
+    def test_a_mixed_or_missing_mode_exits_2(self, figured_paper, capsys, argv):
+        assert figures.main(argv) == 2
+        assert "give a citekey, or --draft and --section together" in capsys.readouterr().err
+
+    def test_an_uncaptioned_record_prints_its_cite_alone(self, evidenced_draft, capsys):
+        assert figures.main(["--draft", str(evidenced_draft), "--section", "3. Loop"]) == 0
+        assert capsys.readouterr().out == (
+            "3. Loop: 1 figure(s) from kept evidence.\n\n  the figure on p.9 of [@a2024]\n"
+        )

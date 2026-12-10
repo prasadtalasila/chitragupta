@@ -7,11 +7,33 @@
       "flag": null,
       "kind": "str",
       "many": false,
-      "required": true,
+      "required": false,
       "choices": null,
       "default": null,
       "default_from": null,
       "help": null
+    },
+    {
+      "dest": "draft",
+      "flag": "--draft",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "With --section: the draft whose kept evidence to read"
+    },
+    {
+      "dest": "section",
+      "flag": "--section",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "With --draft: the figures this section's kept evidence names"
     }
   ]
 }

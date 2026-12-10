@@ -203,6 +203,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft dossier status": "all_dossiers steps",
         "draft dossier style": "check",
         "draft evidence": "output_format output_dir",
+        "draft figures": "draft section",
         "draft references": "heading",
         "draft registry index": "idx",
         "draft render": "output_format documentclass fontsize papersize margin csl output_dir "
