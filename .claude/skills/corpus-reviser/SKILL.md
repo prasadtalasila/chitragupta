@@ -107,7 +107,8 @@ python -m chitragupta.draft retrieve evidence "<sub-theme>" --citekey <key> --lo
 `evidence` is optional: reach for it when a snippet cannot settle a
 source you are minded to cite. Before recording what you kept and what
 you turned down, read `.claude/skills-common/references/genre-steps.md`
-§5. A block from before this run that carries only `support:` is read as
+§5, which names a kept source's `figures (<section>):` line. A block
+from before this run that carries only `support:` is read as
 `quote:` and left exactly as it stands.
 
 Done when every sub-theme has had its search, each with `--log`, and both

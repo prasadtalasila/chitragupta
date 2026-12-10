@@ -15,7 +15,14 @@
       "type": "string"
     },
     "citekey": {
-      "type": "string"
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "figures": {
       "anyOf": [
@@ -40,6 +47,32 @@
         }
       ]
     },
+    "draft": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "section": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unmatched": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -54,6 +87,9 @@
     "citekey",
     "figures",
     "reason",
+    "draft",
+    "section",
+    "unmatched",
     "notes"
   ],
   "additionalProperties": false,
@@ -117,6 +153,9 @@
               "type": "null"
             }
           ]
+        },
+        "citekey": {
+          "type": "string"
         }
       },
       "required": [

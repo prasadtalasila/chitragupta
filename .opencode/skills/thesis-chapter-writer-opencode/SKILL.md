@@ -122,8 +122,9 @@ If asked what bears on a thesis chapter, read
    python -m chitragupta.draft retrieve evidence "<concept>" --citekey <key> --log content/drafts/<slug>.tex
    ```
 
-   Before drafting, record what survives in `evidence.md` and what
-   doesn't in `rejected.md`, then:
+   Before drafting, record what survives in `evidence.md`, with any
+   `figures (<section>):` line §5 names, and what doesn't in
+   `rejected.md`, then:
 
    ```bash
    python -m chitragupta.draft dossier check-evidence content/drafts/<slug>.tex

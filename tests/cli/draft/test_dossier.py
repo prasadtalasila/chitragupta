@@ -866,3 +866,16 @@ class TestPruneCli:
     def test_a_missing_draft_is_refused(self, draft, capsys):
         assert dossier_cli.main(["prune", "content/drafts/nope.md"]) == 1
         assert "No such draft" in capsys.readouterr().out
+
+
+class TestInitFigureConventions:
+    def test_the_flag_writes_the_switch(self, drafts_survey, capsys):
+        argv = ["init", str(drafts_survey), "--genre", "survey", "--figure-conventions"]
+        assert dossier_cli.main(argv) == 0
+        assert "figure-conventions.md" in capsys.readouterr().out
+        assert (dossier.dossier_dir(drafts_survey) / "figure-conventions.md").is_file()
+
+    def test_a_tutorial_is_refused(self, drafts_survey, capsys):
+        argv = ["init", str(drafts_survey), "--genre", "tutorial", "--figure-conventions"]
+        assert dossier_cli.main(argv) == 1
+        assert "survey, thesis-chapter and textbook-chapter" in capsys.readouterr().err

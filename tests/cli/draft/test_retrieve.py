@@ -24,7 +24,13 @@ HIT = {
     "text": "digital twin architecture patterns catalog",
     "page": None,
     "passage_index": None,
+    "figures": None,
+    "figures_next": [],
 }
+
+NONE_FOUND = {"status": "indexed", "cites": [], "unresolved": []}
+FOUND = {"status": "indexed", "cites": ["Figure 3 of [@a2024], p.7"], "unresolved": ["Fig. 4"]}
+NOT_INDEXED = {"status": "not_indexed", "cites": [], "unresolved": []}
 
 SEARCHED = {
     "query": "digital twin",
@@ -48,7 +54,16 @@ SEARCHES = [
         **SEARCHED,
         "unit": "passage",
         "without_sidecar": 3,
-        "results": [{**HIT, "page": 7, "passage_index": 2}, {**HIT, "passage_index": 0}],
+        "results": [
+            {
+                **HIT,
+                "page": 7,
+                "passage_index": 2,
+                "figures": FOUND,
+                "figures_next": ["Figure 9 of [@a2024], p.8"],
+            },
+            {**HIT, "passage_index": 0, "figures": NONE_FOUND},
+        ],
     },
 ]
 
@@ -57,6 +72,7 @@ EVIDENCED = [
         "query": "digital twin",
         "citekey": "a2024",
         "passages": ["one window", "another"],
+        "passage_figures": [FOUND, NOT_INDEXED],
         "chars": 17,
         "logged": "/p/retrieval.md",
         "log_error": None,
@@ -65,6 +81,7 @@ EVIDENCED = [
         "query": "x",
         "citekey": "a2024",
         "passages": [],
+        "passage_figures": [],
         "chars": 0,
         "logged": None,
         "log_error": None,
@@ -105,6 +122,27 @@ class TestRenderText:
         assert text.startswith("  [note] --y-prev was cut to")
         assert text.endswith("characters returned.\n  Logged to /p/retrieval.md\n")
         assert "not under" not in retrieve.render_search(SEARCHES[3])
+
+    def test_evidence_text_prints_a_figures_line_per_window(self):
+        text = retrieve.render_evidence(EVIDENCED[0])
+        assert "\n  one window\n  figures: Figure 3 of [@a2024], p.7; unresolved: Fig. 4\n" in text
+        assert "\n  another\n  figures: not indexed (run enrich --stages docling)\n" in text
+
+    def test_a_passage_hit_prints_its_figures_and_the_next_paragraphs(self):
+        text = retrieve.render_search(SEARCHES[4])
+        assert (
+            "  figures: Figure 3 of [@a2024], p.7; "
+            "Figure 9 of [@a2024], p.8 (next paragraph); unresolved: Fig. 4\n"
+        ) in text
+        assert "  figures: none referenced\n" in text
+
+    def test_a_hit_without_figures_prints_no_figures_line(self):
+        assert "figures:" not in retrieve.render_search(SEARCHED)
+
+    def test_a_document_hit_prints_its_figures_line(self):
+        hit = {**HIT, "figures": FOUND}
+        text = retrieve.render_search({**SEARCHED, "results": [hit]})
+        assert "  figures: Figure 3 of [@a2024], p.7; unresolved: Fig. 4\n" in text
 
     def test_evidence_with_nothing_found_says_so(self):
         assert retrieve.render_evidence(EVIDENCED[1]) == (

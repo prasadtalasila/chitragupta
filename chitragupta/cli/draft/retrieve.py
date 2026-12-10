@@ -13,6 +13,7 @@ from collections.abc import Iterator
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core import events
 from chitragupta.core.corpus.ledger import NoLedger
+from chitragupta.core.draft.figure_refs import FigureRefs
 from chitragupta.core.draft.retrieval_iterative import Y_PREV_MAX_CHARS
 from chitragupta.core.draft.retrieve import (
     EVIDENCE_CHARS,
@@ -217,6 +218,8 @@ def _search_lines(payload: RetrieveSearchPayload) -> Iterator[str]:
             yield f"\n{hit['citekey']}  (score {hit['score']:.1f}, {where})\n"
         yield f"  {hit['title']}\n"
         yield f"  {hit['text']}\n"
+        if hit["figures"] is not None:
+            yield _figures_line(hit["figures"], hit["figures_next"])
     if payload["without_sidecar"]:
         # Absent from the passage index, so without this the result reads
         # as "the corpus has nothing on that".
@@ -236,9 +239,19 @@ def _evidence_lines(payload: RetrieveEvidencePayload) -> Iterator[str]:
             f"{payload['citekey']}: no passage matches that query "
             "(or the corpus layer has no parsed text for it).\n"
         )
-    for passage in payload["passages"]:
+    for passage, figures in zip(payload["passages"], payload["passage_figures"], strict=True):
         yield f"\n  {passage}\n"
+        yield _figures_line(figures, [])
     yield _count_line(len(payload["passages"]), payload["chars"])
+
+
+def _figures_line(figures: FigureRefs, following: list[str]) -> str:
+    if figures["status"] == "not_indexed":
+        return "  figures: not indexed (run enrich --stages docling)\n"
+    named = figures["cites"] + [f"{cite} (next paragraph)" for cite in following]
+    if figures["unresolved"]:
+        named.append("unresolved: " + ", ".join(figures["unresolved"]))
+    return f"  figures: {'; '.join(named) if named else 'none referenced'}\n"
 
 
 def _count_line(results: int, chars: int) -> str:
