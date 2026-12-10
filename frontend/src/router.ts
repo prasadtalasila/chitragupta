@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory, type RouteRecordRaw, type Router } from "vue-router";
+import { createRouter, createWebHashHistory, type RouteRecordRaw, type Router, type RouterHistory } from "vue-router";
 
 import { CORPUS_VIEWS } from "@/corpus/views";
 import { draftLocation } from "@/lib/draftUrls";
@@ -23,9 +23,22 @@ const MOVED: RouteRecordRaw[] = [
   { path: "/commands/:leaf(.*)*", redirect: { path: "/", query: {} } },
 ];
 
+let shown: RouterHistory;
+
+// A same-document fragment ("#gaps") is never a route: a link a re-render detached navigates the page to it
+// without reaching any click handler, so the route it replaced is put back before the router reads it.
+function keepRoute(event: PopStateEvent): void {
+  if (!window.location.hash.startsWith("#") || window.location.hash.startsWith("#/")) return;
+  event.stopImmediatePropagation();
+  window.history.replaceState(shown.state, "", `#${shown.location}`);
+}
+
 export function createAppRouter(): Router {
+  // Ahead of the history's own popstate listener, which must never see the fragment.
+  window.addEventListener("popstate", keepRoute);
+  shown = createWebHashHistory();
   return createRouter({
-    history: createWebHashHistory(),
+    history: shown,
     routes: [
       { path: "/", name: "landing", component: LandingScreen, meta: { screen: "landing" } },
       ...CORPUS,
