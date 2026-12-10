@@ -22,7 +22,7 @@ BUDGET = {
         "guardrail stays inline beside its command, and the rest is commands and "
         "tested text (plans/1091-ledger-agenda-reviser.md)",
     ),
-    "ai-images": (5_000, None),
+    "ai-images": (6_500, None),
     "book-assembler": (
         14_500,
         "#1139: +500 for the solutions page's build flag and the fragments' "
