@@ -23,12 +23,14 @@ const MOVED: RouteRecordRaw[] = [
   { path: "/commands/:leaf(.*)*", redirect: { path: "/", query: {} } },
 ];
 
+// One listener for the window, so it reads the newest router's history: a listener per router would outlive it.
 let shown: RouterHistory;
 
-// A same-document fragment ("#gaps") is never a route: a link a re-render detached navigates the page to it
-// without reaching any click handler, so the route it replaced is put back before the router reads it.
+// A same-document fragment ("#gaps", or "#" alone) is never a route: a link a re-render detached navigates the
+// page to it without reaching any click handler, as a typed fragment does, so the route it replaced is put back
+// before the router reads it. The entry the fragment added stays, as a second copy of the route Back passes over.
 function keepRoute(event: PopStateEvent): void {
-  if (!window.location.hash.startsWith("#") || window.location.hash.startsWith("#/")) return;
+  if (window.location.hash.startsWith("#/")) return;
   event.stopImmediatePropagation();
   window.history.replaceState(shown.state, "", `#${shown.location}`);
 }

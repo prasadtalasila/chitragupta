@@ -12,10 +12,7 @@ const DRAFT = "content/drafts/dt-overview/survey.md";
 const SOURCE = `# Twins\n\nA twin [@${OVERVIEW}].\n\n## Gaps\n\nSee [the gaps](#gaps) and [nowhere](#nowhere).`;
 
 beforeEach(withToken);
-afterEach(() => {
-  unmountAll();
-  vi.restoreAllMocks();
-});
+afterEach(unmountAll);
 
 async function markdown() {
   vi.stubGlobal("fetch", vi.fn((path: string) => answer(ledgerAnswer(path))));
@@ -51,5 +48,18 @@ describe("MarkdownRead's in-draft links and the route", () => {
     await router.push("/");
     window.history.back();
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(route));
+  });
+
+  it("puts the route back for a bare '#' and a typed fragment as for a link a redraw replaced", async () => {
+    const { router } = await markdown();
+    const route = router.currentRoute.value.fullPath;
+    const hash = window.location.hash;
+    for (const href of ["#", "#typed"]) {
+      const link = document.createElement("a");
+      link.href = href;
+      link.click();
+      await settle();
+      expect([window.location.hash, router.currentRoute.value.fullPath]).toEqual([hash, route]);
+    }
   });
 });
