@@ -45,6 +45,17 @@
       "default": null,
       "default_from": null,
       "help": "Learn the writing style from example papers: `collection \"<name>\"` or a comma-separated citekey list. Writes style.md, records the source in scope.md, and fills an unset language from the papers' dialect"
+    },
+    {
+      "dest": "figure_conventions",
+      "flag": "--figure-conventions",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Opt in to figure conventions learnt from the source figures the kept evidence references: writes figure-conventions.md and a scope.md line. Survey, thesis and textbook chapters only; safe on an existing dossier"
     }
   ]
 }

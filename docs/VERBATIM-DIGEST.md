@@ -297,8 +297,11 @@ records the one exception for the
 digest. Private study text in the sources' own words may show the
 sources' own figures: the skill copies the crop into the topic's
 `figures/` directory and places it directly after the run it belongs
-to, as an ordinary Markdown image whose caption is written afresh from
-the copied text, with the source's caption as a hint, and ends with the
+to (which figures: those the kept evidence's `figures (<theme>):` lines
+name, listed by `draft figures --draft <digest> --section "<theme>"`,
+plus any the drafter judges a paragraph circles around), as an
+ordinary Markdown image whose caption is written afresh from the
+copied text, with the source's caption as a hint, and ends with the
 cite string. An image line is not prose, so `review digest` neither
 counts nor flags it, and the renderer carries the image into the PDF
 as it does for any draft.

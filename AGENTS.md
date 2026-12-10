@@ -282,6 +282,12 @@ enrichment layer is optional and nothing above it needs it.
     yourself, in TikZ, as your own work. The `figure-drawer` skill
     carries out the drawing ([docs/FIGURE-DRAWER.md](docs/FIGURE-DRAWER.md)).
 
+  `retrieve search` and `retrieve evidence` print a `figures:` line under
+  each result: the cite strings of the figures that text references.
+  Copy them into the kept source's `evidence.md` block as
+  `- figures (<section>): <cite>`; `draft figures --draft <draft>
+  --section "<heading>"` lists a section's later.
+
   **What it is never for.** Do not put a source image in a draft, do not
   copy a figure's layout stroke for stroke, and do not cite a figure you
   did not look at. A figure's copyright is not the paper's citekey to

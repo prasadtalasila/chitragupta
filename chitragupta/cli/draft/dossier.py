@@ -42,6 +42,14 @@ def _add_init_parser(sub) -> None:
         "comma-separated citekey list. Writes style.md, records the source in scope.md, "
         "and fills an unset language from the papers' dialect",
     )
+    p_init.add_argument(
+        "--figure-conventions",
+        dest="figure_conventions",
+        action="store_true",
+        help="Opt in to figure conventions learnt from the source figures the kept "
+        "evidence references: writes figure-conventions.md and a scope.md line. "
+        "Survey, thesis and textbook chapters only; safe on an existing dossier",
+    )
     p_init.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 

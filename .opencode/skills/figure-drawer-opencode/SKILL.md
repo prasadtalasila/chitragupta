@@ -50,7 +50,10 @@ chat.
 1. **Look, never copy (optional).** `python -m chitragupta.draft figures
    <citekey>` shows a cited paper's figures. They are input to a diagram
    you draw yourself; the TikZ must be as original as the ASCII:
-   `.claude/skills/figure-drawer/references/figures.md` §5.
+   `.claude/skills/figure-drawer/references/figures.md` §5. With a
+   `figure-conventions.md` in the dossier:
+   `.claude/skills/figure-drawer/references/conventions.md` §1, §2, §3,
+   §4 and §5.
 
 2. **Pattern, then layout.** Commit to a layout metaphor before drawing.
    Name what the figure argues, route it through
@@ -133,8 +136,9 @@ chat.
    ```
 
    Open the PNGs and read them against the pre-flight defect list
-   (`.claude/skills/figure-drawer/references/figures.md` §6); fix the
-   layout, never the scale. If it exits 2 or you cannot
+   (`.claude/skills/figure-drawer/references/figures.md` §6), and its
+   conventions block (`.claude/skills/figure-drawer/references/conventions.md`
+   §5); fix the layout, never the scale. If it exits 2 or you cannot
    view an image, skip the look and say so in chat.
 
 9. **Return.** Tell the caller the two paths, or the gate's verdict;

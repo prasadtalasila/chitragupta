@@ -29,8 +29,9 @@ the same path, which is how `dossier export <topic> --with-rendered` finds
 the renders ([CLI.md](CLI.md#-chitragupta-draft-render)).
 
 `dossier init` writes eight files: `README.md` and the seven core files
-below. Four more are optional, `math.md`, `outline.md`, `paper.md` and
-`style.md`, and the only four whose absence is not a defect. Each answers a
+below. Five more are optional, `math.md`, `outline.md`, `paper.md`,
+`style.md` and `figure-conventions.md`, and the only five whose absence
+is not a defect. Each answers a
 question the draft itself cannot.
 
 | File | What it holds |
@@ -47,6 +48,7 @@ question the draft itself cannot.
 | `outline.md` | the human's own per-section brief/claim/declared queries |
 | `paper.md` | a research paper's paper-level inputs: the software, venue, message, contributions and the evidence for each. Written by `init` for that genre only |
 | `style.md` | the writing style learnt from example papers: the measured ranges, the patterns observed in two or more of them, and where the writing standards override it. Written by `dossier init --style-from` or `dossier style --from` |
+| `figure-conventions.md` | per section that gets a figure, what the source figures its kept evidence references share: components and names, flow, grouping, edges, notation, disagreements, what not to carry over. Its presence is the opt-in, written by `dossier init --figure-conventions`; its blocks are written by `figure-drawer` ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)) |
 | `versions/` | numbered snapshots of the draft and both forms of its figures, taken by `mark-revision` when the draft changed and by `dossier snapshot --label`; what `draft diff` compares against. A snapshot the webapp takes when a draft is first bound, and again before a rollback to it, also keeps the dossier's top-level files in a `dossier/` folder inside it; `draft diff` ignores that folder. Not written by `init` |
 
 Four filled dossiers, written by real drafting runs, are committed under
@@ -508,6 +510,13 @@ quote: an optional verbatim span, quotable-only
   by locating the span. `relevance:`, `claim:` and a legacy `support:`
   are read once: only the first is read, and `check-evidence` warns
   about the rest.
+- **`figures (<section>):`** is optional and may repeat, one line per
+  section that kept the source. It lists, separated by semicolons, the
+  cite strings of the source figures the kept passage references, copied
+  from the `figures:` line `retrieve search` and `retrieve evidence`
+  print (`- figures (2. Layers): Figure 3 of [@<citekey>], p.7`). No
+  drafting step writes prose from it; `draft figures --draft <draft>
+  --section "<heading>"` reads it.
 
 **A `support:` field.** An older block may carry `support:` instead of
 `claim:`/`quote:`, holding in practice a raw retrieval window

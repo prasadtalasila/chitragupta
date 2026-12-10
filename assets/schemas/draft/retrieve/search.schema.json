@@ -100,6 +100,37 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "FigureRefs": {
+      "title": "FigureRefs",
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "indexed",
+            "not_indexed"
+          ],
+          "type": "string"
+        },
+        "cites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unresolved": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "cites",
+        "unresolved"
+      ],
+      "additionalProperties": false
+    },
     "SearchHit": {
       "title": "SearchHit",
       "type": "object",
@@ -142,6 +173,22 @@
               "type": "null"
             }
           ]
+        },
+        "figures": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FigureRefs"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "figures_next": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -150,7 +197,9 @@
         "score",
         "text",
         "page",
-        "passage_index"
+        "passage_index",
+        "figures",
+        "figures_next"
       ],
       "additionalProperties": false
     }

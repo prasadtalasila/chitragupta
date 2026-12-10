@@ -125,7 +125,8 @@ it: it governs the sentences around every symbol and derivation.
    Pass `--log` on every call. Cite a result as `[@citekey]` only if
    attributing it helps the student. If a search comes up thin, read
    `.claude/skills-common/references/genre-steps.md` §6; before you
-   record a kept source, §5. Done when the motivation section answers
+   record a kept source, §5, with any `figures (<section>):` line it
+   names. Done when the motivation section answers
    "why would anyone need this", and every query ran with `--log`.
 4. **Diversify sources within a section -- the unit here is the section,
    not the paragraph.** Don't write a multi-source paragraph. **A section

@@ -98,7 +98,7 @@ const SEARCHED = { verb: "draft retrieve search" as const, command: "draft retri
 
 export function hitOf(citekey: string, text: string): SearchHit {
   const title = ROWS.find((found) => found.citekey === citekey)?.title ?? null;
-  return { citekey, title, score: 2.5, text, page: null, passage_index: null };
+  return { citekey, title, score: 2.5, text, page: null, passage_index: null, figures: null, figures_next: [] };
 }
 
 export const HITS: readonly SearchHit[] = [

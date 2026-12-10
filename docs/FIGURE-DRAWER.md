@@ -57,6 +57,29 @@ You can hand over a photo or scan instead: a printout corrected in pen,
 a figure redrawn by hand, or a sketch. The skill reads your marks back
 before changing anything ([MANUAL-FIGURE.md](MANUAL-FIGURE.md)).
 
+## 🧭 Matching how the cited papers draw it
+
+Opt in per draft and the figure follows the literature's structure and
+names, still in the house style:
+
+```bash
+python -m chitragupta.draft dossier init content/drafts/<topic>/<name>.md \
+  --genre survey --figure-conventions
+```
+
+This works for survey, thesis and textbook chapters, on a new or an
+existing dossier. Every draft already records, in `evidence.md`, each
+source figure its kept passages reference (`- figures (<section>):
+<cite>`, from the `figures:` line `retrieve evidence` prints). With the
+opt-in, before drawing a section's figure the skill lists those figures
+(`python -m chitragupta.draft figures --draft <draft> --section
+"<heading>"`), looks at up to five crops, and writes what they share
+into `figure-conventions.md`: components and names, reading direction,
+grouping, edges, notation, disagreements, what not to carry over, and
+the gap only this figure fills. Then it draws from that text and checks
+its render against it. Only a model that can read images writes the
+text; any model can draw from it. No source figure is copied.
+
 ## 🎯 What you get
 
 Two files under the draft's topic directory, and a line (or block) in
@@ -145,6 +168,7 @@ gives each one's TikZ idiom.
 | `placement.md` | where the pair goes, no TikZ, a flat draft, a thesis fragment |
 | `check.md` | the fix for each `figure check` finding, and `cg-allow` |
 | `markup.md` | a hand-marked photo or scan: finding its pair, reading the marks, editing, working from a sketch |
+| `conventions.md` | with `figure-conventions.md`: which source figures count, gathering them, who may look, the block, drawing from it |
 
 ## 🔎 Checking a figure
 

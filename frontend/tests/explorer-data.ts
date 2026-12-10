@@ -44,7 +44,7 @@ export function explorerServer(plan: Explorer = {}) {
       if (query.get("list") === "true") return answer({ ...items(query.get("status"), null, plan.rows ?? ROWS), find: query.get("find"), sort: query.get("sort") ?? "citekey" });
       return answer(summary());
     }
-    if (path.startsWith("/api/draft/figures")) return answer(plan.figures ?? { ...ENVELOPE, verb: "draft figures", citekey: query.get("citekey"), figures: null, reason: `no figure index for ${query.get("citekey")}` });
+    if (path.startsWith("/api/draft/figures")) return answer(plan.figures ?? { ...ENVELOPE, verb: "draft figures", citekey: query.get("citekey"), figures: null, reason: `no figure index for ${query.get("citekey")}`, draft: null, section: null, unmatched: [] });
     if (path.startsWith("/api/draft/tldr/show")) return answer(plan.tldr ?? { verb: "draft tldr show", command: "x", version: "1", notes: [], citekey: query.get("citekey"), summary: "An abstract.", source: "abstract", stale: false });
     if (path.startsWith("/api/paper")) return answer(PAPERS[query.get("citekey") as string] ?? { ...PAPERS.sample_dt_overview_2024!, citekey: query.get("citekey") });
     return new Promise(() => undefined);

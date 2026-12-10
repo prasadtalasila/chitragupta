@@ -209,6 +209,16 @@ still in front of you:
   Write `claim:` from what you now understand the source to say, not by
   lightly editing the passage still on screen: the two produce different
   sentences, and only the first is yours.
+- When the `retrieve search` or `retrieve evidence` result you kept a
+  source from shows a `figures:` line naming a cite string, add one
+  `figures (<section>):` line to that block: the
+  section's heading in the brackets, then the cite strings exactly as
+  printed, separated by semicolons. For example `- figures (Estimation as
+  Predict and Correct): Figure 14 of [@<citekey>], p.24`. Leave out
+  `none referenced`, `not indexed` and `unresolved:`. Every draft
+  records them, whether or not it draws a figure: a figure drawn or
+  placed later is chosen by them. A paper
+  kept for two sections gets one line per section.
 - What doesn't goes into `rejected.md`: one table row per candidate,
   with the citekey, the query that surfaced it, and a few words on why
   it was turned down ("shares vocabulary only", "wrong domain",

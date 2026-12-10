@@ -11,8 +11,10 @@ from typing import Literal, TypedDict
 
 from chitragupta.core import collection_filter, events, results
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import retrieval_added, retrieval_iterative
-from chitragupta.core.draft.retrieval import _full_text, _windows, query_terms, rank
+from chitragupta.core.draft import figure_refs, retrieval_added
+from chitragupta.core.draft.figure_refs import FigureRefs
+from chitragupta.core.draft.retrieval import _full_text, _windows, query_terms
+from chitragupta.core.draft.retrieve_hits import SearchHit, document_hits, passage_hits
 from chitragupta.core.draft.retrieval import short_query_terms
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
@@ -35,15 +37,6 @@ class YPrevRefused(UsageRefused):
     exit_code = 1
 
 
-class SearchHit(TypedDict):
-    citekey: str
-    title: str | None
-    score: float
-    text: str
-    page: int | None
-    passage_index: int | None
-
-
 class RetrieveSearchPayload(Envelope, results.Noted):
     query: str
     terms: list[str]
@@ -62,6 +55,7 @@ class RetrieveEvidencePayload(Envelope, results.Noted):
     query: str
     citekey: str
     passages: list[str]
+    passage_figures: list[FigureRefs]
     chars: int
     logged: str | None
     log_error: str | None
@@ -133,56 +127,6 @@ def _logged(draft: str | None, entry: dict) -> tuple[str | None, str | None]:
         return None, str(exc)
 
 
-def _document_hits(query: str, k: int, chars: int, collection, y_prev) -> dict:
-    if y_prev:
-        found, truncated, missing = retrieval_iterative.search_iterative(
-            query, y_prev, k=k, snippet_chars=chars, collection=collection
-        )
-    else:
-        (found, missing), truncated = rank(query, k, chars, collection), False
-    hits = [
-        SearchHit(
-            citekey=r.citekey,
-            title=r.title,
-            score=r.score,
-            text=r.snippet,
-            page=None,
-            passage_index=None,
-        )
-        for r in found
-    ]
-    return {
-        "y_prev_truncated": truncated,
-        "missing_parsed": missing,
-        "without_sidecar": 0,
-        "results": hits,
-    }
-
-
-def _passage_hits(query: str, k: int, collection) -> dict:
-    # Imported here so the default unit never pays for this ranker.
-    from chitragupta.core.draft import retrieval_passages
-
-    found = retrieval_passages.search_passages(query, k=k, collection=collection)
-    hits = [
-        SearchHit(
-            citekey=r.citekey,
-            title=r.title,
-            score=r.score,
-            text=r.text,
-            page=r.page,
-            passage_index=r.passage_index,
-        )
-        for r in found.results
-    ]
-    return {
-        "y_prev_truncated": False,
-        "missing_parsed": 0,
-        "without_sidecar": found.without_sidecar,
-        "results": hits,
-    }
-
-
 SEARCH = Invocation(
     "draft retrieve search",
     Positional("query"),
@@ -227,9 +171,9 @@ def build_retrieve_search(
         raise YPrevRefused("--y-prev is document-unit only; drop --unit passage.")
     collection = collection_filter.resolve(collection)
     if unit == PASSAGE:
-        found = _passage_hits(query, k, collection)
+        found = passage_hits(query, k, collection)
     else:
-        found = _document_hits(query, k, chars, collection, y_prev)
+        found = document_hits(query, k, chars, collection, y_prev)
     shown = RetrieveSearchPayload(
         query=query,
         terms=terms,
@@ -274,10 +218,12 @@ def build_retrieve_evidence(
         passages = evidence(citekey, query, chars, windows)
     except KeyError as exc:
         raise NotFound(str(exc)) from exc
+    resolver = figure_refs.Resolver()
     shown = RetrieveEvidencePayload(
         query=query,
         citekey=citekey,
         passages=passages,
+        passage_figures=[resolver.resolve(citekey, window) for window in passages],
         chars=sum(len(passage) for passage in passages),
         logged=None,
         log_error=None,

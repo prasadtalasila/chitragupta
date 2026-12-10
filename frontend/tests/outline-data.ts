@@ -67,7 +67,7 @@ export function outlineServer(plan: OutlinePlan = {}) {
     if (path === "/api/draft/dossier/list") return plan.list ? plan.list() : answer(dossierList(["survey", "notes"]));
     if (path.startsWith("/api/draft/retrieve/search")) return plan.search ? plan.search() : answer(searchAnswer(query.get("q")!, HIT_ROWS));
     if (path.startsWith("/api/draft/retrieve/evidence")) {
-      return plan.evidence ? plan.evidence() : answer({ verb: "draft retrieve evidence", command: "python -m chitragupta.draft retrieve evidence --json", version: "1", query: query.get("query"), citekey: query.get("citekey"), passages: ["One window.", "Two windows."], chars: 20, logged: null, log_error: null, notes: [] });
+      return plan.evidence ? plan.evidence() : answer({ verb: "draft retrieve evidence", command: "python -m chitragupta.draft retrieve evidence --json", version: "1", query: query.get("query"), citekey: query.get("citekey"), passages: ["One window.", "Two windows."], passage_figures: [{ status: "not_indexed", cites: [], unresolved: [] }, { status: "not_indexed", cites: [], unresolved: [] }], chars: 20, logged: null, log_error: null, notes: [] });
     }
     if (path.startsWith("/api/draft/dossier/file?")) return plan.file ? plan.file() : answer({ draft: SURVEY, name: "outline.md", text: `# Survey\n\n## ${FIRST}\n`, expect: "e".repeat(64), editable: true });
     if (path === "/api/draft/dossier/file") return plan.save ? plan.save() : answer({ draft: SURVEY, name: "outline.md", expect: "f".repeat(64), snapshot: null, agent_bound: false });

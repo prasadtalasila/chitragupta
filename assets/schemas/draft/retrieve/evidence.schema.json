@@ -26,6 +26,12 @@
         "type": "string"
       }
     },
+    "passage_figures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FigureRefs"
+      }
+    },
     "chars": {
       "type": "integer"
     },
@@ -63,10 +69,44 @@
     "query",
     "citekey",
     "passages",
+    "passage_figures",
     "chars",
     "logged",
     "log_error",
     "notes"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "FigureRefs": {
+      "title": "FigureRefs",
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "indexed",
+            "not_indexed"
+          ],
+          "type": "string"
+        },
+        "cites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unresolved": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "cites",
+        "unresolved"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

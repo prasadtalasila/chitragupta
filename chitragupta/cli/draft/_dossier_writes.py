@@ -90,7 +90,11 @@ LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
 
 ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
     "init": lambda a: build_dossier_init(
-        a.draft, a.genre, outline=a.outline, style_from=a.style_from
+        a.draft,
+        a.genre,
+        outline=a.outline,
+        style_from=a.style_from,
+        figure_conventions=a.figure_conventions,
     ),
     "mark-revision": lambda a: build_dossier_mark_revision(a.draft, a.label),
     "apply-renames": lambda a: build_dossier_apply_renames(a.draft),

@@ -111,9 +111,88 @@ class TestBuildFigures:
             "citekey": "a2024",
             "figures": None,
             "reason": draft_figures._NOT_ENRICHED.format(citekey="a2024"),
+            "draft": None,
+            "section": None,
+            "unmatched": [],
             "notes": [],
         }
 
     def test_a_citekey_the_ledger_lacks_is_not_found_in_the_keyerrors_words(self, figured_paper):
         with pytest.raises(NotFound, match="^'nosuchkey_2024 is not in the ledger'$"):
             draft_figures.build_figures("nosuchkey_2024")
+
+
+@pytest.fixture
+def evidenced_draft(figured_paper, drafts_survey):
+    from chitragupta.core.draft import dossier
+
+    target = dossier.dossier_dir(drafts_survey)
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "evidence.md").write_text(
+        "# Kept evidence\n\n## a2024\n\n- claim: c\n"
+        "- figures (2. Layers): Figure 3 of [@a2024], p.7; Figure 8 of [@a2024], p.9\n"
+        "- figures (3.  Loop): the figure on p.9 of [@a2024]\n",
+        encoding="utf-8",
+    )
+    _write_index(RECORDS)
+    return drafts_survey
+
+
+class TestSectionFigures:
+    def test_only_the_asked_sections_figures(self, evidenced_draft):
+        payload = draft_figures.build_figures(draft=str(evidenced_draft), section="2. Layers")
+        assert [(f["citekey"], f["cite"]) for f in payload["figures"]] == [
+            ("a2024", "Figure 3 of [@a2024], p.7")
+        ]
+        assert payload["unmatched"] == ["Figure 8 of [@a2024], p.9"]
+        assert (payload["citekey"], payload["section"]) == (None, "2. Layers")
+
+    def test_a_section_matches_with_whitespace_collapsed(self, evidenced_draft):
+        payload = draft_figures.build_figures(draft=str(evidenced_draft), section="3. Loop")
+        assert [f["cite"] for f in payload["figures"]] == ["the figure on p.9 of [@a2024]"]
+
+    def test_an_unknown_section_is_an_empty_answer(self, evidenced_draft):
+        payload = draft_figures.build_figures(draft=str(evidenced_draft), section="9. None")
+        assert (payload["figures"], payload["unmatched"]) == ([], [])
+
+    def test_a_citekey_without_an_index_leaves_its_cites_unmatched(self, evidenced_draft):
+        (config.DOCLING_DIR / "a2024.figures.json").unlink()
+        payload = draft_figures.build_figures(draft=str(evidenced_draft), section="2. Layers")
+        assert payload["figures"] == []
+        assert len(payload["unmatched"]) == 2
+
+    def test_a_citekey_the_ledger_lacks_leaves_its_cites_unmatched(self, evidenced_draft):
+        from chitragupta.core.draft import dossier
+
+        evidence = dossier.dossier_dir(evidenced_draft) / "evidence.md"
+        evidence.write_text(
+            "## gone2024\n\n- figures (2. Layers): Figure 1 of [@gone2024], p.1\n",
+            encoding="utf-8",
+        )
+        payload = draft_figures.build_figures(draft=str(evidenced_draft), section="2. Layers")
+        assert payload["unmatched"] == ["Figure 1 of [@gone2024], p.1"]
+
+    def test_no_evidence_file_is_an_empty_answer(self, figured_paper, drafts_survey):
+        payload = draft_figures.build_figures(draft=str(drafts_survey), section="2. Layers")
+        assert payload["figures"] == []
+
+    @pytest.mark.parametrize(
+        "arguments",
+        [
+            {},
+            {"citekey": "a2024", "draft": "x.md", "section": "s"},
+            {"draft": "x.md"},
+            {"section": "s"},
+        ],
+    )
+    def test_exactly_one_mode_is_a_usage_refusal(self, figured_paper, arguments):
+        from chitragupta.core.refusals import UsageRefused
+
+        with pytest.raises(UsageRefused):
+            draft_figures.build_figures(**arguments)
+
+    def test_the_citekey_mode_is_unchanged(self, figured_paper):
+        _write_index(RECORDS)
+        payload = draft_figures.build_figures("a2024")
+        assert (payload["draft"], payload["section"], payload["unmatched"]) == (None, None, [])
+        assert len(payload["figures"]) == 2
