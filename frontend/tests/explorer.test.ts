@@ -117,10 +117,12 @@ describe("the explorer at 1440px", () => {
   it("chooses a collection, and an empty box lists every paper by citekey", async () => {
     const { router } = await explorerAt(1440, "/corpus?q=twin");
     const [, collection] = [...document.querySelectorAll("select")] as HTMLSelectElement[];
+    expect(collection!.title).toBe("All");
     collection!.value = "twins";
     collection!.dispatchEvent(new Event("change"));
     await rested();
     expect(router.currentRoute.value.query.collection).toBe("twins");
+    expect(collection!.title).toBe("Digital Twins (3)");
     type('input[aria-label="Find papers"]', "");
     await rested();
     expect(router.currentRoute.value.fullPath).toBe("/corpus/search?collection=twins");

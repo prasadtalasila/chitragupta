@@ -14,6 +14,7 @@ const NAMES: Readonly<Record<SidePane, string>> = {
   rail: "Resize draft steps",
   subway: "Resize book pipeline",
   menu: "Resize the corpus menu",
+  files: "Resize the file list",
   agent: "Resize Agent pane",
 };
 
@@ -32,7 +33,7 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <ResizableHandle
     with-handle
-    :aria-label="NAMES[pane]"
+    :aria-label="pane === 'files' && layout.screen === 'review' ? 'Resize the review list' : NAMES[pane]"
     @keydown="onKeydown"
     @dblclick="emit('reset')"
     @keyup="layout.handle(null)"

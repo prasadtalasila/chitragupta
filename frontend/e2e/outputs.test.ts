@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type App, atWidth, FIREFOX, launch, seriousViolations } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
-const SURVEY = "content/drafts/dt-overview/survey.md";
+const SURVEY = "dt-overview/survey";
 const VIEW = "[data-step-view]";
 const EVIDENCE = "content/rendered/dt-overview/survey.evidence.md";
 
@@ -16,7 +16,7 @@ const EVIDENCE = "content/rendered/dt-overview/survey.evidence.md";
 const RENDERING = 180_000;
 
 async function at(page: Page, step: string): Promise<void> {
-  await page.evaluate((hash) => (location.hash = hash), `#/draft/${SURVEY}?step=${step}&pane=draft`);
+  await page.evaluate((hash) => (location.hash = hash), `#/drafts/${SURVEY}?step=${step}&pane=draft`);
   await page.waitForSelector(`${VIEW}[data-step="${step}"] button`);
 }
 
@@ -42,7 +42,7 @@ describe("the output steps' writes, on a copy of the sample project", () => {
   let downloads: string;
 
   beforeAll(async () => {
-    app = await launch({ sample: true, papers: PAPERS, start: `#/draft/${SURVEY}?step=evidence-sidecar` });
+    app = await launch({ sample: true, papers: PAPERS, start: `#/drafts/${SURVEY}?step=evidence-sidecar` });
     page = app.page;
     downloads = mkdtempSync(join(tmpdir(), "webapp-downloads-"));
     await page.waitForSelector(`${VIEW} [data-run-form] button[type=submit]`);

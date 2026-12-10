@@ -118,6 +118,46 @@ describe("the search box", () => {
   });
 });
 
+function corpus(): HTMLAnchorElement {
+  return document.querySelector('header [role="search"] a[aria-label="Open the corpus"]') as HTMLAnchorElement;
+}
+
+describe("the corpus button in the search box", () => {
+  it.each([
+    [1440, "Corpus"],
+    [1024, ""],
+  ])("at %ipx reads %j, with the same accessible name, after the input and right of the shortcut hint", async (width, label) => {
+    await bar(width);
+    expect(corpus().textContent?.trim()).toBe(label);
+    expect(corpus().querySelector("svg")).not.toBeNull();
+    expect(box()!.compareDocumentPosition(corpus()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const hint = document.querySelector('header [role="search"] kbd') as HTMLElement;
+    expect(hint.compareDocumentPosition(corpus()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("is an icon below 900px once the box is open", async () => {
+    await bar(375);
+    button("Search")!.click();
+    await settle();
+    expect(corpus().textContent?.trim()).toBe("");
+    expect(corpus().getAttribute("aria-label")).toBe("Open the corpus");
+    expect(corpus().classList.contains("size-11")).toBe(true);
+    expect(box()!.classList.contains("pe-24")).toBe(false);
+    expect(box()!.classList.contains("pe-36")).toBe(false);
+  });
+
+  it.each([
+    ["", "#/corpus/ledger"],
+    ["   ", "#/corpus/ledger"],
+    ["step size", "#/corpus/search?q=step+size"],
+  ])("goes to the corpus for %j at %s", async (text, href) => {
+    await bar();
+    typeInto(text);
+    await settle();
+    expect(corpus().getAttribute("href")).toBe(href);
+  });
+});
+
 describe("the search box on a narrow screen", () => {
   it("is a button that expands the box over the top bar and focuses it", async () => {
     await bar(375);

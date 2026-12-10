@@ -38,6 +38,7 @@ describe("the step menu at 1440px", () => {
     expect(button("Guided").getAttribute("aria-pressed")).toBe("true");
     expect(button("+ Add a step")).toBeUndefined();
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Home▸Survey▸Twins at a glance");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"] li:nth-child(2) a')?.getAttribute("href")).toBe("#/?genre=survey");
     expect(document.querySelector('[data-pane="step"] h2')?.textContent).toBe("Twins at a glance");
     expectNoNumberedReference();
   });
@@ -77,9 +78,9 @@ describe("the step menu at 1440px", () => {
   });
 
   it("reads another draft's own ticks when the workspace moves to it", async () => {
-    localStorage.setItem("chitragupta.steps.content/drafts/other.md", '["brief"]');
+    localStorage.setItem("chitragupta.steps.content/drafts/dt-overview/other.md", '["brief"]');
     const { router } = await stepsAt(observer);
-    await router.replace("/draft/content/drafts/other.md");
+    await router.replace("/drafts/dt-overview/other");
     await settle();
     expect(menu()).toEqual(["Draft: ○Content, pending", "Dossier: Brief"]);
   });
@@ -208,6 +209,7 @@ describe("the draft steps' states", () => {
     expect(text()).toContain("scope.md records no genre");
     expect(menu()[0]).toBe("Prepare: Scope: Outline");
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Home▸No genre recorded▸Twins at a glance");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"] li:nth-child(2) a')).toBeNull();
   });
 
   it("names a draft no longer on disk by its path", async () => {

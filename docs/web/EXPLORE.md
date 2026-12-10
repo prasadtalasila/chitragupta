@@ -22,8 +22,9 @@ and the Agent pane folded to its strip on the right.
 chitragupta webapp
 ```
 
-Open the link it prints, then **Topics** on the landing page, or
-**Corpus** and then the **Topics** group in its menu. Nothing in these
+Open the link it prints, then **Topics** on the landing page, or the
+**Corpus** button at the end of the top bar's search box and then the
+**Topics** group in the Corpus menu. Nothing in these
 views writes to the project: every answer is a read of the topic
 artefacts. [The overview](README.md) describes the Corpus screen around
 them.

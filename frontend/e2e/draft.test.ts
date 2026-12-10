@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Page } from "puppeteer-core";
@@ -21,7 +21,7 @@ const OLD_TEXT = "# Synchronisation and Staleness";
 const NEW_TEXT = "# Synchronisation, and Staleness";
 
 async function open(page: Page, path: string): Promise<void> {
-  await page.evaluate((hash) => (location.hash = hash), `#/draft/${path}`);
+  await page.evaluate((hash) => (location.hash = hash), `#/drafts/${path.replace(/^content\/drafts\//, "").replace(/\.\w+$/, "")}`);
   await page.waitForSelector('[role="toolbar"][aria-label="Draft"] :is([data-hand], [data-agent-menu])');
 }
 
@@ -73,7 +73,7 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
     expect(await page.$(`${PANE} [data-item="gate"] [title="${PASSING}"]`)).not.toBeNull();
     await gateMark(page, "pass");
     expect(await textOf(page, GRANT, "Writes:")).toContain(`Writes: ${PASSING_TITLE}`);
-    expect(await page.$eval(`${GRANT} a`, (link) => link.getAttribute("href"))).toBe(`#/draft/${PASSING}`);
+    expect(await page.$eval(`${GRANT} a`, (link) => link.getAttribute("href"))).toBe("#/drafts/dt-overview/staleness-tutorial");
     await page.waitForSelector("[data-agent-menu]");
   });
 
@@ -130,7 +130,10 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
     expect(order.filter(({ kind, text }) => kind === "text" && sentence.includes(text) && text !== sentence)).toEqual([]);
   });
 
-  it("rolls the draft back from its toolbar's menu, with no serious axe-core violation while the dialog is open", async () => {
+  it("rolls the draft back from its toolbar's menu once a dossier lists it, with no serious axe-core violation while the dialog is open", async () => {
+    const dossier = join(app.project, "content", "dossiers", "twin-basics", "ch-staleness");
+    mkdirSync(dossier, { recursive: true });
+    writeFileSync(join(dossier, "scope.md"), "# Scope\n");
     await open(page, UNLISTED);
     await agentMenu(page, "[data-roll-back]");
     await page.waitForSelector(DIALOG);

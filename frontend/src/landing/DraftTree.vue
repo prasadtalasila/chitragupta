@@ -7,16 +7,29 @@ import { useRouter } from "vue-router";
 import type { DossierEntry } from "@/api/generated/draft/dossier/list";
 import type { BookEntry } from "@/api/generated/draft/spec/status";
 import { cn } from "@/lib/utils";
+import { useLandingStore } from "@/stores/landing";
 import { useLayoutStore } from "@/stores/layout";
+import { useStatusStore } from "@/stores/status";
 
 import { ageOf } from "./age";
+import DraftActions from "./DraftActions.vue";
 import { buildTree, initialExpanded, type TreeNode } from "./tree";
 
-const props = defineProps<{ entries: readonly DossierEntry[]; books?: readonly BookEntry[]; label: string }>();
+const props = defineProps<{ entries: readonly DossierEntry[]; books?: readonly BookEntry[]; label: string; open?: string }>();
 const emit = defineEmits<{ open: [draft: string, title: string] }>();
 
 const layout = useLayoutStore();
+const landing = useLandingStore();
+const status = useStatusStore();
 const router = useRouter();
+const sheet = ref<DossierEntry | null>(null);
+const sheetOpen = ref(false);
+// Joined on the draft's path: a dossier the drift check found off its corpus.
+const drifted = computed(() => new Set((status.drift ?? []).filter((found) => found.corpus_available && !found.clean).map((found) => found.draft)));
+
+function reviewsOf(draft: string): number | null {
+  return landing.reviews === null ? null : (landing.reviews[draft] ?? 0);
+}
 const narrow = computed(() => layout.tier === "narrow");
 const tree = computed(() => buildTree(props.entries, props.books));
 const expanded = ref<string[]>([]);
@@ -28,9 +41,16 @@ watch(
   (now) => {
     if (seeded || !now.length) return;
     seeded = true;
-    expanded.value = initialExpanded(now, narrow.value);
+    expanded.value = initialExpanded(now, narrow.value, props.open);
   },
   { immediate: true },
+);
+
+watch(
+  () => props.open,
+  (genre) => {
+    if (genre) expanded.value = initialExpanded(tree.value, narrow.value, genre);
+  },
 );
 
 function keyOf(node: { key: string }): string {
@@ -50,7 +70,10 @@ function activate(event: CustomEvent<{ originalEvent: Event }>, node: TreeNode):
   if (node.children) {
     if (event.detail.originalEvent instanceof KeyboardEvent) toggle(node.key);
   } else if (node.kind === "book") void router.push(`/book/${node.book}`);
-  else emit("open", node.draft!, node.label);
+  else if (narrow.value) {
+    sheet.value = node.entry!;
+    sheetOpen.value = true;
+  } else emit("open", node.draft!, node.label);
 }
 
 function secondary(node: TreeNode): string | null {
@@ -94,6 +117,14 @@ function secondary(node: TreeNode): string | null {
         <span v-if="!narrow && secondary(item.value)" class="text-muted-foreground truncate text-xs">{{ secondary(item.value) }}</span>
       </span>
       <span v-if="item.value.count !== undefined" class="bg-muted text-muted-foreground ms-1 rounded-full px-1.5 text-xs">{{ item.value.count }}</span>
+      <DraftActions
+        v-if="item.value.entry && !narrow"
+        :entry="item.value.entry"
+        :drifted="drifted.has(item.value.draft!)"
+        :reviews="reviewsOf(item.value.draft!)"
+        :mode="layout.tier === 'wide' ? 'chips' : 'menu'"
+      />
     </TreeItem>
   </TreeRoot>
+  <DraftActions v-if="sheet" v-model:open="sheetOpen" :entry="sheet" :drifted="drifted.has(sheet.draft!)" :reviews="reviewsOf(sheet.draft!)" mode="sheet" />
 </template>

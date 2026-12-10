@@ -26,7 +26,7 @@ afterEach(() => {
 
 export async function split(left: "paper" | "retrieval" = "paper", width = 1000, query = "") {
   const changed = vi.fn();
-  const mounted = await mountWithApp(OutlineSplit, { draft: SURVEY, left, onChanged: changed }, `/draft/${SURVEY}?step=outline${query}`);
+  const mounted = await mountWithApp(OutlineSplit, { draft: SURVEY, left, onChanged: changed }, `/drafts/survey?step=outline${query}`);
   const layout = useLayoutStore();
   layout.setScreen("draft");
   layout.setWidth(1440);

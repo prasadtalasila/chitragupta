@@ -38,7 +38,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
   let page: Page;
 
   beforeAll(async () => {
-    app = await launch({ sample: true, papers: PAPERS, start: `#/draft/${SURVEY}` });
+    app = await launch({ sample: true, papers: PAPERS, start: "#/drafts/dt-overview/survey" });
     page = app.page;
     await page.waitForSelector(`${READ} h1`);
   });
@@ -217,7 +217,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
     await page.keyboard.press("Home");
     await page.keyboard.up("Control");
     await page.keyboard.type("Unsaved. ");
-    await page.evaluate((path) => (location.hash = `#/draft/${path}?mode=edit`), TUTORIAL);
+    await page.evaluate((path) => (location.hash = `#/drafts/${path}?mode=edit`), "dt-overview/staleness-tutorial");
     await page.waitForFunction(() => document.querySelector("[data-edit-side] .cm-content")?.textContent?.startsWith("# Detect a Stale Digital Twin"));
     expect(await textOf(page, '[aria-label="Draft editor"]', "Saved on disk")).toContain("Saved on disk");
     await page.evaluate(() => history.back());

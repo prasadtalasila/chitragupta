@@ -6,6 +6,7 @@ import ConversationList from "@/agent/ConversationList.vue";
 import PromptBox from "@/agent/PromptBox.vue";
 import { useCardFocus } from "@/agent/useCardFocus";
 import { Button } from "@/components/ui/button";
+import PaneCollapse from "@/shell/PaneCollapse.vue";
 import { useAgentStore } from "@/stores/agent";
 
 import PaneSection from "./PaneSection.vue";
@@ -16,6 +17,7 @@ const announcement = useCardFocus(agent);
 
 <template>
   <PaneSection pane="agent" title="Agent">
+    <template #start><PaneCollapse pane="agent" /></template>
     <template #end><AgentHeader /></template>
     <template #below><AgentGrant /></template>
     <p aria-live="assertive" class="sr-only">{{ announcement }}</p>

@@ -5,6 +5,7 @@ import { useRouter } from "vue-router";
 import { noticeOf } from "@/agent/problems";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { draftLocation } from "@/lib/draftUrls";
 import { useAgentStore } from "@/stores/agent";
 
 const open = defineModel<boolean>("open", { required: true });
@@ -16,9 +17,9 @@ const binding = ref(false);
 
 watch(open, () => (problem.value = ""));
 
-function go(edit = false): void {
+async function go(edit = false): Promise<void> {
   open.value = false;
-  void router.push({ path: `/draft/${props.draft}`, query: { mode: edit ? "edit" : "read" } });
+  void router.push(await draftLocation(props.draft, { mode: edit ? "edit" : "read" }));
 }
 
 // A refused bind keeps the dialog open with the server's own words.
@@ -27,7 +28,7 @@ async function bind(): Promise<void> {
   const refused = await agent.claim(props.draft);
   binding.value = false;
   if (refused) problem.value = noticeOf(refused);
-  else go();
+  else await go();
 }
 </script>
 

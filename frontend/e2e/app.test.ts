@@ -15,9 +15,10 @@ describe("the built webapp, served by chitragupta webapp, in a headless browser"
 
   afterAll(() => app?.close());
 
-  it("shows the brand, the project and the connection in the top bar", async () => {
-    const text = await textOf(page, "header", "a-project");
-    expect(text).toContain("chitragupta");
+  it("shows the brand and the connection in the top bar, the project only in the home link's title", async () => {
+    await page.waitForSelector('header a[title="Home · a-project"]');
+    const text = await textOf(page, "header", "chitragupta");
+    expect(text).not.toContain("a-project");
     expect(await textOf(page, "header", "Connected")).toContain("Connected");
   });
 

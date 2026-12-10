@@ -73,10 +73,20 @@ function seedPapers(python: string, env: NodeJS.ProcessEnv, keys: readonly strin
   if (seeded.status !== 0) throw new Error(`seeding the papers failed (${seeded.status ?? seeded.signal})`);
 }
 
+// The seed script run again on a running server's project, e.g. `--collection-name SLUG NAME`.
+export function reseed(project: string, argv: readonly string[]): void {
+  seedPapers(pythonPath(), { ...process.env, PYTHONPATH: ROOT, CHITRAGUPTA_PROJECT: project }, argv);
+}
+
+function pythonPath(): string {
+  const named = process.env.CHITRAGUPTA_PYTHON ?? "python3";
+  return named.includes(sep) ? resolve(FRONTEND, named) : named;
+}
+
 export const SAMPLE = join(ROOT, "docs", "examples", "sample-project");
 
 // A draft's Outline step: its steps, the step and the Agent pane side by side.
-export const OUTLINE = "#/draft/content/drafts/notes.md?step=outline";
+export const OUTLINE = "#/drafts/notes?step=outline";
 
 // The draft screen opens only a draft with a dossier, so OUTLINE's draft is given one, recording no genre
 // so that its steps are not known, and a file for Read to show.
@@ -115,8 +125,7 @@ export function startServer(
   // The webapp builds its Codex home under CODEX_HOME: never the person's own ~/.codex.
   const codexHome = join(scratch, "codex-home");
   mkdirSync(codexHome, { mode: 0o700 });
-  const named = process.env.CHITRAGUPTA_PYTHON ?? "python3";
-  const python = named.includes(sep) ? resolve(FRONTEND, named) : named;
+  const python = pythonPath();
   standInAgent(bin, python, agent);
   const fakeState = join(scratch, "fake-state");
   mkdirSync(fakeState);

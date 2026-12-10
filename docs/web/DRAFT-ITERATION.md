@@ -79,9 +79,19 @@ result](../images/web/draft-edit-desktop.png)
 
 ## 🗂 Step 2: leave the dossier alone
 
-The webapp opens Scope, Sections and Steering in the same editor, but
-the second terminal twin's rule holds: of the dossier, only
-`outline.md` is yours to edit. To explain a change, say why in the
+A draft's **Dossier** chip in Home's Continue tree, or the address
+`#/drafts/<key>/-/dossier`, opens its dossier page: the dossier's files
+on the left, each with what it holds, and the chosen file beside the
+Agent pane. `scope.md`, `sections.md`, `outline.md` and `steering.md`
+open in Read or Edit, with Save; the server saves only these four.
+`evidence.md`, `rejected.md`, `retrieval.md`, `revisions.md` and
+`README.md` open read-only, because the pipeline writes them. Opening
+another file with unsaved edits asks first. The breadcrumb's title goes
+back to the draft.
+
+The webapp opens these files in the same editor as the draft, but the
+second terminal twin's rule holds: of the dossier, only `outline.md` is
+yours to edit. To explain a change, say why in the
 request that hands the draft back, and the agent records it in
 `steering.md`.
 

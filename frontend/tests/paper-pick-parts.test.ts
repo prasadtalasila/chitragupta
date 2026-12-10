@@ -69,11 +69,11 @@ describe("the toast", () => {
     vi.useFakeTimers();
     const { router } = await mountWithApp(ToastNote);
     const shell = useShellStore();
-    shell.toast = { text: "Picked", action: "Open outline", to: `/draft/${SURVEY}?step=outline` };
+    shell.toast = { text: "Picked", action: "Open outline", to: "/drafts/survey?step=outline" };
     await settle();
     (document.querySelector("[data-toast] button") as HTMLButtonElement).click();
     await settle();
-    expect(router.currentRoute.value.fullPath).toBe(`/draft/${SURVEY}?step=outline`);
+    expect(router.currentRoute.value.fullPath).toBe("/drafts/survey?step=outline");
     expect(shell.toast).toBeNull();
     shell.toast = { text: "Again", action: "Open outline", to: "/" };
     await settle();

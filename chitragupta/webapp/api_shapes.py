@@ -9,9 +9,10 @@ from chitragupta.core.corpus.discover._graph import TopicGraph
 from chitragupta.core.draft.paper_passages import PaperPayload
 from chitragupta.webapp._jobs_events import CurrentJob
 from chitragupta.webapp._routes._authored import AuthoredResult, ConfirmPayload
-from chitragupta.webapp._routes.dossier_file import DossierFile, DossierSaved
+from chitragupta.webapp._routes.dossier_file import DossierFile, DossierFiles, DossierSaved
 from chitragupta.webapp._routes.draft_text import DraftSaved, DraftText
 from chitragupta.webapp._routes.picks import Picked, PickTargetsAnswer
+from chitragupta.webapp._routes.review_files import ReviewFiles, ReviewIndex
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent import replies
 
@@ -32,7 +33,10 @@ SHAPES: dict[str, Any] = {
     "api/draft-text": DraftText,
     "api/draft-saved": DraftSaved,
     "api/dossier-file": DossierFile,
+    "api/dossier-files": DossierFiles,
     "api/dossier-saved": DossierSaved,
+    "api/review-files": ReviewFiles,
+    "api/review-index": ReviewIndex,
     "api/topic-graph": TopicGraph,
 }
 

@@ -1,8 +1,8 @@
 import type { SidePane } from "@/layout/sizes";
 
-export type Screen = "landing" | "corpus" | "reader" | "draft" | "book";
+export type Screen = "landing" | "corpus" | "reader" | "draft" | "book" | "dossier" | "review";
 
-export type Tab = "home" | "corpus" | "view" | "steps" | "draft" | "book" | "agent";
+export type Tab = "home" | "corpus" | "view" | "steps" | "draft" | "book" | "files" | "file" | "reviews" | "report" | "agent";
 
 export interface ScreenSpec {
   // The pane that absorbs window changes; it never collapses.
@@ -28,11 +28,13 @@ export const SCREENS: Readonly<Record<Screen, ScreenSpec>> = {
   reader: { flex: "reader", side: "list", tabs: ["home", "corpus", "agent"], first: "list", middle: "reader" },
   draft: { flex: "step", side: "rail", tabs: ["steps", "draft", "agent"], second: "draft", first: "rail", middle: "step", yields: true },
   book: { flex: "stop", side: "subway", tabs: ["book", "agent"], first: "subway", middle: "stop", yields: true },
+  dossier: { flex: "file", side: "files", tabs: ["files", "file", "agent"], second: "file", first: "files", middle: "file", yields: true },
+  review: { flex: "report", side: "files", tabs: ["reviews", "report", "agent"], second: "report", first: "files", middle: "report", yields: true },
 };
 
-export const TAB_TITLES: Readonly<Record<Tab, string>> = { home: "Home", corpus: "Corpus", view: "View", steps: "Steps", draft: "Draft", book: "Book", agent: "Agent" };
+export const TAB_TITLES: Readonly<Record<Tab, string>> = { home: "Home", corpus: "Corpus", view: "View", steps: "Steps", draft: "Draft", book: "Book", files: "Files", file: "File", reviews: "Reviews", report: "Report", agent: "Agent" };
 
-const OWN: Partial<Record<Screen, Tab>> = { landing: "home", draft: "steps", book: "book" };
+const OWN: Partial<Record<Screen, Tab>> = { landing: "home", draft: "steps", book: "book", dossier: "files", review: "reviews" };
 
 // The screen's own first tab below 900px; Corpus for the screens that list papers.
 export function ownTab(screen: Screen): Tab {

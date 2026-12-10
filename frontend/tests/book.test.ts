@@ -90,7 +90,7 @@ describe("the book at 1440px", () => {
     button("Open chapter ▸").click();
     await settle();
     button("Read").click();
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/draft/${UNIT_DRAFT}`));
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/drafts/twin-basics/ch-staleness"));
     expect(fetcher.mock.calls.filter(([path]) => path === "/api/agent/scope")).toHaveLength(0);
   });
 

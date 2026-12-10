@@ -27,7 +27,10 @@ NO_VIEW = {
     "/api/draft/dossier/pick-targets": "`draft dossier pick`'s targets, which the Pick popover reads",
     "/api/draft/text": "one draft's text for the editor, which no CLI leaf prints",
     "/api/draft/dossier/file": "one dossier file's text for the editor, which no CLI leaf prints",
+    "/api/draft/dossier/files": "a dossier's file list for its page, which no CLI leaf prints",
     "/api/draft/figure": "an image a draft references, which no CLI leaf prints",
+    "/api/review/files": "the paths of a draft's review reports, which no CLI leaf prints",
+    "/api/review/index": "each draft's count of review reports, which no CLI leaf prints",
     "/api/corpus/discover/graph": "the whole topic graph, which no CLI leaf prints",
 }
 ROUTES = {

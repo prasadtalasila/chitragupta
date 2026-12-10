@@ -48,10 +48,15 @@ draft in Read with its toolbar in the middle, the console under both
 showing a gate run, the Agent pane on the right and the status bar at
 the bottom](../images/web/draft-read-desktop.png)
 
-- **The top bar**: the name, which goes Home; the breadcrumb; the search
-  box (`Ctrl+K`), which marks the words in the open paper and in the
-  conversation and offers citekeys, authors and titles as you type;
-  Help (`F1`), the shortcut list (`Ctrl+/`), the theme and the menu.
+- **The top bar**: the name, which goes Home, and the version (the
+  project folder's name is in the name's tooltip); the breadcrumb, whose
+  every crumb but the last is a link; the search box (`Ctrl+K`), which
+  marks the words in the open paper and in the conversation and offers
+  citekeys, authors and titles as you type; Help (`F1`), the shortcut
+  list (`Ctrl+/`), the theme and the menu.
+- **Corpus**, the button at the search box's end, opens Corpus › Papers
+  › Ledger, or Corpus › Search for the words in the box. Home's Find a
+  paper box has the same button.
 - **The work column**: a side pane (a draft's steps, the Corpus menu or
   a paper's results) beside the main pane, with the console under both.
 - **The Agent pane**, at full height on the right. Its header names the
@@ -63,21 +68,42 @@ Drag a pane's handle to resize the pane, or focus the handle and press
 `←` or `→`. `Enter` on a handle collapses or restores the pane. The
 browser keeps the widths.
 
+Each side pane's header has a button that hides it: at its right end on
+the left pane, at its left end on the Agent pane. A hidden results list,
+file list or Agent pane leaves a strip with its name written down it,
+which brings it back; the step menu, the Corpus menu and the book's
+subway fold to their icon strip. `Ctrl+Shift+8` hides or shows the side
+pane and `Ctrl+Shift+9` the Agent pane. The conversation keeps running
+while its pane is hidden, and an approval card brings the pane back.
+
 On narrower windows the layout folds:
 
 - **900 to 1199px:** a draft's steps, the Corpus menu and the book's
   subway become an icon strip, one icon per group. An icon opens its
   group in a sheet. A paper's results open in a sheet from a button.
 - **Below 900px:** each screen becomes a row of tabs, and the console a
-  bar above them. A draft's tabs are Steps, Draft and Agent; the Corpus
-  screen's are Corpus, View and Agent.
+  bar above them. A draft's tabs are Steps, Draft and Agent; its
+  dossier's Files, File and Agent; its reviews' Reviews, Report and
+  Agent; the Corpus screen's Corpus, View and Agent.
 
 ## 📝 A draft and its steps
 
-A draft opens at `#/draft/<path>?step=&mode=&section=`, in **Read** on
-its **Content** step. Home's Continue list and its New draft cards lead
-there. A document with no dossier goes back Home with a notice, since a
-dossier is made from New draft. The webapp remembers the last draft
+A draft opens at `#/drafts/<key>?step=&mode=&section=`, in **Read** on
+its **Content** step. The key is its dossier's path under
+`content/dossiers/`, such as `dt-overview/survey`. Its dossier is at
+`#/drafts/<key>/-/dossier` ([Iterating on a draft](DRAFT-ITERATION.md))
+and its review reports at `#/drafts/<key>/-/reviews`
+([Review a draft](REVIEW.md)). An older `#/draft/<path>` link still
+opens the draft.
+
+Home's Continue tree lists each draft once, by genre. Its row opens the
+draft; its **Draft**, **Dossier** and **Reviews** chips open the draft,
+the dossier and the reviews (a ⋯ menu from 900 to 1199px, a sheet on a
+tap below 900px). A drifted dossier's chip says so, and a draft with no
+review reports reads "No reviews". A dossier folder whose draft is not
+on disk is listed under **Show folders without a draft**. A document
+with no dossier goes back Home with a notice, since a dossier is made
+from New draft. The webapp remembers the last draft
 opened, and the reader's draft selector starts on it.
 [Iterating on a draft](DRAFT-ITERATION.md) covers Read, Edit and the
 toolbar.
@@ -159,6 +185,10 @@ twin" listing four papers, the chosen paper's details beside the table
 with Open paper, Ask agent and Copy citekey, and the ledger's rows in
 the console](../images/web/corpus-search-desktop.png)
 
+Search and Ledger filter by **Status** and by **Collection**, each on
+its own line. A long collection name is cut short to the table's width,
+with the whole name in its tooltip.
+
 Choosing a row shows its details beside the table. **Open paper** goes
 to the reader, `#/paper/<citekey>`:
 
@@ -214,6 +244,8 @@ macOS takes `Cmd+Shift+3` for a screenshot.
 | `Ctrl+Shift+1` | Focus the side pane: the steps, the Corpus menu or the results |
 | `Ctrl+Shift+2` | Focus the main pane: the step, the view or the paper |
 | `Ctrl+Shift+3` | Focus the Agent pane |
+| `Ctrl+Shift+8` | Hide or show the side pane: the steps, the Corpus menu, the results, or a dossier's files or a draft's reviews |
+| `Ctrl+Shift+9` | Hide or show the Agent pane |
 | `Ctrl+Shift+0` | Go to the home screen |
 | ``Ctrl+Shift+` `` | Open or fold the console |
 | `Ctrl+Shift+E` | Switch the draft between Read and Edit |

@@ -2,9 +2,11 @@
 import { computed } from "vue";
 import { RouterLink, type RouteLocationRaw, useRoute } from "vue-router";
 
-import { corpusView } from "@/corpus/views";
+import { CORPUS_GROUPS, CORPUS_VIEWS, corpusView } from "@/corpus/views";
 import { parseQuery, toQuery } from "@/explorer/query";
 import { genreLabel } from "@/landing/genres";
+import { draftOf, draftUrl } from "@/lib/draftUrls";
+import { useLandingStore } from "@/stores/landing";
 import { usePaperStore } from "@/stores/paper";
 import { useBookStore } from "@/stores/book";
 import { useStepsStore } from "@/stores/steps";
@@ -19,16 +21,19 @@ const route = useRoute();
 const paper = usePaperStore();
 const steps = useStepsStore();
 const books = useBookStore();
+const landing = useLandingStore();
 
 const SCREEN_CRUMBS: Readonly<Record<string, readonly Crumb[]>> = {
   landing: [{ label: "Home" }],
 };
 
-// A corpus view's: "Home ▸ Corpus ▸ group ▸ view", the group only where it is not the view's own name.
+const CORPUS: Crumb = { label: "Corpus", to: CORPUS_VIEWS[0]!.path };
+
+// A corpus view's: "Home ▸ Corpus ▸ group ▸ view", the group linking to its first view.
 function corpusCrumbs(): Crumb[] {
   const view = corpusView(route.meta.view);
-  const group = view.group === "topics" ? [{ label: "Topics" }] : [];
-  return [{ label: "Home", to: "/" }, { label: "Corpus" }, ...group, { label: view.label }];
+  const group = { label: CORPUS_GROUPS.find((found) => found.id === view.group)!.label, to: CORPUS_VIEWS.find((found) => found.group === view.group)!.path };
+  return [{ label: "Home", to: "/" }, CORPUS, group, { label: view.label }];
 }
 
 // R1's: "Home ▸ Corpus ▸ Search ▸ “query” ▸ title", Search and the query linking to the search URL its query names.
@@ -38,15 +43,30 @@ function readerCrumbs(): Crumb[] {
   const back = { name: "search", query: toQuery({ ...state, sel: citekey }) };
   const title = paper.entries[citekey]?.payload?.title ?? citekey;
   const query = state.q.trim() ? [{ label: `“${state.q.trim()}”`, to: back }] : [];
-  return [{ label: "Home", to: "/" }, { label: "Corpus" }, { label: "Search", to: back }, ...query, { label: title }];
+  return [{ label: "Home", to: "/" }, CORPUS, { label: "Search", to: back }, ...query, { label: title }];
 }
 
-// The draft's: "Home ▸ genre ▸ title", both as the core read them; the path until its steps load.
+// The draft's: "Home ▸ genre ▸ title", both as the core read them; the path, or the key, until its steps load.
 function draftCrumbs(): Crumb[] {
-  const draft = String(route.params.draft);
+  const key = String(route.params.key);
+  const draft = draftOf(key, landing.dossiers) ?? key;
   const entry = steps.drafts[draft]?.entry;
   if (!entry) return [{ label: "Home", to: "/" }, { label: draft }];
-  return [{ label: "Home", to: "/" }, { label: genreLabel(entry.genre) }, { label: entry.title ?? draft }];
+  return titled(entry, draft);
+}
+
+function titled(entry: { genre: string | null; title: string | null }, draft: string, to?: string): Crumb[] {
+  const genre = entry.genre ? { path: "/", query: { genre: entry.genre } } : undefined;
+  return [{ label: "Home", to: "/" }, { label: genreLabel(entry.genre), to: genre }, { label: entry.title ?? draft, to }];
+}
+
+// A draft's dossier or reviews: "Home ▸ genre ▸ title ▸ view", the title linking to the draft.
+function viewCrumbs(view: string): Crumb[] {
+  const key = String(route.params.key);
+  const listed = landing.dossiers.find((found) => found.name === key);
+  const draft = listed?.draft ?? key;
+  const entry = steps.drafts[draft]?.entry ?? listed ?? { genre: null, title: null };
+  return [...titled(entry, draft, draftUrl(key)), { label: view }];
 }
 
 // The book's: "Home ▸ title · Book", the title the core read from its outline.
@@ -55,7 +75,7 @@ function bookCrumbs(): Crumb[] {
   return [{ label: "Home", to: "/" }, { label: `${books.books[book]?.pipeline?.title ?? book} · Book` }];
 }
 
-const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, draft: draftCrumbs, book: bookCrumbs };
+const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, drafts: draftCrumbs, dossier: () => viewCrumbs("Dossier"), reviews: () => viewCrumbs("Reviews"), book: bookCrumbs };
 
 const crumbs = computed(
   () => props.trail ?? BUILT[String(route.name)]?.() ?? (route.meta.screen === "corpus" ? corpusCrumbs() : null) ?? SCREEN_CRUMBS[String(route.name)] ?? [],

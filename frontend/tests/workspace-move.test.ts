@@ -20,7 +20,7 @@ afterEach(unmountAll);
 
 describe("moving the workspace to another draft", () => {
   it("opens the other draft's own text in Edit, keeps the first draft's unsaved text under its own name, and saves to the draft shown", async () => {
-    const OTHER = "content/drafts/other.md";
+    const OTHER = "content/drafts/dt-overview/other.md";
     const { fetcher, router } = await stepsAt(observer, 1440, {}, "?mode=edit");
     const served = fetcher.getMockImplementation()!;
     fetcher.mockImplementation((path: string, init?: RequestInit) => {
@@ -30,7 +30,7 @@ describe("moving the workspace to another draft", () => {
     await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
     const first = EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!;
     first.dispatch({ changes: { from: 0, insert: "Mine. " } });
-    await router.push(`/draft/${OTHER}?mode=edit`);
+    await router.push("/drafts/dt-overview/other?mode=edit");
     await vi.dynamicImportSettled();
     await settle();
     await vi.waitFor(() => expect(EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)?.state.doc.toString()).toBe("# Other\n"));
