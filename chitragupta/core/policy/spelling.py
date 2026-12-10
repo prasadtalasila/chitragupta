@@ -133,8 +133,8 @@ def _reads_its_words(program: str, args: list[str]) -> bool:
     return rest[0].endswith(".py")
 
 
-# A quoted phrase is never a program, so `"(PS is ...)"` is not `ps`, but
-# only where every program the line runs reads its words as data.
+# Masked only where every program the line runs reads its words as data:
+# there a quoted phrase is never a program.
 def programs_line(line: str) -> str:
     """The line with its literal quoted words masked when every program it
     runs reads its words as data; else the line as given."""
