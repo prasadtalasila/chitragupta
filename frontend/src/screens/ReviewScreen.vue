@@ -44,6 +44,8 @@ const path = computed(() => {
 });
 
 async function loadReports(found: string): Promise<void> {
+  reports.value = null;
+  problem.value = null;
   try {
     reports.value = (await getReviewFiles(found)).reports;
   } catch (error) {

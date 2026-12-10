@@ -28,7 +28,7 @@ function report(kind: string, run: boolean) {
 function serve(plan: Plan = {}) {
   const run = new Set(plan.run ?? KINDS.slice(0, -1));
   const fetcher = vi.fn((path: string) => {
-    if (path.startsWith("/api/draft/dossier/list")) return answer({ ...dossierList([KEY]), dossiers: [dossierEntry(KEY, { title: "A survey of twins", genre: "survey" })] });
+    if (path.startsWith("/api/draft/dossier/list")) return answer({ ...dossierList([KEY]), dossiers: [dossierEntry(KEY, { title: "A survey of twins", genre: "survey" }), dossierEntry("dt-overview/other")] });
     if (path.startsWith("/api/review/files?")) return plan.reports ? plan.reports() : answer({ draft: DRAFT, folder: FOLDER, reports: KINDS.map((kind) => report(kind, run.has(kind))) });
     if (path.startsWith("/api/output?")) {
       const wanted = new URL(path, "http://x").searchParams.get("path")!;
@@ -208,6 +208,18 @@ describe("the review page's list and its reads", () => {
     expect(button(".json")).toBeUndefined();
     await router.replace(`${AT}/bogus`);
     await settle();
+    expect(text()).toContain("Not run yet");
+  });
+
+  it("drops the last draft's problem on moving to another draft", async () => {
+    let calls = 0;
+    const reports = () => (calls++ ? answer({ draft: DRAFT, folder: FOLDER, reports: KINDS.map((kind) => report(kind, false)) }) : Promise.reject(new TypeError("network")));
+    const { router } = await reviewAt(1440, AT, { reports });
+    expect(text()).toContain("The server is not answering.");
+    await router.replace("/drafts/dt-overview/other/-/reviews");
+    await vi.dynamicImportSettled();
+    await settle();
+    expect(text()).not.toContain("The server is not answering.");
     expect(text()).toContain("Not run yet");
   });
 

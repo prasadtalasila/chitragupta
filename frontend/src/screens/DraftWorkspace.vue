@@ -3,13 +3,13 @@ import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useShortcuts } from "@/composables/useShortcuts";
-import { draftOf, notADraft } from "@/lib/draftUrls";
+import { useDraftKey } from "@/composables/useDraftKey";
+import { notADraft } from "@/lib/draftUrls";
 import { storageOf, writeItem } from "@/lib/storage";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
 import PaneCollapse from "@/shell/PaneCollapse.vue";
 import { useAgentStore } from "@/stores/agent";
-import { useLandingStore } from "@/stores/landing";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 import { useStepsStore } from "@/stores/steps";
@@ -27,15 +27,13 @@ const steps = useStepsStore();
 const shell = useShellStore();
 const layout = useLayoutStore();
 const agent = useAgentStore();
-const landing = useLandingStore();
 const shown = ref<InstanceType<typeof StepView> | null>(null);
 const advanced = ref(false);
 const paletteOpen = ref(false);
 const only = ref<Group | null>(null);
 
-const key = computed(() => String(route.params.key));
 // The draft's path, from the dossier list once it names the key: the page never composes one.
-const draft = ref("");
+const { key, draft } = useDraftKey(async () => undefined);
 const load = computed(() => steps.drafts[draft.value]);
 const entry = computed(() => load.value?.entry ?? null);
 // The core's title once the steps load; the path until then, and the key until the list names it.
@@ -55,20 +53,6 @@ watch(
   () => route.query.step,
   (asked) => {
     if (typeof asked === "string" && asked in OLD_STEPS && OLD_STEPS[asked] !== asked) setQuery({ step: OLD_STEPS[asked] });
-  },
-  { immediate: true },
-);
-watch(
-  key,
-  async (wanted) => {
-    const found = await landing.lookup((entries) => draftOf(wanted, entries));
-    if (key.value !== wanted) return;
-    if (found) {
-      draft.value = found;
-      return;
-    }
-    if (landing.listed === "ready") shell.landingNotice = notADraft(wanted);
-    void router.replace("/");
   },
   { immediate: true },
 );

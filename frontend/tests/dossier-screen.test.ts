@@ -23,7 +23,7 @@ Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 type Plan = { files?: () => Promise<unknown>; list?: () => Promise<unknown> };
 
 function listing() {
-  return { ...dossierList([KEY]), dossiers: [dossierEntry(KEY, { title: "A survey of twins", genre: "survey" })] };
+  return { ...dossierList([KEY]), dossiers: [dossierEntry(KEY, { title: "A survey of twins", genre: "survey" }), dossierEntry("dt-overview/other")] };
 }
 
 function serve(plan: Plan = {}) {
@@ -195,6 +195,18 @@ describe("the dossier page's other states", () => {
     await settle();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(router.currentRoute.value.path).toBe(`${AT}/scope.md`);
+  });
+
+  it("drops the last draft's files and problem on moving to another draft", async () => {
+    let calls = 0;
+    const files = () => (calls++ ? answer({ draft: "content/drafts/dt-overview/other.md", dossier: "content/dossiers/dt-overview/other", files: [{ name: "scope.md", editable: true, modified: "2026-12-01T00:00:00Z" }] }) : Promise.reject(new TypeError("network")));
+    const { router } = await dossierAt(1440, AT, { files });
+    expect(text()).toContain("The server is not answering.");
+    await router.replace("/drafts/dt-overview/other/-/dossier");
+    await vi.dynamicImportSettled();
+    await settle();
+    expect(text()).not.toContain("The server is not answering.");
+    expect(document.querySelectorAll("[data-dossier-file]")).toHaveLength(1);
   });
 
   it("goes home with no notice when the list cannot load", async () => {

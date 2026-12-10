@@ -36,6 +36,8 @@ const entry = computed(() => files.value?.find((found) => found.name === current
 const mode = computed<Mode>(() => (entry.value?.editable ? modeOf(route.query.mode) : "read"));
 
 async function loadFiles(path: string): Promise<void> {
+  files.value = null;
+  problem.value = null;
   try {
     files.value = (await getDossierFiles(path)).files;
   } catch (error) {
