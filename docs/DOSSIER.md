@@ -830,7 +830,9 @@ CLI's wall time over three runs:
 About 0.18 s of each is interpreter start and import, which the webapp
 does not pay because it calls the builder in-process, so a webapp call
 takes about 0.45 s. Each is under the 1 s at which an index would be worth
-revisiting. The same run read 23 drafts and reported 8 unparsed blocks.
+revisiting. The same run read 23 drafts. One hand-reconstructed dossier had
+evidence headings that name no citekey; those blocks are reported as
+gaps, not as rows.
 The webapp shows the answers in Corpus › Papers › Usage, in the reader's
 **Usage** tab and in a Drafts column of Topics › Table
 ([EXPLORE.md](web/EXPLORE.md#-where-the-drafts-used-a-paper)).

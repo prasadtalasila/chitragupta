@@ -51,6 +51,21 @@ def test_block_without_claim_is_a_gap(project):
     assert [(g.file, g.line) for g in got.gaps] == [("evidence.md", heading + 1)]
 
 
+def test_heading_naming_no_citekey_is_a_gap_not_a_row(project):
+    path = project / SURVEY / "evidence.md"
+    text = path.read_text(encoding="utf-8")
+    heading = next(
+        x for x in text.splitlines() if x.startswith("## ") and "sample_dt_sync_2023" in x
+    )
+    path.write_text(text.replace(heading, "## Synchronisation framing"), encoding="utf-8")
+    got = _discover_rows.collect([project / SURVEY])
+    assert all(j.citekey != "Synchronisation framing" for j in got.judgements)
+    assert all(j.citekey != "sample_dt_sync_2023" or j.verdict != "kept" for j in got.judgements)
+    reasons = [g.why for g in got.gaps]
+    assert reasons.count("heading names no citekey; block not read") == 1
+    assert not any("has no claim" in why for why in reasons)
+
+
 def test_key_outside_ledger_is_marked(project):
     from chitragupta.core.corpus import ledger
 

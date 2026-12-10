@@ -9,6 +9,7 @@ from chitragupta.core import config
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import all_dossiers, find_draft, known_citekeys
 from chitragupta.core.draft.dossier._citekeys import (
+    declared_citekeys,
     evidence_block_spans,
     evidence_blocks,
     rejected_rows,
@@ -82,7 +83,18 @@ def _judgements(
     found: list[Judgement] = []
     gaps: list[Gap] = []
     spans = evidence_block_spans(dossier)
+    declared = declared_citekeys(dossier)
     for key, block in evidence_blocks(dossier).items():
+        if key not in declared:
+            gaps.append(
+                Gap(
+                    name,
+                    "evidence.md",
+                    spans[key][0] + 1,
+                    "heading names no citekey; block not read",
+                )
+            )
+            continue
         values = fields(block)
         claim = values.get("claim", "")
         if not claim:
