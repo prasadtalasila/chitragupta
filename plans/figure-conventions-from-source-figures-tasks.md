@@ -346,3 +346,16 @@ branch, `scripts/gen_schemas.py` for `assets/schemas/`.
 - [ ] **Step 4: Commit** `Bump the version to <x.y.0>`; open the PR
   with the template and the `## Commit message` fence. No release
   without the owner's say-so.
+
+### Task 9: Demo on three real drafts (owner, 2026-12-10)
+
+- [ ] **Step 1: Back up** each draft and dossier touched
+  (`content/backup/<date>-figure-conventions/`) before any edit.
+- [ ] **Step 2: Pick one section per draft** where the sample found
+  figures helpful: survey `digital-twin-architectures.md` §6.3,
+  thesis `dt-ecosystem.tex` "Aggregation as a topology", textbook
+  `state-estimator.md` §4. Re-retrieve, record `figures:` fields,
+  switch conventions on, write the blocks, draw with `figure-drawer`.
+- [ ] **Step 3: Gate and render** each draft; screenshot the PDF page
+  holding each new figure at deviceScaleFactor 2; show the before and
+  after page.
