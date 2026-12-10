@@ -8,7 +8,7 @@ from chitragupta.core.draft.dossier._discover import DossierDiscoverPayload
 
 
 def _ledger(row: dict) -> str:
-    return " (not in the ledger)" if row["in_ledger"] is False else ""
+    return " (not parsed in the ledger)" if row["in_ledger"] is False else ""
 
 
 def _find(row: dict) -> Iterator[str]:
@@ -61,7 +61,7 @@ def _topic(row: dict) -> Iterator[str]:
 
 def _topics(row: dict) -> Iterator[str]:
     yield (
-        f"{row['topic']}: {row['members']} members, {row['kept']} kept, "
+        f"{row['topic']}: {row['members']} members, {row['used']} used, "
         f"{row['rejected']} rejected, {row['unused']} unused\n"
     )
 
@@ -83,12 +83,18 @@ def discover_lines(payload: DossierDiscoverPayload) -> Iterator[Line]:
         for text in BLOCKS[payload["view"]](row):
             yield out(text)
     if payload["truncated"]:
-        yield out(f"showing first {len(payload['rows'])}; raise --limit to see more\n")
+        yield out(
+            f"showing {len(payload['rows'])} of {payload['total']}; raise --limit to see more\n"
+        )
     gaps = payload["gaps"]
+    shown = {row["draft"] for row in payload["rows"] if "draft" in row}
+    mine = [gap for gap in gaps if gap["draft"] in shown]
+    for gap in mine:
+        where = f"{gap['file']}:{gap['line']}" if gap["line"] else gap["file"]
+        yield out(f"  {gap['draft']} {where}: {gap['why']}\n")
+    if len(gaps) > len(mine):
+        yield out(f"and {len(gaps) - len(mine)} more gaps in other drafts\n")
     if gaps:
-        for gap in gaps:
-            where = f"{gap['file']}:{gap['line']}" if gap["line"] else gap["file"]
-            yield out(f"  {gap['draft']} {where}: {gap['why']}\n")
         yield out(f"unparsed: {len(gaps)} gaps\n")
 
 

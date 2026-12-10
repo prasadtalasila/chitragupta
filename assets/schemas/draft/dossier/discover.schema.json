@@ -54,6 +54,9 @@
     "truncated": {
       "type": "boolean"
     },
+    "total": {
+      "type": "integer"
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -70,6 +73,7 @@
     "gaps",
     "drafts_read",
     "truncated",
+    "total",
     "notes"
   ],
   "additionalProperties": false,
@@ -550,7 +554,7 @@
         "members": {
           "type": "integer"
         },
-        "kept": {
+        "used": {
           "type": "integer"
         },
         "rejected": {
@@ -563,7 +567,7 @@
       "required": [
         "topic",
         "members",
-        "kept",
+        "used",
         "rejected",
         "unused"
       ],

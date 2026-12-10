@@ -77,7 +77,7 @@
       "choices": null,
       "default": false,
       "default_from": null,
-      "help": "Every topic label with how many members are kept or cited, rejected or unused"
+      "help": "Every topic label with how many members are used (kept or cited), rejected or unused"
     },
     {
       "dest": "limit",
@@ -88,7 +88,7 @@
       "choices": null,
       "default": 20,
       "default_from": null,
-      "help": "At most this many rows (default 20); --topic and --topics ignore it"
+      "help": "At most this many rows (default 20); --topic and --topics ignore it. List views clip long text; --paper gives one paper in full"
     }
   ]
 }

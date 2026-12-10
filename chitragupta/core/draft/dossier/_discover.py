@@ -25,6 +25,7 @@ from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
 
 CANDIDATES = 5
+ALL = -1
 
 DISCOVER = Invocation(
     "draft dossier discover",
@@ -45,6 +46,7 @@ class DossierDiscoverPayload(Envelope, results.Noted):
     gaps: list[GapRow]
     drafts_read: int
     truncated: bool = False
+    total: int = 0
 
 
 def _with_paths(rows: list, paths: dict[str, str | None]) -> list:
@@ -66,6 +68,8 @@ def _title_key(words: str) -> str:
             "or pass the citekey with --paper."
         )
     needles = words.lower().split()
+    if not needles:
+        raise UsageRefused("--title needs at least one word.")
     found = [r for r in rows if all(n in (r["title"] or "").lower() for n in needles)]
     if not found:
         raise NotFound(
@@ -80,9 +84,10 @@ def _title_key(words: str) -> str:
 
 
 def _resolve_draft(collected: Collected, partial: str) -> str:
-    needle = partial.lower().strip("/")
-    if needle in collected.drafts:
-        return needle
+    exact = partial.strip("/")
+    if exact in collected.drafts:
+        return exact
+    needle = exact.lower()
     found = [d for d in collected.drafts if needle in d.lower()]
     if not found:
         raise NotFound(
@@ -110,21 +115,21 @@ def _only_view(**asked) -> str:
     return chosen[0]
 
 
-def _answer(con: sqlite3.Connection, collected: Collected, limit: int, **asked) -> list:
+def _answer(con: sqlite3.Connection, collected: Collected, **asked) -> list:
     known = known_citekeys()
     if asked["title"]:
-        return paper_rows(con, _title_key(asked["title"]), limit + 1, known, paper_topics())
+        return paper_rows(con, _title_key(asked["title"]), ALL, known, paper_topics())
     if asked["paper"]:
-        return paper_rows(con, asked["paper"], limit + 1, known, paper_topics())
+        return paper_rows(con, asked["paper"], ALL, known, paper_topics())
     if asked["draft"]:
-        return draft_rows(con, _resolve_draft(collected, asked["draft"]), limit + 1, known)
+        return draft_rows(con, _resolve_draft(collected, asked["draft"]), ALL, known)
     if asked["contested"]:
-        return contested_rows(con, limit + 1, known)
+        return contested_rows(con, ALL, known)
     if asked["topic"]:
         return topic_rows(con, asked["topic"], known)
     if asked["topics"]:
         return topics_rows(con)
-    return find_rows(con, asked["query"] or "", limit + 1, known)
+    return find_rows(con, asked["query"] or "", ALL, known)
 
 
 @results.command(DISCOVER)
@@ -158,7 +163,7 @@ def build_dossier_discover(
         events.note("No dossiers found, so there is nothing to search.")
         return DossierDiscoverPayload(view=view, rows=[], gaps=[], drafts_read=0)
     with closing(open_index(collected)) as con:
-        rows = _answer(con, collected, limit, **asked)
+        rows = _answer(con, collected, **asked)
     whole = view in ("topic", "topics")
     return DossierDiscoverPayload(
         view=view,
@@ -168,4 +173,5 @@ def build_dossier_discover(
         gaps=_gaps(collected.gaps),
         drafts_read=len(collected.drafts),
         truncated=not whole and len(rows) > limit,
+        total=len(rows),
     )

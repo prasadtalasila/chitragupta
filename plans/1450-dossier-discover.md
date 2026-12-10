@@ -192,7 +192,7 @@ every edit, so a stored copy would only add staleness.
    Expect results or none, never an `OperationalError`. Test in Task 2.
 3. **A citekey no longer in the ledger.** Expect `in_ledger: false`.
    Test in Task 1.
-4. **A LaTeX draft** (`trust-chapter.tex`, `\citep{a,b}`). Expect both
+4. **A LaTeX draft** (`trust-chapter.tex`, two keys in one `\citep`). Expect both
    keys attributed to the right section. Test in Task 1.
 5. **No dossiers at all.** Expect an empty `rows`, exit 0, and a note.
    Test in Task 3.

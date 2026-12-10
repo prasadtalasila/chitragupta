@@ -98,7 +98,7 @@ class TopicRow(TypedDict):
 class TopicsRow(TypedDict):
     topic: str
     members: int
-    kept: int
+    used: int
     rejected: int
     unused: int
 

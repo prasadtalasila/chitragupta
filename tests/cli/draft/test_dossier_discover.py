@@ -73,7 +73,7 @@ def test_help_shows_each_example_on_its_own_line(capsys):
 
 def test_cli_text_says_when_cut(project, capsys):  # noqa: F811
     _, cut = _run(capsys, "--paper", SYNC, "--limit", "1")
-    assert "showing first 1; raise --limit to see more" in cut
+    assert "showing 1 of 4; raise --limit to see more" in cut
     _, whole = _run(capsys, "--paper", SYNC)
     assert "showing first" not in whole
 
@@ -81,3 +81,35 @@ def test_cli_text_says_when_cut(project, capsys):  # noqa: F811
 def test_text_is_rendered_from_its_document(project, capsys):  # noqa: F811
     document = assert_same_dict("draft dossier discover", ["--paper", SYNC], capsys)
     assert document["view"] == "paper"
+
+
+def test_cli_text_prints_only_the_answers_gaps(project, capsys):  # noqa: F811
+    shutil.copytree(project / "dt-overview" / "survey", project / "dt-overview" / "orphan")
+    for draft in (config.DRAFTS_DIR / "dt-overview").glob("orphan*"):
+        draft.unlink()
+    _, text = _run(capsys, "--draft", "dt-overview/survey")
+    assert "dt-overview/orphan draft" not in text
+    assert "and 1 more gaps in other drafts" in text
+    _, whole = _run(capsys, "--draft", "dt-overview/orphan")
+    assert "dt-overview/orphan draft: no draft file" in whole
+    assert "more gaps" not in whole
+    _, raw = _run(capsys, "--draft", "dt-overview/survey", "--json")
+    assert any(g["draft"] == "dt-overview/orphan" for g in json.loads(raw)["gaps"])
+
+
+def test_cli_text_says_not_parsed_in_the_ledger(project, capsys):  # noqa: F811
+    from chitragupta.core.corpus import ledger
+
+    con = ledger.connect()
+    con.execute("DELETE FROM items WHERE citekey = ?", (SYNC,))
+    con.commit()
+    con.close()
+    _, text = _run(capsys, "--paper", SYNC)
+    assert "(not parsed in the ledger)" in text
+    assert "not in the ledger" not in text
+
+
+def test_cli_topics_text_says_used(project, capsys):  # noqa: F811
+    _, text = _run(capsys, "--topics")
+    assert " used, " in text
+    assert " kept, " not in text

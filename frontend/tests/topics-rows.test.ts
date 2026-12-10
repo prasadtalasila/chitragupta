@@ -52,7 +52,7 @@ describe("the Drafts column", () => {
   const withUse = groupRows(GRAPH, [{ label: "all", members: GRAPH.topics.map((topic) => topic.label) }], ["overlap", "semantic"], "", { column: "topic", desc: false }, USE)[0]!.rows;
 
   it("joins each topic to its summary by label, leaving a topic the summary lacks without one", () => {
-    expect(withUse.find((row) => row.label === TWIN)!.drafts).toEqual({ topic: TWIN, members: 5, kept: 3, rejected: 1, unused: 1 });
+    expect(withUse.find((row) => row.label === TWIN)!.drafts).toEqual({ topic: TWIN, members: 5, used: 3, rejected: 1, unused: 1 });
     expect(withUse.find((row) => row.label === "topic-1")!.drafts).toBeUndefined();
     expect(ROWS.every((row) => row.drafts === undefined)).toBe(true);
   });

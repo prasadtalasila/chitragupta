@@ -43,7 +43,7 @@ const KEYS: Readonly<Record<Column, (row: Row) => string | number | undefined>> 
   origin: (row) => ORIGINS.indexOf(row.origin),
   role: (row) => row.role,
   links: (row) => row.links,
-  drafts: (row) => row.drafts?.kept,
+  drafts: (row) => row.drafts?.used,
 };
 
 // A row the key cannot read (no draft summary) stays last whichever way the column runs.

@@ -249,8 +249,8 @@ dossier discover --json`. None of them writes to the project.
   cite it. A paper no draft uses says so, and a list cut at its limit
   links to Usage for the rest.
 - **Topics › Table** gains a **Drafts** column once the summary loads,
-  reading kept or cited, rejected and unused for each topic's papers
-  (for example `2 · 1 · 0`). It sorts on the kept count. If the summary is
+  reading used (kept or cited), rejected and unused for each topic's
+  papers (for example `2 · 1 · 0`). It sorts on the used count. If the summary is
   refused, the column does not appear and the table is as before.
 
 **Terminal:** `chitragupta draft dossier discover --paper CITEKEY`,

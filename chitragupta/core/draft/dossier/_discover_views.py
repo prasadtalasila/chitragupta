@@ -4,6 +4,7 @@ query each over the per-call index."""
 import sqlite3
 
 from chitragupta.core.draft.dossier._discover_index import search
+from chitragupta.core.draft.dossier._discover_rows import clip
 from chitragupta.core.draft.dossier._discover_shapes import (
     ContestedRow,
     DraftRow,
@@ -91,7 +92,7 @@ def draft_rows(
                 "citekey": key,
                 "in_ledger": flag(known, key),
                 "verdicts": [j["verdict"] for j in judged],
-                "reasons": [j["reason"] for j in judged if j["reason"]],
+                "reasons": [clip(j["reason"]) for j in judged if j["reason"]],
                 "cited": bool(cited),
                 "sections": sorted({c["section"] for c in cited if c["section"]}),
             }
@@ -129,8 +130,18 @@ def contested_rows(
                 "in_ledger": flag(known, key),
                 "drafts": sorted({r["draft"] for r in kept} | {r["draft"] for r in rejected}),
                 "across_drafts": any(k["draft"] != r["draft"] for k in kept for r in rejected),
-                "kept": [dict(r) for r in kept],
-                "rejected": [dict(r) for r in rejected],
+                "kept": [
+                    {
+                        "draft": r["draft"],
+                        "relevance": clip(r["relevance"]),
+                        "claim": clip(r["claim"]),
+                    }
+                    for r in kept
+                ],
+                "rejected": [
+                    {"draft": r["draft"], "query": r["query"], "reason": clip(r["reason"])}
+                    for r in rejected
+                ],
             }
         )
     return rows
@@ -145,7 +156,7 @@ def find_rows(
             "draft": r["draft"],
             "citekey": r["citekey"],
             "in_ledger": flag(known, r["citekey"]),
-            "body": r["body"],
+            "body": clip(r["body"]),
             "rank": r["rank"],
         }
         for r in search(con, text, limit)

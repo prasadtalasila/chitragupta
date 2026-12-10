@@ -223,7 +223,7 @@ def test_topics_summary_counts(project):
     assert got["view"] == "topics"
     assert [r["topic"] for r in got["rows"]] == [t["label"] for t in _topic_set()]
     for row in got["rows"]:
-        assert row["kept"] + row["rejected"] + row["unused"] == row["members"]
+        assert row["used"] + row["rejected"] + row["unused"] == row["members"]
         assert row["members"] == len(
             next(t for t in _topic_set() if t["label"] == row["topic"])["members"]
         )
@@ -258,7 +258,7 @@ def _strip_evidence(key):
         path.write_text("".join(ln for ln in lines if key not in ln), encoding="utf-8")
 
 
-def test_topics_counts_cited_member_as_kept(project):
+def test_topics_counts_cited_member_as_used(project):
     key = "sample_std_interop_2021"
     before = next(r for r in build_dossier_discover(topics=True)["rows"] if r["topic"] == "topic-1")
     _strip_evidence(key)
@@ -268,5 +268,54 @@ def test_topics_counts_cited_member_as_kept(project):
     assert row["cited"]
     assert row["used"] and not row["unused"]
     after = next(r for r in build_dossier_discover(topics=True)["rows"] if r["topic"] == "topic-1")
-    assert after["kept"] == before["kept"]
-    assert after["kept"] + after["rejected"] + after["unused"] == after["members"]
+    assert after["used"] == before["used"]
+    assert after["used"] + after["rejected"] + after["unused"] == after["members"]
+
+
+LONG = "A long claim about interoperability. " * 20
+
+
+def _lengthen_claim(project, key):
+    path = project / "dt-overview" / "survey" / "evidence.md"
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    head = next(i for i, x in enumerate(lines) if x.startswith("## ") and key in x)
+    claim = next(i for i in range(head, len(lines)) if lines[i].startswith("claim:"))
+    lines[claim] = f"claim: {LONG}\n"
+    path.write_text("".join(lines), encoding="utf-8")
+
+
+def test_list_views_clip_text_and_paper_view_keeps_it(project):
+    _lengthen_claim(project, INTEROP)
+    row = next(r for r in build_dossier_discover(contested=True)["rows"] if r["citekey"] == INTEROP)
+    assert len(row["kept"][0]["claim"]) == 240
+    assert row["kept"][0]["claim"].endswith("…")
+    paper = build_dossier_discover(paper=INTEROP)["rows"]
+    claims = [j["claim"] for r in paper for j in r["judgements"] if j["claim"]]
+    assert LONG.strip() in claims
+
+
+def test_total_counts_rows_before_limit(project):
+    full = build_dossier_discover(paper="sample_dt_sync_2023")
+    cut = build_dossier_discover(paper="sample_dt_sync_2023", limit=1)
+    assert cut["truncated"] is True
+    assert len(cut["rows"]) == 1
+    assert cut["total"] == len(full["rows"]) == 4
+    assert full["total"] == len(full["rows"])
+    assert build_dossier_discover(topics=True)["total"] == len(_topic_set())
+
+
+def test_draft_selects_capitalised_name_with_prefix_sibling(project):
+    for name in ("Survey", "Survey-2"):
+        target = project / "dt-overview" / name
+        shutil.copytree(
+            project / "dt-overview" / "survey", target, ignore=shutil.ignore_patterns("versions")
+        )
+    assert (
+        build_dossier_discover(draft="dt-overview/Survey")["rows"][0]["draft"]
+        == "dt-overview/Survey"
+    )
+
+
+def test_blank_title_refuses(project):
+    with pytest.raises(UsageRefused, match="at least one word"):
+        build_dossier_discover(title="   ")

@@ -26,7 +26,7 @@ function row(draft: string, verdict: string, path: string | null, extra = {}) {
 }
 
 function payload(rows: unknown[], extra = {}) {
-  return { verb: "draft dossier discover", command: "c", version: "9.9.1", view: "paper", rows, gaps: [], drafts_read: 2, truncated: false, notes: [], ...extra };
+  return { verb: "draft dossier discover", command: "c", version: "9.9.1", view: "paper", rows, gaps: [], drafts_read: 2, truncated: false, total: 2, notes: [], ...extra };
 }
 
 function serve(body: unknown) {

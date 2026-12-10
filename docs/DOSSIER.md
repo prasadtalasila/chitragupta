@@ -793,7 +793,7 @@ skill. Choose one view per call:
 | What does this draft depend on? | `--draft PATH` | each key the draft judged or cites, with its verdicts |
 | Where do the drafts disagree? | `--contested` | each key kept somewhere and rejected somewhere, with both reasons |
 | How were a topic's papers used? | `--topic LABEL` | each member paper, with the drafts that kept or rejected it |
-| Which topics have papers no draft uses? | `--topics` | every topic label, with how many members are kept or cited, rejected and unused |
+| Which topics have papers no draft uses? | `--topics` | every topic label, with how many members are used (kept or cited), rejected and unused |
 | Something else | a text query | the dossier rows whose claim, reason, query or passage matches |
 
 A key that left the corpus is shown with `in_ledger: false`, never
@@ -801,8 +801,14 @@ dropped. A row's `path` is the draft file, and is `null` when that file is
 missing. What a dossier could not give (a block with no `claim:`, a
 dossier whose draft is gone) is listed under `gaps` and counted on a
 final `unparsed: N gaps` line; read it before trusting an answer.
-`--limit` bounds every view but `--topic` and `--topics`, and `truncated`
-says when a list was cut.
+`--limit` bounds every view but `--topic` and `--topics`; `total` is the
+number of rows before it, and `truncated` says when a list was cut, which
+the text output prints as `showing N of TOTAL`. The list views (`--draft`,
+`--contested`, `--topic` and a text query) clip each `claim`, `relevance`
+and `reason` to 240 characters, ending in `…`; `--paper` keeps the full
+text, so ask for one paper to read its claims whole. The text output
+prints only the gaps of the drafts in its answer, then counts the rest;
+`--json` keeps every gap.
 
 `--topic` and `--topics` join the topic sets in `content/topic_set.json`
 to the dossiers. The dependency runs one way: the drafting layer reads
@@ -810,7 +816,7 @@ the topic sets, and `corpus discover` never reads a dossier
 ([TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md#-the-reader-corpus-discover)).
 A topic's membership says what the corpus holds, and kept or rejected
 says what a writer decided; the verb shows both and never folds them into
-one score. In `--topics`, a paper a draft cites counts as kept.
+one score. In `--topics`, a paper a draft cites counts as used, as one it kept does.
 
 ### Why nothing is stored
 

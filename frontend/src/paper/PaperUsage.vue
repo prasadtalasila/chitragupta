@@ -13,7 +13,7 @@ const props = defineProps<{ citekey: string }>();
 const usage = ref<Usage | null>(null);
 const problem = ref<string | null>(null);
 let asked = 0;
-const NONE: Usage = { verb: "draft dossier discover", command: "", version: "", view: "paper", rows: [], gaps: [], drafts_read: 0, truncated: false, notes: [] };
+const NONE: Usage = { verb: "draft dossier discover", command: "", version: "", view: "paper", rows: [], gaps: [], drafts_read: 0, truncated: false, total: 0, notes: [] };
 
 async function load(citekey: string): Promise<void> {
   const mine = ++asked;

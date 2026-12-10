@@ -20,6 +20,10 @@ from chitragupta.core.draft.dossier._sections import sections
 TEXT_LIMIT = 240
 
 
+def clip(text: str) -> str:
+    return text if len(text) <= TEXT_LIMIT else text[: TEXT_LIMIT - 1] + "…"
+
+
 @dataclass(frozen=True)
 class Judgement:
     draft: str

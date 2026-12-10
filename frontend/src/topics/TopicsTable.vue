@@ -8,14 +8,14 @@ import { ringsOf } from "./elements";
 import { SWATCH } from "./origins";
 import { groupRows } from "./rows";
 
-const BASE: readonly { column: Column; title: string; numeric?: boolean }[] = [
+const BASE: readonly { column: Column; title: string; numeric?: boolean; hint?: string }[] = [
   { column: "topic", title: "Topic" },
   { column: "papers", title: "Papers", numeric: true },
   { column: "origin", title: "Origin" },
   { column: "role", title: "Role" },
   { column: "links", title: "Links", numeric: true },
 ];
-const DRAFTS = { column: "drafts", title: "Drafts", numeric: true } as const;
+const DRAFTS: (typeof BASE)[number] = { column: "drafts", title: "Drafts", numeric: true, hint: "Papers in this topic that drafts used, rejected, or left unused" } as const;
 
 const topics = useTopicsStore();
 // The column shows only once the summary has loaded; a refused summary leaves the table as it was.
@@ -58,7 +58,7 @@ function fold(label: string): void {
         <tr>
           <th scope="col" class="w-8 text-start">Pin</th>
           <th v-for="col in columns" :key="col.column" scope="col" :aria-sort="ariaSort(col.column)" :class="col.numeric ? 'text-end' : 'text-start'">
-            <button type="button" class="hover:text-foreground py-1" :data-sort="col.column" @click="sortBy(col.column)">{{ col.title }}</button>
+            <button type="button" class="hover:text-foreground py-1" :data-sort="col.column" :title="col.hint" @click="sortBy(col.column)">{{ col.title }}</button>
           </th>
           <th v-if="hops" scope="col" class="text-end">Hop</th>
         </tr>
@@ -87,7 +87,7 @@ function fold(label: string): void {
             <td>{{ row.origin }}</td>
             <td>{{ row.role }}</td>
             <td class="text-end tabular-nums">{{ row.links }}</td>
-            <td v-if="topics.use.value" class="text-end tabular-nums" data-drafts>{{ row.drafts ? `${row.drafts.kept} · ${row.drafts.rejected} · ${row.drafts.unused}` : "—" }}</td>
+            <td v-if="topics.use.value" class="text-end tabular-nums" data-drafts>{{ row.drafts ? `${row.drafts.used} · ${row.drafts.rejected} · ${row.drafts.unused}` : "—" }}</td>
             <td v-if="hops" class="text-end tabular-nums" :class="hops.has(row.label) ? '' : 'text-muted-foreground'" data-hop>{{ hopOf(row.label) }}</td>
           </tr>
         </template>

@@ -79,7 +79,7 @@ def topics_rows(con: sqlite3.Connection) -> list[TopicsRow]:
             {
                 "topic": label,
                 "members": len(keys),
-                "kept": sum(1 for k in keys if k in used),
+                "used": sum(1 for k in keys if k in used),
                 "rejected": sum(1 for k in keys if k in rejected and k not in used),
                 "unused": sum(1 for k in keys if k not in used and k not in rejected),
             }
