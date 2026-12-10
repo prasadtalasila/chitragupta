@@ -37,18 +37,22 @@ is not done until the command has run.
 ## 3. Read the JSON before answering
 
 - `view` says which view answered; check it matches the question.
-- `rows` holds the findings. Each row's `path` names the dossier file it
-  came from; quote it so the user can open it. `in_ledger` is false when
-  the paper is no longer in the corpus: say so, never present it as
-  citable.
-- In `--contested`, each row's `across_drafts` lists the drafts that
-  kept the paper and the drafts that rejected it. Compare those, and
+- `rows` holds the findings. A row's `path` is the draft file, or null;
+  contested and topics rows have none. Name each draft by its `draft`
+  key. `in_ledger` false means the paper is not parsed in the ledger: say
+  so, never present it as citable.
+- In `--contested`, `across_drafts` is true when one draft kept the paper
+  and another rejected it. Compare the `kept` and `rejected` lists, and
   report the recorded reason on each side.
-- `gaps` lists what the command could not see, such as a dossier with no
-  evidence file. The answer is not done until you have read `gaps`; if it
-  is non-empty, say the answer is incomplete and what is missing.
-- `truncated` true means more rows exist than `--limit` shows. Say so,
-  and rerun with a higher `--limit` if the question needs all of them.
+- List views clip long text and carry `total`, the count before
+  `--limit`. For one paper's full claims, ask again with
+  `--paper <citekey>`.
+- `gaps` lists what the command could not read, such as "heading names no
+  citekey; block not read", "has no claim" or a missing draft. The answer
+  is not done until you have read `gaps`; if it is non-empty, say the
+  answer is incomplete and what is missing.
+- `truncated` true means `total` exceeds `--limit`. Say so, and rerun
+  with a higher `--limit` if the question needs all of them.
 
 If `--topics` or `--topic` is refused because `content/topic_set.json` is
 missing, topics have not been built. Tell the person to run
@@ -56,6 +60,6 @@ missing, topics have not been built. Tell the person to run
 
 ## 4. Answer, and write nothing
 
-Answer in plain language, citing each dossier `path`. Make no dossier or
-draft edit, ever. If the user then wants a draft changed, hand off to
+Answer in plain language, citing each draft by its `draft` key. Make no
+dossier or draft edit, ever. If the user then wants a draft changed, hand off to
 `draft-reviser`.
