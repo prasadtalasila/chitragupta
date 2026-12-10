@@ -94,9 +94,27 @@ def test_a_listed_command_with_a_trailer_allows_as_listed(tree, scope, line):
     assert _line(line, tree, scope) == ("allow", "listed")
 
 
-def test_a_listed_read_with_a_trailer_allows_under_the_read_scope(tree):
-    line = "python -m chitragupta.draft retrieve search x | head"
-    assert _line(line, tree) == ("allow", "listed")
+@pytest.mark.parametrize(
+    "line, scope",
+    [
+        ("python -m chitragupta.draft retrieve search x | head", READ),
+        (f"python -m chitragupta.review agenda {DRAFT} | head", READ),
+        (f"python -m chitragupta.review provenance {DRAFT} 2>&1", READ),
+        ("python -m chitragupta.figure sync --check content/drafts/rag/figures | head", READ),
+        (
+            "python -m chitragupta.figure sync --check content/drafts/rag/figures | head",
+            Scope(DRAFT),
+        ),
+        ("python -m chitragupta.draft render --help | head", Scope(DRAFT)),
+    ],
+)
+def test_a_listed_read_with_a_trailer_allows(tree, line, scope):
+    assert _line(line, tree, scope) == ("allow", "listed")
+
+
+def test_a_filing_aid_with_a_trailer_asks_in_the_terminal(tree):
+    line = f"python -m chitragupta.review agenda {DRAFT} | head"
+    assert _line(line, tree, TERMINAL) == ("ask", "not_plain")
 
 
 @pytest.mark.parametrize(
@@ -105,6 +123,11 @@ def test_a_listed_read_with_a_trailer_allows_under_the_read_scope(tree):
         f"python -m chitragupta.draft dossier init {DRAFT} 2>&1 | head -3",
         f"python -m chitragupta.draft render {DRAFT} | head",
         f"python -m chitragupta.draft retrieve search x --log {DRAFT} | head -1",
+        "python -m chitragupta.figure sync content/drafts/rag/figures | head",
+        "python -m chitragupta.figure sync content/drafts/rag/figures -- --check | head",
+        f"python -m chitragupta.review agenda {DRAFT} | head",
+        f"python -m chitragupta.review digest {DRAFT} 2>&1",
+        f"python -m chitragupta.review provenance {DRAFT} | tail -5",
     ],
 )
 def test_an_allowed_write_with_a_trailer_asks_as_not_plain(tree, line):
@@ -122,6 +145,9 @@ def test_an_allowed_write_with_a_trailer_asks_as_not_plain(tree, line):
         ("grep -rnP x content", ("ask", "read_outside")),
         ("grep -in x content/a.md", ("ask", "other_program")),
         ("grep -rn x docs", ("ask", "read_outside")),
+        ("grep -rc x content", ("deny", "moved")),
+        ("grep -rnC2 x content", ("deny", "moved")),
+        ("grep -rn 'a$' content", ("deny", "scope_file")),
     ],
 )
 def test_the_shapes_beside_a_dollar_and_a_grep_bundle_keep_their_verdict(tree, line, shape):

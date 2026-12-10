@@ -246,7 +246,7 @@ _READERS: dict[str, tuple[frozenset[str], dict[str, re.Pattern[str]]]] = {
 
 # Letters a program takes bundled in one word, as `ls -laR`.
 # A grep bundle must recurse, so `-in` stays refused as before.
-_BUNDLED = {"ls": frozenset("la1thSrdFR"), "grep": frozenset("rRnilcwF")}
+_BUNDLED = {"ls": frozenset("la1thSrdFR"), "grep": frozenset("rRnilwF")}
 _MUST_BUNDLE = {"grep": frozenset("rR")}
 _GREPS = frozenset({"grep", "egrep", "fgrep"})
 _RECURSIVE = ("--recursive", "--dereference-recursive", "--directories")

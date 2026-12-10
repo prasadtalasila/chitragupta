@@ -224,10 +224,16 @@ line gets:
 - **allow** for a read that would be *allow* without one trailer: a
   `2>&1`, a `| head` or `| tail` with `-n <number>`, `-<number>` or
   nothing, or both in that order (`python -P -m chitragupta.draft
-  retrieve search "x" 2>&1 | head -60`). Only a plain read line or a
-  read row carrying no write flag counts: a write the pipe cuts short
-  would still exit 0, so `draft render ... | head` stays not plain
-  under a draft scope. Anything else after it, a redirect to a file, a
+  retrieve search "x" 2>&1 | head -60`). Only a line that writes nothing
+  and files nothing under the scope counts: a write the pipe cuts short
+  would still exit 0. So a plain read line, `--help`, or a chitragupta
+  command none of whose write rows can hold: a row selected by a flag
+  holds when the line carries the flag, `figure sync`'s write holds
+  unless the line carries `--check` and no `--`, and every other
+  write row, `draft render`'s among them, holds. The always-filing aids
+  (`review provenance`, `review agenda`, `review digest`) count as
+  writes under every scope but `read`, where they file nothing.
+  Anything else after it, a redirect to a file, a
   second pipe or another program, leaves the line not plain, as does a
   trailer on a line that asks or is denied without it.
 - **allow**, under every scope, for Claude Code's `Agent`, `TodoWrite`
@@ -338,11 +344,13 @@ comma, tilde, backslash or non-ASCII letter; an absolute Windows path
 never counts. Anything else (`sed -i`, `wc`, an option after a path, a
 combined `-in`, no path) asks as another program's line. A `$` in
 double quotes or unquoted is refused before this rule, as an expansion,
-and so is any `$` on a recursive search or a line with a trailer.
+and so is any `$` on a line with a trailer; any `$` on a recursive
+search is refused as `scope_file`, since the search rules read it as a
+start they cannot place.
 
 **A search is a read only inside the search roots.** An `ls` with `R`
 among its letters, or a `grep` with `-r` or `-R` alone or bundled with
-letters of `rRnilcwF` (`-rn`, `-rnw`), that is otherwise a plain read
+letters of `rRnilwF` (`-rn`, `-rnw`), that is otherwise a plain read
 line is *allow* when every path it names is inside
 `content/` or a skill directory and the tree under each, walked with
 hidden names and links, stays inside the project, holds no secret file
@@ -351,7 +359,9 @@ Any other recursive search asks once only, as a read outside the
 roots: `rg`, `rgrep`, a bundle with any other letter (`grep -rnE`) or a
 long recursive option, a `grep` naming a directory, a search from the root
 or `docs/`, and one whose tree follows a link out of the project. A
-search that reaches a private directory is refused, as below. The tree
+search that reaches a private directory is refused, as below, and so
+is a bundle holding `c` or `C` (`grep -rc`, `grep -rnC2`), as `moved`,
+since the directory-change rule reads `-c` as `-C`. The tree
 is walked when the line is judged: a tree changed between judging and
 running is not checked again.
 

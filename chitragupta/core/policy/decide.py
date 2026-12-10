@@ -228,19 +228,36 @@ def _trailed(line: str, scope: Scope, layout: Layout) -> Decision:
     if bare is None or words is None:
         return _ask("not_plain")
     decided = _command(bare, scope, layout)
-    if decided.verdict == "allow" and not _writes(words):
+    if decided.verdict == "allow" and not _writes(words, scope):
         return decided
     return _ask("not_plain")
 
 
-def _writes(words: tuple[str, ...]) -> bool:
+# The guard's facts, read from the words: a row that is not a read may
+# hold, and an always-filing aid files under every scope but `read`.
+def _writes(words: tuple[str, ...], scope: Scope) -> bool:
     entry = lines.entry(words)
-    if entry is None:
+    if entry is None or lines.help_line(words):
         return False
-    verb = rows.ENTRIES[entry]
-    flags = [flag for row in rows.rows_of(verb) for flag in row.flags]
-    carried = any(lines.abbreviates(word, flag) for flag in flags for word in words[len(entry) :])
-    return carried or not rows.base_row(verb).read
+    rest = words[len(entry) :]
+    filing = scope.draft is not None or scope.terminal or scope.unrestricted
+    return any(
+        _may_hold(row, rest)
+        for row in rows.rows_of(rows.ENTRIES[entry])
+        if row.tier != 1 and (filing or not row.unfiled_under_read)
+    )
+
+
+# A flag row holds when one of its flags is carried; a row asking for a
+# flag's absence holds unless it is carried and no `--` could make it an
+# operand; any other row is taken to hold.
+def _may_hold(row: rows.Row, rest: tuple[str, ...]) -> bool:
+    if row.flags:
+        return any(lines.abbreviates(word, flag) for flag in row.flags for word in rest)
+    absent = [f"--{name.replace('_', '-')}" for name, wanted in row.when.items() if wanted is False]
+    if not absent or "--" in rest:
+        return True
+    return not any(lines.abbreviates(word, flag) for flag in absent for word in rest)
 
 
 # A recursive read line allows only where every start's whole tree, walked
