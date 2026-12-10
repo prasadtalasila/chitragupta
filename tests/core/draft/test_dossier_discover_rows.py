@@ -66,6 +66,18 @@ def test_heading_naming_no_citekey_is_a_gap_not_a_row(project):
     assert not any("has no claim" in why for why in reasons)
 
 
+def test_unbackticked_key_heading_is_still_a_row(project):
+    path = project / SURVEY / "evidence.md"
+    text = path.read_text(encoding="utf-8")
+    heading = next(
+        x for x in text.splitlines() if x.startswith("## ") and "sample_dt_sync_2023" in x
+    )
+    path.write_text(text.replace(heading, "## sample_dt_sync_2023"), encoding="utf-8")
+    got = _discover_rows.collect([project / SURVEY])
+    assert [j.verdict for j in got.judgements if j.citekey == "sample_dt_sync_2023"] == ["kept"]
+    assert not got.gaps
+
+
 def test_key_outside_ledger_is_marked(project):
     from chitragupta.core.corpus import ledger
 

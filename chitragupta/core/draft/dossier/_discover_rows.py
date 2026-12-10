@@ -1,6 +1,7 @@
 """Every kept/rejected judgement and every in-draft citation across all
 dossiers: the data `draft dossier discover` ranks, read-only."""
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -15,9 +16,11 @@ from chitragupta.core.draft.dossier._citekeys import (
     rejected_rows,
 )
 from chitragupta.core.draft.dossier._evidence_check import fields
-from chitragupta.core.draft.dossier._sections import sections
+from chitragupta.core.draft.dossier._sections import _KEY, sections
 
 TEXT_LIMIT = 240
+
+_BARE_KEY = re.compile(_KEY)
 
 
 def clip(text: str) -> str:
@@ -89,7 +92,7 @@ def _judgements(
     spans = evidence_block_spans(dossier)
     declared = declared_citekeys(dossier)
     for key, block in evidence_blocks(dossier).items():
-        if key not in declared:
+        if key not in declared and not _BARE_KEY.fullmatch(key) and not listed(key):
             gaps.append(
                 Gap(
                     name,
