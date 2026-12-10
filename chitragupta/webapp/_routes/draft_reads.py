@@ -60,6 +60,8 @@ class Discover(Query):
     title: Text | None = None
     draft: Text | None = None
     contested: bool = False
+    topic: Text | None = None
+    topics: bool = False
     limit: Count | None = None
 
 
@@ -134,6 +136,8 @@ ROUTES = (
             "title": q.title,
             "draft": q.draft,
             "contested": q.contested,
+            "topic": q.topic,
+            "topics": q.topics,
             **given(limit=q.limit),
         },
     ),

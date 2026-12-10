@@ -58,6 +58,28 @@
       "help": "Citekeys kept in one place and rejected in another"
     },
     {
+      "dest": "topic",
+      "flag": "--topic",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A topic label: each member paper, with the drafts that kept or rejected it"
+    },
+    {
+      "dest": "topics",
+      "flag": "--topics",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Every topic label with how many members are kept, rejected or unused"
+    },
+    {
       "dest": "limit",
       "flag": "--limit",
       "kind": "int",

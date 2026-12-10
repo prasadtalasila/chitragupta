@@ -233,7 +233,9 @@ def _add_discover_parser(sub) -> None:
         "$ python -m chitragupta.draft dossier discover --paper sample_dt_sync_2023\n"
         '$ python -m chitragupta.draft dossier discover --title "state synchronisation"\n'
         "$ python -m chitragupta.draft dossier discover --draft survey\n"
-        "$ python -m chitragupta.draft dossier discover --contested",
+        "$ python -m chitragupta.draft dossier discover --contested\n"
+        '$ python -m chitragupta.draft dossier discover --topic "digital twin"\n'
+        "$ python -m chitragupta.draft dossier discover --topics",
     )
     p_discover.add_argument("query", nargs="?", help="Text to search for in the dossiers")
     p_discover.add_argument("--paper", help="A citekey: every draft that judged or cited it")
@@ -243,6 +245,15 @@ def _add_discover_parser(sub) -> None:
         "--contested",
         action="store_true",
         help="Citekeys kept in one place and rejected in another",
+    )
+    p_discover.add_argument(
+        "--topic",
+        help="A topic label: each member paper, with the drafts that kept or rejected it",
+    )
+    p_discover.add_argument(
+        "--topics",
+        action="store_true",
+        help="Every topic label with how many members are kept, rejected or unused",
     )
     p_discover.add_argument(
         "--limit", type=int, default=20, help="At most this many rows (default 20)"

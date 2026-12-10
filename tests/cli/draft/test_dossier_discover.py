@@ -64,6 +64,8 @@ def test_help_shows_each_example_on_its_own_line(capsys):
         '--title "state synchronisation"',
         "--draft survey",
         "--contested",
+        '--topic "digital twin"',
+        "--topics",
     ):
         assert f"{prefix} {tail}" in lines
 

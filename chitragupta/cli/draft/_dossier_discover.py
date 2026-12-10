@@ -25,6 +25,8 @@ def _paper(row: dict) -> Iterator[str]:
             yield f"    {judged['verdict']}: {detail}\n"
     for cited in row["citations"]:
         yield f"    cited in {cited['section'] or 'the draft'}, line {cited['line']}\n"
+    if row["topics"]:
+        yield f"    topics: {', '.join(t['label'] for t in row['topics'])}\n"
 
 
 def _draft(row: dict) -> Iterator[str]:
@@ -47,7 +49,31 @@ def _contested(row: dict) -> Iterator[str]:
         )
 
 
-BLOCKS = {"find": _find, "paper": _paper, "draft": _draft, "contested": _contested}
+def _topic(row: dict) -> Iterator[str]:
+    sides = [
+        f"{side} in {', '.join(e['draft'] for e in row[side])}"
+        for side in ("kept", "rejected")
+        if row[side]
+    ]
+    state = "; ".join(sides) or "unused"
+    yield f"{row['citekey']}{_ledger(row)}  score {row['score']:.2f}: {state}\n"
+
+
+def _topics(row: dict) -> Iterator[str]:
+    yield (
+        f"{row['topic']}: {row['members']} members, {row['kept']} kept, "
+        f"{row['rejected']} rejected, {row['unused']} unused\n"
+    )
+
+
+BLOCKS = {
+    "find": _find,
+    "paper": _paper,
+    "draft": _draft,
+    "contested": _contested,
+    "topic": _topic,
+    "topics": _topics,
+}
 
 
 def discover_lines(payload: DossierDiscoverPayload) -> Iterator[Line]:

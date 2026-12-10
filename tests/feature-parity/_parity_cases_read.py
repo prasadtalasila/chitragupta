@@ -227,6 +227,16 @@ DOSSIER_CASES = (
         "discover",
         "synchronisation",
     ),
+    _draft(
+        107,
+        DOSSIER_DISCOVER,
+        {"topic": "digital twin"},
+        "dossier",
+        "discover",
+        "--topic",
+        "digital twin",
+    ),
+    _draft(107, DOSSIER_DISCOVER, {"topics": "true"}, "dossier", "discover", "--topics"),
     _draft(107, DOSSIER_DISCOVER, {}, "dossier", "discover"),
 )
 

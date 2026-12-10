@@ -154,6 +154,8 @@
       "title": "title",
       "draft": "draft",
       "contested": "contested",
+      "topic": "topic",
+      "topics": "topics",
       "limit": "limit"
     },
     "only": {},

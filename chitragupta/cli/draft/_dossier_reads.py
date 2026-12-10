@@ -97,6 +97,8 @@ ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
         title=a.title,
         draft=a.draft,
         contested=a.contested,
+        topic=a.topic,
+        topics=a.topics,
         limit=a.limit,
     ),
 }

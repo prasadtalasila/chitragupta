@@ -140,7 +140,7 @@ if it is a command's front end.
 | `cli/main.py` | the `chitragupta`/`cg` command tree: parses the command name and forwards the rest |
 | `cli/command_help.py`, `cli/help_format.py` | the help index and the `ClickParser` every `--help` uses |
 | `cli/corpus/` | the corpus layer's dispatcher (`__init__.py`) and its `sync`, `ledger`, `topics` and `discover` verbs |
-| `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), each of its thirteen verbs (`gate`, `dossier`, `retrieve`, `references`, `evidence`, `render`, `style`, `spec`, `unit`, `registry`, `tldr`, `figures` and `diff`), the three private modules that run and print `spec`, `unit` and `registry`, and the twelve `_dossier_*.py` modules that print every `dossier` subcommand |
+| `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), each of its thirteen verbs (`gate`, `dossier`, `retrieve`, `references`, `evidence`, `render`, `style`, `spec`, `unit`, `registry`, `tldr`, `figures` and `diff`), the three private modules that run and print `spec`, `unit` and `registry`, and the eighteen `_dossier_*.py` modules that print every `dossier` subcommand |
 | `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser off one parser; `_registry.py`, which names each aid's module; every aid's parser and text, and `_emit.py`, which prints them |
 | `cli/enrich.py` | the enrichment layer's parser, and the printer of the run `core/corpus/enrich/run.py` holds |
 | `cli/figure/` | the `figure` command's dispatcher (`__init__.py`) and its `sync`, `new`, `look` and `check` verbs, each with its parser and text; their builders are `core/figure/_commands.py` and `_look_command.py` |
@@ -208,7 +208,8 @@ and `ai-images` makes a picture from a prompt, drafts nothing and runs
 none of the chain below. [GENRE.md](GENRE.md) says what each produces.
 The layer's code lives in `chitragupta/core/draft/`, its front ends in
 `chitragupta/cli/draft/`, and `chitragupta/draft.py` is its one entry
-point.
+point. It reads `core.corpus.discover`'s data helpers for topic
+membership, and the corpus layer never imports its dossier code.
 
 Each skill retrieves from the corpus layer, drafts into
 `content/drafts/`, then runs the same chain on its own output:

@@ -1,3 +1,4 @@
+import json
 import shutil
 
 import pytest
@@ -134,6 +135,12 @@ def test_one_view_only(project):
         build_dossier_discover(paper="sample_dt_sync_2023", contested=True)
     with pytest.raises(UsageRefused):
         build_dossier_discover()
+    with pytest.raises(UsageRefused):
+        build_dossier_discover(topic="digital twin", topics=True)
+    with pytest.raises(UsageRefused):
+        build_dossier_discover(paper="sample_dt_sync_2023", topic="digital twin")
+    with pytest.raises(UsageRefused):
+        build_dossier_discover(contested=True, topics=True)
 
 
 def test_find_view_carries_ledger_flag(project):
@@ -159,3 +166,85 @@ def test_no_dossiers_is_empty_not_error(isolated_config):
 
 def test_limit_caps_rows(project):
     assert len(build_dossier_discover(paper="sample_dt_sync_2023", limit=1)["rows"]) == 1
+
+
+def _topic_set():
+    return json.loads(config.TOPIC_SET_PATH.read_text(encoding="utf-8"))["topics"]
+
+
+def test_topic_view_uses_sample_topic_set(project):
+    topic = next(t for t in _topic_set() if t["label"] == "digital twin")
+    got = build_dossier_discover(topic="digital twin")
+    assert got["view"] == "topic"
+    assert [r["citekey"] for r in got["rows"]] == [m["citekey"] for m in topic["members"]]
+    for row in got["rows"]:
+        assert row["unused"] == (not row["kept"] and not row["rejected"])
+    sync = next(r for r in got["rows"] if r["citekey"] == "sample_dt_sync_2023")
+    assert sync["kept"]
+    assert all(e["path"] for e in sync["kept"])
+    assert sync["score"] == 0.322219
+
+
+def test_topic_view_matches_label_case_insensitively(project):
+    got = build_dossier_discover(topic="Digital Twin")
+    assert {r["topic"] for r in got["rows"]} == {"digital twin"}
+
+
+def test_topic_missing_artefact_refuses(project):
+    config.TOPIC_SET_PATH.unlink()
+    with pytest.raises(NotFound, match="enrich"):
+        build_dossier_discover(topic="digital twin")
+    with pytest.raises(NotFound, match="enrich"):
+        build_dossier_discover(topics=True)
+
+
+def test_paper_view_lists_topics(project):
+    expected = [
+        t["label"]
+        for t in _topic_set()
+        if any(m["citekey"] == "sample_dt_sync_2023" for m in t["members"])
+    ]
+    rows = build_dossier_discover(paper="sample_dt_sync_2023")["rows"]
+    assert expected
+    for row in rows:
+        assert [t["label"] for t in row["topics"]] == expected
+        assert all("score" in t for t in row["topics"])
+
+
+def test_paper_view_without_topic_set_has_no_topics(project):
+    config.TOPIC_SET_PATH.unlink()
+    rows = build_dossier_discover(paper="sample_dt_sync_2023")["rows"]
+    assert rows
+    assert all(row["topics"] == [] for row in rows)
+
+
+def test_topics_summary_counts(project):
+    got = build_dossier_discover(topics=True)
+    assert got["view"] == "topics"
+    assert [r["topic"] for r in got["rows"]] == [t["label"] for t in _topic_set()]
+    for row in got["rows"]:
+        assert row["kept"] + row["rejected"] + row["unused"] == row["members"]
+        assert row["members"] == len(
+            next(t for t in _topic_set() if t["label"] == row["topic"])["members"]
+        )
+    assert not got["truncated"]
+
+
+def test_topic_unknown_label_refuses_with_closest(project):
+    labels = [t["label"] for t in _topic_set()]
+    with pytest.raises(NotFound) as caught:
+        build_dossier_discover(topic="no such topic here")
+    message = str(caught.value)
+    assert len([label for label in labels if label in message]) == min(5, len(labels))
+
+
+def test_topics_ignores_limit(project):
+    got = build_dossier_discover(topics=True, limit=1)
+    assert len(got["rows"]) == len(_topic_set())
+    assert not got["truncated"]
+
+
+def test_topic_returns_every_member_despite_limit(project):
+    topic = next(t for t in _topic_set() if t["label"] == "digital twin")
+    got = build_dossier_discover(topic="digital twin", limit=1)
+    assert len(got["rows"]) == len(topic["members"])

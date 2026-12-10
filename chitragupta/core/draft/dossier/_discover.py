@@ -2,10 +2,12 @@
 per view over a per-call index, and no citekey is ever produced that a dossier
 or draft did not already carry."""
 
+import difflib
 import sqlite3
 from contextlib import closing
 
 from chitragupta.core import events, results
+from chitragupta.core.corpus.discover import _data, _resolve
 from chitragupta.core.draft.dossier import _corpus_rows, known_citekeys
 from chitragupta.core.draft.dossier._discover_index import open_index, search
 from chitragupta.core.draft.dossier._discover_rows import Collected, Gap, collect
@@ -22,6 +24,8 @@ DISCOVER = Invocation(
     Option("title", "--title"),
     Option("draft", "--draft"),
     Flag("contested", "--contested"),
+    Option("topic", "--topic"),
+    Flag("topics", "--topics"),
     Option("limit", "--limit", kind="int", default=20),
 )
 
@@ -70,7 +74,11 @@ def _title_key(words: str) -> str:
 
 
 def _paper_rows(
-    con: sqlite3.Connection, citekey: str, limit: int, known: set[str] | None
+    con: sqlite3.Connection,
+    citekey: str,
+    limit: int,
+    known: set[str] | None,
+    labels: dict[str, list[dict]],
 ) -> list[dict]:
     drafts = [
         r["draft"]
@@ -102,6 +110,7 @@ def _paper_rows(
                 "draft": name,
                 "citekey": citekey,
                 "in_ledger": _flag(known, citekey),
+                "topics": labels.get(citekey, []),
                 "verdicts": [j["verdict"] for j in judged],
                 "judgements": [dict(j) for j in judged],
                 "citations": [dict(c) for c in cited],
@@ -213,6 +222,77 @@ def _find_rows(
     ]
 
 
+def _topic_set() -> dict:
+    return _data.load_topic_set()
+
+
+def _paper_topics() -> dict[str, list[dict]]:
+    try:
+        return _data.topics_of(_topic_set())
+    except _data.MissingArtefact:
+        return {}
+
+
+def _label(topic_set: dict, phrase: str) -> str:
+    labels = [t["label"] for t in topic_set["topics"]]
+    found = _resolve.exact_match(phrase, labels) or _resolve.fuzzy_match(phrase, labels)
+    if found:
+        return found
+    closest = difflib.get_close_matches(phrase, labels, n=5, cutoff=0)
+    raise NotFound(
+        f"No topic label matches {phrase!r}. Closest: {', '.join(closest)}. "
+        "List them all with `python -m chitragupta.draft dossier discover --topics`."
+    )
+
+
+def _verdicts(con: sqlite3.Connection) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+    kept: dict[str, list[str]] = {}
+    rejected: dict[str, list[str]] = {}
+    for r in con.execute("SELECT citekey, draft, verdict FROM judgements ORDER BY draft"):
+        side = kept if r["verdict"] == "kept" else rejected
+        if r["draft"] not in side.setdefault(r["citekey"], []):
+            side[r["citekey"]].append(r["draft"])
+    return kept, rejected
+
+
+def _topic_rows(con: sqlite3.Connection, phrase: str, known: set[str] | None) -> list[dict]:
+    topic_set = _topic_set()
+    label = _label(topic_set, phrase)
+    kept, rejected = _verdicts(con)
+    rows = []
+    for member in _data.members_of(topic_set)[label]:
+        key = member["citekey"]
+        rows.append(
+            {
+                "topic": label,
+                "citekey": key,
+                "score": member["score"],
+                "in_ledger": _flag(known, key),
+                "kept": [{"draft": d} for d in kept.get(key, [])],
+                "rejected": [{"draft": d} for d in rejected.get(key, [])],
+                "unused": key not in kept and key not in rejected,
+            }
+        )
+    return rows
+
+
+def _topics_rows(con: sqlite3.Connection) -> list[dict]:
+    kept, rejected = _verdicts(con)
+    rows = []
+    for label, members in _data.members_of(_topic_set()).items():
+        keys = [m["citekey"] for m in members]
+        rows.append(
+            {
+                "topic": label,
+                "members": len(keys),
+                "kept": sum(1 for k in keys if k in kept),
+                "rejected": sum(1 for k in keys if k in rejected and k not in kept),
+                "unused": sum(1 for k in keys if k not in kept and k not in rejected),
+            }
+        )
+    return rows
+
+
 def _gaps(gaps: list[Gap]) -> list[dict]:
     return [{"draft": g.draft, "file": g.file, "line": g.line, "why": g.why} for g in gaps]
 
@@ -225,6 +305,8 @@ def build_dossier_discover(
     title: str | None = None,
     draft: str | None = None,
     contested: bool = False,
+    topic: str | None = None,
+    topics: bool = False,
     limit: int = 20,
 ) -> DossierDiscoverPayload:
     """Read-only; a missing ledger leaves `in_ledger` None, never an error."""
@@ -236,33 +318,48 @@ def build_dossier_discover(
             ("title", title),
             ("draft", draft),
             ("contested", contested or None),
+            ("topic", topic),
+            ("topics", topics or None),
         )
         if v
     ]
     if len(chosen) != 1:
         raise UsageRefused(
-            "Pass exactly one of a text query, --paper, --title, --draft or --contested; "
+            "Pass exactly one of a text query, --paper, --title, --draft, --contested, "
+            "--topic or --topics; "
             f"got {', '.join(chosen) or 'none'}."
         )
     if limit < 1:
         raise UsageRefused("--limit must be at least 1.")
     collected = collect()
     view = "paper" if title else chosen[0] if chosen[0] != "query" else "find"
-    if not collected.drafts:
+    if not collected.drafts and view not in ("topic", "topics"):
         events.note("No dossiers found, so there is nothing to search.")
         return DossierDiscoverPayload(view=view, rows=[], gaps=[], drafts_read=0)
     known = known_citekeys()
     with closing(open_index(collected)) as con:
         if title:
-            rows = _paper_rows(con, _title_key(title), limit + 1, known)
+            rows = _paper_rows(con, _title_key(title), limit + 1, known, _paper_topics())
         elif paper:
-            rows = _paper_rows(con, paper, limit + 1, known)
+            rows = _paper_rows(con, paper, limit + 1, known, _paper_topics())
         elif draft:
             rows = _draft_rows(con, _resolve_draft(collected, draft), limit + 1, known)
         elif contested:
             rows = _contested_rows(con, limit + 1, known)
+        elif topic:
+            rows = _topic_rows(con, topic, known)
+        elif topics:
+            rows = _topics_rows(con)
         else:
             rows = _find_rows(con, query or "", limit + 1, known)
+    if view in ("topic", "topics"):
+        return DossierDiscoverPayload(
+            view=view,
+            rows=rows if view == "topics" else _with_paths(rows, collected.paths),
+            gaps=_gaps(collected.gaps),
+            drafts_read=len(collected.drafts),
+            truncated=False,
+        )
     return DossierDiscoverPayload(
         view=view,
         rows=_with_paths(rows[:limit], collected.paths),
