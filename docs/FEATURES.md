@@ -182,7 +182,7 @@ are worked tours of the terminal and the app.
 
 ## ✍ Drafting layer: writing something grounded
 
-### 🤖 Twelve skills
+### 🤖 Thirteen skills
 
 Six write a new draft, three change one that already exists, one
 assembles a book from units the others wrote, one draws the figures
@@ -204,6 +204,7 @@ drafting chain. Asking in ordinary words selects one
 | `book-assembler` | one LaTeX book from accepted units | [WRITE-A-BOOK.md](WRITE-A-BOOK.md) |
 | `figure-drawer` | one TikZ figure and its ASCII twin, for a draft | [FIGURE-DRAWER.md](FIGURE-DRAWER.md) |
 | `ai-images` | one PNG from a text prompt, and optionally reference images to keep a subject or style from or to refine, made on your GPU with FLUX.2 klein 4B (Apache-2.0); the PNG records its settings, so any run can be repeated; no draft, no citekey | someone who wants a picture, such as a cover; the weights download once into the Hugging Face cache |
+| `dossier-explorer` | answers questions about how papers are used across your drafts, read-only, from the dossiers through `draft dossier discover` | someone asking which drafts cite a paper, why it was rejected, or where the drafts disagree |
 
 The rule that saves the most money is never to re-run a genre skill to
 change a draft that exists
@@ -274,6 +275,15 @@ reports whether the draft ran them. `draft diff <draft>` compares the
 draft with a snapshot the reviser kept, linking each changed section to
 its `revisions.md` entry, with a latexdiff redline under `--format pdf`.
 [DRAFT-ITERATION.md](DRAFT-ITERATION.md) has the reasoning.
+
+`chitragupta draft dossier discover` answers the questions that span
+drafts, read-only and from the dossiers alone: where a paper is used and
+why it was kept or rejected, what a draft depends on, where the drafts
+disagree, and which topics have papers no draft uses. Nothing is stored,
+so nothing goes stale. The webapp shows it under Corpus › Papers › Usage,
+beside each paper in the reader, and as a Drafts column in Topics ›
+Table; the `dossier-explorer` skill picks the view for you
+([DOSSIER.md](DOSSIER.md#-questions-across-every-dossier-dossier-discover)).
 
 ### 📖 Evidence: `claim:` and `quote:`
 

@@ -1,7 +1,8 @@
 # Dossier discover: questions across every draft
 
-Status: **plan, in progress.** Written 2026-12-10 for #1450. Tasks 1-3
-are built on branch `1450-dossier-discover`. Amended 2026-12-10: the
+Status: **built, pending review and merge.** Written 2026-12-10 for
+issue #1450, built on branch `1450-dossier-discover`, Task 6 before Task 5.
+Amended 2026-12-10: the
 owner added the two webapp follow-ups (Tasks 7 and 8), and Task 6 gained
 the all-topics summary that Task 8 reads.
 
@@ -78,7 +79,9 @@ decisions in "Two changes from the issue" below.
 10. **Draft paths.** Every row that names a draft carries `path`, the
     draft file relative to the project
     (`content/drafts/dt-overview/survey.md`, or `.tex`), so the webapp
-    links to `/drafts/<path>` without guessing an extension. `path` is
+    decides whether the webapp links a draft, and a link goes to the
+    dossier key (`draftUrl(row.draft)`), since `/drafts/:key` takes the
+    key (Ruling 23). `path` is
     `null` when the draft file is missing (Ruling 5); `topics` rows name
     no draft and have no `path`. The webapp then shows the draft name
     without a link.
@@ -86,6 +89,40 @@ decisions in "Two changes from the issue" below.
     fuzzy label matchers of `corpus discover`, never the embedding or
     reranker rungs, so it stays cheap and works without `enrich`. A
     label that matches nothing is refused with the five closest labels.
+12. Task 4's census updates beyond its brief (row and route counts, `PATHLESS`,
+    the packaging table, the CLI.md re-render, `test_rows.py`) are accepted,
+    since the census tests demand them.
+13. The policy decide-test uses the policy suite's `layout` fixture, since a
+    hand-built layout is denied.
+14. A row's `path` is relative to `config.PROJECT_ROOT`, not `CONTENT_DIR`, and
+    is `null` outside it.
+15. The frontend's generated types are gitignored, so only the schema JSON is
+    committed.
+16. The nested-path test, with `PROJECT_ROOT` the temporary parent, is accepted
+    as proof that `path` is root-relative.
+17. Task 6 ran before Task 5, so the skill's view table never names a flag that
+    does not exist yet.
+18. The AST test, `test_corpus_never_imports_dossier`, forbids
+    `chitragupta.core.draft.dossier` imports, not all of `core.draft`, because
+    ten corpus modules legitimately import `draft.passages` and
+    `draft.retrieval`.
+19. In `--topics`, a member cited in any draft counts as kept, and the single-
+    topic view marks it `used`, so the Drafts column never calls a cited paper
+    unused.
+20. The skill's topic row covers both `--topic` and `--topics`, carries no issue
+    or PR number, and names the payload fields to read (`gaps`, `truncated`,
+    `path`).
+21. The skill never calls `retrieve search --log`; it resolves a name with
+    `dossier discover --title`, falls back to `corpus ledger --find`, and tells
+    the person to run the converge stage when `topic_set.json` is missing.
+22. The controller runs ruff, pylint and the frontend lint on each task's
+    changed files before review, since reviewers missed lint twice.
+23. The webapp links a draft by its dossier key, `draftUrl(row.draft)`, because
+    `/drafts/:key` takes the key, and `path` only decides link or no link.
+24. The frontend reads rows through a local `UsageRow` type and a cast, because
+    the generated schema types `rows` as `unknown[]`.
+25. A paper no draft uses shows an empty state in the webapp, from the
+    `not_found` refusal, while the CLI keeps `NotFound` and its hint.
 
 ## The topic graph and dossier discovery: how they differ
 
@@ -527,9 +564,9 @@ The body holds, in this order:
   - `test_topics_ignores_limit`: `topics=True, limit=1` still returns
     every label.
   - `test_one_view_only` gains `topic` and `topics`.
-  - `test_corpus_never_imports_draft` (new file): no module under
-    `chitragupta/core/corpus/` imports `chitragupta.core.draft`, checked
-    by parsing each file's imports with `ast`.
+  - `test_corpus_never_imports_dossier` (new file): no module under
+    `chitragupta/core/corpus/` imports `chitragupta.core.draft.dossier`,
+    checked by parsing each file's imports with `ast`.
 - [ ] **Step 2: Run** `uv run pytest tests/core/draft/test_dossier_discover.py
   -q -k topic`. Expect: FAIL.
 - [ ] **Step 3: Implement.**
@@ -560,7 +597,8 @@ The body holds, in this order:
   leaves it unchanged.
 - Produces: a pane listing, per row, the draft, the verdict, the claim
   or reason, and the sections citing the paper; each draft links to
-  `/drafts/<path>` from the row's `path` (Ruling 10). When the payload's
+  `draftUrl(row.draft)`, the dossier key, linked only when the row's
+  `path` is not null (Ruling 23). When the payload's
   `truncated` is true, a line says "Showing the first N; see all in
   Usage". Below the list, a link to `/corpus/usage`. The pane asks with
   `limit=100`.

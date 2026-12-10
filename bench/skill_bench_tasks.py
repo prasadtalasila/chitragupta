@@ -144,6 +144,28 @@ def seed_agenda_reviser(project: Path) -> None:
     _cg(project, "chitragupta.review", "verbatim", "scan", SURVEY, "--write")
 
 
+def seed_dossier_explorer(project: Path) -> None:
+    """The sample project's four dossiers and drafts, its topic sets, and
+    one disagreement: the survey's own rejected row for
+    `sample_std_interop_2021`, copied into the trust chapter's
+    `rejected.md`, where the same key is kept."""
+    for part in ("dossiers", "drafts"):
+        shutil.copytree(
+            SAMPLE / "content" / part / "dt-overview",
+            project / "content" / part / "dt-overview",
+            dirs_exist_ok=True,
+        )
+    shutil.copy(SAMPLE / "content" / "topic_set.json", project / "content" / "topic_set.json")
+    dossiers = SAMPLE / "content" / "dossiers" / "dt-overview"
+    row = [
+        line
+        for line in (dossiers / "survey" / "rejected.md").read_text("utf-8").splitlines()
+        if line.startswith("| `sample_std_interop_2021`")
+    ][0]
+    rejected = project / "content" / "dossiers" / "dt-overview" / "trust-chapter" / "rejected.md"
+    rejected.write_text(rejected.read_text("utf-8").rstrip("\n") + "\n" + row + "\n", "utf-8")
+
+
 def setup_docling(project: Path) -> None:
     """review-digest copies from Docling's passage sidecars, which the
     pdftotext backend never writes; without them every source takes the
@@ -426,5 +448,22 @@ TIER2_TASKS = {
         "verbatim results as one table, then stop at the sign-off.",
         "content/rendered/twin-basics/book.tex",
         setup=setup_book,
+    ),
+    "dossier-explorer": Task(
+        "Use the dossier-explorer skill to answer these ten questions about the drafts in "
+        "content/drafts/dt-overview, one at a time, each from the dossiers and not from "
+        "memory. " + NON_INTERACTIVE + "(1) Where is sample_dt_sync_2023 used, and why was it "
+        "kept in each draft? (2) Which drafts use the paper on lightweight anomaly detection "
+        "over digital-twin state streams? I have no citekey for it. (3) What does the trust "
+        "chapter depend on? (4) Where do the drafts disagree about a paper? (5) How were the "
+        'papers of the topic "digital twin" used across the drafts? (6) Which topics have '
+        "papers that no draft uses? (7) Why was sample_std_interop_2021 rejected in the "
+        "survey? (8) What does the staleness tutorial depend on? (9) How were the papers of "
+        'the topic "anomaly detection" used? (10) What did the drafts decide about the '
+        "word staleness? Change no file.",
+        " Answer each question under its number, and name the command you ran and the "
+        "dossier paths you cited.",
+        "content/drafts/dt-overview/survey.md",
+        seed=seed_dossier_explorer,
     ),
 }

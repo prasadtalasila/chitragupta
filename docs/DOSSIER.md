@@ -777,3 +777,60 @@ it reads from `content/review/`, and says when the draft changed after
 the agenda was filed. `--steps` with `--all` is refused; a
 `research-paper`, which has no writer skill, or a `scope.md` with no
 genre line prints the reason instead of the stages.
+
+## 🔎 Questions across every dossier (`dossier discover`)
+
+Every other `dossier` verb reads one draft's dossier. `python -m
+chitragupta.draft dossier discover` reads all of them at once, so a
+question that spans drafts has one command. It writes nothing under any
+flag, takes no lock, and prints `--json` for the
+[`dossier-explorer`](https://github.com/prasadtalasila/chitragupta/blob/main/.claude/skills/dossier-explorer/SKILL.md)
+skill. Choose one view per call:
+
+| Ask | Flag | Rows |
+| --- | --- | --- |
+| Where is this paper used, and why was it kept or rejected? | `--paper KEY`, or `--title WORDS` when you have no key | one per draft, with its judgements and the sections that cite it |
+| What does this draft depend on? | `--draft PATH` | each key the draft judged or cites, with its verdicts |
+| Where do the drafts disagree? | `--contested` | each key kept somewhere and rejected somewhere, with both reasons |
+| How were a topic's papers used? | `--topic LABEL` | each member paper, with the drafts that kept or rejected it |
+| Which topics have papers no draft uses? | `--topics` | every topic label, with how many members are kept or cited, rejected and unused |
+| Something else | a text query | the dossier rows whose claim, reason, query or passage matches |
+
+A key that left the corpus is shown with `in_ledger: false`, never
+dropped. A row's `path` is the draft file, and is `null` when that file is
+missing. What a dossier could not give (a block with no `claim:`, a
+dossier whose draft is gone) is listed under `gaps` and counted on a
+final `unparsed: N gaps` line; read it before trusting an answer.
+`--limit` bounds every view but `--topics`, and `truncated` says when a
+list was cut.
+
+`--topic` and `--topics` join the topic sets in `content/topic_set.json`
+to the dossiers. The dependency runs one way: the drafting layer reads
+the topic sets, and `corpus discover` never reads a dossier
+([TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md#-the-reader-corpus-discover)).
+A topic's membership says what the corpus holds, and kept or rejected
+says what a writer decided; the verb shows both and never folds them into
+one score. In `--topics`, a paper a draft cites counts as kept.
+
+### Why nothing is stored
+
+Each call parses every dossier and draft with the existing parsers,
+loads the rows into an in-memory SQLite database with a full-text table,
+answers, and discards it. A stored index would add a rebuild step, a
+lock and a way to go stale, to save time the parse does not cost. On the
+owner's project (23 dossiers, 137 topics), measured on 2026-12-10 as the
+CLI's wall time over three runs:
+
+| Call | Wall time |
+| --- | --- |
+| `--topics` | 0.62 to 0.67 s |
+| `--paper` | 0.62 s |
+| `--contested` | 0.61 to 0.62 s |
+
+About 0.18 s of each is interpreter start and import, which the webapp
+does not pay because it calls the builder in-process, so a webapp call
+takes about 0.45 s. Each is under the 1 s at which an index would be worth
+revisiting. The same run read 23 drafts and reported 8 unparsed blocks.
+The webapp shows the answers in Corpus › Papers › Usage, in the reader's
+**Usage** tab and in a Drafts column of Topics › Table
+([EXPLORE.md](web/EXPLORE.md#-where-the-drafts-used-a-paper)).

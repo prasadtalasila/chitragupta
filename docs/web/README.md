@@ -174,6 +174,7 @@ under a menu of four groups:
 | --- | --- | --- |
 | Papers | Ledger | every paper in the ledger, as a sortable table |
 | Papers | Search | the same table for a search, by field |
+| Papers | Usage | how the drafts used a paper, a topic or each other ([Where the drafts used a paper](EXPLORE.md#-where-the-drafts-used-a-paper)) |
 | Topics | Table, Graph, Path, Disagreements | the topic graph ([Explore the graph](EXPLORE.md)) |
 | Maintain | Sync | `corpus sync`, with its options as words; re-parse and remove stale ask first |
 | Maintain | Enrich | the enrichment stages, chosen by what each does |
