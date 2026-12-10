@@ -150,7 +150,7 @@ OTHER_PROGRAM = [
     "head -n5 content/a.md",
     "ls -lax content",
     "ls --color content",
-    "wc -l content/a.md",
+    "wc -L content/a.md",
     "nl content/a.md",
     "less content/a.md",
     "awk 1 content/a.md",

@@ -4,7 +4,7 @@ a patch over several files."""
 from collections.abc import Sequence
 from dataclasses import replace
 
-from chitragupta.core.policy import cards, lines, sequence
+from chitragupta.core.policy import cards, lines, rejudged, sequence, spelling
 from chitragupta.core.policy.actions import (
     Action,
     Command,
@@ -71,9 +71,11 @@ def decide_all(actions: Sequence[Action], scope: Scope, layout: Layout) -> Decis
 
 
 # Each command is judged as if it ran alone, which holds only while those
-# before it change nothing: so every one but the last is an allowed read.
-# A chitragupta command that asks stays in an unplain ask too: its *once* is
-# a one-shot scope entry the guard matches against that command alone.
+# before it change nothing: so every one but the last writes nothing, and
+# a line that asks for any part keeps the line's own card unless every
+# part before the asking last one is a plain read. A chitragupta command
+# that asks stays in an unplain ask too: its *once* is a one-shot scope
+# entry the guard matches against that command alone.
 def _judged(action: Action, scope: Scope, layout: Layout) -> Decision:
     decided = decide(action, scope, layout)
     if decided.reason != "not_plain" or not isinstance(action, Command):
@@ -83,12 +85,24 @@ def _judged(action: Action, scope: Scope, layout: Layout) -> Decision:
         return decided
     commands = [Command(part) for part in parts]
     each = [decide(command, scope, layout) for command in commands]
+    denied = next((d for d in each if d.verdict == "deny"), None)
+    if denied is not None:
+        return denied
+    if all(d.verdict == "allow" for d in each) and not any(
+        _writes(part, scope) for part in parts[:-1]
+    ):
+        return each[0]
     reads = all(
         lines.read_line(c.line) and d.verdict == "allow" for c, d in zip(commands, each[:-1])
     )
     if not reads or (each[-1].verdict == "ask" and lines.invocations(parts[-1])):
         return decided
     return _joined(commands, each, scope, layout)
+
+
+def _writes(part: str, scope: Scope) -> bool:
+    words = lines.command(spelling.untrailed(part) or part)
+    return words is None or rejudged.writes(words, scope)
 
 
 def _joined(

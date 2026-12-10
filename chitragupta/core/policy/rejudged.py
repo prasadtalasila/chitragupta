@@ -24,18 +24,21 @@ def home_spelled(line: str, home: PurePath | None, judge: Judge) -> Decision | N
     return decided if decided.verdict in ("allow", "deny") else None
 
 
-# Only a read's allow carries over: an ask's grant would cover the line
-# without what it pipes into, and a write cut short by the pipe would
-# still exit 0.
+# Only an allow carries over, as an ask's grant would cover the line
+# without what it pipes into; past a pipe, only a read's, since a write
+# the pipe cuts short would still exit 0. A bare `2>&1` cuts nothing.
 def trailed(line: str, scope: Scope, judge: Judge) -> Decision | None:
-    """The allow of the plain line before a trailer, when it writes and
-    files nothing under `scope`; else None."""
+    """The allow of the plain line before a trailer, when the trailer is a
+    bare `2>&1` or the line writes and files nothing under `scope`; else
+    None."""
     bare = spelling.untrailed(line)
     words = None if bare is None else lines.command(bare)
     if bare is None or words is None:
         return None
     decided = judge(bare)
-    return decided if decided.verdict == "allow" and not writes(words, scope) else None
+    if decided.verdict != "allow":
+        return None
+    return decided if spelling.redirected_only(line) or not writes(words, scope) else None
 
 
 # The guard's facts, read from the words: a row that is not a read may

@@ -47,7 +47,9 @@ For you, that means:
   draft. In a terminal, the writes that keep any draft it names.
 - **It asks for everything else:** another program, a write outside
   the bound draft, an unlisted command, a line with a pipe or redirect
-  (but a read followed only by `2>&1` or `| head`), a sign-off. The
+  (but an allowed line followed only by `2>&1`, a read piped into
+  `head`, `tail`, `wc -l` or a read-only `grep`, and a chain of
+  allowed commands), a sign-off. The
   webapp shows a card in the Agent pane; a terminal shows the
   harness's own prompt.
 - **It is refused, whatever you click:** `corpus sync`, `enrich`,
@@ -79,7 +81,7 @@ why it asks ("first write to this draft", "outside the draft",
 - Only *Once* or *Deny* is offered for a read outside the project, or
   a search outside the search roots;
   an unknown or MCP tool, Claude Code's `Glob` and `Grep` included; a
-  line that is neither one plain command nor a sequence of reads; a
+  line that is neither one plain command nor a chain the rules allow; a
   draft command naming another draft, since a grant on its words would
   cover every draft; a sign-off; a mode that asks every time; and a
   line that could print the environment.
@@ -222,12 +224,17 @@ line gets:
   answers it before reading anything else. Any other word on the line,
   a path or another option, gives the line the verdict it had without
   `--help`; an always-denied command stays denied.
-- **allow** for a read that would be *allow* without one trailer: a
-  `2>&1`, a `| head` or `| tail` with `-n <number>`, `-<number>` or
-  nothing, or both in that order (`python -P -m chitragupta.draft
-  retrieve search "x" 2>&1 | head -60`). Only a line that writes nothing
-  and files nothing under the scope counts: a write the pipe cuts short
-  would still exit 0. So a plain read line, `--help`, or a chitragupta
+- **allow** for a line that would be *allow* without a trailing bare
+  `2>&1`, a write included, since the redirect cuts nothing short.
+- **allow** for a read that would be *allow* without one piped trailer:
+  a `| head` or `| tail` with `-n <number>`, `-<number>` or nothing; a
+  `| wc -l`; or a `| grep` with only `-i`, `-n`, `-c`, `-v`, `-w`, `-F`
+  and `-E` (alone or bundled) and `-C`, `-A`, `-B` or `-m` with a
+  number, then one pattern, quoted as a read line's words are or bare;
+  each after an optional `2>&1` (`python -P -m chitragupta.draft paper
+  <citekey> | grep -n -i -C 2 "phrase"`). Only a line that writes
+  nothing and files nothing under the scope counts: a write the pipe
+  cuts short would still exit 0. So a plain read line, `--help`, or a chitragupta
   command none of whose write rows can hold: a row selected by a flag
   holds when the line carries the flag, `figure sync`'s write holds
   unless the line carries `--check` and no `--`, and every other
@@ -248,9 +255,9 @@ line gets:
   (below); a line that is not one plain chitragupta command (a pipe,
   `$(...)`, a redirect, an assignment such as
   `CHITRAGUPTA_WRITE_SCOPE_FILE=... python -m ...`, another program),
-  except a plain read line, a sequence of reads, a read followed by one
-  trailer and a line allowed once its `~/` paths are expanded (all
-  below); and a file write outside the scope.
+  except a plain read line, a chain, a line followed by one trailer and
+  a line allowed once its `~/` paths are expanded (all below); and a
+  file write outside the scope.
 
 **Write flags turn *allow* into *ask*.** A word that selects a write
 mode the scope does not list asks: the option, any abbreviation of it
@@ -276,15 +283,21 @@ reason is the strongest asking one, in any order of calls: a mode that
 asks every time; then an unknown tool, a read outside the roots or a
 line that is not plain; then the rest.
 
-**A sequence of reads.** Plain commands joined only by `;` or `&&`,
-every one but the last a plain read the read rule allows, are judged as
-calls of one request. `ls content/drafts; ls content/dossiers` is
-allowed; `ls content; make test` offers *For this conversation* with
-the grant for `make test`. Any other sequence asks once as a line that
-is not plain, since a `cd`, a link or a written file would move what a
-later read reaches. So does a sequence ending in a chitragupta command
-that asks, since its one-shot entry matches only the one command it
-was written for.
+**A chain.** Plain commands joined only by `;` or `&&`, each perhaps
+with one trailer as above and never split inside quotes, are judged one
+by one under the same scope, after the whole line has passed the deny
+rules. Every part *allow*, and every part but the last writing and
+filing nothing, allows the line: `python -P -m chitragupta.draft gate
+<draft> && python -P -m chitragupta.review digest <draft>`. A part that
+is *deny* denies the line. Otherwise, when every part but the last is a
+plain read the read rule allows, they are judged as calls of one
+request: `ls content; make test` offers *For this conversation* with the
+grant for `make test`. Any other chain asks once as a line that is not
+plain, with no grant, since a `cd`, a link or a written file would move
+what a later part reaches. So does a chain ending in a chitragupta
+command that asks, since its one-shot entry matches only the one
+command it was written for. A redirect to a file, `|`, `||` or `&`
+between parts is never a chain.
 
 ### The read rule
 
@@ -334,6 +347,7 @@ path:
 | `head`, `tail` | `-n <number>` |
 | `ls` | any of `l`, `a`, `1`, `t`, `h`, `S`, `r`, `d`, `F`, alone or bundled (`-la`, `-ltr`); `R` too, as a search (below) |
 | `sed` | `-n`, then one script `<n>p` or `<n>,<m>p` |
+| `wc` | `-l`, `-w`, `-c`, `-m` |
 | `grep` | `-n`, `-i`, `-l`, `-c`, `-w`, `-F`; `-r`, `-R` as a search (below); `-e <pattern>`, `--glob <pattern>`; `-C`, `-A`, `-B`, `-m` with a number. The pattern comes first unless `-e` gives it; files only |
 
 Each word reads alike in a POSIX shell, zsh and PowerShell: bare
@@ -343,7 +357,7 @@ backslash only in `\|`, `\(`, `\)` or `\.` (`grep -n "a\|b"`), which
 all three shells pass as written. A `$` counts only in single quotes
 (`grep -n 'a$'`), where all three keep it literal. A path holds no glob character,
 comma, tilde, backslash or non-ASCII letter; an absolute Windows path
-never counts. Anything else (`sed -i`, `wc`, an option after a path, a
+never counts. Anything else (`sed -i`, `wc -L`, an option after a path, a
 combined `-in`, no path) asks as another program's line. A `$` in
 double quotes or unquoted is refused before this rule, as an expansion,
 and so is any `$` on a line with a trailer; any `$` on a recursive
@@ -480,7 +494,13 @@ links, `~`, `$HOME` and the expanded home.
   A line that could print the environment without naming it (`env`
   alone, `printenv`, `set`, `export -p`, `declare -x`, `compgen`, `ps
   e`, `/proc/<pid>/environ`, `os.environ`, `process.env`, PowerShell's
-  `env:`) asks every time, with no answer for the conversation.
+  `env:`) asks every time, with no answer for the conversation. A
+  quoted phrase is not a program: on a line where every program reads
+  its words as data (`cat`, `head`, `tail`, `ls`, `grep`, `wc`, `echo`,
+  or `python` running a script file or a chitragupta module), the
+  `ps` in `"(PS is an objective)"` is not `ps`. A double-quoted word
+  holding a `$`, backtick or backslash is never read so, nor is any word
+  under `sh -c`, `python -c`, `awk` or another program that runs one.
 - **A word at or above a private directory**, in any position, after
   any program: `~`, `$HOME`, `~/.local/share`, `~/.config`, `/`, the
   directory holding the scope directory, `..` from the root. An

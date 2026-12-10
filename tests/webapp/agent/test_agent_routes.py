@@ -263,11 +263,13 @@ def test_a_content_listing_is_answered_without_a_card(agent):
     async def body():
         async with served(agent) as client, opened(client) as stream:
             await stream.next()
-            await prompt(client, steps(bash("ls -la content/ 2>&1 | head -30")))
+            listing = bash("ls -la content/ 2>&1 | head -30")
+            chain = bash("ls content; cat content/a.md | grep -c twin")
+            await prompt(client, steps(listing, chain))
             return await stream.until(turn_end)
 
     found = asyncio.run(body())
-    assert kinds(found) == ["prompt", "command", "result", "turn_end"]
+    assert kinds(found) == ["prompt", "command", "result", "command", "result", "turn_end"]
 
 
 def test_a_question_still_asks_in_the_webapp(agent):

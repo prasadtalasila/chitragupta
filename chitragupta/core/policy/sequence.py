@@ -1,7 +1,7 @@
-"""A line of plain commands joined by `;` or `&&`, which `decide_all` judges
-as those commands."""
+"""A line of plain commands joined by `;` or `&&`, each perhaps with one
+trailer, which `decide_all` judges as those commands."""
 
-from chitragupta.core.policy import lines
+from chitragupta.core.policy import lines, spelling
 
 
 def _split(line: str) -> list[str]:
@@ -25,12 +25,18 @@ def _split(line: str) -> list[str]:
     return [*parts, line[start:]]
 
 
+def _placed(part: str) -> bool:
+    bare = spelling.untrailed(part)
+    return bool(part) and (lines.plain(part) or (bare is not None and lines.plain(bare)))
+
+
 def split(line: str) -> tuple[str, ...] | None:
     """Each command of a line of two or more plain commands joined by `;` or
-    `&&`, or None: any other operator, or an empty or unplain command."""
+    `&&`, each with or without one trailer, or None: any other operator, or
+    an empty or unplain command."""
     if lines.LINE_BREAKS & set(line):
         return None
     parts = tuple(part.strip() for part in _split(line))
-    if len(parts) < 2 or not all(part and lines.plain(part) for part in parts):
+    if len(parts) < 2 or not all(_placed(part) for part in parts):
         return None
     return parts

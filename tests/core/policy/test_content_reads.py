@@ -126,7 +126,7 @@ def test_a_filing_aid_with_a_trailer_asks_in_the_terminal(tree):
         "python -m chitragupta.figure sync content/drafts/rag/figures | head",
         "python -m chitragupta.figure sync content/drafts/rag/figures -- --check | head",
         f"python -m chitragupta.review agenda {DRAFT} | head",
-        f"python -m chitragupta.review digest {DRAFT} 2>&1",
+        f"python -m chitragupta.review digest {DRAFT} 2>&1 | head",
         f"python -m chitragupta.review provenance {DRAFT} | tail -5",
     ],
 )
@@ -180,7 +180,7 @@ def test_the_shapes_beside_a_dollar_and_a_grep_bundle_keep_their_verdict(tree, l
         "cat 'content/a.md | head",
         "python -m chitragupta.draft dossier init content/x.md 2>&1 | head",
         "python -m chitragupta.corpus status | sh",
-        "wc -l content/a.md | head",
+        "nl content/a.md | head",
         "ls -la ../ | head",
     ],
 )

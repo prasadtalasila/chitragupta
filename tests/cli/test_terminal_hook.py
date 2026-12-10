@@ -62,6 +62,8 @@ def test_claude_bash_allow(project, monkeypatch, capsys):
         ("AskUserQuestion", {"questions": []}),
         ("Bash", {"command": "ls -la content/ 2>&1 | head -30"}),
         ("Bash", {"command": "ls -lR content"}),
+        ("Bash", {"command": "ls -la content; wc -l content/a.md"}),
+        ("Bash", {"command": "cat content/a.md | grep -n -i -C 2 'twin'"}),
     ],
 )
 def test_claude_question_and_content_listing_allow(project, monkeypatch, capsys, tool, tool_input):

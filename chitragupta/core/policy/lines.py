@@ -241,6 +241,7 @@ _READERS: dict[str, tuple[frozenset[str], dict[str, re.Pattern[str]]]] = {
     "tail": (frozenset(), {"-n": _NUMBER}),
     "ls": (frozenset(), {}),
     "sed": (frozenset({"-n"}), {}),
+    "wc": (frozenset({"-l", "-w", "-c", "-m"}), {}),
     "grep": _SEARCH,
 }
 
