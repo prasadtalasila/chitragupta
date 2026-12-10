@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PanelLeftOpen } from "lucide-vue-next";
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { getDossierFiles } from "@/api/dossierFile";
@@ -9,11 +9,11 @@ import { loadProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import DossierFiles from "@/dossier/DossierFiles.vue";
-import { draftOf, draftUrl, notADraft } from "@/lib/draftUrls";
+import { useDraftKey } from "@/composables/useDraftKey";
+import { draftUrl } from "@/lib/draftUrls";
 import PaneSection from "@/panes/PaneSection.vue";
 import PaneCollapse from "@/shell/PaneCollapse.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
-import { useLandingStore } from "@/stores/landing";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 import DraftDocument from "@/workspace/DraftDocument.vue";
@@ -23,11 +23,8 @@ const OFFLINE = "The server is not answering.";
 
 const route = useRoute();
 const router = useRouter();
-const landing = useLandingStore();
 const layout = useLayoutStore();
 const shell = useShellStore();
-const key = computed(() => String(route.params.key));
-const draft = ref("");
 const files = ref<DossierFileEntry[] | null>(null);
 const problem = ref<string | null>(null);
 const dirty = ref(false);
@@ -46,22 +43,7 @@ async function loadFiles(path: string): Promise<void> {
   }
 }
 
-// The draft's path from the dossier list, as the draft screen reads it; a key no dossier lists goes home.
-watch(
-  key,
-  async (wanted) => {
-    const found = await landing.lookup((entries) => draftOf(wanted, entries));
-    if (key.value !== wanted) return;
-    if (!found) {
-      if (landing.listed === "ready") shell.landingNotice = notADraft(wanted);
-      void router.replace("/");
-      return;
-    }
-    draft.value = found;
-    await loadFiles(found);
-  },
-  { immediate: true },
-);
+const { key, draft } = useDraftKey(loadFiles);
 
 function open(name: string): void {
   shell.corpusDrawerOpen = false;

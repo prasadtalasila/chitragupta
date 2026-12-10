@@ -75,7 +75,7 @@ function bookCrumbs(): Crumb[] {
   return [{ label: "Home", to: "/" }, { label: `${books.books[book]?.pipeline?.title ?? book} · Book` }];
 }
 
-const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, drafts: draftCrumbs, dossier: () => viewCrumbs("Dossier"), reviews: draftCrumbs, book: bookCrumbs };
+const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, drafts: draftCrumbs, dossier: () => viewCrumbs("Dossier"), reviews: () => viewCrumbs("Reviews"), book: bookCrumbs };
 
 const crumbs = computed(
   () => props.trail ?? BUILT[String(route.name)]?.() ?? (route.meta.screen === "corpus" ? corpusCrumbs() : null) ?? SCREEN_CRUMBS[String(route.name)] ?? [],

@@ -1,7 +1,7 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, hasHorizontalScroll, launch, OUTLINE, widthOf } from "./harness";
+import { type App, atWidth, hasHorizontalScroll, launch, OUTLINE, textOf, widthOf } from "./harness";
 
 const OVERVIEW = "sample_dt_overview_2024";
 const CORPUS = "#/corpus/search";
@@ -209,6 +209,20 @@ describe("the screens and their pane widths", () => {
     await atWidth(page, 375, "narrow");
     const tabs = await page.$$eval('[aria-label="Screens"] [role="tab"]', (found) => found.map((tab) => tab.textContent?.trim()));
     expect(tabs).toEqual(["Files", "File", "Agent"]);
+    expect(await hasHorizontalScroll(page)).toBe(false);
+    await atWidth(page, 1440, "wide");
+  });
+  it("draws the review page with every kind not run for a draft never reviewed, and Reviews · Report · Agent at 375px", async () => {
+    await atWidth(page, 1440, "wide");
+    await page.evaluate(() => (location.hash = "#/drafts/notes/-/reviews"));
+    await page.waitForSelector('[data-screen="review"] [data-review-kind="agenda"][aria-current]');
+    const rows = await page.$$eval("[data-review-kind]", (found) => found.map((row) => row.textContent?.replace(/\s+/g, " ").trim()));
+    expect(rows).toHaveLength(8);
+    expect(rows.every((row) => row?.endsWith("not run"))).toBe(true);
+    expect(await textOf(page, '[data-pane="report"] code', "chitragupta.review agenda")).toBe("python -m chitragupta.review agenda content/drafts/notes.md");
+    await atWidth(page, 375, "narrow");
+    const tabs = await page.$$eval('[aria-label="Screens"] [role="tab"]', (found) => found.map((tab) => tab.textContent?.trim()));
+    expect(tabs).toEqual(["Reviews", "Report", "Agent"]);
     expect(await hasHorizontalScroll(page)).toBe(false);
     await atWidth(page, 1440, "wide");
   });
