@@ -77,7 +77,7 @@
       "choices": null,
       "default": false,
       "default_from": null,
-      "help": "Every topic label with how many members are kept, rejected or unused"
+      "help": "Every topic label with how many members are kept or cited, rejected or unused"
     },
     {
       "dest": "limit",
