@@ -50,7 +50,12 @@ _DOUBLE_MARKS = '"\u201c\u201d'
 # the quotation. Indented continuations and capitalised wraps continue.
 # Cost: a margin wrap like "as follows: ..." reads as a field; quotes are
 # one line, and on the owner's 122 quotes this cut none.
-_OTHER_FIELD = re.compile(r"^(?:- )?[a-z][a-z0-9_-]*(?: [a-z0-9_-]+){0,2}:(?:\s|$)", re.MULTILINE)
+# A `figures (<section>):` line also ends the value above: its section
+# heading may hold any characters, so it cannot match the shape above.
+_OTHER_FIELD = re.compile(
+    r"^(?:- )?(?:[a-z][a-z0-9_-]*(?: [a-z0-9_-]+){0,2}:(?:\s|$)|figures \()", re.MULTILINE
+)
+_FIGURES = re.compile(r"^-?\s*figures \((?P<rest>.*?)\r?$", re.MULTILINE)
 
 
 def _values(block: str) -> list[tuple[str, str]]:
@@ -114,6 +119,22 @@ def quotes(block: str) -> list[str]:
         quote = normalise_quote(value) if name == "quote" else ""
         if quote and quote not in found:
             found.append(quote)
+    return found
+
+
+def figure_fields(block: str) -> list[tuple[str, str]]:
+    """`(section, cite)` for each cite on a `- figures (<section>): ...`
+    line, in file order. The section ends at the last `): ` before the
+    first cite, so a heading holding `(` `)` or `:` stays whole."""
+    found = []
+    for match in _FIGURES.finditer(block):
+        rest = match.group("rest")
+        first = rest.find("[@")
+        end = rest.rfind("): ", 0, first) if first > 0 else -1
+        if end < 0:
+            continue
+        section = rest[:end].strip()
+        found.extend((section, cite.strip()) for cite in rest[end + 3 :].split(";") if "[@" in cite)
     return found
 
 
