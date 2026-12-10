@@ -155,9 +155,9 @@ def _contested_rows(con: sqlite3.Connection, limit: int, known: set[str] | None)
     keys = [
         r["citekey"]
         for r in con.execute(
-            "SELECT k.citekey FROM judgements k JOIN judgements r ON r.citekey = k.citekey"
-            " AND k.verdict = 'kept' AND r.verdict = 'rejected' AND r.draft <> k.draft"
-            " GROUP BY k.citekey ORDER BY k.citekey LIMIT ?",
+            "SELECT citekey FROM judgements GROUP BY citekey"
+            " HAVING SUM(verdict = 'kept') > 0 AND SUM(verdict = 'rejected') > 0"
+            " ORDER BY citekey LIMIT ?",
             (limit,),
         )
     ]
@@ -178,6 +178,7 @@ def _contested_rows(con: sqlite3.Connection, limit: int, known: set[str] | None)
                 "citekey": key,
                 "in_ledger": _flag(known, key),
                 "drafts": sorted({r["draft"] for r in kept} | {r["draft"] for r in rejected}),
+                "across_drafts": {r["draft"] for r in kept} != {r["draft"] for r in rejected},
                 "kept": [dict(r) for r in kept],
                 "rejected": [dict(r) for r in rejected],
             }

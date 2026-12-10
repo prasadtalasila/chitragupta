@@ -28,10 +28,14 @@ def test_contested_view_needs_two_verdicts(project):
     assert len(row["rejected"]) == 2
     assert all(r["reason"] for r in row["rejected"])
     assert row["kept"]
+    assert row["across_drafts"] is True
 
 
-def test_contested_empty_without_a_second_draft(project):
-    assert build_dossier_discover(contested=True)["rows"] == []
+def test_contested_within_one_draft(project):
+    got = build_dossier_discover(contested=True)
+    row = next(r for r in got["rows"] if r["citekey"] == INTEROP)
+    assert row["across_drafts"] is False
+    assert row["drafts"] == ["dt-overview/survey"]
 
 
 def test_draft_partial_path(project):
