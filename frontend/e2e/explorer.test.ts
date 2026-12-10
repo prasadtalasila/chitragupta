@@ -1,7 +1,7 @@
 import type { HTTPRequest, Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, launch, seriousViolations, textOf } from "./harness";
+import { type App, atWidth, launch, reseed, seriousViolations, textOf } from "./harness";
 
 const KEYS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const SYNC = "sample_dt_sync_2023";
@@ -169,5 +169,22 @@ describe("the corpus explorer and quick-find, on the sample project's papers", (
     await page.keyboard.press("ArrowDown");
     expect(await seriousViolations(page)).toEqual([]);
     await page.keyboard.press("Escape");
+  });
+
+  it.each([[1440, "wide"], [1024, "medium"]] as const)("the Collection select stays inside the results column at %ipx", async (width, tier) => {
+    reseed(app.project, ["--collection-name", "twins", "A collection name long enough to cross the results column ".repeat(4).slice(0, 200)]);
+    await atWidth(page, width, tier);
+    await visit(page, "#/corpus/search", "corpus");
+    await page.reload();
+    await page.waitForFunction((grid) => {
+      const option = document.querySelector('[data-split-first] option[value="twins"]');
+      return document.querySelector(`${grid} [role="row"]`) && (option?.textContent?.length ?? 0) > 200;
+    }, {}, GRID);
+    const [right, edge] = await page.$eval("[data-split-first]", (pane): [number, number] => [
+      pane.querySelector('option[value="twins"]')!.closest("select")!.getBoundingClientRect().right,
+      pane.getBoundingClientRect().right,
+    ]);
+    expect(right).toBeLessThanOrEqual(edge);
+    await atWidth(page, 1440, "wide");
   });
 });

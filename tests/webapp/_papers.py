@@ -96,6 +96,15 @@ def write_collections():
         con.close()
 
 
+def name_collection(slug, name):
+    con = ledger.connect()
+    try:
+        ledger_tables.replace_collection_names(con, {**COLLECTION_NAMES, slug: name})
+        con.commit()
+    finally:
+        con.close()
+
+
 def write_long(key):
     filler = LONG[:147]
     records = [
