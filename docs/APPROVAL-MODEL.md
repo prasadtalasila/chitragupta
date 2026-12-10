@@ -221,16 +221,19 @@ line gets:
   answers it before reading anything else. Any other word on the line,
   a path or another option, gives the line the verdict it had without
   `--help`; an always-denied command stays denied.
-- **allow**, under every scope, for a line that would be *allow*
-  without one trailer: a `2>&1`, a `| head` or `| tail` with
-  `-n <number>`, `-<number>` or nothing, or both in that order
-  (`python -P -m chitragupta.draft retrieve search "x" 2>&1 | head
-  -60`). Anything else after it, a redirect to a file, a second pipe or
-  another program, leaves the line not plain. A line that asks or is
-  denied without the trailer is not plain with it.
-- **allow**, under every scope, for Claude Code's `Agent`, `TodoWrite`,
-  `Skill` and `AskUserQuestion` tools, as `known_tool`. A question only
-  asks the person; asking leave to ask it would be one card too many.
+- **allow** for a read that would be *allow* without one trailer: a
+  `2>&1`, a `| head` or `| tail` with `-n <number>`, `-<number>` or
+  nothing, or both in that order (`python -P -m chitragupta.draft
+  retrieve search "x" 2>&1 | head -60`). Only a plain read line or a
+  read row carrying no write flag counts: a write the pipe cuts short
+  would still exit 0, so `draft render ... | head` stays not plain
+  under a draft scope. Anything else after it, a redirect to a file, a
+  second pipe or another program, leaves the line not plain, as does a
+  trailer on a line that asks or is denied without it.
+- **allow**, under every scope, for Claude Code's `Agent`, `TodoWrite`
+  and `Skill` tools, as `known_tool`. `AskUserQuestion` is allowed only
+  by the terminal hook, where Claude Code shows the question itself; the
+  webapp does not show it, so there it asks as an unknown tool.
 - **deny** for [the always-denied list](#the-always-denied-list),
   under any scope.
 - **ask** for the rest: another chitragupta command or mode, the
@@ -327,25 +330,30 @@ path:
 
 Each word reads alike in a POSIX shell, zsh and PowerShell: bare
 (letters, digits, `.`, `_`, `/`, `-`), or wholly in single or double
-quotes holding printable ASCII without a quote, backtick or `$`, and a
+quotes holding printable ASCII without a quote or backtick, and a
 backslash only in `\|`, `\(`, `\)` or `\.` (`grep -n "a\|b"`), which
-all three shells pass as written. A path holds no glob character,
+all three shells pass as written. A `$` counts only in single quotes
+(`grep -n 'a$'`), where all three keep it literal. A path holds no glob character,
 comma, tilde, backslash or non-ASCII letter; an absolute Windows path
 never counts. Anything else (`sed -i`, `wc`, an option after a path, a
-combined `-in`, no path) asks as another program's line. A `$` in a
-pattern is refused before this rule, as an expansion.
+combined `-in`, no path) asks as another program's line. A `$` in
+double quotes or unquoted is refused before this rule, as an expansion,
+and so is any `$` on a recursive search or a line with a trailer.
 
 **A search is a read only inside the search roots.** An `ls` with `R`
-among its letters, or a `grep` with `-r` or `-R`, that is otherwise a
-plain read line is *allow* when every path it names is inside
+among its letters, or a `grep` with `-r` or `-R` alone or bundled with
+letters of `rRnilcwF` (`-rn`, `-rnw`), that is otherwise a plain read
+line is *allow* when every path it names is inside
 `content/` or a skill directory and the tree under each, walked with
 hidden names and links, stays inside the project, holds no secret file
 and no file with a second hard link, and has at most 10,000 entries.
 Any other recursive search asks once only, as a read outside the
-roots: `rg`, `rgrep`, `grep -rn` and any other combined or long
-recursive option, a `grep` naming a directory, a search from the root
+roots: `rg`, `rgrep`, a bundle with any other letter (`grep -rnE`) or a
+long recursive option, a `grep` naming a directory, a search from the root
 or `docs/`, and one whose tree follows a link out of the project. A
-search that reaches a private directory is refused, as below.
+search that reaches a private directory is refused, as below. The tree
+is walked when the line is judged: a tree changed between judging and
+running is not checked again.
 
 ### The draft scope's rows
 

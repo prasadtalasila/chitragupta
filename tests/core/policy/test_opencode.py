@@ -852,7 +852,7 @@ def test_a_search_of_the_cwd_after_any_move_or_through_an_expansion_denies(perso
     "line",
     [
         "rg x content/drafts",
-        "grep -rn x content/drafts",
+        "grep -rnE x content/drafts",
         "find content",
         "grep -r -e x",
         "grep -r -e x -e y",

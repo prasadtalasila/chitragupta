@@ -11,10 +11,13 @@ from pathlib import Path
 from typing import Literal
 
 from chitragupta.core.policy import decide, lines, rows, scope, terminal_paths
-from chitragupta.core.policy.actions import Action, Command, Decision, Layout, WriteFile
+from chitragupta.core.policy.actions import Action, Command, Decision, Layout, Tool, WriteFile
 from chitragupta.core.policy.several import decide_all
 
 WEBAPP_DIR_PREFIX = "chitragupta-webapp-"
+# Claude Code shows the question to the person itself; the webapp has no
+# view of it, so there it asks as any unknown tool does.
+QUESTION = Tool("AskUserQuestion")
 _SCOPE_FILE = re.compile(r"scope-[0-9a-f]{16}")
 _SIGN_OFFS = tuple(row.verb.split(" ", 1)[1] for row in rows.ROWS if row.sign_off)
 _UNQUOTED = str.maketrans("", "", "'\"\\")
@@ -187,6 +190,8 @@ def answer(
 ) -> Answer:
     # In a webapp session only a deny: its own channel asks and takes sign-offs.
     file = in_webapp(environ)
+    if file is None and harness == "claude" and list(actions) == [QUESTION]:
+        return Answer("allow", "", reason="known_tool")
     current = scope.TERMINAL if file is None else scope.parse(_scope_text(file), file)
     decided = decide_all(actions, current, layout)
     if decided.verdict == "deny":

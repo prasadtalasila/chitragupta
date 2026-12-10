@@ -39,7 +39,7 @@ DENIED_VERBS = frozenset({"sync", "enrich", "init", "install", "webapp"})
 DENIED_PAIRS = frozenset({("corpus", "sync")})
 DENIED_LEAVES = frozenset(tuple(row.verb.split()) for row in rows.ROWS if row.refused)
 
-KNOWN_TOOLS = frozenset({"Agent", "TodoWrite", "Skill", "AskUserQuestion"})
+KNOWN_TOOLS = frozenset({"Agent", "TodoWrite", "Skill"})
 AGENT_HOMES = (".claude", ".codex", ".agents", ".opencode")
 
 
@@ -185,7 +185,7 @@ def _refused(line: str, layout: Layout) -> Decision | None:
         return _deny("network")
     if _always_denied(line):
         return _deny("always_denied")
-    blocked = reach.blocked_word(line, layout)
+    blocked = reach.blocked_word(lines.literal_dollars(line), layout)
     if blocked is not None:
         return _deny(*blocked)
     if _searched(line, layout) == "outside":
@@ -219,14 +219,28 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
     return _write_flags(_entry(rows.base_row(call.verb), call), call)
 
 
-# Judged as the plain line before the trailer, and only an allow carries
-# over: an ask's grant would cover the line without what it pipes into.
+# Judged as the plain line before the trailer, and only a read's allow
+# carries over: an ask's grant would cover the line without what it pipes
+# into, and a write cut short by the pipe would still exit 0.
 def _trailed(line: str, scope: Scope, layout: Layout) -> Decision:
     bare = lines.untrailed(line)
-    if bare is None or lines.command(bare) is None:
+    words = None if bare is None else lines.command(bare)
+    if bare is None or words is None:
         return _ask("not_plain")
     decided = _command(bare, scope, layout)
-    return decided if decided.verdict == "allow" else _ask("not_plain")
+    if decided.verdict == "allow" and not _writes(words):
+        return decided
+    return _ask("not_plain")
+
+
+def _writes(words: tuple[str, ...]) -> bool:
+    entry = lines.entry(words)
+    if entry is None:
+        return False
+    verb = rows.ENTRIES[entry]
+    flags = [flag for row in rows.rows_of(verb) for flag in row.flags]
+    carried = any(lines.abbreviates(word, flag) for flag in flags for word in words[len(entry) :])
+    return carried or not rows.base_row(verb).read
 
 
 # A recursive read line allows only where every start's whole tree, walked

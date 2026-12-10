@@ -218,11 +218,13 @@ def entry(words: tuple[str, ...]) -> tuple[str, ...] | None:
 # A shell read line is spelled so that a POSIX shell, PowerShell and shlex
 # agree on every word: bare words of these characters, or wholly quoted
 # ones holding no quote, backtick, dollar or non-ASCII, and a backslash
-# only before `|`, `(`, `)` or `.`, which all three keep as written. A path
-# word also holds no glob, comma, tilde or backslash.
+# only before `|`, `(`, `)` or `.`, which all three keep as written; a
+# dollar only in single quotes, where all three keep it too. A path word
+# also holds no glob, comma, tilde, dollar or backslash.
 _BARE = r"[A-Za-z0-9._/-]+"
 _TEXT = r"(?:[^'\"\\`$\x00-\x1f\x7f-\U0010ffff]|\\[|().])*"
-_WORD = re.compile(rf"{_BARE}|'{_TEXT}'|\"{_TEXT}\"")
+_SINGLE = r"(?:[^'\"\\`\x00-\x1f\x7f-\U0010ffff]|\\[|().])*"
+_WORD = re.compile(rf"{_BARE}|'{_SINGLE}'|\"{_TEXT}\"")
 _SPELLED = re.compile(rf"[ \t]*(?:{_WORD.pattern})(?:[ \t]+(?:{_WORD.pattern}))*[ \t]*")
 _PATH = re.compile(r"[A-Za-z0-9._/ -]+")
 _NUMBER = re.compile(r"[0-9]+")
@@ -243,7 +245,9 @@ _READERS: dict[str, tuple[frozenset[str], dict[str, re.Pattern[str]]]] = {
 }
 
 # Letters a program takes bundled in one word, as `ls -laR`.
-_BUNDLED = {"ls": frozenset("la1thSrdFR")}
+# A grep bundle must recurse, so `-in` stays refused as before.
+_BUNDLED = {"ls": frozenset("la1thSrdFR"), "grep": frozenset("rRnilcwF")}
+_MUST_BUNDLE = {"grep": frozenset("rR")}
 _GREPS = frozenset({"grep", "egrep", "fgrep"})
 _RECURSIVE = ("--recursive", "--dereference-recursive", "--directories")
 
@@ -258,7 +262,8 @@ def _spelled(line: str) -> list[str] | None:
 
 def _bundled(program: str, option: str) -> bool:
     letters = set(option[1:])
-    return bool(letters) and letters <= _BUNDLED.get(program, frozenset())
+    needed = _MUST_BUNDLE.get(program, letters)
+    return bool(letters & needed) and letters <= _BUNDLED.get(program, frozenset())
 
 
 # Options come first and alone, so a shell that stops at the first operand
@@ -327,3 +332,16 @@ def untrailed(line: str) -> str | None:
     if found is None or not (found["redirect"] or found["pipe"]) or not found["line"].strip():
         return None
     return found["line"]
+
+
+_QUOTED = re.compile(r"'[^']*'")
+
+
+# Only on a plain read line, where every quoted word is whole and no path
+# holds a `$`: there a single-quoted `$` is literal to every shell.
+def literal_dollars(line: str) -> str:
+    """The line with each `$` in a single-quoted word dropped when it is a
+    plain read line, for the expansion rule; else the line as given."""
+    if read_line(line) is None:
+        return line
+    return _QUOTED.sub(lambda quoted: quoted[0].replace("$", ""), line)

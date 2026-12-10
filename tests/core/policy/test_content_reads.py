@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy import lines, opencode, reach
+from chitragupta.core.policy import lines, opencode, reach, terminal
 from chitragupta.core.policy.actions import Command, Tool
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.several import decide_all
@@ -65,6 +65,11 @@ ROWS = [
     "grep -r x content/drafts",
     "grep -R -n x content/drafts .claude/skills",
     "grep -r -e x content",
+    "grep -rn x content/drafts",
+    "grep -ri x content/drafts",
+    "grep -rl x content/drafts",
+    "grep -rnw x content/drafts",
+    "grep -n 'a$' content/drafts/rag/survey.md",
 ]
 
 
@@ -87,6 +92,40 @@ def test_a_safe_read_inside_content_allows(tree, scope, line):
 )
 def test_a_listed_command_with_a_trailer_allows_as_listed(tree, scope, line):
     assert _line(line, tree, scope) == ("allow", "listed")
+
+
+def test_a_listed_read_with_a_trailer_allows_under_the_read_scope(tree):
+    line = "python -m chitragupta.draft retrieve search x | head"
+    assert _line(line, tree) == ("allow", "listed")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"python -m chitragupta.draft dossier init {DRAFT} 2>&1 | head -3",
+        f"python -m chitragupta.draft render {DRAFT} | head",
+        f"python -m chitragupta.draft retrieve search x --log {DRAFT} | head -1",
+    ],
+)
+def test_an_allowed_write_with_a_trailer_asks_as_not_plain(tree, line):
+    assert _line(line, tree, Scope(DRAFT)) == ("ask", "not_plain")
+    assert _line(line.split(" |")[0].removesuffix(" 2>&1"), tree, Scope(DRAFT))[0] == "allow"
+
+
+@pytest.mark.parametrize(
+    "line, shape",
+    [
+        ('grep -n "a$" content/a.md', ("deny", "expansion")),
+        ('grep -n "$(x)" content/a.md', ("deny", "moved")),
+        ("grep -n a$ content/a.md", ("deny", "expansion")),
+        ("grep -rnE x content", ("ask", "read_outside")),
+        ("grep -rnP x content", ("ask", "read_outside")),
+        ("grep -in x content/a.md", ("ask", "other_program")),
+        ("grep -rn x docs", ("ask", "read_outside")),
+    ],
+)
+def test_the_shapes_beside_a_dollar_and_a_grep_bundle_keep_their_verdict(tree, line, shape):
+    assert _line(line, tree) == shape
 
 
 @pytest.mark.parametrize(
@@ -159,7 +198,7 @@ def test_a_trailer_never_turns_a_deny_into_anything_else(tree):
         "grep -r x .",
         "grep -r x",
         "ls -R",
-        "grep -rn x content/drafts",
+        "grep -rx x content/drafts",
         "grep --recursive x content/drafts",
         "ls -R --color content",
         "grep -r x content/drafts -n",
@@ -235,6 +274,8 @@ def test_a_widened_shape_still_refuses_its_neighbours(tree, line):
     "line, read",
     [
         ("ls -la a", ("ls", ("a",))),
+        ("grep -rnw x a", ("grep", ("a",))),
+        ("grep -n 'a$' a", ("grep", ("a",))),
         ("ls -lR a b", ("ls", ("a", "b"))),
         ('grep -n "a\\|b" a', ("grep", ("a",))),
         ("grep -r -n x a", ("grep", ("a",))),
@@ -265,5 +306,13 @@ def test_untrailed_strips_one_trailer(line, bare):
 
 
 @pytest.mark.parametrize("scope", [*SCOPES, TERMINAL])
-def test_ask_user_question_is_a_known_tool(layout, scope):
-    assert _shape(decide(Tool("AskUserQuestion"), scope, layout)) == ("allow", "known_tool")
+def test_ask_user_question_still_asks_in_the_shared_decide(layout, scope):
+    assert _shape(decide(Tool("AskUserQuestion"), scope, layout)) == ("ask", "unknown_tool")
+
+
+def test_ask_user_question_allows_only_from_claude_in_the_terminal(layout):
+    question = [Tool("AskUserQuestion")]
+    found = terminal.answer(question, "claude", {}, layout)
+    assert (found.verdict, found.reason) == ("allow", "known_tool")
+    assert terminal.answer([*question, Tool("X")], "claude", {}, layout).verdict == "ask"
+    assert terminal.answer(question, "opencode", {}, layout).verdict == "pass"

@@ -760,7 +760,7 @@ printed for them:
   plugin and the server both refuse writes to the root's
   `opencode.json` and `opencode.jsonc`, whatever is answered.
 - **Some harmless searches are refused.** A recursive search inside
-  the project (`rg x content`, `grep -rn x content/drafts`, `find
+  the project (`rg x content`, `grep -rnE x content/drafts`, `find
   content`) asks for one call only, since nothing private is under the
   root; only a plain `ls -R` or `grep -r` over `content/` or a skill
   directory whose tree stays in the project is allowed. The approval

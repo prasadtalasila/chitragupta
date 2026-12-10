@@ -489,6 +489,12 @@ def test_opencode_task_is_refused_in_a_webapp_session(project, tmp_path, monkeyp
     assert json.loads(out) == {"deny": True, "message": opencode_calls.NO_SUBAGENT}
 
 
+def test_claude_question_passes_in_a_webapp_session(project, tmp_path, monkeypatch, capsys):
+    webapp_session(tmp_path, monkeypatch)
+    payload = {"tool_name": "AskUserQuestion", "tool_input": {"questions": []}}
+    assert run(monkeypatch, capsys, "claude", payload) == (0, "", "")
+
+
 SKILL = {"tool": "skill", "args": {"name": "customize-opencode"}}
 PATCH = {"tool": "apply_patch", "args": {"patchText": "garbage"}}
 
