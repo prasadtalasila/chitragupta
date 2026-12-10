@@ -5,7 +5,7 @@ import { GENRES } from "@/landing/genres";
 import { FAILING, FAILING_TITLE, PASSING, PASSING_TITLE } from "./draft-dom";
 import { unmountAll, stubResizeObserver } from "./helpers";
 import { BOOKS, driftAnswer } from "./landing-data";
-import { button, choose, expectNoNumberedReference, landingAt, settle, stubLanding, tab, text, treeItem, treeLabels } from "./landing-dom";
+import { button, expectNoNumberedReference, landingAt, settle, stubLanding, tab, text, treeItem, treeLabels } from "./landing-dom";
 
 let observer: ReturnType<typeof stubResizeObserver>;
 
@@ -33,7 +33,7 @@ describe("the landing at 1440px", () => {
     expect(treeItem(PASSING_TITLE).getAttribute("title")).toBe(PASSING);
     expect(treeItem("Digital Twin Basics").textContent).toContain("signed");
     expect(treeItem(PASSING_TITLE).classList.contains("min-h-11")).toBe(false);
-    expect(text()).not.toContain("gone");
+    expect(document.querySelector('[role="tree"]')?.textContent).not.toContain("gone");
     expectNoNumberedReference();
   });
 
@@ -96,7 +96,7 @@ describe("the landing at 1440px", () => {
     treeItem(FAILING_TITLE).click();
     await settle();
     button("Agent").click();
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/draft/${FAILING}`));
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/drafts/dt-overview/survey"));
     const posted = (fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope");
     expect(posted).toHaveLength(1);
     expect(JSON.parse((posted[0]![1] as RequestInit).body as string)).toMatchObject({ draft: FAILING });
@@ -111,7 +111,7 @@ describe("the landing at 1440px", () => {
     expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toContain("another tab");
     expect(router.currentRoute.value.path).toBe("/");
     button("Read").click();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(`/draft/${PASSING}?mode=read`));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/drafts/twin-basics/ch-staleness?mode=read"));
     expect((fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope")).toHaveLength(1);
   });
 
@@ -120,55 +120,58 @@ describe("the landing at 1440px", () => {
     treeItem(PASSING_TITLE).click();
     await settle();
     button("Edit").click();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(`/draft/${PASSING}?mode=edit`));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/drafts/twin-basics/ch-staleness?mode=edit"));
     await vi.waitFor(() => expect(document.querySelector("[data-edit-side] [data-editor]")).not.toBeNull());
     expect((fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope")).toHaveLength(0);
   });
 
-  it("lists each dossier's drift, a missing draft and an unreadable corpus", async () => {
-    await landing();
-    await choose("Dossiers");
-    const rows = [...document.querySelectorAll('[aria-label="Dossiers"] li')].map((row) => [...row.children].map((part) => part.textContent?.trim()).join(" "));
-    expect(rows).toEqual([
-      "ch-staleness No drift",
-      "survey 1 missing citekey, 1 renamed citekey, 1 unresolved collection, 2 candidates",
-      "gone (draft missing) 1 missing citekey",
-      "offline Drift unavailable",
-    ]);
-    expectNoNumberedReference();
-  });
-
-  it("says the Reviews tab is not yet available, with no count", async () => {
-    await landing();
-    await choose("Reviews");
-    expect(tab("Reviews").textContent?.trim()).toBe("Reviews");
-    expect(document.querySelector('[role="tabpanel"]:not([hidden])')?.textContent?.trim()).toBe("Not yet available in the webapp.");
-  });
-
   it.each([
-    ["never", "Loading the drafts…", "Checking every dossier for drift…"],
-    [500, "The list could not load (500: boom).", "The list could not load (500: boom)."],
-    ["offline", "This cannot load while the server is not answering.", "This cannot load while the server is not answering."],
-  ] as const)("shows each tab's own state for a %s answer, and Try again asks once more", async (answered, drafts, dossiers) => {
-    const { fetcher } = await landing(1440, { list: answered, drift: answered });
-    expect(text()).toContain(drafts);
-    await choose("Dossiers");
-    expect(text()).toContain(dossiers);
+    ["never", "Loading the drafts…"],
+    [500, "The list could not load (500: boom)."],
+    ["offline", "This cannot load while the server is not answering."],
+  ] as const)("shows the list's own state for a %s answer, and Try again asks once more", async (answered, said) => {
+    const { fetcher } = await landing(1440, { list: answered });
+    expect(text()).toContain(said);
     expectNoNumberedReference();
     if (answered === "never") return;
     const asked = fetcher.mock.calls.length;
     button("Try again").click();
-    await choose("Drafts");
-    button("Try again").click();
     await settle();
-    expect(fetcher.mock.calls.length).toBe(asked + 3);
+    expect(fetcher.mock.calls.length).toBe(asked + 2);
   });
 
   it("says there are no drafts and no dossiers yet", async () => {
     await landing(1440, { list: { dossiers: [], verb: "draft dossier list", command: "x", version: "1", dossiers_dir: "d", relpath: "d", notes: [] }, drift: driftAnswer([]), books: { ...BOOKS, books: [] } });
     expect(text()).toContain("No drafts yet. Start one from a card.");
-    await choose("Dossiers");
-    expect(text()).toContain("No dossiers yet. Start one from a card.");
+    expect(tab("Dossiers")).toBeUndefined();
+  });
+});
+
+describe("a genre named in the address", () => {
+  it.each([1440, 375])("opens only that genre's group at %ipx", async (width) => {
+    await landingAt(observer, width, {}, "/?genre=tutorial");
+    expect(treeItem("Tutorial").getAttribute("aria-expanded")).toBe("true");
+    expect(treeItem("Book").getAttribute("aria-expanded")).toBe("false");
+    expect(treeItem("No genre recorded").getAttribute("aria-expanded")).toBe("false");
+    expect(treeItem(PASSING_TITLE)).not.toBeUndefined();
+  });
+
+  it("opens the genre a later link names, folding the others", async () => {
+    const { router } = await landing();
+    expect(treeItem("No genre recorded").getAttribute("aria-expanded")).toBe("true");
+    await router.push("/?genre=tutorial");
+    await settle();
+    expect(treeItem("Tutorial").getAttribute("aria-expanded")).toBe("true");
+    expect(treeItem("No genre recorded").getAttribute("aria-expanded")).toBe("false");
+    await router.push("/");
+    await settle();
+    expect(treeItem("No genre recorded").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("opens every group as before when the genre has no drafts", async () => {
+    await landingAt(observer, 1440, {}, "/?genre=thesis");
+    expect(treeItem("Tutorial").getAttribute("aria-expanded")).toBe("true");
+    expect(treeItem("No genre recorded").getAttribute("aria-expanded")).toBe("true");
   });
 });
 

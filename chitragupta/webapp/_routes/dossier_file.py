@@ -1,9 +1,10 @@
-"""One of the human's own dossier files, read and saved like the draft's
-text: refused when it moved since it was read or while the agent bound to
-the draft has a turn running, snapshotted first when the bytes on disk are
-not the ones this server last saved, never gated and never created."""
+"""A dossier's files, listed and read; the human's own four saved like the
+draft's text: refused when it moved since it was read or while the agent
+bound to the draft has a turn running, snapshotted first when the bytes on
+disk are not the ones this server last saved, never gated and never created."""
 
 import hashlib
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Literal, TypedDict
 
@@ -12,7 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import StringConstraints
 
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.refusals import Conflict, NotFound
 from chitragupta.webapp import _executor
@@ -31,6 +32,29 @@ CREATED_BY = {
     "steering.md": NEW_DRAFT,
 }
 Name = Literal["scope.md", "outline.md", "sections.md", "steering.md"]
+# Every file a dossier page shows, in its order; the pipeline writes those outside `Name`.
+ORDER = (
+    "scope.md",
+    "sections.md",
+    "outline.md",
+    "evidence.md",
+    "rejected.md",
+    "retrieval.md",
+    "steering.md",
+    "revisions.md",
+    "README.md",
+)
+Readable = Literal[
+    "scope.md",
+    "sections.md",
+    "outline.md",
+    "evidence.md",
+    "rejected.md",
+    "retrieval.md",
+    "steering.md",
+    "revisions.md",
+    "README.md",
+]
 MOVED = "This file changed on disk since you opened it, perhaps by the agent or in a terminal."
 
 
@@ -39,6 +63,20 @@ class DossierFile(TypedDict):
     name: str
     text: str
     expect: str
+    editable: bool
+
+
+class DossierFileEntry(TypedDict):
+    name: str
+    editable: bool
+    # The file's mtime, ISO 8601 UTC.
+    modified: str
+
+
+class DossierFiles(TypedDict):
+    draft: str
+    dossier: str
+    files: list[DossierFileEntry]
 
 
 class DossierSaved(TypedDict):
@@ -61,14 +99,38 @@ def _located(draft: str, name: str) -> tuple[str, Path]:
     path = confined((dossier_dir(Path(found)) / name).as_posix(), "name", DOSSIERS)
     unlinked(path, "name")
     if not Path(path).is_file():
-        raise NotFound(f"`{name}` does not exist yet. {CREATED_BY[name]} creates it.")
+        made = CREATED_BY.get(name, "The pipeline")
+        raise NotFound(f"`{name}` does not exist yet. {made} creates it.")
     return found, Path(path)
 
 
 def _read(draft: str, name: str) -> DossierFile:
     _, path = _located(draft, name)
     text = path.read_text(encoding="utf-8")
-    return DossierFile(draft=draft, name=name, text=text, expect=fingerprint([path]))
+    editable = name in CREATED_BY
+    return DossierFile(
+        draft=draft, name=name, text=text, expect=fingerprint([path]), editable=editable
+    )
+
+
+def _modified(path: Path) -> str:
+    when = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
+    return when.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _list(draft: str) -> DossierFiles:
+    found = confined(draft, "draft", DRAFTS)
+    folder = confined(dossier_dir(Path(found)).as_posix(), "draft", DOSSIERS)
+    unlinked(folder, "draft")
+    if not Path(folder).is_dir():
+        raise NotFound("This draft has no dossier.")
+    paths = [Path(folder) / name for name in ORDER]
+    files = [
+        DossierFileEntry(name=path.name, editable=path.name in CREATED_BY, modified=_modified(path))
+        for path in paths
+        if path.is_file() and not path.is_symlink()
+    ]
+    return DossierFiles(draft=draft, dossier=draft_relpath(Path(folder)), files=files)
 
 
 def _save(saved: dict, body: SaveBody, bound: bool) -> DossierSaved:
@@ -90,10 +152,19 @@ def _save(saved: dict, body: SaveBody, bound: bool) -> DossierSaved:
     )
 
 
+async def list_files(
+    request: Request, draft: Annotated[str, Query(min_length=1, max_length=MAX_PATH)]
+) -> JSONResponse:
+    refusal = refused(request, ("draft",), draft=draft)
+    if refusal:
+        return refusal
+    return JSONResponse(await _executor.call(request, _list, draft))
+
+
 async def read_file(
     request: Request,
     draft: Annotated[str, Query(min_length=1, max_length=MAX_PATH)],
-    name: Name,
+    name: Readable,
 ) -> JSONResponse:
     refusal = refused(request, ("draft", "name"), draft=draft)
     if refusal:
@@ -110,5 +181,6 @@ async def save_file(request: Request, body: SaveBody) -> JSONResponse:
 
 
 def add(app: FastAPI) -> None:
+    app.add_api_route("/api/draft/dossier/files", list_files, methods=["GET"], response_model=None)
     app.add_api_route("/api/draft/dossier/file", read_file, methods=["GET"], response_model=None)
     app.add_api_route("/api/draft/dossier/file", save_file, methods=["POST"], response_model=None)

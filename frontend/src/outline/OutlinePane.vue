@@ -3,8 +3,10 @@ import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 
 import { Button } from "@/components/ui/button";
+import { draftUrl, keyOf } from "@/lib/draftUrls";
 import { plural } from "@/paper/labels";
 import UnavailableButton from "@/shell/UnavailableButton.vue";
+import { useLandingStore } from "@/stores/landing";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 import DraftDocument from "@/workspace/DraftDocument.vue";
 import { type Mode, NEEDS_WIDTH } from "@/workspace/modes";
@@ -17,6 +19,7 @@ type View = "sections" | Mode;
 // `half`: the outline has half the pane, too little for its own Side by side.
 const props = defineProps<{ outline: Outline; half?: boolean }>();
 const ledger = useLedgerTitlesStore();
+const landing = useLandingStore();
 const view = ref<View>("sections");
 const mode = ref<Mode>("read");
 const opened = ref(false);
@@ -24,6 +27,7 @@ const shown = ref<InstanceType<typeof DraftDocument> | null>(null);
 
 const draft = computed(() => props.outline.draft.value);
 const payload = computed(() => props.outline.payload.value);
+const key = ref<string | null>(null);
 const VIEWS: readonly [View, string][] = [["sections", "Sections"], ["split", "⫼ Side by side"], ["read", "Read"], ["edit", "Edit"]];
 
 function show(next: View): void {
@@ -38,6 +42,13 @@ function outside(citekey: string): boolean {
 }
 
 onMounted(() => void ledger.load());
+watch(
+  draft,
+  async (found) => {
+    key.value = found ? await landing.lookup((entries) => keyOf(found, entries)) : null;
+  },
+  { immediate: true },
+);
 watch(draft, () => {
   view.value = "sections";
   opened.value = false;
@@ -68,7 +79,7 @@ watch(
     <p v-else-if="outline.problem.value" role="alert" class="text-sm">{{ outline.problem.value }}</p>
     <div v-else-if="outline.absent.value" data-outline-absent class="flex flex-col items-start gap-2 text-sm">
       <p>This draft has no outline.md yet.</p>
-      <Button as-child size="sm"><RouterLink :to="`/draft/${draft}?step=skeleton`">Write the outline in Prepare › Skeleton</RouterLink></Button>
+      <Button v-if="key" as-child size="sm"><RouterLink :to="{ path: draftUrl(key), query: { step: 'skeleton' } }">Write the outline in Prepare › Skeleton</RouterLink></Button>
     </div>
     <p v-else-if="!payload" role="status" class="text-sm">Loading the outline…</p>
     <div v-show="payload && view === 'sections'" class="min-h-0 flex-1 overflow-y-auto" data-outline-body>

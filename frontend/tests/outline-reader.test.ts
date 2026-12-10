@@ -73,7 +73,7 @@ describe("the reader beside an outline", () => {
     pick().click();
     await vi.waitFor(() => expect(sent(fetcher, "/api/draft/dossier/pick")).toHaveLength(1));
     expect(sent(fetcher, "/api/draft/dossier/pick")[0]).toMatchObject({ draft: SURVEY, heading: SECOND, citekey: OVERVIEW, passage: 1 });
-    await vi.waitFor(() => expect(useShellStore().toast).toEqual({ text: `Filed under §2 ${SECOND} in outline.md`, action: "Open outline", to: `/draft/${SURVEY}?step=outline` }));
+    await vi.waitFor(() => expect(useShellStore().toast).toEqual({ text: `Filed under §2 ${SECOND} in outline.md`, action: "Open outline", to: "/drafts/survey?step=outline" }));
   });
 
   it("shows no outline again when the draft is unchosen", async () => {

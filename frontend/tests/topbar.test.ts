@@ -37,20 +37,39 @@ beforeEach(() => {
 afterEach(unmountAll);
 
 describe("TopBar", () => {
-  it("shows the brand, the project and the version from the status", async () => {
+  it.each([1440, 375])("shows the name once, then the version, at %ipx", async (width) => {
     await mountWithApp(TopBar);
-    const connection = useConnectionStore();
-    connection.$patch({ project: "demo", version: "7.7.9" });
-    useLayoutStore().setWidth(1440);
-    await nextTick();
-    const header = document.querySelector("header") as HTMLElement;
+    useConnectionStore().$patch({ project: "demo", version: "7.7.9" });
+    useLayoutStore().setWidth(width);
     await settle();
-    expect(header.textContent).toContain("chitragupta");
-    expect(header.textContent).toContain("demo");
-    expect(header.textContent).toContain("7.7.9");
-    expect(header.textContent).not.toContain("reading only");
-    expect(header.querySelector("[role=status] .sr-only")).toBeNull();
-    expect(button("Theme: system")).toBeDefined();
+    const header = document.querySelector("header") as HTMLElement;
+    const text = (header.textContent ?? "").trim();
+    if (width === 1440) expect(text).toMatch(/^chitragupta\s*v7\.7\.9/);
+    else expect(text).toMatch(/^chitragupta/);
+    expect(text).not.toContain("demo");
+    expect(text.match(/chitragupta/g)).toHaveLength(1);
+    expect(text).not.toContain("reading only");
+    if (width === 1440) {
+      expect(header.querySelector("[role=status] .sr-only")).toBeNull();
+      expect(button("Theme: system")).toBeDefined();
+    }
+  });
+
+  it("shows a version that is not a number as it is", async () => {
+    await mountWithApp(TopBar);
+    useConnectionStore().$patch({ project: "demo", version: "unknown" });
+    useLayoutStore().setWidth(1440);
+    await settle();
+    expect((document.querySelector("header")?.textContent ?? "").trim()).toMatch(/^chitragupta\s*unknown/);
+  });
+
+  it.each([1440, 375])("keeps the folder name in the home link's title at %ipx", async (width) => {
+    await mountWithApp(TopBar);
+    useConnectionStore().$patch({ project: "demo", version: "7.7.9" });
+    useLayoutStore().setWidth(width);
+    await settle();
+    const home = document.querySelector('header a[href="#/"]') as HTMLAnchorElement;
+    expect(home.getAttribute("title")).toBe("Home · demo");
   });
 
   it("moves the theme into a menu sheet below 900px, loaded on first open", async () => {

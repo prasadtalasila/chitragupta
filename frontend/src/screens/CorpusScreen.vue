@@ -12,6 +12,7 @@ import SyncForm from "@/jobs/SyncForm.vue";
 import PaneSection from "@/panes/PaneSection.vue";
 import RunsView from "@/runs/RunsView.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
+import PaneCollapse from "@/shell/PaneCollapse.vue";
 import { useShellStore } from "@/stores/shell";
 import TopicsView from "@/topics/TopicsView.vue";
 
@@ -38,6 +39,7 @@ function openGroup(group: CorpusGroup): void {
   <ScreenLayout screen="corpus" side-title="Corpus">
     <template #side>
       <PaneSection pane="menu" title="Corpus">
+        <template #end><PaneCollapse pane="menu" class="ms-auto" /></template>
         <CorpusMenu :current="view" :only="only" @chosen="shell.corpusDrawerOpen = false" />
       </PaneSection>
     </template>

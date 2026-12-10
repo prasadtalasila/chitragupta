@@ -44,6 +44,17 @@ Each step runs the same command as a terminal, so the terminal twin's
 [What every report looks like](../REVIEW.md#-what-every-report-looks-like)
 applies unchanged.
 
+## 📋 The review page
+
+A draft's **Reviews** chip in Home's Continue tree, or the address
+`#/drafts/<key>/-/reviews`, opens its review page: one row per review
+kind (Agenda, Coverage, Provenance, Support, Synthesis, Uncited,
+Verbatim, Quotation), each with the age of its filed report or "not
+run". The agenda opens first once it has run. The chosen report shows
+read-only, since the next run of its aid rewrites it; **.json** shows
+its JSON sibling. A kind never run says so and names the command that
+files its report.
+
 ## 🗺 The agenda, as one worklist
 
 The agenda merges eight aids' filed reports into one ranked list.

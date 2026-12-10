@@ -58,9 +58,9 @@ export function stubLanding(): ReturnType<typeof stubResizeObserver> {
   return stubResizeObserver();
 }
 
-export async function landingAt(observer: ReturnType<typeof stubResizeObserver>, width = 1440, plan: Parameters<typeof landingServer>[0] = {}) {
+export async function landingAt(observer: ReturnType<typeof stubResizeObserver>, width = 1440, plan: Parameters<typeof landingServer>[0] = {}, at = "/") {
   const fetcher = landingServer(plan);
-  const mounted = await mountWithApp(AppShell, {}, "/");
+  const mounted = await mountWithApp(AppShell, {}, at);
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
   await settle();
   return { ...mounted, fetcher };

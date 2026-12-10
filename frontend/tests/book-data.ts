@@ -3,6 +3,7 @@ import { vi } from "vitest";
 import type { SpecPipelinePayload } from "@/api/generated/draft/spec/status";
 
 import { answer } from "./corpus-data";
+import { dossierList } from "./runs-data";
 import { FILED, GATE, stepsAnswer, stepsEntry } from "./steps-data";
 
 export const BOOK = "content/drafts/twin-basics";
@@ -67,6 +68,7 @@ export function bookServer(plan: BookPlan = {}) {
     if (path.startsWith("/api/draft/spec/show")) return answer(SHOW);
     if (path.includes("steps=true")) return answer(stepsAnswer(stepsEntry({ draft: UNIT_DRAFT })));
     if (path.startsWith("/api/draft/gate")) return answer(GATE);
+    if (path === "/api/draft/dossier/list") return answer(dossierList(["twin-basics/ch-staleness"]));
     if (path === "/api/agent/scope") return answer({ scope: "draft" });
     if (path === "/api/confirm") return answer(plan.confirm ?? CONFIRM);
     if (path === "/api/draft/spec/sign") return answer(SIGNED);

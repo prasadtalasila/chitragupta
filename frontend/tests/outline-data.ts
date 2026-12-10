@@ -69,7 +69,7 @@ export function outlineServer(plan: OutlinePlan = {}) {
     if (path.startsWith("/api/draft/retrieve/evidence")) {
       return plan.evidence ? plan.evidence() : answer({ verb: "draft retrieve evidence", command: "python -m chitragupta.draft retrieve evidence --json", version: "1", query: query.get("query"), citekey: query.get("citekey"), passages: ["One window.", "Two windows."], chars: 20, logged: null, log_error: null, notes: [] });
     }
-    if (path.startsWith("/api/draft/dossier/file?")) return plan.file ? plan.file() : answer({ draft: SURVEY, name: "outline.md", text: `# Survey\n\n## ${FIRST}\n`, expect: "e".repeat(64) });
+    if (path.startsWith("/api/draft/dossier/file?")) return plan.file ? plan.file() : answer({ draft: SURVEY, name: "outline.md", text: `# Survey\n\n## ${FIRST}\n`, expect: "e".repeat(64), editable: true });
     if (path === "/api/draft/dossier/file") return plan.save ? plan.save() : answer({ draft: SURVEY, name: "outline.md", expect: "f".repeat(64), snapshot: null, agent_bound: false });
     return new Promise(() => undefined);
   });

@@ -180,7 +180,7 @@ describe("another draft", () => {
       outline: () => (late ? new Promise((done) => waiting.push(done)) : answer(outlinePayload({ sections: [outlinePayload().sections[0]] }))),
     });
     const draft = ref(SURVEY);
-    await mountWithApp({ setup: () => () => h(OutlineSplit, { draft: draft.value, left: "paper" }) }, {}, `/draft/${SURVEY}?step=outline`);
+    await mountWithApp({ setup: () => () => h(OutlineSplit, { draft: draft.value, left: "paper" }) }, {}, `/drafts/survey?step=outline`);
     useLayoutStore().setWidth(1440);
     observer.resize(document.querySelector("[data-split]")!, 1000);
     await settle();

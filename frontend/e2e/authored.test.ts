@@ -108,7 +108,7 @@ describe("authored content, on a copy of the sample project", () => {
   });
 
   it("offers Prepare › Skeleton where the survey has no outline, and writes it through its confirmation", async () => {
-    await go(page, `#/draft/${SURVEY}?step=outline`, "[data-outline-absent]");
+    await go(page, `#/drafts/dt-overview/survey?step=outline`, "[data-outline-absent]");
     await page.click("[data-outline-absent] a");
     await page.waitForSelector('[data-step-view][data-step="skeleton"] [data-run-form] button[type=submit]');
     await page.click("[data-run-form] button[type=submit]");
@@ -120,7 +120,7 @@ describe("authored content, on a copy of the sample project", () => {
   });
 
   it("picks from Prepare › Outline into the cursor section at once: the file lands, the count rises, the console says it", async () => {
-    await go(page, `#/draft/${SURVEY}?step=outline&section=${encoded(SECOND)}`, "[data-section][aria-current]");
+    await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encoded(SECOND)}`, "[data-section][aria-current]");
     await chooseOverview(page);
     expect(await pickSays(page)).toEqual({ text: `Pick → ${SECOND}`, why: null });
     await page.click("article[data-passage][aria-current] [data-pick]");
@@ -137,7 +137,7 @@ describe("authored content, on a copy of the sample project", () => {
   it("searches Prepare › Retrieval's paragraphs with no dialog, files one at once, and adds the query to the outline after asking", async () => {
     const third = (await outline(page)).sections[2]!.heading;
     const hit = `[data-hit][data-citekey="${OVERVIEW}"]`;
-    await go(page, `#/draft/${SURVEY}?step=retrieval&section=${encoded(third)}`, "#retrieval-query");
+    await go(page, `#/drafts/dt-overview/survey?step=retrieval&section=${encoded(third)}`, "#retrieval-query");
     await page.$eval("#retrieval-query", (found) => ((found as HTMLInputElement).value = ""));
     await page.type("#retrieval-query", "digital twin simulation");
     await page.click("[data-retrieval-form] button[type=submit]");
@@ -163,10 +163,10 @@ describe("authored content, on a copy of the sample project", () => {
   it("discards outline edits kept from a step left unsaved, from the sections after asking, and Pick comes back", async () => {
     const file = join(app.project, "content", "dossiers", "dt-overview", "survey", "outline.md");
     const before = readFileSync(file, "utf8");
-    await go(page, `#/draft/${SURVEY}?step=outline&section=${encoded(SECOND)}`, "[data-section][aria-current]");
+    await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encoded(SECOND)}`, "[data-section][aria-current]");
     await editOutline(page, "Unsaved. ");
-    await go(page, `#/draft/${SURVEY}?step=skeleton`, '[data-step-view][data-step="skeleton"]');
-    await go(page, `#/draft/${SURVEY}?step=outline&section=${encoded(SECOND)}`, "[data-outline-body] [data-outline-unsaved]");
+    await go(page, `#/drafts/dt-overview/survey?step=skeleton`, '[data-step-view][data-step="skeleton"]');
+    await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encoded(SECOND)}`, "[data-outline-body] [data-outline-unsaved]");
     await chooseOverview(page);
     expect(await pickSays(page)).toEqual({ text: `Pick → ${SECOND}`, why: "true" });
     await tooltip(page, "Save or discard the outline first");
@@ -216,7 +216,7 @@ describe("authored content, on a copy of the sample project", () => {
       expect(await seriousViolations(page)).toEqual([]);
     }
     await atWidth(page, 1440, "wide");
-    await go(page, `#/draft/${SURVEY}?step=outline&section=${encoded(SECOND)}`, "[data-section][aria-current]");
+    await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encoded(SECOND)}`, "[data-section][aria-current]");
     expect(await seriousViolations(page)).toEqual([]);
   });
 
@@ -233,7 +233,7 @@ describe("authored content, on a copy of the sample project", () => {
   });
 
   it("asks before a snapshot, with focus on Cancel, and takes it only on its button", async () => {
-    await page.evaluate((draft) => (location.hash = `#/draft/${draft}?step=snapshot`), SURVEY);
+    await page.evaluate((draft) => (location.hash = `#/drafts/${draft}?step=snapshot`), "dt-overview/survey");
     await page.waitForSelector("[data-run-form] #command-field-label");
     const versions = join(app.project, "content", "dossiers", "dt-overview", "survey", "versions");
     const before = existsSync(versions) ? readdirSync(versions).length : 0;
@@ -251,7 +251,7 @@ describe("authored content, on a copy of the sample project", () => {
   });
 
   it("edits the draft in CodeMirror with no CSP refusal (E1), spell checking on (E4), and shows a failing gate's citekey at its line", async () => {
-    await page.evaluate((draft) => (location.hash = `#/draft/${draft}?step=content`), SURVEY);
+    await page.evaluate((draft) => (location.hash = `#/drafts/${draft}?step=content`), "dt-overview/survey");
     await page.waitForSelector('[role="toolbar"] [data-mode="edit"]');
     await page.click('[role="toolbar"] [data-mode="edit"]');
     await page.waitForSelector(".cm-content");

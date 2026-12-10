@@ -26,6 +26,9 @@ DOSSIER_TESTS = "tests/webapp/test_webapp_dossier_file.py::"
 DOSSIER_READ_PROOF = (
     DOSSIER_TESTS + "test_a_dossier_file_is_read_with_the_fingerprint_a_save_must_carry"
 )
+DOSSIER_LIST_PROOF = (
+    DOSSIER_TESTS + "test_a_dossiers_files_are_listed_in_order_the_humans_own_editable"
+)
 DOSSIER_SAVE_PROOF = DOSSIER_TESTS + "test_a_save_is_written_as_sent_and_snapshotted_first"
 FIGURE_PROOF = (
     "tests/webapp/test_webapp_draft_figure.py::test_an_image_beside_the_draft_is_served_as_its_type"
@@ -35,6 +38,12 @@ CONVERSATION = "the agent's conversation: what the agent runs meets the approval
 WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ("GET", "/api/status"): Only("SUPPORT", "the top bar's project name and version"),
     ("GET", "/api/output"): Only("SUPPORT", "downloads a file a write route produced"),
+    ("GET", "/api/review/files"): Only(
+        "SUPPORT", "the paths of a draft's review reports, which a terminal shows with ls"
+    ),
+    ("GET", "/api/review/index"): Only(
+        "SUPPORT", "how many review reports each draft has, which a terminal shows with ls"
+    ),
     ("GET", "/api/corpus/discover/graph"): Only(
         "SUPPORT", "the whole topic graph the topic view draws, which no CLI leaf prints"
     ),
@@ -63,6 +72,9 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
         "EDITOR",
         "a dossier file the human writes, which a terminal opens in an editor",
         DOSSIER_READ_PROOF,
+    ),
+    ("GET", "/api/draft/dossier/files"): Only(
+        "EDITOR", "a dossier's file list, which a terminal shows with ls", DOSSIER_LIST_PROOF
     ),
     ("POST", "/api/draft/dossier/file"): Only(
         "EDITOR", "a dossier file saved, as an editor saves it", DOSSIER_SAVE_PROOF

@@ -24,8 +24,8 @@ interface Scrolling {
 }
 type EditorApi = Scrolling & { goto(line: number): void; drop(): Promise<void> };
 
-// `name`: one of the dossier's own files; none is the draft.
-const props = defineProps<{ draft: string; name?: string | null; mode: Mode }>();
+// `name`: one of the dossier's own files; none is the draft. `readOnly`: a file the pipeline writes, never edited.
+const props = defineProps<{ draft: string; name?: string | null; mode: Mode; readOnly?: boolean }>();
 const emit = defineEmits<{ mode: [mode: Mode]; saved: [gate: GatePayload | null]; dirty: [dirty: boolean] }>();
 const layout = useLayoutStore();
 const gates = useGateMarksStore();
@@ -83,6 +83,7 @@ watch([editor, wanted], ([found, line]) => {
 });
 
 function editAt(line: number): void {
+  if (props.readOnly) return;
   if (props.mode === "read") emit("mode", "edit");
   tab.value = "edit";
   opened.value = true;
@@ -119,7 +120,7 @@ defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
       </TabsList>
     </Tabs>
     <div :class="['grid min-h-0 flex-1 gap-2', sideBySide ? 'grid-cols-2' : 'grid-cols-1']" data-document :data-mode="mode">
-      <div v-if="opened" v-show="editShown" data-edit-side class="flex min-h-0 flex-col" @keydown="onKeydown">
+      <div v-if="opened && !readOnly" v-show="editShown" data-edit-side class="flex min-h-0 flex-col" @keydown="onKeydown">
         <DraftEditor ref="editor" :draft="draft" :name="name" @saved="saved" @dirty="(dirty = $event), emit('dirty', $event)" @scrolled="follow(editor, reader)" />
       </div>
       <div v-show="readShown" data-read-side class="min-h-0 overflow-hidden rounded-md border">

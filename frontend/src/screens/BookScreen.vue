@@ -18,6 +18,7 @@ import SubwayDots from "@/book/SubwayDots.vue";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
+import PaneCollapse from "@/shell/PaneCollapse.vue";
 import { useBookStore } from "@/stores/book";
 import { logged } from "@/stores/console";
 import { useLayoutStore } from "@/stores/layout";
@@ -97,6 +98,7 @@ function run(id: ActionId): void {
   <ScreenLayout screen="book" side-title="Book pipeline">
     <template #side>
       <PaneSection pane="subway" title="Pipeline">
+        <template #end><PaneCollapse pane="subway" class="ms-auto" /></template>
         <BookSubway v-if="pipeline" :pipeline="pipeline" :stop="stopId" :unit="unitId" />
       </PaneSection>
     </template>

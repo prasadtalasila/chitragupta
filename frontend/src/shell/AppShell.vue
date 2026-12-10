@@ -20,6 +20,7 @@ import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
 import { agentHost } from "./agentHost";
+import { collapseKey } from "./collapse";
 import { SCREENS, screenOf } from "./screens";
 import StatusBar from "./StatusBar.vue";
 import ToastNote from "./ToastNote.vue";
@@ -64,6 +65,15 @@ watch(
   () => shell.$patch({ corpusDrawerOpen: false, menuOpen: false }),
 );
 
+// A card never waits unseen: while one waits, the Agent pane stays open on every screen.
+watch(
+  () => agent.waiting && layout.collapsed.agent,
+  (hidden) => {
+    if (hidden) layout.setCollapsed("agent", false);
+  },
+  { immediate: true },
+);
+
 function paneFor(action: Action): string | null | undefined {
   const spec = SCREENS[screen.value];
   if (action === "focus-corpus") return spec.first;
@@ -74,6 +84,7 @@ function paneFor(action: Action): string | null | undefined {
 function toggled(action: Action): boolean {
   if (action === "console") layout.setConsoleOpen(!layout.consoleShown);
   else if (action === "home") void router.push("/");
+  else if (action === "toggle-side" || action === "toggle-agent") return collapseKey(action, layout, shell);
   else return false;
   return true;
 }

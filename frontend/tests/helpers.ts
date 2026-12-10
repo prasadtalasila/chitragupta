@@ -3,8 +3,10 @@ import { createPinia, setActivePinia } from "pinia";
 import { vi } from "vitest";
 import { type Component, h } from "vue";
 
+import type { DossierEntry } from "@/api/generated/draft/dossier/list";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { createAppRouter } from "@/router";
+import { useLandingStore } from "@/stores/landing";
 
 interface Observed {
   callback: ResizeObserverCallback;
@@ -46,12 +48,19 @@ export function unmountAll() {
 }
 
 // The draft screen's Outline step, where the Corpus list, the Paper pane and the Agent sit side by side.
-export const OUTLINE = "/draft/content/drafts/notes.md?step=outline";
+export const OUTLINE = "/drafts/notes?step=outline";
+
+export const KNOWN_DRAFTS = ["notes", "survey", "dt-overview/survey", "dt-overview/other", "twin-basics/ch-staleness", "fresh/notes"];
+
+export function dossierEntry(name: string, fields: Partial<DossierEntry> = {}): DossierEntry {
+  return { name, draft_missing: false, draft: `content/drafts/${name}.md`, genre: "survey", modified: null, folders: name.split("/").slice(0, -1), title: null, ...fields };
+}
 
 export async function mountWithApp(component: Component, props: Record<string, unknown> = {}, at = OUTLINE) {
   const pinia = createPinia();
   setActivePinia(pinia);
   const router = createAppRouter();
+  if (at.startsWith("/drafts/")) useLandingStore().$patch({ dossiers: KNOWN_DRAFTS.map((name) => dossierEntry(name)), listed: "ready" });
   await router.push(at);
   await router.isReady();
   const wrapper = mount(

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/dossier-files",
+  "title": "DossierFiles",
+  "type": "object",
+  "properties": {
+    "draft": {
+      "type": "string"
+    },
+    "dossier": {
+      "type": "string"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DossierFileEntry"
+      }
+    }
+  },
+  "required": [
+    "draft",
+    "dossier",
+    "files"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "DossierFileEntry": {
+      "title": "DossierFileEntry",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "editable": {
+          "type": "boolean"
+        },
+        "modified": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "editable",
+        "modified"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -36,6 +36,16 @@ def test_it_files_three_papers_in_two_collections_for_the_corpus_filter(monkeypa
 
 
 @pytest.mark.usefixtures("isolated_config")
+def test_it_renames_a_collection_for_the_filter_width_check(monkeypatch):
+    seed(monkeypatch, keys=())
+    assert seed_reader_project.main([]) == 0
+    assert seed_reader_project.main(["--collection-name", "twins", "x" * 200]) == 0
+    collections = build_ledger(collections=True)["collections"]
+    assert collections[0] == {"slug": "twins", "display": "x" * 200, "papers": 3}
+    assert collections[1]["display"] == "x" * 200 + " / Operations"
+
+
+@pytest.mark.usefixtures("isolated_config")
 def test_it_writes_only_the_keys_it_is_given(monkeypatch):
     seed(monkeypatch, keys=())
     assert seed_reader_project.main([OVERVIEW]) == 0

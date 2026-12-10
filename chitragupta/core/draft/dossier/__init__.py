@@ -160,7 +160,8 @@ def all_dossiers() -> list[Path]:
     if not config.DOSSIERS_DIR.is_dir():
         return []
     found = {path.parent for path in config.DOSSIERS_DIR.rglob("*.md") if path.name in FILES}
-    return sorted(found)
+    # A snapshot's copy, `<dossier>/versions/<snapshot>/dossier` (_versions.py), is no dossier.
+    return sorted(d for d in found if (d.name, d.parent.parent.name) != ("dossier", "versions"))
 
 
 def _corpus_rows() -> list[sqlite3.Row] | None:

@@ -3,9 +3,12 @@ import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useShortcuts } from "@/composables/useShortcuts";
+import { useDraftKey } from "@/composables/useDraftKey";
+import { notADraft } from "@/lib/draftUrls";
 import { storageOf, writeItem } from "@/lib/storage";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
+import PaneCollapse from "@/shell/PaneCollapse.vue";
 import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
@@ -29,11 +32,12 @@ const advanced = ref(false);
 const paletteOpen = ref(false);
 const only = ref<Group | null>(null);
 
-const draft = computed(() => String(route.params.draft));
+// The draft's path, from the dossier list once it names the key: the page never composes one.
+const { key, draft } = useDraftKey(async () => undefined);
 const load = computed(() => steps.drafts[draft.value]);
 const entry = computed(() => load.value?.entry ?? null);
-// The core's title once the steps load; the path until then, and for a draft no longer on disk.
-const title = computed(() => entry.value?.title ?? draft.value);
+// The core's title once the steps load; the path until then, and the key until the list names it.
+const title = computed(() => entry.value?.title ?? (draft.value || key.value));
 const step = computed(() => stepOf(typeof route.query.step === "string" ? route.query.step : "") ?? stepOf("content")!);
 const mode = computed(() => modeOf(route.query.mode));
 const gatesRun = computed(() => agent.items.filter((item) => item.kind === "gate" && item.gate.draft === draft.value).length);
@@ -52,18 +56,14 @@ watch(
   },
   { immediate: true },
 );
-watch(
-  draft,
-  (found) => {
-    void steps.refresh(found);
-    writeItem(storageOf(window, "localStorage"), LAST_DRAFT_KEY, found);
-  },
-  { immediate: true },
-);
+watch(draft, (found) => {
+  void steps.refresh(found);
+  writeItem(storageOf(window, "localStorage"), LAST_DRAFT_KEY, found);
+});
 // A document with no dossier is not a draft: it never keeps the draft screen.
 watch(entry, (found) => {
   if (!found?.dossier_missing) return;
-  shell.landingNotice = `${draft.value.split("/").pop()} is not a draft: it has no dossier. Start it from a card to create one.`;
+  shell.landingNotice = notADraft(draft.value);
   void router.replace("/");
 });
 // A bound draft follows the agent's edits: each gate the agent runs on it is a refresh.
@@ -113,12 +113,13 @@ useShortcuts((action) => {
   <ScreenLayout screen="draft" side-title="Draft steps">
     <template #side>
       <PaneSection pane="rail" title="Steps">
-        <StepsSide v-model:advanced="advanced" v-bind="side" :only="only" @select="select" @tick="addStep" @palette="openPalette" />
+        <template #end><PaneCollapse pane="rail" class="ms-auto" /></template>
+        <StepsSide v-if="draft" v-model:advanced="advanced" v-bind="side" :only="only" @select="select" @tick="addStep" @palette="openPalette" />
       </PaneSection>
     </template>
     <template #narrow>
       <PaneSection pane="rail" title="Steps">
-        <StepsSide v-model:advanced="advanced" v-bind="side" @select="select" @tick="addStep" @palette="openPalette" />
+        <StepsSide v-if="draft" v-model:advanced="advanced" v-bind="side" @select="select" @tick="addStep" @palette="openPalette" />
       </PaneSection>
     </template>
     <template #strip>
@@ -126,7 +127,8 @@ useShortcuts((action) => {
     </template>
     <template #flex>
       <PaneSection pane="step" :title="step.id === 'content' ? title : `${step.label} · ${title}`" lead>
-        <StepView :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" @mode="choose" @changed="steps.refresh(draft)" />
+        <StepView v-if="draft" :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" @mode="choose" @changed="steps.refresh(draft)" />
+        <p v-else role="status" class="text-sm">Loading the draft…</p>
       </PaneSection>
     </template>
   </ScreenLayout>

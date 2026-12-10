@@ -28,7 +28,7 @@ function shownText(): string {
 const SCOPE = "# Scope\n- genre: survey\n";
 const MOVED_FILE = "This file changed on disk since you opened it, perhaps by the agent or in a terminal.";
 
-function dossierServer(save: () => Promise<unknown>, read: () => Promise<unknown> = () => answer({ draft: DRAFT, name: "scope.md", text: SCOPE, expect: "e".repeat(64) })) {
+function dossierServer(save: () => Promise<unknown>, read: () => Promise<unknown> = () => answer({ draft: DRAFT, name: "scope.md", text: SCOPE, expect: "e".repeat(64), editable: true })) {
   const fetcher = vi.fn((path: string) => {
     if (path.startsWith("/api/draft/dossier/file?")) return read();
     if (path === "/api/draft/dossier/file") return save();
@@ -140,7 +140,7 @@ describe("the editor on a dossier file", () => {
 
   it("offers Discard once the text is edited here, and says a saved text that would not load", async () => {
     let reads = 0;
-    dossierServer(() => new Promise(() => undefined), () => (reads++ ? Promise.reject(new TypeError("network")) : answer({ draft: DRAFT, name: "scope.md", text: SCOPE, expect: "e".repeat(64) })));
+    dossierServer(() => new Promise(() => undefined), () => (reads++ ? Promise.reject(new TypeError("network")) : answer({ draft: DRAFT, name: "scope.md", text: SCOPE, expect: "e".repeat(64), editable: true })));
     await mountWithApp(DraftEditor, { draft: DRAFT, name: "scope.md" });
     await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
     expect(document.querySelector("[data-discard]")).toBeNull();
