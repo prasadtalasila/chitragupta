@@ -1802,8 +1802,9 @@ read-only and writes nothing.
 
 What changed in a draft since a snapshot of it. The baseline is the
 latest snapshot (`dossier mark-revision` takes one each pass), or
-`--against` a snapshot number, label, or any file. The output is a
-review copy: never gated, never a deliverable, never a source.
+`--against` a snapshot number, label, directory name, or any file.
+The output is a review copy: never gated, never a deliverable, never
+a source.
 [DRAFT-ITERATION.md](DRAFT-ITERATION.md#-reviewing-a-revision) has how
 to use it.
 
@@ -1816,7 +1817,7 @@ chitragupta draft diff content/drafts/survey.md --against 2 --json
 | Flag | Default | What it does |
 | --- | --- | --- |
 | `<draft>` | required | The draft, under `content/drafts/` |
-| `--against REF` | the latest snapshot | A snapshot number (`2`, `002`), a snapshot label, or a path. A path wins when it exists as a file; a file with no `figures/` beside it leaves the figures uncompared |
+| `--against REF` | the latest snapshot | A snapshot number (`2`, `002`), a snapshot label, its directory name (`002-sent-to-supervisor`), or a path. A path wins when it exists as a file; a file with no `figures/` beside it leaves the figures uncompared |
 | `--format md\|pdf` | `md` | `md` writes the change report; `pdf` also writes a redline, built with latexdiff from both versions rendered with their citations deferred |
 | `--json` | off | Print the report as JSON instead of Markdown. Both files are written either way |
 

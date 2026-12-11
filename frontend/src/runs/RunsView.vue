@@ -112,7 +112,15 @@ defineExpose({ choose });
       >{{ labelFor(found) }}</Button>
     </div>
     <div v-if="chosen" ref="form" data-run-form :data-for="chosen.run">
-      <CommandForm :model-value="values" :fields="fields" :problems="problems" :busy="busy" :action="labelFor(chosen)" @submit="run" />
+      <CommandForm
+        :model-value="values"
+        :fields="fields"
+        :problems="problems"
+        :busy="busy"
+        :action="labelFor(chosen)"
+        :draft="typeof fixed.draft === 'string' ? fixed.draft : undefined"
+        @submit="run"
+      />
     </div>
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <template v-if="files.length">

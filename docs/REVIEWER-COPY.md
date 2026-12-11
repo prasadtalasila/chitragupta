@@ -78,6 +78,7 @@ chitragupta draft diff content/drafts/dt-overview/survey.md --against old/survey
 | omitted | the latest snapshot |
 | a number (`1`, `001`) | that snapshot |
 | a label (`"sent to supervisor"`) | the snapshot with that label |
+| a directory name (`002-sent-to-supervisor`) | that snapshot |
 | a path to a file | that file; a file wins over a label with the same text |
 
 Everything is written to `content/review/<topic>/`:

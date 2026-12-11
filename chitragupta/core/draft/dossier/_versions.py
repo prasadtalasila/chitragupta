@@ -241,7 +241,8 @@ def _no_versions(draft: Path) -> VersionError:
 
 
 def resolve(draft: Path, ref: str | None) -> Snapshot:
-    """The snapshot `ref` names: a number (`2`, `002`), a label, or None for the latest."""
+    """The snapshot `ref` names: a number (`2`, `002`), a label, its directory
+    name (which the refusal below lists), or None for the latest."""
     versions = list_versions(draft)
     if not versions:
         raise _no_versions(draft)
@@ -253,6 +254,10 @@ def resolve(draft: Path, ref: str | None) -> Snapshot:
         if is_number and int(wanted) == snap.number:
             return snap
         if not is_number and snap.label and label_slug(snap.label) == label_slug(wanted):
+            return snap
+    # After labels, so a directory name never takes a label's existing meaning.
+    for snap in versions:
+        if wanted == snap.path.name:
             return snap
     held = ", ".join(snap.path.name for snap in versions)
     raise VersionError(f"{draft.name} has no version {ref!r}. It has: {held}.")

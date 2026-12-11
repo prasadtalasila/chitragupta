@@ -148,6 +148,7 @@ def test_resolve_by_number_label_and_latest(isolated_config):
     assert _versions.resolve(draft, "002") == labelled
     assert _versions.resolve(draft, "sent-to-supervisor") == labelled
     assert _versions.resolve(draft, "Sent to supervisor") == labelled
+    assert _versions.resolve(draft, "002-sent-to-supervisor") == labelled
     assert _versions.resolve(draft, None) == newest == _versions.latest(draft)
     assert [s.number for s in _versions.list_versions(draft)] == [1, 2, 3]
 
@@ -161,6 +162,17 @@ def test_resolve_unknown_lists_what_exists(isolated_config):
         _versions.resolve(draft, "7")
     assert "001" in str(raised.value)
     assert "sent-to-supervisor" in str(raised.value)
+
+
+def test_every_name_the_refusal_lists_resolves(isolated_config):
+    draft = _draft()
+    _versions.take(draft, trigger="mark-revision")
+    _versions.take(draft, trigger="manual", label="webapp-bind-20261203-142500-62eb")
+
+    with pytest.raises(VersionError) as raised:
+        _versions.resolve(draft, "7")
+    held = str(raised.value).split("It has: ")[1].rstrip(".").split(", ")
+    assert [_versions.resolve(draft, name).number for name in held] == [1, 2]
 
 
 def test_resolve_with_no_versions_names_mark_revision_and_against(isolated_config):
@@ -381,3 +393,12 @@ def test_a_failure_mid_dossier_copy_leaves_no_version(isolated_config, monkeypat
         _versions.take(draft, trigger="manual", label="bind", with_dossier=True)
     assert copies
     assert list(_versions_dir(draft).iterdir()) == []
+
+
+def test_a_label_keeps_its_meaning_over_a_directory_name(isolated_config):
+    draft = _draft()
+    _versions.take(draft, trigger="manual", label="first")
+    labelled = _versions.take(draft, trigger="manual", label="001-first")
+
+    assert _versions.resolve(draft, "001-first") == labelled
+    assert _versions.resolve(draft, "002-001-first") == labelled
