@@ -1,0 +1,50 @@
+{
+  "leaf": "review activity",
+  "help": "what changed in each draft, and which reviews are now stale?",
+  "parameters": [
+    {
+      "dest": "since",
+      "flag": "--since",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Only drafts changed on or after this date, YYYY-MM-DD"
+    },
+    {
+      "dest": "draft",
+      "flag": "--draft",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A draft's dossier path, or part of it"
+    },
+    {
+      "dest": "stale",
+      "flag": "--stale",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Only drafts with a review report older than the draft"
+    },
+    {
+      "dest": "limit",
+      "flag": "--limit",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 50,
+      "default_from": null,
+      "help": "At most this many rows (default 50)"
+    }
+  ]
+}

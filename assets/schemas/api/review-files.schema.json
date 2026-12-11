@@ -60,13 +60,17 @@
               "type": "null"
             }
           ]
+        },
+        "stale": {
+          "type": "boolean"
         }
       },
       "required": [
         "kind",
         "md",
         "json",
-        "modified"
+        "modified",
+        "stale"
       ],
       "additionalProperties": false
     }

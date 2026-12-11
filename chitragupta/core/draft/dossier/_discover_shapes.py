@@ -15,6 +15,8 @@ class JudgementEntry(TypedDict):
     claim: str
     query: str
     reason: str
+    file: str
+    line: int
 
 
 class CitationEntry(TypedDict):
@@ -27,6 +29,7 @@ class PaperRow(TypedDict):
     draft: str
     citekey: str
     in_ledger: bool | None
+    title: str | None
     topics: list[TopicRef]
     verdicts: list[str]
     judgements: list[JudgementEntry]
@@ -42,6 +45,9 @@ class DraftRow(TypedDict):
     reasons: list[str]
     cited: bool
     sections: list[str]
+    title: str | None
+    judgements: list[JudgementEntry]
+    citations: list[CitationEntry]
     path: NotRequired[str | None]
 
 
@@ -49,6 +55,9 @@ class KeptEntry(TypedDict):
     draft: str
     relevance: str
     claim: str
+    file: str
+    line: int
+    citations: list[CitationEntry]
     path: NotRequired[str | None]
 
 
@@ -56,12 +65,15 @@ class RejectedEntry(TypedDict):
     draft: str
     query: str
     reason: str
+    file: str
+    line: int
     path: NotRequired[str | None]
 
 
 class ContestedRow(TypedDict):
     citekey: str
     in_ledger: bool | None
+    title: str | None
     drafts: list[str]
     across_drafts: bool
     kept: list[KeptEntry]
@@ -101,6 +113,25 @@ class TopicsRow(TypedDict):
     used: int
     rejected: int
     unused: int
+
+
+class Filters(TypedDict):
+    paper: str | None
+    title: str | None
+    draft: str | None
+    topic: str | None
+    verdict: str | None
+    query: str | None
+    group_by: str
+
+
+class Summary(TypedDict):
+    drafts: int
+    papers: int
+    kept: int
+    rejected: int
+    cited: int
+    citations: int
 
 
 class GapRow(TypedDict):

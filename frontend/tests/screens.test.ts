@@ -226,9 +226,9 @@ describe("the screens", () => {
 });
 
 describe("the tabs below 900px", () => {
-  it("shows Home, Corpus and Agent on the landing and the reader, the Agent last, and goes Home from the reader", async () => {
+  it("shows Home and Agent on the landing, the Agent last, and goes Home from the reader", async () => {
     const { router } = await shellAt(375);
-    expect(tabs()).toEqual(["Home", "Corpus", "Agent"]);
+    expect(tabs()).toEqual(["Home", "Agent"]);
     expect(tab("Home").getAttribute("aria-selected")).toBe("true");
     await visit(router, `/paper/${OVERVIEW}`);
     tab("Home").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
@@ -246,9 +246,7 @@ describe("the tabs below 900px", () => {
     tab("Home").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     await settle();
     expect(router.currentRoute.value.fullPath).toBe("/");
-    tab("Corpus").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-    await settle();
-    expect(router.currentRoute.value.fullPath).toBe("/corpus/search?q=twin");
+    await visit(router, "/corpus/search?q=twin");
     expect(tabs()).toEqual(["Corpus", "View", "Agent"]);
     expect(tab("View").getAttribute("aria-selected")).toBe("true");
     tab("Corpus").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));

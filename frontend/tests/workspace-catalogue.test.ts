@@ -19,6 +19,7 @@ const NEW_DRAFT: readonly Run[] = [
 ];
 const EXCLUDED: Readonly<Record<Run, string>> = {
   "GET /api/draft/dossier/list": "The webapp reads it for its own lists of drafts.",
+  "GET /api/review/activity": "The Activity screen reads it, outside every step and corpus view.",
 };
 
 const SHARED: Readonly<Record<Run, string>> = {
@@ -47,6 +48,13 @@ describe("the step catalogue", () => {
     expect(found.get(OVERLAP)).toEqual(["step overlap", "step verbatim"]);
     expect(found.get(TOKENS)).toEqual(["step tokens", "corpus tokens"]);
     expect([...found.keys()].filter((run) => !views.includes(run))).toEqual([]);
+  });
+
+  it("hosts the dossier discover route on no generic runs view", () => {
+    const discover = "GET /api/draft/dossier/discover";
+    expect(CORPUS_VIEWS.filter((view) => view.kind === "runs" && view.runs.includes(discover))).toEqual([]);
+    expect(CORPUS_VIEWS.filter((view) => view.runs.includes(discover)).map((view) => view.id)).toEqual(["usage"]);
+    expect(homes().get(discover)).toEqual(["corpus usage"]);
   });
 
   it("starts guided with the owner's steps, in the groups' order", () => {

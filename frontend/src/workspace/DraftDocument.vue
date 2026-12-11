@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch } from "vue";
 
 import { getDossierFile } from "@/api/dossierFile";
 import { getDraftText } from "@/api/draftText";
@@ -7,10 +7,12 @@ import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useShellWidth } from "@/composables/useShellWidth";
+import type { Focus } from "@/document/focus";
 import { PAPER_MIN } from "@/layout/tiers";
 import { useGateMarksStore } from "@/stores/gateMarks";
 import { useLayoutStore } from "@/stores/layout";
 
+import CitationSteps from "./CitationSteps.vue";
 import type { Mode } from "./modes";
 
 // Loaded on the first Read and the first Edit: markdown-it, KaTeX and CodeMirror stay out of the initial JS.
@@ -22,16 +24,17 @@ interface Scrolling {
   topLine(): number;
   scrollToLine(line: number): void;
 }
+type ReaderApi = Scrolling & { citedLines(key: string): number[]; target(line: number | null, key: string, moveFocus?: boolean): void };
 type EditorApi = Scrolling & { goto(line: number): void; drop(): Promise<void> };
 
 // `name`: one of the dossier's own files; none is the draft. `readOnly`: a file the pipeline writes, never edited.
-const props = defineProps<{ draft: string; name?: string | null; mode: Mode; readOnly?: boolean }>();
+const props = defineProps<{ draft: string; name?: string | null; mode: Mode; readOnly?: boolean; focus?: Focus | null }>();
 const emit = defineEmits<{ mode: [mode: Mode]; saved: [gate: GatePayload | null]; dirty: [dirty: boolean] }>();
 const layout = useLayoutStore();
 const gates = useGateMarksStore();
 const root = ref<HTMLElement | null>(null);
 const editor = ref<EditorApi | null>(null);
-const reader = ref<Scrolling | null>(null);
+const reader = ref<ReaderApi | null>(null);
 const width = ref(Infinity);
 const text = ref<string | null>(null);
 const problem = ref<string | null>(null);
@@ -63,6 +66,33 @@ async function load(): Promise<void> {
 }
 
 watch(file, load, { immediate: true });
+
+const cited = ref<number[] | null>(null);
+const at = ref(0);
+const landed = watch(reader, async (found) => {
+  if (!found || !props.focus) return;
+  landed();
+  await nextTick();
+  const { line, key } = props.focus;
+  if (props.name) return found.target(line, key);
+  cited.value = found.citedLines(key);
+  at.value = startAt(cited.value, line);
+  found.target(line ?? cited.value[0] ?? null, key);
+});
+
+// The link's line starts the citing paragraph: TeX's cited lines hold the \cite, at or after it; Markdown's are the
+// blocks' own lines, at or before it.
+function startAt(lines: number[], line: number | null): number {
+  if (line === null) return 0;
+  if (!tex.value) return Math.max(0, lines.findLastIndex((candidate) => candidate <= line));
+  const next = lines.findIndex((candidate) => candidate >= line);
+  return next === -1 ? lines.length - 1 : next;
+}
+
+function stepTo(index: number): void {
+  at.value = index;
+  reader.value!.target(cited.value![index]!, props.focus!.key, false);
+}
 watch(
   () => props.mode,
   (mode) => (opened.value ||= mode !== "read"),
@@ -113,6 +143,7 @@ defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
 <template>
   <div ref="root" class="flex h-full min-h-0 flex-col gap-2">
     <slot name="toolbar" :fits="fits" />
+    <CitationSteps v-if="focus && cited" :citekey="focus.key" :lines="cited" :at="at" @step="stepTo" />
     <Tabs v-if="tabbed" v-model="tab" class="shrink-0">
       <TabsList aria-label="Side by side">
         <TabsTrigger value="edit">Edit</TabsTrigger>
@@ -126,8 +157,8 @@ defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
       <div v-show="readShown" data-read-side class="min-h-0 overflow-hidden rounded-md border">
         <p v-if="problem" role="status" class="p-3 text-sm">{{ problem }}</p>
         <p v-else-if="text === null" role="status" class="p-3 text-sm">Loading the text…</p>
-        <TexRead v-else-if="tex" ref="reader" :text="text" :unknown="unknown" @edit="editAt" @scrolled="follow(reader, editor)" />
-        <MarkdownRead v-else ref="reader" :draft="draft" :text="text" :unknown="unknown" @edit="editAt" @scrolled="follow(reader, editor)" />
+        <TexRead v-else-if="tex" ref="reader" :text="text" :unknown="unknown" :marked="focus?.key" @edit="editAt" @scrolled="follow(reader, editor)" />
+        <MarkdownRead v-else ref="reader" :draft="draft" :text="text" :unknown="unknown" :marked="focus?.key" @edit="editAt" @scrolled="follow(reader, editor)" />
       </div>
     </div>
   </div>

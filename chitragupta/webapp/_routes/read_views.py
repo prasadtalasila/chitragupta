@@ -96,7 +96,18 @@ VIEWS = (
     ReadView(
         "/api/draft/dossier/discover",
         "draft dossier discover",
-        _same("query", "paper", "title", "draft", "contested", "topic", "topics", "limit"),
+        _same(
+            "query",
+            "paper",
+            "title",
+            "draft",
+            "contested",
+            "topic",
+            "topics",
+            "verdict",
+            "group_by",
+            "limit",
+        ),
     ),
     ReadView("/api/draft/dossier/list", "draft dossier list", {}),
     ReadView(
@@ -126,6 +137,7 @@ VIEWS = (
     ReadView("/api/draft/dossier/style", "draft dossier style", _same("draft")),
     ReadView("/api/draft/style-notes/show", "draft style-notes show", _same("citekey")),
     ReadView("/api/draft/tokens/show", "draft tokens show", _same("draft", "by")),
+    ReadView("/api/review/activity", "review activity", _same("since", "draft", "stale", "limit")),
     ReadView("/api/review/provenance", "review provenance", _same("draft")),
     ReadView(
         "/api/review/verbatim/overlap",

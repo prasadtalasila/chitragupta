@@ -7,7 +7,7 @@ NO_ROUTE: dict[int, NoRoute] = {
     88: NoRoute("CLI_ONLY", f"its dry run shows a scaffold, and {NOT_IN_A_RUNNING_WEBAPP}"),
     90: NoRoute("CLI_ONLY", "it changes the interpreter the server itself runs in"),
     97: NoRoute("CLI_ONLY", "it starts the webapp, which is already running"),
-    108: NoRoute(
+    109: NoRoute(
         "POSTPONED",
         "a harness session runs it, not a person; the webapp's own agent runs follow",
         issue="#1465",

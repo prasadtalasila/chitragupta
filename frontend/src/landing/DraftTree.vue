@@ -28,7 +28,11 @@ const sheetOpen = ref(false);
 const drifted = computed(() => new Set((status.drift ?? []).filter((found) => found.corpus_available && !found.clean).map((found) => found.draft)));
 
 function reviewsOf(draft: string): number | null {
-  return landing.reviews === null ? null : (landing.reviews[draft] ?? 0);
+  return landing.reviews === null ? null : (landing.reviews[draft]?.reports ?? 0);
+}
+
+function staleOf(draft: string): number | null {
+  return landing.reviews === null ? null : (landing.reviews[draft]?.stale ?? 0);
 }
 const narrow = computed(() => layout.tier === "narrow");
 const tree = computed(() => buildTree(props.entries, props.books));
@@ -122,9 +126,10 @@ function secondary(node: TreeNode): string | null {
         :entry="item.value.entry"
         :drifted="drifted.has(item.value.draft!)"
         :reviews="reviewsOf(item.value.draft!)"
+        :stale="staleOf(item.value.draft!)"
         :mode="layout.tier === 'wide' ? 'chips' : 'menu'"
       />
     </TreeItem>
   </TreeRoot>
-  <DraftActions v-if="sheet" v-model:open="sheetOpen" :entry="sheet" :drifted="drifted.has(sheet.draft!)" :reviews="reviewsOf(sheet.draft!)" mode="sheet" />
+  <DraftActions v-if="sheet" v-model:open="sheetOpen" :entry="sheet" :drifted="drifted.has(sheet.draft!)" :reviews="reviewsOf(sheet.draft!)" :stale="staleOf(sheet.draft!)" mode="sheet" />
 </template>

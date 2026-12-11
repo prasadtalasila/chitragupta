@@ -53,7 +53,7 @@ describe("the corpus's Cost › Tokens", () => {
     ]);
     expect(groups.map(([label]) => label)).toEqual(["Papers", "Topics", "Cost", "Maintain", "Health"]);
     expect(groups[2]![1]).toEqual(["Tokens, ≥ 9.40M"]);
-    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Home▸Corpus▸Papers▸Ledger");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Papers▸Ledger");
   });
 
   it("groups by draft, with the unattributed row, the All row, bars and the log's line count", async () => {
@@ -61,7 +61,7 @@ describe("the corpus's Cost › Tokens", () => {
     await tokensAt();
     expect(tokensAsked(fetcher)).toEqual([QUERY("draft")]);
     expect(document.querySelector('[data-pane="view"] h2')?.textContent).toBe("Tokens");
-    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Home▸Corpus▸Cost▸Tokens");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Cost▸Tokens");
     expect(pill("Draft").getAttribute("aria-pressed")).toBe("true");
     expect([...document.querySelectorAll("[data-tokens-table] thead th")].map((found) => found.textContent!.trim())).toEqual(["Draft", "Sessions", "Input", "Output", "Total", ""]);
     expect(rows()).toEqual([

@@ -11,6 +11,7 @@ import { useShellStore } from "@/stores/shell";
 import BreadcrumbNav from "./BreadcrumbNav.vue";
 import ConnectionIndicator from "./ConnectionIndicator.vue";
 import IconButton from "./IconButton.vue";
+import PlaceSwitcher from "./PlaceSwitcher.vue";
 import SearchBox from "./SearchBox.vue";
 import ThemeToggle from "./ThemeToggle.vue";
 
@@ -32,8 +33,9 @@ function openMenu(): void {
 
 <template>
   <header class="relative flex h-12 shrink-0 items-center border-b px-3" :class="layout.tier === 'narrow' ? 'gap-1' : 'gap-2'">
-    <RouterLink to="/" aria-label="chitragupta, Home" :title="`Home · ${connection.project}`" class="inline-flex shrink-0 items-center justify-center rounded-md font-semibold underline-offset-2 hover:underline">chitragupta</RouterLink>
+    <RouterLink v-if="layout.tier !== 'narrow'" to="/" aria-label="chitragupta, Home" :title="`Home · ${connection.project}`" class="inline-flex shrink-0 items-center justify-center rounded-md font-semibold underline-offset-2 hover:underline">chitragupta</RouterLink>
     <span v-if="layout.tier !== 'narrow' && connection.version" class="text-muted-foreground shrink-0 text-xs">{{ version }}</span>
+    <PlaceSwitcher />
     <BreadcrumbNav v-if="layout.tier !== 'narrow'" />
     <div class="flex" :class="layout.tier === 'narrow' ? 'ml-auto shrink-0' : 'min-w-0 flex-1 justify-center'">
       <SearchBox />

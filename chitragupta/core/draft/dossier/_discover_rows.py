@@ -8,12 +8,17 @@ from typing import Literal
 
 from chitragupta.core import config
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier import all_dossiers, find_draft, known_citekeys
+from chitragupta.core.draft.dossier import (
+    _corpus_rows,
+    all_dossiers,
+    find_draft,
+    known_citekeys,
+)
 from chitragupta.core.draft.dossier._citekeys import (
     declared_citekeys,
     evidence_block_spans,
     evidence_blocks,
-    rejected_rows,
+    rejected_row_lines,
 )
 from chitragupta.core.draft.dossier._evidence_check import fields
 from chitragupta.core.draft.dossier._sections import _KEY, sections
@@ -37,6 +42,7 @@ class Judgement:
     query: str
     reason: str
     in_ledger: bool | None
+    line: int
 
 
 @dataclass(frozen=True)
@@ -63,6 +69,11 @@ class Collected:
     gaps: list[Gap]
     drafts: list[str]
     paths: dict[str, str | None]
+
+
+def titles() -> dict[str, str]:
+    rows = _corpus_rows()
+    return {} if rows is None else {r["citekey"]: r["title"] for r in rows if r["title"]}
 
 
 def _name(dossier: Path) -> str:
@@ -107,11 +118,21 @@ def _judgements(
         if not claim:
             gaps.append(Gap(name, "evidence.md", spans[key][0] + 1, f"{key} has no claim"))
         found.append(
-            Judgement(name, key, "kept", values.get("relevance", ""), claim, "", "", listed(key))
+            Judgement(
+                name,
+                key,
+                "kept",
+                values.get("relevance", ""),
+                claim,
+                "",
+                "",
+                listed(key),
+                spans[key][0] + 1,
+            )
         )
     found.extend(
-        Judgement(name, key, "rejected", "", "", query, reason, listed(key))
-        for key, query, reason in rejected_rows(dossier)
+        Judgement(name, key, "rejected", "", "", query, reason, listed(key), line)
+        for line, key, query, reason in rejected_row_lines(dossier)
     )
     return found, gaps
 

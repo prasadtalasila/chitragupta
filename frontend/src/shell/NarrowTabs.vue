@@ -7,7 +7,6 @@ import ConsolePane from "@/console/ConsolePane.vue";
 import CountBadge from "@/search/CountBadge.vue";
 import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
-import { useShellStore } from "@/stores/shell";
 
 import AgentHost from "./AgentHost.vue";
 import { hostId } from "./panes";
@@ -19,7 +18,6 @@ const route = useRoute();
 const router = useRouter();
 const agent = useAgentStore();
 const layout = useLayoutStore();
-const shell = useShellStore();
 
 const own = computed<Tab>(() => ownTab(props.screen));
 const second = computed(() => SCREENS[props.screen].second);
@@ -27,12 +25,12 @@ const second = computed(() => SCREENS[props.screen].second);
 const start = computed(() => SCREENS[props.screen].start ?? own.value);
 const mine = computed(() => ["agent", own.value, second.value].filter(Boolean) as Tab[]);
 
-// Home and Corpus are links between screens; the Agent is a tab of every screen, so its pane is never remounted.
+// Home is a link to its screen; the Agent is a tab of every screen, so its pane is never remounted.
 const tab = computed({
   get: (): Tab => mine.value.find((found) => found === route.query.pane) ?? start.value,
   set: (chosen: Tab) => {
     if (mine.value.includes(chosen)) void router.replace({ path: route.path, query: { ...route.query, pane: chosen === start.value ? undefined : chosen } });
-    else void router.push(chosen === "home" ? "/" : shell.explorerPath);
+    else void router.push("/");
   },
 });
 </script>

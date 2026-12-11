@@ -54,7 +54,7 @@ describe("the book at 1440px", () => {
       "◌Sign-off 2, not recorded",
     ]);
     expect(link("Sign-off 1").getAttribute("aria-current")).toBe("step");
-    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Home▸Digital Twin Basics · Book");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Digital Twin Basics · Book");
     expect(text()).toContain("Chapters changed: ch-staleness");
     expect(text()).toContain("No longer in the outline: ch-old");
     expect(button("Sign the outline").getAttribute("aria-disabled")).toBeNull();
@@ -173,7 +173,7 @@ describe("the book's states and tiers", () => {
     await bookAt(1440, { pipeline: broken });
     expect(text()).toContain("[spec] a problem");
     expect(subway()).toHaveLength(5);
-    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe(`Home▸${BOOK} · Book`);
+    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe(`${BOOK} · Book`);
   });
 
   it("draws no chapter dots for an outline that does not parse at 1024px", async () => {

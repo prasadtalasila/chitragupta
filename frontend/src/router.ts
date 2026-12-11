@@ -11,6 +11,7 @@ const DraftWorkspace = () => import("@/screens/DraftWorkspace.vue");
 const BookScreen = () => import("@/screens/BookScreen.vue");
 const DossierScreen = () => import("@/screens/DossierScreen.vue");
 const ReviewScreen = () => import("@/screens/ReviewScreen.vue");
+const ActivityScreen = () => import("@/screens/ActivityScreen.vue");
 
 const CORPUS: RouteRecordRaw[] = CORPUS_VIEWS.map((view) => ({ path: view.path, name: view.id, component: CorpusScreen, meta: { screen: "corpus", view: view.id } }));
 
@@ -43,6 +44,7 @@ export function createAppRouter(): Router {
     history: shown,
     routes: [
       { path: "/", name: "landing", component: LandingScreen, meta: { screen: "landing" } },
+      { path: "/activity", name: "activity", component: ActivityScreen, meta: { screen: "activity" } },
       ...CORPUS,
       ...MOVED,
       // Any text after /paper/ reaches the core, whose citekey check is the one that refuses.

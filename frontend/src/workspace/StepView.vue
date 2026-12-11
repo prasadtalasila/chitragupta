@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
+import type { Focus } from "@/document/focus";
 import OutlineSplit from "@/outline/OutlineSplit.vue";
 import RenderView from "@/outputs/RenderView.vue";
 import RunsView from "@/runs/RunsView.vue";
@@ -13,7 +14,7 @@ import DraftDocument from "./DraftDocument.vue";
 import DraftToolbar from "./DraftToolbar.vue";
 import type { Mode } from "./modes";
 
-const props = defineProps<{ step: Step; draft: string; entry: StepsEntry | null; mode: Mode }>();
+const props = defineProps<{ step: Step; draft: string; entry: StepsEntry | null; mode: Mode; focus?: Focus | null }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
 const shown = ref<InstanceType<typeof DraftDocument> | null>(null);
 const logs = computed(() => props.step.runs.filter((run) => run.startsWith("POST ")));
@@ -35,7 +36,7 @@ defineExpose({ reload: () => shown.value?.reload() });
     <RenderView v-else-if="step.view === 'render'" :key="draft" :draft="draft" @wrote="emit('changed')" />
     <TokensPanel v-else-if="step.view === 'tokens'" :draft="draft" />
     <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :title="step.label" @wrote="emit('changed')" />
-    <DraftDocument v-if="step.view === 'document'" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
+    <DraftDocument v-if="step.view === 'document'" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
       <template #toolbar="{ fits }">
         <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" @mode="emit('mode', $event)" @changed="emit('changed')" />
       </template>

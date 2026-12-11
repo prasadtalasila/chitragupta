@@ -48,6 +48,7 @@ DRAFT_FLAT_VERBS = {"gate", "references", "evidence", "render", "style", "figure
 
 REVIEW_SUBCOMMANDS = {"verbatim": {"overlap", "scan", "recheck", "locate"}}
 REVIEW_FLAT_AIDS = {
+    "activity",
     "provenance",
     "coverage",
     "synthesis",

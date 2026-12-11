@@ -156,6 +156,8 @@
       "contested": "contested",
       "topic": "topic",
       "topics": "topics",
+      "verdict": "verdict",
+      "group_by": "group_by",
       "limit": "limit"
     },
     "only": {},
@@ -330,6 +332,19 @@
     "fields": {
       "draft": "draft",
       "by": "by"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/review/activity",
+    "leaf": "review activity",
+    "fields": {
+      "since": "since",
+      "draft": "draft",
+      "stale": "stale",
+      "limit": "limit"
     },
     "only": {},
     "single": [],

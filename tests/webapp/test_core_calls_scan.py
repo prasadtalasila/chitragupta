@@ -95,7 +95,10 @@ REGISTER = {
     ("_routes/review_files.py", "chitragupta.core.draft.dossier.draft_relpath"): REVIEW_FILES,
     ("_routes/review_files.py", "chitragupta.core.draft.dossier.build_dossier_list"): REVIEW_FILES,
     ("_routes/review_files.py", "chitragupta.core.review._paths.report_dir"): REVIEW_FILES,
+    ("_routes/review_files.py", "chitragupta.core.review._report_files.report_files"): REVIEW_FILES,
+    ("_routes/review_files.py", "chitragupta.core.review._report_files.filed"): REVIEW_FILES,
     ("_routes/render_files.py", "chitragupta.core.config.mirrored_dir"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.mtime.iso_at"): RENDER_FILES,
     ("_routes/render_files.py", "chitragupta.core.draft.dossier.draft_relpath"): RENDER_FILES,
     ("_routes/render_files.py", "chitragupta.core.draft.rendered_markdown.with_math"): RENDER_FILES,
     (

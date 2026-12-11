@@ -153,9 +153,11 @@ class TestTheHelpTree:
 
         from chitragupta.cli import command_help
         from chitragupta.cli.figure import build_parser
-        from chitragupta.cli.review._registry import AIDS
+        from chitragupta.cli.review._registry import AIDS, VERBS
 
-        assert {aid: text for aid, (_, text) in AIDS.items()} == command_help.verbs("review")
+        assert {aid: text for aid, (_, text) in {**AIDS, **VERBS}.items()} == command_help.verbs(
+            "review"
+        )
         subparsers = next(
             a for a in build_parser()._actions if isinstance(a, argparse._SubParsersAction)
         )

@@ -156,6 +156,21 @@ BOOK_CASES = (
 )
 
 REVIEW_CASES = (
+    _get(108, "/api/review/activity", {}, "review", "activity"),
+    _get(108, "/api/review/activity", {"stale": "true"}, "review", "activity", "--stale"),
+    _get(
+        108,
+        "/api/review/activity",
+        {"since": "2026-01-01", "draft": "overview", "limit": "1"},
+        "review",
+        "activity",
+        "--since",
+        "2026-01-01",
+        "--draft",
+        "overview",
+        "--limit",
+        "1",
+    ),
     _get(69, SYNTHESIS, {"draft": SURVEY}, "review", "synthesis", SURVEY),
     _get(
         69,
@@ -238,6 +253,31 @@ DOSSIER_CASES = (
     ),
     _draft(107, DOSSIER_DISCOVER, {"topics": "true"}, "dossier", "discover", "--topics"),
     _draft(107, DOSSIER_DISCOVER, {}, "dossier", "discover"),
+    _draft(
+        107,
+        DOSSIER_DISCOVER,
+        {"verdict": "rejected", "draft": "survey"},
+        "dossier",
+        "discover",
+        "--verdict",
+        "rejected",
+        "--draft",
+        "survey",
+    ),
+    _draft(
+        107, DOSSIER_DISCOVER, {"group_by": "draft"}, "dossier", "discover", "--group-by", "draft"
+    ),
+    _draft(
+        107,
+        DOSSIER_DISCOVER,
+        {"paper": SYNC, "group_by": "topic"},
+        "dossier",
+        "discover",
+        "--paper",
+        SYNC,
+        "--group-by",
+        "topic",
+    ),
 )
 
 
@@ -556,7 +596,7 @@ STYLE_CASES = (
         argv=("draft", "style-notes", "show", SYNC),
     ),
     Case(
-        row=109,
+        row=110,
         method="GET",
         path="/api/draft/tokens/show",
         request={"by": "session"},

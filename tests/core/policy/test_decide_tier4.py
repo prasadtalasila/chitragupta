@@ -36,9 +36,9 @@ LINES = {
     91: f"{PY}.figure sync {{f}}/flow.tex",
     93: f"{PY}.figure new {{f}} flow --layout pipeline",
     98: f"{PY}.draft dossier skeleton {{d}}",
-    108: f"{PY}.draft tokens mark {{d}} --skill draft-reviser",
+    109: f"{PY}.draft tokens mark {{d}} --skill draft-reviser",
 }
-BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 108}
+BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109}
 LOGGED = {34, 36}
 HUMAN = {25, 27, 32, 41, 47, 83}
 SIGN_OFF = {43, 49}

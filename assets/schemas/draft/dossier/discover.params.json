@@ -22,7 +22,7 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "A citekey: every draft that judged or cited it"
+      "help": "A citekey or words of its title: every draft that judged or cited it"
     },
     {
       "dest": "title",
@@ -80,6 +80,37 @@
       "help": "Every topic label with how many members are used (kept or cited), rejected or unused"
     },
     {
+      "dest": "verdict",
+      "flag": "--verdict",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "kept",
+        "rejected",
+        "cited",
+        "contested"
+      ],
+      "default": null,
+      "default_from": null,
+      "help": "Only pairs a dossier judged this way, or a draft cites; omit for all"
+    },
+    {
+      "dest": "group_by",
+      "flag": "--group-by",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "paper",
+        "draft",
+        "topic"
+      ],
+      "default": null,
+      "default_from": null,
+      "help": "One row per paper, per draft or per topic; omit for per paper"
+    },
+    {
       "dest": "limit",
       "flag": "--limit",
       "kind": "int",
@@ -88,7 +119,7 @@
       "choices": null,
       "default": 20,
       "default_from": null,
-      "help": "At most this many rows (default 20); --topic and --topics ignore it. List views clip long text; --paper gives one paper in full"
+      "help": "At most this many rows (default 20); --topic and --topics ignore it. Contested, draft-reason and text layouts clip long text; paper rows do not"
     }
   ]
 }

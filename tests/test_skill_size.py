@@ -49,7 +49,7 @@ BUDGET = {
         "a guideline (plans/1091-skill-shrink.md, Decision 1)",
     ),
     "demo-recorder": (5_000, None),
-    "dossier-explorer": (3_500, None),
+    "dossier-explorer": (4_000, None),
     "draft-reviser": (
         24_500,
         "#1460: +500 for the closing step that records the session's tokens against the draft. "

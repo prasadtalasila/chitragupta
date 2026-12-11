@@ -63,6 +63,8 @@ class Discover(Query):
     contested: bool = False
     topic: Text | None = None
     topics: bool = False
+    verdict: Literal["kept", "rejected", "cited", "contested"] | None = None
+    group_by: Literal["paper", "draft", "topic"] | None = None
     limit: Count | None = None
 
 
@@ -144,6 +146,8 @@ ROUTES = (
             "contested": q.contested,
             "topic": q.topic,
             "topics": q.topics,
+            "verdict": q.verdict,
+            "group_by": q.group_by,
             **given(limit=q.limit),
         },
     ),

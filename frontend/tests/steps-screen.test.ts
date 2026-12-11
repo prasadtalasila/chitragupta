@@ -38,8 +38,8 @@ describe("the step menu at 1440px", () => {
     expect(stepButton("content").querySelector(".ms-auto")?.classList.contains("sr-only")).toBe(false);
     expect(button("Guided").getAttribute("aria-pressed")).toBe("true");
     expect(button("+ Add a step")).toBeUndefined();
-    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Home▸Survey▸Twins at a glance");
-    expect(document.querySelector('nav[aria-label="Breadcrumb"] li:nth-child(2) a')?.getAttribute("href")).toBe("#/?genre=survey");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Survey▸Twins at a glance");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"] li:nth-child(1) a')?.getAttribute("href")).toBe("#/?genre=survey");
     expect(document.querySelector('[data-pane="step"] h2')?.textContent).toBe("Twins at a glance");
     expectNoNumberedReference();
   });
@@ -209,20 +209,20 @@ describe("the draft steps' states", () => {
     await stepsAt(observer, 1440, { steps: stepsAnswer(entry) });
     expect(text()).toContain("scope.md records no genre");
     expect(menu()[0]).toBe("Prepare: Scope: Outline");
-    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Home▸No genre recorded▸Twins at a glance");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("No genre recorded▸Twins at a glance");
     expect(document.querySelector('nav[aria-label="Breadcrumb"] li:nth-child(2) a')).toBeNull();
   });
 
   it("names a draft no longer on disk by its path", async () => {
     const entry = stepsEntry({ draft: null, title: null });
     await stepsAt(observer, 1440, { steps: stepsAnswer(entry) });
-    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe(`Home▸Survey▸${DRAFT}`);
+    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe(`Survey▸${DRAFT}`);
     expect(button("Hand to agent")).toBeDefined();
   });
 
   it("names the draft by its path until its steps load", async () => {
     await stepsAt(observer, 1440, { steps: "never" });
-    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe(`Home▸${DRAFT}`);
+    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe(`${DRAFT}`);
   });
 
   it("sends a document with no dossier to the landing, which says why", async () => {

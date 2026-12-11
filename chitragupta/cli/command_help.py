@@ -72,6 +72,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "support": "does the cited source entail this claim?",
             "union": "does the assembly still carry every unit's citekeys?",
             "digest": "how much of a verbatim digest is not the sources' own words?",
+            "activity": "what changed in each draft, and which reviews are now stale?",
         },
     ),
     "enrich": (

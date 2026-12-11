@@ -22,9 +22,9 @@ and the Agent pane folded to its strip on the right.
 chitragupta webapp
 ```
 
-Open the link it prints, then **Topics** on the landing page, or the
-**Corpus** button at the end of the top bar's search box and then the
-**Topics** group in the Corpus menu. Nothing in these
+Open the link it prints, then **Corpus** in the top bar's place
+switcher, or the **Corpus** button at the end of the top bar's search
+box, and then the **Topics** group in the Corpus menu. Nothing in these
 views writes to the project: every answer is a read of the topic
 artefacts. [The overview](README.md) describes the Corpus screen around
 them.
@@ -240,9 +240,28 @@ Three places show what your drafts decided about a paper, from
 `GET /api/draft/dossier/discover`, which runs the same code as `draft
 dossier discover --json`. None of them writes to the project.
 
-- **Corpus › Papers › Usage** (`#/corpus/usage`) asks the verb's views
-  from a form: a paper, a draft, the contested papers, a topic or a text
-  query.
+- **Corpus › Papers › Usage** (`#/corpus/usage`) is a form with the verb's
+  filters: Paper (a citekey or title words), Draft, Topic, Text, a
+  Verdict (Any, Kept, Rejected, Cited, Contested), Group by (Paper, Draft,
+  Topic) and Limit. Paper, Draft and Topic suggest values, and a blank field means
+  all. **Discover** shows the answer in the panel as one of four layouts:
+  per paper (a card per draft that used it), per draft (a table of its
+  papers), contested papers (both sides' reasons), or by topic (each
+  topic's used, rejected and unused counts, expanding to its papers, with
+  **Open in Topics**); a text-only question lists the matching dossier
+  entries. The answer opens on removable filter chips, where ✕ drops one
+  and asks again, and **← Discover** returns to the form, still filled.
+  Group by stays unpressed until you press it, so a Draft-only question
+  gives the draft table. An empty answer shows the server's note, and a
+  paper no dossier or draft mentions is reported as not found.
+
+  Each result links to the evidence. **Open draft** goes to the citing
+  paragraph, with ▲ and ▼ to step through that paper's citations. The
+  dossier links go to the evidence block or the rejected row, and
+  **Support review** to the report filtered to the paper (a chip reads
+  "Paper: CITEKEY ✕", and a report that does not name papers entry by
+  entry says so). Each target shows **← Usage results**, which returns to
+  the same question.
 - **The reader's Usage tab** sits beside **Outline** in the second
   column. It lists the drafts that kept, rejected or cited the open paper,
   each linked to the draft, with the recorded reason and the sections that

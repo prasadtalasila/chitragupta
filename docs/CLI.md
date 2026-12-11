@@ -207,6 +207,7 @@ chitragupta review quotation content/drafts/<slug>.md            # is each quote
 chitragupta review agenda content/drafts/<slug>.md               # merges the eight draft-level aids into one worklist
 chitragupta review support content/drafts/<slug>.md              # does the cited source actually entail this claim?
 chitragupta review union content/rendered/<book>/book.tex          # did assembling the book lose a unit's citekey?
+chitragupta review activity --since 2026-11-01 --stale             # which drafts changed, and which reviews are now stale?
 # add --write to any of these to file the report under content/review/,
 # mirroring the draft's path -- printing stays the default
 ```
@@ -580,7 +581,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-99 of the 107 commands and modes have a route in the webapp; 8 do not,
+100 of the 108 commands and modes have a route in the webapp; 8 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -696,6 +697,7 @@ Book screen).
 | `draft dossier pick` | nothing | `GET /api/draft/dossier/pick-targets` |
 | `draft dossier pick --apply` | authored content, after a confirmation | `POST /api/draft/dossier/pick` |
 | `draft dossier discover` | nothing | `GET /api/draft/dossier/discover` |
+| `review activity` | nothing | `GET /api/review/activity` |
 | `draft tokens mark` | authored content, after a confirmation | not yet: a harness session runs it, not a person; the webapp's own agent runs follow (#1465) |
 | `draft tokens show` | nothing | `GET /api/draft/tokens/show` |
 
@@ -1187,7 +1189,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `acronyms-suggest <draft> --apply` | The same, then writes them to your acronyms file. Refuses if `[style].acronyms` is unset, rather than writing into the vendored `assets/style/acronyms.toml` |
 | `brief <draft> [citekey ...]` | The kept-evidence blocks for a section or citekeys, for a subagent to read. **Exits 1 if nothing resolves** |
 | `check-evidence <draft>` | Advisory: a citekey with **more than one block** (readers get only the first), a block that repeats `claim:`, `relevance:` or `support:` (only the first is read), and a `claim:` that reads like one of its block's `quote:` lines with the words moved. Exits 1 only when there is no dossier |
-| `discover [query]` | Read-only, across every dossier: a text query, `--paper KEY` or `--title WORDS` (every draft that kept, rejected or cited the paper), `--draft PATH` (one draft's rows), `--contested` (kept in one place, rejected in another), `--topic LABEL` (each member of a topic, with the drafts that kept or rejected it) or `--topics` (every topic's used (kept or cited), rejected and unused counts). Pass exactly one; `--limit N` caps the rows, and `total` in the JSON counts them before the cap. List views clip long `claim`, `relevance` and `reason` text to 240 characters; `--paper` gives it in full. Rows a dossier could not give are counted on a final `unparsed: N gaps` line. Exits 2 on a usage mistake, 1 for an unknown paper or draft |
+| `discover [query]` | Read-only, across every dossier: a text query, `--paper VALUE` (a citekey or title words) or `--title WORDS` (every draft that kept, rejected or cited the paper), `--draft PATH` (one draft's rows), `--contested` (kept in one place, rejected in another), `--topic LABEL` (each member of a topic, with the drafts that kept or rejected it) or `--topics` (every topic's used (kept or cited), rejected and unused counts). Filters combine and an omitted one means all, so no argument lists every (draft, paper) pair; `--verdict` (`kept`, `rejected`, `cited` or `contested`) keeps the pairs a dossier judged that way (or a draft cites) and `--group-by` (`paper`, `draft` or `topic`) picks the row shape. A text line names the filters first and `N drafts · N kept · N rejected` closes the rows. `--limit N` caps the rows, and `total` in the JSON counts them before the cap. Contested rows, draft-row `reasons` and text-query `body` are clipped to 240 characters; paper rows are not. Rows a dossier could not give are counted on a final `unparsed: N gaps` line. Exits 2 on a usage mistake, 1 for an unknown paper or draft |
 | `prune <draft>` | A **dry run** listing the `evidence.md` blocks for citekeys the draft no longer cites. Exits 0 |
 | `prune <draft> --apply` | The same, and removes them by line span, from `evidence.md` only, never `sections.md` or `rejected.md` |
 | `prune <draft> --citekey <key>` | Restrict to one citekey (repeatable). Exits **1** if a named citekey was refused (still cited, unrecorded, `sections.md`-only, or with more than one block) |
@@ -1804,8 +1806,9 @@ read-only and writes nothing.
 
 What changed in a draft since a snapshot of it. The baseline is the
 latest snapshot (`dossier mark-revision` takes one each pass), or
-`--against` a snapshot number, label, or any file. The output is a
-review copy: never gated, never a deliverable, never a source.
+`--against` a snapshot number, label, directory name, or any file.
+The output is a review copy: never gated, never a deliverable, never
+a source.
 [DRAFT-ITERATION.md](DRAFT-ITERATION.md#-reviewing-a-revision) has how
 to use it.
 
@@ -1818,7 +1821,7 @@ chitragupta draft diff content/drafts/survey.md --against 2 --json
 | Flag | Default | What it does |
 | --- | --- | --- |
 | `<draft>` | required | The draft, under `content/drafts/` |
-| `--against REF` | the latest snapshot | A snapshot number (`2`, `002`), a snapshot label, or a path. A path wins when it exists as a file; a file with no `figures/` beside it leaves the figures uncompared |
+| `--against REF` | the latest snapshot | A snapshot number (`2`, `002`), a snapshot label, its directory name (`002-sent-to-supervisor`), or a path. A path wins when it exists as a file; a file with no `figures/` beside it leaves the figures uncompared |
 | `--format md\|pdf` | `md` | `md` writes the change report; `pdf` also writes a redline, built with latexdiff from both versions rendered with their citations deferred |
 | `--json` | off | Print the report as JSON instead of Markdown. Both files are written either way |
 
@@ -1839,6 +1842,24 @@ redline.
 | `--format pdf` without latexdiff, LuaLaTeX or bibtexu, a side the gate refuses, or a redline that does not compile after one retry | 1, the report already written |
 
 Each refusal is reported on stderr as an `[error]` line.
+
+### 🗓 `chitragupta review activity`
+
+One row per draft: last change, workflow step, gate, open agenda items,
+and each filed review report marked stale when it is older than the
+draft file. Not an aid: it files nothing and takes no lock.
+[REVIEW.md](REVIEW.md#-activity-across-every-draft-review-activity)
+says what each column means.
+
+```bash
+chitragupta review activity                              # every draft, newest change first
+chitragupta review activity --since 2026-11-01 --stale   # changed since then, with a stale review
+chitragupta review activity --draft survey --json        # one dossier name or part of it, as JSON
+```
+
+`--limit` caps the rows (default 50); `total` in `--json` counts every
+row that matched. `--since` takes `YYYY-MM-DD` and keeps drafts changed
+on or after that day. A bad date or `--limit 0` exits 2.
 
 ### 🗺 `chitragupta review agenda`
 
