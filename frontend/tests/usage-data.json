@@ -1,0 +1,1079 @@
+{
+ "paper": {
+  "verb": "draft dossier discover",
+  "command": "python -m chitragupta.draft dossier discover --paper sample_dt_sync_2023 --json",
+  "version": "9.10.0",
+  "view": "paper",
+  "group_by": "paper",
+  "filters": {
+   "paper": "sample_dt_sync_2023",
+   "title": null,
+   "draft": null,
+   "topic": null,
+   "verdict": null,
+   "query": null,
+   "group_by": "paper"
+  },
+  "summary": {
+   "drafts": 4,
+   "papers": 1,
+   "kept": 4,
+   "rejected": 0,
+   "cited": 4,
+   "citations": 7
+  },
+  "rows": [
+   {
+    "draft": "dt-overview/staleness-chapter",
+    "citekey": "sample_dt_sync_2023",
+    "in_ledger": null,
+    "title": null,
+    "topics": [
+     {
+      "label": "topic-0",
+      "score": 0.394773
+     },
+     {
+      "label": "digital twin",
+      "score": 0.322219
+     },
+     {
+      "label": "interoperability standards",
+      "score": 0.252536
+     }
+    ],
+    "verdicts": [
+     "kept"
+    ],
+    "judgements": [
+     {
+      "verdict": "kept",
+      "relevance": "the measured payoff of the chapter's central mechanism",
+      "claim": "making the twin announce its own uncertainty measurably improved operator trust -- mistrust incidents roughly halved",
+      "query": "",
+      "reason": "",
+      "file": "evidence.md",
+      "line": 13
+     }
+    ],
+    "citations": [
+     {
+      "section": "3.1 Motivation",
+      "line": 12,
+      "text": "A digital twin promises a current picture of a physical asset, and everything built on the twin -- dashboards, predictions, schedules -- inherits that promise. The promise breaks quietly: links drop, publishers pause, clocks drift. Field st"
+     },
+     {
+      "section": "Summary",
+      "line": 79,
+      "text": "Staleness is the age of a value at the moment it is used; a budget turns a decision's tolerance into a test; and a twin that serves marked values converts silent failure into visible degradation -- the property the operational literature id"
+     }
+    ],
+    "path": "content/drafts/dt-overview/staleness-chapter.md"
+   },
+   {
+    "draft": "dt-overview/staleness-tutorial",
+    "citekey": "sample_dt_sync_2023",
+    "in_ledger": null,
+    "title": null,
+    "topics": [
+     {
+      "label": "topic-0",
+      "score": 0.394773
+     },
+     {
+      "label": "digital twin",
+      "score": 0.322219
+     },
+     {
+      "label": "interoperability standards",
+      "score": 0.252536
+     }
+    ],
+    "verdicts": [
+     "kept"
+    ],
+    "judgements": [
+     {
+      "verdict": "kept",
+      "relevance": "the measured payoff of the exact mechanism the lesson builds",
+      "claim": "explicit staleness marking roughly halved operator mistrust incidents in comparative trials",
+      "query": "",
+      "reason": "",
+      "file": "evidence.md",
+      "line": 6
+     }
+    ],
+    "citations": [
+     {
+      "section": "Where to go next",
+      "line": 105,
+      "text": "Explicit staleness marking roughly halved operator mistrust incidents in a comparative study of synchronisation strategies [@sample_dt_sync_2023], and the factory case study shows what silent staleness costs when it is not marked: both of i"
+     }
+    ],
+    "path": "content/drafts/dt-overview/staleness-tutorial.md"
+   },
+   {
+    "draft": "dt-overview/survey",
+    "citekey": "sample_dt_sync_2023",
+    "in_ledger": null,
+    "title": null,
+    "topics": [
+     {
+      "label": "topic-0",
+      "score": 0.394773
+     },
+     {
+      "label": "digital twin",
+      "score": 0.322219
+     },
+     {
+      "label": "interoperability standards",
+      "score": 0.252536
+     }
+    ],
+    "verdicts": [
+     "kept"
+    ],
+    "judgements": [
+     {
+      "verdict": "kept",
+      "relevance": "the synchronisation theme's only quantitative comparison",
+      "claim": "event-driven synchronisation cut transmitted volume by 71 percent against one-second polling with sub-two-second worst-case staleness, and explicit staleness marking roughly halved operator mistrust incidents",
+      "query": "",
+      "reason": "",
+      "file": "evidence.md",
+      "line": 9
+     }
+    ],
+    "citations": [
+     {
+      "section": "2. Keeping the twin true",
+      "line": 22,
+      "text": "A twin is only as trustworthy as its last synchronisation. Comparing periodic pull, threshold push and event-driven flows across nine simulated production cells, event-driven synchronisation reduced transmitted volume by 71 percent against "
+     },
+     {
+      "section": "2. Keeping the twin true",
+      "line": 31,
+      "text": "Trust is behavioural as much as technical. Marking staleness explicitly -- a twin that knows it is stale must say so on every read -- roughly halved operator mistrust incidents in the same trials [@sample_dt_sync_2023]. The eighteen-month f"
+     },
+     {
+      "section": "6. Conclusion",
+      "line": 84,
+      "text": "Across the sample corpus, the recurring finding is that twins succeed on honesty rather than sophistication: strict vocabulary [@sample_dt_overview_2024], marked staleness [@sample_dt_sync_2023], published override logs [@sample_dt_factory_"
+     }
+    ],
+    "path": "content/drafts/dt-overview/survey.md"
+   },
+   {
+    "draft": "dt-overview/trust-chapter",
+    "citekey": "sample_dt_sync_2023",
+    "in_ledger": null,
+    "title": null,
+    "topics": [
+     {
+      "label": "topic-0",
+      "score": 0.394773
+     },
+     {
+      "label": "digital twin",
+      "score": 0.322219
+     },
+     {
+      "label": "interoperability standards",
+      "score": 0.252536
+     }
+    ],
+    "verdicts": [
+     "kept"
+    ],
+    "judgements": [
+     {
+      "verdict": "kept",
+      "relevance": "the strand separating honesty from accuracy directly",
+      "claim": "staleness marking halved mistrust incidents with the model unchanged -- honesty moved, trust followed",
+      "query": "",
+      "reason": "",
+      "file": "evidence.md",
+      "line": 3
+     }
+    ],
+    "citations": [
+     {
+      "section": "The argument",
+      "line": 22,
+      "text": "First, the synchronisation literature separates the two directly. In comparative trials, explicit staleness marking -- returning every value with its age, so a twin that has stopped tracking reality says so -- roughly halved operator mistru"
+     }
+    ],
+    "path": "content/drafts/dt-overview/trust-chapter.tex"
+   }
+  ],
+  "gaps": [],
+  "drafts_read": 4,
+  "truncated": false,
+  "total": 4,
+  "notes": []
+ },
+ "draft": {
+  "verb": "draft dossier discover",
+  "command": "python -m chitragupta.draft dossier discover --draft dt-overview/survey --json",
+  "version": "9.10.0",
+  "view": "draft",
+  "group_by": "draft",
+  "filters": {
+   "paper": null,
+   "title": null,
+   "draft": "dt-overview/survey",
+   "topic": null,
+   "verdict": null,
+   "query": null,
+   "group_by": "draft"
+  },
+  "summary": {
+   "drafts": 1,
+   "papers": 5,
+   "kept": 5,
+   "rejected": 1,
+   "cited": 5,
+   "citations": 14
+  },
+  "rows": [
+   {
+    "draft": "dt-overview/survey",
+    "citekey": "sample_dt_factory_2022",
+    "in_ledger": null,
+    "verdicts": [
+     "kept"
+    ],
+    "reasons": [],
+    "cited": true,
+    "sections": [
+     "2. Keeping the twin true",
+     "5. Gaps",
+     "6. Conclusion"
+    ],
+    "title": null,
+    "judgements": [
+     {
+      "verdict": "kept",
+      "relevance": "the organisational-trust counterpart to the technical synchronisation story",
+      "claim": "scheduling authority was extended station by station on the strength of a published override log showing over ninety-five percent supervisor agreement, and both recorded failures were silent divergences between plant and model",
+      "query": "",
+      "reason": "",
+      "file": "evidence.md",
+      "line": 15
+     }
+    ],
+    "citations": [
+     {
+      "section": "2. Keeping the twin true",
+      "line": 31,
+      "text": "Trust is behavioural as much as technical. Marking staleness explicitly -- a twin that knows it is stale must say so on every read -- roughly halved operator mistrust incidents in the same trials [@sample_dt_sync_2023]. The eighteen-month f"
+     },
+     {
+      "section": "5. Gaps",
+      "line": 72,
+      "text": "Three gaps stand out. The corpus measures synchronisation and anomaly detection separately, but no paper studies how detector accuracy degrades under the staleness its own synchronisation strategy permits. Fidelity is argued to be purchased"
+     },
+     {
+      "section": "6. Conclusion",
+      "line": 84,
+      "text": "Across the sample corpus, the recurring finding is that twins succeed on honesty rather than sophistication: strict vocabulary [@sample_dt_overview_2024], marked staleness [@sample_dt_sync_2023], published override logs [@sample_dt_factory_"
+     }
+    ],
+    "path": "content/drafts/dt-overview/survey.md"
+   },
+   {
+    "draft": "dt-overview/survey",
+    "citekey": "sample_dt_overview_2024",
+    "in_ledger": null,
+    "verdicts": [
+     "kept"
+    ],
+    "reasons": [],
+    "cited": true,
+    "sections": [
+     "1. Introduction",
+     "5. Gaps",
+     "6. Conclusion"
+    ],
+    "title": null,
+    "judgements": [
+     {
+      "verdict": "kept",
+      "relevance": "fixes the vocabulary the whole survey leans on",
+      "claim": "the model/shadow/twin distinction is a property of data flow, not model sophistication, and most systems called twins are shadows by that definition",
+      "query": "",
+      "reason": "",
+      "file": "evidence.md",
+      "line": 3
+     }
+    ],
+    "citations": [
+     {
+      "section": "1. Introduction",
+      "line": 5,
+      "text": "The phrase *digital twin* is applied to systems with very different levels of ambition, and the corpus surveyed here begins by fixing that vocabulary. A digital model exchanges data with its physical counterpart only through manual steps; a"
+     },
+     {
+      "section": "5. Gaps",
+      "line": 72,
+      "text": "Three gaps stand out. The corpus measures synchronisation and anomaly detection separately, but no paper studies how detector accuracy degrades under the staleness its own synchronisation strategy permits. Fidelity is argued to be purchased"
+     },
+     {
+      "section": "6. Conclusion",
+      "line": 84,
+      "text": "Across the sample corpus, the recurring finding is that twins succeed on honesty rather than sophistication: strict vocabulary [@sample_dt_overview_2024], marked staleness [@sample_dt_sync_2023], published override logs [@sample_dt_factory_"
+     }
+    ],
+    "path": "content/drafts/dt-overview/survey.md"
+   },
+   {
+    "draft": "dt-overview/survey",
+    "citekey": "sample_dt_sync_2023",
+    "in_ledger": null,
+    "verdicts": [
+     "kept"
+    ],
+    "reasons": [],
+    "cited": true,
+    "sections": [
+     "2. Keeping the twin true",
+     "6. Conclusion"
+    ],
+    "title": null,
+    "judgements": [
+     {
+      "verdict": "kept",
+      "relevance": "the synchronisation theme's only quantitative comparison",
+      "claim": "event-driven synchronisation cut transmitted volume by 71 percent against one-second polling with sub-two-second worst-case staleness, and explicit staleness marking roughly halved operator mistrust incidents",
+      "query": "",
+      "reason": "",
+      "file": "evidence.md",
+      "line": 9
+     }
+    ],
+    "citations": [
+     {
+      "section": "2. Keeping the twin true",
+      "line": 22,
+      "text": "A twin is only as trustworthy as its last synchronisation. Comparing periodic pull, threshold push and event-driven flows across nine simulated production cells, event-driven synchronisation reduced transmitted volume by 71 percent against "
+     },
+     {
+      "section": "2. Keeping the twin true",
+      "line": 31,
+      "text": "Trust is behavioural as much as technical. Marking staleness explicitly -- a twin that knows it is stale must say so on every read -- roughly halved operator mistrust incidents in the same trials [@sample_dt_sync_2023]. The eighteen-month f"
+     },
+     {
+      "section": "6. Conclusion",
+      "line": 84,
+      "text": "Across the sample corpus, the recurring finding is that twins succeed on honesty rather than sophistication: strict vocabulary [@sample_dt_overview_2024], marked staleness [@sample_dt_sync_2023], published override logs [@sample_dt_factory_"
+     }
+    ],
+    "path": "content/drafts/dt-overview/survey.md"
+   },
+   {
+    "draft": "dt-overview/survey",
+    "citekey": "sample_ml_anomaly_2023",
+    "in_ledger": null,
+    "verdicts": [
+     "kept"
+    ],
+    "reasons": [],
+    "cited": true,
+    "sections": [
+     "3. Using the state stream",
+     "5. Gaps",
+     "6. Conclusion"
+    ],
+    "title": null,
+    "judgements": [
+     {
+      "verdict": "kept",
+      "relevance": "what the twin's state stream is good for once it exists",
+      "claim": "a layered configuration -- a z-score baseline everywhere plus a learned detector only where its false-positive cost is justified -- matched the autoencoder's precision on point faults while staying immune to the baseline corruption that hid the slowest drift from the learned model",
+      "query": "",
+      "reason": "",
+      "file": "evidence.md",
+      "line": 21
+     }
+    ],
+    "citations": [
+     {
+      "section": "3. Using the state stream",
+      "line": 46,
+      "text": "Once a twin exists, its state stream is a naturally clean substrate for analytics. For anomaly detection, a layered configuration -- a rolling z-score everywhere, with a learned detector added only where the false-positive cost justifies it"
+     },
+     {
+      "section": "5. Gaps",
+      "line": 72,
+      "text": "Three gaps stand out. The corpus measures synchronisation and anomaly detection separately, but no paper studies how detector accuracy degrades under the staleness its own synchronisation strategy permits. Fidelity is argued to be purchased"
+     },
+     {
+      "section": "6. Conclusion",
+      "line": 84,
+      "text": "Across the sample corpus, the recurring finding is that twins succeed on honesty rather than sophistication: strict vocabulary [@sample_dt_overview_2024], marked staleness [@sample_dt_sync_2023], published override logs [@sample_dt_factory_"
+     }
+    ],
+    "path": "content/drafts/dt-overview/survey.md"
+   },
+   {
+    "draft": "dt-overview/survey",
+    "citekey": "sample_std_interop_2021",
+    "in_ledger": null,
+    "verdicts": [
+     "kept",
+     "rejected"
+    ],
+    "reasons": [
+     "surfaced for this query but says nothing about staleness; kept for the integration theme instead"
+    ],
+    "cited": true,
+    "sections": [
+     "4. Integrating with everything else",
+     "6. Conclusion"
+    ],
+    "title": null,
+    "judgements": [
+     {
+      "verdict": "kept",
+      "relevance": "the integration theme; why pilots die",
+      "claim": "transport and syntax standards can be bought but semantic agreement must be negotiated, and a shared asset-model registry with named owners cut new-asset integration from seven weeks to a median of six days",
+      "query": "",
+      "reason": "",
+      "file": "evidence.md",
+      "line": 27
+     },
+     {
+      "verdict": "rejected",
+      "relevance": "",
+      "claim": "",
+      "query": "digital twin synchronisation staleness",
+      "reason": "surfaced for this query but says nothing about staleness; kept for the integration theme instead",
+      "file": "rejected.md",
+      "line": 5
+     }
+    ],
+    "citations": [
+     {
+      "section": "4. Integrating with everything else",
+      "line": 58,
+      "text": "Twin pilots rarely die of modelling problems; they die of integration. Interoperability requires agreement at three layers -- transport, syntax and semantics -- and only the first two can be bought as mature standards [@sample_std_interop_2"
+     },
+     {
+      "section": "6. Conclusion",
+      "line": 84,
+      "text": "Across the sample corpus, the recurring finding is that twins succeed on honesty rather than sophistication: strict vocabulary [@sample_dt_overview_2024], marked staleness [@sample_dt_sync_2023], published override logs [@sample_dt_factory_"
+     }
+    ],
+    "path": "content/drafts/dt-overview/survey.md"
+   }
+  ],
+  "gaps": [],
+  "drafts_read": 4,
+  "truncated": false,
+  "total": 5,
+  "notes": []
+ },
+ "contested": {
+  "verb": "draft dossier discover",
+  "command": "python -m chitragupta.draft dossier discover --verdict contested --json",
+  "version": "9.10.0",
+  "view": "contested",
+  "group_by": "paper",
+  "filters": {
+   "paper": null,
+   "title": null,
+   "draft": null,
+   "topic": null,
+   "verdict": "contested",
+   "query": null,
+   "group_by": "paper"
+  },
+  "summary": {
+   "drafts": 1,
+   "papers": 1,
+   "kept": 1,
+   "rejected": 1,
+   "cited": 1,
+   "citations": 2
+  },
+  "rows": [
+   {
+    "citekey": "sample_std_interop_2021",
+    "in_ledger": null,
+    "title": null,
+    "drafts": [
+     "dt-overview/survey"
+    ],
+    "across_drafts": false,
+    "kept": [
+     {
+      "draft": "dt-overview/survey",
+      "relevance": "the integration theme; why pilots die",
+      "claim": "transport and syntax standards can be bought but semantic agreement must be negotiated, and a shared asset-model registry with named owners cut new-asset integration from seven weeks to a median of six days",
+      "file": "evidence.md",
+      "line": 27,
+      "citations": [
+       {
+        "section": "4. Integrating with everything else",
+        "line": 58,
+        "text": "Twin pilots rarely die of modelling problems; they die of integration. Interoperability requires agreement at three layers -- transport, syntax and semantics -- and only the first two can be bought as mature standards [@sample_std_interop_2"
+       },
+       {
+        "section": "6. Conclusion",
+        "line": 84,
+        "text": "Across the sample corpus, the recurring finding is that twins succeed on honesty rather than sophistication: strict vocabulary [@sample_dt_overview_2024], marked staleness [@sample_dt_sync_2023], published override logs [@sample_dt_factory_"
+       }
+      ],
+      "path": "content/drafts/dt-overview/survey.md"
+     }
+    ],
+    "rejected": [
+     {
+      "draft": "dt-overview/survey",
+      "query": "digital twin synchronisation staleness",
+      "reason": "surfaced for this query but says nothing about staleness; kept for the integration theme instead",
+      "file": "rejected.md",
+      "line": 5,
+      "path": "content/drafts/dt-overview/survey.md"
+     }
+    ]
+   }
+  ],
+  "gaps": [],
+  "drafts_read": 4,
+  "truncated": false,
+  "total": 1,
+  "notes": []
+ },
+ "topics": {
+  "verb": "draft dossier discover",
+  "command": "python -m chitragupta.draft dossier discover --group-by topic --json",
+  "version": "9.10.0",
+  "view": "topics",
+  "group_by": "topic",
+  "filters": {
+   "paper": null,
+   "title": null,
+   "draft": null,
+   "topic": null,
+   "verdict": null,
+   "query": null,
+   "group_by": "topic"
+  },
+  "summary": {
+   "drafts": 4,
+   "papers": 5,
+   "kept": 14,
+   "rejected": 1,
+   "cited": 14,
+   "citations": 25
+  },
+  "rows": [
+   {
+    "topic": "topic-0",
+    "members": 3,
+    "used": 3,
+    "rejected": 0,
+    "unused": 0
+   },
+   {
+    "topic": "topic-1",
+    "members": 2,
+    "used": 2,
+    "rejected": 0,
+    "unused": 0
+   },
+   {
+    "topic": "digital twin",
+    "members": 5,
+    "used": 5,
+    "rejected": 0,
+    "unused": 0
+   },
+   {
+    "topic": "anomaly detection",
+    "members": 2,
+    "used": 2,
+    "rejected": 0,
+    "unused": 0
+   },
+   {
+    "topic": "interoperability standards",
+    "members": 4,
+    "used": 4,
+    "rejected": 0,
+    "unused": 0
+   }
+  ],
+  "gaps": [],
+  "drafts_read": 4,
+  "truncated": false,
+  "total": 5,
+  "notes": []
+ },
+ "topic": {
+  "verb": "draft dossier discover",
+  "command": "python -m chitragupta.draft dossier discover --topic 'digital twin' --group-by topic --json",
+  "version": "9.10.0",
+  "view": "topic",
+  "group_by": "topic",
+  "filters": {
+   "paper": null,
+   "title": null,
+   "draft": null,
+   "topic": "digital twin",
+   "verdict": null,
+   "query": null,
+   "group_by": "topic"
+  },
+  "summary": {
+   "drafts": 4,
+   "papers": 5,
+   "kept": 14,
+   "rejected": 1,
+   "cited": 14,
+   "citations": 25
+  },
+  "rows": [
+   {
+    "topic": "digital twin",
+    "citekey": "sample_dt_overview_2024",
+    "score": 0.552929,
+    "in_ledger": null,
+    "kept": [
+     {
+      "draft": "dt-overview/staleness-tutorial",
+      "path": "content/drafts/dt-overview/staleness-tutorial.md"
+     },
+     {
+      "draft": "dt-overview/survey",
+      "path": "content/drafts/dt-overview/survey.md"
+     },
+     {
+      "draft": "dt-overview/trust-chapter",
+      "path": "content/drafts/dt-overview/trust-chapter.tex"
+     }
+    ],
+    "rejected": [],
+    "cited": [
+     {
+      "draft": "dt-overview/staleness-tutorial",
+      "path": "content/drafts/dt-overview/staleness-tutorial.md"
+     },
+     {
+      "draft": "dt-overview/survey",
+      "path": "content/drafts/dt-overview/survey.md"
+     },
+     {
+      "draft": "dt-overview/trust-chapter",
+      "path": "content/drafts/dt-overview/trust-chapter.tex"
+     }
+    ],
+    "used": true,
+    "unused": false
+   },
+   {
+    "topic": "digital twin",
+    "citekey": "sample_dt_factory_2022",
+    "score": 0.377993,
+    "in_ledger": null,
+    "kept": [
+     {
+      "draft": "dt-overview/staleness-chapter",
+      "path": "content/drafts/dt-overview/staleness-chapter.md"
+     },
+     {
+      "draft": "dt-overview/staleness-tutorial",
+      "path": "content/drafts/dt-overview/staleness-tutorial.md"
+     },
+     {
+      "draft": "dt-overview/survey",
+      "path": "content/drafts/dt-overview/survey.md"
+     },
+     {
+      "draft": "dt-overview/trust-chapter",
+      "path": "content/drafts/dt-overview/trust-chapter.tex"
+     }
+    ],
+    "rejected": [],
+    "cited": [
+     {
+      "draft": "dt-overview/staleness-chapter",
+      "path": "content/drafts/dt-overview/staleness-chapter.md"
+     },
+     {
+      "draft": "dt-overview/staleness-tutorial",
+      "path": "content/drafts/dt-overview/staleness-tutorial.md"
+     },
+     {
+      "draft": "dt-overview/survey",
+      "path": "content/drafts/dt-overview/survey.md"
+     },
+     {
+      "draft": "dt-overview/trust-chapter",
+      "path": "content/drafts/dt-overview/trust-chapter.tex"
+     }
+    ],
+    "used": true,
+    "unused": false
+   },
+   {
+    "topic": "digital twin",
+    "citekey": "sample_dt_sync_2023",
+    "score": 0.322219,
+    "in_ledger": null,
+    "kept": [
+     {
+      "draft": "dt-overview/staleness-chapter",
+      "path": "content/drafts/dt-overview/staleness-chapter.md"
+     },
+     {
+      "draft": "dt-overview/staleness-tutorial",
+      "path": "content/drafts/dt-overview/staleness-tutorial.md"
+     },
+     {
+      "draft": "dt-overview/survey",
+      "path": "content/drafts/dt-overview/survey.md"
+     },
+     {
+      "draft": "dt-overview/trust-chapter",
+      "path": "content/drafts/dt-overview/trust-chapter.tex"
+     }
+    ],
+    "rejected": [],
+    "cited": [
+     {
+      "draft": "dt-overview/staleness-chapter",
+      "path": "content/drafts/dt-overview/staleness-chapter.md"
+     },
+     {
+      "draft": "dt-overview/staleness-tutorial",
+      "path": "content/drafts/dt-overview/staleness-tutorial.md"
+     },
+     {
+      "draft": "dt-overview/survey",
+      "path": "content/drafts/dt-overview/survey.md"
+     },
+     {
+      "draft": "dt-overview/trust-chapter",
+      "path": "content/drafts/dt-overview/trust-chapter.tex"
+     }
+    ],
+    "used": true,
+    "unused": false
+   },
+   {
+    "topic": "digital twin",
+    "citekey": "sample_ml_anomaly_2023",
+    "score": 0.215237,
+    "in_ledger": null,
+    "kept": [
+     {
+      "draft": "dt-overview/survey",
+      "path": "content/drafts/dt-overview/survey.md"
+     },
+     {
+      "draft": "dt-overview/trust-chapter",
+      "path": "content/drafts/dt-overview/trust-chapter.tex"
+     }
+    ],
+    "rejected": [],
+    "cited": [
+     {
+      "draft": "dt-overview/survey",
+      "path": "content/drafts/dt-overview/survey.md"
+     },
+     {
+      "draft": "dt-overview/trust-chapter",
+      "path": "content/drafts/dt-overview/trust-chapter.tex"
+     }
+    ],
+    "used": true,
+    "unused": false
+   },
+   {
+    "topic": "digital twin",
+    "citekey": "sample_std_interop_2021",
+    "score": 0.193215,
+    "in_ledger": null,
+    "kept": [
+     {
+      "draft": "dt-overview/survey",
+      "path": "content/drafts/dt-overview/survey.md"
+     }
+    ],
+    "rejected": [
+     {
+      "draft": "dt-overview/survey",
+      "path": "content/drafts/dt-overview/survey.md"
+     }
+    ],
+    "cited": [
+     {
+      "draft": "dt-overview/survey",
+      "path": "content/drafts/dt-overview/survey.md"
+     }
+    ],
+    "used": true,
+    "unused": false
+   }
+  ],
+  "gaps": [],
+  "drafts_read": 4,
+  "truncated": false,
+  "total": 5,
+  "notes": []
+ },
+ "blank1": {
+  "verb": "draft dossier discover",
+  "command": "python -m chitragupta.draft dossier discover --limit 1 --json",
+  "version": "9.10.0",
+  "view": "paper",
+  "group_by": "paper",
+  "filters": {
+   "paper": null,
+   "title": null,
+   "draft": null,
+   "topic": null,
+   "verdict": null,
+   "query": null,
+   "group_by": "paper"
+  },
+  "summary": {
+   "drafts": 4,
+   "papers": 5,
+   "kept": 14,
+   "rejected": 1,
+   "cited": 14,
+   "citations": 25
+  },
+  "rows": [
+   {
+    "draft": "dt-overview/staleness-chapter",
+    "citekey": "sample_dt_factory_2022",
+    "in_ledger": null,
+    "title": null,
+    "topics": [
+     {
+      "label": "topic-0",
+      "score": 0.372023
+     },
+     {
+      "label": "digital twin",
+      "score": 0.377993
+     },
+     {
+      "label": "anomaly detection",
+      "score": 0.272542
+     },
+     {
+      "label": "interoperability standards",
+      "score": 0.260582
+     }
+    ],
+    "verdicts": [
+     "kept"
+    ],
+    "judgements": [
+     {
+      "verdict": "kept",
+      "relevance": "the motivating failure class -- silent divergence",
+      "claim": "the costly recorded failures were the quiet ones, where plant and model parted company without anyone being told",
+      "query": "",
+      "reason": "",
+      "file": "evidence.md",
+      "line": 7
+     }
+    ],
+    "citations": [
+     {
+      "section": "3.1 Motivation",
+      "line": 12,
+      "text": "A digital twin promises a current picture of a physical asset, and everything built on the twin -- dashboards, predictions, schedules -- inherits that promise. The promise breaks quietly: links drop, publishers pause, clocks drift. Field st"
+     },
+     {
+      "section": "Summary",
+      "line": 79,
+      "text": "Staleness is the age of a value at the moment it is used; a budget turns a decision's tolerance into a test; and a twin that serves marked values converts silent failure into visible degradation -- the property the operational literature id"
+     }
+    ],
+    "path": "content/drafts/dt-overview/staleness-chapter.md"
+   }
+  ],
+  "gaps": [],
+  "drafts_read": 4,
+  "truncated": true,
+  "total": 14,
+  "notes": []
+ },
+ "find": {
+  "verb": "draft dossier discover",
+  "command": "python -m chitragupta.draft dossier discover mistrust --limit 2 --json",
+  "version": "9.10.0",
+  "view": "find",
+  "group_by": "paper",
+  "filters": {
+   "paper": null,
+   "title": null,
+   "draft": null,
+   "topic": null,
+   "verdict": null,
+   "query": "mistrust",
+   "group_by": "paper"
+  },
+  "summary": {
+   "drafts": 4,
+   "papers": 3,
+   "kept": 7,
+   "rejected": 0,
+   "cited": 7,
+   "citations": 12
+  },
+  "rows": [
+   {
+    "kind": "claim",
+    "draft": "dt-overview/staleness-tutorial",
+    "citekey": "sample_dt_sync_2023",
+    "in_ledger": null,
+    "body": "explicit staleness marking roughly halved operator mistrust incidents in comparative trials",
+    "rank": -1.8990901671015363,
+    "path": "content/drafts/dt-overview/staleness-tutorial.md"
+   },
+   {
+    "kind": "claim",
+    "draft": "dt-overview/trust-chapter",
+    "citekey": "sample_dt_sync_2023",
+    "in_ledger": null,
+    "body": "staleness marking halved mistrust incidents with the model unchanged -- honesty moved, trust followed",
+    "rank": -1.8449585517200284,
+    "path": "content/drafts/dt-overview/trust-chapter.tex"
+   }
+  ],
+  "gaps": [],
+  "drafts_read": 4,
+  "truncated": true,
+  "total": 9,
+  "notes": []
+ },
+ "interop": {
+  "verb": "draft dossier discover",
+  "command": "python -m chitragupta.draft dossier discover --paper sample_std_interop_2021 --json",
+  "version": "9.10.0",
+  "view": "paper",
+  "group_by": "paper",
+  "filters": {
+   "paper": "sample_std_interop_2021",
+   "title": null,
+   "draft": null,
+   "topic": null,
+   "verdict": null,
+   "query": null,
+   "group_by": "paper"
+  },
+  "summary": {
+   "drafts": 1,
+   "papers": 1,
+   "kept": 1,
+   "rejected": 1,
+   "cited": 1,
+   "citations": 2
+  },
+  "rows": [
+   {
+    "draft": "dt-overview/survey",
+    "citekey": "sample_std_interop_2021",
+    "in_ledger": null,
+    "title": null,
+    "topics": [
+     {
+      "label": "topic-1",
+      "score": 0.770421
+     },
+     {
+      "label": "digital twin",
+      "score": 0.193215
+     },
+     {
+      "label": "interoperability standards",
+      "score": 0.605213
+     }
+    ],
+    "verdicts": [
+     "kept",
+     "rejected"
+    ],
+    "judgements": [
+     {
+      "verdict": "kept",
+      "relevance": "the integration theme; why pilots die",
+      "claim": "transport and syntax standards can be bought but semantic agreement must be negotiated, and a shared asset-model registry with named owners cut new-asset integration from seven weeks to a median of six days",
+      "query": "",
+      "reason": "",
+      "file": "evidence.md",
+      "line": 27
+     },
+     {
+      "verdict": "rejected",
+      "relevance": "",
+      "claim": "",
+      "query": "digital twin synchronisation staleness",
+      "reason": "surfaced for this query but says nothing about staleness; kept for the integration theme instead",
+      "file": "rejected.md",
+      "line": 5
+     }
+    ],
+    "citations": [
+     {
+      "section": "4. Integrating with everything else",
+      "line": 58,
+      "text": "Twin pilots rarely die of modelling problems; they die of integration. Interoperability requires agreement at three layers -- transport, syntax and semantics -- and only the first two can be bought as mature standards [@sample_std_interop_2"
+     },
+     {
+      "section": "6. Conclusion",
+      "line": 84,
+      "text": "Across the sample corpus, the recurring finding is that twins succeed on honesty rather than sophistication: strict vocabulary [@sample_dt_overview_2024], marked staleness [@sample_dt_sync_2023], published override logs [@sample_dt_factory_"
+     }
+    ],
+    "path": "content/drafts/dt-overview/survey.md"
+   }
+  ],
+  "gaps": [],
+  "drafts_read": 4,
+  "truncated": false,
+  "total": 1,
+  "notes": []
+ },
+ "empty": {
+  "verb": "draft dossier discover",
+  "command": "python -m chitragupta.draft dossier discover --paper sample_dt_sync_2023 --verdict rejected --json",
+  "version": "9.10.0",
+  "view": "paper",
+  "group_by": "paper",
+  "filters": {
+   "paper": "sample_dt_sync_2023",
+   "title": null,
+   "draft": null,
+   "topic": null,
+   "verdict": "rejected",
+   "query": null,
+   "group_by": "paper"
+  },
+  "summary": {
+   "drafts": 0,
+   "papers": 0,
+   "kept": 0,
+   "rejected": 0,
+   "cited": 0,
+   "citations": 0
+  },
+  "rows": [],
+  "gaps": [],
+  "drafts_read": 4,
+  "truncated": false,
+  "total": 0,
+  "notes": [
+   "No dossier row or draft citation matches every filter given."
+  ]
+ }
+}

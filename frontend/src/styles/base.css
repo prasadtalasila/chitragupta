@@ -38,6 +38,10 @@
   --color-topic-corroborated: var(--topic-corroborated);
   --color-topic-emergent: var(--topic-emergent);
   --color-topic-path: var(--topic-path);
+  --color-kept: var(--kept);
+  --color-kept-foreground: var(--kept-foreground);
+  --color-rejected: var(--rejected);
+  --color-rejected-foreground: var(--rejected-foreground);
 }
 
 @layer base {

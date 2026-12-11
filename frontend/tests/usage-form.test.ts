@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as corpusApi from "@/api/corpus";
 import * as draftsApi from "@/api/drafts";
 import * as topicsApi from "@/api/topics";
+import * as usageApi from "@/api/usage";
 import UsageView from "@/usage/UsageView.vue";
 
 import { items, SYNC } from "./corpus-data";
 import { dossierEntry, mountWithApp, unmountAll } from "./helpers";
 import { settle } from "./paper-dom";
+import "./usage-data";
 
 beforeEach(() => {
   localStorage.clear();
@@ -98,6 +100,7 @@ describe("the Usage form", () => {
     expect(press("Topic").getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector<HTMLInputElement>('[data-field="limit"] input')!.value).toBe("3");
     unmountAll();
+    vi.spyOn(usageApi, "getAnswer").mockReturnValue(new Promise(() => undefined));
     await usageAt("/corpus/usage?ask=1");
     expect(document.querySelector("[data-usage-results]")).not.toBeNull();
     expect(document.querySelector("[data-usage-form]")).toBeNull();

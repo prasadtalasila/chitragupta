@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, defineAsyncComponent } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { askOf, queryOf, type UsageAsk } from "./ask";
 import UsageForm from "./UsageForm.vue";
+
+const UsageResults = defineAsyncComponent(() => import("./UsageResults.vue"));
 
 const route = useRoute();
 const router = useRouter();
@@ -17,7 +19,7 @@ function asked(next: UsageAsk): void {
 
 <template>
   <div class="flex flex-col gap-4">
-    <div v-if="shown" data-usage-results />
+    <UsageResults v-if="shown" :ask="ask" />
     <UsageForm v-else :key="route.fullPath" :ask="ask" @ask="asked" />
   </div>
 </template>
