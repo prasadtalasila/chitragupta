@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted } from "vue";
 import { RouterLink, type RouteLocationRaw, useRoute } from "vue-router";
+
+import { tokensKey, useTokensStore } from "@/stores/tokens";
+import { menuTotal } from "@/tokens/format";
 
 import { CORPUS_GROUPS, CORPUS_VIEWS, type CorpusGroup, type CorpusView, keptQuery } from "./views";
 
@@ -8,6 +11,12 @@ import { CORPUS_GROUPS, CORPUS_VIEWS, type CorpusGroup, type CorpusView, keptQue
 const props = defineProps<{ current: CorpusView; only?: CorpusGroup | null }>();
 const emit = defineEmits<{ chosen: [] }>();
 const route = useRoute();
+const tokens = useTokensStore();
+const asides = computed<Readonly<Record<string, string | undefined>>>(() => ({ tokens: menuTotal(tokens.answers[tokensKey("draft", "")]?.payload) }));
+
+onMounted(() => {
+  if (!tokens.answers[tokensKey("draft", "")]) void tokens.refresh("draft");
+});
 
 const groups = computed(() =>
   CORPUS_GROUPS.filter((group) => !props.only || group.id === props.only).map((group) => ({ ...group, views: CORPUS_VIEWS.filter((view) => view.group === group.id) })),
@@ -31,7 +40,10 @@ function linkTo(view: CorpusView): RouteLocationRaw {
             :aria-current="view.id === current.id ? 'page' : undefined"
             class="hover:bg-accent aria-[current=page]:bg-accent flex min-h-11 w-full items-center rounded-md px-2"
             @click="emit('chosen')"
-          >{{ view.label }}</RouterLink>
+          >
+            <span>{{ view.label }}</span>
+            <span v-if="asides[view.id]" data-view-aside class="text-muted-foreground ms-auto text-xs tabular-nums"><span class="sr-only">, </span>{{ asides[view.id] }}</span>
+          </RouterLink>
         </li>
       </ul>
     </section>

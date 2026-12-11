@@ -1,9 +1,9 @@
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import { type Mark, STAGE_MARKS, STALE_MARK, TASK_MARKS } from "@/steps/marks";
 
-export type Group = "prepare" | "draft" | "review" | "backup" | "dossier";
+export type Group = "prepare" | "draft" | "review" | "cost" | "backup" | "dossier";
 
-export type StepView = "document" | "outline" | "retrieval" | "runs" | "agenda" | "outputs" | "render";
+export type StepView = "document" | "outline" | "retrieval" | "runs" | "agenda" | "outputs" | "render" | "tokens";
 
 // A run is a view's method and route, as `read-views.json` and `write-views.json` name it: "GET /api/…" or "POST /api/…".
 export type Run = `${"GET" | "POST"} /api/${string}`;
@@ -26,6 +26,7 @@ export const GROUPS: readonly { id: Group; label: string }[] = [
   { id: "prepare", label: "Prepare" },
   { id: "draft", label: "Draft" },
   { id: "review", label: "Review" },
+  { id: "cost", label: "Cost" },
   { id: "backup", label: "Backup" },
   { id: "dossier", label: "Dossier" },
 ];
@@ -98,6 +99,7 @@ export const CATALOGUE: readonly Step[] = [
   report("uncited", "Uncited", "uncited"),
   report("union", "Union", "union"),
   step("digest", "review", "Digest", "runs", ["GET /api/review/digest", "POST /api/review/digest", "POST /api/review/digest/baseline"]),
+  step("tokens", "cost", "Tokens", "tokens", ["GET /api/draft/tokens/show"], GUIDED),
   step("snapshot", "backup", "Snapshot", "runs", ["POST /api/draft/dossier/snapshot"], GUIDED),
   step("versions", "backup", "Versions", "runs", ["GET /api/draft/dossier/versions"], GUIDED),
   step("restore", "backup", "Restore", "runs", ["POST /api/draft/dossier/restore/force"], GUIDED),

@@ -9,6 +9,7 @@ import { readTicks, ticksKey } from "@/workspace/ticks";
 
 import { stepsEntry } from "./steps-data";
 
+const TOKENS: Run = "GET /api/draft/tokens/show";
 const TOOLBAR: readonly Run[] = ["GET /api/draft/gate", "POST /api/draft/dossier/stamp"];
 const NEW_DRAFT: readonly Run[] = [
   "POST /api/draft/dossier/init",
@@ -22,6 +23,7 @@ const EXCLUDED: Readonly<Record<Run, string>> = {
 
 const SHARED: Readonly<Record<Run, string>> = {
   [OVERLAP]: "Text overlap is Verbatim's Overlap, kept in the guided steps as the owner published it.",
+  [TOKENS]: "A draft's Cost › Tokens is the corpus's Cost › Tokens narrowed to that draft.",
 };
 
 function homes(): Map<string, string[]> {
@@ -43,11 +45,12 @@ describe("the step catalogue", () => {
     const found = homes();
     expect(views.filter((view) => found.get(view)?.length !== (view in SHARED ? 2 : 1))).toEqual([]);
     expect(found.get(OVERLAP)).toEqual(["step overlap", "step verbatim"]);
+    expect(found.get(TOKENS)).toEqual(["step tokens", "corpus tokens"]);
     expect([...found.keys()].filter((run) => !views.includes(run))).toEqual([]);
   });
 
   it("starts guided with the owner's steps, in the groups' order", () => {
-    expect(GROUPS.map((group) => group.label)).toEqual(["Prepare", "Draft", "Review", "Backup", "Dossier"]);
+    expect(GROUPS.map((group) => group.label)).toEqual(["Prepare", "Draft", "Review", "Cost", "Backup", "Dossier"]);
     expect(GUIDED_IDS.map((id) => stepOf(id)!.label)).toEqual([
       "Scope",
       "Outline",
@@ -57,6 +60,7 @@ describe("the step catalogue", () => {
       "Style",
       "Text overlap",
       "Report",
+      "Tokens",
       "Snapshot",
       "Versions",
       "Restore",

@@ -14,6 +14,7 @@ import RunsView from "@/runs/RunsView.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
 import PaneCollapse from "@/shell/PaneCollapse.vue";
 import { useShellStore } from "@/stores/shell";
+import TokensPage from "@/tokens/TokensPage.vue";
 import TopicsView from "@/topics/TopicsView.vue";
 
 const route = useRoute();
@@ -55,6 +56,7 @@ function openGroup(group: CorpusGroup): void {
       <PaneSection pane="view" :title="title" lead>
         <PapersView v-if="view.kind === 'papers'" :key="view.id" :ledger="view.id === 'ledger'" />
         <TopicsView v-else-if="view.topics" :view="view.topics" />
+        <TokensPage v-else-if="view.kind === 'tokens'" />
         <JobPanel v-else-if="view.kind === 'job'" class="max-w-xl">
           <SyncForm v-if="view.id === 'sync'" />
           <EnrichForm v-else />

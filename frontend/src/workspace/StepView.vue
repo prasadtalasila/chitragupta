@@ -5,6 +5,7 @@ import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import OutlineSplit from "@/outline/OutlineSplit.vue";
 import RenderView from "@/outputs/RenderView.vue";
 import RunsView from "@/runs/RunsView.vue";
+import TokensPanel from "@/tokens/TokensPanel.vue";
 
 import AgendaView from "./AgendaView.vue";
 import type { Step } from "./catalogue";
@@ -32,6 +33,7 @@ defineExpose({ reload: () => shown.value?.reload() });
       <OutlineSplit :key="step.id" :draft="draft" :left="step.view === 'outline' ? 'paper' : 'retrieval'" class="min-h-0 flex-1" @changed="emit('changed')" />
     </template>
     <RenderView v-else-if="step.view === 'render'" :key="draft" :draft="draft" @wrote="emit('changed')" />
+    <TokensPanel v-else-if="step.view === 'tokens'" :draft="draft" />
     <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :title="step.label" @wrote="emit('changed')" />
     <DraftDocument v-if="step.view === 'document'" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
       <template #toolbar="{ fits }">
