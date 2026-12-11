@@ -44,7 +44,8 @@ function blocks(): HTMLElement[] {
   return [...root.value!.querySelectorAll<HTMLElement>(":scope > [data-line]")];
 }
 
-// A redraw (the ledger's titles, a figure arriving) replaces the blocks it changes: a focused one keeps the focus.
+// A redraw (the ledger's titles, a figure arriving) replaces only the blocks whose HTML it changes; focus inside a
+// replaced block moves to the new block at its line, and focus inside a kept block stays where it is.
 let focused: { line: string; anchor?: string } | null = null;
 watch(
   () => rendered.value.html,
@@ -55,7 +56,7 @@ watch(
   },
 );
 
-let drawn: string[] = [];
+let drawn = new Map<string, Element>();
 
 // One block in the tab order at a time; the arrows move between them.
 function draw(): void {
@@ -65,7 +66,7 @@ function draw(): void {
   all.forEach((found, index) => (found.tabIndex = (block ? found === block : index === 0) ? 0 : -1));
   const anchored = focused?.anchor === undefined ? null : block?.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(focused.anchor)}"]`);
   if (anchored) anchored.tabIndex = -1;
-  (anchored ?? block)?.focus({ preventScroll: true });
+  if (!root.value!.contains(document.activeElement)) (anchored ?? block)?.focus({ preventScroll: true });
   focused = null;
   decorate();
 }

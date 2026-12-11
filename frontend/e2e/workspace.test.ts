@@ -30,7 +30,13 @@ async function modeIs(page: Page, want: string): Promise<void> {
 function withLinks(project: string): void {
   const path = join(project, SURVEY);
   const text = readFileSync(path, "utf8");
-  if (!text.includes("(#nowhere)")) writeFileSync(path, `${text}\nSee [the gaps](#gaps) and [nowhere](#nowhere) [@${OVERVIEW}].\n`);
+  if (!text.includes("(#nowhere)")) writeFileSync(path, `${text}\nSee [the gaps](#gaps) and [nowhere](#nowhere).\n`);
+}
+
+function withCitedLink(project: string): void {
+  const path = join(project, SURVEY);
+  const text = readFileSync(path, "utf8");
+  if (!text.includes("(#elsewhere)")) writeFileSync(path, `${text}\nSee [elsewhere](#elsewhere) [@${OVERVIEW}].\n`);
 }
 
 async function pressModeKey(page: Page): Promise<void> {
@@ -136,10 +142,10 @@ describe("the draft workspace, on a copy of the sample project", () => {
   });
 
   it.skipIf(FIREFOX)("keeps the route when a link the ledger's titles redrew away is followed", async () => {
-    withLinks(app.project);
+    withCitedLink(app.project);
     const paused = (hold = await holdResponses(page, "*/api/corpus/ledger*"));
     await page.reload();
-    const stale = (await page.waitForSelector(`${READ} a[href="#nowhere"]`))!;
+    const stale = (await page.waitForSelector(`${READ} a[href="#elsewhere"]`))!;
     const route = await page.evaluate(() => location.hash);
     await vi.waitFor(() => expect(paused.held.length).toBeGreaterThan(0));
     await paused.release();
