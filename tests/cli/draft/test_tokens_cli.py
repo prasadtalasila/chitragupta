@@ -44,9 +44,9 @@ def test_text_mode_prints_the_total(project, capsys):
 
 
 def test_text_mode_outside_a_session_notes_the_reason_and_exits_zero(project, monkeypatch, capsys):
-    assert "session" in capsys.readouterr().err
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID")
     assert tokens_cli.main(["mark", str(project)]) == 0
-    assert "session" in capsys.readouterr().out
+    assert "session" in capsys.readouterr().err
 
 
 def test_a_missing_draft_exits_one(project, capsys):
