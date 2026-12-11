@@ -234,6 +234,28 @@ topics at a time; a fourth is refused, and the toolbar says why.
 paper's topics; `--compare "A" "B"` for the bridges between named
 topics.
 
+## 🧾 Where the drafts used a paper
+
+Three places show what your drafts decided about a paper, from
+`GET /api/draft/dossier/discover`, which runs the same code as `draft
+dossier discover --json`. None of them writes to the project.
+
+- **Corpus › Papers › Usage** (`#/corpus/usage`) asks the verb's views
+  from a form: a paper, a draft, the contested papers, a topic or a text
+  query.
+- **The reader's Usage tab** sits beside **Outline** in the second
+  column. It lists the drafts that kept, rejected or cited the open paper,
+  each linked to the draft, with the recorded reason and the sections that
+  cite it. A paper no draft uses says so, and a list cut at its limit
+  links to Usage for the rest.
+- **Topics › Table** gains a **Drafts** column once the summary loads,
+  reading used (kept or cited), rejected and unused for each topic's
+  papers (for example `2 · 1 · 0`). It sorts on the used count. If the summary is
+  refused, the column does not appear and the table is as before.
+
+**Terminal:** `chitragupta draft dossier discover --paper CITEKEY`,
+`--topic "digital twin"` and `--topics`.
+
 ## 🏷 Filtering by where a topic came from
 
 ![The Nodes picker open over Topics · Table, reading "all but

@@ -33,6 +33,7 @@ function topics(view: TopicsView, label: string, runs: readonly Run[] = []): Cor
 export const CORPUS_VIEWS: readonly CorpusView[] = [
   { id: "ledger", group: "papers", label: "Ledger", path: "/corpus/ledger", kind: "papers", runs: ["GET /api/corpus/ledger"] },
   { id: "search", group: "papers", label: "Search", path: "/corpus/search", kind: "papers", runs: [] },
+  { id: "usage", group: "papers", label: "Usage", path: "/corpus/usage", kind: "runs", runs: ["GET /api/draft/dossier/discover"] },
   topics("table", "Table", ["GET /api/corpus/topics"]),
   topics("graph", "Graph"),
   topics("path", "Path"),

@@ -1,6 +1,8 @@
 import { getPayload } from "@/api/client";
 import type { TopicGraph } from "@/api/generated/api/topic-graph";
 import validateGraph from "@/api/generated/api/topic-graph.validate.js";
+import type { DossierDiscoverPayload, TopicsRow } from "@/api/generated/draft/dossier/discover";
+import validateUse from "@/api/generated/draft/dossier/discover.validate.js";
 import type { DiscoverPayload } from "@/api/generated/corpus/discover";
 import validateDiscover from "@/api/generated/corpus/discover.validate.js";
 
@@ -22,4 +24,14 @@ export function getTopicGraph(origins?: string): Promise<TopicGraph> {
 
 export function discover(ask: Ask): Promise<DiscoverPayload> {
   return getPayload(asked("/api/corpus/discover", ask), validateDiscover);
+}
+
+export type DraftUse = TopicsRow;
+
+export function getDraftUse(): Promise<DraftUse[]> {
+  return getPayload(asked("/api/draft/dossier/discover", { topics: "true" }), validateUse).then((payload) => {
+    const found = payload as DossierDiscoverPayload;
+    if (found.view !== "topics") throw new Error(`shape: ${found.view}`);
+    return found.rows as TopicsRow[];
+  });
 }

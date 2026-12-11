@@ -13,7 +13,7 @@ REFERENCE = ".claude/skills-common/references/prose-check.md"
 
 _STEP = re.compile(r"-m chitragupta\.draft style\b")
 
-_HELPERS = {"figure-drawer", "ai-images"}
+_HELPERS = {"figure-drawer", "ai-images", "dossier-explorer"}
 _FRONTMATTER = re.compile(r"\A---\n.*?\n---\n", re.DOTALL)
 
 _LOOKAHEAD_CHARS = 1400

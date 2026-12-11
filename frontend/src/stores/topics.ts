@@ -14,7 +14,7 @@ import type {
   DiscoverWhy,
 } from "@/api/generated/corpus/discover";
 import { loadProblem } from "@/api/problems";
-import { type Ask, discover, getTopicGraph } from "@/api/topics";
+import { type Ask, discover, type DraftUse, getDraftUse, getTopicGraph } from "@/api/topics";
 import {
   type Answer,
   defaults,
@@ -30,7 +30,7 @@ import {
 import { logged } from "./console";
 import type { Region } from "./status";
 
-export type Column = "topic" | "papers" | "origin" | "role" | "links";
+export type Column = "topic" | "papers" | "origin" | "role" | "links" | "drafts";
 
 export interface Sort {
   column: Column;
@@ -132,6 +132,8 @@ function loads(settings: TopicsSettings) {
   const family = computed<Family | undefined>(() => (settings.families.length === 1 ? settings.families[0] : undefined));
   return {
     graph: loaded<TopicGraph>(() => ({ key: origins.value ?? "", run: () => getTopicGraph(origins.value) })),
+    // Kept apart from the graph: what the drafts decided, never merged into the overlap or semantic numbers.
+    use: loaded<DraftUse[]>(() => ({ key: "", run: getDraftUse })),
     cut: loaded(asking<DiscoverGroups>("groups", () => ({ groups: String(settings.groups), origins: origins.value }))),
     topic: loaded(asking<DiscoverTopic>("topic", () => (settings.sel ? { phrase: settings.sel, origins: origins.value } : null))),
     paper: loaded(asking<DiscoverPaper>("paper", () => (settings.paper ? { paper: settings.paper, origins: origins.value } : null))),

@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterator, Mapping
 from typing import Any
 
 from chitragupta.cli.draft import _dossier_lines
+from chitragupta.cli.draft._dossier_discover import discover_lines, render_discover
 from chitragupta.cli.draft._dossier_evidence import (
     acronyms_suggest_lines,
     check_evidence_lines,
@@ -29,6 +30,7 @@ from chitragupta.cli.draft._dossier_versions import (
 from chitragupta.core.draft.dossier import DossierError
 from chitragupta.core.draft.dossier._acronyms import build_dossier_acronyms_suggest
 from chitragupta.core.draft.dossier._brief import build_dossier_brief
+from chitragupta.core.draft.dossier._discover import build_dossier_discover
 from chitragupta.core.draft.dossier._evidence_check import build_dossier_check_evidence
 from chitragupta.core.draft.dossier._outline import build_dossier_outline
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
@@ -51,6 +53,7 @@ BUILDS = {  # pylint: disable=invalid-name
     "brief": build_dossier_brief,
     "acronyms-suggest": build_dossier_acronyms_suggest,
     "check-evidence": build_dossier_check_evidence,
+    "discover": build_dossier_discover,
 }
 
 RENDERS = {  # pylint: disable=invalid-name
@@ -62,6 +65,7 @@ RENDERS = {  # pylint: disable=invalid-name
     "brief": render_brief,
     "acronyms-suggest": render_acronyms_suggest,
     "check-evidence": render_check_evidence,
+    "discover": render_discover,
 }
 
 LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
@@ -73,6 +77,7 @@ LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
     "brief": brief_lines,
     "acronyms-suggest": acronyms_suggest_lines,
     "check-evidence": check_evidence_lines,
+    "discover": discover_lines,
 }
 
 ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
@@ -86,6 +91,16 @@ ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
     "brief": lambda a: build_dossier_brief(a.draft, a.citekeys, section=a.section, check=a.check),
     "acronyms-suggest": lambda a: build_dossier_acronyms_suggest(a.draft, apply=a.apply),
     "check-evidence": lambda a: build_dossier_check_evidence(a.draft, score=a.score),
+    "discover": lambda a: build_dossier_discover(
+        a.query,
+        paper=a.paper,
+        title=a.title,
+        draft=a.draft,
+        contested=a.contested,
+        topic=a.topic,
+        topics=a.topics,
+        limit=a.limit,
+    ),
 }
 
 NOT_YET_PRINTED = {"status": STATUS_NOT_YET_PRINTED, "versions": VERSIONS_NOT_YET_PRINTED}
@@ -103,4 +118,5 @@ REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
     "brief": {NotFound: _BARE, UsageRefused: _BARE, DossierError: _ERROR},
     "acronyms-suggest": {DossierError: _ERROR},
     "check-evidence": {NotFound: ("", "stdout"), DossierError: _ERROR},
+    "discover": {NotFound: _BARE, UsageRefused: _BARE, DossierError: _ERROR},
 }

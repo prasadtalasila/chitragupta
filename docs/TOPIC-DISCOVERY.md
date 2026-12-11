@@ -256,6 +256,15 @@ formatter, beneath the drafting layer's `references.py`), and displays.
 That keeps it in the corpus layer at tier 1, upgrading its semantic rung
 only when the enrich extra is installed.
 
+The drafting layer reads this layer's output, never the other way
+round. `python -m chitragupta.draft dossier discover --topic "digital
+twin"` lists a topic's papers with the drafts that kept or rejected each,
+and `--topics` gives every label's used (kept or cited), rejected and unused
+counts, joining `content/topic_set.json` to the dossiers
+([DOSSIER.md](DOSSIER.md#-questions-across-every-dossier-dossier-discover)).
+`corpus discover` imports no dossier module, so it works with no draft
+in the project.
+
 ## 🪜 The resolution ladder
 
 ![Topic discovery: the resolution ladder](diagrams/svg/t1-discovery-ladder.svg)

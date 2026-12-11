@@ -271,3 +271,8 @@ class TestCapitalisingNeverChangesAValue:
         monkeypatch.setenv("COLUMNS", "80")
         parser.print_help()
         assert "  enrich/gpu-torch run a stage" in capsys.readouterr().out
+
+
+def test_prose_lines_reflow_into_one_paragraph():
+    formatter = help_format.ClickFormatter(prog="discover")
+    assert formatter._fill_text("one\ntwo", 80, "") == "  one two"

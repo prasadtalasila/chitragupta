@@ -8,25 +8,28 @@ import { ringsOf } from "./elements";
 import { SWATCH } from "./origins";
 import { groupRows } from "./rows";
 
-const COLUMNS: readonly { column: Column; title: string; numeric?: boolean }[] = [
+const BASE: readonly { column: Column; title: string; numeric?: boolean; hint?: string }[] = [
   { column: "topic", title: "Topic" },
   { column: "papers", title: "Papers", numeric: true },
   { column: "origin", title: "Origin" },
   { column: "role", title: "Role" },
   { column: "links", title: "Links", numeric: true },
 ];
+const DRAFTS: (typeof BASE)[number] = { column: "drafts", title: "Drafts", numeric: true, hint: "Papers in this topic that drafts used, rejected, or left unused" } as const;
 
 const topics = useTopicsStore();
+// The column shows only once the summary has loaded; a refused summary leaves the table as it was.
+const columns = computed(() => (topics.use.value ? [...BASE, DRAFTS] : BASE));
 const folded = ref<string[]>([]);
 const groups = computed(() => {
   const graph = topics.graph.value!;
   const cut = topics.cut.value?.groups ?? [{ label: "All topics", members: graph.topics.map((topic) => topic.label) }];
-  return groupRows(graph, cut, topics.settings.families, topics.settings.q, topics.sort);
+  return groupRows(graph, cut, topics.settings.families, topics.settings.q, topics.sort, topics.use.value);
 });
 
 // Each topic's hop from the nearest pin, as the pins' routes put it; shown only while something is pinned.
 const hops = computed(() => (topics.settings.pins.length ? ringsOf(topics.settings.pins, topics.rings.value ?? []) : null));
-const span = computed(() => COLUMNS.length + (hops.value ? 2 : 1));
+const span = computed(() => columns.value.length + (hops.value ? 2 : 1));
 
 function hopOf(label: string): string {
   const hop = hops.value!.get(label);
@@ -54,8 +57,8 @@ function fold(label: string): void {
       <thead class="text-muted-foreground text-xs">
         <tr>
           <th scope="col" class="w-8 text-start">Pin</th>
-          <th v-for="col in COLUMNS" :key="col.column" scope="col" :aria-sort="ariaSort(col.column)" :class="col.numeric ? 'text-end' : 'text-start'">
-            <button type="button" class="hover:text-foreground py-1" :data-sort="col.column" @click="sortBy(col.column)">{{ col.title }}</button>
+          <th v-for="col in columns" :key="col.column" scope="col" :aria-sort="ariaSort(col.column)" :class="col.numeric ? 'text-end' : 'text-start'">
+            <button type="button" class="hover:text-foreground py-1" :data-sort="col.column" :title="col.hint" @click="sortBy(col.column)">{{ col.title }}</button>
           </th>
           <th v-if="hops" scope="col" class="text-end">Hop</th>
         </tr>
@@ -84,6 +87,7 @@ function fold(label: string): void {
             <td>{{ row.origin }}</td>
             <td>{{ row.role }}</td>
             <td class="text-end tabular-nums">{{ row.links }}</td>
+            <td v-if="topics.use.value" class="text-end tabular-nums" data-drafts>{{ row.drafts ? `${row.drafts.used} · ${row.drafts.rejected} · ${row.drafts.unused}` : "—" }}</td>
             <td v-if="hops" class="text-end tabular-nums" :class="hops.has(row.label) ? '' : 'text-muted-foreground'" data-hop>{{ hopOf(row.label) }}</td>
           </tr>
         </template>

@@ -9,6 +9,7 @@
       "corpus-reviser": "deny",
       "deep-research": "deny",
       "demo-recorder": "deny",
+      "dossier-explorer": "deny",
       "draft-reviser": "deny",
       "figure-drawer": "deny",
       "review-digest": "deny",

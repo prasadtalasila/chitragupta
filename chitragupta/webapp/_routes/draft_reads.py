@@ -8,6 +8,7 @@ from pydantic import Field
 
 from chitragupta.core.draft.dossier._acronyms import build_dossier_acronyms_suggest
 from chitragupta.core.draft.dossier._brief import build_dossier_brief
+from chitragupta.core.draft.dossier._discover import build_dossier_discover
 from chitragupta.core.draft.dossier._evidence_check import build_dossier_check_evidence
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
 from chitragupta.core.draft.dossier._style import build_dossier_style
@@ -51,6 +52,17 @@ class Brief(Draft):
 
 class Evidence(Draft):
     score: bool = False
+
+
+class Discover(Query):
+    query: Text | None = None
+    paper: Text | None = None
+    title: Text | None = None
+    draft: Text | None = None
+    contested: bool = False
+    topic: Text | None = None
+    topics: bool = False
+    limit: Count | None = None
 
 
 class Passages(Query):
@@ -113,6 +125,21 @@ ROUTES = (
         Evidence,
         build_dossier_check_evidence,
         lambda q: {"draft": draft(q), "score": q.score},
+    ),
+    ReadRoute(
+        "/api/draft/dossier/discover",
+        Discover,
+        build_dossier_discover,
+        lambda q: {
+            "query": q.query,
+            "paper": q.paper,
+            "title": q.title,
+            "draft": q.draft,
+            "contested": q.contested,
+            "topic": q.topic,
+            "topics": q.topics,
+            **given(limit=q.limit),
+        },
     ),
     ReadRoute(
         "/api/draft/retrieve/evidence",

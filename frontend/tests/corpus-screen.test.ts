@@ -75,7 +75,7 @@ describe("the corpus menu", () => {
       [...section.querySelectorAll("a")].map((link) => link.textContent),
     ]);
     expect(groups).toEqual([
-      ["Papers", ["Ledger", "Search"]],
+      ["Papers", ["Ledger", "Search", "Usage"]],
       ["Topics", ["Table", "Graph", "Path", "Disagreements"]],
       ["Maintain", ["Sync", "Enrich", "Discover"]],
       ["Health", ["Doctor"]],

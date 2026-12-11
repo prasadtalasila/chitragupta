@@ -81,9 +81,26 @@ class ClickFormatter(argparse.HelpFormatter):
         return text[:1].upper() + text[1:]
 
     def _fill_text(self, text, width, indent) -> str:
+        """Prose is reflowed; a line opening with `$ ` is a command to copy
+        and keeps its own line, so examples never run together."""
         pad = indent + "  "
-        return textwrap.fill(
-            " ".join(text.split()), width, initial_indent=pad, subsequent_indent=pad
+        blocks: list[list[str]] = []
+        for line in text.split("\n"):
+            command = line.lstrip().startswith("$ ")
+            if command or not blocks or blocks[-1][0].lstrip().startswith("$ "):
+                blocks.append([line])
+            else:
+                blocks[-1].append(line)
+        return "\n".join(
+            pad + block[0].strip()
+            if block[0].lstrip().startswith("$ ")
+            else textwrap.fill(
+                " ".join(" ".join(block).split()),
+                width,
+                initial_indent=pad,
+                subsequent_indent=pad,
+            )
+            for block in blocks
         )
 
 

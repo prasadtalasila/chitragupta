@@ -178,6 +178,7 @@ ROWS = (
     # A person approves each pick, and an agent's pick where no outline exists is refused.
     Row(105, "draft dossier pick", 1, **_RD),
     Row(106, "draft dossier pick", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
+    Row(107, "draft dossier discover", 1, **_RD),
 )
 
 # Per registered verb, the options that select no row: they change what is
@@ -192,6 +193,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft diff": "against",
         "draft dossier brief": "section check",
         "draft dossier check-evidence": "score",
+        "draft dossier discover": "paper title draft contested topic topics limit",
         "draft dossier export": "out with_rendered",
         "draft dossier init": "genre figure_conventions",
         "draft dossier mark-revision": "label",

@@ -73,6 +73,8 @@ REGISTER = {
     "draft/dossier/_archive.py::export": (30,),
     "draft/dossier/_archive.py::restore": (32,),
     "draft/dossier/_create.py::init": (11, 12),
+    "draft/dossier/_discover_index.py::_fts5_available": "temp",
+    "draft/dossier/_discover_index.py::open_index": "temp",
     "draft/dossier/_draft_fingerprint.py::stamp": (18,),
     "draft/dossier/_figure_conventions.py::switch_on": (11,),
     "draft/dossier/_language.py::set_language": (25,),

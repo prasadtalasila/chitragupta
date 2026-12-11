@@ -3,7 +3,8 @@ import { vi } from "vitest";
 import type { TopicGraph } from "@/api/generated/api/topic-graph";
 import type { DiscoverPayload } from "@/api/generated/corpus/discover";
 import * as topicsApi from "@/api/topics";
-import type { Ask } from "@/api/topics";
+import type { Ask, DraftUse } from "@/api/topics";
+import { Refusal } from "@/api/client";
 
 import data from "./topics-data.json";
 
@@ -55,14 +56,22 @@ export function filtered(origins?: string): TopicGraph {
   return { ...GRAPH, topics: GRAPH.topics.filter((topic) => kept.has(topic.label)), edges_overlap: GRAPH.edges_overlap.filter(both), edges_semantic: GRAPH.edges_semantic.filter(both) };
 }
 
-export function topicsServer(graph: (origins?: string) => Promise<TopicGraph> = (origins) => Promise.resolve(filtered(origins))) {
+export const USE: DraftUse[] = [
+  { topic: "topic-0", members: 2, used: 1, rejected: 1, unused: 0 },
+  { topic: TWIN, members: 5, used: 3, rejected: 1, unused: 1 },
+  { topic: ANOMALY, members: 1, used: 0, rejected: 0, unused: 1 },
+  { topic: STANDARDS, members: 4, used: 2, rejected: 0, unused: 2 },
+];
+
+export function topicsServer(graph: (origins?: string) => Promise<TopicGraph> = (origins) => Promise.resolve(filtered(origins)), use: DraftUse[] | null = null) {
   const asks: Ask[] = [];
+  const used = vi.spyOn(topicsApi, "getDraftUse").mockImplementation(() => (use === null ? Promise.reject(new Refusal("409", "topics are not built")) : Promise.resolve(use)));
   const loaded = vi.spyOn(topicsApi, "getTopicGraph").mockImplementation(graph);
   const asked = vi.spyOn(topicsApi, "discover").mockImplementation((ask) => {
     asks.push(ask);
     return Promise.resolve(answerFor(ask));
   });
-  return { asks, loaded, asked };
+  return { asks, loaded, asked, used };
 }
 
 export interface FakeTarget {

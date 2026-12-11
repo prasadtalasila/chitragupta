@@ -4,6 +4,7 @@ import { computed, defineAsyncComponent, provide, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useWayBack } from "@/composables/useWayBack";
 import { parseQuery, readerQuery } from "@/explorer/query";
 import { readItem, storageOf, writeItem } from "@/lib/storage";
@@ -22,6 +23,8 @@ import { LAST_DRAFT_KEY } from "@/workspace/modes";
 
 // Loaded with this screen's first visit, with its windowed list.
 const PaperReader = defineAsyncComponent(() => import("@/paper/PaperReader.vue"));
+const PaperUsage = defineAsyncComponent(() => import("@/paper/PaperUsage.vue"));
+const second = ref<"outline" | "usage">("outline");
 
 const route = useRoute();
 const router = useRouter();
@@ -109,7 +112,14 @@ function typed(value: string): void {
             </PaperReader>
           </template>
           <template #second="{ half }">
-            <OutlinePane :outline="outline" :half="half" />
+            <Tabs v-model="second" class="min-h-0 flex-1">
+              <TabsList aria-label="Outline | Usage" class="shrink-0">
+                <TabsTrigger value="outline">Outline</TabsTrigger>
+                <TabsTrigger value="usage">Usage</TabsTrigger>
+              </TabsList>
+              <OutlinePane v-if="second === 'outline'" :outline="outline" :half="half" />
+              <PaperUsage v-else :citekey="citekey" />
+            </Tabs>
           </template>
         </SplitPane>
       </PaneSection>

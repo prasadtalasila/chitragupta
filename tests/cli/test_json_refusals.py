@@ -35,6 +35,7 @@ ARGV = {
     "draft dossier brief": [DRAFT, "k"],
     "draft dossier acronyms-suggest": [DRAFT],
     "draft dossier check-evidence": [DRAFT],
+    "draft dossier discover": ["a phrase"],
     "draft dossier list": [],
     "draft dossier export": [],
     "draft evidence": [DRAFT],

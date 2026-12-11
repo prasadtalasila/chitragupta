@@ -35,6 +35,7 @@ SECTIONS = "/api/draft/dossier/sections"
 BRIEF = "/api/draft/dossier/brief"
 ACRONYMS = "/api/draft/dossier/acronyms-suggest"
 CHECK_EVIDENCE = "/api/draft/dossier/check-evidence"
+DOSSIER_DISCOVER = "/api/draft/dossier/discover"
 EVIDENCE = "/api/draft/retrieve/evidence"
 STYLE = "/api/draft/style"
 ALIGN = "/api/draft/spec/align"
@@ -216,6 +217,27 @@ DOSSIER_CASES = (
         "--score",
     ),
     _draft(28, CHECK_EVIDENCE, {"draft": MISSING}, "dossier", "check-evidence", MISSING),
+    _draft(107, DOSSIER_DISCOVER, {"paper": SYNC}, "dossier", "discover", "--paper", SYNC),
+    _draft(107, DOSSIER_DISCOVER, {"contested": "true"}, "dossier", "discover", "--contested"),
+    _draft(
+        107,
+        DOSSIER_DISCOVER,
+        {"query": "synchronisation"},
+        "dossier",
+        "discover",
+        "synchronisation",
+    ),
+    _draft(
+        107,
+        DOSSIER_DISCOVER,
+        {"topic": "digital twin"},
+        "dossier",
+        "discover",
+        "--topic",
+        "digital twin",
+    ),
+    _draft(107, DOSSIER_DISCOVER, {"topics": "true"}, "dossier", "discover", "--topics"),
+    _draft(107, DOSSIER_DISCOVER, {}, "dossier", "discover"),
 )
 
 

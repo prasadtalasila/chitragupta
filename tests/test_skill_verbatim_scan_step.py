@@ -28,7 +28,8 @@ _NOT_A_CONDITION = "never a condition of presenting"
 
 _OLD_OFFER = re.compile(r"Offer the verbatim scan", re.I)
 
-_HELPERS = {"figure-drawer", "review-digest", "ai-images"}
+_NON_DRAFTING = {"ai-images", "dossier-explorer"}
+_HELPERS = {"figure-drawer", "review-digest"} | _NON_DRAFTING
 
 
 def _skill_files():
@@ -145,7 +146,7 @@ def test_no_skill_makes_the_scan_a_condition_of_presenting():
 
 
 def test_genre_doc_still_speaks_for_every_skill_that_exists():
-    count = len([p for p in _skill_files() if p.parent.name != "ai-images"])
+    count = len([p for p in _skill_files() if p.parent.name not in _NON_DRAFTING])
     assert count == 11, (
         f'{count} skills exist but docs/GENRE.md still says "all eleven". '
         "Update that section -- and check the new skill carries the gate, "
