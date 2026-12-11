@@ -831,7 +831,7 @@ the text output prints as `showing N of TOTAL`. Clipping to 240
 characters, ending in `…`, applies to some layouts only.
 The paper rows are never clipped, so `--paper KEY` without `--verdict
 contested` gives every claim whole. The contested view clips `relevance`,
-`claim`, `query` and `reason`; the draft rows clip only each `reasons`
+`claim` and `reason`; the draft rows clip only each `reasons`
 entry, and a text query clips `body`. The topic rows carry no long text.
 The text output prints only the gaps of the drafts in its answer, then
 counts the rest; `--json` keeps every gap.
