@@ -31,6 +31,7 @@ ORDER = {
         "figures",
         "paper",
         "diff",
+        "tokens",
     ],
     "review": [
         "provenance",

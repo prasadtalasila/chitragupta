@@ -36,8 +36,9 @@ LINES = {
     91: f"{PY}.figure sync {{f}}/flow.tex",
     93: f"{PY}.figure new {{f}} flow --layout pipeline",
     98: f"{PY}.draft dossier skeleton {{d}}",
+    108: f"{PY}.draft tokens mark {{d}} --skill draft-reviser",
 }
-BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93}
+BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 108}
 LOGGED = {34, 36}
 HUMAN = {25, 27, 32, 41, 47, 83}
 SIGN_OFF = {43, 49}
@@ -64,7 +65,7 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 22
+    assert len(OURS) == 23
     assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98} == OURS
 
 

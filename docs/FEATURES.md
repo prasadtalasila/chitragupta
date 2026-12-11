@@ -336,6 +336,15 @@ under `content/style-notes/`, keyed like a TL;DR to the parsed text. A
 note that copies an 8-word run of its paper is refused, and `dossier
 style <draft> --check` looks for the same runs in `style.md`.
 
+### 🔢 Per-draft token accounting
+
+`draft tokens mark <draft> --skill <name>` is a skill's closing step: it
+appends the running total of the Claude Code, Codex or OpenCode session
+that ran it to `content/tokens.jsonl`, naming the draft. It records
+counts and ids only, never prompt or response text. Outside a harness
+session, or when the harness's own log cannot be read, it records
+nothing, says why and exits 0.
+
 ### 🖼 Per-citekey figures
 
 `draft figures <citekey>` lists one paper's figures (caption, page, the

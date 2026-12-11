@@ -117,6 +117,7 @@ door and redesigns nothing.
 | `chitragupta draft figures` | *(none; takes a citekey)* |
 | `chitragupta draft paper <citekey>` | `--json` |
 | `chitragupta draft diff <draft>` | `--against`, `--format`, `--json` |
+| `chitragupta draft tokens` | `mark` |
 
 ### 🔍 `review` -- read-only aids, no gate
 

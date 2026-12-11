@@ -1,0 +1,81 @@
+"""`draft tokens mark`: append the running session's total, naming a draft."""
+
+import os
+import sqlite3
+from pathlib import Path
+
+from chitragupta.core import config, events, results
+from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option, Positional
+from chitragupta.core.refusals import NotFound
+from chitragupta.core.tokens import _log, _session
+from chitragupta.core.tokens._usage import Usage
+
+
+class MarkPayload(Envelope, results.Noted):
+    recorded: bool
+    harness: str | None
+    session: str | None
+    usage: Usage | None
+
+
+MARK = Invocation(
+    "draft tokens mark",
+    Positional("draft", kind="path"),
+    Option("skill", "--skill"),
+)
+
+NO_SESSION = "Not inside a Claude Code, Codex or OpenCode session: nothing recorded."
+UNREADABLE = "The {harness} session log could not be read ({reason}): nothing recorded."
+
+
+def _under_drafts(path: Path) -> str:
+    try:
+        return path.resolve().relative_to(config.DRAFTS_DIR.resolve()).as_posix()
+    except ValueError:
+        return draft_relpath(path)
+
+
+def _nothing(note: str, found: _session.Session | None = None) -> MarkPayload:
+    events.note(note)
+    return MarkPayload(
+        recorded=False,
+        harness=found.harness if found else None,
+        session=found.id if found else None,
+        usage=None,
+    )
+
+
+@results.command(MARK)
+def build_tokens_mark(draft: str, skill: str | None) -> MarkPayload:
+    path = Path(draft)
+    if not path.is_file():
+        raise NotFound(f"No such draft: {draft}")
+    found = _session.current(os.environ, config.PROJECT_ROOT)
+    if found is None:
+        return _nothing(NO_SESSION)
+    try:
+        got = _session.read(found)
+        _log.append(
+            {
+                "kind": "mark",
+                "harness": found.harness,
+                "session": found.id,
+                "model": got.model,
+                "draft": _under_drafts(path),
+                "skill": skill,
+                "usage": got.usage,
+            }
+        )
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        return _nothing(UNREADABLE.format(harness=found.harness, reason=type(exc).__name__), found)
+    return MarkPayload(recorded=True, harness=found.harness, session=found.id, usage=got.usage)
+
+
+def render_mark(payload: MarkPayload) -> str:
+    usage = payload["usage"]
+    if not payload["recorded"] or usage is None:
+        return "\n".join(payload["notes"]) + "\n"
+    total = usage["fresh"] + usage["cache_read"] + usage["cache_write"] + usage["output"]
+    return f"Recorded {payload['harness']} session {payload['session']}: {total:,} tokens so far.\n"

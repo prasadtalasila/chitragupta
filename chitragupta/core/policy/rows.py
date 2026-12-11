@@ -179,6 +179,7 @@ ROWS = (
     Row(105, "draft dossier pick", 1, **_RD),
     Row(106, "draft dossier pick", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
     Row(107, "draft dossier discover", 1, **_RD),
+    Row(108, "draft tokens mark", 4, **_DD),
 )
 
 # Per registered verb, the options that select no row: they change what is
@@ -218,6 +219,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft spec status": "pipeline all_books",
         "draft spec sign": "by",
         "draft style": "language",
+        "draft tokens mark": "skill",
         "draft unit accept": "sources",
         "draft unit contract": "sources",
         "enrich": "target stages for_draft",

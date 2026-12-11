@@ -1,0 +1,58 @@
+import json
+
+import pytest
+
+from chitragupta.cli.draft import tokens as tokens_cli
+from chitragupta.core import config
+from tests.cli._same_dict import assert_same_dict
+
+
+@pytest.fixture
+def project(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "CONTENT_DIR", tmp_path / "content")
+    monkeypatch.setattr(config, "DRAFTS_DIR", tmp_path / "content" / "drafts")
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
+    draft = config.DRAFTS_DIR / "x" / "y.md"
+    draft.parent.mkdir(parents=True)
+    draft.write_text("text\n", encoding="utf-8")
+    path = tmp_path / "claude" / "projects" / "-x" / "cc1.jsonl"
+    path.parent.mkdir(parents=True)
+    usage = {"input_tokens": 1, "output_tokens": 2}
+    path.write_text(
+        json.dumps({"type": "assistant", "message": {"id": "m", "usage": usage}}) + "\n",
+        encoding="utf-8",
+    )
+    for name in ("CODEX_THREAD_ID", "OPENCODE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "cc1")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
+    return draft
+
+
+def test_json_mode_prints_the_payload(project, capsys):
+    assert tokens_cli.main(["mark", str(project), "--skill", "s", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["recorded"] is True
+    assert payload["session"] == "cc1"
+    assert payload["usage"]["output"] == 2
+
+
+def test_text_mode_prints_the_total(project, capsys):
+    assert tokens_cli.main(["mark", str(project)]) == 0
+    assert capsys.readouterr().out == "Recorded claude-code session cc1: 3 tokens so far.\n"
+
+
+def test_text_mode_outside_a_session_prints_the_note_and_exits_zero(project, monkeypatch, capsys):
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID")
+    assert tokens_cli.main(["mark", str(project)]) == 0
+    assert "session" in capsys.readouterr().out
+
+
+def test_a_missing_draft_exits_one(project, capsys):
+    assert tokens_cli.main(["mark", str(project.parent / "none.md")]) == 1
+    assert "No such draft" in capsys.readouterr().err
+
+
+def test_the_text_is_rendered_from_the_printed_document(project, capsys):
+    document = assert_same_dict("draft tokens mark", [str(project), "--skill", "s"], capsys)
+    assert document["recorded"] is True

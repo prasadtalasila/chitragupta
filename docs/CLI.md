@@ -580,7 +580,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-98 of the 105 commands and modes have a route in the webapp; 7 do not,
+98 of the 106 commands and modes have a route in the webapp; 8 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -696,6 +696,7 @@ Book screen).
 | `draft dossier pick` | nothing | `GET /api/draft/dossier/pick-targets` |
 | `draft dossier pick --apply` | authored content, after a confirmation | `POST /api/draft/dossier/pick` |
 | `draft dossier discover` | nothing | `GET /api/draft/dossier/discover` |
+| `draft tokens mark` | authored content, after a confirmation | not yet: a harness session runs it, not a person; the webapp's own agent runs follow (#1465) |
 
 ## ⌨ Every command and flag
 

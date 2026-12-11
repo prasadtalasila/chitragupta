@@ -1,0 +1,28 @@
+{
+  "leaf": "draft tokens mark",
+  "help": "Record this session's running total against a draft, as a skill's last step",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft"
+    },
+    {
+      "dest": "skill",
+      "flag": "--skill",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Name of the skill that worked on the draft"
+    }
+  ]
+}
