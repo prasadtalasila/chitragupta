@@ -1,6 +1,6 @@
 # Activity view: design
 
-Status: **design approved for planning, not built.** Written 2026-12-11
+Status: **design approved by the owner on 2026-12-11; not built.** Written 2026-12-11
 for issue #1452, on branch `1452-activity-view` (from `main` at
 4e8f5a648). The implementation plan comes after this and must not start
 coding until #1455 has merged (see Sequencing).
