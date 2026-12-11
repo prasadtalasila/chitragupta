@@ -1,5 +1,8 @@
 import json
 import multiprocessing
+import os
+
+import pytest
 
 from chitragupta.core import config, tokens
 from chitragupta.core.tokens import _log
@@ -36,6 +39,7 @@ def test_path_reads_content_dir_at_call_time(tmp_path, monkeypatch):
     assert _log.path() == tmp_path / "tokens.jsonl"
 
 
+@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="chmod is not enforced")
 def test_checkpoint_swallows_unwritable_content(tmp_path, monkeypatch, capsys):
     transcript = tmp_path / "t.jsonl"
     transcript.write_text("")

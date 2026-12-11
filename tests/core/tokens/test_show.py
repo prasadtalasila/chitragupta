@@ -208,6 +208,19 @@ def test_summary_counts_distinct_sessions_and_harnesses(log):
     assert (rows[B]["sessions"], rows[B]["harnesses"]) == (1, 1)
 
 
+def test_by_skill_summary_counts_a_session_spanning_rows_once(log):
+    log(
+        _line(1, 100, "mark", A, "s-a"),
+        _line(2, 300, "mark", B, "s-b"),
+        _line(3, 80, "mark", A, "s-a", session="s2"),
+    )
+    payload = _show.build_tokens_show(None, "skill")
+    rows = _rows(payload)
+    assert (rows["s-a"]["sessions"], rows["s-b"]["sessions"]) == (2, 1)
+    assert payload["summary"]["sessions"] == 2
+    assert payload["summary"]["total"] == 380
+
+
 def test_summary_irregular_if_any_part_is(log):
     log(_line(1, 100, "mark", A, "s"), _line(2, 50, "mark", B, "s"))
     assert _show.build_tokens_show(None, "draft")["summary"]["irregular"] is True
@@ -228,4 +241,4 @@ def test_names_the_log_and_the_drafts_folder_from_the_project_root(log):
     log(_line(1, 100, "mark", A, "s"))
     payload = _show.build_tokens_show(None, "draft")
     assert (payload["log"], payload["drafts_dir"]) == ("content/tokens.jsonl", "content/drafts")
-    assert _show.render_show(payload).endswith("1 lines in content/tokens.jsonl\n")
+    assert _show.render_show(payload).endswith("1 line in content/tokens.jsonl\n")

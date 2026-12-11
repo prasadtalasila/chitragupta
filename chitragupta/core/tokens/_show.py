@@ -130,7 +130,8 @@ def render_show(payload: ShowPayload) -> str:
             "key | sessions | input | output | total",
             *map(_line, [*rows, payload["summary"]]),
         ]
-        text = "\n".join([*table, f"{payload['lines']:,} lines in {payload['log']}"]) + "\n"
+        noun = "line" if payload["lines"] == 1 else "lines"
+        text = "\n".join([*table, f"{payload['lines']:,} {noun} in {payload['log']}"]) + "\n"
     if payload["skipped_lines"]:
         text += f"{payload['skipped_lines']} unreadable log lines skipped.\n"
     return text

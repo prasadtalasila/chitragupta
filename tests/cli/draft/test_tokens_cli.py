@@ -67,7 +67,7 @@ def test_the_reason_is_printed_once_in_text_mode(project, monkeypatch, capsys):
     assert captured.out == "Nothing recorded.\n"
 
 
-@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory modes")
+@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="root ignores directory modes")
 def test_an_unwritable_content_dir_notes_the_log_and_exits_zero(project, capsys):
     config.CONTENT_DIR.mkdir(exist_ok=True)
     config.CONTENT_DIR.chmod(0o500)
@@ -112,7 +112,7 @@ def test_show_text_mode_prints_the_table(logged, capsys):
         "key | sessions | input | output | total",
         "x/y.md | 1 | 1 | 2 | ≥ 3",
         "all | 1 | 1 | 2 | ≥ 3",
-        "1 lines in content/tokens.jsonl",
+        "1 line in content/tokens.jsonl",
     ]
 
 
