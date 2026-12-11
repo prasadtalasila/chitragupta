@@ -1,3 +1,5 @@
+import sqlite3
+
 import pytest
 
 from chitragupta.core.draft.dossier import _discover_index, _discover_rows
@@ -42,3 +44,27 @@ def test_tables_hold_every_row(project):
     kinds = {r[0] for r in con.execute("SELECT DISTINCT kind FROM texts")}
     assert kinds <= {"claim", "relevance", "reason", "query", "passage"}
     assert "passage" in kinds
+
+
+def test_index_without_fts5_still_finds(project, monkeypatch):
+    monkeypatch.setattr(_discover_index, "FTS5", False)
+    con = _discover_index.open_index(_discover_rows.collect())
+    got = {r["citekey"] for r in _discover_index.search(con, "staleness", 20)}
+    assert "sample_std_interop_2021" in got
+
+
+class _NoFts:
+    def execute(self, _sql):
+        raise sqlite3.OperationalError("no such module: fts5")
+
+    def close(self):
+        pass
+
+
+def test_fts5_probe_reports_a_missing_module(monkeypatch):
+    monkeypatch.setattr(_discover_index.sqlite3, "connect", lambda _path: _NoFts())
+    assert _discover_index._fts5_available() is False
+
+
+def test_dossier_outside_the_dossiers_dir_is_named_by_its_folder(project, tmp_path):
+    assert _discover_rows._name(tmp_path / "loose-dossier") == "loose-dossier"

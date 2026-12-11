@@ -319,3 +319,29 @@ def test_draft_selects_capitalised_name_with_prefix_sibling(project):
 def test_blank_title_refuses(project):
     with pytest.raises(UsageRefused, match="at least one word"):
         build_dossier_discover(title="   ")
+
+
+def test_title_without_ledger_refuses(project):
+    for path in config.CONTENT_DIR.glob("ledger.sqlite*"):
+        path.unlink()
+    with pytest.raises(NotFound, match="No readable ledger"):
+        build_dossier_discover(title="state synchronisation")
+
+
+def test_unknown_draft_refuses_with_the_dossiers(project):
+    with pytest.raises(NotFound, match="dt-overview/survey"):
+        build_dossier_discover(draft="no-such-dossier")
+
+
+def test_limit_below_one_refuses(project):
+    with pytest.raises(UsageRefused, match="--limit"):
+        build_dossier_discover(paper="sample_dt_sync_2023", limit=0)
+
+
+def test_topic_lists_a_draft_once_when_it_rejects_a_paper_twice(project):
+    rejected = project / "dt-overview" / "survey" / "rejected.md"
+    row = f"| `{INTEROP}` | interoperability standards | already covered by the overview |\n"
+    rejected.write_text(rejected.read_text(encoding="utf-8") + row, encoding="utf-8")
+    got = build_dossier_discover(topic="digital twin")
+    interop = next(r for r in got["rows"] if r["citekey"] == INTEROP)
+    assert [e["draft"] for e in interop["rejected"]].count("dt-overview/survey") == 1

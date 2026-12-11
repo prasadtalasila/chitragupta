@@ -5,7 +5,9 @@ import pytest
 
 from chitragupta.cli.draft import _dossier_reads
 from chitragupta.cli.draft import dossier as dossier_cli
+from chitragupta.cli.draft._dossier_discover import render_discover
 from chitragupta.core import config
+from chitragupta.core.draft.dossier._discover import build_dossier_discover
 from chitragupta.core.policy.actions import Command
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ
@@ -123,3 +125,29 @@ def test_cli_text_prints_gaps_of_drafts_named_inside_rows(project, capsys):  # n
         _, text = _run(capsys, *view)
         assert "dt-overview/orphan draft: no draft file" in text
         assert "more gaps" not in text
+
+
+def test_cli_text_find_view(project, capsys):  # noqa: F811
+    _, text = _run(capsys, "staleness")
+    assert "sample_std_interop_2021  dt-overview/survey  [reason]" in text
+
+
+def test_cli_text_topic_view(project, capsys):  # noqa: F811
+    _, text = _run(capsys, "--topic", "digital twin")
+    assert f"{SYNC}  score 0.32: kept in " in text
+
+
+def test_cli_text_says_when_nothing_is_found(project, capsys):  # noqa: F811
+    _, text = _run(capsys, "unmatchedword")
+    assert text.startswith("Nothing found.\n")
+
+
+def test_paper_text_skips_empty_judgements_and_missing_topics(project):  # noqa: F811
+    config.TOPIC_SET_PATH.unlink()
+    payload = build_dossier_discover(paper=SYNC)
+    for row in payload["rows"]:
+        for judged in row["judgements"]:
+            judged["claim"] = judged["reason"] = ""
+    text = render_discover(payload)
+    assert "kept:" not in text
+    assert "topics:" not in text
