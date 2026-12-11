@@ -222,3 +222,10 @@ def test_lines_counts_non_blank_lines(log):
 def test_the_all_row_of_a_filtered_show_covers_only_that_draft(log):
     log(_line(1, 100, "mark", A, "s-a"), _line(2, 400, "mark", B, "s-b"))
     assert _show.build_tokens_show(B, "skill")["summary"]["total"] == 300
+
+
+def test_names_the_log_and_the_drafts_folder_from_the_project_root(log):
+    log(_line(1, 100, "mark", A, "s"))
+    payload = _show.build_tokens_show(None, "draft")
+    assert (payload["log"], payload["drafts_dir"]) == ("content/tokens.jsonl", "content/drafts")
+    assert _show.render_show(payload).endswith("1 lines in content/tokens.jsonl\n")

@@ -44,6 +44,8 @@ class ShowPayload(Envelope, results.Noted):
     summary: TokensRow
     lines: int
     skipped_lines: int
+    log: str
+    drafts_dir: str
 
 
 def _key(chunk: Chunk, by: str) -> str:
@@ -100,6 +102,8 @@ def build_tokens_show(draft: str | None, by: str) -> ShowPayload:
         summary=_row("all", chunks, "all"),
         lines=len(entries) + skipped,
         skipped_lines=skipped,
+        log=_from_root(_log.path()),
+        drafts_dir=_from_root(config.DRAFTS_DIR),
     )
 
 
@@ -110,8 +114,7 @@ def _line(row: TokensRow) -> str:
     )
 
 
-def _log_name() -> str:
-    target = _log.path()
+def _from_root(target: Path) -> str:
     try:
         return target.relative_to(config.PROJECT_ROOT).as_posix()
     except ValueError:
@@ -127,7 +130,7 @@ def render_show(payload: ShowPayload) -> str:
             "key | sessions | input | output | total",
             *map(_line, [*rows, payload["summary"]]),
         ]
-        text = "\n".join([*table, f"{payload['lines']:,} lines in {_log_name()}"]) + "\n"
+        text = "\n".join([*table, f"{payload['lines']:,} lines in {payload['log']}"]) + "\n"
     if payload["skipped_lines"]:
         text += f"{payload['skipped_lines']} unreadable log lines skipped.\n"
     return text
