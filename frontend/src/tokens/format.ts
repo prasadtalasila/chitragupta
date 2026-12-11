@@ -7,10 +7,12 @@ const UNITS: readonly [number, string][] = [
   [1e3, "k"],
 ];
 
+// The unit is picked after rounding, so 999,999 is 1.00M and never 1.00e+3k.
 export function compact(count: number): string {
-  const unit = UNITS.find(([size]) => count >= size);
+  const unit = UNITS.find(([size]) => Number((count / size).toPrecision(3)) >= 1);
   if (!unit) return String(count);
-  return `${(count / unit[0]).toPrecision(3)}${unit[1]}`;
+  const scaled = count / unit[0];
+  return `${Number(scaled.toPrecision(3)) >= 1000 ? Math.round(scaled) : scaled.toPrecision(3)}${unit[1]}`;
 }
 
 export function full(count: number): string {

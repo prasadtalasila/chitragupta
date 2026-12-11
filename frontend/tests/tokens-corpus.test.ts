@@ -71,16 +71,17 @@ describe("the corpus's Cost › Tokens", () => {
       ["All", "7", "9.30M", "95.0k", "≥ 9.40M", ""],
     ]);
     expect([...document.querySelectorAll<HTMLElement>("[data-tokens-bar]")].map((found) => found.style.width)).toEqual(["48.3%", "38.8%", "13%"]);
-    expect(document.querySelector("[data-tokens-lines]")?.textContent?.trim()).toBe("tokens.jsonl · 41 lines");
+    expect(document.querySelector("[data-tokens-lines]")?.textContent?.trim()).toBe("content/tokens.jsonl · 41 lines");
     expect(document.body.textContent).not.toMatch(/\$|USD|31\.25|0\.42/);
   });
 
-  it("links a draft row to that draft's Cost › Tokens", async () => {
+  it("links a draft row to the dossier whose draft is exactly that path, and nothing else", async () => {
     tokensServer({ draft: BY_DRAFT });
     await tokensAt();
-    const link = document.querySelector<HTMLAnchorElement>('[data-tokens-row] a[href*="dt-overview/survey"]')!;
-    expect(link.getAttribute("href")).toBe("#/drafts/dt-overview/survey?step=tokens");
-    expect(document.querySelectorAll("[data-tokens-row] a")).toHaveLength(2);
+    expect([...document.querySelectorAll("[data-tokens-row] a")].map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["dt-overview/survey.md", "#/drafts/dt-overview/survey?step=tokens"],
+    ]);
+    expect(rows()[1]![0]).toBe("dt-overview/other.md");
   });
 
   it("asks again with each pill's grouping and keeps it in the address", async () => {
@@ -127,11 +128,22 @@ describe("the corpus's Cost › Tokens", () => {
     expect(chooser().value).toBe("gone.md");
     expect([...chooser().options].map((found) => found.value)).toEqual(["", "dt-overview/survey.md", "dt-overview/other.md", "gone.md"]);
     expect(document.querySelector("[data-tokens-row] a")).toBeNull();
-    expect(document.querySelector("[data-tokens-lines]")?.textContent?.trim()).toBe("tokens.jsonl · 1 line, 1 unreadable");
+    expect(document.querySelector("[data-tokens-lines]")?.textContent?.trim()).toBe("content/tokens.jsonl · 1 line, 1 unreadable");
     chooser().value = "";
     chooser().dispatchEvent(new Event("change"));
     await settle();
     expect(router.currentRoute.value.query.draft).toBeUndefined();
+  });
+
+  it("fills the draft chooser itself when no menu is open to read the drafts", async () => {
+    const fetcher = tokensServer({ draft: BY_DRAFT, skill: BY_SKILL });
+    await mountWithApp(AppShell, {}, "/corpus/tokens?by=skill");
+    observer.resize(document.querySelector("body [data-tier]") as HTMLElement, 1024);
+    await vi.dynamicImportSettled();
+    await settle();
+    expect(document.querySelector("[data-corpus-menu]")).toBeNull();
+    await vi.waitFor(() => expect([...chooser().options].map((found) => found.value)).toEqual(["", "dt-overview/survey.md", "dt-overview/other.md"]));
+    expect(tokensAsked(fetcher).sort()).toEqual([QUERY("draft"), QUERY("skill")]);
   });
 
   it("names the mark command when the log is empty", async () => {

@@ -8,6 +8,7 @@ describe("the token figures", () => {
   it("writes counts compact to three figures, or in full with separators", () => {
     expect([0, 999, 1000, 9000, 52000, 116000, 3643765, 12400000, 2.5e9].map(compact)).toEqual(["0", "999", "1.00k", "9.00k", "52.0k", "116k", "3.64M", "12.4M", "2.50B"]);
     expect(full(2873479)).toBe("2,873,479");
+    expect([999_499, 999_500, 999_999, 1_000_000, 999_499_999, 999_999_999, 999_999_999_999].map(compact)).toEqual(["999k", "1.00M", "1.00M", "1.00M", "999M", "1.00B", "1000B"]);
   });
 
   it("marks a lower bound, and gives the output's share of the total", () => {

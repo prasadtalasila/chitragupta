@@ -36,6 +36,8 @@ export function tokensAnswer(fields: Partial<ShowPayload> = {}): ShowPayload {
     summary: tokensRow("all", { sessions: 0, harnesses: 0 }),
     lines: 0,
     skipped_lines: 0,
+    log: "content/tokens.jsonl",
+    drafts_dir: "content/drafts",
     ...fields,
   };
 }
@@ -70,7 +72,7 @@ export const BY_SKILL = tokensAnswer({
 
 export function tokensServer(answers: Record<string, unknown> = {}) {
   const fetcher = vi.fn((path: string) => {
-    if (path.startsWith("/api/draft/dossier/list")) return answer(dossierList(["archive/dt-overview/survey", "dt-overview/survey", "dt-overview/other"]));
+    if (path.startsWith("/api/draft/dossier/list")) return answer(dossierList(["dt-overview/survey", "archive/dt-overview/other"]));
     if (!path.startsWith("/api/draft/tokens/show")) return new Promise(() => undefined);
     const query = new URL(path, "http://x").searchParams;
     const by = query.get("by") ?? "draft";

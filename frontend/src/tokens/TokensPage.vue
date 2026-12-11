@@ -31,15 +31,18 @@ const heading = computed(() => GROUPINGS.find((found) => found.by === by.value)!
 const command = computed(() => `python -m chitragupta.draft tokens show --by ${by.value}${draft.value ? ` --draft ${draft.value}` : ""}`);
 
 watch([by, draft], ([nextBy, nextDraft]) => void tokens.refresh(nextBy, nextDraft), { immediate: true });
-onMounted(() => void landing.ensure());
+onMounted(() => {
+  void landing.ensure();
+  if (!tokens.answers[tokensKey("draft", "")]) void tokens.refresh("draft");
+});
 
 function setQuery(changes: Record<string, string | undefined>): void {
   void router.replace({ path: route.path, query: { ...route.query, ...changes } });
 }
 
 // The token log names a draft by its path under the drafts folder; the dossier list holds the key its workspace opens by.
-function linkOf(key: string): string | null {
-  const found = landing.drafts.filter((entry) => entry.draft === key || entry.draft!.endsWith(`/${key}`)).sort((a, b) => a.draft!.length - b.draft!.length)[0];
+function linkOf(key: string, draftsDir: string): string | null {
+  const found = landing.drafts.find((entry) => entry.draft === `${draftsDir}/${key}`);
   return found ? `${draftUrl(found.name)}?step=tokens` : null;
 }
 
@@ -79,7 +82,7 @@ function width(row: TokensRow, all: TokensRow): string {
         </select>
       </label>
       <p v-if="load?.payload" data-tokens-lines class="text-muted-foreground ms-auto text-xs">
-        tokens.jsonl · {{ load.payload.lines.toLocaleString("en") }} {{ load.payload.lines === 1 ? "line" : "lines" }}<template v-if="load.payload.skipped_lines">, {{ load.payload.skipped_lines }} unreadable</template>
+        {{ load.payload.log }} · {{ load.payload.lines.toLocaleString("en") }} {{ load.payload.lines === 1 ? "line" : "lines" }}<template v-if="load.payload.skipped_lines">, {{ load.payload.skipped_lines }} unreadable</template>
       </p>
     </div>
     <TokensState :load="load">
@@ -100,7 +103,7 @@ function width(row: TokensRow, all: TokensRow): string {
               <tr v-for="row in [...payload.rows, ...(payload.unattributed ? [payload.unattributed] : [])]" :key="row.key" data-tokens-row class="border-b">
                 <th scope="row" class="text-start font-normal break-all">
                   <em v-if="row === payload.unattributed">unattributed</em><template v-if="row === payload.unattributed"> (no mark)</template>
-                  <RouterLink v-else-if="by === 'draft' && linkOf(row.key)" :to="linkOf(row.key)!" class="underline decoration-muted-foreground/50 underline-offset-2 hover:decoration-current">{{ row.key }}</RouterLink>
+                  <RouterLink v-else-if="by === 'draft' && linkOf(row.key, payload.drafts_dir)" :to="linkOf(row.key, payload.drafts_dir)!" class="underline decoration-muted-foreground/50 underline-offset-2 hover:decoration-current">{{ row.key }}</RouterLink>
                   <template v-else>{{ row.key }}</template>
                 </th>
                 <td class="text-end tabular-nums">{{ row.sessions }}</td>
