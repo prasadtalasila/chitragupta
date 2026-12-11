@@ -99,4 +99,16 @@ def test_render_names_the_total_or_the_note(project, tmp_path, monkeypatch):
     assert _mark.render_mark(payload) == "Recorded claude-code session cc1: 1,030 tokens so far.\n"
     monkeypatch.delenv("CLAUDE_CODE_SESSION_ID")
     again = _mark.build_tokens_mark(str(project), None)
-    assert _mark.render_mark(again) == "\n".join(again["notes"]) + "\n"
+    assert _mark.render_mark(again) == "Nothing recorded.\n"
+
+
+def test_a_draft_outside_the_drafts_dir_is_recorded_by_its_project_path(
+    project, tmp_path, monkeypatch
+):
+    _in_claude(tmp_path, monkeypatch)
+    outside = tmp_path / "notes" / "z.md"
+    outside.parent.mkdir()
+    outside.write_text("t\n", encoding="utf-8")
+    _mark.build_tokens_mark(str(outside), None)
+    row = json.loads((config.CONTENT_DIR / "tokens.jsonl").read_text())
+    assert row["draft"] == "notes/z.md"

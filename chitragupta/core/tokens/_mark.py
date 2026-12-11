@@ -28,6 +28,7 @@ MARK = Invocation(
 
 NO_SESSION = "Not inside a Claude Code, Codex or OpenCode session: nothing recorded."
 UNREADABLE = "The {harness} session log could not be read ({reason}): nothing recorded."
+UNWRITABLE = "The token log {path} could not be written ({reason}): nothing recorded."
 
 
 def _under_drafts(path: Path) -> str:
@@ -57,6 +58,9 @@ def build_tokens_mark(draft: str, skill: str | None) -> MarkPayload:
         return _nothing(NO_SESSION)
     try:
         got = _session.read(found)
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        return _nothing(UNREADABLE.format(harness=found.harness, reason=type(exc).__name__), found)
+    try:
         _log.append(
             {
                 "kind": "mark",
@@ -68,14 +72,15 @@ def build_tokens_mark(draft: str, skill: str | None) -> MarkPayload:
                 "usage": got.usage,
             }
         )
-    except (OSError, ValueError, sqlite3.Error) as exc:
-        return _nothing(UNREADABLE.format(harness=found.harness, reason=type(exc).__name__), found)
+    except OSError as exc:
+        note = UNWRITABLE.format(path=_log.path(), reason=type(exc).__name__)
+        return _nothing(note, found)
     return MarkPayload(recorded=True, harness=found.harness, session=found.id, usage=got.usage)
 
 
 def render_mark(payload: MarkPayload) -> str:
     usage = payload["usage"]
     if not payload["recorded"] or usage is None:
-        return "\n".join(payload["notes"]) + "\n"
+        return "Nothing recorded.\n"
     total = usage["fresh"] + usage["cache_read"] + usage["cache_write"] + usage["output"]
     return f"Recorded {payload['harness']} session {payload['session']}: {total:,} tokens so far.\n"

@@ -1,3 +1,4 @@
+import os
 import json
 
 import pytest
@@ -42,8 +43,8 @@ def test_text_mode_prints_the_total(project, capsys):
     assert capsys.readouterr().out == "Recorded claude-code session cc1: 3 tokens so far.\n"
 
 
-def test_text_mode_outside_a_session_prints_the_note_and_exits_zero(project, monkeypatch, capsys):
-    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID")
+def test_text_mode_outside_a_session_notes_the_reason_and_exits_zero(project, monkeypatch, capsys):
+    assert "session" in capsys.readouterr().err
     assert tokens_cli.main(["mark", str(project)]) == 0
     assert "session" in capsys.readouterr().out
 
@@ -56,3 +57,26 @@ def test_a_missing_draft_exits_one(project, capsys):
 def test_the_text_is_rendered_from_the_printed_document(project, capsys):
     document = assert_same_dict("draft tokens mark", [str(project), "--skill", "s"], capsys)
     assert document["recorded"] is True
+
+
+def test_the_reason_is_printed_once_in_text_mode(project, monkeypatch, capsys):
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID")
+    assert tokens_cli.main(["mark", str(project)]) == 0
+    captured = capsys.readouterr()
+    assert (captured.out + captured.err).count("nothing recorded") == 1
+    assert captured.out == "Nothing recorded.\n"
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory modes")
+def test_an_unwritable_content_dir_notes_the_log_and_exits_zero(project, capsys):
+    config.CONTENT_DIR.mkdir(exist_ok=True)
+    config.CONTENT_DIR.chmod(0o500)
+    try:
+        assert tokens_cli.main(["mark", str(project), "--json"]) == 0
+    finally:
+        config.CONTENT_DIR.chmod(0o700)
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["recorded"] is False
+    assert "tokens.jsonl" in payload["notes"][0]
+    assert "could not be written" in payload["notes"][0]
+    assert not (config.CONTENT_DIR / "tokens.jsonl").exists()
