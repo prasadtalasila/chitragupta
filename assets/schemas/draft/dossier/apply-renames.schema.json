@@ -27,6 +27,12 @@
         "type": "string"
       }
     },
+    "dropped": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -40,6 +46,7 @@
     "version",
     "applied",
     "refused",
+    "dropped",
     "notes"
   ],
   "additionalProperties": false,

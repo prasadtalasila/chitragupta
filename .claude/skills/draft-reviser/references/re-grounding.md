@@ -58,7 +58,9 @@ python -m chitragupta.draft dossier apply-renames content/drafts/<path>
 ```
 
 It swaps every entry in the draft, `evidence.md`, `sections.md` and
-`rejected.md`, and logs the swap in `revisions.md`. When an entry's
+`rejected.md`, and logs the swap in `revisions.md`. A rejected key
+whose new key the draft keeps is removed from `rejected.md` instead of
+swapped. When an entry's
 `same_pdf` is `false` it prints a `review quotation` command: run it
 before going on, and hand every quote it fails to the user, because the
 draft's quotes were taken from a different PDF. If it exits 1, it still
