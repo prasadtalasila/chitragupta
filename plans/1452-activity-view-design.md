@@ -1,26 +1,26 @@
 # Activity view: design
 
-Status: **design approved by the owner on 2026-12-11; not built.** Written 2026-12-11
-for issue #1452, on branch `1452-activity-view` (from `main` at
+Status: **design approved by the owner on 2026-12-11; not built.** Written
+2026-12-11 for issue #1452, on branch `1452-activity-view` (from `main` at
 4e8f5a648). The implementation plan comes after this and must not start
 coding until #1455 has merged (see Sequencing).
 
 ## Intent
 
-A person returning to a project after weeks away opens drafts one by one
-to learn what happened. #1450 answers cross-draft questions about
-*papers*; nothing answers them about *drafts*. This view gives one row per
-draft: when it last changed, which of its review reports are older than
-the draft, how many agenda items are still open, whether it passes the
-gate, and which workflow step it is on.
+A person returning to a project after weeks away opens drafts one by one to
+learn what happened. #1450 answers cross-draft questions about *papers*;
+nothing answers them about *drafts*. This view gives one row per draft: when
+it last changed, which of its review reports are older than the draft, how
+many agenda items are still open, whether it passes the gate, and which
+workflow step it is on.
 
-The most valuable column is staleness. Today a review report written
-before the draft's last edit reads as current.
+The most valuable column is staleness. Today a review report written before
+the draft's last edit reads as current.
 
 ## Goals
 
-- One read-only command, `review activity`, one row per draft in the
-  dossier list.
+- One read-only command, `review activity`, one row per draft in the dossier
+  list.
 - Each row: last change, each review report marked `current` or `stale`,
   open agenda items, gate result, workflow step.
 - `--since <date>` keeps only drafts that changed on or after that date.
@@ -32,8 +32,8 @@ before the draft's last edit reads as current.
 
 - Re-running a review, re-gating, or repairing a draft. The view reports;
   the person decides what to run.
-- A "draft changed since last render" signal. #1456 owns that, in the
-  webapp only.
+- A "draft changed since last render" signal. #1456 owns that, in the webapp
+  only.
 - Book-level rows (`union`, assembled books). Units appear as the drafts
   they are, if the dossier list has them.
 - Citekeys. The view is about drafts, not papers, and prints none.
@@ -51,17 +51,16 @@ before the draft's last edit reads as current.
 ## Constraints
 
 - **Layering.** The drafting layer must not read review reports
-  (`docs/ARCHITECTURE.md`). The review layer already reads drafting
-  files (dossier, sections, drift). So the command is a review-layer verb.
+  (`docs/ARCHITECTURE.md`). The review layer already reads drafting files
+  (dossier, sections, drift). So the command is a review-layer verb.
 - **Lock-free and read-only**, like `dossier discover`.
-- **Reader shape copies #1455's final one**: views chosen by flag,
-  filters that combine with a blank meaning all, `--limit` with `total`
-  reported, `--json`, a `filters` echo and a `summary` of counts in the
-  payload. #1455 is still changing that shape, so the plan is written
-  against what merges.
+- **Reader shape copies #1455's final one**: views chosen by flag, filters
+  that combine with a blank meaning all, `--limit` with `total` reported,
+  `--json`, a `filters` echo and a `summary` of counts in the payload. #1455
+  is still changing that shape, so the plan is written against what merges.
 - **100% line and branch coverage**, as every PR in this repo.
-- **One branch, one PR, one MINOR bump**, per the owner's
-  one-PR-per-issue rule (this overrides the issue's "1-2 PRs").
+- **One branch, one PR, one MINOR bump**, per the owner's one-PR-per-issue
+  rule (this overrides the issue's "1-2 PRs").
 
 ## Approaches considered
 
@@ -71,35 +70,36 @@ before the draft's last edit reads as current.
 | Stored index refreshed by a command | Faster on huge projects, but goes stale and needs its own refresh; the issue says measure first, and every source is a small file | Rejected |
 | Shell out to each existing command per draft and merge output | One subprocess per draft per column; slow, and the merge logic would end up in the webapp | Rejected |
 
-**Staleness rule (owner's choice, option A):** a report is `stale` when
-the newer of its `.md`/`.json` files' modification times is older than
-the draft file's modification time. Same rule #1456 uses for renders.
-Rejected: recording the draft's digest in every report (option B); exact
-and copy-proof, but changes all eleven aids' report formats. Revisit only
-if modification times give wrong answers in practice (a `git checkout`
-or a copied project resets them).
+**Staleness rule (owner's choice, option A):** a report is `stale` when the
+newer of its `.md`/`.json` files' modification times is older than the draft
+file's modification time. Same rule #1456 uses for renders. Rejected:
+recording the draft's digest in every report (option B); exact and
+copy-proof, but changes all eleven aids' report formats. Revisit only if
+modification times give wrong answers in practice (a `git checkout` or a
+copied project resets them).
 
 ## The design
 
 ### Command
 
-`python -m chitragupta.review activity [--since YYYY-MM-DD] [--draft <dossier name>] [--stale] [--limit N] [--json]`
+`python -m chitragupta.review activity [--since YYYY-MM-DD] [--draft
+<dossier name>] [--stale] [--limit N] [--json]`
 
-- `--draft` narrows to one draft; `--stale` keeps only drafts with at
-  least one stale report. They combine with `--since`. No flag means
-  every draft. (Builder's call: drop or rename these if #1455's final
-  flag vocabulary suggests other names; keep `--since`.)
-- Rows sort by last change, newest first; a draft with no known change
-  date sorts last.
+- `--draft` narrows to one draft; `--stale` keeps only drafts with at least
+  one stale report. They combine with `--since`. No flag means every draft.
+  (Builder's call: drop or rename these if #1455's final flag vocabulary
+  suggests other names; keep `--since`.)
+- Rows sort by last change, newest first; a draft with no known change date
+  sorts last.
 
 ### Row fields and their sources
 
 Most of a row already exists: `dossier/_steps.steps_entry(draft)` returns
 the gate result, the filed agenda (its items, and `older_than_draft` by
 modification time) and the current stage. The builder calls it once per
-draft and adds what it lacks. Measured 2026-12-11 on the owner's project:
-23 dossiers, `build_dossier_list()` 0.01 s, `steps_entry` over all of them
-0.8 s. That is fast enough to derive on every call; no index.
+draft and adds what it lacks. Measured 2026-12-11 on the owner's project: 23
+dossiers, `build_dossier_list()` 0.01 s, `steps_entry` over all of them 0.8
+s. That is fast enough to derive on every call; no index.
 
 | Field | Source | Notes |
 | --- | --- | --- |
@@ -111,86 +111,84 @@ draft and adds what it lacks. Measured 2026-12-11 on the owner's project:
 | `step` | `steps_entry(...).current` and that stage's `label` | `null`, with `steps_entry`'s `reason`, for a dossier with no known genre |
 
 **Reading `revisions.md`.** Reuse `draft_diff/_revlog.entries`. Its entry
-pattern accepts `## YYYY-MM-DD ...` headings but not the bullet form
-`- YYYY-MM-DD: ...` that the review-digest dossiers use, so those entries
-are missed today (also by `draft diff`). Extend the pattern to accept a
-leading `- `; that fixes `draft diff` too, and is tested on both shapes.
+pattern accepts `## YYYY-MM-DD ...` headings but not the bullet form `-
+YYYY-MM-DD: ...` that the review-digest dossiers use, so those entries are
+missed today (also by `draft diff`). Extend the pattern to accept a leading
+dash; that fixes `draft diff` too, and is tested on both shapes.
 
 **`--since`** compares `last_change` by date: a draft changed on the given
 day is kept.
 
-Payload also carries `filters` (resolved), `total`, and a `summary`:
-drafts shown, drafts with a stale report, drafts failing the gate.
+Payload also carries `filters` (resolved), `total`, and a `summary`: drafts
+shown, drafts with a stale report, drafts failing the gate.
 
 ### Code placement
 
 - Builder: `chitragupta/core/review/activity.py` (plus private helpers as
-  needed). **It is not an aid**: it never files a report, so it stays out
-  of `review.AIDS` and out of `report_path`'s suffixes, and the
-  "eleven aids" count does not change. It is a verb on the review
-  dispatcher beside the aids; if `cli/review/_registry.py`'s check that
-  the registry equals `AIDS` stands in the way, the registry learns a
-  separate list of non-aid verbs. (Designer's call, made after the
-  builder check.)
-- Layering note: `steps_entry` lives in the drafting layer and already
-  reads the filed agenda report. The activity builder calls it from the
-  review layer, which is the allowed direction.
-- The report-listing logic now in `webapp/_routes/review_files.py`
-  (`KINDS`, `_kinds`, `_report`, `_modified`) moves to the review layer so
-  both the route and the builder use one copy. The route keeps its URLs
-  and payloads unchanged.
-- Modification-time comparison: reuse #1456's `webapp/_routes/_mtime.py`
-  if it has merged, moved down to `core/` if the builder needs it there;
+  needed). **It is not an aid**: it never files a report, so it stays out of
+  `review.AIDS` and out of `report_path`'s suffixes, and the "eleven aids"
+  count does not change. It is a verb on the review dispatcher beside the
+  aids; if `cli/review/_registry.py`'s check that the registry equals `AIDS`
+  stands in the way, the registry learns a separate list of non-aid verbs.
+  (Designer's call, made after the builder check.)
+- Layering note: `steps_entry` lives in the drafting layer and already reads
+  the filed agenda report. The activity builder calls it from the review
+  layer, which is the allowed direction.
+- The report-listing logic now in `webapp/_routes/review_files.py` (`KINDS`,
+  `_kinds`, `_report`, `_modified`) moves to the review layer so both the
+  route and the builder use one copy. The route keeps its URLs and payloads
+  unchanged.
+- Modification-time comparison: reuse #1456's `webapp/_routes/_mtime.py` if
+  it has merged, moved down to `core/` if the builder needs it there;
   otherwise a small helper in `core/review/`, consolidated on rebase.
 
 ### Webapp
 
 **Owner's choice (2026-12-11): a custom Activity screen**, not the generic
-read-view form. The reason is the one #1455 gives for its Usage view:
-cards and chips read better than console text. Wireframes (draft names
-are real, the figures are made up) are in the session scratchpad,
-`wf1452/1-home.png` to `5-placement.png`.
+read-view form. The reason is the one #1455 gives for its Usage view: cards
+and chips read better than console text. Wireframes (draft names are real,
+the figures are made up) are in the session scratchpad, `wf1452/1-home.png`
+to `5-placement.png`.
 
-- `GET /api/review/activity` through `ReadRoute`, listed in
-  `read_views.py` so its CLI leaf and fields stay in `read-views.json`.
-  The screen is its own component, as #1455's Usage view is.
-- Desktop: a filter bar (changed since, draft, stale only, limit), chips
-  you can remove for each filter, a summary line, then one row per draft:
-  draft, last change and its source, step, gate, agenda, and one chip per
-  review report (green when current, amber with its date when stale).
-  Clicking a draft opens its Steps; clicking a report chip opens that
-  review.
+- `GET /api/review/activity` through `ReadRoute`, listed in `read_views.py`
+  so its CLI leaf and fields stay in `read-views.json`. The screen is its
+  own component, as #1455's Usage view is.
+- Desktop: a filter bar (changed since, draft, stale only, limit), chips you
+  can remove for each filter, a summary line, then one row per draft: draft,
+  last change and its source, step, gate, agenda, and one chip per review
+  report (green when current, amber with its date when stale). Clicking a
+  draft opens its Steps; clicking a report chip opens that review.
 - Phone: rows become cards; the filters fold into one Filters sheet.
-- Home's Continue tree: each draft gets an amber "N stale" chip, or a
-  green "current" one, beside its Reviews count.
+- Home's Continue tree: each draft gets an amber "N stale" chip, or a green
+  "current" one, beside its Reviews count.
 - **Navigation: the place switcher (owner's choice, 2026-12-11,
   `8-nav-switcher.png`).** One control in the top bar names the current
   place and switches between Home, Corpus and Activity, on every screen.
-  - Desktop (1200px and up): a segmented control after the logo and
-    version, with the current place filled.
-  - Tablet (900-1199px) and phone (under 900px): the same choices in a
-    "Home ▾" dropdown on the place's name.
-  - Activity carries the count of drafts with a stale review as a badge,
-    on the segment and on the closed dropdown, so it stays visible.
+  - Desktop (1200px and up): a segmented control after the logo and version,
+    with the current place filled.
+  - Tablet (900-1199px) and phone (under 900px): the same choices in a "Home
+    ▾" dropdown on the place's name.
+  - Activity carries the count of drafts with a stale review as a badge, on
+    the segment and on the closed dropdown, so it stays visible.
   - It replaces the "Home" crumb. Draft, Book, Dossier and Review screens
     show their own crumbs after it.
   - The underlined Topics link below Home's Continue list goes. Topics is
     reached through Corpus, whose menu already lists it.
-  - Phone bottom tabs keep holding each screen's own panes. Home's tabs
-    drop Corpus, which the switcher now reaches, leaving Home and Agent.
+  - Phone bottom tabs keep holding each screen's own panes. Home's tabs drop
+    Corpus, which the switcher now reaches, leaving Home and Agent.
   - Rejected: text links in the top bar (`6-nav-links.png`; takes about
-    210px and pushes search to an icon below 1000px), and a left icon
-    rail (`7-nav-rail.png`; two columns of navigation beside the left
-    panes of Draft, Dossier and Review).
-  - This touches the shell (`TopBar.vue`, `BreadcrumbNav.vue`,
-    `screens.ts`, `NarrowTabs.vue`, `ContinueList.vue`) for every screen,
-    so its end-to-end tests cover each screen at all three widths.
+    210px and pushes search to an icon below 1000px), and a left icon rail
+    (`7-nav-rail.png`; two columns of navigation beside the left panes of
+    Draft, Dossier and Review).
+  - This touches the shell (`TopBar.vue`, `BreadcrumbNav.vue`, `screens.ts`,
+    `NarrowTabs.vue`, `ContinueList.vue`) for every screen, so its
+    end-to-end tests cover each screen at all three widths.
 
 ### Docs
 
-`docs/REVIEW.md` (the new aid), `docs/CLI.md`, `docs/ARCHITECTURE.md`
-(file table rows), and the webapp guide page that covers Home. Not the
-five WRITE-A-* guides.
+`docs/REVIEW.md` (the new aid), `docs/CLI.md`, `docs/ARCHITECTURE.md` (file
+table rows), and the webapp guide page that covers Home. Not the five
+WRITE-A-* guides.
 
 ## Sequencing
 
@@ -202,13 +200,12 @@ five WRITE-A-* guides.
 ## Left to the builder
 
 - Exact private module split and names under `core/review/`.
-- Whether Home's stale mark comes from the activity payload or an
-  extended `review_index`.
+- Whether Home's stale mark comes from the activity payload or an extended
+  `review_index`.
 - Text output layout of the CLI (one line per draft is the default
   expectation).
-- Re-measuring on the largest local project and recording the time in
-  the PR; only if it is slow does a stored index come back for
-  discussion.
+- Re-measuring on the largest local project and recording the time in the
+  PR; only if it is slow does a stored index come back for discussion.
 
 ## Calls made after the builder check
 
