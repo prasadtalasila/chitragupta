@@ -15,7 +15,7 @@ from chitragupta.core.draft.dossier._draft_fingerprint import recorded_draft_dig
 from chitragupta.core.draft.draft_diff._compare import ChangeReport
 from chitragupta.core.draft.spec import digest
 
-_ENTRY_START = re.compile(r"^(#+\s*)?(\d{4}-\d{2}-\d{2})\s*(?:--|—|-)?\s*(.*)$")
+_ENTRY_START = re.compile(r"^(#+\s*|-\s+)?(\d{4}-\d{2}-\d{2})\s*(?:--|—|-|:)?\s*(.*)$")
 
 _SECTIONS_LINE = re.compile(r"^\s*Sections:\s*(.*)$")
 

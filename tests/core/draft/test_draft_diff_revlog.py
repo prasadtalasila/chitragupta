@@ -147,3 +147,18 @@ def test_revisions_template_names_the_sections_line():
     )
     assert sentence in " ".join(_create._REVISIONS_TEMPLATE.split())
     assert entries(_create._REVISIONS_TEMPLATE) == []
+
+
+def test_bullet_entries_are_entries():
+    found = entries(
+        "# Revisions\n\n- 2026-11-07: cut repeated runs\n  Sections: Simulation\n- 2026-11-09 - tidy\n"
+    )
+    assert [(e.date, e.title) for e in found] == [
+        ("2026-11-07", "cut repeated runs"),
+        ("2026-11-09", "tidy"),
+    ]
+    assert found[0].sections == ["Simulation"]
+
+
+def test_a_bullet_without_a_date_is_not_an_entry():
+    assert entries("- Sections: a\n- nothing dated\n") == []
