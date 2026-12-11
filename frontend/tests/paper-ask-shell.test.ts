@@ -85,29 +85,29 @@ afterEach(unmountAll);
 
 describe("Ask agent in the reader", () => {
   it("is shown in the header, disabled with a reason, until a passage is selected", async () => {
-    await reader();
+    const { pinia } = await reader();
     expect(headerAsk().textContent?.trim()).toBe("Ask agent");
     expect(headerAsk().getAttribute("aria-disabled")).toBe("true");
     headerAsk().focus();
     await settle();
     expect(document.querySelector('[role="tooltip"]')?.textContent).toBe("Select a passage first");
     headerAsk().click();
-    expect(useAgentStore().draftText).toBe("");
+    expect(useAgentStore(pinia).draftText).toBe("");
     articles()[1]?.click();
     await settle();
     expect(headerAsk().hasAttribute("aria-disabled")).toBe(false);
     headerAsk().click();
-    expect(useAgentStore().draftText).toBe(SECOND);
+    expect(useAgentStore(pinia).draftText).toBe(SECOND);
   });
 
   it("is on the selected passage beside Pick, and puts that passage in the prompt", async () => {
-    await reader();
+    const { pinia } = await reader();
     articles()[2]?.click();
     await settle();
     const onPassage = askButtons().filter((button) => articles()[2]?.contains(button));
     expect(onPassage).toHaveLength(1);
     onPassage[0]?.click();
-    expect(useAgentStore().draftText).toBe(THIRD);
+    expect(useAgentStore(pinia).draftText).toBe(THIRD);
   });
 
   it("waits for a new selection when a paper loaded again has fewer passages than the one selected", async () => {
@@ -120,15 +120,15 @@ describe("Ask agent in the reader", () => {
   });
 
   it("asks about the passage it names when a short passage before it is hidden", async () => {
-    await reader();
-    useConnectionStore().minPassageChars = 42;
+    const { pinia } = await reader();
+    useConnectionStore(pinia).minPassageChars = 42;
     await settle();
     articles()[1]?.click();
     await settle();
     askButtons().find((button) => articles()[1]?.contains(button))?.click();
-    expect(useAgentStore().draftText).toBe(THIRD);
+    expect(useAgentStore(pinia).draftText).toBe(THIRD);
     headerAsk().click();
-    expect(useAgentStore().draftText).toBe(THIRD + THIRD);
+    expect(useAgentStore(pinia).draftText).toBe(THIRD + THIRD);
   });
 
   it("is not shown before a paper is ready", async () => {
@@ -138,11 +138,11 @@ describe("Ask agent in the reader", () => {
   });
 
   it("selects a passage and asks when the shortcut lands on it", async () => {
-    await reader();
+    const { pinia } = await reader();
     articles()[2]?.dispatchEvent(new CustomEvent(ASK_EVENT, { bubbles: true }));
     await settle();
-    expect(usePaperStore().selected[OVERVIEW]).toBe(2);
-    expect(useAgentStore().draftText).toBe(THIRD);
+    expect(usePaperStore(pinia).selected[OVERVIEW]).toBe(2);
+    expect(useAgentStore(pinia).draftText).toBe(THIRD);
   });
 });
 
