@@ -12,7 +12,7 @@ def apply_renames_lines(payload: DossierApplyRenamesPayload) -> Iterator[Line]:
     if not applied and not refused:
         yield out("No recorded rename applies to this draft.\n")
     for key in payload["dropped"]:
-        yield out(f"removed {key} from rejected.md: the draft cites or keeps it\n")
+        yield out(f"removed {key} from rejected.md: the draft cites or keeps its new key\n")
     for reason in refused.values():
         yield err(f"[refused] {reason}; handle it as missing.\n")
     for item in applied:
