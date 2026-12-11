@@ -24,12 +24,13 @@ def _writer(target, tag):
 
 def test_parallel_appends_never_interleave(tmp_path):
     target = tmp_path / "tokens.jsonl"
-    procs = [multiprocessing.Process(target=_writer, args=(target, i)) for i in range(8)]
+    spawn = multiprocessing.get_context("spawn")
+    procs = [spawn.Process(target=_writer, args=(target, i)) for i in range(8)]
     for proc in procs:
         proc.start()
     for proc in procs:
         proc.join()
-    lines = target.read_text().splitlines()
+    lines = target.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 1600
     assert all(json.loads(line)["pad"] == "x" * 400 for line in lines)
 
