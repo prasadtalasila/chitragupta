@@ -1,0 +1,99 @@
+"""Which harness session this process belongs to, and where its log lives."""
+
+import os
+import sqlite3
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Literal, NamedTuple
+
+from chitragupta.core.tokens import _claude, _codex, _opencode
+from chitragupta.core.tokens._usage import Reading
+
+Harness = Literal["claude-code", "codex", "opencode"]
+
+
+class Session(NamedTuple):
+    harness: Harness
+    id: str
+    log: Path
+
+
+def _home(environ: Mapping[str, str]) -> Path:
+    return Path(environ["HOME"]) if environ.get("HOME") else Path.home()
+
+
+def _claude_log(environ: Mapping[str, str], session_id: str) -> Path | None:
+    base = Path(environ.get("CLAUDE_CONFIG_DIR") or _home(environ) / ".claude")
+    return next(iter(sorted((base / "projects").glob(f"*/{session_id}.jsonl"))), None)
+
+
+def _codex_log(environ: Mapping[str, str], thread: str) -> Path | None:
+    base = Path(environ.get("CODEX_HOME") or _home(environ) / ".codex")
+    return next(iter(sorted((base / "sessions").glob(f"**/rollout-*-{thread}.jsonl"))), None)
+
+
+def _opencode_db(environ: Mapping[str, str]) -> Path:
+    data = Path(environ.get("XDG_DATA_HOME") or _home(environ) / ".local" / "share")
+    return data / "opencode" / "opencode.db"
+
+
+def _query(db: Path, sql: str, args: tuple) -> tuple | None:
+    if not db.is_file():
+        return None
+    try:
+        con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
+        try:
+            return con.execute(sql, args).fetchone()
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return None
+
+
+def _opencode_current(environ: Mapping[str, str], root: Path) -> Session | None:
+    db = _opencode_db(environ)
+    row = _query(
+        db,
+        "SELECT id FROM session WHERE parent_id IS NULL AND directory = ? "
+        "ORDER BY time_updated DESC LIMIT 1",
+        (str(root),),
+    )
+    return Session("opencode", row[0], db) if row else None
+
+
+def current(environ: Mapping[str, str], root: Path) -> Session | None:
+    if environ.get("CODEX_THREAD_ID"):
+        found = _codex_log(environ, environ["CODEX_THREAD_ID"])
+        return Session("codex", environ["CODEX_THREAD_ID"], found) if found else None
+    if environ.get("OPENCODE") == "1":
+        return _opencode_current(environ, root)
+    if environ.get("CLAUDE_CODE_SESSION_ID"):
+        found = _claude_log(environ, environ["CLAUDE_CODE_SESSION_ID"])
+        return Session("claude-code", environ["CLAUDE_CODE_SESSION_ID"], found) if found else None
+    return None
+
+
+def named(harness: str, session_id: str, transcript: str | None, root: Path) -> Session | None:
+    environ = os.environ
+    if harness == "opencode":
+        db = _opencode_db(environ)
+        known = _query(db, "SELECT id FROM session WHERE id = ?", (session_id,))
+        return Session("opencode", session_id, db) if known else None
+    if harness not in ("claude-code", "codex"):
+        return None
+    given = Path(transcript) if transcript else None
+    if given is not None and given.is_file():
+        found: Path | None = given
+    elif harness == "codex":
+        found = _codex_log(environ, session_id)
+    else:
+        found = _claude_log(environ, session_id)
+    return Session(harness, session_id, found) if found else None
+
+
+def read(session: Session) -> Reading:
+    if session.harness == "claude-code":
+        return _claude.reading(session.log)
+    if session.harness == "codex":
+        return _codex.reading(session.log)
+    return _opencode.reading(session.log, session.id)

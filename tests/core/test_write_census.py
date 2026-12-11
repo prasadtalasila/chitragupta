@@ -36,7 +36,7 @@ SYNC = (1, 2, 3)
 REPORTS = (61, 64, 68, 70, 72, 74, 76, 78, 80, 81, 82, 84, 85)
 RENDERS = (38, 39, 60, *REPORTS)
 CATEGORIES = frozenset(
-    {"cache", "gate-seen", "temp", "lock", "guard", "read", "person", "security-log"}
+    {"cache", "gate-seen", "temp", "lock", "guard", "read", "person", "security-log", "token-log"}
 )
 
 REGISTER = {
@@ -154,6 +154,7 @@ REGISTER = {
     "runlock.py::pipeline_lock.__enter__": "lock",
     "security_log.py::_rotate": "security-log",
     "security_log.py::write": "security-log",
+    "tokens/_log.py::append": "token-log",
 }
 
 
