@@ -100,7 +100,7 @@ describe("focusOf", () => {
 describe("the draft document at a citation", () => {
   it("opens in Read, marks the key, and steps through its citing paragraphs", async () => {
     serve();
-    const { mode } = await focused({ line: 7, key: SYNC }, "edit");
+    const { mode } = await focused({ line: 7, key: SYNC });
     expect(mode.value).toBe("read");
     expect(document.querySelectorAll("[data-read] [data-marked]")).toHaveLength(4);
     expect(bar()).toBe("Citation 2 of 3 ▲ ▼");
@@ -120,6 +120,12 @@ describe("the draft document at a citation", () => {
     expect(document.querySelector('[aria-label^="Previous"]')!.getAttribute("aria-disabled")).toBe("true");
     await step("Previous");
     expect(bar()).toBe("Citation 1 of 3 ▲ ▼");
+  });
+
+  it("leaves the mode alone when it remounts in Edit with a focus", async () => {
+    serve();
+    const { mode } = await focused({ line: 7, key: SYNC }, "edit");
+    expect(mode.value).toBe("edit");
   });
 
   it("starts at the first citation without a line, and at the last past every one", async () => {

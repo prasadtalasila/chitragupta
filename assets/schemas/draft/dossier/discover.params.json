@@ -93,7 +93,7 @@
       ],
       "default": null,
       "default_from": null,
-      "help": "Only pairs a dossier judged this way, or a draft cites; blank means all"
+      "help": "Only pairs a dossier judged this way, or a draft cites; omit for all"
     },
     {
       "dest": "group_by",
@@ -108,7 +108,7 @@
       ],
       "default": null,
       "default_from": null,
-      "help": "One row per paper, per draft or per topic; blank means per paper"
+      "help": "One row per paper, per draft or per topic; omit for per paper"
     },
     {
       "dest": "limit",

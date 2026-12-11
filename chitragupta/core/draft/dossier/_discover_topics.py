@@ -74,12 +74,14 @@ def topic_rows(con: sqlite3.Connection, label: str, known: set[str] | None) -> l
     return rows
 
 
-def topics_rows(con: sqlite3.Connection) -> list[TopicsRow]:
+def topics_rows(con: sqlite3.Connection, paper: str | None = None) -> list[TopicsRow]:
     kept, rejected, cited = _verdicts(con)
     used = kept.keys() | cited.keys()
     rows = []
     for label, members in _data.members_of(loaded()).items():
         keys = [m["citekey"] for m in members]
+        if paper is not None and paper not in keys:
+            continue
         rows.append(
             {
                 "topic": label,

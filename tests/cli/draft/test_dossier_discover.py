@@ -83,6 +83,17 @@ def test_cli_text_heads_with_filters_and_summary(project, capsys):  # noqa: F811
     assert many.splitlines()[0] == "draft dt-overview/survey, verdict rejected, text staleness"
 
 
+def test_cli_summary_counts_one_draft_in_the_singular(project, capsys):  # noqa: F811
+    _, text = _run(capsys, "--paper", SYNC, "--draft", "survey")
+    assert "1 draft · 1 kept · 0 rejected" in text.splitlines()
+
+
+def test_cli_topics_text_has_no_draft_summary(project, capsys):  # noqa: F811
+    for argv in (("--topics",), ("--group-by", "topic", "--paper", SYNC)):
+        _, text = _run(capsys, *argv)
+        assert " kept · " not in text
+
+
 def test_policy_allows_discover_filters(layout):  # noqa: F811
     line = "python -P -m chitragupta.draft dossier discover --verdict kept --group-by draft"
     assert decide(Command(line), READ, layout).verdict == "allow"

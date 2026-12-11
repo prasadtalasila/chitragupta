@@ -81,7 +81,11 @@ def _gaps(gaps: list[Gap]) -> list[GapRow]:
 def _answer(con: sqlite3.Connection, view: str, ask: Ask, limit: int) -> tuple[list, int]:
     known = known_citekeys()
     if view in ("topic", "topics"):
-        rows = topic_rows(con, ask.topic or "", known) if view == "topic" else topics_rows(con)
+        rows = (
+            topic_rows(con, ask.topic or "", known)
+            if view == "topic"
+            else topics_rows(con, ask.paper)
+        )
         return rows, len(rows)
     if view == "find":
         found = find_rows(con, ask.query or "", ALL, known)
@@ -129,7 +133,7 @@ def build_dossier_discover(
     echo = {"view": view, "group_by": group_of(ask, view), "filters": filters_of(ask, title, view)}
     if not collected.drafts and view not in ("topic", "topics"):
         events.note("No dossiers found, so there is nothing to search.")
-        return DossierDiscoverPayload(**echo, summary=ZERO, rows=[], gaps=[], drafts_read=0)
+        return DossierDiscoverPayload(**echo, summary=ZERO.copy(), rows=[], gaps=[], drafts_read=0)
     with closing(open_index(collected)) as con:
         choose(con, ask)
         rows, total = _answer(con, view, ask, limit)

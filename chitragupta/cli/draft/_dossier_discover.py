@@ -104,7 +104,8 @@ def _filters(payload: DossierDiscoverPayload) -> str:
 
 def _summary(payload: DossierDiscoverPayload) -> str:
     done = payload["summary"]
-    return f"{done['drafts']} drafts · {done['kept']} kept · {done['rejected']} rejected\n"
+    noun = "draft" if done["drafts"] == 1 else "drafts"
+    return f"{done['drafts']} {noun} · {done['kept']} kept · {done['rejected']} rejected\n"
 
 
 def discover_lines(payload: DossierDiscoverPayload) -> Iterator[Line]:
@@ -118,7 +119,8 @@ def discover_lines(payload: DossierDiscoverPayload) -> Iterator[Line]:
         yield out(
             f"showing {len(payload['rows'])} of {payload['total']}; raise --limit to see more\n"
         )
-    yield out(_summary(payload))
+    if payload["view"] != "topics":
+        yield out(_summary(payload))
     gaps = payload["gaps"]
     if payload["view"] == "topics":
         mine = gaps

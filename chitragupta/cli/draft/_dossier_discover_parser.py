@@ -21,7 +21,10 @@ def add_discover_parser(sub) -> None:
         "--group-by topic",
     )
     p_discover.add_argument("query", nargs="?", help="Text to search for in the dossiers")
-    p_discover.add_argument("--paper", help="A citekey or words of its title: every draft that judged or cited it")
+    p_discover.add_argument(
+        "--paper",
+        help="A citekey or words of its title: every draft that judged or cited it",
+    )
     p_discover.add_argument("--title", help="Words of a paper's title, in place of its citekey")
     p_discover.add_argument("--draft", help="A draft's dossier path, or part of it")
     p_discover.add_argument(
@@ -41,12 +44,12 @@ def add_discover_parser(sub) -> None:
     p_discover.add_argument(
         "--verdict",
         choices=VERDICTS,
-        help="Only pairs a dossier judged this way, or a draft cites; blank means all",
+        help="Only pairs a dossier judged this way, or a draft cites; omit for all",
     )
     p_discover.add_argument(
         "--group-by",
         choices=GROUPS,
-        help="One row per paper, per draft or per topic; blank means per paper",
+        help="One row per paper, per draft or per topic; omit for per paper",
     )
     p_discover.add_argument(
         "--limit",

@@ -66,7 +66,6 @@ async function load(): Promise<void> {
 }
 
 watch(file, load, { immediate: true });
-if (props.focus && props.mode !== "read") emit("mode", "read");
 
 const cited = ref<number[] | null>(null);
 const at = ref(0);

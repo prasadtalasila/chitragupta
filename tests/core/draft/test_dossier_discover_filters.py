@@ -3,6 +3,7 @@ import pytest
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.dossier._discover import build_dossier_discover
 from chitragupta.core.draft.dossier._discover_rows import collect
+from chitragupta.core.draft.dossier._discover_topics import paper_topics
 from chitragupta.core.refusals import NotFound, UsageRefused
 
 INTEROP = "sample_std_interop_2021"
@@ -115,6 +116,13 @@ def test_group_by_topic_counts_filtered_pairs(project):
     one = build_dossier_discover(topic="digital twin", group_by="topic", draft="survey")
     assert one["view"] == "topic"
     assert all(e["draft"] == SURVEY for r in one["rows"] for e in r["kept"] + r["cited"])
+
+
+def test_group_by_topic_with_a_paper_lists_only_its_topics(project):
+    got = build_dossier_discover(group_by="topic", paper=SYNC)
+    assert got["view"] == "topics"
+    assert {r["topic"] for r in got["rows"]} == {t["label"] for t in paper_topics()[SYNC]}
+    assert all(r["used"] + r["rejected"] + r["unused"] == r["members"] for r in got["rows"])
 
 
 def test_query_narrows_other_filters(project):
