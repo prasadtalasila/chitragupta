@@ -25,8 +25,8 @@ before the draft's last edit reads as current.
   open agenda items, gate result, workflow step.
 - `--since <date>` keeps only drafts that changed on or after that date.
 - `--json`, with a schema in `assets/schemas/`, as every read command has.
-- A webapp read view of the same payload, and stale marks on Home's
-  Continue tree, which already counts each draft's review reports.
+- A custom Activity screen showing the same payload, and stale marks on
+  Home's Continue tree, which already counts each draft's review reports.
 
 ## Non-goals
 
@@ -145,12 +145,30 @@ drafts shown, drafts with a stale report, drafts failing the gate.
 
 ### Webapp
 
-- A read view `GET /api/review/activity` through the existing
-  `ReadRoute` plumbing (`review_reads.py`, `read_views.py`), so the page
-  draws it from `read-views.json` with no hand-written form.
-- Home's Continue tree: the per-draft review count gains a stale count
-  from the same payload (or `review_index` gains it; builder's call),
-  shown as a mark beside the count. No new screen.
+**Owner's choice (2026-12-11): a custom Activity screen**, not the generic
+read-view form. The reason is the one #1455 gives for its Usage view:
+cards and chips read better than console text. Wireframes (draft names
+are real, the figures are made up) are in the session scratchpad,
+`wf1452/1-home.png` to `5-placement.png`.
+
+- `GET /api/review/activity` through `ReadRoute`, listed in
+  `read_views.py` so its CLI leaf and fields stay in `read-views.json`.
+  The screen is its own component, as #1455's Usage view is.
+- Desktop: a filter bar (changed since, draft, stale only, limit), chips
+  you can remove for each filter, a summary line, then one row per draft:
+  draft, last change and its source, step, gate, agenda, and one chip per
+  review report (green when current, amber with its date when stale).
+  Clicking a draft opens its Steps; clicking a report chip opens that
+  review.
+- Phone: rows become cards; the filters fold into one Filters sheet.
+- Home's Continue tree: each draft gets an amber "N stale" chip, or a
+  green "current" one, beside its Reviews count.
+- **Where the Topics and Activity links go: still open.** See
+  `5-placement.png`. A: Activity in the Continue header ("All activity
+  →" plus an amber "N drafts with stale reviews" count that opens the
+  screen filtered to stale), and Topics in the corpus strip at the foot
+  of every screen. B: Corpus and Activity links in the top bar. On a
+  phone, Activity goes in the Menu sheet in both.
 
 ### Docs
 
