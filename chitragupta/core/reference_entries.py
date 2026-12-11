@@ -6,6 +6,7 @@ so none imports another (#853). Reads only the ledger, never
 """
 
 import json
+from collections.abc import Iterable
 
 from chitragupta.core.corpus import ledger
 from chitragupta.core.references_ieee import format_entry
@@ -13,7 +14,12 @@ from chitragupta.core.references_ieee import format_entry
 
 class MissingCitekey(KeyError):
     """A cited citekey with no ledger row (m-60). A `KeyError` subclass, so
-    existing handlers still catch it, but nameable on its own."""
+    existing handlers still catch it, but nameable on its own. `citekeys`
+    lets a caller that is not reading a draft word its own refusal."""
+
+    def __init__(self, *args, citekeys: Iterable[str] = ()) -> None:
+        super().__init__(*args)
+        self.citekeys = list(citekeys)
 
 
 def entries(citekeys: list[str], con) -> dict[str, str]:
@@ -36,7 +42,8 @@ def entries(citekeys: list[str], con) -> dict[str, str]:
             "citekey(s) cited in the draft but missing from the ledger -- "
             "run `python -m chitragupta.corpus sync`, or re-check "
             "`python -m chitragupta.draft gate` "
-            f"was run and passed first: {', '.join(missing)}"
+            f"was run and passed first: {', '.join(missing)}",
+            citekeys=missing,
         )
 
     built = {}
