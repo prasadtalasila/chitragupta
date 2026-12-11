@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as outputs from "@/api/outputs";
 import * as files from "@/outputs/files";
+import OutputViewer from "@/outputs/OutputViewer.vue";
 import RenderForm from "@/outputs/RenderForm.vue";
 import RenderView from "@/outputs/RenderView.vue";
 import { clock, sizeOf } from "@/outputs/stamps";
@@ -14,6 +15,7 @@ import { DRAFT, RENDERED } from "./steps-data";
 
 vi.mock("@/api/outputs", () => ({ postWrite: vi.fn(() => Promise.resolve(RENDERED)), getOutput: vi.fn(() => Promise.resolve(new Blob(["x"]))) }));
 
+vi.mock("@/api/rendered", async (original) => ({ ...(await original<typeof import("@/api/rendered")>()), getRenderedMarkdown: vi.fn(() => new Promise(() => undefined)) }));
 vi.mock("@/outputs/files", async (original) => ({ ...(await original<typeof import("@/outputs/files")>()), save: vi.fn(), open: vi.fn() }));
 
 const mounted: { unmount(): void }[] = [];
@@ -115,11 +117,18 @@ describe("the Render panel's cards", () => {
     expect(wrapper.get('[role="alert"]').text()).toContain("404");
   });
 
-  it("marks the file being viewed", async () => {
+  it("opens the file being viewed below the cards, and Close shuts it", async () => {
     const { wrapper } = await shown();
+    expect(wrapper.findComponent(OutputViewer).exists()).toBe(false);
     await wrapper.get('[aria-label="View survey.md"]').trigger("click");
     expect(wrapper.get('[aria-label="View survey.md"]').attributes("aria-pressed")).toBe("true");
     expect(wrapper.get('[aria-label="View survey.pdf"]').attributes("aria-pressed")).toBe("false");
+    const viewer = wrapper.findComponent(OutputViewer);
+    expect(viewer.props("file")).toEqual(renderedFile("md"));
+    expect(viewer.props("folder")).toBe("content/rendered/dt-overview");
+    viewer.vm.$emit("close");
+    await flushPromises();
+    expect(wrapper.findComponent(OutputViewer).exists()).toBe(false);
   });
 
   it("offers View and Download for the viewable files, Download only for Word, and Open for the PDF", async () => {

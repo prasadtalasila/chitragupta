@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
+import { getRenderedMarkdown } from "@/api/rendered";
 import { STALE_MARK } from "@/steps/marks";
 import { useRenderedStore } from "@/stores/rendered";
 import { markOf, stepOf } from "@/workspace/catalogue";
@@ -62,5 +63,14 @@ describe("the rendered store", () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("network"))));
     await store.refresh(DRAFT);
     expect(store.drafts[DRAFT]).toMatchObject({ state: "offline", problem: null });
+  });
+});
+
+describe("the rendered Markdown", () => {
+  it("is asked of its own route", async () => {
+    const fetcher = vi.fn(() => answer({ path: "content/rendered/dt-overview/survey.md", text: "# T\n" }));
+    vi.stubGlobal("fetch", fetcher);
+    expect(await getRenderedMarkdown(DRAFT)).toEqual({ path: "content/rendered/dt-overview/survey.md", text: "# T\n" });
+    expect((fetcher.mock.calls[0] as unknown[])[0]).toBe(`/api/draft/rendered/markdown?draft=${encodeURIComponent(DRAFT)}`);
   });
 });

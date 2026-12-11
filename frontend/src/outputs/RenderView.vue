@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useRenderedStore } from "@/stores/rendered";
 
 import { nameOf, open, save } from "./files";
+import OutputViewer from "./OutputViewer.vue";
 import RenderForm from "./RenderForm.vue";
 import { clock, sizeOf } from "./stamps";
 
@@ -30,6 +31,7 @@ const busy = ref<string | null>(null);
 const problem = ref("");
 
 const stalest = computed(() => present.value.filter((file) => file.stale).map((file) => file.modified!).sort()[0]!);
+const viewed = computed(() => files.value?.files.find((file) => file.format === viewing.value && file.path) ?? null);
 const newest = computed(() => present.value.map((file) => file.modified!).sort().at(-1)!);
 
 function when(iso: string): string {
@@ -122,5 +124,6 @@ defineExpose({ viewing });
     </ul>
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <RenderForm v-if="formOpen" ref="form" :draft="draft" @rendered="rendered" @cancel="formOpen = false" />
+    <OutputViewer v-if="viewed" :key="`${viewed.path}@${viewed.modified}`" :draft="draft" :folder="files!.folder" :file="viewed" @close="viewing = null" />
   </section>
 </template>
