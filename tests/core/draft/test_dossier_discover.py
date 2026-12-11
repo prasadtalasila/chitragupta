@@ -305,14 +305,14 @@ def test_total_counts_rows_before_limit(project):
 
 
 def test_draft_selects_capitalised_name_with_prefix_sibling(project):
-    for name in ("Survey", "Survey-2"):
+    for name in ("Overview", "Overview-2"):
         target = project / "dt-overview" / name
         shutil.copytree(
             project / "dt-overview" / "survey", target, ignore=shutil.ignore_patterns("versions")
         )
     assert (
-        build_dossier_discover(draft="dt-overview/Survey")["rows"][0]["draft"]
-        == "dt-overview/Survey"
+        build_dossier_discover(draft="dt-overview/Overview")["rows"][0]["draft"]
+        == "dt-overview/Overview"
     )
 
 
