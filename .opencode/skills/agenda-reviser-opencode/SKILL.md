@@ -348,7 +348,8 @@ argued in
 - **Never start this on your own initiative**: not from a hook, a
   scheduled job, the end of a genre skill's run, or `draft-reviser-opencode`. A
   person asking is the only trigger.
-- **Never edit anything but the draft and `revisions.md`**: not
+- **Never edit anything but the draft and `revisions.md`** (the token log
+  that `tokens mark` appends to is not an edit): not
   `content/verbatim_allowlist.toml`, not anything under `assets/vale/`
   (a rule file or `vale.ini`), not `rejected.md`, `scope.md`
   or `evidence.md` (except the one `quote:` line a person's "quotation"
