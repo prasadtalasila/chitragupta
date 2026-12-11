@@ -69,3 +69,9 @@ def test_checkpoint_writes_a_line(tmp_path, monkeypatch):
         None,
     )
     assert row["usage"]["output"] == 0
+
+
+def test_checkpoint_for_an_unknown_harness_writes_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "CONTENT_DIR", tmp_path / "content")
+    assert tokens.checkpoint("cursor", "abc", None, tmp_path) is None
+    assert not (tmp_path / "content" / "tokens.jsonl").exists()

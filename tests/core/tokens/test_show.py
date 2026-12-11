@@ -242,3 +242,18 @@ def test_names_the_log_and_the_drafts_folder_from_the_project_root(log):
     payload = _show.build_tokens_show(None, "draft")
     assert (payload["log"], payload["drafts_dir"]) == ("content/tokens.jsonl", "content/drafts")
     assert _show.render_show(payload).endswith("1 line in content/tokens.jsonl\n")
+
+
+def test_a_number_that_is_not_an_integer_skips_the_line(log):
+    bad = _line(2, 100, "mark", B, "s", session="s2")
+    bad["usage"]["output"] = True
+    log(_line(1, 100, "mark", A, "s"), bad)
+    payload = _show.build_tokens_show(None, "draft")
+    assert payload["skipped_lines"] == 1
+    assert _show.render_show(payload).endswith("1 unreadable log lines skipped.\n")
+
+
+def test_a_log_outside_the_project_root_is_named_in_full(log, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path / "elsewhere")
+    payload = _show.build_tokens_show(None, "draft")
+    assert payload["log"] == str(tmp_path / "content" / "tokens.jsonl")

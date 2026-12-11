@@ -213,3 +213,38 @@ def test_opencode_path_with_uri_characters(tmp_path):
 def test_opencode_missing_file(tmp_path):
     with pytest.raises(FileNotFoundError):
         _opencode.reading(tmp_path / "none.db", "root")
+
+
+def test_claude_skips_non_object_lines_and_entries_without_a_model(tmp_path):
+    path = tmp_path / "s1.jsonl"
+    no_usage = {"type": "assistant", "message": {"id": "msg_3", "model": "other"}}
+    _write(
+        path,
+        [_assistant("msg_1", 4), "[1, 2]", _assistant("msg_2", 3, model=None), no_usage],
+    )
+    got = _claude.reading(path)
+    assert got.model == "claude-sonnet-5-5"
+    assert got.usage["output"] == 7
+
+
+def test_codex_skips_rows_without_a_payload_object_or_a_total(tmp_path):
+    path = tmp_path / "rollout-a-b.jsonl"
+    _write(
+        path,
+        [
+            _token_count(100, 50, 5),
+            {"type": "event_msg", "payload": "text"},
+            {"type": "event_msg", "payload": {"type": "token_count", "info": {"x": 1}}},
+        ],
+    )
+    assert _codex.reading(path).usage["output"] == 5
+
+
+def test_opencode_model_that_is_not_json_is_none(tmp_path):
+    db = tmp_path / "opencode.db"
+    _db(db)
+    con = sqlite3.connect(db)
+    con.execute("UPDATE session SET model = 'qwen' WHERE id = 'root'")
+    con.commit()
+    con.close()
+    assert _opencode.reading(db, "root").model is None

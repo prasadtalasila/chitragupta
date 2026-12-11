@@ -1,6 +1,8 @@
 import sqlite3
 from pathlib import Path
 
+import pytest
+
 from chitragupta.core.tokens import _session
 
 
@@ -97,3 +99,39 @@ def test_named_opencode_child_session_is_none(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     assert _session.named("opencode", "child", None, tmp_path) is None
     assert _session.named("opencode", "root", None, tmp_path).id == "root"
+
+
+def test_named_unknown_harness_is_none(tmp_path):
+    assert _session.named("cursor", "s1", None, tmp_path) is None
+
+
+def test_named_codex_finds_its_rollout(tmp_path, monkeypatch):
+    rollout = _touch(tmp_path / "codex" / "sessions" / "2026" / "rollout-2026-t-thr1.jsonl")
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
+    got = _session.named("codex", "thr1", str(tmp_path / "gone.jsonl"), tmp_path)
+    assert got == _session.Session("codex", "thr1", rollout)
+
+
+def test_named_claude_finds_its_transcript(tmp_path, monkeypatch):
+    log = _touch(tmp_path / "claude" / "projects" / "-x" / "cc1.jsonl")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
+    assert _session.named("claude-code", "cc1", None, tmp_path).log == log
+    assert _session.named("claude-code", "cc2", None, tmp_path) is None
+
+
+def test_named_opencode_without_a_database_is_none(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    assert _session.named("opencode", "a", None, tmp_path) is None
+
+
+def test_named_opencode_with_a_broken_database_is_none(tmp_path, monkeypatch):
+    _touch(tmp_path / "data" / "opencode" / "opencode.db").write_text("not a database")
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    assert _session.named("opencode", "a", None, tmp_path) is None
+
+
+def test_read_dispatches_codex_and_opencode(tmp_path):
+    rollout = _touch(tmp_path / "rollout-a-thr1.jsonl")
+    assert _session.read(_session.Session("codex", "thr1", rollout)).usage["output"] == 0
+    with pytest.raises(FileNotFoundError):
+        _session.read(_session.Session("opencode", "a", tmp_path / "none.db"))
