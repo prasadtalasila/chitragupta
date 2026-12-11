@@ -2,6 +2,8 @@ import { CORPUS_VIEWS } from "@/corpus/views";
 
 import type { Screen } from "./screens";
 
+export const BADGE = "rounded-full bg-amber-500 px-1.5 text-[10px] leading-4 font-bold text-white";
+
 export type Place = "home" | "corpus" | "activity";
 
 export interface PlaceSpec {

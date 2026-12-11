@@ -42,6 +42,7 @@ describe("TopBar", () => {
     useConnectionStore().$patch({ project: "demo", version: "7.7.9" });
     useLayoutStore().setWidth(width);
     await settle();
+    await settle();
     const header = document.querySelector("header") as HTMLElement;
     const text = (header.textContent ?? "").trim();
     if (width === 1440) expect(text).toMatch(/^chitragupta\s*v7\.7\.9/);

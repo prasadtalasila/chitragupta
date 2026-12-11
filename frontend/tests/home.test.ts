@@ -54,6 +54,8 @@ async function shellAt(width: number, at: string) {
 describe("the way home", () => {
   it("leaves the name out at 375px, where the place switcher goes home", async () => {
     await shellAt(375, "/corpus");
+    await vi.dynamicImportSettled();
+    await settle();
     expect(document.querySelector('header a[aria-label="chitragupta, Home"]')).toBeNull();
     expect(document.querySelector("header [data-place-trigger]")?.textContent).toContain("Corpus");
   });

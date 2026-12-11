@@ -20,6 +20,7 @@ async function switcherAt(at: string, width = 1440) {
   const mounted = await mountWithApp(PlaceSwitcher, {}, at);
   useLayoutStore().setWidth(width);
   await settle();
+  await vi.dynamicImportSettled();
   await settle();
   return mounted;
 }
