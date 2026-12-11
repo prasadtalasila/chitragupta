@@ -268,6 +268,16 @@ class TestDataLoading:
         with pytest.raises(_data.MissingArtefact, match="no longer"):
             _data.entries_for(["p1", "vanished2020"])
 
+    def test_a_stale_artefact_citekey_names_enrich_not_a_draft(self, isolated_config):
+        make_ledger(isolated_config, ["p1"])
+        with pytest.raises(_data.MissingArtefact) as refused:
+            _data.entries_for(["p1", "vanished2020"])
+        message = str(refused.value)
+        assert "vanished2020" in message
+        assert "enrich --stages embed,bertopic," in message
+        assert "draft" not in message
+        assert not message.startswith("'")
+
     def test_topics_of_inverts_the_membership(self, isolated_config):
         assert [t["label"] for t in _data.topics_of(TOPIC_SET)["p2"]] == [
             "digital twin",
