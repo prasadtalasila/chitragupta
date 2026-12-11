@@ -163,12 +163,28 @@ are real, the figures are made up) are in the session scratchpad,
 - Phone: rows become cards; the filters fold into one Filters sheet.
 - Home's Continue tree: each draft gets an amber "N stale" chip, or a
   green "current" one, beside its Reviews count.
-- **Where the Topics and Activity links go: still open.** See
-  `5-placement.png`. A: Activity in the Continue header ("All activity
-  →" plus an amber "N drafts with stale reviews" count that opens the
-  screen filtered to stale), and Topics in the corpus strip at the foot
-  of every screen. B: Corpus and Activity links in the top bar. On a
-  phone, Activity goes in the Menu sheet in both.
+- **Navigation: the place switcher (owner's choice, 2026-12-11,
+  `8-nav-switcher.png`).** One control in the top bar names the current
+  place and switches between Home, Corpus and Activity, on every screen.
+  - Desktop (1200px and up): a segmented control after the logo and
+    version, with the current place filled.
+  - Tablet (900-1199px) and phone (under 900px): the same choices in a
+    "Home ▾" dropdown on the place's name.
+  - Activity carries the count of drafts with a stale review as a badge,
+    on the segment and on the closed dropdown, so it stays visible.
+  - It replaces the "Home" crumb. Draft, Book, Dossier and Review screens
+    show their own crumbs after it.
+  - The underlined Topics link below Home's Continue list goes. Topics is
+    reached through Corpus, whose menu already lists it.
+  - Phone bottom tabs keep holding each screen's own panes. Home's tabs
+    drop Corpus, which the switcher now reaches, leaving Home and Agent.
+  - Rejected: text links in the top bar (`6-nav-links.png`; takes about
+    210px and pushes search to an icon below 1000px), and a left icon
+    rail (`7-nav-rail.png`; two columns of navigation beside the left
+    panes of Draft, Dossier and Review).
+  - This touches the shell (`TopBar.vue`, `BreadcrumbNav.vue`,
+    `screens.ts`, `NarrowTabs.vue`, `ContinueList.vue`) for every screen,
+    so its end-to-end tests cover each screen at all three widths.
 
 ### Docs
 
