@@ -71,6 +71,15 @@ commit 4e8f5a648 (`draft dossier discover`, #1454) and #1455's PR.
 - [ ] **Step 3:** If #1456 has merged, note the module that compares modification times (`webapp/_routes/_mtime.py` in its plan); Task 2 moves it down to `chitragupta/core/` and reuses it instead of writing a second one.
 - [ ] **Step 4:** Copy `config.toml.example` to `config.toml` in the worktree; run `uv run pytest -x -q` and `cd frontend && npm test` to get a green baseline.
 
+**Task 0 outcome (2026-12-11, after rebase on f81fd79e7, `main` 9.12.0):**
+#1455 merged as PR #1459 and #1456 as PR #1457. #1455's payload carries
+`filters`, `summary`, `total` and `truncated`; its `Filters` has no
+`limit`. So: `ActivityFilters` drops `limit`, and the payload gains
+`truncated: bool` (`total > len(rows)`). #1456 left
+`webapp/_routes/_mtime.py` (`iso_at`, `iso_modified`); Task 2 moves it to
+`chitragupta/core/mtime.py` and the webapp imports it from there. This
+issue's version is 9.13.0.
+
 ### Task 1: `revisions.md` bullet entries
 
 **Files:**
