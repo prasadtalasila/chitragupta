@@ -80,3 +80,42 @@ def test_an_unwritable_content_dir_notes_the_log_and_exits_zero(project, capsys)
     assert "tokens.jsonl" in payload["notes"][0]
     assert "could not be written" in payload["notes"][0]
     assert not (config.CONTENT_DIR / "tokens.jsonl").exists()
+
+
+@pytest.fixture
+def logged(project):
+    line = {
+        "v": 1,
+        "ts": "2026-12-11T10:00:01Z",
+        "kind": "mark",
+        "harness": "claude-code",
+        "session": "cc1",
+        "model": "m",
+        "draft": "x/y.md",
+        "skill": "s",
+        "usage": {"fresh": 1, "cache_read": 0, "cache_write": 0, "output": 2},
+    }
+    (config.CONTENT_DIR / "tokens.jsonl").write_text(json.dumps(line) + "\n", encoding="utf-8")
+    return project
+
+
+def test_show_json_mode_prints_the_payload(logged, capsys):
+    assert tokens_cli.main(["show", "--draft", str(logged), "--by", "session", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["rows"][0]["key"] == "cc1"
+    assert payload["rows"][0]["total"] == 3
+
+
+def test_show_text_mode_prints_the_table(logged, capsys):
+    assert tokens_cli.main(["show"]) == 0
+    assert capsys.readouterr().out.splitlines()[1] == "x/y.md | 1 | 1 | 2 | ≥ 3"
+
+
+def test_show_with_no_log_prints_an_empty_answer(project, capsys):
+    assert tokens_cli.main(["show"]) == 0
+    assert capsys.readouterr().out == "No token usage recorded.\n"
+
+
+def test_show_text_is_rendered_from_the_printed_document(logged, capsys):
+    document = assert_same_dict("draft tokens show", ["--by", "skill"], capsys)
+    assert document["rows"][0]["key"] == "s"

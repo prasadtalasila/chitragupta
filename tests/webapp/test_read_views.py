@@ -48,6 +48,7 @@ PATHLESS = {
     "/api/draft/dossier/discover",
     "/api/doctor",
     "/api/draft/style-notes/show",
+    "/api/draft/tokens/show",
 }
 LONG = "x" * 513
 OUTSIDE = "../outside"

@@ -42,7 +42,7 @@ DRAFT_SUBCOMMANDS = {
     "registry": {"build", "check", "excerpt", "index"},
     "tldr": {"write", "show"},
     "style-notes": {"write", "show"},
-    "tokens": {"mark"},
+    "tokens": {"mark", "show"},
 }
 DRAFT_FLAT_VERBS = {"gate", "references", "evidence", "render", "style", "figures", "paper", "diff"}
 

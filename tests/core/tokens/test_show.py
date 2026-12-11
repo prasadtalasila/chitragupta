@@ -1,0 +1,146 @@
+import json
+
+import pytest
+
+from chitragupta.core import config
+from chitragupta.core.refusals import UsageRefused
+from chitragupta.core.tokens import _show
+
+A = "x/a.md"
+B = "x/b.md"
+
+
+def _line(second, total, kind="checkpoint", draft=None, skill=None, session="s1", **extra):
+    usage = {"fresh": total - 20, "cache_read": 4, "cache_write": 6, "output": 10}
+    return {
+        "v": 1,
+        "ts": f"2026-12-11T10:00:{second:02d}Z",
+        "kind": kind,
+        "harness": extra.pop("harness", "claude-code"),
+        "session": session,
+        "model": "m1",
+        "draft": draft,
+        "skill": skill,
+        "usage": {**usage, "reasoning": None, "cost_usd": extra.pop("cost", None)},
+    }
+
+
+@pytest.fixture
+def log(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "CONTENT_DIR", tmp_path / "content")
+    monkeypatch.setattr(config, "DRAFTS_DIR", tmp_path / "content" / "drafts")
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
+    target = tmp_path / "content" / "tokens.jsonl"
+    target.parent.mkdir(parents=True)
+
+    def write(*lines, raw=()):
+        text = "".join(json.dumps(line) + "\n" for line in lines) + "".join(raw)
+        target.write_text(text, encoding="utf-8")
+
+    return write
+
+
+def _rows(payload):
+    return {row["key"]: row for row in payload["rows"]}
+
+
+def test_two_drafts_in_one_session(log):
+    log(
+        _line(1, 100, "mark", A, "s-a"),
+        _line(2, 250),
+        _line(3, 400, "mark", B, "s-b"),
+        _line(4, 450),
+    )
+    payload = _show.build_tokens_show(None, "draft")
+    rows = _rows(payload)
+    assert (rows[A]["total"], rows[B]["total"]) == (100, 350)
+    assert rows[A]["input"] == 90
+    assert rows[A]["output"] == 10
+    assert payload["unattributed"] is None
+    assert [row["key"] for row in payload["rows"]] == [B, A]
+    assert rows[B]["lower_bound"] is False
+
+
+def test_session_without_marks_is_unattributed(log):
+    log(_line(1, 100), _line(2, 300))
+    payload = _show.build_tokens_show(None, "draft")
+    assert payload["rows"] == []
+    assert payload["unattributed"]["total"] == 300
+    assert payload["unattributed"]["key"] == "unattributed"
+
+
+def test_last_line_a_mark_is_lower_bound(log):
+    log(_line(1, 100, "mark", A, "s"))
+    row = _rows(_show.build_tokens_show(None, "draft"))[A]
+    assert row["lower_bound"] is True
+
+
+def test_falling_total_counts_zero_and_flags_irregular(log):
+    log(_line(1, 100, "mark", A, "s"), _line(2, 50), _line(3, 80))
+    payload = _show.build_tokens_show(None, "draft")
+    row = _rows(payload)[A]
+    assert row["total"] == 130
+    assert row["irregular"] is True
+
+
+def test_by_harness_and_by_skill_group(log):
+    log(
+        _line(1, 100, "mark", A, "s-a"),
+        _line(2, 70, "mark", B, "s-b", session="s2", harness="codex"),
+    )
+    by_harness = _rows(_show.build_tokens_show(None, "harness"))
+    assert (by_harness["claude-code"]["total"], by_harness["codex"]["total"]) == (100, 70)
+    by_skill = _rows(_show.build_tokens_show(None, "skill"))
+    assert by_skill["s-a"]["skills"] == ["s-a"]
+    assert by_skill["s-b"]["total"] == 70
+
+
+def test_by_session_carries_the_detail(log):
+    log(_line(1, 100, "mark", A, "s-a", cost=0.5), _line(2, 130, cost=0.75))
+    row = _rows(_show.build_tokens_show(None, "session"))["s1"]
+    assert (row["harness"], row["model"]) == ("claude-code", "m1")
+    assert row["ended"] == "2026-12-11T10:00:02Z"
+    assert row["skills"] == ["s-a"]
+    assert row["cost_usd"] == 0.75
+    assert row["total"] == 130
+
+
+def test_draft_filter_counts_only_that_draft_in_every_grouping(log):
+    log(_line(1, 100, "mark", A, "s-a"), _line(2, 400, "mark", B, "s-b"))
+    by_session = _show.build_tokens_show("x/b.md", "session")
+    assert [(r["key"], r["total"]) for r in by_session["rows"]] == [("s1", 300)]
+    assert _show.build_tokens_show(B, "draft")["unattributed"] is None
+
+
+def test_a_path_under_the_drafts_folder_is_normalised(log, tmp_path):
+    log(_line(1, 100, "mark", A, "s-a"))
+    given = str(tmp_path / "content" / "drafts" / "x" / "a.md")
+    assert _rows(_show.build_tokens_show(given, "draft"))[A]["total"] == 100
+
+
+def test_unparseable_line_is_counted_not_fatal(log):
+    log(_line(1, 100, "mark", A, "s"), raw=["{not json\n", "\n", '{"v":1}\n'])
+    payload = _show.build_tokens_show(None, "draft")
+    assert payload["skipped_lines"] == 2
+    assert _rows(payload)[A]["total"] == 100
+
+
+def test_no_log_is_an_empty_answer(log):
+    payload = _show.build_tokens_show(None, "draft")
+    assert (payload["rows"], payload["unattributed"], payload["skipped_lines"]) == ([], None, 0)
+    assert _show.render_show(payload) == "No token usage recorded.\n"
+
+
+def test_an_unknown_grouping_is_refused(log):
+    with pytest.raises(UsageRefused):
+        _show.build_tokens_show(None, "colour")
+
+
+def test_text_is_a_table_with_a_lower_bound_mark_and_the_unattributed_line(log):
+    log(_line(1, 1500, "mark", A, "s"), _line(1, 40, session="s2"))
+    text = _show.render_show(_show.build_tokens_show(None, "draft"))
+    assert text.splitlines() == [
+        "key | sessions | input | output | total",
+        f"{A} | 1 | 1,490 | 10 | ≥ 1,500",
+        "unattributed | 1 | 30 | 10 | 40",
+    ]

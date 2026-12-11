@@ -1,0 +1,115 @@
+"""`draft tokens show`: what the logged sessions spent, by draft, skill, harness or session."""
+
+from pathlib import Path
+from typing import TypedDict
+
+from chitragupta.core import results
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Invocation, Option
+from chitragupta.core.refusals import UsageRefused
+from chitragupta.core.tokens import _log
+from chitragupta.core.tokens._attribute import Chunk, attribute, read
+from chitragupta.core.tokens._mark import _under_drafts
+
+GROUPINGS = ("draft", "skill", "harness", "session")
+NO_SKILL = "(none)"
+
+SHOW = Invocation(
+    "draft tokens show",
+    Option("draft", "--draft"),
+    Option("by", "--by", default="draft"),
+)
+
+
+class TokensRow(TypedDict):
+    key: str
+    sessions: int
+    input: int
+    output: int
+    total: int
+    lower_bound: bool
+    irregular: bool
+    harness: str | None
+    model: str | None
+    skills: list[str]
+    ended: str | None
+    cost_usd: float | None
+
+
+class ShowPayload(Envelope, results.Noted):
+    by: str
+    rows: list[TokensRow]
+    unattributed: TokensRow | None
+    skipped_lines: int
+
+
+def _key(chunk: Chunk, by: str) -> str:
+    if by == "draft":
+        return chunk.draft or ""
+    return {"skill": chunk.skill or NO_SKILL, "harness": chunk.harness, "session": chunk.session}[
+        by
+    ]
+
+
+def _row(key: str, chunks: list[Chunk], by: str) -> TokensRow:
+    spent_in, spent_out = sum(c.input for c in chunks), sum(c.output for c in chunks)
+    costs = [c.cost for c in chunks if c.cost is not None]
+    single = by == "session"
+    return TokensRow(
+        key=key,
+        sessions=len({(c.harness, c.session) for c in chunks}),
+        input=spent_in,
+        output=spent_out,
+        total=spent_in + spent_out,
+        lower_bound=any(c.lower_bound for c in chunks),
+        irregular=any(c.irregular for c in chunks),
+        harness=chunks[0].harness if single else None,
+        model=chunks[-1].model if single else None,
+        skills=sorted({c.skill for c in chunks if c.skill}),
+        ended=max(c.ended for c in chunks) if single else None,
+        cost_usd=sum(costs) if costs else None,
+    )
+
+
+def _ordered(rows: list[TokensRow]) -> list[TokensRow]:
+    return sorted(rows, key=lambda row: (-row["total"], row["key"]))
+
+
+@results.command(SHOW)
+def build_tokens_show(draft: str | None, by: str) -> ShowPayload:
+    if by not in GROUPINGS:
+        raise UsageRefused(f"--by takes one of {', '.join(GROUPINGS)}, not {by!r}.")
+    entries, skipped = read(_log.path())
+    chunks = list(attribute(entries))
+    wanted = _under_drafts(Path(draft)) if draft else None
+    if wanted:
+        chunks = [chunk for chunk in chunks if chunk.draft == wanted]
+    lost = [c for c in chunks if c.draft is None] if by == "draft" else []
+    groups: dict[str, list[Chunk]] = {}
+    for chunk in chunks:
+        if by != "draft" or chunk.draft is not None:
+            groups.setdefault(_key(chunk, by), []).append(chunk)
+    return ShowPayload(
+        by=by,
+        rows=_ordered([_row(key, found, by) for key, found in groups.items()]),
+        unattributed=_row("unattributed", lost, by) if lost else None,
+        skipped_lines=skipped,
+    )
+
+
+def _line(row: TokensRow) -> str:
+    total = f"{'≥ ' if row['lower_bound'] else ''}{row['total']:,}"
+    return " | ".join(
+        (row["key"], f"{row['sessions']:,}", f"{row['input']:,}", f"{row['output']:,}", total)
+    )
+
+
+def render_show(payload: ShowPayload) -> str:
+    rows = [*payload["rows"], *([payload["unattributed"]] if payload["unattributed"] else [])]
+    if not rows:
+        text = "No token usage recorded.\n"
+    else:
+        text = "\n".join(["key | sessions | input | output | total", *map(_line, rows)]) + "\n"
+    if payload["skipped_lines"]:
+        text += f"{payload['skipped_lines']} unreadable log lines skipped.\n"
+    return text

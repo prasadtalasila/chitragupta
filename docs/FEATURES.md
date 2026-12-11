@@ -345,6 +345,13 @@ counts and ids only, never prompt or response text. Outside a harness
 session, or when the harness's own log cannot be read, it records
 nothing, says why and exits 0.
 
+`draft tokens show [--draft <draft>] [--by draft|skill|harness|session]`
+reads that log back. Each session's running totals are split at its
+marks: what a session spent before a mark goes to that mark's draft, and
+what it spent after the last one goes there too. A session that never
+marked is reported as `unattributed`, and a total marked `≥` is a lower
+bound, because the session's last calls were not yet logged.
+
 ### 🖼 Per-citekey figures
 
 `draft figures <citekey>` lists one paper's figures (caption, page, the

@@ -72,6 +72,7 @@ ARGV = {
     "draft style-notes write": ["k"],
     "draft diff": [DRAFT],
     "draft tokens mark": [DRAFT],
+    "draft tokens show": [],
     "figure check": ["drafts/t/figures/f.tex"],
     "figure new": ["drafts/t/figures", "f", "--layout", "pipeline"],
     "doctor": [],
