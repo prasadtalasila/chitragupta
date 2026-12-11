@@ -14,7 +14,7 @@ from chitragupta.core.draft.rendered_markdown import with_math
 from chitragupta.core.refusals import NotFound
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
-from chitragupta.webapp._routes._mtime import iso_at
+from chitragupta.core.mtime import iso_at
 
 FORMATS = ("pdf", "md", "tex", "docx")
 

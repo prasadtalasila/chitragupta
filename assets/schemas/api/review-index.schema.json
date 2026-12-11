@@ -25,11 +25,15 @@
         },
         "reports": {
           "type": "integer"
+        },
+        "stale": {
+          "type": "integer"
         }
       },
       "required": [
         "draft",
-        "reports"
+        "reports",
+        "stale"
       ],
       "additionalProperties": false
     }

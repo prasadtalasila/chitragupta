@@ -2,8 +2,6 @@
 of them each draft in the dossier list has. Read only: every review run
 rewrites its report, so the page never edits one."""
 
-import glob
-import re
 from pathlib import Path
 from typing import Annotated, TypedDict
 
@@ -13,28 +11,11 @@ from fastapi.responses import JSONResponse
 from chitragupta.core.draft.dossier import build_dossier_list, draft_relpath
 from chitragupta.core.refusals import NotFound
 from chitragupta.core.review._paths import report_dir
+from chitragupta.core.review._report_files import ReportFile, filed, report_files
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
-from chitragupta.webapp._routes._mtime import iso_modified
 
-KINDS = (
-    "agenda",
-    "coverage",
-    "provenance",
-    "support",
-    "synthesis",
-    "uncited",
-    "verbatim",
-    "quotation",
-)
-
-
-class ReviewReport(TypedDict):
-    kind: str
-    md: str | None
-    json: str | None
-    # The newer of the two files' mtimes, ISO 8601 UTC.
-    modified: str | None
+ReviewReport = ReportFile
 
 
 class ReviewFiles(TypedDict):
@@ -46,40 +27,20 @@ class ReviewFiles(TypedDict):
 class ReviewCount(TypedDict):
     draft: str
     reports: int
+    stale: int
 
 
 class ReviewIndex(TypedDict):
     drafts: list[ReviewCount]
 
 
-def _report(folder: Path, draft: str, kind: str) -> ReviewReport:
-    md, data = folder / f"{draft}.{kind}.md", folder / f"{draft}.{kind}.json"
-    found = [path for path in (md, data) if path.is_file()]
-    return ReviewReport(
-        kind=kind,
-        md=draft_relpath(md) if md in found else None,
-        json=draft_relpath(data) if data in found else None,
-        modified=iso_modified(found),
-    )
-
-
-def _kinds(folder: Path, stem: str) -> list[str]:
-    pattern = re.compile(rf"{re.escape(stem)}\.([^.]+)\.(?:md|json)")
-    found = {
-        m.group(1)
-        for p in folder.glob(f"{glob.escape(stem)}.*")
-        if (m := pattern.fullmatch(p.name))
-    }
-    return [*KINDS, *sorted(found - set(KINDS))]
-
-
 def _files(draft: str) -> ReviewFiles:
     path = Path(confined(draft, "draft", DRAFTS))
     if not path.is_file():
         raise NotFound(f"No such draft: {draft}")
-    folder = report_dir(path)
-    reports = [_report(folder, path.stem, kind) for kind in _kinds(folder, path.stem)]
-    return ReviewFiles(draft=draft, folder=draft_relpath(folder), reports=reports)
+    return ReviewFiles(
+        draft=draft, folder=draft_relpath(report_dir(path)), reports=report_files(path)
+    )
 
 
 def _index() -> ReviewIndex:
@@ -87,7 +48,11 @@ def _index() -> ReviewIndex:
     counted = [(d, _files(d)["reports"]) for d in drafts]
     return ReviewIndex(
         drafts=[
-            ReviewCount(draft=d, reports=sum(1 for r in reports if r["md"] or r["json"]))
+            ReviewCount(
+                draft=d,
+                reports=sum(1 for r in reports if filed(r)),
+                stale=sum(1 for r in reports if r["stale"]),
+            )
             for d, reports in counted
         ]
     )
