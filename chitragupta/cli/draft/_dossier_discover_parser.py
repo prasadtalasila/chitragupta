@@ -21,7 +21,7 @@ def add_discover_parser(sub) -> None:
         "--group-by topic",
     )
     p_discover.add_argument("query", nargs="?", help="Text to search for in the dossiers")
-    p_discover.add_argument("--paper", help="A citekey: every draft that judged or cited it")
+    p_discover.add_argument("--paper", help="A citekey or words of its title: every draft that judged or cited it")
     p_discover.add_argument("--title", help="Words of a paper's title, in place of its citekey")
     p_discover.add_argument("--draft", help="A draft's dossier path, or part of it")
     p_discover.add_argument(
@@ -53,6 +53,6 @@ def add_discover_parser(sub) -> None:
         type=int,
         default=20,
         help="At most this many rows (default 20); --topic and --topics ignore it. "
-        "List views clip long text; --paper gives one paper in full",
+        "Contested, draft-reason and text layouts clip long text; paper rows do not",
     )
     p_discover.add_argument("--json", action="store_true", help=JSON_HELP)

@@ -827,11 +827,14 @@ dossier whose draft is gone) is listed under `gaps` and counted on a
 final `unparsed: N gaps` line; read it before trusting an answer.
 `--limit` bounds every layout but the topic ones; `total` is the
 number of rows before it, and `truncated` says when a list was cut, which
-the text output prints as `showing N of TOTAL`. The list layouts clip
-each `claim`, `relevance` and `reason` to 240 characters, ending in `…`;
-`--paper` keeps the full text, so ask for one paper to read its claims
-whole. The text output prints only the gaps of the drafts in its answer,
-then counts the rest; `--json` keeps every gap.
+the text output prints as `showing N of TOTAL`. Clipping to 240 characters, ending in `…`,
+applies to some layouts only.
+The paper rows are never clipped, so `--paper KEY` without `--verdict
+contested` gives every claim whole. The contested view clips `relevance`,
+`claim`, `query` and `reason`; the draft rows clip only each `reasons`
+entry, and a text query clips `body`. The topic rows carry no long text.
+The text output prints only the gaps of the drafts in its answer, then
+counts the rest; `--json` keeps every gap.
 
 `--topic` and `--topics` join the topic sets in `content/topic_set.json`
 to the dossiers. The dependency runs one way: the drafting layer reads

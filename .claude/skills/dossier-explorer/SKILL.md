@@ -14,7 +14,8 @@ a dossier or a draft. Paths in this skill are from the project root.
 
 If the question names a paper by title or author, not by citekey, get
 the citekey before anything else. Run
-`python -m chitragupta.draft dossier discover --title "<words>" --json`.
+`python -m chitragupta.draft dossier discover --paper "<words>" --json`
+(`--title` also works).
 If it is refused as ambiguous or not found, run
 `python -m chitragupta.corpus ledger --find "<words>"`, which only
 reads, and pick the citekey from its output with the person. Never
@@ -52,8 +53,9 @@ discover <filters> --json`. Add `--limit <n>` for more than the default
 - With `--verdict contested`, `across_drafts` is true when one draft
   kept the paper and another rejected it. Compare the `kept` and
   `rejected` lists, and report the recorded reason on each side.
-- List views clip long text and carry `total`, the count before
-  `--limit`. For one paper's full claims, ask again with `--paper`.
+- `total` is the count before `--limit`. Contested, text and draft-reason
+  text is clipped; for full claims ask again with `--paper <citekey>`
+  without `--verdict contested`.
 - `gaps` lists what the command could not read, such as "heading names no
   citekey; block not read", "has no claim" or a missing draft. Read it;
   if it is non-empty, say the answer is incomplete and what is missing.

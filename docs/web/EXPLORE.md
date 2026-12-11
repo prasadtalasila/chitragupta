@@ -243,7 +243,7 @@ dossier discover --json`. None of them writes to the project.
 - **Corpus › Papers › Usage** (`#/corpus/usage`) is a form with the verb's
   filters: Paper (a citekey or title words), Draft, Topic, Text, a
   Verdict (Any, Kept, Rejected, Cited, Contested), Group by (Paper, Draft,
-  Topic) and Limit. Each text field suggests values, and a blank one means
+  Topic) and Limit. Paper, Draft and Topic suggest values, and a blank field means
   all. **Discover** shows the answer in the panel as one of four layouts:
   per paper (a card per draft that used it), per draft (a table of its
   papers), contested papers (both sides' reasons), or by topic (each

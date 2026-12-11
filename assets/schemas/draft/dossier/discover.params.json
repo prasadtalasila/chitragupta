@@ -22,7 +22,7 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "A citekey: every draft that judged or cited it"
+      "help": "A citekey or words of its title: every draft that judged or cited it"
     },
     {
       "dest": "title",
@@ -119,7 +119,7 @@
       "choices": null,
       "default": 20,
       "default_from": null,
-      "help": "At most this many rows (default 20); --topic and --topics ignore it. List views clip long text; --paper gives one paper in full"
+      "help": "At most this many rows (default 20); --topic and --topics ignore it. Contested, draft-reason and text layouts clip long text; paper rows do not"
     }
   ]
 }
