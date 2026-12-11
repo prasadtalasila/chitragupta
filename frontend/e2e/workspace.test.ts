@@ -30,7 +30,7 @@ async function modeIs(page: Page, want: string): Promise<void> {
 function withLinks(project: string): void {
   const path = join(project, SURVEY);
   const text = readFileSync(path, "utf8");
-  if (!text.includes("(#nowhere)")) writeFileSync(path, `${text}\nSee [the gaps](#gaps) and [nowhere](#nowhere).\n`);
+  if (!text.includes("(#nowhere)")) writeFileSync(path, `${text}\nSee [the gaps](#gaps) and [nowhere](#nowhere) [@${OVERVIEW}].\n`);
 }
 
 async function pressModeKey(page: Page): Promise<void> {

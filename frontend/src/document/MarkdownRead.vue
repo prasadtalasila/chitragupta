@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 
 import { dataUrlOf, getFigure } from "@/api/dossierFile";
 import { step } from "@/lib/roving";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 
 import { citedLinesIn, type Focus, keepOnly, targetIn } from "./focus";
+import { patchChildren } from "./patch";
 import { createRenderer, type Figure, renderMarkdown } from "./render";
 
 const props = defineProps<{ draft: string; text: string; unknown: readonly string[]; marked?: string; only?: string; figure?: (path: string) => Promise<Blob> }>();
@@ -43,7 +44,7 @@ function blocks(): HTMLElement[] {
   return [...root.value!.querySelectorAll<HTMLElement>(":scope > [data-line]")];
 }
 
-// A re-render (the ledger's titles, a figure arriving) replaces every block: the focused one keeps the focus.
+// A redraw (the ledger's titles, a figure arriving) replaces the blocks it changes: a focused one keeps the focus.
 let focused: { line: string; anchor?: string } | null = null;
 watch(
   () => rendered.value.html,
@@ -54,21 +55,21 @@ watch(
   },
 );
 
+let drawn: string[] = [];
+
 // One block in the tab order at a time; the arrows move between them.
-watch(
-  () => rendered.value.html,
-  async () => {
-    await nextTick();
-    const all = blocks();
-    const block = all.find((found) => found.dataset.line === focused?.line);
-    all.forEach((found, index) => (found.tabIndex = (block ? found === block : index === 0) ? 0 : -1));
-    const anchored = focused?.anchor === undefined ? null : block?.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(focused.anchor)}"]`);
-    if (anchored) anchored.tabIndex = -1;
-    (anchored ?? block)?.focus({ preventScroll: true });
-    focused = null;
-  },
-  { immediate: true, flush: "post" },
-);
+function draw(): void {
+  drawn = patchChildren(root.value!, drawn, rendered.value.html);
+  const all = blocks();
+  const block = all.find((found) => found.dataset.line === focused?.line);
+  all.forEach((found, index) => (found.tabIndex = (block ? found === block : index === 0) ? 0 : -1));
+  const anchored = focused?.anchor === undefined ? null : block?.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(focused.anchor)}"]`);
+  if (anchored) anchored.tabIndex = -1;
+  (anchored ?? block)?.focus({ preventScroll: true });
+  focused = null;
+  decorate();
+}
+watch(() => rendered.value.html, draw, { flush: "post" });
 
 function lineOf(target: EventTarget | null): number | null {
   const block = (target as Element | null)?.closest<HTMLElement>("[data-line]");
@@ -131,13 +132,13 @@ function scrollToLine(line: number): void {
   root.value!.scrollTop = block ? block.offsetTop : 0;
 }
 
-// A redraw replaces every block: the target and the filter are put back on the new ones.
+// A redrawn block is a new element: the target and the filter are put back on it.
 function decorate(): void {
   const kept = keepOnly(root.value!, props.only);
   if (props.only !== undefined) emit("matched", kept);
   if (aimed.value) targetIn(root.value!, aimed.value.line, aimed.value.key);
 }
-watch([() => rendered.value.html, () => props.only], decorate, { flush: "post" });
+watch(() => props.only, decorate, { flush: "post" });
 
 function target(line: number | null, key: string, moveFocus = true): void {
   aimed.value = { line, key };
@@ -152,11 +153,11 @@ function target(line: number | null, key: string, moveFocus = true): void {
 
 onMounted(() => {
   void ledger.load();
-  decorate();
+  draw();
 });
 defineExpose({ topLine, scrollToLine, citedLines: (key: string) => citedLinesIn(root.value!, key), target });
 </script>
 
 <template>
-  <div ref="root" data-read class="help-article draft-read relative h-full overflow-y-auto px-4 py-2" @click="onClick" @dblclick="onDblclick" @keydown="onKeydown" @scroll="emit('scrolled')" v-html="rendered.html" />
+  <div ref="root" data-read class="help-article draft-read relative h-full overflow-y-auto px-4 py-2" @click="onClick" @dblclick="onDblclick" @keydown="onKeydown" @scroll="emit('scrolled')" />
 </template>

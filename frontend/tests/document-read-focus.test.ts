@@ -49,6 +49,19 @@ describe("MarkdownRead's focus across a redraw", () => {
     expect([...root.querySelectorAll<HTMLElement>(":scope > [data-line]")].filter((found) => found.tabIndex === 0)).toEqual([heading]);
   });
 
+  it("keeps every block the ledger's titles leave alone, replacing only the one whose chip they title", async () => {
+    let release: () => void = () => undefined;
+    const { root } = await markdown(new Promise<void>((done) => (release = done)));
+    const before = [...root.childNodes];
+    const cited = root.querySelector(`[data-citekey="${OVERVIEW}"]`)!.closest("p")!;
+    release();
+    await vi.waitFor(() => expect(root.querySelector(`[data-citekey="${OVERVIEW}"] .draft-cite-tip`)?.textContent).toContain("Digital Twins"));
+    await settle();
+    expect(cited.isConnected).toBe(false);
+    expect([...root.childNodes].filter((node) => !before.includes(node))).toEqual([root.querySelector(`[data-citekey="${OVERVIEW}"]`)!.closest("p")]);
+    expect(before.filter((node) => node !== cited).every((node) => node.isConnected)).toBe(true);
+  });
+
   it("keeps a focused heading inside a block, or the block, and lets go of one whose line is gone", async () => {
     const { root, shown } = await markdown();
     follow(root, "#quoted");

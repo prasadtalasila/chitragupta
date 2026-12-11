@@ -28,7 +28,7 @@ describe("MarkdownRead's in-draft links and the route", () => {
     const route = router.currentRoute.value.fullPath;
     const hash = window.location.hash;
     const stale = [...root.querySelectorAll<HTMLAnchorElement>("p a")];
-    shown.value = `${SOURCE}\n\nMore.`;
+    shown.value = `Preface.\n\n${SOURCE}`;
     await settle();
     for (const link of stale) {
       expect(link.isConnected).toBe(false);
