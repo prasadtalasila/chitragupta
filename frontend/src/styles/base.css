@@ -197,6 +197,18 @@
   text-decoration: underline wavy;
 }
 
+/* A link from Usage: the key's chips and the place it named, by an outline as well as colour. */
+.draft-cite[data-marked] .draft-cite-key {
+  background: var(--mark);
+  outline: 2px solid var(--mark-current);
+  font-weight: 600;
+}
+
+.draft-read [data-target] {
+  background: var(--mark);
+  box-shadow: inset 3px 0 0 var(--mark-current);
+}
+
 .draft-cite-tip {
   position: absolute;
   bottom: 100%;

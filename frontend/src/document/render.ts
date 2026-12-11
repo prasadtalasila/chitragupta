@@ -9,6 +9,7 @@ export interface ReadContext {
   unknown: ReadonlySet<string>;
   // By the path the draft names, relative to its folder; a path not here is still loading.
   figures: Readonly<Record<string, Figure>>;
+  marked?: string;
 }
 
 interface Env extends MarkdownEnv {
@@ -38,7 +39,7 @@ export function chip(key: string, context: ReadContext): string {
   const title = context.titles[key];
   const unknown = context.unknown.has(key);
   const said = [title, unknown && "not in the ledger"].filter(Boolean).map((part) => `, ${escapeHtml(String(part))}`).join("");
-  const mark = unknown ? " data-unknown" : "";
+  const mark = (unknown ? " data-unknown" : "") + (key === context.marked ? " data-marked" : "");
   return `<span class="draft-cite" data-citekey="${escapeHtml(key)}"${mark}><button type="button" class="draft-cite-key">${escapeHtml(key)}<span class="sr-only">${said}</span></button><span class="draft-cite-tip" aria-hidden="true">${escapeHtml(title ?? key)}</span></span>`;
 }
 

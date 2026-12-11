@@ -5,17 +5,19 @@ import { dataUrlOf, getFigure } from "@/api/dossierFile";
 import { step } from "@/lib/roving";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 
+import { citedLinesIn, type Focus, keepOnly, targetIn } from "./focus";
 import { createRenderer, type Figure, renderMarkdown } from "./render";
 
-const props = defineProps<{ draft: string; text: string; unknown: readonly string[] }>();
-const emit = defineEmits<{ edit: [line: number]; scrolled: [] }>();
+const props = defineProps<{ draft: string; text: string; unknown: readonly string[]; marked?: string; only?: string }>();
+const emit = defineEmits<{ edit: [line: number]; scrolled: []; matched: [count: number] }>();
 const ledger = useLedgerTitlesStore();
 const md = createRenderer();
 const figures = reactive<Record<string, Figure>>({});
 const asked = new Set<string>();
 const root = ref<HTMLElement | null>(null);
 
-const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures }));
+const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures, marked: props.marked }));
+const aimed = ref<Focus | null>(null);
 
 async function fetchFigure(path: string): Promise<void> {
   try {
@@ -129,8 +131,30 @@ function scrollToLine(line: number): void {
   root.value!.scrollTop = block ? block.offsetTop : 0;
 }
 
-onMounted(() => void ledger.load());
-defineExpose({ topLine, scrollToLine });
+// A redraw replaces every block: the target and the filter are put back on the new ones.
+function decorate(): void {
+  const kept = keepOnly(root.value!, props.only);
+  if (props.only !== undefined) emit("matched", kept);
+  if (aimed.value) targetIn(root.value!, aimed.value.line, aimed.value.key);
+}
+watch([() => rendered.value.html, () => props.only], decorate, { flush: "post" });
+
+function target(line: number | null, key: string): void {
+  aimed.value = { line, key };
+  const found = targetIn(root.value!, line, key);
+  if (!found) return;
+  const block = blocks().find((candidate) => candidate.contains(found));
+  blocks().forEach((candidate) => (candidate.tabIndex = candidate === block ? 0 : -1));
+  if (found !== block) found.tabIndex = -1;
+  root.value!.scrollTop += found.getBoundingClientRect().top - root.value!.getBoundingClientRect().top;
+  found.focus({ preventScroll: true });
+}
+
+onMounted(() => {
+  void ledger.load();
+  decorate();
+});
+defineExpose({ topLine, scrollToLine, citedLines: (key: string) => citedLinesIn(root.value!, key), target });
 </script>
 
 <template>

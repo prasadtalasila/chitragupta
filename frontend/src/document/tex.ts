@@ -14,6 +14,16 @@ const MATH =
   /(?<!(?<!\\)(?:\\\\)*\\)(?:\\begin\{(equation\*?)\}([\s\S]*?)\\end\{\1\}|\\\[([\s\S]*?)\\\]|\$\$([\s\S]+?)\$\$|(?<!\$)\$([^$\n]+?)\$|\\\(([\s\S]*?)\\\))/g;
 const CITE = /\\cite[pt]?\*?(?:\[[^\]]*\]){0,2}\{([^}]*)\}/g;
 
+function keysOf(cite: RegExpMatchArray): string[] {
+  return cite[1]!.split(",").map((key) => key.trim()).filter(Boolean);
+}
+
+export function citedLines(text: string, key: string): number[] {
+  const lines = new Set<number>();
+  for (const cite of text.matchAll(CITE)) if (keysOf(cite).includes(key)) lines.add(text.slice(0, cite.index).split("\n").length);
+  return [...lines];
+}
+
 class HtmlWidget extends WidgetType {
   constructor(
     readonly html: string,
@@ -47,8 +57,7 @@ function matches(text: string, context: ReadContext): Range<Decoration>[] {
     found.push(widget(math.index, math.index + math[0].length, mathml(tex.trim(), inline === undefined), inline === undefined));
   }
   for (const cite of text.matchAll(CITE)) {
-    const keys = cite[1]!.split(",").map((key) => key.trim()).filter(Boolean);
-    found.push(widget(cite.index, cite.index + cite[0].length, keys.map((key) => chip(key, context)).join("; "), false));
+    found.push(widget(cite.index, cite.index + cite[0].length, keysOf(cite).map((key) => chip(key, context)).join("; "), false));
   }
   found.sort((a, b) => a.from - b.from);
   return found.filter((range, index) => index === 0 || range.from >= found[index - 1]!.to);

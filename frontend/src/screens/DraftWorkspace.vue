@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import { useShortcuts } from "@/composables/useShortcuts";
 import { useDraftKey } from "@/composables/useDraftKey";
+import { focusOf } from "@/document/focus";
 import { notADraft } from "@/lib/draftUrls";
 import { storageOf, writeItem } from "@/lib/storage";
 import PaneSection from "@/panes/PaneSection.vue";
@@ -20,6 +21,7 @@ import StepPalette from "@/workspace/StepPalette.vue";
 import StepsSide from "@/workspace/StepsSide.vue";
 import StepView from "@/workspace/StepView.vue";
 import { useTicks } from "@/workspace/ticks";
+import UsageBack from "@/usage/UsageBack.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -40,6 +42,7 @@ const entry = computed(() => load.value?.entry ?? null);
 const title = computed(() => entry.value?.title ?? (draft.value || key.value));
 const step = computed(() => stepOf(typeof route.query.step === "string" ? route.query.step : "") ?? stepOf("content")!);
 const mode = computed(() => modeOf(route.query.mode));
+const focus = computed(() => focusOf(route.query));
 const gatesRun = computed(() => agent.items.filter((item) => item.kind === "gate" && item.gate.draft === draft.value).length);
 const ticks = useTicks(draft);
 const side = computed(() => ({ load: load.value, entry: entry.value, ticked: ticks.ticked.value, current: step.value.id }));
@@ -127,7 +130,8 @@ useShortcuts((action) => {
     </template>
     <template #flex>
       <PaneSection pane="step" :title="step.id === 'content' ? title : `${step.label} · ${title}`" lead>
-        <StepView v-if="draft" :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" @mode="choose" @changed="steps.refresh(draft)" />
+        <template #start><UsageBack /></template>
+        <StepView v-if="draft" :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" :focus="focus" @mode="choose" @changed="steps.refresh(draft)" />
         <p v-else role="status" class="text-sm">Loading the draft…</p>
       </PaneSection>
     </template>
