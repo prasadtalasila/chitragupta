@@ -17,7 +17,6 @@ refuses that key alone. A rename whose PDFs differ is named for
 from __future__ import annotations
 
 import os
-import re
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -33,13 +32,11 @@ from chitragupta.core.draft.dossier import (
     REJECTED_MD,
     REVISIONS_MD,
     SECTIONS_MD,
-    _ROW_SPLIT,
     DossierError,
     dossier_dir,
 )
-from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier._citekeys import _KEY_HEADING, section_citekeys
-from chitragupta.core.draft.dossier._sections import _citekeys
+from chitragupta.core.draft.dossier._citekeys import section_citekeys
+from chitragupta.core.draft.dossier._rejected_rows import drop_rejected, kept
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 
@@ -158,39 +155,6 @@ def _plan(texts: dict[Path, str]) -> tuple[list[tuple[str, str, bool]], dict[str
     return plan, refused
 
 
-def _kept(texts: dict[Path, str], draft: Path, key: str) -> bool:
-    """Whether the draft cites `key` or `evidence.md` gives it a heading."""
-    if key in {cited for _, cited in citation_gate.extract_citekeys_for(draft, texts[draft])}:
-        return True
-    evidence = texts.get(dossier_dir(draft) / EVIDENCE_MD, "")
-    headings = (_KEY_HEADING.match(line[3:].strip()) for line in evidence.splitlines())
-    return any(match and key in match.groups() for match in headings if match)
-
-
-def _without(line: str, old: str) -> str | None:
-    """`line` with the `old` token and one separator gone from its citekey
-    cell, the rest kept as written; None drops a row that named only `old`."""
-    cells = _ROW_SPLIT.split(line.strip().strip("|"))
-    if not line.lstrip().startswith("|") or len(cells) != 3:
-        return line
-    key = re.escape(f"`{old}`")
-    for pattern in (rf"{key}\s*,\s*", rf"\s*,\s*{key}", key):
-        cell, found = re.subn(pattern, "", cells[0], count=1)
-        if found:
-            break
-    else:
-        return line
-    if not _citekeys(cell):
-        return None
-    at = line.index(cells[0])
-    return line[:at] + cell + line[at + len(cells[0]) :]
-
-
-def _drop_rejected(text: str, old: str) -> str:
-    lines = (_without(line, old) for line in text.splitlines(keepends=True))
-    return "".join(line for line in lines if line is not None)
-
-
 def _log(
     draft: Path, applied: list[AppliedRename], sections: list[str], dropped: list[str]
 ) -> None:
@@ -218,6 +182,30 @@ class Applied(NamedTuple):
     dropped: list[str]
 
 
+def _swap(
+    texts: dict[Path, str], draft: Path, plan: list[tuple[str, str, bool]]
+) -> tuple[list[AppliedRename], set[Path], list[str]]:
+    """Apply `plan` to `texts` in place: the renames made, the files they
+    changed, and the old keys dropped from `rejected.md`. `rejected.md`
+    goes last, so its check sees the swapped draft and evidence."""
+    rejected = dossier_dir(draft) / REJECTED_MD
+    applied, changed, dropped = [], set(), []
+    for old, new, same in plan:
+        files = []
+        for path in sorted(texts, key=lambda path: path == rejected):
+            before = texts[path]
+            if path == rejected and kept(texts, draft, new):
+                texts[path] = drop_rejected(before, old)
+                if texts[path] != before:
+                    dropped.append(old)
+            texts[path] = citekey_pattern(old).sub(lambda _m, new=new: new, texts[path])
+            if texts[path] != before:
+                files.append(str(path))
+                changed.add(path)
+        applied.append(AppliedRename(old, new, same, tuple(files)))
+    return applied, changed, dropped
+
+
 def apply_renames(draft: Path) -> Applied:
     """Swap every recorded rename `draft` and its dossier cite. Raises
     `RenamesRefused`, after applying the rest, when any was refused."""
@@ -229,21 +217,7 @@ def apply_renames(draft: Path) -> Applied:
             raise RenamesRefused(Applied([], []), refused)
         return Applied([], [])
     by_key = section_citekeys(dossier_dir(draft), {old for old, _new, _same in plan})
-    rejected = dossier_dir(draft) / REJECTED_MD
-    applied, changed, dropped = [], set(), []
-    for old, new, same in plan:
-        files = []
-        for path in sorted(texts, key=lambda path: path == rejected):
-            before = texts[path]
-            if path == rejected and _kept(texts, draft, new):
-                texts[path] = _drop_rejected(before, old)
-                if texts[path] != before:
-                    dropped.append(old)
-            texts[path] = citekey_pattern(old).sub(lambda _m, new=new: new, texts[path])
-            if texts[path] != before:
-                files.append(str(path))
-                changed.add(path)
-        applied.append(AppliedRename(old, new, same, tuple(files)))
+    applied, changed, dropped = _swap(texts, draft, plan)
     _write_all({path: texts[path] for path in changed})
     sections = sorted({title for old, _n, _s in plan for title in by_key.get(old, [])})
     _log(draft, applied, sections, dropped)
