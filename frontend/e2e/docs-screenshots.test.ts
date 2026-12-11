@@ -1,4 +1,4 @@
-import { rmSync } from "node:fs";
+import { rmSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Page } from "puppeteer-core";
@@ -139,13 +139,24 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await shot(page, WEB, "report-desktop");
   });
 
-  it("Draft › Render's written PDF, and Backup › Snapshot with its console output", { timeout: SLOW }, async () => {
-    await go(page, `#/drafts/dt-overview/staleness-chapter?step=render`, `${VIEW}[data-step="render"] button`);
-    await page.locator(`${VIEW} [data-run-form] button[type=submit]`).click();
-    await page.waitForSelector(`${VIEW} [aria-label="Files written"], ${VIEW} [role="alert"]`, { timeout: SLOW });
+  it("Draft › Render's files with the PDF in the viewer, and Backup › Snapshot with its console output", { timeout: 4 * SLOW }, async () => {
+    await go(page, `#/drafts/dt-overview/staleness-chapter?step=render`, `${VIEW}[data-step="render"] [data-rerender]`);
+    await page.locator(`${VIEW} [data-rerender]`).click();
+    await page.locator(`${VIEW} [data-render-form] button[type=submit]`).click();
+    await page.waitForFunction(() => [...document.querySelectorAll("[data-pill]")].filter((pill) => ["done", "failed"].includes(pill.getAttribute("data-state") ?? "")).length === 4, { timeout: 4 * SLOW });
+    const chapter = join(app.project, "content", "drafts", "dt-overview", "staleness-chapter.md");
+    const later = new Date(Date.now() + 60_000);
+    utimesSync(chapter, later, later);
+    await page.reload();
+    await go(page, `#/drafts/dt-overview/staleness-chapter?step=render`, `${VIEW}[data-step="render"] [data-rerender]`);
+    await page.waitForFunction(() => document.querySelector("[data-render-status]")?.textContent?.includes("Draft changed since last render."));
+    await page.locator(`${VIEW} [aria-label="View staleness-chapter.pdf"]`).click();
+    await page.waitForSelector(`${VIEW} [data-output-viewer] [data-page]`, { timeout: SLOW });
     await clearConsole(page);
-    await page.$eval(`${VIEW} [aria-label="Files written"], ${VIEW} [role="alert"]`, (found) => found.scrollIntoView({ block: "end" }));
     await shot(page, WEB, "render-desktop");
+    const earlier = new Date(Date.now() - 3_600_000);
+    utimesSync(chapter, earlier, earlier);
+    await page.reload();
     await clearConsole(page);
     await go(page, `#/drafts/dt-overview/staleness-chapter?step=snapshot`, "[data-run-form] #command-field-label");
     await page.type("[data-run-form] #command-field-label", "before the review");

@@ -13,6 +13,7 @@ import PaneCollapse from "@/shell/PaneCollapse.vue";
 import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
+import { useRenderedStore } from "@/stores/rendered";
 import { useStepsStore } from "@/stores/steps";
 import { type Group, stepOf } from "@/workspace/catalogue";
 import { LAST_DRAFT_KEY, type Mode, modeOf, OLD_STEPS } from "@/workspace/modes";
@@ -26,6 +27,7 @@ import UsageBack from "@/usage/UsageBack.vue";
 const route = useRoute();
 const router = useRouter();
 const steps = useStepsStore();
+const rendered = useRenderedStore();
 const shell = useShellStore();
 const layout = useLayoutStore();
 const agent = useAgentStore();
@@ -45,7 +47,13 @@ const mode = computed(() => modeOf(route.query.mode));
 const focus = computed(() => focusOf(route.query));
 const gatesRun = computed(() => agent.items.filter((item) => item.kind === "gate" && item.gate.draft === draft.value).length);
 const ticks = useTicks(draft);
-const side = computed(() => ({ load: load.value, entry: entry.value, ticked: ticks.ticked.value, current: step.value.id }));
+const staleRender = computed(() => rendered.drafts[draft.value]?.files?.stale ?? false);
+const side = computed(() => ({ load: load.value, entry: entry.value, ticked: ticks.ticked.value, current: step.value.id, staleRender: staleRender.value }));
+
+function refresh(found: string): void {
+  void steps.refresh(found);
+  void rendered.refresh(found);
+}
 
 function setQuery(changes: Record<string, string | undefined>): void {
   void router.replace({ path: route.path, query: { ...route.query, ...changes } });
@@ -60,7 +68,7 @@ watch(
   { immediate: true },
 );
 watch(draft, (found) => {
-  void steps.refresh(found);
+  refresh(found);
   writeItem(storageOf(window, "localStorage"), LAST_DRAFT_KEY, found);
 });
 // A document with no dossier is not a draft: it never keeps the draft screen.
@@ -71,7 +79,7 @@ watch(entry, (found) => {
 });
 // A bound draft follows the agent's edits: each gate the agent runs on it is a refresh.
 watch(gatesRun, () => {
-  void steps.refresh(draft.value);
+  refresh(draft.value);
   void shown.value?.reload();
 });
 watch(
@@ -131,7 +139,7 @@ useShortcuts((action) => {
     <template #flex>
       <PaneSection pane="step" :title="step.id === 'content' ? title : `${step.label} · ${title}`" lead>
         <template #start><UsageBack /></template>
-        <StepView v-if="draft" :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" :focus="focus" @mode="choose" @changed="steps.refresh(draft)" />
+        <StepView v-if="draft" :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" :focus="focus" @mode="choose" @changed="refresh(draft)" />
         <p v-else role="status" class="text-sm">Loading the draft…</p>
       </PaneSection>
     </template>

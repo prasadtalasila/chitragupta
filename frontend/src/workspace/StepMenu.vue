@@ -9,7 +9,7 @@ import { CATALOGUE, type Group, GROUPS, markOf, type Step } from "./catalogue";
 
 const advanced = defineModel<boolean>("advanced", { required: true });
 // `only`: the one group an icon opened, in the medium tier's sheet.
-const props = defineProps<{ ticked: readonly string[]; current: string; entry: StepsEntry | null; only?: Group | null }>();
+const props = defineProps<{ ticked: readonly string[]; current: string; entry: StepsEntry | null; only?: Group | null; staleRender?: boolean }>();
 const emit = defineEmits<{ select: [id: string]; tick: [id: string]; palette: [] }>();
 const list = ref<HTMLElement | null>(null);
 
@@ -51,10 +51,10 @@ function move(event: KeyboardEvent): void {
               class="hover:bg-accent aria-[current=page]:bg-accent group flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left"
               @click="emit('select', found.id)"
             >
-              <span aria-hidden="true" class="w-4 text-center">{{ markOf(found, entry)?.icon }}</span>
+              <span aria-hidden="true" class="w-4 text-center">{{ markOf(found, entry, staleRender)?.icon }}</span>
               <span>{{ found.label }}</span>
-              <span v-if="markOf(found, entry)" class="text-muted-foreground group-aria-[current=page]:text-accent-foreground ms-auto text-xs" :class="markOf(found, entry)!.quiet && 'sr-only'">
-                <span class="sr-only">, </span>{{ markOf(found, entry)!.words }}
+              <span v-if="markOf(found, entry, staleRender)" class="text-muted-foreground group-aria-[current=page]:text-accent-foreground ms-auto text-xs" :class="markOf(found, entry, staleRender)!.quiet && 'sr-only'">
+                <span class="sr-only">, </span>{{ markOf(found, entry, staleRender)!.words }}
               </span>
             </button>
             <p v-if="untickedOpen(found)" data-not-ticked class="text-muted-foreground flex items-center gap-2 ps-8 text-xs">

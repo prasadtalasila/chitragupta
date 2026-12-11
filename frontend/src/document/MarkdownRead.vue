@@ -8,7 +8,7 @@ import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 import { citedLinesIn, type Focus, keepOnly, targetIn } from "./focus";
 import { createRenderer, type Figure, renderMarkdown } from "./render";
 
-const props = defineProps<{ draft: string; text: string; unknown: readonly string[]; marked?: string; only?: string }>();
+const props = defineProps<{ draft: string; text: string; unknown: readonly string[]; marked?: string; only?: string; figure?: (path: string) => Promise<Blob> }>();
 const emit = defineEmits<{ edit: [line: number]; scrolled: []; matched: [count: number] }>();
 const ledger = useLedgerTitlesStore();
 const md = createRenderer();
@@ -21,7 +21,7 @@ const aimed = ref<Focus | null>(null);
 
 async function fetchFigure(path: string): Promise<void> {
   try {
-    const blob = await getFigure(props.draft, path);
+    const blob = await (props.figure ?? ((asked: string) => getFigure(props.draft, asked)))(path);
     figures[path] = path.endsWith(".txt") ? { kind: "text", text: await blob.text() } : { kind: "image", url: await dataUrlOf(blob) };
   } catch {
     figures[path] = { kind: "absent" };

@@ -21,6 +21,10 @@ def outputs(root):
         "review/dt/survey.agenda.json": b"{}\n",
         "rendered/dt/figures/flow.look.png": b"\x89PNG",
         "rendered/dt/odd.bin": b"\x00",
+        "rendered/dt/figures/photo.jpg": b"\xff\xd8",
+        "rendered/dt/figures/photo.jpeg": b"\xff\xd8",
+        "rendered/dt/figures/plot.svg": b"<svg/>",
+        "rendered/dt/figures/SHOT.JPG": b"\xff\xd8",
         "drafts/dt/survey.md": b"# Survey\n",
     }.items():
         (content / relative).parent.mkdir(parents=True, exist_ok=True)
@@ -57,6 +61,10 @@ def _get(client, path, headers=AUTH):
         ("content/review/dt/survey.agenda.json", "application/json"),
         ("content/rendered/dt/figures/flow.look.png", "image/png"),
         ("content/rendered/dt/odd.bin", "application/octet-stream"),
+        ("content/rendered/dt/figures/photo.jpg", "image/jpeg"),
+        ("content/rendered/dt/figures/photo.jpeg", "image/jpeg"),
+        ("content/rendered/dt/figures/plot.svg", "image/svg+xml"),
+        ("content/rendered/dt/figures/SHOT.JPG", "image/jpeg"),
         (ARCHIVE, "application/gzip"),
     ],
 )

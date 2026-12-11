@@ -45,6 +45,20 @@ or style sheets ship. The build lists each, with its licence text, in
 `assets/webapp/app/THIRD-PARTY-LICENSES.txt` like every other bundled
 package.
 
+## pdf.js
+
+The Render step's PDF viewer bundles the npm package `pdfjs-dist@6.5.438`
+(Apache-2.0; Copyright Mozilla Foundation), pinned in
+`frontend/package.json`. It loads the first time a PDF is viewed, never in
+the initial JS, and the build lists it, with its licence text, in
+`assets/webapp/app/THIRD-PARTY-LICENSES.txt`. The build also copies, from
+the same package, its worker; its JavaScript image decoders
+`openjpeg_nowasm_fallback.js` (OpenJPEG, BSD-2-Clause) and
+`jbig2_nowasm_fallback.js` (PDFium, BSD-3-Clause), with their licence files
+beside them in `assets/webapp/app/pdfjs/wasm/`; and its colour profile
+(CC0-1.0) in `assets/webapp/app/pdfjs/iccs/`. None of its WebAssembly,
+character maps or standard fonts ship.
+
 ## IEEE citation style
 
 - **Where:** `assets/csl/ieee.csl`

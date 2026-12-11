@@ -4,7 +4,6 @@ rewrites its report, so the page never edits one."""
 
 import glob
 import re
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, TypedDict
 
@@ -16,6 +15,7 @@ from chitragupta.core.refusals import NotFound
 from chitragupta.core.review._paths import report_dir
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
+from chitragupta.webapp._routes._mtime import iso_modified
 
 KINDS = (
     "agenda",
@@ -52,13 +52,6 @@ class ReviewIndex(TypedDict):
     drafts: list[ReviewCount]
 
 
-def _modified(paths: list[Path]) -> str | None:
-    if not paths:
-        return None
-    newest = max(path.stat().st_mtime for path in paths)
-    return datetime.fromtimestamp(newest, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
 def _report(folder: Path, draft: str, kind: str) -> ReviewReport:
     md, data = folder / f"{draft}.{kind}.md", folder / f"{draft}.{kind}.json"
     found = [path for path in (md, data) if path.is_file()]
@@ -66,7 +59,7 @@ def _report(folder: Path, draft: str, kind: str) -> ReviewReport:
         kind=kind,
         md=draft_relpath(md) if md in found else None,
         json=draft_relpath(data) if data in found else None,
-        modified=_modified(found),
+        modified=iso_modified(found),
     )
 
 

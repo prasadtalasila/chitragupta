@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -77,10 +77,42 @@ describe("the output steps' writes, on a copy of the sample project", () => {
     expect(app.problems).toEqual([]);
   });
 
-  it("renders the draft, or says the core's refusal: the gate, or no pandoc or LuaLaTeX", { timeout: RENDERING + 10_000 }, async () => {
-    const said = await wrote(page, "render");
-    if (said.includes("survey.pdf")) expect(await page.$(`${VIEW} [aria-label="Open survey.pdf"]`)).not.toBeNull();
-    else expect(await page.$eval(`${VIEW} [role="alert"]`, (alert) => alert.textContent ?? "")).not.toBe("");
+  it("opens Render on its files and status, flags a draft saved since, and views the Markdown and the PDF without a CSP refusal", async () => {
+    const draft = join(app.project, "content/drafts", `${SURVEY}.md`);
+    const later = new Date(Date.now() + 60_000);
+    utimesSync(draft, later, later);
+    await page.reload();
+    await page.waitForSelector("[data-step-view] button");
+    await at(page, "render");
+    await page.waitForFunction(() => document.querySelector("[data-render-status]")?.textContent?.includes("Draft changed since last render."));
+    expect(await page.$eval('nav[aria-label="Draft steps"] [data-step-id="render"]', (found) => found.textContent ?? "")).toContain("out of date");
+    expect(await page.$eval(`${VIEW} [data-card="pdf"]`, (found) => found.textContent ?? "")).toContain("old");
+    await page.locator(`${VIEW} [aria-label="View survey.md"]`).click();
+    await page.waitForSelector(`${VIEW} [data-output-viewer] [data-read] h1, ${VIEW} [data-output-viewer] [data-read] h2`);
+    await page.locator(`${VIEW} [aria-label="View survey.pdf"]`).click();
+    await page.waitForSelector(`${VIEW} [data-output-viewer] [data-page]`, { timeout: 30_000 });
+    await page.waitForFunction(() => (document.querySelector("[data-output-viewer] canvas") as HTMLCanvasElement).height > 300);
+    expect(await page.$eval(`${VIEW} [data-output-viewer] [data-page]`, (found) => found.textContent ?? "")).toMatch(/^1 \/ \d+$/);
+    await page.locator(`${VIEW} [aria-label="Next page"]`).click();
+    await page.waitForFunction(() => document.querySelector("[data-output-viewer] [data-page]")?.textContent?.startsWith("2 /"));
+    expect(app.problems).toEqual([]);
+  });
+
+  it("re-renders every format from one form, each format done or saying the core's refusal", { timeout: 4 * RENDERING }, async () => {
+    await at(page, "render");
+    await page.locator(`${VIEW} [data-rerender]`).click();
+    await page.locator(`${VIEW} [data-render-form] button[type=submit]`).click();
+    await page.waitForFunction(() => [...document.querySelectorAll("[data-pill]")].filter((pill) => ["done", "failed"].includes(pill.getAttribute("data-state") ?? "")).length === 4, { timeout: 4 * RENDERING });
+    const pills = await page.$$eval("[data-pill]", (found) => found.map((pill) => ({ format: pill.getAttribute("data-pill"), state: pill.getAttribute("data-state"), text: pill.textContent ?? "" })));
+    expect(pills.map((pill) => pill.format)).toEqual(["md", "tex", "pdf", "docx"]);
+    for (const pill of pills.filter((each) => each.state === "failed")) expect(pill.text.length).toBeGreaterThan(`✗ ${pill.format}, failed`.length);
+    if (pills.find((pill) => pill.format === "tex")?.state === "done") {
+      await page.locator(`${VIEW} [aria-label="View survey.tex"]`).click();
+      await page.waitForSelector(`${VIEW} [data-output-viewer] [data-tex-read]`);
+    }
+    const refused = /422: .*\/api\/draft\/render$|status of 422/;
+    expect(app.problems.filter((problem) => !refused.test(problem))).toEqual([]);
+    app.problems.length = 0;
   });
 
   // Recheck is not clicked here: on a fresh copy its refresh of `review support` loads the

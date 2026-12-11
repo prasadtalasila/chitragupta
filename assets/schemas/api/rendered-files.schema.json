@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/rendered-files",
+  "title": "RenderedFiles",
+  "type": "object",
+  "properties": {
+    "draft": {
+      "type": "string"
+    },
+    "folder": {
+      "type": "string"
+    },
+    "draft_modified": {
+      "type": "string"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RenderedFile"
+      }
+    },
+    "stale": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "draft",
+    "folder",
+    "draft_modified",
+    "files",
+    "stale"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "RenderedFile": {
+      "title": "RenderedFile",
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "modified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stale": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "format",
+        "path",
+        "size",
+        "modified",
+        "stale"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
