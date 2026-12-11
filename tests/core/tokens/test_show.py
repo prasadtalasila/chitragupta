@@ -144,3 +144,30 @@ def test_text_is_a_table_with_a_lower_bound_mark_and_the_unattributed_line(log):
         f"{A} | 1 | 1,490 | 10 | ≥ 1,500",
         "unattributed | 1 | 30 | 10 | 40",
     ]
+
+
+def test_lower_bound_marks_only_the_draft_that_gets_the_missing_tail(log):
+    log(_line(1, 100, "mark", A, "s"), _line(2, 400, "mark", B, "s"))
+    rows = _rows(_show.build_tokens_show(None, "draft"))
+    assert (rows[A]["lower_bound"], rows[B]["lower_bound"]) == (False, True)
+
+
+def test_irregular_marks_only_the_draft_where_the_fall_happened(log):
+    log(_line(1, 100, "mark", A, "s"), _line(2, 50, "mark", B, "s"), _line(3, 90))
+    rows = _rows(_show.build_tokens_show(None, "draft"))
+    assert (rows[A]["irregular"], rows[B]["irregular"]) == (False, True)
+
+
+def test_interleaved_sessions_are_attributed_independently(log):
+    log(
+        _line(1, 100, "mark", A, "s", session="s1"),
+        _line(2, 10, "mark", "x/x.md", "s", session="s2"),
+        _line(3, 450, "mark", B, "s", session="s1"),
+        _line(4, 460, session="s1"),
+        _line(5, 35, "mark", "x/y.md", "s", session="s2"),
+        _line(6, 40, session="s2"),
+    )
+    payload = _show.build_tokens_show(None, "draft")
+    totals = {key: row["total"] for key, row in _rows(payload).items()}
+    assert totals == {A: 100, B: 360, "x/x.md": 10, "x/y.md": 30}
+    assert payload["unattributed"] is None

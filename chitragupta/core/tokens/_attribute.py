@@ -108,19 +108,21 @@ def _session(entries: list[Entry]) -> list[Chunk]:
     walk = _Walk()
     pending = Chunk(entries[0].harness, entries[0].session, None, "", None, None)
     for entry in entries:
+        walk.irregular = False
         _add(pending, _step(walk, entry))
+        pending.irregular = pending.irregular or walk.irregular
         if entry.kind == "mark":
             pending.draft, pending.skill = entry.draft, entry.skill
             walk.chunks.append(pending)
             pending = Chunk(entry.harness, entry.session, None, "", None, None)
-    if walk.chunks and (pending.input or pending.output or pending.cost):
+    if walk.chunks:
         _add(walk.chunks[-1], (pending.input, pending.output, pending.cost))
-    elif not walk.chunks:
+        walk.chunks[-1].irregular = walk.chunks[-1].irregular or pending.irregular
+    else:
         walk.chunks.append(pending)
     for chunk in walk.chunks:
         chunk.model, chunk.ended = entries[-1].model, entries[-1].ts
-        chunk.lower_bound = entries[-1].kind == "mark"
-        chunk.irregular = walk.irregular
+    walk.chunks[-1].lower_bound = entries[-1].kind == "mark"
     return walk.chunks
 
 
