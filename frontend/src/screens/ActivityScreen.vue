@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
+import { useLandingStore } from "@/stores/landing";
 import { useLayoutStore } from "@/stores/layout";
 
 type Chip = { name: "since" | "draft" | "stale"; label: string };
@@ -19,6 +20,7 @@ type Chip = { name: "since" | "draft" | "stale"; label: string };
 const route = useRoute();
 const router = useRouter();
 const layout = useLayoutStore();
+const landing = useLandingStore();
 const ask = computed(() => askOf(route.query));
 const answer = ref<ReviewActivityPayload | null>(null);
 const problem = ref<string | null>(null);
@@ -40,7 +42,10 @@ const summary = computed(() => {
 
 function go(next: ActivityAsk): void {
   filtersOpen.value = false;
-  void router.push({ path: route.path, query: queryOf(next) });
+  const query = queryOf(next);
+  // The same filters again: the route does not move, so ask again here.
+  if (JSON.stringify(query) === JSON.stringify(queryOf(ask.value))) void load(ask.value);
+  else void router.push({ path: route.path, query });
 }
 
 function drop(name: Chip["name"]): void {
@@ -54,6 +59,7 @@ async function load(next: ActivityAsk): Promise<void> {
   try {
     const found = await getActivity(next);
     if (mine === asked) answer.value = found;
+    void landing.loadReviews();
   } catch (error) {
     if (mine === asked) problem.value = writeProblem(error);
   }

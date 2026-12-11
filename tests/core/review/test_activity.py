@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from datetime import datetime
 
 import pytest
@@ -9,6 +10,7 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier._status_entries import AgendaItemEntry
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import report_path
+from chitragupta.core.review import activity
 from chitragupta.core.review.activity import build_activity
 
 
@@ -95,8 +97,12 @@ def test_the_step_gate_and_agenda_come_from_the_steps(ledger_con):
     assert (row["open_items"], row["agenda_stale"]) == (2, True)
 
 
-def test_a_failing_gate_counts_its_unknown_citekeys(ledger_con):
-    _draft("dt/survey.md", "2026-12-03", body="# T\n\nSee [@nobody_here_2020].\n")
+def test_a_failing_gate_counts_its_unknown_citekeys_once_each(ledger_con):
+    _draft(
+        "dt/survey.md",
+        "2026-12-03",
+        body="# T\n\nSee [@ferko_architecting_2022].\n\nAgain [@ferko_architecting_2022].\n",
+    )
     row = _one()
     assert (row["gate"], row["gate_failures"]) == ("fail", 1)
     assert build_activity()["summary"]["gate_failing"] == 1
@@ -125,18 +131,43 @@ def test_no_ledger_reports_the_gate_problem(isolated_config):
 def test_rows_sort_newest_first_and_undated_last(ledger_con, monkeypatch):
     _draft("a/old.md", "2026-10-01")
     _draft("b/new.md", "2026-12-01")
-    _draft("c/undated.md", "2026-11-01")
-    original = dossier.build_dossier_list
-
-    def undated():
-        listed = original()
-        for entry in listed["dossiers"]:
-            if entry["name"].startswith("c/"):
-                entry["modified"] = None
-        return listed
-
-    monkeypatch.setattr("chitragupta.core.review.activity.build_dossier_list", undated)
+    undated = _draft("c/undated.md", "2026-11-01")
+    real = activity._saved_day
+    monkeypatch.setattr(
+        activity, "_saved_day", lambda draft: None if draft.name == undated.name else real(draft)
+    )
     assert [row["dossier"] for row in _rows()] == ["b/new", "a/old", "c/undated"]
+
+
+def test_a_draft_gone_from_disk_has_no_save_day(tmp_path):
+    assert activity._saved_day(tmp_path / "gone.md") is None
+
+
+def test_the_save_day_is_the_local_day(ledger_con, monkeypatch):
+    monkeypatch.setenv("TZ", "America/Los_Angeles")
+    time.tzset()
+    try:
+        draft = _draft("sim/digest.md", "2026-11-20")
+        seconds = datetime.fromisoformat("2026-11-21T07:30:00+00:00").timestamp()
+        os.utime(draft, (seconds, seconds))
+        _log(draft, "- 2026-11-20: the same edit\n")
+        assert _one()["last_change"] == {"date": "2026-11-20", "source": "revisions"}
+    finally:
+        monkeypatch.delenv("TZ")
+        time.tzset()
+
+
+def test_a_draft_with_every_step_done_says_so(ledger_con, monkeypatch):
+    _draft("dt/survey.md", "2026-12-03")
+    real = activity.steps_entry
+
+    def finished(draft):
+        entry = real(draft)
+        return {**entry, "current": None}
+
+    monkeypatch.setattr(activity, "steps_entry", finished)
+    row = _one()
+    assert (row["step"], row["step_label"], row["step_reason"]) == ("done", "Done", None)
 
 
 def test_since_draft_and_stale_filter_and_total_counts_before_limit(ledger_con):

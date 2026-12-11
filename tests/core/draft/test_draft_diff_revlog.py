@@ -162,3 +162,9 @@ def test_bullet_entries_are_entries():
 
 def test_a_bullet_without_a_date_is_not_an_entry():
     assert entries("- Sections: a\n- nothing dated\n") == []
+
+
+def test_a_dated_bullet_in_a_heading_entrys_body_is_not_an_entry():
+    log = "## 2026-11-06 -- Symbols renamed\n\n- g -> g_out\n- 2026-11-06: sigma row reduced\n\nSections: Models, Glossary\n"
+    (entry,) = entries(log)
+    assert (entry.title, entry.sections) == ("Symbols renamed", ["Models", "Glossary"])

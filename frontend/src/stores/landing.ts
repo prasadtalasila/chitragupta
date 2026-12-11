@@ -9,8 +9,8 @@ import { loadProblem } from "@/api/problems";
 
 import type { Region } from "./status";
 
-// One review-index read at a time: Continue and the place switcher both ask on a first load.
-let reviewsRead: Promise<void> | null = null;
+// One review-index read at a time per store: Continue, the place switcher and Activity all ask.
+const reviewsRead = new WeakMap<object, Promise<void>>();
 
 // The Continue list's dossier list, in the core's order.
 export const useLandingStore = defineStore("landing", {
@@ -22,7 +22,6 @@ export const useLandingStore = defineStore("landing", {
     listed: "idle" as "idle" | "loading" | "ready" | "failed",
     // Each draft's count of review reports, and of those older than the draft; null until the index answers, and when it does not.
     reviews: null as Record<string, { reports: number; stale: number }> | null,
-    reviewsAsked: false,
   }),
   getters: {
     drafts: (state): DossierEntry[] => state.dossiers.filter((entry) => entry.draft !== null),
@@ -62,17 +61,19 @@ export const useLandingStore = defineStore("landing", {
       return find(this.dossiers);
     },
     loadReviews(): Promise<void> {
-      this.reviewsAsked = true;
-      reviewsRead ??= (async () => {
+      const running = reviewsRead.get(this);
+      if (running) return running;
+      const read = (async () => {
         try {
           this.reviews = Object.fromEntries((await getReviewIndex()).drafts.map((found) => [found.draft, { reports: found.reports, stale: found.stale }]));
         } catch {
           this.reviews = null;
         } finally {
-          reviewsRead = null;
+          reviewsRead.delete(this);
         }
       })();
-      return reviewsRead;
+      reviewsRead.set(this, read);
+      return read;
     },
     async load(): Promise<void> {
       this.$patch({ state: "loading", problem: null });

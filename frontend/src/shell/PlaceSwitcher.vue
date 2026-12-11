@@ -20,11 +20,11 @@ const label = computed(() => PLACES.find((place) => place.id === current.value)!
 const badge = computed(() => (landing.staleDrafts ? landing.staleDrafts : null));
 const BADGE = "rounded-full bg-amber-500 px-1.5 text-[10px] leading-4 font-bold text-white";
 
-// Home's Continue list reads the index itself; elsewhere the badge asks once, when the screen is known.
+// Home's Continue list reads the index itself; elsewhere the badge reads it again on each move to another screen.
 watch(
   () => route.meta.screen,
   (screen) => {
-    if (screen && screen !== "landing" && !landing.reviewsAsked) void landing.loadReviews();
+    if (screen && screen !== "landing") void landing.loadReviews();
   },
   { immediate: true },
 );

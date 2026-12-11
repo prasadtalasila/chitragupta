@@ -44,7 +44,9 @@ export function dayLabel(day: string | null): string {
   return `${Number(date)} ${MONTHS[Number(month) - 1]}`;
 }
 
-// An ISO 8601 UTC time's day, as `dayLabel` shows it.
+// An ISO 8601 UTC time's day in the viewer's time zone, as `dayLabel` shows it.
 export function dayOf(iso: string | null): string {
-  return iso === null ? "no date" : dayLabel(iso.slice(0, 10));
+  if (iso === null) return "no date";
+  const when = new Date(iso);
+  return `${when.getDate()} ${MONTHS[when.getMonth()]}`;
 }

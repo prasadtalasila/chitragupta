@@ -20,7 +20,8 @@ function gateClass(row: ActivityRow): string {
   <ul v-if="cards" data-activity-cards class="flex flex-col gap-2">
     <li v-for="row in rows" :key="row.dossier" data-activity-row class="flex flex-col gap-1.5 rounded-lg border p-3">
       <RouterLink :to="draftUrl(row.dossier)" class="font-semibold break-words underline-offset-2 hover:underline">{{ row.dossier }}</RouterLink>
-      <span class="text-muted-foreground text-xs">{{ row.genre ?? "no genre" }} · changed {{ dayLabel(row.last_change.date) }}</span>
+      <span class="text-muted-foreground text-xs">{{ row.genre ?? "no genre" }} · changed {{ dayLabel(row.last_change.date) }}<template v-if="row.last_change.date"> ({{ changeSource(row) }})</template></span>
+      <span v-if="row.step_reason" data-step-reason class="text-muted-foreground text-xs">{{ row.step_reason }}</span>
       <div class="flex flex-wrap gap-1.5">
         <span :class="PLAIN">{{ row.step_label ?? "no steps" }}</span>
         <span :class="gateClass(row)">{{ gateLabel(row) }}</span>

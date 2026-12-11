@@ -59,6 +59,16 @@ describe("the place switcher", () => {
     expect(read).toHaveBeenCalledTimes(1);
   });
 
+  it("reads the index again on each move to another screen, and once for two asks at a time", async () => {
+    const read = serveIndex();
+    const { router } = await switcherAt("/corpus/search");
+    await router.push("/activity");
+    await settle();
+    expect(read).toHaveBeenCalledTimes(2);
+    await Promise.all([useLandingStore().loadReviews(), useLandingStore().loadReviews()]);
+    expect(read).toHaveBeenCalledTimes(3);
+  });
+
   it("leaves the read to Home's Continue list on the landing, and shows no badge until it answers", async () => {
     const read = serveIndex();
     await switcherAt("/");

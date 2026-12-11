@@ -212,15 +212,16 @@ it.
 ## 🗓 Activity across every draft (`review activity`)
 
 `python -m chitragupta.review activity` is not an aid: it files no
-report and reads no draft's text. It answers the question of someone
+report and writes nothing. It reads each draft as Draft › Steps does,
+the gate included, in memory. It answers the question of someone
 coming back after weeks away, one row per draft:
 
 - **last change**: the newer of the latest dated entry in the dossier's
   `revisions.md` and the draft file's own date (marked `*` when it is the
   file's);
 - **step**: where the draft stands in its genre's workflow, as Draft ›
-  Steps shows it;
-- **gate**: pass, or how many citekeys fail it;
+  Steps shows it, or *done* when every step is;
+- **gate**: pass, or how many distinct citekeys fail it;
 - **agenda**: how many items the filed agenda holds, marked stale when
   the agenda is older than the draft;
 - **reviews**: each filed report, and which of them are **stale**: older

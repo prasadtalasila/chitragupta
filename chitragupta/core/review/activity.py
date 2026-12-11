@@ -90,9 +90,17 @@ def _last_logged(dossier: Path) -> str | None:
     return max(days, default=None)
 
 
-def _last_change(dossier: Path, entry: DossierEntry) -> LastChange:
+# The draft's save day in local time, as revisions.md and --since count days.
+def _saved_day(draft: Path) -> str | None:
+    try:
+        return date.fromtimestamp(draft.stat().st_mtime).isoformat()
+    except OSError:
+        return None
+
+
+def _last_change(dossier: Path, draft: Path) -> LastChange:
     logged = _last_logged(dossier)
-    saved = _day((entry["modified"] or "")[:10])
+    saved = _saved_day(draft)
     if logged is None and saved is None:
         return LastChange(date=None, source=None)
     if saved is None or (logged is not None and logged >= saved):
@@ -104,7 +112,7 @@ def _gate(steps: StepsEntry) -> tuple[Literal["pass", "fail"] | None, int | None
     gate = steps["gate"]
     if gate is None or steps["gate_problem"]:
         return None, None
-    return ("pass", 0) if gate["ok"] else ("fail", len(gate["unknown"]))
+    return ("pass", 0) if gate["ok"] else ("fail", len({key["citekey"] for key in gate["unknown"]}))
 
 
 def _row(entry: DossierEntry) -> ActivityRow:
@@ -112,6 +120,7 @@ def _row(entry: DossierEntry) -> ActivityRow:
     dossier = config.DOSSIERS_DIR / entry["name"]
     steps = steps_entry(draft)
     stage = next((s for s in steps["stages"] if s["id"] == steps["current"]), None)
+    finished = steps["known"] and steps["current"] is None
     gate, failures = _gate(steps)
     agenda = steps["agenda"]
     reports = [report for report in report_files(draft) if filed(report)]
@@ -120,9 +129,9 @@ def _row(entry: DossierEntry) -> ActivityRow:
         dossier=entry["name"],
         title=entry["title"],
         genre=steps["genre"],
-        last_change=_last_change(dossier, entry),
-        step=steps["current"],
-        step_label=stage["label"] if stage else None,
+        last_change=_last_change(dossier, draft),
+        step="done" if finished else steps["current"],
+        step_label="Done" if finished else stage["label"] if stage else None,
         step_reason=steps["reason"],
         gate=gate,
         gate_failures=failures,

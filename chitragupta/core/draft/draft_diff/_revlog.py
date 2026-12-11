@@ -38,8 +38,18 @@ class LogEntry:
 
 def entries(revisions_md: str) -> list[LogEntry]:
     found: list[LogEntry] = []
-    for line in _COMMENT.sub("", revisions_md).splitlines():
-        if start := _ENTRY_START.match(line):
+    lines = _COMMENT.sub("", revisions_md).splitlines()
+    # A log written with dated headings may carry dated bullets in an entry's
+    # body; only a log with no dated heading starts its entries with bullets.
+    headed = any(
+        (start := _ENTRY_START.match(line)) and start.group(1) and start.group(1).startswith("#")
+        for line in lines
+    )
+    for line in lines:
+        start = _ENTRY_START.match(line)
+        if start and headed and (start.group(1) or "").startswith("-"):
+            start = None
+        if start:
             found.append(LogEntry(start.group(2), start.group(3).strip(), []))
         elif found and (named := _SECTIONS_LINE.match(line)):
             names = [name.strip() for name in named.group(1).split(",")]
