@@ -78,6 +78,18 @@ describe("the Re-render form", () => {
     expect(wrapper.find('[data-pill="docx"]').attributes("data-state")).toBe("done");
   });
 
+  it("sends what is typed, focuses its first field, and renders once while busy", async () => {
+    const wrapper = await shown();
+    await wrapper.get('[data-field="margin"] input').setValue("2cm");
+    (wrapper.vm as unknown as { focus(): void }).focus();
+    expect(document.activeElement).toBe(wrapper.find("[data-render-form] input, [data-render-form] select").element);
+    await wrapper.find("form").trigger("submit");
+    await wrapper.find("form").trigger("submit");
+    await settled();
+    expect(outputs.postWrite).toHaveBeenCalledTimes(4);
+    expect(vi.mocked(outputs.postWrite).mock.calls[3]![1]).toEqual({ input_path: DRAFT, margin: "2cm", output_format: "docx" });
+  });
+
   it("emits cancel", async () => {
     const wrapper = await shown();
     await wrapper.findAll("button").find((found) => found.text() === "Cancel")!.trigger("click");

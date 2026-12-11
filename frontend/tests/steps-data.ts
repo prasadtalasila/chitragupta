@@ -107,6 +107,16 @@ export interface StepsPlan {
   gate?: unknown;
   scope?: { status: number; body: unknown };
   writes?: Record<string, { status: number; body: unknown }>;
+  rendered?: unknown;
+}
+
+export function renderedAnswer(stale = false) {
+  const file = (format: string, exists: boolean) =>
+    exists
+      ? { format, path: `content/rendered/dt-overview/survey.${format}`, size: 2048, modified: "2026-12-11T10:42:00Z", stale }
+      : { format, path: null, size: null, modified: null, stale: false };
+  const files = [file("pdf", true), file("md", true), file("tex", false), file("docx", false)];
+  return { draft: DRAFT, folder: "content/rendered/dt-overview", draft_modified: "2026-12-11T10:45:00Z", files, stale };
 }
 
 const SOURCE = { available: true, stale: false, refreshed: null, refresh_error: null };
@@ -178,6 +188,7 @@ export function stepsServer(plan: StepsPlan = {}) {
     if (path.startsWith("/api/draft/dossier/file?")) return answer({ draft: DRAFT, name: "scope.md", text: "# Scope\n", expect: "e".repeat(64), editable: true });
     if (path.startsWith("/api/output?")) return Promise.resolve(new Response("# Agenda\n", { status: 200 }));
     if (path === "/api/draft/text") return answer({ draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: { ...GATE, verb: "draft gate" }, agent_bound: false });
+    if (path.startsWith("/api/draft/rendered?")) return pick(plan.rendered, renderedAnswer());
     if (path.startsWith("/api/draft/style")) return answer({ ...ENVELOPE, verb: "draft style", notice: "n", warnings: [], drafts: [] });
     if (path in WRITTEN) {
       const refused = plan.writes?.[path];
