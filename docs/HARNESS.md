@@ -110,6 +110,41 @@ sees it. `draft render` refuses the draft, and the skill's own
 `draft gate` run warns that no hook checked it. A person copying text
 straight out of the raw draft file is outside every check.
 
+## 🔢 The end-of-turn token hook
+
+`chitragupta draft tokens show` reports what each session spent per
+draft ([CLI.md](CLI.md#-chitragupta-draft-tokens)). Two writers feed it.
+Every writing and revising skill ends with `draft tokens mark`, which
+names the draft. A hook at the end of every turn appends a `checkpoint`
+line with the session's running total, so the model calls after the
+mark are counted too. Both read the harness's own session log and write
+`content/tokens.jsonl`. Neither records prompt or response text.
+
+| Harness | What runs at the end of a turn | Where it is registered | What it needs |
+| --- | --- | --- | --- |
+| Claude Code | `.claude/hooks/token_hook.py` as a `Stop` hook | `.claude/settings.json` | nothing more |
+| Codex | the same script as a `Stop` hook | `.codex/hooks.json` | a **trusted** project: run `codex` in it once interactively and trust it, or pass `codex exec --trust` once |
+| OpenCode | `.opencode/plugins/chitragupta-tokens.js`, which runs the same script on `session.idle` | the plugin file, which OpenCode loads from `.opencode/plugins/` | nothing more |
+
+`chitragupta init` writes all three. The hook never blocks a turn and
+never prints: a `Stop` hook's output can carry a decision, so it writes
+nothing to stdout or stderr, catches every error and exits 0.
+
+**A session with no hook reads as a lower bound.** When the hook did not
+run (an untrusted Codex project, a harness started with hooks off), the
+session's last line is the skill's `mark`, and the model calls after it
+are missing. `tokens show` then prints that total with `≥`. On Codex and
+OpenCode a `mark` run as a session's first command records 0, because
+neither harness has logged a count by then; there the checkpoint carries
+nearly all of it.
+
+**The hook runs the `python` on the harness's `PATH`.** Codex runs its
+hooks through a login shell (`/bin/zsh -lc` on a host whose login shell
+is zsh), so whatever the shell's start-up files put first on `PATH` is
+what runs. An older chitragupta there has no `tokens` module, and the
+hook then does nothing, silently, as designed. `tokens show` reads such
+a session as a lower bound.
+
 ## 📂 Skills: one copy per harness
 
 Each skill's `SKILL.md` exists once per harness, and each copy names

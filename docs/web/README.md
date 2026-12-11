@@ -120,6 +120,7 @@ draft, and a draft starts with the guided ones:
 | Prepare | Scope, Outline |
 | Draft | Content, References, Render |
 | Review | Style, Text overlap, Report |
+| Cost | Tokens |
 | Backup | Snapshot, Versions, Restore, Reviewer copy |
 
 To change which steps show:
@@ -130,7 +131,7 @@ To change which steps show:
 - Ticking a step shows it; unticking hides it, a guided one included.
   **Reset to guided** puts the list back.
 - This browser keeps the ticks, per draft.
-- The fifth group, **Dossier** (Status, Brief, Check evidence, Acronyms,
+- The sixth group, **Dossier** (Status, Brief, Check evidence, Acronyms,
   Prune, Style sample, Steering), shows only once one of its steps is
   ticked.
 - A link can name a step that is not ticked. The step then shows,
@@ -168,11 +169,21 @@ What a step shows:
 - **Render** and **Reviewer copy**: the rendered files.
 - **Outline** and **Retrieval**: the outline beside a paper or a search
   ([Outline and retrieval](OUTLINE-AND-RETRIEVAL.md)).
+- **Tokens**: what the harness sessions spent on this draft, as `draft
+  tokens show --draft <draft> --by session` reports it
+  ([CLI.md](../CLI.md#-chitragupta-draft-tokens)). The step menu shows
+  the draft's total beside the step's name. The panel gives the total,
+  the sessions and harnesses, and the output tokens, then one row per
+  session: when it ended, its harness, model and skill, and its input,
+  output and total. A total marked `≥` is a lower bound: no end-of-turn
+  hook closed that session, so its last call or two are missing. No
+  money amounts are shown. A draft no skill has marked says so, and
+  names the command that records it.
 
 ## 📚 The Corpus screen
 
 The Corpus screen, `#/corpus/<view>`, gathers every corpus command
-under a menu of four groups:
+under a menu of five groups:
 
 | Group | View | What it is |
 | --- | --- | --- |
@@ -180,6 +191,7 @@ under a menu of four groups:
 | Papers | Search | the same table for a search, by field |
 | Papers | Usage | how the drafts used a paper, a topic or each other ([Where the drafts used a paper](EXPLORE.md#-where-the-drafts-used-a-paper)) |
 | Topics | Table, Graph, Path, Disagreements | the topic graph ([Explore the graph](EXPLORE.md)) |
+| Cost | Tokens | what the harness sessions spent, grouped by draft, skill, harness or session (below) |
 | Maintain | Sync | `corpus sync`, with its options as words; re-parse and remove stale ask first |
 | Maintain | Enrich | the enrichment stages, chosen by what each does |
 | Maintain | Discover | `corpus discover`: **Ask**, and **Write the overview** to a Markdown file |
@@ -205,6 +217,16 @@ to the reader, `#/paper/<citekey>`:
 
 The breadcrumb's Search, the ← Results button and `Esc` go back to the
 table as you left it.
+
+**Cost › Tokens**, `#/corpus/tokens`, runs `draft tokens show`. The
+menu shows the corpus-wide total beside it. The **Group by** buttons
+(Draft, Skill, Harness, Session) and the **Draft** list, which narrows
+the table to one draft, are kept in the address (`?by=&draft=`). Each
+row gives its sessions, input, output and total, with a bar for its
+share, and the last row adds them up. Under Draft, a draft's name opens
+its Tokens step, and sessions that never ran `tokens mark` are
+**unattributed**. The line above the table names the log and how many
+lines it holds.
 
 Old addresses still work: `#/corpus` opens Search, `#/topics` and
 `#/topics/graph` open Table and Graph, and `#/commands/doctor` opens
