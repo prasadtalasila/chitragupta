@@ -22,6 +22,9 @@ MEDIA = {
     ".md": TEXT,
     ".json": "application/json",
     ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".svg": "image/svg+xml",
     ".gz": "application/gzip",
 }
 
