@@ -785,27 +785,50 @@ chitragupta.draft dossier discover` reads all of them at once, so a
 question that spans drafts has one command. It writes nothing under any
 flag, takes no lock, and prints `--json` for the
 [`dossier-explorer`](https://github.com/prasadtalasila/chitragupta/blob/main/.claude/skills/dossier-explorer/SKILL.md)
-skill. Choose one view per call:
+skill. Filters combine, and a blank filter means all:
 
-| Ask | Flag | Rows |
+| Filter | Flag | Keeps |
 | --- | --- | --- |
-| Where is this paper used, and why was it kept or rejected? | `--paper KEY`, or `--title WORDS` when you have no key | one per draft, with its judgements and the sections that cite it |
-| What does this draft depend on? | `--draft PATH` | each key the draft judged or cites, with its verdicts |
-| Where do the drafts disagree? | `--contested` | each key kept somewhere and rejected somewhere, with both reasons |
-| How were a topic's papers used? | `--topic LABEL` | each member paper, with the drafts that kept or rejected it |
-| Which topics have papers no draft uses? | `--topics` | every topic label, with how many members are used (kept or cited), rejected and unused |
-| Something else | a text query | the dossier rows whose claim, reason, query or passage matches |
+| Paper | `--paper VALUE` (a citekey, or title words) or `--title WORDS` | the pairs of that paper |
+| Draft | `--draft PATH` (any part of the dossier path) | the pairs of that draft |
+| Topic | `--topic LABEL` | the pairs of the topic's member papers |
+| Verdict | `--verdict kept`, `rejected`, `cited` or `contested` | pairs a dossier kept, rejected, or a draft cites; `contested` keeps papers kept in one chosen pair and rejected in another |
+| Text | a text query | pairs with a dossier row whose claim, reason, query or passage matches |
+
+A pair is one paper in one draft. `--group-by` picks the rows:
+
+| `--group-by` | Rows | `view` |
+| --- | --- | --- |
+| `paper` | one per paper and draft, with its judgements and the sections that cite it | `paper` |
+| `draft` | each key a draft judged or cites, with its verdicts | `draft` |
+| `topic` | every topic label, with how many members are used (kept or cited), rejected and unused | `topics`, or `topic` (each member paper) under `--topic` |
+
+With no `--group-by`, a draft alone gives the draft rows, a topic alone
+the topic rows, a text query alone the matching dossier rows (`find`),
+and anything else the paper rows. `--contested` and `--topics` are
+shortcuts for `--verdict contested` and `--group-by topic`. A paper
+no dossier or draft mentions is refused as not found; filters that
+narrow a known paper, or all of them, to nothing give no rows, a zero
+`summary` and a note. `--title` cannot join `--paper`, and the shortcuts
+cannot join a conflicting `--verdict` or `--group-by`.
+
+The payload echoes the question as `filters` and `group_by`, and counts
+the whole answer in `summary` before any cut: `drafts`, `papers`,
+`kept`, `rejected`, `cited` (pairs) and `citations` (citing paragraphs).
+A judgement carries the `file` and `line` of its evidence block (or
+rejected row) in the dossier, and a citation carries the `line` of the
+citing paragraph's first line, which is not always the line holding the
+key.
 
 A key that left the corpus is shown with `in_ledger: false`, never
 dropped. A row's `path` is the draft file, and is `null` when that file is
 missing. What a dossier could not give (a block with no `claim:`, a
 dossier whose draft is gone) is listed under `gaps` and counted on a
 final `unparsed: N gaps` line; read it before trusting an answer.
-`--limit` bounds every view but `--topic` and `--topics`; `total` is the
+`--limit` bounds every layout but the topic ones; `total` is the
 number of rows before it, and `truncated` says when a list was cut, which
-the text output prints as `showing N of TOTAL`. The list views (`--draft`,
-`--contested`, `--topic` and a text query) clip each `claim`, `relevance`
-and `reason` to 240 characters, ending in `…`; `--paper` keeps the full
+the text output prints as `showing N of TOTAL`. The list layouts clip
+each `claim`, `relevance` and `reason` to 240 characters, ending in `…`; `--paper` keeps the full
 text, so ask for one paper to read its claims whole. The text output
 prints only the gaps of the drafts in its answer, then counts the rest;
 `--json` keeps every gap.

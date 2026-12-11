@@ -1,7 +1,7 @@
 # Usage panel: combined filters, answers in the panel, deep links
 
-Status: **planned, not built.** Written 2026-12-11 for issue #1455, to be
-built on branch `1455-usage-panel` (from `main` at 4e8f5a648).
+Status: **built, pending review and merge.** Written 2026-12-11 for issue
+#1455, built on branch `1455-usage-panel` (from `main` at 4e8f5a648).
 
 **Written for** whoever builds #1455. **Assumed:**
 [plans/1450-dossier-discover.md](1450-dossier-discover.md) and its 25
@@ -670,3 +670,23 @@ Rulings below.
 - **Names:** `build_dossier_discover`, `ask_of`, `choose`, `view_of`,
   `Summary`, `Filters`, `UsageAsk`, `askOf`, `backTo`, `focusOf`,
   `draftLink` are spelled the same in every task.
+
+## Rulings made during the build
+
+Numbered as the controller issued them during the build.
+
+- Ruling 4: The parser's bare arguments are checked early.
+- Ruling 5: The frontend fixtures were repaired in Task 2.
+- Ruling 6: `group_by` echoes the grouping asked for.
+- Ruling 7: `getAnswer` omits blank fields; the route refuses an empty `verdict` or
+   `group_by`.
+- Ruling 8: A null `path` keeps the dossier and review links and hides the draft
+   links.
+- Ruling 9: A text-only ask uses `FindLayout`.
+- Ruling 10: `not_found` shows the server's message.
+- Ruling 11: The topics layout gets a legend and **Open in Topics**; `dossierFile`
+    is narrowed.
+- Ruling 12: The review chip reads "Paper: <citekey> ✕", with no count.
+- Ruling 13: The key boundary treats `[\w:.-]` as key characters.
+- Ruling 15: No test covers a key inside a longer key, since any such string would
+    be an invented key.
