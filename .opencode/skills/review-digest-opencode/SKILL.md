@@ -362,6 +362,15 @@ argument fields, so those parts of steps 0, 4, 6 and 14 do not apply.
     python -m chitragupta.draft dossier stamp content/drafts/<topic>/<name>.md
     ```
 
+    Then record what this session spent on the draft:
+
+    ```bash
+    python -m chitragupta.draft tokens mark content/drafts/<topic>/<name>.md --skill review-digest
+    ```
+
+    Not done until it has run; it never fails the draft and prints a note
+    when no session is found.
+
     Present the digest's path, the unsupported fraction with the copied
     and own-words shares and the not-checkable share beside it, the
     per-class counts, the single-source paragraphs, the runs the aid

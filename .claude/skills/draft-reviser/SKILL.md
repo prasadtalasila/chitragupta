@@ -310,6 +310,15 @@ what the fingerprint is for):
 python -m chitragupta.draft dossier stamp content/drafts/<path>
 ```
 
+Then record what this session spent on the draft:
+
+```bash
+python -m chitragupta.draft tokens mark content/drafts/<path> --skill draft-reviser
+```
+
+Not done until it has run; it never fails the draft and prints a note
+when no session is found.
+
 Two things the genre decides, which a reviser looks up rather than
 assumes:
 

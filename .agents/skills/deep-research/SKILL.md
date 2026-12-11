@@ -405,6 +405,15 @@ asks. Done when the findings are shown.
 python -m chitragupta.draft dossier stamp content/drafts/deep-research-<slug>.md
 ```
 
+Then record what this session spent on the draft:
+
+```bash
+python -m chitragupta.draft tokens mark content/drafts/deep-research-<slug>.md --skill deep-research
+```
+
+Not done until it has run; it never fails the draft and prints a note
+when no session is found.
+
 Give the user: the headline finding, the single most important
 contradiction, the actionable insight, the overall grade, any unresolved
 peer-review concern, the citekey count, the saved path and the render

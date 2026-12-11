@@ -182,6 +182,15 @@ python -m chitragupta.draft diff content/drafts/<path> --format pdf
 Read `.claude/skills/draft-reviser/references/draft-diff.md` now and
 follow it.
 
+Then record what this session spent on the draft:
+
+```bash
+python -m chitragupta.draft tokens mark content/drafts/<path> --skill corpus-reviser
+```
+
+Not done until it has run; it never fails the draft and prints a note
+when no session is found.
+
 Done when the user has the report.
 
 ## Guardrails

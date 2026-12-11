@@ -324,6 +324,15 @@ unverified. For an aid that raised, quote its `refresh_errors` reason
 and which of step 5's two outcomes it had. The human accepts: nothing
 here merges, commits or renders.
 
+Then record what this session spent on the draft:
+
+```bash
+python -m chitragupta.draft tokens mark content/drafts/<path> --skill agenda-reviser
+```
+
+Not done until it has run; it never fails the draft and prints a note
+when no session is found.
+
 Done when the user has the diff and the report.
 
 ## Guardrails

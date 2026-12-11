@@ -308,6 +308,15 @@ it: it governs the sentences around every symbol and derivation.
     python -m chitragupta.draft dossier stamp content/drafts/<slug>.md
     ```
 
+    Then record what this session spent on the draft:
+
+    ```bash
+    python -m chitragupta.draft tokens mark content/drafts/<slug>.md --skill textbook-chapter-writer
+    ```
+
+    Not done until it has run; it never fails the draft and prints a note
+    when no session is found.
+
     Present as that section says, adding what the chapter assumes as
     prior knowledge, what it leaves out, and where a student goes next.
     Changes go through `draft-reviser-opencode`, and
