@@ -144,7 +144,7 @@ def test_settings_register_stop_hooks():
         == start.replace(
             "sys.argv=[str(h/'session_start_hook.py')]", "sys.argv=[str(h/'token_hook.py'),'codex']"
         )
-        + " >/dev/null 2>&1 || true"
+        + " || exit 0"
     )
 
 
@@ -212,7 +212,7 @@ def test_each_registered_launcher_reaches_the_hook(tmp_path, monkeypatch):
     }
 
 
-def test_the_codex_stop_launcher_never_fails_or_prints(tmp_path, monkeypatch):
+def test_the_codex_stop_launcher_always_exits_zero(tmp_path, monkeypatch):
     root = project(tmp_path / "p")
     shim = tmp_path / "bin"
     shim.mkdir()
@@ -229,7 +229,7 @@ def test_the_codex_stop_launcher_never_fails_or_prints(tmp_path, monkeypatch):
         env=hook_env(PATH=f"{shim}{os.pathsep}{os.environ['PATH']}"),
         check=False,
     )
-    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
+    assert (result.returncode, result.stdout) == (0, "")
 
 
 def test_session_start_vets_the_new_hook(monkeypatch):
