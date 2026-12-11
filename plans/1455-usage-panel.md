@@ -49,7 +49,8 @@ Rulings below.
 1. `--title`, `--contested` and `--topics` stay as working shortcuts;
    `--verdict` and `--group-by` are added; filters combine; a blank filter
    means all, cut by `--limit` with `total` reported.
-2. The issue's single MINOR bump, 9.10.0 to 9.11.0, lands on its one PR.
+2. The issue's single MINOR bump lands on its one PR: 9.12.0, since #1457
+   took 9.11.0 while this branch was built.
 3. Every row carries what a link needs: draft key, citing line(s), the
    dossier file of the judgement, and its line in that file.
 4. The Usage view becomes its own screen component, results in the
@@ -691,5 +692,5 @@ Numbered as the controller issued them during the build.
 - Ruling 12: The review chip reads "Paper: <citekey> ✕", with no count.
 - Ruling 13: The key boundary treats `[\w:.-]` as key characters.
 - Ruling 15: No test covers a key inside a longer key, since any such string
-  would
-    be an invented key.
+  would be an invented key.
+- Ruling 17: The version is 9.12.0, because #1457 took 9.11.0 on `main` first.
