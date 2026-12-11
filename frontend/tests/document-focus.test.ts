@@ -47,16 +47,16 @@ function serve(text = TEXT) {
   );
 }
 
-async function focused(focus: { line: number | null; key: string }, start: Mode = "read", name: string | null = null) {
+async function focused(focus: { line: number | null; key: string }, start: Mode = "read", name: string | null = null, draft = DRAFT) {
   const mode = ref<Mode>(start);
-  await mountWithApp({ setup: () => () => h(DraftDocument, { draft: DRAFT, name, mode: mode.value, focus, onMode: (next: Mode) => (mode.value = next) }) });
+  await mountWithApp({ setup: () => () => h(DraftDocument, { draft, name, mode: mode.value, focus, onMode: (next: Mode) => (mode.value = next) }) });
   useLayoutStore().setWidth(1440);
   observer.resize(document.querySelector("[data-document]")!.parentElement!, 1200);
   for (let round = 0; round < 3; round += 1) {
     await vi.dynamicImportSettled();
     await settle();
   }
-  await vi.waitFor(() => expect(document.querySelector("[data-read] h1")).not.toBeNull());
+  await vi.waitFor(() => expect(document.querySelector("[data-read] h1, [data-read] .cm-content")).not.toBeNull());
   await nextTick();
   await settle();
   return { mode };
@@ -71,8 +71,17 @@ function targeted(): string | undefined {
   return document.querySelector<HTMLElement>("[data-read] [data-target]")?.dataset.line;
 }
 
-function press(label: string): void {
-  document.querySelector<HTMLButtonElement>(`[data-citation-steps] button[aria-label^="${label}"]`)!.click();
+function press(label: string): HTMLButtonElement {
+  const button = document.querySelector<HTMLButtonElement>(`[data-citation-steps] button[aria-label^="${label}"]`)!;
+  button.focus();
+  button.click();
+  return button;
+}
+
+async function step(label: string): Promise<HTMLButtonElement> {
+  const button = press(label);
+  await nextTick();
+  return button;
 }
 
 describe("focusOf", () => {
@@ -96,18 +105,21 @@ describe("the draft document at a citation", () => {
     expect(document.querySelectorAll("[data-read] [data-marked]")).toHaveLength(4);
     expect(bar()).toBe("Citation 2 of 3 ▲ ▼");
     expect(targeted()).toBe("7");
-    press("Next");
-    await nextTick();
+    expect(document.activeElement).toBe(document.querySelector('[data-read] [data-target]'));
+    const next = await step("Next");
     expect(bar()).toBe("Citation 3 of 3 ▲ ▼");
     expect(targeted()).toBe("9");
-    expect(document.querySelector<HTMLButtonElement>('[aria-label^="Next"]')!.disabled).toBe(true);
-    press("Previous");
-    await nextTick();
-    press("Previous");
-    await nextTick();
+    expect(document.activeElement).toBe(next);
+    expect(document.querySelector('[aria-label^="Next"]')!.getAttribute("aria-disabled")).toBe("true");
+    await step("Next");
+    expect(bar()).toBe("Citation 3 of 3 ▲ ▼");
+    await step("Previous");
+    await step("Previous");
     expect(bar()).toBe("Citation 1 of 3 ▲ ▼");
     expect(targeted()).toBe("3");
-    expect(document.querySelector<HTMLButtonElement>('[aria-label^="Previous"]')!.disabled).toBe(true);
+    expect(document.querySelector('[aria-label^="Previous"]')!.getAttribute("aria-disabled")).toBe("true");
+    await step("Previous");
+    expect(bar()).toBe("Citation 1 of 3 ▲ ▼");
   });
 
   it("starts at the first citation without a line, and at the last past every one", async () => {
@@ -139,5 +151,27 @@ describe("the draft document at a citation", () => {
     expect(document.querySelector("[data-citation-steps]")).toBeNull();
     expect(document.querySelector("[data-not-cited]")).toBeNull();
     expect(targeted()).toBe("3");
+  });
+
+  it("starts a loose list's item at its list, and steps on to the next block", async () => {
+    serve(["# Twins", "", `First [@${SYNC}].`, "", "- item one", "", `- item two [@${SYNC}]`, "", `After [@${SYNC}].`].join("\n"));
+    await focused({ line: 7, key: SYNC });
+    expect(bar()).toBe("Citation 2 of 3 ▲ ▼");
+    expect(targeted()).toBe("7");
+    await step("Next");
+    expect(bar()).toBe("Citation 3 of 3 ▲ ▼");
+    expect(targeted()).toBe("9");
+  });
+
+  it("starts a TeX draft at the first citation at or after the paragraph's line, or at its last", async () => {
+    const tex = "content/drafts/dt-overview/trust-chapter.tex";
+    const text = `\\section{Trust}\nA twin\nholds \\citep{${SYNC}}.\n\nAgain \\citet{${SYNC}}.`;
+    serve(text);
+    await focused({ line: 2, key: SYNC }, "read", null, tex);
+    expect(bar()).toBe("Citation 1 of 2 ▲ ▼");
+    unmountAll();
+    serve(text);
+    await focused({ line: 9, key: SYNC }, "read", null, tex);
+    expect(bar()).toBe("Citation 2 of 2 ▲ ▼");
   });
 });

@@ -56,7 +56,7 @@ async function reviewAt(at: string) {
 }
 
 function chip(): HTMLButtonElement | undefined {
-  return [...document.querySelectorAll("button")].find((found) => found.textContent?.includes(`Only ${SYNC}`));
+  return [...document.querySelectorAll("button")].find((found) => found.textContent?.includes(`Paper: ${SYNC}`));
 }
 
 function visible(selector: string): string[] {
@@ -70,8 +70,8 @@ describe("the review page at a link from Usage", () => {
     expect(visible("li")).toEqual([`${SYNC}: no text`]);
     expect(visible("p")).toEqual([]);
     expect(visible("h1, h2, h3")).toEqual(["Claim support", "Summary", "Not scored"]);
-    expect(chip()?.getAttribute("aria-label")).toBe(`Only ${SYNC}: show every entry`);
-    expect(chip()?.textContent?.replace(/\s+/g, " ").trim()).toBe(`Only ${SYNC} ✕`);
+    expect(chip()?.getAttribute("aria-label")).toBe(`Paper: ${SYNC}, remove this filter`);
+    expect(chip()?.textContent?.replace(/\s+/g, " ").trim()).toBe(`Paper: ${SYNC} ✕`);
     expect(document.querySelector("[data-only-none]")).toBeNull();
     chip()!.click();
     await settle();

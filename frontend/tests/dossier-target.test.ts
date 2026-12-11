@@ -4,7 +4,7 @@ import AppShell from "@/shell/AppShell.vue";
 import { useLandingStore } from "@/stores/landing";
 
 import { withToken } from "./agent-server";
-import { answer, INTEROP, ledgerAnswer, SYNC } from "./corpus-data";
+import { answer, FACTORY, INTEROP, ledgerAnswer, SYNC } from "./corpus-data";
 import { dossierEntry, mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
 import { dossierList } from "./runs-data";
@@ -15,7 +15,7 @@ const AT = `/drafts/${KEY}/-/dossier`;
 const NAMES = ["evidence.md", "rejected.md", "retrieval.md"];
 const TEXTS: Record<string, string> = {
   "rejected.md": ["# Rejected", "", "| Citekey | Reason |", "| --- | --- |", `| ${INTEROP} | off topic |`, `| ${SYNC} | dated |`].join("\n"),
-  "retrieval.md": ["# Retrieval", "", "## Query: staleness", "", `- ${SYNC}b 0.8`, `- ${SYNC} 0.9`, "", `Again ${SYNC}.`].join("\n"),
+  "retrieval.md": ["# Retrieval", "", "## Query: staleness", "", `- ${FACTORY} 0.8`, `- ${SYNC} 0.9`, "", `Again ${SYNC}.`].join("\n"),
 };
 
 let observer: ReturnType<typeof stubResizeObserver>;

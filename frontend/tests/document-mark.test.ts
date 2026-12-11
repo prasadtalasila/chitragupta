@@ -6,11 +6,12 @@ import { h, ref } from "vue";
 
 import MarkdownRead from "@/document/MarkdownRead.vue";
 import { scrollViewTo } from "@/editor/codemirror";
+import { names } from "@/document/focus";
 import { citedLines } from "@/document/tex";
 import TexRead from "@/document/TexRead.vue";
 
 import { withToken } from "./agent-server";
-import { answer, ledgerAnswer, OVERVIEW, SYNC } from "./corpus-data";
+import { answer, FACTORY, ledgerAnswer, OVERVIEW, SYNC } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
 
@@ -60,6 +61,14 @@ function lineOf(root: HTMLElement, selector: string): string[] {
   return [...root.querySelectorAll<HTMLElement>(selector)].map((found) => found.dataset.line ?? found.closest<HTMLElement>("[data-line]")!.dataset.line!);
 }
 
+describe("names", () => {
+  it("finds the key with the punctuation around it, and only that key", () => {
+    for (const text of [`[@${SYNC}].`, `(@${SYNC}).`, `\`${SYNC}\`: no text`, `${SYNC}: a claim`, `${SYNC}, then`, `- ${SYNC}`, `ends ${SYNC}.`]) expect(names(text, SYNC)).toBe(true);
+    for (const text of [`[@${FACTORY}; @${OVERVIEW}].`, `${FACTORY}: ${OVERVIEW}.`, ""]) expect(names(text, SYNC)).toBe(false);
+    expect(names(`[@${FACTORY}; @${SYNC}]`, FACTORY)).toBe(true);
+  });
+});
+
 describe("MarkdownRead at a citekey", () => {
   it("marks every chip of the key and no other, and says the blocks that cite it", async () => {
     const { exposed, root } = await markdown({ marked: SYNC });
@@ -88,7 +97,7 @@ describe("MarkdownRead at a citekey", () => {
   });
 
   it("finds the first block naming the key without a line, the block before a line with none, and nothing when nothing names it", async () => {
-    const { exposed, root } = await markdown({}, `# Log\n\n- a query\n  - hit ${SYNC}b\n  - hit ${SYNC} (0.9)\n\nMore ${SYNC}.`);
+    const { exposed, root } = await markdown({}, `# Log\n\n- a query\n  - hit ${FACTORY}\n  - hit ${SYNC} (0.9)\n\nMore ${SYNC}.`);
     exposed.value!.target(null, SYNC);
     expect(root.querySelector("[data-target]")?.textContent).toBe(`hit ${SYNC} (0.9)`);
     exposed.value!.target(2, SYNC);
@@ -118,7 +127,7 @@ describe("MarkdownRead at a citekey", () => {
 
   it("counts a list item by its own text and leaves its lead paragraph to it", async () => {
     const matched = vi.fn();
-    const { root } = await markdown({ only: SYNC, onMatched: matched }, `# R\n\n- one ${SYNC}\n\n  said here\n- two\n- ${SYNC}x`);
+    const { root } = await markdown({ only: SYNC, onMatched: matched }, `# R\n\n- one ${SYNC}\n\n  said here\n- two\n- ${FACTORY}`);
     expect([...root.querySelectorAll<HTMLElement>("li")].map((found) => found.hidden)).toEqual([false, true, true]);
     expect([...root.querySelectorAll<HTMLElement>("li > p")].every((found) => !found.hidden)).toBe(true);
     expect(matched).toHaveBeenLastCalledWith(1);

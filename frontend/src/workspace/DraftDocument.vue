@@ -24,7 +24,7 @@ interface Scrolling {
   topLine(): number;
   scrollToLine(line: number): void;
 }
-type ReaderApi = Scrolling & { citedLines(key: string): number[]; target(line: number | null, key: string): void };
+type ReaderApi = Scrolling & { citedLines(key: string): number[]; target(line: number | null, key: string, moveFocus?: boolean): void };
 type EditorApi = Scrolling & { goto(line: number): void; drop(): Promise<void> };
 
 // `name`: one of the dossier's own files; none is the draft. `readOnly`: a file the pipeline writes, never edited.
@@ -77,14 +77,22 @@ const landed = watch(reader, async (found) => {
   const { line, key } = props.focus;
   if (props.name) return found.target(line, key);
   cited.value = found.citedLines(key);
-  const next = line === null ? 0 : cited.value.findIndex((candidate) => candidate >= line);
-  at.value = next === -1 ? cited.value.length - 1 : next;
+  at.value = startAt(cited.value, line);
   found.target(line ?? cited.value[0] ?? null, key);
 });
 
+// The link's line starts the citing paragraph: TeX's cited lines hold the \cite, at or after it; Markdown's are the
+// blocks' own lines, at or before it.
+function startAt(lines: number[], line: number | null): number {
+  if (line === null) return 0;
+  if (!tex.value) return Math.max(0, lines.findLastIndex((candidate) => candidate <= line));
+  const next = lines.findIndex((candidate) => candidate >= line);
+  return next === -1 ? lines.length - 1 : next;
+}
+
 function stepTo(index: number): void {
   at.value = index;
-  reader.value!.target(cited.value![index]!, props.focus!.key);
+  reader.value!.target(cited.value![index]!, props.focus!.key, false);
 }
 watch(
   () => props.mode,

@@ -18,9 +18,10 @@ function escaped(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// The exact key, never a longer key that starts with it.
+// The exact key, never part of a longer one: a BibTeX key may hold ":", "." and "-", which end it only when no key
+// character follows, as a sentence's full stop does.
 export function names(text: string, key: string): boolean {
-  return new RegExp(`(?<!\\w)${escaped(key)}(?!\\w)`).test(text);
+  return new RegExp(`(?<![\\w:.-])${escaped(key)}(?![\\w]|[:.-][\\w:.-])`).test(text);
 }
 
 function blocks(root: HTMLElement): HTMLElement[] {

@@ -135,8 +135,8 @@ function showList(): void {
         <pre v-else-if="path?.endsWith('.json')" class="font-mono text-xs whitespace-pre-wrap">{{ text }}</pre>
         <div v-else class="flex h-full min-h-0 flex-col gap-2">
           <div v-if="only" class="flex shrink-0 flex-wrap items-center gap-2 text-xs">
-            <button type="button" data-only-chip :aria-label="`Only ${only}: show every entry`" class="bg-muted/50 hover:bg-accent focus-visible:ring-ring rounded-full border px-2.5 py-0.5 font-mono outline-none focus-visible:ring-2" @click="showAll">
-              Only {{ only }} <span aria-hidden="true">✕</span>
+            <button type="button" data-only-chip :aria-label="`Paper: ${only}, remove this filter`" class="bg-muted/50 hover:bg-accent focus-visible:ring-ring rounded-full border px-2.5 py-0.5 font-mono outline-none focus-visible:ring-2" @click="showAll">
+              Paper: {{ only }} <span aria-hidden="true">✕</span>
             </button>
             <p v-if="matched === 0" data-only-none role="status" class="text-muted-foreground">No entry in this report names {{ only }}</p>
           </div>

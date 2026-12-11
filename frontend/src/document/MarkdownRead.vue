@@ -139,7 +139,7 @@ function decorate(): void {
 }
 watch([() => rendered.value.html, () => props.only], decorate, { flush: "post" });
 
-function target(line: number | null, key: string): void {
+function target(line: number | null, key: string, moveFocus = true): void {
   aimed.value = { line, key };
   const found = targetIn(root.value!, line, key);
   if (!found) return;
@@ -147,7 +147,7 @@ function target(line: number | null, key: string): void {
   blocks().forEach((candidate) => (candidate.tabIndex = candidate === block ? 0 : -1));
   if (found !== block) found.tabIndex = -1;
   root.value!.scrollTop += found.getBoundingClientRect().top - root.value!.getBoundingClientRect().top;
-  found.focus({ preventScroll: true });
+  if (moveFocus) found.focus({ preventScroll: true });
 }
 
 onMounted(() => {
