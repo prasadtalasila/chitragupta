@@ -41,7 +41,7 @@ def test_a_report_as_old_as_the_draft_is_current(isolated_config):
     found = _by_kind(draft)["support"]
     assert found["stale"] is False
     assert found["md"] is None
-    assert found["json"].endswith("dt/survey.support.json")
+    assert found["json"].replace("\\", "/").endswith("dt/survey.support.json")
 
 
 def test_the_newer_of_markdown_and_json_decides(isolated_config):

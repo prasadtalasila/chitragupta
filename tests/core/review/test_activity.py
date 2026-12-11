@@ -143,6 +143,7 @@ def test_a_draft_gone_from_disk_has_no_save_day(tmp_path):
     assert activity._saved_day(tmp_path / "gone.md") is None
 
 
+@pytest.mark.skipif(not hasattr(time, "tzset"), reason="time.tzset is POSIX-only")
 def test_the_save_day_is_the_local_day(ledger_con, monkeypatch):
     monkeypatch.setenv("TZ", "America/Los_Angeles")
     time.tzset()
