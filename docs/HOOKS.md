@@ -53,7 +53,7 @@ already answered:
 
 | | **Gate class** | **Advisory class** |
 | --- | --- | --- |
-| Members | `citation_gate_hook.py` | `session_start_hook.py`, `style_check_hook.py`, `code_standards_hook.py` |
+| Members | `citation_gate_hook.py` | `session_start_hook.py`, `style_check_hook.py`, `code_standards_hook.py`, `token_hook.py` |
 | What it protects | the citekey invariant | a recorded preference, or the operator's attention |
 | May emit a blocking decision | yes, the only one that may | never |
 | On its own internal failure | must be detectable | exit 0, say nothing |
@@ -122,6 +122,15 @@ hook directory git has not been pointed at runs nothing. That is why
 | `PostToolUse` | `Write\|Edit` | `style_check_hook.py` | advisory | built |
 | `PostToolUse` | `Write\|Edit` | `code_standards_hook.py` | advisory | built |
 | `SessionStart` | `startup\|clear` | `session_start_hook.py` | advisory | built |
+| `Stop` | -- | `token_hook.py` | advisory | built |
+
+**The token hook ends every turn on all three harnesses.** Codex runs
+`token_hook.py` as its own `Stop` hook, and OpenCode's
+`.opencode/plugins/chitragupta-tokens.js` runs it on `session.idle`. It
+appends the session's running token total to `content/tokens.jsonl` as a
+`checkpoint` line, the last model calls a skill's `draft tokens mark`
+cannot see. A `Stop` hook's output can carry a decision, so this one
+writes nothing to stdout or stderr and exits 0 whatever happens.
 
 **Separate entries on one matcher, not one dispatcher.** The
 `PostToolUse` hooks are separate processes with separate settings
@@ -211,7 +220,8 @@ with a rule about what may live in each.
     ├── session_start_hook.py   advisory class -- the preflight, never blocks
     ├── citation_gate_hook.py   gate class     -- may block
     ├── style_check_hook.py     advisory class -- never blocks
-    └── code_standards_hook.py  advisory class -- never blocks
+    ├── code_standards_hook.py  advisory class -- never blocks
+    └── token_hook.py           advisory class -- silent, records token use
 
 chitragupta/
 ├── draft.py                    `python -m chitragupta.draft <gate|style|...>`
@@ -512,7 +522,7 @@ coverage**, so it needs both halves:
 
 | | subprocess tests | module tests |
 | --- | --- | --- |
-| Files | `test_citation_gate_hook.py`, `test_session_start_hook.py`, `test_style_check_hook.py`, `test_code_standards_hook.py` | `test_hook_modules.py`, `test_code_standards_hook_modules.py` |
+| Files | `test_citation_gate_hook.py`, `test_session_start_hook.py`, `test_style_check_hook.py`, `test_code_standards_hook.py`, `test_token_hook.py` | `test_hook_modules.py`, `test_code_standards_hook_modules.py`, `test_token_hook.py` |
 | Run the hook as | the harness does | an imported module |
 | Prove | the stdin/stdout contract | every branch |
 | Contribute coverage | no | yes |
