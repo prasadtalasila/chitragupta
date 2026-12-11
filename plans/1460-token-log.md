@@ -7,9 +7,9 @@ Status: **planned.** Written 2026-12-11 for issue #1460, on branch
 comments (the subagent finding and the in-session collection table),
 [docs/TOKENS.md](../docs/TOKENS.md)'s "Measuring this without writing a
 survey", [docs/HOOKS.md](../docs/HOOKS.md)'s launcher contract.
-**Not covered here:** the webapp showing the log (a follow-up issue,
-filed in Task 3), pricing local models, and back-filling sessions that
-ran before this ships.
+**Not covered here:** the webapp's own agent runs marking a draft
+themselves (#1465), cost of any kind, pricing local models, and
+back-filling sessions that ran before this ships.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use
 > superpowers:subagent-driven-development (recommended) or
@@ -49,6 +49,18 @@ plumbing; the webapp's `ReadRoute`; one OpenCode plugin in JavaScript.
 3. The end-of-turn hooks ship in #1460, in the same PR.
 4. One branch, one PR, one MINOR bump (9.12.0, or the next MINOR if
    `main` has moved). Merge on green CI; ask before releasing.
+5. **The webapp screens ship in #1460** (decided 2026-12-11, version 3
+   of the wireframes): option A, a **Cost** group in the Draft
+   workspace's Steps column at the same level as Review and Backup, with
+   one item, **Tokens**, showing the draft's total and opening a
+   per-session panel; and option C, a **Cost** group in the Corpus left
+   panel beside Papers and Topics, with one item, **Tokens**, opening a
+   page with group-by pills (Draft, Skill, Harness, Session) and a draft
+   dropdown. **No money amounts are shown.** Wireframes:
+   <https://claude.ai/artifact/WKLoErdeoLBTfZa1KmqC8J>.
+6. **The CLI is feature compatible with the screens**: every number a
+   screen shows comes from `tokens show`'s payload, and `tokens show`'s
+   text mode prints it too.
 
 ## Rulings
 
@@ -122,14 +134,19 @@ plumbing; the webapp's `ReadRoute`; one OpenCode plugin in JavaScript.
    (`Row.always_denied`), so neither may be tier 3.
 9. **Webapp parity.** `show` gets `GET /api/draft/tokens/show` and a read
    case. `mark` has nothing for a person to click: `NO_ROUTE` kind
-   `POSTPONED` with the follow-up issue's number (the webapp's own agent
-   runs and a Tokens view).
+   `POSTPONED` with #1465 (the webapp's own agent runs).
 10. **Code lives in a new core package, `chitragupta/core/tokens/`**, one
     module per harness reader plus session detection, the log, and
     attribution, each well under 250 code lines. `core/init.py` sits at
     250 and is not touched: `init` already copies `.claude/`, `.codex/`
     and `.opencode/` file by file, so the hooks ship by being files in
     this repository.
+11. **What the screens need from `show`** (decision 6): a `summary` row
+    over every row shown (sessions, harnesses, input, output, total,
+    `lower_bound`), the log's `lines` count, and per-session `harness`,
+    `model`, `skills`, `ended`. `cost_usd` stays in the log line and the
+    payload but no screen or text table shows it. The screens list only
+    drafts the log names; a draft with no tokens recorded has no row.
 
 ## Global Constraints
 
@@ -447,6 +464,66 @@ plumbing; the webapp's `ReadRoute`; one OpenCode plugin in JavaScript.
       skill-bench run (owner decision 2).
 - [ ] **Step 3: Commit** `Have every writing and revising skill record its
       session's tokens against the draft`.
+
+### Task 4b: `tokens show` carries everything the screens show
+
+**Files:**
+
+- Modify: `chitragupta/core/tokens/_show.py`, the `show` schema file,
+  `chitragupta/cli/draft/tokens.py` (text render)
+- Test: `tests/core/tokens/test_show.py`, `tests/cli/draft/test_tokens_cli.py`
+
+**Interfaces:**
+
+- Produces: `ShowPayload` gains `summary: TokensRow` (key `"all"`, summed
+  over `rows` plus `unattributed`; `sessions` counts distinct sessions;
+  `lower_bound` if any part is) and `lines: int` (non-blank lines read);
+  `TokensRow` gains `harnesses: int` (distinct harnesses contributing).
+
+- [ ] **Step 1: Failing tests**: `test_summary_sums_rows_and_unattributed`,
+      `test_summary_counts_distinct_sessions_and_harnesses`,
+      `test_lines_counts_non_blank_lines`, and a CLI text test that the
+      table ends with an `all` row and prints `<n> lines`.
+- [ ] **Step 2: Implement**, regenerate the schema, run the tokens and
+      census tests, commit `Give tokens show the totals and counts the
+      webapp shows`.
+
+### Task 8: The Tokens screens
+
+**Files:**
+
+- Modify/Create under `frontend/src/`: the Draft workspace's Steps column
+  (a Cost group between Review and Backup with one item, Tokens, showing
+  the draft's total) and its panel; the Corpus screen's left panel (a
+  Cost group after Topics with one item, Tokens) and its page (group-by
+  pills Draft/Skill/Harness/Session, a draft dropdown, the table with its
+  All row and the log's line count); the router entries; a store/API call
+  to `GET /api/draft/tokens/show`; the generated API types if the SPA
+  uses them.
+- Test: vitest specs beside the existing screen specs; the Chrome e2e
+  smoke if the screens are in its tour.
+
+**Interfaces:**
+
+- Consumes: `GET /api/draft/tokens/show?draft=&by=` → Task 4/4b payload.
+
+- [ ] **Step 1: Failing vitest specs**: the Steps column shows a Cost
+      group after Review with one item, `Tokens`, and `≥ 3.64M` for a
+      lower-bound summary; its panel shows three tiles (total, sessions ·
+      harnesses, output with its share) and one row per session, and no
+      money amount; the Corpus left panel shows a Cost group after Topics
+      with one item, Tokens; each pill calls the route with its `by`, the
+      dropdown (filled from the `--by draft` rows) sets `draft`; a draft
+      row links to that draft's Cost › Tokens; an empty log shows an
+      empty state naming `tokens mark`.
+- [ ] **Step 2: Implement** with the existing shadcn-vue components and
+      layout of the neighbouring screens; the browser computes nothing the
+      payload does not carry (sums, shares and `≥` come from it; the
+      output share is `summary.output / summary.total`).
+- [ ] **Step 3: Run** the frontend tests and build, then a screenshot of
+      each screen against the sample project for the PR.
+- [ ] **Step 4: Commit** `Show token usage per draft and across the corpus
+      in the webapp`.
 
 ### Task 7: Docs, version, and a three-harness check
 
