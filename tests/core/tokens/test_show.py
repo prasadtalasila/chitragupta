@@ -129,6 +129,9 @@ def test_no_log_is_an_empty_answer(log):
     payload = _show.build_tokens_show(None, "draft")
     assert (payload["rows"], payload["unattributed"], payload["skipped_lines"]) == ([], None, 0)
     assert _show.render_show(payload) == "No token usage recorded.\n"
+    assert payload["lines"] == 0
+    assert payload["summary"]["total"] == 0
+    assert payload["summary"]["key"] == "all"
 
 
 def test_an_unknown_grouping_is_refused(log):
@@ -143,6 +146,8 @@ def test_text_is_a_table_with_a_lower_bound_mark_and_the_unattributed_line(log):
         "key | sessions | input | output | total",
         f"{A} | 1 | 1,490 | 10 | ≥ 1,500",
         "unattributed | 1 | 30 | 10 | 40",
+        "all | 2 | 1,520 | 20 | ≥ 1,540",
+        "2 lines in content/tokens.jsonl",
     ]
 
 
@@ -171,3 +176,49 @@ def test_interleaved_sessions_are_attributed_independently(log):
     totals = {key: row["total"] for key, row in _rows(payload).items()}
     assert totals == {A: 100, B: 360, "x/x.md": 10, "x/y.md": 30}
     assert payload["unattributed"] is None
+
+
+def test_summary_sums_rows_and_unattributed(log):
+    log(
+        _line(1, 100, "mark", A, "s-a", cost=0.5),
+        _line(2, 400, "mark", B, "s-b", cost=1.0),
+        _line(3, 40, session="s2"),
+    )
+    payload = _show.build_tokens_show(None, "draft")
+    summary = payload["summary"]
+    assert summary["key"] == "all"
+    assert (summary["input"], summary["output"], summary["total"]) == (420, 20, 440)
+    assert summary["lower_bound"] is True
+    assert summary["skills"] == ["s-a", "s-b"]
+    assert summary["cost_usd"] == 1.0
+    assert (summary["harness"], summary["model"], summary["ended"]) == (None, None, None)
+    assert summary["total"] == sum(r["total"] for r in payload["rows"]) + 40
+
+
+def test_summary_counts_distinct_sessions_and_harnesses(log):
+    log(
+        _line(1, 100, "mark", A, "s"),
+        _line(2, 400, "mark", B, "s"),
+        _line(3, 70, "mark", A, "s", session="s2", harness="codex"),
+    )
+    payload = _show.build_tokens_show(None, "draft")
+    assert (payload["summary"]["sessions"], payload["summary"]["harnesses"]) == (2, 2)
+    rows = _rows(payload)
+    assert (rows[A]["sessions"], rows[A]["harnesses"]) == (2, 2)
+    assert (rows[B]["sessions"], rows[B]["harnesses"]) == (1, 1)
+
+
+def test_summary_irregular_if_any_part_is(log):
+    log(_line(1, 100, "mark", A, "s"), _line(2, 50, "mark", B, "s"))
+    assert _show.build_tokens_show(None, "draft")["summary"]["irregular"] is True
+
+
+def test_lines_counts_non_blank_lines(log):
+    log(_line(1, 100, "mark", A, "s"), raw=["{not json\n", "\n", "  \n"])
+    payload = _show.build_tokens_show(None, "draft")
+    assert (payload["lines"], payload["skipped_lines"]) == (2, 1)
+
+
+def test_the_all_row_of_a_filtered_show_covers_only_that_draft(log):
+    log(_line(1, 100, "mark", A, "s-a"), _line(2, 400, "mark", B, "s-b"))
+    assert _show.build_tokens_show(B, "skill")["summary"]["total"] == 300

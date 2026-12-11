@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import results
+from chitragupta.core import config, results
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option
 from chitragupta.core.refusals import UsageRefused
@@ -24,6 +24,7 @@ SHOW = Invocation(
 class TokensRow(TypedDict):
     key: str
     sessions: int
+    harnesses: int
     input: int
     output: int
     total: int
@@ -40,6 +41,8 @@ class ShowPayload(Envelope, results.Noted):
     by: str
     rows: list[TokensRow]
     unattributed: TokensRow | None
+    summary: TokensRow
+    lines: int
     skipped_lines: int
 
 
@@ -58,6 +61,7 @@ def _row(key: str, chunks: list[Chunk], by: str) -> TokensRow:
     return TokensRow(
         key=key,
         sessions=len({(c.harness, c.session) for c in chunks}),
+        harnesses=len({c.harness for c in chunks}),
         input=spent_in,
         output=spent_out,
         total=spent_in + spent_out,
@@ -93,6 +97,8 @@ def build_tokens_show(draft: str | None, by: str) -> ShowPayload:
         by=by,
         rows=_ordered([_row(key, found, by) for key, found in groups.items()]),
         unattributed=_row("unattributed", lost, by) if lost else None,
+        summary=_row("all", chunks, "all"),
+        lines=len(entries) + skipped,
         skipped_lines=skipped,
     )
 
@@ -104,12 +110,24 @@ def _line(row: TokensRow) -> str:
     )
 
 
+def _log_name() -> str:
+    target = _log.path()
+    try:
+        return target.relative_to(config.PROJECT_ROOT).as_posix()
+    except ValueError:
+        return str(target)
+
+
 def render_show(payload: ShowPayload) -> str:
     rows = [*payload["rows"], *([payload["unattributed"]] if payload["unattributed"] else [])]
     if not rows:
         text = "No token usage recorded.\n"
     else:
-        text = "\n".join(["key | sessions | input | output | total", *map(_line, rows)]) + "\n"
+        table = [
+            "key | sessions | input | output | total",
+            *map(_line, [*rows, payload["summary"]]),
+        ]
+        text = "\n".join([*table, f"{payload['lines']:,} lines in {_log_name()}"]) + "\n"
     if payload["skipped_lines"]:
         text += f"{payload['skipped_lines']} unreadable log lines skipped.\n"
     return text

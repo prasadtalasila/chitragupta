@@ -33,6 +33,12 @@
         }
       ]
     },
+    "summary": {
+      "$ref": "#/$defs/TokensRow"
+    },
+    "lines": {
+      "type": "integer"
+    },
     "skipped_lines": {
       "type": "integer"
     },
@@ -50,6 +56,8 @@
     "by",
     "rows",
     "unattributed",
+    "summary",
+    "lines",
     "skipped_lines",
     "notes"
   ],
@@ -63,6 +71,9 @@
           "type": "string"
         },
         "sessions": {
+          "type": "integer"
+        },
+        "harnesses": {
           "type": "integer"
         },
         "input": {
@@ -130,6 +141,7 @@
       "required": [
         "key",
         "sessions",
+        "harnesses",
         "input",
         "output",
         "total",

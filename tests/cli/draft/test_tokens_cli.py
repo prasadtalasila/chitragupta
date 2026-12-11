@@ -108,7 +108,12 @@ def test_show_json_mode_prints_the_payload(logged, capsys):
 
 def test_show_text_mode_prints_the_table(logged, capsys):
     assert tokens_cli.main(["show"]) == 0
-    assert capsys.readouterr().out.splitlines()[1] == "x/y.md | 1 | 1 | 2 | ≥ 3"
+    assert capsys.readouterr().out.splitlines() == [
+        "key | sessions | input | output | total",
+        "x/y.md | 1 | 1 | 2 | ≥ 3",
+        "all | 1 | 1 | 2 | ≥ 3",
+        "1 lines in content/tokens.jsonl",
+    ]
 
 
 def test_show_with_no_log_prints_an_empty_answer(project, capsys):
