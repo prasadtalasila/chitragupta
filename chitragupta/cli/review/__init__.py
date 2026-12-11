@@ -20,7 +20,7 @@ import sys
 
 from chitragupta.core.corpus import ledger
 from chitragupta.core.progname import prog_for
-from chitragupta.cli.review._registry import AIDS
+from chitragupta.cli.review._registry import AIDS, VERBS
 from chitragupta.cli.help_format import ClickParser
 
 
@@ -35,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
         description=DESCRIPTION,
     )
     sub = parser.add_subparsers(dest="aid")
-    for name, (module, help_text) in AIDS.items():
+    for name, (module, help_text) in {**AIDS, **VERBS}.items():
         module.build_parser(sub.add_parser(name, help=help_text))
     return parser
 
@@ -54,7 +54,7 @@ def main(argv=None) -> int:
 
     with notices():
         try:
-            return AIDS[args.aid][0].run(args)
+            return {**AIDS, **VERBS}[args.aid][0].run(args)
         except ledger.NoLedger as exc:
             print(f"[error] {exc}", file=sys.stderr)
             return 1

@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from chitragupta.core.review import _units
+from chitragupta.core.review.activity import build_activity
 from chitragupta.core.review.agenda import build_agenda
 from chitragupta.core.review.citation_coverage import build_coverage
 from chitragupta.core.review.citation_provenance import build_provenance
@@ -49,6 +50,13 @@ def aid_draft(model: Draft) -> Path:
     return Path(draft(model))
 
 
+class Activity(Query):
+    since: Text | None = None
+    draft: Text | None = None
+    stale: bool = False
+    limit: Count | None = None
+
+
 class Overlap(Draft):
     citekey: Text
     n: Count | None = None
@@ -83,6 +91,12 @@ def _drafted(path: str, builder) -> ReadRoute:
 
 
 ROUTES = (
+    ReadRoute(
+        "/api/review/activity",
+        Activity,
+        build_activity,
+        lambda q: {"since": q.since, "draft": q.draft, "stale": q.stale, **given(limit=q.limit)},
+    ),
     _drafted("/api/review/provenance", build_provenance),
     ReadRoute(
         "/api/review/verbatim/overlap",

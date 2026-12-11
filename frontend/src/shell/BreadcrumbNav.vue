@@ -77,9 +77,14 @@ function bookCrumbs(): Crumb[] {
 
 const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, drafts: draftCrumbs, dossier: () => viewCrumbs("Dossier"), reviews: () => viewCrumbs("Reviews"), book: bookCrumbs };
 
-const crumbs = computed(
-  () => props.trail ?? BUILT[String(route.name)]?.() ?? (route.meta.screen === "corpus" ? corpusCrumbs() : null) ?? SCREEN_CRUMBS[String(route.name)] ?? [],
-);
+const built = computed(() => BUILT[String(route.name)]?.() ?? (route.meta.screen === "corpus" ? corpusCrumbs() : null) ?? SCREEN_CRUMBS[String(route.name)] ?? []);
+
+// The place switcher names Home and Corpus, so a screen's trail starts after them.
+const crumbs = computed(() => {
+  if (props.trail) return props.trail;
+  const trail = built.value[0]?.label === "Home" ? built.value.slice(1) : built.value;
+  return trail[0] === CORPUS ? trail.slice(1) : trail;
+});
 </script>
 
 <template>

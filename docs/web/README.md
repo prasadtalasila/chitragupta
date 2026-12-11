@@ -49,8 +49,12 @@ showing a gate run, the Agent pane on the right and the status bar at
 the bottom](../images/web/draft-read-desktop.png)
 
 - **The top bar**: the name, which goes Home, and the version (the
-  project folder's name is in the name's tooltip); the breadcrumb, whose
-  every crumb but the last is a link; the search box (`Ctrl+K`), which
+  project folder's name is in the name's tooltip); the place switcher,
+  **Home | Corpus | Activity**, with the current place filled (below
+  1200px it is one button naming the place, which opens the three);
+  Activity carries how many drafts have a review older than the draft;
+  then the breadcrumb within the place, whose every crumb but the last is
+  a link; the search box (`Ctrl+K`), which
   marks the words in the open paper and in the conversation and offers
   citekeys, authors and titles as you type; Help (`F1`), the shortcut
   list (`Ctrl+/`), the theme and the menu.

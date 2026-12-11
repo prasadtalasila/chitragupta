@@ -4,7 +4,7 @@ import typing
 from chitragupta.cli import corpus, draft
 from chitragupta.cli import main as front
 from chitragupta.cli.param_spec import _parser, leaves
-from chitragupta.cli.review._registry import AIDS
+from chitragupta.cli.review._registry import AIDS, VERBS
 
 DROPPED_LAYERS = ("corpus", "draft", "review")
 
@@ -14,7 +14,7 @@ def verb_module(path):
     if layer == "draft":
         return draft.VERBS[rest[0]][0]
     if layer == "review":
-        return AIDS[rest[0]][0]
+        return {**AIDS, **VERBS}[rest[0]][0]
     if layer == "corpus":
         return importlib.import_module(corpus.VERBS[rest[0]][0])
     if layer == "figure":

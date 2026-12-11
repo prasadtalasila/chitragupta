@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FAILING_TITLE, PASSING_TITLE } from "./draft-dom";
 import { unmountAll, stubResizeObserver } from "./helpers";
-import { DRIFT, driftAnswer, LIST } from "./landing-data";
+import { DRIFT, driftAnswer, INDEX, LIST } from "./landing-data";
 import { landingAt, settle, stubLanding, tab, treeItem } from "./landing-dom";
 
 let observer: ReturnType<typeof stubResizeObserver>;
@@ -71,6 +71,16 @@ describe("Continue as one tree at 1440px", () => {
     expect([...folders.querySelectorAll("li")].map((row) => [...row.children].map((part) => part.textContent?.trim()).join(" "))).toEqual(["gone (draft missing) 1 missing citekey"]);
   });
 
+  it("marks a draft's reviews stale, or current when none is older than the draft", async () => {
+    await landingAt(observer, 1440);
+    expect(texts(PASSING_TITLE)).toContain("2 stale");
+    const calm = { drafts: INDEX.drafts.map((found) => ({ ...found, stale: 0 })) };
+    unmountAll();
+    await landingAt(observer, 1440, { index: calm });
+    expect(texts(PASSING_TITLE)).toContain("current");
+    expect(texts(FAILING_TITLE)).not.toContain("current");
+  });
+
   it("keeps the tree with chips but no counts when the review index fails, and no drift mark while drift is unknown", async () => {
     await landingAt(observer, 1440, { index: 500, drift: "never" });
     expect(chip(PASSING_TITLE, "Reviews").textContent?.trim()).toBe("Reviews");
@@ -80,6 +90,10 @@ describe("Continue as one tree at 1440px", () => {
     expect(document.querySelector("details[data-folders-without-draft]")).toBeNull();
   });
 });
+
+function texts(title: string): string[] {
+  return [...treeItem(title).querySelectorAll("[data-stale-mark]")].map((mark) => mark.textContent?.trim() ?? "");
+}
 
 describe("the drift note under the tree", () => {
   it.each([
@@ -108,7 +122,7 @@ describe("Continue at 900 to 1199px", () => {
     expect([...menu.querySelectorAll("a")].map((link) => [link.textContent?.replace(/\s+/g, " ").trim(), link.getAttribute("href")])).toEqual([
       ["Open the draft", `#/drafts/${PASSING_KEY}`],
       ["Open the dossier", `#/drafts/${PASSING_KEY}/-/dossier`],
-      ["Open reviews 5", `#/drafts/${PASSING_KEY}/-/reviews`],
+      ["Open reviews 5 · 2 stale", `#/drafts/${PASSING_KEY}/-/reviews`],
     ]);
     expect(document.querySelector('[role="dialog"] h2')?.textContent ?? "").not.toContain("Open ");
   });
@@ -168,7 +182,7 @@ describe("Continue below 900px", () => {
     await settle();
     const sheet = document.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(sheet.textContent).toContain(PASSING_TITLE);
-    expect([...sheet.querySelectorAll("a")].map((link) => link.textContent?.replace(/\s+/g, " ").trim())).toEqual(["Open the draft", "Open the dossier", "Open reviews 5"]);
+    expect([...sheet.querySelectorAll("a")].map((link) => link.textContent?.replace(/\s+/g, " ").trim())).toEqual(["Open the draft", "Open the dossier", "Open reviews 5 · 2 stale"]);
     expect([...sheet.querySelectorAll("a")].every((link) => link.classList.contains("min-h-11"))).toBe(true);
     [...sheet.querySelectorAll("a")][0]!.click();
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/drafts/${PASSING_KEY}`));

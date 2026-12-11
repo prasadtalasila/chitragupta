@@ -145,11 +145,11 @@ describe("the dossier page at 1440px", () => {
     expect(router.currentRoute.value.path).toBe(`${AT}/evidence.md`);
   });
 
-  it("reads Home ▸ genre ▸ title ▸ Dossier, the title linking to the draft", async () => {
+  it("reads genre ▸ title ▸ Dossier, the title linking to the draft", async () => {
     await dossierAt();
     const items = [...document.querySelectorAll('nav[aria-label="Breadcrumb"] li')];
-    expect(items.map((item) => item.textContent?.replace("▸", "").trim())).toEqual(["Home", "Survey", "A survey of twins", "Dossier"]);
-    expect(items.map((item) => item.querySelector("a")?.getAttribute("href") ?? null)).toEqual(["#/", "#/?genre=survey", `#/drafts/${KEY}`, null]);
+    expect(items.map((item) => item.textContent?.replace("▸", "").trim())).toEqual(["Survey", "A survey of twins", "Dossier"]);
+    expect(items.map((item) => item.querySelector("a")?.getAttribute("href") ?? null)).toEqual(["#/?genre=survey", `#/drafts/${KEY}`, null]);
   });
 
   it("says why the files would not list", async () => {

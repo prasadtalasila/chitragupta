@@ -7,6 +7,7 @@
 from chitragupta.core import review
 from chitragupta.cli.command_help import verbs
 from chitragupta.cli.review import (
+    activity,
     agenda,
     coverage,
     digest,
@@ -39,6 +40,10 @@ AIDS = {
         "digest": digest,
     }.items()
 }
+
+# Verbs beside the aids: they file no report, so they have no suffix in
+# review.AIDS and the drift check below leaves them out.
+VERBS = {"activity": (activity, verbs("review")["activity"])}
 
 # A raise, not an assert, which `python -O` strips: this alone stops a
 # report being filed under a name the layer cannot find.

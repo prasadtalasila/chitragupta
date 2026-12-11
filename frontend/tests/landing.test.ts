@@ -37,15 +37,10 @@ describe("the landing at 1440px", () => {
     expectNoNumberedReference();
   });
 
-  it("offers Topics under the Continue list, opening the corpus screen's topics table, and no Commands", async () => {
-    const { router } = await landing();
-    const topics = document.querySelector<HTMLAnchorElement>("[data-topics-link]")!;
-    expect(topics.closest('[aria-labelledby="continue-title"]')).not.toBeNull();
+  it("offers no Topics link under the Continue list, which the place switcher's Corpus reaches, and no Commands", async () => {
+    await landing();
+    expect(document.querySelector("[data-topics-link]")).toBeNull();
     expect(document.querySelector("[data-all-commands]")).toBeNull();
-    topics.click();
-    await vi.dynamicImportSettled();
-    await settle();
-    expect(router.currentRoute.value.path).toBe("/corpus/topics/table");
   });
 
   it("opens a book from its row", async () => {

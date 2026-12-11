@@ -1,0 +1,341 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/activity",
+  "title": "ReviewActivityPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "review activity",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "view": {
+      "const": "activity",
+      "type": "string"
+    },
+    "filters": {
+      "$ref": "#/$defs/ActivityFilters"
+    },
+    "total": {
+      "type": "integer"
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "summary": {
+      "$ref": "#/$defs/ActivitySummary"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ActivityRow"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "view",
+    "filters",
+    "total",
+    "truncated",
+    "summary",
+    "rows",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "ActivityFilters": {
+      "title": "ActivityFilters",
+      "type": "object",
+      "properties": {
+        "since": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stale": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "since",
+        "draft",
+        "stale"
+      ],
+      "additionalProperties": false
+    },
+    "ActivityRow": {
+      "title": "ActivityRow",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "dossier": {
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "genre": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_change": {
+          "$ref": "#/$defs/LastChange"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "step_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "step_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gate": {
+          "anyOf": [
+            {
+              "enum": [
+                "pass",
+                "fail"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gate_failures": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gate_problem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "open_items": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agenda_stale": {
+          "type": "boolean"
+        },
+        "reports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReportFile"
+          }
+        },
+        "stale_reports": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "draft",
+        "dossier",
+        "title",
+        "genre",
+        "last_change",
+        "step",
+        "step_label",
+        "step_reason",
+        "gate",
+        "gate_failures",
+        "gate_problem",
+        "open_items",
+        "agenda_stale",
+        "reports",
+        "stale_reports"
+      ],
+      "additionalProperties": false
+    },
+    "ActivitySummary": {
+      "title": "ActivitySummary",
+      "type": "object",
+      "properties": {
+        "shown": {
+          "type": "integer"
+        },
+        "with_stale": {
+          "type": "integer"
+        },
+        "gate_failing": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "shown",
+        "with_stale",
+        "gate_failing"
+      ],
+      "additionalProperties": false
+    },
+    "LastChange": {
+      "title": "LastChange",
+      "type": "object",
+      "properties": {
+        "date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "anyOf": [
+            {
+              "enum": [
+                "revisions",
+                "file"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "date",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "ReportFile": {
+      "title": "ReportFile",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "md": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "json": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "modified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stale": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "md",
+        "json",
+        "modified",
+        "stale"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

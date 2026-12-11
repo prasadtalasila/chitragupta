@@ -156,6 +156,21 @@ BOOK_CASES = (
 )
 
 REVIEW_CASES = (
+    _get(108, "/api/review/activity", {}, "review", "activity"),
+    _get(108, "/api/review/activity", {"stale": "true"}, "review", "activity", "--stale"),
+    _get(
+        108,
+        "/api/review/activity",
+        {"since": "2026-01-01", "draft": "overview", "limit": "1"},
+        "review",
+        "activity",
+        "--since",
+        "2026-01-01",
+        "--draft",
+        "overview",
+        "--limit",
+        "1",
+    ),
     _get(69, SYNTHESIS, {"draft": SURVEY}, "review", "synthesis", SURVEY),
     _get(
         69,

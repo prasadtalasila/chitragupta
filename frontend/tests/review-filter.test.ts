@@ -27,7 +27,7 @@ beforeEach(() => {
     vi.fn((path: string) => {
       if (path.startsWith("/api/draft/dossier/list")) return answer({ ...dossierList([KEY]), dossiers: [dossierEntry(KEY, { title: "A survey of twins", genre: "survey" })] });
       if (path.startsWith("/api/review/files?")) {
-        return answer({ draft: DRAFT, folder: FOLDER, reports: KINDS.map((kind) => ({ kind, md: `${FOLDER}/survey.${kind}.md`, json: `${FOLDER}/survey.${kind}.json`, modified: "2026-12-01T00:00:00Z" })) });
+        return answer({ draft: DRAFT, folder: FOLDER, reports: KINDS.map((kind) => ({ kind, md: `${FOLDER}/survey.${kind}.md`, json: `${FOLDER}/survey.${kind}.json`, modified: "2026-12-01T00:00:00Z", stale: false })) });
       }
       if (path.startsWith("/api/output?")) {
         const wanted = new URL(path, "http://x").searchParams.get("path")!;

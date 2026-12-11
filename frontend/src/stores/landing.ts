@@ -9,6 +9,9 @@ import { loadProblem } from "@/api/problems";
 
 import type { Region } from "./status";
 
+// One review-index read at a time per store: Continue, the place switcher and Activity all ask.
+const reviewsRead = new WeakMap<object, Promise<void>>();
+
 // The Continue list's dossier list, in the core's order.
 export const useLandingStore = defineStore("landing", {
   state: () => ({
@@ -17,11 +20,13 @@ export const useLandingStore = defineStore("landing", {
     state: "idle" as Region,
     problem: null as string | null,
     listed: "idle" as "idle" | "loading" | "ready" | "failed",
-    // Each draft's count of review reports; null until the index answers, and when it does not.
-    reviews: null as Record<string, number> | null,
+    // Each draft's count of review reports, and of those older than the draft; null until the index answers, and when it does not.
+    reviews: null as Record<string, { reports: number; stale: number }> | null,
   }),
   getters: {
     drafts: (state): DossierEntry[] => state.dossiers.filter((entry) => entry.draft !== null),
+    // How many drafts have a review report older than the draft: the Activity place's badge.
+    staleDrafts: (state): number | null => (state.reviews === null ? null : Object.values(state.reviews).filter((found) => found.stale > 0).length),
   },
   actions: {
     // The dossier list alone, which the draft links and the draft screen read; Continue's load fills it too.
@@ -55,12 +60,20 @@ export const useLandingStore = defineStore("landing", {
       await this.list();
       return find(this.dossiers);
     },
-    async loadReviews(): Promise<void> {
-      try {
-        this.reviews = Object.fromEntries((await getReviewIndex()).drafts.map((found) => [found.draft, found.reports]));
-      } catch {
-        this.reviews = null;
-      }
+    loadReviews(): Promise<void> {
+      const running = reviewsRead.get(this);
+      if (running) return running;
+      const read = (async () => {
+        try {
+          this.reviews = Object.fromEntries((await getReviewIndex()).drafts.map((found) => [found.draft, { reports: found.reports, stale: found.stale }]));
+        } catch {
+          this.reviews = null;
+        } finally {
+          reviewsRead.delete(this);
+        }
+      })();
+      reviewsRead.set(this, read);
+      return read;
     },
     async load(): Promise<void> {
       this.$patch({ state: "loading", problem: null });

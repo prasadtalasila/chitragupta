@@ -46,6 +46,7 @@ PATHLESS = {
     "/api/corpus/topics",
     "/api/corpus/discover",
     "/api/draft/dossier/discover",
+    "/api/review/activity",
     "/api/doctor",
     "/api/draft/style-notes/show",
 }
@@ -388,7 +389,11 @@ def test_a_path_outside_the_project_is_403_before_the_core(client, root):
     }
 
 
-REVIEW_DRAFT_ROUTES = [r for r in review_reads.ROUTES if "draft" in r.query.model_fields]
+REVIEW_DRAFT_ROUTES = [
+    r
+    for r in review_reads.ROUTES
+    if "draft" in r.query.model_fields and r.path != "/api/review/activity"
+]
 SAMPLE = {"draft": "content/drafts/a.md", "baseline": "b.json", "citekey": "k", "queries": ("q",)}
 
 

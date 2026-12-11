@@ -231,13 +231,8 @@ describe("the Topics views on a phone", () => {
 });
 
 describe("the ways to the Topics views", () => {
-  it("are a link on the landing and the corpus menu's Topics group", async () => {
+  it("are the corpus menu's Topics group", async () => {
     topicsServer();
-    await mountWithApp(AppShell, {}, "/");
-    resize(1440);
-    await settled();
-    expect(document.querySelector("[data-topics-link]")?.getAttribute("href")).toBe("#/corpus/topics/table");
-    unmountAll();
     await mountWithApp(AppShell, {}, "/corpus");
     resize(1440);
     await settled();

@@ -1,6 +1,8 @@
+import os
+
 import pytest
 
-from chitragupta.webapp._routes import review_files
+from chitragupta.core.review._report_files import KINDS
 from tests.webapp.authored import HEADERS, SURVEY, TUTORIAL, UNIT_DRAFT
 
 REVIEW = "content/review/dt-overview"
@@ -19,7 +21,7 @@ def _reports(client, draft=SURVEY):
 def test_a_drafts_reports_are_its_files_on_disk_in_the_kinds_order(project, client):
     found = _reports(client)
     assert (found["draft"], found["folder"]) == (SURVEY, REVIEW)
-    assert [report["kind"] for report in found["reports"]] == list(review_files.KINDS)
+    assert [report["kind"] for report in found["reports"]] == list(KINDS)
     for report in found["reports"]:
         assert report["md"] == f"{REVIEW}/survey.{report['kind']}.md"
         assert report["json"] == f"{REVIEW}/survey.{report['kind']}.json"
@@ -31,7 +33,13 @@ def test_a_kind_never_run_has_no_paths(project, client):
     for suffix in (".md", ".json"):
         (project / REVIEW / f"survey.quotation{suffix}").unlink()
     quotation = _reports(client)["reports"][-1]
-    assert quotation == {"kind": "quotation", "md": None, "json": None, "modified": None}
+    assert quotation == {
+        "kind": "quotation",
+        "md": None,
+        "json": None,
+        "modified": None,
+        "stale": False,
+    }
 
 
 def test_a_report_with_only_its_markdown_names_no_json(project, client):
@@ -47,12 +55,12 @@ def test_another_kind_on_disk_follows_alphabetically_and_other_drafts_files_do_n
     (project / REVIEW / "survey-two.agenda.md").write_text("x", encoding="utf-8")
     (project / REVIEW / "survey.notes.txt").write_text("x", encoding="utf-8")
     kinds = [report["kind"] for report in _reports(client)["reports"]]
-    assert kinds == [*review_files.KINDS, "beta", "zeta"]
+    assert kinds == [*KINDS, "beta", "zeta"]
 
 
 def test_a_draft_with_no_review_folder_has_every_kind_not_run(project, client):
     found = _reports(client, UNIT_DRAFT)
-    assert [report["kind"] for report in found["reports"]] == list(review_files.KINDS)
+    assert [report["kind"] for report in found["reports"]] == list(KINDS)
     assert all(report["md"] is None and report["json"] is None for report in found["reports"])
 
 
@@ -80,6 +88,19 @@ def test_the_index_counts_each_listed_drafts_reports(project, client):
     assert UNIT_DRAFT not in counts
 
 
+def test_the_index_counts_reports_older_than_the_draft_as_stale(project, client):
+    survey = project / SURVEY
+    stamp = survey.stat().st_mtime_ns
+    for suffix in (".md", ".json"):
+        report = project / REVIEW / f"survey.support{suffix}"
+        os.utime(report, ns=(stamp - 10**9, stamp - 10**9))
+    answer = client.get("/api/review/index", headers=HEADERS)
+    stale = {entry["draft"]: entry["stale"] for entry in answer.json()["drafts"]}
+    assert stale[SURVEY] == 1
+    support = next(r for r in _reports(client)["reports"] if r["kind"] == "support")
+    assert support["stale"] is True
+
+
 def test_the_index_takes_no_parameter(project, client):
     assert client.get("/api/review/index", params={"x": "1"}, headers=HEADERS).status_code == 422
 
@@ -90,4 +111,4 @@ def test_a_draft_named_with_brackets_finds_its_own_other_kinds(project, client):
     (project / REVIEW / "a[1].zeta.md").write_text("z", encoding="utf-8")
     (project / REVIEW / "a1.yolo.md").write_text("y", encoding="utf-8")
     kinds = [report["kind"] for report in _reports(client, draft)["reports"]]
-    assert kinds == [*review_files.KINDS, "zeta"]
+    assert kinds == [*KINDS, "zeta"]
