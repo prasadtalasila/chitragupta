@@ -1,5 +1,3 @@
-import shutil
-
 import pytest
 
 from chitragupta.core.corpus import ledger
@@ -62,13 +60,24 @@ def test_contested_within_a_draft_filter(project):
     assert shortcut == build_dossier_discover(verdict="contested")["rows"]
 
 
+def _drop_kept(evidence, key):
+    blocks = evidence.read_text(encoding="utf-8").split("\n## ")
+    evidence.write_text(
+        "\n## ".join(b for b in blocks if not b.startswith(f"`{key}`")), encoding="utf-8"
+    )
+
+
 def test_contested_across_drafts_first(project):
+    survey = project / "dt-overview" / "survey"
     trust = project / "dt-overview" / "trust-chapter"
-    shutil.copy(project / "dt-overview" / "survey" / "rejected.md", trust / "rejected.md")
+    _drop_kept(trust / "evidence.md", ANOMALY)
+    rejected = survey / "rejected.md"
+    head = rejected.read_text(encoding="utf-8")
+    (trust / "rejected.md").write_text(head, encoding="utf-8")
+    row = f"| `{ANOMALY}` | anomaly detection | covered elsewhere |\n"
+    rejected.write_text(head + row, encoding="utf-8")
     rows = build_dossier_discover(contested=True)["rows"]
-    flags = [r["across_drafts"] for r in rows]
-    assert True in flags
-    assert flags == sorted(flags, reverse=True)
+    assert [(r["citekey"], r["across_drafts"]) for r in rows] == [(INTEROP, True), (ANOMALY, False)]
 
 
 def test_contested_orders_within_one_draft_by_citekey(project):
@@ -176,6 +185,37 @@ def test_narrowed_to_nothing_is_empty(project):
     assert got["rows"] == []
     assert got["summary"] == ZERO
     assert got["notes"]
+
+
+@pytest.mark.parametrize(
+    ("asked", "same"),
+    [
+        ({"verdict": ""}, {}),
+        ({"group_by": ""}, {}),
+        ({"contested": True, "verdict": ""}, {"contested": True}),
+    ],
+)
+def test_blank_verdict_or_grouping_means_all(project, asked, same):
+    got = build_dossier_discover(**asked)
+    assert got["rows"] == build_dossier_discover(**same)["rows"]
+    assert got["view"] == build_dossier_discover(**same)["view"]
+
+
+@pytest.mark.parametrize(
+    ("asked", "view", "group_by"),
+    [
+        ({"verdict": "contested", "group_by": "draft"}, "contested", "draft"),
+        ({"verdict": "contested", "group_by": "paper"}, "contested", "paper"),
+        ({"contested": True}, "contested", "paper"),
+        ({"query": "staleness"}, "find", "paper"),
+        ({"query": "staleness", "group_by": "draft"}, "draft", "draft"),
+        ({"topics": True}, "topics", "topic"),
+    ],
+)
+def test_group_by_echoes_the_grouping_asked(project, asked, view, group_by):
+    got = build_dossier_discover(**asked)
+    assert got["view"] == view
+    assert got["group_by"] == got["filters"]["group_by"] == group_by
 
 
 def test_summary_counts_before_the_cut(project):

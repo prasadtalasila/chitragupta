@@ -132,6 +132,7 @@ def ask_of(
     contested: bool,
     topics: bool,
 ) -> Ask:
+    verdict, group_by = verdict or None, group_by or None
     _refuse_conflicts(
         paper=paper,
         title=title,
@@ -174,8 +175,8 @@ def given_of(ask: Ask) -> dict[str, bool]:
     }
 
 
-def group_of(view: str) -> str:
-    return _GROUP_OF_VIEW.get(view, view)
+def group_of(ask: Ask, view: str) -> str:
+    return ask.group_by or _GROUP_OF_VIEW.get(view, view)
 
 
 def filters_of(ask: Ask, title: str | None, view: str) -> Filters:
@@ -186,7 +187,7 @@ def filters_of(ask: Ask, title: str | None, view: str) -> Filters:
         "topic": ask.topic,
         "verdict": ask.verdict,
         "query": ask.query,
-        "group_by": group_of(view),
+        "group_by": group_of(ask, view),
     }
 
 

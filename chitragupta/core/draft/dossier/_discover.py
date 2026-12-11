@@ -126,7 +126,7 @@ def build_dossier_discover(
         topics=topics,
     )
     view = view_of(ask, given_of(ask))
-    echo = {"view": view, "group_by": group_of(view), "filters": filters_of(ask, title, view)}
+    echo = {"view": view, "group_by": group_of(ask, view), "filters": filters_of(ask, title, view)}
     if not collected.drafts and view not in ("topic", "topics"):
         events.note("No dossiers found, so there is nothing to search.")
         return DossierDiscoverPayload(**echo, summary=ZERO, rows=[], gaps=[], drafts_read=0)
