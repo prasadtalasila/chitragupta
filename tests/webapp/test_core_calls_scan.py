@@ -29,7 +29,7 @@ DOSSIER_SAVED = (
     "inside _list, _read or _save, which the dossier-file routes run only on the executor"
 )
 REVIEW_FILES = "inside _files or _index, which the review-file routes run only on the executor"
-RENDER_FILES = "inside _files, which the rendered-files route runs only on the executor"
+RENDER_FILES = "inside _files or _markdown, which the rendered routes run only on the executor"
 VERBS = "reads which verb a builder is registered under, in memory, and no project file"
 
 REGISTER = {
@@ -97,6 +97,7 @@ REGISTER = {
     ("_routes/review_files.py", "chitragupta.core.review._paths.report_dir"): REVIEW_FILES,
     ("_routes/render_files.py", "chitragupta.core.config.mirrored_dir"): RENDER_FILES,
     ("_routes/render_files.py", "chitragupta.core.draft.dossier.draft_relpath"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.draft.rendered_markdown.with_math"): RENDER_FILES,
     (
         "_routes/picks.py",
         "chitragupta.core.draft.dossier._pick_command.build_dossier_pick",

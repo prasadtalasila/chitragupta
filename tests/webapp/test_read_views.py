@@ -32,6 +32,7 @@ NO_VIEW = {
     "/api/review/files": "the paths of a draft's review reports, which no CLI leaf prints",
     "/api/review/index": "each draft's count of review reports, which no CLI leaf prints",
     "/api/draft/rendered": "a draft's rendered files and their age, which no CLI leaf prints",
+    "/api/draft/rendered/markdown": "a rendered Markdown file for the viewer, not a CLI leaf",
     "/api/corpus/discover/graph": "the whole topic graph, which no CLI leaf prints",
 }
 ROUTES = {

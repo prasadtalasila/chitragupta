@@ -12,7 +12,7 @@ from chitragupta.webapp._routes._authored import AuthoredResult, ConfirmPayload
 from chitragupta.webapp._routes.dossier_file import DossierFile, DossierFiles, DossierSaved
 from chitragupta.webapp._routes.draft_text import DraftSaved, DraftText
 from chitragupta.webapp._routes.picks import Picked, PickTargetsAnswer
-from chitragupta.webapp._routes.render_files import RenderedFiles
+from chitragupta.webapp._routes.render_files import RenderedFiles, RenderedMarkdown
 from chitragupta.webapp._routes.review_files import ReviewFiles, ReviewIndex
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent import replies
@@ -39,6 +39,7 @@ SHAPES: dict[str, Any] = {
     "api/review-files": ReviewFiles,
     "api/review-index": ReviewIndex,
     "api/rendered-files": RenderedFiles,
+    "api/rendered-markdown": RenderedMarkdown,
     "api/topic-graph": TopicGraph,
 }
 

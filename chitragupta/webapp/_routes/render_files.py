@@ -1,5 +1,6 @@
 """`GET /api/draft/rendered`: a draft's rendered files and which of them are
-older than the draft. Read only: `POST /api/draft/render` writes them."""
+older than the draft, and `GET /api/draft/rendered/markdown`: its rendered
+Markdown for the viewer. Read only: `POST /api/draft/render` writes them."""
 
 from pathlib import Path
 from typing import Annotated, TypedDict
@@ -9,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from chitragupta.core import config
 from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.rendered_markdown import with_math
 from chitragupta.core.refusals import NotFound
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
@@ -31,6 +33,11 @@ class RenderedFiles(TypedDict):
     draft_modified: str
     files: list[RenderedFile]
     stale: bool
+
+
+class RenderedMarkdown(TypedDict):
+    path: str
+    text: str
 
 
 def rendered_folder(draft: Path) -> Path:
@@ -73,6 +80,15 @@ def _files(draft: str) -> RenderedFiles:
     )
 
 
+def _markdown(draft: str) -> RenderedMarkdown:
+    path = _draft(draft)
+    found = rendered_folder(path) / f"{path.stem}.md"
+    if not found.is_file():
+        raise NotFound(f"No rendered Markdown for {draft}.")
+    text = with_math(path, found.read_text(encoding="utf-8"))
+    return RenderedMarkdown(path=draft_relpath(found), text=text)
+
+
 async def rendered_files(
     request: Request, draft: Annotated[str, Query(min_length=1, max_length=MAX_PATH)]
 ) -> JSONResponse:
@@ -82,5 +98,17 @@ async def rendered_files(
     return JSONResponse(await _executor.call(request, _files, draft))
 
 
+async def rendered_markdown(
+    request: Request, draft: Annotated[str, Query(min_length=1, max_length=MAX_PATH)]
+) -> JSONResponse:
+    refusal = refused(request, ("draft",), draft=draft)
+    if refusal:
+        return refusal
+    return JSONResponse(await _executor.call(request, _markdown, draft))
+
+
 def add(app: FastAPI) -> None:
     app.add_api_route("/api/draft/rendered", rendered_files, methods=["GET"], response_model=None)
+    app.add_api_route(
+        "/api/draft/rendered/markdown", rendered_markdown, methods=["GET"], response_model=None
+    )

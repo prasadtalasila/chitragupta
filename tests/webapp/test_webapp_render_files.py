@@ -77,3 +77,32 @@ def test_a_draft_not_on_disk_is_404(project, client):
 
 def test_the_route_takes_no_other_parameter(project, client):
     assert _get(client, write="1").status_code == 422
+
+
+def _markdown(client, draft=SURVEY):
+    return client.get("/api/draft/rendered/markdown", params={"draft": draft}, headers=HEADERS)
+
+
+def test_the_rendered_markdown_is_the_file_when_the_draft_has_no_math_md(project, client):
+    answer = _markdown(client)
+    assert answer.status_code == 200, answer.text
+    found = answer.json()
+    assert found["path"] == f"{RENDERED}/survey.md"
+    assert found["text"] == (project / RENDERED / "survey.md").read_text(encoding="utf-8")
+
+
+def test_the_rendered_markdown_turns_a_math_md_span_into_dollar_math(project, client):
+    (project / RENDERED / "survey.md").write_text("set `k = 4` now\n", encoding="utf-8")
+    mapping = project / "content/dossiers/dt-overview/survey/math.md"
+    row = "| ASCII | LaTeX |\n| --- | --- |\n| `k = 4` | `k = 4` |\n"
+    mapping.write_text(row, encoding="utf-8")
+    assert _markdown(client).json()["text"] == "set $k = 4$ now\n"
+
+
+def test_no_rendered_markdown_is_404(project, client):
+    (project / RENDERED / "survey.md").unlink()
+    assert _markdown(client).status_code == 404
+
+
+def test_the_rendered_markdown_of_a_draft_outside_the_drafts_folder_is_refused(project, client):
+    assert _markdown(client, "papers/a.md").status_code == 422
