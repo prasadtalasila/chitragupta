@@ -1,3 +1,6 @@
+import { utimesSync } from "node:fs";
+import { join } from "node:path";
+
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -57,6 +60,9 @@ describe("the draft's steps, on a copy of the sample project", () => {
   beforeAll(async () => {
     app = await launch({ sample: true, papers: PAPERS, start: "#/drafts/dt-overview/survey" });
     page = app.page;
+    const earlier = new Date(Date.now() - 86_400_000);
+    utimesSync(join(app.project, SURVEY), earlier, earlier);
+    await page.reload();
     await page.waitForSelector(`${MENU} [data-step-id]`);
     before = projectState(app.project);
   });
