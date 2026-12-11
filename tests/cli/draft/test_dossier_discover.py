@@ -75,7 +75,7 @@ def test_cli_text_says_when_cut(project, capsys):  # noqa: F811
     _, cut = _run(capsys, "--paper", SYNC, "--limit", "1")
     assert "showing 1 of 4; raise --limit to see more" in cut
     _, whole = _run(capsys, "--paper", SYNC)
-    assert "showing first" not in whole
+    assert "showing " not in whole
 
 
 def test_text_is_rendered_from_its_document(project, capsys):  # noqa: F811
@@ -113,3 +113,13 @@ def test_cli_topics_text_says_used(project, capsys):  # noqa: F811
     _, text = _run(capsys, "--topics")
     assert " used, " in text
     assert " kept, " not in text
+
+
+def test_cli_text_prints_gaps_of_drafts_named_inside_rows(project, capsys):  # noqa: F811
+    shutil.copytree(project / "dt-overview" / "survey", project / "dt-overview" / "orphan")
+    for draft in (config.DRAFTS_DIR / "dt-overview").glob("orphan*"):
+        draft.unlink()
+    for view in (["--contested"], ["--topics"]):
+        _, text = _run(capsys, *view)
+        assert "dt-overview/orphan draft: no draft file" in text
+        assert "more gaps" not in text

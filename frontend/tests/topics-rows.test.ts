@@ -57,7 +57,7 @@ describe("the Drafts column", () => {
     expect(ROWS.every((row) => row.drafts === undefined)).toBe(true);
   });
 
-  it("sort by kept, with a topic lacking a summary last in either direction", () => {
+  it("sort by used, with a topic lacking a summary last in either direction", () => {
     expect(sorted(withUse, { column: "drafts", desc: false }).map((row) => row.label)).toEqual(["anomaly detection", "topic-0", "interoperability standards", TWIN, "topic-1"]);
     expect(sorted(withUse, { column: "drafts", desc: true }).map((row) => row.label)).toEqual([TWIN, "interoperability standards", "topic-0", "anomaly detection", "topic-1"]);
   });

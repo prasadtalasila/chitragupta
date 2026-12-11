@@ -38,9 +38,10 @@ is not done until the command has run.
 
 - `view` says which view answered; check it matches the question.
 - `rows` holds the findings. A row's `path` is the draft file, or null;
-  contested and topics rows have none. Name each draft by its `draft`
-  key. `in_ledger` false means the paper is not parsed in the ledger: say
-  so, never present it as citable.
+  contested and topic rows carry it on each list entry, topics rows
+  not at all. Name each draft by its `draft` key. `in_ledger` false
+  means the paper is not parsed in the ledger: say so, never present it
+  as citable.
 - In `--contested`, `across_drafts` is true when one draft kept the paper
   and another rejected it. Compare the `kept` and `rejected` lists, and
   report the recorded reason on each side.

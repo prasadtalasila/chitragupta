@@ -76,6 +76,15 @@ BLOCKS = {
 }
 
 
+def _drafts_of(row: dict) -> Iterator[str]:
+    if "draft" in row:
+        yield row["draft"]
+    yield from row.get("drafts", ())
+    for name in ("kept", "rejected", "cited"):
+        if isinstance(row.get(name), list):
+            yield from (entry["draft"] for entry in row[name])
+
+
 def discover_lines(payload: DossierDiscoverPayload) -> Iterator[Line]:
     if not payload["rows"]:
         yield out("Nothing found.\n")
@@ -87,8 +96,11 @@ def discover_lines(payload: DossierDiscoverPayload) -> Iterator[Line]:
             f"showing {len(payload['rows'])} of {payload['total']}; raise --limit to see more\n"
         )
     gaps = payload["gaps"]
-    shown = {row["draft"] for row in payload["rows"] if "draft" in row}
-    mine = [gap for gap in gaps if gap["draft"] in shown]
+    if payload["view"] == "topics":
+        mine = gaps
+    else:
+        shown = {draft for row in payload["rows"] for draft in _drafts_of(row)}
+        mine = [gap for gap in gaps if gap["draft"] in shown]
     for gap in mine:
         where = f"{gap['file']}:{gap['line']}" if gap["line"] else gap["file"]
         yield out(f"  {gap['draft']} {where}: {gap['why']}\n")
