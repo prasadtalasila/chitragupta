@@ -22,6 +22,7 @@ out of this public repository.
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sqlite3
@@ -196,6 +197,31 @@ def build_project(args, project: Path) -> None:
     )
 
 
+USER_CONFIG = Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude"))
+
+
+# A run under the operator's own config loads their hooks, plugins, skills and
+# CLAUDE.md, which then shape the prose being measured (every run of the first
+# record carried a SessionStart hook's style rules). Only the login is shared.
+def clean_config(folder: Path) -> Path:
+    if folder.exists():
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+    (folder / ".credentials.json").symlink_to(USER_CONFIG / ".credentials.json")
+    return folder
+
+
+def user_setup_loaded(log: Path) -> list:
+    for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event.get("subtype") == "init":
+            return [p.get("name") for p in event.get("plugins", []) if p.get("path") != "builtin"]
+    return ["no init event"]
+
+
 def run_one(args) -> None:
     want = ARMS[args.arm]
     have = installed_defaults(sys.executable, args.corpus / "config.toml")
@@ -204,9 +230,16 @@ def run_one(args) -> None:
     BINARIES["claude"] = shutil.which("claude")
     project = project_for(args.out, args.arm, args.run)
     build_project(args, project)
+    os.environ["CLAUDE_CONFIG_DIR"] = str(clean_config(project.parent / "claude-config"))
     log = project.parent / "transcript.jsonl"
     outcome = run("claude", project, PROMPT, log, args.timeout)
-    outcome.update(arm=args.arm, run=args.run, gate=gate(project, DRAFT), defaults=have)
+    outcome.update(
+        arm=args.arm,
+        run=args.run,
+        gate=gate(project, DRAFT),
+        defaults=have,
+        user_setup=user_setup_loaded(log),
+    )
     (project.parent / "outcome.json").write_text(json.dumps(outcome, indent=2), encoding="utf-8")
     print(json.dumps(outcome), flush=True)
 

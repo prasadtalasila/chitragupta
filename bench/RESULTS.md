@@ -69,7 +69,7 @@ if it is obvious which is which, so:
 | [2026-09-09 (#693): capping `support`'s premises works, and the lexical ranker does not](#2026-09-09-693-capping-supports-premises-works-and-the-lexical-ranker-does-not) | **Current, and it rules out the fix #693 proposed** | The cap is as cheap as arithmetic promised -- **5.3x to 102x** fewer entailment pairs, 62s of scoring down to 4s -- and it changes the report at every k from 8 to 128. **Argmax agreement is 0.565 at k = 128** and 0.146 at k = 8: the lexical pre-ranker and the entailment model disagree about which passage supports a claim more often than they agree, which is this project's own provenance-is-not-enough argument reappearing as a cost constraint. The harm is **strongly-supported claims reading as unsupported** (0.995 -> 0.138), i.e. false alarms at the top of the agenda, and the two drafts disagree about which k is safe. `support_premise_topk` therefore ships **off** and no k here is defensible. Points at a *semantic* pre-rank, which `embed_index.search()` already has the machinery for. n = 2, the only two of the five drafts still on disk; measures self-consistency, never precision, which still needs #757 |
 | [2026-09-17 (issue 786): does the cross-encoder need the source title?](#2026-09-17-issue-786-does-the-cross-encoder-need-the-source-title) | **Current; closes 786 as declined** | Pre-registered against `plans/786-title-augmented-rerank-input.md`, on the shipped pipeline's shape, with the ground-truth leak controlled for rather than assumed away. **Title-augmenting the reranker's input wins**: on 256 keyword queries recall@3 0.5508 -> 0.6133, nDCG@5 0.5118 -> 0.5860, the correct paper lost 1x and gained 21x, and the gain **survives the low-overlap stratum** (+3/+4 queries, nDCG +0.036) where a title-only reranker collapses. Confirmed on 96 real logged drafting queries and on a second reranker. Two things the issue does not mention: the unstratified gain is roughly double the real one, and `distinct@5` pays 3.684 -> 3.449. And **it is still not an argument for `rerank = true`** -- on the live logs, no reranker beats the reranked path, and the title only brings it back to level. The two failure modes 786 names are measured: the 512-token window never binds (133 -> 146 median tokens), and the within-document spread compresses 39% without collapsing to ties -- though on the live logs a **title-only** reranker is indistinguishable from title+snippet, so on real queries the document-level signal is most of what the cross-encoder is using. Arm B is still well short of BM25's 0.7695 / 0.8047 / 0.7321 on the same query set. **Declined despite clearing the bar**: the bar compared B to the reranker as it exists, but `rerank` is off by default, and against what actually ships the change is recall@5 +3 of 96 and nDCG +0.002 |
 | [2026-11-22 (#1232): spelling correction](#2026-11-22-1232-spelling-correction-off-and-on) | **Current** | 95.75% of corrections pick the right word; recall@1 on typo'd queries 0.563 -> 0.591, back to the clean-query 0.587. 2 of 964 logged queries changed, one for the worse. 19% of `--y-prev` paragraphs would gain a mostly wrong correction, so that prose is never corrected. Ships off |
-| [2026-12-10: retrieval window size against draft quality](#2026-12-10-retrieval-window-size-against-draft-quality) | **Current** | The first measurement of a draft against the window it was drafted from. 15 surveys, 5 arms, all gate-clean. No arm separates on claim support (unvalidated, B9 unrated); wider windows cut the single-source share (13.4% and 12.5% at 250/500 characters, 4.6% and 2.6% at 1,000/2,000) and raised recorded quotes, with no rise in copied prose. The logged dose mostly never reached the model. A screen at 3 runs an arm, not a verdict; defaults unchanged |
+| [2026-12-10: retrieval window size against draft quality](#2026-12-10-retrieval-window-size-against-draft-quality) | **Current** | The first measurement of a draft against the window it was drafted from. 24 surveys, 5 arms, one run at a time under a clean Claude Code config, all gate-clean. The document-unit window size (250 to 2,000 characters) moves no quality measure in the direction a wider window predicts, and most of the logged dose never reached the model. The passage unit scores higher on claim support (mean 0.522 against 0.365-0.408; 58% "supported" against 42-47%), a lead only: the score is unvalidated (B9 unrated). An earlier record contaminated by the operator's hooks was discarded, and its single-source finding did not replicate. Defaults unchanged |
 
 The user-facing summary of everything still standing is
 [docs/PERFORMANCE.md](../docs/PERFORMANCE.md); the reproducibility
@@ -7903,30 +7903,41 @@ window sizes matter on a real corpus" open.
 copy with only `draft retrieve`'s defaults patched. No skill text
 changes, so a model that follows the skill gets its arm's window:
 
-| arm | `search --chars` | `evidence --chars` | unit |
-| --- | ---: | ---: | --- |
-| s250 | 250 | 300 | document |
-| **s500** (shipped) | 500 | 600 | document |
-| s1000 | 1,000 | 1,200 | document |
-| s2000 | 2,000 | 2,400 | document |
-| passage | -- | 600 | passage |
+| arm | `search --chars` | `evidence --chars` | unit | runs |
+| --- | ---: | ---: | --- | ---: |
+| s250 | 250 | 300 | document | 3 |
+| **s500** (shipped) | 500 | 600 | document | 6 |
+| s1000 | 1,000 | 1,200 | document | 6 |
+| s2000 | 2,000 | 2,400 | document | 3 |
+| passage | -- | 600 | passage | 6 |
 
 **Task.** One survey-writer prompt on digital twin architectures
 (reference architectures and ISO 23247, layer separation,
 synchronisation, the reference-to-implementation gap), 1,500-2,000
 words, no figure, whole corpus. Claude Code (`claude -p --model sonnet`),
-terminal policy off, three runs an arm, **one run at a time**, on the
-real corpus: 638 parsed papers, docling with passage sidecars. The
-sample project's five papers cannot carry this question: a 2,000-character
-window there is most of a paper.
+terminal policy off, **one run at a time**, on the real corpus: 638
+parsed papers, docling with passage sidecars. The sample project's five
+papers cannot carry this question: a 2,000-character window there is
+most of a paper. s500, s1000 and passage got six runs, the three
+comparisons a first screen left open; s250 and s2000 got three.
 
-**A first attempt was thrown away.** Run five at a time, models in
-different arms wrote the same scratch paths (`/tmp/pre.md`,
-`/tmp/chk.sh`, `/tmp/conf.txt`), so one arm could read another's
-output. This host refuses unprivileged user namespaces, so a private
-`/tmp` per run was not available. The recorded runs ran one at a time,
-and after each one the `/tmp` paths its own transcript names were
-moved into its run folder.
+**Two attempts were thrown away.**
+
+- *Concurrent runs.* Run five at a time, models in different arms wrote
+  the same scratch paths (`/tmp/pre.md`, `/tmp/chk.sh`, `/tmp/conf.txt`),
+  so one arm could read another's output. This host refuses unprivileged
+  user namespaces, so a private `/tmp` per run was not available. Every
+  recorded run ran alone, and after each one the `/tmp` paths its own
+  transcript names were moved into its run folder.
+- *The operator's own Claude Code setup.* A first sequential record of 15
+  runs loaded the operator's user-level SessionStart hooks, plugins and
+  skills, which put style rules into every session and shaped the prose
+  being measured. The record here runs each session under its own
+  `CLAUDE_CONFIG_DIR` holding only the login, and the script records the
+  init event's non-builtin plugins: none, in all 24 runs. The discarded
+  record's headline (single-source paragraphs falling as the window
+  grows) **did not replicate**. One run lost its login after one second
+  and was rerun; the failed attempt is not counted.
 
 **Scoring.** Every review aid on every draft, with one interpreter
 (the s500 install) so that only the drafts differ: `support`,
@@ -7939,90 +7950,100 @@ the draft's shape, its dossier, and an audit of the transcript.
 
 | mean per run | s250 | s500 | s1000 | s2000 | passage |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| search characters logged (`retrieval.md`) | 55,973 | 213,741 | 246,700 | 624,845 | 232,672 |
-| search characters in tool results | 50,529 | 78,115 | 69,275 | 77,588 | 121,570 |
-| evidence characters logged | 15,464 | 35,457 | 37,792 | 103,232 | 7,725 |
-| evidence characters in tool results | 22,394 | 46,321 | 63,438 | 78,091 | 20,662 |
-| retrieve calls cut by a pipe (`cut`, `head`, `sed`, ...) | 4.3 | 15.3 | 6.7 | 11.3 | 4.0 |
+| search characters logged (`retrieval.md`) | 21,229 | 140,946 | 130,397 | 229,346 | 131,995 |
+| search characters in tool results | 31,534 | 75,802 | 25,204 | 51,630 | 52,023 |
+| evidence characters logged | 14,591 | 21,916 | 55,495 | 34,576 | 9,148 |
+| evidence characters in tool results | 19,350 | 34,986 | 53,395 | 31,827 | 13,929 |
+| retrieve calls cut by a pipe (`cut`, `head`, `sed`, ...) | 4.7 | 6 | 5.5 | 4.3 | 5 |
 
 `retrieval.md`'s `chars` is what the command returned, not what the
 model read. Models cut output in their own shell pipes (`| cut -c1-700`,
-`| head -c 1800`), and in 14 of 15 runs Claude Code moved an over-long
+`| head -c 1800`), and in 20 of 24 runs Claude Code moved an over-long
 tool result to a file and showed a 2 KB preview, which the model then
-read from in parts. Tool-result characters are therefore a **lower
-bound** on what was read, and they still show the point: s2000 logged
-eleven times s250's search text, yet the search text that reached the
-model directly differs by about 1.5x, and s500, s1000 and s2000 are
-level. Evidence, called once per paper, scales roughly with the
-arm (22k, 46k, 63k, 78k). Two runs also overrode their
-arm: s2000 run 1 asked for one window of 900-1,500 characters on five
-evidence calls, and passage run 1 passed `--chars 300` twice. No run
-read `content/parsed/` directly.
+read from in parts (and sometimes more than once, which is how s250's
+tool-result count exceeds its log). s2000 logged eleven times s250's
+search text; the search text that reached the model differs by 1.6x, and
+s1000 saw less than s250. Evidence, called once per paper, tracks the
+arm up to s1000 (19k, 35k, 53k) and then falls at s2000 (32k), because
+two of its three runs overrode the arm: run 2 passed `--chars 600` on 17
+evidence calls, and run 3 asked for 1,500-1,800 characters with
+`--windows`. s250 run 3 (`--chars 600,500`, `--windows 1`) and s500 run
+1 (`--chars 700,650`) overrode theirs too. No run read `content/parsed/`
+directly.
 
 ### Quality
 
-| mean (min-max) over 3 runs | s250 | s500 | s1000 | s2000 | passage |
+| mean (min-max) | s250 | s500 | s1000 | s2000 | passage |
 | --- | --- | --- | --- | --- | --- |
 | gate failures | 0 | 0 | 0 | 0 | 0 |
-| words | 2,447 (1,983-3,295) | 2,856 (2,692-3,060) | 2,783 (2,575-3,082) | 2,892 (2,661-3,226) | 3,280 (2,996-3,701) |
-| papers kept | 26 (15-44) | 32.7 (32-33) | 33.3 (28-41) | 32.3 (29-39) | 41.7 (36-48) |
-| papers rejected | 11.7 (4-21) | 24.7 (19-28) | 56 (28-78) | 37 (10-69) | 49.3 (26-67) |
-| distinct citekeys cited | 25.7 (15-43) | 32.7 (32-33) | 33.3 (28-41) | 31.7 (27-39) | 41.3 (36-49) |
-| `support` mean score | 0.381 (0.317-0.419) | 0.417 (0.349-0.536) | 0.381 (0.303-0.429) | 0.409 (0.341-0.444) | 0.426 (0.359-0.482) |
-| `support` share below 0.5 | 0.648 (0.612-0.714) | 0.598 (0.456-0.677) | 0.617 (0.56-0.716) | 0.596 (0.537-0.676) | 0.579 (0.526-0.643) |
-| `provenance` "supported", pooled | 37% (62/166) | 38% (70/184) | 32% (57/178) | 39% (69/179) | 37% (83/227) |
-| quotes recorded and checked | 5 (3-8) | 2.7 (1-4) | 8 (4-11) | 9.3 (7-13) | 10.7 (6-14) |
-| misquotes (`quotation` absent) | 0 | 0 | 0 | 0 | 0 |
-| single-source paragraphs, % of units | 13.4 (9.1-18.8) | 12.5 (6.3-23.5) | 4.6 (0-7.1) | 2.6 (0-7.7) | 6.7 (0-20) |
-| uncited sentences | 33.7 (31-36) | 36 (32-38) | 30.3 (27-32) | 41.3 (38-45) | 38.7 (33-46) |
-| unquoted words in verbatim runs | 273 (144-386) | 274 (144-376) | 227 (114-385) | 246 (169-361) | 295 (208-344) |
-| `agenda` unattended items | 5 (0-14) | 12.3 (6-21) | 8.3 (8-9) | 8 (3-13) | 4.7 (3-6) |
-| cost, USD | 0.84 (0.47-1.49) | 1.51 (1.44-1.56) | 1.24 (0.79-1.53) | 1.65 (1.59-1.72) | 1.64 (1.53-1.84) |
+| words | 2,343 (2,181-2,466) | 2,667 (2,162-3,170) | 2,326 (2,057-2,596) | 2,625 (2,162-3,090) | 2,479 (2,026-2,934) |
+| papers kept | 21 (20-22) | 30.8 (20-42) | 21.2 (15-28) | 27.3 (14-43) | 26.2 (19-38) |
+| papers rejected | 32.3 (27-36) | 27 (6-53) | 19 (6-39) | 15.7 (10-21) | 26.8 (14-56) |
+| distinct citekeys cited | 21 (20-22) | 30.5 (20-42) | 21.2 (15-28) | 27 (14-42) | 26.2 (19-38) |
+| `support` mean score | 0.408 (0.358-0.445) | 0.396 (0.31-0.498) | 0.365 (0.302-0.446) | 0.395 (0.35-0.441) | 0.522 (0.404-0.622) |
+| `support` share below 0.5 | 0.595 (0.551-0.682) | 0.618 (0.508-0.72) | 0.654 (0.558-0.712) | 0.605 (0.549-0.656) | 0.477 (0.383-0.585) |
+| `provenance` "supported", pooled | 47% (61/131) | 42% (144/346) | 46% (128/281) | 44% (67/151) | 58% (168/288) |
+| quotes checked | 4 (3-6) | 3 (1-6) | 3.8 (2-5) | 9 (5-11) | 8.5 (0-31) |
+| misquotes (`quotation` absent) | 0 | 0 | 0 | 0 | 1 (one run) |
+| single-source paragraphs, % of units | 16.3 (7.7-31.2) | 12.9 (0-31.2) | 9.1 (0-17.6) | 17.6 (14.3-23.1) | 9.2 (0-18.2) |
+| uncited sentences | 38.3 (37-39) | 35.2 (27-39) | 34.2 (21-43) | 41 (40-43) | 38.7 (32-48) |
+| unquoted words in verbatim runs | 147 (112-174) | 346 (175-604) | 214 (103-377) | 133 (117-163) | 189 (105-339) |
+| `agenda` unattended items | 4.3 (1-9) | 15.2 (10-23) | 5.3 (2-9) | 6 (0-15) | 4.5 (2-11) |
+| cost, USD | 0.72 (0.66-0.83) | 1.15 (0.63-1.58) | 0.93 (0.73-1.50) | 1.15 (0.93-1.27) | 0.92 (0.58-1.56) |
 
 What moved, read against the run-to-run ranges:
 
-- **Single-source paragraphs fall as the window grows.** s1000's and
-  s2000's highest run (7.1%, 7.7%) is below s250's lowest (9.1%). Against
-  the shipped s500 the ranges overlap (its lowest is 6.3%).
-- **More quotes are recorded, and none is a misquote.** s1000, s2000 and
-  passage record 8-10.7 quotes a draft against 2.7-5 for s250 and s500.
-- **Copying does not rise with the window.** Unquoted verbatim words are
-  level across arms (227-295). The worry that a model "tracks the
-  sentences in front of it" ([RAG.md](../docs/RAG.md)) does not show at
-  these sizes.
-- **The passage unit cites more widely.** Its kept and cited sets
-  (36-49) do not overlap s500's (32-33), and its drafts are the longest.
-- **Wider windows reject more.** s1000, s2000 and passage reject 37-56
-  papers on average against s250's 11.7 and s500's 24.7, consistent with a window being enough to
-  rule a paper out.
+- **The passage unit scores higher on claim support.** Four of its six
+  runs have a mean `support` above s500's best run (0.498), its median
+  claim scores 0.555 against 0.111-0.205 for every document-unit arm,
+  and `provenance` calls 58% of its citations supported against
+  42-47%. It is also the only arm with a misquote (one, in one run).
+  The score is **unvalidated** (below), so this is a lead, not a result.
+- **s500, the shipped arm, has the most for a reviewer to look at.**
+  Every s500 run leaves 10 or more `agenda` items unattended, against at
+  most 9 in every s250 and s1000 run, and its unquoted verbatim words are
+  the highest (346). Neither tracks the window: the arms on both sides
+  of it are lower. Read as an outlier of this sample until something
+  explains it.
+- **s2000 and passage record more quotes** (9 and 8.5 a draft against
+  3-4), but passage's mean is one run of 31; its other five record 0-14.
 
 What did not move:
 
-- **Claim support.** Mean scores sit in 0.381-0.426, every arm's range
-  overlaps every other's, and `provenance`'s "supported" share is
-  32-39%. This score is still **unvalidated**:
-  [B9](#2026-09-04-b9-the-claim-support-rating-instrument-built-and-unlabelled)'s
-  rater sheet has never been filled in, so its absolute level means
-  nothing yet and a small difference between arms means less.
-- **`agenda`** and uncited sentences vary as much within an arm as
+- **Single-source paragraphs.** Every arm's range overlaps every
+  other's, and s2000, the widest window, has the highest mean. The
+  discarded record's finding that wider windows cut single-source
+  paragraphs is not supported.
+- **Copying.** Unquoted verbatim words do not rise with the window
+  (s2000 is the lowest). The worry that a model "tracks the sentences in
+  front of it" ([RAG.md](../docs/RAG.md)) does not show at these sizes.
+- **Rejections.** The discarded record had wider windows rejecting more
+  papers; here s250 rejects the most.
+- **Claim support across window sizes.** The four document-unit arms
+  sit at 0.365-0.408 with overlapping ranges.
+- Uncited sentences and draft length vary as much within an arm as
   between arms.
 
-**Verdict.** A screen, not a conviction: three runs an arm is the
-smallest sample [HARNESS.md](../docs/HARNESS.md) judges on at all, and
-here no quality measure is validated. On this evidence, a wider
-evidence window gives drafts that rest on more sources per paragraph and
-quote more, with no measured rise in copied prose and no measured change
-in claim support. The defaults stay as they are. Three things would make
-this decidable:
+The `support` score is still **unvalidated**:
+[B9](#2026-09-04-b9-the-claim-support-rating-instrument-built-and-unlabelled)'s
+rater sheet has never been filled in, so its absolute level means
+nothing yet and a difference between arms means less.
 
-1. **Rate the B9 sheet**, so `support` becomes a measured quantity
-   rather than an unvalidated score.
-2. **Control the dose.** The arm's window reaches the model only where it
-   is not piped or spilled to a file. A run that is told not to cut
-   retrieval output, or a harness with no output spill, would measure the
-   window rather than the model's own reading habits.
-3. **Six runs an arm** for s500 against s1000 and passage, the two
-   comparisons this screen leaves open.
+**Verdict.** On 24 runs, the window size a document-unit search hands a
+drafting session does not measurably change the draft: no quality
+measure separates s250, s1000 or s2000 from the shipped s500 in the
+direction a wider window would predict, and much of the extra window
+never reaches the model. The one lead is the passage unit's higher
+claim-support score, which needs a validated score before it can move
+a default. The defaults stay as they are. Next, in order:
+
+1. **Rate the B9 sheet**, so `support` becomes a measured quantity.
+2. **Then passage against s500 alone**, with enough runs to separate
+   them on the validated score.
+3. **Control the dose.** The arm's window reaches the model only where it
+   is not piped or spilled to a file. A run told not to cut retrieval
+   output, or a harness with no output spill, would measure the window
+   rather than the model's own reading habits.
 
 Reproduce: `prepare`, then `run-one` per arm and run, then `score` and
 `report`; the commands are in the script's docstring.
