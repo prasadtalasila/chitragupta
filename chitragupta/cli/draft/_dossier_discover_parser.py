@@ -34,6 +34,8 @@ def add_discover_parser(sub) -> None:
         action="store_true",
         help="Every topic label with how many members are used (kept or cited), rejected or unused",
     )
+    p_discover.add_argument("--verdict", help="kept, rejected, cited or contested")
+    p_discover.add_argument("--group-by", help="paper, draft or topic")
     p_discover.add_argument(
         "--limit",
         type=int,

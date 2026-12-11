@@ -17,16 +17,17 @@ function row(draft: string, verdict: string, path: string | null, extra = {}) {
     path,
     citekey: INTEROP,
     in_ledger: true,
+    title: null,
     topics: [],
     verdicts: [verdict],
-    judgements: [{ verdict, relevance: "", claim: verdict === "kept" ? "States the interop claim." : "", query: "", reason: verdict === "kept" ? "" : "Out of scope." }],
+    judgements: [{ verdict, relevance: "", claim: verdict === "kept" ? "States the interop claim." : "", query: "", reason: verdict === "kept" ? "" : "Out of scope.", file: verdict === "kept" ? "evidence.md" : "rejected.md", line: 1 }],
     citations: verdict === "kept" ? [{ section: "2. Interop", line: 4, text: "x" }] : [],
     ...extra,
   };
 }
 
 function payload(rows: unknown[], extra = {}) {
-  return { verb: "draft dossier discover", command: "c", version: "9.9.1", view: "paper", rows, gaps: [], drafts_read: 2, truncated: false, total: 2, notes: [], ...extra };
+  return { verb: "draft dossier discover", command: "c", version: "9.9.1", view: "paper", group_by: "paper", filters: { paper: null, title: null, draft: null, topic: null, verdict: null, query: null, group_by: "paper" }, summary: { drafts: 0, papers: 0, kept: 0, rejected: 0, cited: 0, citations: 0 }, rows, gaps: [], drafts_read: 2, truncated: false, total: 2, notes: [], ...extra };
 }
 
 function serve(body: unknown) {
@@ -151,7 +152,7 @@ describe("the usage pane, out of order", () => {
   });
 
   it("falls back to the relevance when a judgement has no claim or reason", async () => {
-    serve(payload([row(SURVEY, "kept", null, { judgements: [{ verdict: "kept", relevance: "Background.", claim: "", query: "", reason: "" }] })]));
+    serve(payload([row(SURVEY, "kept", null, { judgements: [{ verdict: "kept", relevance: "Background.", claim: "", query: "", reason: "", file: "evidence.md", line: 1 }] })]));
     await pane();
     expect(text()).toContain("kept: Background.");
   });

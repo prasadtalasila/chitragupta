@@ -115,6 +115,25 @@ class TopicsRow(TypedDict):
     unused: int
 
 
+class Filters(TypedDict):
+    paper: str | None
+    title: str | None
+    draft: str | None
+    topic: str | None
+    verdict: str | None
+    query: str | None
+    group_by: str
+
+
+class Summary(TypedDict):
+    drafts: int
+    papers: int
+    kept: int
+    rejected: int
+    cited: int
+    citations: int
+
+
 class GapRow(TypedDict):
     draft: str
     file: str

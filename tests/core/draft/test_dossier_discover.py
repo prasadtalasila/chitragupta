@@ -130,17 +130,41 @@ def test_missing_draft_path_is_null(project):
     assert next(r for r in rows if r["draft"] == "dt-overview/survey")["path"] is None
 
 
-def test_one_view_only(project):
-    with pytest.raises(UsageRefused):
-        build_dossier_discover(paper="sample_dt_sync_2023", contested=True)
-    with pytest.raises(UsageRefused):
-        build_dossier_discover()
-    with pytest.raises(UsageRefused):
-        build_dossier_discover(topic="digital twin", topics=True)
-    with pytest.raises(UsageRefused):
-        build_dossier_discover(paper="sample_dt_sync_2023", topic="digital twin")
-    with pytest.raises(UsageRefused):
-        build_dossier_discover(contested=True, topics=True)
+PAPER_KEYS = {"draft", "citekey", "in_ledger", "topics", "verdicts", "judgements", "citations"}
+DRAFT_KEYS = {"draft", "citekey", "in_ledger", "verdicts", "reasons", "cited", "sections"}
+CONTESTED_KEYS = {"citekey", "in_ledger", "drafts", "across_drafts", "kept", "rejected"}
+TOPIC_KEYS = {
+    "topic",
+    "citekey",
+    "score",
+    "in_ledger",
+    "kept",
+    "rejected",
+    "cited",
+    "used",
+    "unused",
+}
+TOPICS_KEYS = {"topic", "members", "used", "rejected", "unused"}
+FIND_KEYS = {"kind", "draft", "citekey", "in_ledger", "body", "rank"}
+
+
+@pytest.mark.parametrize(
+    ("asked", "view", "keys"),
+    [
+        ({"paper": "sample_dt_sync_2023"}, "paper", PAPER_KEYS),
+        ({"title": "Synchronisation"}, "paper", PAPER_KEYS),
+        ({"draft": "trust"}, "draft", DRAFT_KEYS),
+        ({"contested": True}, "contested", CONTESTED_KEYS),
+        ({"topic": "digital twin"}, "topic", TOPIC_KEYS),
+        ({"topics": True}, "topics", TOPICS_KEYS),
+        ({"query": "staleness"}, "find", FIND_KEYS),
+    ],
+)
+def test_legacy_calls_keep_their_view_and_keys(project, asked, view, keys):
+    got = build_dossier_discover(**asked)
+    assert got["view"] == view
+    assert got["rows"]
+    assert all(keys <= row.keys() for row in got["rows"])
 
 
 def test_find_view_carries_ledger_flag(project):

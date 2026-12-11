@@ -80,6 +80,28 @@
       "help": "Every topic label with how many members are used (kept or cited), rejected or unused"
     },
     {
+      "dest": "verdict",
+      "flag": "--verdict",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "kept, rejected, cited or contested"
+    },
+    {
+      "dest": "group_by",
+      "flag": "--group-by",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "paper, draft or topic"
+    },
+    {
       "dest": "limit",
       "flag": "--limit",
       "kind": "int",
