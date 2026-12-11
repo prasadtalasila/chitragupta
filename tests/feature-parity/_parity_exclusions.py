@@ -44,6 +44,13 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ("GET", "/api/review/index"): Only(
         "SUPPORT", "how many review reports each draft has, which a terminal shows with ls"
     ),
+    ("GET", "/api/draft/rendered"): Only(
+        "SUPPORT",
+        "a draft's rendered files and which are older than it, which a terminal shows with ls -l",
+    ),
+    ("GET", "/api/draft/rendered/markdown"): Only(
+        "SUPPORT", "a draft's rendered Markdown with its math.md spans as equations, for the viewer"
+    ),
     ("GET", "/api/corpus/discover/graph"): Only(
         "SUPPORT", "the whole topic graph the topic view draws, which no CLI leaf prints"
     ),

@@ -121,15 +121,34 @@ order:
    result, and Read marks any citekey the gate did not know.
 2. **Draft › References** runs `draft references` after a
    confirmation.
-3. **Draft › Render** runs `draft render`, its format chosen as PDF,
-   LaTeX, Markdown or Word, and its other options named in words. The
-   files it wrote are listed below the button, each with **Download**,
-   and a PDF with **Open** as well.
+3. **Draft › Render** opens on the draft's rendered files. A line at the
+   top says whether they are older than the draft: **Draft changed
+   since last render.** when the draft file was saved after any of
+   them, **Up to date.** when it was not, and **Not rendered yet.** when
+   there are none. The comparison is by file modification time. While
+   any file is older, the step reads *out of date* in the steps list.
+   Below the line is one card each for PDF, Markdown, LaTeX and Word,
+   with **Download**, **View** for all but Word, and **↗** to open the
+   PDF in a new tab. A file older than the draft is tagged *old*, and a
+   format never rendered shows a dashed card.
 
-![Draft › Render after a run: the form's options in words, among them
-Documentclass, Papersize, Margin and Citation style, the Render button,
-and the written staleness-chapter.pdf with Download and
-Open](../images/web/render-desktop.png)
+   **Re-render** shows the `draft render` options, named in words, below
+   the cards. **Render** runs `draft render` once for each format, in
+   the order Markdown, LaTeX, PDF, Word, and marks each one done or
+   names the reason it was refused. One refused format does not stop
+   the rest. Fragment, Index terms and Omit solutions go to the LaTeX
+   render only.
+
+   **View** opens the file below the cards. Markdown shows its images
+   and its equations, including those written in the dossier's
+   `math.md`. LaTeX shows its source with the equations typeset. A PDF
+   shows one page at a time, with page and zoom buttons.
+
+![Draft › Render with the draft saved after its last render: the line
+"Draft changed since last render.", the PDF, Markdown, LaTeX and Word
+cards each tagged old, Render marked out of date in the steps list, and
+staleness-chapter.pdf open in the viewer at page 1 of
+2](../images/web/render-desktop.png)
 
 **Draft › Evidence sidecar**, under Advanced, writes the evidence sidecar
 for the genres that keep one.

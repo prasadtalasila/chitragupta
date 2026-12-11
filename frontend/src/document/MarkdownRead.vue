@@ -7,7 +7,7 @@ import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 
 import { createRenderer, type Figure, renderMarkdown } from "./render";
 
-const props = defineProps<{ draft: string; text: string; unknown: readonly string[] }>();
+const props = defineProps<{ draft: string; text: string; unknown: readonly string[]; figure?: (path: string) => Promise<Blob> }>();
 const emit = defineEmits<{ edit: [line: number]; scrolled: [] }>();
 const ledger = useLedgerTitlesStore();
 const md = createRenderer();
@@ -19,7 +19,7 @@ const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.
 
 async function fetchFigure(path: string): Promise<void> {
   try {
-    const blob = await getFigure(props.draft, path);
+    const blob = await (props.figure ?? ((asked: string) => getFigure(props.draft, asked)))(path);
     figures[path] = path.endsWith(".txt") ? { kind: "text", text: await blob.text() } : { kind: "image", url: await dataUrlOf(blob) };
   } catch {
     figures[path] = { kind: "absent" };

@@ -7,6 +7,7 @@ import license from "rollup-plugin-license";
 import { defineConfig } from "vitest/config";
 
 import { helpDocs } from "./build/help-docs";
+import { pdfjsAssets } from "./build/pdfjs-assets";
 
 
 const ALLOWED = ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0"];
@@ -42,6 +43,7 @@ export default defineConfig({
     vue(),
     tailwindcss(),
     helpDocs(fileURLToPath(new URL("..", import.meta.url))),
+    pdfjsAssets(fileURLToPath(new URL(".", import.meta.url))),
     license({
       thirdParty: {
         allow: {
@@ -69,6 +71,9 @@ export default defineConfig({
     emptyOutDir: true,
     // build/bundle-size.ts walks it for the initial-JS budget.
     manifest: true,
+    // nosniff refuses a worker whose type the server guesses wrong, and not
+    // every Python serves .mjs as JavaScript: pdf.js's worker leaves as .js.
+    rolldownOptions: { output: { assetFileNames: (asset) => (asset.names[0]?.endsWith(".mjs") ? "assets/[name]-[hash].js" : "assets/[name]-[hash][extname]") } },
   },
   test: {
     environment: "jsdom",
