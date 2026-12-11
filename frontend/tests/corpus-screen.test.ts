@@ -193,6 +193,17 @@ describe("Maintain", () => {
   });
 });
 
+describe("Papers › Usage", () => {
+  it("shows its own form, not the generic runs view", async () => {
+    explorerServer();
+    await corpusAt("/corpus/usage");
+    const view = document.querySelector('[data-pane="view"]') as HTMLElement;
+    expect(view.querySelector("[data-usage-form]")).not.toBeNull();
+    expect(view.querySelector("[data-run-form]")).toBeNull();
+    expect(heading()).toContain("Usage");
+  });
+});
+
 describe("Health › Doctor", () => {
   it("checks the toolchain and sends the answer to the console", async () => {
     explorerServer();

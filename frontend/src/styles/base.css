@@ -38,6 +38,10 @@
   --color-topic-corroborated: var(--topic-corroborated);
   --color-topic-emergent: var(--topic-emergent);
   --color-topic-path: var(--topic-path);
+  --color-kept: var(--kept);
+  --color-kept-foreground: var(--kept-foreground);
+  --color-rejected: var(--rejected);
+  --color-rejected-foreground: var(--rejected-foreground);
 }
 
 @layer base {
@@ -191,6 +195,18 @@
 .draft-cite[data-unknown] .draft-cite-key {
   color: var(--destructive);
   text-decoration: underline wavy;
+}
+
+/* A link from Usage: the key's chips and the place it named, by an outline as well as colour. */
+.draft-cite[data-marked] .draft-cite-key {
+  background: var(--mark);
+  outline: 2px solid var(--mark-current);
+  font-weight: 600;
+}
+
+.draft-read [data-target] {
+  background: var(--mark);
+  box-shadow: inset 3px 0 0 var(--mark-current);
 }
 
 .draft-cite-tip {

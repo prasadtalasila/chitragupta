@@ -51,6 +51,54 @@ def test_render_reads_the_payload_alone(project, tmp_path, monkeypatch):  # noqa
     )
 
 
+def test_cli_blank_answers(project, capsys):  # noqa: F811
+    code, out = _run(capsys, "--json")
+    assert code == 0
+    assert json.loads(out)["view"] == "paper"
+
+
+def test_cli_verdict_and_draft(project, capsys):  # noqa: F811
+    code, out = _run(capsys, "--draft", "survey", "--verdict", "rejected", "--json")
+    rows = json.loads(out)["rows"]
+    assert code == 0
+    assert [row["citekey"] for row in rows] == ["sample_std_interop_2021"]
+
+
+@pytest.mark.parametrize("flag", ["--verdict", "--group-by"])
+def test_cli_bad_choice_is_argparse_error(flag, capsys):
+    with pytest.raises(SystemExit) as stop:
+        dossier_cli.main(["discover", flag, "maybe"])
+    assert stop.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err
+
+
+def test_cli_text_heads_with_filters_and_summary(project, capsys):  # noqa: F811
+    _, text = _run(capsys, "--paper", SYNC)
+    lines = text.splitlines()
+    assert lines[0] == f"paper {SYNC}"
+    assert "4 drafts · 4 kept · 0 rejected" in lines
+    _, blank = _run(capsys)
+    assert blank.splitlines()[0] == "all papers in all drafts"
+    _, many = _run(capsys, "--verdict", "rejected", "--draft", "survey", "staleness")
+    assert many.splitlines()[0] == "draft dt-overview/survey, verdict rejected, text staleness"
+
+
+def test_cli_summary_counts_one_draft_in_the_singular(project, capsys):  # noqa: F811
+    _, text = _run(capsys, "--paper", SYNC, "--draft", "survey")
+    assert "1 draft · 1 kept · 0 rejected" in text.splitlines()
+
+
+def test_cli_topics_text_has_no_draft_summary(project, capsys):  # noqa: F811
+    for argv in (("--topics",), ("--group-by", "topic", "--paper", SYNC)):
+        _, text = _run(capsys, *argv)
+        assert " kept · " not in text
+
+
+def test_policy_allows_discover_filters(layout):  # noqa: F811
+    line = "python -P -m chitragupta.draft dossier discover --verdict kept --group-by draft"
+    assert decide(Command(line), READ, layout).verdict == "allow"
+
+
 def test_policy_allows_discover(layout):  # noqa: F811
     line = "python -P -m chitragupta.draft dossier discover --paper sample_dt_sync_2023"
     assert decide(Command(line), READ, layout).verdict == "allow"
@@ -69,6 +117,8 @@ def test_help_shows_each_example_on_its_own_line(capsys):
         "--contested",
         '--topic "digital twin"',
         "--topics",
+        "--verdict rejected --group-by draft",
+        "--paper sample_dt_sync_2023 --group-by topic",
     ):
         assert f"{prefix} {tail}" in lines
 
@@ -139,7 +189,7 @@ def test_cli_text_topic_view(project, capsys):  # noqa: F811
 
 def test_cli_text_says_when_nothing_is_found(project, capsys):  # noqa: F811
     _, text = _run(capsys, "unmatchedword")
-    assert text.startswith("Nothing found.\n")
+    assert "\nNothing found.\n" in text
 
 
 def test_paper_text_skips_empty_judgements_and_missing_topics(project):  # noqa: F811

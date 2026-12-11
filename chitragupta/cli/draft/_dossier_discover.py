@@ -85,7 +85,31 @@ def _drafts_of(row: dict) -> Iterator[str]:
             yield from (entry["draft"] for entry in row[name])
 
 
+def _filters(payload: DossierDiscoverPayload) -> str:
+    asked = payload["filters"]
+    named = [
+        f"{label} {asked[key]}"
+        for label, key in (
+            ("paper", "paper"),
+            ("title", "title"),
+            ("draft", "draft"),
+            ("topic", "topic"),
+            ("verdict", "verdict"),
+            ("text", "query"),
+        )
+        if asked[key]
+    ]
+    return ", ".join(named) or "all papers in all drafts"
+
+
+def _summary(payload: DossierDiscoverPayload) -> str:
+    done = payload["summary"]
+    noun = "draft" if done["drafts"] == 1 else "drafts"
+    return f"{done['drafts']} {noun} · {done['kept']} kept · {done['rejected']} rejected\n"
+
+
 def discover_lines(payload: DossierDiscoverPayload) -> Iterator[Line]:
+    yield out(f"{_filters(payload)}\n")
     if not payload["rows"]:
         yield out("Nothing found.\n")
     for row in payload["rows"]:
@@ -95,6 +119,8 @@ def discover_lines(payload: DossierDiscoverPayload) -> Iterator[Line]:
         yield out(
             f"showing {len(payload['rows'])} of {payload['total']}; raise --limit to see more\n"
         )
+    if payload["view"] != "topics":
+        yield out(_summary(payload))
     gaps = payload["gaps"]
     if payload["view"] == "topics":
         mine = gaps

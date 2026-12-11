@@ -8,7 +8,7 @@ import { type Anchor, assertClean, convert, linkedDocuments } from "./help-markd
 import { type NavPage, readNav, slugOf, webappFirst } from "./help-nav";
 
 // Set from the first measurement (fact R6 of plans/1336-shell-agent-pane.md), with room to grow.
-export const HELP_CAP = 7_500_000;
+export const HELP_CAP = 7_600_000;
 
 export interface HelpFile {
   fileName: string;

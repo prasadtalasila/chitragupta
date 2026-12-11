@@ -1,6 +1,6 @@
 ---
 name: dossier-explorer-opencode
-description: Answers questions about how papers are used across the drafts in content/drafts/, read-only, from the dossiers -- picks the right `python -m chitragupta.draft dossier discover` view and answers from its JSON. Triggers when the user asks "which drafts cite", "why was this paper rejected", "where is this paper used", "compare how drafts treated", "what did we decide about", or which topics have papers no draft uses. Writes nothing. To change a draft, use draft-reviser-opencode instead. Never guesses a citekey.
+description: Answers questions about how papers are used across the drafts in content/drafts/, read-only, from the dossiers -- picks the filters for `python -m chitragupta.draft dossier discover` and answers from its JSON. Triggers when the user asks "which drafts cite", "why was this paper rejected", "where is this paper used", "compare how drafts treated", "what did we decide about", or which topics have papers no draft uses. Writes nothing. To change a draft, use draft-reviser-opencode instead. Never guesses a citekey.
 tags: [dossier, citation, search]
 ---
 
@@ -14,46 +14,55 @@ a dossier or a draft. Paths in this skill are from the project root.
 
 If the question names a paper by title or author, not by citekey, get
 the citekey before anything else. Run
-`python -m chitragupta.draft dossier discover --title "<words>" --json`.
+`python -m chitragupta.draft dossier discover --paper "<words>" --json`
+(`--title` also works).
 If it is refused as ambiguous or not found, run
 `python -m chitragupta.corpus ledger --find "<words>"`, which only
 reads, and pick the citekey from its output with the person. Never
 guess or reconstruct a citekey. If neither finds one, say so and stop.
 
-## 2. Pick the view
+## 2. Pick the filters
 
-| The user asks... | Run |
+Filters combine, and a blank one means all. Add what the question names:
+
+| The question names... | Add |
 | --- | --- |
-| Where or how is paper X used, or why was it rejected? | `--paper <citekey>` |
-| What does draft D depend on? | `--draft "<partial path>"` |
-| Where do the drafts disagree? | `--contested` |
-| How were topic T's papers used? Or which topics have papers no draft uses? | `--topic "<label>"`, or `--topics` for every topic |
-| Anything else | the free-text query: `dossier discover "<words>"` |
+| a paper | `--paper <citekey or title words>` |
+| a draft | `--draft "<partial path>"` |
+| a topic | `--topic "<label>"` |
+| kept, rejected, cited or disagreed | `--verdict kept\|rejected\|cited\|contested` |
+| words only | the text query: `dossier discover "<words>"` |
+| one row per paper, draft or topic | `--group-by paper\|draft\|topic` |
 
-Every command is `python -m chitragupta.draft dossier discover <view>
---json`. Add `--limit <n>` for more than the default 20 rows. The answer
-is not done until the command has run.
+`--contested` and `--topics` (every topic, with its used count) still
+work as shortcuts. Every command is `python -m chitragupta.draft dossier
+discover <filters> --json`. Add `--limit <n>` for more than the default
+20 rows. The answer is not done until the command has run.
 
 ## 3. Read the JSON before answering
 
-- `view` says which view answered; check it matches the question.
+- `filters` echoes what was asked and `summary` counts the whole answer
+  (`drafts`, `papers`, `kept`, `rejected`, `cited`, `citations`). Check
+  both match the question. `view` and `group_by` say how rows are laid out.
 - `rows` holds the findings. A row's `path` is the draft file, or null;
   contested and topic rows carry it on each list entry, topics rows
-  not at all. Name each draft by its `draft` key. `in_ledger` false
-  means the paper is not parsed in the ledger: say so, never present it
-  as citable.
-- In `--contested`, `across_drafts` is true when one draft kept the paper
-  and another rejected it. Compare the `kept` and `rejected` lists, and
-  report the recorded reason on each side.
-- List views clip long text and carry `total`, the count before
-  `--limit`. For one paper's full claims, ask again with
-  `--paper <citekey>`.
+  not at all. Name each draft by its `draft` key. A judgement's `file`
+  and `line`, and a citation's `line`, say where to look. `in_ledger`
+  false means the paper is not parsed in the ledger: say so, never
+  present it as citable.
+- With `--verdict contested`, `across_drafts` is true when one draft
+  kept the paper and another rejected it. Compare the `kept` and
+  `rejected` lists, and report the recorded reason on each side.
+- `total` is the count before `--limit`. Contested, text and draft-reason
+  text is clipped; for full claims ask again with `--paper <citekey>`
+  without `--verdict contested`.
 - `gaps` lists what the command could not read, such as "heading names no
-  citekey; block not read", "has no claim" or a missing draft. The answer
-  is not done until you have read `gaps`; if it is non-empty, say the
-  answer is incomplete and what is missing.
+  citekey; block not read", "has no claim" or a missing draft. Read it;
+  if it is non-empty, say the answer is incomplete and what is missing.
 - `truncated` true means `total` exceeds `--limit`. Say so, and rerun
   with a higher `--limit` if the question needs all of them.
+- Empty `rows` with a zero `summary` means the filters match nothing; say
+  so and which filters.
 
 If `--topics` or `--topic` is refused because `content/topic_set.json` is
 missing, topics have not been built. Tell the person to run

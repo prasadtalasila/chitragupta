@@ -1,0 +1,39 @@
+import type { RouteLocationRaw } from "vue-router";
+
+import { draftUrl, type DraftView } from "@/lib/draftUrls";
+
+export type DossierFile = "evidence.md" | "rejected.md" | "retrieval.md";
+
+export function draftLink(key: string, line: number, citekey: string, usage: string): RouteLocationRaw {
+  return { path: draftUrl(key), query: { line: String(line), key: citekey, usage } };
+}
+
+export function draftOpen(key: string, usage: string, citekey?: string): RouteLocationRaw {
+  return { path: draftUrl(key), query: citekey ? { key: citekey, usage } : { usage } };
+}
+
+export function draftScreen(key: string, view: DraftView, usage: string): RouteLocationRaw {
+  return { path: draftUrl(key, view), query: { usage } };
+}
+
+export function dossierLink(key: string, file: DossierFile, citekey: string, usage: string, line?: number): RouteLocationRaw {
+  const query: Record<string, string> = { key: citekey, usage };
+  if (line !== undefined) query.line = String(line);
+  return { path: draftUrl(key, "dossier", file), query };
+}
+
+export function reviewLink(key: string, kind: string, citekey: string, usage: string): RouteLocationRaw {
+  return { path: draftUrl(key, "reviews", kind), query: { key: citekey, usage } };
+}
+
+export function paperLink(citekey: string): string {
+  return `/paper/${citekey}`;
+}
+
+export function usageOf(citekey: string): RouteLocationRaw {
+  return { path: "/corpus/usage", query: { paper: citekey, ask: "1" } };
+}
+
+export function topicsLink(label: string): RouteLocationRaw {
+  return { path: "/corpus/topics/table", query: { sel: label } };
+}

@@ -40,7 +40,7 @@ def open_index(collected: Collected) -> sqlite3.Connection:
     con.row_factory = sqlite3.Row
     con.execute(
         "CREATE TABLE judgements (draft TEXT, citekey TEXT, verdict TEXT, relevance TEXT,"
-        " claim TEXT, query TEXT, reason TEXT, in_ledger INTEGER)"
+        " claim TEXT, query TEXT, reason TEXT, in_ledger INTEGER, line INTEGER)"
     )
     con.execute(
         "CREATE TABLE citations (draft TEXT, citekey TEXT, section TEXT, line INTEGER, text TEXT)"
@@ -50,7 +50,7 @@ def open_index(collected: Collected) -> sqlite3.Connection:
         table = "TABLE texts (kind TEXT, draft TEXT, citekey TEXT, body TEXT)"
     con.execute(f"CREATE {table}")
     con.executemany(
-        "INSERT INTO judgements VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO judgements VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
             (
                 j.draft,
@@ -61,6 +61,7 @@ def open_index(collected: Collected) -> sqlite3.Connection:
                 j.query,
                 j.reason,
                 None if j.in_ledger is None else int(j.in_ledger),
+                j.line,
             )
             for j in collected.judgements
         ],

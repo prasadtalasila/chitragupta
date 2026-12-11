@@ -279,7 +279,8 @@ its `revisions.md` entry, with a latexdiff redline under `--format pdf`.
 `chitragupta draft dossier discover` answers the questions that span
 drafts, read-only and from the dossiers alone: where a paper is used and
 why it was kept or rejected, what a draft depends on, where the drafts
-disagree, and which topics have papers no draft uses. Nothing is stored,
+disagree, and which topics have papers no draft uses, with filters
+(paper, draft, topic, verdict, text) that combine. Nothing is stored,
 so nothing goes stale. The webapp shows it under Corpus › Papers › Usage,
 beside each paper in the reader, and as a Drafts column in Topics ›
 Table; the `dossier-explorer` skill picks the view for you

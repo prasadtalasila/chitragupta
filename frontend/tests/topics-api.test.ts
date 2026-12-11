@@ -42,7 +42,7 @@ describe("the topic routes", () => {
   });
 
   it("read the drafts' summary of the topics, and refuse another view", async () => {
-    const payload = { verb: "draft dossier discover", command: "x", version: "1", view: "topics", rows: USE, gaps: [], drafts_read: 1, truncated: false, total: USE.length, notes: [] };
+    const payload = { verb: "draft dossier discover", command: "x", version: "1", view: "topics", group_by: "topic", filters: { paper: null, title: null, draft: null, topic: null, verdict: null, query: null, group_by: "topic" }, summary: { drafts: 0, papers: 0, kept: 0, rejected: 0, cited: 0, citations: 0 }, rows: USE, gaps: [], drafts_read: 1, truncated: false, total: USE.length, notes: [] };
     answering(payload);
     expect(await getDraftUse()).toEqual(USE);
     expect(fetcher.mock.calls[0]![0]).toBe("/api/draft/dossier/discover?topics=true");

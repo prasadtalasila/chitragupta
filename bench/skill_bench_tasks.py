@@ -270,16 +270,18 @@ OUTLINE_TASKS = {
 }
 
 DOSSIER_EXPLORER_EXPECTED: dict[int, tuple[str, ...]] = {
-    1: ("paper",),
-    2: ("title",),
-    3: ("draft",),
-    4: ("contested",),
-    5: ("topic",),
-    6: ("topics",),
-    7: ("paper", "draft"),
-    8: ("draft",),
-    9: ("topic",),
-    10: ("find",),
+    1: ("--paper",),
+    2: ("--title",),
+    3: ("--draft",),
+    4: ("--contested",),
+    5: ("--topic",),
+    6: ("--topics",),
+    7: ("--paper", "--draft"),
+    8: ("--draft",),
+    9: ("--topic",),
+    10: ("query",),
+    11: ("--verdict", "--draft"),
+    12: ("--topic", "--verdict", "--draft"),
 }
 
 TIER2_TASKS = {
@@ -463,7 +465,7 @@ TIER2_TASKS = {
         setup=setup_book,
     ),
     "dossier-explorer": Task(
-        "Use the dossier-explorer skill to answer these ten questions about the drafts in "
+        "Use the dossier-explorer skill to answer these twelve questions about the drafts in "
         "content/drafts/dt-overview, one at a time, each from the dossiers and not from "
         "memory. " + NON_INTERACTIVE + "(1) Where is sample_dt_sync_2023 used, and why was it "
         "kept in each draft? (2) Which drafts use the paper on lightweight anomaly detection "
@@ -473,7 +475,8 @@ TIER2_TASKS = {
         "papers that no draft uses? (7) Why was sample_std_interop_2021 rejected in the "
         "survey? (8) What does the staleness tutorial depend on? (9) How were the papers of "
         'the topic "anomaly detection" used? (10) What did the drafts decide about the '
-        "word staleness? Change no file.",
+        "word staleness? (11) Which papers did the survey reject? (12) Which papers in the "
+        'topic "digital twin" did the trust chapter keep? Change no file.',
         " Answer each question under its number, and name the command you ran and the "
         "dossier paths you cited.",
         "content/drafts/dt-overview/survey.md",

@@ -10,12 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import DossierFiles from "@/dossier/DossierFiles.vue";
 import { useDraftKey } from "@/composables/useDraftKey";
+import { focusOf } from "@/document/focus";
 import { draftUrl } from "@/lib/draftUrls";
 import PaneSection from "@/panes/PaneSection.vue";
 import PaneCollapse from "@/shell/PaneCollapse.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
+import UsageBack from "@/usage/UsageBack.vue";
 import DraftDocument from "@/workspace/DraftDocument.vue";
 import { type Mode, modeOf } from "@/workspace/modes";
 
@@ -33,6 +35,7 @@ const shown = ref<InstanceType<typeof DraftDocument> | null>(null);
 
 const current = computed(() => (route.params.file ? String(route.params.file) : (files.value?.[0]?.name ?? null)));
 const entry = computed(() => files.value?.find((found) => found.name === current.value) ?? null);
+const focus = computed(() => focusOf(route.query));
 const mode = computed<Mode>(() => (entry.value?.editable ? modeOf(route.query.mode) : "read"));
 
 async function loadFiles(path: string): Promise<void> {
@@ -102,6 +105,7 @@ function showFiles(): void {
     </template>
     <template #flex>
       <PaneSection pane="file" :title="current ?? 'Dossier'" lead>
+        <template #start><UsageBack /></template>
         <template #end>
           <p v-if="entry && !entry.editable" class="text-muted-foreground ms-auto text-xs">Read only: the pipeline writes this file</p>
           <div v-else-if="entry" role="group" aria-label="Show the file as" class="ms-auto flex gap-1">
@@ -120,6 +124,7 @@ function showFiles(): void {
           :name="current"
           :mode="mode"
           :read-only="!entry?.editable"
+          :focus="focus"
           class="min-h-0 flex-1"
           @mode="setMode"
           @dirty="dirty = $event"

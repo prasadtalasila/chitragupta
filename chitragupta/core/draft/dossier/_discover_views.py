@@ -1,5 +1,5 @@
-"""`dossier discover`'s per-paper, per-draft, contested and text views: one SQL
-query each over the per-call index."""
+"""`dossier discover`'s per-paper, per-draft, contested and text views over the
+pairs `choose` kept in the per-call index's `chosen` table."""
 
 import sqlite3
 
@@ -11,135 +11,147 @@ from chitragupta.core.draft.dossier._discover_shapes import (
     FindRow,
     PaperRow,
 )
-from chitragupta.core.refusals import NotFound
+
+
+FILE = "CASE verdict WHEN 'kept' THEN 'evidence.md' ELSE 'rejected.md' END AS file"
+
+
+def _citations(con: sqlite3.Connection, draft: str, citekey: str) -> list[dict]:
+    return [
+        dict(c)
+        for c in con.execute(
+            "SELECT section, line, text FROM citations WHERE draft = ? AND citekey = ?"
+            " ORDER BY line",
+            (draft, citekey),
+        )
+    ]
 
 
 def flag(known: set[str] | None, citekey: str) -> bool | None:
     return None if known is None else citekey in known
 
 
+def _judged(con: sqlite3.Connection, draft: str, citekey: str) -> list[sqlite3.Row]:
+    return con.execute(
+        f"SELECT verdict, relevance, claim, query, reason, {FILE}, line FROM judgements"
+        " WHERE draft = ? AND citekey = ? ORDER BY verdict",
+        (draft, citekey),
+    ).fetchall()
+
+
+def chosen_pairs(con: sqlite3.Connection, *, by_draft: bool) -> list[sqlite3.Row]:
+    order = "draft, citekey" if by_draft else "citekey, draft"
+    return con.execute(f"SELECT draft, citekey FROM chosen ORDER BY {order}").fetchall()
+
+
 def paper_rows(
     con: sqlite3.Connection,
-    citekey: str,
-    limit: int,
+    pairs: list[sqlite3.Row],
     known: set[str] | None,
     labels: dict[str, list[dict]],
+    titles: dict[str, str],
 ) -> list[PaperRow]:
-    drafts = [
-        r["draft"]
-        for r in con.execute(
-            "SELECT draft FROM judgements WHERE citekey = ? UNION"
-            " SELECT draft FROM citations WHERE citekey = ? ORDER BY draft LIMIT ?",
-            (citekey, citekey, limit),
-        )
-    ]
-    if not drafts:
-        raise NotFound(
-            f"No dossier or draft mentions {citekey}. Search the dossiers' text with "
-            f'`python -m chitragupta.draft dossier discover "<text>"`.'
-        )
-    rows = []
-    for name in drafts:
-        judged = con.execute(
-            "SELECT verdict, relevance, claim, query, reason FROM judgements"
-            " WHERE citekey = ? AND draft = ? ORDER BY verdict",
-            (citekey, name),
-        ).fetchall()
-        cited = con.execute(
-            "SELECT section, line, text FROM citations WHERE citekey = ? AND draft = ?"
-            " ORDER BY line",
-            (citekey, name),
-        ).fetchall()
+    rows: list[PaperRow] = []
+    for draft, key in pairs:
+        judged = _judged(con, draft, key)
         rows.append(
             {
-                "draft": name,
-                "citekey": citekey,
-                "in_ledger": flag(known, citekey),
-                "topics": labels.get(citekey, []),
+                "draft": draft,
+                "citekey": key,
+                "in_ledger": flag(known, key),
+                "title": titles.get(key),
+                "topics": labels.get(key, []),
                 "verdicts": [j["verdict"] for j in judged],
                 "judgements": [dict(j) for j in judged],
-                "citations": [dict(c) for c in cited],
+                "citations": _citations(con, draft, key),
             }
         )
     return rows
 
 
 def draft_rows(
-    con: sqlite3.Connection, name: str, limit: int, known: set[str] | None
+    con: sqlite3.Connection,
+    pairs: list[sqlite3.Row],
+    known: set[str] | None,
+    titles: dict[str, str],
 ) -> list[DraftRow]:
-    keys = [
-        r["citekey"]
-        for r in con.execute(
-            "SELECT citekey FROM judgements WHERE draft = ? UNION"
-            " SELECT citekey FROM citations WHERE draft = ? ORDER BY citekey LIMIT ?",
-            (name, name, limit),
-        )
-    ]
-    rows = []
-    for key in keys:
-        judged = con.execute(
-            "SELECT verdict, reason FROM judgements WHERE draft = ? AND citekey = ?"
-            " ORDER BY verdict",
-            (name, key),
-        ).fetchall()
-        cited = con.execute(
-            "SELECT section, line FROM citations WHERE draft = ? AND citekey = ? ORDER BY line",
-            (name, key),
-        ).fetchall()
+    rows: list[DraftRow] = []
+    for draft, key in pairs:
+        judged = _judged(con, draft, key)
+        cited = _citations(con, draft, key)
         rows.append(
             {
-                "draft": name,
+                "draft": draft,
                 "citekey": key,
                 "in_ledger": flag(known, key),
                 "verdicts": [j["verdict"] for j in judged],
                 "reasons": [clip(j["reason"]) for j in judged if j["reason"]],
                 "cited": bool(cited),
                 "sections": sorted({c["section"] for c in cited if c["section"]}),
+                "title": titles.get(key),
+                "judgements": [dict(j) for j in judged],
+                "citations": cited,
             }
         )
     return rows
 
 
+def _across(kept: set[str], rejected: set[str]) -> bool:
+    return any(k != r for k in kept for r in rejected)
+
+
+def contested_keys(con: sqlite3.Connection) -> list[str]:
+    sides: dict[str, tuple[set[str], set[str]]] = {}
+    for r in con.execute(
+        "SELECT DISTINCT citekey, draft, verdict FROM judgements JOIN chosen USING (draft, citekey)"
+    ):
+        sides.setdefault(r["citekey"], (set(), set()))[r["verdict"] == "rejected"].add(r["draft"])
+    both = {key: pair for key, pair in sides.items() if pair[0] and pair[1]}
+    return sorted(both, key=lambda key: (not _across(*both[key]), key))
+
+
+def _sides(con: sqlite3.Connection, key: str, verdict: str, columns: str) -> list[sqlite3.Row]:
+    return con.execute(
+        f"SELECT draft, {columns}, {FILE}, line FROM judgements JOIN chosen USING (draft, citekey)"
+        " WHERE citekey = ? AND verdict = ? ORDER BY draft",
+        (key, verdict),
+    ).fetchall()
+
+
 def contested_rows(
-    con: sqlite3.Connection, limit: int, known: set[str] | None
+    con: sqlite3.Connection, keys: list[str], known: set[str] | None, titles: dict[str, str]
 ) -> list[ContestedRow]:
-    keys = [
-        r["citekey"]
-        for r in con.execute(
-            "SELECT citekey FROM judgements GROUP BY citekey"
-            " HAVING SUM(verdict = 'kept') > 0 AND SUM(verdict = 'rejected') > 0"
-            " ORDER BY citekey LIMIT ?",
-            (limit,),
-        )
-    ]
-    rows = []
+    rows: list[ContestedRow] = []
     for key in keys:
-        kept = con.execute(
-            "SELECT draft, relevance, claim FROM judgements WHERE citekey = ? AND verdict = 'kept'"
-            " ORDER BY draft",
-            (key,),
-        ).fetchall()
-        rejected = con.execute(
-            "SELECT draft, query, reason FROM judgements WHERE citekey = ?"
-            " AND verdict = 'rejected' ORDER BY draft",
-            (key,),
-        ).fetchall()
+        kept = _sides(con, key, "kept", "relevance, claim")
+        rejected = _sides(con, key, "rejected", "query, reason")
+        drafts = ({r["draft"] for r in kept}, {r["draft"] for r in rejected})
         rows.append(
             {
                 "citekey": key,
                 "in_ledger": flag(known, key),
-                "drafts": sorted({r["draft"] for r in kept} | {r["draft"] for r in rejected}),
-                "across_drafts": any(k["draft"] != r["draft"] for k in kept for r in rejected),
+                "title": titles.get(key),
+                "drafts": sorted(drafts[0] | drafts[1]),
+                "across_drafts": _across(*drafts),
                 "kept": [
                     {
                         "draft": r["draft"],
                         "relevance": clip(r["relevance"]),
                         "claim": clip(r["claim"]),
+                        "file": r["file"],
+                        "line": r["line"],
+                        "citations": _citations(con, r["draft"], key),
                     }
                     for r in kept
                 ],
                 "rejected": [
-                    {"draft": r["draft"], "query": r["query"], "reason": clip(r["reason"])}
+                    {
+                        "draft": r["draft"],
+                        "query": r["query"],
+                        "reason": clip(r["reason"]),
+                        "file": r["file"],
+                        "line": r["line"],
+                    }
                     for r in rejected
                 ],
             }

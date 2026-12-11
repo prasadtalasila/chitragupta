@@ -1,4 +1,5 @@
-"""`dossier discover`'s topic views: the topic sets joined to the verdicts."""
+"""`dossier discover`'s topic views: the topic sets joined to the verdicts of
+the chosen pairs."""
 
 import difflib
 import sqlite3
@@ -8,18 +9,18 @@ from chitragupta.core.draft.dossier._discover_shapes import TopicRow, TopicsRow
 from chitragupta.core.refusals import NotFound
 
 
-def _loaded() -> dict:
+def loaded() -> dict:
     return _data.load_topic_set()
 
 
 def paper_topics() -> dict[str, list[dict]]:
     try:
-        return _data.topics_of(_loaded())
+        return _data.topics_of(loaded())
     except _data.MissingArtefact:
         return {}
 
 
-def _resolve_label(topic_set: dict, phrase: str) -> str:
+def resolve_label(topic_set: dict, phrase: str) -> str:
     labels = [t["label"] for t in topic_set["topics"]]
     found = _resolve.exact_match(phrase, labels) or _resolve.fuzzy_match(phrase, labels)
     if found:
@@ -37,21 +38,25 @@ def _verdicts(
     kept: dict[str, list[str]] = {}
     rejected: dict[str, list[str]] = {}
     cited: dict[str, list[str]] = {}
-    for r in con.execute("SELECT citekey, draft, verdict FROM judgements ORDER BY draft"):
+    for r in con.execute(
+        "SELECT citekey, draft, verdict FROM judgements JOIN chosen USING (draft, citekey)"
+        " ORDER BY draft"
+    ):
         side = kept if r["verdict"] == "kept" else rejected
         if r["draft"] not in side.setdefault(r["citekey"], []):
             side[r["citekey"]].append(r["draft"])
-    for r in con.execute("SELECT DISTINCT citekey, draft FROM citations ORDER BY draft"):
+    for r in con.execute(
+        "SELECT DISTINCT citekey, draft FROM citations JOIN chosen USING (draft, citekey)"
+        " ORDER BY draft"
+    ):
         cited.setdefault(r["citekey"], []).append(r["draft"])
     return kept, rejected, cited
 
 
-def topic_rows(con: sqlite3.Connection, phrase: str, known: set[str] | None) -> list[TopicRow]:
-    topic_set = _loaded()
-    label = _resolve_label(topic_set, phrase)
+def topic_rows(con: sqlite3.Connection, label: str, known: set[str] | None) -> list[TopicRow]:
     kept, rejected, cited = _verdicts(con)
     rows = []
-    for member in _data.members_of(topic_set)[label]:
+    for member in _data.members_of(loaded())[label]:
         key = member["citekey"]
         rows.append(
             {
@@ -69,12 +74,14 @@ def topic_rows(con: sqlite3.Connection, phrase: str, known: set[str] | None) -> 
     return rows
 
 
-def topics_rows(con: sqlite3.Connection) -> list[TopicsRow]:
+def topics_rows(con: sqlite3.Connection, paper: str | None = None) -> list[TopicsRow]:
     kept, rejected, cited = _verdicts(con)
     used = kept.keys() | cited.keys()
     rows = []
-    for label, members in _data.members_of(_loaded()).items():
+    for label, members in _data.members_of(loaded()).items():
         keys = [m["citekey"] for m in members]
+        if paper is not None and paper not in keys:
+            continue
         rows.append(
             {
                 "topic": label,

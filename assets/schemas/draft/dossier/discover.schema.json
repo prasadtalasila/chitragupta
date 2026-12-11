@@ -17,6 +17,15 @@
     "view": {
       "type": "string"
     },
+    "group_by": {
+      "type": "string"
+    },
+    "filters": {
+      "$ref": "#/$defs/Filters"
+    },
+    "summary": {
+      "$ref": "#/$defs/Summary"
+    },
     "rows": {
       "type": "array",
       "items": {
@@ -69,6 +78,9 @@
     "command",
     "version",
     "view",
+    "group_by",
+    "filters",
+    "summary",
     "rows",
     "gaps",
     "drafts_read",
@@ -116,6 +128,16 @@
             }
           ]
         },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "drafts": {
           "type": "array",
           "items": {
@@ -141,6 +163,7 @@
       "required": [
         "citekey",
         "in_ledger",
+        "title",
         "drafts",
         "across_drafts",
         "kept",
@@ -212,6 +235,28 @@
             "type": "string"
           }
         },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "judgements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JudgementEntry"
+          }
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CitationEntry"
+          }
+        },
         "path": {
           "anyOf": [
             {
@@ -230,7 +275,89 @@
         "verdicts",
         "reasons",
         "cited",
-        "sections"
+        "sections",
+        "title",
+        "judgements",
+        "citations"
+      ],
+      "additionalProperties": false
+    },
+    "Filters": {
+      "title": "Filters",
+      "type": "object",
+      "properties": {
+        "paper": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "topic": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verdict": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "query": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "group_by": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "paper",
+        "title",
+        "draft",
+        "topic",
+        "verdict",
+        "query",
+        "group_by"
       ],
       "additionalProperties": false
     },
@@ -327,6 +454,12 @@
         },
         "reason": {
           "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
         }
       },
       "required": [
@@ -334,7 +467,9 @@
         "relevance",
         "claim",
         "query",
-        "reason"
+        "reason",
+        "file",
+        "line"
       ],
       "additionalProperties": false
     },
@@ -351,6 +486,18 @@
         "claim": {
           "type": "string"
         },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CitationEntry"
+          }
+        },
         "path": {
           "anyOf": [
             {
@@ -365,7 +512,10 @@
       "required": [
         "draft",
         "relevance",
-        "claim"
+        "claim",
+        "file",
+        "line",
+        "citations"
       ],
       "additionalProperties": false
     },
@@ -383,6 +533,16 @@
           "anyOf": [
             {
               "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
             },
             {
               "type": "null"
@@ -428,6 +588,7 @@
         "draft",
         "citekey",
         "in_ledger",
+        "title",
         "topics",
         "verdicts",
         "judgements",
@@ -448,6 +609,12 @@
         "reason": {
           "type": "string"
         },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
         "path": {
           "anyOf": [
             {
@@ -462,7 +629,42 @@
       "required": [
         "draft",
         "query",
-        "reason"
+        "reason",
+        "file",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "Summary": {
+      "title": "Summary",
+      "type": "object",
+      "properties": {
+        "drafts": {
+          "type": "integer"
+        },
+        "papers": {
+          "type": "integer"
+        },
+        "kept": {
+          "type": "integer"
+        },
+        "rejected": {
+          "type": "integer"
+        },
+        "cited": {
+          "type": "integer"
+        },
+        "citations": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "drafts",
+        "papers",
+        "kept",
+        "rejected",
+        "cited",
+        "citations"
       ],
       "additionalProperties": false
     },

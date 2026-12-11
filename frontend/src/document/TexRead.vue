@@ -5,15 +5,15 @@ import { cspNonce } from "@/lib/nonce";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 
 import type { ReadContext } from "./render";
-import { createTexView, type TexView } from "./tex";
+import { citedLines, createTexView, type TexView } from "./tex";
 
-const props = defineProps<{ text: string; unknown: readonly string[] }>();
+const props = defineProps<{ text: string; unknown: readonly string[]; marked?: string }>();
 const emit = defineEmits<{ edit: [line: number]; scrolled: [] }>();
 const ledger = useLedgerTitlesStore();
 const host = ref<HTMLElement | null>(null);
 let view: TexView | null = null;
 
-const context = computed<ReadContext>(() => ({ titles: ledger.titles, unknown: new Set(props.unknown), figures: {} }));
+const context = computed<ReadContext>(() => ({ titles: ledger.titles, unknown: new Set(props.unknown), figures: {}, marked: props.marked }));
 
 function mount(): void {
   view?.destroy();
@@ -40,7 +40,12 @@ onMounted(() => {
   void ledger.load();
 });
 onBeforeUnmount(() => view?.destroy());
-defineExpose({ topLine: () => view!.topLine(), scrollToLine: (line: number) => view!.scrollToLine(line) });
+// CodeMirror draws only the lines in view, so the key's lines come from the text, not from its chips.
+function target(line: number | null, key: string): void {
+  view!.scrollToLine(line ?? citedLines(props.text, key)[0] ?? 1);
+}
+
+defineExpose({ topLine: () => view!.topLine(), scrollToLine: (line: number) => view!.scrollToLine(line), citedLines: (key: string) => citedLines(props.text, key), target });
 </script>
 
 <template>
