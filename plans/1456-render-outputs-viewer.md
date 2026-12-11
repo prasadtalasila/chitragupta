@@ -1,6 +1,6 @@
 # Render step: output files, render status and an in-page viewer
 
-Status: **planned.** Written 2026-12-11, for
+Status: **built, in review.** Written 2026-12-11, for
 [issue 1456](https://github.com/prasadtalasila/chitragupta/issues/1456).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use
