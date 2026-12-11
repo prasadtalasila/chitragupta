@@ -116,6 +116,16 @@
             }
           ]
         },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "drafts": {
           "type": "array",
           "items": {
@@ -141,6 +151,7 @@
       "required": [
         "citekey",
         "in_ledger",
+        "title",
         "drafts",
         "across_drafts",
         "kept",
@@ -212,6 +223,28 @@
             "type": "string"
           }
         },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "judgements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JudgementEntry"
+          }
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CitationEntry"
+          }
+        },
         "path": {
           "anyOf": [
             {
@@ -230,7 +263,10 @@
         "verdicts",
         "reasons",
         "cited",
-        "sections"
+        "sections",
+        "title",
+        "judgements",
+        "citations"
       ],
       "additionalProperties": false
     },
@@ -327,6 +363,12 @@
         },
         "reason": {
           "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
         }
       },
       "required": [
@@ -334,7 +376,9 @@
         "relevance",
         "claim",
         "query",
-        "reason"
+        "reason",
+        "file",
+        "line"
       ],
       "additionalProperties": false
     },
@@ -351,6 +395,18 @@
         "claim": {
           "type": "string"
         },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CitationEntry"
+          }
+        },
         "path": {
           "anyOf": [
             {
@@ -365,7 +421,10 @@
       "required": [
         "draft",
         "relevance",
-        "claim"
+        "claim",
+        "file",
+        "line",
+        "citations"
       ],
       "additionalProperties": false
     },
@@ -383,6 +442,16 @@
           "anyOf": [
             {
               "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
             },
             {
               "type": "null"
@@ -428,6 +497,7 @@
         "draft",
         "citekey",
         "in_ledger",
+        "title",
         "topics",
         "verdicts",
         "judgements",
@@ -448,6 +518,12 @@
         "reason": {
           "type": "string"
         },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
         "path": {
           "anyOf": [
             {
@@ -462,7 +538,9 @@
       "required": [
         "draft",
         "query",
-        "reason"
+        "reason",
+        "file",
+        "line"
       ],
       "additionalProperties": false
     },

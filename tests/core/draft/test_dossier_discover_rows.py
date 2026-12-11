@@ -96,3 +96,46 @@ def test_snapshot_copy_not_counted(project):
     copy = project / SURVEY / "versions" / "1" / "dossier"
     shutil.copytree(project / SURVEY, copy, ignore=shutil.ignore_patterns("versions"))
     assert len(_discover_rows.collect().judgements) == before
+
+
+def test_rejected_row_lines_give_file_lines(project):
+    rows = _citekeys.rejected_row_lines(project / SURVEY)
+    assert [(line, key, query) for line, key, query, _ in rows] == [
+        (5, "sample_std_interop_2021", "digital twin synchronisation staleness")
+    ]
+    assert _citekeys.rejected_rows(project / SURVEY) == [row[1:] for row in rows]
+
+
+def test_judgement_lines_point_at_block_and_row(project):
+    got = [
+        j
+        for j in _discover_rows.collect().judgements
+        if j.draft == SURVEY and j.citekey == "sample_std_interop_2021"
+    ]
+    assert {j.verdict: j.line for j in got} == {"kept": 27, "rejected": 5}
+
+
+def test_citation_line_starts_the_citing_paragraph(project):
+    for name, suffix in (("dt-overview/survey", "md"), ("dt-overview/trust-chapter", "tex")):
+        lines = (config.DRAFTS_DIR / f"{name}.{suffix}").read_text().splitlines()
+        got = [
+            c
+            for c in _discover_rows.collect().citations
+            if c.draft == name and c.citekey == "sample_dt_sync_2023"
+        ]
+        assert got
+        for citation in got:
+            assert citation.line == 1 or not lines[citation.line - 2].strip()
+            paragraph = []
+            for text in lines[citation.line - 1 :]:
+                if not text.strip():
+                    break
+                paragraph.append(text)
+            assert "sample_dt_sync_2023" in " ".join(paragraph)
+
+
+def test_titles_read_the_ledger(project):
+    assert _discover_rows.titles()["sample_dt_sync_2023"]
+    for path in config.CONTENT_DIR.glob("ledger.sqlite*"):
+        path.unlink()
+    assert _discover_rows.titles() == {}

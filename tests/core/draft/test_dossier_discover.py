@@ -345,3 +345,39 @@ def test_topic_lists_a_draft_once_when_it_rejects_a_paper_twice(project):
     got = build_dossier_discover(topic="digital twin")
     interop = next(r for r in got["rows"] if r["citekey"] == INTEROP)
     assert [e["draft"] for e in interop["rejected"]].count("dt-overview/survey") == 1
+
+
+def test_paper_row_judgements_carry_file_and_line(project):
+    got = build_dossier_discover(paper=INTEROP)
+    row = next(r for r in got["rows"] if r["draft"] == "dt-overview/survey")
+    assert [(j["file"], j["line"]) for j in row["judgements"]] == [
+        ("evidence.md", 27),
+        ("rejected.md", 5),
+    ]
+
+
+def test_draft_row_carries_judgements_and_citations(project):
+    got = build_dossier_discover(draft="dt-overview/survey")
+    row = next(r for r in got["rows"] if r["citekey"] == "sample_dt_sync_2023")
+    assert any(isinstance(c["line"], int) and c["line"] > 0 for c in row["citations"])
+    assert any(j["verdict"] == "kept" and j["file"] == "evidence.md" for j in row["judgements"])
+
+
+def test_contested_entries_carry_lines_and_citations(project):
+    got = build_dossier_discover(contested=True)
+    row = next(r for r in got["rows"] if r["citekey"] == INTEROP)
+    kept = next(k for k in row["kept"] if k["draft"] == "dt-overview/survey")
+    rejected = next(k for k in row["rejected"] if k["draft"] == "dt-overview/survey")
+    assert (kept["file"], kept["line"]) == ("evidence.md", 27)
+    assert kept["citations"] and all(c["line"] > 0 for c in kept["citations"])
+    assert (rejected["file"], rejected["line"]) == ("rejected.md", 5)
+
+
+def test_rows_carry_title_from_ledger(project):
+    paper = build_dossier_discover(paper="sample_dt_sync_2023")["rows"][0]
+    assert paper["title"] == "State Synchronisation Strategies for Operational Digital Twins"
+    assert build_dossier_discover(draft="dt-overview/survey")["rows"][0]["title"]
+    assert build_dossier_discover(contested=True)["rows"][0]["title"]
+    for path in config.CONTENT_DIR.glob("ledger.sqlite*"):
+        path.unlink()
+    assert build_dossier_discover(paper="sample_dt_sync_2023")["rows"][0]["title"] is None

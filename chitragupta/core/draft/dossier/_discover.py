@@ -14,7 +14,7 @@ from chitragupta.core.draft.dossier._discover_views import (
     find_rows,
     paper_rows,
 )
-from chitragupta.core.draft.dossier._discover_rows import Collected, Gap, collect
+from chitragupta.core.draft.dossier._discover_rows import Collected, Gap, collect, titles
 from chitragupta.core.draft.dossier._discover_topics import paper_topics, topic_rows, topics_rows
 from chitragupta.core.draft.dossier._discover_shapes import (
     GapRow,
@@ -118,13 +118,13 @@ def _only_view(**asked) -> str:
 def _answer(con: sqlite3.Connection, collected: Collected, **asked) -> list:
     known = known_citekeys()
     if asked["title"]:
-        return paper_rows(con, _title_key(asked["title"]), ALL, known, paper_topics())
+        return paper_rows(con, _title_key(asked["title"]), ALL, known, paper_topics(), titles())
     if asked["paper"]:
-        return paper_rows(con, asked["paper"], ALL, known, paper_topics())
+        return paper_rows(con, asked["paper"], ALL, known, paper_topics(), titles())
     if asked["draft"]:
-        return draft_rows(con, _resolve_draft(collected, asked["draft"]), ALL, known)
+        return draft_rows(con, _resolve_draft(collected, asked["draft"]), ALL, known, titles())
     if asked["contested"]:
-        return contested_rows(con, ALL, known)
+        return contested_rows(con, ALL, known, titles())
     if asked["topic"]:
         return topic_rows(con, asked["topic"], known)
     if asked["topics"]:

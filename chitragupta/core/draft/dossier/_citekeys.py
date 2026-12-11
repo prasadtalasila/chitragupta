@@ -42,25 +42,31 @@ def cited_citekeys(dossier: Path, known: "set[str] | None" = None) -> set[str]:
     return _citekeys_in(dossier, MENTIONED_FILES, known)
 
 
-def rejected_rows(dossier: Path) -> list[tuple[str, str, str]]:
-    """`(citekey, query, reason)` for every row of `rejected.md`, in file order.
+def rejected_row_lines(dossier: Path) -> list[tuple[int, str, str, str]]:
+    """`(line, citekey, query, reason)` for every row of `rejected.md`, in
+    file order; `line` is 1-based.
 
     A row naming no citekey is skipped; one naming several yields one
-    tuple per key.
+    tuple per key, all on the row's line.
     """
     path = dossier / REJECTED_MD
     if not path.is_file():
         return []
-    found: list[tuple[str, str, str]] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    found: list[tuple[int, str, str, str]] = []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         stripped = line.strip()
         if not stripped.startswith("|"):
             continue
         cells = [cell.strip() for cell in _ROW_SPLIT.split(stripped.strip("|"))]
         if len(cells) != 3:
             continue
-        found.extend((citekey, cells[1], cells[2]) for citekey in _citekeys(cells[0]))
+        found.extend((number, citekey, cells[1], cells[2]) for citekey in _citekeys(cells[0]))
     return found
+
+
+def rejected_rows(dossier: Path) -> list[tuple[str, str, str]]:
+    """`(citekey, query, reason)` for every row of `rejected.md`, in file order."""
+    return [(citekey, query, reason) for _, citekey, query, reason in rejected_row_lines(dossier)]
 
 
 def rejected_reasons(dossier: Path) -> dict[str, str]:
