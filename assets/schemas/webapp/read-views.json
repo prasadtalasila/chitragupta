@@ -156,6 +156,8 @@
       "contested": "contested",
       "topic": "topic",
       "topics": "topics",
+      "verdict": "verdict",
+      "group_by": "group_by",
       "limit": "limit"
     },
     "only": {},

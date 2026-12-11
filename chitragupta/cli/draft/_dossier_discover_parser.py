@@ -1,6 +1,7 @@
 """`dossier discover`'s parser."""
 
 from chitragupta.cli.draft._dossier_outline_parsers import JSON_HELP
+from chitragupta.core.draft.dossier._discover_filters import GROUPS, VERDICTS
 
 
 def add_discover_parser(sub) -> None:
@@ -14,7 +15,10 @@ def add_discover_parser(sub) -> None:
         "$ python -m chitragupta.draft dossier discover --draft survey\n"
         "$ python -m chitragupta.draft dossier discover --contested\n"
         '$ python -m chitragupta.draft dossier discover --topic "digital twin"\n'
-        "$ python -m chitragupta.draft dossier discover --topics",
+        "$ python -m chitragupta.draft dossier discover --topics\n"
+        "$ python -m chitragupta.draft dossier discover --verdict rejected --group-by draft\n"
+        "$ python -m chitragupta.draft dossier discover --paper sample_dt_sync_2023 "
+        "--group-by topic",
     )
     p_discover.add_argument("query", nargs="?", help="Text to search for in the dossiers")
     p_discover.add_argument("--paper", help="A citekey: every draft that judged or cited it")
@@ -34,8 +38,16 @@ def add_discover_parser(sub) -> None:
         action="store_true",
         help="Every topic label with how many members are used (kept or cited), rejected or unused",
     )
-    p_discover.add_argument("--verdict", help="kept, rejected, cited or contested")
-    p_discover.add_argument("--group-by", help="paper, draft or topic")
+    p_discover.add_argument(
+        "--verdict",
+        choices=VERDICTS,
+        help="Only pairs a dossier judged this way, or a draft cites; blank means all",
+    )
+    p_discover.add_argument(
+        "--group-by",
+        choices=GROUPS,
+        help="One row per paper, per draft or per topic; blank means per paper",
+    )
     p_discover.add_argument(
         "--limit",
         type=int,

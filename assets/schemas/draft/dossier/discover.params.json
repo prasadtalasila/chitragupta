@@ -85,10 +85,15 @@
       "kind": "str",
       "many": false,
       "required": false,
-      "choices": null,
+      "choices": [
+        "kept",
+        "rejected",
+        "cited",
+        "contested"
+      ],
       "default": null,
       "default_from": null,
-      "help": "kept, rejected, cited or contested"
+      "help": "Only pairs a dossier judged this way, or a draft cites; blank means all"
     },
     {
       "dest": "group_by",
@@ -96,10 +101,14 @@
       "kind": "str",
       "many": false,
       "required": false,
-      "choices": null,
+      "choices": [
+        "paper",
+        "draft",
+        "topic"
+      ],
       "default": null,
       "default_from": null,
-      "help": "paper, draft or topic"
+      "help": "One row per paper, per draft or per topic; blank means per paper"
     },
     {
       "dest": "limit",

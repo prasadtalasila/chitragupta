@@ -96,7 +96,18 @@ VIEWS = (
     ReadView(
         "/api/draft/dossier/discover",
         "draft dossier discover",
-        _same("query", "paper", "title", "draft", "contested", "topic", "topics", "limit"),
+        _same(
+            "query",
+            "paper",
+            "title",
+            "draft",
+            "contested",
+            "topic",
+            "topics",
+            "verdict",
+            "group_by",
+            "limit",
+        ),
     ),
     ReadView("/api/draft/dossier/list", "draft dossier list", {}),
     ReadView(

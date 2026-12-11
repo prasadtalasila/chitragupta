@@ -238,6 +238,31 @@ DOSSIER_CASES = (
     ),
     _draft(107, DOSSIER_DISCOVER, {"topics": "true"}, "dossier", "discover", "--topics"),
     _draft(107, DOSSIER_DISCOVER, {}, "dossier", "discover"),
+    _draft(
+        107,
+        DOSSIER_DISCOVER,
+        {"verdict": "rejected", "draft": "survey"},
+        "dossier",
+        "discover",
+        "--verdict",
+        "rejected",
+        "--draft",
+        "survey",
+    ),
+    _draft(
+        107, DOSSIER_DISCOVER, {"group_by": "draft"}, "dossier", "discover", "--group-by", "draft"
+    ),
+    _draft(
+        107,
+        DOSSIER_DISCOVER,
+        {"paper": SYNC, "group_by": "topic"},
+        "dossier",
+        "discover",
+        "--paper",
+        SYNC,
+        "--group-by",
+        "topic",
+    ),
 )
 
 
