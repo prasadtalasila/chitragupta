@@ -1,5 +1,4 @@
 import json
-import os
 import sqlite3
 from pathlib import Path
 
@@ -69,6 +68,17 @@ def test_claude_skips_truncated_last_line(tmp_path):
     path = tmp_path / "s1.jsonl"
     _write(path, [_assistant("msg_1", 7), '{"type":"assist'])
     assert _claude.reading(path).usage["output"] == 7
+
+
+def test_claude_ignores_synthetic_model(tmp_path):
+    path = tmp_path / "s1.jsonl"
+    _write(
+        path,
+        [_assistant("msg_1", 4), _assistant("msg_2", 0, 0, model="<synthetic>")],
+    )
+    got = _claude.reading(path)
+    assert got.model == "claude-sonnet-5-5"
+    assert got.usage["output"] == 4
 
 
 def test_claude_falls_back_to_request_id(tmp_path):
@@ -176,12 +186,28 @@ def test_opencode_sums_session_and_children(tmp_path):
     assert got.model == "qwen3.6-35b-a3b"
 
 
-def test_opencode_opens_read_only(tmp_path):
+def test_opencode_opens_read_only(tmp_path, monkeypatch):
     db = tmp_path / "opencode.db"
     _db(db)
-    os.utime(db, (1_000_000, 1_000_000))
+    real = sqlite3.connect
+    seen = []
+
+    def spy(target, *args, **kwargs):
+        seen.append(target)
+        return real(target, *args, **kwargs)
+
+    monkeypatch.setattr(sqlite3, "connect", spy)
     _opencode.reading(db, "root")
-    assert db.stat().st_mtime == 1_000_000
+    assert len(seen) == 1
+    assert seen[0].endswith("?mode=ro")
+
+
+def test_opencode_path_with_uri_characters(tmp_path):
+    folder = tmp_path / "a#b%20c?d"
+    folder.mkdir()
+    db = folder / "opencode.db"
+    _db(db)
+    assert _opencode.reading(db, "root").usage["output"] == 221
 
 
 def test_opencode_missing_file(tmp_path):

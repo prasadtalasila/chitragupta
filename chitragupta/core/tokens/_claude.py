@@ -12,7 +12,8 @@ _FIELDS = (
 )
 
 
-def _last_per_message(path: Path, last: dict, model: list) -> None:
+def _last_per_message(path: Path, last: dict) -> str | None:
+    model = None
     for row in json_lines(path):
         message = row.get("message")
         if row.get("type") != "assistant" or not isinstance(message, dict):
@@ -21,22 +22,24 @@ def _last_per_message(path: Path, last: dict, model: list) -> None:
         key = message.get("id") or row.get("requestId")
         if isinstance(usage, dict) and key:
             last[key] = usage
-            model[:] = [message.get("model")]
+            name = message.get("model")
+            if name and name != "<synthetic>":
+                model = name
+    return model
 
 
 def reading(transcript: Path) -> Reading:
     if not transcript.is_file():
         raise FileNotFoundError(transcript)
     last: dict = {}
-    model: list = [None]
-    _last_per_message(transcript, last, model)
+    model = _last_per_message(transcript, last)
     for sub in sorted((transcript.with_suffix("") / "subagents").glob("*.jsonl")):
-        _last_per_message(sub, last, [None])
+        _last_per_message(sub, last)
     totals = {name: 0 for name, _ in _FIELDS}
     for usage in last.values():
         for name, field in _FIELDS:
             totals[name] += int(usage.get(field) or 0)
     return Reading(
         Usage(**totals, reasoning=None, cost_usd=None),
-        model[0],
+        model,
     )

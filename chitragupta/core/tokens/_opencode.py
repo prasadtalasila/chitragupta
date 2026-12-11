@@ -30,7 +30,7 @@ def _model(raw: str | None) -> str | None:
 def reading(db: Path, session: str) -> Reading:
     if not db.is_file():
         raise FileNotFoundError(db)
-    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    con = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
     try:
         fresh, read, write, out, reasoning, cost = con.execute(_TREE, (session,)).fetchone()
         row = con.execute("SELECT model FROM session WHERE id = ?", (session,)).fetchone()
