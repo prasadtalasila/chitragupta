@@ -327,6 +327,19 @@
     "optional": []
   },
   {
+    "path": "/api/review/activity",
+    "leaf": "review activity",
+    "fields": {
+      "since": "since",
+      "draft": "draft",
+      "stale": "stale",
+      "limit": "limit"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/review/provenance",
     "leaf": "review provenance",
     "fields": {

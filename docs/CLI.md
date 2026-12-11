@@ -207,6 +207,7 @@ chitragupta review quotation content/drafts/<slug>.md            # is each quote
 chitragupta review agenda content/drafts/<slug>.md               # merges the eight draft-level aids into one worklist
 chitragupta review support content/drafts/<slug>.md              # does the cited source actually entail this claim?
 chitragupta review union content/rendered/<book>/book.tex          # did assembling the book lose a unit's citekey?
+chitragupta review activity --since 2026-11-01 --stale             # which drafts changed, and which reviews are now stale?
 # add --write to any of these to file the report under content/review/,
 # mirroring the draft's path -- printing stays the default
 ```
@@ -580,7 +581,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-98 of the 105 commands and modes have a route in the webapp; 7 do not,
+99 of the 106 commands and modes have a route in the webapp; 7 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -696,6 +697,7 @@ Book screen).
 | `draft dossier pick` | nothing | `GET /api/draft/dossier/pick-targets` |
 | `draft dossier pick --apply` | authored content, after a confirmation | `POST /api/draft/dossier/pick` |
 | `draft dossier discover` | nothing | `GET /api/draft/dossier/discover` |
+| `review activity` | nothing | `GET /api/review/activity` |
 
 ## ⌨ Every command and flag
 
@@ -1838,6 +1840,24 @@ redline.
 | `--format pdf` without latexdiff, LuaLaTeX or bibtexu, a side the gate refuses, or a redline that does not compile after one retry | 1, the report already written |
 
 Each refusal is reported on stderr as an `[error]` line.
+
+### 🗓 `chitragupta review activity`
+
+One row per draft: last change, workflow step, gate, open agenda items,
+and each filed review report marked stale when it is older than the
+draft file. Not an aid: it files nothing and takes no lock.
+[REVIEW.md](REVIEW.md#-activity-across-every-draft-review-activity)
+says what each column means.
+
+```bash
+chitragupta review activity                              # every draft, newest change first
+chitragupta review activity --since 2026-11-01 --stale   # changed since then, with a stale review
+chitragupta review activity --draft survey --json        # one dossier name or part of it, as JSON
+```
+
+`--limit` caps the rows (default 50); `total` in `--json` counts every
+row that matched. `--since` takes `YYYY-MM-DD` and keeps drafts changed
+on or after that day. A bad date or `--limit 0` exits 2.
 
 ### 🗺 `chitragupta review agenda`
 

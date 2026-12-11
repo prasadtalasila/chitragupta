@@ -64,7 +64,7 @@ class ActivityFilters(TypedDict):
     stale: bool
 
 
-class ReviewActivityPayload(Envelope):
+class ReviewActivityPayload(Envelope, results.Noted):
     view: Literal["activity"]
     filters: ActivityFilters
     total: int

@@ -13,7 +13,7 @@
     "reports": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/ReportFile"
+        "$ref": "#/$defs/ReviewReport"
       }
     }
   },
@@ -24,8 +24,8 @@
   ],
   "additionalProperties": false,
   "$defs": {
-    "ReportFile": {
-      "title": "ReportFile",
+    "ReviewReport": {
+      "title": "ReviewReport",
       "type": "object",
       "properties": {
         "kind": {

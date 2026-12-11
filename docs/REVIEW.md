@@ -209,6 +209,31 @@ each such sentence as a `[surfaced]` item in five classes:
 earlier run. It is the digest's own worklist; the agenda never reads
 it.
 
+## 🗓 Activity across every draft (`review activity`)
+
+`python -m chitragupta.review activity` is not an aid: it files no
+report and reads no draft's text. It answers the question of someone
+coming back after weeks away, one row per draft:
+
+- **last change**: the newer of the latest dated entry in the dossier's
+  `revisions.md` and the draft file's own date (marked `*` when it is the
+  file's);
+- **step**: where the draft stands in its genre's workflow, as Draft ›
+  Steps shows it;
+- **gate**: pass, or how many citekeys fail it;
+- **agenda**: how many items the filed agenda holds, marked stale when
+  the agenda is older than the draft;
+- **reviews**: each filed report, and which of them are **stale**: older
+  than the draft file, so they may describe text that is gone.
+
+Stale compares file modification times, as Draft › Render does. A `git
+checkout` or a copied project resets them, so read a stale mark as "run
+this again to be sure", never as a finding. `--since YYYY-MM-DD`,
+`--draft` (part of a dossier's name), `--stale` and `--limit` narrow the
+rows, and `--json` prints the payload the webapp's Activity screen
+shows. Nothing is stored and no lock is taken: every row is derived on
+the call.
+
 ## 📋 What every report looks like
 
 One output contract mirrors the draft's path, as `content/rendered/` and

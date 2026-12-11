@@ -15,7 +15,8 @@ from chitragupta.core.review._report_files import ReportFile, filed, report_file
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
 
-ReviewReport = ReportFile
+class ReviewReport(ReportFile):
+    pass
 
 
 class ReviewFiles(TypedDict):
