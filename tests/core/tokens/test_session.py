@@ -90,3 +90,10 @@ def test_named_opencode_unknown_id_is_none(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     assert _session.named("opencode", "nope", None, tmp_path) is None
     assert _session.named("opencode", "a", None, tmp_path).id == "a"
+
+
+def test_named_opencode_child_session_is_none(tmp_path, monkeypatch):
+    _opencode_db(tmp_path / "data", [("root", None, "/x", 1), ("child", "root", "/x", 2)])
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    assert _session.named("opencode", "child", None, tmp_path) is None
+    assert _session.named("opencode", "root", None, tmp_path).id == "root"

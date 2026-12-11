@@ -139,8 +139,12 @@ def test_settings_register_stop_hooks():
     start = codex["SessionStart"][0]["hooks"][0]["command"]
     assert "matcher" not in stop
     assert hook["timeout"] == 10
-    assert hook["command"] == start.replace(
-        "sys.argv=[str(h/'session_start_hook.py')]", "sys.argv=[str(h/'token_hook.py'),'codex']"
+    assert (
+        hook["command"]
+        == start.replace(
+            "sys.argv=[str(h/'session_start_hook.py')]", "sys.argv=[str(h/'token_hook.py'),'codex']"
+        )
+        + " >/dev/null 2>&1 || true"
     )
 
 
@@ -153,6 +157,29 @@ def _launch(command: str, root: Path, stdin: str, monkeypatch):
     return subprocess.run(
         command, shell=True, input=stdin, capture_output=True, text=True, env=env, check=False
     )
+
+
+def rollout(path: Path) -> Path:
+    rows = [
+        {"type": "turn_context", "payload": {"model": "codex-model"}},
+        {
+            "type": "event_msg",
+            "payload": {
+                "type": "token_count",
+                "info": {
+                    "total_token_usage": {
+                        "input_tokens": 50,
+                        "cached_input_tokens": 30,
+                        "cache_write_input_tokens": 2,
+                        "output_tokens": 9,
+                        "reasoning_output_tokens": 4,
+                    }
+                },
+            },
+        },
+    ]
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    return path
 
 
 def test_each_registered_launcher_reaches_the_hook(tmp_path, monkeypatch):
@@ -168,9 +195,41 @@ def test_each_registered_launcher_reaches_the_hook(tmp_path, monkeypatch):
     (codex / ".codex").mkdir()
     shutil.copyfile(REPO_ROOT / ".codex" / "hooks.json", codex / ".codex" / "hooks.json")
     command = _settings(".codex/hooks.json")["Stop"][0]["hooks"][0]["command"]
+    stdin = json.dumps(
+        {"session_id": "thr1", "transcript_path": str(rollout(tmp_path / "r.jsonl"))}
+    )
     result = _launch(command, codex, stdin, monkeypatch)
     assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
-    assert [r["harness"] for r in lines(codex)] == ["codex"]
+    [row] = lines(codex)
+    assert (row["harness"], row["model"]) == ("codex", "codex-model")
+    assert row["usage"] == {
+        "fresh": 20,
+        "cache_read": 30,
+        "cache_write": 2,
+        "output": 9,
+        "reasoning": 4,
+        "cost_usd": None,
+    }
+
+
+def test_the_codex_stop_launcher_never_fails_or_prints(tmp_path, monkeypatch):
+    root = project(tmp_path / "p")
+    shim = tmp_path / "bin"
+    shim.mkdir()
+    (shim / "python").write_text("#!/bin/sh\necho usage >&2\nexit 2\n", encoding="utf-8")
+    (shim / "python").chmod(0o755)
+    command = _settings(".codex/hooks.json")["Stop"][0]["hooks"][0]["command"]
+    monkeypatch.chdir(root)
+    result = subprocess.run(
+        command,
+        shell=True,
+        input="{}",
+        capture_output=True,
+        text=True,
+        env=hook_env(PATH=f"{shim}{os.pathsep}{os.environ['PATH']}"),
+        check=False,
+    )
+    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
 
 
 def test_session_start_vets_the_new_hook(monkeypatch):
@@ -195,9 +254,12 @@ def _opencode_db(data: Path) -> None:
         "tokens_input INTEGER, tokens_output INTEGER, tokens_reasoning INTEGER, "
         "tokens_cache_read INTEGER, tokens_cache_write INTEGER, model TEXT)"
     )
-    con.execute(
+    con.executemany(
         "INSERT INTO session VALUES (?,?,?,?,?,?,?,?,?)",
-        ("ses1", None, 0.5, 9, 4, 1, 20, 2, json.dumps({"id": "local-model"})),
+        [
+            ("ses1", None, 0.5, 9, 4, 1, 20, 2, json.dumps({"id": "local-model"})),
+            ("child1", "ses1", 0.1, 3, 1, 0, 5, 0, json.dumps({"id": "local-model"})),
+        ],
     )
     con.commit()
     con.close()
@@ -213,15 +275,18 @@ await hooks.event({ event: { type, properties: { sessionID } } });
 
 
 @pytest.mark.skipif(NODE is None, reason="node not installed")
-@pytest.mark.parametrize("kind,expected", [("session.idle", 1), ("message.updated", 0)])
-def test_the_opencode_plugin_records_an_idle_session(tmp_path, kind, expected):
+@pytest.mark.parametrize(
+    "kind,session,expected",
+    [("session.idle", "ses1", 1), ("message.updated", "ses1", 0), ("session.idle", "child1", 0)],
+)
+def test_the_opencode_plugin_records_an_idle_session(tmp_path, kind, session, expected):
     root = project(tmp_path / "p")
     shutil.copytree(REPO_ROOT / ".opencode", root / ".opencode")
     _opencode_db(tmp_path / "data")
     (root / "driver.mjs").write_text(DRIVER, encoding="utf-8")
     env = hook_env(PYTHONPATH=str(REPO_ROOT), XDG_DATA_HOME=str(tmp_path / "data"))
     result = subprocess.run(
-        [NODE, str(root / "driver.mjs"), str(root / PLUGIN), kind, "ses1"],
+        [NODE, str(root / "driver.mjs"), str(root / PLUGIN), kind, session],
         capture_output=True,
         text=True,
         env=env,
@@ -235,7 +300,7 @@ def test_the_opencode_plugin_records_an_idle_session(tmp_path, kind, expected):
         assert (got[0]["harness"], got[0]["session"], got[0]["usage"]["fresh"]) == (
             "opencode",
             "ses1",
-            9,
+            12,
         )
 
 

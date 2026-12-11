@@ -77,7 +77,10 @@ def named(harness: str, session_id: str, transcript: str | None, root: Path) -> 
     environ = os.environ
     if harness == "opencode":
         db = _opencode_db(environ)
-        known = _query(db, "SELECT id FROM session WHERE id = ?", (session_id,))
+        # A child's tokens are already in its root's total.
+        known = _query(
+            db, "SELECT id FROM session WHERE id = ? AND parent_id IS NULL", (session_id,)
+        )
         return Session("opencode", session_id, db) if known else None
     if harness not in ("claude-code", "codex"):
         return None

@@ -4,8 +4,8 @@ import { ChitraguptaTokens } from "../../.opencode/plugins/chitragupta-tokens.js
 
 async function fire(event, answer = () => ({})) {
   const calls = [];
-  const run = (script, payload) => {
-    calls.push([script, payload]);
+  const run = (script, payload, spawn, resolve, timeout) => {
+    calls.push([script, payload, spawn, resolve, timeout]);
     return answer();
   };
   const hooks = await ChitraguptaTokens({}, run);
@@ -15,7 +15,9 @@ async function fire(event, answer = () => ({})) {
 
 test("an idle session runs the token hook with its id", async () => {
   const { calls, result } = await fire({ type: "session.idle", properties: { sessionID: "ses1" } });
-  assert.deepEqual(calls, [["token_hook.py", { harness: "opencode", session_id: "ses1" }]]);
+  assert.deepEqual(calls, [
+    ["token_hook.py", { harness: "opencode", session_id: "ses1" }, undefined, undefined, 10_000],
+  ]);
   assert.equal(result, undefined);
 });
 
