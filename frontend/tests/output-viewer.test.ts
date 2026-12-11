@@ -15,7 +15,7 @@ import { FOLDER, renderedFile } from "./rendered-data";
 import { DRAFT } from "./steps-data";
 
 const pdfjs = vi.hoisted(() => {
-  const render = vi.fn(() => ({ promise: Promise.resolve() }));
+  const render = vi.fn((): { promise: Promise<void>; cancel: () => void } => ({ promise: Promise.resolve(), cancel: vi.fn() }));
   const page = { getViewport: vi.fn(({ scale }: { scale: number }) => ({ width: 600 * scale, height: 800 * scale })), render };
   const doc = { numPages: 3, getPage: vi.fn(() => Promise.resolve(page)) };
   const destroy = vi.fn();
@@ -133,6 +133,28 @@ describe("the viewer on a rendered PDF", () => {
     wrapper.unmount();
     mounted.pop();
     expect(pdfjs.destroy).toHaveBeenCalled();
+  });
+
+  it("cancels a page still drawing before it draws the next, and says why a page could not be drawn", async () => {
+    const wrapper = await shown("pdf");
+    await vi.waitFor(() => expect(wrapper.get("[data-page]").text()).toBe("1 / 3"));
+    const cancelled = new Error("Rendering cancelled, page 2");
+    cancelled.name = "RenderingCancelledException";
+    let stop: (error: Error) => void = () => {};
+    const slow = { promise: new Promise<void>((_, reject) => (stop = reject)), cancel: vi.fn() };
+    pdfjs.render.mockReturnValueOnce(slow);
+    await wrapper.get('[aria-label="Next page"]').trigger("click");
+    await wrapper.get('[aria-label="Next page"]').trigger("click");
+    await flushPromises();
+    expect(slow.cancel).toHaveBeenCalled();
+    stop(cancelled);
+    await flushPromises();
+    expect(wrapper.get("[data-page]").text()).toBe("3 / 3");
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    pdfjs.render.mockReturnValueOnce({ promise: Promise.reject(new Error("Bad XObject.")), cancel: vi.fn() });
+    await wrapper.get('[aria-label="Previous page"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toContain("Bad XObject.");
   });
 
   it("says why a PDF could not be drawn", async () => {

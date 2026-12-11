@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ const canvas = ref<HTMLCanvasElement | null>(null);
 const frame = ref<HTMLElement | null>(null);
 const doc = shallowRef<PDFDocumentProxy | null>(null);
 let task: PDFDocumentLoadingTask | null = null;
+let drawing: RenderTask | null = null;
 const page = ref(1);
 const scale = ref(1);
 const problem = ref("");
@@ -25,14 +26,25 @@ async function opened(): Promise<PDFDocumentLoadingTask> {
   return pdfjs.getDocument({ data, useWasm: false, wasmUrl: `${base}wasm/`, iccUrl: `${base}iccs/` });
 }
 
+// pdf.js refuses a second render on a canvas still drawing: the newest click wins.
 async function draw(): Promise<void> {
+  drawing?.cancel();
   const shown = await doc.value!.getPage(page.value);
   const viewport = shown.getViewport({ scale: scale.value * window.devicePixelRatio });
   const target = canvas.value!;
   target.width = viewport.width;
   target.height = viewport.height;
   target.style.width = `${viewport.width / window.devicePixelRatio}px`;
-  await shown.render({ canvas: target, viewport }).promise;
+  const mine = shown.render({ canvas: target, viewport });
+  drawing = mine;
+  try {
+    await mine.promise;
+    problem.value = "";
+  } catch (error) {
+    if ((error as Error).name !== "RenderingCancelledException") problem.value = `This page could not be drawn: ${(error as Error).message}`;
+  } finally {
+    if (drawing === mine) drawing = null;
+  }
 }
 
 async function go(next: number): Promise<void> {

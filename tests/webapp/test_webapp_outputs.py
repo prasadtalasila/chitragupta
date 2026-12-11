@@ -24,6 +24,7 @@ def outputs(root):
         "rendered/dt/figures/photo.jpg": b"\xff\xd8",
         "rendered/dt/figures/photo.jpeg": b"\xff\xd8",
         "rendered/dt/figures/plot.svg": b"<svg/>",
+        "rendered/dt/figures/SHOT.JPG": b"\xff\xd8",
         "drafts/dt/survey.md": b"# Survey\n",
     }.items():
         (content / relative).parent.mkdir(parents=True, exist_ok=True)
@@ -63,6 +64,7 @@ def _get(client, path, headers=AUTH):
         ("content/rendered/dt/figures/photo.jpg", "image/jpeg"),
         ("content/rendered/dt/figures/photo.jpeg", "image/jpeg"),
         ("content/rendered/dt/figures/plot.svg", "image/svg+xml"),
+        ("content/rendered/dt/figures/SHOT.JPG", "image/jpeg"),
         (ARCHIVE, "application/gzip"),
     ],
 )

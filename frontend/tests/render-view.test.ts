@@ -85,6 +85,14 @@ describe("the Render panel before its files load", () => {
     expect(wrapper.find("[data-card]").exists()).toBe(false);
   });
 
+  it("says why a reload failed while it still shows the files it had", async () => {
+    const { wrapper } = await shown(rendered(), { state: "error", problem: "The list could not load (500)." });
+    expect(wrapper.get('[role="alert"]').text()).toBe("The list could not load (500).");
+    expect(wrapper.find("[data-card]").exists()).toBe(true);
+    const offline = (await shown(rendered(), { state: "offline" })).wrapper;
+    expect(offline.text()).toContain("The server is not answering; these files were read earlier.");
+  });
+
   it("says it is loading, why a load failed, or that the server is silent", async () => {
     expect((await shown(null, { state: "loading" })).wrapper.get("[data-render-status]").text()).toBe("Loading the rendered files…");
     expect((await shown(null, { state: "error", problem: "No such draft." })).wrapper.get('[role="alert"]').text()).toBe("No such draft.");
@@ -152,6 +160,17 @@ describe("Re-render", () => {
     expect(wrapper.findComponent(RenderForm).exists()).toBe(false);
   });
 
+  it("keeps the form open while it renders", async () => {
+    const { wrapper } = await shown();
+    await wrapper.get("[data-rerender]").trigger("click");
+    wrapper.findComponent(RenderForm).vm.$emit("busy", true);
+    await flushPromises();
+    expect(wrapper.get("[data-rerender]").attributes("disabled")).toBeDefined();
+    wrapper.findComponent(RenderForm).vm.$emit("busy", false);
+    await flushPromises();
+    expect(wrapper.get("[data-rerender]").attributes("disabled")).toBeUndefined();
+  });
+
   it("closes the form on Cancel", async () => {
     const { wrapper } = await shown();
     await wrapper.get("[data-rerender]").trigger("click");
@@ -160,13 +179,11 @@ describe("Re-render", () => {
     expect(wrapper.findComponent(RenderForm).exists()).toBe(false);
   });
 
-  it("reads the files again and says it wrote once the form has rendered", async () => {
-    const { wrapper, refresh } = await shown();
+  it("says it wrote once the form has rendered, and keeps the form open", async () => {
+    const { wrapper } = await shown();
     await wrapper.get("[data-rerender]").trigger("click");
-    refresh.mockClear();
     wrapper.findComponent(RenderForm).vm.$emit("rendered", []);
     await flushPromises();
-    expect(refresh).toHaveBeenCalledWith(DRAFT);
     expect(wrapper.emitted("wrote")).toHaveLength(1);
     expect(wrapper.findComponent(RenderForm).exists()).toBe(true);
   });

@@ -9,11 +9,13 @@ import { sent, shownFields, startOf } from "@/runs/runs";
 import { WRITE_VIEWS } from "@/runs/specs";
 import { specFor } from "@/runs/specs";
 import { logged } from "@/stores/console";
+import { useRenderedStore } from "@/stores/rendered";
 
 import { type Pill, type RenderFormat, renderAll } from "./renderAll";
 
 const props = defineProps<{ draft: string }>();
-const emit = defineEmits<{ rendered: [pills: readonly Pill[]]; cancel: [] }>();
+const emit = defineEmits<{ rendered: [pills: readonly Pill[]]; cancel: []; busy: [busy: boolean] }>();
+const store = useRenderedStore();
 
 const RUN = "POST /api/draft/render" as const;
 const view = WRITE_VIEWS.find((each) => each.path === "/api/draft/render")!;
@@ -41,11 +43,15 @@ async function render(): Promise<void> {
   problems.value = problemsOf(fields.value, values.value);
   if (busy.value || Object.keys(problems.value).length) return;
   busy.value = true;
+  emit("busy", true);
   try {
     const done = await renderAll(sent(found, fixed, toQuery(fields.value, values.value)), post, (now) => (pills.value = now));
+    // Here, not in the panel: the files are read again even if the form closed mid-run.
+    await store.refresh(props.draft);
     emit("rendered", done);
   } finally {
     busy.value = false;
+    emit("busy", false);
   }
 }
 

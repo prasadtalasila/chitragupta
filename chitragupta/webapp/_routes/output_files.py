@@ -57,7 +57,7 @@ async def output(
     found = Path(_served(path))
     if not found.is_file():
         raise NotFound(f"No output file at {path}.")
-    media = MEDIA.get(found.suffix, "application/octet-stream")
+    media = MEDIA.get(found.suffix.lower(), "application/octet-stream")
     return FileResponse(found, media_type=media, filename=found.name)
 
 

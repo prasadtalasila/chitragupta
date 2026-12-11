@@ -6,6 +6,7 @@ import { Refusal } from "@/api/client";
 import * as outputs from "@/api/outputs";
 import RenderForm from "@/outputs/RenderForm.vue";
 import { useConsoleStore } from "@/stores/console";
+import { useRenderedStore } from "@/stores/rendered";
 
 import { DRAFT, RENDERED } from "./steps-data";
 
@@ -88,6 +89,21 @@ describe("the Re-render form", () => {
     await settled();
     expect(outputs.postWrite).toHaveBeenCalledTimes(4);
     expect(vi.mocked(outputs.postWrite).mock.calls[3]![1]).toEqual({ input_path: DRAFT, margin: "2cm", output_format: "docx" });
+  });
+
+  it("says it is busy while it renders, and reads the files again even when it was closed mid-run", async () => {
+    let finish: (value: typeof RENDERED) => void = () => {};
+    vi.mocked(outputs.postWrite).mockImplementationOnce(() => new Promise((done) => (finish = done)));
+    const wrapper = await shown();
+    const refresh = vi.spyOn(useRenderedStore(), "refresh").mockResolvedValue();
+    await wrapper.find("form").trigger("submit");
+    expect(wrapper.emitted("busy")![0]).toEqual([true]);
+    wrapper.unmount();
+    mounted.pop();
+    finish(RENDERED);
+    await settled();
+    expect(outputs.postWrite).toHaveBeenCalledTimes(4);
+    expect(refresh).toHaveBeenCalledWith(DRAFT);
   });
 
   it("emits cancel", async () => {

@@ -25,6 +25,7 @@ const load = computed(() => store.drafts[props.draft]);
 const files = computed(() => load.value?.files ?? null);
 const present = computed(() => files.value!.files.filter((file) => file.path));
 const formOpen = ref(false);
+const rendering = ref(false);
 const form = ref<InstanceType<typeof RenderForm> | null>(null);
 const viewing = ref<Viewable | null>(null);
 const busy = ref<string | null>(null);
@@ -65,8 +66,7 @@ async function rerenderNow(): Promise<void> {
   form.value?.focus();
 }
 
-async function rendered(): Promise<void> {
-  await store.refresh(props.draft);
+function rendered(): void {
   emit("wrote");
 }
 
@@ -90,11 +90,13 @@ defineExpose({ viewing });
       </p>
       <p v-else-if="files" class="rounded-md border px-3 py-2"><strong>Not rendered yet.</strong> Re-render writes PDF, Markdown, LaTeX and Word.</p>
     </div>
+    <p v-if="files && load?.problem" role="alert" class="text-destructive text-sm">{{ load.problem }}</p>
+    <p v-else-if="files && load?.state === 'offline'" class="text-sm">The server is not answering; these files were read earlier.</p>
     <div class="flex flex-wrap items-center gap-2">
       <p class="text-muted-foreground min-w-0 flex-1 truncate text-xs">
         Output files<template v-if="files"> · <span class="font-mono">{{ files.folder }}</span></template>
       </p>
-      <Button data-rerender size="sm" :variant="formOpen ? 'outline' : 'default'" :aria-expanded="formOpen" @click="formOpen = !formOpen">↻ Re-render</Button>
+      <Button data-rerender size="sm" :variant="formOpen ? 'outline' : 'default'" :aria-expanded="formOpen" :disabled="rendering" @click="formOpen = !formOpen">↻ Re-render</Button>
     </div>
     <ul v-if="files" aria-label="Rendered files" class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
       <li
@@ -123,7 +125,7 @@ defineExpose({ viewing });
       </li>
     </ul>
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
-    <RenderForm v-if="formOpen" ref="form" :draft="draft" @rendered="rendered" @cancel="formOpen = false" />
+    <RenderForm v-if="formOpen" ref="form" :draft="draft" @rendered="rendered" @cancel="formOpen = false" @busy="rendering = $event" />
     <OutputViewer v-if="viewed" :key="`${viewed.path}@${viewed.modified}`" :draft="draft" :folder="files!.folder" :file="viewed" @close="viewing = null" />
   </section>
 </template>
