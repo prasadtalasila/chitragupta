@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { dossierLink, draftLink, draftOpen, draftScreen, paperLink, reviewLink, usageOf } from "@/usage/links";
+import { dossierFile } from "@/usage/parts";
+import { dossierLink, draftLink, draftOpen, draftScreen, paperLink, reviewLink, topicsLink, usageOf } from "@/usage/links";
 
 const USAGE = "paper=sample_dt_sync_2023&ask=1";
 
@@ -31,6 +32,13 @@ describe("links out of a usage answer", () => {
 
   it("opens a paper in the reader", () => {
     expect(paperLink("sample_dt_sync_2023")).toBe("/paper/sample_dt_sync_2023");
+    expect(topicsLink("digital twin")).toEqual({ path: "/corpus/topics/table", query: { sel: "digital twin" } });
     expect(usageOf("sample_dt_sync_2023")).toEqual({ path: "/corpus/usage", query: { paper: "sample_dt_sync_2023", ask: "1" } });
+  });
+});
+
+describe("the dossier files a judgement can link", () => {
+  it("knows the three dossier files and no other", () => {
+    expect(["evidence.md", "rejected.md", "retrieval.md", "notes.md", ""].map(dossierFile)).toEqual(["evidence.md", "rejected.md", "retrieval.md", null, null]);
   });
 });

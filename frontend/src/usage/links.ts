@@ -33,3 +33,7 @@ export function paperLink(citekey: string): string {
 export function usageOf(citekey: string): RouteLocationRaw {
   return { path: "/corpus/usage", query: { paper: citekey, ask: "1" } };
 }
+
+export function topicsLink(label: string): RouteLocationRaw {
+  return { path: "/corpus/topics/table", query: { sel: label } };
+}

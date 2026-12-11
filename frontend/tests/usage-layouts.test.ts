@@ -91,6 +91,13 @@ describe("the paper answer", () => {
     expect(card(0).textContent).toContain("Not parsed in the ledger: do not cite");
   });
 
+  it("links no dossier file it does not know", async () => {
+    serveAnswers(answer("paper", (payload) => (payload.rows[0]!.judgements[0]!.file = "notes.md")));
+    await resultsAt(`/corpus/usage?paper=${SYNC}&ask=1`);
+    expect(texts("[data-usage-card]:first-child [data-dossier] a")).toEqual(["Support review"]);
+    expect(texts("[data-usage-card]:nth-child(2) [data-dossier] a")).toEqual(["Evidence block", "Support review"]);
+  });
+
   it("shows no paper panel when no paper was asked", async () => {
     serveAnswers(answer("blank1"));
     await resultsAt("/corpus/usage?limit=1&ask=1");

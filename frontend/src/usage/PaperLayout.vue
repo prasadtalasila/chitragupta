@@ -6,8 +6,8 @@ import type { DossierDiscoverPayload, PaperRow } from "@/api/generated/draft/dos
 
 import DraftName from "./DraftName.vue";
 import LedgerWarning from "./LedgerWarning.vue";
-import { dossierLink, draftLink, draftOpen, paperLink, reviewLink } from "./links";
-import { cited, dossierFile, dossierLabel, fileOf, GO } from "./parts";
+import { draftLink, draftOpen, paperLink, reviewLink } from "./links";
+import { cited, judgementLinks, fileOf, GO } from "./parts";
 import UsageJudgement from "./UsageJudgement.vue";
 import UsagePill from "./UsagePill.vue";
 
@@ -34,7 +34,7 @@ const side = computed(() => (props.answer.filters.paper ? rows.value[0] : undefi
             <RouterLink v-for="(citation, at) in row.citations" :key="at" :to="draftLink(row.draft, citation.line, row.citekey, usage)" :class="GO">{{ cited(citation) }}</RouterLink>
           </span>
           <span data-dossier class="contents">
-            <RouterLink v-for="(judgement, at) in row.judgements" :key="at" :to="dossierLink(row.draft, dossierFile(judgement.file), row.citekey, usage, judgement.line)" :class="GO">{{ dossierLabel(judgement.file) }}</RouterLink>
+            <RouterLink v-for="(found, at) in judgementLinks(row.draft, row.judgements, row.citekey, usage)" :key="at" :to="found.to" :class="GO">{{ found.label }}</RouterLink>
             <RouterLink :to="reviewLink(row.draft, 'support', row.citekey, usage)" :class="GO">Support review</RouterLink>
           </span>
         </div>

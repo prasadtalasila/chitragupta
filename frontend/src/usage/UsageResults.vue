@@ -18,7 +18,7 @@ const route = useRoute();
 const router = useRouter();
 const answer = ref<DossierDiscoverPayload | null>(null);
 const problem = ref<string | null>(null);
-const missing = ref(false);
+const missing = ref<string | null>(null);
 let asked = 0;
 
 const LAYOUTS = {
@@ -63,13 +63,13 @@ async function load(ask: UsageAsk): Promise<void> {
   const mine = ++asked;
   answer.value = null;
   problem.value = null;
-  missing.value = false;
+  missing.value = null;
   try {
     const found = await getAnswer(ask);
     if (mine === asked) answer.value = found;
   } catch (error) {
     if (mine !== asked) return;
-    if (error instanceof Refusal && error.refusal?.reason === "not_found") missing.value = true;
+    if (error instanceof Refusal && error.refusal?.reason === "not_found") missing.value = error.refusal.message;
     else problem.value = writeProblem(error);
   }
 }
@@ -78,7 +78,7 @@ watch(() => props.ask, (ask) => void load(ask), { immediate: true });
 </script>
 
 <template>
-  <section data-usage-results class="flex min-w-0 flex-col gap-4" :aria-busy="(answer === null && problem === null && !missing) || undefined">
+  <section data-usage-results class="flex min-w-0 flex-col gap-4" :aria-busy="(answer === null && problem === null && missing === null) || undefined">
     <div class="flex flex-wrap items-center gap-2">
       <RouterLink :to="{ path: route.path, query: queryOf(ask, false) }" :class="GO">← Discover</RouterLink>
       <h2 class="text-sm font-semibold">Usage</h2>
@@ -91,7 +91,7 @@ watch(() => props.ask, (ask) => void load(ask), { immediate: true });
       <span v-if="answer" data-usage-summary class="text-muted-foreground text-xs">{{ summary }}</span>
     </div>
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
-    <p v-else-if="missing" class="text-muted-foreground text-sm">Not used in any draft</p>
+    <p v-else-if="missing !== null" data-usage-missing class="text-muted-foreground text-sm break-words">{{ missing }}</p>
     <p v-else-if="answer === null" class="text-muted-foreground text-sm">Asking the dossiers…</p>
     <template v-else>
       <p v-if="answer.gaps.length" role="status" class="text-muted-foreground text-sm">{{ plural(answer.gaps.length, "dossier block") }} could not be read</p>

@@ -82,11 +82,20 @@ describe("the Usage answer's top bar", () => {
     expect(texts("[data-usage-summary]")).toEqual(["1 draft · 14 kept · 1 rejected · 1 citation · showing 1 of 14"]);
   });
 
-  it("says a paper no draft mentions is not used", async () => {
-    serveAnswers(new Refusal("404", "", { reason: "not_found", message: "no citekey and no title", exit_code: 1 }));
-    await resultsAt("/corpus/usage?paper=sample_dt_factory_2022&ask=1");
-    expect(document.body.textContent).toContain("Not used in any draft");
-    expect(texts("[data-chip]")[0]).toBe("Paper: sample_dt_factory_2022 ✕");
+  it("says in the server's words that no draft mentions a paper", async () => {
+    const message = "No dossier or draft mentions sample_ml_anomaly_2023. Search the dossiers' text with `python -m chitragupta.draft dossier discover \"<text>\"`.";
+    serveAnswers(new Refusal("404", message, { reason: "not_found", message, exit_code: 1 }));
+    await resultsAt("/corpus/usage?paper=sample_ml_anomaly_2023&ask=1");
+    expect(document.querySelector("[data-usage-missing]")!.textContent).toBe(message);
+    expect(texts("[data-chip]")[0]).toBe("Paper: sample_ml_anomaly_2023 ✕");
+  });
+
+  it("names the closest labels when no topic matches", async () => {
+    const message = "No topic label matches 'digitl'. Closest: digital twin, interoperability standards, topic-1, topic-0, anomaly detection. List them all with `python -m chitragupta.draft dossier discover --topics`.";
+    serveAnswers(new Refusal("404", message, { reason: "not_found", message, exit_code: 1 }));
+    await resultsAt("/corpus/usage?topic=digitl&ask=1");
+    expect(document.querySelector("[data-usage-missing]")!.textContent).toBe(message);
+    expect(document.body.textContent).not.toContain("Not used in any draft");
   });
 
   it("shows any other refusal as a problem", async () => {

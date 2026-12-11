@@ -5,8 +5,8 @@ import { RouterLink } from "vue-router";
 import type { DossierDiscoverPayload, DraftRow } from "@/api/generated/draft/dossier/discover";
 
 import LedgerWarning from "./LedgerWarning.vue";
-import { dossierLink, draftLink, draftOpen, draftScreen } from "./links";
-import { cited, dossierFile, dossierLabel, fileOf, GO, runsOf } from "./parts";
+import { draftLink, draftOpen, draftScreen } from "./links";
+import { cited, judgementLinks, fileOf, GO, runsOf } from "./parts";
 import UsageJudgement from "./UsageJudgement.vue";
 import UsagePill from "./UsagePill.vue";
 
@@ -57,7 +57,7 @@ const runs = computed(() => runsOf(props.answer.rows as DraftRow[]));
               </td>
               <td class="p-3">
                 <div data-dossier class="flex flex-wrap gap-1.5">
-                  <RouterLink v-for="(judgement, at) in row.judgements" :key="at" :to="dossierLink(run.draft, dossierFile(judgement.file), row.citekey, usage, judgement.line)" :class="GO">{{ dossierLabel(judgement.file) }}</RouterLink>
+                  <RouterLink v-for="(found, at) in judgementLinks(run.draft, row.judgements, row.citekey, usage)" :key="at" :to="found.to" :class="GO">{{ found.label }}</RouterLink>
                 </div>
               </td>
             </tr>

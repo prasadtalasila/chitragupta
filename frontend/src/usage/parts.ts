@@ -1,6 +1,8 @@
-import type { CitationEntry } from "@/api/generated/draft/dossier/discover";
+import type { RouteLocationRaw } from "vue-router";
 
-import type { DossierFile } from "./links";
+import type { CitationEntry, JudgementEntry } from "@/api/generated/draft/dossier/discover";
+
+import { type DossierFile, dossierLink } from "./links";
 
 export const GO = "border-input hover:bg-accent inline-flex items-center rounded-md border px-2 py-0.5 text-xs whitespace-nowrap";
 
@@ -12,12 +14,17 @@ export function fileOf(path: string): string {
   return path.split("/").pop() as string;
 }
 
-export function dossierLabel(file: string): string {
-  return file === "rejected.md" ? "Rejected row" : "Evidence block";
+const LABELS: Readonly<Record<DossierFile, string>> = { "evidence.md": "Evidence block", "rejected.md": "Rejected row", "retrieval.md": "Retrieval log" };
+
+export function dossierFile(file: string): DossierFile | null {
+  return (Object.keys(LABELS) as DossierFile[]).find((known) => known === file) ?? null;
 }
 
-export function dossierFile(file: string): DossierFile {
-  return file as DossierFile;
+export function judgementLinks(draft: string, judgements: readonly JudgementEntry[], citekey: string, usage: string): { label: string; to: RouteLocationRaw }[] {
+  return judgements.flatMap((judgement) => {
+    const file = dossierFile(judgement.file);
+    return file ? [{ label: LABELS[file], to: dossierLink(draft, file, citekey, usage, judgement.line) }] : [];
+  });
 }
 
 export interface Run<T> {

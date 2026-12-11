@@ -43,6 +43,9 @@ describe("the topic answer", () => {
     const segments = [...document.querySelectorAll<HTMLElement>("[data-topic-row]:nth-child(2) [data-segment]")];
     expect(segments.map((found) => [found.dataset.segment, found.style.flexGrow])).toEqual([["used", "1"], ["rejected", "1"], ["unused", "0"]]);
     expect(texts("[data-topic-row]:nth-child(3) [data-members]")).toEqual(["5"]);
+    expect(texts("[data-topics-legend] [data-swatch]")).toEqual(["used", "rejected only", "unused"]);
+    expect(document.querySelector("[data-topics-legend]")!.textContent).toContain("Blue chip: draft kept it. Orange chip: draft rejected it. Each chip opens that draft at the paper.");
+    expect(document.querySelector("[data-open-topics]")).toBeNull();
   });
 
   it("asks for a topic's papers on expanding it, keeping the other filters", async () => {
@@ -52,6 +55,8 @@ describe("the topic answer", () => {
     await settle();
     expect(spy).toHaveBeenLastCalledWith({ draft: SURVEY, group: "topic", topic: "digital twin", limit: 20 });
     expect(toggle("digital twin").getAttribute("aria-expanded")).toBe("true");
+    expect(hrefs("[data-open-topics]")).toEqual(["/corpus/topics/table?sel=digital+twin"]);
+    expect(texts("[data-open-topics]")).toEqual(["Open in Topics"]);
     expect(texts("[data-member] [data-citekey]")).toEqual(["sample_dt_overview_2024", "sample_dt_factory_2022", "sample_dt_sync_2023", "sample_ml_anomaly_2023", INTEROP]);
     expect(texts("[data-member]:first-child [data-score]")).toEqual(["0.55"]);
     expect(texts("[data-member]:last-child [data-verdict]")).toEqual([SURVEY, `${SURVEY} (rejected)`]);
