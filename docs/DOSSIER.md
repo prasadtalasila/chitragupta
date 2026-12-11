@@ -827,8 +827,8 @@ dossier whose draft is gone) is listed under `gaps` and counted on a
 final `unparsed: N gaps` line; read it before trusting an answer.
 `--limit` bounds every layout but the topic ones; `total` is the
 number of rows before it, and `truncated` says when a list was cut, which
-the text output prints as `showing N of TOTAL`. Clipping to 240 characters, ending in `…`,
-applies to some layouts only.
+the text output prints as `showing N of TOTAL`. Clipping to 240
+characters, ending in `…`, applies to some layouts only.
 The paper rows are never clipped, so `--paper KEY` without `--verdict
 contested` gives every claim whole. The contested view clips `relevance`,
 `claim`, `query` and `reason`; the draft rows clip only each `reasons`
