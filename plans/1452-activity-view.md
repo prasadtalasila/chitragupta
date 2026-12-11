@@ -160,7 +160,7 @@ Route test: `GET /api/review/index` returns `{"draft": ..., "reports": 2, "stale
 - [ ] **Step 5:** Run `uv run pytest tests/core/review tests/webapp -q` and `cd frontend && npm test -- landing`; expect PASS.
 - [ ] **Step 6:** Commit: `Mark review reports older than their draft as stale (#1452)`.
 
-### Task 3: `build_review_activity`
+### Task 3: `build_activity`
 
 **Files:**
 - Create: `chitragupta/core/review/activity.py` (builder, `Invocation`, payload types); split rows into `chitragupta/core/review/_activity_rows.py` if the file passes ~200 lines
@@ -175,7 +175,7 @@ Route test: `GET /api/review/index` returns `{"draft": ..., "reports": 2, "stale
   - `class ActivitySummary(TypedDict): shown: int; with_stale: int; gate_failing: int`
   - `class ActivityFilters(TypedDict): since: str | None; draft: str | None; stale: bool; limit: int`
   - `class ReviewActivityPayload(Envelope): view: Literal["activity"]; filters: ActivityFilters; total: int; summary: ActivitySummary; rows: list[ActivityRow]`
-  - `@results.command(ACTIVITY) def build_review_activity(*, since: str | None = None, draft: str | None = None, stale: bool = False, limit: int = 50) -> ReviewActivityPayload`
+  - `@results.command(ACTIVITY) def build_activity(*, since: str | None = None, draft: str | None = None, stale: bool = False, limit: int = 50) -> ReviewActivityPayload`
 
 Rules the tests pin:
 - `last_change`: the later of the newest dated `revisions.md` entry and the draft file's date (`build_dossier_list()`'s `modified`, date part); `source` names which. Invalid dates are ignored. A draft with neither: both `None`, sorted last.
@@ -191,25 +191,25 @@ Rules the tests pin:
 def test_bullet_revision_newer_than_file_wins(project):
     project.draft("review-digest/sim.md", modified="2026-11-01")
     project.revisions("review-digest/sim", "- 2026-11-07: cut repeats\n")
-    row = build_review_activity()["rows"][0]
+    row = build_activity()["rows"][0]
     assert row["last_change"] == {"date": "2026-11-07", "source": "revisions"}
 
 def test_unknown_genre_keeps_the_row(project):
     project.draft("misc/x.md", genre=None)
-    row = build_review_activity()["rows"][0]
+    row = build_activity()["rows"][0]
     assert row["step"] is None and row["step_reason"]
 
 def test_no_ledger_reports_gate_problem(project_without_ledger):
-    row = build_review_activity()["rows"][0]
+    row = build_activity()["rows"][0]
     assert row["gate"] is None and row["gate_problem"]
 
 def test_since_filters_and_total_counts_before_limit(project_with_three_drafts):
-    payload = build_review_activity(since="2026-11-05", limit=1)
+    payload = build_activity(since="2026-11-05", limit=1)
     assert payload["total"] == 2 and len(payload["rows"]) == 1
 
 def test_bad_since_is_refused():
     with pytest.raises(UsageRefused):
-        build_review_activity(since="11/05/2026")
+        build_activity(since="11/05/2026")
 ```
 
 - [ ] **Step 2:** Run `uv run pytest tests/core/review/test_activity.py -q`; expect FAIL (import error).
@@ -228,7 +228,7 @@ def test_bad_since_is_refused():
 - Tests: `tests/cli/review/test_activity.py`; update the census/parity/packaging tables the #1454 commit touched (`tests/cli/test_census.py`, `tests/cli/test_json_refusals.py`, `tests/core/policy/test_rows.py`, `tests/feature-parity/*`, `tests/test_packaging_command_table.py`, `tests/test_features_doc.py`) — let each failing table name what it needs
 
 **Interfaces:**
-- Consumes: `build_review_activity`, `ACTIVITY`.
+- Consumes: `build_activity`, `ACTIVITY`.
 - Produces: `python -m chitragupta.review activity [--since D] [--draft T] [--stale] [--limit N] [--json]`; text output exactly as `wf1452/4-cli.png`: a summary line, a header row `changed  draft  step  gate  agenda  reviews`, one line per draft, `*` after a date whose source is `file`, and the two footer lines.
 
 - [ ] **Step 1: Failing tests**: text output for a two-draft fixture (golden string); `--json` round-trips the payload; `--since 11/05/2026` and `--limit 0` exit 2 with the refusal on stderr; `python -m chitragupta.review --help` lists `activity`.
@@ -241,7 +241,7 @@ def test_bad_since_is_refused():
 ### Task 5: Read route
 
 **Files:**
-- Modify: `chitragupta/webapp/_routes/review_reads.py` (`class Activity(Query): since: Text | None = None; draft: Text | None = None; stale: bool = False; limit: Count | None = None` and a `ReadRoute("/api/review/activity", Activity, build_review_activity, ...)`), `chitragupta/webapp/_routes/read_views.py` (`ReadView("/api/review/activity", "review activity", _same("since", "draft", "stale", "limit"))`)
+- Modify: `chitragupta/webapp/_routes/review_reads.py` (`class Activity(Query): since: Text | None = None; draft: Text | None = None; stale: bool = False; limit: Count | None = None` and a `ReadRoute("/api/review/activity", Activity, build_activity, ...)`), `chitragupta/webapp/_routes/read_views.py` (`ReadView("/api/review/activity", "review activity", _same("since", "draft", "stale", "limit"))`)
 - Regenerate: `assets/schemas/webapp/read-views.json`, frontend generated types (`npm run gen:types` or the #1276 script)
 - Test: `tests/webapp/test_review_activity_route.py`, `tests/webapp/test_read_views.py`
 

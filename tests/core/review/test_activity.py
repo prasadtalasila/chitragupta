@@ -9,7 +9,7 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier._status_entries import AgendaItemEntry
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import report_path
-from chitragupta.core.review.activity import build_review_activity
+from chitragupta.core.review.activity import build_activity
 
 
 def _at(path, day):
@@ -38,7 +38,7 @@ def _report(draft, aid, day):
 
 
 def _rows(**asked):
-    return build_review_activity(**asked)["rows"]
+    return build_activity(**asked)["rows"]
 
 
 def _one(**asked):
@@ -99,7 +99,7 @@ def test_a_failing_gate_counts_its_unknown_citekeys(ledger_con):
     _draft("dt/survey.md", "2026-12-03", body="# T\n\nSee [@nobody_here_2020].\n")
     row = _one()
     assert (row["gate"], row["gate_failures"]) == ("fail", 1)
-    assert build_review_activity()["summary"]["gate_failing"] == 1
+    assert build_activity()["summary"]["gate_failing"] == 1
 
 
 def test_no_agenda_is_null_not_stale(ledger_con):
@@ -144,12 +144,12 @@ def test_since_draft_and_stale_filter_and_total_counts_before_limit(ledger_con):
     two = _draft("b/two.md", "2026-11-10")
     _draft("b/three.md", "2026-12-01")
     _report(two, "support", "2026-11-01")
-    payload = build_review_activity(since="2026-11-05", limit=1)
+    payload = build_activity(since="2026-11-05", limit=1)
     assert (payload["total"], payload["truncated"], len(payload["rows"])) == (2, True, 1)
     assert payload["summary"] == {"shown": 1, "with_stale": 1, "gate_failing": 0}
     assert [row["dossier"] for row in _rows(draft="B/TW")] == ["b/two"]
     assert [row["dossier"] for row in _rows(stale=True)] == ["b/two"]
-    assert build_review_activity(draft="")["filters"] == {
+    assert build_activity(draft="")["filters"] == {
         "since": None,
         "draft": None,
         "stale": False,
@@ -159,12 +159,12 @@ def test_since_draft_and_stale_filter_and_total_counts_before_limit(ledger_con):
 @pytest.mark.parametrize("asked", [{"since": "11/05/2026"}, {"since": "2026-02-30"}, {"limit": 0}])
 def test_a_bad_filter_is_refused(isolated_config, asked):
     with pytest.raises(UsageRefused):
-        build_review_activity(**asked)
+        build_activity(**asked)
 
 
 def test_no_drafts_says_so(isolated_config):
     noted = []
     with events.sink(noted.append):
-        payload = build_review_activity()
+        payload = build_activity()
     assert payload["rows"] == [] and payload["total"] == 0
     assert any("No drafts found" in str(event) for event in noted)

@@ -52,7 +52,13 @@ async function shellAt(width: number, at: string) {
 }
 
 describe("the way home", () => {
-  it.each([1440, 1024, 375])("links the top bar's name home at %ipx, in the bar's own look", async (width) => {
+  it("leaves the name out at 375px, where the place switcher goes home", async () => {
+    await shellAt(375, "/corpus");
+    expect(document.querySelector('header a[aria-label="chitragupta, Home"]')).toBeNull();
+    expect(document.querySelector("header [data-place-trigger]")?.textContent).toContain("Corpus");
+  });
+
+  it.each([1440, 1024])("links the top bar's name home at %ipx, in the bar's own look", async (width) => {
     await shellAt(width, "/corpus");
     const link = homeLink();
     expect(link.textContent?.trim()).toBe("chitragupta");

@@ -146,7 +146,6 @@ ROWS = (
     Row(78, "review support", 2, **_W, **_DD),
     Row(79, "review union", 1, **_RD),
     Row(80, "review union", 2, **_W, **_HUMAN),
-    Row(108, "review activity", 1, **_RD),
     Row(81, "review agenda", 2, **_UNFILED),
     Row(82, "review agenda", 2, _when(baseline=True), flags=("--baseline",), **_DD),
     Row(83, "review agenda", 4, _when(accept=True), flags=("--accept",), **_HUMAN),
@@ -180,6 +179,7 @@ ROWS = (
     Row(105, "draft dossier pick", 1, **_RD),
     Row(106, "draft dossier pick", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
     Row(107, "draft dossier discover", 1, **_RD),
+    Row(108, "review activity", 1, **_RD),
 )
 
 # Per registered verb, the options that select no row: they change what is

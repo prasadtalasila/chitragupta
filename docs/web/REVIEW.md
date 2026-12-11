@@ -55,6 +55,21 @@ read-only, since the next run of its aid rewrites it; **.json** shows
 its JSON sibling. A kind never run says so and names the command that
 files its report.
 
+## 🗓 Activity: every draft at once
+
+**Activity** in the top bar's place switcher, or the address
+`#/activity`, lists every draft on one screen: when it last changed,
+its step, its gate, its open agenda items, and a chip per filed review
+report, green when it is newer than the draft and amber, with its date,
+when it is older. A draft's name opens its steps; a report's chip opens
+that report. **Changed since**, **Draft**, **Only drafts with stale
+reviews** and **Limit** narrow the list, and each filter set shows as a
+chip whose ✕ removes it. Below 900px the rows are cards and the filters
+sit behind a **Filters** button. Home's Continue tree marks the same
+thing per draft: an amber *N stale* beside Reviews, or *current*. It is
+`review activity` on the command line, and nothing on it re-runs a
+review.
+
 ## 🗺 The agenda, as one worklist
 
 The agenda merges eight aids' filed reports into one ranked list.

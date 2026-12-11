@@ -108,7 +108,7 @@ describe("Continue at 900 to 1199px", () => {
     expect([...menu.querySelectorAll("a")].map((link) => [link.textContent?.replace(/\s+/g, " ").trim(), link.getAttribute("href")])).toEqual([
       ["Open the draft", `#/drafts/${PASSING_KEY}`],
       ["Open the dossier", `#/drafts/${PASSING_KEY}/-/dossier`],
-      ["Open reviews 5", `#/drafts/${PASSING_KEY}/-/reviews`],
+      ["Open reviews 5 · 2 stale", `#/drafts/${PASSING_KEY}/-/reviews`],
     ]);
     expect(document.querySelector('[role="dialog"] h2')?.textContent ?? "").not.toContain("Open ");
   });
@@ -168,7 +168,7 @@ describe("Continue below 900px", () => {
     await settle();
     const sheet = document.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(sheet.textContent).toContain(PASSING_TITLE);
-    expect([...sheet.querySelectorAll("a")].map((link) => link.textContent?.replace(/\s+/g, " ").trim())).toEqual(["Open the draft", "Open the dossier", "Open reviews 5"]);
+    expect([...sheet.querySelectorAll("a")].map((link) => link.textContent?.replace(/\s+/g, " ").trim())).toEqual(["Open the draft", "Open the dossier", "Open reviews 5 · 2 stale"]);
     expect([...sheet.querySelectorAll("a")].every((link) => link.classList.contains("min-h-11"))).toBe(true);
     [...sheet.querySelectorAll("a")][0]!.click();
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/drafts/${PASSING_KEY}`));

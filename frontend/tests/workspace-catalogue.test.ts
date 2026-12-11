@@ -18,6 +18,7 @@ const NEW_DRAFT: readonly Run[] = [
 ];
 const EXCLUDED: Readonly<Record<Run, string>> = {
   "GET /api/draft/dossier/list": "The webapp reads it for its own lists of drafts.",
+  "GET /api/review/activity": "The Activity screen reads it, outside every step and corpus view.",
 };
 
 const SHARED: Readonly<Record<Run, string>> = {

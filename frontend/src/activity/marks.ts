@@ -3,7 +3,7 @@ import type { ActivityRow } from "@/api/generated/review/activity";
 export const STALE = "rounded-full border border-amber-500 px-2 py-0.5 text-xs text-amber-700 dark:text-amber-300";
 export const CURRENT = "bg-kept text-kept-foreground rounded-full px-2 py-0.5 text-xs";
 export const FAILING = "bg-rejected text-rejected-foreground rounded-full px-2 py-0.5 text-xs";
-export const PLAIN = "bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs";
+export const PLAIN = "bg-muted rounded-full px-2 py-0.5 text-xs";
 
 export function gateLabel(row: ActivityRow): string {
   if (row.gate === "pass") return "gate pass";

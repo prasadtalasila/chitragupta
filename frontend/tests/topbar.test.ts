@@ -37,7 +37,7 @@ beforeEach(() => {
 afterEach(unmountAll);
 
 describe("TopBar", () => {
-  it.each([1440, 375])("shows the name once, then the version, at %ipx", async (width) => {
+  it.each([1440, 375])("shows the name once, then the version, at %ipx, and the place in its stead at 375px", async (width) => {
     await mountWithApp(TopBar);
     useConnectionStore().$patch({ project: "demo", version: "7.7.9" });
     useLayoutStore().setWidth(width);
@@ -45,9 +45,9 @@ describe("TopBar", () => {
     const header = document.querySelector("header") as HTMLElement;
     const text = (header.textContent ?? "").trim();
     if (width === 1440) expect(text).toMatch(/^chitragupta\s*v7\.7\.9/);
-    else expect(text).toMatch(/^chitragupta/);
+    else expect(text).toMatch(/^Home, choose a place/);
     expect(text).not.toContain("demo");
-    expect(text.match(/chitragupta/g)).toHaveLength(1);
+    expect(text.match(/chitragupta/g)?.length ?? 0).toBe(width === 1440 ? 1 : 0);
     expect(text).not.toContain("reading only");
     if (width === 1440) {
       expect(header.querySelector("[role=status] .sr-only")).toBeNull();
@@ -63,7 +63,7 @@ describe("TopBar", () => {
     expect((document.querySelector("header")?.textContent ?? "").trim()).toMatch(/^chitragupta\s*unknown/);
   });
 
-  it.each([1440, 375])("keeps the folder name in the home link's title at %ipx", async (width) => {
+  it.each([1440, 1024])("keeps the folder name in the home link's title at %ipx", async (width) => {
     await mountWithApp(TopBar);
     useConnectionStore().$patch({ project: "demo", version: "7.7.9" });
     useLayoutStore().setWidth(width);

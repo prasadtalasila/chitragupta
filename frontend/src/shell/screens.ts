@@ -23,7 +23,7 @@ export interface ScreenSpec {
 }
 
 export const SCREENS: Readonly<Record<Screen, ScreenSpec>> = {
-  landing: { flex: "main", side: null, tabs: ["home", "corpus", "agent"], first: "main", middle: null },
+  landing: { flex: "main", side: null, tabs: ["home", "agent"], first: "main", middle: null },
   corpus: { flex: "view", side: "menu", tabs: ["corpus", "view", "agent"], second: "view", start: "view", first: "menu", middle: "view", yields: true },
   reader: { flex: "reader", side: "list", tabs: ["home", "corpus", "agent"], first: "list", middle: "reader" },
   draft: { flex: "step", side: "rail", tabs: ["steps", "draft", "agent"], second: "draft", first: "rail", middle: "step", yields: true },

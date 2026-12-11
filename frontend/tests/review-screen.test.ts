@@ -22,7 +22,7 @@ const TWO_DAYS_AGO = new Date(Date.now() - 2 * 86_400_000 - 60_000).toISOString(
 type Plan = { reports?: () => Promise<unknown>; output?: (path: string) => Promise<unknown>; run?: string[] };
 
 function report(kind: string, run: boolean) {
-  return run ? { kind, md: `${FOLDER}/survey.${kind}.md`, json: `${FOLDER}/survey.${kind}.json`, modified: TWO_DAYS_AGO } : { kind, md: null, json: null, modified: null };
+  return run ? { kind, md: `${FOLDER}/survey.${kind}.md`, json: `${FOLDER}/survey.${kind}.json`, modified: TWO_DAYS_AGO, stale: false } : { kind, md: null, json: null, modified: null, stale: false };
 }
 
 function serve(plan: Plan = {}) {
@@ -139,8 +139,8 @@ describe("the review page at 1440px", () => {
   it("ends the crumbs in Reviews, the title linking to the draft", async () => {
     await reviewAt();
     const items = [...document.querySelectorAll('nav[aria-label="Breadcrumb"] li')];
-    expect(items.map((item) => item.textContent?.replace("▸", "").trim())).toEqual(["Home", "Survey", "A survey of twins", "Reviews"]);
-    expect(items[2]?.querySelector("a")?.getAttribute("href")).toBe(`#/drafts/${KEY}`);
+    expect(items.map((item) => item.textContent?.replace("▸", "").trim())).toEqual(["Survey", "A survey of twins", "Reviews"]);
+    expect(items[1]?.querySelector("a")?.getAttribute("href")).toBe(`#/drafts/${KEY}`);
   });
 
   it("says why the reports would not list, and a report that would not load", async () => {
@@ -224,8 +224,8 @@ describe("the review page's list and its reads", () => {
   });
 
   it("reads the index of every draft's report count", async () => {
-    vi.stubGlobal("fetch", vi.fn(() => answer({ drafts: [{ draft: DRAFT, reports: 7 }] })));
-    expect(await getReviewIndex()).toEqual({ drafts: [{ draft: DRAFT, reports: 7 }] });
+    vi.stubGlobal("fetch", vi.fn(() => answer({ drafts: [{ draft: DRAFT, reports: 7, stale: 1 }] })));
+    expect(await getReviewIndex()).toEqual({ drafts: [{ draft: DRAFT, reports: 7, stale: 1 }] });
   });
 });
 

@@ -153,7 +153,7 @@ def _negated(day: str) -> str:
 
 
 @results.command(ACTIVITY)
-def build_review_activity(
+def build_activity(
     *,
     since: str | None = None,
     draft: str | None = None,

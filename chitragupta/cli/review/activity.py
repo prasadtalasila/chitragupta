@@ -6,7 +6,9 @@ from datetime import date
 
 from chitragupta.cli import _run
 from chitragupta.cli.help_format import ClickParser
-from chitragupta.core.review.activity import ActivityRow, ReviewActivityPayload, build_review_activity
+from chitragupta.core.review.activity import ActivityRow, ReviewActivityPayload, build_activity
+
+BUILD = build_activity  # pylint: disable=invalid-name
 
 _HEADER = ("changed", "draft", "step", "gate", "agenda", "reviews")
 
@@ -28,7 +30,9 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
         help="Only drafts with a review report older than the draft",
     )
     parser.add_argument("--limit", type=int, default=50, help="At most this many rows (default 50)")
-    parser.add_argument("--json", action="store_true", help="Print the rows as JSON instead of as text")
+    parser.add_argument(
+        "--json", action="store_true", help="Print the rows as JSON instead of as text"
+    )
     return parser
 
 
@@ -39,7 +43,7 @@ def main(argv: list[str]) -> int:
 def run(args: argparse.Namespace) -> int:
     return _run.run(
         "review activity",
-        lambda: build_review_activity(
+        lambda: build_activity(
             since=args.since, draft=args.draft, stale=args.stale, limit=args.limit
         ),
         render_text,
@@ -82,7 +86,10 @@ def _summary(payload: ReviewActivityPayload) -> str:
     asked += [f"matching {filters['draft']!r}"] if filters["draft"] else []
     asked += ["with a stale review"] if filters["stale"] else []
     head = f"{summary['shown']} of {payload['total']} drafts"
-    tail = f" ({summary['with_stale']} with a stale review, {summary['gate_failing']} failing the gate)"
+    tail = (
+        f" ({summary['with_stale']} with a stale review, "
+        f"{summary['gate_failing']} failing the gate)"
+    )
     return " ".join([head, *asked]) + tail
 
 
@@ -91,10 +98,14 @@ def render_text(payload: ReviewActivityPayload) -> str:
     if not rows:
         return _summary(payload) + "\n"
     table = [_HEADER] + [
-        (_changed(r), r["dossier"], r["step"] or "-", _gate(r), _agenda(r), _reviews(r)) for r in rows
+        (_changed(r), r["dossier"], r["step"] or "-", _gate(r), _agenda(r), _reviews(r))
+        for r in rows
     ]
     widths = [max(len(line[i]) for line in table) for i in range(len(_HEADER) - 1)]
-    lines = ["  ".join(cell.ljust(width) for cell, width in zip(line, widths)) + "  " + line[-1] for line in table]
+    lines = [
+        "  ".join(cell.ljust(width) for cell, width in zip(line, widths)) + "  " + line[-1]
+        for line in table
+    ]
     footer = ["", "Stale = report older than the draft file. This view changes nothing."]
     if any(r["last_change"]["source"] == "file" for r in rows):
         footer.insert(1, "* date from the draft file; no newer revisions.md entry.")

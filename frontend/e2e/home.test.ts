@@ -7,7 +7,7 @@ import { topBarOverlaps } from "./page-checks";
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const PANE = '[data-pane="agent"]';
 const NAME = 'header a[aria-label="chitragupta, Home"]';
-const CRUMB_HOME = 'nav[aria-label="Breadcrumb"] a::-p-text(Home)';
+const PLACE_HOME = '[data-places] [data-place="home"]';
 const DRAFT = "dt-overview/staleness-tutorial";
 const TITLE = "Detect a Stale Digital Twin in Twenty Minutes";
 const REPLY = "A reply that outlives the trip home.";
@@ -15,15 +15,15 @@ const REPLY = "A reply that outlives the trip home.";
 type Way = (page: Page) => Promise<void>;
 
 const BY_NAME: Way = (page) => page.locator(NAME).click();
-const BY_CRUMB: Way = (page) => page.locator(CRUMB_HOME).click();
+const BY_PLACE: Way = (page) => page.locator(PLACE_HOME).click();
 const BY_KEY: Way = (page) => shortcut(page, "0");
 
 const TRIPS: readonly (readonly [string, string, string, Way])[] = [
-  ["the corpus screen", "#/corpus/search", "corpus", BY_CRUMB],
+  ["the corpus screen", "#/corpus/search", "corpus", BY_PLACE],
   ["the reader", `#/paper/${PAPERS[0]}?q=twin`, "reader", BY_NAME],
   ["the reader", `#/paper/${PAPERS[0]}?q=twin`, "reader", BY_KEY],
   ["the draft", `#/drafts/${DRAFT}`, "draft", BY_KEY],
-  ["the draft", `#/drafts/${DRAFT}`, "draft", BY_CRUMB],
+  ["the draft", `#/drafts/${DRAFT}`, "draft", BY_PLACE],
   ["the book", "#/book/content/drafts/twin-basics", "book", BY_NAME],
   ["the book", "#/book/content/drafts/twin-basics", "book", BY_KEY],
 ];
@@ -70,24 +70,61 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
     expect(await textOf(page, "[data-agent-grant]", TITLE)).toContain(`Writes: ${TITLE}`);
   });
 
-  it("starts every breadcrumb with Home", async () => {
-    const crumbs = () => page.$eval('nav[aria-label="Breadcrumb"]', (nav) => [...nav.querySelectorAll("li")].map((item) => item.textContent?.replace("▸", "").trim()));
-    expect(await crumbs()).toEqual(["Home"]);
+  it("leaves Home and Corpus to the place switcher, the breadcrumb going on from there", async () => {
+    const crumbs = () => page.evaluate(() => [...document.querySelectorAll('nav[aria-label="Breadcrumb"] li')].map((item) => item.textContent?.replace("▸", "").trim()));
+    expect(await crumbs()).toEqual([]);
     await visit(page, "#/corpus/search", "corpus");
-    expect(await crumbs()).toEqual(["Home", "Corpus", "Papers", "Search"]);
+    expect(await crumbs()).toEqual(["Papers", "Search"]);
     await visit(page, `#/paper/${PAPERS[0]}?q=twin`, "reader");
     await textOf(page, 'nav[aria-label="Breadcrumb"]', "“twin”");
-    expect((await crumbs()).slice(0, 4)).toEqual(["Home", "Corpus", "Search", "“twin”"]);
+    expect((await crumbs()).slice(0, 2)).toEqual(["Search", "“twin”"]);
     await visit(page, "#/", "landing");
   });
 
-  it("reaches home by the name at 375px, a 44px target, keeping the conversation", async () => {
+  const PLACED: readonly (readonly [string, string, string])[] = [
+    ["#/", "landing", "home"],
+    ["#/corpus/search", "corpus", "corpus"],
+    [`#/paper/${PAPERS[0]}`, "reader", "corpus"],
+    [`#/drafts/${DRAFT}`, "draft", "home"],
+    [`#/drafts/${DRAFT}/-/dossier`, "dossier", "home"],
+    [`#/drafts/${DRAFT}/-/reviews`, "review", "home"],
+    ["#/book/content/drafts/twin-basics", "book", "home"],
+    ["#/activity", "activity", "activity"],
+  ];
+
+  it.each([
+    [1440, "wide"],
+    [1024, "medium"],
+    [375, "narrow"],
+  ] as const)("names each screen's place in the switcher at %ipx and reaches Activity from it", async (width, tier) => {
+    await atWidth(page, width, tier);
+    for (const [hash, screen, place] of PLACED) {
+      await visit(page, hash, screen);
+      if (tier === "wide") {
+        expect(await page.$eval('[data-places] [aria-current="page"]', (found) => found.getAttribute("data-place"))).toBe(place);
+      } else {
+        expect(await page.$eval("[data-place-trigger]", (found) => found.getAttribute("data-place"))).toBe(place);
+      }
+      if (tier === "narrow") expect({ hash, overlaps: await topBarOverlaps(page) }).toEqual({ hash, overlaps: [] });
+    }
+    await visit(page, "#/corpus/search", "corpus");
+    if (tier !== "wide") await page.locator("[data-place-trigger]").click();
+    await page.locator('[data-place="activity"]').click();
+    await page.waitForSelector('[data-screen="activity"] [data-activity-row]');
+    expect(await seriousViolations(page)).toEqual([]);
+    await atWidth(page, 1440, "wide");
+    await visit(page, "#/", "landing");
+  });
+
+  it("reaches home by the place switcher at 375px, a 44px target, keeping the conversation", async () => {
     await atWidth(page, 375, "narrow");
     await visit(page, `#/paper/${PAPERS[0]}`, "reader");
-    const box = await page.$eval(NAME, (link) => link.getBoundingClientRect().toJSON() as DOMRect);
+    expect(await page.$(NAME)).toBeNull();
+    const box = await page.$eval("[data-place-trigger]", (button) => button.getBoundingClientRect().toJSON() as DOMRect);
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
-    await page.locator(NAME).click();
+    await page.locator("[data-place-trigger]").click();
+    await page.locator('[role="dialog"] [data-place="home"]').click();
     await landed(page);
     await kept(page);
     await atWidth(page, 1440, "wide");

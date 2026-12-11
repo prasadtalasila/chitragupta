@@ -33,8 +33,8 @@ class ReportFile(TypedDict):
     stale: bool
 
 
-def _report(folder: Path, stem: str, kind: str, draft_ns: int) -> ReportFile:
-    md, data = folder / f"{stem}.{kind}.md", folder / f"{stem}.{kind}.json"
+def _report(folder: Path, base: str, kind: str, draft_ns: int) -> ReportFile:
+    md, data = folder / f"{base}.{kind}.md", folder / f"{base}.{kind}.json"
     found = [path for path in (md, data) if path.is_file()]
     newest = max((path.stat().st_mtime_ns for path in found), default=None)
     return ReportFile(

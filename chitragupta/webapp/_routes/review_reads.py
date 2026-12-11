@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from chitragupta.core.review import _units
-from chitragupta.core.review.activity import build_review_activity
+from chitragupta.core.review.activity import build_activity
 from chitragupta.core.review.agenda import build_agenda
 from chitragupta.core.review.citation_coverage import build_coverage
 from chitragupta.core.review.citation_provenance import build_provenance
@@ -94,7 +94,7 @@ ROUTES = (
     ReadRoute(
         "/api/review/activity",
         Activity,
-        build_review_activity,
+        build_activity,
         lambda q: {"since": q.since, "draft": q.draft, "stale": q.stale, **given(limit=q.limit)},
     ),
     _drafted("/api/review/provenance", build_provenance),

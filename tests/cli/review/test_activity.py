@@ -7,6 +7,7 @@ from chitragupta.cli.review import activity as activity_cli
 from chitragupta.cli.review.activity import render_text
 from chitragupta.core import review
 from tests.cli._purity import assert_renders_from_its_payload
+from tests.cli._same_dict import assert_same_dict
 from tests.core.review.test_activity import _draft, _log, _report
 
 
@@ -77,14 +78,21 @@ def test_the_text_is_a_table_with_a_summary_and_footer():
 
 
 def test_current_reports_and_an_undated_row_and_no_gate():
-    row = _row(last_change={"date": None, "source": None}, gate=None, stale_reports=0, reports=[_row()["reports"][0]])
+    row = _row(
+        last_change={"date": None, "source": None},
+        gate=None,
+        stale_reports=0,
+        reports=[_row()["reports"][0]],
+    )
     text = render_text(_payload([row]))
     assert "-        dt/survey  check  -     3 open (stale)  1 current" in text
     assert "* date" not in text
 
 
 def test_no_rows_prints_the_summary_only():
-    assert render_text(_payload([])) == "0 of 0 drafts (0 with a stale review, 0 failing the gate)\n"
+    assert (
+        render_text(_payload([])) == "0 of 0 drafts (0 with a stale review, 0 failing the gate)\n"
+    )
 
 
 def test_the_text_renders_from_its_payload_alone(tmp_path, monkeypatch):
@@ -113,3 +121,10 @@ def test_help_lists_activity(capsys):
     with pytest.raises(SystemExit):
         review_main.main(["--help"])
     assert "activity" in capsys.readouterr().out
+
+
+def test_the_text_is_the_json_document_rendered(ledger_con, capsys):
+    draft = _draft("dt/survey.md", "2026-12-03")
+    _report(draft, "support", "2026-11-01")
+    document = assert_same_dict("review activity", [], capsys)
+    assert document["verb"] == "review activity"

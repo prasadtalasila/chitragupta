@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { useRoute } from "vue-router";
 
 import { Button } from "@/components/ui/button";
 import ConfirmBind from "@/steps/ConfirmBind.vue";
@@ -57,9 +57,6 @@ onMounted(() => {
         <DossierRow v-for="entry in orphans" :key="entry.name" :entry="entry" />
       </ul>
     </details>
-    <div class="flex gap-4 self-start text-sm">
-      <RouterLink to="/corpus/topics/table" data-topics-link class="underline underline-offset-4">Topics</RouterLink>
-    </div>
     <ConfirmBind v-if="chosen.draft" v-model:open="confirming" :draft="chosen.draft" :title="chosen.title" />
   </section>
 </template>
