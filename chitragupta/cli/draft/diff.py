@@ -52,7 +52,9 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--against",
         metavar="REF",
-        help="A snapshot number, a snapshot label, or a file (default: the latest snapshot)",
+        help=(
+            "A snapshot number, label or directory name, or a file (default: the latest snapshot)"
+        ),
     )
     parser.add_argument(
         "--format",

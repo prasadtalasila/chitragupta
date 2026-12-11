@@ -2,7 +2,7 @@
 import { onMounted, ref } from "vue";
 
 import { getSpecStatus } from "@/api/book";
-import { listDrafts } from "@/api/drafts";
+import { listDrafts, listVersions } from "@/api/drafts";
 import type { SpecBooksPayload } from "@/api/generated/draft/spec/status";
 import { Button } from "@/components/ui/button";
 import { useDraftTitlesStore } from "@/stores/draftTitles";
@@ -11,7 +11,10 @@ import FieldControl from "./FieldControl.vue";
 import type { Field, Values } from "./fields";
 
 const values = defineModel<Values>({ required: true });
-const props = withDefaults(defineProps<{ fields: Field[]; problems: Record<string, string>; busy: boolean; action?: string }>(), { action: "Run" });
+const props = withDefaults(defineProps<{ fields: Field[]; problems: Record<string, string>; busy: boolean; action?: string; draft?: string }>(), {
+  action: "Run",
+  draft: undefined,
+});
 const emit = defineEmits<{ submit: [] }>();
 
 const suggestions = ref<Record<string, string[]>>({});
@@ -57,6 +60,8 @@ onMounted(() => {
     return listed.flatMap((entry) => (entry.draft ? [entry.draft] : []));
   });
   void suggest("book", async () => ((await getSpecStatus({ all: "true" })) as SpecBooksPayload).books.map((entry) => entry.book));
+  const draft = props.draft;
+  if (draft) void suggest("against", async () => (await listVersions(draft)).dossier_versions.map((entry) => entry.path.split("/").at(-1)!));
 });
 </script>
 

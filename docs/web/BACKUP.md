@@ -48,7 +48,8 @@ oldest first, with its number, date, trigger and label.
 **Draft › Redline**, under Advanced, runs `draft diff` and writes the
 change report: sections added, removed, moved or changed, citekeys
 added and dropped, and figures changed, against the latest snapshot or
-the one you name.
+the one you name. Its *Against* field, and Reviewer copy's, lists this
+draft's snapshots by directory name.
 
 ## 🖍 Read the redline
 

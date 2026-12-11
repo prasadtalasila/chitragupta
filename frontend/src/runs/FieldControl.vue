@@ -26,6 +26,7 @@ defineProps<{ field: Field; id: string; describedby: string; invalid: boolean; s
     type="text"
     :inputmode="field.kind === 'int' ? 'numeric' : field.kind === 'float' ? 'decimal' : undefined"
     :list="suggest"
+    :autocomplete="suggest ? 'off' : undefined"
     :aria-label="label"
     :aria-describedby="describedby"
     :aria-required="field.required || undefined"

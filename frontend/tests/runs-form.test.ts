@@ -10,16 +10,16 @@ import { blank, type Field, fieldsOf, type Values } from "@/runs/fields";
 
 import { dossierList, SPEC, VIEW } from "./runs-data";
 
-vi.mock("@/api/drafts", () => ({ listDrafts: vi.fn() }));
+vi.mock("@/api/drafts", () => ({ listDrafts: vi.fn(), listVersions: vi.fn() }));
 vi.mock("@/api/book", () => ({ getSpecStatus: vi.fn() }));
 
 const FIELDS = fieldsOf(SPEC, VIEW);
 const mounted: { unmount(): void }[] = [];
 
-async function form(fields: Field[] = FIELDS, problems: Record<string, string> = {}, busy = false) {
+async function form(fields: Field[] = FIELDS, problems: Record<string, string> = {}, busy = false, draft?: string) {
   const values = ref<Values>(blank(fields));
   const wrapper = mount(CommandForm, {
-    props: { fields, problems, busy, modelValue: values.value, "onUpdate:modelValue": (next: Values) => (values.value = next) },
+    props: { fields, problems, busy, draft, modelValue: values.value, "onUpdate:modelValue": (next: Values) => (values.value = next) },
     attachTo: document.body,
   });
   mounted.push(wrapper);
@@ -102,6 +102,28 @@ describe("CommandForm", () => {
     ]);
     expect(wrapper.findAll("#command-field-book-suggest option").map((option) => option.attributes("value"))).toEqual(["content/drafts/book"]);
     expect(wrapper.get("#command-field-k").attributes("list")).toBeUndefined();
+  });
+
+  it("suggests the fixed draft's snapshots by directory name for against, without the browser's history", async () => {
+    vi.mocked(drafts.listVersions).mockResolvedValue({
+      dossier_versions: [
+        { path: "dossiers/survey/versions/001-20261128-book-print" },
+        { path: "dossiers/survey/versions/002" },
+      ],
+    } as never);
+    const against: Field = { name: "against", label: "Against", kind: "str", many: false, required: false, choices: null, help: "", hint: "" };
+    const { wrapper } = await form([against], {}, false, "content/drafts/survey.md");
+    expect(drafts.listVersions).toHaveBeenCalledWith("content/drafts/survey.md");
+    const input = wrapper.get("#command-field-against");
+    expect(input.attributes()).toMatchObject({ list: "command-field-against-suggest", autocomplete: "off" });
+    expect(wrapper.findAll("#command-field-against-suggest option").map((option) => option.attributes("value"))).toEqual([
+      "001-20261128-book-print",
+      "002",
+    ]);
+    vi.mocked(drafts.listVersions).mockClear();
+    const unfixed = await form([against]);
+    expect(drafts.listVersions).not.toHaveBeenCalled();
+    expect(unfixed.wrapper.get("#command-field-against").attributes("autocomplete")).toBeUndefined();
   });
 
   it("skips a draft with no file, and works with no suggestions when a list fails or is not needed", async () => {

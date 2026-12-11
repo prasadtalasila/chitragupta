@@ -22,7 +22,7 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "A snapshot number, a snapshot label, or a file (default: the latest snapshot)"
+      "help": "A snapshot number, label or directory name, or a file (default: the latest snapshot)"
     },
     {
       "dest": "output_format",
