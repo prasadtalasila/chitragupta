@@ -102,9 +102,10 @@ def entries_for(citekeys: list) -> dict:
         return reference_entries.entries(list(citekeys), con)
     except reference_entries.MissingCitekey as missing:
         raise MissingArtefact(
-            f"{missing} -- the topic artefacts name papers this ledger no longer "
-            "holds; re-run `python -m chitragupta.corpus sync` and the enrich "
-            "topic stages."
+            "the topic artefacts name papers this ledger no longer holds: "
+            f"{', '.join(missing.citekeys)}. Rebuild them from the current ledger "
+            "with `python -m chitragupta.enrich --stages "
+            "embed,bertopic,extract-keywords,seed-topics,converge,topic-graph`."
         ) from missing
     finally:
         con.close()
