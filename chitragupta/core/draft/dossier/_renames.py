@@ -3,9 +3,10 @@ swapped for their replacement (plans/1211-cg-collections-and-renames.md).
 
 `chitragupta/core/corpus/sync_renames.py` records `old -> new` and edits nothing;
 this swaps them in the draft, `evidence.md`, `sections.md` and
-`rejected.md` (so a declined paper stays declined). A rejected row whose
-new key the draft cites or keeps is dropped instead (#1449): it rejected
-a duplicate that no longer exists.
+`rejected.md` (so a declined paper stays declined). Then any key the
+draft cites or `evidence.md` keeps leaves `rejected.md` (#1449): a
+renamed duplicate's rejection would otherwise list a cited paper as
+turned down. That sweep runs even when no rename applies.
 
 **Nothing is invented.** The new key is the ledger's, followed to the
 end of its chain, and must be citable now. A cycle or uncitable target
@@ -19,7 +20,7 @@ import os
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import TypedDict
+from typing import NamedTuple, TypedDict
 
 from chitragupta.core.corpus import ledger
 from chitragupta.core import ledger_tables, results
@@ -47,7 +48,7 @@ class RenamesRefused(DossierError):
     """Some renames could not be applied; `applied` were, `refused` maps
     each old key to why not."""
 
-    def __init__(self, applied: list, refused: dict[str, str]) -> None:
+    def __init__(self, applied: Applied, refused: dict[str, str]) -> None:
         self.applied, self.refused = applied, refused
         super().__init__("; ".join(refused.values()))
 
@@ -161,26 +162,39 @@ def _kept(draft_text: str, evidence_text: str, key: str) -> bool:
     return bool(pattern.search(draft_text)) or any(pattern.search(line) for line in headings)
 
 
-def _without_key(line: str, old: str) -> str | None:
-    """`line` with `old` gone from its citekey cell: None drops the row,
-    and a line that is not a row naming `old` comes back unchanged."""
+def _without(line: str, kept) -> tuple[str | None, list[str]]:
+    """`line` with every kept key gone from its citekey cell, and those
+    keys. None drops the row; a line that is not a row comes back as is."""
     cells = _ROW_SPLIT.split(line.strip().strip("|"))
     if not line.lstrip().startswith("|") or len(cells) != 3:
-        return line
+        return line, []
     keys = _citekeys(cells[0])
-    if old not in keys:
-        return line
-    rest = [key for key in keys if key != old]
+    gone = [key for key in keys if kept(key)]
+    rest = [key for key in keys if key not in gone]
+    if not gone:
+        return line, []
     if not rest:
-        return None
+        return None, gone
     ending = line[len(line.rstrip("\r\n")) :]
     cells[0] = " " + ", ".join(f"`{key}`" for key in rest) + " "
-    return "|" + "|".join(cells) + "|" + ending
+    return "|" + "|".join(cells) + "|" + ending, gone
 
 
-def _drop_rejected(text: str, old: str) -> str:
-    lines = (_without_key(line, old) for line in text.splitlines(keepends=True))
-    return "".join(line for line in lines if line is not None)
+def _drop_kept(texts: dict[Path, str], draft: Path) -> list[str]:
+    """Remove from `rejected.md` every key the draft cites or `evidence.md`
+    keeps; returns them in file order."""
+    rejected = dossier_dir(draft) / REJECTED_MD
+    if rejected not in texts:
+        return []
+    evidence = texts.get(dossier_dir(draft) / EVIDENCE_MD, "")
+    kept_lines, dropped = [], []
+    for line in texts[rejected].splitlines(keepends=True):
+        kept_line, gone = _without(line, lambda key: _kept(texts[draft], evidence, key))
+        dropped.extend(key for key in gone if key not in dropped)
+        if kept_line is not None:
+            kept_lines.append(kept_line)
+    texts[rejected] = "".join(kept_lines)
+    return dropped
 
 
 def _log(
@@ -188,15 +202,15 @@ def _log(
 ) -> None:
     pairs = ", ".join(f"{a.old} -> {a.new}" for a in applied)
     recheck = [a.new for a in applied if not a.same_pdf]
-    lines = [
-        f"## {date.today().isoformat()} -- apply-renames: {pairs}",
-        "",
-        "Swapped citekeys sync recorded as renamed (`dossier apply-renames`). "
-        + (f"Quotes to re-check: {', '.join(recheck)}." if recheck else "Same PDFs."),
-    ]
+    lines = [f"## {date.today().isoformat()} -- apply-renames: {pairs or 'rejected.md'}", ""]
+    if applied:
+        lines.append(
+            "Swapped citekeys sync recorded as renamed (`dossier apply-renames`). "
+            + (f"Quotes to re-check: {', '.join(recheck)}." if recheck else "Same PDFs.")
+        )
     if dropped:
         lines.append(
-            "Dropped from rejected.md, now kept or cited under the new key: " + ", ".join(dropped)
+            "Removed from rejected.md, as the draft cites or keeps them: " + ", ".join(dropped)
         )
     if sections:
         lines.append(f"Sections: {', '.join(sections)}")
@@ -204,38 +218,38 @@ def _log(
         handle.write("\n".join(lines) + "\n\n")
 
 
-def apply_renames(draft: Path) -> list[AppliedRename]:
-    """Swap every recorded rename `draft` and its dossier cite. Raises
-    `RenamesRefused`, after applying the rest, when any was refused."""
+class Applied(NamedTuple):
+    renamed: list[AppliedRename]
+    dropped: list[str]
+
+
+def apply_renames(draft: Path) -> Applied:
+    """Swap every recorded rename `draft` and its dossier cite, then drop
+    kept keys from `rejected.md`. Raises `RenamesRefused`, after applying
+    the rest, when any rename was refused."""
     draft = Path(draft)
     texts = _texts(draft)
     plan, refused = _plan(texts)
-    if not plan:
-        if refused:
-            raise RenamesRefused([], refused)
-        return []
     by_key = section_citekeys(dossier_dir(draft), {old for old, _new, _same in plan})
-    evidence, rejected = (dossier_dir(draft) / name for name in (EVIDENCE_MD, REJECTED_MD))
-    applied, changed, dropped = [], set(), []
+    originals = dict(texts)
+    applied = []
     for old, new, same in plan:
         files = []
-        for path in sorted(texts, key=lambda path: path == rejected):
-            before = texts[path]
-            if path == rejected and _kept(texts[draft], texts.get(evidence, ""), new):
-                texts[path] = _drop_rejected(before, old)
-                if texts[path] != before:
-                    dropped.append(old)
-            texts[path] = citekey_pattern(old).sub(lambda _m, new=new: new, texts[path])
-            if texts[path] != before:
+        for path, text in texts.items():
+            texts[path], count = citekey_pattern(old).subn(lambda _m, new=new: new, text)
+            if count:
                 files.append(str(path))
-                changed.add(path)
         applied.append(AppliedRename(old, new, same, tuple(files)))
-    _write_all({path: texts[path] for path in changed})
-    sections = sorted({title for old, _n, _s in plan for title in by_key.get(old, [])})
-    _log(draft, applied, sections, dropped)
+    dropped = _drop_kept(texts, draft)
+    changed = {path: text for path, text in texts.items() if text != originals[path]}
+    if changed:
+        _write_all(changed)
+        sections = sorted({title for old, _n, _s in plan for title in by_key.get(old, [])})
+        _log(draft, applied, sections, dropped)
+    result = Applied(applied, dropped)
     if refused:
-        raise RenamesRefused(applied, refused)
-    return applied
+        raise RenamesRefused(result, refused)
+    return result
 
 
 class RenameEntry(TypedDict):
@@ -250,6 +264,7 @@ class DossierApplyRenamesPayload(Envelope, results.Noted):
 
     applied: list[RenameEntry]
     refused: dict[str, str]
+    dropped: list[str]
     draft: str
 
 
@@ -268,9 +283,11 @@ def build_dossier_apply_renames(draft: str) -> DossierApplyRenamesPayload:
         applied, refused = exc.applied, exc.refused
     entries = [
         RenameEntry(old=item.old, new=item.new, same_pdf=item.same_pdf, files=list(item.files))
-        for item in applied
+        for item in applied.renamed
     ]
-    return DossierApplyRenamesPayload(applied=entries, refused=refused, draft=draft)
+    return DossierApplyRenamesPayload(
+        applied=entries, refused=refused, dropped=applied.dropped, draft=draft
+    )
 
 
 def dossier_apply_renames_verdict(payload: DossierApplyRenamesPayload) -> int:
