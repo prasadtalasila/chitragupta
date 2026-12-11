@@ -31,21 +31,22 @@ export const useConsoleStore = defineStore("console", {
     last: (state): ConsoleEntry | null => state.entries.at(-1) ?? null,
   },
   actions: {
-    add(fields: Pick<ConsoleEntry, "command" | "title" | "text" | "failed"> & { running?: boolean }): number {
+    add(fields: Pick<ConsoleEntry, "command" | "title" | "text" | "failed"> & { running?: boolean }, open = true): number {
       const id = this.next++;
       this.entries.push({ running: false, ended: null, ...fields, id, time: Date.now() });
       const layout = useLayoutStore();
-      if (layout.tier !== "narrow") layout.setConsoleOpen(true);
-      else if (!layout.consoleShown) this.unread = true;
+      if (layout.tier !== "narrow") {
+        if (open) layout.setConsoleOpen(true);
+      } else if (!layout.consoleShown) this.unread = true;
       return id;
     },
-    payload(answer: object): number {
+    payload(answer: object, open = true): number {
       const payload = answer as Payload;
       const command = typeof payload.command === "string" ? shellCommand(payload.command) : null;
-      return this.add({ command, title: command === null ? String(payload.verb ?? "") : null, text: consoleText(payload), failed: false });
+      return this.add({ command, title: command === null ? String(payload.verb ?? "") : null, text: consoleText(payload), failed: false }, open);
     },
-    refused(verb: string, error: unknown): number {
-      return this.add({ command: null, title: verb, text: loadProblem(error, "list") ?? OFFLINE, failed: true });
+    refused(verb: string, error: unknown, open = true): number {
+      return this.add({ command: null, title: verb, text: loadProblem(error, "list") ?? OFFLINE, failed: true }, open);
     },
     webapp(what: string, text = "", failed = false): number {
       return this.add({ command: null, title: `webapp: ${what}`, text, failed });
@@ -64,13 +65,13 @@ export const useConsoleStore = defineStore("console", {
 });
 
 // A person's run: its payload, or its refusal, goes to the console, and the caller gets the answer unchanged.
-export async function logged<T extends object>(verb: string, run: Promise<T>): Promise<T> {
+export async function logged<T extends object>(verb: string, run: Promise<T>, { open = true } = {}): Promise<T> {
   try {
     const answer = await run;
-    useConsoleStore().payload(answer);
+    useConsoleStore().payload(answer, open);
     return answer;
   } catch (error) {
-    useConsoleStore().refused(verb, error);
+    useConsoleStore().refused(verb, error, open);
     throw error;
   }
 }

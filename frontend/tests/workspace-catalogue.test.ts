@@ -46,6 +46,13 @@ describe("the step catalogue", () => {
     expect([...found.keys()].filter((run) => !views.includes(run))).toEqual([]);
   });
 
+  it("hosts the dossier discover route on no generic runs view", () => {
+    const discover = "GET /api/draft/dossier/discover";
+    expect(CORPUS_VIEWS.filter((view) => view.kind === "runs" && view.runs.includes(discover))).toEqual([]);
+    expect(CORPUS_VIEWS.filter((view) => view.runs.includes(discover)).map((view) => view.id)).toEqual(["usage"]);
+    expect(homes().get(discover)).toEqual(["corpus usage"]);
+  });
+
   it("starts guided with the owner's steps, in the groups' order", () => {
     expect(GROUPS.map((group) => group.label)).toEqual(["Prepare", "Draft", "Review", "Backup", "Dossier"]);
     expect(GUIDED_IDS.map((id) => stepOf(id)!.label)).toEqual([
