@@ -89,3 +89,14 @@ class TestPartialApply:
         captured = capsys.readouterr()
         assert "renamed other_2020 -> fine_2020" in captured.out
         assert "old_2023" in captured.err and "handle it as missing" in captured.err
+
+
+class TestKeptAndRejected:
+    def test_the_text_names_a_key_removed_from_rejected_md(self, draft, capsys):
+        target = dossier.dossier_dir(draft)
+        (target / "rejected.md").write_text("| `old_2023-1` | q | duplicate |\n", encoding="utf-8")
+        draft.write_text("As [@old_2023].\n", encoding="utf-8")
+        seed_renames(["old_2023"], [("old_2023-1", "old_2023", False)])
+        assert dossier_cli.main(["apply-renames", str(draft)]) == 0
+        assert "removed old_2023-1 from rejected.md" in capsys.readouterr().out
+        assert (target / "rejected.md").read_text() == ""

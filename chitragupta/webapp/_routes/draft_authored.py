@@ -188,7 +188,8 @@ ROUTES = (
         said(
             "Apply the renames?",
             "This swaps each citekey that sync recorded as renamed, in `{draft}` and its "
-            "dossier, and gates the draft after.",
+            "dossier, removes a rejected duplicate of a paper the draft keeps from "
+            "`rejected.md`, and gates the draft after.",
         ),
         watched,
         the_draft,

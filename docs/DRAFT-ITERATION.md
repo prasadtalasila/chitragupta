@@ -421,7 +421,10 @@ OK    content/drafts/dt/survey.md: 2 citation(s), all verified against the ledge
 
 `apply-renames` swaps the key in the draft, `evidence.md`, `sections.md`
 and `rejected.md` (so a declined paper stays declined), and appends one
-`revisions.md` entry with a `Sections:` line. It writes all of them or
+`revisions.md` entry with a `Sections:` line. A rejected key whose new
+key the draft cites or `evidence.md` keeps is removed from `rejected.md`
+rather than swapped, since it rejected a duplicate of a paper the draft
+stands on, and that entry names it. It writes all of them or
 none: each file goes to a temporary file first, so a write that fails
 midway leaves the draft and its dossier as they were. It never invents the new
 key: it follows the recorded chain (`a -> b -> c`) to a key the gate

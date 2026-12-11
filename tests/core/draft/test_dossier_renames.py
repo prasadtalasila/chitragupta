@@ -85,11 +85,12 @@ class TestApply:
     def test_swaps_bounded_matches_in_four_files(self, draft):
         (dossier.dossier_dir(draft) / "rejected.md").write_text("| `old_2023` | q | off |\n")
         _seed(["new_2023"], [("old_2023", "new_2023", True)])
-        applied = _renames.apply_renames(draft)
+        applied = _renames.apply_renames(draft).renamed
         assert [(a.old, a.new, a.same_pdf) for a in applied] == [("old_2023", "new_2023", True)]
         target = dossier.dossier_dir(draft)
         assert "[@new_2023] shows, not [@old_2023b]" in draft.read_text()
-        for name in ("evidence.md", "sections.md", "rejected.md"):
+        assert (target / "rejected.md").read_text() == ""
+        for name in ("evidence.md", "sections.md"):
             text = (target / name).read_text()
             assert "new_2023" in text and "old_2023" not in text
         assert sorted(applied[0].files) == sorted(
@@ -117,7 +118,7 @@ class TestApply:
 
     def test_nothing_to_apply(self, draft):
         _seed(["other_2023"], [])
-        assert _renames.apply_renames(draft) == []
+        assert _renames.apply_renames(draft) == ([], [])
         assert "apply-renames" not in (dossier.dossier_dir(draft) / "revisions.md").read_text()
 
     def test_a_draft_only_citation_logs_no_sections_line(self, draft):
@@ -240,7 +241,7 @@ class TestPartialApply:
         _seed(["fine_2020"], [("old_2023", "gone_2023", True), ("other_2020", "fine_2020", True)])
         with pytest.raises(_renames.RenamesRefused) as exc:
             _renames.apply_renames(draft)
-        assert [(a.old, a.new) for a in exc.value.applied] == [("other_2020", "fine_2020")]
+        assert [(a.old, a.new) for a in exc.value.applied.renamed] == [("other_2020", "fine_2020")]
         assert "old_2023" in exc.value.refused and "gone_2023" in exc.value.refused["old_2023"]
         assert draft.read_text() == "[@old_2023] and [@fine_2020].\n"
 
@@ -257,3 +258,203 @@ class TestPartialApply:
             con.close()
         with pytest.raises(DossierError, match="new_2023 is not citable"):
             _renames.apply_renames(draft)
+
+
+DUPLICATE_ROW = (
+    "| `new_2023-1` | Introduction | duplicate ledger entry of `new_2023`; "
+    "cite the canonical key, never the suffixed copy |\n"
+)
+KEPT_ROW = "| `dropped_2020` | digital twin | off topic |\n"
+
+
+def _rejected(draft):
+    return (dossier.dossier_dir(draft) / "rejected.md").read_text()
+
+
+def _write(draft, *, text, evidence, rejected):
+    target = dossier.dossier_dir(draft)
+    draft.write_text(text, encoding="utf-8")
+    (target / "evidence.md").write_text(evidence, encoding="utf-8")
+    (target / "sections.md").write_text("# Sections\n", encoding="utf-8")
+    (target / "rejected.md").write_text(rejected, encoding="utf-8")
+
+
+class TestRejectedDuplicate:
+    def test_a_row_rejecting_the_duplicate_of_a_cited_key_is_dropped(self, draft):
+        _write(
+            draft,
+            text="As [@new_2023] shows.\n",
+            evidence="## `new_2023`\n\nWhy.\n",
+            rejected=DUPLICATE_ROW + KEPT_ROW,
+        )
+        _seed(["new_2023"], [("new_2023-1", "new_2023", False)])
+        applied = _renames.apply_renames(draft)
+        assert [(a.old, a.new) for a in applied.renamed] == [("new_2023-1", "new_2023")]
+        assert applied.renamed[0].files == (str(dossier.dossier_dir(draft) / "rejected.md"),)
+        assert applied.dropped == ["new_2023-1"]
+        assert _rejected(draft) == KEPT_ROW
+        log = (dossier.dossier_dir(draft) / "revisions.md").read_text()
+        assert (
+            "Removed from rejected.md, as the draft cites or keeps their new key: new_2023-1" in log
+        )
+
+    def test_an_evidence_block_alone_counts_as_kept(self, draft):
+        _write(
+            draft, text="No citation.\n", evidence="## `new_2023`\n\nWhy.\n", rejected=DUPLICATE_ROW
+        )
+        _seed(["new_2023"], [("new_2023-1", "new_2023", False)])
+        _renames.apply_renames(draft)
+        assert _rejected(draft) == ""
+
+    def test_a_citation_in_the_draft_alone_counts_as_kept(self, draft):
+        _write(draft, text="As [@new_2023] shows.\n", evidence="# Kept\n", rejected=DUPLICATE_ROW)
+        _seed(["new_2023"], [("new_2023-1", "new_2023", False)])
+        _renames.apply_renames(draft)
+        assert _rejected(draft) == ""
+
+    def test_a_cited_old_key_carries_its_rejection_away_too(self, draft):
+        _write(
+            draft,
+            text="As [@old_2023].\n",
+            evidence="# Kept\n",
+            rejected="| `old_2023` | q | r |\n",
+        )
+        _seed(["new_2023"], [("old_2023", "new_2023", True)])
+        _renames.apply_renames(draft)
+        assert _rejected(draft) == "" and draft.read_text() == "As [@new_2023].\n"
+
+    def test_a_key_sharing_a_row_keeps_its_rejection(self, draft):
+        _write(
+            draft,
+            text="As [@new_2023].\n",
+            evidence="# Kept\n",
+            rejected="| `new_2023-1`, `dropped_2020` | q | r |\n",
+        )
+        _seed(["new_2023"], [("new_2023-1", "new_2023", False)])
+        _renames.apply_renames(draft)
+        assert _rejected(draft) == "| `dropped_2020` | q | r |\n"
+
+    def test_a_canonical_key_that_is_only_rejected_is_renamed(self, draft):
+        _write(
+            draft,
+            text="No citation.\n",
+            evidence="# Kept\n",
+            rejected="| `new_2023` | q | r |\n" + DUPLICATE_ROW,
+        )
+        _seed(["new_2023"], [("new_2023-1", "new_2023", False)])
+        _renames.apply_renames(draft)
+        assert _rejected(draft).count("| `new_2023` |") == 2
+        assert (
+            "Removed from rejected.md"
+            not in (dossier.dossier_dir(draft) / "revisions.md").read_text()
+        )
+
+    def test_a_key_new_to_the_dossier_is_renamed(self, draft):
+        _write(
+            draft, text="No citation.\n", evidence="# Kept\n", rejected="| `old_2023` | q | r |\n"
+        )
+        _seed(["new_2023"], [("old_2023", "new_2023", True)])
+        _renames.apply_renames(draft)
+        assert _rejected(draft) == "| `new_2023` | q | r |\n"
+
+    def test_prose_in_rejected_md_is_still_renamed(self, draft):
+        _write(
+            draft,
+            text="As [@new_2023].\n",
+            evidence="# Kept\n",
+            rejected="# Rejected\n\nSee `new_2023-1` below.\n\n" + DUPLICATE_ROW,
+        )
+        _seed(["new_2023"], [("new_2023-1", "new_2023", False)])
+        _renames.apply_renames(draft)
+        assert _rejected(draft) == "# Rejected\n\nSee `new_2023` below.\n\n"
+
+
+class TestKeptAndRejected:
+    def test_a_per_query_rejection_of_a_kept_key_stays(self, draft):
+        row = "| `kept_2021` | staleness | kept for the integration theme instead |\n"
+        _write(draft, text="As [@kept_2021].\n", evidence="## `kept_2021`\n", rejected=row)
+        _seed(["kept_2021"], [])
+        assert _renames.apply_renames(draft) == ([], [])
+        assert _rejected(draft) == row
+
+    def test_a_bare_mention_in_the_draft_is_not_a_citation(self, draft):
+        _write(
+            draft,
+            text="We leave out new_2023 here.\n",
+            evidence="# Kept\n",
+            rejected=DUPLICATE_ROW,
+        )
+        _seed(["new_2023"], [("new_2023-1", "new_2023", False)])
+        assert _renames.apply_renames(draft).dropped == []
+        assert "| `new_2023` | Introduction |" in _rejected(draft)
+
+    def test_a_heading_note_is_not_a_kept_key(self, draft):
+        _write(
+            draft,
+            text="No citation.\n",
+            evidence="## `other_2020` (replaces new_2023)\n",
+            rejected=DUPLICATE_ROW,
+        )
+        _seed(["new_2023"], [("new_2023-1", "new_2023", False)])
+        assert _renames.apply_renames(draft).dropped == []
+
+    def test_a_separator_free_key_is_dropped(self, draft):
+        _write(
+            draft,
+            text="As [@smith2020].\n",
+            evidence="# Kept\n",
+            rejected="| `smith2020b` | q | duplicate |\n",
+        )
+        _seed(["smith2020"], [("smith2020b", "smith2020", False)])
+        assert _renames.apply_renames(draft).dropped == ["smith2020b"]
+        assert _rejected(draft) == ""
+
+    @pytest.mark.parametrize(
+        ("cell", "left"),
+        [
+            ("`new_2023-1`, `dropped_2020`", "`dropped_2020`"),
+            ("`dropped_2020`, `new_2023-1`", "`dropped_2020`"),
+            ("`new_2023-1`, @dropped_2020 (one search)", "@dropped_2020 (one search)"),
+        ],
+    )
+    def test_a_shared_row_keeps_the_rest_of_its_cell(self, draft, cell, left):
+        _write(
+            draft, text="As [@new_2023].\n", evidence="# Kept\n", rejected=f"  | {cell} | q | r |\n"
+        )
+        _seed(["new_2023"], [("new_2023-1", "new_2023", False)])
+        _renames.apply_renames(draft)
+        assert _rejected(draft) == f"  | {left} | q | r |\n"
+
+    def test_a_latex_draft_citation_counts(self, draft):
+        tex = draft.with_suffix(".tex")
+        draft.rename(tex)
+        dossier.dossier_dir(draft).rename(dossier.dossier_dir(tex))
+        _write(tex, text="As \\citep{new_2023}.\n", evidence="# Kept\n", rejected=DUPLICATE_ROW)
+        _seed(["new_2023"], [("new_2023-1", "new_2023", False)])
+        assert _renames.apply_renames(tex).dropped == ["new_2023-1"]
+
+    def test_a_second_run_changes_and_logs_nothing(self, draft):
+        _write(draft, text="As [@new_2023].\n", evidence="# Kept\n", rejected=DUPLICATE_ROW)
+        _seed(["new_2023"], [("new_2023-1", "new_2023", False)])
+        _renames.apply_renames(draft)
+        log = (dossier.dossier_dir(draft) / "revisions.md").read_text()
+        assert _renames.apply_renames(draft) == ([], [])
+        assert (dossier.dossier_dir(draft) / "revisions.md").read_text() == log
+
+    def test_a_refused_rename_still_reports_what_was_dropped(self, draft):
+        _write(
+            draft,
+            text="As [@new_2023] and [@old_2023].\n",
+            evidence="# Kept\n",
+            rejected=DUPLICATE_ROW,
+        )
+        _seed(["new_2023"], [("new_2023-1", "new_2023", False), ("old_2023", "gone_2023", True)])
+        with pytest.raises(_renames.RenamesRefused) as exc:
+            _renames.apply_renames(draft)
+        assert exc.value.applied.dropped == ["new_2023-1"]
+        assert _rejected(draft) == ""
+
+    def test_the_payload_names_the_removed_key(self, draft):
+        _write(draft, text="As [@new_2023].\n", evidence="# Kept\n", rejected=DUPLICATE_ROW)
+        _seed(["new_2023"], [("new_2023-1", "new_2023", False)])
+        assert _renames.build_dossier_apply_renames(str(draft))["dropped"] == ["new_2023-1"]
