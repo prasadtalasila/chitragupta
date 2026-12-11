@@ -23,7 +23,7 @@ async function submit(): Promise<void> {
 describe("the output steps' writes", () => {
   it("renders with no confirmation, offering the PDF to open or download and reading the steps again", async () => {
     const { fetcher } = await stepsAt(observer, 1440, {}, "?step=render");
-    expect(document.querySelector("[data-step-view]")?.getAttribute("data-step-view")).toBe("outputs");
+    expect(document.querySelector("[data-step-view]")?.getAttribute("data-step-view")).toBe("render");
     const before = calls(fetcher, "steps=true");
     await submit();
     await vi.waitFor(() => expect(document.querySelector('[aria-label="Download survey.pdf"]')).not.toBeNull());

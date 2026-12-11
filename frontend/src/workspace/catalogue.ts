@@ -1,9 +1,9 @@
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
-import { type Mark, STAGE_MARKS, TASK_MARKS } from "@/steps/marks";
+import { type Mark, STAGE_MARKS, STALE_MARK, TASK_MARKS } from "@/steps/marks";
 
 export type Group = "prepare" | "draft" | "review" | "backup" | "dossier";
 
-export type StepView = "document" | "outline" | "retrieval" | "runs" | "agenda" | "outputs";
+export type StepView = "document" | "outline" | "retrieval" | "runs" | "agenda" | "outputs" | "render";
 
 // A run is a view's method and route, as `read-views.json` and `write-views.json` name it: "GET /api/…" or "POST /api/…".
 export type Run = `${"GET" | "POST"} /api/${string}`;
@@ -61,7 +61,7 @@ export const CATALOGUE: readonly Step[] = [
   step("language", "prepare", "Language", "runs", ["POST /api/draft/dossier/set-language"], { marks: ["scope.language"] }),
   step("content", "draft", "Content", "document", [], { ...GUIDED, marks: ["draft.write"] }),
   step("references", "draft", "References", "runs", ["POST /api/draft/references"], { ...GUIDED, marks: ["output.references"] }),
-  step("render", "draft", "Render", "outputs", ["POST /api/draft/render"], { ...GUIDED, marks: ["output.render"] }),
+  step("render", "draft", "Render", "render", ["POST /api/draft/render"], { ...GUIDED, marks: ["output.render"] }),
   step("evidence-sidecar", "draft", "Evidence sidecar", "runs", ["POST /api/draft/evidence"]),
   step("figures", "draft", "Figures", "runs", [
     "GET /api/draft/figures",
@@ -137,7 +137,8 @@ export function stepOf(id: string): Step | null {
 }
 
 // The step's mark from the steps payload, or null where it maps to nothing the payload holds.
-export function markOf(found: Step, entry: StepsEntry | null): Mark | null {
+export function markOf(found: Step, entry: StepsEntry | null, staleRender = false): Mark | null {
+  if (staleRender && found.id === "render") return STALE_MARK;
   for (const id of found.marks) {
     const [stageId, taskId] = id.split(".");
     const stage = entry?.stages.find((each) => each.id === stageId);
