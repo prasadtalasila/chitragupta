@@ -130,6 +130,17 @@ mark are counted too. Both read the harness's own session log and write
 never prints: a `Stop` hook's output can carry a decision, so it writes
 nothing to stdout or stderr, catches every error and exits 0.
 
+**A project scaffolded before 9.14.0** has none of this. Run
+`chitragupta init` in it again. That creates the two files it lacks,
+`.claude/hooks/token_hook.py` and `.opencode/plugins/chitragupta-tokens.js`,
+and leaves every existing file as it was, which is all OpenCode needs.
+It does not add the `Stop` entries to an existing `.claude/settings.json`
+or `.codex/hooks.json`: its merge prompt adds only the terminal policy.
+Scaffold a fresh project elsewhere (`chitragupta init ../fresh`) and
+copy the `"Stop"` entry under `"hooks"` from each of its two files into
+yours. `init --force` would write them too, but it overwrites every
+scaffolded file, your edited skills, docs and settings included.
+
 **A session with no hook reads as a lower bound.** When the hook did not
 run (an untrusted Codex project, a harness started with hooks off), the
 session's last line is the skill's `mark`, and the model calls after it
