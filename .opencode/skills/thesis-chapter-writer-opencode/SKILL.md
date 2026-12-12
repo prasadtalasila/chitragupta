@@ -315,7 +315,8 @@ If asked what bears on a thesis chapter, read
     ```
 
     The second line records what this session spent on the draft. Run
-    both together: not done until the mark has run.
+    each line as its own command, the second straight after the first:
+    not done until the mark has run.
 
     Present the `.tex` fragment, the deliverable to `\input`, as that
     section says, with the preview paths or the render's warning. Changes

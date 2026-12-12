@@ -305,7 +305,8 @@ If asked what bears on a survey, read
     ```
 
     The second line records what this session spent on the draft. Run
-    both together: not done until the mark has run.
+    each line as its own command, the second straight after the first:
+    not done until the mark has run.
 
     Present as that section says. Changes go through `draft-reviser-opencode`,
     and `python -m chitragupta.draft dossier export <slug>` backs a draft

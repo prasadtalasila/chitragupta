@@ -311,10 +311,10 @@ python -m chitragupta.draft dossier stamp content/drafts/<path>
 python -m chitragupta.draft tokens mark content/drafts/<path> --skill draft-reviser
 ```
 
-The second line records what this session spent on the draft. Run
-both together: not done until the mark has run. Run the mark even when
-the revision changed nothing and no re-stamp was needed: then run its
-line alone.
+The second line records what this session spent on the draft. Run each
+line as its own command, the second straight after the first: not done
+until the mark has run. Run the mark even when the revision changed
+nothing and no re-stamp was needed: then run its line alone.
 
 Two things the genre decides, which a reviser looks up rather than
 assumes:
