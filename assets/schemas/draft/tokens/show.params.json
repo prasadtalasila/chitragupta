@@ -1,0 +1,33 @@
+{
+  "leaf": "draft tokens show",
+  "help": "What the logged sessions spent, per draft, skill, harness or session",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": "--draft",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Count only what was spent on this draft"
+    },
+    {
+      "dest": "by",
+      "flag": "--by",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "draft",
+        "skill",
+        "harness",
+        "session"
+      ],
+      "default": "draft",
+      "default_from": null,
+      "help": "Grouping (default: draft)"
+    }
+  ]
+}

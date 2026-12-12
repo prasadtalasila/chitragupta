@@ -403,7 +403,12 @@ asks. Done when the findings are shown.
 
 ```bash
 python -m chitragupta.draft dossier stamp content/drafts/deep-research-<slug>.md
+python -m chitragupta.draft tokens mark content/drafts/deep-research-<slug>.md --skill deep-research
 ```
+
+The second line records what this session spent on the draft. Run each
+line as its own command, the second straight after the first: not done
+until the mark has run.
 
 Give the user: the headline finding, the single most important
 contradiction, the actionable insight, the overall grade, any unresolved

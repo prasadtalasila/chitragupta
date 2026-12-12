@@ -488,6 +488,21 @@ order of what they cost you.
 
 ### 📄 Free: the session transcript already has the answer
 
+**Run `tokens show` first.** Every writing and revising skill ends with
+`draft tokens mark`, and an end-of-turn hook on each harness adds a
+checkpoint, so a session that ran a skill is already counted:
+
+```bash
+chitragupta draft tokens show --by session            # one row per session
+chitragupta draft tokens show --draft content/drafts/survey.md --by skill
+```
+
+[CLI.md](CLI.md#-chitragupta-draft-tokens) has every option and how a
+session's total is split between drafts. It works the same on Claude
+Code, Codex and OpenCode. What follows is what its Claude Code reader
+does, for a session that ran no skill or for checking its numbers by
+hand.
+
 Claude Code writes a JSONL transcript per session under
 `~/.claude/projects/<slugified-cwd>/<session-id>.jsonl`, and every
 assistant entry carries a `usage` object with `input_tokens`,
@@ -507,25 +522,23 @@ import sys
 from pathlib import Path
 
 def _pool_usage(paths):
-    seen = set()
-    turns = tokens_in = tokens_out = 0
+    last = {}
     for path in paths:
         for line in path.open(encoding="utf-8"):
             try:
                 entry = json.loads(line)
             except ValueError:
                 continue
-            usage = (entry.get("message") or {}).get("usage")
-            rid = entry.get("requestId")
-            if not usage or rid in seen:      # streaming writes an entry twice
-                continue
-            seen.add(rid)
-            turns += 1
-            tokens_in += (usage.get("input_tokens", 0)
-                          + usage.get("cache_read_input_tokens", 0)
-                          + usage.get("cache_creation_input_tokens", 0))
-            tokens_out += usage.get("output_tokens", 0)
-    return turns, tokens_in, tokens_out
+            message = entry.get("message") or {}
+            usage = message.get("usage")
+            key = message.get("id") or entry.get("requestId")
+            if entry.get("type") == "assistant" and usage and key:
+                last[key] = usage             # one message, several entries: keep the last
+    tokens_in = sum(u.get("input_tokens", 0)
+                    + u.get("cache_read_input_tokens", 0)
+                    + u.get("cache_creation_input_tokens", 0) for u in last.values())
+    tokens_out = sum(u.get("output_tokens", 0) for u in last.values())
+    return len(last), tokens_in, tokens_out
 
 session_file = Path(sys.argv[1])                       # <session-id>.jsonl
 subagent_dir = session_file.with_suffix("") / "subagents"
@@ -539,20 +552,36 @@ for name, (turns, inp, outp) in (
           f"  mean input/turn {inp // max(turns, 1):,}")
 ```
 
-This is a recipe, not shipped tooling: it reads harness files this
-project does not own, and the schema (this directory layout included) is
-the harness's to change.
+**Read output from the last entry per message.** Claude Code writes one
+assistant message as several entries, one per content block, all with
+the same `message.id`, and each carries a `usage`. Only the last one's
+`output_tokens` is sure to be the message's full output; the first
+entry's can fall short of it. Keeping the first entry per `requestId`,
+as an earlier version of this recipe did, can undercount output.
+
+**In a headless run, read `modelUsage`, not `usage`.** `claude -p
+--output-format stream-json` ends with a `result` line. Summed over its
+models, the last `result` line's `modelUsage` is the whole session,
+subagents included, and matches what the recipe above and `tokens show`
+report. Its `usage` field counts one turn of the main session and
+leaves subagents out.
+
+The reader `tokens mark` uses is this recipe, shipped; the code block
+above is still not tooling to run: it reads harness files this project
+does not own, and their schema (this directory layout included) is the
+harness's to change.
 
 On a session with no subagent dispatches, `subagent_dir` doesn't exist
 and the split is moot, but the input:output ratio still holds. Run
 against the session that wrote this document's original draft (a
 documentation session, no drafting, no subagents), it reports 35
 orchestrator turns, **1,991,974 input tokens against 14,318 output
-tokens**. That ratio, 139 input tokens per output token, is the resident
-multiplier measured, not argued, on a session doing nothing more
-expensive than reading files and writing prose. De-duplicating on
-`requestId` matters here too: summing naively inflated the same session
-to 56 turns and 3.2M tokens.
+tokens** (counted with the earlier first-entry recipe, so the output
+figure may be a little low). That ratio, 139 input tokens per output
+token, is the resident multiplier measured, not argued, on a session
+doing nothing more expensive than reading files and writing prose.
+De-duplicating per message matters here too: summing naively inflated
+the same session to 56 turns and 3.2M tokens.
 
 On a session that does dispatch subagents, measured on two of this
 machine's own multi-agent engineering sessions in this repository (not a

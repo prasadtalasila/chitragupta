@@ -2,11 +2,11 @@ import type { LocationQuery, LocationQueryRaw } from "vue-router";
 
 import type { Run } from "@/workspace/catalogue";
 
-export type CorpusGroup = "papers" | "topics" | "maintain" | "health";
+export type CorpusGroup = "papers" | "topics" | "cost" | "maintain" | "health";
 
 export type TopicsView = "table" | "graph" | "path" | "disagreements";
 
-export type CorpusKind = "papers" | "topics" | "job" | "runs" | "usage";
+export type CorpusKind = "papers" | "topics" | "job" | "runs" | "usage" | "tokens";
 
 export interface CorpusView {
   id: string;
@@ -22,6 +22,7 @@ export interface CorpusView {
 export const CORPUS_GROUPS: readonly { id: CorpusGroup; label: string }[] = [
   { id: "papers", label: "Papers" },
   { id: "topics", label: "Topics" },
+  { id: "cost", label: "Cost" },
   { id: "maintain", label: "Maintain" },
   { id: "health", label: "Health" },
 ];
@@ -38,6 +39,7 @@ export const CORPUS_VIEWS: readonly CorpusView[] = [
   topics("graph", "Graph"),
   topics("path", "Path"),
   topics("disagreements", "Disagreements"),
+  { id: "tokens", group: "cost", label: "Tokens", path: "/corpus/tokens", kind: "tokens", runs: ["GET /api/draft/tokens/show"] },
   { id: "sync", group: "maintain", label: "Sync", path: "/corpus/sync", kind: "job", runs: [] },
   { id: "enrich", group: "maintain", label: "Enrich", path: "/corpus/enrich", kind: "job", runs: [] },
   { id: "discover", group: "maintain", label: "Discover", path: "/corpus/discover", kind: "runs", runs: ["GET /api/corpus/discover", "POST /api/corpus/discover/out"] },

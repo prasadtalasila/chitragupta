@@ -24,6 +24,7 @@ const GUIDED = [
   "Prepare: ✓Scope, done: –Outline, not used",
   "Draft: ○Content, pending: References: Render",
   "Review: Style: Text overlap: ✓Report, done",
+  "Cost: Tokens",
   "Backup: Snapshot: Versions: Restore: Reviewer copy",
 ];
 
@@ -191,7 +192,7 @@ describe("the draft steps' states", () => {
   ] as const)("says it is loading or why it failed", async (plan, said) => {
     await stepsAt(observer, 1440, plan);
     expect(text()).toContain(said);
-    expect(menu()).toHaveLength(4);
+    expect(menu()).toHaveLength(5);
   });
 
   it("keeps the steps loaded earlier while the server is not answering", async () => {

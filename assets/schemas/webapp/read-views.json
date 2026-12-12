@@ -327,6 +327,17 @@
     "optional": []
   },
   {
+    "path": "/api/draft/tokens/show",
+    "leaf": "draft tokens show",
+    "fields": {
+      "draft": "draft",
+      "by": "by"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/review/activity",
     "leaf": "review activity",
     "fields": {

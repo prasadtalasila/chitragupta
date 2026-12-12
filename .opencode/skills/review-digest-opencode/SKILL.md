@@ -360,7 +360,12 @@ argument fields, so those parts of steps 0, 4, 6 and 14 do not apply.
 
     ```bash
     python -m chitragupta.draft dossier stamp content/drafts/<topic>/<name>.md
+    python -m chitragupta.draft tokens mark content/drafts/<topic>/<name>.md --skill review-digest
     ```
+
+    The second line records what this session spent on the draft. Run
+    each line as its own command, the second straight after the first:
+    not done until the mark has run.
 
     Present the digest's path, the unsupported fraction with the copied
     and own-words shares and the not-checkable share beside it, the

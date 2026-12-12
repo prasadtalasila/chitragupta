@@ -15,6 +15,8 @@ import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 import { useRenderedStore } from "@/stores/rendered";
 import { useStepsStore } from "@/stores/steps";
+import { tokensKey, useTokensStore } from "@/stores/tokens";
+import { menuTotal } from "@/tokens/format";
 import { type Group, stepOf } from "@/workspace/catalogue";
 import { LAST_DRAFT_KEY, type Mode, modeOf, OLD_STEPS } from "@/workspace/modes";
 import StepIcons from "@/workspace/StepIcons.vue";
@@ -28,6 +30,7 @@ const route = useRoute();
 const router = useRouter();
 const steps = useStepsStore();
 const rendered = useRenderedStore();
+const tokens = useTokensStore();
 const shell = useShellStore();
 const layout = useLayoutStore();
 const agent = useAgentStore();
@@ -48,11 +51,14 @@ const focus = computed(() => focusOf(route.query));
 const gatesRun = computed(() => agent.items.filter((item) => item.kind === "gate" && item.gate.draft === draft.value).length);
 const ticks = useTicks(draft);
 const staleRender = computed(() => rendered.drafts[draft.value]?.files?.stale ?? false);
-const side = computed(() => ({ load: load.value, entry: entry.value, ticked: ticks.ticked.value, current: step.value.id, staleRender: staleRender.value }));
+const tokensShown = computed(() => step.value.id === "tokens" || ticks.ticked.value.includes("tokens"));
+const asides = computed(() => ({ tokens: menuTotal(tokens.answers[tokensKey("session", draft.value)]?.payload) }));
+const side = computed(() => ({ load: load.value, entry: entry.value, ticked: ticks.ticked.value, current: step.value.id, staleRender: staleRender.value, asides: asides.value }));
 
 function refresh(found: string): void {
   void steps.refresh(found);
   void rendered.refresh(found);
+  if (tokensShown.value) void tokens.refresh("session", found);
 }
 
 function setQuery(changes: Record<string, string | undefined>): void {
@@ -81,6 +87,9 @@ watch(entry, (found) => {
 watch(gatesRun, () => {
   refresh(draft.value);
   void shown.value?.reload();
+});
+watch(tokensShown, (shown) => {
+  if (shown) void tokens.refresh("session", draft.value);
 });
 watch(
   () => shell.corpusDrawerOpen,

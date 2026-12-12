@@ -310,7 +310,12 @@ If asked what bears on a thesis chapter, read
 
     ```bash
     python -m chitragupta.draft dossier stamp content/drafts/<slug>.tex
+    python -m chitragupta.draft tokens mark content/drafts/<slug>.tex --skill thesis-chapter-writer
     ```
+
+    The second line records what this session spent on the draft. Run
+    each line as its own command, the second straight after the first:
+    not done until the mark has run.
 
     Present the `.tex` fragment, the deliverable to `\input`, as that
     section says, with the preview paths or the render's warning. Changes

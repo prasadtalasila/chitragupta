@@ -190,3 +190,11 @@ test("on Windows a bare name is looked for as .exe, never .bat or .cmd", () => {
 test("an empty PATH resolves nothing", () => {
   assert.equal(resolveProgram("python", "", "linux"), null);
 });
+
+test("a hook runs under the settings' 30 s bound unless the caller names another", () => {
+  const seen = [];
+  const spawn = (_program, _argv, options) => seen.push(options.timeout) && { status: 0, stdout: "" };
+  runHook("citation_gate_hook.py", {}, spawn, found);
+  runHook("token_hook.py", {}, spawn, found, 10_000);
+  assert.deepEqual(seen, [30_000, 10_000]);
+});

@@ -77,6 +77,7 @@ describe("the corpus menu", () => {
     expect(groups).toEqual([
       ["Papers", ["Ledger", "Search", "Usage"]],
       ["Topics", ["Table", "Graph", "Path", "Disagreements"]],
+      ["Cost", ["Tokens"]],
       ["Maintain", ["Sync", "Enrich", "Discover"]],
       ["Health", ["Doctor"]],
     ]);
@@ -112,7 +113,7 @@ describe("the corpus menu", () => {
     explorerServer();
     const { router } = await corpusAt("/corpus/search", 1024);
     const icons = document.querySelector('nav[aria-label="Corpus, icons"]') as HTMLElement;
-    expect([...icons.querySelectorAll("[data-group-icon]")].map((found) => found.getAttribute("aria-label"))).toEqual(["Papers", "Topics", "Maintain", "Health"]);
+    expect([...icons.querySelectorAll("[data-group-icon]")].map((found) => found.getAttribute("aria-label"))).toEqual(["Papers", "Topics", "Cost", "Maintain", "Health"]);
     expect(icons.querySelector('[aria-current="true"]')?.getAttribute("data-group-icon")).toBe("papers");
     (icons.querySelector('[data-group-icon="health"]') as HTMLElement).click();
     await settle();

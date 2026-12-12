@@ -82,8 +82,9 @@ describe("the draft's steps, on a copy of the sample project", () => {
 
   it("draws the guided groups, and marks each mapped step as dossier status --steps reports it", async () => {
     await atWidth(page, 1440, "wide");
-    expect(await groups(page)).toEqual(["Prepare", "Draft", "Review", "Backup"]);
+    expect(await groups(page)).toEqual(["Prepare", "Draft", "Review", "Cost", "Backup"]);
     expect(await page.$eval(`${MENU} [aria-current="page"]`, (found) => found.getAttribute("data-step-id"))).toBe("content");
+    expect(await page.$eval(`${MENU} [data-step-id="tokens"]`, (found) => found.textContent?.trim())).toBe("Tokens");
     const steps = cliJson<{ dossiers: Steps[] }>(app.project, ["chitragupta.draft", "dossier", "status", SURVEY, "--steps"]).dossiers[0]!;
     for (const [step, id] of Object.entries(MAPPED)) {
       const [stageId, taskId] = id.split(".");
@@ -107,7 +108,7 @@ describe("the draft's steps, on a copy of the sample project", () => {
     await page.click(`${PALETTE} [data-reset-guided]`);
     await page.click(`${PALETTE} [data-palette-done]`);
     await page.waitForFunction((palette) => !document.querySelector(palette), {}, PALETTE);
-    expect(await groups(page)).toEqual(["Prepare", "Draft", "Review", "Backup"]);
+    expect(await groups(page)).toEqual(["Prepare", "Draft", "Review", "Cost", "Backup"]);
     expect(await page.$(`${MENU} [data-step-id="scope"]`)).not.toBeNull();
   });
 

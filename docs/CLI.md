@@ -581,7 +581,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-99 of the 106 commands and modes have a route in the webapp; 7 do not,
+100 of the 108 commands and modes have a route in the webapp; 8 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -698,6 +698,8 @@ Book screen).
 | `draft dossier pick --apply` | authored content, after a confirmation | `POST /api/draft/dossier/pick` |
 | `draft dossier discover` | nothing | `GET /api/draft/dossier/discover` |
 | `review activity` | nothing | `GET /api/review/activity` |
+| `draft tokens mark` | authored content, after a confirmation | not yet: a harness session runs it, not a person; the webapp's own agent runs follow (#1465) |
+| `draft tokens show` | nothing | `GET /api/draft/tokens/show` |
 
 ## ⌨ Every command and flag
 
@@ -1840,6 +1842,80 @@ redline.
 | `--format pdf` without latexdiff, LuaLaTeX or bibtexu, a side the gate refuses, or a redline that does not compile after one retry | 1, the report already written |
 
 Each refusal is reported on stderr as an `[error]` line.
+
+### 🔢 `chitragupta draft tokens`
+
+What each Claude Code, Codex or OpenCode session spent, and on which
+draft. `mark` is a skill's last step; `show` is what you run.
+
+```bash
+chitragupta draft tokens show                        # per draft, the default
+chitragupta draft tokens show --by session --json    # one row per session
+chitragupta draft tokens show --draft content/drafts/survey.md --by skill
+chitragupta draft tokens mark content/drafts/survey.md --skill draft-reviser
+```
+
+| Command | Does | Exit |
+| --- | --- | --- |
+| `mark <draft> [--skill NAME] [--json]` | append the running total of the session that runs it to `content/tokens.jsonl`, naming the draft and the skill | **0** whether or not a line was written; 1 for a draft that does not exist; refused for a draft outside the bound draft scope |
+| `show [--draft DRAFT] [--by draft\|skill\|harness\|session] [--json]` | read the log back, grouped by `--by` (default `draft`); `--draft` keeps only what was spent on that draft | **always 0**; an empty or missing log prints `No token usage recorded.` |
+
+`mark` finds its session from the environment, innermost harness first:
+`CODEX_THREAD_ID`, then `OPENCODE=1`, then `CLAUDE_CODE_SESSION_ID`.
+It reads the total from the harness's own log, so a model cannot type a
+wrong number. Outside any session, or when that log cannot be read, it
+writes nothing, prints a note saying why and exits 0: it never fails a
+skill. Each harness's end-of-turn hook writes a `checkpoint` line the
+same way ([HARNESS.md](HARNESS.md#-the-end-of-turn-token-hook)).
+
+**The log.** `content/tokens.jsonl` is append-only, one JSON object per
+line, each written by a single append so two sessions never interleave:
+
+```json
+{"v":1,"ts":"2026-12-11T14:05:17Z","kind":"mark","harness":"claude-code","session":"b8ee2fd3-…","model":"claude-sonnet-5-5","draft":"dt-overview/staleness-chapter.md","skill":"draft-reviser","usage":{"fresh":14,"cache_read":206715,"cache_write":32557,"output":1635,"reasoning":null,"cost_usd":null}}
+```
+
+| Field | Holds |
+| --- | --- |
+| `kind` | `mark` (a skill ran `mark`) or `checkpoint` (an end-of-turn hook); a checkpoint's `draft` and `skill` are null |
+| `harness` | `claude-code`, `codex` or `opencode` |
+| `draft` | the draft's path relative to the drafts folder, or its project-relative path for a file outside it (book-assembler's `content/rendered/<book>/book.tex`) |
+| `usage` | the session's **running total** so far, subagents included: `fresh` (uncached input), `cache_read`, `cache_write`, `output`, and `reasoning` and `cost_usd` where the harness reports them, else null. Only OpenCode reports `cost_usd`; a Claude Code line always holds null |
+
+It holds counts, ids, a model name, a draft path and a skill name, and
+never prompt or response text.
+
+**How `show` attributes a session.** It groups the lines by session and
+walks each one's running totals in time order. What a session spent up
+to a mark goes to that mark's draft; what it spent after its last mark
+goes to that draft too. A session that never marked is `unattributed`.
+Input is `fresh + cache_read + cache_write`; total is input plus output.
+
+| Mark | Means |
+| --- | --- |
+| `≥` before a total | a lower bound: the session's last line is a `mark`, so no hook closed it and its last call or two are missing. A session on a harness with no hook installed always reads this way |
+| `irregular` (JSON) | a session's running total went down between two of its lines; that step counts as 0 |
+
+The text table prints `key | sessions | harnesses | input | output |
+total`, a final `all` row, and how many lines the log holds. Under
+`--by session` it adds `ended | harness | model | skills`, with `ended`
+as `YYYY-MM-DD HH:MM` UTC, and lists the sessions newest first; every
+other grouping lists the largest total first. It shows everything the
+Tokens screens show. No screen or text table shows money; `cost_usd`
+stays in the log and the JSON.
+
+`--draft` takes the draft as the log names it (relative to the drafts
+folder, from any directory) or as a path to the file.
+
+`show --json` carries everything the webapp's Tokens screens show:
+
+| Field | Holds |
+| --- | --- |
+| `rows` | one per group: `key`, `sessions`, `harnesses`, `input`, `output`, `total`, `lower_bound`, `irregular`, `skills`; under `--by session` also that session's `harness`, `model` and `ended` |
+| `unattributed` | under `--by draft`, the row for sessions that never marked, or null |
+| `summary` | the same fields over every row shown, keyed `all` |
+| `lines`, `skipped_lines` | how many lines the log holds, and how many could not be read |
+| `log`, `drafts_dir` | the log's path and the drafts folder, from the project root |
 
 ### 🗓 `chitragupta review activity`
 

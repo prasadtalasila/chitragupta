@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { Archive, ClipboardList, FolderOpen, ListChecks, PenLine, SearchCheck } from "lucide-vue-next";
+import { Archive, ClipboardList, Coins, FolderOpen, ListChecks, PenLine, SearchCheck } from "lucide-vue-next";
 import { computed } from "vue";
 
 import IconButton from "@/shell/IconButton.vue";
 
 import { CATALOGUE, type Group, GROUPS } from "./catalogue";
 
-const ICONS = { prepare: ClipboardList, draft: PenLine, review: SearchCheck, backup: Archive, dossier: FolderOpen } as const;
+const ICONS = { prepare: ClipboardList, draft: PenLine, review: SearchCheck, cost: Coins, backup: Archive, dossier: FolderOpen } as const;
 
 const props = defineProps<{ ticked: readonly string[]; current: string }>();
 const emit = defineEmits<{ open: [group: Group | null] }>();

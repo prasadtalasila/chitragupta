@@ -55,7 +55,13 @@ export function resolveProgram(name, path = process.env.PATH, platform = process
   return null;
 }
 
-export function runHook(script, payload, spawn = spawnSync, resolve = resolveProgram) {
+export function runHook(
+  script,
+  payload,
+  spawn = spawnSync,
+  resolve = resolveProgram,
+  timeout = HOOK_TIMEOUT_MS,
+) {
   // `python`, as every launcher here names it (docs/HOOKS.md's launcher contract).
   const python = resolve("python");
   if (!python) {
@@ -64,7 +70,7 @@ export function runHook(script, payload, spawn = spawnSync, resolve = resolvePro
   const result = spawn(python, [join(HOOKS, script)], {
     input: JSON.stringify(payload),
     encoding: "utf8",
-    timeout: HOOK_TIMEOUT_MS,
+    timeout,
   });
   if (result.error || result.status !== 0) {
     return { failed: true, detail: String(result.error ?? result.stderr ?? "") };

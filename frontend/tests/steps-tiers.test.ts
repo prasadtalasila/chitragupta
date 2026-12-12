@@ -28,7 +28,7 @@ describe("the draft steps at 1024px", () => {
     const { router } = await stepsAt(observer, 1024);
     expect(useLayoutStore().tier).toBe("medium");
     const icons = document.querySelector('nav[aria-label="Draft steps, icons"]')!;
-    expect([...icons.querySelectorAll("button")].map((found) => found.getAttribute("aria-label"))).toEqual(["Steps", "Prepare", "Draft", "Review", "Backup"]);
+    expect([...icons.querySelectorAll("button")].map((found) => found.getAttribute("aria-label"))).toEqual(["Steps", "Prepare", "Draft", "Review", "Cost", "Backup"]);
     expect(icons.querySelector('[aria-current="true"]')?.getAttribute("aria-label")).toBe("Draft");
     const review = button("Review");
     review.focus();
@@ -42,7 +42,7 @@ describe("the draft steps at 1024px", () => {
     expect(router.currentRoute.value.query.step).toBe("style");
     button("Steps").click();
     await settle();
-    expect(menu(document.querySelector('[role="dialog"]')!)).toHaveLength(4);
+    expect(menu(document.querySelector('[role="dialog"]')!)).toHaveLength(5);
   });
 
   it("opens the palette from the sheet, closing the sheet first", async () => {
@@ -63,7 +63,7 @@ describe("the draft steps at 375px", () => {
     const { router } = await stepsAt(observer, 375);
     expect([...document.querySelectorAll('[role="tab"]')].map((found) => found.textContent?.trim())).toEqual(["Steps", "Draft", "Agent"]);
     expect(tab("Steps").getAttribute("aria-selected")).toBe("true");
-    expect(menu()).toHaveLength(4);
+    expect(menu()).toHaveLength(5);
     tab("Draft").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     await settle();
     expect(router.currentRoute.value.query.pane).toBe("draft");

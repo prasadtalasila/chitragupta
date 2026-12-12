@@ -59,6 +59,21 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/token_hook.py",
+              "claude-code"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

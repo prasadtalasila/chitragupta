@@ -595,6 +595,13 @@ STYLE_CASES = (
         request={"citekey": SYNC},
         argv=("draft", "style-notes", "show", SYNC),
     ),
+    Case(
+        row=110,
+        method="GET",
+        path="/api/draft/tokens/show",
+        request={"by": "session"},
+        argv=("draft", "tokens", "show", "--by", "session"),
+    ),
 )
 
 DISCOVER = "/api/corpus/discover"

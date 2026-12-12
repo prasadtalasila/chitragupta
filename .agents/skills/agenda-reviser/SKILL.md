@@ -313,7 +313,13 @@ Last, show what changed, against step 1's snapshot:
 
 ```bash
 python -m chitragupta.draft diff content/drafts/<path> --format pdf
+python -m chitragupta.draft tokens mark content/drafts/<path> --skill agenda-reviser
 ```
+
+The second line records what this session spent on the draft. Run each
+line as its own command, the second straight after the first. Run the
+mark even when the pass repaired nothing: not done until the mark has
+run.
 
 Read `.claude/skills/draft-reviser/references/draft-diff.md` now and
 show what it says to. Then state the outcome against the baseline:
@@ -339,7 +345,8 @@ argued in
 - **Never start this on your own initiative**: not from a hook, a
   scheduled job, the end of a genre skill's run, or `draft-reviser`. A
   person asking is the only trigger.
-- **Never edit anything but the draft and `revisions.md`**: not
+- **Never edit anything but the draft and `revisions.md`** (the token log
+  that `tokens mark` appends to is not an edit): not
   `content/verbatim_allowlist.toml`, not anything under `assets/vale/`
   (a rule file or `vale.ini`), not `rejected.md`, `scope.md`
   or `evidence.md` (except the one `quote:` line a person's "quotation"

@@ -23,6 +23,7 @@ BACKING_MODULES = {
     "figures": "figures",
     "paper": "paper",
     "diff": "diff",
+    "tokens": "tokens",
 }
 
 LOCATED = {

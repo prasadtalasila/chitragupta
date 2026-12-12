@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/tokens/show",
+  "title": "ShowPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft tokens show",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "by": {
+      "type": "string"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TokensRow"
+      }
+    },
+    "unattributed": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TokensRow"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "summary": {
+      "$ref": "#/$defs/TokensRow"
+    },
+    "lines": {
+      "type": "integer"
+    },
+    "skipped_lines": {
+      "type": "integer"
+    },
+    "log": {
+      "type": "string"
+    },
+    "drafts_dir": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "by",
+    "rows",
+    "unattributed",
+    "summary",
+    "lines",
+    "skipped_lines",
+    "log",
+    "drafts_dir",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "TokensRow": {
+      "title": "TokensRow",
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "sessions": {
+          "type": "integer"
+        },
+        "harnesses": {
+          "type": "integer"
+        },
+        "input": {
+          "type": "integer"
+        },
+        "output": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "lower_bound": {
+          "type": "boolean"
+        },
+        "irregular": {
+          "type": "boolean"
+        },
+        "harness": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ended": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cost_usd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "sessions",
+        "harnesses",
+        "input",
+        "output",
+        "total",
+        "lower_bound",
+        "irregular",
+        "harness",
+        "model",
+        "skills",
+        "ended",
+        "cost_usd"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -320,7 +320,12 @@ is the one skill allowed to widen.
 
     ```bash
     python -m chitragupta.draft dossier stamp content/drafts/<slug>.md
+    python -m chitragupta.draft tokens mark content/drafts/<slug>.md --skill tutorial-writer
     ```
+
+    The second line records what this session spent on the draft. Run
+    each line as its own command, the second straight after the first:
+    not done until the mark has run.
 
     Present as that section says, and say explicitly whether step 8's
     verification passed in full, in part, or not at all. Changes go

@@ -178,7 +178,13 @@ Last, once the `revisions.md` entry is written:
 
 ```bash
 python -m chitragupta.draft diff content/drafts/<path> --format pdf
+python -m chitragupta.draft tokens mark content/drafts/<path> --skill corpus-reviser
 ```
+
+The second line records what this session spent on the draft. Run each
+line as its own command, the second straight after the first. Run the
+mark even when the revision changed nothing and no re-stamp was needed:
+not done until the mark has run.
 
 Read `.claude/skills/draft-reviser/references/draft-diff.md` now and
 follow it.

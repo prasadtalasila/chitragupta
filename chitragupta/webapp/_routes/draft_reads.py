@@ -22,6 +22,7 @@ from chitragupta.core.draft.spec._align import build_spec_align
 from chitragupta.core.draft.style_check import build_style
 from chitragupta.core.draft.style_notes import build_style_notes_show
 from chitragupta.core.draft.unit._commands import build_unit_contract
+from chitragupta.core.tokens._show import build_tokens_show
 from chitragupta.webapp._paths import confined
 from chitragupta.webapp._routes._reads import (
     Book,
@@ -81,6 +82,11 @@ class Style(Query):
 
 class Citekey(Query):
     citekey: Text
+
+
+class Tokens(Query):
+    draft: Text | None = None
+    by: Literal["draft", "skill", "harness", "session"] | None = None
 
 
 class Unit(Book):
@@ -172,6 +178,12 @@ ROUTES = (
         Citekey,
         build_style_notes_show,
         lambda q: {"citekey": q.citekey},
+    ),
+    ReadRoute(
+        "/api/draft/tokens/show",
+        Tokens,
+        build_tokens_show,
+        lambda q: {"draft": q.draft, "by": q.by or "draft"},
     ),
     ReadRoute("/api/draft/spec/align", Book, build_spec_align, lambda q: {"book": book(q)}),
     ReadRoute(

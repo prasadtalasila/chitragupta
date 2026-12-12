@@ -300,7 +300,12 @@ If asked what bears on a survey, read
 
     ```bash
     python -m chitragupta.draft dossier stamp content/drafts/<slug>.md
+    python -m chitragupta.draft tokens mark content/drafts/<slug>.md --skill survey-writer
     ```
+
+    The second line records what this session spent on the draft. Run
+    each line as its own command, the second straight after the first:
+    not done until the mark has run.
 
     Present as that section says. Changes go through `draft-reviser`,
     and `python -m chitragupta.draft dossier export <slug>` backs a draft

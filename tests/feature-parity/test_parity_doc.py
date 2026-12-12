@@ -29,7 +29,7 @@ def test_a_changed_cell_is_caught():
 
 
 def test_the_section_opens_with_the_pinned_counts():
-    assert "99 of the 106 commands and modes have a route in the webapp; 7 do not" in " ".join(
+    assert "100 of the 108 commands and modes have a route in the webapp; 8 do not" in " ".join(
         _rendered().split()
     )
 
@@ -37,5 +37,8 @@ def test_the_section_opens_with_the_pinned_counts():
 def test_each_kind_of_exclusion_reads_as_its_own_line():
     text = _rendered()
     assert "| `init` | -- | CLI only: it scaffolds a project" in text
-    assert "not yet:" not in text
+    assert (
+        "| `draft tokens mark` | authored content, after a confirmation | not yet: a harness"
+        in text
+    )
     assert "shown as the confirmation of `draft dossier prune --apply`" in text

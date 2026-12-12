@@ -305,7 +305,12 @@ it: it governs the sentences around every symbol and derivation.
 
     ```bash
     python -m chitragupta.draft dossier stamp content/drafts/<slug>.md
+    python -m chitragupta.draft tokens mark content/drafts/<slug>.md --skill textbook-chapter-writer
     ```
+
+    The second line records what this session spent on the draft. Run
+    each line as its own command, the second straight after the first:
+    not done until the mark has run.
 
     Present as that section says, adding what the chapter assumes as
     prior knowledge, what it leaves out, and where a student goes next.
