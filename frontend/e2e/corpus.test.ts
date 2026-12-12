@@ -16,6 +16,7 @@ const READY: readonly (readonly [string, string, string])[] = [
   ["topics-graph", "Topics · Graph", "[data-topic-canvas] canvas"],
   ["topics-path", "Topics · Path", "[data-topic-search]"],
   ["topics-disagreements", "Topics · Disagreements", "[data-answer-card]"],
+  ["tokens", "Tokens", "[data-tokens-empty]"],
   ["sync", "Sync", "[data-sync-form]"],
   ["enrich", "Enrich", "[data-enrich-form]"],
   ["discover", "Discover", '[data-run="POST /api/corpus/discover/out"]'],
@@ -118,6 +119,7 @@ describe("the corpus screen, on a copy of the sample project", () => {
     ["ledger", "[data-results-grid]"],
     ["sync", "[data-job-result]"],
     ["doctor", "[data-run-form]"],
+    ["tokens", "[data-tokens-empty]"],
   ])("has no serious axe-core violation on %s, in both themes at 1440, 1024 and 375px, and no horizontal scroll", async (id, ready) => {
     await atWidth(page, 1440, "wide");
     await visit(page, `#/corpus/${id}`);
