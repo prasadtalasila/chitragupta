@@ -66,7 +66,7 @@ def run(root: Path, stdin: str, *args: str, env: dict | None = None):
 
 def lines(root: Path) -> list[dict]:
     log = root / "content" / "tokens.jsonl"
-    if not log.exists():
+    if not log.is_file():
         return []
     return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
 
@@ -98,7 +98,7 @@ def _unimportable(root: Path) -> dict:
     return hook_env(PYTHONPATH=str(root))
 
 
-@pytest.mark.parametrize("case", ["bad json", "no transcript", "read-only content", "no package"])
+@pytest.mark.parametrize("case", ["bad json", "no transcript", "unwritable log", "no package"])
 def test_hook_is_silent_and_exits_zero_on_every_failure(tmp_path, case):
     root = project(tmp_path / "p")
     t = transcript(tmp_path / "s1.jsonl")
@@ -109,14 +109,11 @@ def test_hook_is_silent_and_exits_zero_on_every_failure(tmp_path, case):
     elif case == "no transcript":
         stdin = json.dumps({"session_id": "s1", "transcript_path": str(tmp_path / "gone.jsonl")})
         env = hook_env(PYTHONPATH=str(REPO_ROOT), CLAUDE_CONFIG_DIR=str(tmp_path / "none"))
-    elif case == "read-only content":
-        (root / "content").chmod(0o500)
+    elif case == "unwritable log":
+        (root / "content" / "tokens.jsonl").mkdir()
     else:
         env = _unimportable(root)
-    try:
-        result = run(root, stdin, "claude-code", env=env)
-    finally:
-        (root / "content").chmod(0o700)
+    result = run(root, stdin, "claude-code", env=env)
     assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
     assert lines(root) == []
 

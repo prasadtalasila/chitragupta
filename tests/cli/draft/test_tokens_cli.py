@@ -1,4 +1,3 @@
-import os
 import json
 
 import pytest
@@ -67,19 +66,14 @@ def test_the_reason_is_printed_once_in_text_mode(project, monkeypatch, capsys):
     assert captured.out == "Nothing recorded.\n"
 
 
-@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="root ignores directory modes")
-def test_an_unwritable_content_dir_notes_the_log_and_exits_zero(project, capsys):
-    config.CONTENT_DIR.mkdir(exist_ok=True)
-    config.CONTENT_DIR.chmod(0o500)
-    try:
-        assert tokens_cli.main(["mark", str(project), "--json"]) == 0
-    finally:
-        config.CONTENT_DIR.chmod(0o700)
+def test_an_unwritable_log_notes_the_log_and_exits_zero(project, capsys):
+    (config.CONTENT_DIR / "tokens.jsonl").mkdir()
+    assert tokens_cli.main(["mark", str(project), "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["recorded"] is False
     assert "tokens.jsonl" in payload["notes"][0]
     assert "could not be written" in payload["notes"][0]
-    assert not (config.CONTENT_DIR / "tokens.jsonl").exists()
+    assert not any((config.CONTENT_DIR / "tokens.jsonl").iterdir())
 
 
 @pytest.fixture

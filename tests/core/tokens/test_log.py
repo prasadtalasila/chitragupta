@@ -1,6 +1,8 @@
 import json
 import multiprocessing
 import os
+import sys
+import types
 
 import pytest
 
@@ -40,19 +42,14 @@ def test_path_reads_content_dir_at_call_time(tmp_path, monkeypatch):
     assert _log.path() == tmp_path / "tokens.jsonl"
 
 
-@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="chmod is not enforced")
 def test_checkpoint_swallows_unwritable_content(tmp_path, monkeypatch, capsys):
     transcript = tmp_path / "t.jsonl"
     transcript.write_text("")
     content = tmp_path / "content"
-    content.mkdir()
-    content.chmod(0o500)
+    (content / "tokens.jsonl").mkdir(parents=True)
     monkeypatch.setattr(config, "CONTENT_DIR", content)
-    try:
-        assert tokens.checkpoint("claude-code", "abc", str(transcript), tmp_path) is None
-    finally:
-        content.chmod(0o700)
-    assert not (content / "tokens.jsonl").exists()
+    assert tokens.checkpoint("claude-code", "abc", str(transcript), tmp_path) is None
+    assert not any((content / "tokens.jsonl").iterdir())
     assert capsys.readouterr() == ("", "")
 
 
@@ -75,3 +72,95 @@ def test_checkpoint_for_an_unknown_harness_writes_nothing(tmp_path, monkeypatch)
     monkeypatch.setattr(config, "CONTENT_DIR", tmp_path / "content")
     assert tokens.checkpoint("cursor", "abc", None, tmp_path) is None
     assert not (tmp_path / "content" / "tokens.jsonl").exists()
+
+
+class FakeMsvcrt(types.ModuleType):
+    LK_UNLCK = 0
+    LK_NBLCK = 2
+
+    def __init__(self, failures=0, error=None):
+        super().__init__("msvcrt")
+        self.calls = []
+        self.failures = failures
+        self.error = error
+
+    def locking(self, fd, mode, nbytes):
+        self.calls.append((mode, os.lseek(fd, 0, os.SEEK_CUR), os.fstat(fd).st_size, nbytes))
+        if mode == self.LK_NBLCK and self.error is not None:
+            raise self.error
+        if mode == self.LK_NBLCK and self.failures:
+            self.failures -= 1
+            raise PermissionError("locked")
+
+
+@pytest.fixture
+def windows(monkeypatch):
+    def install(**kwargs):
+        fake = FakeMsvcrt(**kwargs)
+        monkeypatch.setattr(sys, "platform", "win32")
+        monkeypatch.setitem(sys.modules, "msvcrt", fake)
+        return fake
+
+    return install
+
+
+def test_windows_locks_writes_the_whole_line_then_unlocks(tmp_path, windows):
+    fake = windows()
+    target = tmp_path / "tokens.jsonl"
+    _log.append({"kind": "mark"}, target)
+    size = len(target.read_bytes())
+    assert target.read_bytes().endswith(b"}\n") and target.read_bytes().count(b"\n") == 1
+    assert fake.calls == [
+        (FakeMsvcrt.LK_NBLCK, _log.LOCK_AT, 0, 1),
+        (FakeMsvcrt.LK_UNLCK, _log.LOCK_AT, size, 1),
+    ]
+
+
+def test_windows_retries_a_held_lock(tmp_path, windows):
+    fake = windows(failures=2)
+    target = tmp_path / "tokens.jsonl"
+    _log.append({"kind": "mark"}, target)
+    assert [mode for mode, *_ in fake.calls] == [2, 2, 2, 0]
+    assert len(target.read_text(encoding="utf-8").splitlines()) == 1
+
+
+def test_windows_gives_up_on_a_lock_held_past_the_wait(tmp_path, windows, monkeypatch):
+    fake = windows(failures=1000)
+    monkeypatch.setattr(_log, "LOCK_WAIT", 0)
+    target = tmp_path / "tokens.jsonl"
+    with pytest.raises(PermissionError):
+        _log.append({"kind": "mark"}, target)
+    assert [mode for mode, *_ in fake.calls] == [2]
+    assert target.read_bytes() == b""
+
+
+def test_windows_lock_error_propagates_without_writing(tmp_path, windows, monkeypatch):
+    fake = windows(error=OSError("deadlock"))
+    monkeypatch.setattr(_log, "LOCK_WAIT", 0)
+    target = tmp_path / "tokens.jsonl"
+    with pytest.raises(OSError, match="deadlock"):
+        _log.append({"kind": "mark"}, target)
+    assert len(fake.calls) == 1
+    assert target.read_bytes() == b""
+
+
+def test_windows_unlocks_when_the_write_fails(tmp_path, windows):
+    fake = windows()
+    target = tmp_path / "tokens.jsonl"
+    target.write_bytes(b"")
+    fd = os.open(target, os.O_RDONLY)
+    try:
+        with pytest.raises(OSError):
+            _log._write(fd, b"line\n")
+    finally:
+        os.close(fd)
+    assert [mode for mode, *_ in fake.calls] == [FakeMsvcrt.LK_NBLCK, FakeMsvcrt.LK_UNLCK]
+    assert target.read_bytes() == b""
+
+
+def test_elsewhere_the_line_is_written_without_a_lock(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setitem(sys.modules, "msvcrt", None)
+    target = tmp_path / "tokens.jsonl"
+    _log.append({"kind": "mark"}, target)
+    assert len(target.read_text(encoding="utf-8").splitlines()) == 1

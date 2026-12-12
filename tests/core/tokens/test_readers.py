@@ -210,7 +210,7 @@ def test_opencode_opens_read_only(tmp_path, monkeypatch):
 
 
 def test_opencode_path_with_uri_characters(tmp_path):
-    folder = tmp_path / "a#b%20c?d"
+    folder = tmp_path / "a#b%20c d"
     folder.mkdir()
     db = folder / "opencode.db"
     _db(db)
