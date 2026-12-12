@@ -27,6 +27,7 @@ MARK = Invocation(
 )
 
 NO_SESSION = "Not inside a Claude Code, Codex or OpenCode session: nothing recorded."
+LOST = "{harness} session {id} found, but its log could not be located: nothing recorded."
 UNREADABLE = "The {harness} session log could not be read ({reason}): nothing recorded."
 UNWRITABLE = "The token log {path} could not be written ({reason}): nothing recorded."
 
@@ -38,7 +39,7 @@ def _under_drafts(path: Path) -> str:
         return draft_relpath(path)
 
 
-def _nothing(note: str, found: _session.Session | None = None) -> MarkPayload:
+def _nothing(note: str, found: _session.Session | _session.Lost | None = None) -> MarkPayload:
     events.note(note)
     return MarkPayload(
         recorded=False,
@@ -56,6 +57,8 @@ def build_tokens_mark(draft: str, skill: str | None) -> MarkPayload:
     found = _session.current(os.environ, config.PROJECT_ROOT)
     if found is None:
         return _nothing(NO_SESSION)
+    if isinstance(found, _session.Lost):
+        return _nothing(LOST.format(harness=found.harness, id=found.id), found)
     try:
         got = _session.read(found)
     except (OSError, ValueError, sqlite3.Error) as exc:

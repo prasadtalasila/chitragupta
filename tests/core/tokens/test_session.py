@@ -76,9 +76,14 @@ def test_no_harness_env_is_none(tmp_path):
     assert _session.current({}, tmp_path) is None
 
 
-def test_missing_log_is_none(tmp_path):
+def test_missing_log_is_lost(tmp_path):
     environ = {"CLAUDE_CODE_SESSION_ID": "cc1", "CLAUDE_CONFIG_DIR": str(tmp_path)}
-    assert _session.current(environ, tmp_path) is None
+    assert _session.current(environ, tmp_path) == _session.Lost("claude-code", "cc1")
+
+
+def test_missing_codex_rollout_is_lost(tmp_path):
+    environ = {"CODEX_THREAD_ID": "thr1", "CODEX_HOME": str(tmp_path)}
+    assert _session.current(environ, tmp_path) == _session.Lost("codex", "thr1")
 
 
 def test_named_prefers_given_transcript(tmp_path):

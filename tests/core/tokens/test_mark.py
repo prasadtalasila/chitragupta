@@ -77,6 +77,21 @@ def test_mark_outside_a_session_notes_and_writes_nothing(project):
     assert not (config.CONTENT_DIR / "tokens.jsonl").exists()
 
 
+def test_mark_with_a_session_but_no_log_says_so(project, tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "gone")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "empty"))
+    payload = _mark.build_tokens_mark(str(project), None)
+    assert (payload["recorded"], payload["harness"], payload["session"]) == (
+        False,
+        "claude-code",
+        "gone",
+    )
+    assert payload["notes"] == [
+        "claude-code session gone found, but its log could not be located: nothing recorded."
+    ]
+    assert not (config.CONTENT_DIR / "tokens.jsonl").exists()
+
+
 def test_mark_unreadable_log_notes_and_writes_nothing(project, tmp_path, monkeypatch):
     _in_claude(tmp_path, monkeypatch)
     log = tmp_path / "claude" / "projects" / "-x" / "cc1.jsonl"

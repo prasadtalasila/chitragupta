@@ -18,6 +18,11 @@ class Session(NamedTuple):
     log: Path
 
 
+class Lost(NamedTuple):
+    harness: Harness
+    id: str
+
+
 def _home(environ: Mapping[str, str]) -> Path:
     return Path(environ["HOME"]) if environ.get("HOME") else Path.home()
 
@@ -61,15 +66,17 @@ def _opencode_current(environ: Mapping[str, str], root: Path) -> Session | None:
     return Session("opencode", row[0], db) if row else None
 
 
-def current(environ: Mapping[str, str], root: Path) -> Session | None:
+def current(environ: Mapping[str, str], root: Path) -> Session | Lost | None:
     if environ.get("CODEX_THREAD_ID"):
-        found = _codex_log(environ, environ["CODEX_THREAD_ID"])
-        return Session("codex", environ["CODEX_THREAD_ID"], found) if found else None
+        thread = environ["CODEX_THREAD_ID"]
+        found = _codex_log(environ, thread)
+        return Session("codex", thread, found) if found else Lost("codex", thread)
     if environ.get("OPENCODE") == "1":
         return _opencode_current(environ, root)
     if environ.get("CLAUDE_CODE_SESSION_ID"):
-        found = _claude_log(environ, environ["CLAUDE_CODE_SESSION_ID"])
-        return Session("claude-code", environ["CLAUDE_CODE_SESSION_ID"], found) if found else None
+        claude = environ["CLAUDE_CODE_SESSION_ID"]
+        found = _claude_log(environ, claude)
+        return Session("claude-code", claude, found) if found else Lost("claude-code", claude)
     return None
 
 
