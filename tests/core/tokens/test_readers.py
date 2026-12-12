@@ -64,6 +64,13 @@ def test_claude_adds_subagent_files(tmp_path):
     assert usage["cache_write"] == 185303 + 173871
 
 
+def test_claude_adds_nested_subagent_files(tmp_path):
+    main = tmp_path / "s1.jsonl"
+    _write(main, [_assistant("msg_1", 5)])
+    _write(tmp_path / "s1" / "subagents" / "a" / "agent-b.jsonl", [_assistant("msg_2", 11)])
+    assert _claude.reading(main).usage["output"] == 16
+
+
 def test_claude_skips_truncated_last_line(tmp_path):
     path = tmp_path / "s1.jsonl"
     _write(path, [_assistant("msg_1", 7), '{"type":"assist'])

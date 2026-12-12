@@ -33,7 +33,7 @@ def reading(transcript: Path) -> Reading:
         raise FileNotFoundError(transcript)
     last: dict = {}
     model = _last_per_message(transcript, last)
-    for sub in sorted((transcript.with_suffix("") / "subagents").glob("*.jsonl")):
+    for sub in sorted((transcript.with_suffix("") / "subagents").rglob("*.jsonl")):
         _last_per_message(sub, last)
     totals = {name: 0 for name, _ in _FIELDS}
     for usage in last.values():
