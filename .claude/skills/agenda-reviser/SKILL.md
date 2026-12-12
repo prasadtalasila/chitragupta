@@ -313,7 +313,12 @@ Last, show what changed, against step 1's snapshot:
 
 ```bash
 python -m chitragupta.draft diff content/drafts/<path> --format pdf
+python -m chitragupta.draft tokens mark content/drafts/<path> --skill agenda-reviser
 ```
+
+The second line records what this session spent on the draft. Run
+both together. Run the mark even when the pass repaired nothing: not
+done until the mark has run.
 
 Read `.claude/skills/draft-reviser/references/draft-diff.md` now and
 show what it says to. Then state the outcome against the baseline:
@@ -323,15 +328,6 @@ aid any cycle's `not_refreshed` named, with a note that its items went
 unverified. For an aid that raised, quote its `refresh_errors` reason
 and which of step 5's two outcomes it had. The human accepts: nothing
 here merges, commits or renders.
-
-Then record what this session spent on the draft:
-
-```bash
-python -m chitragupta.draft tokens mark content/drafts/<path> --skill agenda-reviser
-```
-
-Not done until it has run; it never fails the draft and prints a note
-when no session is found.
 
 Done when the user has the diff and the report.
 

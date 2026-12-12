@@ -308,16 +308,13 @@ what the fingerprint is for):
 
 ```bash
 python -m chitragupta.draft dossier stamp content/drafts/<path>
-```
-
-Then record what this session spent on the draft:
-
-```bash
 python -m chitragupta.draft tokens mark content/drafts/<path> --skill draft-reviser
 ```
 
-Not done until it has run; it never fails the draft and prints a note
-when no session is found.
+The second line records what this session spent on the draft. Run
+both together: not done until the mark has run. Run the mark even when
+the revision changed nothing and no re-stamp was needed: then run its
+line alone.
 
 Two things the genre decides, which a reviser looks up rather than
 assumes:
@@ -339,7 +336,7 @@ assumes:
   exactly that.
 
 Done when the gate reports `OK`, each render has run or its warning is
-reported, and the draft is stamped.
+reported, and the draft is stamped and marked.
 
 ### Run the prose check
 
@@ -402,6 +399,8 @@ meant a change of substance. Then read
 `.claude/skills/draft-reviser/references/copy-edit.md` now and follow
 it: what changes in each step of the loop, the dialect target, the
 single `revisions.md` entry, and where a copy-edit stops being one.
+A draft that already meets the convention, left unchanged, still ends
+on step 7's `tokens mark` line.
 
 **Still `edit`, never `write`, and now for a second reason.** Every
 objection in step 5 holds. The new one is that the citation-gate plugin's

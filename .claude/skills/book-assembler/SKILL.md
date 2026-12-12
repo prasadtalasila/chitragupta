@@ -165,21 +165,15 @@ author, in the book's `preamble.tex` or in the unit through
 
    ```bash
    python -m chitragupta.draft gate content/rendered/<book>/book.tex
+   python -m chitragupta.draft tokens mark content/rendered/<book>/book.tex --skill book-assembler
    ```
 
    A `FAIL` here is a failing test, not a warning. Never "fix" one by
    inventing or altering a citekey -- correct the reference or take the
    claim out, in the unit it came from, via `draft-reviser`. Never run
-   `draft gate` on a fragment. Done when it reports `OK`.
-
-   Then record what this session spent on the draft:
-
-   ```bash
-   python -m chitragupta.draft tokens mark content/rendered/<book>/book.tex --skill book-assembler
-   ```
-
-   Not done until it has run; it never fails the draft and prints a note
-   when no session is found.
+   `draft gate` on a fragment. The second line records what this
+   session spent on the book: run both together each time. Done when
+   the gate reports `OK` and the mark has run.
 
 7. **Run the prose check over the units, not the skeleton.** `book.tex`
    is structure and holds no prose. Run it per accepted unit:
