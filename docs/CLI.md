@@ -1872,15 +1872,15 @@ same way ([HARNESS.md](HARNESS.md#-the-end-of-turn-token-hook)).
 line, each written by a single append so two sessions never interleave:
 
 ```json
-{"v":1,"ts":"2026-12-11T14:05:17Z","kind":"mark","harness":"claude-code","session":"b8ee2fd3-…","model":"claude-sonnet-5-5","draft":"dt-overview/staleness-chapter.md","skill":"draft-reviser","usage":{"fresh":14,"cache_read":206715,"cache_write":32557,"output":1635,"reasoning":null,"cost_usd":0.17}}
+{"v":1,"ts":"2026-12-11T14:05:17Z","kind":"mark","harness":"claude-code","session":"b8ee2fd3-…","model":"claude-sonnet-5-5","draft":"dt-overview/staleness-chapter.md","skill":"draft-reviser","usage":{"fresh":14,"cache_read":206715,"cache_write":32557,"output":1635,"reasoning":null,"cost_usd":null}}
 ```
 
 | Field | Holds |
 | --- | --- |
 | `kind` | `mark` (a skill ran `mark`) or `checkpoint` (an end-of-turn hook); a checkpoint's `draft` and `skill` are null |
 | `harness` | `claude-code`, `codex` or `opencode` |
-| `draft` | the draft's path under `content/drafts/` |
-| `usage` | the session's **running total** so far, subagents included: `fresh` (uncached input), `cache_read`, `cache_write`, `output`, and `reasoning` and `cost_usd` where the harness reports them, else null |
+| `draft` | the draft's path relative to the drafts folder, or its project-relative path for a file outside it (book-assembler's `content/rendered/<book>/book.tex`) |
+| `usage` | the session's **running total** so far, subagents included: `fresh` (uncached input), `cache_read`, `cache_write`, `output`, and `reasoning` and `cost_usd` where the harness reports them, else null. Only OpenCode reports `cost_usd`; a Claude Code line always holds null |
 
 It holds counts, ids, a model name, a draft path and a skill name, and
 never prompt or response text.
@@ -1896,9 +1896,16 @@ Input is `fresh + cache_read + cache_write`; total is input plus output.
 | `≥` before a total | a lower bound: the session's last line is a `mark`, so no hook closed it and its last call or two are missing. A session on a harness with no hook installed always reads this way |
 | `irregular` (JSON) | a session's running total went down between two of its lines; that step counts as 0 |
 
-The text table prints `key | sessions | input | output | total`, a final
-`all` row, and how many lines the log holds. No screen or text table
-shows money; `cost_usd` stays in the log and the JSON.
+The text table prints `key | sessions | harnesses | input | output |
+total`, a final `all` row, and how many lines the log holds. Under
+`--by session` it adds `ended | harness | model | skills`, with `ended`
+as `YYYY-MM-DD HH:MM` UTC, and lists the sessions newest first; every
+other grouping lists the largest total first. It shows everything the
+Tokens screens show. No screen or text table shows money; `cost_usd`
+stays in the log and the JSON.
+
+`--draft` takes the draft as the log names it (relative to the drafts
+folder, from any directory) or as a path to the file.
 
 `show --json` carries everything the webapp's Tokens screens show:
 

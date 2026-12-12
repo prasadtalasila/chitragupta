@@ -77,8 +77,17 @@ def _row(key: str, chunks: list[Chunk], by: str) -> TokensRow:
     )
 
 
-def _ordered(rows: list[TokensRow]) -> list[TokensRow]:
-    return sorted(rows, key=lambda row: (-row["total"], row["key"]))
+def _ordered(rows: list[TokensRow], by: str) -> list[TokensRow]:
+    rows = sorted(rows, key=lambda row: row["key"])
+    if by == "session":
+        return sorted(rows, key=lambda row: row["ended"] or "", reverse=True)
+    return sorted(rows, key=lambda row: -row["total"])
+
+
+def _only(chunks: list[Chunk], draft: str) -> list[Chunk]:
+    keys = {chunk.draft for chunk in chunks}
+    wanted = draft if draft in keys else _under_drafts(Path(draft))
+    return [chunk for chunk in chunks if chunk.draft == wanted]
 
 
 @results.command(SHOW)
@@ -87,9 +96,8 @@ def build_tokens_show(draft: str | None, by: str) -> ShowPayload:
         raise UsageRefused(f"--by takes one of {', '.join(GROUPINGS)}, not {by!r}.")
     entries, skipped = read(_log.path())
     chunks = list(attribute(entries))
-    wanted = _under_drafts(Path(draft)) if draft else None
-    if wanted:
-        chunks = [chunk for chunk in chunks if chunk.draft == wanted]
+    if draft:
+        chunks = _only(chunks, draft)
     lost = [c for c in chunks if c.draft is None] if by == "draft" else []
     groups: dict[str, list[Chunk]] = {}
     for chunk in chunks:
@@ -97,7 +105,7 @@ def build_tokens_show(draft: str | None, by: str) -> ShowPayload:
             groups.setdefault(_key(chunk, by), []).append(chunk)
     return ShowPayload(
         by=by,
-        rows=_ordered([_row(key, found, by) for key, found in groups.items()]),
+        rows=_ordered([_row(key, found, by) for key, found in groups.items()], by),
         unattributed=_row("unattributed", lost, by) if lost else None,
         summary=_row("all", chunks, "all"),
         lines=len(entries) + skipped,
@@ -107,11 +115,18 @@ def build_tokens_show(draft: str | None, by: str) -> ShowPayload:
     )
 
 
-def _line(row: TokensRow) -> str:
+COLUMNS = "key | sessions | harnesses | input | output | total"
+SESSION_COLUMNS = " | ended | harness | model | skills"
+
+
+def _line(row: TokensRow, by: str) -> str:
     total = f"{'≥ ' if row['lower_bound'] else ''}{row['total']:,}"
-    return " | ".join(
-        (row["key"], f"{row['sessions']:,}", f"{row['input']:,}", f"{row['output']:,}", total)
-    )
+    cells = [row["key"], f"{row['sessions']:,}", f"{row['harnesses']:,}"]
+    cells += [f"{row['input']:,}", f"{row['output']:,}", total]
+    if by == "session":
+        ended = (row["ended"] or "")[:16].replace("T", " ")
+        cells += [ended, row["harness"] or "", row["model"] or "", ", ".join(row["skills"])]
+    return " | ".join(cells)
 
 
 def _from_root(target: Path) -> str:
@@ -126,9 +141,10 @@ def render_show(payload: ShowPayload) -> str:
     if not rows:
         text = "No token usage recorded.\n"
     else:
+        by = payload["by"]
         table = [
-            "key | sessions | input | output | total",
-            *map(_line, [*rows, payload["summary"]]),
+            COLUMNS + (SESSION_COLUMNS if by == "session" else ""),
+            *(_line(row, by) for row in [*rows, payload["summary"]]),
         ]
         noun = "line" if payload["lines"] == 1 else "lines"
         text = "\n".join([*table, f"{payload['lines']:,} {noun} in {payload['log']}"]) + "\n"

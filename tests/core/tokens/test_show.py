@@ -143,12 +143,47 @@ def test_text_is_a_table_with_a_lower_bound_mark_and_the_unattributed_line(log):
     log(_line(1, 1500, "mark", A, "s"), _line(1, 40, session="s2"))
     text = _show.render_show(_show.build_tokens_show(None, "draft"))
     assert text.splitlines() == [
-        "key | sessions | input | output | total",
-        f"{A} | 1 | 1,490 | 10 | ≥ 1,500",
-        "unattributed | 1 | 30 | 10 | 40",
-        "all | 2 | 1,520 | 20 | ≥ 1,540",
+        "key | sessions | harnesses | input | output | total",
+        f"{A} | 1 | 1 | 1,490 | 10 | ≥ 1,500",
+        "unattributed | 1 | 1 | 30 | 10 | 40",
+        "all | 2 | 1 | 1,520 | 20 | ≥ 1,540",
         "2 lines in content/tokens.jsonl",
     ]
+
+
+def test_session_text_carries_what_the_session_screen_shows(log):
+    log(
+        _line(1, 100, "mark", A, "s-a"),
+        _line(2, 130),
+        _line(3, 70, "mark", B, "s-b", session="s2", harness="codex"),
+    )
+    text = _show.render_show(_show.build_tokens_show(None, "session"))
+    assert text.splitlines()[:4] == [
+        "key | sessions | harnesses | input | output | total | ended | harness | model | skills",
+        "s2 | 1 | 1 | 60 | 10 | ≥ 70 | 2026-12-11 10:00 | codex | m1 | s-b",
+        "s1 | 1 | 1 | 120 | 10 | 130 | 2026-12-11 10:00 | claude-code | m1 | s-a",
+        "all | 2 | 2 | 180 | 20 | ≥ 200 |  |  |  | s-a, s-b",
+    ]
+
+
+def test_sessions_are_listed_newest_first(log):
+    log(
+        _line(1, 900, "mark", A, "s", session="old"),
+        _line(5, 10, "mark", A, "s", session="new"),
+        _line(5, 20, "mark", A, "s", session="b-tie"),
+        _line(3, 500, "mark", A, "s", session="mid"),
+    )
+    rows = _show.build_tokens_show(None, "session")["rows"]
+    assert [row["key"] for row in rows] == ["b-tie", "new", "mid", "old"]
+
+
+def test_a_drafts_relative_draft_matches_from_any_directory(log, tmp_path, monkeypatch):
+    log(_line(1, 100, "mark", A, "s-a"))
+    elsewhere = tmp_path / "content"
+    monkeypatch.chdir(elsewhere)
+    assert _rows(_show.build_tokens_show(A, "draft"))[A]["total"] == 100
+    given = str(tmp_path / "content" / "drafts" / A)
+    assert _rows(_show.build_tokens_show(given, "draft"))[A]["total"] == 100
 
 
 def test_lower_bound_marks_only_the_draft_that_gets_the_missing_tail(log):
