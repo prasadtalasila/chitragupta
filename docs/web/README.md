@@ -28,7 +28,7 @@ own page:
 | Explore the topic graph | [Explore the graph](EXPLORE.md) |
 
 ```console
-chitragupta webapp
+chitragupta webapp --agent claude
 ```
 
 Open the link it prints. The server listens on the loopback interface

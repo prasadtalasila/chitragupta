@@ -63,7 +63,7 @@ paragraph would mean running every phase again.
 
 ## 🗂 The dossier
 
-The format is in [DOSSIER.md](DOSSIER.md): the ten files, the
+The format is in [DOSSIER.md](DOSSIER.md): each file it holds, the
 `claim:`/`quote:` contract, how `sections.md` is derived, and the corpus
 fingerprint. This page covers what to *do* with a dossier once it exists.
 

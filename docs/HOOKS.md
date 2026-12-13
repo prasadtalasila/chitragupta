@@ -123,6 +123,13 @@ hook directory git has not been pointed at runs nothing. That is why
 | `PostToolUse` | `Write\|Edit` | `code_standards_hook.py` | advisory | built |
 | `SessionStart` | `startup\|clear` | `session_start_hook.py` | advisory | built |
 | `Stop` | -- | `token_hook.py` | advisory | built |
+| `PreToolUse` | `*` | the terminal policy's guard (`python -I -c …`) | gate | built; in a `chitragupta init` project only |
+| `PostToolUse` | `*` | the same guard, after the call ran | gate | built; in a `chitragupta init` project only |
+
+**The terminal policy's two hooks** are written by `chitragupta init`
+into a scaffolded project's `.claude/settings.json`, not into this
+checkout's: they judge every tool call against the policy rows
+([APPROVAL-MODEL.md](APPROVAL-MODEL.md#in-the-terminal)).
 
 **The token hook ends every turn on all three harnesses.** Codex runs
 `token_hook.py` as its own `Stop` hook, and OpenCode's
