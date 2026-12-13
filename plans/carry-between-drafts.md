@@ -1,8 +1,11 @@
 # Carry: copy or move paragraphs and sections between drafts
 
-Status: **proposed, not built.** Written 2026-12-12. No issue is filed
-yet, so the file has no item id; rename it when one exists
-([plans/README.md](README.md)).
+Status: **proposed, not built.** Written 2026-12-12, for
+[issue 1470](https://github.com/prasadtalasila/chitragupta/issues/1470).
+Related: [1471](https://github.com/prasadtalasila/chitragupta/issues/1471)
+(backup gaps found while planning) and
+[1472](https://github.com/prasadtalasila/chitragupta/issues/1472) (the docs
+catch-up). The file keeps its name because the issue links to it.
 
 **Written for** whoever builds it. **Assumed:**
 [docs/DOSSIER.md](../docs/DOSSIER.md) for what a draft's dossier holds,
