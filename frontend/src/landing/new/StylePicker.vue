@@ -107,7 +107,7 @@ function styled() {
         <span class="flex-1 font-mono text-xs">{{ entry.draft }}</span>
         <span class="text-muted-foreground text-xs">{{ entry.style }}</span>
       </label>
-      <p class="text-muted-foreground text-xs">Lists drafts whose dossier has a style.md. Re-measures the same papers that draft's scope.md names, so the style is current, not a stale copy.</p>
+      <p class="text-muted-foreground text-xs">Lists drafts whose dossier has a style.md. Re-measures the papers named in that draft's style.md, so the style is current, not a stale copy.</p>
     </fieldset>
   </div>
 </template>

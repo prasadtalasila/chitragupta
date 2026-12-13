@@ -117,8 +117,9 @@ ROUTES = (
         _figures,
         said(
             "Switch on figure conventions?",
-            "This records figure conventions in `{draft}`'s dossier, so its figures follow "
-            "the house scaffolds. Nothing goes to the agent.",
+            "This records figure conventions in `{draft}`'s dossier: the agent learns them "
+            "later from the source figures its kept evidence references, before it draws. "
+            "Nothing goes to the agent now.",
         ),
         watched,
     ),

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { GENRES } from "@/landing/genres";
-import { allBlockers, blankForm, blockers, type NewDraftForm, requestBody } from "@/landing/new/newDraft";
+import { OVERVIEW, SYNC } from "./landing-data";
+import { allBlockers, blankForm, blankRow, blockers, type NewDraftForm, requestBody } from "@/landing/new/newDraft";
 
 const SURVEY = GENRES[0]!;
 const DIGEST = GENRES[5]!;
@@ -20,7 +21,7 @@ describe("genre flags", () => {
 
 describe("requestBody", () => {
   it("sends only the basics for Simple", () => {
-    const simple = form({ topic: " Sync ", reader: "ignored", sections: [{ heading: "A", brief: "b", claims: "", queries: "" }], styleOn: true, stylePapers: ["k"], figures: true });
+    const simple = form({ topic: " Sync ", reader: "ignored", sections: [{ heading: "A", brief: "b", claims: "", queries: "" }], styleOn: true, stylePapers: [OVERVIEW], figures: true });
     expect(requestBody(simple, SURVEY)).toEqual({ draft: "content/drafts/twins.md", genre: "survey", title: "Twins", topic: "Sync" });
   });
 
@@ -71,13 +72,13 @@ describe("requestBody", () => {
   it("sends the style as the picked source", () => {
     const base = form({ advanced: true, styleOn: true });
     expect(requestBody({ ...base, styleMode: "collection", styleCollection: "twins.ops" }, SURVEY).style_from).toBe('collection "twins.ops"');
-    expect(requestBody({ ...base, styleMode: "papers", stylePapers: ["a", "b"] }, SURVEY).style_from).toBe("a,b");
+    expect(requestBody({ ...base, styleMode: "papers", stylePapers: [OVERVIEW, SYNC] }, SURVEY).style_from).toBe(`${OVERVIEW},${SYNC}`);
     const like = requestBody({ ...base, styleMode: "draft", styleDraft: "content/drafts/x.md" }, SURVEY);
     expect([like.style_from, like.style_like]).toEqual([undefined, "content/drafts/x.md"]);
   });
 
   it("drops the style and the figures a genre does not take", () => {
-    const body = requestBody(form({ advanced: true, styleOn: true, styleMode: "papers", stylePapers: ["a"], figures: true }), DIGEST);
+    const body = requestBody(form({ advanced: true, styleOn: true, styleMode: "papers", stylePapers: [OVERVIEW], figures: true }), DIGEST);
     expect(body).toEqual({ draft: "content/drafts/twins.md", genre: "digest", title: "Twins" });
     expect(requestBody(form({ advanced: true, figures: true }), TUTORIAL).figure_conventions).toBeUndefined();
   });
@@ -117,9 +118,26 @@ describe("blockers", () => {
     expect(blockers({ ...on, styleMode: "draft" }, DIGEST, 4)).toEqual([]);
   });
 
+  it("names a malformed language tag on the scope step", () => {
+    expect(blockers(form({ language: "British English" }), SURVEY, 2)).toEqual(["Language is not a language tag: use a form like en-GB"]);
+    expect(blockers(form({ language: "en-GB" }), SURVEY, 2)).toEqual([]);
+    expect(blockers(form({ language: " " }), SURVEY, 2)).toEqual([]);
+  });
+
+  it("names an objection with no text on the argument step", () => {
+    expect(blockers(form({ objections: "fine | S\n| Only a section\nplain\n |" }), SURVEY, 3)).toEqual(["Objection 2 has no text", "Objection 4 has no text"]);
+    expect(blockers(form({ objections: "" }), SURVEY, 3)).toEqual([]);
+  });
+
+  it("sends a line without a bar as an objection with no section", () => {
+    expect(requestBody(form({ advanced: true, objections: "plain" }), SURVEY).scope).toEqual({ objections: [["plain", ""]] });
+  });
+
   it("gathers Simple's and Advanced's reasons for Create", () => {
     expect(allBlockers(blankForm(), SURVEY)).toEqual(blockers(blankForm(), SURVEY, 1));
     const advanced = { ...blankForm(), advanced: true, sections: [{ heading: "A", brief: "", claims: "", queries: "" }] };
     expect(allBlockers(advanced, SURVEY)).toHaveLength(3);
+    const scoped = { ...blankForm(), title: "T", file: "f.md", advanced: true, language: "x y", objections: "| s", sections: [blankRow()] };
+    expect(allBlockers(scoped, SURVEY)).toHaveLength(2);
   });
 });

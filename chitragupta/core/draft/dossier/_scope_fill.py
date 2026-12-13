@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core.draft.dossier import SCOPE_MD, DossierError, dossier_dir
+from chitragupta.core.draft.dossier._language import check_language
+from chitragupta.core.refusals import Refusal
 
 _ARROW = " -> "
 
@@ -50,12 +52,29 @@ def _fill_section(text: str, heading: str, body: str) -> str:
     return f"{text[: found.start()]}## {heading}\n\n{joined}\n\n{text[found.end() :]}"
 
 
-def fill_scope(draft: Path, scope: NewScope) -> None:
-    objections = []
+def _objection_lines(scope: NewScope) -> list[str]:
+    lines = []
     for objection, section in scope.get("objections", []):
-        if _ARROW in objection:
-            raise DossierError(f"An objection cannot contain {_ARROW.strip()!r}: {objection!r}.")
-        objections.append(f"{_line(objection)}{_ARROW}{_line(section)}")
+        text, place = _line(objection), _line(section)
+        if not text:
+            raise DossierError("An objection needs some text.")
+        if _ARROW in f" {text} ":
+            raise DossierError(f"An objection cannot contain {_ARROW.strip()!r}: {text!r}.")
+        lines.append(f"{text}{_ARROW}{place}" if place else text)
+    return lines
+
+
+def check_scope(scope: NewScope) -> None:
+    _objection_lines(scope)
+    if "language" in scope:
+        try:
+            check_language(scope["language"])
+        except ValueError as exc:
+            raise Refusal(str(exc)) from exc
+
+
+def fill_scope(draft: Path, scope: NewScope) -> None:
+    objections = _objection_lines(scope)
     target = dossier_dir(draft) / SCOPE_MD
     text = target.read_text(encoding="utf-8")
     for name, key in _FIELDS.items():

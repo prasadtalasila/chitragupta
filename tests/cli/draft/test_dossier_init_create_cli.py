@@ -110,3 +110,43 @@ def test_init_json_matches_payload(target, capsys):
     assert data["draft_created"] == str(target)
     assert data["created"][0] == "survey.md"
     assert dossier.dossier_dir(target).is_dir()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"scope": {"claims": "x"}},
+        {"scope": {"key_terms": "abc"}},
+        {"scope": {"key_terms": [1]}},
+        {"scope": {"reader": 5}},
+        {"scope": {"objections": [["a", 1]]}},
+        {"sections": [{"heading": 5, "brief": "", "claims": [], "queries": []}]},
+        {"sections": [{"heading": "a", "brief": 1, "claims": [], "queries": []}]},
+        {"sections": [{"heading": "a", "brief": "", "claims": "one claim", "queries": []}]},
+        {"sections": [{"heading": "a", "brief": "", "claims": [1], "queries": []}]},
+        {"sections": [{"heading": "a", "brief": "", "claims": [], "queries": "q"}]},
+        {"sections": ["a"]},
+    ],
+)
+def test_prepare_wrong_value_types_are_usage_errors_and_write_nothing(
+    target, tmp_path, capsys, body
+):
+    spec = prepare_file(tmp_path, body)
+    code = dossier_cli.main(
+        ["init", str(target), "--genre", "survey", "--title", "T", "--prepare", spec]
+    )
+    assert code == 2
+    assert "[error] " in capsys.readouterr().err
+    assert not target.parent.exists()
+
+
+def test_prepare_is_not_read_when_title_is_missing(target, tmp_path, monkeypatch, capsys):
+    def fail(path):
+        raise AssertionError("read")
+
+    monkeypatch.setattr("chitragupta.core.draft.dossier._init_style.load_prepare", fail)
+    code = dossier_cli.main(
+        ["init", str(target), "--genre", "survey", "--prepare", str(tmp_path / "missing.json")]
+    )
+    assert code == 2
+    assert "need --title" in capsys.readouterr().err

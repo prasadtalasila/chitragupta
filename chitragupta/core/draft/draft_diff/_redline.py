@@ -17,6 +17,7 @@ from subprocess import run as _run
 
 from chitragupta.core import config
 from chitragupta.core import install, programs
+from chitragupta.core.draft.latex_escape import escape_latex
 from chitragupta.core.draft.draft_diff._compare import ChangeReport, SectionChange
 from chitragupta.core.draft.draft_diff._report import header
 from chitragupta.core.draft.draft_diff._titles import group_end, plain_title, report_title
@@ -56,14 +57,6 @@ _BIBLIOGRAPHY = re.compile(r"\\bibliography\{[^}]*\}")
 _BIB_FILE = "bibliography.bib"
 _HEADING = re.compile(r"\\(?:sub){0,2}section\*?\{")
 
-_TEX_SPECIALS = {
-    "\\": r"\textbackslash{}",
-    "~": r"\textasciitilde{}",
-    "^": r"\textasciicircum{}",
-    **{char: "\\" + char for char in "#%&_${}"},
-}
-_TEX_SPECIAL_RE = re.compile("[" + re.escape("".join(_TEX_SPECIALS)) + "]")
-
 _LATEXDIFF_HINT = (
     "'latexdiff' is not on PATH; the redline needs it. On Debian/Ubuntu, "
     f"`apt install latexdiff`, or {install.remedy('os-deps')}; "
@@ -73,10 +66,6 @@ _LATEXDIFF_HINT = (
 
 class RedlineFailed(RuntimeError):
     """The redline did not compile, even with `--math-markup=whole`."""
-
-
-def _escape(text: str) -> str:
-    return _TEX_SPECIAL_RE.sub(lambda m: _TEX_SPECIALS[m.group()], text)
 
 
 def _heading_ends(tex: str) -> dict[str, list[int]]:
@@ -92,7 +81,7 @@ def _heading_ends(tex: str) -> dict[str, list[int]]:
 def _section_note(change: SectionChange) -> str:
     notes = (["moved"] if change.kind == "moved" else []) + [f"log: {e}" for e in change.log]
     # One note per heading: two `\marginnote`s at one place print over each other.
-    return "\\newline ".join(_escape(note) for note in notes)
+    return "\\newline ".join(escape_latex(note) for note in notes)
 
 
 def _section_inserts(tex: str, report: ChangeReport) -> list[tuple[int, str]]:
@@ -111,7 +100,7 @@ def _section_inserts(tex: str, report: ChangeReport) -> list[tuple[int, str]]:
 
 
 def _figure_inserts(tex: str, report: ChangeReport) -> list[tuple[int, str]]:
-    note = f"\\cgchangenote{{figure redrawn since {_escape(report.old.ref)}}}"
+    note = f"\\cgchangenote{{figure redrawn since {escape_latex(report.old.ref)}}}"
     return [
         (match.start(), note)
         for figure in report.figures or []
@@ -123,7 +112,7 @@ def _figure_inserts(tex: str, report: ChangeReport) -> list[tuple[int, str]]:
 def _banner(report: ChangeReport) -> str:
     return (
         "\\noindent\\fbox{\\parbox{\\dimexpr\\linewidth-2\\fboxsep-2\\fboxrule\\relax}"
-        f"{{\\sffamily\\small {_escape(header(report))}\\quad "
+        f"{{\\sffamily\\small {escape_latex(header(report))}\\quad "
         "\\DIFadd{added} \\DIFdel{removed}}}\\par\\medskip\n"
     )
 

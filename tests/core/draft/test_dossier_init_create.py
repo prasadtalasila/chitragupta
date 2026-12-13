@@ -11,7 +11,7 @@ from chitragupta.core.draft.dossier._argument import ArgumentFields, Objection, 
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._outline import parse
 from chitragupta.core.draft.dossier._style import StyleError
-from chitragupta.core.refusals import Conflict, UsageRefused
+from chitragupta.core.refusals import Conflict, Refusal, UsageRefused
 from tests.core.draft import test_dossier_style as styles
 
 KEYS = styles.KEYS
@@ -171,7 +171,7 @@ def test_create_refuses_existing_dossier(target):
     assert not target.exists()
 
 
-def test_create_refuses_unparsed_style_paper_and_writes_nothing(target, init_fake):
+def test_create_refuses_a_style_key_not_in_the_ledger_and_writes_nothing(target, init_fake):
     with pytest.raises(StyleError, match="not in the ledger"):
         build_dossier_init(str(target), "survey", title="T", style_from="not_a_paper_2020")
     assert not target.parent.exists()
@@ -322,3 +322,52 @@ def test_a_scope_without_a_style_line_or_file_reads_none(target):
     build_dossier_init(str(target), "survey", title="T")
     assert dossier.recorded_style(dossier.dossier_dir(target)) is None
     assert dossier.recorded_style(dossier.dossier_dir(target) / "nope") is None
+
+
+def test_create_refuses_a_malformed_language_before_writing(target):
+    with pytest.raises(Refusal, match="not a BCP-47 language tag"):
+        build_dossier_init(str(target), "survey", title="T", scope={"language": "British English"})
+    assert not target.parent.exists()
+    assert not dossier.dossier_dir(target).exists()
+
+
+def test_create_tex_title_escapes_latex_specials(isolated_config):
+    path = config.DRAFTS_DIR / "x" / "ch.tex"
+    build_dossier_init(str(path), "thesis-chapter", title="50% faster & cheaper_x")
+    assert path.read_text(encoding="utf-8") == "\\section{50\\% faster \\& cheaper\\_x}\n"
+
+
+def test_create_md_title_stays_verbatim(target):
+    build_dossier_init(str(target), "survey", title="50% faster & cheaper_x")
+    assert target.read_text(encoding="utf-8") == "# 50% faster & cheaper_x\n"
+
+
+@pytest.mark.parametrize(
+    ("pair", "expected"),
+    [
+        (("obj", ""), Objection("obj", "")),
+        (("obj", "Sec"), Objection("obj", "Sec")),
+    ],
+)
+def test_objection_round_trips_with_and_without_a_section(target, pair, expected):
+    build_dossier_init(str(target), "survey", title="T", scope={"objections": [pair]})
+    assert argument_fields(target).objections == (expected,)
+
+
+@pytest.mark.parametrize("pair", [("", "Sec"), ("  ", ""), ("a\t->\tb", "S"), ("a  ->  b", "")])
+def test_a_bad_objection_is_refused_and_nothing_remains(target, pair):
+    with pytest.raises(DossierError):
+        build_dossier_init(str(target), "survey", title="T", scope={"objections": [pair]})
+    assert not target.parent.exists()
+    assert not dossier.dossier_dir(target).exists()
+
+
+def test_create_refuses_an_unparsed_style_paper_and_writes_nothing(target, init_fake):
+    con = ledger.connect()
+    con.execute("UPDATE items SET status = 'pending' WHERE citekey = ?", (KEYS[1],))
+    con.commit()
+    con.close()
+    with pytest.raises(StyleError, match=f"{KEYS[1]} has no parsed text"):
+        build_dossier_init(str(target), "survey", title="T", style_from=SPEC)
+    assert not target.parent.exists()
+    assert not dossier.dossier_dir(target).exists()

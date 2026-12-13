@@ -19,14 +19,39 @@ def _object(value: Any, where: str, allowed: set[str]) -> dict[str, Any]:
     return value
 
 
+def _text(value: Any, where: str) -> str:
+    if not isinstance(value, str):
+        raise UsageRefused(f"--prepare: {where} must be a string.")
+    return value
+
+
+def _texts(value: Any, where: str) -> list[str]:
+    if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
+        raise UsageRefused(f"--prepare: {where} must be a list of strings.")
+    return value
+
+
 def _scope(value: Any) -> NewScope:
-    fields = _object(value, "scope", set(get_type_hints(NewScope)))
-    pairs = fields.get("objections", [])
-    if not isinstance(pairs, list) or any(
-        not isinstance(pair, list) or len(pair) != 2 for pair in pairs
-    ):
-        raise UsageRefused("--prepare: objections must be a list of [objection, section] pairs.")
-    return NewScope(**{**fields, **({"objections": [tuple(p) for p in pairs]} if pairs else {})})
+    hints = get_type_hints(NewScope)
+    fields = _object(value, "scope", set(hints))
+    out: dict[str, Any] = {}
+    for name, field in fields.items():
+        if name == "key_terms":
+            out[name] = _texts(field, "key_terms")
+        elif name == "objections":
+            if not isinstance(field, list) or any(
+                not isinstance(pair, list)
+                or len(pair) != 2
+                or any(not isinstance(part, str) for part in pair)
+                for pair in field
+            ):
+                raise UsageRefused(
+                    "--prepare: objections must be a list of [objection, section] pairs of strings."
+                )
+            out[name] = [tuple(pair) for pair in field]
+        else:
+            out[name] = _text(field, name)
+    return NewScope(**out)
 
 
 def _section(value: Any) -> NewSection:
@@ -35,7 +60,12 @@ def _section(value: Any) -> NewSection:
     missing = sorted(needed - set(fields))
     if missing:
         raise UsageRefused(f"--prepare: a section lacks {missing[0]!r}.")
-    return NewSection(**fields)
+    return NewSection(
+        heading=_text(fields["heading"], "heading"),
+        brief=_text(fields["brief"], "brief"),
+        claims=_texts(fields["claims"], "claims"),
+        queries=_texts(fields["queries"], "queries"),
+    )
 
 
 def load(path: str | None) -> tuple[NewScope | None, list[NewSection] | None]:

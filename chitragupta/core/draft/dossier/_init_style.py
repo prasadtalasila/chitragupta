@@ -93,8 +93,6 @@ def build_dossier_init(
     prepare: str | None = None,
 ) -> DossierInitPayload:
     path = Path(draft)
-    if prepare is not None:
-        scope, sections = load_prepare(prepare)
     if title is None:
         if topic or scope or sections or style_like or prepare:
             raise UsageRefused("--topic, --prepare and --style-like need --title.")
@@ -107,6 +105,8 @@ def build_dossier_init(
         if figure_conventions:
             written = [*written, *switch_on(path, genre)]
     else:
+        if prepare is not None:
+            scope, sections = load_prepare(prepare)
         written, style, language_set = create(
             path,
             genre,

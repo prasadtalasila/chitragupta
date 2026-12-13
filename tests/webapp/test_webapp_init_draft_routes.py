@@ -87,3 +87,11 @@ def test_figure_conventions_route_refuses_a_draft_with_no_dossier(project, clien
     said = confirm(client, FIGURES, body)
     assert 400 <= said.status_code < 500, said.text
     assert "no recorded genre" in said.text
+
+
+def test_init_draft_route_refuses_a_malformed_language(project, client):
+    body = {"draft": NEW, "genre": "survey", "title": "T", "scope": {"language": "British English"}}
+    answer = confirmed(client, INIT, body)
+    assert 400 <= answer.status_code < 500, answer.text
+    assert "BCP-47" in answer.json()["refusal"]["message"]
+    assert not (project / NEW).exists()

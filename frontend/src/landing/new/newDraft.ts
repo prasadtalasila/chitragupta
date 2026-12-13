@@ -151,6 +151,21 @@ function outlineBlockers(form: NewDraftForm, genre: Genre): string[] {
   return found;
 }
 
+const LANGUAGE_TAG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+
+function scopeBlockers(form: NewDraftForm): string[] {
+  const tag = form.language.trim();
+  return tag && !LANGUAGE_TAG.test(tag) ? ["Language is not a language tag: use a form like en-GB"] : [];
+}
+
+function argumentBlockers(form: NewDraftForm): string[] {
+  const found: string[] = [];
+  lines(form.objections).forEach((line, index) => {
+    if (line.split("|")[0]!.trim() === "") found.push(`Objection ${index + 1} has no text`);
+  });
+  return found;
+}
+
 // The plain-language reasons Next, or Create from that step, is disabled.
 export function blockers(form: NewDraftForm, genre: Genre, step: 1 | 2 | 3 | 4): string[] {
   if (step === 1) {
@@ -159,9 +174,11 @@ export function blockers(form: NewDraftForm, genre: Genre, step: 1 | 2 | 3 | 4):
       ...(form.file.trim() ? [] : ["File is empty: give the draft a path"]),
     ];
   }
-  return step === 4 ? outlineBlockers(form, genre) : [];
+  if (step === 2) return scopeBlockers(form);
+  return step === 3 ? argumentBlockers(form) : outlineBlockers(form, genre);
 }
 
 export function allBlockers(form: NewDraftForm, genre: Genre): string[] {
-  return [...blockers(form, genre, 1), ...(form.advanced ? blockers(form, genre, 4) : [])];
+  const advanced = form.advanced ? [2, 3, 4].flatMap((step) => blockers(form, genre, step as 2 | 3 | 4)) : [];
+  return [...blockers(form, genre, 1), ...advanced];
 }

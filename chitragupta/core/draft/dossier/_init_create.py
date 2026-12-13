@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 from chitragupta.core.draft.citation_gate import is_latex
+from chitragupta.core.draft.latex_escape import escape_latex
 from chitragupta.core.draft.dossier import (
     STEERING_MD,
     STYLE_MD,
@@ -16,7 +17,7 @@ from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._figure_conventions import check_genre, switch_on
 from chitragupta.core.draft.dossier._language import set_language
 from chitragupta.core.draft.dossier._outline_write import NewSection, checked_outline
-from chitragupta.core.draft.dossier._scope_fill import NewScope, fill_scope
+from chitragupta.core.draft.dossier._scope_fill import NewScope, check_scope, fill_scope
 from chitragupta.core.draft.dossier._style import learnt_from, read_doc
 from chitragupta.core.refusals import Conflict, UsageRefused
 
@@ -33,7 +34,9 @@ def style_spec_of(other_draft: str) -> str:
 
 
 def _title_line(draft: Path, title: str) -> str:
-    return f"\\section{{{title}}}\n" if is_latex(draft) else f"# {title}\n"
+    if is_latex(draft):
+        return f"\\section{{{escape_latex(title)}}}\n"
+    return f"# {title}\n"
 
 
 def _missing_dirs(path: Path) -> list[Path]:
@@ -77,6 +80,7 @@ def create(
     for path in (draft, dossier):
         if path.exists():
             raise Conflict(f"{path} already exists; nothing was changed.")
+    check_scope(scope)
     if figure_conventions:
         check_genre(draft, genre)
     spec = style_from if style_like is None else style_spec_of(style_like)
