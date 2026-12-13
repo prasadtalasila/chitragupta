@@ -72,4 +72,5 @@ Validate the shape before drafting:
 chitragupta draft dossier outline content/drafts/<slug>.md --check
 ```
 
-It exits 1 if a section has neither a `brief:` nor a `claim:`.
+It exits 1 if a section declares nothing (no `brief:`, `claim:`, `queries:` or
+`picks:`).

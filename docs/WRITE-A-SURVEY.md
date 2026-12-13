@@ -246,7 +246,7 @@ chitragupta draft retrieve search "digital twin fidelity" --k 15
 ```
 
 Then edit `content/dossiers/dt/survey/outline.md`. It has exactly three
-fields, all optional per section but at least one of the first two
+fields, all optional per section but at least one of the three
 required:
 
 | Field | What goes in it | What the skill does with it |
@@ -323,7 +323,8 @@ Validate the shape before drafting:
 chitragupta draft dossier outline content/drafts/dt/survey.md --check
 ```
 
-It exits 1 if a section has neither a `brief:` nor a `claim:`.
+It exits 1 if a section declares nothing (no `brief:`, `claim:`, `queries:` or
+`picks:`).
 
 ## 🗣 Step 4: ask for the draft
 
