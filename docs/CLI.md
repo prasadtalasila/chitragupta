@@ -1181,9 +1181,9 @@ a gate: it takes no lock and opens the ledger read-only.
 | `sections <draft>` | Heading -> line range, for editing one section instead of the file |
 | `sections <draft> --citekeys` | The `sections.md` table derived from the draft: each heading with the citekeys cited under it |
 | `outline <draft>` | Read and validate `outline.md` (sections are `##`-or-deeper headings). **Exits 1** if there's no `outline.md`, or a section has neither a `brief:` nor a `claim:` |
-| `mark-revision <draft>` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and keep a numbered snapshot of the draft and its figures under `versions/` (skipped when unchanged) |
+| `mark-revision <draft>` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and keep a numbered snapshot of the draft, its figures and its dossier's top-level files under `versions/` (skipped when the draft is unchanged) |
 | `apply-renames <draft>` | Swap every citekey sync recorded as renamed for its replacement, in the draft, `evidence.md`, `sections.md` and `rejected.md`, and log it in `revisions.md`. A renamed key whose new key the draft cites or `evidence.md` heads leaves `rejected.md` instead of being swapped there (its row goes when it named nothing else), and is logged and printed (`dropped` in `--json`): it rejected a duplicate that no longer exists, and swapping it would list a cited paper as rejected. A paper rejected for one query and kept for another, with no rename, is left alone. Refuses, changing nothing for it, a key whose recorded renames form a cycle or whose replacement is not citable (a parsed row sync did not find stale), swaps the rest, and **exits 1** naming each refused key. Writes every file or none: a failed write (a full disk, say) changes nothing and logs nothing. **Exits 1** too, changing nothing, for a draft path that does not exist, a draft with no dossier (run `dossier init` first), or a file that is not UTF-8 text. Names the `review quotation` re-check when a renamed paper's PDF changed |
-| `snapshot <draft> --label TEXT` | Keep the draft and its figures as a named version (`002-sent-to-supervisor`) for `draft diff --against`. Always taken |
+| `snapshot <draft> --label TEXT` | Keep the draft, its figures and its dossier's top-level files as a named version (`002-sent-to-supervisor`) for `draft diff --against` and `rollback`. Always taken |
 | `versions <draft>` | Every snapshot, oldest first: number, date, trigger, label |
 | `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before |
 | `set-language <draft> <language>` | Record the draft's dialect (a BCP-47 tag: `en-GB`, `en-US`, `en-IN`) in `scope.md` for `draft style` |
@@ -1196,8 +1196,9 @@ a gate: it takes no lock and opens the ledger read-only.
 | `prune <draft> --apply` | The same, and removes them by line span, from `evidence.md` only, never `sections.md` or `rejected.md` |
 | `prune <draft> --citekey <key>` | Restrict to one citekey (repeatable). Exits **1** if a named citekey was refused (still cited, unrecorded, `sections.md`-only, or with more than one block) |
 | `list` | Every dossier on this machine |
-| `export [<name> ...]` | Bundle drafts + dossiers to a `.tar.gz` |
+| `export [<name> ...]` | Bundle drafts + dossiers to a `.tar.gz`. A draft's name brings the figures its markers name. Refuses a symlinked file |
 | `restore <archive>` | Unpack a bundle. **Dry run unless `--force`** |
+| `rollback <draft> <version>` | Put the draft, its figures and its dossier's top-level files back as a version holds them, after a `before-rollback-*` snapshot of the present state. **Dry run unless `--force`**; refuses a version with no dossier copy |
 | `style <draft> --check` | Read-only: scan `style.md` for 8-word runs copied from the listed papers, and report each paper's `style-notes` entry as fresh, stale or missing. Prints findings and exits 0 |
 | `pick [<draft>]` | Where a pick can go: `outline.md`'s sections with their pick counts (or, with no outline yet, the sections its skeleton would hold), and the draft files that have no dossier. With `--heading`, `--citekey`, `--passage` and `--digest`, also the line the pick would add. Writes nothing |
 | `pick <draft> --heading H --citekey K --passage N --digest D --apply` | File that passage of `K` (its index and digest as `draft paper` prints them) under section `H` of `outline.md`, appending one line to its `picks:` that names `K`, the page and the passage's text; a repeated pick adds nothing. With no outline yet, a person's first pick writes it from the draft's headings first; an agent's is refused, and an agent's pick always asks the person first. **Exits 2** for a missing option, a digest that is not 8 to 64 hex digits, or a whole page; **1** for an index past the last passage or a paper whose text changed since the digest was read |
@@ -1213,7 +1214,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--json` | `status`, `versions`, `apply-renames`, `sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `discover`, `list` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
 | `--from SPEC` | `style` | The example papers: `collection "<name>"` or a comma-separated citekey list |
 | `--check` | `style` | Scan instead of measure; mutually exclusive with `--from` |
-| `--json` | `init`, `mark-revision`, `snapshot`, `stamp`, `prune`, `set-language`, `restore`, `style` | Print what the command wrote as JSON; it writes the same files either way |
+| `--json` | `init`, `mark-revision`, `snapshot`, `stamp`, `prune`, `set-language`, `restore`, `rollback`, `style` | Print what the command wrote as JSON; it writes the same files either way |
 | `--label TEXT` | `mark-revision` | Optional name for this revision; unlabelled markers are numbered (`revision 1`, ...) |
 | `--label TEXT` | `snapshot` | Required: the milestone's name. Not all digits, unique within the draft, with at least one ASCII letter or digit |
 | `--citekeys` | `sections` | Print the derived `sections.md` table. A citekey cited above the first heading is reported on stderr |
@@ -1224,7 +1225,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--out FILE` | `export` | Archive path (default `drafts-<name>-<date>.tar.gz`) |
 | `--with-rendered` | `export` | Include `content/rendered/` and the non-Markdown review renders (large) |
 | `--json` | `export` | Emit JSON: the archive written, its file count and size ([Structured output](#-structured-output---json)) |
-| `--force` | `restore` | Actually write, overwriting what is there |
+| `--force` | `restore`, `rollback` | Actually write, overwriting what is there |
 | `--heading H`, `--citekey K`, `--passage N`, `--digest D` | `pick` | The outline section, the paper, the passage's index and its digest (at least the first 8 hex digits). All four or none |
 | `--apply` | `pick` | Actually add the pick; needs the draft and all four options |
 | `--json` | `pick` | Emit JSON: the targets, or the pick as filed |
@@ -1239,6 +1240,7 @@ chitragupta draft dossier prune content/drafts/survey.md --apply
 chitragupta draft dossier status --all --json                  # after a sync
 chitragupta draft dossier export digital-twins-for-software-engineers --with-rendered
 chitragupta draft dossier restore drafts-all-2026-08-06.tar.gz --force
+chitragupta draft dossier rollback content/drafts/survey.md "sent to supervisor" --force
 ```
 
 **Exit codes.** `status` on a draft with no dossier prints the `init`
@@ -1303,7 +1305,8 @@ files under `review/` (`--with-rendered` adds `rendered/`), paths
 relative to `content/`. It does **not**
 carry `content/ledger.sqlite` (regenerate with `chitragupta corpus
 sync`) or `papers/bibliography.bib` (your export stays the source of
-truth). Restore refuses the whole archive if any entry is a link or
+truth). Export refuses a symlinked file, naming it, and writes no
+archive. Restore refuses the whole archive if any entry is a link or
 device node, escapes the extraction directory, or sits outside those
 four directories. [MIGRATION.md](MIGRATION.md) covers backups.
 

@@ -240,8 +240,8 @@ its JSON. For example, Gate adds `$ chitragupta draft gate
 content/drafts/…` followed by the gate's files and citations.
 
 - A refusal names the command and gives the core's words.
-- Hand to agent, Take back and Roll back have no CLI command, so their
-  entries read "webapp: …".
+- Hand to agent, Take back and the agent menu's Roll back have no CLI
+  command, so their entries read "webapp: …".
 - A sync or enrich is one entry that grows as the job runs.
 - **Copy** copies every entry and **Clear** empties the console. A
   reload empties it too.

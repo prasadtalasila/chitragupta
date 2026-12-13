@@ -80,9 +80,10 @@ relative to `content/`, so a bundle restores into a project whose
 current directory.
 
 Naming a topic, or nothing, bundles every file under it, figures
-included. Naming one draft bundles that draft's file, its dossier and the
-review reports that carry a review aid's suffix; its `figures/` files and
-its `<stem>.accepted.json` are not matched. How this differs from a
+included. Naming one draft bundles that draft's file, the figures its
+markers name, its dossier and its review reports, `<stem>.accepted.json`
+included. A symlinked file is refused at export, since `restore` refuses
+an archive with a link in it. How this differs from a
 snapshot, and from `mark-revision`, is in [Snapshot, mark-revision and
 export compared](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared).
 

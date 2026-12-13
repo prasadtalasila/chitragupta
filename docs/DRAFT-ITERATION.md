@@ -276,9 +276,9 @@ flag, and [REVIEWER-COPY.md](REVIEWER-COPY.md) shows how each kind of
 edit looks in a redline. The diff is a review copy: never gated,
 submitted or used as a source.
 
-The webapp takes two kinds of snapshot of its own, `webapp-bind-*` and
-`webapp-before-rollback-*`, which `versions` lists like any other; the
-next section says what they are for.
+The webapp takes snapshots of its own, `webapp-bind-*` among them, and
+every rollback takes a `before-rollback-*` one; `versions` lists them
+like any other, and the next section says what they are for.
 
 The report ties each changed section to the `revisions.md` entries that
 explain it, and lists under `## Needs a log entry` any section none
@@ -304,14 +304,14 @@ The menu is on the bound draft's toolbar only, so open that draft first;
 the Agent pane's header names it and links to it.
 
 **At the bind.** Before the agent can write, the server takes a
-`webapp-bind-<date>-<time>-<hex>` snapshot. Unlike `dossier snapshot`,
-it also holds the dossier's top-level files (`evidence.md`,
-`sections.md`, `steering.md`, `scope.md` and the rest; not `versions/`).
+`webapp-bind-<date>-<time>-<hex>` snapshot. Like every snapshot, it
+holds the dossier's top-level files (`evidence.md`, `sections.md`,
+`steering.md`, `scope.md` and the rest; not `versions/`).
 Binding the same draft again in the same conversation reuses it.
 
 **At the rollback.**
 
-1. The present state is saved first, as a `webapp-before-rollback-*`
+1. The present state is saved first, as a `before-rollback-*`
    snapshot with the dossier, so a rollback can itself be undone.
 2. The draft, each figure and each dossier file the bind snapshot holds
    are written back, byte for byte.
@@ -343,9 +343,9 @@ nothing, when:
 | --- | --- | --- |
 | What it does | Copies the draft and its figures into `versions/`, read only | Writes a saved state back over the live draft |
 | Changes the draft | Never | Yes: it is the only thing here that does |
-| Holds the dossier | No (the webapp's own snapshots do) | Restores the dossier's top-level files too |
-| Who runs it | You or a skill, from the command line | You only, by a click in the webapp; no CLI verb, and the agent cannot |
-| Undo | Nothing to undo | The `webapp-before-rollback-*` snapshot it takes first |
+| Holds the dossier | Yes, its top-level files | Restores the dossier's top-level files too |
+| Who runs it | You or a skill, from the command line | You: `draft dossier rollback --force`, which asks you every time an agent runs it, or a confirmed click in the webapp |
+| Undo | Nothing to undo | The `before-rollback-*` snapshot it takes first |
 | Deletes | Nothing | Nothing; files created since the bind are left and listed |
 
 A snapshot is a record you compare against (`draft diff --against`); a
@@ -509,34 +509,61 @@ project**; an export is a **backup outside it**.
 | --- | --- | --- | --- | --- |
 | What it is for | Starts a revision pass: a boundary in `retrieval.md` and a version to compare against | A named milestone you choose | A safety copy before the webapp changes something | A backup you can keep elsewhere and restore from |
 | Who runs it | A reviser skill, once per pass; you can run it too | You | The webapp, on its own | You |
-| When it is taken | Skipped if the draft is unchanged since the latest snapshot | Always | When you hand a draft to the agent (`webapp-bind-*`), before a rollback (`webapp-before-rollback-*`), before a Save over bytes it did not write (`webapp-edit-*`), and before each authored write (`webapp-<row>-*`) | When you run it |
+| When it is taken | Skipped if the draft is unchanged since the latest snapshot | Always | When you hand a draft to the agent (`webapp-bind-*`), before a Save over bytes it did not write (`webapp-edit-*`), and before each authored write (`webapp-<row>-*`) | When you run it |
 | The draft file | Yes | Yes | Yes | Yes |
-| Figure `.tex` and `.txt` | Those a marker in the draft names, at that moment | Same | Same | Every file under `drafts/` when you name no draft or name a topic. Naming one draft matches that draft's file, its dossier and its review reports, so its `figures/` files are not in the bundle |
-| Dossier top-level files (`evidence.md`, `rejected.md`, `math.md`, `scope.md`, `provenance.json`, ...) | No | No | Yes | Yes |
+| Figure `.tex` and `.txt` | Those a marker in the draft names, at that moment | Same | Same | Naming a draft: those its markers name. Naming a topic or nothing: every file under `drafts/` |
+| Dossier top-level files (`evidence.md`, `rejected.md`, `math.md`, `scope.md`, `provenance.json`, ...) | Yes | Yes | Yes | Yes |
 | Dossier subfolders (`versions/`) | No | No | No | Yes: the dossier is walked in full |
-| Review reports | No | No | No | The `.md` and `.json` files. Naming one draft keeps only the reports whose suffix is a review aid, so `<stem>.accepted.json` is left out; `--with-rendered` adds the rest of `review/` and `rendered/` |
+| Review reports, `<stem>.accepted.json` included | No | No | No | The `.md` and `.json` files; `--with-rendered` adds the rest of `review/` and `rendered/` |
 | Other drafts of the topic | No | No | No | Yes, when you name the topic or nothing |
 | Where it lives | The dossier's `versions/`, numbered | The same, with your label | The same | A `.tar.gz` where you put it |
-| What you do with it | `draft diff --against` | `draft diff --against` | `draft diff --against`; the agent's bind snapshot is also what a rollback restores | `dossier restore`, a dry run unless `--force` |
+| What you do with it | `draft diff --against`, or roll back to it | Same | Same | `dossier restore`, a dry run unless `--force` |
 
 What follows from the table:
 
 - **A snapshot does not survive losing the project.** It lives in the
   dossier, inside the project. Export before anything that cannot be
   undone from inside it.
-- **A snapshot is not a restore.** `draft diff` compares against it. Only
-  the agent's bind snapshot has a rollback, and that is a click in the
-  webapp ([Rolling back a webapp session](#-rolling-back-a-webapp-session)).
-- **A command-line snapshot keeps no dossier files**, so restoring one
-  would not bring back `evidence.md` or `rejected.md`. The webapp's
-  snapshots do keep them.
+- **Every snapshot that holds a dossier can be rolled back to**
+  ([Rolling back to any version](#-rolling-back-to-any-version)). A
+  version with no dossier copy, as an older release's `snapshot
+  --label` and `mark-revision` wrote, is refused; `draft diff` still
+  compares against it.
+- **A rollback does not bring back review reports.** A snapshot holds
+  no `review/` file, so `<stem>.accepted.json` and the reports stay as
+  they are; only an export keeps them.
 - **Neither keeps** the ledger, `content/parsed/`, `papers/bibliography.bib`,
   `content/specs/`, `content/acronyms.toml`, `content/seed_topics.toml`,
   `content/verbatim_allowlist.toml`, `content/tldr/`,
   `content/style-notes/` or `config.toml`
   ([MIGRATION.md](MIGRATION.md#what-stays-out-of-the-bundle) lists them).
-- **An export of one draft by name is narrower than one of its topic.**
-  To keep a draft's figures, name its topic or name nothing.
+- **An export refuses a symlink.** A bundle holds only files, and
+  `restore` refuses an archive with a link in it, so `export` names the
+  linked file and writes nothing. Replace the link with the file.
+
+### ⏪ Rolling back to any version
+
+`draft dossier rollback <draft> <version>` puts a draft, the figures it
+names and its dossier's top-level files back as a version holds them.
+The version is a number, a label or a directory name, as `draft diff
+--against` takes it; `dossier versions` lists them.
+
+```bash
+chitragupta draft dossier rollback content/drafts/survey.md "sent to supervisor"          # what it would write
+chitragupta draft dossier rollback content/drafts/survey.md "sent to supervisor" --force  # write it
+```
+
+Without `--force` it is a dry run: it lists every file it would write
+and every file made since that it would leave, and writes nothing. With
+`--force` it first takes a `before-rollback-<date>-<time>-<hex>`
+snapshot of the present state, so the rollback can itself be rolled
+back, then writes the files back byte for byte. It deletes nothing. A
+version that holds no dossier copy is refused.
+
+`--force` overwrites what you wrote, so the terminal policy asks a
+person every time an agent runs it, as for `dossier restore --force`.
+In the webapp it is **Backup › Roll back**, whose confirmation lists
+each file it overwrites.
 
 ## 🚫 What this deliberately does not do
 

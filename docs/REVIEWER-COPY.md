@@ -30,9 +30,12 @@ chitragupta draft dossier snapshot content/drafts/dt-overview/survey.md --label 
 
 This prints
 `Snapshot 001-sent-to-supervisor of content/drafts/dt-overview/survey.md`
-and writes the draft and both forms of each figure it uses
-(`figures/<name>.tex` and `figures/<name>.txt`) to
+and writes the draft, both forms of each figure it uses
+(`figures/<name>.tex` and `figures/<name>.txt`) and the dossier's
+top-level files to
 `content/dossiers/dt-overview/survey/versions/001-sent-to-supervisor/`.
+`draft dossier rollback` can put all of it back
+([Rolling back to any version](DRAFT-ITERATION.md#-rolling-back-to-any-version)).
 
 - **Snapshots are numbered** `001`, `002`, and so on, in the order they
   are taken. A named snapshot is always taken, even when the draft has
