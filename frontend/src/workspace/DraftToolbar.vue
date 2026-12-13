@@ -2,7 +2,6 @@
 import { ChevronDown } from "lucide-vue-next";
 import { computed, defineAsyncComponent, onMounted, onUpdated, ref } from "vue";
 
-import { noticeOf } from "@/agent/problems";
 import type { StepsEntry, StepTask } from "@/api/generated/draft/dossier/status";
 import { loadProblem } from "@/api/problems";
 import { gate } from "@/api/reads";
@@ -20,6 +19,7 @@ import { useGateMarksStore } from "@/stores/gateMarks";
 import { useShellStore } from "@/stores/shell";
 
 import { type Mode, NEEDS_WIDTH } from "./modes";
+import { useHand } from "./useHand";
 
 // Loaded on first open, to keep it out of the initial JS (the 150 KB budget).
 const RollbackDialog = defineAsyncComponent(() => import("@/shell/RollbackDialog.vue"));
@@ -29,13 +29,13 @@ const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRi
 const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
 const agent = useAgentStore();
+const { hand: handed, problem } = useHand(() => props.draft);
 const gates = useGateMarksStore();
 const shell = useShellStore();
 const layout = useLayoutStore();
 const bar = ref<HTMLElement | null>(null);
 const menuButton = ref<InstanceType<typeof Button> | null>(null);
 const busy = ref<"gate" | "stamp" | null>(null);
-const problem = ref("");
 const refused = ref("");
 const menuOpen = ref(false);
 const moving = ref(false);
@@ -114,8 +114,7 @@ async function stamp(): Promise<void> {
 
 async function hand(): Promise<void> {
   moving.value = false;
-  const refused = await agent.claim(props.draft);
-  problem.value = refused ? noticeOf(refused) : "";
+  await handed();
 }
 
 function handOrAsk(): void {

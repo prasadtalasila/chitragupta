@@ -117,7 +117,15 @@ export const CATALOGUE: readonly Step[] = [
   step("prune", "dossier", "Prune", "runs", ["POST /api/draft/dossier/prune/apply"]),
   step("style-sample", "dossier", "Style sample", "runs", ["GET /api/draft/dossier/style", "POST /api/draft/dossier/style/from"]),
   step("steering", "dossier", "Steering", "document", [], { file: "steering.md" }),
+  step("figure-conventions", "dossier", "Figure conventions", "runs", ["POST /api/draft/dossier/figure-conventions"]),
 ];
+
+const PREP_MARKS = ["scope", "outline", "evidence"];
+
+// The prep marks whose stage the steps payload says is done.
+export function doneMarks(entry: StepsEntry | null): Set<string> {
+  return new Set(PREP_MARKS.filter((id) => entry?.stages.find((stage) => stage.id === id)?.state === "done"));
+}
 
 export const RUN_LABELS: Readonly<Partial<Record<Run, string>>> = {
   "GET /api/review/verbatim/scan": "Scan",

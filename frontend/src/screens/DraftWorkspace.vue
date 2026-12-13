@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import { getDraftText } from "@/api/draftText";
 import { useShortcuts } from "@/composables/useShortcuts";
 import { useDraftKey } from "@/composables/useDraftKey";
 import { focusOf } from "@/document/focus";
@@ -17,8 +18,10 @@ import { useRenderedStore } from "@/stores/rendered";
 import { useStepsStore } from "@/stores/steps";
 import { tokensKey, useTokensStore } from "@/stores/tokens";
 import { menuTotal } from "@/tokens/format";
-import { type Group, stepOf } from "@/workspace/catalogue";
+import { doneMarks, type Group, stepOf } from "@/workspace/catalogue";
 import { LAST_DRAFT_KEY, type Mode, modeOf, OLD_STEPS } from "@/workspace/modes";
+import PrepStrip from "@/workspace/PrepStrip.vue";
+import { titleOnly } from "@/workspace/prep";
 import StepIcons from "@/workspace/StepIcons.vue";
 import StepPalette from "@/workspace/StepPalette.vue";
 import StepsSide from "@/workspace/StepsSide.vue";
@@ -50,12 +53,25 @@ const mode = computed(() => modeOf(route.query.mode));
 const focus = computed(() => focusOf(route.query));
 const gatesRun = computed(() => agent.items.filter((item) => item.kind === "gate" && item.gate.draft === draft.value).length);
 const ticks = useTicks(draft);
+const text = ref<string | null>(null);
+const bare = computed(() => text.value !== null && titleOnly(text.value));
+const marks = computed(() => doneMarks(entry.value));
+const handed = computed(() => agent.session?.binding != null);
 const staleRender = computed(() => rendered.drafts[draft.value]?.files?.stale ?? false);
 const tokensShown = computed(() => step.value.id === "tokens" || ticks.ticked.value.includes("tokens"));
 const asides = computed(() => ({ tokens: menuTotal(tokens.answers[tokensKey("session", draft.value)]?.payload) }));
 const side = computed(() => ({ load: load.value, entry: entry.value, ticked: ticks.ticked.value, current: step.value.id, staleRender: staleRender.value, asides: asides.value }));
 
+async function loadText(found: string): Promise<void> {
+  try {
+    text.value = (await getDraftText(found)).text;
+  } catch {
+    text.value = null;
+  }
+}
+
 function refresh(found: string): void {
+  void loadText(found);
   void steps.refresh(found);
   void rendered.refresh(found);
   if (tokensShown.value) void tokens.refresh("session", found);
@@ -74,6 +90,7 @@ watch(
   { immediate: true },
 );
 watch(draft, (found) => {
+  text.value = null;
   refresh(found);
   writeItem(storageOf(window, "localStorage"), LAST_DRAFT_KEY, found);
 });
@@ -148,6 +165,7 @@ useShortcuts((action) => {
     <template #flex>
       <PaneSection pane="step" :title="step.id === 'content' ? title : `${step.label} · ${title}`" lead>
         <template #start><UsageBack /></template>
+        <PrepStrip v-if="draft" :draft="draft" :marks="marks" :title-only="bare" :bound="handed" @select="select" />
         <StepView v-if="draft" :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" :focus="focus" @mode="choose" @changed="refresh(draft)" />
         <p v-else role="status" class="text-sm">Loading the draft…</p>
       </PaneSection>
