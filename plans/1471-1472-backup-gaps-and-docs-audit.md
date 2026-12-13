@@ -1,7 +1,7 @@
 # #1471 backup gaps and #1472 docs audit
 
-Status: **a plan.** Two issues, one branch, one PR (owner's call,
-2026-12-13). The #1471 commits come first, then the #1472 audit.
+Status: **built in PR #1473, 9.15.0.** Two issues, one branch, one PR
+(owner's call, 2026-12-13). The #1471 commits come first, then the #1472 audit.
 
 **Written for** the builder of both issues. **Assumed:** the code at
 9.14.0 on `main`. **Not covered here:** the carry feature (#1470), which

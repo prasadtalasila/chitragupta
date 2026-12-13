@@ -1,5 +1,10 @@
 # #1471 + #1472 Implementation Plan
 
+Status: **done in PR #1473, 9.15.0.** Changed on the way: issue item 2
+was not a bug; the rollback payload names the version `snapshot`; row
+112 is human-only without `_DD`; the review added a dossier-aware
+`mark-revision` skip and a non-UTF-8 export fix.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use
 > superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps

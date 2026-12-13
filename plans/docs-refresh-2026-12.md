@@ -1,6 +1,7 @@
 # Docs refresh: features shipped since 6.155.0
 
-Status: **a plan.** Issue #1472, on the branch that also closes #1471.
+Status: **done in PR #1473, 9.15.0.** Issue #1472, on the branch that
+also closes #1471.
 
 **Written for** whoever next audits the docs, and the reviewer of this
 branch. **Assumed:** the code at 9.15.0, and the ground rules of
