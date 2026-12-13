@@ -150,3 +150,17 @@ def test_prepare_is_not_read_when_title_is_missing(target, tmp_path, monkeypatch
     )
     assert code == 2
     assert "need --title" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("language", ["British English", ""])
+def test_prepare_bad_language_is_a_clean_error_and_writes_nothing(
+    target, tmp_path, capsys, language
+):
+    spec = prepare_file(tmp_path, {"scope": {"language": language}})
+    code = dossier_cli.main(
+        ["init", str(target), "--genre", "survey", "--title", "T", "--prepare", spec]
+    )
+    assert code != 0
+    assert "BCP-47" in capsys.readouterr().err
+    assert not target.parent.exists()
+    assert not dossier_dir(target).exists()

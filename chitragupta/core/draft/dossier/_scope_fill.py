@@ -6,7 +6,6 @@ from typing import TypedDict
 
 from chitragupta.core.draft.dossier import SCOPE_MD, DossierError, dossier_dir
 from chitragupta.core.draft.dossier._language import check_language
-from chitragupta.core.refusals import Refusal
 
 _ARROW = " -> "
 
@@ -70,7 +69,7 @@ def check_scope(scope: NewScope) -> None:
         try:
             check_language(scope["language"])
         except ValueError as exc:
-            raise Refusal(str(exc)) from exc
+            raise DossierError(str(exc)) from exc
 
 
 def fill_scope(draft: Path, scope: NewScope) -> None:
