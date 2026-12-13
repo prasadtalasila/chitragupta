@@ -24,6 +24,13 @@ own, which **Versions** lists beside yours: one when you hand a draft to
 the agent, one before a rollback, and one before a Save over a file
 someone else changed.
 
+Snapshots, Mark revision and Export are three different things: the
+first two are points inside the project that Redline compares against,
+and Export is a backup you keep elsewhere. The terminal twin's table
+([Snapshot, mark-revision and export
+compared](../DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared))
+says exactly what each one keeps.
+
 ## 📸 Take a snapshot
 
 **Backup › Snapshot** asks for a **Label**: the milestone's name,

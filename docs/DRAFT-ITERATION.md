@@ -499,6 +499,45 @@ verify anything until `sync` has run.
 [MIGRATION.md](MIGRATION.md) has the commands, what a bundle holds, how
 restore protects you, and how to move a project.
 
+### 🔀 Snapshot, mark-revision and export compared
+
+Three commands keep a copy of a draft, and they are for different jobs.
+A snapshot and `mark-revision` are **undo and compare points inside the
+project**; an export is a **backup outside it**.
+
+| | `dossier mark-revision` | `dossier snapshot --label` | The webapp's own snapshots | `dossier export` |
+| --- | --- | --- | --- | --- |
+| What it is for | Starts a revision pass: a boundary in `retrieval.md` and a version to compare against | A named milestone you choose | A safety copy before the webapp changes something | A backup you can keep elsewhere and restore from |
+| Who runs it | A reviser skill, once per pass; you can run it too | You | The webapp, on its own | You |
+| When it is taken | Skipped if the draft is unchanged since the latest snapshot | Always | When you hand a draft to the agent (`webapp-bind-*`), before a rollback (`webapp-before-rollback-*`), before a Save over bytes it did not write (`webapp-edit-*`), and before each authored write (`webapp-<row>-*`) | When you run it |
+| The draft file | Yes | Yes | Yes | Yes |
+| Figure `.tex` and `.txt` | Those a marker in the draft names, at that moment | Same | Same | Every file under `drafts/` when you name no draft or name a topic. Naming one draft matches that draft's file, its dossier and its review reports, so its `figures/` files are not in the bundle |
+| Dossier top-level files (`evidence.md`, `rejected.md`, `math.md`, `scope.md`, `provenance.json`, ...) | No | No | Yes | Yes |
+| Dossier subfolders (`versions/`) | No | No | No | Yes: the dossier is walked in full |
+| Review reports | No | No | No | The `.md` and `.json` files. Naming one draft keeps only the reports whose suffix is a review aid, so `<stem>.accepted.json` is left out; `--with-rendered` adds the rest of `review/` and `rendered/` |
+| Other drafts of the topic | No | No | No | Yes, when you name the topic or nothing |
+| Where it lives | The dossier's `versions/`, numbered | The same, with your label | The same | A `.tar.gz` where you put it |
+| What you do with it | `draft diff --against` | `draft diff --against` | `draft diff --against`; the agent's bind snapshot is also what a rollback restores | `dossier restore`, a dry run unless `--force` |
+
+What follows from the table:
+
+- **A snapshot does not survive losing the project.** It lives in the
+  dossier, inside the project. Export before anything that cannot be
+  undone from inside it.
+- **A snapshot is not a restore.** `draft diff` compares against it. Only
+  the agent's bind snapshot has a rollback, and that is a click in the
+  webapp ([Rolling back a webapp session](#-rolling-back-a-webapp-session)).
+- **A command-line snapshot keeps no dossier files**, so restoring one
+  would not bring back `evidence.md` or `rejected.md`. The webapp's
+  snapshots do keep them.
+- **Neither keeps** the ledger, `content/parsed/`, `papers/bibliography.bib`,
+  `content/specs/`, `content/acronyms.toml`, `content/seed_topics.toml`,
+  `content/verbatim_allowlist.toml`, `content/tldr/`,
+  `content/style-notes/` or `config.toml`
+  ([MIGRATION.md](MIGRATION.md#what-stays-out-of-the-bundle) lists them).
+- **An export of one draft by name is narrower than one of its topic.**
+  To keep a draft's figures, name its topic or name nothing.
+
 ## 🚫 What this deliberately does not do
 
 **It is not a gate and it takes no lock.** Nothing in
