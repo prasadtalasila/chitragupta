@@ -1281,7 +1281,8 @@ value, so `unconsidered` is a count here and a list of citekeys in the
 text.
 
 The writes print, between the envelope and `notes`: `init` `dossier`,
-`created`, `fingerprinted`, `ledger`, `style` and `language_set`;
+`created`, `fingerprinted`, `ledger`, `style`, `language_set`,
+`draft_created` and `figure_conventions`;
 `mark-revision` `path` (the `retrieval.md` it appended to) and `label`;
 `snapshot` `draft`,
 `snapshot`, `number` and `label`; `stamp` `draft` and `digest`; `prune`

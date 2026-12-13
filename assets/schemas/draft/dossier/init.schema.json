@@ -49,6 +49,19 @@
         }
       ]
     },
+    "draft_created": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "figure_conventions": {
+      "type": "boolean"
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -66,6 +79,8 @@
     "ledger",
     "style",
     "language_set",
+    "draft_created",
+    "figure_conventions",
     "notes"
   ],
   "additionalProperties": false
