@@ -1,9 +1,8 @@
-import { ref } from "vue";
+import { getCurrentInstance, ref } from "vue";
 
 import { noticeOf } from "@/agent/problems";
 import { getDossierFile } from "@/api/dossierFile";
 import { getDraftText } from "@/api/draftText";
-import { useFillPrompt } from "@/composables/useFillPrompt";
 import { useAgentStore } from "@/stores/agent";
 
 import { genreOf, handRequest, titleOnly, topicOf } from "./prep";
@@ -15,7 +14,7 @@ async function fileText(draft: string, name: string): Promise<string> {
 // A title-only draft is handed over with its request already in the prompt box; nothing is sent.
 export function useHand(draft: () => string) {
   const agent = useAgentStore();
-  const fill = useFillPrompt();
+  const app = getCurrentInstance()!.appContext.app;
   const problem = ref("");
 
   async function request(found: string): Promise<string | null> {
@@ -35,7 +34,10 @@ export function useHand(draft: () => string) {
     problem.value = refused ? noticeOf(refused) : "";
     if (refused) return;
     const block = await request(found);
-    if (block) await fill(block, "Request added to the prompt");
+    if (!block) return;
+    // Loaded on first use: it reaches the shell's screens, which the draft page's first paint does not need.
+    const { useFillPrompt } = await import("@/composables/useFillPrompt");
+    await app.runWithContext(() => useFillPrompt())(block, "Request added to the prompt");
   }
 
   return { hand, problem };

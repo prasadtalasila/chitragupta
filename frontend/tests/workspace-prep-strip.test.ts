@@ -42,7 +42,6 @@ async function strip(props: { marks?: string[]; titleOnly?: boolean; bound?: boo
   return { selected, agent, ...mounted };
 }
 
-
 beforeEach(() => {
   stubResizeObserver();
   withToken();
@@ -156,5 +155,20 @@ describe("the prep strip on the draft page", () => {
     unmountAll();
     await stepsAt(observer, 1440, { text: "offline" });
     expect(document.querySelector("[data-prep-strip]")).toBeNull();
+  });
+
+  it("ignores the text of a draft the page has left", async () => {
+    const { router, fetcher } = await stepsAt(observer);
+    const answered = fetcher.getMockImplementation()!;
+    let release: (value: unknown) => void = () => undefined;
+    fetcher.mockImplementationOnce(() => new Promise((done) => (release = done)));
+    await router.push("/drafts/dt-overview/other");
+    await landed();
+    fetcher.mockImplementation(answered);
+    await router.push("/drafts/dt-overview/survey");
+    await landed();
+    release({ ok: true, status: 200, json: () => Promise.resolve({ draft: SURVEY, text: "# Other\n\nProse.\n", expect: "e".repeat(64) }) });
+    await landed();
+    expect(document.querySelector("[data-prep-strip]")).not.toBeNull();
   });
 });

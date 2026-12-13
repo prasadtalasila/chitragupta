@@ -64,7 +64,8 @@ const side = computed(() => ({ load: load.value, entry: entry.value, ticked: tic
 
 async function loadText(found: string): Promise<void> {
   try {
-    text.value = (await getDraftText(found)).text;
+    const loaded = (await getDraftText(found)).text;
+    if (found === draft.value) text.value = loaded;
   } catch {
     text.value = null;
   }
