@@ -25,7 +25,8 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._draft_fingerprint import Staleness, staleness
 from chitragupta.core.draft.dossier._drift import DriftEntry, drift, drift_all
-from chitragupta.core.draft.dossier._outline import OutlineDrift, declared_vs_actual, parse
+from chitragupta.core.draft.dossier._outline import parse
+from chitragupta.core.draft.dossier._outline_drift import OutlineDrift, declared_vs_actual
 from chitragupta.core.draft.dossier._picks import PicksReport, picks_entry
 from chitragupta.core.draft.dossier._retrieval import RevisionCost, retrieval_cost_by_revision
 from chitragupta.core.draft.dossier._sections import Section, sections

@@ -55,6 +55,47 @@ def _undo(draft: Path, dossier: Path, made: list[Path]) -> None:
             folder.rmdir()
 
 
+def _validated(
+    draft: Path,
+    title: str,
+    style_from: str | None,
+    style_like: str | None,
+    scope: NewScope,
+    sections: list[NewSection],
+) -> tuple[str, str | None, str | None]:
+    title = " ".join(title.split())
+    if not title:
+        raise UsageRefused("--title needs a non-empty title.")
+    if style_from is not None and style_like is not None:
+        raise UsageRefused("--style-from and --style-like name the same thing; give one.")
+    for path in (draft, dossier_dir(draft)):
+        if path.exists():
+            raise Conflict(f"{path} already exists; nothing was changed.")
+    check_scope(scope)
+    spec = style_from if style_like is None else style_spec_of(style_like)
+    if spec is not None:
+        learnt_from(spec)
+    return title, spec, checked_outline(sections) if sections else None
+
+
+def _note_topic(dossier: Path, topic: str) -> None:
+    steering = dossier / STEERING_MD
+    entry = f"- Topic: {' '.join(topic.split())} ({date.today().isoformat()})\n"
+    steering.write_text(steering.read_text(encoding="utf-8") + entry, encoding="utf-8")
+
+
+def _write_skeleton(
+    draft: Path, genre: str, outline: bool, spec: str | None
+) -> tuple[list[Path], str | None, str | None]:
+    if spec is None:
+        return init(draft, genre, outline), None, None
+    # Deferred: _init_style imports this module.
+    # pylint: disable-next=import-outside-toplevel
+    from chitragupta.core.draft.dossier._init_style import init_styled
+
+    return init_styled(draft, genre, outline, spec)
+
+
 def create(
     draft: Path,
     genre: str,
@@ -69,37 +110,20 @@ def create(
     sections: list[NewSection] | None = None,
 ) -> tuple[list[Path], str | None, str | None]:
     """The files written, the style source text and the dialect filled in."""
-    title = " ".join(title.split())
-    if not title:
-        raise UsageRefused("--title needs a non-empty title.")
-    if style_from is not None and style_like is not None:
-        raise UsageRefused("--style-from and --style-like name the same thing; give one.")
-    sections = sections or []
     scope = scope or NewScope()
     dossier = dossier_dir(draft)
-    for path in (draft, dossier):
-        if path.exists():
-            raise Conflict(f"{path} already exists; nothing was changed.")
-    check_scope(scope)
+    title, spec, outline_body = _validated(
+        draft, title, style_from, style_like, scope, sections or []
+    )
     if figure_conventions:
         check_genre(draft, genre)
-    spec = style_from if style_like is None else style_spec_of(style_like)
-    if spec is not None:
-        learnt_from(spec)
-    outline_body = checked_outline(sections) if sections else None
     made = [*_missing_dirs(draft.parent), *_missing_dirs(dossier.parent)]
     try:
         draft.parent.mkdir(parents=True, exist_ok=True)
         draft.write_text(_title_line(draft, title), encoding="utf-8")
-        outline = outline or outline_body is not None
-        if spec is None:
-            written, source, dialect = init(draft, genre, outline), None, None
-        else:
-            # Deferred: _init_style imports this module.
-            # pylint: disable-next=import-outside-toplevel
-            from chitragupta.core.draft.dossier._init_style import init_styled
-
-            written, source, dialect = init_styled(draft, genre, outline, spec)
+        written, source, dialect = _write_skeleton(
+            draft, genre, outline or outline_body is not None, spec
+        )
         written.insert(0, draft)
         fill_scope(draft, scope)
         if outline_body is not None:
@@ -110,9 +134,7 @@ def create(
         if figure_conventions:
             written.extend(switch_on(draft, genre))
         if topic.strip():
-            steering = dossier / STEERING_MD
-            entry = f"- Topic: {' '.join(topic.split())} ({date.today().isoformat()})\n"
-            steering.write_text(steering.read_text(encoding="utf-8") + entry, encoding="utf-8")
+            _note_topic(dossier, topic)
     except BaseException:
         _undo(draft, dossier, made)
         raise
