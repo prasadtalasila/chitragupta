@@ -89,16 +89,15 @@ def _restore(held: dict[Path, Path]) -> None:
 
 
 def _live(draft: Path) -> set[Path]:
-    """What a snapshot taken now would hold, by live path."""
-    files = {
-        draft,
-        *(figure for _, figure in figure_files(draft, _as_read_text(draft.read_bytes()))),
-    }
-    folder = dossier_dir(draft)
-    if folder.is_dir():
-        files.update(
-            child for child in folder.iterdir() if child.is_file() and not child.is_symlink()
-        )
+    """What a snapshot taken now would hold, by live path. The dossier
+    folder exists: it holds `versions/`, where the rolled-back-to version is."""
+    text = _as_read_text(draft.read_bytes())
+    files = {draft, *(figure for _, figure in figure_files(draft, text))}
+    files.update(
+        child
+        for child in dossier_dir(draft).iterdir()
+        if child.is_file() and not child.is_symlink()
+    )
     return files
 
 

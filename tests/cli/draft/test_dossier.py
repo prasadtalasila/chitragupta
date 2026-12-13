@@ -3,6 +3,7 @@ import tarfile
 import pytest
 
 from chitragupta.cli.draft import dossier as dossier_cli
+from chitragupta.cli.draft._dossier_archive import render_rollback
 from chitragupta.cli.draft._dossier_status import render_status
 from chitragupta.core import config
 from chitragupta.core.draft import acronyms, dossier
@@ -167,6 +168,22 @@ class TestCli:
         capsys.readouterr()
         assert dossier_cli.main(["rollback", str(draft), plain.label]) == 1
         assert "holds no dossier" in capsys.readouterr().err
+
+    def test_rollback_text_shortens_a_long_list_and_names_what_it_left(self):
+        payload = {
+            "draft": "content/drafts/s.md",
+            "snapshot": "003-sent",
+            "performed": True,
+            "restore": [f"content/f{n:02d}.md" for n in range(12)],
+            "left": ["content/drafts/figures/new.tex"],
+            "saved_as": "004-before-rollback-x",
+        }
+        text = render_rollback(payload)
+        assert "    content/f09.md\n    ... and 2 more\n" in text
+        assert (
+            "  1 file(s) made since, left as they are\n    content/drafts/figures/new.tex\n" in text
+        )
+        assert text.endswith("  The state before it is kept as 004-before-rollback-x.\n")
 
     def test_export_with_nothing_to_export_exits_nonzero(self, isolated_config, capsys):
         assert dossier_cli.main(["export"]) == 1
