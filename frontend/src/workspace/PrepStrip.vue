@@ -4,12 +4,13 @@ import { computed } from "vue";
 import { Button } from "@/components/ui/button";
 import { useAgentStore } from "@/stores/agent";
 
+import HandMoveDialog from "./HandMoveDialog.vue";
 import { useHand } from "./useHand";
 
 const props = defineProps<{ draft: string; marks: Set<string>; titleOnly: boolean; bound: boolean }>();
 const emit = defineEmits<{ select: [step: string] }>();
 const agent = useAgentStore();
-const { hand, problem } = useHand(() => props.draft);
+const { hand, handOrAsk, moving, bound, problem } = useHand(() => props.draft);
 
 const STEPS = [
   { id: "scope", label: "Scope", mark: "scope", step: "scope" },
@@ -30,9 +31,10 @@ const shown = computed(() => props.titleOnly && !props.bound);
         <span class="sr-only">{{ marks.has(each.mark) ? ", done" : ", not done" }}</span>
       </li>
       <li data-prep-step="hand" data-done="false" class="flex items-center gap-1">
-        <Button data-prep-hand size="sm" :disabled="!agent.session || agent.choosing" @click="hand">Hand to agent</Button>
+        <Button data-prep-hand size="sm" :disabled="!agent.session || agent.choosing" @click="handOrAsk">Hand to agent</Button>
       </li>
     </ol>
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
+    <HandMoveDialog v-model:open="moving" :draft="draft" :bound="bound" @confirm="hand" />
   </nav>
 </template>

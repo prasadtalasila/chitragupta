@@ -116,7 +116,8 @@ Press **Hand to agent**, on the strip or on the draft's toolbar. That
 binds the agent to the file: it may write it, and nothing else. On a
 draft that still has only its title, the prompt box is also filled with
 the request, naming the genre, the file, the skill and the topic.
-Nothing is sent yet.
+Nothing is sent yet. If the agent is writing another draft, a dialog
+asks first and moves the grant only when you confirm.
 
 Read the request, add the venue, the length and any source that must be
 in it, and send it with `Ctrl+Enter`. The genre skill runs in the Agent

@@ -1,4 +1,5 @@
 import ast
+import json
 import re
 from collections.abc import Iterable, Mapping
 from pathlib import Path
@@ -80,6 +81,16 @@ def unaccounted_rows(
     return problems
 
 
+WRITE_VIEWS = (
+    Path(__file__).resolve().parents[2] / "assets" / "schemas" / "webapp" / "write-views.json"
+)
+
+
+def _route_fields(verb: str) -> set[str]:
+    views = json.loads(WRITE_VIEWS.read_text("utf-8"))
+    return {name for view in views if view["leaf"] == verb for name in view["fields"]}
+
+
 def _routed_tier_4(row: Row | None, routed) -> bool:
     return row is not None and row.tier == 4 and row.number in routed
 
@@ -97,6 +108,9 @@ def _entry_problems(number: int, entry: NoRoute, found: Mapping[int, Row], route
         problems.append(f"row {number} is POSTPONED with no issue (`#N`)")
     if entry.kind == "FIELD" and not _routed_tier_4(found.get(entry.shows or 0), routed):
         problems.append(f"row {number} is a field of row {entry.shows}, not a routed tier-4 row")
+    target = found.get(entry.shows or 0)
+    if entry.kind == "FIELD" and target and entry.reason not in _route_fields(target.verb):
+        problems.append(f"row {number} names {entry.reason}, which row {entry.shows}'s route lacks")
     if entry.kind == "PREVIEW":
         shown = found.get(entry.shows or 0)
         if row.tier != 1 or shown is None or shown.tier != 4 or shown.number not in routed:

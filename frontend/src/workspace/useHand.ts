@@ -1,4 +1,4 @@
-import { getCurrentInstance, ref } from "vue";
+import { computed, getCurrentInstance, ref } from "vue";
 
 import { noticeOf } from "@/agent/problems";
 import { getDossierFile } from "@/api/dossierFile";
@@ -16,6 +16,8 @@ export function useHand(draft: () => string) {
   const agent = useAgentStore();
   const app = getCurrentInstance()!.appContext.app;
   const problem = ref("");
+  const moving = ref(false);
+  const bound = computed(() => agent.session?.binding?.draft ?? null);
 
   async function request(found: string): Promise<string | null> {
     try {
@@ -29,6 +31,7 @@ export function useHand(draft: () => string) {
   }
 
   async function hand(): Promise<void> {
+    moving.value = false;
     const found = draft();
     const refused = await agent.claim(found);
     problem.value = refused ? noticeOf(refused) : "";
@@ -40,5 +43,10 @@ export function useHand(draft: () => string) {
     await app.runWithContext(() => useFillPrompt())(block, "Request added to the prompt");
   }
 
-  return { hand, problem };
+  function handOrAsk(): void {
+    if (bound.value) moving.value = true;
+    else void hand();
+  }
+
+  return { hand, handOrAsk, moving, bound, problem };
 }

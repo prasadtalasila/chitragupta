@@ -85,6 +85,28 @@ describe("the prep strip", () => {
     const { agent } = await strip();
     (document.querySelector("[data-prep-hand]") as HTMLElement).click();
     await settle();
+    expect(document.querySelector("[data-move-grant]")).toBeNull();
+    expect(fetcher.mock.calls.some(([path]) => path === "/api/agent/scope")).toBe(true);
+    expect(agent.draftText).toBe(`Start a Survey in ${DRAFT} with the survey-writer skill. Topic: battery twins.`);
+  });
+
+  it("asks first when the agent writes another draft, and claims only once confirmed", async () => {
+    const fetcher = serve({ "scope.md": SCOPE, "steering.md": STEERING });
+    const { agent } = await strip();
+    agent.$patch({ session: { ...SESSION, binding: binding("content/drafts/other.md") } });
+    await settle();
+    (document.querySelector("[data-prep-hand]") as HTMLElement).click();
+    await settle();
+    expect(document.querySelector("[data-move-grant]")).not.toBeNull();
+    expect(fetcher.mock.calls.some(([path]) => path === "/api/agent/scope")).toBe(false);
+    (document.querySelector("[data-move-grant]")?.previousElementSibling as HTMLElement).click();
+    await settle();
+    expect(document.querySelector("[data-move-grant]")).toBeNull();
+    expect(fetcher.mock.calls.some(([path]) => path === "/api/agent/scope")).toBe(false);
+    (document.querySelector("[data-prep-hand]") as HTMLElement).click();
+    await settle();
+    (document.querySelector("[data-move-grant]") as HTMLElement).click();
+    await settle();
     expect(fetcher.mock.calls.some(([path]) => path === "/api/agent/scope")).toBe(true);
     expect(agent.draftText).toBe(`Start a Survey in ${DRAFT} with the survey-writer skill. Topic: battery twins.`);
   });

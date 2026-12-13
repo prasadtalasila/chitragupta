@@ -76,6 +76,7 @@ def test_an_exclusion_for_a_routed_row_is_stale():
         ({**NO_ROUTE, 21: NoRoute("PREVIEW", "x", shows=20)}, "row 21 shows row 20"),
         ({**NO_ROUTE, 112: NoRoute("FIELD", "x", shows=10)}, "row 112 is a field of row 10"),
         ({**NO_ROUTE, 112: NoRoute("FIELD", "x")}, "row 112 is a field of row None"),
+        ({**NO_ROUTE, 112: NoRoute("FIELD", "nope", shows=111)}, "row 112 names nope"),
         ({**NO_ROUTE, 21: NoRoute("FROB", "x")}, "row 21 has the unknown kind FROB"),
         ({**NO_ROUTE, 999: NoRoute("POSTPONED", "x", "#1")}, "row 999 is not in rows.py"),
     ],
