@@ -10,6 +10,8 @@ from chitragupta.core.draft.dossier._retrieval import DossierMarkRevisionPayload
 
 
 def init_lines(payload: DossierInitPayload) -> Iterator[Line]:
+    if payload["draft_created"]:
+        yield out(f"Created {payload['draft_created']}.\n")
     if not payload["created"] and not payload["style"]:
         yield out(f"Dossier already complete: {payload['dossier']}\n")
         return

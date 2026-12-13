@@ -13,6 +13,8 @@ RUN_DIRECTORY = {"doctor": "root"}
 
 READ_FROM_STDIN = {"draft tldr write": "summary", "draft style-notes write": "note"}
 
+READ_FROM_A_FILE = {"draft dossier init": {"scope", "sections"}}
+
 PARSED_BY_HAND = frozenset({"draft gate"})
 
 
@@ -87,6 +89,7 @@ def test_every_builder_parameter_is_an_argument_and_every_argument_a_parameter(v
         parameters = set(inspect.signature(build.__wrapped__).parameters)
         unaccounted = parameters - NOT_ARGUMENTS - {RUN_DIRECTORY.get(verb)}
         unaccounted -= {READ_FROM_STDIN.get(verb)}
+        unaccounted -= READ_FROM_A_FILE.get(verb, set())
         assert unaccounted <= declared, build.__name__
         taken |= parameters
     assert declared <= taken

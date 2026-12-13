@@ -12,6 +12,7 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._figure_conventions import check_genre, switch_on
+from chitragupta.core.draft.dossier._init_prepare import load as load_prepare
 from chitragupta.core.draft.dossier._init_create import NewScope, NewSection, create
 from chitragupta.core.draft.dossier._language import set_language
 from chitragupta.core.draft.dossier._style import learnt_from, read_doc, remeasure
@@ -69,6 +70,10 @@ INIT = Invocation(
     Flag("outline", "--outline"),
     Option("style_from", "--style-from"),
     Flag("figure_conventions", "--figure-conventions"),
+    Option("style_like", "--style-like"),
+    Option("title", "--title"),
+    Option("topic", "--topic", default=""),
+    Option("prepare", "--prepare"),
 )
 
 
@@ -85,10 +90,13 @@ def build_dossier_init(
     scope: NewScope | None = None,
     sections: list[NewSection] | None = None,
     style_like: str | None = None,
+    prepare: str | None = None,
 ) -> DossierInitPayload:
     path = Path(draft)
+    if prepare is not None:
+        scope, sections = load_prepare(prepare)
     if title is None:
-        if topic or scope or sections or style_like:
+        if topic or scope or sections or style_like or prepare:
             raise UsageRefused("--topic, --prepare and --style-like need --title.")
         if figure_conventions:
             check_genre(path, genre)

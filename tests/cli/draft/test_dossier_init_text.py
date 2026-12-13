@@ -9,6 +9,7 @@ def payload(**fields):
         "ledger": "l",
         "style": None,
         "language_set": None,
+        "draft_created": None,
     }
     return {**base, **fields}
 
@@ -32,3 +33,8 @@ def test_an_existing_style_md_is_reported_as_kept():
 
 def test_nothing_new_is_a_complete_dossier():
     assert render_init(payload()).startswith("Dossier already complete")
+
+
+def test_create_mode_says_what_it_created_first():
+    text = render_init(payload(created=["survey.md"], draft_created="content/drafts/x/survey.md"))
+    assert text.startswith("Created content/drafts/x/survey.md.\nDossier: ")

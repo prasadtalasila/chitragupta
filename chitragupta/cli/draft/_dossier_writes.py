@@ -44,7 +44,7 @@ from chitragupta.core.draft.dossier._renames import (
 from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
 from chitragupta.core.draft.dossier._skeleton import build_dossier_skeleton
 from chitragupta.core.draft.dossier._style import build_dossier_style
-from chitragupta.core.refusals import Conflict, NotFound, Refusal
+from chitragupta.core.refusals import Conflict, NotFound, Refusal, UsageRefused
 
 BUILDS = {  # pylint: disable=invalid-name
     "init": build_dossier_init,
@@ -88,14 +88,23 @@ LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
     "skeleton": skeleton_lines,
 }
 
-ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
-    "init": lambda a: build_dossier_init(
+
+def _init(a: argparse.Namespace) -> Mapping[str, Any]:
+    return build_dossier_init(
         a.draft,
         a.genre,
         outline=a.outline,
         style_from=a.style_from,
         figure_conventions=a.figure_conventions,
-    ),
+        title=a.title,
+        topic=a.topic,
+        prepare=a.prepare,
+        style_like=a.style_like,
+    )
+
+
+ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
+    "init": _init,
     "mark-revision": lambda a: build_dossier_mark_revision(a.draft, a.label),
     "apply-renames": lambda a: build_dossier_apply_renames(a.draft),
     "stamp": lambda a: build_dossier_stamp(a.draft),
@@ -114,7 +123,7 @@ _ERROR = ("[error] ", "stderr")
 # `stamp` and `prune` print their own refusals on stdout, `set-language`
 # indented on stderr; everything else as the dossier dispatcher did.
 REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
-    "init": {DossierError: _ERROR},
+    "init": {DossierError: _ERROR, UsageRefused: _ERROR, Conflict: _ERROR},
     "mark-revision": {DossierError: _ERROR},
     "apply-renames": {DossierError: _ERROR},
     "stamp": {NotFound: ("", "stdout"), DossierError: _ERROR},

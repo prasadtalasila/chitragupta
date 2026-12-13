@@ -51,6 +51,24 @@ def _add_init_parser(sub) -> None:
         "evidence references: writes figure-conventions.md and a scope.md line. "
         "Survey, thesis and textbook chapters only; safe on an existing dossier",
     )
+    p_init.add_argument(
+        "--style-like",
+        dest="style_like",
+        help="Learn the writing style from another draft's dossier (needs --title)",
+    )
+    p_init.add_argument(
+        "--title",
+        help="Create the draft file too, headed by this title, and fail without "
+        "writing anything if any step fails (#1469)",
+    )
+    p_init.add_argument(
+        "--topic", default="", help="The topic, recorded in steering.md (needs --title)"
+    )
+    p_init.add_argument(
+        "--prepare",
+        help='A JSON file {"scope": {...}, "sections": [...]} to fill scope.md and '
+        "outline.md (needs --title)",
+    )
     p_init.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
