@@ -273,8 +273,10 @@ genre skill, which drafts from it, and by `dossier status`. Per section:
 a `##`-or-deeper heading (a level-1 line is the file's title), a
 `brief:` (steering, never in the draft) and/or `claim:` blocks (your own
 prose, rewritten; any sentence that can't be grounded is reported
-instead of shipped), and optional declared `queries:` a genre skill runs
-verbatim instead of inventing sub-themes.
+instead of shipped), and declared `queries:` a genre skill runs
+verbatim instead of inventing sub-themes. A section needs at least one of
+`brief:`, `claim:` or `queries:` (or a `picks:` line); a section that
+declares only `queries:` is written from what they find.
 
 ```markdown
 ## Failure modes of co-simulation

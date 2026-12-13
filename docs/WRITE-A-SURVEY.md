@@ -257,10 +257,11 @@ required:
 
 Three rules to know before you write one:
 
-- **A section needs at least a `brief:` or a `claim:`.** `--check` exits
-  1 if one has neither.
-- **`queries:` is optional even then.** A framing or gap-analysis section
-  usually has nothing to retrieve, and leaving it out is correct, not lazy.
+- **A section needs at least a `brief:`, a `claim:` or a `queries:` list.**
+  `--check` exits 1 if one has none of them.
+- **`queries:` is optional alongside a brief or a claim.** A framing or
+  gap-analysis section usually has nothing to retrieve, and leaving it out
+  is correct, not lazy.
 - **A `#` level-1 line is the file's title** and is passed over; sections
   start at `##`.
 

@@ -62,11 +62,18 @@ class TestParse:
         assert result.sections["Before you start"].queries == []
         assert result.problems == []
 
-    def test_a_section_with_neither_brief_nor_claim_is_a_problem(self):
-        result = _outline.parse("## Empty section\n\nqueries:\n- something\n")
+    def test_queries_only_section_passes(self):
+        result = _outline.parse("## Searched\n\nqueries:\n- q\n")
+        assert result.problems == []
+        assert result.sections["Searched"].queries == ["q"]
+
+    def test_empty_section_still_refused(self):
+        result = _outline.parse("## Empty section\n")
         assert len(result.problems) == 1
         assert result.problems[0].heading == "Empty section"
-        assert "nothing declared" in result.problems[0].problem
+        assert result.problems[0].problem == (
+            "nothing declared: no brief:, claim:, queries: or picks:"
+        )
 
     def test_a_second_brief_block_is_a_problem(self):
         result = _outline.parse(

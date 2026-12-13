@@ -181,8 +181,13 @@ class _Parser:
     def finish(self) -> Outline:
         self.flush()
         for heading, section in self.result.sections.items():
-            if not section.brief and not section.claims and not section.picks:
-                self.problem_for(heading, "nothing declared: no brief:, claim: or picks:")
+            if (
+                not section.brief
+                and not section.claims
+                and not section.queries
+                and not section.picks
+            ):
+                self.problem_for(heading, "nothing declared: no brief:, claim:, queries: or picks:")
         return self.result
 
 
@@ -190,8 +195,8 @@ def parse(text: str) -> Outline:
     """`outline.md`'s text into one `OutlineSection` per `##`-or-deeper
     heading, plus whatever's wrong with it.
 
-    Advisory about *shape*: a heading with neither `brief:` nor `claim:`
-    is reported, a blank one is not (that is a human mid-edit).
+    Advisory about *shape*: a heading that declares nothing (no `brief:`,
+    `claim:`, `queries:` or `picks:`) is reported.
     """
     parser = _Parser()
     for raw_line in text.splitlines():

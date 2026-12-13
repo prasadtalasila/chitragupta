@@ -291,7 +291,7 @@ So there is **no author provenance, and no aid exemption built on
 one.** Every sentence is measured the same way regardless of who typed
 it first.
 
-### ✅ What is declared instead: a brief, or a claim
+### ✅ What is declared instead: a brief, a claim, or queries
 
 Intent is declared *about the input*, where it is checked once and
 discharged, not attached to the output, where it would have to survive
@@ -301,8 +301,9 @@ every later edit:
 | --- | --- | --- |
 | a **brief** | no | write the section from it; your wording is not preserved |
 | a **claim** | no; it is rewritten | find a citekey supporting each assertion, and **report every sentence that could not be grounded** rather than shipping it |
+| **queries** | no | retrieve with them, verbatim, and write the section from what they find |
 
-Neither leaves a marker behind, because neither needs to: a brief has
+None leaves a marker behind, because none needs to: a brief has
 been consumed by the time the draft exists, and a claim's grounding is
 **re-checkable at any point** against the ledger. Authorship lacks that
 property, which is why this split survives revision.
@@ -316,7 +317,7 @@ paragraphs through would make it unavailable.
 They are then draft prose like any other, gated and measured like every
 sentence.
 
-Both are built: a `brief:` or `claim:` block per section of the
+All three are built: a `brief:`, `claim:` or `queries:` block per section of the
 dossier's optional `outline.md` ([DOSSIER.md](DOSSIER.md) has the
 format).
 

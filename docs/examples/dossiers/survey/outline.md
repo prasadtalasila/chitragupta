@@ -4,8 +4,8 @@
      can't be grounded is reported rather than shipped), and an
      optional `queries:` list of the search terms to run verbatim
      instead of the skill inventing sub-themes. A section needs at
-     least a brief or a claim; queries: is optional -- plenty of
-     sections are pure framing prose with nothing to search for.
+     least a brief, a claim or a queries: list; a section may declare
+     only queries: and be written from what they find.
 -->
 
 # Digital twins: fidelity, synchronisation and the validation gap

@@ -218,9 +218,9 @@ fields per section:
 | `claim:` | your own prose, where you want a specific statement made | rewritten and grounded; anything the corpus cannot support is reported rather than shipped |
 | `queries:` | a `-` list of search terms | run **verbatim** instead of the skill inventing sub-themes |
 
-A section needs at least a `brief:` or a `claim:`. In this genre most
-sections have only a `brief:` and no `queries:` at all, because a worked
-example and a set of exercises are yours to design, not the corpus'. An
+A section needs at least a `brief:`, a `claim:` or a `queries:` list. In this
+genre most sections have only a `brief:` and no `queries:` at all, because a
+worked example and a set of exercises are yours to design, not the corpus'. An
 outline of almost all briefs is normal here.
 
 A worked example (the whole file is at

@@ -231,10 +231,10 @@ section:
 | `claim:` | your own prose: the argument you intend to make | rewritten and **grounded**; any sentence the corpus cannot support is reported back rather than shipped |
 | `queries:` | a `-` list of search terms | run **verbatim** instead of the skill inventing sub-themes |
 
-A section needs at least a `brief:` or a `claim:`; `queries:` is optional
-even then. Sections may nest (`###` under `##`), which this genre uses
-more than the others, because a chapter's technical core usually has two
-or three families to treat separately.
+A section needs at least a `brief:`, a `claim:` or a `queries:` list. Sections
+may nest (`###` under `##`), which this genre uses more than the others, because
+a chapter's technical core usually has two or three families to treat
+separately.
 
 This genre gets the most out of `claim:`. A thesis chapter argues, and
 writing your intended argument as `claim:` blocks means the skill either

@@ -62,10 +62,9 @@ heading:
 | `claim:` | your own prose, a sentence or short block | rewritten and grounded; every sentence that cannot be grounded in the corpus is reported rather than shipped |
 | `queries:` | a `-` list of search terms | run **verbatim** instead of the skill inventing sub-themes |
 
-A section needs at least a `brief:` or a `claim:`. `queries:` is optional
-even then, since plenty of sections are framing prose with nothing to
-retrieve. A level-1 (`#`) line is the file's own title and is passed
-over.
+A section needs at least a `brief:`, a `claim:` or a `queries:` list. A section
+that declares only `queries:` is written from what they find. A level-1 (`#`)
+line is the file's own title and is passed over.
 
 Validate the shape before drafting:
 
