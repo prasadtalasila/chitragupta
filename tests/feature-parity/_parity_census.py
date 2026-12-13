@@ -80,6 +80,10 @@ def unaccounted_rows(
     return problems
 
 
+def _routed_tier_4(row: Row | None, routed) -> bool:
+    return row is not None and row.tier == 4 and row.number in routed
+
+
 def _entry_problems(number: int, entry: NoRoute, found: Mapping[int, Row], routed) -> list[str]:
     row = found.get(number)
     if row is None:
@@ -91,6 +95,8 @@ def _entry_problems(number: int, entry: NoRoute, found: Mapping[int, Row], route
         problems.append(f"row {number} is CLI_ONLY but is tier {row.tier}, not X")
     if entry.kind == "POSTPONED" and not re.fullmatch(r"#\d+", entry.issue or ""):
         problems.append(f"row {number} is POSTPONED with no issue (`#N`)")
+    if entry.kind == "FIELD" and not _routed_tier_4(found.get(entry.shows or 0), routed):
+        problems.append(f"row {number} is a field of row {entry.shows}, not a routed tier-4 row")
     if entry.kind == "PREVIEW":
         shown = found.get(entry.shows or 0)
         if row.tier != 1 or shown is None or shown.tier != 4 or shown.number not in routed:

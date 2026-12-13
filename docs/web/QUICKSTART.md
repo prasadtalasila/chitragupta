@@ -69,11 +69,14 @@ by what it does. Skip it on a first run, as the terminal twin says.
 1. Go Home: the name in the top bar, or `Ctrl+Shift+0`.
 2. Under **Start a draft**, choose a card: Survey, Thesis chapter,
    Textbook chapter, Tutorial, Deep research, Digest or Book.
-3. A genre card asks what the draft is about and where its file goes,
-   then puts the request in the Agent pane's prompt box. (Book asks for
-   a folder and starts the book after a confirmation.)
-4. Read the request, and send it with `Ctrl+Enter`. Nothing is sent
-   before that.
+3. A genre card's dialog asks for a title, what the draft is about
+   and where its file goes (**Simple**), or the reader, the argument and
+   an outline too (**Advanced**). **Create draft** makes the draft and
+   its dossier after a confirmation and opens the draft's page. (Book
+   asks for a folder and starts the book after a confirmation.)
+4. On the draft's page, press **Hand to agent**. The Agent pane's
+   prompt box now holds the request. Read it, and send it with
+   `Ctrl+Enter`. Nothing is sent before that.
 
 [Write a draft](WRITING-A-DRAFT.md) follows it from there.
 

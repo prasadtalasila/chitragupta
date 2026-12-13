@@ -26,6 +26,8 @@ def _where(
         return f"CLI only: {entry.reason}"
     if entry.kind == "POSTPONED":
         return f"not yet: {entry.reason} ({entry.issue})"
+    if entry.kind == "FIELD":
+        return f"{entry.reason} the route of `{label(found[entry.shows])}`"
     return f"shown as the confirmation of `{label(found[entry.shows])}`"
 
 

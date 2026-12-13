@@ -86,8 +86,9 @@ def test_the_census_sizes_are_pinned():
     assert len(_routed()) == 101
     assert Counter(entry.kind for entry in NO_ROUTE.values()) == {
         "CLI_ONLY": 4,
-        "POSTPONED": 2,
+        "POSTPONED": 1,
         "PREVIEW": 3,
+        "FIELD": 1,
     }
     assert Counter(entry.kind for entry in WEBAPP_ONLY.values()) == {
         "SESSION": 7,

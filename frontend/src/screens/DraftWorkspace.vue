@@ -56,7 +56,7 @@ const ticks = useTicks(draft);
 const text = ref<string | null>(null);
 const bare = computed(() => text.value !== null && titleOnly(text.value));
 const marks = computed(() => doneMarks(entry.value));
-const handed = computed(() => agent.session?.binding != null);
+const handed = computed(() => agent.session?.binding?.draft === draft.value);
 const staleRender = computed(() => rendered.drafts[draft.value]?.files?.stale ?? false);
 const tokensShown = computed(() => step.value.id === "tokens" || ticks.ticked.value.includes("tokens"));
 const asides = computed(() => ({ tokens: menuTotal(tokens.answers[tokensKey("session", draft.value)]?.payload) }));

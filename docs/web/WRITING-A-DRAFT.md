@@ -44,32 +44,64 @@ Sync the corpus (**Corpus › Maintain › Sync**) and check the Ledger
 lists your papers. The installs and the project directory are the
 terminal twin's; the webapp starts only inside a project.
 
-## 📐 Step 1: the topic and the file
+## 📐 Step 1: start the draft
 
-On Home, under **Start a draft**, choose the genre's card. Its dialog
-asks two things:
+On Home, under **Start a draft**, choose the genre's card. Its dialog,
+**New survey** and so on, says at the top that nothing goes to the agent
+until you hand it over, and has two tabs.
 
-- **What is it about?** The topic, in your words.
-- **File**: the draft's path, suggested from the topic and the genre's
+**Simple** asks three things:
+
+- **Title**: the draft's heading.
+- **What is it about?** The topic, in your words. It may stay empty.
+- **File**: the draft's path, suggested from the title and the genre's
   suffix. A draft that may gain figures is best in its own directory,
   such as `content/drafts/topic/survey.md`.
 
-**Start** binds the agent to that file: it may write it, and nothing
-else. The dialog then fills the Agent pane's prompt box with the
-request, naming the genre, the file, the skill and the topic. Nothing is
-sent yet. If the file exists already, the dialog says so and offers
-**Add the request to the prompt** instead.
+**Advanced** adds a stepper with the rest of what the terminal twin's
+Steps 1 to 3 settle, each optional:
 
-## 🗂 Step 2: the dossier
+| Step | What it holds |
+| --- | --- |
+| 1 Basics | the same title, topic and file |
+| 2 Reader & scope | the reader, what the draft covers and does not cover, and its language |
+| 3 Argument | the condition, consequence and question, the key terms, and the objections, one per line as `objection \| section` |
+| 4 Outline | the sections, each with a brief, claims and queries; and, where the genre has them, **Learn the style from example papers** and **Figure conventions** |
 
-The webapp has no New dossier button: the skill makes the dossier when
-it starts. To settle the reader, the scope and the glossary first, as
-the terminal twin's Step 2 does:
+![The New survey dialog on Advanced, at 4 Outline: one section filled
+in with its brief and a query, the two Options below it, and Back and
+Create draft](../images/web/new-draft-outline-desktop.png)
 
-1. Run its `chitragupta draft dossier init` in a terminal.
-2. Open the draft from Home's Continue list.
-3. Edit **Prepare › Scope**, which shows `scope.md` with the same
-   toolbar as the draft.
+On a narrow window the dialog takes nearly the whole width, and the
+step tabs spread across it.
+
+![The same dialog on a narrow window, the step tabs spread across the
+full width](../images/web/new-draft-outline-narrow.png)
+
+A line under the form names whatever keeps **Create draft** disabled: an
+empty title or file, a section with a heading but nothing in it, or a
+style with no source picked. A section left wholly empty is ignored.
+
+## 🗂 Step 2: create it, and the dossier comes with it
+
+**Create draft** asks first, as every write to your own files does, and
+then runs `chitragupta draft dossier init` for you: the draft file
+headed by the title, and the dossier with the scope, the outline and the
+style you filled in. Nothing is bound to the agent. The webapp opens the
+draft's page, on its Retrieval step if you used Advanced.
+
+A strip at the top of the step guides a draft that has only its
+title:
+
+![The step strip of a new draft: Basics ticked, Scope, Outline and
+Pick evidence not yet done, and a Hand to agent button](../images/web/draft-strip-desktop.png)
+
+**Basics** is done. **Scope**, **Outline** and **Pick evidence** each
+link to their step, and tick once there is something in the dossier for
+them. The strip goes away when the draft gains prose or the agent is
+handed it. **Prepare › Scope** shows `scope.md`, whatever you left empty
+in the dialog, with the same toolbar as the draft. A figure style you
+skipped can be set later in **Dossier › Figure conventions**.
 
 ## 🗺 Step 3: an outline (optional)
 
@@ -78,14 +110,19 @@ files a passage into a section. With no outline yet it links to
 **Prepare › Skeleton**, which writes one from the draft's headings.
 [Outline and retrieval](OUTLINE-AND-RETRIEVAL.md) has the whole step.
 
-## 🗣 Step 4: ask for the draft
+## 🗣 Step 4: hand it to the agent
 
-Read the request in the prompt box, add the venue, the length and any
-source that must be in it, and send it with `Ctrl+Enter`. The genre
-skill runs in the Agent pane's conversation. Whenever it wants to write
-something outside the bound draft, or run a command that changes the
-project, a card asks you first
-([APPROVAL-MODEL.md](../APPROVAL-MODEL.md)).
+Press **Hand to agent**, on the strip or on the draft's toolbar. That
+binds the agent to the file: it may write it, and nothing else. On a
+draft that still has only its title, the prompt box is also filled with
+the request, naming the genre, the file, the skill and the topic.
+Nothing is sent yet.
+
+Read the request, add the venue, the length and any source that must be
+in it, and send it with `Ctrl+Enter`. The genre skill runs in the Agent
+pane's conversation. Whenever it wants to write something outside the
+bound draft, or run a command that changes the project, a card asks you
+first ([APPROVAL-MODEL.md](../APPROVAL-MODEL.md)).
 
 ## ⏳ Step 5: while it works
 

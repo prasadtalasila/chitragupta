@@ -97,6 +97,6 @@ header](../images/web/reader-desktop.png)
 ## ✍ Step 4: ask for the draft
 
 With the outline settled, ask the agent for the draft, as
-[Write a draft](WRITING-A-DRAFT.md#-step-4-ask-for-the-draft) says. The
+[Write a draft](WRITING-A-DRAFT.md#-step-4-hand-it-to-the-agent) says. The
 skill runs the sections' queries word for word instead of writing its
 own.

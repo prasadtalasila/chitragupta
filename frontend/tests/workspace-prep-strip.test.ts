@@ -10,6 +10,7 @@ import { stubLanding, settle as landed } from "./landing-dom";
 import { calls, stepsAt } from "./steps-dom";
 import { withToken } from "./agent-server";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { binding } from "./draft-dom";
 import { DRAFT as SURVEY, stepsEntry } from "./steps-data";
 
 const DRAFT = "content/drafts/fresh/notes.md";
@@ -147,6 +148,17 @@ describe("the prep strip on the draft page", () => {
     await landed();
     expect(router.currentRoute.value.query.step).toBe("outline");
     expect(calls(fetcher, "/api/draft/text?")).toBeGreaterThan(0);
+  });
+
+  it("stays when the agent writes another draft and goes when it writes this one", async () => {
+    await stepsAt(observer);
+    const agent = useAgentStore();
+    agent.session = { ...SESSION, binding: binding("content/drafts/other.md") };
+    await landed();
+    expect(document.querySelector("[data-prep-strip]")).not.toBeNull();
+    agent.session = { ...SESSION, binding: binding(SURVEY) };
+    await landed();
+    expect(document.querySelector("[data-prep-strip]")).toBeNull();
   });
 
   it("stays away when the draft has prose, or its text cannot be read", async () => {

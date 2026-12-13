@@ -701,7 +701,7 @@ Book screen).
 | `draft tokens mark` | authored content, after a confirmation | not yet: a harness session runs it, not a person; the webapp's own agent runs follow (#1465) |
 | `draft tokens show` | nothing | `GET /api/draft/tokens/show` |
 | `draft dossier init --title` | authored content, after a confirmation | `POST /api/draft/dossier/init/draft` |
-| `draft dossier init --style-like` | authored content, after a confirmation | not yet: the webapp's new-draft dialog (#1469) |
+| `draft dossier init --style-like` | authored content, after a confirmation | sent as `style_like` in the route of `draft dossier init --title` |
 
 ## ⌨ Every command and flag
 

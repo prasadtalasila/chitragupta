@@ -96,18 +96,25 @@ describe("the landing, on a copy of the sample project", () => {
     expect(await page.$eval(`${BAR} [data-action="sync"]`, (button) => button.getAttribute("aria-disabled"))).toBeNull();
   });
 
-  it("binds a new survey from its card, fills the prompt, and sends nothing", async () => {
+  it("creates a new survey from its card, opens its page unbound, and fills the prompt only on Hand to agent", async () => {
     await page.click('[data-genre="survey"]');
     await page.waitForSelector('[role="dialog"] textarea');
+    await page.type('[role="dialog"] input', "Twin state at the edge");
     await page.type('[role="dialog"] textarea', TOPIC);
-    await page.waitForFunction((file) => (document.querySelector('[role="dialog"] input') as HTMLInputElement).value === file, {}, FILE);
-    await page.locator('[role="dialog"] button::-p-text(Start)').click();
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+    await page.waitForFunction((file) => (document.querySelectorAll('[role="dialog"] input')[1] as HTMLInputElement).value === file, {}, FILE);
+    await page.locator('[role="dialog"] button::-p-text(Create draft)').click();
+    await page.waitForSelector("[data-confirm-write] [data-confirm-go]:not([disabled])");
+    await page.click("[data-confirm-write] [data-confirm-go]");
+    await page.waitForSelector("[data-prep-strip]");
+    expect(await textOf(page, "[data-agent-grant]", "Reads only")).toBe("Reads only");
+    expect(await page.$eval(BOX, (area) => (area as HTMLTextAreaElement).value)).toBe("");
+    await page.click("[data-prep-hand]");
     await textOf(page, "[data-agent-grant]", FILE.split("/").pop()!.replace(/\.md$/, ""));
+    await page.waitForFunction((box) => (document.querySelector(box) as HTMLTextAreaElement).value !== "", {}, BOX);
     const prompt = await page.$eval(BOX, (area) => (area as HTMLTextAreaElement).value);
     expect(prompt).toBe(`Start a Survey in ${FILE} with the survey-writer skill. Topic: ${TOPIC}.`);
     expect(await page.$$eval('[data-pane="agent"] [data-item="prompt"]', (found) => found.length)).toBe(0);
-    expect(await page.evaluate(() => document.activeElement?.id)).toBe("agent-prompt");
+    await visit(page, "#/", "landing");
   });
 
   it("sends a document with no dossier from the draft screen to the landing, saying why", async () => {

@@ -68,7 +68,7 @@ async function create(): Promise<void> {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent>
+    <DialogContent class="sm:max-w-2xl">
       <DialogHeader>
         <DialogTitle>New {{ genre.label.toLowerCase() }}</DialogTitle>
         <DialogDescription>Nothing goes to the agent until you hand it over.</DialogDescription>
@@ -80,7 +80,7 @@ async function create(): Promise<void> {
         </TabsList>
       </Tabs>
       <Tabs v-if="form.advanced" activation-mode="manual" :model-value="String(step)" @update:model-value="step = Number($event) as 1 | 2 | 3 | 4">
-        <TabsList aria-label="Steps">
+        <TabsList aria-label="Steps" class="h-auto w-full flex-wrap justify-start">
           <TabsTrigger v-for="(label, index) in STEPS" :key="label" :value="String(index + 1)">{{ label }}</TabsTrigger>
         </TabsList>
       </Tabs>

@@ -1,8 +1,14 @@
 # New draft: Simple / Advanced dialog, opened on the draft page
 
-Status: **planned, not started.** Written 2026-12-12 (revised the same
+Status: **built** (v9.15.0). Written 2026-12-12 (revised the same
 day: extend `dossier init`; empty-only outline rule), for
 [issue 1469](https://github.com/prasadtalasila/chitragupta/issues/1469).
+On the way: the docs sweep for the outline rule was wider than Task 1
+planned; policy rows 111 and 112 were added; the `--prepare` loader lives
+in core; the dialog navigates through `draftLocation`; the draft page
+fetches the draft text once more to tell a title-only draft; row 112 is
+in the census as a field of row 111's route; and the strip now hides only
+when the agent writes this draft, not any draft.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use
 > superpowers:subagent-driven-development (recommended) or
