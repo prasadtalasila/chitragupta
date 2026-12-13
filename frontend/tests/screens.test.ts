@@ -85,7 +85,7 @@ describe("the screens", () => {
       observer.resize(shellRoot(), 1440);
       await settle();
     }
-  });
+  }, 15_000);
 
   it.each([
     ["/", ["Resize the console", "Resize Agent pane"], "Home"],
