@@ -5,7 +5,7 @@ import pytest
 from chitragupta.core.policy import rows
 
 ALWAYS_DENIED = {1, 2, 3, 86, 87, 88, 90, 97, 98}
-EVERY_TIME = {25, 27, 30, 32, 41, 47, 51, 52, 53, 80, 83, 103, 106}
+EVERY_TIME = {25, 27, 30, 32, 41, 47, 51, 52, 53, 80, 83, 103, 106, 111, 112}
 SIGN_OFF = {43, 49}
 UNFILED = {61, 81, 84}
 
@@ -14,12 +14,12 @@ def _numbers(predicate):
     return {row.number for row in rows.ROWS if predicate(row)}
 
 
-def test_the_table_holds_108_rows_numbered_in_order():
-    assert [row.number for row in rows.ROWS] == [n for n in range(1, 111) if n not in (8, 9)]
+def test_the_table_holds_110_rows_numbered_in_order():
+    assert [row.number for row in rows.ROWS] == [n for n in range(1, 113) if n not in (8, 9)]
 
 
 def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
-    assert Counter(row.tier for row in rows.ROWS) == {1: 48, 2: 25, 3: 4, 4: 27, "X": 4}
+    assert Counter(row.tier for row in rows.ROWS) == {1: 48, 2: 25, 3: 4, 4: 29, "X": 4}
 
 
 def test_48_rows_are_on_the_read_list_and_79_on_the_draft_list():
