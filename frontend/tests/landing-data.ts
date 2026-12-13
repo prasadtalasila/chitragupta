@@ -62,6 +62,13 @@ export const LIST = {
   notes: [],
 };
 
+const CONFIRMED = { title: "Create the draft?", text: "It writes.", details: [], choices: null, expect: "e".repeat(64), snapshot: false };
+const CREATED = {
+  payload: { verb: "draft dossier init", command: "c", version: "7.7.9", dossier: "content/dossiers/twin", created: [], fingerprinted: true, ledger: "l", style: null, language_set: null, draft_created: "content/drafts/twin.md", figure_conventions: false, notes: [] },
+  snapshot: null,
+  gate: null,
+};
+
 export const BOOKS = {
   verb: "draft spec status",
   command: "python -m chitragupta.draft spec status --all --json",
@@ -83,6 +90,8 @@ export interface Plan {
   list?: unknown;
   index?: unknown;
   scope?: { status: number; body: unknown };
+  ledgerAt?: (path: string) => unknown;
+  init?: { status: number; body: unknown };
 }
 
 type Held = Promise<never>;
@@ -96,6 +105,9 @@ export function landingServer(plan: Plan = {}) {
     return answer(value ?? fallback);
   };
   const fetcher = vi.fn((path: string) => {
+    if (path.startsWith("/api/corpus/ledger") && plan.ledgerAt) return answer(plan.ledgerAt(path));
+    if (path === "/api/confirm") return answer(CONFIRMED);
+    if (path === "/api/draft/dossier/init/draft") return answer(plan.init?.body ?? CREATED, plan.init?.status ?? 200);
     if (path.startsWith("/api/corpus/ledger")) return pick(plan.ledger, { ...summary(), last_synced: TWO_DAYS_AGO });
     if (path.includes("steps=true")) return new Promise(() => undefined);
     if (path.startsWith("/api/draft/dossier/status")) return pick(plan.drift, driftAnswer());

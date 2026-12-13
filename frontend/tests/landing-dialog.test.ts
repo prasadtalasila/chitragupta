@@ -1,148 +1,102 @@
-import { flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h } from "vue";
 
 import NewDraftDialog from "@/landing/NewDraftDialog.vue";
 import { GENRES } from "@/landing/genres";
-import { BOUND_WAIT } from "@/landing/wait";
-import AppShell from "@/shell/AppShell.vue";
-import { useAgentStore } from "@/stores/agent";
 
-import { SESSION } from "./agent-dom";
-import { binding, PASSING } from "./draft-dom";
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
-import { landingServer } from "./landing-data";
-import { button, expectNoNumberedReference, settle, stubLanding, text } from "./landing-dom";
+import { button, choose, expectNoNumberedReference, settle, stubLanding, text } from "./landing-dom";
+import { mountWithApp, unmountAll } from "./helpers";
+import { advanced, alert, create, dialog, field, INIT, labelled, reasons, say, sentTo, tick, type, watching } from "./new-draft-dom";
 
 const SURVEY = GENRES[0]!;
 
-let observer: ReturnType<typeof stubResizeObserver>;
-
 beforeEach(() => {
-  observer = stubLanding();
+  watching(stubLanding());
 });
 
 afterEach(unmountAll);
 
-describe("the new draft dialog", () => {
-  async function dialog(plan: Parameters<typeof landingServer>[0] = {}) {
-    const fetcher = landingServer(plan);
-    const mounted = await mountWithApp(AppShell, {}, "/");
-    observer.resize(document.querySelector("body [data-tier]") as HTMLElement, 1440);
-    await settle();
-    const agent = useAgentStore();
-    agent.$patch({ session: { ...SESSION } as never, problem: null });
-    (document.querySelector('[data-genre="survey"]') as HTMLButtonElement).click();
-    await vi.dynamicImportSettled();
-    await settle();
-    return { ...mounted, fetcher, agent };
-  }
+const SELECTED = '[role="tab"][aria-selected="true"]';
 
-  function field(label: string): HTMLInputElement | HTMLTextAreaElement {
-    const found = [...document.querySelectorAll("label")].find((element) => element.textContent?.trim().startsWith(label));
-    return found!.querySelector("input, textarea") as HTMLInputElement;
-  }
+async function cancelled() {
+  button("Create draft").click();
+  await settle();
+  await vi.waitFor(() => expect(document.querySelector("[data-confirm-go]")).not.toBeNull());
+  button("Cancel").click();
+  await settle();
+}
 
-  function type(label: string, value: string): void {
-    const box = field(label);
-    box.value = value;
-    box.dispatchEvent(new Event("input"));
-  }
-
-  async function start() {
-    button("Start").click();
-    await settle();
-  }
-
-  function scopes(fetcher: ReturnType<typeof vi.fn>): unknown[] {
-    return (fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope").map(([, init]) => JSON.parse((init as RequestInit).body as string));
-  }
-
-  it("suggests a file from the topic until the file is edited, and starts only with both", async () => {
+describe("the new draft dialog, Simple", () => {
+  it("suggests a file from the title until the file is edited, and says why Create waits", async () => {
     await dialog();
-    expect(button("Start").disabled).toBe(true);
-    type("What is it about?", "Twin state sync");
-    await settle();
+    expect(text()).toContain("Nothing goes to the agent until you hand it over.");
+    expect(button("Create draft").disabled).toBe(true);
+    expect(reasons()).toEqual(["Title is empty: give the draft a title", "File is empty: give the draft a path"]);
+    await say("Title", "Twin state sync");
     expect(field("File").value).toBe("content/drafts/twin-state-sync.md");
-    type("File", "content/drafts/twins/survey.md");
-    type("What is it about?", "Another topic");
-    await settle();
+    type(field("File"), "content/drafts/twins/survey.md");
+    await say("Title", "Another");
     expect(field("File").value).toBe("content/drafts/twins/survey.md");
-    expect(button("Start").disabled).toBe(false);
+    expect(button("Create draft").disabled).toBe(false);
+    expect(reasons()).toEqual([]);
     expect(text()).toContain("A draft that may gain figures is best in its own directory");
+    expect(document.querySelector(SELECTED)?.textContent).toBe("Simple");
   });
 
-  it("binds once, fills the prompt with the request, and sends nothing", async () => {
-    const { fetcher, agent } = await dialog();
+  it("creates once on the confirmed call, never binds the agent, and opens the draft", async () => {
+    const { fetcher, agent, router } = await dialog();
+    const claim = vi.spyOn(agent, "claim");
     const send = vi.spyOn(agent, "send");
-    type("What is it about?", "Twin state sync");
-    await settle();
-    const started = start();
-    await flushPromises();
-    agent.$patch({ session: { ...SESSION, binding: binding(PASSING, { new: false }) } as never });
-    await flushPromises();
-    agent.$patch({ session: { ...SESSION, binding: binding("content/drafts/twin-state-sync.md", { new: true }) } as never });
-    await started;
-    await settle();
-    expect(scopes(fetcher)).toEqual([{ tab: agent.tab, draft: "content/drafts/twin-state-sync.md" }]);
-    expect(agent.draftText).toBe("Start a Survey in content/drafts/twin-state-sync.md with the survey-writer skill. Topic: Twin state sync.");
+    await say("Title", "Twin");
+    await say("What is it about?", " Sync ");
+    await create();
+    expect(sentTo(fetcher, INIT)).toEqual([{ draft: "content/drafts/twin.md", genre: "survey", title: "Twin", topic: "Sync", expect: "e".repeat(64) }]);
+    expect(claim).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/drafts/twin"), { timeout: 3000 });
+    expect(router.currentRoute.value.query).toEqual({});
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it("says the file exists when the binding is not new, then fills the prompt on request", async () => {
-    const { agent } = await dialog();
-    agent.$patch({ session: { ...SESSION, binding: binding(PASSING, { new: false }) } as never });
-    type("What is it about?", "Staleness");
-    type("File", PASSING);
-    await settle();
-    await start();
-    expect(document.querySelector('[role="dialog"] [role="status"]')?.textContent).toBe(`${PASSING} exists already, so the conversation now writes it.`);
-    button("Add the request to the prompt").click();
-    await settle();
-    expect(agent.draftText).toContain(`in ${PASSING} with the survey-writer skill`);
-  });
-
-  it("fills the prompt when no session event names the binding in time", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const { agent } = await dialog();
-    type("What is it about?", "Twin");
-    await settle();
-    button("Start").click();
-    await flushPromises();
-    vi.advanceTimersByTime(BOUND_WAIT);
-    vi.useRealTimers();
-    await settle();
-    expect(agent.draftText).toContain("content/drafts/twin.md");
-  });
-
-  it.each([
-    [422, "content/drafts/x.txt is not a draft: a draft ends in .md or .tex."],
-    [409, "This draft is open for writing in another tab"],
-  ])("keeps the dialog open with the server's %i words under the field", async (status, words) => {
-    const { fetcher, agent } = await dialog({ scope: { status, body: { detail: words } } });
-    type("What is it about?", "Twin");
-    await settle();
-    await start();
-    expect(scopes(fetcher)).toHaveLength(1);
-    expect(document.getElementById("new-draft-problem")?.textContent).toBe(words);
-    expect(field("File").getAttribute("aria-describedby")).toContain("new-draft-problem");
-    expect(agent.draftText).toBe("");
+  it("keeps the dialog open with the server's words when it refuses", async () => {
+    const words = "content/drafts/twin.md exists already.";
+    const { router } = await dialog({ init: { status: 409, body: { refusal: { reason: "conflict", message: words, exit_code: 1 } } } });
+    await say("Title", "Twin");
+    await create();
+    expect(alert()).toBe(words);
+    expect(router.currentRoute.value.path).toBe("/");
+    expect(button("Create draft").disabled).toBe(false);
     expectNoNumberedReference();
   });
 
-  it("starts empty each time it opens", async () => {
-    await dialog({ scope: { status: 409, body: { detail: "This draft is open for writing in another tab" } } });
-    type("What is it about?", "Twin");
+  it("stays put when the confirmation is cancelled", async () => {
+    const { fetcher, router } = await dialog();
+    await say("Title", "Twin");
+    await cancelled();
+    expect(sentTo(fetcher, INIT)).toEqual([]);
+    expect(router.currentRoute.value.path).toBe("/");
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(alert()).toBe("");
+    expect(document.querySelector(SELECTED)?.textContent).toBe("Simple");
+  });
+
+  it("ignores Enter while Create is disabled", async () => {
+    const { fetcher } = await dialog();
+    document.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
     await settle();
-    await start();
+    expect(fetcher.mock.calls.some(([path]) => path === "/api/confirm")).toBe(false);
+  });
+
+  it("starts empty each time it opens", async () => {
+    await dialog({ init: { status: 409, body: { refusal: { reason: "conflict", message: "exists", exit_code: 1 } } } });
+    await say("Title", "Twin");
+    await create();
     button("Close").click();
     await settle();
     (document.querySelector('[data-genre="survey"]') as HTMLButtonElement).click();
     await vi.dynamicImportSettled();
     await settle();
-    expect([field("What is it about?").value, field("File").value]).toEqual(["", ""]);
-    expect(document.getElementById("new-draft-problem")?.textContent).toBe("");
+    expect([field("Title").value, field("File").value, alert()]).toEqual(["", "", ""]);
   });
 
   it("stays closed until asked", async () => {
@@ -151,3 +105,122 @@ describe("the new draft dialog", () => {
   });
 });
 
+describe("the new draft dialog, Advanced", () => {
+  it("keeps what was typed across Next and Back and offers the four steps", async () => {
+    await dialog();
+    await say("Title", "Twin");
+    await advanced();
+    expect([...document.querySelectorAll('[role="tab"]')].map((found) => found.textContent)).toEqual(["Simple", "Advanced", "1 Basics", "2 Reader & scope", "3 Argument", "4 Outline"]);
+    expect(button("Back")).toBeUndefined();
+    button("Next").click();
+    await settle();
+    await say("Reader", "Engineers");
+    button("Next").click();
+    await settle();
+    await say("Question", "Why?");
+    button("Next").click();
+    await settle();
+    expect(button("Next")).toBeUndefined();
+    button("Back").click();
+    await settle();
+    button("Back").click();
+    await settle();
+    expect(field("Reader").value).toBe("Engineers");
+    await choose("3 Argument");
+    expect(field("Question").value).toBe("Why?");
+    await choose("1 Basics");
+    expect(field("Title").value).toBe("Twin");
+  });
+
+  it("holds Next while the basics are incomplete", async () => {
+    await dialog();
+    await advanced();
+    expect(button("Next").disabled).toBe(true);
+    expect(reasons()).toHaveLength(2);
+    await say("Title", "Twin");
+    expect(button("Next").disabled).toBe(false);
+  });
+
+  it("creates with the scope and the argument typed in the earlier steps", async () => {
+    const { fetcher } = await dialog();
+    await say("Title", "Twin");
+    await advanced("2 Reader & scope");
+    for (const [label, value] of [["Reader", "Engineers"], ["Covers", "Sync"], ["Does not cover", "Security"], ["Language", "en-GB"]] as const) await say(label, value);
+    await choose("3 Argument");
+    for (const [label, value] of [["Condition", "c"], ["Consequence", "d"], ["Question", "q"], ["Key terms", "twin\nshadow"], ["Objections", "Too broad | Model types"]] as const) await say(label, value);
+    await choose("4 Outline");
+    await create();
+    expect(sentTo(fetcher, INIT)[0]).toEqual({
+      draft: "content/drafts/twin.md",
+      genre: "survey",
+      title: "Twin",
+      scope: { reader: "Engineers", covers: "Sync", does_not_cover: "Security", language: "en-GB", condition: "c", consequence: "d", question: "q", key_terms: ["twin", "shadow"], objections: [["Too broad", "Model types"]] },
+      expect: "e".repeat(64),
+    });
+  });
+
+  it("creates with the outline and the figure option, and opens Retrieval", async () => {
+    const { fetcher, router } = await dialog();
+    await say("Title", "Twin");
+    await advanced("4 Outline");
+    expect([...document.querySelectorAll("th")].map((cell) => cell.textContent)).toEqual(["Section", "Brief", "Claims", "Queries"]);
+    type(labelled("Section 1: heading"), "Model types");
+    type(labelled("Section 1: queries, one per line"), "q1\nq2");
+    button("Add section").click();
+    await settle();
+    type(labelled("Section 2: heading"), "Open problems");
+    type(labelled("Section 2: claims, one per line"), "a claim");
+    type(labelled("Section 2: brief"), "why");
+    await tick("Figure conventions");
+    await create();
+    expect(sentTo(fetcher, INIT)[0]).toEqual({
+      draft: "content/drafts/twin.md",
+      genre: "survey",
+      title: "Twin",
+      sections: [
+        { heading: "Model types", brief: "", claims: [], queries: ["q1", "q2"] },
+        { heading: "Open problems", brief: "why", claims: ["a claim"], queries: [] },
+      ],
+      figure_conventions: true,
+      expect: "e".repeat(64),
+    });
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/drafts/twin"), { timeout: 3000 });
+    expect(router.currentRoute.value.query).toEqual({ step: "retrieval" });
+  });
+
+  it("names a section with nothing in it and holds Create", async () => {
+    await dialog();
+    await say("Title", "Twin");
+    await advanced("4 Outline");
+    type(labelled("Section 1: heading"), "Model types");
+    await settle();
+    expect(reasons()).toEqual(["Model types is empty: give it a brief, a claim or a query"]);
+    expect(button("Create draft").disabled).toBe(true);
+    type(labelled("Section 1: queries, one per line"), "battery model");
+    await settle();
+    expect(button("Create draft").disabled).toBe(false);
+  });
+
+  it("keeps Advanced when the confirmation is cancelled", async () => {
+    await dialog();
+    await say("Title", "Twin");
+    await advanced("4 Outline");
+    await cancelled();
+    expect([...document.querySelectorAll(SELECTED)].map((found) => found.textContent)).toEqual(["Advanced", "4 Outline"]);
+  });
+
+  it("offers no style and no figures for a digest", async () => {
+    await dialog({}, "digest");
+    await advanced("4 Outline");
+    expect(text()).not.toContain("Learn the style");
+    expect(text()).not.toContain("Figure conventions");
+    expect(document.querySelector("fieldset")).toBeNull();
+  });
+
+  it("offers the style but not figures for a tutorial", async () => {
+    await dialog({}, "tutorial");
+    await advanced("4 Outline");
+    expect(text()).toContain("Learn the style from example papers");
+    expect(text()).not.toContain("Figure conventions");
+  });
+});

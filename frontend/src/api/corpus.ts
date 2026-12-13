@@ -8,6 +8,9 @@ import validateSearch from "@/api/generated/draft/retrieve/search.validate.js";
 export interface LedgerQuery {
   list?: boolean;
   collections?: boolean;
+  find?: string;
+  collection?: string;
+  status?: string;
 }
 
 export interface SearchQuery {
@@ -24,7 +27,7 @@ function queryOf(entries: [string, string | number | boolean | null | undefined]
 }
 
 export function getLedger(asked: LedgerQuery): Promise<LedgerPayload> {
-  const query = queryOf([["list", asked.list], ["collections", asked.collections]]);
+  const query = queryOf([["list", asked.list], ["collections", asked.collections], ["find", asked.find], ["collection", asked.collection], ["status", asked.status]]);
   return getPayload(`/api/corpus/ledger${query}`, validateLedger);
 }
 

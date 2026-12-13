@@ -6,6 +6,8 @@ export interface Genre {
   hint: string;
   suffix: string;
   skill: string;
+  figures: boolean;
+  style: boolean;
 }
 
 export const GENRES: readonly Genre[] = listed;
