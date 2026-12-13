@@ -249,9 +249,10 @@ dialect.
 
 ### 🔀 Reviewing a revision
 
-Every `mark-revision` keeps a numbered snapshot of the draft and its
-figures under the dossier's `versions/` (unless the draft is unchanged
-since the last), and every reviser ends by running `draft diff` against
+Every `mark-revision` keeps a numbered snapshot of the draft, its
+figures and its dossier under the dossier's `versions/` (unless neither
+the draft nor the dossier changed since a latest snapshot that holds
+the dossier), and every reviser ends by running `draft diff` against
 it and showing you the result. You can run the same commands yourself:
 
 ```bash
@@ -509,7 +510,7 @@ project**; an export is a **backup outside it**.
 | --- | --- | --- | --- | --- |
 | What it is for | Starts a revision pass: a boundary in `retrieval.md` and a version to compare against | A named milestone you choose | A safety copy before the webapp changes something | A backup you can keep elsewhere and restore from |
 | Who runs it | A reviser skill, once per pass; you can run it too | You | The webapp, on its own | You |
-| When it is taken | Skipped if the draft is unchanged since the latest snapshot | Always | When you hand a draft to the agent (`webapp-bind-*`), before a Save over bytes it did not write (`webapp-edit-*`), and before each authored write (`webapp-<row>-*`) | When you run it |
+| When it is taken | Skipped if the draft and the dossier's files (`retrieval.md` aside) are unchanged since the latest snapshot, and it holds the dossier | Always | When you hand a draft to the agent (`webapp-bind-*`), before a Save over bytes it did not write (`webapp-edit-*`), and before each authored write (`webapp-<row>-*`) | When you run it |
 | The draft file | Yes | Yes | Yes | Yes |
 | Figure `.tex` and `.txt` | Those a marker in the draft names, at that moment | Same | Same | Naming a draft: those its markers name. Naming a topic or nothing: every file under `drafts/` |
 | Dossier top-level files (`evidence.md`, `rejected.md`, `math.md`, `scope.md`, `provenance.json`, ...) | Yes | Yes | Yes | Yes |

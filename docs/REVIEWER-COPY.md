@@ -44,8 +44,9 @@ top-level files to
   letter or digit, must not be all digits (so `--against 3` always
   means version 3), and must not repeat an earlier label.
 - **Skills take snapshots too.** Every `dossier mark-revision` takes an
-  unlabelled one when the draft changed since the latest snapshot, so a
-  revised draft always has a version to compare against.
+  unlabelled one when the draft or its dossier changed since the latest
+  snapshot, so a revised draft always has a version to compare against
+  and roll back to.
 
 List what you have:
 

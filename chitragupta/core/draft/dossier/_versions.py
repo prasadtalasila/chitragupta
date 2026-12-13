@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.dossier import RETRIEVAL_MD, dossier_dir
 from chitragupta.core.draft.render_output._figures import (
     _FIGURE_MARKER_MD_RE,
     _FIGURE_MARKER_TEX_RE,
@@ -173,6 +173,20 @@ def _copy_dossier(draft: Path, staging: Path) -> None:
             shutil.copyfile(child, target / child.name)
 
 
+def _dossier_files(folder: Path) -> dict[str, bytes]:
+    # `mark-revision` appends to the retrieval log after each snapshot, so it never matches.
+    return {
+        child.name: child.read_bytes()
+        for child in folder.iterdir()
+        if child.is_file() and not child.is_symlink() and child.name != RETRIEVAL_MD
+    }
+
+
+def _same_dossier(snap: Snapshot, draft: Path) -> bool:
+    copied = snap.path / DOSSIER_COPY
+    return copied.is_dir() and _dossier_files(copied) == _dossier_files(dossier_dir(draft))
+
+
 def _write(draft: Path, raw: bytes, snap: Snapshot, staging: Path, with_dossier: bool) -> None:
     if with_dossier:
         _copy_dossier(draft, staging)
@@ -213,7 +227,12 @@ def take(
     fingerprint = digest(_as_read_text(raw))
     versions = list_versions(draft)
     slug = _checked_slug(label, versions) if trigger == MANUAL else ""
-    if trigger == MARK_REVISION and versions and versions[-1].fingerprint == fingerprint:
+    if (
+        trigger == MARK_REVISION
+        and versions
+        and versions[-1].fingerprint == fingerprint
+        and (not with_dossier or _same_dossier(versions[-1], draft))
+    ):
         return None
     numbered = _numbered_dirs(draft)
     number = numbered[-1][0] + 1 if numbered else 1

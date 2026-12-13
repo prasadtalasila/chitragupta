@@ -46,7 +46,7 @@ number](../images/web/snapshot-desktop.png)
 
 **Backup › Mark revision**, under Advanced, runs `draft dossier
 mark-revision`: a revision boundary in `retrieval.md` and a numbered
-snapshot, skipped when the draft is unchanged.
+snapshot, skipped when neither the draft nor its dossier changed.
 
 ## ⏪ Roll back to a version
 

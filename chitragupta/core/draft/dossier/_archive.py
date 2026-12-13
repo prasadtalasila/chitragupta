@@ -97,10 +97,23 @@ def _root_members(
         relative = PurePosixPath(path.relative_to(root).as_posix())
         if _matches(_match_target(label, relative), names):
             members[path] = f"{label}/{relative.as_posix()}"
-            if label == "drafts" and names and path.suffix in DRAFT_SUFFIXES:
-                for _, figure in figure_files(path, _as_read_text(path.read_bytes())):
+            if label == "drafts" and names and _a_draft(relative):
+                for figure in _figures_of(path):
                     members[figure] = f"{label}/{figure.relative_to(root).as_posix()}"
     return sorted(members.items(), key=lambda member: member[1])
+
+
+def _a_draft(relative: PurePosixPath) -> bool:
+    return relative.suffix in DRAFT_SUFFIXES and "figures" not in relative.parts
+
+
+def _figures_of(draft: Path) -> list[Path]:
+    """A file that is not UTF-8 is bundled as it is, with no figures looked up."""
+    try:
+        text = _as_read_text(draft.read_bytes())
+    except UnicodeDecodeError:
+        return []
+    return [figure for _, figure in figure_files(draft, text)]
 
 
 def _match_target(label: str, relative: PurePosixPath) -> PurePosixPath:
@@ -131,10 +144,11 @@ def export(names: list[str], out: Path, with_rendered: bool = False) -> tuple[Pa
             + "."
         )
     # `restore` refuses a link member, so an archive holding one could never come back.
-    for path, _ in members:
+    for path, name in members:
         if path.is_symlink():
             raise DossierError(
-                f"{draft_relpath(path)} is a symlink, and a backup holds only files. "
+                f"{draft_relpath(config.CONTENT_DIR)}/{name} is a symlink, and a backup holds "
+                "only files. "
                 "Replace it with the file it points to, then export again."
             )
     out.parent.mkdir(parents=True, exist_ok=True)

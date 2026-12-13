@@ -756,6 +756,25 @@ class TestExport:
             _archive.export([], out)
         assert not out.exists()
 
+    def test_the_symlink_refusal_names_the_link_not_its_target(self, draft, tmp_path, monkeypatch):
+        monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
+        dossier.init(draft, "survey")
+        (dossier.dossier_dir(draft) / "alias.md").symlink_to("scope.md")
+        with pytest.raises(dossier.DossierError) as caught:
+            _archive.export([], tmp_path / "bundle.tar.gz")
+        assert "survey/alias.md is a symlink" in str(caught.value)
+
+    def test_a_named_topic_with_a_file_that_is_not_utf8_still_exports(self, draft, tmp_path):
+        draft.write_text("# A survey\n\n<!-- figure: figures/flow -->\n", encoding="utf-8")
+        self._figures(draft, "flow")
+        (draft.parent / "figures" / "flow.tex").write_bytes("caf\xe9\n".encode("latin-1"))
+        (draft.parent / "notes.md").write_bytes("na\xefve\n".encode("latin-1"))
+        out, _ = _archive.export(["dt-for-engineers"], tmp_path / "bundle.tar.gz")
+        with tarfile.open(out) as tar:
+            names = set(tar.getnames())
+        assert "drafts/dt-for-engineers/notes.md" in names
+        assert "drafts/dt-for-engineers/figures/flow.tex" in names
+
     def test_exporting_nothing_is_an_error_rather_than_an_empty_archive(self, isolated_config):
         with pytest.raises(dossier.DossierError, match="Nothing to export"):
             _archive.export([], Path("out.tar.gz"))

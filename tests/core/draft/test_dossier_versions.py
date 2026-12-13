@@ -438,3 +438,41 @@ def test_mark_revision_on_a_draft_with_no_dossier_yet_still_snapshots(isolated_c
     _retrieval.mark_revision(draft, "pass 1")
 
     assert (_versions_dir(draft) / "001" / _versions.DOSSIER_COPY).is_dir()
+
+
+def test_mark_revision_snapshots_an_unchanged_draft_whose_latest_version_has_no_dossier(
+    isolated_config,
+):
+    draft = _draft()
+    _evidence(draft)
+    _versions.take(draft, trigger="mark-revision")
+
+    _retrieval.mark_revision(draft, "pass 1")
+
+    latest = _versions.list_versions(draft)[-1]
+    assert latest.number == 2
+    assert (latest.path / _versions.DOSSIER_COPY / "evidence.md").is_file()
+
+
+def test_mark_revision_snapshots_an_unchanged_draft_whose_dossier_changed(isolated_config):
+    draft = _draft()
+    _evidence(draft)
+    _retrieval.mark_revision(draft, "pass 1")
+    _evidence(draft, "# Evidence\n\nrevised\n")
+
+    _retrieval.mark_revision(draft, "pass 2")
+
+    latest = _versions.list_versions(draft)[-1]
+    assert latest.number == 2
+    kept = latest.path / _versions.DOSSIER_COPY / "evidence.md"
+    assert kept.read_text(encoding="utf-8") == "# Evidence\n\nrevised\n"
+
+
+def test_mark_revision_skips_when_only_its_own_retrieval_log_moved(isolated_config):
+    draft = _draft()
+    _evidence(draft)
+    _retrieval.mark_revision(draft, "pass 1")
+
+    _retrieval.mark_revision(draft, "pass 2")
+
+    assert len(_versions.list_versions(draft)) == 1
