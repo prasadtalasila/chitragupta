@@ -12,12 +12,14 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._figure_conventions import check_genre, switch_on
+from chitragupta.core.draft.dossier._init_create import NewScope, NewSection, create
 from chitragupta.core.draft.dossier._language import set_language
 from chitragupta.core.draft.dossier._style import learnt_from, read_doc, remeasure
 from chitragupta.core.draft.dossier._style_scope import record_style, source_line
 from chitragupta.core.draft.style_language import language_of
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
+from chitragupta.core.refusals import UsageRefused
 
 
 def init_styled(
@@ -56,6 +58,8 @@ class DossierInitPayload(Envelope, results.Noted):
     ledger: str
     style: str | None
     language_set: str | None
+    draft_created: str | None
+    figure_conventions: bool
 
 
 INIT = Invocation(
@@ -76,16 +80,37 @@ def build_dossier_init(
     outline: bool = False,
     style_from: str | None = None,
     figure_conventions: bool = False,
+    title: str | None = None,
+    topic: str = "",
+    scope: NewScope | None = None,
+    sections: list[NewSection] | None = None,
+    style_like: str | None = None,
 ) -> DossierInitPayload:
     path = Path(draft)
-    if figure_conventions:
-        check_genre(path, genre)
-    if style_from is None:
-        written, style, language_set = init(path, genre, outline), None, None
+    if title is None:
+        if topic or scope or sections or style_like:
+            raise UsageRefused("--topic, --prepare and --style-like need --title.")
+        if figure_conventions:
+            check_genre(path, genre)
+        if style_from is None:
+            written, style, language_set = init(path, genre, outline), None, None
+        else:
+            written, style, language_set = init_styled(path, genre, outline, style_from)
+        if figure_conventions:
+            written = [*written, *switch_on(path, genre)]
     else:
-        written, style, language_set = init_styled(path, genre, outline, style_from)
-    if figure_conventions:
-        written = [*written, *switch_on(path, genre)]
+        written, style, language_set = create(
+            path,
+            genre,
+            title,
+            outline=outline,
+            style_from=style_from,
+            style_like=style_like,
+            figure_conventions=figure_conventions,
+            topic=topic,
+            scope=scope,
+            sections=sections,
+        )
     return DossierInitPayload(
         dossier=draft_relpath(dossier_dir(path)),
         created=[written_path.name for written_path in written],
@@ -93,4 +118,6 @@ def build_dossier_init(
         ledger=str(config.LEDGER_PATH),
         style=style,
         language_set=language_set,
+        draft_created=draft if title is not None else None,
+        figure_conventions=figure_conventions,
     )

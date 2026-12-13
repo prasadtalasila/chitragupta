@@ -232,6 +232,18 @@ def recorded_genre(dossier: Path) -> str | None:
     return None
 
 
+def recorded_style(dossier: Path) -> str | None:
+    """The `- style:` line of `scope.md`; None for no file, line or value."""
+    scope = dossier / SCOPE_MD
+    if not scope.is_file():
+        return None
+    for line in scope.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("- style:"):
+            return stripped.split(":", 1)[1].strip() or None
+    return None
+
+
 def recorded_corpus(dossier: Path) -> tuple[int, str] | None:
     """(citekey count, digest) as recorded in `scope.md` at draft time."""
     scope = dossier / SCOPE_MD
@@ -285,6 +297,8 @@ class DossierEntry(TypedDict):
     modified: str | None
     folders: list[str]
     title: str | None
+    # `scope.md`'s `- style:` text, None when no style was learnt.
+    style: str | None
 
 
 class DossierListPayload(Envelope, results.Noted):
@@ -306,6 +320,7 @@ def _entry(dossier: Path, root: Path) -> DossierEntry:
         modified=None if draft is None else _modified(draft),
         folders=name.split("/")[:-1],
         title=None if draft is None else draft_title(draft),
+        style=recorded_style(dossier),
     )
 
 
