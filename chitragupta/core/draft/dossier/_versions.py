@@ -33,7 +33,7 @@ VERSIONS_DIR = "versions"
 
 SNAPSHOT_JSON = "snapshot.json"
 
-# A bind snapshot's copy of the dossier; `draft diff` never opens it.
+# A snapshot's copy of the dossier; `draft diff` never opens it.
 DOSSIER_COPY = "dossier"
 
 MARK_REVISION = "mark-revision"
@@ -197,7 +197,7 @@ def take(
     `trigger="mark-revision"` is automatic, unlabelled, and skipped
     (None) when unchanged since the latest. `trigger="manual"` is a named
     milestone, always taken. `with_dossier` also keeps the dossier's
-    files under `DOSSIER_COPY`, for the webapp's rollback.
+    files under `DOSSIER_COPY`, for a rollback.
     """
     # Deferred for `_draft_fingerprint.stamp`'s reason: `chitragupta.core.draft.spec`
     # imports from this package, which re-exports this module.

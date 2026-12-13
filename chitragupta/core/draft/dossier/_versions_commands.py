@@ -29,7 +29,7 @@ def build_dossier_snapshot(draft: str, label: str) -> DossierSnapshotPayload:
     path = Path(draft)
     if not path.is_file():
         raise NotFound(f"No such draft: {draft}")
-    snap = take(path, trigger=MANUAL, label=label)
+    snap = take(path, trigger=MANUAL, label=label, with_dossier=True)
     return DossierSnapshotPayload(
         draft=draft_relpath(path), snapshot=snap.path.name, number=snap.number, label=snap.label
     )
