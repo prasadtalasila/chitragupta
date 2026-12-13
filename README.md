@@ -390,13 +390,13 @@ Not yet selected. Replaces the top-bar board's ways to the corpus: a button insi
 
 ![Corpus button in the search bar](wireframes/proposals/corpus-button-1209.png)
 
-### Carry paragraphs and sections between drafts (proposal, plan `plans/carry-between-drafts.md`)
+### Carry paragraphs and sections between drafts (selected design, plan `plans/carry-between-drafts.md`)
 
-Not yet selected. Nine boards for copying or moving a section or a selection of blocks to another draft, in the current layout (Steps panel, draft panel, Agent panel). Sources are in `wireframes/src/carry-between-drafts/`; the sample project's names are used and the figure, table, equation and rejection are illustrative.
+The selected boards for copying or moving a section or a selection of blocks to another draft, in the current layout (Steps panel, draft panel, Agent panel). Sources are in `wireframes/src/carry-between-drafts/`. The sample project's names are used; the figure, table, equation and rejection are illustrative. The section-entry option the owner chose is the ⋯ button beside a heading (board 1).
 
 ![1 Start: a section button and a selection bar](wireframes/proposals/carry-between-drafts/1-start-from-section-or-selection.png)
 
-A ⋯ overlay beside the hovered or focused heading, or a selection bar, starts a carry; the toolbar has a Carry… entry.
+A ⋯ overlay beside the hovered, tapped or focused heading, or a selection bar, starts a carry; the toolbar has a Carry… entry.
 
 ![2 Choose the target and the position](wireframes/proposals/carry-between-drafts/2-choose-target-and-position.png)
 
@@ -412,8 +412,6 @@ Text, figures, cited blocks brought along automatically, citekeys (including a p
 
 ![7 The command line](wireframes/proposals/carry-between-drafts/7-cli-dry-run.png)
 
-![8 Three entry designs; B chosen](wireframes/proposals/carry-between-drafts/8-entry-designs.png)
-
-![9 A selection in Edit mode](wireframes/proposals/carry-between-drafts/9-selection-in-edit-mode.png)
+![8 A selection in Edit mode](wireframes/proposals/carry-between-drafts/9-selection-in-edit-mode.png)
 
 A selection that starts and ends mid-paragraph becomes the whole blocks it touches.
