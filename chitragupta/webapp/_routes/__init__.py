@@ -17,6 +17,7 @@ from chitragupta.webapp._routes import (
     draft_text,
     draft_writes,
     jobs,
+    init_draft_authored,
     output_files,
     picks,
     project_authored,
@@ -35,7 +36,14 @@ from chitragupta.webapp._routes import (
 
 READS = (draft_reads, review_reads, project_reads, topic_reads)
 WRITES = (draft_writes, review_writes, project_writes)
-AUTHORED = (draft_authored, book_authored, retrieve_authored, project_authored, style_authored)
+AUTHORED = (
+    draft_authored,
+    book_authored,
+    retrieve_authored,
+    project_authored,
+    style_authored,
+    init_draft_authored,
+)
 
 
 def spare_modules() -> tuple[str, ...]:

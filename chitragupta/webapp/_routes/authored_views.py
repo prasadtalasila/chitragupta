@@ -96,4 +96,23 @@ AUTHORED = (
         "genre",
         "style_from",
     ),
+    WriteView(
+        "/api/draft/dossier/init/draft",
+        "draft dossier init",
+        "Create the draft",
+        {
+            **same(
+                "draft", "genre", "title", "topic", "style_from", "style_like", "figure_conventions"
+            ),
+            "scope": "prepare",
+            "sections": "prepare",
+        },
+        confirm=True,
+    ),
+    _asks(
+        "/api/draft/dossier/figure-conventions",
+        "draft dossier init",
+        "Switch on figure conventions",
+        "draft",
+    ),
 )

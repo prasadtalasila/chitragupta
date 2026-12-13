@@ -12,13 +12,22 @@ from chitragupta.webapp._routes import (
     book_authored,
     draft_authored,
     project_authored,
+    init_draft_authored,
     retrieve_authored,
     style_authored,
 )
 from tests.webapp.conftest import PORT, TOKEN, idle_sessions, make_app_dir
 from tests.webapp.test_tier2_routes import _bound, _value
 
-MODULES = (draft_authored, book_authored, retrieve_authored, project_authored, style_authored)
+MODULES = (
+    draft_authored,
+    book_authored,
+    retrieve_authored,
+    project_authored,
+    style_authored,
+    init_draft_authored,
+)
+ALSO = {"/api/draft/dossier/init/draft": {103, 112}}
 ROUTES = [route for module in MODULES for route in module.ROUTES]
 SAMPLES = {
     "draft": "content/drafts/a.md",
@@ -30,6 +39,8 @@ SAMPLES = {
     "paths": ("content/drafts/f/figures/flow.tex",),
     "figures_dir": "content/drafts/f/figures",
     "name": "flow",
+    "scope": {"reader": "Engineers"},
+    "sections": [{"heading": "Scope"}],
 }
 
 
@@ -38,6 +49,7 @@ def drafts(root, monkeypatch):
     found = root / "content" / "drafts"
     found.mkdir(parents=True)
     monkeypatch.setattr(config, "DRAFTS_DIR", found)
+    monkeypatch.setattr(init_draft_authored, "recorded_genre", lambda _dossier: "survey")
     return found
 
 
@@ -78,8 +90,9 @@ def test_each_route_is_an_authored_route_calling_its_rows_builder(route):
 def test_a_bodys_arguments_select_its_row_and_the_verbs_base_only(drafts, route, full):
     verb = _row(route).verb
     bound = _bound(route, _model(route, full=full))
+    also = ALSO.get(route.path, set()) if full else set()
     assert sorted(found.number for found in rows.matching(verb, bound)) == sorted(
-        {route.row, rows.base_row(verb).number}
+        {route.row, rows.base_row(verb).number} | also
     )
 
 

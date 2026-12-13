@@ -12,7 +12,6 @@ NO_ROUTE: dict[int, NoRoute] = {
         "a harness session runs it, not a person; the webapp's own agent runs follow",
         issue="#1465",
     ),
-    111: NoRoute("POSTPONED", "the webapp's new-draft dialog", issue="#1469"),
     112: NoRoute("POSTPONED", "the webapp's new-draft dialog", issue="#1469"),
     21: NoRoute("PREVIEW", "the confirmation of row 22's write lists what it removes", shows=22),
     31: NoRoute("PREVIEW", "the confirmation of row 32's write lists what it overwrites", shows=32),

@@ -581,7 +581,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-100 of the 110 commands and modes have a route in the webapp; 10 do not,
+101 of the 110 commands and modes have a route in the webapp; 9 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -600,7 +600,7 @@ Book screen).
 | `corpus discover` | nothing | `GET /api/corpus/discover` |
 | `corpus discover --out` | a regenerable output | `POST /api/corpus/discover/out` |
 | `draft gate` | nothing | `GET /api/draft/gate` |
-| `draft dossier init` | authored content, after a confirmation | `POST /api/draft/dossier/init` |
+| `draft dossier init` | authored content, after a confirmation | `POST /api/draft/dossier/init`, `POST /api/draft/dossier/figure-conventions` |
 | `draft dossier init --outline` | authored content, after a confirmation | `POST /api/draft/dossier/init/outline` |
 | `draft dossier status` | nothing | `GET /api/draft/dossier/status` |
 | `draft dossier mark-revision` | authored content, after a confirmation | `POST /api/draft/dossier/mark-revision` |
@@ -700,7 +700,7 @@ Book screen).
 | `review activity` | nothing | `GET /api/review/activity` |
 | `draft tokens mark` | authored content, after a confirmation | not yet: a harness session runs it, not a person; the webapp's own agent runs follow (#1465) |
 | `draft tokens show` | nothing | `GET /api/draft/tokens/show` |
-| `draft dossier init --title` | authored content, after a confirmation | not yet: the webapp's new-draft dialog (#1469) |
+| `draft dossier init --title` | authored content, after a confirmation | `POST /api/draft/dossier/init/draft` |
 | `draft dossier init --style-like` | authored content, after a confirmation | not yet: the webapp's new-draft dialog (#1469) |
 
 ## ⌨ Every command and flag

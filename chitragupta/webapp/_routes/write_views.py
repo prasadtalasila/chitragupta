@@ -10,6 +10,7 @@ from chitragupta.webapp._routes import (
     book_authored,
     draft_authored,
     draft_writes,
+    init_draft_authored,
     project_authored,
     project_writes,
     retrieve_authored,
@@ -144,6 +145,7 @@ MODULES = (
     retrieve_authored,
     project_authored,
     style_authored,
+    init_draft_authored,
 )
 # The CLI reads a summary or a style note from stdin, so its leaf's spec has no
 # field for it: the Commands screen lists no form.

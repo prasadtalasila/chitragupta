@@ -862,5 +862,43 @@
     "unprinted": [],
     "beside": false,
     "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/init/draft",
+    "leaf": "draft dossier init",
+    "label": "Create the draft",
+    "fields": {
+      "draft": "draft",
+      "genre": "genre",
+      "title": "title",
+      "topic": "topic",
+      "style_from": "style_from",
+      "style_like": "style_like",
+      "figure_conventions": "figure_conventions",
+      "scope": "prepare",
+      "sections": "prepare"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/figure-conventions",
+    "leaf": "draft dossier init",
+    "label": "Switch on figure conventions",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
   }
 ]
