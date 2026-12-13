@@ -121,6 +121,11 @@ def plan_rollback(draft: Path, ref: str) -> RollbackPlan:
     return RollbackPlan(snap.path.name, held, sorted(_live(draft) - set(held)))
 
 
+def _names(paths: list[Path]) -> list[str]:
+    # Sorted as text: a Windows path sorts without regard to case.
+    return sorted(draft_relpath(path) for path in paths)
+
+
 def _apply(draft: Path, plan: RollbackPlan) -> str:
     label = _label("before-rollback", None, prefix="")
     before = take(draft, trigger=MANUAL, label=label, with_dossier=True)
@@ -134,9 +139,9 @@ def rollback(draft: Path, ref: str) -> RolledBack:
     plan = plan_rollback(draft, ref)
     saved = _apply(draft, plan)
     return RolledBack(
-        restored=[draft_relpath(path) for path in plan.restore],
+        restored=_names(plan.restore),
         snapshot=saved,
-        left=[draft_relpath(path) for path in plan.left],
+        left=_names(plan.left),
     )
 
 
@@ -167,7 +172,7 @@ def build_dossier_rollback(
         draft=draft_relpath(path),
         snapshot=plan.version,
         performed=force,
-        restore=[draft_relpath(target) for target in plan.restore],
-        left=[draft_relpath(target) for target in plan.left],
+        restore=_names(plan.restore),
+        left=_names(plan.left),
         saved_as=_apply(path, plan) if force else "",
     )

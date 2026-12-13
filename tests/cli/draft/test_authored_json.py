@@ -310,7 +310,7 @@ class TestDossier:
 
     @pytest.mark.parametrize("force", [[], ["--force"]])
     def test_rollback_plans_or_writes_the_same_files(
-        self, dossier_draft, force, capsys, written, monkeypatch
+        self, dossier_draft, force, frozen, capsys, written, monkeypatch
     ):
         monkeypatch.setattr(_rollback, "_label", lambda kind, _moment, prefix: f"{prefix}{kind}-1")
         dossier.init(dossier_draft, "survey")
