@@ -35,6 +35,7 @@ DRAFT_SUBCOMMANDS = {
         "list",
         "export",
         "restore",
+        "rollback",
         "style",
     },
     "spec": {"init", "show", "sign", "status", "align", "seed"},

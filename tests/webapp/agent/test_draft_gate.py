@@ -122,7 +122,7 @@ def test_a_rollback_restores_the_bind_snapshot_and_gates_it(agent):
     event = next(event for event in found if event["kind"] == "rollback")
     assert reply.json() == {key: event[key] for key in reply.json()}
     assert (event["draft"], event["restored_from"]) == (PASSING, binding["snapshot"])
-    assert PASSING in event["restored"] and "webapp-before-rollback-" in event["saved_as"]
+    assert PASSING in event["restored"] and "-before-rollback-" in event["saved_as"]
     assert gates(found) == [("rollback", None)]
 
 

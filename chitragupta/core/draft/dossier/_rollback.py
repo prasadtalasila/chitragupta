@@ -1,16 +1,19 @@
-"""The webapp's bind snapshot, and the rollback to it.
+"""Rolling a draft back to a version that holds its dossier, and the
+webapp's own snapshots that hold one.
 
-Run only on a person's click, never by a CLI verb. A rollback first
-snapshots what it is about to overwrite, so it can itself be undone, and
-deletes nothing: a file created since the bind is listed and left.
+Written only by a person: `draft dossier rollback --force` asks every time
+in the terminal, and the webapp runs it on a confirmed click. A rollback
+first snapshots what it is about to overwrite, so it can itself be undone,
+and deletes nothing: a file created since the version is listed and left.
 """
 
 import secrets
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import config
+from chitragupta.core import config, results
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import (
@@ -19,9 +22,13 @@ from chitragupta.core.draft.dossier._versions import (
     SNAPSHOT_JSON,
     Snapshot,
     VersionError,
+    _as_read_text,
+    figure_files,
     resolve,
     take,
 )
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound, OutsideProject
 
 
@@ -31,10 +38,10 @@ class RolledBack(TypedDict):
     left: list[str]
 
 
-def _label(kind: str, moment: datetime | None) -> str:
+def _label(kind: str, moment: datetime | None, prefix: str = "webapp-") -> str:
     # `_checked_slug` refuses a repeated label, so two in one second differ.
     stamp = (moment or datetime.now()).strftime("%Y%m%d-%H%M%S")
-    return f"webapp-{kind}-{stamp}-{secrets.token_hex(2)}"
+    return f"{prefix}{kind}-{stamp}-{secrets.token_hex(2)}"
 
 
 def bind_label(moment: datetime | None = None) -> str:
@@ -81,17 +88,87 @@ def _restore(held: dict[Path, Path]) -> None:
         write_atomically(target, source.read_bytes())
 
 
-def rollback(draft: Path, bind: str) -> RolledBack:
-    """Write back the draft, its figures and its dossier as the snapshot
-    labelled `bind` holds them, after snapshotting the present state."""
+def _live(draft: Path) -> set[Path]:
+    """What a snapshot taken now would hold, by live path."""
+    files = {
+        draft,
+        *(figure for _, figure in figure_files(draft, _as_read_text(draft.read_bytes()))),
+    }
+    folder = dossier_dir(draft)
+    if folder.is_dir():
+        files.update(
+            child for child in folder.iterdir() if child.is_file() and not child.is_symlink()
+        )
+    return files
+
+
+@dataclass(frozen=True)
+class RollbackPlan:
+    version: str
+    held: dict[Path, Path]
+    left: list[Path]
+
+    @property
+    def restore(self) -> list[Path]:
+        return sorted(self.held)
+
+
+def plan_rollback(draft: Path, ref: str) -> RollbackPlan:
+    """What rolling `draft` back to `ref` would write and leave; writes nothing."""
     if not draft.is_file():
         raise NotFound(f"No such draft: {draft}")
-    held = _held(resolve(draft, bind), draft)
-    before = take(draft, trigger=MANUAL, label=_label("before-rollback", None), with_dossier=True)
-    present = _held(before, draft)
-    _restore(held)
+    snap = resolve(draft, ref)
+    held = _held(snap, draft)
+    return RollbackPlan(snap.path.name, held, sorted(_live(draft) - set(held)))
+
+
+def _apply(draft: Path, plan: RollbackPlan) -> str:
+    label = _label("before-rollback", None, prefix="")
+    before = take(draft, trigger=MANUAL, label=label, with_dossier=True)
+    _restore(plan.held)
+    return before.path.name
+
+
+def rollback(draft: Path, ref: str) -> RolledBack:
+    """Write back the draft, its figures and its dossier as the version
+    `ref` holds them, after snapshotting the present state."""
+    plan = plan_rollback(draft, ref)
+    saved = _apply(draft, plan)
     return RolledBack(
-        restored=sorted(draft_relpath(path) for path in held),
-        snapshot=before.path.name,
-        left=sorted(draft_relpath(path) for path in present if path not in held),
+        restored=[draft_relpath(path) for path in plan.restore],
+        snapshot=saved,
+        left=[draft_relpath(path) for path in plan.left],
+    )
+
+
+class DossierRollbackPayload(Envelope, results.Noted):
+    draft: str
+    snapshot: str
+    performed: bool
+    restore: list[str]
+    left: list[str]
+    saved_as: str
+
+
+ROLLBACK = Invocation(
+    "draft dossier rollback",
+    Positional("draft", kind="path"),
+    Positional("version"),
+    Flag("force", "--force"),
+)
+
+
+@results.command(ROLLBACK)
+def build_dossier_rollback(
+    draft: str, version: str, *, force: bool = False
+) -> DossierRollbackPayload:
+    path = Path(draft)
+    plan = plan_rollback(path, version)
+    return DossierRollbackPayload(
+        draft=draft_relpath(path),
+        snapshot=plan.version,
+        performed=force,
+        restore=[draft_relpath(target) for target in plan.restore],
+        left=[draft_relpath(target) for target in plan.left],
+        saved_as=_apply(path, plan) if force else "",
     )

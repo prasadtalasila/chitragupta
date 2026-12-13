@@ -142,6 +142,32 @@ class TestCli:
         assert dossier_cli.main(["restore", str(archive), "--force"]) == 0
         assert draft.is_file()
 
+    def test_rollback_is_a_dry_run_until_force(self, draft, capsys):
+        dossier_cli.main(["init", str(draft), "--genre", "survey"])
+        dossier_cli.main(["snapshot", str(draft), "--label", "sent"])
+        capsys.readouterr()
+        held = draft.read_text(encoding="utf-8")
+        draft.write_text("# A rewrite\n", encoding="utf-8")
+
+        assert dossier_cli.main(["rollback", str(draft), "sent"]) == 0
+        out = capsys.readouterr().out
+        assert out.startswith("Would roll back to 001-sent:\n")
+        assert f"python -m chitragupta.draft dossier rollback {draft} 001-sent --force" in out
+        assert draft.read_text(encoding="utf-8") == "# A rewrite\n"
+
+        assert dossier_cli.main(["rollback", str(draft), "sent", "--force"]) == 0
+        out = capsys.readouterr().out
+        assert out.startswith("Rolled back to 001-sent:\n")
+        assert "002-before-rollback-" in out
+        assert draft.read_text(encoding="utf-8") == held
+
+    def test_rollback_to_a_version_with_no_dossier_exits_nonzero(self, draft, capsys):
+        dossier_cli.main(["init", str(draft), "--genre", "survey"])
+        plain = dossier._versions.take(draft, trigger="manual", label="old")
+        capsys.readouterr()
+        assert dossier_cli.main(["rollback", str(draft), plain.label]) == 1
+        assert "holds no dossier" in capsys.readouterr().err
+
     def test_export_with_nothing_to_export_exits_nonzero(self, isolated_config, capsys):
         assert dossier_cli.main(["export"]) == 1
         assert "Nothing to export" in capsys.readouterr().err

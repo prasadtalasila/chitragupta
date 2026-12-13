@@ -71,6 +71,7 @@ describe("the step catalogue", () => {
       "Tokens",
       "Snapshot",
       "Versions",
+      "Roll back",
       "Restore",
       "Reviewer copy",
     ]);

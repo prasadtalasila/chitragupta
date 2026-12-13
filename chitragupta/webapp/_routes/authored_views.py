@@ -57,6 +57,13 @@ AUTHORED = (
     ),
     _asks("/api/draft/dossier/restore/force", "draft dossier restore", "Restore", "archive"),
     _asks(
+        "/api/draft/dossier/rollback/force",
+        "draft dossier rollback",
+        "Roll back",
+        "draft",
+        "version",
+    ),
+    _asks(
         "/api/draft/retrieve/search/log",
         "draft retrieve search",
         "Search and log",

@@ -8,13 +8,14 @@ from _parity_run import BASE, cli, compare
 from test_parity_write import _changes, _digest, _restore, files
 
 from chitragupta.core.draft.dossier._archive import build_dossier_export
+from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.policy import rows, scope
 from chitragupta.core.review.agenda._accept import ACCEPTABLE
 from chitragupta.webapp._routes import write_views
 from tests.webapp.conftest import AUTH
 
 ROUTES = {route.path: route for module in write_views.MODULES for route in module.ROUTES}
-SNAPSHOT = "webapp-"
+SNAPSHOTS = ("webapp-", "-before-rollback-")
 
 
 def _fresh(root):
@@ -35,7 +36,17 @@ def _agenda(root):
     return {"{finding}": next(item["id"] for item in items if item["class"] in ACCEPTABLE)}
 
 
-SETUPS = {"fresh": _fresh, "export": _export, "agenda": _agenda}
+def _snapshot(root):
+    snap = build_dossier_snapshot(SURVEY, "kept")["snapshot"]
+    (root / SURVEY).write_text("# Changed since the snapshot\n", encoding="utf-8")
+    return {"{version}": snap}
+
+
+def _kept(changes):
+    return {k: v for k, v in changes.items() if not any(mark in k for mark in SNAPSHOTS)}
+
+
+SETUPS = {"fresh": _fresh, "export": _export, "agenda": _agenda, "snapshot": _snapshot}
 
 
 def _filled(case, root):
@@ -87,7 +98,7 @@ def test_each_tier_4_route_writes_what_its_cli_line_writes(
     calls = _its_own(recorder.taken(), filled)
     compare(filled, response.status_code, shown, cli_side, calls, scope.UNRESTRICTED)
     assert response.status_code == 200 or (filled.vale and not VALE), (filled.label, answer)
-    assert {k: v for k, v in changes.items() if SNAPSHOT not in k} == cli_changes, filled.label
+    assert _kept(changes) == _kept(cli_changes), filled.label
 
 
 def test_a_change_after_the_confirmation_is_409_and_writes_nothing(client, project):

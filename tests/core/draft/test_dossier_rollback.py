@@ -1,9 +1,11 @@
 import re
+import shlex
 import shutil
 from datetime import datetime
 
 import pytest
 
+from chitragupta.core import envelope
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _rollback, _versions, dossier_dir
 from chitragupta.core.draft.dossier._versions import VersionError
@@ -87,7 +89,7 @@ def test_rollback_keeps_the_prior_state_as_a_snapshot(isolated_config):
 
     before = _versions.list_versions(draft)[-1]
     assert result["snapshot"] == before.path.name
-    assert re.fullmatch(r"\d{3}-webapp-before-rollback-\d{8}-\d{6}-[0-9a-f]{4}", before.path.name)
+    assert re.fullmatch(r"\d{3}-before-rollback-\d{8}-\d{6}-[0-9a-f]{4}", before.path.name)
     assert before.source.read_bytes() == edited
     assert (before.path / "figures" / "fresh-loop.tex").read_text() == "agent.tex\n"
     assert (before.path / _versions.DOSSIER_COPY / "steering.md").read_bytes() == steering
@@ -179,3 +181,94 @@ def test_a_webapp_snapshot_names_its_kind_and_keeps_the_dossier(isolated_config)
     snap = _rollback.take_webapp_snapshot(draft, "edit")
     assert re.fullmatch(r"webapp-edit-\d{8}-\d{6}-[0-9a-f]{4}", snap.label)
     assert (snap.path / _versions.DOSSIER_COPY / "scope.md").is_file()
+
+
+def test_a_dry_run_lists_what_it_would_write_and_leave_and_writes_nothing(isolated_config):
+    draft = _draft()
+    snap = _bound(draft)
+    bound = _tree(draft)
+    _edit(draft)
+    edited = _tree(draft)
+    count = len(_versions.list_versions(draft))
+
+    plan = _rollback.plan_rollback(draft, snap.label)
+
+    assert plan.version == snap.path.name
+    assert plan.restore == sorted(bound)
+    assert plan.left == sorted(
+        [
+            dossier_dir(draft) / "math.md",
+            draft.parent / "figures" / "fresh-loop.tex",
+            draft.parent / "figures" / "fresh-loop.txt",
+        ]
+    )
+    assert _tree(draft) == edited
+    assert len(_versions.list_versions(draft)) == count
+
+
+def test_the_builder_s_dry_run_names_the_version_and_writes_nothing(isolated_config):
+    draft = _draft()
+    snap = _bound(draft)
+    _edit(draft)
+    count = len(_versions.list_versions(draft))
+
+    payload = _rollback.build_dossier_rollback(str(draft), snap.label)
+
+    command = (
+        f"python -m chitragupta.draft dossier rollback {shlex.quote(str(draft))} "
+        f"{shlex.quote(snap.label)} --json"
+    )
+    assert payload == {
+        **envelope.envelope("draft dossier rollback", command),
+        "draft": dossier.draft_relpath(draft),
+        "snapshot": snap.path.name,
+        "performed": False,
+        "restore": [
+            dossier.draft_relpath(path)
+            for path in _rollback.plan_rollback(draft, snap.label).restore
+        ],
+        "left": [
+            dossier.draft_relpath(dossier_dir(draft) / "math.md"),
+            dossier.draft_relpath(draft.parent / "figures" / "fresh-loop.tex"),
+            dossier.draft_relpath(draft.parent / "figures" / "fresh-loop.txt"),
+        ],
+        "saved_as": "",
+        "notes": [],
+    }
+    assert len(_versions.list_versions(draft)) == count
+
+
+def test_the_builder_with_force_rolls_back_and_names_the_safety_snapshot(isolated_config):
+    draft = _draft()
+    snap = _bound(draft)
+    held = draft.read_bytes()
+    _edit(draft)
+
+    payload = _rollback.build_dossier_rollback(str(draft), snap.path.name, force=True)
+
+    assert payload["performed"] is True
+    assert draft.read_bytes() == held
+    assert payload["saved_as"] == _versions.list_versions(draft)[-1].path.name
+    assert re.fullmatch(r"\d{3}-before-rollback-\d{8}-\d{6}-[0-9a-f]{4}", payload["saved_as"])
+
+
+def test_the_builder_refuses_a_version_with_no_dossier_and_takes_no_snapshot(isolated_config):
+    draft = _draft()
+    dossier.init(draft, "survey")
+    plain = _versions.take(draft, trigger="manual", label="plain")
+
+    for force in (False, True):
+        with pytest.raises(VersionError, match="holds no dossier"):
+            _rollback.build_dossier_rollback(str(draft), plain.label, force=force)
+
+    assert len(_versions.list_versions(draft)) == 1
+
+
+def test_the_builder_refuses_a_missing_draft(isolated_config):
+    draft = _draft()
+    snap = _bound(draft)
+    draft.unlink()
+
+    for force in (False, True):
+        with pytest.raises(NotFound, match="No such draft"):
+            _rollback.build_dossier_rollback(str(draft), snap.label, force=force)

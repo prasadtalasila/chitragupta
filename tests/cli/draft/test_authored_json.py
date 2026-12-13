@@ -14,7 +14,7 @@ from chitragupta.cli.draft import unit as unit_cli
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier, style_profile
-from chitragupta.core.draft.dossier import _style, _versions
+from chitragupta.core.draft.dossier import _rollback, _style, _versions
 from chitragupta.core.draft.spec._commands import build_spec_sign
 from tests.cli._authored import Written, assert_refusal_twin
 from tests.cli._same_dict import assert_same_dict
@@ -308,6 +308,29 @@ class TestDossier:
         assert document["performed"] is bool(force)
         assert bool(changed) is bool(force)
 
+    @pytest.mark.parametrize("force", [[], ["--force"]])
+    def test_rollback_plans_or_writes_the_same_files(
+        self, dossier_draft, force, capsys, written, monkeypatch
+    ):
+        monkeypatch.setattr(_rollback, "_label", lambda kind, _moment, prefix: f"{prefix}{kind}-1")
+        dossier.init(dossier_draft, "survey")
+        dossier.dossier_dir(dossier_draft).joinpath("scope.md").write_text("x\n", encoding="utf-8")
+        dossier_cli.main(["snapshot", str(dossier_draft), "--label", "kept"])
+        capsys.readouterr()
+        dossier_draft.write_text("# changed\n", encoding="utf-8")
+        argv = [str(dossier_draft), "kept", *force]
+        record = _record(capsys, written)
+        document = assert_same_dict("draft dossier rollback", argv, capsys, between=record.between)
+        changed = record.changed()
+        _keys(document, "draft", "snapshot", "performed", "restore", "left", "saved_as")
+        assert document["command"] == (
+            f"python -m chitragupta.draft dossier rollback {_q(dossier_draft)} kept "
+            f"{' '.join(force)}".rstrip()
+            + " --json"
+        )
+        assert document["performed"] is bool(force)
+        assert bool(changed) is bool(force)
+
     @pytest.mark.parametrize(
         "argv, verb, reason",
         [
@@ -335,6 +358,8 @@ class TestDossier:
             (["style", "{s}", "--from", "nope_1"], "draft dossier style", "refused"),
             (["restore", "nope.tar.gz"], "draft dossier restore", "not_found"),
             (["restore", "{d}"], "draft dossier restore", "refused"),
+            (["rollback", "nowhere.md", "1"], "draft dossier rollback", "not_found"),
+            (["rollback", "{d}", "1"], "draft dossier rollback", "refused"),
         ],
     )
     def test_each_refusal_is_one_document_and_its_sentence_moves_to_stderr(
