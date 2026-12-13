@@ -10,6 +10,8 @@ from pathlib import Path, PurePosixPath
 from chitragupta.core import config, results
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import DossierError, draft_relpath
+from chitragupta.core.draft.dossier._versions import _as_read_text, figure_files
+from chitragupta.core.policy.scope import DRAFT_SUFFIXES
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound
@@ -86,7 +88,7 @@ def bundle_members(names: list[str], with_rendered: bool) -> list[tuple[Path, st
 def _root_members(
     label: str, root: Path, names: list[str], with_rendered: bool
 ) -> list[tuple[Path, str]]:
-    members = []
+    members: dict[Path, str] = {}
     for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
@@ -94,8 +96,11 @@ def _root_members(
             continue
         relative = PurePosixPath(path.relative_to(root).as_posix())
         if _matches(_match_target(label, relative), names):
-            members.append((path, f"{label}/{relative.as_posix()}"))
-    return members
+            members[path] = f"{label}/{relative.as_posix()}"
+            if label == "drafts" and names and path.suffix in DRAFT_SUFFIXES:
+                for _, figure in figure_files(path, _as_read_text(path.read_bytes())):
+                    members[figure] = f"{label}/{figure.relative_to(root).as_posix()}"
+    return sorted(members.items(), key=lambda member: member[1])
 
 
 def _match_target(label: str, relative: PurePosixPath) -> PurePosixPath:
@@ -125,6 +130,13 @@ def export(names: list[str], out: Path, with_rendered: bool = False) -> tuple[Pa
             + (f" matching {', '.join(names)}" if names else f" under {config.CONTENT_DIR}")
             + "."
         )
+    # `restore` refuses a link member, so an archive holding one could never come back.
+    for path, _ in members:
+        if path.is_symlink():
+            raise DossierError(
+                f"{draft_relpath(path)} is a symlink, and a backup holds only files. "
+                "Replace it with the file it points to, then export again."
+            )
     out.parent.mkdir(parents=True, exist_ok=True)
     with tarfile.open(out, "w:gz") as archive:
         for path, name in members:

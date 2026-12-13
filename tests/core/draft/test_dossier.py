@@ -698,6 +698,64 @@ class TestExport:
         assert "review/dt-for-engineers/survey.provenance.md" in names
         assert not any("unrelated-topic" in name for name in names)
 
+    def _figures(self, draft, *names):
+        folder = draft.parent / "figures"
+        folder.mkdir(parents=True, exist_ok=True)
+        for name in names:
+            (folder / f"{name}.tex").write_text("\\begin{tikzpicture}\\end{tikzpicture}\n")
+            (folder / f"{name}.txt").write_text("[ ascii ]\n")
+
+    def test_naming_a_draft_bundles_the_figures_it_names(self, draft):
+        draft.write_text("# A survey\n\n<!-- figure: figures/flow -->\n", encoding="utf-8")
+        self._figures(draft, "flow", "other")
+        names = {
+            name
+            for _, name in _archive.bundle_members(["dt-for-engineers/survey"], with_rendered=False)
+        }
+        assert "drafts/dt-for-engineers/figures/flow.tex" in names
+        assert "drafts/dt-for-engineers/figures/flow.txt" in names
+        assert "drafts/dt-for-engineers/figures/other.tex" not in names
+
+    def test_a_flat_draft_bundles_its_figures_from_the_shared_folder(self, isolated_config):
+        config.DRAFTS_DIR.mkdir(parents=True)
+        flat = config.DRAFTS_DIR / "survey.md"
+        flat.write_text("# s\n\n<!-- figure: figures/flow -->\n", encoding="utf-8")
+        self._figures(flat, "flow")
+        names = {name for _, name in _archive.bundle_members(["survey"], with_rendered=False)}
+        assert names == {
+            "drafts/survey.md",
+            "drafts/figures/flow.tex",
+            "drafts/figures/flow.txt",
+        }
+
+    def test_a_figure_not_yet_drawn_is_left_out(self, draft):
+        draft.write_text("# A survey\n\n<!-- figure: figures/later -->\n", encoding="utf-8")
+        names = {
+            name
+            for _, name in _archive.bundle_members(["dt-for-engineers/survey"], with_rendered=False)
+        }
+        assert names == {"drafts/dt-for-engineers/survey.md"}
+
+    def test_naming_a_draft_bundles_its_acceptance_record(self, draft):
+        directory = self._review_reports()
+        (directory / "survey.accepted.json").write_text("{}\n")
+        names = {
+            name
+            for _, name in _archive.bundle_members(["dt-for-engineers/survey"], with_rendered=False)
+        }
+        assert "review/dt-for-engineers/survey.accepted.json" in names
+
+    def test_export_refuses_a_symlinked_file_and_writes_nothing(self, draft, tmp_path):
+        dossier.init(draft, "survey")
+        real = tmp_path / "elsewhere.md"
+        real.write_text("# kept elsewhere\n")
+        link = dossier.dossier_dir(draft) / "notes.md"
+        link.symlink_to(real)
+        out = tmp_path / "bundle.tar.gz"
+        with pytest.raises(dossier.DossierError, match="notes.md is a symlink"):
+            _archive.export([], out)
+        assert not out.exists()
+
     def test_exporting_nothing_is_an_error_rather_than_an_empty_archive(self, isolated_config):
         with pytest.raises(dossier.DossierError, match="Nothing to export"):
             _archive.export([], Path("out.tar.gz"))

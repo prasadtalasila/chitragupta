@@ -93,6 +93,18 @@ def figure_names(text: str, suffix: str) -> list[str]:
     return list(dict.fromkeys(names))
 
 
+def figure_files(draft: Path, text: str) -> list[tuple[str, Path]]:
+    """(marker reference with its form, file) for each drawn figure `text` names."""
+    found = []
+    for name in figure_names(text, draft.suffix):
+        for form in _FIGURE_FORMS:
+            ref = f"{name}{form}"
+            figure = _resolve_sibling(draft.parent, ref)
+            if figure is not None:
+                found.append((ref, figure))
+    return found
+
+
 def _read(version_dir: Path) -> Snapshot:
     try:
         data = json.loads((version_dir / SNAPSHOT_JSON).read_text(encoding="utf-8"))
@@ -165,14 +177,9 @@ def _write(draft: Path, raw: bytes, snap: Snapshot, staging: Path, with_dossier:
     if with_dossier:
         _copy_dossier(draft, staging)
     (staging / snap.draft_name).write_bytes(raw)
-    for name in figure_names(_as_read_text(raw), draft.suffix):
-        for form in _FIGURE_FORMS:
-            ref = f"{name}{form}"
-            figure = _resolve_sibling(draft.parent, ref)
-            # Not yet drawn: nothing to keep; the draft's checks report it.
-            if figure is not None:
-                (staging / ref).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(figure, staging / ref)
+    for ref, figure in figure_files(draft, _as_read_text(raw)):
+        (staging / ref).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(figure, staging / ref)
     manifest = {key: value for key, value in asdict(snap).items() if key != "path"}
     (staging / SNAPSHOT_JSON).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
