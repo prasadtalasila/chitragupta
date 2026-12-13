@@ -1,0 +1,26 @@
+<html><head><link rel=stylesheet href=style.css></head><body style="background:#f4f4f2">
+<div style="position:absolute;left:24px;top:14px;right:24px;font-size:18px;font-weight:bold">Entry designs for “Copy / Move this section”, in Read mode (draft panel)</div>
+<div style="position:absolute;left:24px;top:48px;right:24px;font-size:13px" class=dim>The text selection is never altered by any design: selecting and deleting text works as today. Only the section entry differs.</div>
+<div class=panel style="position:absolute;left:24px;top:84px;width:400px;height:470px;padding:14px">
+<div class=b style="font-size:15px">A · Right-click the heading</div>
+<div style="margin:12px 0;font-size:16px;font-weight:bold;background:#cfe3ff;padding:3px 6px">2. Keeping the twin true</div>
+<div class=panel style="margin-left:150px;width:250px;padding:6px 0;box-shadow:0 4px 14px rgba(0,0,0,.3)"><div style="padding:5px 12px;background:#ddd" class=b>Copy section to another draft…</div><div style="padding:5px 12px" class=b>Move section to another draft…</div></div>
+<p class=dim style="margin-top:6px">…A twin is only as trustworthy as its last synchronisation…</p>
+<div class="small" style="margin-top:14px;line-height:1.5"><span class=ok>+</span> no clutter; fast for people who know it<br><span class=bad>−</span> invisible: nothing says it exists<br><span class=bad>−</span> no keyboard or touch path (the app runs on a phone-width tier)<br><span class=bad>−</span> replaces the browser's own menu on headings (copy link, spelling)</div></div>
+<div class=panel style="position:absolute;left:440px;top:84px;width:400px;height:470px;padding:14px;border:2.5px solid #2a8a45">
+<div class=b style="font-size:15px">B · ⋯ overlay beside the heading <span class=chip style="background:#dff3df">chosen: works on touch</span></div>
+<div style="margin:12px 0;font-size:16px;font-weight:bold;background:#cfe3ff;padding:3px 6px;display:flex;justify-content:space-between"><span>2. Keeping the twin true</span><span class=btn style="padding:0 8px">⋯</span></div>
+<div class=panel style="margin-left:150px;width:250px;padding:6px 0;box-shadow:0 4px 14px rgba(0,0,0,.3)"><div style="padding:5px 12px;background:#ddd" class=b>Copy section to another draft…</div><div style="padding:5px 12px" class=b>Move section to another draft…</div></div>
+<p class=dim style="margin-top:6px">…A twin is only as trustworthy as its last synchronisation…</p>
+<div class="small" style="margin-top:14px;line-height:1.5"><span class=ok>+</span> discoverable on hover and on keyboard focus<br><span class=ok>+</span> always shown on the narrow tier, where there is no hover<br><span class=ok>+</span> one menu leaves room for later section actions<br><span class=ok>+</span> built as one overlay outside the rendered text, so it never fights the pane's patching or adds a tab stop per heading<br><span class=bad>−</span> one extra click; a button on every heading when shown</div></div>
+<div class=panel style="position:absolute;left:856px;top:84px;width:400px;height:470px;padding:14px">
+<div class=b style="font-size:15px">C · Inline actions beside the title</div>
+<div style="margin:12px 0;font-size:16px;font-weight:bold;background:#cfe3ff;padding:3px 6px">2. Keeping the twin true &nbsp;<span class=btn style="padding:0 8px;font-size:12px;font-weight:normal">Copy to…</span> <span class=btn style="padding:0 8px;font-size:12px;font-weight:normal">Move to…</span></div>
+<p class=dim style="margin-top:44px">…A twin is only as trustworthy as its last synchronisation…</p>
+<div class="small" style="margin-top:14px;line-height:1.5"><span class=ok>+</span> no menu: one click from hover<br><span class=bad>−</span> two buttons on every heading crowd the title and move its text on hover<br><span class=bad>−</span> takes the heading's width on a narrow screen<br><span class=bad>−</span> leaves no room for a third action</div></div>
+<div class=panel style="position:absolute;left:24px;top:570px;width:1232px;height:212px;padding:12px 16px;background:#fff">
+<div class=b>Decision: design B, plus an Edit-mode toolbar entry</div>
+<div class=small style="margin:6px 0;line-height:1.5">B is the visible, keyboard and touch path; right-click (A) is dropped. In Edit mode a heading is a CodeMirror line with no button, so the toolbar gets a <b>Carry…</b> entry that acts on the section under the cursor, or on the selection when there is one.</div>
+<div class=row style="gap:8px;margin-top:6px"><span class=btn>▥ Side by side</span><span class=btn>Read</span><span class=btn style="background:#ddd">Edit</span><span class=btn>Gate ✓</span><span class=btn>Stamp ✓</span><span class=btn>Hand to agent</span><span class="btn pri">Carry… ▾</span> <span class="small dim">menu: “Copy this section…”, “Move this section…”, and, with a selection, “Copy selected blocks…”, “Move selected blocks…”</span></div>
+<div class="small dim" style="margin-top:10px">Selection bar (Read or Edit): an overlay for a non-collapsed selection inside the draft panel; in Edit mode with unsaved changes its buttons are disabled (“Save first”). The native selection stays as the browser or CodeMirror made it; the whole blocks it touches are worked out when you click, and shown on the review step.</div></div>
+</body></html>

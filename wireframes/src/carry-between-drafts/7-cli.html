@@ -1,0 +1,35 @@
+<html><head><link rel=stylesheet href=style.css></head><body style="background:#1e1e1e">
+<div style="position:absolute;left:30px;top:24px;right:30px;bottom:24px;color:#ddd" class=mono>
+<div style="font-size:13.5px;line-height:1.5;white-space:pre">$ python -m chitragupta.draft carry \
+      content/drafts/dt-overview/survey.md \
+      content/drafts/dt-overview/staleness-chapter.md \
+      --section "4. Integrating with everything else" --after "3.1 Motivation"
+
+<b>DRY RUN</b> (nothing written; add --apply, and --move to remove it from the source)
+
+copy  survey.md "4. Integrating with everything else"  ->  staleness-chapter.md, after "3.1 Motivation"
+  text       5 blocks
+  brought    Table 2 (cited from outside the selection), Equation (1) (cited by its caption)
+  citekeys   sample_std_interop_2021  REJECTED in target: row removed from rejected.md,
+                                      evidence block copied ("out of scope for first-year students")
+  glossary   +2 terms  (Staleness, Digital shadow)
+  math.md    +1 mapping row (k), +1 symbol row; tau: the target's row is kept
+  dossier    evidence.md  rejected.md  scope.md  math.md  sections.md  revisions.md  carry record
+
+<span style="color:#e8b04b">defaults taken (2):</span>
+  --on-ref bring              the cited table and equation come with the text, after the first block that cites them
+  --on-math-conflict target   `tau` is \uptau in the target; the carried equation uses that
+
+<span style="color:#e8b04b">warnings (2):</span>  heading "4." sits among 3.x     acronym "DT" not defined before first use
+<span style="color:#6fcf97">gate on the composed text: passes</span>
+
+$ ... --apply
+snapshotted  survey.md  staleness-chapter.md   (label carry-before-...)
+wrote        staleness-chapter.md  evidence.md  rejected.md  scope.md  math.md  sections.md  revisions.md  carry record
+<span style="color:#6fcf97">gate: passed</span>    carry id 20261212-1830-a3f2
+undo: the Undo button in the webapp (rollback is a person's click, never a CLI verb)</div></div>
+<div class=ann style="left:1230px;top:130px;">1</div><div class=ann style="left:1230px;top:360px;">2</div><div class=ann style="left:1230px;top:590px;">3</div>
+<div class=note style="left:960px;top:160px;width:270px;font-size:11.5px">1 dry run by default, like dossier prune; --apply writes</div>
+<div class=note style="left:960px;top:394px;width:270px;font-size:11.5px">2 every choice has a safe default; the dry run lists each one taken and the flag that changes it</div>
+<div class=note style="left:960px;top:610px;width:270px;font-size:11.5px">3 --apply (and --move under it) is human-only in the approval table; an agent can dry-run, not write</div>
+</body></html>
