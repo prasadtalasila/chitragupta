@@ -55,9 +55,9 @@ export const LIST = {
   dossiers_dir: "content/dossiers",
   relpath: "content/dossiers",
   dossiers: [
-    { name: "twin-basics/ch-staleness", draft_missing: false, draft: PASSING, genre: "tutorial", modified: TWO_DAYS_AGO, folders: ["twin-basics"], title: PASSING_TITLE },
-    { name: "dt-overview/survey", draft_missing: false, draft: FAILING, genre: null, modified: TWO_DAYS_AGO, folders: ["dt-overview"], title: FAILING_TITLE },
-    { name: "gone", draft_missing: true, draft: null, genre: "survey", modified: null, folders: [], title: null },
+    { name: "twin-basics/ch-staleness", draft_missing: false, draft: PASSING, genre: "tutorial", modified: TWO_DAYS_AGO, folders: ["twin-basics"], title: PASSING_TITLE, style: null },
+    { name: "dt-overview/survey", draft_missing: false, draft: FAILING, genre: null, modified: TWO_DAYS_AGO, folders: ["dt-overview"], title: FAILING_TITLE, style: null },
+    { name: "gone", draft_missing: true, draft: null, genre: "survey", modified: null, folders: [], title: null, style: null },
   ],
   notes: [],
 };

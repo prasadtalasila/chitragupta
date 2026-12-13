@@ -12,9 +12,8 @@ from chitragupta.core.refusals import UsageRefused
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation
 from chitragupta.webapp._routes._reads import MAX_ITEMS, Text
 from chitragupta.webapp._routes._writes import Body
+from chitragupta.webapp._routes.style_authored import MAX_NOTE
 from chitragupta.webapp._routes.draft_authored import OnDraft, draft_of, said, watched
-
-MAX_NOTE = 4_000
 
 Free = Annotated[str, StringConstraints(max_length=MAX_NOTE)]
 Terms = Annotated[tuple[Free, ...], Field(max_length=MAX_ITEMS)]

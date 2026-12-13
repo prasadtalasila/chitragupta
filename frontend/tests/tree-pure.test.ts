@@ -6,7 +6,7 @@ import { buildTree, initialExpanded, type TreeNode } from "@/landing/tree";
 
 function entry(draft: string, genre: string | null, folders: string[], modified: string, title: string | null = null): DossierEntry {
   const name = draft.replace(/^content\/drafts\//, "").replace(/\.(md|tex)$/, "");
-  return { name, draft_missing: false, draft, genre, modified, folders, title: title ?? name };
+  return { name, draft_missing: false, draft, genre, modified, folders, title: title ?? name, style: null };
 }
 
 const ENTRIES: DossierEntry[] = [

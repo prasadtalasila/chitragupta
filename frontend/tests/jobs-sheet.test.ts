@@ -124,8 +124,8 @@ describe("the job sheet", () => {
 
   it("starts an enrich with the stages, the draft and the target chosen", async () => {
     const drafts = { verb: "draft dossier list", command: "c", version: "v", dossiers_dir: "d", relpath: "r", notes: [], dossiers: [
-      { name: "survey", draft_missing: false, draft: "content/drafts/dt-overview/survey.md", genre: null, modified: null, folders: [], title: null },
-      { name: "gone", draft_missing: true, draft: null, genre: null, modified: null, folders: [], title: null },
+      { name: "survey", draft_missing: false, draft: "content/drafts/dt-overview/survey.md", genre: null, modified: null, folders: [], title: null, style: null },
+      { name: "gone", draft_missing: true, draft: null, genre: null, modified: null, folders: [], title: null, style: null },
     ] };
     const { fetcher } = await opened({ drafts, start: { body: { job: job({ verb: "enrich" }) } } });
     const options = [...sheet().querySelectorAll<HTMLOptionElement>('select[name="for_draft"] option')].map((found) => found.value);
