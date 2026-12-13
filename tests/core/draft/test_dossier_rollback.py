@@ -223,10 +223,10 @@ def test_the_builder_s_dry_run_names_the_version_and_writes_nothing(isolated_con
         "draft": dossier.draft_relpath(draft),
         "snapshot": snap.path.name,
         "performed": False,
-        "restore": [
+        "restore": sorted(
             dossier.draft_relpath(path)
             for path in _rollback.plan_rollback(draft, snap.label).restore
-        ],
+        ),
         "left": [
             dossier.draft_relpath(dossier_dir(draft) / "math.md"),
             dossier.draft_relpath(draft.parent / "figures" / "fresh-loop.tex"),
