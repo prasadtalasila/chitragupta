@@ -88,8 +88,11 @@ def _judged(action: Action, scope: Scope, layout: Layout) -> Decision:
     denied = next((d for d in each if d.verdict == "deny"), None)
     if denied is not None:
         return denied
+    words = [_words(part) for part in parts]
+    bound = all(w is not None and lines.entry(w) for w in words)
     if all(d.verdict == "allow" for d in each) and not any(
-        _writes(part, scope) for part in parts[:-1]
+        _writes(part, scope) and not (bound and rejudged.draft_bound(w, scope))
+        for part, w in zip(parts[:-1], words)
     ):
         return each[-1]
     reads = all(
@@ -100,8 +103,12 @@ def _judged(action: Action, scope: Scope, layout: Layout) -> Decision:
     return _joined(commands, each, scope, layout)
 
 
+def _words(part: str) -> tuple[str, ...] | None:
+    return lines.command(spelling.untrailed(part) or part)
+
+
 def _writes(part: str, scope: Scope) -> bool:
-    words = lines.command(spelling.untrailed(part) or part)
+    words = _words(part)
     return words is None or rejudged.writes(words, scope)
 
 

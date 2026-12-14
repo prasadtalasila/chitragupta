@@ -159,16 +159,17 @@ The check therefore lives in `chitragupta/core/hook_launchers.py`, and
 `python -m chitragupta.draft gate`, which runs on an interpreter that has
 demonstrably started and which every genre skill runs, makes it as well.
 
-It makes three checks, of which **only the first two are faults**:
+It makes four checks, of which **only the first three are faults**:
 
 | Checked | How | Verdict |
 | --- | --- | --- |
-| Can each registered hook's launcher start, and can it import `chitragupta`? | `settings.json` parsed, each command looked up (a bare name on `PATH`'s absolute entries only), unbraced placeholders flagged, then one short `<program> -c "import chitragupta"` per distinct launcher **whose bare name (no path separators) names a Python interpreter**, run by the absolute path `chitragupta/core/programs.py` resolves from `PATH`'s absolute entries | fault |
+| Can each registered hook's launcher start, and can it import `chitragupta`? | `settings.json` parsed, each command looked up (a bare name on `PATH`'s absolute entries only), unbraced placeholders flagged, then one short `<program> -c "import chitragupta"` per distinct launcher **whose bare name (no path separators) names a Python interpreter**, run by the absolute path `chitragupta/core/programs.py` resolves from `PATH`'s absolute entries; a launcher that imports it is then asked which `chitragupta` version it imports, both as found on `PATH` and, on POSIX, as found on the `PATH` that `$SHELL -lc` prints (Codex starts a hook through it; the shell only prints, and the launcher is still run by absolute path), and a version other than this project's is a fault naming both and the interpreter | fault |
+| Does the `chitragupta` this hook imported have every name `.claude/hooks/` imports from it (`HOOK_IMPORTS`)? | `getattr`, else a submodule import, per name, in the preflight's own interpreter: an older package there cannot run any newer check | fault |
 | Does the gate still refuse a fabricated citekey? | run it in a throwaway tree | fault |
 | Has the corpus been synced? | `python -m chitragupta.corpus ledger` | **stage**; a ledger that is there but cannot be read (its exit 3) is a fault |
-| all three fine | -- | says nothing at all |
+| all four fine | -- | says nothing at all |
 
-In the second check the alarm is the bad probe *passing*. Refused is
+In the third check the alarm is the bad probe *passing*. Refused is
 healthy; accepted (exit 0) means the invariant is unenforced; anything
 else, a crash or the gate's exit 3, is reported as a gate that could not
 run its self-test, with the exit code and output. A non-zero exit alone
@@ -234,7 +235,7 @@ chitragupta/
 ├── draft.py                    `python -m chitragupta.draft <gate|style|...>`
 ├── citation_gate.py            what the gate hook shells out to
 ├── hook_launchers.py           can the registered launchers start?
-├── import_probe.py             ...and can each import chitragupta?
+├── import_probe.py             ...can each import chitragupta, and which version?
 └── style_check.py              what the style hook shells out to
 
 scripts/

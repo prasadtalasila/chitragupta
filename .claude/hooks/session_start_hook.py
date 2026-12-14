@@ -42,6 +42,8 @@ Tier 1, like the checks it calls: standard library only, no third-party
 import, and nothing here needs the venv.
 """
 
+import importlib
+import importlib.metadata
 import json
 import os
 import subprocess
@@ -91,6 +93,11 @@ except ModuleNotFoundError as exc:
 
 FABRICATED = "preflight_probe_not_a_real_citekey"
 
+# Every name a hook in this directory imports from the package, pinned to
+# them by a test. Read through `getattr`, since an older package may have
+# no `__getattr__` to resolve a moved module.
+HOOK_IMPORTS = ("launcher_configs", "tokens")
+
 # `corpus ledger`'s exit for a ledger that is there but cannot be read
 # (#1066), `EXIT_UNREADABLE` in `chitragupta/core/corpus/ledger_refusals.py`.
 # Spelled here because `chitragupta` may not be importable at all (above),
@@ -121,6 +128,46 @@ def launcher_faults() -> list[str]:
             "this session."
         ]
     return launcher_configs.faults(REPO)
+
+
+def missing_parts() -> list[str]:
+    """What the hooks import that this interpreter's `chitragupta` lacks,
+    as one fault; none when it has all of it or imports no package."""
+    if launcher_configs is None:
+        return []
+    missing = [f"`{name}`" for name in HOOK_IMPORTS if not _importable(name)]
+    if not missing:
+        return []
+    try:
+        version = importlib.metadata.version("chitragupta-cli")
+    except importlib.metadata.PackageNotFoundError:
+        version = "unknown"
+    return [
+        f"`{sys.executable}` imports chitragupta {version}, which has no "
+        f"{', '.join(missing)}: the hooks that need them do nothing. Put the virtualenv "
+        "this project's chitragupta is installed into first on PATH."
+    ]
+
+
+# Only a missing name counts: a module that is there but fails to load,
+# such as on a missing config.toml, is a fault the other checks name.
+def _importable(name: str) -> bool:
+    """Would `from chitragupta import <name>` find it: the attribute, else
+    the submodule."""
+    try:
+        getattr(importlib.import_module("chitragupta"), name)
+    except AttributeError:
+        try:
+            importlib.import_module(f"chitragupta.{name}")
+        except ImportError:
+            return False
+        except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+            return True
+    except ImportError:
+        return False
+    except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+        return True
+    return True
 
 
 def gate_fault() -> str | None:
@@ -216,7 +263,7 @@ def _run(module: str, *args: str, **overrides: str):
 
 
 def main() -> int:
-    notes = [f"BROKEN: {fault}" for fault in launcher_faults()]
+    notes = [f"BROKEN: {fault}" for fault in [*launcher_faults(), *missing_parts()]]
     gate = gate_fault()
     if gate:
         notes.append(f"BROKEN: {gate}")

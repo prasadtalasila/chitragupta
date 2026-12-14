@@ -69,6 +69,18 @@ def _pin_parser_settings(monkeypatch):
     monkeypatch.setattr(config, "PARSER_WORKERS", 1)
 
 
+# Pinned: which chitragupta the PATH's `python` imports is per-host, and an
+# older one there would add a launcher fault CI never sees; opt out with
+# @pytest.mark.real_version_probe.
+@pytest.fixture(autouse=True)
+def _no_real_version_probe(request, monkeypatch):
+    if request.node.get_closest_marker("real_version_probe"):
+        return
+    from chitragupta.core import import_probe
+
+    monkeypatch.setattr(import_probe, "version_faults", lambda program, root, expected: [])
+
+
 @pytest.fixture(autouse=True)
 def _no_real_codex_home(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("CODEX_HOME", str(tmp_path_factory.mktemp("codex-home")))

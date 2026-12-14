@@ -91,3 +91,13 @@ class TestRequireProgram:
         monkeypatch.setattr(programs, "resolve_program", lambda name: None)
         with pytest.raises(FileNotFoundError, match="pdftotext"):
             programs.require_program("pdftotext")
+
+
+def test_a_given_path_is_searched_instead_of_path(tmp_path, monkeypatch):
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    found = _executable(elsewhere / ("tool.exe" if sys.platform == "win32" else "tool"))
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.chdir(elsewhere)
+    assert programs.resolve_program("tool", f".{os.pathsep}{elsewhere}") == str(found)
+    assert programs.resolve_program("tool", ".") is None
