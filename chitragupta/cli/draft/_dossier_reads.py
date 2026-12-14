@@ -85,7 +85,7 @@ ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
         a.draft, all_dossiers=a.all, steps=a.steps, as_json=a.json
     ),
     "snapshot": lambda a: build_dossier_snapshot(a.draft, a.label),
-    "versions": lambda a: build_dossier_versions(a.draft, as_json=a.json),
+    "versions": lambda a: build_dossier_versions(a.draft, as_json=a.json, show_all=a.show_all),
     "sections": lambda a: build_dossier_sections(a.draft, citekeys=a.citekeys, write=a.write),
     "outline": lambda a: build_dossier_outline(a.draft, check=a.check),
     "brief": lambda a: build_dossier_brief(a.draft, a.citekeys, section=a.section, check=a.check),

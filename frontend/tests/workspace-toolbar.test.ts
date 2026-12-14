@@ -67,21 +67,21 @@ describe("the draft's toolbar", () => {
 
   it("keeps one tool in the tab order and moves along the bar by arrow, Home and End", async () => {
     await toolbar();
-    expect(tools().map((found) => found.tabIndex)).toEqual([0, -1, -1, -1, -1, -1]);
+    expect(tools().map((found) => found.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1]);
     tools()[0]!.focus();
     key(tools()[0]!, "ArrowRight");
     expect(document.activeElement).toBe(tools()[1]);
     key(tools()[1]!, "End");
+    expect(document.activeElement).toBe(tools()[6]);
+    key(tools()[6]!, "ArrowLeft");
     expect(document.activeElement).toBe(tools()[5]);
-    key(tools()[5]!, "ArrowLeft");
-    expect(document.activeElement).toBe(tools()[4]);
-    key(tools()[4]!, "Home");
+    key(tools()[5]!, "Home");
     expect(document.activeElement).toBe(tools()[0]);
     key(tools()[0]!, "x");
     key(document.querySelector('[role="toolbar"]')!, "ArrowRight");
     expect(document.activeElement).toBe(tools()[0]);
     tools()[3]!.focus();
-    expect(tools().map((found) => found.tabIndex)).toEqual([-1, -1, -1, 0, -1, -1]);
+    expect(tools().map((found) => found.tabIndex)).toEqual([-1, -1, -1, 0, -1, -1, -1]);
     document.querySelector('[role="toolbar"] [role="group"]')!.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     expect(tools()[3]!.tabIndex).toBe(0);
   });

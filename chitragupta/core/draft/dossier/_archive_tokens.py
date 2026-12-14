@@ -1,0 +1,89 @@
+"""A bundle's `tokens.jsonl`: the token-log lines naming its drafts (#1495).
+
+`content/tokens.jsonl` lives outside every dossier so a rollback cannot
+rewind it, which also kept it out of every bundle. Export now carries the
+lines of the drafts it bundles; restore appends the ones the project's log
+does not already hold, and never extracts the member over the log.
+"""
+
+import io
+import json
+import tarfile
+from dataclasses import dataclass, field
+from pathlib import PurePosixPath
+
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.policy.scope import DRAFT_SUFFIXES
+from chitragupta.core.tokens import _log
+
+MEMBER = _log.LOG_NAME
+
+
+@dataclass
+class TokenPlan:
+    add: list[dict] = field(default_factory=list)
+    present: int = 0
+
+
+def _drafts(names: list[str]) -> set[str]:
+    found = set()
+    for name in names:
+        relative = PurePosixPath(name)
+        if relative.parts[0] == "drafts" and relative.suffix in DRAFT_SUFFIXES:
+            if "figures" not in relative.parts:
+                found.add(relative.relative_to("drafts").as_posix())
+    return found
+
+
+def add_member(archive: tarfile.TarFile, names: list[str]) -> int:
+    drafts = _drafts(names)
+    lines = [row for row in _log.rows() if row.get("draft") in drafts]
+    if not lines:
+        return 0
+    data = "".join(json.dumps(row, separators=(",", ":")) + "\n" for row in lines).encode()
+    info = tarfile.TarInfo(MEMBER)
+    info.size = len(data)
+    archive.addfile(info, io.BytesIO(data))
+    return len(lines)
+
+
+def _parsed(raw: bytes) -> list[dict]:
+    lines = []
+    for number, line in enumerate(raw.splitlines(), start=1):
+        try:
+            row = json.loads(line)
+        except ValueError:
+            row = None
+        if not isinstance(row, dict):
+            raise DossierError(
+                f"{MEMBER} line {number} in the archive is not a token record. "
+                "Refusing the whole archive."
+            )
+        lines.append(row)
+    return lines
+
+
+def _read(archive: tarfile.TarFile, member: tarfile.TarInfo) -> bytes:
+    return archive.extractfile(member).read()  # a regular file: `_checked_members` saw to it
+
+
+def plan(archive: tarfile.TarFile, member: tarfile.TarInfo | None) -> TokenPlan:
+    if member is None:
+        return TokenPlan()
+    held = _log.rows()
+    found = TokenPlan()
+    for row in _parsed(_read(archive, member)):
+        if row in held or row in found.add:
+            found.present += 1
+        else:
+            found.add.append(row)
+    return found
+
+
+def lines_in(archive_path) -> int:
+    with tarfile.open(archive_path, "r:gz") as archive:
+        try:
+            member = archive.getmember(MEMBER)
+        except KeyError:
+            return 0
+        return len(_read(archive, member).splitlines())

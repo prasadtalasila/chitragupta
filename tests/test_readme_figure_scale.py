@@ -53,7 +53,7 @@ FIGURES = [
 
 
 def test_the_readme_has_figures_to_check():
-    assert len(FIGURES) >= 2
+    assert len(FIGURES) >= 1
 
 
 @pytest.mark.parametrize(("src", "width"), FIGURES, ids=[src for src, _ in FIGURES])

@@ -20,13 +20,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core.draft.dossier import RETRIEVAL_MD, dossier_dir
-from chitragupta.core.draft.render_output._figures import (
-    _FIGURE_MARKER_MD_RE,
-    _FIGURE_MARKER_TEX_RE,
-    _INPUT_WITH_MARKER_RE,
-    _resolve_sibling,
-)
-from chitragupta.core.draft.render_output._paths import _MARKDOWN_SUFFIXES
+from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
 from chitragupta.core.refusals import Refusal
 
 VERSIONS_DIR = "versions"
@@ -38,9 +32,11 @@ DOSSIER_COPY = "dossier"
 
 MARK_REVISION = "mark-revision"
 MANUAL = "manual"
-TRIGGERS = (MARK_REVISION, MANUAL)
+AGENT_RUN = "agent-run"
+TRIGGERS = (MARK_REVISION, MANUAL, AGENT_RUN)
+PHASES = ("start", "end")
 
-_FIGURE_FORMS = (".tex", ".txt")
+_RUN_FIELDS = ("phase", "skill", "harness", "session")
 
 # Three digits or more, so the thousandth snapshot is still a version.
 _VERSION_DIR_RE = re.compile(r"^(\d{3,})(?:-|$)")
@@ -48,6 +44,16 @@ _VERSION_DIR_RE = re.compile(r"^(\d{3,})(?:-|$)")
 
 class VersionError(Refusal, ValueError):
     """A snapshot that cannot be taken or found; `str()` is the user-facing message."""
+
+
+@dataclass(frozen=True)
+class RunMark:
+    """Who took a snapshot from inside an agent run; `phase` only for `agent-run`."""
+
+    phase: str | None = None
+    skill: str | None = None
+    harness: str | None = None
+    session: str | None = None
 
 
 @dataclass(frozen=True)
@@ -62,6 +68,10 @@ class Snapshot:
     # Not written into the manifest: an absolute path would not survive
     # `dossier export` to another machine.
     path: Path = field(compare=False)
+    phase: str | None = None
+    skill: str | None = None
+    harness: str | None = None
+    session: str | None = None
 
     @property
     def source(self) -> Path:
@@ -77,32 +87,6 @@ def label_slug(label: str) -> str:
     """`label` as a directory-name suffix: ASCII, lowercase, hyphen-separated."""
     folded = unicodedata.normalize("NFKD", label).encode("ascii", "ignore").decode("ascii")
     return re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-")
-
-
-def figure_names(text: str, suffix: str) -> list[str]:
-    """Every figure `text` names, as its marker spells it (`figures/<base>`).
-
-    A `.tex` fragment names it twice (TikZ input and ASCII comment); both
-    are read, since a fragment with only one still has that figure.
-    """
-    if suffix in _MARKDOWN_SUFFIXES:
-        names = _FIGURE_MARKER_MD_RE.findall(text)
-    else:
-        inputs = [ref.removesuffix(".tex") for ref, _ in _INPUT_WITH_MARKER_RE.findall(text)]
-        names = inputs + _FIGURE_MARKER_TEX_RE.findall(text)
-    return list(dict.fromkeys(names))
-
-
-def figure_files(draft: Path, text: str) -> list[tuple[str, Path]]:
-    """(marker reference with its form, file) for each drawn figure `text` names."""
-    found = []
-    for name in figure_names(text, draft.suffix):
-        for form in _FIGURE_FORMS:
-            ref = f"{name}{form}"
-            figure = _resolve_sibling(draft.parent, ref)
-            if figure is not None:
-                found.append((ref, figure))
-    return found
 
 
 def _read(version_dir: Path) -> Snapshot:
@@ -153,16 +137,6 @@ def _checked_slug(label: str, versions: list[Snapshot]) -> str:
     return slug
 
 
-def _as_read_text(raw: bytes) -> str:
-    """`raw` as `Path.read_text(encoding="utf-8")` returns it, newlines and all.
-
-    Universal newlines, so the fingerprint matches `dossier stamp`'s.
-    From the bytes already read, so copy and fingerprint agree even if
-    the draft is saved in between.
-    """
-    return raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
-
-
 def _copy_dossier(draft: Path, staging: Path) -> None:
     """The dossier's top-level regular files: never `versions/`, and never a
     symlink, which a rollback would write back as the file it points at."""
@@ -194,8 +168,33 @@ def _write(draft: Path, raw: bytes, snap: Snapshot, staging: Path, with_dossier:
     for ref, figure in figure_files(draft, _as_read_text(raw)):
         (staging / ref).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(figure, staging / ref)
-    manifest = {key: value for key, value in asdict(snap).items() if key != "path"}
+    manifest = {
+        key: value
+        for key, value in asdict(snap).items()
+        if key != "path" and not (key in _RUN_FIELDS and value is None)
+    }
     (staging / SNAPSHOT_JSON).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+
+def _checked(trigger: str, label: str, run: RunMark) -> None:
+    if trigger not in TRIGGERS:
+        raise VersionError(f"Unknown snapshot trigger {trigger!r}; expected one of {TRIGGERS}.")
+    if trigger != MANUAL and label:
+        raise VersionError(
+            "An automatic snapshot is numbered only; pass the label as revision_label."
+        )
+    if (trigger == AGENT_RUN) != (run.phase in PHASES):
+        raise VersionError(
+            f"An {AGENT_RUN} snapshot needs a phase, one of {PHASES}; no other trigger takes one."
+        )
+
+
+def _unchanged(draft: Path, versions: list[Snapshot], fingerprint: str, with_dossier: bool) -> bool:
+    return (
+        bool(versions)
+        and versions[-1].fingerprint == fingerprint
+        and (not with_dossier or _same_dossier(versions[-1], draft))
+    )
 
 
 def take(
@@ -205,34 +204,28 @@ def take(
     label: str = "",
     revision_label: str = "",
     with_dossier: bool = False,
+    run: RunMark = RunMark(),
 ) -> Snapshot | None:
     """Snapshot `draft` as its next numbered version.
 
     `trigger="mark-revision"` is automatic, unlabelled, and skipped
     (None) when unchanged since the latest. `trigger="manual"` is a named
-    milestone, always taken. `with_dossier` also keeps the dossier's
+    milestone, always taken. `trigger="agent-run"` marks a run's start,
+    always taken (an absent draft is kept as empty text), or its end,
+    skipped like `mark-revision`. `with_dossier` also keeps the dossier's
     files under `DOSSIER_COPY`, for a rollback.
     """
     # Deferred for `_draft_fingerprint.stamp`'s reason: `chitragupta.core.draft.spec`
     # imports from this package, which re-exports this module.
     from chitragupta.core.draft.spec import digest
 
-    if trigger not in TRIGGERS:
-        raise VersionError(f"Unknown snapshot trigger {trigger!r}; expected one of {TRIGGERS}.")
-    if trigger == MARK_REVISION and label:
-        raise VersionError(
-            "An automatic snapshot is numbered only; pass the label as revision_label."
-        )
-    raw = draft.read_bytes()
+    _checked(trigger, label, run)
+    raw = b"" if run.phase == "start" and not draft.exists() else draft.read_bytes()
     fingerprint = digest(_as_read_text(raw))
     versions = list_versions(draft)
     slug = _checked_slug(label, versions) if trigger == MANUAL else ""
-    if (
-        trigger == MARK_REVISION
-        and versions
-        and versions[-1].fingerprint == fingerprint
-        and (not with_dossier or _same_dossier(versions[-1], draft))
-    ):
+    skippable = trigger == MARK_REVISION or run.phase == "end"
+    if skippable and _unchanged(draft, versions, fingerprint, with_dossier):
         return None
     numbered = _numbered_dirs(draft)
     number = numbered[-1][0] + 1 if numbered else 1
@@ -247,6 +240,7 @@ def take(
         fingerprint=fingerprint,
         draft_name=draft.name,
         path=root / name,
+        **asdict(run),
     )
     root.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=".tmp-", dir=root))

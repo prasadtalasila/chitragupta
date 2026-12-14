@@ -9,12 +9,13 @@ from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config, results
 from chitragupta.core import review
-from chitragupta.core.draft.dossier import DossierError, draft_relpath
-from chitragupta.core.draft.dossier._versions import _as_read_text, figure_files
+from chitragupta.core.draft.dossier import DossierError, _archive_tokens, draft_relpath
+from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
 from chitragupta.core.policy.scope import DRAFT_SUFFIXES
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound
+from chitragupta.core.tokens import _log
 
 # The only top-level directories `restore` unpacks: a whitelist, so a
 # hostile tarball cannot write elsewhere. Every root `bundle_members`
@@ -155,7 +156,8 @@ def export(names: list[str], out: Path, with_rendered: bool = False) -> tuple[Pa
     with tarfile.open(out, "w:gz") as archive:
         for path, name in members:
             archive.add(path, arcname=name)
-    return out, len(members)
+        carried = _archive_tokens.add_member(archive, [name for _, name in members])
+    return out, len(members) + bool(carried)
 
 
 def _checked_members(archive: tarfile.TarFile) -> list[tarfile.TarInfo]:
@@ -173,6 +175,9 @@ def _checked_members(archive: tarfile.TarFile) -> list[tarfile.TarInfo]:
                 "(a link or device node). Refusing the whole archive."
             )
         name = PurePosixPath(member.name)
+        if member.name == _archive_tokens.MEMBER and member.isfile():
+            checked.append(member)
+            continue
         if name.is_absolute() or ".." in name.parts:
             raise DossierError(
                 f"{member.name!r} escapes the extraction directory. Refusing the whole archive."
@@ -192,6 +197,7 @@ class RestorePlan:
     new: list[Path] = field(default_factory=list)
     overwrite: list[Path] = field(default_factory=list)
     performed: bool = False
+    tokens: _archive_tokens.TokenPlan = field(default_factory=_archive_tokens.TokenPlan)
 
 
 def restore(archive: Path, force: bool = False) -> RestorePlan:
@@ -202,7 +208,16 @@ def restore(archive: Path, force: bool = False) -> RestorePlan:
     """
     plan = RestorePlan(archive=archive)
     with tarfile.open(archive, "r:gz") as tar:
-        members = _checked_members(tar)
+        checked = _checked_members(tar)
+        logs = [member for member in checked if member.name == _archive_tokens.MEMBER]
+        if len(logs) > 1:
+            raise DossierError(
+                f"The archive holds {_archive_tokens.MEMBER} {len(logs)} times. "
+                "Refusing the whole archive."
+            )
+        log = logs[0] if logs else None
+        members = [member for member in checked if member.name != _archive_tokens.MEMBER]
+        plan.tokens = _archive_tokens.plan(tar, log)
         for member in members:
             if not member.isfile():
                 continue
@@ -211,6 +226,8 @@ def restore(archive: Path, force: bool = False) -> RestorePlan:
         if force:
             config.CONTENT_DIR.mkdir(parents=True, exist_ok=True)
             tar.extractall(config.CONTENT_DIR, members=members, filter="data")
+            if plan.tokens.add:
+                _log.append_rows(plan.tokens.add)
             plan.performed = True
     return plan
 
@@ -219,6 +236,7 @@ class DossierExportPayload(Envelope, results.Noted):
     archive: str
     count: int
     size: int
+    tokens_lines: int
 
 
 def default_archive_name(names: list[str]) -> Path:
@@ -239,7 +257,12 @@ def build_dossier_export(
     names: list[str], *, out: "str | None" = None, with_rendered: bool = False
 ) -> DossierExportPayload:
     written, count = export(names, Path(out) if out else default_archive_name(names), with_rendered)
-    return DossierExportPayload(archive=str(written), count=count, size=written.stat().st_size)
+    return DossierExportPayload(
+        archive=str(written),
+        count=count,
+        size=written.stat().st_size,
+        tokens_lines=_archive_tokens.lines_in(written),
+    )
 
 
 class DossierRestorePayload(Envelope, results.Noted):
@@ -248,6 +271,8 @@ class DossierRestorePayload(Envelope, results.Noted):
     performed: bool
     new: list[str]
     overwrite: list[str]
+    tokens_add: int
+    tokens_present: int
 
 
 RESTORE = Invocation(
@@ -270,4 +295,6 @@ def build_dossier_restore(archive: str, *, force: bool = False) -> DossierRestor
         performed=plan.performed,
         new=[draft_relpath(target) for target in plan.new],
         overwrite=[draft_relpath(target) for target in plan.overwrite],
+        tokens_add=len(plan.tokens.add),
+        tokens_present=plan.tokens.present,
     )

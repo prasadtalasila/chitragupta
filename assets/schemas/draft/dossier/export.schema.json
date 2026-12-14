@@ -23,6 +23,9 @@
     "size": {
       "type": "integer"
     },
+    "tokens_lines": {
+      "type": "integer"
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -37,6 +40,7 @@
     "archive",
     "count",
     "size",
+    "tokens_lines",
     "notes"
   ],
   "additionalProperties": false

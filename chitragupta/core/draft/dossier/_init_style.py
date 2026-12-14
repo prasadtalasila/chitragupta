@@ -8,6 +8,7 @@ from chitragupta.core.draft.dossier import (
     draft_relpath,
     known_citekeys,
 )
+from chitragupta.core.draft.dossier._checkpoints import checkpoint, run_session
 from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._figure_conventions import check_genre, switch_on
 from chitragupta.core.draft.dossier._init_prepare import load as load_prepare
@@ -85,6 +86,7 @@ def build_dossier_init(
             scope=scope,
             sections=sections,
         )
+    checkpoint(path, "start", None, run_session())
     return DossierInitPayload(
         dossier=draft_relpath(dossier_dir(path)),
         created=[written_path.name for written_path in written],

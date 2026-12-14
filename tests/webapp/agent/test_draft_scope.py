@@ -1,4 +1,5 @@
 import asyncio
+import json
 import time
 
 import pytest
@@ -40,10 +41,20 @@ def agent(isolated_config, tmp_path, app_dir, monkeypatch):
     return bound_agent(tmp_path, app_dir, monkeypatch)
 
 
+VERSIONS = "dossiers/twin-basics/ch-staleness/versions"
+
+
 def _versions(draft):
     stem = draft.removeprefix("content/drafts/").removesuffix(".md")
     found = config.DOSSIERS_DIR / stem / "versions"
-    return sorted(path.name for path in found.iterdir()) if found.is_dir() else []
+    if not found.is_dir():
+        return []
+    manifests = {
+        path.name: json.loads((path / "snapshot.json").read_text()) for path in found.iterdir()
+    }
+    return sorted(
+        name for name, manifest in manifests.items() if manifest["trigger"] != "agent-run"
+    )
 
 
 def test_for_this_draft_snapshots_first_then_binds_and_the_call_runs_in_the_same_session(agent):
@@ -197,12 +208,16 @@ def test_an_edit_outside_the_bound_draft_asks_and_a_deny_writes_nothing(agent):
             await stream.next()
             await choose(client, PASSING)
             await stream.kind("gate")
-            before = tree_state(agent.root / "content")
+            before = tree_state(agent.root / "content", exclude=(VERSIONS,), parent_of=(VERSIONS,))
             await prompt(client, steps(edit(FAILING, "# ", "# x")))
             asked = await stream.kind("approval")
             await answer(client, asked["request"], "deny")
             await stream.until(turn_end)
-        return asked, before, tree_state(agent.root / "content")
+        return (
+            asked,
+            before,
+            tree_state(agent.root / "content", exclude=(VERSIONS,), parent_of=(VERSIONS,)),
+        )
 
     asked, before, after = asyncio.run(body())
     assert (asked["reason"], asked["bind"], asked["draft"]) == ("other_draft", FAILING, PASSING)

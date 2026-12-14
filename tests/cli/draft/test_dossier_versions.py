@@ -48,11 +48,12 @@ def test_versions_command_lists_and_json(isolated_config, capsys):
 
     assert dossier_cli.main(["versions", str(draft)]) == 0
     lines = capsys.readouterr().out.splitlines()
-    today = _versions.latest(draft).taken_at[:10]
-    assert lines[0].split() == ["001", today, "mark-revision", '"shorten', '§4"']
-    assert lines[1].split() == [
+    day, minute = _versions.latest(draft).taken_at[:16].split("T")
+    assert lines[1].split() == ["001", day, minute, "mark-revision", '"shorten', '§4"']
+    assert lines[0].split() == [
         "002",
-        today,
+        day,
+        minute,
         "manual",
         "sent",
         "to",
@@ -60,11 +61,11 @@ def test_versions_command_lists_and_json(isolated_config, capsys):
         "(no",
         "dossier)",
     ]
-    assert not lines[0].endswith("(no dossier)")
+    assert not lines[1].endswith("(no dossier)")
 
     assert dossier_cli.main(["versions", str(draft), "--json"]) == 0
     document = json.loads(capsys.readouterr().out)
-    assert list(document) == ["verb", "command", "version", "dossier_versions", "notes"]
+    assert list(document) == ["verb", "command", "version", "dossier_versions", "hidden", "notes"]
     listed = document["dossier_versions"]
     assert [entry["number"] for entry in listed] == [1, 2]
     assert listed[1]["label"] == "sent to supervisor"
@@ -79,6 +80,11 @@ def test_versions_command_lists_and_json(isolated_config, capsys):
         "draft_name",
         "path",
         "has_dossier",
+        "taken_by",
+        "phase",
+        "skill",
+        "harness",
+        "session",
     }
 
 
@@ -138,5 +144,5 @@ def test_versions_text_marks_a_version_that_holds_no_dossier(isolated_config, ca
 
     assert dossier_cli.main(["versions", str(draft)]) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0].endswith("plain  (no dossier)")
-    assert lines[1].endswith("kept")
+    assert lines[1].endswith("plain  (no dossier)")
+    assert lines[0].endswith("kept")

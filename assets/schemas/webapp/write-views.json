@@ -340,6 +340,24 @@
     "confirm": false
   },
   {
+    "path": "/api/review/retention/write",
+    "leaf": "review retention",
+    "label": "File the report",
+    "fields": {
+      "draft": "draft",
+      "formats": "formats"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [],
+    "beside": true,
+    "confirm": false
+  },
+  {
     "path": "/api/review/agenda",
     "leaf": "review agenda",
     "label": "File the report",
@@ -559,7 +577,8 @@
     "optional": [],
     "files": [],
     "unprinted": [
-      "draft_name"
+      "draft_name",
+      "show_all"
     ],
     "beside": false,
     "confirm": true

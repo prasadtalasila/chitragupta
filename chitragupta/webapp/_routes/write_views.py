@@ -102,6 +102,7 @@ VIEWS = (
     _aid("quotation", "review quotation"),
     _aid("support", "review support"),
     _aid("union", "review union"),
+    _aid("retention", "review retention"),
     WriteView("/api/review/agenda", "review agenda", FILED, _same("draft", "formats"), FILES, True),
     WriteView(
         "/api/review/agenda/baseline",

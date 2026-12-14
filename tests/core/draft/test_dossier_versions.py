@@ -6,7 +6,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import dossier_dir
-from chitragupta.core.draft.dossier import _retrieval, _versions
+from chitragupta.core.draft.dossier import _retrieval, _versions, _versions_figures
 from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.draft.spec import digest
@@ -236,8 +236,8 @@ def test_figure_names_dedupes_in_order():
     md = "<!-- figure: figures/b -->\n<!-- figure: figures/a -->\n<!-- figure: figures/b -->\n"
     tex = "\\input{figures/c.tex}\n%figure: figures/c\n% figure: figures/d\n"
 
-    assert _versions.figure_names(md, ".md") == ["figures/b", "figures/a"]
-    assert _versions.figure_names(tex, ".tex") == ["figures/c", "figures/d"]
+    assert _versions_figures.figure_names(md, ".md") == ["figures/b", "figures/a"]
+    assert _versions_figures.figure_names(tex, ".tex") == ["figures/c", "figures/d"]
 
 
 def test_mark_revision_takes_no_label(isolated_config):

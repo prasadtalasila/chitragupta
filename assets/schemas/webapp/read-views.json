@@ -482,6 +482,16 @@
     "optional": []
   },
   {
+    "path": "/api/review/retention",
+    "leaf": "review retention",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/review/agenda",
     "leaf": "review agenda",
     "fields": {

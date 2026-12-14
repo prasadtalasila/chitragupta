@@ -276,6 +276,7 @@ class TestBuildDossierExport:
             "archive": str(out),
             "count": 9,
             "size": out.stat().st_size,
+            "tokens_lines": 0,
             "notes": [],
         }
 
@@ -304,6 +305,8 @@ class TestBuildDossierRestore:
             "performed": False,
             "new": [],
             "overwrite": [dossier.draft_relpath(draft)],
+            "tokens_add": 0,
+            "tokens_present": 0,
             "notes": [],
         }
 

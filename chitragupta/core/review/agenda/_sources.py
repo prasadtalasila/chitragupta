@@ -27,10 +27,14 @@ from chitragupta.core.review.agenda import _accept
 # sentence to fix in the draft under review. `digest` is excluded: its
 # classes mean nothing outside a digest (#991), and `--baseline` would run
 # it over prose that is not one; `review-digest` works its report.
+# `retention` is excluded: it is continuous (R3), read by a person only.
 # `support` has no `band`, so it feeds its own ranked `claim-support`
 # class, not `unsupported-claim` (R3). `synthesis` and `figure` yield no
 # items but are named in the header as read.
-AID_NAMES = tuple(aid for aid in review.AIDS if aid not in ("agenda", "union", "digest"))
+_CONTINUOUS = ("retention",)
+AID_NAMES = tuple(
+    aid for aid in review.AIDS if aid not in ("agenda", "union", "digest") + _CONTINUOUS
+)
 
 # Item classes raised from an aid's `.json`, and which aid. The other three
 # are computed in-process each run, so no failed refresh leaves them stale.

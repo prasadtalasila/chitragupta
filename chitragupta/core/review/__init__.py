@@ -42,6 +42,7 @@ AIDS = {
     "support": "Claim support",
     "union": "Citekey union",
     "digest": "Verbatim digest",
+    "retention": "Retention",
 }
 
 # Names its sources rather than linking them: report depth under

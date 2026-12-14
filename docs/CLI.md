@@ -86,7 +86,7 @@ why).
 
 | Tier | Interpreter | Commands |
 | --- | --- | --- |
-| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all sixteen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover` (its semantic rung upgrades itself when tier 3 is installed), `chitragupta.review` (all eleven aids; `support` needs the `enrich` extra and exits 0 with a notice without it) |
+| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all sixteen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover` (its semantic rung upgrades itself when tier 3 is installed), `chitragupta.review` (all twelve aids; `support` needs the `enrich` extra and exits 0 with a notice without it) |
 | 2 | **`.venv-full/bin/python`**: venv, for `bibtexparser` | `chitragupta.corpus sync` |
 | 3 | **`.venv-full/bin/python`**: venv with the `enrich` group | `python -m chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
@@ -207,6 +207,7 @@ chitragupta review quotation content/drafts/<slug>.md            # is each quote
 chitragupta review agenda content/drafts/<slug>.md               # merges the eight draft-level aids into one worklist
 chitragupta review support content/drafts/<slug>.md              # does the cited source actually entail this claim?
 chitragupta review union content/rendered/<book>/book.tex          # did assembling the book lose a unit's citekey?
+chitragupta review retention content/drafts/<slug>.md            # how much of each agent run's text is still there?
 chitragupta review activity --since 2026-11-01 --stale             # which drafts changed, and which reviews are now stale?
 # add --write to any of these to file the report under content/review/,
 # mirroring the draft's path -- printing stays the default
@@ -326,7 +327,11 @@ status` and `draft tldr show`. Six have more to say:
 - **`draft dossier versions`** holds its snapshots in
   `dossier_versions`; until 7.4.4 it printed them as a bare array.
   Since 9.16.1 each entry's `has_dossier` says whether it holds a copy
-  of the dossier, which `dossier rollback` needs.
+  of the dossier, which `dossier rollback` needs. Since 9.21.0 it lists
+  every snapshot, `agent-run` checkpoints included, adds `hidden` (how
+  many of those the text hides without `--all`), and each entry carries
+  `taken_by`, plus `phase`, `skill`, `harness` and `session`, which are
+  `null` on a snapshot that recorded none.
 - **`draft diff`** prints the report it files as `<stem>.diff.json`,
   byte for byte, so its `notes` are those written before the report
   was filed; a redline's notes come after.
@@ -582,7 +587,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-105 of the 115 commands and modes have a route in the webapp; 10 do not,
+107 of the 117 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -708,6 +713,8 @@ Book screen).
 | `draft style fix` | authored content, after a confirmation | `POST /api/draft/style/fix` |
 | `draft style dismiss` | authored content, after a confirmation | `POST /api/draft/style/dismiss` |
 | `draft style restore` | authored content, after a confirmation | `POST /api/draft/style/restore` |
+| `review retention` | nothing | `GET /api/review/retention` |
+| `review retention --write` | a regenerable output | `POST /api/review/retention/write` |
 
 ## ⌨ Every command and flag
 
@@ -1210,7 +1217,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `mark-revision <draft>` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and keep a numbered snapshot of the draft, its figures and its dossier's top-level files under `versions/` (skipped when neither the draft nor the dossier's files, `retrieval.md` aside, changed since a latest snapshot that holds the dossier) |
 | `apply-renames <draft>` | Swap every citekey sync recorded as renamed for its replacement, in the draft, `evidence.md`, `sections.md` and `rejected.md`, and log it in `revisions.md`. A renamed key whose new key the draft cites or `evidence.md` heads leaves `rejected.md` instead of being swapped there (its row goes when it named nothing else), and is logged and printed (`dropped` in `--json`): it rejected a duplicate that no longer exists, and swapping it would list a cited paper as rejected. A paper rejected for one query and kept for another, with no rename, is left alone. Refuses, changing nothing for it, a key whose recorded renames form a cycle or whose replacement is not citable (a parsed row sync did not find stale), swaps the rest, and **exits 1** naming each refused key. Writes every file or none: a failed write (a full disk, say) changes nothing and logs nothing. **Exits 1** too, changing nothing, for a draft path that does not exist, a draft with no dossier (run `dossier init` first), or a file that is not UTF-8 text. Names the `review quotation` re-check when a renamed paper's PDF changed |
 | `snapshot <draft> --label TEXT` | Keep the draft, its figures and its dossier's top-level files as a named version (`002-sent-to-supervisor`) for `draft diff --against` and `rollback`. Always taken |
-| `versions <draft>` | Every snapshot, oldest first: number, date, trigger, label, and `(no dossier)` for one that holds no copy of the dossier and so cannot be rolled back to |
+| `versions <draft> [--all]` | Every snapshot, newest first: number, date and time to the minute, who took it (`mark-revision`, `manual`, `webapp-bind`, `webapp-edit`, `before-rollback`, `agent-run`), its label, and `(no dossier)` for one that holds no copy of the dossier and so cannot be rolled back to. `agent-run` checkpoints, which `review retention` reads, are hidden and counted unless `--all` |
 | `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before |
 | `set-language <draft> <language>` | Record the draft's dialect (a BCP-47 tag: `en-GB`, `en-US`, `en-IN`) in `scope.md` for `draft style` |
 | `acronyms-suggest <draft>` | Acronyms this draft defines that aren't in `[style].acronyms` yet. Prints only |
@@ -1222,8 +1229,8 @@ a gate: it takes no lock and opens the ledger read-only.
 | `prune <draft> --apply` | The same, and removes them by line span, from `evidence.md` only, never `sections.md` or `rejected.md` |
 | `prune <draft> --citekey <key>` | Restrict to one citekey (repeatable). Exits **1** if a named citekey was refused (still cited, unrecorded, `sections.md`-only, or with more than one block) |
 | `list` | Every dossier on this machine |
-| `export [<name> ...]` | Bundle drafts + dossiers to a `.tar.gz`. A draft's name brings the figures its markers name. Refuses a symlinked file |
-| `restore <archive>` | Unpack a bundle. **Dry run unless `--force`** |
+| `export [<name> ...]` | Bundle drafts + dossiers to a `.tar.gz`. A draft's name brings the figures its markers name, and the bundle carries the `content/tokens.jsonl` lines naming its drafts. Refuses a symlinked file |
+| `restore <archive>` | Unpack a bundle. **Dry run unless `--force`**. Appends the bundle's token lines the log lacks, never overwriting the log: `tokens.jsonl: N lines to add, M already present` |
 | `rollback <draft> <version>` | Put the draft, its figures and its dossier's top-level files back as a version holds them, after a `before-rollback-*` snapshot of the present state. **Dry run unless `--force`**; refuses a version with no dossier copy |
 | `style <draft> --check` | Read-only: scan `style.md` for 8-word runs copied from the listed papers, and report each paper's `style-notes` entry as fresh, stale or missing. Prints findings and exits 0 |
 | `pick [<draft>]` | Where a pick can go: `outline.md`'s sections with their pick counts (or, with no outline yet, the sections its skeleton would hold), and the draft files that have no dossier. With `--heading`, `--citekey`, `--passage` and `--digest`, also the line the pick would add. Writes nothing |
@@ -1942,7 +1949,14 @@ line, each written by a single append so two sessions never interleave:
 | `usage` | the session's **running total** so far, subagents included: `fresh` (uncached input), `cache_read`, `cache_write`, `output`, and `reasoning` and `cost_usd` where the harness reports them, else null. Only OpenCode reports `cost_usd`; a Claude Code line always holds null |
 
 It holds counts, ids, a model name, a draft path and a skill name, and
-never prompt or response text.
+never prompt or response text. It sits outside every dossier, so a
+rollback never rewinds it; `dossier export` bundles the lines that name
+the exported drafts, and `dossier restore` appends those the log does
+not already hold, so a restored project keeps their token history.
+
+`mark` also takes the run's `agent-run` end checkpoint, inside a harness
+session, for `review retention`
+([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-reviewing-a-revision)).
 
 **How `show` attributes a session.** It groups the lines by session and
 walks each one's running totals in time order. What a session spent up
@@ -2209,6 +2223,43 @@ or edited since acceptance, that direction is withheld and the field is
 `false`. `includes_unresolved` lists includes that could not be opened,
 so a report with entries there covers less than it appears to.
 
+### 🖋 `chitragupta review retention`
+
+How much of each agent run's text is still in the draft, per section,
+and which skill wrote it. **Continuous and advisory, exits 0 whatever it
+finds**: a person reads it, and no agenda, baseline or loop acts on it.
+Stdlib-only: it walks the draft's snapshots in order, `agent-run`
+checkpoints included, and carries an author label for every prose word
+through a word-level diff. A step is an agent run's only when it ends
+at that run's end checkpoint and starts at its start; every other
+change, unknown origin included, counts as yours. A later agent rewrite
+counts as not kept for the earlier run. Citekeys, mathematics, code and
+comments are not words.
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `-h`, `--help` | -- | Show help and exit |
+| `<draft>` | required | The draft |
+| `--json` | off | Print the report as JSON; `--write` files the `.json` either way |
+| `--write` | off | Also file the report under `content/review/`, mirroring the draft's path |
+| `--formats FORMATS` | `md,tex,pdf` | With `--write`, extra formats beside the Markdown report; `tex` needs `pandoc`, `pdf` also LuaLaTeX |
+
+```text
+$ chitragupta review retention content/drafts/dt-overview/survey.md
+Retention for content/drafts/dt-overview/survey.md
+section                           run agent words   kept kept %  written by
+2. Keeping the twin true          003         173    165    95%  draft-reviser
+total                                         173    165    95%
+Words count as an agent run's only when a checkpoint shows that run wrote them; ...
+```
+
+`run` is the number of the run's end checkpoint in `dossier versions
+--all`. **`--json`**: the shared envelope plus `rows` (`section`, `run`,
+`skill`, `written`, `kept`, `percent`), `total`, `runs`, `tint` (`line`,
+`start`, `end`, `run`, `text`: the untouched agent words the webapp's
+Read view tints) and `counted`. A draft with no checkpoints yet has no
+rows and a note saying how they come to exist.
+
 ### 🧩 `chitragupta review synthesis`
 
 How many sources each unit of a draft rests on, at the unit its genre
@@ -2401,7 +2452,7 @@ misses, severity buckets, cost, the `--json` fields, repair, and
 | `recheck` | `<draft> --baseline PATH [--json]` | Re-scans the draft and compares it against a payload `scan --write` filed earlier, reporting each finding as resolved, persisting or new plus the change in the objective count. `--baseline` is required and its `--min-run`/`--gap` are reused, so the two scans are comparable. Prints only; there is no `--write` |
 | `locate` | `<citekey> "<phrase>" [more...] [--json]` | Which PDF page each phrase (or its distinctive words) appears on |
 
-**Exit codes**, shared with the other ten review aids. `0` on every
+**Exit codes**, shared with the other eleven review aids. `0` on every
 successful invocation, findings or not: these are advisory, never a
 gate. That includes `recheck`: a draft that got worse still exits 0.
 `1` is a draft this layer will not read, because it is missing or

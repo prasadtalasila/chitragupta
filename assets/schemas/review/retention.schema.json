@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/retention",
+  "title": "RetentionPayload",
+  "type": "object",
+  "properties": {
+    "notice": {
+      "type": "string"
+    },
+    "aid": {
+      "type": "string"
+    },
+    "verb": {
+      "const": "review retention",
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RetentionRow"
+      }
+    },
+    "total": {
+      "$ref": "#/$defs/RetentionTotal"
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RetentionRun"
+      }
+    },
+    "tint": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TintRange"
+      }
+    },
+    "counted": {
+      "type": "string"
+    },
+    "written": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "notice",
+    "aid",
+    "verb",
+    "draft",
+    "command",
+    "version",
+    "rows",
+    "total",
+    "runs",
+    "tint",
+    "counted",
+    "written",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "RetentionRow": {
+      "title": "RetentionRow",
+      "type": "object",
+      "properties": {
+        "section": {
+          "type": "string"
+        },
+        "run": {
+          "type": "string"
+        },
+        "skill": {
+          "type": "string"
+        },
+        "written": {
+          "type": "integer"
+        },
+        "kept": {
+          "type": "integer"
+        },
+        "percent": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "section",
+        "run",
+        "skill",
+        "written",
+        "kept",
+        "percent"
+      ],
+      "additionalProperties": false
+    },
+    "RetentionRun": {
+      "title": "RetentionRun",
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string"
+        },
+        "skill": {
+          "type": "string"
+        },
+        "taken_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "run",
+        "skill",
+        "taken_at"
+      ],
+      "additionalProperties": false
+    },
+    "RetentionTotal": {
+      "title": "RetentionTotal",
+      "type": "object",
+      "properties": {
+        "written": {
+          "type": "integer"
+        },
+        "kept": {
+          "type": "integer"
+        },
+        "percent": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "written",
+        "kept",
+        "percent"
+      ],
+      "additionalProperties": false
+    },
+    "TintRange": {
+      "title": "TintRange",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "end": {
+          "type": "integer"
+        },
+        "run": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "start",
+        "end",
+        "run",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

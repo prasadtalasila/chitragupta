@@ -17,7 +17,7 @@ import { blank, type Field, fieldsOf, placed, problemsOf, toQuery, type Values }
 import { type Fixed, isText, labelFor, needsForm, type Resolved, resolve, sent, shownFields, startOf } from "./runs";
 import { specFor } from "./specs";
 
-const props = defineProps<{ runs: readonly Run[]; fixed: Fixed; title: string }>();
+const props = withDefaults(defineProps<{ runs: readonly Run[]; fixed: Fixed; title: string; preset?: Record<string, string> }>(), { preset: () => ({}) });
 const emit = defineEmits<{ wrote: [] }>();
 
 const resolved = computed(() => props.runs.map(resolve));
@@ -36,7 +36,8 @@ async function load(found: Resolved): Promise<Field[]> {
   const shown = shownFields(fieldsOf(await specFor(found.view.leaf), found.view), props.fixed, found.run);
   chosen.value = found;
   fields.value = shown;
-  values.value = startOf(shown, blank(shown));
+  const given = Object.fromEntries(Object.entries(props.preset).filter(([name]) => shown.some((field) => field.name === name)));
+  values.value = { ...startOf(shown, blank(shown)), ...given };
   problems.value = {};
   return shown;
 }

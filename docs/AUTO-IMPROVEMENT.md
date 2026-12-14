@@ -3,7 +3,7 @@
 Status: **implemented.**
 
 `python -m chitragupta.review agenda <draft>` is a command, and the
-`agenda-reviser` skill consumes it. All eleven review aids emit JSON
+`agenda-reviser` skill consumes it. All twelve review aids emit JSON
 ([CLI.md](CLI.md)). This document states *what* is built and *what it
 must satisfy*. The one step not built, a gating decision, is declined;
 see [Build order](#-build-order).
@@ -345,4 +345,4 @@ count, but R11 does not cover it:
 - **No new entry point.** `python -m chitragupta.review agenda <draft>` is
   one verb under an existing front door, at depth 1.
 - **The review layer still never blocks.** `agenda` exits 0 with a full
-  worklist, exactly as the other ten aids do with findings.
+  worklist, exactly as the other eleven aids do with findings.

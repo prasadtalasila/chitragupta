@@ -486,6 +486,10 @@ AID_CASES = (
     ),
     _review(79, "/api/review/union", {"draft": BOOK_UNIT}, "union", BOOK_UNIT),
     *(
+        _review(121, "/api/review/retention", {"draft": d}, "retention", d)
+        for d in (SURVEY, TRUST, MISSING)
+    ),
+    *(
         _review(row, f"/api/review/{aid}", {"draft": d}, aid, d, scope="read")
         for row, aid in zip((61, 81, 84), UNFILED, strict=True)
         for d in (SURVEY, MISSING)

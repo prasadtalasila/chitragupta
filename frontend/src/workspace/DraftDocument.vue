@@ -8,6 +8,7 @@ import { loadProblem } from "@/api/problems";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useShellWidth } from "@/composables/useShellWidth";
 import type { Focus } from "@/document/focus";
+import { tintOf } from "@/document/tint";
 import { PAPER_MIN } from "@/layout/tiers";
 import { useGateMarksStore } from "@/stores/gateMarks";
 import { useLayoutStore } from "@/stores/layout";
@@ -45,6 +46,11 @@ const tab = ref<"edit" | "read">("edit");
 const file = computed(() => props.name ?? props.draft);
 const tex = computed(() => file.value.endsWith(".tex"));
 const unknown = computed(() => (props.name ? [] : (gates.unknown[props.draft] ?? [])));
+const tinted = computed(() => tintOf(props.draft));
+// The ranges name the text they were read from; once it changes they would tint the wrong words.
+watch(text, (now, before) => {
+  if (before !== null && now !== before) tinted.value.on = false;
+});
 // Two halves of the pane's minimum each, or tabs.
 const fits = computed(() => width.value >= 2 * PAPER_MIN);
 const tabbed = computed(() => props.mode === "split" && (!fits.value || layout.tier !== "wide"));
@@ -158,7 +164,17 @@ defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
         <p v-if="problem" role="status" class="p-3 text-sm">{{ problem }}</p>
         <p v-else-if="text === null" role="status" class="p-3 text-sm">Loading the text…</p>
         <TexRead v-else-if="tex" ref="reader" :text="text" :unknown="unknown" :marked="focus?.key" @edit="editAt" @scrolled="follow(reader, editor)" />
-        <MarkdownRead v-else ref="reader" :draft="draft" :text="text" :unknown="unknown" :marked="focus?.key" @edit="editAt" @scrolled="follow(reader, editor)" />
+        <MarkdownRead
+          v-else
+          ref="reader"
+          :draft="draft"
+          :text="text"
+          :unknown="unknown"
+          :marked="focus?.key"
+          :tint="!name && tinted.on ? tinted.ranges : undefined"
+          @edit="editAt"
+          @scrolled="follow(reader, editor)"
+        />
       </div>
     </div>
   </div>

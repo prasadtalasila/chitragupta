@@ -78,7 +78,7 @@ export function reseed(project: string, argv: readonly string[]): void {
   seedPapers(pythonPath(), { ...process.env, PYTHONPATH: ROOT, CHITRAGUPTA_PROJECT: project }, argv);
 }
 
-function pythonPath(): string {
+export function pythonPath(): string {
   const named = process.env.CHITRAGUPTA_PYTHON ?? "python3";
   return named.includes(sep) ? resolve(FRONTEND, named) : named;
 }

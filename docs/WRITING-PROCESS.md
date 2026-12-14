@@ -118,7 +118,7 @@ efficient, because `chitragupta draft gate` still stands between any
 draft and its citekeys.
 
 Before you decide a draft is finished, [REVIEW.md](REVIEW.md) is the
-human-facing check: eleven advisory aids (verbatim overlap, citation
+human-facing check: twelve advisory aids (verbatim overlap, citation
 provenance, uncited claims, and more) that only report and never block.
 
 ## 📕 Phase 4: write book chapters

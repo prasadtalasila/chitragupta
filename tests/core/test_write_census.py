@@ -163,7 +163,7 @@ REGISTER = {
     "runlock.py::pipeline_lock.__enter__": "lock",
     "security_log.py::_rotate": "security-log",
     "security_log.py::write": "security-log",
-    "tokens/_log.py::append": "token-log",
+    "tokens/_log.py::append_rows": "token-log",
 }
 
 

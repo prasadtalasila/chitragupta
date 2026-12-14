@@ -150,7 +150,14 @@ class TestStdoutIsWhatThePayloadRenders:
     def test_versions_json_holds_the_snapshots_under_dossier_versions(self, filled, capsys):
         assert dossier_cli.main(["versions", str(filled), "--json"]) == 0
         document = json.loads(capsys.readouterr().out)
-        assert list(document) == ["verb", "command", "version", "dossier_versions", "notes"]
+        assert list(document) == [
+            "verb",
+            "command",
+            "version",
+            "dossier_versions",
+            "hidden",
+            "notes",
+        ]
         (entry,) = document["dossier_versions"]
         assert entry["label"] == "sent"
 

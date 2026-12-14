@@ -20,6 +20,8 @@ _NUMBER_WORDS = {
     9: "Nine",
     10: "Ten",
     11: "Eleven",
+    12: "Twelve",
+    13: "Thirteen",
 }
 
 _SECTION_HEADING = "## Layer 4: the review layer"

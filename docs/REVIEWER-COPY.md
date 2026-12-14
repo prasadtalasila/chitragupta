@@ -55,11 +55,11 @@ chitragupta draft dossier versions content/drafts/dt-overview/survey.md
 ```
 
 ```text
-001  2026-11-14  manual         sent to supervisor
-002  2026-11-20  mark-revision  "shortened the background"
+002  2026-11-20 16:42  mark-revision  "shortened the background"
+001  2026-11-14 10:05  manual         sent to supervisor
 ```
 
-Add `--json` for a machine-readable list.
+The newest is listed first. Add `--json` for a machine-readable list.
 
 Snapshots live in the dossier, so `chitragupta draft dossier export`
 carries them with everything else

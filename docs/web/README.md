@@ -121,7 +121,7 @@ draft, and a draft starts with the guided ones:
 | Draft | Content, References, Render |
 | Review | Style, Text overlap, Report |
 | Cost | Tokens |
-| Backup | Snapshot, Versions, Restore, Reviewer copy |
+| Backup | Snapshot, Versions, Roll back, Restore, Reviewer copy |
 
 To change which steps show:
 
@@ -132,8 +132,8 @@ To change which steps show:
   **Reset to guided** puts the list back.
 - This browser keeps the ticks, per draft.
 - The sixth group, **Dossier** (Status, Brief, Check evidence, Acronyms,
-  Prune, Style sample, Steering), shows only once one of its steps is
-  ticked.
+  Prune, Style sample, Steering, Figure conventions), shows only once
+  one of its steps is ticked.
 - A link can name a step that is not ticked. The step then shows,
   marked "Not in your steps", with **Add**.
 
@@ -148,7 +148,7 @@ The steps beyond the guided ones, by group:
 | --- | --- |
 | Prepare | Sections, Retrieval, Skeleton, Language |
 | Draft | Evidence sidecar, Figures, Redline, TL;DR |
-| Review | Style notes, Figure, Verbatim, Coverage, Provenance, Quotation, Support, Synthesis, Uncited, Union, Digest |
+| Review | Style notes, Figure, Verbatim, Coverage, Provenance, Quotation, Support, Synthesis, Uncited, Union, Retention, Digest |
 | Backup | Mark revision, Export |
 
 Each step's mark comes from `draft dossier status --steps`: ✓ done,

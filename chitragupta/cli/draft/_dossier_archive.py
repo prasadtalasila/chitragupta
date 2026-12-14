@@ -28,6 +28,8 @@ def render_list(payload: DossierListPayload) -> str:
 def export_lines(payload: DossierExportPayload) -> Iterator[Line]:
     archive = payload["archive"]
     yield out(f"  {archive}  ({payload['count']} file(s), {payload['size'] / 1024:.1f} KiB)\n")
+    if payload["tokens_lines"]:
+        yield out(f"  tokens.jsonl: {payload['tokens_lines']} line(s) for these drafts\n")
     yield out("\n  Restore with:\n")
     yield out(f"    python -m chitragupta.draft dossier restore {quoted(archive)} --force\n")
 
@@ -48,6 +50,12 @@ def restore_lines(payload: DossierRestorePayload) -> Iterator[Line]:
         yield out(f"    {path}\n")
     if len(overwrite) > _SHOWN:
         yield out(f"    ... and {len(overwrite) - _SHOWN} more\n")
+    if payload["tokens_add"] or payload["tokens_present"]:
+        added = "added" if performed else "to add"
+        yield out(
+            f"  tokens.jsonl: {payload['tokens_add']} lines {added}, "
+            f"{payload['tokens_present']} already present\n"
+        )
     if not performed:
         yield out("\n  Dry run. Re-run with --force to write:\n")
         archive = quoted(payload["archive"])
