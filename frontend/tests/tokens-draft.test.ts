@@ -30,7 +30,7 @@ describe("the draft's Cost › Tokens", () => {
       "Draft: ○Content, pending: References: Render",
       "Review: Style: Text overlap: ✓Report, done",
       "Cost: Tokens, ≥ 3.64M",
-      "Backup: Snapshot: Versions: Restore: Reviewer copy",
+      "Backup: Snapshot: Versions: Roll back: Restore: Reviewer copy",
     ]);
     expect(tokensAsked(fetcher)).toEqual([`/api/draft/tokens/show?${new URLSearchParams({ draft: DRAFT, by: "session" })}`]);
   });

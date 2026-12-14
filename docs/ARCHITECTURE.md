@@ -140,7 +140,7 @@ if it is a command's front end.
 | `cli/main.py` | the `chitragupta`/`cg` command tree: parses the command name and forwards the rest |
 | `cli/command_help.py`, `cli/help_format.py` | the help index and the `ClickParser` every `--help` uses |
 | `cli/corpus/` | the corpus layer's dispatcher (`__init__.py`) and its `sync`, `ledger`, `topics` and `discover` verbs |
-| `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), each of its thirteen verbs (`gate`, `dossier`, `retrieve`, `references`, `evidence`, `render`, `style`, `spec`, `unit`, `registry`, `tldr`, `figures` and `diff`), the three private modules that run and print `spec`, `unit` and `registry`, and the eighteen `_dossier_*.py` modules that print every `dossier` subcommand |
+| `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), each of its sixteen verbs (`gate`, `dossier`, `retrieve`, `references`, `evidence`, `render`, `style`, `spec`, `unit`, `registry`, `tldr`, `style-notes`, `figures`, `paper`, `tokens` and `diff`), the three private modules that run and print `spec`, `unit` and `registry`, and the twenty `_dossier_*.py` modules that parse and print every `dossier` subcommand |
 | `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser off one parser; `_registry.py`, which names each aid's module and, in `VERBS`, the verbs beside the aids that file no report (`activity`); every aid's parser and text, and `_emit.py`, which prints them |
 | `cli/enrich.py` | the enrichment layer's parser, and the printer of the run `core/corpus/enrich/run.py` holds |
 | `cli/figure/` | the `figure` command's dispatcher (`__init__.py`) and its `sync`, `new`, `look` and `check` verbs, each with its parser and text; their builders are `core/figure/_commands.py` and `_look_command.py` |
@@ -390,7 +390,7 @@ lists what it does and does not protect.
 
 | Tier | Needs | Commands |
 | --- | --- | --- |
-| 1 | bare `python`, stdlib only | `chitragupta.draft` (all thirteen commands), `chitragupta.corpus ledger`, `chitragupta.review` (all eleven aids) |
+| 1 | bare `python`, stdlib only | `chitragupta.draft` (all sixteen commands), `chitragupta.corpus ledger`, `chitragupta.review` (all eleven aids) |
 | 2 | venv + `bibtexparser` | `chitragupta.corpus sync` |
 | 3 | venv + the `enrich` group | `python -m chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 

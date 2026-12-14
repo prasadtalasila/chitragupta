@@ -129,7 +129,9 @@ drafts.
 The first terminal twin's
 [Rolling back a webapp session](../DRAFT-ITERATION.md#-rolling-back-a-webapp-session)
 says what a rollback restores, what it leaves and when it is refused.
-There is no CLI verb for it.
+To roll back to any other version, use **Backup › Roll back**
+([Back up a draft](BACKUP.md)), or `draft dossier rollback` in a
+terminal.
 
 ## 📚 Re-grounding, renamed citekeys and the copy-edit pass
 

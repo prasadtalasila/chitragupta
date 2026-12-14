@@ -144,7 +144,7 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
     const rolled = await textOf(page, `${PANE} [data-item="rollback"]`, "has not been told");
     expect(rolled).toMatch(/You rolled ch-staleness\.md back to \d+-webapp-bind-[\d-]+[0-9a-f]{4}\./);
     expect(await page.$(`${PANE} [data-item="rollback"] [title="${UNLISTED}"]`)).not.toBeNull();
-    expect(rolled).toContain("webapp-before-rollback-");
+    expect(rolled).toContain("-before-rollback-");
     expect(draft(UNLISTED)).toContain(OLD_TEXT);
     expect(draft(UNLISTED)).not.toContain(NEW_TEXT);
   });

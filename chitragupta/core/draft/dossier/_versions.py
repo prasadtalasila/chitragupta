@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.dossier import RETRIEVAL_MD, dossier_dir
 from chitragupta.core.draft.render_output._figures import (
     _FIGURE_MARKER_MD_RE,
     _FIGURE_MARKER_TEX_RE,
@@ -33,7 +33,7 @@ VERSIONS_DIR = "versions"
 
 SNAPSHOT_JSON = "snapshot.json"
 
-# A bind snapshot's copy of the dossier; `draft diff` never opens it.
+# A snapshot's copy of the dossier; `draft diff` never opens it.
 DOSSIER_COPY = "dossier"
 
 MARK_REVISION = "mark-revision"
@@ -91,6 +91,18 @@ def figure_names(text: str, suffix: str) -> list[str]:
         inputs = [ref.removesuffix(".tex") for ref, _ in _INPUT_WITH_MARKER_RE.findall(text)]
         names = inputs + _FIGURE_MARKER_TEX_RE.findall(text)
     return list(dict.fromkeys(names))
+
+
+def figure_files(draft: Path, text: str) -> list[tuple[str, Path]]:
+    """(marker reference with its form, file) for each drawn figure `text` names."""
+    found = []
+    for name in figure_names(text, draft.suffix):
+        for form in _FIGURE_FORMS:
+            ref = f"{name}{form}"
+            figure = _resolve_sibling(draft.parent, ref)
+            if figure is not None:
+                found.append((ref, figure))
+    return found
 
 
 def _read(version_dir: Path) -> Snapshot:
@@ -161,18 +173,27 @@ def _copy_dossier(draft: Path, staging: Path) -> None:
             shutil.copyfile(child, target / child.name)
 
 
+def _dossier_files(folder: Path) -> dict[str, bytes]:
+    # `mark-revision` appends to the retrieval log after each snapshot, so it never matches.
+    return {
+        child.name: child.read_bytes()
+        for child in folder.iterdir()
+        if child.is_file() and not child.is_symlink() and child.name != RETRIEVAL_MD
+    }
+
+
+def _same_dossier(snap: Snapshot, draft: Path) -> bool:
+    copied = snap.path / DOSSIER_COPY
+    return copied.is_dir() and _dossier_files(copied) == _dossier_files(dossier_dir(draft))
+
+
 def _write(draft: Path, raw: bytes, snap: Snapshot, staging: Path, with_dossier: bool) -> None:
     if with_dossier:
         _copy_dossier(draft, staging)
     (staging / snap.draft_name).write_bytes(raw)
-    for name in figure_names(_as_read_text(raw), draft.suffix):
-        for form in _FIGURE_FORMS:
-            ref = f"{name}{form}"
-            figure = _resolve_sibling(draft.parent, ref)
-            # Not yet drawn: nothing to keep; the draft's checks report it.
-            if figure is not None:
-                (staging / ref).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(figure, staging / ref)
+    for ref, figure in figure_files(draft, _as_read_text(raw)):
+        (staging / ref).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(figure, staging / ref)
     manifest = {key: value for key, value in asdict(snap).items() if key != "path"}
     (staging / SNAPSHOT_JSON).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
@@ -190,7 +211,7 @@ def take(
     `trigger="mark-revision"` is automatic, unlabelled, and skipped
     (None) when unchanged since the latest. `trigger="manual"` is a named
     milestone, always taken. `with_dossier` also keeps the dossier's
-    files under `DOSSIER_COPY`, for the webapp's rollback.
+    files under `DOSSIER_COPY`, for a rollback.
     """
     # Deferred for `_draft_fingerprint.stamp`'s reason: `chitragupta.core.draft.spec`
     # imports from this package, which re-exports this module.
@@ -206,7 +227,12 @@ def take(
     fingerprint = digest(_as_read_text(raw))
     versions = list_versions(draft)
     slug = _checked_slug(label, versions) if trigger == MANUAL else ""
-    if trigger == MARK_REVISION and versions and versions[-1].fingerprint == fingerprint:
+    if (
+        trigger == MARK_REVISION
+        and versions
+        and versions[-1].fingerprint == fingerprint
+        and (not with_dossier or _same_dossier(versions[-1], draft))
+    ):
         return None
     numbered = _numbered_dirs(draft)
     number = numbered[-1][0] + 1 if numbered else 1

@@ -86,7 +86,7 @@ why).
 
 | Tier | Interpreter | Commands |
 | --- | --- | --- |
-| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all thirteen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover` (its semantic rung upgrades itself when tier 3 is installed), `chitragupta.review` (all eleven aids; `support` needs the `enrich` extra and exits 0 with a notice without it) |
+| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all sixteen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover` (its semantic rung upgrades itself when tier 3 is installed), `chitragupta.review` (all eleven aids; `support` needs the `enrich` extra and exits 0 with a notice without it) |
 | 2 | **`.venv-full/bin/python`**: venv, for `bibtexparser` | `chitragupta.corpus sync` |
 | 3 | **`.venv-full/bin/python`**: venv with the `enrich` group | `python -m chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
@@ -475,16 +475,15 @@ Every document has a JSON Schema (draft 2020-12) under
 the core declares for it. The path is the `verb` with each space a
 slash: `assets/schemas/corpus/ledger.schema.json`,
 `assets/schemas/draft/dossier/status.schema.json`,
-`assets/schemas/doctor.schema.json`. Seven files belong to no verb:
-`refusal.schema.json`, the [refusal document](#-a-refusal-under---json)
-every command prints; `api/status.schema.json`, the body of the
-webapp's `/api/status`; `api/agent-prompt.schema.json` and
-`api/agent-approval.schema.json`, the bodies of its agent prompt and
-approval routes; `api/paper.schema.json`, the body of its `/api/paper`;
-`api/refusal.schema.json`, the bare `{"refusal": {...}}` body a webapp
-route answers with when it refuses; and
-`webapp/agent-event.schema.json`, one event of the webapp's agent
-stream. The webapp's `/api/corpus/ledger`,
+`assets/schemas/doctor.schema.json`. The files that belong to no verb
+are `refusal.schema.json`, the [refusal document](#-a-refusal-under---json)
+every command prints; the files under `api/`, each the body of a webapp
+route no command prints (`api/status.schema.json` for `/api/status`,
+`api/refusal.schema.json` for the bare `{"refusal": {...}}` body a
+route answers with when it refuses, and the agent, editor, confirmation
+and job routes' bodies); and the files under `webapp/`: one event of
+the agent stream, one line of a job, and the read and write views the
+webapp's forms are built from. The webapp's `/api/corpus/ledger`,
 `/api/draft/retrieve/search`, `/api/draft/dossier/list`,
 `/api/draft/dossier/status`, `/api/draft/tldr/show` and
 `/api/draft/figures` answer with the documents `corpus ledger`, `draft
@@ -581,7 +580,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-100 of the 108 commands and modes have a route in the webapp; 8 do not,
+101 of the 110 commands and modes have a route in the webapp; 9 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -700,6 +699,8 @@ Book screen).
 | `review activity` | nothing | `GET /api/review/activity` |
 | `draft tokens mark` | authored content, after a confirmation | not yet: a harness session runs it, not a person; the webapp's own agent runs follow (#1465) |
 | `draft tokens show` | nothing | `GET /api/draft/tokens/show` |
+| `draft dossier rollback` | nothing | shown as the confirmation of `draft dossier rollback --force` |
+| `draft dossier rollback --force` | authored content, after a confirmation | `POST /api/draft/dossier/rollback/force` |
 
 ## ⌨ Every command and flag
 
@@ -736,9 +737,12 @@ source files are missing or the target is unsafe.
 
 ### 🩺 `chitragupta doctor`
 
-Probes and reports: OS binaries, the enrich extra, torch against the GPU
-driver, a competing distribution, the hook launchers, and whether the
-webapp is built (and, in a checkout, older than `frontend/src/`). Takes
+Probes and reports: OS binaries, the optional `pdflatex` and `ripgrep`,
+the enrich extra, torch against the GPU driver, a competing
+distribution, the hook launchers, the terminal policy each harness's
+config carries, the security log and any hook failure it records,
+OpenCode's skill copies, the PDF fonts, and whether the webapp is built
+(and, in a checkout, older than `frontend/src/`). Takes
 one flag, `--json` ([Structured output](#-structured-output---json)),
 installs nothing and always exits `0`.
 
@@ -1179,9 +1183,10 @@ a gate: it takes no lock and opens the ledger read-only.
 | `sections <draft>` | Heading -> line range, for editing one section instead of the file |
 | `sections <draft> --citekeys` | The `sections.md` table derived from the draft: each heading with the citekeys cited under it |
 | `outline <draft>` | Read and validate `outline.md` (sections are `##`-or-deeper headings). **Exits 1** if there's no `outline.md`, or a section has neither a `brief:` nor a `claim:` |
-| `mark-revision <draft>` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and keep a numbered snapshot of the draft and its figures under `versions/` (skipped when unchanged) |
+| `skeleton <draft>` | Write `outline.md` from the draft's title and headings, with no brief, claim or query. Never replaces an existing `outline.md` |
+| `mark-revision <draft>` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and keep a numbered snapshot of the draft, its figures and its dossier's top-level files under `versions/` (skipped when neither the draft nor the dossier's files, `retrieval.md` aside, changed since a latest snapshot that holds the dossier) |
 | `apply-renames <draft>` | Swap every citekey sync recorded as renamed for its replacement, in the draft, `evidence.md`, `sections.md` and `rejected.md`, and log it in `revisions.md`. A renamed key whose new key the draft cites or `evidence.md` heads leaves `rejected.md` instead of being swapped there (its row goes when it named nothing else), and is logged and printed (`dropped` in `--json`): it rejected a duplicate that no longer exists, and swapping it would list a cited paper as rejected. A paper rejected for one query and kept for another, with no rename, is left alone. Refuses, changing nothing for it, a key whose recorded renames form a cycle or whose replacement is not citable (a parsed row sync did not find stale), swaps the rest, and **exits 1** naming each refused key. Writes every file or none: a failed write (a full disk, say) changes nothing and logs nothing. **Exits 1** too, changing nothing, for a draft path that does not exist, a draft with no dossier (run `dossier init` first), or a file that is not UTF-8 text. Names the `review quotation` re-check when a renamed paper's PDF changed |
-| `snapshot <draft> --label TEXT` | Keep the draft and its figures as a named version (`002-sent-to-supervisor`) for `draft diff --against`. Always taken |
+| `snapshot <draft> --label TEXT` | Keep the draft, its figures and its dossier's top-level files as a named version (`002-sent-to-supervisor`) for `draft diff --against` and `rollback`. Always taken |
 | `versions <draft>` | Every snapshot, oldest first: number, date, trigger, label |
 | `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before |
 | `set-language <draft> <language>` | Record the draft's dialect (a BCP-47 tag: `en-GB`, `en-US`, `en-IN`) in `scope.md` for `draft style` |
@@ -1194,8 +1199,9 @@ a gate: it takes no lock and opens the ledger read-only.
 | `prune <draft> --apply` | The same, and removes them by line span, from `evidence.md` only, never `sections.md` or `rejected.md` |
 | `prune <draft> --citekey <key>` | Restrict to one citekey (repeatable). Exits **1** if a named citekey was refused (still cited, unrecorded, `sections.md`-only, or with more than one block) |
 | `list` | Every dossier on this machine |
-| `export [<name> ...]` | Bundle drafts + dossiers to a `.tar.gz` |
+| `export [<name> ...]` | Bundle drafts + dossiers to a `.tar.gz`. A draft's name brings the figures its markers name. Refuses a symlinked file |
 | `restore <archive>` | Unpack a bundle. **Dry run unless `--force`** |
+| `rollback <draft> <version>` | Put the draft, its figures and its dossier's top-level files back as a version holds them, after a `before-rollback-*` snapshot of the present state. **Dry run unless `--force`**; refuses a version with no dossier copy |
 | `style <draft> --check` | Read-only: scan `style.md` for 8-word runs copied from the listed papers, and report each paper's `style-notes` entry as fresh, stale or missing. Prints findings and exits 0 |
 | `pick [<draft>]` | Where a pick can go: `outline.md`'s sections with their pick counts (or, with no outline yet, the sections its skeleton would hold), and the draft files that have no dossier. With `--heading`, `--citekey`, `--passage` and `--digest`, also the line the pick would add. Writes nothing |
 | `pick <draft> --heading H --citekey K --passage N --digest D --apply` | File that passage of `K` (its index and digest as `draft paper` prints them) under section `H` of `outline.md`, appending one line to its `picks:` that names `K`, the page and the passage's text; a repeated pick adds nothing. With no outline yet, a person's first pick writes it from the draft's headings first; an agent's is refused, and an agent's pick always asks the person first. **Exits 2** for a missing option, a digest that is not 8 to 64 hex digits, or a whole page; **1** for an index past the last passage or a paper whose text changed since the digest was read |
@@ -1208,10 +1214,11 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--style-from SPEC` | `init` | Learn the writing style from example papers (`collection "<name>"` or a comma-separated citekey list): writes `style.md` unless one exists, adds a `- style:` line to `scope.md`, and fills an unset `language:` from the papers' dialect. Refused for the `digest` genre |
 | `--figure-conventions` | `init` | Opt in to figure conventions: writes `figure-conventions.md` unless one exists and a `- figure-conventions: on` line in `scope.md`. Safe on an existing dossier. Refused, writing nothing, unless the genre (as `scope.md` records it, else `--genre`) is `survey`, `thesis-chapter` or `textbook-chapter` ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)) |
 | `--all` | `status` | Report every dossier. Mutually exclusive with a draft path |
+| `--steps` | `status` | The draft's genre steps as a checklist, each task done, pending or not used |
 | `--json` | `status`, `versions`, `apply-renames`, `sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `discover`, `list` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
 | `--from SPEC` | `style` | The example papers: `collection "<name>"` or a comma-separated citekey list |
 | `--check` | `style` | Scan instead of measure; mutually exclusive with `--from` |
-| `--json` | `init`, `mark-revision`, `snapshot`, `stamp`, `prune`, `set-language`, `restore`, `style` | Print what the command wrote as JSON; it writes the same files either way |
+| `--json` | `init`, `mark-revision`, `snapshot`, `stamp`, `prune`, `set-language`, `restore`, `rollback`, `style`, `skeleton` | Print what the command wrote as JSON; it writes the same files either way |
 | `--label TEXT` | `mark-revision` | Optional name for this revision; unlabelled markers are numbered (`revision 1`, ...) |
 | `--label TEXT` | `snapshot` | Required: the milestone's name. Not all digits, unique within the draft, with at least one ASCII letter or digit |
 | `--citekeys` | `sections` | Print the derived `sections.md` table. A citekey cited above the first heading is reported on stderr |
@@ -1222,7 +1229,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--out FILE` | `export` | Archive path (default `drafts-<name>-<date>.tar.gz`) |
 | `--with-rendered` | `export` | Include `content/rendered/` and the non-Markdown review renders (large) |
 | `--json` | `export` | Emit JSON: the archive written, its file count and size ([Structured output](#-structured-output---json)) |
-| `--force` | `restore` | Actually write, overwriting what is there |
+| `--force` | `restore`, `rollback` | Actually write, overwriting what is there |
 | `--heading H`, `--citekey K`, `--passage N`, `--digest D` | `pick` | The outline section, the paper, the passage's index and its digest (at least the first 8 hex digits). All four or none |
 | `--apply` | `pick` | Actually add the pick; needs the draft and all four options |
 | `--json` | `pick` | Emit JSON: the targets, or the pick as filed |
@@ -1237,6 +1244,7 @@ chitragupta draft dossier prune content/drafts/survey.md --apply
 chitragupta draft dossier status --all --json                  # after a sync
 chitragupta draft dossier export digital-twins-for-software-engineers --with-rendered
 chitragupta draft dossier restore drafts-all-2026-08-06.tar.gz --force
+chitragupta draft dossier rollback content/drafts/survey.md "sent to supervisor" --force
 ```
 
 **Exit codes.** `status` on a draft with no dossier prints the `init`
@@ -1301,7 +1309,8 @@ files under `review/` (`--with-rendered` adds `rendered/`), paths
 relative to `content/`. It does **not**
 carry `content/ledger.sqlite` (regenerate with `chitragupta corpus
 sync`) or `papers/bibliography.bib` (your export stays the source of
-truth). Restore refuses the whole archive if any entry is a link or
+truth). Export refuses a symlinked file, naming it, and writes no
+archive. Restore refuses the whole archive if any entry is a link or
 device node, escapes the extraction directory, or sits outside those
 four directories. [MIGRATION.md](MIGRATION.md) covers backups.
 
@@ -1496,7 +1505,9 @@ Report where a draft's prose departs from
 [WRITING-STANDARDS.md](WRITING-STANDARDS.md): Vale's prose rules, the
 recorded dialect, acronym drift, and checks computed in plain Python
 (listed in `chitragupta/core/draft/style_rules.py`'s `PYTHON_CHECKS`). **A review
-aid: it exits 0 whatever it finds**, and nothing blocks on it.
+aid: it exits 0 whatever it finds**, and nothing blocks on it. A malformed
+`content/style_exceptions.toml` is refused with exit 2, since reading it
+as empty would raise again every term it declares.
 
 | Rule | What it means |
 | --- | --- |
@@ -1682,7 +1693,7 @@ lines then go to stderr.
 
 | Command | Does | Exit |
 | --- | --- | --- |
-| `build` | rebuild `terms.md`, `claims.md`, `xrefs.md` from accepted units; with `--glossary`/`--notation`, also write the book's Glossary and List of Symbols as LaTeX from the units' `scope.md` glossaries | 1 if the book has no readable outline; with either flag, also 1 if a glossary bullet cannot be printed or pandoc is missing, and then no page is written |
+| `build` | rebuild `terms.md`, `symbols.md`, `claims.md`, `xrefs.md` from accepted units; with `--glossary`/`--notation`, also write the book's Glossary (from the units' `scope.md` glossaries) and List of Symbols (from each unit's `math.md` `## Symbols` table) as LaTeX | 1 if the book has no readable outline; with either flag, also 1 if a glossary bullet cannot be printed, a symbol's glossary link or `see` pointer resolves to nothing, a symbol would print as code, a symbol row's meaning is undefined, or pandoc is missing, and then no page is written |
 | `check` | what the registries disagree on | **always 0** |
 | `excerpt` | what one unit's generation should be told the rest of the book settled | 1 only if the book has no readable outline |
 | `build --solutions PATH` | also write the book's back-matter Solutions page as LaTeX, one `\input` of each chapter's `<unit>.solutions.tex` ([SOLUTIONS.md](book/SOLUTIONS.md)); with no chapter's solutions to show, remove last run's page instead | 1 if a solutions subsection cites, and then no page is written |
@@ -2159,7 +2170,7 @@ dossier's `scope.md`:
 
 | Genre | Unit |
 | --- | --- |
-| `survey`, `thesis-chapter`, `deep-research`, `research-paper` | paragraph |
+| `survey`, `thesis-chapter`, `deep-research`, `research-paper`, `digest` | paragraph |
 | `textbook-chapter` | section: its paragraphs are free to be single-source, its *consecutive* paragraphs are not free to be the same single source |
 | `tutorial` | document: the body carries no citations by design, so the floor is on the lesson's derivation |
 
@@ -2209,7 +2220,7 @@ Headings, captions, references, comments and code are excluded; table
 | Genre | Uncited prose is | Findings |
 | --- | --- | --- |
 | `survey`, `thesis-chapter`, `deep-research` | exceptional | one per uncited sentence |
-| `textbook-chapter`, `tutorial`, `research-paper` | ordinary: most prose is original by design, per [WRITING-STANDARDS.md](WRITING-STANDARDS.md) §11 | none. The counts are still reported |
+| `textbook-chapter`, `tutorial`, `research-paper`, `digest` | ordinary: most prose is original by design, per [WRITING-STANDARDS.md](WRITING-STANDARDS.md) §11 | none. The counts are still reported |
 | not recorded in `scope.md` | exceptional | raised, and the report says the genre was not recorded |
 
 | Flag | Default | What it does |
@@ -2643,7 +2654,7 @@ One install path for both a bare machine and the Docker image. Takes
 | Stage | What it does |
 | --- | --- |
 | `python-deps` | **Default when no stage is given.** Creates the venv, creates `config.toml` from the example if there is none, and installs the `enrich` extra from `uv.lock`. `chitragupta install` refuses it, naming `chitragupta install enrich` |
-| `os-deps` | `apt-get` the system packages (TeX Live with LuaLaTeX, the render's fonts, Pandoc, poppler-utils, ripgrep (which `chitragupta webapp --agent opencode` needs), git/curl/unzip, OpenCV's runtime libraries ([PDF-PARSER.md](PDF-PARSER.md#-docling-fails-every-document-with-an-opencv-recursion-error)), and `python-is-python3`, which puts the hooks' `python` on `PATH`), plus STIX Two. Needs root; auto-sudo's. Opt-in. Also `chitragupta install os-deps` |
+| `os-deps` | `apt-get` the system packages (TeX Live with LuaLaTeX, `upmendex` and `imakeidx` for a book's index, the render's fonts, Pandoc, `latexdiff` for `draft diff --format pdf`, poppler-utils, ripgrep (which `chitragupta webapp --agent opencode` needs), git/curl/unzip, OpenCV's runtime libraries ([PDF-PARSER.md](PDF-PARSER.md#-docling-fails-every-document-with-an-opencv-recursion-error)), and `python-is-python3`, which puts the hooks' `python` on `PATH`), plus STIX Two. Needs root; auto-sudo's. Opt-in. Also `chitragupta install os-deps` |
 | `dev-deps` | The `dev` extra into the same venv, plus the pinned `actionlint` and `core.hooksPath` pointed at `git-hooks/`. For running the tests and committing; run `python-deps` first. Pip equivalent: `pip install 'chitragupta-cli[dev]'` |
 | `cpu-torch` | Swaps torch to the CPU-only wheel and removes the CUDA runtime. Never part of `all`: it asserts a GPU is absent *for good*, which the script cannot infer |
 | `gpu-torch` | Runs `ensure_gpu_torch` (below) against `CHITRAGUPTA_PYTHON` rather than the script's venv; what `chitragupta install gpu-torch` reaches |

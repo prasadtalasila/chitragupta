@@ -11,7 +11,9 @@ from chitragupta.cli.draft._dossier_archive import (
     render_export,
     render_list,
     render_restore,
+    render_rollback,
     restore_lines,
+    rollback_lines,
 )
 from chitragupta.cli.draft._dossier_citekeys import (
     apply_renames_lines,
@@ -42,6 +44,7 @@ from chitragupta.core.draft.dossier._renames import (
     build_dossier_apply_renames,
 )
 from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
+from chitragupta.core.draft.dossier._rollback import build_dossier_rollback
 from chitragupta.core.draft.dossier._skeleton import build_dossier_skeleton
 from chitragupta.core.draft.dossier._style import build_dossier_style
 from chitragupta.core.refusals import Conflict, NotFound, Refusal
@@ -56,6 +59,7 @@ BUILDS = {  # pylint: disable=invalid-name
     "list": build_dossier_list,
     "export": build_dossier_export,
     "restore": build_dossier_restore,
+    "rollback": build_dossier_rollback,
     "style": build_dossier_style,
     "skeleton": build_dossier_skeleton,
 }
@@ -70,6 +74,7 @@ RENDERS = {  # pylint: disable=invalid-name
     "list": render_list,
     "export": render_export,
     "restore": render_restore,
+    "rollback": render_rollback,
     "style": render_style,
     "skeleton": render_skeleton,
 }
@@ -84,6 +89,7 @@ LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
     "list": list_lines,
     "export": export_lines,
     "restore": restore_lines,
+    "rollback": rollback_lines,
     "style": style_lines,
     "skeleton": skeleton_lines,
 }
@@ -104,6 +110,7 @@ ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
     "list": lambda _a: build_dossier_list(),
     "export": lambda a: build_dossier_export(a.names, out=a.out, with_rendered=a.with_rendered),
     "restore": lambda a: build_dossier_restore(a.archive, force=a.force),
+    "rollback": lambda a: build_dossier_rollback(a.draft, a.version, force=a.force),
     "style": lambda a: build_dossier_style(a.draft, from_spec=a.from_spec, check=a.check),
     "skeleton": lambda a: build_dossier_skeleton(a.draft),
 }
@@ -123,6 +130,7 @@ REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
     "list": {},
     "export": {DossierError: _ERROR},
     "restore": {NotFound: ("", "stderr"), DossierError: _ERROR},
+    "rollback": {NotFound: _ERROR, Refusal: _ERROR},
     "style": {DossierError: _ERROR},
     "skeleton": {NotFound: _ERROR, Conflict: _ERROR, DossierError: _ERROR},
 }

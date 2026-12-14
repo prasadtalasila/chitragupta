@@ -3,6 +3,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft.dossier import _versions, dossier_dir
 from chitragupta.core.draft.dossier._archive import build_dossier_export
+from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.draft.spec import spec_path
 from chitragupta.core.draft.tldr import sidecar_path
 from chitragupta.core.figure._layout import layout_names
@@ -50,6 +51,36 @@ def test_restore_lists_what_it_overwrites_snapshots_each_draft_and_gates_it(proj
     assert [file["path"] for file in found["gate"]["files"]][0].endswith("survey.md")
     assert (project / SURVEY).read_text("utf-8") != "# Changed since the export\n"
     assert _versions.list_versions(project / SURVEY)[-1].label == found["snapshot"]
+
+
+def test_rollback_says_what_it_writes_takes_its_own_safety_snapshot_and_gates(project, client):
+    held = (project / SURVEY).read_text("utf-8")
+    build_dossier_snapshot(str(project / SURVEY), "sent")
+    (project / SURVEY).write_text("# Rewritten since\n", encoding="utf-8")
+    body = {"draft": SURVEY, "version": "sent"}
+    said = confirm(client, "/api/draft/dossier/rollback/force", body).json()
+    assert said["title"] == "Roll back the draft?"
+    assert said["snapshot"] is False
+    assert any(SURVEY in detail for detail in said["details"])
+    assert any("before-rollback" in detail for detail in said["details"])
+    answer = confirmed(client, "/api/draft/dossier/rollback/force", body)
+    assert answer.status_code == 200, answer.text
+    found = answer.json()
+    assert found["payload"]["performed"] is True
+    assert "-before-rollback-" in found["payload"]["saved_as"]
+    assert found["snapshot"] is None
+    assert [file["path"] for file in found["gate"]["files"]][0].endswith("survey.md")
+    assert (project / SURVEY).read_text("utf-8") == held
+
+
+def test_rollback_to_a_version_with_no_dossier_is_refused_and_writes_nothing(project, client):
+    plain = _versions.take(project / SURVEY, trigger="manual", label="plain")
+    count = len(_versions.list_versions(project / SURVEY))
+    body = {"draft": SURVEY, "version": plain.label}
+    said = confirm(client, "/api/draft/dossier/rollback/force", body)
+    assert said.status_code == 422, said.text
+    assert "holds no dossier" in said.text
+    assert len(_versions.list_versions(project / SURVEY)) == count
 
 
 @pytest.mark.parametrize(

@@ -16,6 +16,7 @@ from chitragupta.core.draft.dossier._language import build_dossier_set_language
 from chitragupta.core.draft.dossier._prune import build_dossier_prune
 from chitragupta.core.draft.dossier._renames import build_dossier_apply_renames
 from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
+from chitragupta.core.draft.dossier._rollback import build_dossier_rollback, plan_rollback
 from chitragupta.core.draft.dossier._skeleton import EXISTS, build_dossier_skeleton, outline_of
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.draft.references import build_references
@@ -49,6 +50,10 @@ class OnDraft(Body):
 
 class Labelled(OnDraft):
     label: Label
+
+
+class Versioned(OnDraft):
+    version: Label
 
 
 class MaybeLabelled(OnDraft):
@@ -92,6 +97,28 @@ def watched(arguments: dict[str, Any]) -> list[Path]:
 
 def said(title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
     return lambda arguments: Confirmation(title, text.format(**arguments))
+
+
+def drafted_version(body: Versioned) -> dict[str, Any]:
+    return {"draft": draft_of(body), "version": body.version, "force": True}
+
+
+def _rollback_said(arguments: dict[str, Any]) -> Confirmation:
+    plan = plan_rollback(Path(arguments["draft"]), arguments["version"])
+    return Confirmation(
+        "Roll back the draft?",
+        f"This writes `{arguments['draft']}`, its figures and its dossier back as version "
+        f"{plan.version} holds them: {len(plan.restore)} files. Files made since are left.",
+        (
+            *(f"It overwrites {draft_relpath(path)}." for path in plan.restore),
+            "A before-rollback snapshot is taken first, so this can itself be rolled back.",
+        ),
+    )
+
+
+def _rollback_watch(arguments: dict[str, Any]) -> list[Path]:
+    plan = plan_rollback(Path(arguments["draft"]), arguments["version"])
+    return [*plan.restore, *plan.left, *plan.held.values()]
 
 
 SKELETON_WORDS = (
@@ -249,5 +276,15 @@ ROUTES = (
             "to that file.",
         ),
         lambda arguments: [*dossier_files(arguments["draft"]), config.ACRONYMS_PATH],
+    ),
+    AuthoredRoute(
+        "/api/draft/dossier/rollback/force",
+        112,
+        Versioned,
+        build_dossier_rollback,
+        drafted_version,
+        _rollback_said,
+        _rollback_watch,
+        gate=the_draft,
     ),
 )

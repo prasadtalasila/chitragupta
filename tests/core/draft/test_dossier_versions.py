@@ -8,6 +8,7 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier import _retrieval, _versions
 from chitragupta.core.draft.dossier._versions import VersionError
+from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.draft.spec import digest
 from tests.conftest import VERSIONED_DRAFT as _MD_DRAFT
 from tests.conftest import versioned_draft as _draft
@@ -402,3 +403,76 @@ def test_a_label_keeps_its_meaning_over_a_directory_name(isolated_config):
 
     assert _versions.resolve(draft, "001-first") == labelled
     assert _versions.resolve(draft, "002-001-first") == labelled
+
+
+def _evidence(draft, text="# Evidence\n\nkept\n"):
+    folder = dossier_dir(draft)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "evidence.md").write_text(text, encoding="utf-8")
+
+
+def test_a_labelled_snapshot_keeps_the_dossier(isolated_config):
+    draft = _draft()
+    _evidence(draft)
+
+    payload = build_dossier_snapshot(str(draft), "sent to supervisor")
+
+    kept = _versions_dir(draft) / payload["snapshot"] / _versions.DOSSIER_COPY / "evidence.md"
+    assert kept.read_text(encoding="utf-8") == "# Evidence\n\nkept\n"
+
+
+def test_mark_revision_keeps_the_dossier(isolated_config):
+    draft = _draft()
+    _evidence(draft)
+
+    _retrieval.mark_revision(draft, "pass 1")
+
+    kept = _versions_dir(draft) / "001" / _versions.DOSSIER_COPY / "evidence.md"
+    assert kept.read_text(encoding="utf-8") == "# Evidence\n\nkept\n"
+
+
+def test_mark_revision_on_a_draft_with_no_dossier_yet_still_snapshots(isolated_config):
+    draft = _draft()
+    assert not dossier_dir(draft).exists()
+
+    _retrieval.mark_revision(draft, "pass 1")
+
+    assert (_versions_dir(draft) / "001" / _versions.DOSSIER_COPY).is_dir()
+
+
+def test_mark_revision_snapshots_an_unchanged_draft_whose_latest_version_has_no_dossier(
+    isolated_config,
+):
+    draft = _draft()
+    _evidence(draft)
+    _versions.take(draft, trigger="mark-revision")
+
+    _retrieval.mark_revision(draft, "pass 1")
+
+    latest = _versions.list_versions(draft)[-1]
+    assert latest.number == 2
+    assert (latest.path / _versions.DOSSIER_COPY / "evidence.md").is_file()
+
+
+def test_mark_revision_snapshots_an_unchanged_draft_whose_dossier_changed(isolated_config):
+    draft = _draft()
+    _evidence(draft)
+    _retrieval.mark_revision(draft, "pass 1")
+    _evidence(draft, "# Evidence\n\nrevised\n")
+
+    _retrieval.mark_revision(draft, "pass 2")
+
+    latest = _versions.list_versions(draft)[-1]
+    assert latest.number == 2
+    kept = latest.path / _versions.DOSSIER_COPY / "evidence.md"
+    assert kept.read_text(encoding="utf-8") == "# Evidence\n\nrevised\n"
+
+
+def test_mark_revision_skips_when_only_its_own_retrieval_log_moved(isolated_config):
+    draft = _draft()
+    _evidence(draft)
+    _retrieval.mark_revision(draft, "pass 1")
+
+    _retrieval.mark_revision(draft, "pass 2")
+
+    assert len(_versions.list_versions(draft)) == 1

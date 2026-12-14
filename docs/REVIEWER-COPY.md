@@ -30,9 +30,12 @@ chitragupta draft dossier snapshot content/drafts/dt-overview/survey.md --label 
 
 This prints
 `Snapshot 001-sent-to-supervisor of content/drafts/dt-overview/survey.md`
-and writes the draft and both forms of each figure it uses
-(`figures/<name>.tex` and `figures/<name>.txt`) to
+and writes the draft, both forms of each figure it uses
+(`figures/<name>.tex` and `figures/<name>.txt`) and the dossier's
+top-level files to
 `content/dossiers/dt-overview/survey/versions/001-sent-to-supervisor/`.
+`draft dossier rollback` can put all of it back
+([Rolling back to any version](DRAFT-ITERATION.md#-rolling-back-to-any-version)).
 
 - **Snapshots are numbered** `001`, `002`, and so on, in the order they
   are taken. A named snapshot is always taken, even when the draft has
@@ -41,8 +44,9 @@ and writes the draft and both forms of each figure it uses
   letter or digit, must not be all digits (so `--against 3` always
   means version 3), and must not repeat an earlier label.
 - **Skills take snapshots too.** Every `dossier mark-revision` takes an
-  unlabelled one when the draft changed since the latest snapshot, so a
-  revised draft always has a version to compare against.
+  unlabelled one when the draft or its dossier changed since the latest
+  snapshot, so a revised draft always has a version to compare against
+  and roll back to.
 
 List what you have:
 

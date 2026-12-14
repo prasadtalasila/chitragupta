@@ -14,6 +14,9 @@ NO_ROUTE: dict[int, NoRoute] = {
     ),
     21: NoRoute("PREVIEW", "the confirmation of row 22's write lists what it removes", shows=22),
     31: NoRoute("PREVIEW", "the confirmation of row 32's write lists what it overwrites", shows=32),
+    111: NoRoute(
+        "PREVIEW", "the confirmation of row 112's write lists what it overwrites", shows=112
+    ),
     46: NoRoute(
         "PREVIEW", "the confirmation of row 47's write shows the outline it seeds", shows=47
     ),

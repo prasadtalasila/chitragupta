@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/rollback",
+  "title": "DossierRollbackPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier rollback",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "snapshot": {
+      "type": "string"
+    },
+    "performed": {
+      "type": "boolean"
+    },
+    "restore": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "left": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "saved_as": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "draft",
+    "snapshot",
+    "performed",
+    "restore",
+    "left",
+    "saved_as",
+    "notes"
+  ],
+  "additionalProperties": false
+}

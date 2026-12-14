@@ -13,8 +13,8 @@ browser. **Assumed:** a draft with a dossier
 project to another directory, computer or container, which the webapp
 cannot do: follow the second terminal twin.
 
-The **Backup** group's guided steps are Snapshot, Versions, Restore and
-Reviewer copy; Mark revision and Export are under Advanced.
+The **Backup** group's guided steps are Snapshot, Versions, Roll back,
+Restore and Reviewer copy; Mark revision and Export are under Advanced.
 
 ## 🎯 Why keep snapshots at all
 
@@ -22,7 +22,15 @@ For the same reason as in a terminal: a snapshot is the baseline a
 reviewer copy is drawn against. The webapp also takes snapshots of its
 own, which **Versions** lists beside yours: one when you hand a draft to
 the agent, one before a rollback, and one before a Save over a file
-someone else changed.
+someone else changed. Each holds the draft, its figures and its
+dossier's top-level files.
+
+Snapshots, Mark revision and Export are three different things: the
+first two are points inside the project that Redline compares against,
+and Export is a backup you keep elsewhere. The terminal twin's table
+([Snapshot, mark-revision and export
+compared](../DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared))
+says exactly what each one keeps.
 
 ## 📸 Take a snapshot
 
@@ -38,7 +46,19 @@ number](../images/web/snapshot-desktop.png)
 
 **Backup › Mark revision**, under Advanced, runs `draft dossier
 mark-revision`: a revision boundary in `retrieval.md` and a numbered
-snapshot, skipped when the draft is unchanged.
+snapshot, skipped when neither the draft nor its dossier changed.
+
+## ⏪ Roll back to a version
+
+**Backup › Roll back** asks for a **Version**, and lists this draft's
+snapshots by directory name. Its confirmation runs `draft dossier
+rollback` as a dry run and lists every file it would overwrite. After
+you confirm, it runs it with `--force`: a `before-rollback-*` snapshot
+of the present state is taken first, then the draft, its figures and
+its dossier files are written back as the version holds them, and the
+draft is gated. Nothing is deleted, and the before-rollback snapshot is
+itself a version you can roll back to. A snapshot with no dossier copy
+is refused.
 
 ## 🔍 Compare two versions
 

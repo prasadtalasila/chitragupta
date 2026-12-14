@@ -155,8 +155,10 @@ chapter, hands-on tutorial, a heavier multi-perspective deep-research
 mode, and a verbatim digest in the papers' own words), three that
 change a draft that already exists, one that assembles accepted units
 into a book, and one that draws the figures the others hand it
-([docs/GENRE.md](docs/GENRE.md)). A twelfth, `ai-images`, sits outside
-the drafting phase: it makes a picture from a prompt on your own GPU.
+([docs/GENRE.md](docs/GENRE.md)). Two more sit outside the drafting
+phase: `dossier-explorer` answers, read-only, how papers are used across
+your drafts, and `ai-images` makes a picture from a prompt on your own
+GPU.
 Before any draft exists, `chitragupta corpus discover` maps what your
 corpus is about: its
 topics, their papers, and the links between them

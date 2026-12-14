@@ -17,7 +17,7 @@ webapp reads `papers/` as it finds it.
 ## 🔧 0. Start the webapp
 
 ```console
-chitragupta webapp
+chitragupta webapp --agent claude
 ```
 
 It serves on `127.0.0.1` only and opens your browser at a link that
@@ -25,8 +25,13 @@ carries a one-run token. Its options:
 
 - `--no-browser` prints the link instead of opening it.
 - `--port` picks the port; without it, the system picks a free one.
-- `--agent claude|codex|opencode` picks the agent harness. The default
-  is the one the project is set up for.
+- `--agent claude|codex|opencode` picks the agent harness. A project
+  `chitragupta init` made is set up for all three, so it needs
+  `--agent`; one set up for a single harness uses that one without it.
+  Codex needs 0.173.0 or later, and OpenCode 1.19.6 or later with
+  ripgrep.
+- `--json` prints the paths of this project's private runtime folder
+  and its files, and exits without serving.
 
 There is no way to bind another address. From another machine, use an
 SSH tunnel.
