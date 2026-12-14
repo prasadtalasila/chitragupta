@@ -8,6 +8,7 @@ import { gate } from "@/api/reads";
 import { confirmThen } from "@/authored/confirm";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { tintOf, toggleTint } from "@/document/tint";
 import DraftName from "@/drafts/DraftName.vue";
 import { step } from "@/lib/roving";
 import { TASK_MARKS } from "@/steps/marks";
@@ -43,6 +44,8 @@ let rollbackAsked = false;
 let current = 0;
 
 const writes = computed(() => bound.value === props.draft);
+const tint = computed(() => tintOf(props.draft));
+const tex = computed(() => props.draft.endsWith(".tex"));
 const gateTask = computed(() => taskOf("check", "gate"));
 const stampTask = computed(() => taskOf("output", "stamp"));
 
@@ -157,6 +160,18 @@ onUpdated(roving);
         <Button data-tool data-mode="read" size="sm" variant="outline" :aria-pressed="mode === 'read'" @click="choose('read')">Read</Button>
         <Button data-tool data-mode="edit" size="sm" variant="outline" :aria-pressed="mode === 'edit'" @click="choose('edit')">Edit</Button>
       </div>
+      <Button
+        v-if="mode !== 'edit'"
+        data-tool
+        data-tint
+        size="sm"
+        variant="outline"
+        :aria-pressed="tint.on"
+        :aria-disabled="tex || undefined"
+        :title="tex ? 'Markdown drafts only' : 'Tint the agent\'s words no one has changed since'"
+        :class="tex && 'opacity-50'"
+        @click="tex || toggleTint(draft)"
+      >Agent text</Button>
       <Button data-tool data-gate size="sm" variant="outline" :aria-busy="busy === 'gate' || undefined" :disabled="busy !== null" @click="runGate">
         Gate<template v-if="gateTask"><span aria-hidden="true">{{ TASK_MARKS[gateTask.state].icon }}</span><span class="sr-only">, {{ TASK_MARKS[gateTask.state].words }}</span></template>
       </Button>
@@ -178,6 +193,7 @@ onUpdated(roving);
       </template>
     </div>
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
+    <p v-if="tint.problem" data-tint-problem role="alert" class="text-destructive text-sm">{{ tint.problem }}</p>
     <p data-toolbar-refused aria-live="polite" class="text-destructive text-sm empty:hidden">{{ refused }}</p>
     <HandMoveDialog v-model:open="moving" :draft="draft" :bound="bound" @confirm="hand" />
     <RollbackDialog v-if="rollbackLoaded" v-model:open="shell.rollbackOpen" @closed="focusMenu" />

@@ -209,6 +209,13 @@
   box-shadow: inset 3px 0 0 var(--mark-current);
 }
 
+/* The agent's words no one has changed since: a light wash, so the prose stays readable. */
+.draft-read mark.agent-tint {
+  background: color-mix(in oklch, var(--mark) 60%, transparent);
+  color: inherit;
+  border-radius: 2px;
+}
+
 .draft-cite-tip {
   position: absolute;
   bottom: 100%;

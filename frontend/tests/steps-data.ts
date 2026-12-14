@@ -111,6 +111,7 @@ export interface StepsPlan {
   tokens?: unknown;
   text?: unknown;
   versions?: unknown;
+  retention?: unknown;
 }
 
 export function renderedAnswer(stale = false) {
@@ -194,6 +195,7 @@ export function stepsServer(plan: StepsPlan = {}) {
     if (path.startsWith("/api/draft/rendered?")) return pick(plan.rendered, renderedAnswer());
     if (path.startsWith("/api/draft/tokens/show") && plan.tokens !== undefined) return pick(plan.tokens, null);
     if (path.startsWith("/api/draft/dossier/versions") && plan.versions !== undefined) return pick(plan.versions, null);
+    if (path.startsWith("/api/review/retention") && plan.retention !== undefined) return pick(plan.retention, null);
     if (path.startsWith("/api/draft/style")) return answer({ ...ENVELOPE, verb: "draft style", notice: "n", view: "live", warnings: [], drafts: [] });
     if (path in WRITTEN) {
       const refused = plan.writes?.[path];

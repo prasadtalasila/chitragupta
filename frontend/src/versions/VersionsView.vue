@@ -14,8 +14,9 @@ const router = useRouter();
 const entries = ref<VersionEntry[] | null>(null);
 const problem = ref("");
 
-const hidden = computed(() => (entries.value ?? []).filter(isAgentRun).length);
-const rows = computed(() => listed(entries.value ?? [], props.draft).reverse());
+// Read only under `v-else-if="entries"`, once the list has come.
+const hidden = computed(() => entries.value!.filter(isAgentRun).length);
+const rows = computed(() => listed(entries.value!, props.draft).reverse());
 const showing = computed({
   get: () => showsAgentRuns(props.draft),
   set: (value: boolean) => setShowsAgentRuns(props.draft, value),

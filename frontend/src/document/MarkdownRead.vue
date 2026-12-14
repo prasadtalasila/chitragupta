@@ -7,9 +7,18 @@ import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 
 import { citedLinesIn, type Focus, keepOnly, targetIn } from "./focus";
 import { patchChildren } from "./patch";
+import { applyTint, clearTint, type Tinted } from "./tint";
 import { createRenderer, type Figure, renderMarkdown } from "./render";
 
-const props = defineProps<{ draft: string; text: string; unknown: readonly string[]; marked?: string; only?: string; figure?: (path: string) => Promise<Blob> }>();
+const props = defineProps<{
+  draft: string;
+  text: string;
+  unknown: readonly string[];
+  marked?: string;
+  only?: string;
+  figure?: (path: string) => Promise<Blob>;
+  tint?: readonly Tinted[];
+}>();
 const emit = defineEmits<{ edit: [line: number]; scrolled: []; matched: [count: number] }>();
 const ledger = useLedgerTitlesStore();
 const md = createRenderer();
@@ -138,8 +147,11 @@ function decorate(): void {
   const kept = keepOnly(root.value!, props.only);
   if (props.only !== undefined) emit("matched", kept);
   if (aimed.value) targetIn(root.value!, aimed.value.line, aimed.value.key);
+  if (props.tint) applyTint(root.value!, props.tint);
+  else clearTint(root.value!);
 }
 watch(() => props.only, decorate, { flush: "post" });
+watch(() => props.tint, decorate, { flush: "post" });
 
 function target(line: number | null, key: string, moveFocus = true): void {
   aimed.value = { line, key };

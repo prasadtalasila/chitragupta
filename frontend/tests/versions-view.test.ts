@@ -93,6 +93,11 @@ describe("the Versions step", () => {
     await stepsAt(observer, 1440, { versions: 500 }, "?step=versions");
     expect(document.querySelector('[data-versions] [role="alert"]')).not.toBeNull();
   });
+
+  it("says the server is not answering when it is offline", async () => {
+    await stepsAt(observer, 1440, { versions: "offline" }, "?step=versions");
+    expect(document.querySelector('[data-versions] [role="alert"]')?.textContent).toBe("The server is not answering.");
+  });
 });
 
 describe("a version chosen in the table", () => {
