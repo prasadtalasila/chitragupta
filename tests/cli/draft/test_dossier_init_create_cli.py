@@ -164,3 +164,16 @@ def test_prepare_bad_language_is_a_clean_error_and_writes_nothing(
     assert "BCP-47" in capsys.readouterr().err
     assert not target.parent.exists()
     assert not dossier_dir(target).exists()
+
+
+@pytest.mark.parametrize(("field", "value"), [("covers", "ok\n## Heading"), ("reader", "a <!-- b")])
+def test_prepare_scope_text_that_breaks_scope_md_is_a_clean_error(
+    target, tmp_path, capsys, field, value
+):
+    spec = prepare_file(tmp_path, {"scope": {field: value}})
+    code = dossier_cli.main(
+        ["init", str(target), "--genre", "survey", "--title", "T", "--prepare", spec]
+    )
+    assert code != 0
+    assert f"{field} cannot hold" in capsys.readouterr().err
+    assert not target.parent.exists()

@@ -8,6 +8,7 @@ from chitragupta.core.draft.dossier import SCOPE_MD, DossierError, dossier_dir
 from chitragupta.core.draft.dossier._language import check_language
 
 _ARROW = " -> "
+_BREAKS_SCOPE = re.compile(r"^[ \t]{0,3}#{1,6}\s|<!--|-->", re.MULTILINE)
 
 
 class NewScope(TypedDict, total=False):
@@ -65,6 +66,11 @@ def _objection_lines(scope: NewScope) -> list[str]:
 
 def check_scope(scope: NewScope) -> None:
     _objection_lines(scope)
+    for name in _SECTIONS:
+        if _BREAKS_SCOPE.search(scope.get(name, "")):
+            raise DossierError(
+                f"{name} cannot hold a heading line or an HTML comment: scope.md would misread it."
+            )
     if "language" in scope:
         try:
             check_language(scope["language"])

@@ -95,3 +95,11 @@ def test_init_draft_route_refuses_a_malformed_language(project, client):
     assert 400 <= answer.status_code < 500, answer.text
     assert "BCP-47" in answer.json()["refusal"]["message"]
     assert not (project / NEW).exists()
+
+
+def test_init_draft_route_refuses_a_scope_text_with_a_heading(project, client):
+    body = {"draft": NEW, "genre": "survey", "title": "T", "scope": {"covers": "a\n## b"}}
+    answer = confirmed(client, INIT, body)
+    assert 400 <= answer.status_code < 500, answer.text
+    assert "covers" in answer.json()["refusal"]["message"]
+    assert not (project / NEW).exists()

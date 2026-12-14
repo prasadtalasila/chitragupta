@@ -371,3 +371,51 @@ def test_create_refuses_an_unparsed_style_paper_and_writes_nothing(target, init_
         build_dossier_init(str(target), "survey", title="T", style_from=SPEC)
     assert not target.parent.exists()
     assert not dossier.dossier_dir(target).exists()
+
+
+def test_a_draft_appearing_after_validation_is_a_conflict_and_left_alone(target, monkeypatch):
+    real = _init_create._validated
+
+    def validated(*args):
+        found = real(*args)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("someone else's\n", encoding="utf-8")
+        return found
+
+    monkeypatch.setattr(_init_create, "_validated", validated)
+    with pytest.raises(Conflict, match="already exists"):
+        build_dossier_init(str(target), "survey", title="T")
+    assert target.read_text(encoding="utf-8") == "someone else's\n"
+    assert not dossier.dossier_dir(target).exists()
+
+
+def test_a_dossier_appearing_after_validation_is_kept_and_our_draft_removed(target, monkeypatch):
+    real = _init_create._validated
+
+    def validated(*args):
+        found = real(*args)
+        theirs = dossier.dossier_dir(target)
+        theirs.mkdir(parents=True)
+        (theirs / "scope.md").write_text("theirs\n", encoding="utf-8")
+        return found
+
+    monkeypatch.setattr(_init_create, "_validated", validated)
+    with pytest.raises(Conflict, match="already exists"):
+        build_dossier_init(str(target), "survey", title="T")
+    assert not target.exists()
+    assert (dossier.dossier_dir(target) / "scope.md").read_text(encoding="utf-8") == "theirs\n"
+
+
+@pytest.mark.parametrize("field", ["reader", "covers", "does_not_cover"])
+@pytest.mark.parametrize(
+    "value", ["fine\n## Extra", "  # H", "a <!-- b", "a --> b", "x\n###### deep"]
+)
+def test_a_scope_text_that_breaks_scope_md_is_refused_naming_the_field(target, field, value):
+    with pytest.raises(DossierError, match=field):
+        build_dossier_init(str(target), "survey", title="T", scope={field: value})
+    assert not target.parent.exists()
+
+
+def test_a_scope_text_with_hash_inside_a_line_is_fine(target):
+    build_dossier_init(str(target), "survey", title="T", scope={"reader": "C# and #1 fans"})
+    assert "C# and #1 fans" in scope_text(target)

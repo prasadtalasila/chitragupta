@@ -47,9 +47,36 @@ def _missing_dirs(path: Path) -> list[Path]:
     return missing
 
 
-def _undo(draft: Path, dossier: Path, made: list[Path]) -> None:
-    draft.unlink(missing_ok=True)
-    shutil.rmtree(dossier, ignore_errors=True)
+def _claim_draft(draft: Path, text: str) -> None:
+    try:
+        with open(draft, "x", encoding="utf-8") as handle:
+            handle.write(text)
+    except FileExistsError as exc:
+        raise Conflict(f"{draft} already exists; nothing was changed.") from exc
+
+
+def _claim_dossier(dossier: Path) -> None:
+    dossier.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        dossier.mkdir()
+    except FileExistsError as exc:
+        raise Conflict(f"{dossier} already exists; nothing was changed.") from exc
+
+
+def _claim(draft: Path, text: str, dossier: Path, claimed: list[Path]) -> None:
+    draft.parent.mkdir(parents=True, exist_ok=True)
+    _claim_draft(draft, text)
+    claimed.append(draft)
+    _claim_dossier(dossier)
+    claimed.append(dossier)
+
+
+def _undo(claimed: list[Path], made: list[Path]) -> None:
+    for path in claimed:
+        if path.is_dir():
+            shutil.rmtree(path, ignore_errors=True)
+        else:
+            path.unlink(missing_ok=True)
     for folder in made:
         with suppress(OSError):
             folder.rmdir()
@@ -118,9 +145,9 @@ def create(
     if figure_conventions:
         check_genre(draft, genre)
     made = [*_missing_dirs(draft.parent), *_missing_dirs(dossier.parent)]
+    claimed: list[Path] = []
     try:
-        draft.parent.mkdir(parents=True, exist_ok=True)
-        draft.write_text(_title_line(draft, title), encoding="utf-8")
+        _claim(draft, _title_line(draft, title), dossier, claimed)
         written, source, dialect = _write_skeleton(
             draft, genre, outline or outline_body is not None, spec
         )
@@ -136,6 +163,6 @@ def create(
         if topic.strip():
             _note_topic(dossier, topic)
     except BaseException:
-        _undo(draft, dossier, made)
+        _undo(claimed, made)
         raise
     return written, source, dialect

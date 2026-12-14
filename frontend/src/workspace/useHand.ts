@@ -26,6 +26,7 @@ export function useHand(draft: () => string) {
       const topic = topicOf(await fileText(found, "steering.md").catch(() => ""));
       return genre && handRequest(found, genre, topic);
     } catch {
+      problem.value = "The agent writes this draft now, but its request could not be filled in.";
       return null;
     }
   }

@@ -115,7 +115,7 @@ describe("the draft's toolbar", () => {
     expect(document.querySelector('[role="alert"]')?.textContent).toContain("another tab");
     buttonNamed("Hand to agent").click();
     await settle();
-    expect(document.querySelector('[role="alert"]')).toBeNull();
+    expect(document.querySelector('[role="alert"]')?.textContent).not.toContain("another tab");
     expect(posted(fetcher, "/api/agent/scope").map((body) => (body as { draft: string }).draft)).toEqual([PASSING, PASSING]);
   });
 

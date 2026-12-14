@@ -124,6 +124,13 @@ describe("blockers", () => {
     expect(blockers(form({ language: " " }), SURVEY, 2)).toEqual([]);
   });
 
+  it("names a scope text that would break scope.md", () => {
+    expect(blockers(form({ reader: "ok\n## Extra" }), SURVEY, 2)).toEqual(["Reader cannot hold a heading line or an HTML comment"]);
+    expect(blockers(form({ covers: "a <!-- b" }), SURVEY, 2)).toEqual(["Covers cannot hold a heading line or an HTML comment"]);
+    expect(blockers(form({ doesNotCover: "x\n  # h" }), SURVEY, 2)).toEqual(["Does not cover cannot hold a heading line or an HTML comment"]);
+    expect(blockers(form({ reader: "C# and #1", covers: "a --> b" }), SURVEY, 2)).toEqual(["Covers cannot hold a heading line or an HTML comment"]);
+  });
+
   it("names an objection with no text on the argument step", () => {
     expect(blockers(form({ objections: "fine | S\n| Only a section\nplain\n |" }), SURVEY, 3)).toEqual(["Objection 2 has no text", "Objection 4 has no text"]);
     expect(blockers(form({ objections: "" }), SURVEY, 3)).toEqual([]);

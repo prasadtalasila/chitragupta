@@ -153,9 +153,15 @@ function outlineBlockers(form: NewDraftForm, genre: Genre): string[] {
 
 const LANGUAGE_TAG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 
+const BREAKS_SCOPE = /^[ \t]{0,3}#{1,6}\s|<!--|-->/m;
+
 function scopeBlockers(form: NewDraftForm): string[] {
   const tag = form.language.trim();
-  return tag && !LANGUAGE_TAG.test(tag) ? ["Language is not a language tag: use a form like en-GB"] : [];
+  const texts: [string, string][] = [["Reader", form.reader], ["Covers", form.covers], ["Does not cover", form.doesNotCover]];
+  return [
+    ...(tag && !LANGUAGE_TAG.test(tag) ? ["Language is not a language tag: use a form like en-GB"] : []),
+    ...texts.filter(([, text]) => BREAKS_SCOPE.test(text)).map(([name]) => `${name} cannot hold a heading line or an HTML comment`),
+  ];
 }
 
 function argumentBlockers(form: NewDraftForm): string[] {

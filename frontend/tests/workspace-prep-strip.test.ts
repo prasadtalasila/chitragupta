@@ -111,6 +111,16 @@ describe("the prep strip", () => {
     expect(agent.draftText).toBe(`Start a Survey in ${DRAFT} with the survey-writer skill. Topic: battery twins.`);
   });
 
+  it("says so when the agent has the draft but the request could not be filled in", async () => {
+    const fetcher = serve({ "steering.md": STEERING });
+    const { agent } = await strip();
+    (document.querySelector("[data-prep-hand]") as HTMLElement).click();
+    await settle();
+    expect(fetcher.mock.calls.some(([path]) => path === "/api/agent/scope")).toBe(true);
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("The agent writes this draft now, but its request could not be filled in.");
+    expect(agent.draftText).toBe("");
+  });
+
   it("says a refusal", async () => {
     const fetcher = vi.fn(async () => ({ ok: false, status: 409, json: () => Promise.resolve({ detail: "This draft is open for writing in another tab" }) }));
     vi.stubGlobal("fetch", fetcher);
