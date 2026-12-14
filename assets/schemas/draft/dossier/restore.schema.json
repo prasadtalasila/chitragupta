@@ -35,6 +35,12 @@
         "type": "string"
       }
     },
+    "tokens_add": {
+      "type": "integer"
+    },
+    "tokens_present": {
+      "type": "integer"
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -51,6 +57,8 @@
     "performed",
     "new",
     "overwrite",
+    "tokens_add",
+    "tokens_present",
     "notes"
   ],
   "additionalProperties": false

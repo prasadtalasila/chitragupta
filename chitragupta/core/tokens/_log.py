@@ -55,10 +55,15 @@ def marked_since(harness: str, session: str, after: int, target: Path | None = N
 
 
 def append(line: dict, target: Path | None = None) -> None:
-    """One os.write on an O_APPEND descriptor, so concurrent writers never interleave."""
-    target = target or path()
     stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    data = (json.dumps({"v": VERSION, "ts": stamp, **line}, separators=(",", ":")) + "\n").encode()
+    append_rows([{"v": VERSION, "ts": stamp, **line}], target)
+
+
+def append_rows(rows: list[dict], target: Path | None = None) -> None:
+    """Each row as it is, in one os.write on an O_APPEND descriptor, so concurrent
+    writers never interleave."""
+    target = target or path()
+    data = "".join(json.dumps(row, separators=(",", ":")) + "\n" for row in rows).encode()
     target.parent.mkdir(parents=True, exist_ok=True)
     flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0)
     fd = os.open(target, flags, 0o644)
@@ -66,6 +71,23 @@ def append(line: dict, target: Path | None = None) -> None:
         _write(fd, data)
     finally:
         os.close(fd)
+
+
+def rows(target: Path | None = None) -> list[dict]:
+    """Every line that parses as a JSON object; a torn or foreign line is skipped."""
+    try:
+        raw = (target or path()).read_bytes()
+    except FileNotFoundError:
+        return []
+    found = []
+    for line in raw.splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict):
+            found.append(row)
+    return found
 
 
 def _write(fd: int, data: bytes) -> None:
