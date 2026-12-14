@@ -326,7 +326,11 @@ status` and `draft tldr show`. Six have more to say:
 - **`draft dossier versions`** holds its snapshots in
   `dossier_versions`; until 7.4.4 it printed them as a bare array.
   Since 9.16.1 each entry's `has_dossier` says whether it holds a copy
-  of the dossier, which `dossier rollback` needs.
+  of the dossier, which `dossier rollback` needs. Since 9.20.0 it lists
+  every snapshot, `agent-run` checkpoints included, adds `hidden` (how
+  many of those the text hides without `--all`), and each entry carries
+  `taken_by`, plus `phase`, `skill`, `harness` and `session`, which are
+  `null` on a snapshot that recorded none.
 - **`draft diff`** prints the report it files as `<stem>.diff.json`,
   byte for byte, so its `notes` are those written before the report
   was filed; a redline's notes come after.
@@ -1210,7 +1214,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `mark-revision <draft>` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and keep a numbered snapshot of the draft, its figures and its dossier's top-level files under `versions/` (skipped when neither the draft nor the dossier's files, `retrieval.md` aside, changed since a latest snapshot that holds the dossier) |
 | `apply-renames <draft>` | Swap every citekey sync recorded as renamed for its replacement, in the draft, `evidence.md`, `sections.md` and `rejected.md`, and log it in `revisions.md`. A renamed key whose new key the draft cites or `evidence.md` heads leaves `rejected.md` instead of being swapped there (its row goes when it named nothing else), and is logged and printed (`dropped` in `--json`): it rejected a duplicate that no longer exists, and swapping it would list a cited paper as rejected. A paper rejected for one query and kept for another, with no rename, is left alone. Refuses, changing nothing for it, a key whose recorded renames form a cycle or whose replacement is not citable (a parsed row sync did not find stale), swaps the rest, and **exits 1** naming each refused key. Writes every file or none: a failed write (a full disk, say) changes nothing and logs nothing. **Exits 1** too, changing nothing, for a draft path that does not exist, a draft with no dossier (run `dossier init` first), or a file that is not UTF-8 text. Names the `review quotation` re-check when a renamed paper's PDF changed |
 | `snapshot <draft> --label TEXT` | Keep the draft, its figures and its dossier's top-level files as a named version (`002-sent-to-supervisor`) for `draft diff --against` and `rollback`. Always taken |
-| `versions <draft>` | Every snapshot, oldest first: number, date, trigger, label, and `(no dossier)` for one that holds no copy of the dossier and so cannot be rolled back to |
+| `versions <draft> [--all]` | Every snapshot, newest first: number, date and time to the minute, who took it (`mark-revision`, `manual`, `webapp-bind`, `webapp-edit`, `before-rollback`, `agent-run`), its label, and `(no dossier)` for one that holds no copy of the dossier and so cannot be rolled back to. `agent-run` checkpoints, which `review retention` reads, are hidden and counted unless `--all` |
 | `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before |
 | `set-language <draft> <language>` | Record the draft's dialect (a BCP-47 tag: `en-GB`, `en-US`, `en-IN`) in `scope.md` for `draft style` |
 | `acronyms-suggest <draft>` | Acronyms this draft defines that aren't in `[style].acronyms` yet. Prints only |

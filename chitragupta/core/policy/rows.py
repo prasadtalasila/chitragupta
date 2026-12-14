@@ -216,6 +216,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft dossier sections": "citekeys",
         "draft dossier snapshot": "label",
         "draft dossier status": "all_dossiers steps",
+        "draft dossier versions": "show_all",
         "draft dossier style": "check",
         "draft evidence": "output_format output_dir",
         "draft figures": "draft section",

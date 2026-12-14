@@ -559,7 +559,8 @@
     "optional": [],
     "files": [],
     "unprinted": [
-      "draft_name"
+      "draft_name",
+      "show_all"
     ],
     "beside": false,
     "confirm": true
