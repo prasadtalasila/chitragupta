@@ -191,7 +191,8 @@ def report(found: list[CollectionEntry]) -> list[str]:
     slug_width = max(len(entry["slug"]) for entry in found)
     display_width = max(len(entry["display"]) for entry in found)
     lines = [
-        f"  {entry['slug']:<{slug_width}}  {entry['display']:<{display_width}}  {entry['papers']} ({entry['parsed']} parsed)"
+        f"  {entry['slug']:<{slug_width}}  {entry['display']:<{display_width}}"
+        f"  {entry['papers']} ({entry['parsed']} parsed)"
         for entry in found
     ]
     return lines + ["", f"  {len(found)} collection(s)."]
