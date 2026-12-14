@@ -39,7 +39,8 @@ def _rows():
 
 
 def test_a_run_is_marked_with_its_draft_and_no_skill(project):
-    assert tokens.mark_run("claude-code", "cc1", DRAFT, _environ(project), project, 0) is True
+    end = tokens.mark_run("claude-code", "cc1", DRAFT, _environ(project), project, 0)
+    assert end == _log.path().stat().st_size
     (row,) = _rows()
     assert row["kind"] == "mark"
     assert row["draft"] == "a.md"
@@ -53,17 +54,17 @@ def test_a_run_is_marked_with_its_draft_and_no_skill(project):
 def test_a_run_a_skill_already_marked_is_not_marked_again(project):
     after = tokens.log_size()
     _log.append({"kind": "mark", "harness": "claude-code", "session": "cc1", "skill": "x"})
-    assert tokens.mark_run("claude-code", "cc1", DRAFT, _environ(project), project, after) is False
+    assert tokens.mark_run("claude-code", "cc1", DRAFT, _environ(project), project, after) is None
     assert len(_rows()) == 1
 
 
 def test_an_earlier_turns_mark_does_not_stop_this_one(project):
     _log.append({"kind": "mark", "harness": "claude-code", "session": "cc1"})
     after = tokens.log_size()
-    assert tokens.mark_run("claude-code", "cc1", DRAFT, _environ(project), project, after) is True
+    assert tokens.mark_run("claude-code", "cc1", DRAFT, _environ(project), project, after)
     assert len(_rows()) == 2
 
 
 def test_an_unknown_session_writes_nothing(project):
-    assert tokens.mark_run("claude-code", "gone", DRAFT, _environ(project), project, 0) is False
+    assert tokens.mark_run("claude-code", "gone", DRAFT, _environ(project), project, 0) is None
     assert not _log.path().exists()

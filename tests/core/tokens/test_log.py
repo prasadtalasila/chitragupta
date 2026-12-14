@@ -179,6 +179,11 @@ def test_size_is_zero_without_a_log(tmp_path):
     assert _log.size(tmp_path / "tokens.jsonl") == 0
 
 
+def test_size_is_zero_when_the_log_cannot_be_stated(tmp_path):
+    (tmp_path / "content").write_text("a file, not a folder")
+    assert _log.size(tmp_path / "content" / "tokens.jsonl") == 0
+
+
 def test_size_is_the_files_length(tmp_path):
     target = tmp_path / "tokens.jsonl"
     _lines(target, MARK)

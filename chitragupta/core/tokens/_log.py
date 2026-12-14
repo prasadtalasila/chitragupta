@@ -23,7 +23,7 @@ def path() -> Path:
 def size(target: Path | None = None) -> int:
     try:
         return (target or path()).stat().st_size
-    except FileNotFoundError:
+    except OSError:
         return 0
 
 

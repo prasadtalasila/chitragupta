@@ -51,8 +51,9 @@ class Session(Approvals):
         self.subscriber: Subscriber | None = None
         self._reading: asyncio.Task | None = None
         self._closed: asyncio.Task | None = None
-        self._log_at = 0
+        self._log_at = self._marked_to = 0
         self._marks: set[asyncio.Task] = set()
+        self._last_mark: asyncio.Task | None = None
 
     async def start(self, resume: str | None = None) -> None:
         self.resumed = resume is not None
@@ -92,10 +93,10 @@ class Session(Approvals):
             raise Starting
         if self.running or self._closing or self._broken or self._rolling:
             raise Busy
-        self.turn += 1
-        self.buffer, self._text, self.running = [], "", True
         # Inline, not on the core executor: a queued read must not let this turn's marks in first.
         self._log_at = tokens.log_size()
+        self.turn += 1
+        self.buffer, self._text, self.running = [], "", True
         self._publish({"kind": "prompt", "agent": None, "text": text, "turn": self.turn})
         await self.adapter.send(text)
         return self.turn
@@ -235,14 +236,20 @@ class Session(Approvals):
             binding["draft"],
             self.adapter.environment,
             config.PROJECT_ROOT,
-            self._log_at,
         )
-        task = asyncio.create_task(self._mark(args))
+        task = asyncio.create_task(self._mark(args, self._log_at, self._last_mark))
+        self._last_mark = task
         self._marks.add(task)
         task.add_done_callback(self._marks.discard)
 
-    async def _mark(self, args: tuple) -> None:
+    async def _mark(self, args: tuple, log_at: int, previous: asyncio.Task | None) -> None:
+        # The previous turn's mark may land after this turn began: look past it, not at it.
+        if previous is not None:
+            await previous
         try:
-            await self._run(tokens.mark_run, *args)
+            end = await self._run(tokens.mark_run, *args, max(log_at, self._marked_to))
         except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
             log.warning("marking the token log failed (%s)", type(exc).__name__)
+            return
+        if end is not None:
+            self._marked_to = max(self._marked_to, end)

@@ -22,13 +22,14 @@ def mark_run(
     environ: Mapping[str, str],
     root: Path,
     after: int,
-) -> bool:
-    """Marks `draft` unless this session was marked at or after byte `after` of the log."""
+) -> int | None:
+    """Marks `draft` unless this session was marked at or after byte `after` of the log;
+    returns the log's size once written."""
     if _log.marked_since(harness, session_id, after):
-        return False
+        return None
     found = _session.named(harness, session_id, None, root, environ)
     if found is None:
-        return False
+        return None
     got = _session.read(found)
     _log.append(
         {
@@ -41,4 +42,4 @@ def mark_run(
             "usage": got.usage,
         }
     )
-    return True
+    return _log.size()

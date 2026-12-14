@@ -493,7 +493,11 @@ order of what they cost you.
 checkpoint, so a session that ran a skill is already counted. A turn in
 the webapp's agent pane that ends with a draft bound is marked to that
 draft by the webapp itself, with no skill named, unless a skill already
-marked it during the turn:
+marked it during the turn. Claude Code in the agent pane loads the
+project's settings, so its end-of-turn hook runs there too. Codex runs
+the project's hooks there only if you trusted them in your own Codex. A
+session no hook closes ends on the webapp's mark, and its total is shown
+as a lower bound (`≥`):
 
 ```bash
 chitragupta draft tokens show --by session            # one row per session

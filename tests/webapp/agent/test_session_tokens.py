@@ -31,10 +31,11 @@ class Bound:
 
 
 class Recorder:
-    def __init__(self, fails=False):
+    def __init__(self, fails=False, ends=()):
         self.calls = []
         self.fails = fails
         self.gate = None
+        self.ends = list(ends)
 
     async def __call__(self, fn, *args):
         self.calls.append((fn, args))
@@ -42,7 +43,7 @@ class Recorder:
             await self.gate.wait()
         if self.fails:
             raise OSError("disk full")
-        return True
+        return self.ends.pop(0) if self.ends else None
 
 
 class Codex(Scripted):
@@ -165,3 +166,23 @@ def test_close_waits_for_a_mark_in_flight(tmp_path):
         return waited
 
     assert asyncio.run(body()) is True
+
+
+def test_a_turn_started_before_the_last_mark_landed_looks_past_that_mark(tmp_path):
+    run = Recorder(ends=[500, 900])
+    found, adapter, _run = _made(tmp_path, run=run)
+
+    async def body():
+        run.gate = asyncio.Event()
+        await found.start()
+        await found.prompt("one")
+        adapter.queue.put_nowait(END)
+        await _drained(adapter)
+        await found.prompt("two")
+        adapter.queue.put_nowait(END)
+        await _drained(adapter)
+        run.gate.set()
+        await found.close()
+
+    asyncio.run(body())
+    assert [args[5] for _fn, args in run.calls] == [0, 500]
