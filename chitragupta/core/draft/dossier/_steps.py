@@ -18,6 +18,7 @@ from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import EVIDENCE_MD, SCOPE_MD, SECTIONS_MD, draft_relpath
 from chitragupta.core.draft.dossier import recorded_genre
 from chitragupta.core.draft.draft_title import draft_title
+from chitragupta.core.draft.dossier._outline import Outline, declares_something
 from chitragupta.core.draft.dossier._scope_read import filled_fields
 from chitragupta.core.draft.dossier._status import Status, status
 from chitragupta.core.draft.dossier._status_entries import (
@@ -135,16 +136,18 @@ def _scored(facts: _Facts) -> tuple[TaskState, str]:
     return "pending", "evidence.md holds no block."
 
 
-def _unused_outline(facts: _Facts) -> str | None:
-    if facts.report.declared is None:
-        return "No outline.md."
-    if not facts.report.declared.sections:
-        return "outline.md declares no section."
-    return None
+def _used_outline(facts: _Facts) -> tuple[Outline | None, str]:
+    declared = facts.report.declared
+    if declared is None:
+        return None, "No outline.md."
+    if not declared.sections:
+        return None, "outline.md declares no section."
+    return declared, ""
 
 
 def _outline(facts: _Facts) -> tuple[TaskState, str]:
-    if unused := _unused_outline(facts):
+    declared, unused = _used_outline(facts)
+    if declared is None:
         return "not_used", unused
     drift = facts.report.declared_vs_actual
     not_run = sum(len(section.not_run) for section in drift.sections.values())
@@ -154,10 +157,11 @@ def _outline(facts: _Facts) -> tuple[TaskState, str]:
 
 
 def _covered(facts: _Facts) -> tuple[TaskState, str]:
-    if unused := _unused_outline(facts):
+    declared, unused = _used_outline(facts)
+    if declared is None:
         return "not_used", unused
     written = {section.title for section in facts.report.outline}
-    missing = [h for h in facts.report.declared.sections if h not in written]
+    missing = [h for h in declared.sections if h not in written]
     if missing:
         return "pending", f"No draft heading for {missing[0]}."
     return "done", "The draft has a heading for every outline section."
@@ -282,7 +286,7 @@ def _filled(stage_id: str, facts: _Facts) -> bool:
     if stage_id == "scope":
         return bool(facts.scope_filled())
     if stage_id == "outline":
-        return bool(declared and declared.sections)
+        return bool(declared and any(map(declares_something, declared.sections.values())))
     if stage_id == "evidence":
         return bool(declared and any(s.picks for s in declared.sections.values()))
     return False

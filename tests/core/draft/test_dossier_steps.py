@@ -190,11 +190,16 @@ class TestTaskRules:
         assert covered(entry)["evidence"] == "outline.md declares no section."
         assert stage(entry, "outline")["state"] == "not_used"
 
+    def test_a_heading_that_declares_nothing_does_not_fill_the_outline(self, draft):
+        dossier.init(draft, "survey", outline=True)
+        write_outline(draft, "## Background\n")
+        assert stage(entry_of(draft), "outline")["filled"] is False
+
     def test_placeholder_scope_is_not_filled(self, draft):
         dossier.init(draft, "survey")
         assert stage(entry_of(draft), "scope")["filled"] is False
 
-    def test_only_prep_stages_can_be_filled(self, draft, citable, monkeypatch):
+    def test_only_prep_stages_can_be_filled(self, draft):
         dossier.init(draft, "survey", outline=True)
         write_outline(draft, f"## Background\n\npicks:\n- `{PARSED_KEY}`, p. 3: a span\n")
         fill_scope(draft, {"reader": "An engineer new to twins."})
