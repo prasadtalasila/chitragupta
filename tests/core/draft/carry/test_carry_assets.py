@@ -3,7 +3,10 @@ import os
 import pytest
 
 from chitragupta.core.draft.carry import CarryRefused
+from chitragupta.core.draft.carry.apply import apply_carry
+from chitragupta.core.draft.carry.assets import confined
 from chitragupta.core.draft.carry.plan import Request, plan_carry
+from chitragupta.core.draft.dossier._versions import list_versions
 from chitragupta.core.draft.carry.refs import checked, images, renamed_figure
 from tests.core.draft.carry.conftest import FIGURE
 
@@ -152,3 +155,53 @@ def test_two_figures_with_one_id_never_share_a_file_beside_the_target(sample, el
     plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
     assert [f["target"] for f in plan.files[:2]] == ["figures/sync-loop", "figures/sync-loop-2"]
     assert plan.writes[_figures(elsewhere) / "sync-loop-2.tex"] == b"another loop\n"
+
+
+def _snapshot_of(root):
+    return {path: path.read_bytes() for path in root.rglob("*") if path.is_file()}
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_symlinked_figures_directory_in_the_target_is_refused(sample, elsewhere, tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    _figures(elsewhere).symlink_to(outside)
+    with pytest.raises(CarryRefused, match="through a symlink"):
+        plan_carry(sample.survey, elsewhere, Request(section=TWO))
+    assert list(outside.iterdir()) == []
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_source_marker_resolving_outside_the_source_is_refused(sample, elsewhere, tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "sync-loop.tex").write_text("x\n", encoding="utf-8")
+    (_figures(sample.survey) / "link").symlink_to(outside)
+    survey = sample.survey.read_text(encoding="utf-8")
+    sample.survey.write_text(survey.replace("figures/sync-loop", "figures/link/sync-loop"), "utf-8")
+    before = _snapshot_of(elsewhere.parent)
+    with pytest.raises(CarryRefused, match="outside"):
+        plan_carry(sample.survey, elsewhere, Request(section=TWO))
+    assert _snapshot_of(elsewhere.parent) == before
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_symlink_appearing_after_the_plan_is_refused_at_apply(sample, elsewhere, tmp_path):
+    plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    _figures(elsewhere).symlink_to(outside)
+    before = elsewhere.read_bytes()
+    with pytest.raises(CarryRefused, match="through a symlink"):
+        apply_carry(plan)
+    assert list(outside.iterdir()) == []
+    assert elsewhere.read_bytes() == before
+    assert list_versions(elsewhere) == []
+
+
+def test_a_path_outside_or_climbing_out_of_the_directory_is_refused(tmp_path):
+    with pytest.raises(CarryRefused):
+        confined(tmp_path / "a" / ".." / ".." / "x", tmp_path)
+    with pytest.raises(CarryRefused):
+        confined(tmp_path.parent / "x", tmp_path)
+    assert confined(tmp_path / "a" / "b", tmp_path) == tmp_path / "a" / "b"

@@ -14,6 +14,7 @@ from typing import TypedDict
 from chitragupta.core import config
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.carry import CARRIES_DIR, dossier_edits
+from chitragupta.core.draft.carry.assets import confined
 from chitragupta.core.draft.carry.plan import CarryPlan, digest
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import MANUAL, take
@@ -81,6 +82,18 @@ def _append(path: Path, text: str) -> None:
         handle.write(dossier_edits.appended(held, text)[len(held) :])
 
 
+def _roots(plan: CarryPlan) -> list[Path]:
+    drafts = [plan.target, plan.source]
+    return [*(dossier_dir(draft) for draft in drafts), *(draft.parent for draft in drafts)]
+
+
+def _confined(path: Path, roots: list[Path]) -> None:
+    # Checked again at the write, since a symlink can appear after the plan.
+    held = [root for root in roots if path.is_relative_to(root)] or [path.parent]
+    root = max(held, key=lambda found: len(found.parts))
+    confined(path, root)
+
+
 def apply_carry(plan: CarryPlan) -> Applied:
     stale = _stale(plan)
     if stale:
@@ -88,10 +101,14 @@ def apply_carry(plan: CarryPlan) -> Applied:
             f"{', '.join(stale)} changed since the carry was planned; nothing was written. "
             "Plan it again."
         )
+    roots = _roots(plan)
+    for path in [*plan.writes, *plan.appends]:
+        _confined(path, roots)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     drafts = [plan.target, plan.source] if plan.move else [plan.target]
     snapshots = [snapshot(draft, stamp) for draft in drafts]
     for path, raw in plan.writes.items():
+        _confined(path, roots)
         path.parent.mkdir(parents=True, exist_ok=True)
         write_atomically(path, raw)
     carry = f"{stamp}-{secrets.token_hex(2)}"

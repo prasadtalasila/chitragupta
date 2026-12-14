@@ -47,7 +47,22 @@ def _real(path: Path, directory: Path) -> Path:
     return path
 
 
+def confined(path: Path, directory: Path) -> Path:
+    """`path` if it lands inside `directory` with no symlink on the way,
+    whether or not it exists yet; a carry writes there."""
+    parts = path.relative_to(directory).parts if path.is_relative_to(directory) else ("..",)
+    steps = [directory.joinpath(*parts[: end + 1]) for end in range(len(parts))]
+    linked = ".." in parts or any(step.is_symlink() for step in steps)
+    if not linked and config.resolves_inside(path, directory):
+        return path
+    raise CarryRefused(
+        f"{path} is reached through a symlink or lies outside {directory}; "
+        "a carry writes only real files beside a draft."
+    )
+
+
 def _held(path: Path, directory: Path, planned: dict[Path, bytes]) -> bytes | None:
+    confined(path, directory)
     if path in planned:
         return planned[path]
     if not path.exists() and not path.is_symlink():
@@ -88,6 +103,8 @@ def _placed(
 ) -> tuple[str, Action]:
     name, reused = _free(target_dir, base, wanted, state.files)
     if not reused:
+        for suffix in wanted:
+            confined(target_dir / f"{name}{suffix}", target_dir)
         state.files.update({target_dir / f"{name}{suffix}": raw for suffix, raw in wanted.items()})
     if name != base:
         state.choices.append(Choice(choice=f"{kind} clash", subject=str(base), taken="rename"))
