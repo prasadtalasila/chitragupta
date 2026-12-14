@@ -699,7 +699,7 @@ Book screen).
 | `draft dossier pick --apply` | authored content, after a confirmation | `POST /api/draft/dossier/pick` |
 | `draft dossier discover` | nothing | `GET /api/draft/dossier/discover` |
 | `review activity` | nothing | `GET /api/review/activity` |
-| `draft tokens mark` | authored content, after a confirmation | not yet: a harness session runs it, not a person; the webapp's own agent runs follow (#1465) |
+| `draft tokens mark` | authored content, after a confirmation | agent only: a harness session runs it, and the webapp marks its own agent runs at each turn end |
 | `draft tokens show` | nothing | `GET /api/draft/tokens/show` |
 | `draft dossier rollback` | nothing | shown as the confirmation of `draft dossier rollback --force` |
 | `draft dossier rollback --force` | authored content, after a confirmation | `POST /api/draft/dossier/rollback/force` |
@@ -1913,7 +1913,7 @@ line, each written by a single append so two sessions never interleave:
 
 | Field | Holds |
 | --- | --- |
-| `kind` | `mark` (a skill ran `mark`) or `checkpoint` (an end-of-turn hook); a checkpoint's `draft` and `skill` are null |
+| `kind` | `mark` (a skill ran `mark`, or the webapp marked an agent-pane turn, with `skill` null) or `checkpoint` (an end-of-turn hook); a checkpoint's `draft` and `skill` are null |
 | `harness` | `claude-code`, `codex` or `opencode` |
 | `draft` | the draft's path relative to the drafts folder, or its project-relative path for a file outside it (book-assembler's `content/rendered/<book>/book.tex`) |
 | `usage` | the session's **running total** so far, subagents included: `fresh` (uncached input), `cache_read`, `cache_write`, `output`, and `reasoning` and `cost_usd` where the harness reports them, else null. Only OpenCode reports `cost_usd`; a Claude Code line always holds null |

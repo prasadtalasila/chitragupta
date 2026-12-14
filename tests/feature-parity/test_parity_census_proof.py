@@ -4,6 +4,7 @@ import pytest
 from _parity_cases import Case, JobCase, NoRoute, Only
 from _parity_census import (
     bad_exclusions,
+    bad_agent_proofs,
     bad_proofs,
     job_problems,
     label,
@@ -77,6 +78,8 @@ def test_an_exclusion_for_a_routed_row_is_stale():
         ({**NO_ROUTE, 114: NoRoute("FIELD", "x", shows=10)}, "row 114 is a field of row 10"),
         ({**NO_ROUTE, 114: NoRoute("FIELD", "x")}, "row 114 is a field of row None"),
         ({**NO_ROUTE, 114: NoRoute("FIELD", "nope", shows=113)}, "row 114 names nope"),
+        ({**NO_ROUTE, 109: NoRoute("AGENT", "x")}, "row 109 is AGENT but is tier 4 or names"),
+        ({**NO_ROUTE, 10: NoRoute("AGENT", "x", proof="a::b")}, "row 10 is AGENT but is tier 1"),
         ({**NO_ROUTE, 21: NoRoute("FROB", "x")}, "row 21 has the unknown kind FROB"),
         ({**NO_ROUTE, 999: NoRoute("POSTPONED", "x", "#1")}, "row 999 is not in rows.py"),
     ],
@@ -122,6 +125,16 @@ def test_a_webapp_only_kind_outside_the_three_is_named():
     only = {("GET", "/api/draft/gate"): Only("HAND_EDIT", "x")}
     found = unaccounted_routes(APP, set(), only)
     assert "GET /api/draft/gate has the kind HAND_EDIT, not SESSION, SUPPORT or EDITOR" in found
+
+
+def test_an_agent_proof_naming_a_missing_test_is_named():
+    planted = {
+        109: NoRoute("AGENT", "x", proof="tests/webapp/test_webapp_draft_text.py::test_no_such"),
+        21: NoRoute("PREVIEW", "x", shows=22),
+    }
+    assert bad_agent_proofs(planted, REPO_ROOT) == [
+        "row 109: its proof tests/webapp/test_webapp_draft_text.py::test_no_such does not exist"
+    ]
 
 
 def test_a_proof_naming_a_missing_test_is_named():

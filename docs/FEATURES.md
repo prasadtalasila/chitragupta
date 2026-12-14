@@ -362,7 +362,9 @@ appends the running total of the Claude Code, Codex or OpenCode session
 that ran it to `content/tokens.jsonl`, naming the draft. It records
 counts and ids only, never prompt or response text. Outside a harness
 session, or when the harness's own log cannot be read, it records
-nothing, says why and exits 0.
+nothing, says why and exits 0. The webapp writes the same mark itself
+at the end of each agent-pane turn that has a draft bound, with no
+skill named, unless a skill marked the session during that turn.
 
 `draft tokens show [--draft <draft>] [--by draft|skill|harness|session]`
 reads that log back. Each session's running totals are split at its

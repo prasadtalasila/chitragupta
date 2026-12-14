@@ -57,7 +57,9 @@ class Sessions:
         session = self._tabs.get(tab)
         if session is None:
             scope_file = self._directory.new_file()
-            session = Session(self._spawn, scope_file, self._layout, self._binder(scope_file))
+            session = Session(
+                self._spawn, scope_file, self._layout, self._binder(scope_file), self._submit
+            )
             self._tabs[tab] = session
             self._all.append(session)
             await session.start(resume)

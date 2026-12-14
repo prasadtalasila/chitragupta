@@ -30,6 +30,7 @@ DOSSIER_SAVED = (
 )
 REVIEW_FILES = "inside _files or _index, which the review-file routes run only on the executor"
 RENDER_FILES = "inside _files or _markdown, which the rendered routes run only on the executor"
+TOKEN_OFFSET = "one stat of the token log's size, taken before the turn so its marks follow it"
 VERBS = "reads which verb a builder is registered under, in memory, and no project file"
 
 REGISTER = {
@@ -121,6 +122,7 @@ REGISTER = {
     ("agent/_approval.py", "chitragupta.core.policy.lines.module_form"): PURE,
     ("agent/_approval.py", "chitragupta.core.policy.cards.why"): PURE,
     ("agent/_approvals.py", "chitragupta.core.policy.several.decide_all"): POLICY,
+    ("agent/session.py", "chitragupta.core.tokens.log_size"): TOKEN_OFFSET,
     ("agent/_approval.py", "chitragupta.core.security_log.call"): PURE,
     ("agent/_approvals.py", "chitragupta.core.security_log.write"): RUNTIME,
     ("agent/_claude_messages.py", "chitragupta.core.policy.claude_calls.action"): POLICY,

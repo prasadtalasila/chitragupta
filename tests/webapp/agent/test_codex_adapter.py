@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -679,3 +680,9 @@ def test_a_call_codex_ran_without_asking_is_refused_and_stops_the_turn(tmp_path,
     assert "secret" not in json.dumps(items)
     assert items[-1]["stop"] == "interrupted"
     assert len(_sent(state, "turn/interrupt")) == 1
+
+
+def test_codex_environment_names_the_webapps_codex_home(tmp_path, root):
+    adapter = _adapter(tmp_path, root)
+    assert adapter.environment["CODEX_HOME"] == str(tmp_path / "home")
+    assert adapter.environment["PATH"] == os.environ["PATH"]

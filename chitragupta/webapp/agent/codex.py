@@ -66,6 +66,10 @@ class CodexAdapter:
     def resume(self) -> str | None:
         return _resume.codex(self._home, self._reader.thread_id)
 
+    @property
+    def environment(self) -> dict[str, str]:
+        return {**os.environ, "CODEX_HOME": str(self._home)}
+
     def command(self) -> list[str]:
         return [*self._program, "app-server"]
 
@@ -77,7 +81,7 @@ class CodexAdapter:
             process = await asyncio.create_subprocess_exec(
                 *self.command(),
                 cwd=self._cwd,
-                env={**os.environ, "CODEX_HOME": str(self._home), VARIABLE: str(self._scope_file)},
+                env={**self.environment, VARIABLE: str(self._scope_file)},
                 stdin=PIPE,
                 stdout=PIPE,
                 stderr=PIPE,

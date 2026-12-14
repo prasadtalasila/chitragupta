@@ -9,7 +9,7 @@ from chitragupta.core.invocation import Invocation, Option
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.tokens import _log
 from chitragupta.core.tokens._attribute import Chunk, attribute, read
-from chitragupta.core.tokens._mark import _under_drafts
+from chitragupta.core.tokens._run_mark import under_drafts
 
 GROUPINGS = ("draft", "skill", "harness", "session")
 NO_SKILL = "(none)"
@@ -86,7 +86,7 @@ def _ordered(rows: list[TokensRow], by: str) -> list[TokensRow]:
 
 def _only(chunks: list[Chunk], draft: str) -> list[Chunk]:
     keys = {chunk.draft for chunk in chunks}
-    wanted = draft if draft in keys else _under_drafts(Path(draft))
+    wanted = draft if draft in keys else under_drafts(Path(draft))
     return [chunk for chunk in chunks if chunk.draft == wanted]
 
 
