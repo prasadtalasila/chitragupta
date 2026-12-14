@@ -56,6 +56,16 @@ A new item goes here as one row once it has been proposed and costed.
 | An edited-volume genre: "Edited by" on the title page, each chapter's authors under its title and in the contents, one bibliography per chapter, a List of Contributors, and the shared parts of `book-assembler` moved into references both skills read ([#1157](https://github.com/prasadtalasila/chitragupta/issues/1157)) | Books | Several PRs: the shared references first, then the skill | `book-assembler`'s outline and front/back matter ([#1137](https://github.com/prasadtalasila/chitragupta/issues/1137), shipped) |
 | **WA-12**: tighten the webapp's Content-Security-Policy: `default-src 'none'`, scripts, styles and fonts only from `/assets/`, no inline handlers or style attributes, Trusted Types with one sanitising HTML entry point, no `data:` images, `fetch` only to `/api/`, plus COOP and a `Permissions-Policy` ([#1284](https://github.com/prasadtalasila/chitragupta/issues/1284)) | Webapp security | One PR | None |
 | The terminal policy's known gaps under Codex and OpenCode: setters later in a command, git-relevant variables on a line without git, a bare repository's config, the unmeasured M1 and M4 harness measurements and `\|\| exit 2` on a Windows hook shell; each closed with a test or recorded in SECURITY.md as an accepted residual ([#1409](https://github.com/prasadtalasila/chitragupta/issues/1409)) | Security | One PR per gap | Real Codex and OpenCode sessions, and a Windows runner, for the measurements |
+| `draft style` findings beside the exact words in Edit view as margin cards, a one-step fix where the Vale rule has one, Edit here, and a per-sentence dismissal kept in the dossier; `fix` and `dismiss` by stable finding id in the CLI ([#1479](https://github.com/prasadtalasila/chitragupta/issues/1479)) | Co-writing | One PR | None |
+| **CW-1**: critique of one selected section as sentence-anchored questions, notes and suggested rewrites, applied only when accepted ([#1483](https://github.com/prasadtalasila/chitragupta/issues/1483)) | Co-writing | One PR | #1479, for the cards and anchors |
+| **CW-2**: actions on a selection (Tighten, Clarify for the reader, Ground it, or the author's own instruction), editable and saveable, refined in a thread anchored to the span; no Elaborate action ([#1484](https://github.com/prasadtalasila/chitragupta/issues/1484)) | Co-writing | One PR | #1479 |
+| **CW-3**: `draft style` findings that compare paragraphs: a repeated paragraph opener, a laboured point, a cut candidate (binary), and a flat sentence rhythm (continuous) ([#1485](https://github.com/prasadtalasila/chitragupta/issues/1485)) | Co-writing | One PR | None; shows in #1479's cards once that ships |
+| **CW-4**: the passage `review provenance` matched, its page and the `review support` verdict beside each cited sentence in Edit view, and per sentence in the CLI ([#1486](https://github.com/prasadtalasila/chitragupta/issues/1486)) | Co-writing | One PR | #1479 |
+| **CW-5**: `review retention`, how much of an agent run's text survives per section, from snapshots and with no model, and an authorship tint in Read view ([#1487](https://github.com/prasadtalasila/chitragupta/issues/1487)) | Co-writing | One PR | None |
+| **CW-6**: each agent session labelled planning, rewriting or reviewing from the commands and skills it ran, shown as a sequence and mix per draft ([#1488](https://github.com/prasadtalasila/chitragupta/issues/1488)) | Co-writing | One PR | None; retention by kind needs CW-5 |
+| **CW-7**: standing preferences proposed from the author's repeated accept and dismiss decisions, applied only when the author accepts; the writing standards win ([#1489](https://github.com/prasadtalasila/chitragupta/issues/1489)) | Co-writing | One PR | #1479, and CW-1 or CW-2 for evidence |
+| **CW-8**: a read-through of a finished draft by a model of the dossier's reader, optionally with the `peer-reviewer` roles, for any genre ([#1490](https://github.com/prasadtalasila/chitragupta/issues/1490)) | Co-writing | One PR | None |
+| **CW-9**: a structured first pass (claim, citekey, one sentence per paragraph) instead of polished prose ([#1491](https://github.com/prasadtalasila/chitragupta/issues/1491)) | Co-writing | One PR, or closed with the numbers | CW-5's first-draft retention on this project's drafts |
 
 The three TB rows are what remains open of the textbook-pedagogy epic,
 [#1128](https://github.com/prasadtalasila/chitragupta/issues/1128).
@@ -66,6 +76,20 @@ ships with this roadmap's update, and TB-3 and TB-8 are below under
 closed without building. Every new check the epic proposes is a review
 aid in `draft style` or `registry check`, never a gate, and none
 touches a citekey.
+
+The Co-writing rows are the co-writing support epic,
+[#1482](https://github.com/prasadtalasila/chitragupta/issues/1482),
+and #1479, which they build on. Every item comes from one study of
+trained writers co-writing with an LLM (Chakrabarty, Padmakumar,
+Brahman and Muresan, C&C '24,
+<https://doi.org/10.1145/3635636.3656201>). The model helped most when
+it rewrote a passage the writer selected or critiqued the draft, and
+least as a source of ideas. Writers kept little of its first drafts, and
+they asked for feedback on one section rather than the whole. The
+suggested order is #1479, then CW-5 and CW-6, which measure and need no
+model, then CW-3 and CW-4, CW-1 and CW-2, CW-7 and CW-8, and CW-9 only
+if CW-5's numbers call for it. Each ships in the webapp and the CLI over
+one core, and each new check is a review aid, never a gate.
 
 Check a new proposal against two rules before costing it. An item that
 makes something run without a person asking needs the amendment in
@@ -177,5 +201,9 @@ Recorded so each is not re-proposed as an oversight.
 | Any ML dependency in the core | `bibtexparser` as sole core dependency is a design decision in `pyproject.toml`, not an accident |
 | Fetching papers from arXiv or anywhere else | Admission is the reference manager's job alone ([AGENTS.md](../AGENTS.md)) |
 | Copying from zotero-arxiv-daily | AGPLv3, and excluded by the project owner |
+| Agent help that generates ideas, plot or an argument's structure | The co-writing study behind #1482 found planning output the least kept: 7 of the 10 least-retained instruction types were planning (§5.3) |
+| Rewriting a passage in a named author's style | The same study's writers found the result shallow, "a shallow campy weird facsimile" (§7.2); learnt style from example papers already serves the need |
+| An "Elaborate selection" action | It adds text with nothing behind it, which in a cited draft is the uncited claim the gate exists to stop; CW-2 offers Ground it instead |
+| A tone control or a random-outcome mode | Asked for by fiction writers in the same study (§6.2); the house style fixes a draft's register |
 | Positional `[n]` citation numbering | Upstream's scheme; reordering the passage list silently changes every citation's meaning. This project has real citekeys |
 | OpenScholar's dead code paths | Its LLM reranker (`process_ranking_results`), `final_processing`, and `--use_abstract` are defined and never called; its `--norm_cite` adds a bounded `[0,1]` bonus to an unbounded cross-encoder logit |
