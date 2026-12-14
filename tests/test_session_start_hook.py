@@ -312,3 +312,30 @@ class TestThePackageHasWhatTheHooksImport:
         (old / "chitragupta" / "tokens.py").write_text("", encoding="utf-8")
         synced.env["PYTHONPATH"] = str(old)
         assert "has no" not in PreflightRepo.context(synced.run())
+
+    @pytest.mark.parametrize(
+        "init, tokens",
+        [
+            (
+                "def __getattr__(name):\n"
+                "    if name == 'tokens':\n"
+                "        raise FileNotFoundError('config.toml')\n"
+                "    raise AttributeError(name)\n",
+                None,
+            ),
+            ("", "raise FileNotFoundError('config.toml')\n"),
+        ],
+    )
+    def test_a_package_that_cannot_load_its_config_is_not_called_lacking(
+        self, synced, tmp_path, init, tokens
+    ):
+        old = tmp_path / "old" / "chitragupta"
+        old.mkdir(parents=True)
+        (old / "__init__.py").write_text(init, encoding="utf-8")
+        if tokens is not None:
+            (old / "tokens.py").write_text(tokens, encoding="utf-8")
+        (old / "launcher_configs.py").write_text("def faults(root):\n    return ['seen']\n")
+        synced.env["PYTHONPATH"] = str(old.parent)
+        context = PreflightRepo.context(synced.run())
+        assert "BROKEN: seen" in context
+        assert "has no" not in context

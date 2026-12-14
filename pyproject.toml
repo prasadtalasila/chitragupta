@@ -159,6 +159,7 @@ pythonpath = ["."]
 timeout = 60
 markers = [
     "real_resolver_loaders: run discover's real model loaders instead of tests/conftest.py's refusal",
+    "real_version_probe: run the launcher version probe instead of tests/conftest.py's stub",
     "slow: compiles with a real TeX engine; CI's Linux leg deselects it, a local run keeps it",
 ]
 filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]

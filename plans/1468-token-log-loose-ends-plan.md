@@ -62,6 +62,7 @@ tier rows in `rejudged.py`.
 ### Task 1: Judge a chain of draft-bound chitragupta writers per command
 
 **Files:**
+
 - Modify: `chitragupta/core/policy/rejudged.py` (add `draft_bound`)
 - Modify: `chitragupta/core/policy/several.py:76-94` (`_judged`)
 - Modify: `docs/APPROVAL-MODEL.md:289-300` (the "A chain." paragraph)
@@ -69,6 +70,7 @@ tier rows in `rejudged.py`.
   `tests/core/policy/test_skill_token_mark.py`
 
 **Interfaces:**
+
 - Produces: `rejudged.draft_bound(words: tuple[str, ...], scope: Scope) -> bool`:
   True iff `lines.entry(words)` names a chitragupta command and every
   non-tier-1 row of it that `_may_hold` (filtered as `writes` filters
@@ -105,7 +107,8 @@ def test_a_chain_past_a_writer_stays_unallowed_unless_every_part_is_draft_bound(
   `verdict` and `reason` as the last line alone.
 
 - [ ] **Step 2: Run to see them fail**
-  `uv run pytest tests/core/policy/test_chains.py tests/core/policy/test_skill_token_mark.py -q`
+  `uv run pytest tests/core/policy/test_chains.py`
+  `tests/core/policy/test_skill_token_mark.py -q`
   Expected: the new allow cases FAIL with `('ask', 'not_plain')`.
 
 - [ ] **Step 3: Implement.** `rejudged.draft_bound` as in Interfaces.
@@ -131,6 +134,7 @@ def test_a_chain_past_a_writer_stays_unallowed_unless_every_part_is_draft_bound(
 ### Task 2: Compare the hook interpreter's chitragupta version
 
 **Files:**
+
 - Modify: `chitragupta/core/import_probe.py`
 - Modify: `chitragupta/core/hook_launchers.py:63-68` (the probe loop)
 - Modify: `docs/HOOKS.md:166` (the first check's row) and
@@ -138,9 +142,11 @@ def test_a_chain_past_a_writer_stays_unallowed_unless_every_part_is_draft_bound(
 - Test: `tests/core/test_hook_launchers.py`
 
 **Interfaces:**
+
 - Consumes: `chitragupta.core.version.installed_version() -> str`.
 - Produces:
-  `import_probe.version_faults(program: str, env: dict | None, expected: str) -> list[str]`,
+  `import_probe.version_faults(program: str, root: Path, expected: str)`
+  `-> list[str]` (built with `env`; `root` added in the review fixes),
   zero to two faults: one for the direct spawn, one for
   `[$SHELL, "-lc", f"{shlex.quote(program)} -c {shlex.quote(VERSION_PROBE)}"]`
   (POSIX with `$SHELL` set only). `VERSION_PROBE` prints a marker line
@@ -178,7 +184,7 @@ def test_a_chain_past_a_writer_stays_unallowed_unless_every_part_is_draft_bound(
   Fault wording: "`{program}`{via} imports chitragupta {got}
   ({interpreter}); this project runs {expected}. Hooks it launches run
   the old package and may do nothing." where `via` is
-  `" run through `{shell} -lc`"` for the login probe.
+  `" run through`{shell} -lc`"` for the login probe.
 
 - [ ] **Step 4: Run** the file, then `tests/test_session_start_hook.py`
   and `tests/core/test_launcher_configs.py`. Expected: PASS.
@@ -188,17 +194,20 @@ def test_a_chain_past_a_writer_stays_unallowed_unless_every_part_is_draft_bound(
   through `$SHELL -lc` (how Codex runs hooks), and a different version
   is a fault.
 
-- [ ] **Step 6: Commit** `Report a hook interpreter that imports another chitragupta version`.
+- [ ] **Step 6: Commit** `Report a hook interpreter that imports another
+  chitragupta version`.
 
 ### Task 3: Preflight checks the package has what the hooks import
 
 **Files:**
+
 - Modify: `.claude/hooks/session_start_hook.py` (new
   `missing_parts() -> list[str]`, called from `main`)
 - Modify: `docs/HOOKS.md` (preflight table: a row for the new fault)
 - Test: `tests/test_session_start_hook.py`
 
 **Interfaces:**
+
 - Produces: `HOOK_IMPORTS = ("launcher_configs", "tokens")` and
   `missing_parts() -> list[str]` in the hook file: one fault naming
   `sys.executable`, its `chitragupta-cli` version (or `unknown`) and the
@@ -237,6 +246,7 @@ def test_a_chain_past_a_writer_stays_unallowed_unless_every_part_is_draft_bound(
 ### Task 4: Plan outcomes and the version bump
 
 **Files:**
+
 - Modify: `plans/1460-token-log.md:3-4` (Status line)
 - Modify: `plans/1468-token-log-loose-ends.md:3` (Status, at merge time)
 - Modify: `pyproject.toml:6`, `uv.lock`

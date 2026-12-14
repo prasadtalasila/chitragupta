@@ -72,7 +72,11 @@ def faults(settings_path: Path = SETTINGS) -> list[str]:
                 found.append(fault)  # pragma: no cover-windows
             else:
                 found.extend(
-                    import_probe.version_faults(program, env, import_probe.probed_version())
+                    import_probe.version_faults(
+                        program,
+                        Path(settings_path).resolve().parent.parent,
+                        import_probe.probed_version(),
+                    )
                 )
     return list(dict.fromkeys(found))
 

@@ -124,7 +124,8 @@ def probed_version() -> str:
 
 VERSION_PROBE = (
     textwrap.dedent(inspect.getsource(probed_version))
-    + f"import sys\nprint({MARKER!r}, sys.executable, probed_version())\n"
+    + "import sys\nsys.path.append(sys.argv[1])\n"
+    + f"print({MARKER!r}, sys.executable, probed_version())\n"
 )
 
 
@@ -132,34 +133,44 @@ VERSION_PROBE = (
 # interpreter first on PATH. The shell only prints that PATH: the launcher
 # is resolved on its absolute entries here and spawned by absolute path,
 # so a relative entry never makes cwd's `python` the one probed (#974).
-def version_faults(program: str, env: dict | None, expected: str) -> list[str]:
+# The probe imports as a hook does: never from cwd, and with the project
+# root after everything installed (session_start_hook.py's `sys.path`).
+def version_faults(program: str, root: Path, expected: str) -> list[str]:
     """A fault for each way of starting `program` that imports a
     `chitragupta-cli` version other than `expected`; none when either side
     is unknown or the probe could not run."""
     resolved = programs.resolve_program(program)
     if expected == "unknown" or resolved is None:
         return []
-    found = [_version_fault(resolved, env, program, "", expected)]
-    shell = os.environ.get("SHELL")
-    login = _login_path(shell, env) if shell and os.name != "nt" else None
-    in_login = None if login is None else programs.resolve_program(program, login)
-    if in_login is not None and in_login != resolved:
-        via = f" run through `{PurePath(shell).name} -lc`"
-        found.append(_version_fault(in_login, env, program, via, expected))
+    env = {**os.environ, "PYTHONSAFEPATH": "1"}
+    found = [_version_fault(resolved, env, program, "", expected, root)]
+    login = _login_path(env)
+    if login is not None:
+        in_login = programs.resolve_program(program, login)
+        if in_login is not None and in_login != resolved:
+            via = f" run through `{PurePath(os.environ['SHELL']).name} -lc`"
+            found.append(_version_fault(in_login, env, program, via, expected, root))
     return [fault for fault in found if fault]
 
 
-def _login_path(shell: str, env: dict | None) -> str | None:
-    printed = _marked([shell, "-lc", f'printf "\\n%s %s\\n" {MARKER} "$PATH"'], env)
-    return printed or None
+def _login_path(env: dict) -> str | None:
+    named = os.environ.get("SHELL")
+    if not named or os.name == "nt":
+        return None
+    shell = programs.resolve_program(named)
+    if shell is None:
+        return None
+    return _marked(shell, ["-lc", f'printf "\\n%s %s\\n" {MARKER} "$PATH"'], env) or None
 
 
-def _marked(argv: list[str], env: dict | None) -> str | None:
+def _marked(launcher: str, args: list[str], env: dict) -> str | None:
     try:
         result = subprocess.run(
-            argv,
+            [launcher, *args],
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=IMPORT_PROBE_TIMEOUT,
             check=False,
             env=env,
@@ -176,8 +187,10 @@ def _marked(argv: list[str], env: dict | None) -> str | None:
     return marked[-1] if marked else None
 
 
-def _version_fault(launcher: str, env: dict | None, program: str, via: str, expected: str):
-    printed = _marked([launcher, "-c", VERSION_PROBE], env)
+def _version_fault(
+    launcher: str, env: dict, program: str, via: str, expected: str, root: Path
+) -> str | None:
+    printed = _marked(launcher, ["-c", VERSION_PROBE, str(root)], env)
     if printed is None:
         return None
     interpreter, _, got = printed.rpartition(" ")

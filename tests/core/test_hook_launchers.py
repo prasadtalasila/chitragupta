@@ -10,7 +10,7 @@ import pytest
 from chitragupta.core import hook_launchers, import_probe
 
 from tests.test_citation_gate_hook import _IS_COVERAGE_BOOTSTRAP
-from tests.conftest import REPO_ROOT
+from tests.conftest import REPO_ROOT, run_python
 
 
 @pytest.fixture(autouse=True)
@@ -585,6 +585,8 @@ REAL_RESOLVE = import_probe.programs.resolve_program
 
 
 def _resolve(name, path=None):
+    if name.startswith("/"):
+        return name
     if path is not None and path.startswith("/opt"):
         return f"/opt/venv/bin/{name}"
     return f"/usr/bin/{name}"
@@ -625,6 +627,7 @@ def no_shell(monkeypatch):
     monkeypatch.delenv("SHELL", raising=False)
 
 
+@pytest.mark.real_version_probe
 class TestVersionProbe:
     def test_a_login_shell_that_finds_another_python_is_a_fault(self, monkeypatch, zsh):
         calls = _answers(monkeypatch, (0, NEW), (0, LOGIN), (0, OLD))
@@ -770,11 +773,74 @@ class TestProbedVersion:
         assert import_probe.probed_version() == "unknown"
 
     def test_the_probe_source_runs_and_prints_its_marker(self):
-        result = subprocess.run(
-            [sys.executable, "-c", import_probe.VERSION_PROBE],
-            capture_output=True,
-            text=True,
-            check=True,
-            env={**os.environ, "PYTHONPATH": str(REPO_ROOT)},
-        )
+        result = run_python("-c", import_probe.VERSION_PROBE, str(REPO_ROOT), check=True)
         assert result.stdout.startswith(f"{import_probe.MARKER} {sys.executable} ")
+
+
+@pytest.mark.real_version_probe
+def test_a_shell_that_does_not_resolve_is_not_run(monkeypatch):
+    monkeypatch.setenv("SHELL", "nosuchshell")
+    monkeypatch.setattr(import_probe.os, "name", "posix")
+    calls = _answers(monkeypatch, (0, NEW))
+    monkeypatch.setattr(
+        import_probe.programs,
+        "resolve_program",
+        lambda name, path=None: None if name == "nosuchshell" else "/usr/bin/python",
+    )
+    assert not import_probe.version_faults("python", None, "9.17.0")
+    assert len(calls) == 1
+
+
+def _package(root, version):
+    (root / "chitragupta").mkdir(parents=True)
+    (root / "chitragupta" / "__init__.py").write_text("", encoding="utf-8")
+    (root / "pyproject.toml").write_text(
+        f'name = "chitragupta-cli"\nversion = "{version}"\n', encoding="utf-8"
+    )
+    return root
+
+
+@pytest.mark.real_version_probe
+def test_the_probe_imports_as_a_hook_does_not_from_cwd(monkeypatch, tmp_path):
+    checkout = _package(tmp_path / "checkout", "9.17.0")
+    installed = _package(tmp_path / "installed", "6.172.0")
+    monkeypatch.chdir(checkout)
+    monkeypatch.setenv("PYTHONPATH", str(installed))
+    monkeypatch.delenv("SHELL", raising=False)
+    monkeypatch.setattr(
+        import_probe.programs, "resolve_program", lambda name, path=None: sys.executable
+    )
+    (fault,) = import_probe.version_faults("python", checkout, "9.17.0")
+    assert "6.172.0" in fault
+
+
+@pytest.mark.real_version_probe
+def test_a_checkout_root_is_still_found_after_what_is_installed(monkeypatch, tmp_path):
+    checkout = _package(tmp_path / "checkout", "9.17.0")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    monkeypatch.delenv("SHELL", raising=False)
+    monkeypatch.setattr(
+        import_probe.programs, "resolve_program", lambda name, path=None: sys.executable
+    )
+    assert import_probe.version_faults("python", checkout, "9.17.0") == []
+
+
+@pytest.mark.real_version_probe
+@pytest.mark.skipif(sys.platform == "win32", reason="a shell-script login shell")
+def test_a_login_shell_printing_undecodable_bytes_is_no_crash(monkeypatch, tmp_path):
+    shell = tmp_path / "fakesh"
+    shell.write_text(
+        "#!/bin/sh\nprintf 'Bienvenue \\351\\n'\nprintf '\\nchitragupta-probe /nowhere\\n'\n",
+        encoding="utf-8",
+    )
+    shell.chmod(0o755)
+    monkeypatch.setenv("SHELL", str(shell))
+    monkeypatch.setattr(import_probe.os, "name", "posix")
+    calls = []
+    real = import_probe.subprocess.run
+    monkeypatch.setattr(
+        import_probe.subprocess, "run", lambda argv, **kw: calls.append(kw) or real(argv, **kw)
+    )
+    assert import_probe.version_faults("python", REPO_ROOT, import_probe.probed_version()) == []
+    assert all(kw["stdin"] is subprocess.DEVNULL for kw in calls)

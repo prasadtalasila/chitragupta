@@ -149,8 +149,10 @@ def missing_parts() -> list[str]:
     ]
 
 
+# Only a missing name counts: a module that is there but fails to load,
+# such as on a missing config.toml, is a fault the other checks name.
 def _importable(name: str) -> bool:
-    """Would `from chitragupta import <name>` succeed: the attribute, else
+    """Would `from chitragupta import <name>` find it: the attribute, else
     the submodule."""
     try:
         getattr(importlib.import_module("chitragupta"), name)
@@ -159,8 +161,12 @@ def _importable(name: str) -> bool:
             importlib.import_module(f"chitragupta.{name}")
         except ImportError:
             return False
+        except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+            return True
     except ImportError:
         return False
+    except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+        return True
     return True
 
 

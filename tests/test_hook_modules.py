@@ -2,6 +2,7 @@ import io
 import json
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -801,3 +802,66 @@ class TestStyleCheckHookModule:
         self.feed(monkeypatch, gone)
         assert hook.main() == 0
         assert capsys.readouterr().out == ""
+
+
+def _fake_package(monkeypatch, preflight, attribute, submodule):
+    package = types.ModuleType("chitragupta")
+
+    def lookup(name):
+        if name == "launcher_configs":
+            return object()
+        raise attribute(name)
+
+    package.__getattr__ = lookup
+
+    def import_module(name):
+        if name == "chitragupta":
+            return package
+        raise submodule(name)
+
+    monkeypatch.setattr(preflight.importlib, "import_module", import_module)
+
+
+class TestMissingParts:
+    def test_the_real_package_has_every_part(self, preflight):
+        assert preflight.missing_parts() == []
+
+    def test_nothing_is_said_when_no_package_was_imported(self, preflight, monkeypatch):
+        monkeypatch.setattr(preflight, "launcher_configs", None)
+        assert preflight.missing_parts() == []
+
+    @pytest.mark.parametrize("attribute", [AttributeError, ImportError])
+    def test_a_missing_name_is_one_fault_naming_it(self, preflight, monkeypatch, attribute):
+        _fake_package(monkeypatch, preflight, attribute, ModuleNotFoundError)
+        monkeypatch.setattr(preflight.importlib.metadata, "version", lambda name: "6.172.0")
+        (fault,) = preflight.missing_parts()
+        assert "`tokens`" in fault and "6.172.0" in fault and sys.executable in fault
+        assert "launcher_configs" not in fault
+
+    def test_an_unknown_version_is_said_so(self, preflight, monkeypatch):
+        _fake_package(monkeypatch, preflight, AttributeError, ModuleNotFoundError)
+
+        def missing(name):
+            raise preflight.importlib.metadata.PackageNotFoundError(name)
+
+        monkeypatch.setattr(preflight.importlib.metadata, "version", missing)
+        (fault,) = preflight.missing_parts()
+        assert "chitragupta unknown" in fault
+
+    @pytest.mark.parametrize(
+        "attribute, submodule",
+        [(FileNotFoundError, ModuleNotFoundError), (AttributeError, FileNotFoundError)],
+    )
+    def test_a_part_that_fails_to_load_is_not_missing(
+        self, preflight, monkeypatch, attribute, submodule
+    ):
+        _fake_package(monkeypatch, preflight, attribute, submodule)
+        assert preflight.missing_parts() == []
+
+    def test_a_missing_part_is_reported_as_broken(self, preflight, monkeypatch, capsys):
+        monkeypatch.setattr(preflight, "launcher_faults", lambda: [])
+        monkeypatch.setattr(preflight, "missing_parts", lambda: ["no tokens"])
+        monkeypatch.setattr(preflight, "gate_fault", lambda: None)
+        monkeypatch.setattr(preflight, "corpus_stage", lambda: None)
+        assert preflight.main() == 0
+        assert "BROKEN: no tokens" in emitted(capsys)["hookSpecificOutput"]["additionalContext"]
