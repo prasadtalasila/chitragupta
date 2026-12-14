@@ -8,7 +8,7 @@ import pytest
 from chitragupta.core import config, events
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import _steps
+from chitragupta.core.draft.dossier import _steps, _steps_facts
 from chitragupta.core.draft.dossier._draft_fingerprint import stamp
 from chitragupta.core.draft.dossier._language import set_language
 from chitragupta.core.draft.dossier._scope_fill import fill_scope
@@ -364,7 +364,7 @@ class TestAgenda:
     )
     def test_the_agenda_path_is_the_review_layers(self, isolated_config, relative):
         draft = config.DRAFTS_DIR / relative
-        assert _steps.agenda_path(draft) == report_path(draft, "agenda", "json")
+        assert _steps_facts.agenda_path(draft) == report_path(draft, "agenda", "json")
 
     def test_no_agenda_is_not_used(self, draft):
         dossier.init(draft, "survey")

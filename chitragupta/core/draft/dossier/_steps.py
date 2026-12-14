@@ -5,15 +5,11 @@ Never imports `core/review/`: the agenda path is the review mirror's
 arithmetic, pinned to `review.report_path` by a test.
 """
 
-import json
-import sqlite3
-import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core import config, events
-from chitragupta.core.corpus import ledger
+from chitragupta.core import config
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import EVIDENCE_MD, SCOPE_MD, SECTIONS_MD, draft_relpath
 from chitragupta.core.draft.dossier import recorded_genre
@@ -23,16 +19,15 @@ from chitragupta.core.draft.dossier._scope_read import filled_fields
 from chitragupta.core.draft.dossier._status import Status, status
 from chitragupta.core.draft.dossier._status_entries import (
     AgendaEntry,
-    AgendaItemEntry,
     StageState,
     StepsEntry,
     StepStage,
     StepTask,
     TaskState,
 )
+from chitragupta.core.draft.dossier._steps_facts import local_time, read_agenda, read_gate
 from chitragupta.core.draft.dossier._steps_table import STAGES, TABLES, Rule, TaskSpec
 from chitragupta.core.draft.style_language import language_of
-from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
 
 UNRECORDED = "Not recorded by any file."
 
@@ -51,60 +46,6 @@ class _Facts:
     def scope_filled(self) -> set[str]:
         text = (self.report.dossier / SCOPE_MD).read_text(encoding="utf-8")
         return filled_fields(text, self.draft)
-
-
-def agenda_path(draft: Path) -> Path:
-    mirrored = config.mirrored_dir(draft, config.DRAFTS_DIR, config.REVIEW_DIR)
-    return (mirrored or config.REVIEW_DIR) / f"{Path(draft).stem}.agenda.json"
-
-
-def _local_time(seconds: float) -> str:
-    return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(seconds))
-
-
-def _items(document: object) -> list[AgendaItemEntry] | None:
-    if not isinstance(document, dict) or document.get("aid") != "agenda":
-        return None
-    items = document.get("items")
-    keys = AgendaItemEntry.__annotations__
-    if not isinstance(items, list) or not all(
-        isinstance(item, dict) and set(keys) <= set(item) for item in items
-    ):
-        return None
-    return [AgendaItemEntry(**{key: item[key] for key in keys}) for item in items]
-
-
-def _agenda(draft: Path) -> AgendaEntry | None:
-    path = agenda_path(draft)
-    if not path.is_file():
-        return None
-    try:
-        document = json.loads(path.read_text(encoding="utf-8"))
-    except ValueError:
-        document = None
-    items = _items(document)
-    if items is None:
-        events.note(f"{draft_relpath(path)} is not an agenda payload; the agenda is left out.")
-        return None
-    filed = path.stat().st_mtime
-    return AgendaEntry(
-        path=draft_relpath(path),
-        filed_at=_local_time(filed),
-        older_than_draft=draft.is_file() and draft.stat().st_mtime > filed,
-        items=items,
-    )
-
-
-def _gate(draft: Path | None) -> tuple[citation_gate.GateFile | None, str | None]:
-    if draft is None:
-        return None, None
-    try:
-        with ledger.reading() as con:
-            known, unparsed = citable_citekeys(con), unparsed_citekeys(con)
-    except (ledger.NoLedger, ledger.StaleLedger, ledger.UnreadableLedger, sqlite3.Error) as exc:
-        return None, " ".join(str(exc).split())
-    checked = citation_gate.check_document(draft, known, unparsed)
-    return citation_gate.file_result(draft_relpath(draft), checked), None
 
 
 def _plural(count: int, one: str, many: str) -> str:
@@ -220,7 +161,7 @@ def _rendered(facts: _Facts) -> tuple[TaskState, str]:
     if facts.report.draft is None or not pdf.is_file():
         return "pending", f"No {name}."
     made, edited = pdf.stat().st_mtime, facts.draft.stat().st_mtime
-    times = f"({_local_time(made)}) is {{}} than the draft ({_local_time(edited)})"
+    times = f"({local_time(made)}) is {{}} than the draft ({local_time(edited)})"
     if made >= edited:
         return "done", f"{name} {times.format('newer')}."
     return "pending", f"{name} {times.format('older')}."
@@ -328,8 +269,8 @@ def _reason(dossier: Path, genre: str | None) -> str | None:
 def steps_entry(draft_or_dossier: Path) -> StepsEntry:
     report = status(draft_or_dossier)
     draft = report.draft or Path(draft_or_dossier)
-    gate, gate_problem = _gate(report.draft)
-    facts = _Facts(report, draft, gate, gate_problem, _agenda(draft))
+    gate, gate_problem = read_gate(report.draft)
+    facts = _Facts(report, draft, gate, gate_problem, read_agenda(draft))
     genre = recorded_genre(report.dossier)
     reason = _reason(report.dossier, genre)
     stages = [] if reason else _stages(TABLES[genre], facts)
