@@ -76,14 +76,14 @@ def _record(plan: CarryPlan, carry: str, snapshots: list[str]) -> dict:
     }
 
 
-def _append(path: Path, text: str) -> None:
+def append(path: Path, text: str) -> None:
     held = dossier_edits.read(path)
     with path.open("a", encoding="utf-8", newline="") as handle:
         handle.write(dossier_edits.appended(held, text)[len(held) :])
 
 
-def _roots(plan: CarryPlan) -> list[Path]:
-    drafts = [plan.target, plan.source]
+def carry_roots(drafts: list[Path]) -> list[Path]:
+    """The only directories a carry, or its Undo, writes in."""
     return [*(dossier_dir(draft) for draft in drafts), *(draft.parent for draft in drafts)]
 
 
@@ -101,7 +101,7 @@ def apply_carry(plan: CarryPlan) -> Applied:
             f"{', '.join(stale)} changed since the carry was planned; nothing was written. "
             "Plan it again."
         )
-    roots = _roots(plan)
+    roots = carry_roots([plan.target, plan.source])
     for path in [*plan.writes, *plan.appends]:
         _confined(path, roots)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -117,5 +117,5 @@ def apply_carry(plan: CarryPlan) -> Applied:
     body = json.dumps(_record(plan, carry, snapshots), indent=2, ensure_ascii=False) + "\n"
     write_atomically(record, body.encode("utf-8"))
     for path, text in plan.appends.items():
-        _append(path, text)
+        append(path, text)
     return Applied(carry=carry, record=draft_relpath(record), snapshots=snapshots)

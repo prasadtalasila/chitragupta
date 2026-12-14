@@ -54,10 +54,11 @@ def test_apply_carries_and_names_the_record_and_snapshot(sample, capsys):
     [snapshot] = list_versions(sample.chapter)
     assert document["snapshots"] == [snapshot.path.name]
     assert document["command"].endswith("--after '3.1 Motivation' --apply --json")
-    assert (
-        carry_cli.render_text(document)
-        .splitlines()[-1]
-        .startswith(f"Carried as {document['carry']} (")
+    *_, carried, undo = carry_cli.render_text(document).splitlines()
+    assert carried.startswith(f"Carried as {document['carry']} (")
+    assert undo == (
+        "To undo it, open the target in the webapp and use Undo on this carry; "
+        "no command rolls a carry back."
     )
 
 

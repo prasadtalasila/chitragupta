@@ -106,7 +106,8 @@ def _lines(payload: CarryPayload) -> Iterator[str]:
 def render_text(payload: CarryPayload) -> str:
     tail = (
         f"Carried as {payload['carry']} ({payload['record']}); snapshots taken first: "
-        f"{', '.join(payload['snapshots'])}.\n"
+        f"{', '.join(payload['snapshots'])}.\nTo undo it, open the target in the webapp "
+        "and use Undo on this carry; no command rolls a carry back.\n"
         if payload["applied"]
         else "Dry run: nothing written. Each draft written is snapshotted first; "
         "add --apply to carry.\n"
