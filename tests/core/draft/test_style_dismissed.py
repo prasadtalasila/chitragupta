@@ -128,6 +128,9 @@ class TestFile:
     def test_no_file_reads_as_empty(self, draft):
         assert style_dismissed.read(draft) == {}
 
+    def test_a_draft_outside_the_drafts_directory_reads_as_empty(self, tmp_path):
+        assert style_dismissed.read(tmp_path / "loose.md") == {}
+
 
 class TestRestore:
     def test_it_removes_the_row_and_brings_the_finding_back(self, draft, fake_check):
