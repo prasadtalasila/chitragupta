@@ -26,6 +26,7 @@ from typing import Literal, NotRequired, TypedDict
 
 from chitragupta.core.draft import (
     citation_gate,
+    style_dismissed,
     style_exceptions,
     style_latex,
     style_profile,
@@ -225,7 +226,7 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> Sty
         "draft": str(draft),
         "language": language,
         "language_source": source,
-        "findings": findings,
+        "findings": style_dismissed.apply(findings, style_dismissed.read(draft)),
         "proposed_language": proposal,
         "vale_error": vale_error,
         "profile_warnings": profile_warnings,

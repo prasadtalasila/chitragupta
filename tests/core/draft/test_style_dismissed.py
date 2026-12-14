@@ -1,0 +1,157 @@
+import datetime
+
+import pytest
+
+from chitragupta.core.draft import dossier, style_check, style_dismissed
+from chitragupta.core.draft.dossier import _status
+from chitragupta.core.draft.style_occurrences import group
+from chitragupta.core.refusals import UsageRefused
+from tests.core.draft.test_style_occurrences import vale
+
+TEXT = "Intro line.\n\nIt is simply good. Another simply here.\n"
+
+
+@pytest.fixture
+def draft(survey_draft):
+    survey_draft.write_text(TEXT, encoding="utf-8")
+    scope = dossier.dossier_dir(survey_draft)
+    scope.mkdir(parents=True, exist_ok=True)
+    (scope / dossier.SCOPE_MD).write_text("# Scope\n\n- genre: survey\n", encoding="utf-8")
+    return survey_draft
+
+
+@pytest.fixture
+def fake_check(monkeypatch):
+    state = {"text": TEXT}
+
+    def run_vale(path, language):
+        state["text"] = path.read_text(encoding="utf-8")
+        lines = state["text"].split("\n")
+        found = []
+        for number, line in enumerate(lines, 1):
+            start = line.find("simply")
+            while start >= 0:
+                found.append(vale("simply", number, start + 1))
+                start = line.find("simply", start + 1)
+        return found
+
+    monkeypatch.setattr(style_check, "run_vale", run_vale)
+    monkeypatch.setattr(style_check, "PYTHON_CHECKS", ())
+    monkeypatch.setattr(style_check.style_profile_check, "profile_findings", lambda _d: ([], []))
+    return state
+
+
+def findings(draft):
+    return style_check.check(draft, "en-GB", propose=False)["findings"]
+
+
+def first(draft):
+    found = findings(draft)[0]
+    return found, found["occurrences"][0]
+
+
+def dismiss(draft, reason="deliberate"):
+    found, occurrence = first(draft)
+    sentence = "it is simply good."
+    return style_dismissed.dismiss(draft, found, occurrence, sentence, reason)
+
+
+class TestDismiss:
+    def test_the_count_drops_and_the_occurrence_carries_the_dismissal(self, draft, fake_check):
+        assert findings(draft)[0]["count"] == 2
+        row = dismiss(draft)
+        found = findings(draft)[0]
+        assert (found["count"], found["dismissed"]) == (1, 1)
+        assert found["occurrences"][0]["dismissed"] == {
+            "reason": "deliberate",
+            "date": row["date"],
+        }
+        assert "dismissed" not in found["occurrences"][1]
+
+    def test_the_date_is_today(self, draft, fake_check):
+        assert dismiss(draft)["date"] == datetime.date.today().isoformat()
+
+    def test_a_paragraph_inserted_elsewhere_keeps_it_dismissed(self, draft, fake_check):
+        dismiss(draft)
+        draft.write_text("New first.\n\n" + TEXT, encoding="utf-8")
+        found = findings(draft)[0]
+        assert (found["count"], found["dismissed"]) == (1, 1)
+
+    def test_changing_the_sentence_brings_the_finding_back_and_keeps_the_row(
+        self, draft, fake_check
+    ):
+        row = dismiss(draft)
+        draft.write_text(TEXT.replace("is simply good", "is simply fine"), encoding="utf-8")
+        found = findings(draft)[0]
+        assert (found["count"], found["dismissed"]) == (2, 0)
+        assert row["id"] in style_dismissed.read(draft)
+
+    def test_a_second_dismissal_of_the_same_id_is_refused(self, draft, fake_check):
+        dismiss(draft)
+        found, occurrence = first(draft)
+        with pytest.raises(UsageRefused, match="already dismissed"):
+            style_dismissed.dismiss(draft, found, occurrence, "x", None)
+
+    def test_a_draft_without_a_dossier_is_refused(self, draft, fake_check):
+        found, occurrence = first(draft)
+        for path in dossier.dossier_dir(draft).iterdir():
+            path.unlink()
+        dossier.dossier_dir(draft).rmdir()
+        with pytest.raises(UsageRefused, match="no dossier"):
+            style_dismissed.dismiss(draft, found, occurrence, "x", None)
+
+    def test_a_status_on_the_dossier_does_not_report_the_file_missing(self, draft, fake_check):
+        dismiss(draft)
+        report = _status.status(draft)
+        assert dossier.STYLE_DISMISSED_MD not in [file.name for file in report.files]
+
+
+class TestFile:
+    def test_it_is_a_readable_markdown_table(self, draft, fake_check):
+        dismiss(draft)
+        text = (dossier.dossier_dir(draft) / dossier.STYLE_DISMISSED_MD).read_text()
+        assert "| id | rule | match | sentence | reason | date |" in text.splitlines()
+        assert "deliberate" in text
+
+    def test_the_sentence_is_cut_at_80_and_pipes_are_escaped(self, draft, fake_check):
+        found, occurrence = first(draft)
+        sentence = "a | b " * 30
+        row = style_dismissed.dismiss(draft, found, occurrence, sentence, "x | y")
+        assert len(row["sentence"]) in (79, 80)
+        back = style_dismissed.read(draft)[row["id"]]
+        assert back == row
+
+    def test_a_missing_reason_reads_back_as_none(self, draft, fake_check):
+        row = dismiss(draft, reason=None)
+        assert style_dismissed.read(draft)[row["id"]]["reason"] is None
+
+    def test_no_file_reads_as_empty(self, draft):
+        assert style_dismissed.read(draft) == {}
+
+
+class TestRestore:
+    def test_it_removes_the_row_and_brings_the_finding_back(self, draft, fake_check):
+        row = dismiss(draft)
+        assert style_dismissed.restore(draft, row["id"]) == row
+        assert style_dismissed.read(draft) == {}
+        assert findings(draft)[0]["count"] == 2
+
+    def test_an_absent_id_is_refused(self, draft, fake_check):
+        with pytest.raises(UsageRefused, match="not dismissed"):
+            style_dismissed.restore(draft, "abc.1234")
+
+
+class TestFind:
+    def test_it_returns_the_group_and_occurrence(self, draft, fake_check):
+        found, occurrence = first(draft)
+        assert style_dismissed.find(findings(draft), occurrence["id"]) == (found, occurrence)
+
+    def test_an_unknown_id_is_refused(self, draft, fake_check):
+        with pytest.raises(UsageRefused, match="No style finding"):
+            style_dismissed.find(findings(draft), "nope")
+
+    def test_a_shared_id_is_refused_naming_the_collision(self):
+        grouped = group([vale("simply", 1, 1), vale("simply", 3, 1)], "simply\n\nsimply\n")
+        grouped[0]["occurrences"][1]["id"] = grouped[0]["occurrences"][0]["id"]
+        with pytest.raises(UsageRefused, match="collision"):
+            style_dismissed.find(grouped, grouped[0]["occurrences"][0]["id"])
