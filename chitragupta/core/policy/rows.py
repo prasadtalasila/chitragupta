@@ -58,6 +58,8 @@ _DF = {"draft": True, "draft_arg": FIGURES}
 _UNFILED = {**_RD, "unfiled_under_read": True}
 _HUMAN = {"every_time": True}
 _W = {"when": _when(write=True), "flags": ("--write",)}
+_PARTS = ("glossary", "notation", "index", "solutions")
+_PART_FLAGS = tuple(f"--{part}" for part in _PARTS)
 
 ROWS = (
     Row(1, "corpus sync", 3),
@@ -110,14 +112,7 @@ ROWS = (
     Row(49, "draft unit accept", 4, sign_off=True),
     Row(50, "draft unit status", 1, **_RD),
     Row(51, "draft registry build", 2, **_HUMAN),
-    Row(
-        52,
-        "draft registry build",
-        2,
-        when_any=("glossary", "notation", "index", "solutions"),
-        flags=("--glossary", "--notation", "--index", "--solutions"),
-        **_HUMAN,
-    ),
+    Row(52, "draft registry build", 2, when_any=_PARTS, flags=_PART_FLAGS, **_HUMAN),
     Row(53, "draft registry index", 2, **_HUMAN),
     Row(54, "draft registry check", 1, **_RD),
     Row(55, "draft registry excerpt", 1, **_RD),
