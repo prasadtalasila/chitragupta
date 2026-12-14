@@ -205,9 +205,11 @@ class TestCli:
             "performed": False,
             "new": [],
             "overwrite": [],
+            "tokens_add": 0,
+            "tokens_present": 0,
         }
         assert f"dossier restore {quoted(archive)} --force\n" in render_restore(restore)
-        export = {"archive": archive, "count": 1, "size": 1024}
+        export = {"archive": archive, "count": 1, "size": 1024, "tokens_lines": 0}
         assert f"dossier restore {quoted(archive)} --force\n" in render_export(export)
 
     def test_export_with_nothing_to_export_exits_nonzero(self, isolated_config, capsys):

@@ -310,7 +310,16 @@ class TestDossier:
         record = _record(capsys, written)
         document = assert_same_dict("draft dossier restore", argv, capsys, between=record.between)
         changed = record.changed()
-        _keys(document, "archive", "content_dir", "performed", "new", "overwrite")
+        _keys(
+            document,
+            "archive",
+            "content_dir",
+            "performed",
+            "new",
+            "overwrite",
+            "tokens_add",
+            "tokens_present",
+        )
         assert document["command"] == (
             f"python -m chitragupta.draft dossier restore {_q(archive)} {' '.join(force)}".rstrip()
             + " --json"
