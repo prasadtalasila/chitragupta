@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.core.draft import dossier, style_actions, style_check
+from chitragupta.core.draft import dossier, style_actions, style_check, style_fix
 from chitragupta.core.refusals import UsageRefused
 
 
@@ -122,6 +122,28 @@ class TestBuildStyleFix:
             style_actions.build_style_fix(str(draft), "abc123")
         with pytest.raises(UsageRefused, match=str(raised)):
             style_actions.build_style_dismiss(str(draft), "abc123.0000")
+
+    def test_an_unknown_group_id_is_refused(self, draft):
+        with pytest.raises(UsageRefused, match="No style finding has the id abcdef"):
+            style_actions.build_style_fix(str(draft), "abcdef")
+
+    def test_an_id_naming_two_groups_is_refused(self):
+        twice = [{"id": "abcdef", "occurrences": []}] * 2
+        with pytest.raises(UsageRefused, match="names 2 groups"):
+            style_fix.plan(twice, "abcdef")
+
+    def test_a_group_fix_leaves_a_dismissed_occurrence_alone(self, draft):
+        draft.write_text("It is very so.\nAnd very so.\n", encoding="utf-8")
+        found = group_of(draft, "very")
+        style_actions.build_style_dismiss(str(draft), found["occurrences"][0]["id"])
+        style_actions.build_style_fix(str(draft), found["id"])
+        assert draft.read_text(encoding="utf-8") == "It is very so.\nAnd so.\n"
+
+    def test_an_unknown_id_without_vale_names_the_vale_error(self, draft, monkeypatch):
+        report = {"findings": [], "vale_error": "Vale is not installed"}
+        monkeypatch.setattr(style_check, "check", lambda *_a, **_k: report)
+        with pytest.raises(UsageRefused, match="Vale is not installed"):
+            style_actions.build_style_fix(str(draft), "abcdef")
 
     def test_an_edit_overlapping_a_citation_has_no_fix_to_apply(self, draft):
         occurrence = group_of(draft, "citep")["occurrences"][0]["id"]
