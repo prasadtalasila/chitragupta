@@ -1,0 +1,154 @@
+import os
+
+import pytest
+
+from chitragupta.core.draft.carry import CarryRefused
+from chitragupta.core.draft.carry.plan import Request, plan_carry
+from chitragupta.core.draft.carry.refs import checked, images, renamed_figure
+from tests.core.draft.carry.conftest import FIGURE
+
+TWO = "2. Keeping the twin true"
+
+
+def _figures(draft):
+    return draft.parent / "figures"
+
+
+def test_across_directories_both_figure_forms_and_the_image_are_copied(sample, elsewhere):
+    plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
+    made = _figures(elsewhere)
+    assert {path for path in plan.created if path.parent == made} == {
+        made / "sync-loop.tex",
+        made / "sync-loop.txt",
+        made / "cell.png",
+    }
+    assert plan.writes[made / "cell.png"] == b"\x89PNG cell"
+    assert [f["action"] for f in plan.files] == ["copied", "copied"]
+
+
+def test_identical_bytes_already_beside_the_target_are_reused(sample, elsewhere):
+    made = _figures(elsewhere)
+    made.mkdir()
+    for name in ("sync-loop.tex", "sync-loop.txt", "cell.png"):
+        (made / name).write_bytes((_figures(sample.survey) / name).read_bytes())
+    plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
+    assert [f["action"] for f in plan.files] == ["reused", "reused"]
+    assert not any(path.parent == made for path in plan.writes)
+    assert plan.choices == []
+
+
+def test_different_bytes_take_the_first_free_number_and_the_text_follows(sample, elsewhere):
+    made = _figures(elsewhere)
+    made.mkdir()
+    (made / "sync-loop.tex").write_text("other\n", encoding="utf-8")
+    (made / "sync-loop-2.txt").write_text("taken\n", encoding="utf-8")
+    (made / "cell.png").write_bytes(b"other")
+    survey = sample.survey.read_text(encoding="utf-8")
+    sample.survey.write_text(
+        survey.replace("## 3.", "As <!-- figureref: sync-loop --> shows.\n\n## 3."), "utf-8"
+    )
+    plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
+    assert [(f["action"], f["target"]) for f in plan.files] == [
+        ("renamed", "figures/sync-loop-3"),
+        ("renamed", "figures/cell-2.png"),
+    ]
+    assert "<!-- figure: figures/sync-loop-3 -->" in plan.text
+    assert "<!-- figureref: sync-loop-3 -->" in plan.text
+    assert "![Cell layout](figures/cell-2.png)" in plan.text
+    assert made / "sync-loop-3.tex" in plan.created
+    assert [c["choice"] for c in plan.choices] == ["figure clash", "image clash"]
+
+
+def test_a_figure_the_target_already_shows_is_dropped_with_its_caption(sample):
+    chapter = sample.chapter.read_text(encoding="utf-8")
+    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8")
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO))
+    assert plan.files[0]["action"] == "dropped"
+    assert "figures/sync-loop" not in plan.text
+    assert "The synchronisation loop" not in plan.text
+    assert plan.choices == [
+        {"choice": "figure already shown", "subject": "figures/sync-loop", "taken": "drop"}
+    ]
+
+
+def test_a_dropped_figure_with_no_caption_takes_only_its_marker(sample):
+    survey = sample.survey.read_text(encoding="utf-8")
+    sample.survey.write_text(survey.replace("The synchronisation loop of a twin.\n", ""), "utf-8")
+    chapter = sample.chapter.read_text(encoding="utf-8")
+    sample.chapter.write_text(chapter + "\n<!-- figure: figures/sync-loop -->\n", "utf-8")
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO))
+    assert "figures/sync-loop" not in plan.text
+    assert "\n\n\n" not in plan.text
+
+
+def test_a_selection_that_is_only_a_figure_the_target_shows_is_refused(sample):
+    chapter = sample.chapter.read_text(encoding="utf-8")
+    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8")
+    line = sample.survey.read_text(encoding="utf-8").splitlines().index(FIGURE.splitlines()[0]) + 1
+    with pytest.raises(CarryRefused, match="nothing is left"):
+        plan_carry(sample.survey, sample.chapter, Request(blocks=f"{line}-{line}"))
+
+
+def test_missing_files_are_carried_as_markers_with_a_warning(sample, elsewhere):
+    for name in ("sync-loop.tex", "sync-loop.txt", "cell.png"):
+        (_figures(sample.survey) / name).unlink()
+    plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
+    assert [f["action"] for f in plan.files] == ["missing", "missing"]
+    assert len([w for w in plan.warnings if "beside the source" in w]) == 2
+
+
+@pytest.mark.parametrize("ref", ["../up", "C:/x", "a\\b", "/abs"])
+def test_an_unsafe_path_is_refused(ref):
+    with pytest.raises(CarryRefused, match="Windows"):
+        checked(ref, "figure")
+
+
+def test_an_unsafe_marker_in_the_selection_refuses_the_carry(sample, elsewhere):
+    survey = sample.survey.read_text(encoding="utf-8")
+    sample.survey.write_text(survey.replace("figures/sync-loop", "../sync-loop"), "utf-8")
+    with pytest.raises(CarryRefused, match="'../sync-loop'"):
+        plan_carry(sample.survey, elsewhere, Request(section=TWO))
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_symlinked_figure_is_refused(sample, elsewhere, tmp_path):
+    figure = _figures(sample.survey) / "sync-loop.tex"
+    outside = tmp_path / "outside.tex"
+    outside.write_bytes(figure.read_bytes())
+    figure.unlink()
+    figure.symlink_to(outside)
+    with pytest.raises(CarryRefused, match="symlink"):
+        plan_carry(sample.survey, elsewhere, Request(section=TWO))
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_symlink_where_the_target_file_would_go_is_refused(sample, elsewhere, tmp_path):
+    made = _figures(elsewhere)
+    made.mkdir()
+    (made / "cell.png").symlink_to(tmp_path)
+    with pytest.raises(CarryRefused, match="symlink"):
+        plan_carry(sample.survey, elsewhere, Request(section=TWO))
+
+
+def test_a_url_image_is_not_a_file_and_a_renamed_figure_keeps_other_refs():
+    text = "<!-- figure: figures/a -->\n<!-- figure: figures/b -->\n<!-- figureref: b -->\n"
+    assert renamed_figure(text, "figures/a", "figures/a") == text
+    assert renamed_figure(text, "figures/a", "figures/a-2").startswith(
+        "<!-- figure: figures/a-2 -->\n<!-- figure: figures/b -->"
+    )
+    assert images("![x](https://a/b.png) ![y](<my pic.png>) ![z](a%20b.png)") == [
+        "my pic.png",
+        "a%20b.png",
+    ]
+
+
+def test_two_figures_with_one_id_never_share_a_file_beside_the_target(sample, elsewhere):
+    nested = _figures(sample.survey) / "other"
+    nested.mkdir()
+    (nested / "sync-loop.tex").write_text("another loop\n", encoding="utf-8")
+    survey = sample.survey.read_text(encoding="utf-8")
+    second = "<!-- figure: figures/other/sync-loop -->\nA second loop.\n\n"
+    sample.survey.write_text(survey.replace("![Cell", second + "![Cell"), "utf-8")
+    plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
+    assert [f["target"] for f in plan.files[:2]] == ["figures/sync-loop", "figures/sync-loop-2"]
+    assert plan.writes[_figures(elsewhere) / "sync-loop-2.tex"] == b"another loop\n"

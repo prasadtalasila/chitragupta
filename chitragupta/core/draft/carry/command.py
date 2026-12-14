@@ -1,0 +1,113 @@
+"""`draft carry`: a dry run of carrying a section or blocks from one draft
+to another, and with `--apply` the carry itself. The webapp's routes are
+to run the same builder."""
+
+from pathlib import Path
+from typing import Literal, TypedDict
+
+from chitragupta.core import results
+from chitragupta.core.draft.carry import Choice
+from chitragupta.core.draft.carry.apply import apply_carry
+from chitragupta.core.draft.carry.assets import CarriedFile
+from chitragupta.core.draft.carry.dossier_edits import CarriedKey, Reopened
+from chitragupta.core.draft.carry.plan import (
+    CarryPlan,
+    CarryPosition,
+    CarrySelection,
+    Request,
+    plan_carry,
+)
+from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
+from chitragupta.core.refusals import UsageRefused
+
+INVOCATION = Invocation(
+    "draft carry",
+    Positional("source", kind="path"),
+    Positional("target", kind="path"),
+    Option("section", "--section"),
+    Option("blocks", "--blocks"),
+    Option("after", "--after"),
+    Option("before", "--before"),
+    Flag("end", "--end"),
+    Flag("move", "--move"),
+    Flag("apply", "--apply"),
+)
+
+
+class CarryWrite(TypedDict):
+    path: str
+    action: Literal["write", "create", "append"]
+
+
+class CarryPayload(Envelope, results.Noted):
+    source: str
+    target: str
+    kind: Literal["copy", "move"]
+    applied: bool
+    selection: CarrySelection
+    position: CarryPosition
+    text: str
+    citekeys: list[CarriedKey]
+    reopened: list[Reopened]
+    files: list[CarriedFile]
+    writes: list[CarryWrite]
+    choices: list[Choice]
+    warnings: list[str]
+    left_for_you: list[str]
+    citations: int
+    expect: dict[str, str]
+    carry: str | None
+    record: str | None
+    snapshots: list[str]
+
+
+def _writes(plan: CarryPlan) -> list[CarryWrite]:
+    changed = [
+        CarryWrite(path=draft_relpath(path), action="create" if path in plan.created else "write")
+        for path in plan.writes
+    ]
+    return changed + [
+        CarryWrite(path=draft_relpath(path), action="append") for path in plan.appends
+    ]
+
+
+@results.command(INVOCATION)
+def build_carry(
+    source: str,
+    target: str,
+    section: str | None = None,
+    blocks: str | None = None,
+    after: str | None = None,
+    before: str | None = None,
+    *,
+    end: bool = False,
+    move: bool = False,
+    apply: bool = False,
+) -> CarryPayload:
+    if end and (after is not None or before is not None):
+        raise UsageRefused("Give at most one of --after, --before and --end.")
+    plan = plan_carry(Path(source), Path(target), Request(section, blocks, after, before, move))
+    applied = apply_carry(plan) if apply else None
+    return CarryPayload(  # type: ignore[typeddict-item]
+        source=draft_relpath(plan.source),
+        target=draft_relpath(plan.target),
+        kind="move" if move else "copy",
+        applied=applied is not None,
+        selection=plan.selection,
+        position=plan.position,
+        text=plan.text,
+        citekeys=plan.keys,
+        reopened=plan.reopened,
+        files=plan.files,
+        writes=_writes(plan),
+        choices=plan.choices,
+        warnings=plan.warnings,
+        left_for_you=plan.checklist,
+        citations=plan.citations,
+        expect=plan.expect,
+        carry=applied["carry"] if applied else None,
+        record=applied["record"] if applied else None,
+        snapshots=applied["snapshots"] if applied else [],
+    )

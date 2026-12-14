@@ -1,0 +1,83 @@
+import hashlib
+import json
+
+import pytest
+
+from chitragupta.core.draft.carry.apply import apply_carry
+from chitragupta.core.draft.carry.plan import Request, plan_carry
+from chitragupta.core.draft.dossier._versions import list_versions
+from chitragupta.core.refusals import Conflict
+from tests.core.draft.carry.conftest import REJECTED_ROW
+
+TWO = "2. Keeping the twin true"
+FOUR = "4. Integrating with everything else"
+
+
+def _record(draft, sample, applied):
+    return json.loads((sample.dossier(draft) / "carries" / f"{applied['carry']}.json").read_text())
+
+
+def test_a_copy_writes_the_planned_bytes_after_snapshotting_the_target(sample):
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
+    before = sample.chapter.read_bytes()
+    applied = apply_carry(plan)
+    for path, raw in plan.writes.items():
+        assert path.read_bytes() == raw
+    [snapshot] = list_versions(sample.chapter)
+    assert snapshot.label.startswith("carry-before-")
+    assert snapshot.source.read_bytes() == before
+    assert (
+        (snapshot.path / "dossier" / "rejected.md")
+        .read_text(encoding="utf-8")
+        .endswith(REJECTED_ROW)
+    )
+    assert applied["snapshots"] == [snapshot.path.name]
+    assert list_versions(sample.survey) == []
+
+
+def test_the_record_names_every_file_with_its_digest_and_the_removed_row(sample, elsewhere):
+    plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
+    applied = apply_carry(plan)
+    record = _record(elsewhere, sample, applied)
+    assert record["kind"] == "copy"
+    assert record["source"] == "content/drafts/dt-overview/survey.md"
+    assert record["selection"]["value"] == TWO
+    assert {entry["path"] for entry in record["created"]} == {
+        "content/drafts/other-topic/figures/sync-loop.tex",
+        "content/drafts/other-topic/figures/sync-loop.txt",
+        "content/drafts/other-topic/figures/cell.png",
+    }
+    for entry in record["written"] + record["created"]:
+        found = sample.survey.parents[3] / entry["path"]
+        assert hashlib.sha256(found.read_bytes()).hexdigest() == entry["sha256"]
+    assert record["figures"] == ["figures/sync-loop", "figures/cell.png"]
+    assert record["glossary"] == []
+    assert applied["record"].startswith("content/dossiers/other-topic/notes/carries/")
+
+
+def test_a_reopening_move_snapshots_both_logs_both_and_records_the_row(sample):
+    applied = apply_carry(
+        plan_carry(sample.survey, sample.chapter, Request(section=FOUR, move=True))
+    )
+    record = _record(sample.chapter, sample, applied)
+    assert record["kind"] == "move"
+    assert record["removed_rejected_rows"] == [REJECTED_ROW.rstrip("\n")]
+    assert record["citekeys"] == ["sample_std_interop_2021"]
+    assert len(applied["snapshots"]) == 2
+    assert FOUR not in sample.survey.read_text(encoding="utf-8")
+    target_log = (sample.dossier(sample.chapter) / "revisions.md").read_text(encoding="utf-8")
+    assert "\n\n## " in target_log
+    assert "carried in (move) from content/drafts/dt-overview/survey.md" in target_log
+    source_log = (sample.dossier(sample.survey) / "revisions.md").read_text(encoding="utf-8")
+    assert source_log.endswith("Evidence blocks pruned: none.\n\n")
+
+
+def test_anything_changed_since_the_plan_refuses_and_writes_nothing(sample):
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
+    rejected = sample.dossier(sample.chapter) / "rejected.md"
+    rejected.write_text(rejected.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    before = sample.chapter.read_bytes()
+    with pytest.raises(Conflict, match="rejected.md changed since"):
+        apply_carry(plan)
+    assert sample.chapter.read_bytes() == before
+    assert list_versions(sample.chapter) == []

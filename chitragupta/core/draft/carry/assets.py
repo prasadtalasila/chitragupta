@@ -1,0 +1,168 @@
+"""Figure files and images that carried text names.
+
+Both drafts in one directory share the files, so nothing is copied. Across
+directories each is copied beside the target; identical bytes are reused
+and different bytes take the first free `-N`, so no file is overwritten.
+The target-side figure name is built from the id, never the source path.
+"""
+
+from dataclasses import dataclass, field
+from pathlib import Path, PurePosixPath
+from typing import Literal, TypedDict
+
+from chitragupta.core import config
+from chitragupta.core.draft.carry import CarryRefused, Choice, refs
+from chitragupta.core.draft.carry.selection import Span, lines_of, removed
+from chitragupta.core.draft.render_output._figures import _FIGURE_MARKER_MD_RE
+
+_FIGURE_FORMS = (".tex", ".txt")
+_NOT_A_CAPTION = ("<!--", "%", "#")
+
+Action = Literal["shared", "copied", "reused", "renamed", "dropped", "missing"]
+
+
+class CarriedFile(TypedDict):
+    kind: Literal["figure", "image"]
+    ref: str
+    action: Action
+    target: str
+
+
+@dataclass
+class Assets:
+    text: str
+    files: dict[Path, bytes] = field(default_factory=dict)
+    carried: list[CarriedFile] = field(default_factory=list)
+    choices: list[Choice] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    read: list[Path] = field(default_factory=list)
+
+
+def _real(path: Path, directory: Path) -> Path:
+    if path.is_symlink() or not config.resolves_inside(path, directory):
+        raise CarryRefused(
+            f"{path} is a symlink or lies outside {directory}; a carry reads and writes "
+            "only real files beside a draft."
+        )
+    return path
+
+
+def _held(path: Path, directory: Path, planned: dict[Path, bytes]) -> bytes | None:
+    if path in planned:
+        return planned[path]
+    if not path.exists() and not path.is_symlink():
+        return None
+    return _real(path, directory).read_bytes()
+
+
+def _free(
+    directory: Path, base: PurePosixPath, wanted: dict[str, bytes], planned: dict[Path, bytes]
+) -> tuple[PurePosixPath, bool]:
+    """The first of `base`, `base-2`, `base-3`, ... whose files are all free,
+    or all hold `wanted`'s bytes already (True)."""
+    number = 1
+    while True:
+        name = base if number == 1 else base.with_name(f"{base.name}-{number}")
+        held = {
+            suffix: _held(directory / f"{name}{suffix}", directory, planned) for suffix in wanted
+        }
+        if held == wanted:
+            return name, True
+        if all(found is None for found in held.values()):
+            return name, False
+        number += 1
+
+
+def _wanted(directory: Path, base: str, suffixes: tuple[str, ...], state: Assets) -> dict:
+    wanted = {}
+    for suffix in suffixes:
+        path = directory / f"{base}{suffix}"
+        if path.exists() or path.is_symlink():
+            state.read.append(_real(path, directory))
+            wanted[suffix] = path.read_bytes()
+    return wanted
+
+
+def _placed(
+    kind: str, base: PurePosixPath, wanted: dict[str, bytes], target_dir: Path, state: Assets
+) -> tuple[str, Action]:
+    name, reused = _free(target_dir, base, wanted, state.files)
+    if not reused:
+        state.files.update({target_dir / f"{name}{suffix}": raw for suffix, raw in wanted.items()})
+    if name != base:
+        state.choices.append(Choice(choice=f"{kind} clash", subject=str(base), taken="rename"))
+    return name.as_posix(), "reused" if reused else "copied" if name == base else "renamed"
+
+
+def _marker(line: str) -> str | None:
+    match = _FIGURE_MARKER_MD_RE.fullmatch(line.rstrip("\r\n"))
+    return match.group(1) if match else None
+
+
+def _dropped(text: str, ref: str) -> str:
+    """`text` without the marker naming `ref` and the caption line under it."""
+    lines = lines_of(text)
+    at = next(index for index, line in enumerate(lines) if _marker(line) == ref)
+    end = at + 1
+    following = lines[end].strip() if end < len(lines) else ""
+    if following and not following.startswith(_NOT_A_CAPTION):
+        end += 1
+    return "".join(removed(lines, Span(at + 1, end)))
+
+
+def _figure(ref: str, dirs: tuple[Path, Path], shown: list[str], state: Assets) -> None:
+    source_dir, target_dir = dirs
+    refs.checked(ref, "figure")
+    action: Action = "shared"
+    final = ref
+    if source_dir.resolve() != target_dir.resolve():
+        wanted = _wanted(source_dir, ref, _FIGURE_FORMS, state)
+        if not wanted:
+            action = "missing"
+            state.warnings.append(f"Figure {ref} has neither .tex nor .txt beside the source.")
+        else:
+            base = PurePosixPath("figures", PurePosixPath(ref).name)
+            final, action = _placed("figure", base, wanted, target_dir, state)
+    if final in shown:
+        state.text = _dropped(state.text, ref)
+        state.choices.append(Choice(choice="figure already shown", subject=final, taken="drop"))
+        action = "dropped"
+    elif final != ref:
+        state.text = refs.renamed_figure(state.text, ref, final)
+    state.carried.append(CarriedFile(kind="figure", ref=ref, action=action, target=final))
+
+
+def _image(spelled: str, dirs: tuple[Path, Path], state: Assets) -> None:
+    source_dir, target_dir = dirs
+    path = refs.checked(refs.image_path(spelled), "image")
+    action: Action = "shared"
+    final = spelled
+    if source_dir.resolve() != target_dir.resolve():
+        stem = path.with_suffix("")
+        wanted = _wanted(source_dir, str(stem), (path.suffix,), state)
+        if not wanted:
+            action = "missing"
+            state.warnings.append(f"Image {spelled} is not a file beside the source.")
+        else:
+            name, action = _placed("image", stem, wanted, target_dir, state)
+            if action == "renamed":
+                spelled_path = PurePosixPath(spelled)
+                number = PurePosixPath(name).name[len(stem.name) :]
+                final = str(spelled_path.with_stem(spelled_path.stem + number))
+                state.text = refs.renamed_image(state.text, spelled, final)
+    state.carried.append(CarriedFile(kind="image", ref=spelled, action=action, target=final))
+
+
+def plan_assets(text: str, source: Path, target: Path, target_text: str) -> Assets:
+    state = Assets(text=text)
+    dirs = (source.parent, target.parent)
+    shown = refs.figure_markers(target_text)
+    for ref in refs.figure_markers(text):
+        _figure(ref, dirs, shown, state)
+    for spelled in refs.images(state.text):
+        _image(spelled, dirs, state)
+    if not state.text.strip():
+        raise CarryRefused(
+            "The target already shows every figure selected; nothing is left to carry."
+        )
+    return state
