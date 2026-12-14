@@ -327,7 +327,7 @@ status` and `draft tldr show`. Six have more to say:
 - **`draft dossier versions`** holds its snapshots in
   `dossier_versions`; until 7.4.4 it printed them as a bare array.
   Since 9.16.1 each entry's `has_dossier` says whether it holds a copy
-  of the dossier, which `dossier rollback` needs. Since 9.20.0 it lists
+  of the dossier, which `dossier rollback` needs. Since 9.21.0 it lists
   every snapshot, `agent-run` checkpoints included, adds `hidden` (how
   many of those the text hides without `--all`), and each entry carries
   `taken_by`, plus `phase`, `skill`, `harness` and `session`, which are
