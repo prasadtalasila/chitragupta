@@ -299,7 +299,8 @@ brackets belonging to the term):
 ### Every dossier file, one by one
 
 All 13 files a dossier can hold and its `versions/` folder, plus the
-`carries/` folder this plan adds, in the order
+`style-dismissed.md` file #1479 adds and the `carries/` folder this plan
+adds, in the order
 [DOSSIER.md](../docs/DOSSIER.md) lists them. "Target" is the draft that
 receives; on a copy the source is not written at all.
 
@@ -319,6 +320,7 @@ receives; on a copy the source is not written at all.
 | `paper.md` | nothing | nothing | Research-paper-wide inputs (software, venue, message, contributions) |
 | `style.md` | nothing | nothing | The target's learnt style governs. Style findings on the carried text go on the checklist |
 | `figure-conventions.md` | nothing; a carried figure that departs from the target's conventions is a warning | nothing | Per-section blocks written by `figure-drawer` for the target |
+| `style-dismissed.md` (#1479) | nothing | nothing | A dismissal names a finding in **this** draft's sentence; the owner chose (2026-12-14) not to carry it, as for `style.md`. A finding dismissed in the source shows again on the carried text in the target and goes on the checklist. On a move the source's entry for the moved sentence is left; it matches no sentence there, so it is inert. Carry reads nothing from #1479's file format |
 | `versions/` | A `carry-before-...` snapshot of the target (draft, both figure forms, top-level dossier files) | The same, of the source, on a move only | |
 | `carries/<id>.json` (new) | The **carry record**: snapshot names, every file written or created with its post-carry digest, the removed `rejected.md` rows, the choices taken | nothing | A snapshot copies top-level dossier files only, so Undo cannot resurrect a deleted record |
 
