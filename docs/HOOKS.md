@@ -163,7 +163,7 @@ It makes three checks, of which **only the first two are faults**:
 
 | Checked | How | Verdict |
 | --- | --- | --- |
-| Can each registered hook's launcher start, and can it import `chitragupta`? | `settings.json` parsed, each command looked up (a bare name on `PATH`'s absolute entries only), unbraced placeholders flagged, then one short `<program> -c "import chitragupta"` per distinct launcher **whose bare name (no path separators) names a Python interpreter**, run by the absolute path `chitragupta/core/programs.py` resolves from `PATH`'s absolute entries | fault |
+| Can each registered hook's launcher start, and can it import `chitragupta`? | `settings.json` parsed, each command looked up (a bare name on `PATH`'s absolute entries only), unbraced placeholders flagged, then one short `<program> -c "import chitragupta"` per distinct launcher **whose bare name (no path separators) names a Python interpreter**, run by the absolute path `chitragupta/core/programs.py` resolves from `PATH`'s absolute entries; a launcher that imports it is then asked which `chitragupta` version it imports, directly and, on POSIX, through `$SHELL -lc` as Codex starts a hook, and a version other than this project's is a fault naming both and the interpreter | fault |
 | Does the gate still refuse a fabricated citekey? | run it in a throwaway tree | fault |
 | Has the corpus been synced? | `python -m chitragupta.corpus ledger` | **stage**; a ledger that is there but cannot be read (its exit 3) is a fault |
 | all three fine | -- | says nothing at all |
@@ -234,7 +234,7 @@ chitragupta/
 ├── draft.py                    `python -m chitragupta.draft <gate|style|...>`
 ├── citation_gate.py            what the gate hook shells out to
 ├── hook_launchers.py           can the registered launchers start?
-├── import_probe.py             ...and can each import chitragupta?
+├── import_probe.py             ...can each import chitragupta, and which version?
 └── style_check.py              what the style hook shells out to
 
 scripts/

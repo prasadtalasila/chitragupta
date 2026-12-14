@@ -348,6 +348,7 @@ class TestTheImportProbeOnlyRunsAgainstABareName:
             return subprocess.CompletedProcess(argv, 0)
 
         monkeypatch.setattr(import_probe.subprocess, "run", record)
+        monkeypatch.setattr(import_probe, "version_faults", lambda program, env, expected: [])
         hook_launchers.faults(settings(entry_for("python")))
         assert launched == [real]
 
@@ -572,3 +573,153 @@ class TestQuotedLaunchers:
         (root / rel).write_text(json.dumps(data), encoding="utf-8")
         assert hook_launchers.faults(root / rel) == []
         assert terminal_policy_check.check(root) == ["[ok] terminal policy present for Claude Code"]
+
+
+def _answers(monkeypatch, *outputs):
+    calls = []
+    replies = iter(outputs)
+
+    def run(argv, **kwargs):  # pylint: disable=unused-argument
+        calls.append(argv)
+        reply = next(replies)
+        if isinstance(reply, BaseException):
+            raise reply
+        code, out = reply
+        return subprocess.CompletedProcess(argv, code, stdout=out, stderr="")
+
+    monkeypatch.setattr(import_probe.subprocess, "run", run)
+    monkeypatch.setattr(import_probe.programs, "resolve_program", lambda name: "/usr/bin/python")
+    return calls
+
+
+OLD = "banner\nchitragupta-probe /opt/venv/bin/python 6.172.0\n"
+NEW = "chitragupta-probe /usr/bin/python 9.17.0\n"
+SPACED = "chitragupta-probe C:/Program Files/Python/python.exe 6.172.0\n"
+
+
+class TestVersionProbe:
+    def test_a_launcher_importing_another_version_is_a_fault(self, monkeypatch):
+        monkeypatch.setenv("SHELL", "/bin/zsh")
+        monkeypatch.setattr(import_probe.os, "name", "posix")
+        calls = _answers(monkeypatch, (0, NEW), (0, OLD))
+        found = import_probe.version_faults("python", None, "9.17.0")
+        assert len(found) == 1
+        assert all(part in found[0] for part in ("6.172.0", "9.17.0", "/opt/venv/bin/python"))
+        assert "zsh -lc" in found[0]
+        assert calls[1][:2] == ["/bin/zsh", "-lc"]
+
+    def test_a_direct_mismatch_names_no_shell(self, monkeypatch):
+        monkeypatch.delenv("SHELL", raising=False)
+        _answers(monkeypatch, (0, OLD))
+        (fault,) = import_probe.version_faults("python", None, "9.17.0")
+        assert "-lc" not in fault and "6.172.0" in fault
+
+    def test_an_interpreter_path_with_spaces_is_read_whole(self, monkeypatch):
+        monkeypatch.delenv("SHELL", raising=False)
+        _answers(monkeypatch, (0, SPACED))
+        (fault,) = import_probe.version_faults("python", None, "9.17.0")
+        assert "(C:/Program Files/Python/python.exe)" in fault
+
+    def test_the_same_version_is_no_fault(self, monkeypatch):
+        monkeypatch.setenv("SHELL", "/bin/zsh")
+        monkeypatch.setattr(import_probe.os, "name", "posix")
+        _answers(monkeypatch, (0, NEW), (0, NEW))
+        assert not import_probe.version_faults("python", None, "9.17.0")
+
+    def test_an_unknown_side_is_no_fault(self, monkeypatch):
+        monkeypatch.delenv("SHELL", raising=False)
+        _answers(monkeypatch, (0, OLD))
+        assert not import_probe.version_faults("python", None, "unknown")
+        _answers(monkeypatch, (0, "chitragupta-probe /usr/bin/python unknown\n"))
+        assert not import_probe.version_faults("python", None, "9.17.0")
+
+    @pytest.mark.parametrize(
+        "reply",
+        [subprocess.TimeoutExpired("python", 5), OSError("gone"), (1, OLD), (0, None), (0, "x\n")],
+    )
+    def test_a_probe_that_fails_or_hangs_is_no_version_fault(self, monkeypatch, reply):
+        monkeypatch.delenv("SHELL", raising=False)
+        _answers(monkeypatch, reply)
+        assert not import_probe.version_faults("python", None, "9.17.0")
+
+    def test_no_login_shell_probe_without_shell(self, monkeypatch):
+        monkeypatch.delenv("SHELL", raising=False)
+        calls = _answers(monkeypatch, (0, NEW))
+        import_probe.version_faults("python", None, "9.17.0")
+        assert len(calls) == 1
+
+    def test_no_login_shell_probe_on_windows(self, monkeypatch):
+        monkeypatch.setenv("SHELL", "/bin/zsh")
+        monkeypatch.setattr(import_probe.os, "name", "nt")
+        calls = _answers(monkeypatch, (0, NEW))
+        import_probe.version_faults("python", None, "9.17.0")
+        assert len(calls) == 1
+
+    def test_an_unresolved_launcher_is_not_probed(self, monkeypatch):
+        monkeypatch.setenv("SHELL", "/bin/zsh")
+        calls = _answers(monkeypatch)
+        monkeypatch.setattr(import_probe.programs, "resolve_program", lambda name: None)
+        assert not import_probe.version_faults("python", None, "9.17.0")
+        assert not calls
+
+    def test_faults_reports_the_version_mismatch_once(self, settings, monkeypatch):
+        monkeypatch.setattr(import_probe, "import_fault", lambda program, env=None: None)
+        monkeypatch.setattr(import_probe, "probed_version", lambda: "9.17.0")
+        monkeypatch.setattr(
+            hook_launchers.programs, "resolve_program", lambda program: "/usr/bin/python3"
+        )
+        seen = []
+        monkeypatch.setattr(
+            import_probe,
+            "version_faults",
+            lambda program, env, expected: seen.append(expected) or ["stale"],
+        )
+        same = {"command": "python3", "args": ["${CLAUDE_PROJECT_DIR}/x.py"]}
+        found = hook_launchers.faults(
+            settings(
+                {"hooks": {"PostToolUse": [{"hooks": [same]}], "SessionStart": [{"hooks": [same]}]}}
+            )
+        )
+        assert found == ["stale"] and seen == ["9.17.0"]
+
+
+class TestProbedVersion:
+    def test_a_checkout_reads_its_own_pyproject(self):
+        text = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        line = next(line for line in text.splitlines() if line.startswith("version = "))
+        assert import_probe.probed_version() == line.split('"')[1]
+
+    @pytest.mark.parametrize(
+        "pyproject", [None, 'name = "other"\nversion = "1.0"\n', 'name = "chitragupta-cli"\n']
+    )
+    def test_an_install_reads_its_metadata(self, monkeypatch, tmp_path, pyproject):
+        import chitragupta
+        import importlib.metadata
+
+        (tmp_path / "chitragupta").mkdir()
+        if pyproject is not None:
+            (tmp_path / "pyproject.toml").write_text(pyproject, encoding="utf-8")
+        monkeypatch.setattr(chitragupta, "__file__", str(tmp_path / "chitragupta" / "__init__.py"))
+        monkeypatch.setattr(importlib.metadata, "version", lambda name: f"meta-{name}")
+        assert import_probe.probed_version() == "meta-chitragupta-cli"
+
+    def test_no_metadata_is_unknown(self, monkeypatch, tmp_path):
+        import chitragupta
+        import importlib.metadata
+
+        def missing(name):
+            raise importlib.metadata.PackageNotFoundError(name)
+
+        monkeypatch.setattr(chitragupta, "__file__", str(tmp_path / "chitragupta" / "__init__.py"))
+        monkeypatch.setattr(importlib.metadata, "version", missing)
+        assert import_probe.probed_version() == "unknown"
+
+    def test_the_probe_source_runs_and_prints_its_marker(self):
+        result = subprocess.run(
+            [sys.executable, "-c", import_probe.VERSION_PROBE],
+            capture_output=True,
+            text=True,
+            check=True,
+            env={**os.environ, "PYTHONPATH": str(REPO_ROOT)},
+        )
+        assert result.stdout.startswith(f"{import_probe.MARKER} {sys.executable} ")

@@ -6,8 +6,11 @@ only, importing no `chitragupta` module but `programs`, so it works
 without a `config.toml`.
 """
 
+import inspect
 import os
+import shlex
 import subprocess
+import textwrap
 from pathlib import Path, PurePath
 
 from chitragupta.core import programs
@@ -93,3 +96,84 @@ def import_fault(program: str, env: dict | None = None) -> str | None:
             "is installed into before starting this session."
         )
     return None
+
+
+MARKER = "chitragupta-probe"
+
+
+# Run in this process and, as source, in each probed launcher, so both
+# sides read the version the same way: a checkout's own pyproject.toml
+# when the imported package sits in one, else the installed metadata.
+def probed_version() -> str:
+    """The version of the `chitragupta` this interpreter imports, or "unknown"."""
+    try:
+        import importlib.metadata  # pylint: disable=import-outside-toplevel
+        import pathlib  # pylint: disable=import-outside-toplevel
+
+        import chitragupta  # pylint: disable=import-outside-toplevel
+
+        project = pathlib.Path(chitragupta.__file__).resolve().parent.parent / "pyproject.toml"
+        text = project.read_text(encoding="utf-8") if project.is_file() else ""
+        if 'name = "chitragupta-cli"' in text:
+            for line in text.splitlines():
+                if line.startswith("version = "):
+                    return line.split('"')[1]
+        return importlib.metadata.version("chitragupta-cli")
+    except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+        return "unknown"
+
+
+VERSION_PROBE = (
+    textwrap.dedent(inspect.getsource(probed_version))
+    + f"import sys\nprint({MARKER!r}, sys.executable, probed_version())\n"
+)
+
+
+# Codex runs a hook through `$SHELL -lc`, whose profile may put another
+# interpreter first on PATH; the direct spawn is how Claude Code finds it.
+def version_faults(program: str, env: dict | None, expected: str) -> list[str]:
+    """A fault for each way of starting `program` that imports a
+    `chitragupta-cli` version other than `expected`; none when either side
+    is unknown or the probe could not run."""
+    if expected == "unknown":
+        return []
+    resolved = programs.resolve_program(program)
+    if resolved is None:
+        return []
+    found = [_version_fault([resolved, "-c", VERSION_PROBE], env, program, "", expected)]
+    shell = os.environ.get("SHELL")
+    if shell and os.name != "nt":
+        line = f"{shlex.quote(program)} -c {shlex.quote(VERSION_PROBE)}"
+        via = f" run through `{PurePath(shell).name} -lc`"
+        found.append(_version_fault([shell, "-lc", line], env, program, via, expected))
+    return [fault for fault in found if fault]
+
+
+def _version_fault(argv: list[str], env: dict | None, program: str, via: str, expected: str):
+    try:
+        result = subprocess.run(
+            argv,
+            capture_output=True,
+            text=True,
+            timeout=IMPORT_PROBE_TIMEOUT,
+            check=False,
+            env=env,
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    if result.returncode != 0:
+        return None
+    probed = [
+        line[len(MARKER) + 1 :].rpartition(" ")
+        for line in (result.stdout or "").splitlines()
+        if line.startswith(f"{MARKER} ")
+    ]
+    if not probed:
+        return None
+    interpreter, _, got = probed[-1]
+    if got in ("", "unknown", expected):
+        return None
+    return (
+        f"`{program}`{via} imports chitragupta {got} ({interpreter}); this project "
+        f"runs {expected}. Hooks it launches run the old package and may do nothing."
+    )
