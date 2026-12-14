@@ -3,25 +3,31 @@ every file a snapshot holds: Undo touches only the files the carry wrote
 or created, and only while each still has the digest the carry left.
 Every path is checked, as at the carry, to land inside one of the two
 drafts' directories with no symlink on the way, at each write and delete.
-`revisions.md` is only ever appended to."""
+The record is trusted no further than a command could have written it:
+its id, target and source must be the ones asked for, and each path it
+names must be one that kind of carry writes. Each draft Undo writes is
+snapshotted first, so an Undo can itself be undone. `revisions.md` is
+only ever appended to."""
 
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import config
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.carry import CARRIES_DIR, CarryRefused, dossier_edits
-from chitragupta.core.draft.carry.apply import append, carry_roots
+from chitragupta.core.draft.carry.apply import append, carry_roots, snapshot
 from chitragupta.core.draft.carry.assets import confined
-from chitragupta.core.draft.carry.plan import CarrySelection, digest
+from chitragupta.core.draft.carry.plan import CarrySelection, digest, why_not
 from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import snapshot_files
 from chitragupta.core.policy.scope import draft_problem
 from chitragupta.core.refusals import Conflict, NotFound, Refusal
 
 RECORD_ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
+UNDO_PREFIX = "undo-carry-before-"
 
 
 class CarryListed(TypedDict):
@@ -47,6 +53,7 @@ class Undone(TypedDict):
     target: str
     restored: list[str]
     deleted: list[str]
+    snapshots: list[str]
 
 
 def _record_path(target: Path, carry: str) -> Path:
@@ -56,14 +63,21 @@ def _record_path(target: Path, carry: str) -> Path:
     return path
 
 
-def _load(path: Path) -> dict:
+def _load(target: Path, carry: str) -> tuple[Path, dict]:
+    path = _record_path(target, carry)
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
     except ValueError:
         record = None
     if not isinstance(record, dict):
         raise CarryRefused(f"{path.name} is not a carry record; nothing was undone.")
-    return record
+    named = (record.get("id"), record.get("target"), record.get("kind"))
+    if named[:2] != (carry, draft_relpath(target)) or named[2] not in ("copy", "move"):
+        raise CarryRefused(
+            f"{path.name} is not the record of a carry {carry} into {draft_relpath(target)}; "
+            "nothing was undone."
+        )
+    return path, record
 
 
 def _live(path: str) -> Path:
@@ -80,15 +94,38 @@ def _changed(record: dict) -> str | None:
 def _drafts(target: Path, record: dict) -> list[Path]:
     if record["kind"] != "move":
         return [target]
-    if draft_problem(record["source"]):
-        raise CarryRefused(f"The record names {record['source']!r} as its source, not a draft.")
-    return [target, _live(record["source"])]
+    source = record["source"]
+    found = None if draft_problem(source) else _live(source)
+    if found is None or found == target or not found.is_file() or why_not(found):
+        raise CarryRefused(
+            f"The record names {source!r} as the source of a move, which is not another "
+            "draft a carry could write; nothing was undone."
+        )
+    return [target, found]
+
+
+def _allowed(path: Path, drafts: list[Path], created: bool) -> bool:
+    if path in drafts:
+        return not created
+    if any(path.parent == dossier_dir(draft) for draft in drafts):
+        return True
+    beside = path.is_relative_to(drafts[0].parent) and bool(draft_problem(draft_relpath(path)))
+    return created and beside
+
+
+def _listed_paths(record: dict, drafts: list[Path]) -> None:
+    for key in ("written", "created"):
+        for entry in record[key]:
+            if not _allowed(_live(entry["path"]), drafts, key == "created"):
+                raise CarryRefused(
+                    f"The record names {entry['path']}, which no {record['kind']} writes; "
+                    "nothing was undone."
+                )
 
 
 def _inside(path: Path, roots: list[Path]) -> Path:
+    # `_allowed` has already kept `path` under one of `roots`.
     held = [root for root in roots if path.is_relative_to(root)]
-    if not held:
-        raise CarryRefused(f"{path} lies outside both drafts' directories; nothing was undone.")
     return confined(path, max(held, key=lambda root: len(root.parts)))
 
 
@@ -96,6 +133,7 @@ def _planned(target: Path, record: dict) -> tuple[list[Path], dict[Path, Path], 
     """The drafts, each changed file with its snapshot copy, and each
     created file; refuses, touching nothing, when Undo cannot be whole."""
     drafts = _drafts(target, record)
+    _listed_paths(record, drafts)
     changed = _changed(record)
     if changed is not None:
         raise Conflict(
@@ -140,7 +178,7 @@ def carry_records(target: Path) -> list[CarryListed]:
     found = []
     for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
         try:
-            found.append(_listed(target, _load(_record_path(target, path.stem))))
+            found.append(_listed(target, _load(target, path.stem)[1]))
         except Refusal:
             continue
     return sorted(found, key=lambda record: record["id"], reverse=True)
@@ -161,7 +199,7 @@ def _logged(drafts: list[Path], record: dict, restored: list[str], deleted: list
 def undo_drafts(target: Path, carry: str) -> list[str]:
     """The drafts Undo of `carry` would write: the target, and a move's source."""
     target = _live(draft_relpath(target))
-    return [draft_relpath(draft) for draft in _drafts(target, _load(_record_path(target, carry)))]
+    return [draft_relpath(draft) for draft in _drafts(target, _load(target, carry)[1])]
 
 
 def undo_carry(target: Path, carry: str) -> Undone:
@@ -169,10 +207,11 @@ def undo_carry(target: Path, carry: str) -> Undone:
     it created, its record last; refuses, writing nothing, if any of
     those files changed since."""
     target = _live(draft_relpath(target))
-    path = _record_path(target, carry)
-    record = _load(path)
+    path, record = _load(target, carry)
     drafts, restore, created = _planned(target, record)
     roots = carry_roots(drafts)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    snapshots = [snapshot(draft, stamp, UNDO_PREFIX) for draft in drafts]
     for live, copy in restore.items():
         write_atomically(_inside(live, roots), copy.read_bytes())
     for live in [*created, path]:
@@ -187,4 +226,5 @@ def undo_carry(target: Path, carry: str) -> Undone:
         target=record["target"],
         restored=restored,
         deleted=deleted,
+        snapshots=snapshots,
     )

@@ -11,6 +11,7 @@ from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.carry.undo import carry_records, undo_carry, undo_drafts
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier._rollback import snapshot_files
+from chitragupta.core.draft.dossier._versions import list_versions
 from chitragupta.core.refusals import Conflict, NotFound, Refusal
 from tests.core.draft.carry.conftest import extend
 
@@ -38,9 +39,9 @@ def _record(target, applied):
     return json.loads((config.PROJECT_ROOT / applied["record"]).read_text(encoding="utf-8"))
 
 
-def _rewrite(target, applied, **changed):
+def _rewrite(applied, **changed):
     path = config.PROJECT_ROOT / applied["record"]
-    path.write_text(json.dumps({**_record(target, applied), **changed}), encoding="utf-8")
+    path.write_text(json.dumps({**_record(None, applied), **changed}), encoding="utf-8")
 
 
 @pytest.mark.parametrize("section", [TWO, FIVE])
@@ -163,23 +164,68 @@ def test_a_snapshot_missing_a_file_the_carry_wrote_refuses_and_lists_why(sample)
     assert listed["undoable"] is False and listed["changed"] is None
 
 
-def test_a_record_naming_a_source_that_is_not_a_draft_is_refused(sample):
+def _refused(target, carry, match):
+    before = (_tree(), len(list_versions(target)))
+    with pytest.raises(CarryRefused, match=match):
+        undo_carry(target, carry)
+    assert (_tree(), len(list_versions(target))) == before
+
+
+@pytest.mark.parametrize(
+    "source", ["content/../elsewhere.md", "content/drafts/dt-overview/staleness-chapter.md"]
+)
+def test_a_move_whose_source_is_not_another_draft_is_refused(sample, source):
     applied = _carried(sample.survey, sample.chapter, FOUR, move=True)
-    _rewrite(sample.chapter, applied, source="content/../elsewhere.md")
-    with pytest.raises(CarryRefused, match="as its source, not a draft"):
-        undo_carry(sample.chapter, applied["carry"])
+    _rewrite(applied, source=source)
+    _refused(sample.chapter, applied["carry"], "as the source of a move, which is not another")
 
 
-def test_a_record_naming_a_file_outside_both_drafts_is_refused(sample, tmp_path):
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"target": "content/drafts/dt-overview/staleness-tutorial.md"},
+        {"id": "20261214-000000-abcd"},
+        {"kind": "swap"},
+    ],
+)
+def test_a_record_naming_another_target_or_id_or_kind_is_refused(sample, changed):
     applied = _carried(sample.survey, sample.chapter, FOUR)
-    record = _record(sample.chapter, applied)
-    stray = config.PROJECT_ROOT / "stray.txt"
-    stray.write_text("not the carry's\n", encoding="utf-8")
-    created = [*record["created"], {"path": "stray.txt", "sha256": _digest(stray)}]
-    _rewrite(sample.chapter, applied, created=created)
-    with pytest.raises(CarryRefused, match="outside both drafts' directories"):
-        undo_carry(sample.chapter, applied["carry"])
-    assert stray.is_file()
+    _rewrite(applied, **changed)
+    _refused(sample.chapter, applied["carry"], "is not the record of a carry")
+
+
+def _named(applied, key, path):
+    record = _record(None, applied)
+    found = config.PROJECT_ROOT / path
+    return {key: [*record[key], {"path": path, "sha256": _digest(found)}]}
+
+
+@pytest.mark.parametrize(
+    "key, path",
+    [
+        ("created", "stray.txt"),
+        ("created", "content/drafts/dt-overview/survey.md"),
+        ("created", "content/drafts/dt-overview/staleness-chapter.md"),
+        ("written", "content/drafts/dt-overview/figures/sync-loop.tex"),
+        ("written", "content/dossiers/dt-overview/survey/evidence.md"),
+    ],
+)
+def test_a_path_no_carry_of_that_kind_writes_refuses_the_whole_undo(sample, key, path):
+    (config.PROJECT_ROOT / "stray.txt").write_text("not the carry's\n", encoding="utf-8")
+    applied = _carried(sample.survey, sample.chapter, FOUR)
+    _rewrite(applied, **_named(applied, key, path))
+    _refused(sample.chapter, applied["carry"], f"names {path}, which no copy writes")
+
+
+def test_undo_snapshots_each_draft_it_writes_first(sample):
+    applied = _carried(sample.survey, sample.chapter, FOUR, move=True)
+    carried = sample.chapter.read_bytes()
+    undone = undo_carry(sample.chapter, applied["carry"])
+    for draft, name in zip((sample.chapter, sample.survey), undone["snapshots"]):
+        [snap] = [v for v in list_versions(draft) if v.path.name == name]
+        assert snap.label.startswith("undo-carry-before-")
+    [snap] = [v for v in list_versions(sample.chapter) if v.path.name == undone["snapshots"][0]]
+    assert snap.source.read_bytes() == carried
 
 
 def _digest(path):

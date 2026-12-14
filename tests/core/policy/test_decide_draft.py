@@ -161,6 +161,7 @@ def test_a_file_write_to_the_bound_drafts_paths_allows(layout, relative):
         "content/dossiers/rag/survey/outline.md",
         "content/dossiers/rag/survey/scope.md",
         "content/dossiers/rag/survey/versions/v1/survey.md",
+        "content/dossiers/rag/survey/carries/20261214-101010-abcd.json",
         "content/rendered/rag/survey.pdf",
         "content/review/rag/survey.agenda.md",
         "content/drafts/rag/figures/flow.pdf",

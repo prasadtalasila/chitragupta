@@ -96,6 +96,7 @@ def test_a_file_tool_may_write_the_draft_its_dossier_and_its_figures(paths, tmp_
         "content/dossiers/rag/survey/notes/steering.md",
         "content/dossiers/rag/survey/versions/v1/survey.md",
         "content/dossiers/rag/survey/Versions/v1/survey.md",
+        "content/dossiers/rag/survey/carries/20261214-101010-abcd.json",
         "content/dossiers/rag/survey",
         "content/dossiers/rag/other/steering.md",
         "content/drafts/rag/other.md",
@@ -134,11 +135,12 @@ def test_a_path_under_content_drafts_is_no_draft_when_the_drafts_live_elsewhere(
 
 def _dossier_names():
     from chitragupta.core.draft import dossier
+    from chitragupta.core.draft.carry import CARRIES_DIR
     from chitragupta.core.draft.dossier import _versions
     from chitragupta.core.draft.render_output import _math
 
     named = {value for name, value in vars(dossier).items() if name.endswith("_MD")}
-    return named | set(dossier.FILES) | {_versions.VERSIONS_DIR, _math.MAPPING_FILENAME}
+    return named | set(dossier.FILES) | {_versions.VERSIONS_DIR, _math.MAPPING_FILENAME, CARRIES_DIR}
 
 
 def test_every_dossier_file_the_core_names_is_decided_once():

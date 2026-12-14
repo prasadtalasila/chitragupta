@@ -40,10 +40,10 @@ def _stale(plan: CarryPlan) -> list[str]:
     ]
 
 
-def snapshot(draft: Path, stamp: str) -> str:
+def snapshot(draft: Path, stamp: str, prefix: str = SNAPSHOT_PREFIX) -> str:
     """The unconditional snapshot of `draft`, its figures and its dossier,
     labelled alike whichever front end carries."""
-    label = f"{SNAPSHOT_PREFIX}{stamp}-{secrets.token_hex(2)}"
+    label = f"{prefix}{stamp}-{secrets.token_hex(2)}"
     taken = take(draft, trigger=MANUAL, label=label, with_dossier=True)
     return taken.path.name  # type: ignore[union-attr]
 
