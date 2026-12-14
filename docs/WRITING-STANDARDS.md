@@ -418,6 +418,17 @@ expansions in the vocabulary count as terms already. It never hides an
 is an error, so a broken file cannot turn suppressed findings back into
 unattended edits.
 
+**A finding in one sentence is dismissed, not declared.** Where a
+finding is wrong in one place and right elsewhere, `draft style
+dismiss` (or **Dismiss here** on its card in the webapp's Edit view)
+records that one occurrence in the draft's dossier, with an optional
+reason. The review agenda then skips it. The dismissal belongs to the
+sentence, so it lapses when that sentence is edited, and `draft style
+restore` takes it back
+([CLI.md](CLI.md#-chitragupta-draft-style)). A term that is never a
+defect in this project goes in `content/style_exceptions.toml` instead,
+which covers every draft.
+
 **Every verdict in the table is scoped to English**, for the reason §8
 gives.
 
