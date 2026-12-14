@@ -61,8 +61,9 @@ CLI over one core.
    <occurrence-id>` fixes one.
 4. **A fix in the webapp changes the editor text only.** Fix several, save
    once: one gate run, and at most one snapshot (the existing save takes
-   one only when the bytes on disk are not the ones it last saved). A fixed card greys out ("fixed,
-   save to re-check") until the post-save style run replaces it.
+   one only when the bytes on disk are not the ones it last saved). A
+   fixed card greys out ("fixed, save to re-check") until the post-save
+   style run replaces it.
 5. **Approach A:** the core attaches the exact edit to each occurrence.
    The CLI applies it to the file; the webapp splices it into its buffer.
 
