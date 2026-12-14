@@ -220,7 +220,9 @@ class TestImportFaultDirectly:
     def test_a_program_that_resolves_but_cannot_be_spawned_is_not_a_fault(
         self, tmp_path, monkeypatch
     ):
-        monkeypatch.setattr(hook_launchers.programs, "resolve_program", lambda name: str(tmp_path))
+        monkeypatch.setattr(
+            hook_launchers.programs, "resolve_program", lambda name, path=None: str(tmp_path)
+        )
         assert import_probe.import_fault("python3") is None
 
 
@@ -358,7 +360,9 @@ class TestTheImportProbeOnlyRunsAgainstABareName:
             import_probe, "import_fault", lambda program, env=None: calls.append(program) or None
         )
         monkeypatch.setattr(
-            hook_launchers.programs, "resolve_program", lambda program: "/usr/bin/python3"
+            hook_launchers.programs,
+            "resolve_program",
+            lambda program, path=None: "/usr/bin/python3",
         )
         hook_launchers.faults(settings(entry_for("python3")))
         assert calls == ["python3"]
@@ -382,7 +386,9 @@ class TestImportProbeIsPerDistinctProgram:
             import_probe, "import_fault", lambda program, env=None: calls.append(program) or None
         )
         monkeypatch.setattr(
-            hook_launchers.programs, "resolve_program", lambda program: "/usr/bin/python3"
+            hook_launchers.programs,
+            "resolve_program",
+            lambda program, path=None: "/usr/bin/python3",
         )
         same = {"command": "python3", "args": ["${CLAUDE_PROJECT_DIR}/x.py"]}
         hook_launchers.faults(
@@ -575,6 +581,15 @@ class TestQuotedLaunchers:
         assert terminal_policy_check.check(root) == ["[ok] terminal policy present for Claude Code"]
 
 
+REAL_RESOLVE = import_probe.programs.resolve_program
+
+
+def _resolve(name, path=None):
+    if path is not None and path.startswith("/opt"):
+        return f"/opt/venv/bin/{name}"
+    return f"/usr/bin/{name}"
+
+
 def _answers(monkeypatch, *outputs):
     calls = []
     replies = iter(outputs)
@@ -588,46 +603,73 @@ def _answers(monkeypatch, *outputs):
         return subprocess.CompletedProcess(argv, code, stdout=out, stderr="")
 
     monkeypatch.setattr(import_probe.subprocess, "run", run)
-    monkeypatch.setattr(import_probe.programs, "resolve_program", lambda name: "/usr/bin/python")
+    monkeypatch.setattr(import_probe.programs, "resolve_program", _resolve)
     return calls
 
 
 OLD = "banner\nchitragupta-probe /opt/venv/bin/python 6.172.0\n"
 NEW = "chitragupta-probe /usr/bin/python 9.17.0\n"
 SPACED = "chitragupta-probe C:/Program Files/Python/python.exe 6.172.0\n"
+LOGIN = "welcome\n\nchitragupta-probe /opt/venv/bin:/usr/bin\n"
+SAME = "\nchitragupta-probe /usr/bin:/opt/venv/bin\n"
+
+
+@pytest.fixture
+def zsh(monkeypatch):
+    monkeypatch.setenv("SHELL", "/bin/zsh")
+    monkeypatch.setattr(import_probe.os, "name", "posix")
+
+
+@pytest.fixture
+def no_shell(monkeypatch):
+    monkeypatch.delenv("SHELL", raising=False)
 
 
 class TestVersionProbe:
-    def test_a_launcher_importing_another_version_is_a_fault(self, monkeypatch):
-        monkeypatch.setenv("SHELL", "/bin/zsh")
-        monkeypatch.setattr(import_probe.os, "name", "posix")
-        calls = _answers(monkeypatch, (0, NEW), (0, OLD))
-        found = import_probe.version_faults("python", None, "9.17.0")
-        assert len(found) == 1
-        assert all(part in found[0] for part in ("6.172.0", "9.17.0", "/opt/venv/bin/python"))
-        assert "zsh -lc" in found[0]
-        assert calls[1][:2] == ["/bin/zsh", "-lc"]
+    def test_a_login_shell_that_finds_another_python_is_a_fault(self, monkeypatch, zsh):
+        calls = _answers(monkeypatch, (0, NEW), (0, LOGIN), (0, OLD))
+        (fault,) = import_probe.version_faults("python", None, "9.17.0")
+        assert all(part in fault for part in ("6.172.0", "9.17.0", "/opt/venv/bin/python"))
+        assert "zsh -lc" in fault
+        assert calls[1][:2] == ["/bin/zsh", "-lc"] and "$PATH" in calls[1][2]
+        assert calls[2][0] == "/opt/venv/bin/python"
 
-    def test_a_direct_mismatch_names_no_shell(self, monkeypatch):
-        monkeypatch.delenv("SHELL", raising=False)
+    def test_the_login_shell_never_spawns_the_launcher_by_name(self, monkeypatch, zsh):
+        calls = _answers(monkeypatch, (0, NEW), (0, LOGIN), (0, NEW))
+        import_probe.version_faults("python", None, "9.17.0")
+        assert all(Path(argv[0]).is_absolute() for argv in calls)
+        assert "python" not in calls[1][2]
+
+    def test_a_relative_login_path_entry_is_never_searched(self, monkeypatch, zsh, tmp_path):
+        for planted in (tmp_path / "python", tmp_path / "bin" / "python"):
+            planted.parent.mkdir(exist_ok=True)
+            _inert(planted)
+        monkeypatch.chdir(tmp_path)
+        calls = _answers(monkeypatch, (0, NEW), (0, "chitragupta-probe .:bin:\n"))
+        monkeypatch.setattr(
+            import_probe.programs,
+            "resolve_program",
+            lambda name, path=None: "/usr/bin/python" if path is None else REAL_RESOLVE(name, path),
+        )
+        assert not import_probe.version_faults("python", None, "9.17.0")
+        assert len(calls) == 2
+
+    def test_the_same_interpreter_is_probed_once(self, monkeypatch, zsh):
+        calls = _answers(monkeypatch, (0, NEW), (0, SAME))
+        assert not import_probe.version_faults("python", None, "9.17.0")
+        assert len(calls) == 2
+
+    def test_a_direct_mismatch_names_no_shell(self, monkeypatch, no_shell):
         _answers(monkeypatch, (0, OLD))
         (fault,) = import_probe.version_faults("python", None, "9.17.0")
         assert "-lc" not in fault and "6.172.0" in fault
 
-    def test_an_interpreter_path_with_spaces_is_read_whole(self, monkeypatch):
-        monkeypatch.delenv("SHELL", raising=False)
+    def test_an_interpreter_path_with_spaces_is_read_whole(self, monkeypatch, no_shell):
         _answers(monkeypatch, (0, SPACED))
         (fault,) = import_probe.version_faults("python", None, "9.17.0")
         assert "(C:/Program Files/Python/python.exe)" in fault
 
-    def test_the_same_version_is_no_fault(self, monkeypatch):
-        monkeypatch.setenv("SHELL", "/bin/zsh")
-        monkeypatch.setattr(import_probe.os, "name", "posix")
-        _answers(monkeypatch, (0, NEW), (0, NEW))
-        assert not import_probe.version_faults("python", None, "9.17.0")
-
-    def test_an_unknown_side_is_no_fault(self, monkeypatch):
-        monkeypatch.delenv("SHELL", raising=False)
+    def test_an_unknown_side_is_no_fault(self, monkeypatch, no_shell):
         _answers(monkeypatch, (0, OLD))
         assert not import_probe.version_faults("python", None, "unknown")
         _answers(monkeypatch, (0, "chitragupta-probe /usr/bin/python unknown\n"))
@@ -637,13 +679,25 @@ class TestVersionProbe:
         "reply",
         [subprocess.TimeoutExpired("python", 5), OSError("gone"), (1, OLD), (0, None), (0, "x\n")],
     )
-    def test_a_probe_that_fails_or_hangs_is_no_version_fault(self, monkeypatch, reply):
-        monkeypatch.delenv("SHELL", raising=False)
+    def test_a_probe_that_fails_or_hangs_is_no_version_fault(self, monkeypatch, no_shell, reply):
         _answers(monkeypatch, reply)
         assert not import_probe.version_faults("python", None, "9.17.0")
 
-    def test_no_login_shell_probe_without_shell(self, monkeypatch):
-        monkeypatch.delenv("SHELL", raising=False)
+    @pytest.mark.parametrize(
+        "reply",
+        [
+            subprocess.TimeoutExpired("zsh", 5),
+            (1, LOGIN),
+            (0, "noise\n"),
+            (0, "chitragupta-probe \n"),
+        ],
+    )
+    def test_a_login_shell_that_fails_adds_nothing(self, monkeypatch, zsh, reply):
+        calls = _answers(monkeypatch, (0, NEW), reply)
+        assert not import_probe.version_faults("python", None, "9.17.0")
+        assert len(calls) == 2
+
+    def test_no_login_shell_probe_without_shell(self, monkeypatch, no_shell):
         calls = _answers(monkeypatch, (0, NEW))
         import_probe.version_faults("python", None, "9.17.0")
         assert len(calls) == 1
@@ -655,10 +709,9 @@ class TestVersionProbe:
         import_probe.version_faults("python", None, "9.17.0")
         assert len(calls) == 1
 
-    def test_an_unresolved_launcher_is_not_probed(self, monkeypatch):
-        monkeypatch.setenv("SHELL", "/bin/zsh")
+    def test_an_unresolved_launcher_is_not_probed(self, monkeypatch, zsh):
         calls = _answers(monkeypatch)
-        monkeypatch.setattr(import_probe.programs, "resolve_program", lambda name: None)
+        monkeypatch.setattr(import_probe.programs, "resolve_program", lambda name, path=None: None)
         assert not import_probe.version_faults("python", None, "9.17.0")
         assert not calls
 
@@ -666,7 +719,9 @@ class TestVersionProbe:
         monkeypatch.setattr(import_probe, "import_fault", lambda program, env=None: None)
         monkeypatch.setattr(import_probe, "probed_version", lambda: "9.17.0")
         monkeypatch.setattr(
-            hook_launchers.programs, "resolve_program", lambda program: "/usr/bin/python3"
+            hook_launchers.programs,
+            "resolve_program",
+            lambda program, path=None: "/usr/bin/python3",
         )
         seen = []
         monkeypatch.setattr(

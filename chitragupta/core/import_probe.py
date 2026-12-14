@@ -8,7 +8,6 @@ without a `config.toml`.
 
 import inspect
 import os
-import shlex
 import subprocess
 import textwrap
 from pathlib import Path, PurePath
@@ -130,26 +129,32 @@ VERSION_PROBE = (
 
 
 # Codex runs a hook through `$SHELL -lc`, whose profile may put another
-# interpreter first on PATH; the direct spawn is how Claude Code finds it.
+# interpreter first on PATH. The shell only prints that PATH: the launcher
+# is resolved on its absolute entries here and spawned by absolute path,
+# so a relative entry never makes cwd's `python` the one probed (#974).
 def version_faults(program: str, env: dict | None, expected: str) -> list[str]:
     """A fault for each way of starting `program` that imports a
     `chitragupta-cli` version other than `expected`; none when either side
     is unknown or the probe could not run."""
-    if expected == "unknown":
-        return []
     resolved = programs.resolve_program(program)
-    if resolved is None:
+    if expected == "unknown" or resolved is None:
         return []
-    found = [_version_fault([resolved, "-c", VERSION_PROBE], env, program, "", expected)]
+    found = [_version_fault(resolved, env, program, "", expected)]
     shell = os.environ.get("SHELL")
-    if shell and os.name != "nt":
-        line = f"{shlex.quote(program)} -c {shlex.quote(VERSION_PROBE)}"
+    login = _login_path(shell, env) if shell and os.name != "nt" else None
+    in_login = None if login is None else programs.resolve_program(program, login)
+    if in_login is not None and in_login != resolved:
         via = f" run through `{PurePath(shell).name} -lc`"
-        found.append(_version_fault([shell, "-lc", line], env, program, via, expected))
+        found.append(_version_fault(in_login, env, program, via, expected))
     return [fault for fault in found if fault]
 
 
-def _version_fault(argv: list[str], env: dict | None, program: str, via: str, expected: str):
+def _login_path(shell: str, env: dict | None) -> str | None:
+    printed = _marked([shell, "-lc", f'printf "\\n%s %s\\n" {MARKER} "$PATH"'], env)
+    return printed or None
+
+
+def _marked(argv: list[str], env: dict | None) -> str | None:
     try:
         result = subprocess.run(
             argv,
@@ -163,14 +168,19 @@ def _version_fault(argv: list[str], env: dict | None, program: str, via: str, ex
         return None
     if result.returncode != 0:
         return None
-    probed = [
-        line[len(MARKER) + 1 :].rpartition(" ")
+    marked = [
+        line[len(MARKER) + 1 :]
         for line in (result.stdout or "").splitlines()
         if line.startswith(f"{MARKER} ")
     ]
-    if not probed:
+    return marked[-1] if marked else None
+
+
+def _version_fault(launcher: str, env: dict | None, program: str, via: str, expected: str):
+    printed = _marked([launcher, "-c", VERSION_PROBE], env)
+    if printed is None:
         return None
-    interpreter, _, got = probed[-1]
+    interpreter, _, got = printed.rpartition(" ")
     if got in ("", "unknown", expected):
         return None
     return (
