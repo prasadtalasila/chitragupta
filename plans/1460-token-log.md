@@ -1,7 +1,13 @@
 # Token log: what each harness session spent, and on which draft
 
-Status: **planned.** Written 2026-12-11 for issue #1460, on branch
-`1460-token-log` (from `main` at fddb5d431).
+Status: **merged in #1466, released in 9.14.0** (2026-12-12). Written
+2026-12-11 for issue #1460, on branch `1460-token-log` (from `main` at
+fddb5d431). On the way: the owner added the Cost › Tokens screens to
+this issue; two review rounds fused the mark with the dossier stamp and
+then split every closing line into its own command, since the terminal
+policy refused chained commands (made consistent in #1468); Windows CI
+found that `O_APPEND` is emulated there, so `_log.append` takes an
+`msvcrt` lock on a byte past EOF.
 
 **Written for** whoever builds #1460. **Assumed:** the issue and its two
 comments (the subagent finding and the in-session collection table),
