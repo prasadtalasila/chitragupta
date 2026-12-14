@@ -38,6 +38,7 @@ from chitragupta.core.draft.dossier._renames import cited as mentioned_in
 from chitragupta.core.draft.dossier._renames import RenamedEntry, renamed_in
 from chitragupta.core.draft.dossier._retrieval import recorded_queries_with_collection
 
+from chitragupta.core.draft import retrieval_cache
 from chitragupta.core.draft.dossier._drift_corpus import Corpus
 
 
@@ -243,4 +244,5 @@ def drift_all() -> list[Drift]:
     """One drift report per dossier on this machine, nearest-first."""
     rows = _corpus_rows()
     corpus = Corpus(rows) if rows is not None else None
-    return [drift(path, corpus) for path in all_dossiers()]
+    with retrieval_cache.held_stats():
+        return [drift(path, corpus) for path in all_dossiers()]

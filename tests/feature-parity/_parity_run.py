@@ -34,6 +34,7 @@ SPARE_PATHS = frozenset(
     for route in module.ROUTES
     if route.slow
 )
+SPARE_REQUESTS = frozenset({("GET", "/api/draft/dossier/status", ("all", "true"))})
 CLI_WORKERS = 8
 WAIT = 30
 CLI_SCOPES = {"unrestricted": None, "read": scope.READ}
@@ -190,7 +191,10 @@ def _without(document: dict, case: Case) -> dict:
 
 def proven(case: Case, calls: list[Call], route_scope: scope.Scope = scope.READ) -> Call:
     assert calls, f"{case.label}: the route called no registered builder"
-    spared = (case.method, case.path) in SPARE_PATHS
+    spared = (case.method, case.path) in SPARE_PATHS or any(
+        (case.method, case.path) == (method, path) and dict(case.request).get(key) == value
+        for method, path, (key, value) in SPARE_REQUESTS
+    )
     for call in calls:
         assert call.lane_ok and call.spare == spared, (case.label, call.thread)
         assert call.scope == route_scope, (case.label, call.scope)

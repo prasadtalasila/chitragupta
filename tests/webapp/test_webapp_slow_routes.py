@@ -15,7 +15,7 @@ from chitragupta.core.corpus.enrich.run import build_enrich
 from chitragupta.core.corpus.sync import build_sync
 from chitragupta.core.draft.render import build_render
 from chitragupta.core.refusals import Conflict
-from chitragupta.webapp import _executor, _routes, _spare
+from chitragupta.webapp import _executor, _routes, _spare, drafts
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import _authored, _writes, review_reads, review_writes
 from tests.webapp import _spare_builders as builders
@@ -27,6 +27,7 @@ WAIT = 60
 SCAN = "/api/review/verbatim/scan"
 SCAN_WRITE = "/api/review/verbatim/scan/write"
 STAMP = "/api/test/stamp"
+STATUS = "/api/draft/dossier/status"
 
 
 def _slow(module):
@@ -107,6 +108,61 @@ def test_a_slow_write_runs_in_a_child_drops_a_duplicate_and_frees_the_core(slow_
     assert "dropped and did not run" in _writes.BUSY
     assert quick.name == f"{_executor.THREAD_NAME}_0"
     assert slow_app.app.state.writing == set()
+
+
+def test_every_dossiers_drift_runs_in_a_child_and_a_quick_read_answers_meanwhile(
+    slow_app, gates, monkeypatch
+):
+    monkeypatch.setattr(drafts, "build_dossier_status", builders.drifting)
+    gate = gates / "drift"
+    monkeypatch.setenv("DRIFT_GATE", str(gate))
+
+    async def body():
+        async with posting_client(slow_app) as client:
+            drift = asyncio.create_task(client.get(STATUS, params={"all": "true"}))
+            await _started(slow_app.app.state.spares, 1)
+            quick = await _executor.submit(slow_app.app.state.core, threading.current_thread)
+            running = not drift.done()
+            gate.write_text("go", encoding="utf-8")
+            return await drift, quick, running
+
+    drift, quick, running = asyncio.run(body())
+    assert running
+    assert quick.name == f"{_executor.THREAD_NAME}_0"
+    assert drift.status_code == 200
+    assert drift.json()["pid"] != os.getpid() and drift.json()["all"] is True
+
+
+def test_a_second_drift_read_waits_for_the_first_and_is_not_dropped(slow_app, gates, monkeypatch):
+    monkeypatch.setattr(drafts, "build_dossier_status", builders.drifting)
+    monkeypatch.setattr(drafts, "DROPPED_WAIT", 0.02)
+    gate = gates / "drift"
+    monkeypatch.setenv("DRIFT_GATE", str(gate))
+
+    async def body():
+        async with posting_client(slow_app) as client:
+            first = asyncio.create_task(client.get(STATUS, params={"all": "true"}))
+            await _started(slow_app.app.state.spares, 1)
+            again = asyncio.create_task(client.get(STATUS, params={"all": "true"}))
+            await asyncio.sleep(0.1)
+            gate.write_text("go", encoding="utf-8")
+            return await first, await again
+
+    first, again = asyncio.run(body())
+    assert (first.status_code, again.status_code) == (200, 200)
+    assert first.json()["pid"] != again.json()["pid"]
+
+
+def test_a_drift_read_whose_page_left_stops_asking(monkeypatch):
+    async def dropped(*_args, **_kwargs):
+        raise _spare.Dropped(_spare.DROPPED)
+
+    async def left():
+        return True
+
+    monkeypatch.setattr(_spare, "call", dropped)
+    with pytest.raises(Conflict, match="left before"):
+        asyncio.run(drafts._undropped(SimpleNamespace(is_disconnected=left), {}))
 
 
 def test_a_second_identical_read_is_dropped_and_says_so(slow_app, gates):

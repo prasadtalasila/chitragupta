@@ -28,7 +28,9 @@ In the pipeline, only the PDF parse is parallel. The webapp runs its
 core calls on one thread, except a slow verb's (`review verbatim scan`,
 `review agenda`, `review support`, `draft render`), whose every route
 runs in a fresh process of its own, at most two at once
-(`chitragupta/webapp/_spare.py`, #1403, #1420), and `corpus sync` and
+(`chitragupta/webapp/_spare.py`, #1403, #1420), the every-dossier
+drift read behind the status bar, which takes the same lane (#1467), and
+`corpus sync` and
 `enrich`, which run as the job runner's child; that is concurrency
 between requests, not a parallel stage, and nothing below applies to it.
 

@@ -7,6 +7,10 @@ that must not change the cache (`dossier status`, spelling correction,
 `_tokenize`/`_full_text` exist, to avoid a circular import.
 """
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 from chitragupta.core.draft import _tokens
 from chitragupta.core import config
 from chitragupta.core import ledger_paths
@@ -28,6 +32,16 @@ _INDEX_SCHEMA_VERSION = _tokens.index_version(5)
 # as `(False, 0, 0)` or the cache would serve the leaked text. Relative
 # to `config.PARSED_DIR` (#966).
 def _parsed_file_stat(parsed_path: str | None) -> tuple[bool, int, int]:
+    held = _HELD.get()
+    if held is not None and parsed_path in held:
+        return held[parsed_path]
+    found = _stat_of(parsed_path)
+    if held is not None:
+        held[parsed_path] = found
+    return found
+
+
+def _stat_of(parsed_path: str | None) -> tuple[bool, int, int]:
     parsed = ledger_paths.parsed_file(parsed_path)
     if parsed:
         try:
@@ -36,6 +50,24 @@ def _parsed_file_stat(parsed_path: str | None) -> tuple[bool, int, int]:
         except OSError:
             pass
     return False, 0, 0
+
+
+_HELD: ContextVar[dict | None] = ContextVar("held_parsed_stats", default=None)
+
+
+@contextmanager
+def held_stats() -> Iterator[None]:
+    """Each parsed file stat'ed once while a read that writes no parsed
+    file runs, not once per query (#1467: a drift sweep checked every
+    file for each of its 1,319 queries). Nested, it reuses the outer one."""
+    if _HELD.get() is not None:
+        yield
+        return
+    token = _HELD.set({})
+    try:
+        yield
+    finally:
+        _HELD.reset(token)
 
 
 def _fingerprint(item) -> list:

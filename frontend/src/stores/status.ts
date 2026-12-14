@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import { markRaw } from "vue";
 
 import { Refusal } from "@/api/client";
 import { getLedger } from "@/api/corpus";
@@ -24,6 +25,8 @@ export const useStatusStore = defineStore("status", {
     driftState: "idle" as Region,
     driftProblem: null as string | null,
     visited: false,
+    driftAsk: null as Promise<void> | null,
+    driftAgain: false,
   }),
   getters: {
     drifted: (state): number => (state.drift ?? []).filter((entry) => entry.corpus_available && !entry.clean).length,
@@ -39,7 +42,7 @@ export const useStatusStore = defineStore("status", {
       if (first || this.summaryState === "loading" || this.driftState === "loading") return;
       await this.refresh();
     },
-    // The drift last: it re-runs every dossier's queries on the one executor.
+    // The drift last: it re-runs every dossier's queries.
     async refresh(): Promise<void> {
       await this.loadSummary();
       await this.loadDrift();
@@ -55,14 +58,26 @@ export const useStatusStore = defineStore("status", {
         this.summaryState = this.summaryProblem === null ? "offline" : "error";
       }
     },
+    // An ask while one is out waits for it, then asks once more: what changed meanwhile is counted.
     async loadDrift(): Promise<void> {
-      this.$patch({ driftState: "loading", driftProblem: null });
-      try {
-        this.$patch({ drift: driftOf(await getDrift()), driftState: "ready" });
-      } catch (error) {
-        this.driftProblem = loadProblem(error, "list");
-        this.driftState = this.driftProblem === null ? "offline" : "error";
+      if (this.driftAsk) {
+        this.driftAgain = true;
+        return this.driftAsk;
       }
+      this.driftAsk = markRaw(this.askDrift());
+      return this.driftAsk;
+    },
+    async askDrift(): Promise<void> {
+      do {
+        this.$patch({ driftState: "loading", driftProblem: null, driftAgain: false });
+        try {
+          this.$patch({ drift: driftOf(await getDrift()), driftState: "ready" });
+        } catch (error) {
+          this.driftProblem = loadProblem(error, "list");
+          this.driftState = this.driftProblem === null ? "offline" : "error";
+        }
+      } while (this.driftAgain);
+      this.driftAsk = null;
     },
   },
 });

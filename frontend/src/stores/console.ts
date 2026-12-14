@@ -40,10 +40,10 @@ export const useConsoleStore = defineStore("console", {
       } else if (!layout.consoleShown) this.unread = true;
       return id;
     },
-    payload(answer: object, open = true): number {
+    payload(answer: object, open = true, text?: string): number {
       const payload = answer as Payload;
       const command = typeof payload.command === "string" ? shellCommand(payload.command) : null;
-      return this.add({ command, title: command === null ? String(payload.verb ?? "") : null, text: consoleText(payload), failed: false }, open);
+      return this.add({ command, title: command === null ? String(payload.verb ?? "") : null, text: text ?? consoleText(payload), failed: false }, open);
     },
     refused(verb: string, error: unknown, open = true): number {
       return this.add({ command: null, title: verb, text: loadProblem(error, "list") ?? OFFLINE, failed: true }, open);
@@ -65,10 +65,11 @@ export const useConsoleStore = defineStore("console", {
 });
 
 // A person's run: its payload, or its refusal, goes to the console, and the caller gets the answer unchanged.
-export async function logged<T extends object>(verb: string, run: Promise<T>, { open = true } = {}): Promise<T> {
+// `brief`: one line in place of the whole payload, for a read whose rows the screen already shows.
+export async function logged<T extends object>(verb: string, run: Promise<T>, { open = true, brief }: { open?: boolean; brief?: (answer: T) => string } = {}): Promise<T> {
   try {
     const answer = await run;
-    useConsoleStore().payload(answer, open);
+    useConsoleStore().payload(answer, open, brief?.(answer));
     return answer;
   } catch (error) {
     useConsoleStore().refused(verb, error, open);

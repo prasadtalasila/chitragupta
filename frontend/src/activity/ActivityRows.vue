@@ -5,7 +5,7 @@ import type { ActivityRow } from "@/api/generated/review/activity";
 import { draftUrl } from "@/lib/draftUrls";
 
 import { dayLabel } from "./ask";
-import { agendaLabel, changeSource, CURRENT, FAILING, gateLabel, PLAIN, STALE } from "./marks";
+import { agendaLabel, changeSource, CURRENT, FAILING, gateLabel, ONE_LINE, PLAIN, STALE } from "./marks";
 import ReportChip from "./ReportChip.vue";
 
 defineProps<{ rows: readonly ActivityRow[]; cards: boolean }>();
@@ -57,11 +57,11 @@ function gateClass(row: ActivityRow): string {
             <div v-if="row.last_change.date" class="text-muted-foreground text-xs">{{ changeSource(row) }}</div>
           </td>
           <td class="p-3">
-            <span :class="PLAIN" :title="row.step_reason ?? undefined">{{ row.step_label ?? "no steps" }}</span>
+            <span data-step-pill :class="[PLAIN, ONE_LINE]" :title="row.step_reason ?? undefined">{{ row.step_label ?? "no steps" }}</span>
           </td>
-          <td class="p-3"><span :class="gateClass(row)">{{ gateLabel(row) }}</span></td>
+          <td class="p-3"><span data-gate-pill :class="[gateClass(row), ONE_LINE]">{{ gateLabel(row) }}</span></td>
           <td class="p-3">
-            <span v-if="agendaLabel(row)" :class="row.agenda_stale ? STALE : PLAIN">{{ agendaLabel(row) }}</span>
+            <span v-if="agendaLabel(row)" data-agenda-pill :class="[row.agenda_stale ? STALE : PLAIN, ONE_LINE]">{{ agendaLabel(row) }}</span>
             <span v-else class="text-muted-foreground text-xs">none filed</span>
           </td>
           <td class="p-3">

@@ -115,3 +115,45 @@ def test_a_reader_never_sees_one_rows_key_with_anothers_index(rows):
         done.set()
         watcher.join()
     assert mixed == []
+
+
+def stats_counted(monkeypatch) -> list:
+    seen = []
+    real = retrieval_cache._stat_of
+
+    def counted(parsed_path):
+        seen.append(parsed_path)
+        return real(parsed_path)
+
+    monkeypatch.setattr(retrieval_cache, "_stat_of", counted)
+    return seen
+
+
+def test_each_parsed_file_is_stated_once_while_stats_are_held(rows, monkeypatch):
+    seen = stats_counted(monkeypatch)
+    with retrieval_cache.held_stats():
+        for _ in range(3):
+            retrieval_cache.read_only_index(rows, retrieval._tokenize_item)
+    assert sorted(seen) == sorted(row["parsed_path"] for row in rows)
+
+
+def test_a_nested_hold_reuses_the_outer_one_and_nothing_outlives_it(rows, monkeypatch):
+    seen = stats_counted(monkeypatch)
+    with retrieval_cache.held_stats():
+        retrieval_cache.read_only_index(rows, retrieval._tokenize_item)
+        with retrieval_cache.held_stats():
+            retrieval_cache.read_only_index(rows, retrieval._tokenize_item)
+        retrieval_cache.read_only_index(rows, retrieval._tokenize_item)
+    assert len(seen) == len(rows)
+    retrieval_cache.read_only_index(rows, retrieval._tokenize_item)
+    retrieval_cache.read_only_index(rows, retrieval._tokenize_item)
+    assert len(seen) == 3 * len(rows)
+
+
+def test_a_file_written_after_a_hold_is_seen_by_the_next_read(rows):
+    with retrieval_cache.held_stats():
+        before = retrieval_cache._fingerprint(rows[0])
+    parsed = retrieval_cache.ledger_paths.parsed_file(rows[0]["parsed_path"])
+    parsed.parent.mkdir(parents=True, exist_ok=True)
+    parsed.write_text("greenhouse words", encoding="utf-8")
+    assert retrieval_cache._fingerprint(rows[0]) != before

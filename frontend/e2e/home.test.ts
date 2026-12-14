@@ -116,6 +116,27 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
     await visit(page, "#/", "landing");
   });
 
+  it.each([
+    [375, "narrow", "[data-report-chip] [data-pill]"],
+    [1024, "medium", "[data-step-pill], [data-gate-pill], [data-agenda-pill], [data-report-chip] [data-pill]"],
+  ] as const)("keeps each Activity pill on one line at %ipx", async (width, tier, pills) => {
+    await atWidth(page, width, tier);
+    await visit(page, "#/activity", "activity");
+    await page.waitForSelector('[data-screen="activity"] [data-activity-row]');
+    const lines = await page.$$eval(pills, (found) =>
+      found.map((pill) => {
+        const style = getComputedStyle(pill);
+        const inner = pill.getBoundingClientRect().height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth);
+        return { text: pill.textContent, lines: Math.round(inner / parseFloat(style.lineHeight)) };
+      }),
+    );
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.filter((pill) => pill.lines !== 1)).toEqual([]);
+    if (tier === "narrow") expect(Math.min(...(await page.$$eval("[data-report-chip]", (found) => found.map((chip) => chip.getBoundingClientRect().height))))).toBeGreaterThanOrEqual(44);
+    await atWidth(page, 1440, "wide");
+    await visit(page, "#/", "landing");
+  });
+
   it("reaches home by the place switcher at 375px, a 44px target, keeping the conversation", async () => {
     await atWidth(page, 375, "narrow");
     await visit(page, `#/paper/${PAPERS[0]}`, "reader");
