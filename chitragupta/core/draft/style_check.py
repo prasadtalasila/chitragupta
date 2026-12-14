@@ -40,7 +40,7 @@ from chitragupta.core.draft.style_language import resolve_language, rule_filter
 from chitragupta.core.draft.style_occurrences import Occurrence, group
 from chitragupta.core.draft.style_rules import PYTHON_CHECKS, with_repair
 from chitragupta.core.envelope import Envelope
-from chitragupta.core.invocation import Invocation, Option, Positional
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import ToolMissing, UsageRefused
 
 _DIALECTS = ("en-GB", "en-US")
@@ -192,6 +192,8 @@ class StyleReport(TypedDict):
     proposed_language: LanguageProposal | None
     vale_error: str | None
     profile_warnings: list[str]
+    # Dismissals whose occurrence id no longer occurs: its sentence changed.
+    lapsed: list[style_dismissed.DismissedRow]
 
 
 def check(draft: Path, override: str | None = None, propose: bool = True) -> StyleReport:
@@ -222,19 +224,23 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> Sty
     )
     if proposed:
         proposal = {"language": proposed[0], "findings_by_language": proposed[1]}
+    rows = style_dismissed.read(draft)
     return {
         "draft": str(draft),
         "language": language,
         "language_source": source,
-        "findings": style_dismissed.apply(findings, style_dismissed.read(draft)),
+        "findings": style_dismissed.apply(findings, rows),
         "proposed_language": proposal,
         "vale_error": vale_error,
         "profile_warnings": profile_warnings,
+        # Without Vale every Vale dismissal would read as lapsed.
+        "lapsed": [] if vale_error else style_dismissed.lapsed(findings, rows),
     }
 
 
 class StylePayload(Envelope, results.Noted):
     notice: str
+    view: Literal["live", "dismissed"]
     drafts: list[StyleReport]
     warnings: list[str]
 
@@ -243,14 +249,18 @@ INVOCATION = Invocation(
     "draft style",
     Positional("drafts", kind="path"),
     Option("language", "--language"),
+    Flag("dismissed", "--dismissed"),
 )
 
 
 @results.command(INVOCATION)
-def build_style(drafts: list[str], language: str | None = None) -> StylePayload:
+def build_style(
+    drafts: list[str], language: str | None = None, dismissed: bool = False
+) -> StylePayload:
     """Any finding, with or without Vale, is a result. Raises `UsageRefused`
     for a `ValueError`, including a broken `style_exceptions.toml` (#1187):
-    loading it as empty would silently re-raise every declared term."""
+    loading it as empty would silently re-raise every declared term.
+    `dismissed` sets only the `view` the text renders."""
     payloads, warnings = [], []
     for name in drafts:
         draft = Path(name)
@@ -262,4 +272,9 @@ def build_style(drafts: list[str], language: str | None = None) -> StylePayload:
             raise UsageRefused(str(exc)) from exc
     # Warned once, not per draft; every draft is still checked.
     warnings += sorted({payload["vale_error"] for payload in payloads} - {None})
-    return StylePayload(notice="Review aid, not a gate.", drafts=payloads, warnings=warnings)
+    return StylePayload(
+        notice="Review aid, not a gate.",
+        view="dismissed" if dismissed else "live",
+        drafts=payloads,
+        warnings=warnings,
+    )

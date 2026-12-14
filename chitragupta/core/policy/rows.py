@@ -188,6 +188,9 @@ ROWS = (
     Row(113, "draft dossier init", 4, _when(title=True), flags=("--title",), **_HUMAN),
     # `--style-like` can fill `scope.md`'s `language:`, as `--style-from` does.
     Row(114, "draft dossier init", 4, _when(style_like=True), flags=("--style-like",), **_HUMAN),
+    Row(115, "draft style fix", 4, **_DD),
+    Row(116, "draft style dismiss", 4, **_DD),
+    Row(117, "draft style restore", 4, **_DD),
 )
 
 # Per registered verb, the options that select no row: they change what is
@@ -227,7 +230,9 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft spec show": "unit",
         "draft spec status": "pipeline all_books",
         "draft spec sign": "by",
-        "draft style": "language",
+        "draft style": "language dismissed",
+        "draft style fix": "with_",
+        "draft style dismiss": "reason",
         "draft tokens mark": "skill",
         "draft tokens show": "draft by",
         "draft unit accept": "sources",

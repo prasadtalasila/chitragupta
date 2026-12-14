@@ -211,3 +211,16 @@ def test_a_figure_name_the_terminal_skips_is_one_figure_new_accepts():
         assert _NAME_RE.fullmatch(name)
     for name in ("../x", "a/b", "a.tex", "-x", "", "a b", "~x", "$x"):
         assert not terminal_rows.FIGURE_NAME.fullmatch(name)
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["fix content/drafts/a/a.md 3fa9c21", "dismiss content/drafts/a/a.md 3fa9c21.a7b2 --reason x"],
+)
+def test_a_style_verbs_finding_id_is_not_read_as_a_path(layout, words):
+    assert decide(Command(f"{PY}.draft style {words}"), TERMINAL, layout).verdict == "allow"
+
+
+def test_a_style_verbs_path_in_place_of_an_id_asks(layout):
+    line = f"{PY}.draft style fix content/drafts/a/a.md ../x.md"
+    assert decide(Command(line), TERMINAL, layout).verdict == "ask"

@@ -150,3 +150,8 @@ def apply(findings: "list[StyleFinding]", rows: dict[str, DismissedRow]) -> "lis
         finding["dismissed"] = sum("dismissed" in o for o in finding["occurrences"])
         finding["count"] = len(finding["occurrences"]) - finding["dismissed"]
     return findings
+
+
+def lapsed(findings: "list[StyleFinding]", rows: dict[str, DismissedRow]) -> list[DismissedRow]:
+    live = {occurrence["id"] for finding in findings for occurrence in finding["occurrences"]}
+    return [row for row in rows.values() if row["id"] not in live]

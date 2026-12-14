@@ -582,7 +582,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-102 of the 112 commands and modes have a route in the webapp; 10 do not,
+102 of the 115 commands and modes have a route in the webapp; 13 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -705,6 +705,9 @@ Book screen).
 | `draft dossier rollback --force` | authored content, after a confirmation | `POST /api/draft/dossier/rollback/force` |
 | `draft dossier init --title` | authored content, after a confirmation | `POST /api/draft/dossier/init/draft` |
 | `draft dossier init --style-like` | authored content, after a confirmation | sent as `style_like` in the route of `draft dossier init --title` |
+| `draft style fix` | authored content, after a confirmation | not yet: the Edit view's style cards apply a fix to its text, saved by its own save (#1479) |
+| `draft style dismiss` | authored content, after a confirmation | not yet: the Edit view's style cards dismiss through it (#1479) |
+| `draft style restore` | authored content, after a confirmation | not yet: the Edit view's style cards restore through it (#1479) |
 
 ## ⌨ Every command and flag
 
@@ -1557,11 +1560,31 @@ maps every rule to its standard. §14's third rule (a breakable form for a very
 long token) is deliberately **not** checked: TeX hyphenates long English words
 correctly, so there is no overflow to prevent. Terms in
 `content/style_exceptions.toml` are never reported by a prose rule other than
-`Acronyms`. Repeated findings collapse to one with a count.
+`Acronyms`. Findings group per rule and matched words, with a count.
+
+Each group line ends with the group's id, and beneath it each place it
+occurs, as a line number and an occurrence id (`line 12  3fa9c21.a7b2`).
+An occurrence id hashes the sentence it sits in, so an edit elsewhere
+keeps it and an edit to that sentence changes it. Three verbs act on an
+id, named as the first word:
+
+| Verb | What it does |
+| --- | --- |
+| `fix <draft> <id> [--with TEXT]` | Applies the fix the finding offers (a replacement, or removing the words). A group id fixes each occurrence not dismissed; a group that needs a person's review is refused, listing its occurrence ids to fix one at a time. Where several replacements are offered, `--with` picks one, or the occurrence is skipped and named. It refuses an id with no fix, an id no longer found, and any edit that touches a citation. It takes a snapshot first when the draft has a dossier, writes the draft once, then runs the gate and prints each changed line before and after |
+| `dismiss <draft> <occurrence-id> [--reason TEXT]` | Sets one occurrence aside in the dossier's `style-dismissed.md`. The listing then leaves it out and the group line says `(1 dismissed)`. A dismissal lapses when its sentence is edited. A draft without a dossier is refused |
+| `restore <draft> <occurrence-id>` | Removes the dismissal |
+
+`--dismissed` lists only the dismissed occurrences, with their reason and
+date, and marks a dismissal whose sentence has since changed as "no longer
+in the draft". `--json` carries every occurrence and dismissal either way.
 
 ```bash
 chitragupta draft style content/drafts/<path>
 chitragupta draft style content/drafts/<path> --json
+chitragupta draft style content/drafts/<path> --dismissed
+chitragupta draft style fix content/drafts/<path> 3fa9c21
+chitragupta draft style dismiss content/drafts/<path> 3fa9c21.a7b2 --reason "a quotation"
+chitragupta draft style restore content/drafts/<path> 3fa9c21.a7b2
 ```
 
 It cannot be made a gate, not even behind a flag: it measures against

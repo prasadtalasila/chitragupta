@@ -1,6 +1,6 @@
 {
   "leaf": "draft style",
-  "help": "Check a draft's prose against docs/WRITING-STANDARDS.md. A review aid: it exits 0 whatever it finds.",
+  "help": "Check a draft's prose against docs/WRITING-STANDARDS.md. A review aid: it exits 0 whatever it finds. `fix`, `dismiss` and `restore` act on one finding by its id.",
   "parameters": [
     {
       "dest": "draft",
@@ -23,6 +23,17 @@
       "default": null,
       "default_from": null,
       "help": "check against this dialect for this run only, ahead of scope.md and config.toml; writes nothing"
+    },
+    {
+      "dest": "dismissed",
+      "flag": "--dismissed",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "list only the dismissed occurrences, with their reason and date"
     }
   ]
 }

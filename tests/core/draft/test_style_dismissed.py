@@ -155,3 +155,21 @@ class TestFind:
         grouped[0]["occurrences"][1]["id"] = grouped[0]["occurrences"][0]["id"]
         with pytest.raises(UsageRefused, match="collision"):
             style_dismissed.find(grouped, grouped[0]["occurrences"][0]["id"])
+
+
+class TestLapsed:
+    def test_a_dismissal_whose_sentence_changed_is_lapsed(self, draft, fake_check):
+        row = dismiss(draft)
+        draft.write_text(TEXT.replace("is simply good", "is simply fine"), encoding="utf-8")
+        assert [r["id"] for r in style_check.check(draft, "en-GB", propose=False)["lapsed"]] == [
+            row["id"]
+        ]
+
+    def test_nothing_is_lapsed_when_vale_did_not_run(self, draft, fake_check, monkeypatch):
+        dismiss(draft)
+
+        def missing(path, language):
+            raise style_check.MissingBinary("no vale")
+
+        monkeypatch.setattr(style_check, "run_vale", missing)
+        assert style_check.check(draft, "en-GB", propose=False)["lapsed"] == []

@@ -17,8 +17,8 @@ def _main(verb):
 
 def assert_same_dict(verb, argv, capsys, key=None, between=None):
     module, main, mode = _main(verb)
-    renders = getattr(module, "RENDERS", None)
-    render_text = renders[key or verb.split()[-1]] if renders else module.render_text
+    renders = getattr(module, "RENDERS", {})
+    render_text = renders.get(key or verb.split()[-1], getattr(module, "render_text", None))
     text_code = main([*mode, *argv])
     text = capsys.readouterr().out
     if between is not None:

@@ -9,6 +9,9 @@ from chitragupta.core.policy.actions import Layout
 
 # A bare stem, a subset of what `figure new` accepts: never a path or option.
 FIGURE_NAME = re.compile(r"\w[\w-]*")
+# A `draft style` group or occurrence id, which names no path.
+STYLE_ID = re.compile(r"[0-9a-f]{7}(?:\.[0-9a-f]{4})?")
+STYLE_VERBS = frozenset({"draft style fix", "draft style dismiss", "draft style restore"})
 
 
 def kept(layout: Layout, bind: str | None, words: tuple[str, ...]) -> bool:
@@ -16,11 +19,18 @@ def kept(layout: Layout, bind: str | None, words: tuple[str, ...]) -> bool:
     return bool(paths) and binding.words_kept(paths, layout.base, words)
 
 
+def after_id(row: rows.Row, words: tuple[str, ...]) -> tuple[str, ...]:
+    """`words` after a draft, less the finding id a style verb takes."""
+    if row.verb in STYLE_VERBS and words and STYLE_ID.fullmatch(words[0]):
+        return words[1:]
+    return words
+
+
 def listed(row: rows.Row, layout: Layout, first: Path | tuple, words: tuple[str, ...]) -> bool:
     if not row.draft or not first:
         return False
     if row.draft_arg == rows.DRAFT:
-        return kept(layout, draft_paths.draft_named(layout.roots, first), words)
+        return kept(layout, draft_paths.draft_named(layout.roots, first), after_id(row, words))
     if row.draft_arg != rows.FIGURES:
         return False
     figures = next((p for p in (first, *first.parents) if p.name == "figures"), None)

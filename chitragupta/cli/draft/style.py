@@ -1,22 +1,45 @@
-"""`draft style`: a draft's prose against docs/WRITING-STANDARDS.md."""
+"""`draft style`: a draft's prose against docs/WRITING-STANDARDS.md, and
+`draft style fix|dismiss|restore` on one finding by its id.
+
+The verbs are the first word, as no draft path under `content/` is one,
+so `draft style <draft>...` keeps its shape."""
 
 import argparse
+import sys
+from functools import partial
 from pathlib import Path
 
 from chitragupta.cli.help_format import ClickParser
+from chitragupta.core.draft.style_actions import (
+    StyleDismissPayload,
+    StyleFixPayload,
+    StyleRestorePayload,
+    build_style_dismiss,
+    build_style_fix,
+    build_style_restore,
+)
 from chitragupta.core.draft.style_check import StylePayload, build_style
 from chitragupta.core.draft.style_report import report
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import UsageRefused
 
 BUILD = build_style  # pylint: disable=invalid-name
+BUILDS = {"fix": build_style_fix, "dismiss": build_style_dismiss, "restore": build_style_restore}  # pylint: disable=invalid-name
+
+VERB_HELP = {
+    "fix": "Apply the fix a finding offers: a group id fixes each live occurrence, "
+    "after a snapshot, then gates the draft",
+    "dismiss": "Set one occurrence aside in the dossier, so the listing leaves it out",
+    "restore": "Bring a dismissed occurrence back",
+}
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = ClickParser(
         prog=f"{prog_for('draft')} style",
         description="Check a draft's prose against docs/WRITING-STANDARDS.md. "
-        "A review aid: it exits 0 whatever it finds.",
+        "A review aid: it exits 0 whatever it finds. "
+        "`fix`, `dismiss` and `restore` act on one finding by its id.",
     )
     parser.add_argument("draft", nargs="+", help="draft(s) under content/")
     parser.add_argument(
@@ -26,26 +49,104 @@ def build_parser() -> argparse.ArgumentParser:
         "ahead of scope.md and config.toml; writes nothing",
     )
     parser.add_argument(
+        "--dismissed",
+        action="store_true",
+        help="list only the dismissed occurrences, with their reason and date",
+    )
+    parser.add_argument(
         "--json", action="store_true", help="machine-readable findings, for a hook or an agenda"
     )
+    parser.first_words = tuple(BUILDS)  # type: ignore[attr-defined]
+    return parser
+
+
+def build_verb_parser(verb: str) -> argparse.ArgumentParser:
+    parser = ClickParser(
+        prog=f"{prog_for('draft')} style {verb}", description=VERB_HELP[verb] + "."
+    )
+    parser.add_argument("draft", help="the draft under content/")
+    what = "a group id or an occurrence id" if verb == "fix" else "an occurrence id"
+    parser.add_argument("id", help=f"{what}, as `draft style` prints it")
+    if verb == "fix":
+        parser.add_argument(
+            "--with", dest="with_", metavar="TEXT", help="the replacement to use, of those offered"
+        )
+    if verb == "dismiss":
+        parser.add_argument("--reason", metavar="TEXT", help="why, kept beside the dismissal")
+    parser.add_argument("--json", action="store_true", help="Machine-readable output")
     return parser
 
 
 def main(argv=None) -> int:
-    args = build_parser().parse_args(argv)
     from chitragupta.cli._run import run
 
+    words = sys.argv[1:] if argv is None else list(argv)
+    if words and words[0] in BUILDS:
+        verb = words[0]
+        args = build_verb_parser(verb).parse_args(words[1:])
+        return run(
+            f"draft style {verb}",
+            partial(_build, verb, args),
+            RENDERS[verb],
+            as_json=args.json,
+            catch=(UsageRefused,),
+            progress={"gate_checked": lambda _event: None},
+        )
+    args = build_parser().parse_args(words)
     return run(
         "draft style",
-        lambda: build_style(args.draft, args.language),
+        lambda: build_style(args.draft, args.language, args.dismissed),
         render_text,
         as_json=args.json,
         catch=(UsageRefused,),
     )
 
 
+def _build(
+    verb: str, args: argparse.Namespace
+) -> StyleFixPayload | StyleDismissPayload | StyleRestorePayload:
+    if verb == "fix":
+        return build_style_fix(args.draft, args.id, args.with_)
+    if verb == "dismiss":
+        return build_style_dismiss(args.draft, args.id, args.reason)
+    return build_style_restore(args.draft, args.id)
+
+
 def render_text(payload: StylePayload) -> str:
     drafts = "".join(
-        "\n".join(report(Path(checked["draft"]), checked)) + "\n" for checked in payload["drafts"]
+        "\n".join(report(Path(checked["draft"]), checked, payload["view"])) + "\n"
+        for checked in payload["drafts"]
     )
     return drafts + "".join(f"WARNING: {warning}\n" for warning in payload["warnings"])
+
+
+def render_fix(payload: StyleFixPayload) -> str:
+    lines = [f"{payload['draft']}"]
+    for change in payload["changed"]:
+        lines += [
+            f"  line {change['line']}  {change['id']}",
+            f"    - {change['before']}",
+            f"    + {change['after']}",
+        ]
+    lines += [f"  skipped {s['id']}: {s['reason']}" for s in payload["skipped"]]
+    if payload["snapshot"]:
+        lines.append(f"  snapshot: {payload['snapshot']}")
+    gate = payload["gate"]
+    failed = [f["path"] for f in gate["files"] if not f["ok"]]
+    verdict = (
+        f"FAIL -- run `python -m chitragupta.draft gate {payload['draft']}`" if failed else "PASS"
+    )
+    return "\n".join([*lines, f"  gate: {verdict}"]) + "\n"
+
+
+def render_dismiss(payload: StyleDismissPayload) -> str:
+    row = payload["dismissed"]
+    return f"dismissed {row['id']} ({row['rule']} '{row['match']}') in {payload['draft']}\n"
+
+
+def render_restore(payload: StyleRestorePayload) -> str:
+    row = payload["restored"]
+    return f"restored {row['id']} ({row['rule']} '{row['match']}') in {payload['draft']}\n"
+
+
+RENDERS = {"fix": render_fix, "dismiss": render_dismiss, "restore": render_restore}  # pylint: disable=invalid-name

@@ -71,7 +71,9 @@ def _parser(path: list[str]) -> argparse.ArgumentParser | None:
 def _walk(path: list[str], parser: argparse.ArgumentParser) -> list[str]:
     subparsers = [a for a in parser._actions if isinstance(a, argparse._SubParsersAction)]
     if not subparsers:
-        return [" ".join(path)]
+        # A leaf that also dispatches verbs on its first word (`draft style fix`).
+        words = getattr(parser, "first_words", ())
+        return [" ".join(path), *(" ".join([*path, word]) for word in words)]
     return [
         leaf for name, sub in subparsers[0].choices.items() for leaf in _walk([*path, name], sub)
     ]

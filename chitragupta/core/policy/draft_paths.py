@@ -32,8 +32,9 @@ FILE_TOOL_DOSSIER = frozenset(
 ASKING_DOSSIER = frozenset({"scope.md"})
 # The person's picks, and what a rollback trusts: commands only. The human
 # may edit `outline.md` in the webapp as in a text editor, while the pick
-# route still names a passage and never carries its text.
-COMMAND_DOSSIER = frozenset({"outline.md", "versions"})
+# route still names a passage and never carries its text. A style
+# dismissal is written by `draft style dismiss`, under its policy row.
+COMMAND_DOSSIER = frozenset({"outline.md", "versions", "style-dismissed.md"})
 
 
 @dataclass(frozen=True)

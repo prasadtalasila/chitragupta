@@ -35,9 +35,50 @@ def _dialect_lines(payload: dict) -> list[str]:
     return lines
 
 
-def report(draft: Path, payload: dict) -> list[str]:
-    """The human-readable lines, including what was *not* checked."""
-    findings = payload["findings"]
+def _places(occurrences: list[dict]) -> str:
+    return "   ".join(f"line {o['line']}  {o['id']}" for o in occurrences)
+
+
+def _heading(finding: dict, times: str, dismissed: str) -> str:
+    tag = " [profile]" if finding.get("source") == "profile" else ""
+    return (
+        f"  {finding['line']:>5}  {finding['severity']:<10} {finding['message']}"
+        f"{times} {finding['id']}{dismissed}{tag}"
+    )
+
+
+def _live(findings: list[dict]) -> list[str]:
+    lines = []
+    for finding in findings:
+        live = [o for o in finding["occurrences"] if "dismissed" not in o]
+        times = "" if finding["count"] == 1 else f" (x{finding['count']})"
+        dismissed = f" ({finding['dismissed']} dismissed)" if finding["dismissed"] else ""
+        lines += [_heading(finding, times, dismissed), f"           {_places(live)}"]
+    return lines
+
+
+def _dismissal(when: dict) -> str:
+    return f"dismissed {when['date']}" + (f": {when['reason']}" if when["reason"] else "")
+
+
+def _dismissed(findings: list[dict], lapsed: list[dict]) -> list[str]:
+    lines = []
+    for finding in findings:
+        lines.append(_heading(finding, "", ""))
+        lines += [
+            f"           line {o['line']}  {o['id']}  {_dismissal(o['dismissed'])}"
+            for o in finding["occurrences"]
+            if "dismissed" in o
+        ]
+    return lines + [
+        f"  {row['id']}  {row['rule']} '{row['match']}': no longer in the draft ({_dismissal(row)})"
+        for row in lapsed
+    ]
+
+
+def report(draft: Path, payload: dict, view: str = "live") -> list[str]:
+    """The human-readable lines, including what was *not* checked. The
+    `dismissed` view lists only what a person dismissed."""
     lines = [f"{draft}"] + _dialect_lines(payload)
     if payload.get("vale_error"):
         # An unexplained short report reads as a clean draft, so say why
@@ -47,16 +88,17 @@ def report(draft: Path, payload: dict) -> list[str]:
             "glossary and table findings below still ran."
         )
     lines += [f"  profile: {warning}" for warning in payload.get("profile_warnings", [])]
-    if not findings:
-        lines.append("  no findings.")
-        return lines
-    for finding in findings:
-        times = "" if finding["count"] == 1 else f" (x{finding['count']})"
-        tag = " [profile]" if finding.get("source") == "profile" else ""
-        lines.append(
-            f"  {finding['line']:>5}  {finding['severity']:<10} {finding['message']}{times}{tag}"
+    if view == "dismissed":
+        findings = [f for f in payload["findings"] if f["dismissed"]]
+        lapsed = payload.get("lapsed", [])
+        total = sum(f["dismissed"] for f in findings) + len(lapsed)
+        return (
+            lines
+            + _dismissed(findings, lapsed)
+            + [f"  {total} dismissed. `draft style restore <draft> <id>` brings one back."]
         )
-    lines.append(
-        f"  {len(findings)} finding(s). A review aid, not a gate: nothing here blocks the draft."
-    )
-    return lines
+    findings = [f for f in payload["findings"] if f["count"]]
+    if not findings:
+        return lines + ["  no findings."]
+    closing = f"  {len(findings)} finding(s). A review aid, not a gate: nothing here blocks"
+    return lines + _live(findings) + [f"{closing} the draft."]

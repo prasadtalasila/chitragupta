@@ -17,6 +17,13 @@
     "notice": {
       "type": "string"
     },
+    "view": {
+      "enum": [
+        "live",
+        "dismissed"
+      ],
+      "type": "string"
+    },
     "drafts": {
       "type": "array",
       "items": {
@@ -41,6 +48,7 @@
     "command",
     "version",
     "notice",
+    "view",
     "drafts",
     "warnings",
     "notes"
@@ -66,6 +74,46 @@
         }
       },
       "required": [
+        "reason",
+        "date"
+      ],
+      "additionalProperties": false
+    },
+    "DismissedRow": {
+      "title": "DismissedRow",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "match": {
+          "type": "string"
+        },
+        "sentence": {
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "date": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "rule",
+        "match",
+        "sentence",
         "reason",
         "date"
       ],
@@ -259,6 +307,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "lapsed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DismissedRow"
+          }
         }
       },
       "required": [
@@ -268,7 +322,8 @@
         "findings",
         "proposed_language",
         "vale_error",
-        "profile_warnings"
+        "profile_warnings",
+        "lapsed"
       ],
       "additionalProperties": false
     }
