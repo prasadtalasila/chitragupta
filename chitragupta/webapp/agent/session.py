@@ -8,27 +8,34 @@ import itertools
 import logging
 from collections.abc import Callable
 
+from chitragupta.core import config, tokens
 from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._approvals import BY_CLOSED, Approvals
 from chitragupta.webapp.agent._session_kit import Busy, Starting, Subscriber, Working
 from chitragupta.webapp.agent.adapter import Adapter, ApprovalRequest, Background, Item, Withdrawn
-from chitragupta.webapp.agent.draft_binding import Binder, Locks
+from chitragupta.webapp.agent.draft_binding import Binder, Locks, Run, inline
 from chitragupta.webapp.agent.replies import RolledBack
 from chitragupta.webapp.agent.scope_files import ScopeFile
 
 log = logging.getLogger(__name__)
 
 TEXT_KEPT = 8192
+TOKEN_HARNESS = {"claude": "claude-code", "codex": "codex", "opencode": "opencode"}
 
 Spawn = Callable[[ScopeFile], Adapter]
 
 
 class Session(Approvals):
     def __init__(
-        self, spawn: Spawn, scope_file: ScopeFile, layout: Layout, binder: Binder | None = None
+        self,
+        spawn: Spawn,
+        scope_file: ScopeFile,
+        layout: Layout,
+        binder: Binder | None = None,
+        run: Run = inline,
     ) -> None:
-        self._spawn, self.scope_file, self.layout = spawn, scope_file, layout
+        self._spawn, self.scope_file, self.layout, self._run = spawn, scope_file, layout, run
         self.adapter = spawn(scope_file)
         self.binder = binder or Binder(scope_file, layout, Locks())
         self.binder.publish = self._publish
@@ -44,6 +51,8 @@ class Session(Approvals):
         self.subscriber: Subscriber | None = None
         self._reading: asyncio.Task | None = None
         self._closed: asyncio.Task | None = None
+        self._log_at = 0
+        self._marks: set[asyncio.Task] = set()
 
     async def start(self, resume: str | None = None) -> None:
         self.resumed = resume is not None
@@ -85,6 +94,8 @@ class Session(Approvals):
             raise Busy
         self.turn += 1
         self.buffer, self._text, self.running = [], "", True
+        # Inline, not on the core executor: a queued read must not let this turn's marks in first.
+        self._log_at = tokens.log_size()
         self._publish({"kind": "prompt", "agent": None, "text": text, "turn": self.turn})
         await self.adapter.send(text)
         return self.turn
@@ -148,6 +159,7 @@ class Session(Approvals):
         await self._settle_all("closed", BY_CLOSED)
         await self.adapter.stop()
         await self._reading
+        await asyncio.gather(*self._marks)
         await self.binder.release()
         self.background = ()
         for nonce in self._once.values():
@@ -179,6 +191,7 @@ class Session(Approvals):
             self._broken = True
             await self._settle_all("closed", BY_CLOSED)
             self.running = False
+            self._mark_turn()
             await adapter.stop()
 
     async def _item(self, item: Item) -> None:
@@ -209,4 +222,27 @@ class Session(Approvals):
             for call in list(self._once):
                 self._drop_once(call)
             self.binder.boundary("poll")
+            self._mark_turn()
         self._publish(event)
+
+    def _mark_turn(self) -> None:
+        binding, session_id = self.binder.state(), self.adapter.session_id
+        if binding is None or session_id is None:
+            return
+        args = (
+            TOKEN_HARNESS[self.adapter.harness],
+            session_id,
+            binding["draft"],
+            self.adapter.environment,
+            config.PROJECT_ROOT,
+            self._log_at,
+        )
+        task = asyncio.create_task(self._mark(args))
+        self._marks.add(task)
+        task.add_done_callback(self._marks.discard)
+
+    async def _mark(self, args: tuple) -> None:
+        try:
+            await self._run(tokens.mark_run, *args)
+        except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+            log.warning("marking the token log failed (%s)", type(exc).__name__)
