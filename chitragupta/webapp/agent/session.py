@@ -12,6 +12,7 @@ from chitragupta.core import config, tokens
 from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._approvals import BY_CLOSED, Approvals
+from chitragupta.webapp.agent._turn_checkpoints import TurnCheckpoints
 from chitragupta.webapp.agent._session_kit import Busy, Starting, Subscriber, Working
 from chitragupta.webapp.agent.adapter import Adapter, ApprovalRequest, Background, Item, Withdrawn
 from chitragupta.webapp.agent.draft_binding import Binder, Locks, Run, inline
@@ -54,6 +55,7 @@ class Session(Approvals):
         self._log_at = self._marked_to = 0
         self._marks: set[asyncio.Task] = set()
         self._last_mark: asyncio.Task | None = None
+        self._checkpoints = TurnCheckpoints(run)
 
     async def start(self, resume: str | None = None) -> None:
         self.resumed = resume is not None
@@ -95,6 +97,9 @@ class Session(Approvals):
             raise Busy
         # Inline, not on the core executor: a queued read must not let this turn's marks in first.
         self._log_at = tokens.log_size()
+        binding = self.binder.state()
+        if binding is not None:
+            await self._checkpoints.start(binding["draft"], *self._where())
         self.turn += 1
         self.buffer, self._text, self.running = [], "", True
         self._publish({"kind": "prompt", "agent": None, "text": text, "turn": self.turn})
@@ -116,6 +121,7 @@ class Session(Approvals):
             raise Working
         self._rolling = True
         try:
+            await self._checkpoints.settled()
             rolled = await self.binder.rollback()
         finally:
             self._rolling = False
@@ -161,6 +167,7 @@ class Session(Approvals):
         await self.adapter.stop()
         await self._reading
         await asyncio.gather(*self._marks)
+        await self._checkpoints.settled()
         await self.binder.release()
         self.background = ()
         for nonce in self._once.values():
@@ -226,8 +233,13 @@ class Session(Approvals):
             self._mark_turn()
         self._publish(event)
 
+    def _where(self) -> tuple[str, str | None]:
+        return TOKEN_HARNESS[self.adapter.harness], self.adapter.session_id
+
     def _mark_turn(self) -> None:
         binding, session_id = self.binder.state(), self.adapter.session_id
+        if binding is not None:
+            self._checkpoints.end(binding["draft"], *self._where())
         if binding is None or session_id is None:
             return
         args = (

@@ -13,8 +13,12 @@ LINES = (
 GRANTS = {("line", line) for line in LINES} | {("command", *line.split()) for line in LINES}
 
 
+VERSIONS = "dossiers/twin-basics/ch-staleness/versions"
+
+
 def _corpus(root):
-    return tree_state(root / "content"), tree_state(root / "papers")
+    content = tree_state(root / "content", exclude=(VERSIONS,), parent_of=(VERSIONS,))
+    return content, tree_state(root / "papers")
 
 
 @pytest.fixture

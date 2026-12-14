@@ -38,6 +38,8 @@ class Recorder:
         self.ends = list(ends)
 
     async def __call__(self, fn, *args):
+        if fn is not tokens.mark_run:
+            return None
         self.calls.append((fn, args))
         if self.gate is not None:
             await self.gate.wait()
