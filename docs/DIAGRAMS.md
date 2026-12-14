@@ -64,7 +64,7 @@ in the other documents; see [Editing these](#-editing-these) at the end.
 This is deliberately the least detailed diagram here. Two properties do
 all the work: phase 1 is the only entrance (citekeys come from your
 BibTeX export and nowhere else), and phase 4 is the only exit, with no arrow
-around it. This is the version in [the README](../README.md#-how-it-works).
+around it.
 
 The `FAIL` arrow loops back to **drafting**, not to you. A failing
 gate is normally invisible: the skill discards the unsupported claim,
