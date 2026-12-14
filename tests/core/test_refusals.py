@@ -73,6 +73,7 @@ CODES = {
     "chitragupta.core.draft.spec._read.SpecProblems": (1, 409),
     "chitragupta.core.draft.registry.RegistryProblems": (1, 409),
     "chitragupta.core.draft.draft_diff._command.DiffRefused": (1, 422),
+    "chitragupta.core.draft.carry.CarryRefused": (1, 422),
 }
 
 REASONS = {
@@ -114,6 +115,7 @@ REASONS = {
     "chitragupta.core.draft.render_output._errors.ConversionError": "refused",
     "chitragupta.core.draft.dossier._versions.VersionError": "refused",
     "chitragupta.core.draft.draft_diff._command.DiffRefused": "refused",
+    "chitragupta.core.draft.carry.CarryRefused": "refused",
     "chitragupta.core.draft.render.RenderRefused": "refused",
     "chitragupta.core.draft.tldr.TldrError": "refused",
     "chitragupta.core.draft.style_notes.StyleNotesError": "refused",
