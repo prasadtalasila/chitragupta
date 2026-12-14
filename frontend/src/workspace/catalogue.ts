@@ -1,5 +1,5 @@
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
-import { type Mark, STAGE_MARKS, STALE_MARK, TASK_MARKS } from "@/steps/marks";
+import { FILLED_MARK, type Mark, STAGE_MARKS, STALE_MARK, TASK_MARKS } from "@/steps/marks";
 
 export type Group = "prepare" | "draft" | "review" | "cost" | "backup" | "dossier";
 
@@ -121,11 +121,15 @@ export const CATALOGUE: readonly Step[] = [
   step("figure-conventions", "dossier", "Figure conventions", "runs", ["POST /api/draft/dossier/figure-conventions"]),
 ];
 
-const PREP_MARKS = ["scope", "outline", "evidence"];
+export type PrepMark = "done" | "filled" | "empty";
 
-// The prep marks whose stage the steps payload says is done.
-export function doneMarks(entry: StepsEntry | null): Set<string> {
-  return new Set(PREP_MARKS.filter((id) => entry?.stages.find((stage) => stage.id === id)?.state === "done"));
+export function prepMarks(entry: StepsEntry | null): Record<"scope" | "outline" | "evidence", PrepMark> {
+  const of = (id: string): PrepMark => {
+    const stage = entry?.stages.find((each) => each.id === id);
+    if (stage?.state === "done") return "done";
+    return stage?.filled ? "filled" : "empty";
+  };
+  return { scope: of("scope"), outline: of("outline"), evidence: of("evidence") };
 }
 
 export const RUN_LABELS: Readonly<Partial<Record<Run, string>>> = {
@@ -154,7 +158,7 @@ export function markOf(found: Step, entry: StepsEntry | null, staleRender = fals
     const [stageId, taskId] = id.split(".");
     const stage = entry?.stages.find((each) => each.id === stageId);
     if (!stage) continue;
-    if (!taskId) return STAGE_MARKS[stage.state];
+    if (!taskId) return stage.filled && stage.state !== "done" ? FILLED_MARK : STAGE_MARKS[stage.state];
     const task = stage.tasks.find((each) => each.id === taskId);
     if (task) return TASK_MARKS[task.state];
   }

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAgentStore } from "@/stores/agent";
-import { doneMarks } from "@/workspace/catalogue";
 import PrepStrip from "@/workspace/PrepStrip.vue";
 import { genreOf, handRequest, titleOnly, topicOf } from "@/workspace/prep";
 
@@ -11,7 +10,7 @@ import { calls, stepsAt } from "./steps-dom";
 import { withToken } from "./agent-server";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { binding } from "./draft-dom";
-import { DRAFT as SURVEY, stepsEntry } from "./steps-data";
+import { DRAFT as SURVEY } from "./steps-data";
 
 const DRAFT = "content/drafts/fresh/notes.md";
 const SCOPE = "# Scope\n\n- genre: survey\n- reader: students\n";
@@ -34,9 +33,9 @@ function serve(files: Files, text = "# Notes\n\n"): ReturnType<typeof vi.fn> {
   return fetcher;
 }
 
-async function strip(props: { marks?: string[]; titleOnly?: boolean; bound?: boolean } = {}) {
+async function strip(props: { marks?: Partial<Record<"scope" | "outline" | "evidence", "done" | "filled" | "empty">>; titleOnly?: boolean; bound?: boolean } = {}) {
   const selected = vi.fn();
-  const mounted = await mountWithApp(PrepStrip, { draft: DRAFT, titleOnly: props.titleOnly ?? true, bound: props.bound ?? false, marks: new Set(props.marks ?? []), onSelect: selected });
+  const mounted = await mountWithApp(PrepStrip, { draft: DRAFT, titleOnly: props.titleOnly ?? true, bound: props.bound ?? false, marks: { scope: "empty", outline: "empty", evidence: "empty", ...props.marks }, onSelect: selected });
   const agent = useAgentStore();
   agent.$patch({ session: { ...SESSION } });
   await settle();
@@ -62,7 +61,7 @@ describe("the prep strip", () => {
   });
 
   it("ticks the steps the marks say are done, and Basics always", async () => {
-    await strip({ marks: ["scope", "evidence"] });
+    await strip({ marks: { scope: "done", evidence: "done" } });
     const ticks = [...document.querySelectorAll("[data-prep-step]")].map((found) => [found.getAttribute("data-prep-step"), found.getAttribute("data-done")]);
     expect(ticks).toEqual([
       ["basics", "true"],
@@ -162,10 +161,6 @@ describe("the request", () => {
     expect(handRequest("d.md", "nothing", null)).toBeNull();
   });
 
-  it("takes the done marks from the stages", () => {
-    expect([...doneMarks(stepsEntry())].sort()).toEqual(["evidence", "scope"]);
-    expect(doneMarks(null).size).toBe(0);
-  });
 });
 
 describe("the prep strip on the draft page", () => {
