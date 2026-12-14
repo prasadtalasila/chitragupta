@@ -1,6 +1,6 @@
 # #1468: the token log's loose ends
 
-Status: **design, awaiting approval.** Written 2026-12-14, for
+Status: **approved design.** Written 2026-12-14, for
 [issue 1468](https://github.com/prasadtalasila/chitragupta/issues/1468).
 
 **Written for** whoever builds #1468. **It assumes** the issue text,
