@@ -2,12 +2,14 @@ import os
 
 import pytest
 
-from chitragupta.core.draft.carry import CarryRefused
+from chitragupta.core.draft.carry import Answers, CarryRefused
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.assets import confined
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.dossier._versions import list_versions
-from chitragupta.core.draft.carry.refs import checked, images, renamed_figure
+from chitragupta.core.draft.carry.markers import unique
+from chitragupta.core.draft.carry.refs import checked, images, renamed_figure, without_image
+from chitragupta.core.refusals import UsageRefused
 from tests.core.draft.carry.conftest import FIGURE
 
 TWO = "2. Keeping the twin true"
@@ -70,7 +72,14 @@ def test_a_figure_the_target_already_shows_is_dropped_with_its_caption(sample):
     assert "figures/sync-loop" not in plan.text
     assert "The synchronisation loop" not in plan.text
     assert plan.choices == [
-        {"choice": "figure already shown", "subject": "figures/sync-loop", "taken": "drop"}
+        {
+            "choice": "figure already shown",
+            "subject": "figures/sync-loop",
+            "taken": "drop",
+            "default": True,
+            "flag": "--on-duplicate-figure",
+            "others": ["keep"],
+        }
     ]
 
 
@@ -205,3 +214,82 @@ def test_a_path_outside_or_climbing_out_of_the_directory_is_refused(tmp_path):
     with pytest.raises(CarryRefused):
         confined(tmp_path.parent / "x", tmp_path)
     assert confined(tmp_path / "a" / "b", tmp_path) == tmp_path / "a" / "b"
+
+
+def _clashing(sample, elsewhere):
+    made = _figures(elsewhere)
+    made.mkdir()
+    (made / "sync-loop.tex").write_text("other\n", encoding="utf-8")
+    (made / "cell.png").write_bytes(b"other")
+
+
+def test_reuse_points_the_carried_text_at_the_target_files(sample, elsewhere):
+    _clashing(sample, elsewhere)
+    plan = plan_carry(
+        sample.survey, elsewhere, Request(section=TWO, answers=Answers(on_clash="reuse"))
+    )
+    assert [(f["action"], f["target"]) for f in plan.files] == [
+        ("reused", "figures/sync-loop"),
+        ("reused", "figures/cell.png"),
+    ]
+    assert not any(path.parent == _figures(elsewhere) for path in plan.writes)
+    assert [(c["taken"], c["default"]) for c in plan.choices] == [
+        ("reuse", False),
+        ("reuse", False),
+    ]
+
+
+def test_omit_leaves_the_figure_and_the_image_out(sample, elsewhere):
+    _clashing(sample, elsewhere)
+    plan = plan_carry(
+        sample.survey, elsewhere, Request(section=TWO, answers=Answers(on_clash="omit"))
+    )
+    assert [f["action"] for f in plan.files] == ["omitted", "omitted"]
+    assert "sync-loop" not in plan.text and "cell.png" not in plan.text
+    assert "\n\n\n" not in plan.text
+    assert any("left out" in w for w in plan.warnings)
+    assert "Figures and images" not in "".join(plan.appends.values())
+
+
+def test_an_omitted_figure_stays_in_a_moved_source(sample, elsewhere):
+    _clashing(sample, elsewhere)
+    answers = Answers(on_clash="omit")
+    plan = plan_carry(sample.survey, elsewhere, Request(section=TWO, move=True, answers=answers))
+    source = plan.writes[sample.survey].decode("utf-8")
+    assert FIGURE in source and "## 2. Keeping" not in source
+
+
+def test_an_omitted_image_inside_a_paragraph_keeps_the_paragraph():
+    text = "Before ![a](figures/cell.png) after.\n\n![b](figures/cell.png)\n\nEnd.\n"
+    assert without_image(text, "figures/cell.png") == "Before  after.\n\nEnd.\n"
+
+
+def test_keep_places_a_second_marker_for_a_figure_the_target_shows(sample):
+    chapter = sample.chapter.read_text(encoding="utf-8")
+    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8")
+    answers = Answers(on_duplicate_figure="keep")
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO, answers=answers))
+    assert plan.files[0]["action"] == "shared"
+    assert FIGURE in plan.text
+    assert plan.choices[0]["taken"] == "keep" and plan.choices[0]["others"] == ["drop"]
+
+
+def test_an_unknown_answer_is_bad_usage():
+    with pytest.raises(UsageRefused, match="--on-clash takes one of rename, reuse, omit"):
+        Answers(on_clash="overwrite")
+
+
+def test_a_table_or_equation_id_the_target_declares_takes_the_first_free_number():
+    target = "<!-- table: a -->\n<!-- table: a-2 -->\n<!-- equation: e -->\n"
+    text = (
+        ": Cap.\n<!-- table: a -->\n\nSee <!-- tableref: a --> and <!-- equationref: e -->.\n\n"
+        "<!-- equation: e -->\n<!-- figure: figures/a -->\n"
+    )
+    new, renames = unique(text, target)
+    assert "<!-- table: a-3 -->" in new and "<!-- tableref: a-3 -->" in new
+    assert "<!-- equation: e-2 -->" in new and "<!-- equationref: e-2 -->" in new
+    assert "<!-- figure: figures/a -->" in new
+    assert renames == [
+        "The carried table a is a-3: the target declares a already.",
+        "The carried equation e is e-2: the target declares e already.",
+    ]

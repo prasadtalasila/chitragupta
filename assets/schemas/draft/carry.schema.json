@@ -57,6 +57,30 @@
         "$ref": "#/$defs/CarriedFile"
       }
     },
+    "brought": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "math": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "outline": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "writes": {
       "type": "array",
       "items": {
@@ -137,6 +161,10 @@
     "citekeys",
     "reopened",
     "files",
+    "brought",
+    "glossary",
+    "math",
+    "outline",
     "writes",
     "choices",
     "warnings",
@@ -171,6 +199,7 @@
             "reused",
             "renamed",
             "dropped",
+            "omitted",
             "missing"
           ],
           "type": "string"
@@ -304,7 +333,7 @@
     "Choice": {
       "title": "Choice",
       "type": "object",
-      "description": "A choice the carry met, and the answer it took.",
+      "description": "A choice the carry met, the answer it took, and the flag that changes it.",
       "properties": {
         "choice": {
           "type": "string"
@@ -314,12 +343,27 @@
         },
         "taken": {
           "type": "string"
+        },
+        "default": {
+          "type": "boolean"
+        },
+        "flag": {
+          "type": "string"
+        },
+        "others": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
         "choice",
         "subject",
-        "taken"
+        "taken",
+        "default",
+        "flag",
+        "others"
       ],
       "additionalProperties": false
     },

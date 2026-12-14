@@ -1,13 +1,15 @@
 import hashlib
 import json
+import os
 
 import pytest
 
+from chitragupta.core.draft.carry import CarryRefused
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.dossier._versions import list_versions
 from chitragupta.core.refusals import Conflict
-from tests.core.draft.carry.conftest import REJECTED_ROW
+from tests.core.draft.carry.conftest import REJECTED_ROW, extend
 
 TWO = "2. Keeping the twin true"
 FOUR = "4. Integrating with everything else"
@@ -81,3 +83,25 @@ def test_anything_changed_since_the_plan_refuses_and_writes_nothing(sample):
         apply_carry(plan)
     assert sample.chapter.read_bytes() == before
     assert list_versions(sample.chapter) == []
+
+
+def test_the_record_names_the_glossary_terms_and_the_created_math_md(sample, elsewhere):
+    extend(sample)
+    applied = apply_carry(plan_carry(sample.survey, elsewhere, Request(section="5. Gaps")))
+    record = _record(elsewhere, sample, applied)
+    assert record["glossary"] == ["Read time (RT)"]
+    assert "content/dossiers/other-topic/notes/math.md" in {e["path"] for e in record["created"]}
+    assert (sample.dossier(elsewhere) / "math.md").read_text(encoding="utf-8").startswith("| ASCII")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_symlink_where_math_md_will_be_created_is_refused_at_apply(sample, elsewhere, tmp_path):
+    extend(sample)
+    plan = plan_carry(sample.survey, elsewhere, Request(section="5. Gaps"))
+    outside = tmp_path / "math.md"
+    (sample.dossier(elsewhere) / "math.md").symlink_to(outside)
+    before = elsewhere.read_bytes()
+    with pytest.raises(CarryRefused, match="symlink"):
+        apply_carry(plan)
+    assert not outside.exists()
+    assert elsewhere.read_bytes() == before

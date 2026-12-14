@@ -249,7 +249,8 @@ def test_the_plan_fingerprints_what_it_read_and_will_write(sample):
     plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO))
     assert "content/drafts/dt-overview/survey.md" in plan.expect
     assert "content/dossiers/dt-overview/survey/evidence.md" in plan.expect
-    assert all(len(held) == 64 for held in plan.expect.values())
+    assert plan.expect["content/dossiers/dt-overview/survey/math.md"] == ""
+    assert all(len(held) in (0, 64) for held in plan.expect.values())
 
 
 def test_a_target_block_with_the_same_claim_raises_no_warning(sample):

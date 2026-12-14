@@ -3,29 +3,41 @@ memory and gated there, with what it read fingerprinted so an apply can
 refuse when anything moved since."""
 
 import hashlib
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Literal, TypedDict
 
 from chitragupta.core import config
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.carry import CarryRefused, Choice, assets, dossier_edits, refs
-from chitragupta.core.draft.carry.assets import CarriedFile
-from chitragupta.core.draft.carry.dossier_edits import CarriedKey, Reopened
-from chitragupta.core.draft.carry.selection import (
-    Selected,
-    inserted,
-    insertion,
-    lines_of,
-    removed,
-    select,
+from chitragupta.core.draft.carry import (
+    Answers,
+    CarryRefused,
+    Choice,
+    assets,
+    closure,
+    dossier_edits,
+    glossary,
+    markers,
+    math_edits,
+    math_rows,
+    outline,
+    refs,
+    report,
 )
-from chitragupta.core.draft.dossier import EVIDENCE_MD, REVISIONS_MD, dossier_dir, draft_relpath
+from chitragupta.core.draft.carry.assets import CarriedFile
+from chitragupta.core.draft.carry.dossier_edits import CarriedKey, Reopened, unlinked
+from chitragupta.core.draft.carry.markers import Ref
+from chitragupta.core.draft.carry.selection import Selected, inserted, insertion, lines_of, select
+from chitragupta.core.draft.dossier import (
+    EVIDENCE_MD,
+    OUTLINE_MD,
+    SCOPE_MD,
+    dossier_dir,
+    draft_relpath,
+)
 from chitragupta.core.draft.spec import SPEC_MD
-from chitragupta.core.draft.style_language import language_of
 from chitragupta.core.refusals import NotFound
-
-PROVENANCE_JSON = "provenance.json"
 
 
 class CarrySelection(TypedDict):
@@ -49,6 +61,7 @@ class Request:
     after: str | None = None
     before: str | None = None
     move: bool = False
+    answers: Answers = field(default_factory=Answers)
 
 
 @dataclass
@@ -66,6 +79,10 @@ class CarryPlan:
     keys: list[CarriedKey] = field(default_factory=list)
     reopened: list[Reopened] = field(default_factory=list)
     files: list[CarriedFile] = field(default_factory=list)
+    brought: list[Ref] = field(default_factory=list)
+    glossary: list[str] = field(default_factory=list)
+    math: list[str] = field(default_factory=list)
+    outline: list[str] = field(default_factory=list)
     choices: list[Choice] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     checklist: list[str] = field(default_factory=list)
@@ -122,90 +139,68 @@ def _gated(texts: list[tuple[Path, str]]) -> int:
     return total
 
 
-def _unlinked(path: Path) -> Path:
-    if path.is_symlink():
-        raise CarryRefused(
-            f"{path} is a symlink, which a snapshot cannot hold; nothing was written."
-        )
-    return path
-
-
 def _write(plan: CarryPlan, path: Path, text: str | bytes) -> None:
-    _unlinked(path)
+    unlinked(path)
     plan.writes[path] = text if isinstance(text, bytes) else text.encode("utf-8")
     if not path.exists():
         plan.created.add(path)
 
 
-def _draft_side(
-    plan: CarryPlan, draft: Path, old: str, new: str, edits: dossier_edits.Edits
-) -> None:
-    for path, text in edits.files.items():
+def _draft_side(plan: CarryPlan, draft: Path, texts: tuple[str, str], files: dict) -> None:
+    for path, text in files.items():
         _write(plan, path, text)
-    path, sections = dossier_edits.sections_file(draft, old, new, plan.warnings)
+    path, sections = dossier_edits.sections_file(draft, texts[0], texts[1], plan.warnings)
     _write(plan, path, sections)
-    _write(plan, draft, new)
-
-
-def _summary(plan: CarryPlan) -> list[str]:
-    keys = ", ".join(f"`{key['citekey']}`" for key in plan.keys) or "none"
-    lines = [f"Citekeys: {keys}."]
-    figures = [f["target"] for f in plan.files if f["action"] != "dropped"]
-    if figures:
-        lines.append(f"Figures and images: {', '.join(figures)}.")
-    for paper in plan.reopened:
-        still = (
-            f" Still rejected in an edited row: {', '.join(paper['still_rejected'])}."
-            if paper["still_rejected"]
-            else ""
-        )
-        reasons = "; ".join(paper["reasons"])
-        lines.append(f"Reopened `{paper['citekey']}`, rejected earlier because: {reasons}.{still}")
-    lines.append(
-        "retrieval.md is not carried: re-grounding works from the carried evidence blocks only."
-    )
-    return lines
-
-
-def _logged(plan: CarryPlan, pruned: list[str]) -> None:
-    what = f"{plan.selection['kind']} {plan.selection['value']!r}"
-    kind = "move" if plan.move else "copy"
-    plan.appends[_unlinked(dossier_dir(plan.target) / REVISIONS_MD)] = dossier_edits.entry(
-        f"carried in ({kind}) from {draft_relpath(plan.source)}: {what}", _summary(plan)
-    )
-    if plan.move:
-        gone = ", ".join(f"`{key}`" for key in pruned) or "none"
-        plan.appends[_unlinked(dossier_dir(plan.source) / REVISIONS_MD)] = dossier_edits.entry(
-            f"carried out (move) to {draft_relpath(plan.target)}: {what}",
-            [f"Evidence blocks pruned: {gone}."],
-        )
-
-
-def _notes(plan: CarryPlan, chunk: str, new_source: str) -> None:
-    if language_of(plan.source) != language_of(plan.target):
-        plan.warnings.append("The two drafts declare different languages; nothing is converted.")
-    if plan.selection["snapped"]:
-        plan.warnings.append("The range began or ended inside a block; whole blocks are carried.")
-    for found in refs.left_behind(chunk):
-        plan.checklist.append(
-            f"{found} is carried without its definition, which stays in the source."
-        )
-    if (dossier_dir(plan.target) / PROVENANCE_JSON).is_file():
-        plan.checklist.append("The target's provenance.json is out of date: regenerate it.")
-    if plan.move:
-        for ref in sorted(set(refs.figure_markers(chunk)) - set(refs.figure_markers(new_source))):
-            plan.checklist.append(f"{ref} is no longer used by the source; its files are kept.")
+    _write(plan, draft, texts[1])
 
 
 def _fingerprinted(plan: CarryPlan, read: list[Path]) -> None:
-    seen = [plan.source, plan.target, dossier_dir(plan.source) / EVIDENCE_MD, *read]
+    folders = [dossier_dir(plan.source), dossier_dir(plan.target)]
+    named = [EVIDENCE_MD, SCOPE_MD, OUTLINE_MD, math_rows.MAPPING_FILENAME]
+    seen = [plan.source, plan.target, *(f / name for f in folders for name in named), *read]
     for path in [*seen, *plan.writes, *plan.appends]:
         plan.expect[draft_relpath(path)] = digest(path)
 
 
-def _started(
-    source: Path, target: Path, request: Request, chosen: Selected, at: int, found: assets.Assets
-) -> CarryPlan:
+def _target_files(plan: CarryPlan, old_target: str) -> dict[Path, str]:
+    drafts = (plan.source, plan.target)
+    edits = dossier_edits.target_edits(refs.citekeys(plan.target, plan.text), *drafts)
+    plan.keys, plan.reopened = edits.keys, edits.reopened
+    maths = math_edits.target_edit(plan.text, drafts, old_target)
+    terms = glossary.target_edit(plan.text, drafts, maths.links)
+    outlined = outline.target_edit(plan.text, *drafts)
+    plan.math, plan.glossary, plan.outline = maths.rows, terms.terms, outlined.entries
+    plan.warnings += edits.warnings + maths.warnings + terms.warnings + outlined.warnings
+    plan.checklist += maths.checklist + terms.checklist
+    return {**edits.files, **terms.files, **maths.files, **outlined.files}
+
+
+def _source_files(plan: CarryPlan, new_source: str) -> tuple[dict[Path, str], list[str], list[str]]:
+    keys = [key["citekey"] for key in plan.keys]
+    moved = dossier_edits.source_edits(keys, plan.source, new_source)
+    maths = math_edits.source_edit(plan.text, plan.source, new_source)
+    outlined = outline.source_edit(plan.text, plan.source, new_source)
+    used = glossary.used_terms(plan.source, plan.text, [])
+    plan.warnings += moved.warnings
+    plan.checklist += glossary.left_in_source(plan.source, used, new_source)
+    return {**moved.files, **maths.files, **outlined.files}, moved.pruned, maths.rows
+
+
+def _dossiers(plan: CarryPlan, old: tuple[str, str], new: tuple[str, str]) -> None:
+    (old_source, old_target), (new_source, new_target) = old, new
+    files = _target_files(plan, old_target)
+    gated = [(plan.target, new_target)] + ([(plan.source, new_source)] if plan.move else [])
+    plan.citations = _gated(gated)
+    _draft_side(plan, plan.target, (old_target, new_target), files)
+    pruned: list[str] = []
+    math_gone: list[str] = []
+    if plan.move:
+        files, pruned, math_gone = _source_files(plan, new_source)
+        _draft_side(plan, plan.source, (old_source, new_source), files)
+    report.logged(plan, pruned, math_gone)
+
+
+def _started(source: Path, target: Path, request: Request, chosen: Selected, at: int) -> CarryPlan:
     value = request.blocks if request.section is None else request.section
     selection = CarrySelection(
         kind="blocks" if request.section is None else "section",
@@ -214,39 +209,38 @@ def _started(
         end=chosen.span.end,
         snapped=chosen.snapped,
     )
-    return CarryPlan(
-        source,
-        target,
-        request.move,
-        selection,
-        _where(request, at + 1),
-        found.text,
-        files=found.carried,
-        choices=found.choices,
-        warnings=found.warnings,
+    return CarryPlan(source, target, request.move, selection, _where(request, at + 1), "")
+
+
+def _composed(
+    plan: CarryPlan, old: tuple[str, str], chosen: Selected, answers: Answers
+) -> tuple[assets.Assets, Callable[[str], bool]]:
+    """The carried text: the selection, the blocks it cites brought along,
+    math conflicts skipped if asked, files placed, table and equation ids
+    made unique in the target; and what a move may not take with it."""
+    carried = closure.carried(old[0], chosen, answers)
+    text, math_choices, skipped = math_rows.skipped(
+        carried.text, (plan.source, plan.target), answers
     )
-
-
-def _dossiers(
-    plan: CarryPlan, found: assets.Assets, old: tuple[str, str], new: tuple[str, str]
-) -> None:
-    (old_source, old_target), (new_source, new_target) = old, new
-    keys = refs.citekeys(plan.target, found.text)
-    edits = dossier_edits.target_edits(keys, plan.source, plan.target)
-    plan.keys, plan.reopened = edits.keys, edits.reopened
-    plan.warnings += edits.warnings
-    gated = [(plan.target, new_target)] + ([(plan.source, new_source)] if plan.move else [])
-    plan.citations = _gated(gated)
+    found = assets.plan_assets(text, plan.source, plan.target, old[1], answers)
+    plan.text, renames = markers.unique(found.text, old[1])
     for path, raw in found.files.items():
         _write(plan, path, raw)
-    _draft_side(plan, plan.target, old_target, new_target, edits)
-    pruned: list[str] = []
-    if plan.move:
-        moved = dossier_edits.source_edits(keys, plan.source, new_source)
-        plan.warnings += moved.warnings
-        pruned = moved.pruned
-        _draft_side(plan, plan.source, old_source, new_source, moved)
-    _logged(plan, pruned)
+    plan.files, plan.brought = found.carried, carried.brought
+    plan.choices = carried.choices + math_choices + found.choices
+    plan.warnings = carried.warnings + found.warnings + renames
+    plan.checklist = list(carried.checklist)
+    omitted = {
+        ("figure", PurePosixPath(f["ref"]).name) for f in plan.files if f["action"] == "omitted"
+    }
+    table = math_rows.of(plan.source)
+
+    def held(block: str) -> bool:
+        return bool(omitted & set(markers.declared(block))) or bool(
+            skipped & set(math_rows.used(block, table))
+        )
+
+    return found, held
 
 
 def plan_carry(source: Path, target: Path, request: Request) -> CarryPlan:
@@ -255,11 +249,14 @@ def plan_carry(source: Path, target: Path, request: Request) -> CarryPlan:
         raise CarryRefused("The source and the target are the same draft.")
     chosen = select(old_source, source.name, request.section, request.blocks)
     at = insertion(old_target, target.name, request.after, request.before)
-    found = assets.plan_assets("".join(chosen.chunk), source, target, old_target)
-    plan = _started(source, target, request, chosen, at, found)
-    new_target = "".join(inserted(lines_of(old_target), at, lines_of(found.text)))
-    new_source = "".join(removed(lines_of(old_source), chosen.span)) if plan.move else old_source
-    _dossiers(plan, found, (old_source, old_target), (new_source, new_target))
-    _notes(plan, found.text, new_source)
+    plan = _started(source, target, request, chosen, at)
+    found, held = _composed(plan, (old_source, old_target), chosen, request.answers)
+    new_target = "".join(inserted(lines_of(old_target), at, lines_of(plan.text)))
+    new_source = old_source
+    if plan.move:
+        answer = request.answers.on_left_ref
+        new_source = closure.source_after_move(old_source, chosen.span, answer, plan.choices, held)
+    _dossiers(plan, (old_source, old_target), (new_source, new_target))
+    report.notes(plan, plan.text, new_source)
     _fingerprinted(plan, found.read)
     return plan

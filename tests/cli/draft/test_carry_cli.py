@@ -7,7 +7,7 @@ from chitragupta.core.draft.carry.command import build_carry
 from chitragupta.core.draft.dossier._versions import list_versions
 from chitragupta.core.refusals import UsageRefused
 from tests.cli._same_dict import assert_same_dict
-from tests.core.draft.carry.conftest import elsewhere, sample  # noqa: F401
+from tests.core.draft.carry.conftest import FIGURE, elsewhere, extend, sample  # noqa: F401
 from tests.core.draft.conftest import project  # noqa: F401
 
 FOUR = "4. Integrating with everything else"
@@ -73,3 +73,45 @@ def test_end_with_a_heading_is_bad_usage(sample):
         carry_cli.main(
             [str(sample.survey), str(sample.chapter), "--section", FOUR, "--end", "--before", "x"]
         )
+
+
+def test_the_dry_run_lists_each_default_with_the_flag_that_changes_it(sample, capsys):
+    extend(sample)
+    scope = sample.dossier(sample.chapter) / "scope.md"
+    held = scope.read_text(encoding="utf-8")
+    scope.write_text(held.replace("- **Staleness** -- the age of a reading at", "at"), "utf-8")
+    argv = [str(sample.survey), str(sample.chapter), "--section", "2. Keeping the twin true"]
+    assert carry_cli.main([*argv, "--on-duplicate-figure", "keep"]) == 0
+    out = capsys.readouterr().out
+    assert (
+        "Choices:\n  cited outside the selection table strategies: bring "
+        "(the default; --on-ref cut|leave changes it)\n"
+    ) in out
+    assert "Brought along (cited from outside the selection):\n  table strategies\n" in out
+    assert "Glossary terms:\n  Staleness\n" in out
+    assert "math.md rows:\n  `s = t_r - t_w`\n" in out
+    chapter = sample.chapter.read_text(encoding="utf-8")
+    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8")
+    assert carry_cli.main([*argv, "--on-duplicate-figure", "keep", "--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert document["command"].endswith("--on-duplicate-figure keep --json")
+    assert "figure already shown figures/sync-loop: keep (--on-duplicate-figure keep)" in (
+        carry_cli.render_text(document)
+    )
+
+
+def test_an_outline_entry_is_listed(sample, capsys):
+    outline = "## 4. Integrating with everything else\n\nbrief: integration\n"
+    (sample.dossier(sample.survey) / "outline.md").write_text(outline, encoding="utf-8")
+    (sample.dossier(sample.chapter) / "outline.md").write_text("", encoding="utf-8")
+    assert carry_cli.main([str(sample.survey), str(sample.chapter), "--section", FOUR]) == 0
+    assert "Outline entries:\n  4. Integrating with everything else\n" in capsys.readouterr().out
+
+
+def test_a_bad_answer_is_bad_usage(sample):
+    with pytest.raises(SystemExit):
+        carry_cli.main(
+            [str(sample.survey), str(sample.chapter), "--section", FOUR, "--on-ref", "x"]
+        )
+    with pytest.raises(UsageRefused, match="--on-ref takes one of"):
+        build_carry(str(sample.survey), str(sample.chapter), FOUR, on_ref="x")

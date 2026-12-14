@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import results
-from chitragupta.core.draft.carry import Choice
+from chitragupta.core.draft.carry import Answers, Choice, markers
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.assets import CarriedFile
 from chitragupta.core.draft.carry.dossier_edits import CarriedKey, Reopened
@@ -33,6 +33,11 @@ INVOCATION = Invocation(
     Flag("end", "--end"),
     Flag("move", "--move"),
     Flag("apply", "--apply"),
+    Option("on_clash", "--on-clash", default="rename"),
+    Option("on_ref", "--on-ref", default="bring"),
+    Option("on_left_ref", "--on-left-ref", default="keep"),
+    Option("on_duplicate_figure", "--on-duplicate-figure", default="drop"),
+    Option("on_math_conflict", "--on-math-conflict", default="target"),
 )
 
 
@@ -52,6 +57,10 @@ class CarryPayload(Envelope, results.Noted):
     citekeys: list[CarriedKey]
     reopened: list[Reopened]
     files: list[CarriedFile]
+    brought: list[str]
+    glossary: list[str]
+    math: list[str]
+    outline: list[str]
     writes: list[CarryWrite]
     choices: list[Choice]
     warnings: list[str]
@@ -85,10 +94,17 @@ def build_carry(
     end: bool = False,
     move: bool = False,
     apply: bool = False,
+    on_clash: str = "rename",
+    on_ref: str = "bring",
+    on_left_ref: str = "keep",
+    on_duplicate_figure: str = "drop",
+    on_math_conflict: str = "target",
 ) -> CarryPayload:
     if end and (after is not None or before is not None):
         raise UsageRefused("Give at most one of --after, --before and --end.")
-    plan = plan_carry(Path(source), Path(target), Request(section, blocks, after, before, move))
+    answers = Answers(on_clash, on_ref, on_left_ref, on_duplicate_figure, on_math_conflict)
+    request = Request(section, blocks, after, before, move, answers)
+    plan = plan_carry(Path(source), Path(target), request)
     applied = apply_carry(plan) if apply else None
     return CarryPayload(  # type: ignore[typeddict-item]
         source=draft_relpath(plan.source),
@@ -101,6 +117,10 @@ def build_carry(
         citekeys=plan.keys,
         reopened=plan.reopened,
         files=plan.files,
+        brought=[markers.named(ref) for ref in plan.brought],
+        glossary=plan.glossary,
+        math=plan.math,
+        outline=plan.outline,
         writes=_writes(plan),
         choices=plan.choices,
         warnings=plan.warnings,

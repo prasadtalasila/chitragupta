@@ -53,3 +53,56 @@ def elsewhere(sample):
     shutil.copyfile(sample.chapter, draft)
     shutil.copytree(sample.dossier(sample.chapter), sample.dossier(draft))
     return draft
+
+
+CITES_TABLE = "The strategies are compared in <!-- tableref: strategies -->.\n"
+TABLE = (
+    "| Strategy | Volume |\n"
+    "| --- | --- |\n"
+    "| event-driven | low |\n"
+    "\n"
+    ": Strategies, judged by <!-- equationref: staleness -->.\n"
+    "<!-- table: strategies -->\n"
+)
+EQUATION = "<!-- equation: staleness -->\n<!-- math -->\n```\ns = t_r - t_w\n```\n"
+USES_SPANS = "Here `t_r` is the read time, `404` is code, and the Read time (RT) matters.\n"
+MATH_MD = (
+    "# Mathematics\n"
+    "\n"
+    "| ASCII in the draft | LaTeX |\n"
+    "| --- | --- |\n"
+    "| `s = t_r - t_w` | `s = t_r - t_w` |\n"
+    "| `t_r` | `t_r` |\n"
+    "| `t_w` | `t_w` |\n"
+    "\n"
+    "## Not mathematics\n"
+    "\n"
+    "| Code in the draft |\n"
+    "| --- |\n"
+    "| `404` |\n"
+    "\n"
+    "## Symbols\n"
+    "\n"
+    "| Symbol | Meaning |\n"
+    "| --- | --- |\n"
+    "| `t_r` | **Read time (RT)** |\n"
+    "| `t_w` | **Staleness**, its write time |\n"
+)
+READ_TIME = "- **Read time (RT)** -- the moment a reading is used,\n  by whoever reads it.\n"
+
+
+def _put(text, anchor, block):
+    return text.replace(anchor, block + "\n" + anchor)
+
+
+def extend(sample):
+    text = sample.survey.read_text(encoding="utf-8")
+    text = _put(text, "Trust is behavioural", CITES_TABLE)
+    text = _put(text, "## 4. Integrating", TABLE)
+    text = _put(text, "## 6. Conclusion", EQUATION + "\n" + USES_SPANS)
+    sample.survey.write_text(text, encoding="utf-8")
+    dossier = sample.dossier(sample.survey)
+    (dossier / "math.md").write_text(MATH_MD, encoding="utf-8")
+    with (dossier / "scope.md").open("a", encoding="utf-8") as handle:
+        handle.write(READ_TIME)
+    return text

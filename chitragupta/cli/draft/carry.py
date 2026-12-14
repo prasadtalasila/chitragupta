@@ -5,6 +5,7 @@ import argparse
 from collections.abc import Iterator
 
 from chitragupta.cli.help_format import ClickParser
+from chitragupta.core.draft.carry import ANSWERS, Choice
 from chitragupta.core.draft.carry.command import CarryPayload, build_carry
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import Refusal
@@ -12,6 +13,13 @@ from chitragupta.core.refusals import Refusal
 BUILD = build_carry  # pylint: disable=invalid-name
 REFUSALS = {Refusal: ("[error] ", "stderr")}
 
+_CHOICES = {
+    "on_clash": "A figure or image file the target holds with other bytes",
+    "on_ref": "A figure, table or equation the selection cites from outside it",
+    "on_left_ref": "On a move, a selected block text staying in the source cites",
+    "on_duplicate_figure": "A figure the target already shows",
+    "on_math_conflict": "A math.md span the target maps differently",
+}
 _EVIDENCE = {"copied": "evidence copied", "target's": "target's evidence", "none": "no evidence"}
 
 
@@ -34,6 +42,14 @@ def build_parser() -> argparse.ArgumentParser:
     place.add_argument("--end", action="store_true", help="At the end of the target (default)")
     parser.add_argument("--move", action="store_true", help="Also remove it from the source")
     parser.add_argument("--apply", action="store_true", help="Actually carry; snapshots first")
+    for name, help_text in _CHOICES.items():
+        answers = ANSWERS[name]
+        parser.add_argument(
+            "--" + name.replace("_", "-"),
+            choices=answers,
+            default=answers[0],
+            help=f"{help_text} (default: {answers[0]})",
+        )
     parser.add_argument("--json", action="store_true", help="Machine-readable output")
     return parser
 
@@ -49,6 +65,14 @@ def _listed(title: str, items: list[str]) -> Iterator[str]:
     if items:
         yield f"{title}:\n"
         yield from (f"  {item}\n" for item in items)
+
+
+def _choice(choice: Choice) -> str:
+    said = f"{choice['choice']} {choice['subject']}: {choice['taken']}"
+    others = "|".join(choice["others"])
+    if choice["default"]:
+        return f"{said} (the default; {choice['flag']} {others} changes it)"
+    return f"{said} ({choice['flag']} {choice['taken']})"
 
 
 def _lines(payload: CarryPayload) -> Iterator[str]:
@@ -69,8 +93,11 @@ def _lines(payload: CarryPayload) -> Iterator[str]:
         "Figures and images", [f"{f['ref']}: {f['action']} as {f['target']}" for f in files]
     )
     yield from _listed("Writes", [f"{w['action']} {w['path']}" for w in payload["writes"]])
-    taken = [f"{c['choice']} {c['subject']}: {c['taken']}" for c in payload["choices"]]
-    yield from _listed("Defaults taken", taken)
+    yield from _listed("Brought along (cited from outside the selection)", payload["brought"])
+    yield from _listed("Glossary terms", payload["glossary"])
+    yield from _listed("math.md rows", [f"`{row}`" for row in payload["math"]])
+    yield from _listed("Outline entries", payload["outline"])
+    yield from _listed("Choices", [_choice(c) for c in payload["choices"]])
     yield from _listed("Warnings", payload["warnings"])
     yield from _listed("Left for you", payload["left_for_you"])
     yield f"Gate: passes ({payload['citations']} citations checked)\n"
@@ -104,6 +131,11 @@ def main(argv: list[str] | None = None) -> int:
             end=args.end,
             move=args.move,
             apply=args.apply,
+            on_clash=args.on_clash,
+            on_ref=args.on_ref,
+            on_left_ref=args.on_left_ref,
+            on_duplicate_figure=args.on_duplicate_figure,
+            on_math_conflict=args.on_math_conflict,
         ),
         render_text,
         as_json=args.json,

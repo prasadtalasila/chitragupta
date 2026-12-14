@@ -205,7 +205,8 @@ DISPLAY: dict[str, frozenset[str]] = {
         "corpus ledger": "list_all status citekey collection collections find field author sort"
         " desc grouped limit",
         "corpus topics": "topic",
-        "draft carry": "section blocks after before end",
+        "draft carry": "section blocks after before end on_clash on_ref on_left_ref"
+        " on_duplicate_figure on_math_conflict",
         "draft diff": "against",
         "draft dossier brief": "section check",
         "draft dossier check-evidence": "score",

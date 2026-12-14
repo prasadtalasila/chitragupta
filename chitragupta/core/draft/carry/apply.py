@@ -71,7 +71,7 @@ def _record(plan: CarryPlan, carry: str, snapshots: list[str]) -> dict:
         "removed_rejected_rows": [row for paper in plan.reopened for row in paper["rows"]],
         "choices": plan.choices,
         "citekeys": [key["citekey"] for key in plan.keys],
-        "glossary": [],
+        "glossary": plan.glossary,
         "figures": [found["target"] for found in plan.files if found["action"] != "dropped"],
     }
 

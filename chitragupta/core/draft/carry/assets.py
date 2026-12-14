@@ -11,14 +11,14 @@ from pathlib import Path, PurePosixPath
 from typing import Literal, TypedDict
 
 from chitragupta.core import config
-from chitragupta.core.draft.carry import CarryRefused, Choice, refs
+from chitragupta.core.draft.carry import Answers, CarryRefused, Choice, chose, refs
 from chitragupta.core.draft.carry.selection import Span, lines_of, removed
 from chitragupta.core.draft.render_output._figures import _FIGURE_MARKER_MD_RE
 
 _FIGURE_FORMS = (".tex", ".txt")
 _NOT_A_CAPTION = ("<!--", "%", "#")
 
-Action = Literal["shared", "copied", "reused", "renamed", "dropped", "missing"]
+Action = Literal["shared", "copied", "reused", "renamed", "dropped", "omitted", "missing"]
 
 
 class CarriedFile(TypedDict):
@@ -31,6 +31,7 @@ class CarriedFile(TypedDict):
 @dataclass
 class Assets:
     text: str
+    answers: Answers = field(default_factory=Answers)
     files: dict[Path, bytes] = field(default_factory=dict)
     carried: list[CarriedFile] = field(default_factory=list)
     choices: list[Choice] = field(default_factory=list)
@@ -102,12 +103,15 @@ def _placed(
     kind: str, base: PurePosixPath, wanted: dict[str, bytes], target_dir: Path, state: Assets
 ) -> tuple[str, Action]:
     name, reused = _free(target_dir, base, wanted, state.files)
+    if name != base:
+        taken = state.answers.on_clash
+        state.choices.append(chose("on_clash", f"{kind} clash", str(base), taken))
+        if taken != "rename":
+            return base.as_posix(), "reused" if taken == "reuse" else "omitted"
     if not reused:
         for suffix in wanted:
             confined(target_dir / f"{name}{suffix}", target_dir)
         state.files.update({target_dir / f"{name}{suffix}": raw for suffix, raw in wanted.items()})
-    if name != base:
-        state.choices.append(Choice(choice=f"{kind} clash", subject=str(base), taken="rename"))
     return name.as_posix(), "reused" if reused else "copied" if name == base else "renamed"
 
 
@@ -127,6 +131,12 @@ def _dropped(text: str, ref: str) -> str:
     return "".join(removed(lines, Span(at + 1, end)))
 
 
+def _duplicate(state: Assets, final: str) -> str:
+    taken = state.answers.on_duplicate_figure
+    state.choices.append(chose("on_duplicate_figure", "figure already shown", final, taken))
+    return taken
+
+
 def _figure(ref: str, dirs: tuple[Path, Path], shown: list[str], state: Assets) -> None:
     source_dir, target_dir = dirs
     refs.checked(ref, "figure")
@@ -140,9 +150,11 @@ def _figure(ref: str, dirs: tuple[Path, Path], shown: list[str], state: Assets) 
         else:
             base = PurePosixPath("figures", PurePosixPath(ref).name)
             final, action = _placed("figure", base, wanted, target_dir, state)
-    if final in shown:
+    if action == "omitted":
         state.text = _dropped(state.text, ref)
-        state.choices.append(Choice(choice="figure already shown", subject=final, taken="drop"))
+        state.warnings.append(f"Figure {ref} is left out; a reference to it prints unresolved.")
+    elif final in shown and _duplicate(state, final) == "drop":
+        state.text = _dropped(state.text, ref)
         action = "dropped"
     elif final != ref:
         state.text = refs.renamed_figure(state.text, ref, final)
@@ -162,7 +174,9 @@ def _image(spelled: str, dirs: tuple[Path, Path], state: Assets) -> None:
             state.warnings.append(f"Image {spelled} is not a file beside the source.")
         else:
             name, action = _placed("image", stem, wanted, target_dir, state)
-            if action == "renamed":
+            if action == "omitted":
+                state.text = refs.without_image(state.text, spelled)
+            elif action == "renamed":
                 spelled_path = PurePosixPath(spelled)
                 number = PurePosixPath(name).name[len(stem.name) :]
                 final = str(spelled_path.with_stem(spelled_path.stem + number))
@@ -170,8 +184,10 @@ def _image(spelled: str, dirs: tuple[Path, Path], state: Assets) -> None:
     state.carried.append(CarriedFile(kind="image", ref=spelled, action=action, target=final))
 
 
-def plan_assets(text: str, source: Path, target: Path, target_text: str) -> Assets:
-    state = Assets(text=text)
+def plan_assets(
+    text: str, source: Path, target: Path, target_text: str, answers: Answers
+) -> Assets:
+    state = Assets(text=text, answers=answers)
     dirs = (source.parent, target.parent)
     shown = refs.figure_markers(target_text)
     for ref in refs.figure_markers(text):

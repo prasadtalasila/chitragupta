@@ -9,6 +9,7 @@ from urllib.parse import unquote
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.carry import CarryRefused
+from chitragupta.core.draft.carry.selection import Span, lines_of, removed
 from chitragupta.core.draft.render_output._assets import _MD_IMAGE_RE, _URI_SCHEME_RE
 from chitragupta.core.draft.render_output._figure_captions import _FIGUREREF_RE
 from chitragupta.core.draft.render_output._figures import _FIGURE_MARKER_MD_RE
@@ -75,3 +76,20 @@ def renamed_figure(text: str, old: str, new: str) -> str:
 def renamed_image(text: str, old: str, new: str) -> str:
     text = _swap(_MD_IMAGE_RE, "bare", old, new)(text)
     return _swap(_MD_IMAGE_RE, "angled", old, new)(text)
+
+
+def without_image(text: str, spelled: str) -> str:
+    """`text` without the image `spelled`, and without a line it leaves empty."""
+
+    def drop(match: re.Match[str]) -> str:
+        return "" if (match.group("angled") or match.group("bare")) == spelled else match.group(0)
+
+    lines = lines_of(text)
+    emptied = []
+    for index, line in enumerate(lines):
+        lines[index] = _MD_IMAGE_RE.sub(drop, line)
+        if line.strip() and not lines[index].strip():
+            emptied.append(index)
+    for index in reversed(emptied):
+        lines = removed(lines, Span(index + 1, index + 1))
+    return "".join(lines)

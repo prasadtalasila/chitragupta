@@ -54,6 +54,14 @@ class Edits:
     warnings: list[str] = field(default_factory=list)
 
 
+def unlinked(path: Path) -> Path:
+    if path.is_symlink():
+        raise CarryRefused(
+            f"{path} is a symlink, which a snapshot cannot hold; nothing was written."
+        )
+    return path
+
+
 def read(path: Path) -> str:
     return path.read_bytes().decode("utf-8") if path.is_file() else ""
 
