@@ -171,9 +171,7 @@ def entries(rows, names: dict[str, str]) -> list[CollectionEntry]:
             "slug": path,
             "display": display,
             "papers": sum(matches(paths, path) for paths in by_citekey),
-            "parsed": sum(
-                matches(paths, path) and done for paths, done in zip(by_citekey, parsed)
-            ),
+            "parsed": sum(matches(paths, path) and done for paths, done in zip(by_citekey, parsed)),
         }
         for path, display in shown.items()
     ]

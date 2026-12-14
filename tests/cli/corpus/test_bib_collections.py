@@ -69,7 +69,13 @@ class TestTheLedgerCLI:
         rows = [line.split() for line in capsys.readouterr().out.splitlines()]
         assert ["digital-twins", "digital-twins", "1", "(0", "parsed)"] in rows
         assert [
-            "digital-twins.modelling", "digital-twins", "/", "modelling", "1", "(0", "parsed)"
+            "digital-twins.modelling",
+            "digital-twins",
+            "/",
+            "modelling",
+            "1",
+            "(0",
+            "parsed)",
         ] in rows
         assert ["reading-list", "reading-list", "1", "(0", "parsed)"] in rows
         assert ["3", "collection(s)."] in rows
@@ -118,4 +124,13 @@ class TestTheLedgerCLI:
             con.close()
         assert ledger_cli.main(["--collections"]) == 0
         rows = [line.split() for line in capsys.readouterr().out.splitlines()]
-        assert ["digital-twins.modelling", "Digital", "Twins", "/", "Modelling", "1", "(0", "parsed)"] in rows
+        assert [
+            "digital-twins.modelling",
+            "Digital",
+            "Twins",
+            "/",
+            "Modelling",
+            "1",
+            "(0",
+            "parsed)",
+        ] in rows
