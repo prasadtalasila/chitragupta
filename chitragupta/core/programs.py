@@ -16,8 +16,9 @@ import shutil
 import sys
 
 
-def resolve_program(name: str) -> str | None:
-    """The absolute path of the bare program `name`, or None.
+def resolve_program(name: str, path: str | None = None) -> str | None:
+    """The absolute path of the bare program `name` on `path` (PATH when
+    None), or None.
 
     `shutil.which` gets the joined path, not `path=`, so Windows' implicit
     `.` never enters the search. On Windows a bare name gets `.exe`, not
@@ -25,7 +26,8 @@ def resolve_program(name: str) -> str | None:
     the arguments `subprocess.run` passed as a vector.
     """
     suffix = ".exe" if sys.platform == "win32" and not os.path.splitext(name)[1] else ""
-    for directory in os.environ.get("PATH", os.defpath).split(os.pathsep):
+    searched = os.environ.get("PATH", os.defpath) if path is None else path
+    for directory in searched.split(os.pathsep):
         if os.path.isabs(directory):
             found = shutil.which(os.path.join(directory, name + suffix))
             if found:

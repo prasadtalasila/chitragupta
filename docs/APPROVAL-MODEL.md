@@ -291,7 +291,12 @@ with one trailer as above and never split inside quotes, are judged one
 by one under the same scope, after the whole line has passed the deny
 rules. Every part *allow*, and every part but the last writing and
 filing nothing, allows the line: `python -P -m chitragupta.draft gate
-<draft> && python -P -m chitragupta.review digest <draft>`. A part that
+<draft> && python -P -m chitragupta.review digest <draft>`. When every
+part is a chitragupta command, a part before the last may also write,
+if it writes only into the draft it names: `python -m chitragupta.draft
+dossier stamp <draft>; python -m chitragupta.draft tokens mark <draft>`
+allows as `gate; mark` does, since such a write moves no link, scope or
+path that a later part's answer reads. A part that
 is *deny* denies the line. Otherwise, when every part but the last is a
 plain read the read rule allows, they are judged as calls of one
 request: `ls content; make test` offers *For this conversation* with the
