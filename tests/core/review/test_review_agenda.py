@@ -540,6 +540,45 @@ class TestProseItems:
         assert items[0].section is None
 
 
+class TestProseDismissedOccurrences:
+    @staticmethod
+    def _items(occurrences, **extra):
+        finding = {
+            "rule": "r",
+            "match": "AI",
+            "line": 9,
+            "message": "m",
+            "severity": "s",
+            "count": 99,
+            "occurrences": occurrences,
+            **extra,
+        }
+        return _items_findings.prose_items(
+            _sources.StyleSource(available=True, data={"findings": [finding]}), []
+        )
+
+    def test_a_fully_dismissed_group_makes_no_item(self):
+        occurrences = [{"id": "a", "line": 3, "dismissed": True}]
+        assert self._items(occurrences) == []
+
+    def test_a_partly_dismissed_group_lists_only_live_places(self):
+        occurrences = [
+            {"id": "a", "line": 3, "dismissed": True},
+            {"id": "b", "line": 5, "column": 1},
+            {"id": "c", "line": 8},
+        ]
+        item = self._items(occurrences)[0]
+        assert item.detail["occurrences"] == [{"id": "b", "line": 5}, {"id": "c", "line": 8}]
+        assert item.detail["count"] == 2
+        assert item.line == 5
+        assert item.summary.endswith("(2x)")
+
+    def test_the_id_ignores_dismissals(self):
+        live = [{"id": "a", "line": 3}, {"id": "b", "line": 5}]
+        part = [{"id": "a", "line": 3, "dismissed": True}, {"id": "b", "line": 5}]
+        assert self._items(live)[0].id == self._items(part)[0].id
+
+
 class TestDraftTextInSummaries:
     WRAPPED = "a hotter day would\nshow up as\u00a0a `larger` \\emph{drop}"
 

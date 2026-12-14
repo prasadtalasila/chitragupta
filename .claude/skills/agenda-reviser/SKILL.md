@@ -164,6 +164,9 @@ reading only the reference for the class of the item in hand, now:
 - a `verbatim-run` item at severity `short`:
   `.claude/skills/agenda-reviser/references/repair-verbatim-run.md`
 
+A `prose` item's places are its listed `detail.occurrences`; a
+dismissed place is not listed and must not be edited.
+
 Remove a marker with `Edit`, leaving the sentence standing. `Edit` the
 exact span an item names. For a verbatim run, look up `draft_text` as
 its reference says and use it as `Edit`'s `old_string`. **Never add a

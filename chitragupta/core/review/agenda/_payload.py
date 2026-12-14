@@ -36,10 +36,16 @@ class VerbatimRunDetail(TypedDict):
     also_flagged: NotRequired[list[AlsoFlagged]]
 
 
+class ProseOccurrence(TypedDict):
+    id: str
+    line: int
+
+
 class ProseDetail(TypedDict):
     message: str | None
     severity: str | None
     count: int | None
+    occurrences: NotRequired[list[ProseOccurrence]]
     also_flagged: NotRequired[list[AlsoFlagged]]
 
 
