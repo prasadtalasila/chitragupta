@@ -45,7 +45,7 @@ question the draft itself cannot.
 | `revisions.md` | append-only log of what changed and why |
 | `retrieval.md` | every retrieval call and the size of what it returned |
 | `math.md` | ASCII in the draft -> the LaTeX it renders as ([WRITING-STANDARDS.md](WRITING-STANDARDS.md) §12), an optional "Not mathematics" table of spans that are code, and `## Symbols`, what each mapped symbol means |
-| `outline.md` | the human's own per-section brief/claim/declared queries |
+| `outline.md` | the human's own per-section brief, claim, declared queries or picks |
 | `paper.md` | a research paper's paper-level inputs: the software, venue, message, contributions and the evidence for each. Written by `init` for that genre only |
 | `style.md` | the writing style learnt from example papers: the measured ranges, the patterns observed in two or more of them, and where the writing standards override it. Written by `dossier init --style-from` or `dossier style --from` |
 | `figure-conventions.md` | per section that gets a figure, what the source figures its kept evidence references share: components and names, flow, grouping, edges, notation, disagreements, what not to carry over. Its presence is the opt-in, written by `dossier init --figure-conventions`; its blocks are written by `figure-drawer` ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)) |
@@ -275,7 +275,7 @@ a `##`-or-deeper heading (a level-1 line is the file's title), a
 prose, rewritten; any sentence that can't be grounded is reported
 instead of shipped), and declared `queries:` a genre skill runs
 verbatim instead of inventing sub-themes. A section needs at least one of
-`brief:`, `claim:` or `queries:` (or a `picks:` line); a section that
+`brief:`, `claim:`, `queries:` or `picks:`; a section that
 declares only `queries:` is written from what they find.
 
 ```markdown
@@ -339,8 +339,8 @@ none.
 writes one first (an agent's pick there is refused, and an agent's pick
 anywhere asks the person first): the draft's title as the level-1 line
 and one heading per section, the References heading left out, with no
-`brief:`, `claim:` or `queries:`. `python -m chitragupta.draft dossier
-skeleton <draft>` writes the same file, and the draft's Outline step
+`brief:`, `claim:`, `queries:` or `picks:`. `python -m chitragupta.draft
+dossier skeleton <draft>` writes the same file, and the draft's Outline step
 offers it as **Outline from draft**. It refuses when `outline.md`
 exists: an outline is never regenerated. It is a person's command,
 always denied to the agent.
@@ -771,12 +771,26 @@ step the table does not name. A task is:
 | `unrecorded` | nothing on disk records it (a critique, a reread, a prose check that only prints); it never holds a stage back |
 | `unknown` | its source refused, such as the gate with no ledger |
 
+Scope holds a `reader` task, done when `scope.md` names the reader and
+what the draft covers, beside `language`. Outline holds a `covered`
+task, done when the draft has a heading for each `outline.md` section
+(exact title match), beside the declared queries having run. An
+`outline.md` that is empty or declares no section leaves both `not_used`.
+
 A stage is `not_used` when it holds nothing but `not_used` and
 `unrecorded` tasks, `done` when every task is `done`, `not_used` or
 `unrecorded`, and otherwise the first such stage is `current` and the
 rest `pending`. The check stage counts the filed agenda's items, which
 it reads from `content/review/`, and says when the draft changed after
-the agenda was filed. `--steps` with `--all` is refused; a
+the agenda was filed.
+
+Each scope, outline and evidence stage also reports `filled`: true when a
+person has set a scope field, when an outline section declares a brief,
+a claim, queries or picks, or when a section has a pick. A `filled`
+stage that is not `done` prints as `[/] N. Label, <state>, filled in,
+not run yet` and the webapp marks it ◐ (✓ done, ○ otherwise), so the
+strip tells a prepared draft from an empty one before anything has run.
+`--steps` with `--all` is refused; a
 `research-paper`, which has no writer skill, or a `scope.md` with no
 genre line prints the reason instead of the stages.
 

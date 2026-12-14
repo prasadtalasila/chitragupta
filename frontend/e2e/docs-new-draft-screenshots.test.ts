@@ -36,6 +36,6 @@ describe.skipIf(!SHOTS)("the docs' new-draft screenshots, on a copy of the sampl
     await page.locator(`${dialog} button::-p-text(Create draft)`).click();
     await confirmWrite(page);
     await page.waitForSelector("[data-prep-strip]");
-    await shot(page, WEB, "draft-strip-desktop", "[data-prep-strip]");
+    await shot(page, WEB, "draft-strip-desktop", "[data-prep-strip]", 0);
   });
 });

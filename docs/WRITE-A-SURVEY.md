@@ -257,8 +257,8 @@ required:
 
 Three rules to know before you write one:
 
-- **A section needs at least a `brief:`, a `claim:` or a `queries:` list.**
-  `--check` exits 1 if one has none of them.
+- **A section needs at least a `brief:`, a `claim:`, a `queries:` list or a `picks:` line.**
+  `--check` exits 1 if one has none of these.
 - **`queries:` is optional alongside a brief or a claim.** A framing or
   gap-analysis section usually has nothing to retrieve, and leaving it out
   is correct, not lazy.

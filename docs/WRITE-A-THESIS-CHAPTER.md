@@ -231,7 +231,7 @@ section:
 | `claim:` | your own prose: the argument you intend to make | rewritten and **grounded**; any sentence the corpus cannot support is reported back rather than shipped |
 | `queries:` | a `-` list of search terms | run **verbatim** instead of the skill inventing sub-themes |
 
-A section needs at least a `brief:`, a `claim:` or a `queries:` list. Sections
+A section needs at least a `brief:`, a `claim:`, a `queries:` list or a `picks:` line. Sections
 may nest (`###` under `##`), which this genre uses more than the others, because
 a chapter's technical core usually has two or three families to treat
 separately.

@@ -1238,7 +1238,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--topic TOPIC` | `init` | With `--title`: record the topic as a line in `steering.md`. **Exits 2** without `--title` |
 | `--prepare FILE.json` | `init` | With `--title`: a JSON file `{"scope": {...}, "sections": [...]}` that fills `scope.md` (`reader`, `covers`, `does_not_cover`, `language`, `condition`, `consequence`, `question`, `key_terms`, `objections` as `[objection, section]` pairs) and writes `outline.md` from sections of `heading`, `brief`, `claims`, `queries`. **Exits 2** for an unknown key, a malformed file, or no `--title` |
 | `--all` | `status` | Report every dossier. Mutually exclusive with a draft path |
-| `--steps` | `status` | The draft's genre steps as a checklist, each task done, pending or not used |
+| `--steps` | `status` | The draft's genre steps as a checklist, each task done, pending or not used. A scope, outline or evidence stage you have filled in but not run prints as `[/] N. Label, <state>, filled in, not run yet` |
 | `--json` | `status`, `versions`, `apply-renames`, `sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `discover`, `list` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
 | `--from SPEC` | `style` | The example papers: `collection "<name>"` or a comma-separated citekey list |
 | `--check` | `style` | Scan instead of measure; mutually exclusive with `--from` |
