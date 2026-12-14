@@ -41,7 +41,7 @@ RULES = [
 
 @pytest.fixture
 def draft(survey_draft):
-    survey_draft.write_text(TEXT, encoding="utf-8")
+    survey_draft.write_text(TEXT, encoding="utf-8", newline="\n")
     dossier.init(survey_draft, "survey")
     return survey_draft
 
@@ -133,7 +133,7 @@ class TestBuildStyleFix:
             style_fix.plan(twice, "abcdef")
 
     def test_a_group_fix_leaves_a_dismissed_occurrence_alone(self, draft):
-        draft.write_text("It is very so.\nAnd very so.\n", encoding="utf-8")
+        draft.write_text("It is very so.\nAnd very so.\n", encoding="utf-8", newline="\n")
         found = group_of(draft, "very")
         style_actions.build_style_dismiss(str(draft), found["occurrences"][0]["id"])
         style_actions.build_style_fix(str(draft), found["id"])
@@ -152,7 +152,7 @@ class TestBuildStyleFix:
         assert draft.read_text(encoding="utf-8") == TEXT
 
     def test_a_group_fix_skips_an_edit_meeting_the_one_before_it_and_names_it(self, draft):
-        draft.write_text("It is very very.\ngood very very\n", encoding="utf-8")
+        draft.write_text("It is very very.\ngood very very\n", encoding="utf-8", newline="\n")
         found = group_of(draft, "very")
         payload = style_actions.build_style_fix(str(draft), found["id"])
         assert draft.read_text(encoding="utf-8") == "It is very.\ngood very\n"
@@ -167,7 +167,9 @@ class TestBuildStyleFix:
 
     def test_a_stale_id_is_refused_as_not_found(self, draft):
         occurrence = group_of(draft, "obviously")["occurrences"][0]["id"]
-        draft.write_text(TEXT.replace("It is obviously", "It was obviously"), encoding="utf-8")
+        draft.write_text(
+            TEXT.replace("It is obviously", "It was obviously"), encoding="utf-8", newline="\n"
+        )
         with pytest.raises(UsageRefused, match="No style finding"):
             style_actions.build_style_fix(str(draft), occurrence)
 
