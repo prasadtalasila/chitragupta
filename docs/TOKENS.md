@@ -490,7 +490,10 @@ order of what they cost you.
 
 **Run `tokens show` first.** Every writing and revising skill ends with
 `draft tokens mark`, and an end-of-turn hook on each harness adds a
-checkpoint, so a session that ran a skill is already counted:
+checkpoint, so a session that ran a skill is already counted. A turn in
+the webapp's agent pane that ends with a draft bound is marked to that
+draft by the webapp itself, with no skill named, unless a skill already
+marked it during the turn:
 
 ```bash
 chitragupta draft tokens show --by session            # one row per session

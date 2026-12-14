@@ -8,9 +8,11 @@ NO_ROUTE: dict[int, NoRoute] = {
     90: NoRoute("CLI_ONLY", "it changes the interpreter the server itself runs in"),
     97: NoRoute("CLI_ONLY", "it starts the webapp, which is already running"),
     109: NoRoute(
-        "POSTPONED",
-        "a harness session runs it, not a person; the webapp's own agent runs follow",
-        issue="#1465",
+        "AGENT",
+        "a harness session runs it, and the webapp marks its own agent runs at each turn end",
+        proof=(
+            "tests/webapp/agent/test_session_tokens.py::test_a_turn_end_with_a_draft_bound_marks_it"
+        ),
     ),
     114: NoRoute("FIELD", "style_like", shows=113),
     21: NoRoute("PREVIEW", "the confirmation of row 22's write lists what it removes", shows=22),

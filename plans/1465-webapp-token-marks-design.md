@@ -1,7 +1,7 @@
 # Webapp agent runs mark their draft in the token log
 
-Status: **design approved 2026-12-14.** Written 2026-12-14 for issue
-#1465, on branch `1465-webapp-token-marks` (from `main` at 4e249ae6).
+Status: **design approved 2026-12-14.** Written 2026-12-14 for
+issue #1465, on branch `1465-webapp-token-marks` (from `main` at 4e249ae6).
 
 **Written for** whoever plans and builds #1465. **Assumed:** #1460's
 token log as shipped in 9.14.0 ([docs/TOKENS.md](../docs/TOKENS.md),

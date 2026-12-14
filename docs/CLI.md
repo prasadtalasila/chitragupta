@@ -699,7 +699,7 @@ Book screen).
 | `draft dossier pick --apply` | authored content, after a confirmation | `POST /api/draft/dossier/pick` |
 | `draft dossier discover` | nothing | `GET /api/draft/dossier/discover` |
 | `review activity` | nothing | `GET /api/review/activity` |
-| `draft tokens mark` | authored content, after a confirmation | not yet: a harness session runs it, not a person; the webapp's own agent runs follow (#1465) |
+| `draft tokens mark` | authored content, after a confirmation | agent only: a harness session runs it, and the webapp marks its own agent runs at each turn end |
 | `draft tokens show` | nothing | `GET /api/draft/tokens/show` |
 | `draft dossier rollback` | nothing | shown as the confirmation of `draft dossier rollback --force` |
 | `draft dossier rollback --force` | authored content, after a confirmation | `POST /api/draft/dossier/rollback/force` |

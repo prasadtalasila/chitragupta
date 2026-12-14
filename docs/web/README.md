@@ -176,7 +176,9 @@ What a step shows:
   the sessions and harnesses, and the output tokens, then one row per
   session: when it ended, its harness, model and skill, and its input,
   output and total. A total marked `≥` is a lower bound: no end-of-turn
-  hook closed that session, so its last call or two are missing. No
+  hook closed that session, so its last call or two are missing. A turn
+  in the agent pane that ends with this draft bound is marked to it by
+  the webapp, with no skill, unless a skill marked it during the turn. No
   money amounts are shown. A draft no skill has marked says so, and
   names the command that records it.
 
@@ -224,9 +226,10 @@ menu shows the corpus-wide total beside it. The **Group by** buttons
 the table to one draft, are kept in the address (`?by=&draft=`). Each
 row gives its sessions, input, output and total, with a bar for its
 share, and the last row adds them up. Under Draft, a draft's name opens
-its Tokens step, and sessions that never ran `tokens mark` are
-**unattributed**. The line above the table names the log and how many
-lines it holds.
+its Tokens step, and sessions that were never marked (a terminal
+session that ran no skill, or an agent-pane conversation that never
+had a draft bound) are **unattributed**. The line above the table
+names the log and how many lines it holds.
 
 Old addresses still work: `#/corpus` opens Search, `#/topics` and
 `#/topics/graph` open Table and Graph, and `#/commands/doctor` opens

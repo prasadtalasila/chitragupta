@@ -8,6 +8,7 @@ import pytest
 from _parity_census import (
     app_routes,
     bad_exclusions,
+    bad_agent_proofs,
     bad_proofs,
     job_problems,
     missing_routes,
@@ -77,6 +78,10 @@ def test_every_webapp_only_write_names_a_test_that_exists():
     assert bad_proofs(WEBAPP_ONLY, REPO_ROOT) == []
 
 
+def test_every_agent_exclusion_names_a_test_that_exists():
+    assert bad_agent_proofs(NO_ROUTE, REPO_ROOT) == []
+
+
 def test_every_job_body_runs_the_command_of_its_row():
     assert job_problems(JOB_CASES) == []
 
@@ -86,7 +91,7 @@ def test_the_census_sizes_are_pinned():
     assert len(_routed()) == 102
     assert Counter(entry.kind for entry in NO_ROUTE.values()) == {
         "CLI_ONLY": 4,
-        "POSTPONED": 1,
+        "AGENT": 1,
         "PREVIEW": 4,
         "FIELD": 1,
     }

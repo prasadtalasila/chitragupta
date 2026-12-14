@@ -157,6 +157,11 @@ def settle(home: Home) -> str | None:
     return _auth_link.settle(home.path / "data" / "opencode", home.person, "OpenCode")
 
 
+def serving(home: Home | None) -> Mapping[str, str]:
+    """What the adapter's server runs in: this process's environment until a home is ready."""
+    return os.environ if home is None else environment(home, os.environ)
+
+
 def environment(home: Home, base: Mapping[str, str]) -> dict[str, str]:
     """The server's environment: `base` without OpenCode's own variables,
     with the home's XDG directories."""
