@@ -15,6 +15,7 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._figure_conventions import check_genre, switch_on
+from chitragupta.core.draft.dossier._init_styled import init_styled
 from chitragupta.core.draft.dossier._language import set_language
 from chitragupta.core.draft.dossier._outline_write import NewSection, checked_outline
 from chitragupta.core.draft.dossier._scope_fill import NewScope, check_scope, fill_scope
@@ -89,7 +90,7 @@ def _validated(
     style_like: str | None,
     scope: NewScope,
     sections: list[NewSection],
-) -> tuple[str, str | None, str | None]:
+) -> tuple[str, str | None, str | None, tuple[str, str | None] | None]:
     title = " ".join(title.split())
     if not title:
         raise UsageRefused("--title needs a non-empty title.")
@@ -100,9 +101,8 @@ def _validated(
             raise Conflict(f"{path} already exists; nothing was changed.")
     check_scope(scope)
     spec = style_from if style_like is None else style_spec_of(style_like)
-    if spec is not None:
-        learnt_from(spec)
-    return title, spec, checked_outline(sections) if sections else None
+    learnt = learnt_from(spec) if spec is not None else None
+    return title, spec, checked_outline(sections) if sections else None, learnt
 
 
 def _note_topic(dossier: Path, topic: str) -> None:
@@ -112,15 +112,15 @@ def _note_topic(dossier: Path, topic: str) -> None:
 
 
 def _write_skeleton(
-    draft: Path, genre: str, outline: bool, spec: str | None
+    draft: Path,
+    genre: str,
+    outline: bool,
+    spec: str | None,
+    learnt: tuple[str, str | None] | None,
 ) -> tuple[list[Path], str | None, str | None]:
     if spec is None:
         return init(draft, genre, outline), None, None
-    # Deferred: _init_style imports this module.
-    # pylint: disable-next=import-outside-toplevel
-    from chitragupta.core.draft.dossier._init_style import init_styled
-
-    return init_styled(draft, genre, outline, spec)
+    return init_styled(draft, genre, outline, spec, learnt)
 
 
 def create(
@@ -139,17 +139,17 @@ def create(
     """The files written, the style source text and the dialect filled in."""
     scope = scope or NewScope()
     dossier = dossier_dir(draft)
-    title, spec, outline_body = _validated(
-        draft, title, style_from, style_like, scope, sections or []
-    )
     if figure_conventions:
         check_genre(draft, genre)
+    title, spec, outline_body, learnt = _validated(
+        draft, title, style_from, style_like, scope, sections or []
+    )
     made = [*_missing_dirs(draft.parent), *_missing_dirs(dossier.parent)]
     claimed: list[Path] = []
     try:
         _claim(draft, _title_line(draft, title), dossier, claimed)
         written, source, dialect = _write_skeleton(
-            draft, genre, outline or outline_body is not None, spec
+            draft, genre, outline or outline_body is not None, spec, learnt
         )
         written.insert(0, draft)
         fill_scope(draft, scope)
