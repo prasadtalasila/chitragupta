@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"><script src="data.js"></script>
+<style>.ed{flex:1;overflow:hidden;display:grid;grid-template-columns:14px 34px 1fr;padding-top:6px}
+.gut div{height:22px;display:flex;align-items:center;justify-content:center}.dot{width:7px;height:7px;border-radius:50%}
+.row.bad{text-decoration:underline wavy;text-decoration-thickness:1px;text-underline-offset:4px}
+.list{border-top:1px solid var(--border);padding:8px 16px;font-size:12px;max-height:160px}
+.list div{padding:3px 6px;border-radius:4px}.list div:hover{background:var(--accent)}
+.status{padding:6px 16px;font-size:13px;border-top:1px solid var(--border)}</style></head><body>
+<div class="shell"><div class="rail"><h4>Steps</h4><div class="on">Content</div><div>Outline</div><div>Retrieval</div><div>Gate</div><div>Style</div><div>Agenda</div><div>Render</div></div>
+<div class="main" style="position:relative"><div class="title">Content · Digital Twins in Operation</div>
+<div class="bar"><span class="seg"><span>Read</span><span class="on">Edit</span></span><span style="flex:1"></span><button class="btn">Discard</button><button class="btn pri">Save</button></div>
+<div class="ed"><div class="gut" id="g"></div><div class="ln code" id="n"></div><div class="code" id="t"></div></div>
+<div class="status">The gate passes: 6 citations.</div>
+<div class="list" id="l"></div>
+<div class="note">TODAY · findings appear only after Save</div></div></div>
+<script>
+const byLine={};FINDINGS.forEach(f=>(byLine[f.line]??=[]).push(f));
+const col=s=>s==='warning'?'var(--warn)':'var(--sugg)';
+LINES.forEach((x,i)=>{const L=i+1,fs=byLine[L];
+g.insertAdjacentHTML('beforeend',`<div>${fs?`<span class="dot" style="background:${col(fs[0].severity)}"></span>`:''}</div>`);
+n.insertAdjacentHTML('beforeend',`<div>${L}</div>`);
+const d=document.createElement('div');d.className='row'+(fs?' bad':'');d.textContent=x||' ';if(fs)d.style.textDecorationColor=col(fs[0].severity);t.appendChild(d);});
+FINDINGS.forEach(f=>l.insertAdjacentHTML('beforeend',`<div>Line ${f.line} · draft style: ${f.rule}: ${f.message}</div>`));
+</script></body></html>

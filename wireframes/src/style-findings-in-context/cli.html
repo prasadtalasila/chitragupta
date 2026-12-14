@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#1e1e1e;color:#d4d4d4;font:13px/1.55 "JetBrains Mono",ui-monospace,monospace;padding:18px 22px}
+.p{color:#6a9955}.c{color:#dcdcaa}.w{color:#e5a33d}.s{color:#6cb6ff}.d{color:#8b8b8b}.g{color:#7ec27e}
+.note{position:fixed;right:14px;bottom:12px;font:11px system-ui;color:#fff;background:#7c3aed;padding:3px 8px;border-radius:4px}pre{margin:0}</style></head><body><pre>
+<span class="p">$</span> <span class="c">chitragupta draft style content/drafts/dt-overview/survey.md</span>
+<span class="d">Review aid, not a gate.  6 findings: 3 warning, 3 suggestion; 3 have a one-step fix.</span>
+
+  <b>id</b>      <b>line</b>  <b>severity</b>     <b>rule</b>             <b>finding</b>
+  s-7c1e     5  <span class="s">suggestion</span>   Very             'very'                     <span class="d">review</span>
+  s-a41d     7  <span class="w">warning</span>      Metadiscourse    'It is worth noting that'  <span class="g">fix: delete</span>
+  s-0b93    12  <span class="w">warning</span>      DefectMarkers    'obviously'                <span class="g">fix: delete</span>
+  s-55f2    22  <span class="s">suggestion</span>   GenericOpening   "In today's"               <span class="d">review</span>
+  s-e870    22  <span class="s">suggestion</span>   Inflated         'evolving landscape'       <span class="d">review</span>
+  s-2d6a    27  <span class="w">warning</span>      ComprisedOf      'is comprised of'          <span class="g">fix: → comprises</span>
+
+<span class="p">$</span> <span class="c">chitragupta draft style fix content/drafts/dt-overview/survey.md s-2d6a</span>
+  line 27: "Threshold push <s>is comprised of</s> <span class="g">comprises</span> one rule and matched …"
+  <span class="g">Applied.</span> Snapshot taken first. Gate passes: 6 citations. 5 findings left.
+
+<span class="p">$</span> <span class="c">chitragupta draft style dismiss content/drafts/dt-overview/survey.md s-7c1e \
+    --reason "emphasis intended: the systems really do differ in ambition"</span>
+  <span class="g">Dismissed</span> for this sentence; recorded in the dossier. It returns if line 5's sentence changes.
+
+<span class="p">$</span> <span class="c">chitragupta draft style content/drafts/dt-overview/survey.md --dismissed</span>
+  s-7c1e     5  <span class="s">suggestion</span>   Very             'very'    <span class="d">dismissed 2026-12-14: emphasis intended: …</span>
+</pre><div class="note">PROPOSED · CLI twin of the margin buttons (ids and verbs are illustrative)</div></body></html>

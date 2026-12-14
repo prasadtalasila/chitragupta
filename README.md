@@ -415,3 +415,19 @@ Text, figures, cited blocks brought along automatically, citekeys (including a p
 ![8 A selection in Edit mode](wireframes/proposals/carry-between-drafts/9-selection-in-edit-mode.png)
 
 A selection that starts and ends mid-paragraph becomes the whole blocks it touches.
+
+### Style findings beside the draft (proposal, 2026-12-14)
+
+Not yet selected: drawn for showing `draft style` (Vale) findings in the draft's Edit view, where the author can resolve them on the spot, with a CLI twin. The six findings are real `draft style` output on a copy of the sample project's survey with four tells added; the screens are HTML mockups. Sources are in `wireframes/src/style-findings-in-context/`, rendered with headless Chrome at device scale factor 2.
+
+![1 Today](wireframes/proposals/style-findings-in-context/1-today.png)
+
+Today: whole lines underlined, a plain list below, only after Save.
+
+![2 Proposed: margin cards](wireframes/proposals/style-findings-in-context/2-proposed-margin-cards.png)
+
+Exact words underlined; one card per finding beside its line, with a one-click fix where Vale has one, Edit here, and Dismiss here (kept in the dossier, returns if the sentence changes).
+
+![3 The command line](wireframes/proposals/style-findings-in-context/3-cli-parity.png)
+
+Stable finding ids, and `fix` and `dismiss` verbs (names illustrative).

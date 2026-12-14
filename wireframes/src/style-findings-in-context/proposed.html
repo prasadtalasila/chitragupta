@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"><script src="data.js"></script>
+<style>.ed{flex:1;overflow:hidden;display:grid;grid-template-columns:34px minmax(0,1fr) 340px;padding-top:6px}
+mark{background:none;text-decoration:underline wavy;text-decoration-thickness:1.5px;text-underline-offset:4px;color:inherit;border-radius:2px}
+mark.warning{text-decoration-color:var(--warn)}mark.suggestion{text-decoration-color:var(--sugg)}mark.act{background:#fef9c3}
+.margin{position:relative;border-left:1px solid var(--border);background:var(--card)}
+.card{position:absolute;left:10px;right:12px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:7px 9px;font-size:12px;box-shadow:0 1px 2px #0000000d}
+.card.act{border-color:#a3a3a3;box-shadow:0 2px 8px #0000001f}
+.card .h{display:flex;gap:6px;align-items:center;margin-bottom:3px}.card .r{font-weight:600}.card .w{color:var(--muted);margin-left:auto;font-size:11px}
+.card .m{color:#404040;margin-bottom:6px}.card .a{display:flex;gap:5px;flex-wrap:wrap}
+.card.done{opacity:.55}.card input{width:100%;font-size:11.5px;border:1px solid var(--border);border-radius:5px;padding:3px 6px;margin:2px 0 5px}
+.leader{position:absolute;height:1px;border-top:1px dashed #a3a3a3}
+.sum{display:flex;gap:6px;align-items:center;font-size:12px}.chip{border:1px solid var(--border);border-radius:999px;padding:1px 8px}.chip.on{background:var(--accent);font-weight:600}
+</style></head><body>
+<div class="shell"><div class="rail"><h4>Steps</h4><div class="on">Content</div><div>Outline</div><div>Retrieval</div><div>Gate</div><div>Style</div><div>Agenda</div><div>Render</div></div>
+<div class="main" style="position:relative"><div class="title">Content · Digital Twins in Operation</div>
+<div class="bar"><span class="seg"><span>Read</span><span class="on">Edit</span></span>
+<span class="sum" style="margin-left:12px"><b>Style</b><span class="chip on">All 6</span><span class="chip">Warnings 3</span><span class="chip">Suggestions 3</span><span class="chip">Dismissed 0</span></span>
+<span style="flex:1"></span><span style="font-size:12px;color:var(--muted)">checked on last save · 2 s ago</span><button class="btn">Discard</button><button class="btn pri">Save</button></div>
+<div class="ed" id="ed"><div class="ln code" id="n"></div><div class="code" id="t" style="overflow:hidden"></div><div class="margin" id="m"></div></div>
+<div class="note">PROPOSED · each finding in the margin beside its words</div></div></div>
+<script>
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const byLine={};FINDINGS.forEach((f,i)=>{f.i=i;(byLine[f.line]??=[]).push(f)});
+const ACTIVE=3, DISMISSING=0;
+LINES.forEach((x,i)=>{const L=i+1;n.insertAdjacentHTML('beforeend',`<div>${L}</div>`);
+ let h=esc(x||' ');(byLine[L]||[]).forEach(f=>{h=h.replace(esc(f.match),`<mark id="k${f.i}" class="${f.severity}${f.i===ACTIVE?' act':''}">${esc(f.match)}</mark>`)});
+ t.insertAdjacentHTML('beforeend',`<div>${h}</div>`);});
+const short=r=>r.split('.').pop();
+let prev=0;const top0=m.getBoundingClientRect().top;
+FINDINGS.forEach(f=>{const c=document.createElement('div');c.className='card'+(f.i===ACTIVE?' act':'');
+ let acts='';
+ if(f.fix){acts+=f.fix[0]==='delete'?`<button class="btn sm pri">Delete “${esc(f.match)}”</button>`:`<button class="btn sm pri">Replace with “${f.fix[1]}”</button>`;}
+ else acts+=`<button class="btn sm pri">Edit here</button>`;
+ acts+=`<button class="btn sm">Dismiss here</button><button class="btn sm">Ask agent</button>`;
+ let body=`<div class="h"><span class="tag ${f.severity}">${f.severity}</span><span class="r">${short(f.rule)}</span><span class="w">line ${f.line}</span></div><div class="m">${esc(f.message)}</div>`;
+ if(f.i===DISMISSING) body+=`<input value="emphasis intended: the systems really do differ in ambition"><div class="a"><button class="btn sm pri">Dismiss</button><button class="btn sm">Cancel</button><span style="color:var(--muted);font-size:11px;align-self:center">kept in dossier; returns if this sentence changes</span></div>`;
+ else body+=`<div class="a">${acts}</div>`;
+ c.innerHTML=body;m.appendChild(c);
+ const k=document.getElementById('k'+f.i).getBoundingClientRect();
+ let top=Math.max(k.top-top0-4,prev+8);c.style.top=top+'px';prev=top+c.offsetHeight;
+});
+</script></body></html>
