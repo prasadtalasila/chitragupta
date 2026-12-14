@@ -380,16 +380,21 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await page.waitForSelector(`${VIEW} [aria-label="Filed agenda"]`);
   await caption(page, r, "Review › Report: every review aid, merged into one agenda", 3.5);
 
-  await go(page, `#/drafts/dt-overview/staleness-chapter?step=render`, `${VIEW}[data-step="render"] button`);
+  await go(page, `#/drafts/dt-overview/staleness-chapter?step=render`, `${VIEW}[data-step="render"] [data-rerender]`);
   await caption(page, r, "Draft › Render: Markdown, LaTeX and PDF outputs", 2);
+  await tap(page, `${VIEW} [data-rerender]`);
   await masked(page, async () => {
-    await tap(page, `${VIEW} [data-run-form] button[type=submit]`);
+    await tap(page, `${VIEW} [data-render-form] button[type=submit]`);
     await fast(page, r, "Rendering", async () => {
-      await page.waitForSelector(`${VIEW} [aria-label="Files written"], ${VIEW} [role="alert"]`, { timeout: LONG_WAIT });
+      await page.waitForFunction(
+        () => [...document.querySelectorAll("[data-pill]")].filter((pill) => ["done", "failed"].includes(pill.getAttribute("data-state") ?? "")).length === 4,
+        { timeout: LONG_WAIT },
+      );
     });
   });
-  await page.$eval(`${VIEW} [aria-label="Files written"], ${VIEW} [role="alert"]`, (found) => found.scrollIntoView({ block: "end", behavior: "smooth" }));
-  await caption(page, r, "The rendered files, ready to open", 3.5);
+  await tap(page, `${VIEW} [aria-label="View staleness-chapter.pdf"]`);
+  await page.waitForSelector(`${VIEW} [data-output-viewer] [data-page]`, { timeout: LONG_WAIT });
+  await caption(page, r, "The rendered files, with the PDF open in the viewer", 3.5);
   await go(page, `#/drafts/dt-overview/staleness-chapter?step=snapshot`, "[data-run-form] #command-field-label");
   await caption(page, r, "Backup › Snapshot: a labelled copy of the draft and its dossier", 2);
   await typeSlowly(page, "[data-run-form] #command-field-label", "before the review");
