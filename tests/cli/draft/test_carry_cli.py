@@ -115,3 +115,19 @@ def test_a_bad_answer_is_bad_usage(sample):
         )
     with pytest.raises(UsageRefused, match="--on-ref takes one of"):
         build_carry(str(sample.survey), str(sample.chapter), FOUR, on_ref="x")
+
+
+def test_the_dry_run_warns_of_an_acronym_the_target_never_expands(sample, capsys):
+    text = sample.survey.read_text(encoding="utf-8")
+    text = text.replace("## 2. Keeping", "A Digital Twin (DT) mirrors one asset.\n\n## 2. Keeping")
+    text = text.replace("Trust is behavioural", "Every DT keeps step.\n\nTrust is behavioural")
+    sample.survey.write_text(text, encoding="utf-8")
+    argv = [str(sample.survey), str(sample.chapter), "--section", "2. Keeping the twin true"]
+    assert carry_cli.main(argv) == 0
+    out = capsys.readouterr().out
+    never = (
+        'The carried text uses DT, which the target never expands as "Name (DT)"; '
+        "expand it at its first use."
+    )
+    assert "Warnings:\n" in out.split("Left for you:")[0] and f"  {never}\n" in out
+    assert f"  {never}\n" in out.split("Left for you:")[1]

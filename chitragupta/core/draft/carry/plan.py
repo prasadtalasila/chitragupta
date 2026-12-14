@@ -14,6 +14,7 @@ from chitragupta.core.draft.carry import (
     Answers,
     CarryRefused,
     Choice,
+    acronym_use,
     assets,
     closure,
     dossier_edits,
@@ -258,5 +259,9 @@ def plan_carry(source: Path, target: Path, request: Request) -> CarryPlan:
         new_source = closure.source_after_move(old_source, chosen.span, answer, plan.choices, held)
     _dossiers(plan, (old_source, old_target), (new_source, new_target))
     report.notes(plan, plan.text, new_source)
+    span = acronym_use.carried_span(old_target, at, plan.text, new_target)
+    undefined = acronym_use.warnings((source, target), old_source, new_target, span)
+    plan.warnings += undefined
+    plan.checklist += undefined
     _fingerprinted(plan, found.read)
     return plan

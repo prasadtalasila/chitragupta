@@ -41,13 +41,19 @@ class Answers:
     on_left_ref: str = "keep"
     on_duplicate_figure: str = "drop"
     on_math_conflict: str = "target"
+    # The webapp's per-block ticks: a brought block's name, as `markers.named`
+    # gives it, and its own `on_ref` answer over the one above.
+    refs: tuple[tuple[str, str], ...] = ()
 
     def __post_init__(self) -> None:
-        for name in (found.name for found in fields(self)):
-            held = getattr(self, name)
+        named = [(found.name, getattr(self, found.name)) for found in fields(self)]
+        for name, held in [*named[:-1], *(("on_ref", answer) for _, answer in self.refs)]:
             if held not in ANSWERS[name]:
                 flag = "--" + name.replace("_", "-")
                 raise UsageRefused(f"{flag} takes one of {', '.join(ANSWERS[name])}, not {held!r}.")
+
+    def on_ref_for(self, subject: str) -> str:
+        return dict(self.refs).get(subject, self.on_ref)
 
 
 def chose(name: str, choice: str, subject: str, taken: str) -> Choice:

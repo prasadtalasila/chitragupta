@@ -33,7 +33,7 @@ class Carried:
 class _Walk:
     lines: list[str]
     outside: list[Span]
-    answer: str
+    answers: Answers
     found: Carried
     visited: set[Ref]
     taken: list[Span] = field(default_factory=list)
@@ -58,14 +58,15 @@ def _owner(walk: _Walk, ref: Ref) -> Span | None:
 
 
 def _cited(walk: _Walk, ref: Ref, owner: Span) -> list[str]:
+    answer = walk.answers.on_ref_for(markers.named(ref))
     walk.found.choices.append(
-        chose("on_ref", "cited outside the selection", markers.named(ref), walk.answer)
+        chose("on_ref", "cited outside the selection", markers.named(ref), answer)
     )
-    if walk.answer == "cut":
+    if answer == "cut":
         walk.cut.append(ref)
         walk.found.checklist.append(f"References to {markers.named(ref)} were cut from the text.")
         return []
-    if walk.answer == "leave":
+    if answer == "leave":
         walk.found.checklist.append(
             f"{markers.named(ref)} stays behind; its reference prints unresolved in the target."
         )
@@ -109,7 +110,7 @@ def carried(source: str, chosen: Selected, answers: Answers) -> Carried:
     outside = [s for s in blocks(lines) if s.end < chosen.span.start or s.start > chosen.span.end]
     chunk = list(chosen.chunk)
     found = Carried("")
-    walk = _Walk(lines, outside, answers.on_ref, found, set(markers.declared("".join(chunk))))
+    walk = _Walk(lines, outside, answers, found, set(markers.declared("".join(chunk))))
     placements = [(block, _brought(walk, _text(lines, block))) for block in selected]
     for block, placed in reversed(placements):
         if placed:

@@ -1,6 +1,7 @@
 """`draft carry`: a dry run of carrying a section or blocks from one draft
-to another, and with `--apply` the carry itself. The webapp's routes are
-to run the same builder."""
+to another, and with `--apply` the carry itself. The webapp's plan and
+apply routes run the same builder, adding per-block `refs` answers and the
+`expect` fingerprints the person saw."""
 
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -20,7 +21,7 @@ from chitragupta.core.draft.carry.plan import (
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
-from chitragupta.core.refusals import UsageRefused
+from chitragupta.core.refusals import Conflict, UsageRefused
 
 INVOCATION = Invocation(
     "draft carry",
@@ -82,6 +83,16 @@ def _writes(plan: CarryPlan) -> list[CarryWrite]:
     ]
 
 
+def _unchanged(plan: CarryPlan, expect: dict[str, str]) -> None:
+    # Only files both plans read: a changed tick can change what is read.
+    moved = sorted(k for k in set(plan.expect) & set(expect) if plan.expect[k] != expect[k])
+    if moved:
+        raise Conflict(
+            f"{', '.join(moved)} changed since the carry was shown; nothing was written. "
+            "Look at it again."
+        )
+
+
 @results.command(INVOCATION)
 def build_carry(
     source: str,
@@ -99,12 +110,17 @@ def build_carry(
     on_left_ref: str = "keep",
     on_duplicate_figure: str = "drop",
     on_math_conflict: str = "target",
+    refs: dict[str, str] | None = None,
+    expect: dict[str, str] | None = None,
 ) -> CarryPayload:
     if end and (after is not None or before is not None):
         raise UsageRefused("Give at most one of --after, --before and --end.")
-    answers = Answers(on_clash, on_ref, on_left_ref, on_duplicate_figure, on_math_conflict)
+    ticks = tuple(sorted((refs or {}).items()))
+    answers = Answers(on_clash, on_ref, on_left_ref, on_duplicate_figure, on_math_conflict, ticks)
     request = Request(section, blocks, after, before, move, answers)
     plan = plan_carry(Path(source), Path(target), request)
+    if expect is not None:
+        _unchanged(plan, expect)
     applied = apply_carry(plan) if apply else None
     return CarryPayload(  # type: ignore[typeddict-item]
         source=draft_relpath(plan.source),
