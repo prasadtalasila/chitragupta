@@ -1,10 +1,11 @@
-"""`dossier list`, `export` and `restore`'s text."""
+"""`dossier list`, `export`, `restore` and `rollback`'s text."""
 
 from collections.abc import Iterator
 
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
 from chitragupta.core.draft.dossier import DossierListPayload
 from chitragupta.core.draft.dossier._archive import DossierExportPayload, DossierRestorePayload
+from chitragupta.core.draft.dossier._rollback import DossierRollbackPayload
 
 _SHOWN = 10
 
@@ -53,3 +54,34 @@ def restore_lines(payload: DossierRestorePayload) -> Iterator[Line]:
 
 def render_restore(payload: DossierRestorePayload) -> str:
     return stdout_of(restore_lines(payload))
+
+
+def _listed(paths: list[str]) -> Iterator[Line]:
+    for path in paths[:_SHOWN]:
+        yield out(f"    {path}\n")
+    if len(paths) > _SHOWN:
+        yield out(f"    ... and {len(paths) - _SHOWN} more\n")
+
+
+def rollback_lines(payload: DossierRollbackPayload) -> Iterator[Line]:
+    performed = payload["performed"]
+    yield out(f"{'Rolled back' if performed else 'Would roll back'} to {payload['snapshot']}:\n")
+    yield out(
+        f"  {len(payload['restore'])} file(s) {'written' if performed else 'would be WRITTEN'}\n"
+    )
+    yield from _listed(payload["restore"])
+    if payload["left"]:
+        yield out(f"  {len(payload['left'])} file(s) made since, left as they are\n")
+        yield from _listed(payload["left"])
+    if performed:
+        yield out(f"\n  The state before it is kept as {payload['saved_as']}.\n")
+    else:
+        yield out("\n  Dry run. Re-run with --force to write:\n")
+        yield out(
+            f"    python -m chitragupta.draft dossier rollback {payload['draft']} "
+            f"{payload['snapshot']} --force\n"
+        )
+
+
+def render_rollback(payload: DossierRollbackPayload) -> str:
+    return stdout_of(rollback_lines(payload))

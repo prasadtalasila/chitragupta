@@ -28,6 +28,7 @@ class Case:
 
 DIFFERENCES: dict[str, frozenset[str]] = {
     "envelope": frozenset({"verb", "command", "version", "notes"}),
+    "rollback": frozenset({"verb", "command", "version", "notes", "saved_as"}),
     "pick": frozenset({"verb", "command", "version", "notes", "expect", "would_add", "view"}),
 }
 

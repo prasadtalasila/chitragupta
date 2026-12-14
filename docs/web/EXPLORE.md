@@ -19,7 +19,7 @@ and the Agent pane folded to its strip on the right.
 ## 🧾 Getting the views in front of you
 
 ```console
-chitragupta webapp
+chitragupta webapp --agent claude
 ```
 
 Open the link it prints, then **Corpus** in the top bar's place

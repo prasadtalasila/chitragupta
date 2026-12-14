@@ -15,6 +15,11 @@ from chitragupta.cli.draft._dossier_outline_parsers import (
     add_outline_parser,
     add_skeleton_parser,
 )
+from chitragupta.cli.draft._dossier_backup_parsers import (
+    add_export_parser,
+    add_restore_parser,
+    add_rollback_parser,
+)
 from chitragupta.cli.draft._dossier_discover_parser import add_discover_parser
 from chitragupta.cli.draft._dossier_init_parser import add_init_parser
 from chitragupta.cli.draft._dossier_pick import add_pick_parser
@@ -202,28 +207,6 @@ def _add_list_parser(sub) -> None:
     p_list.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
-def _add_export_parser(sub) -> None:
-    p_export = sub.add_parser("export", help="Back up drafts and dossiers to a tar.gz")
-    p_export.add_argument("names", nargs="*", help="Draft names to include (default: everything)")
-    p_export.add_argument("--out", help="Archive path (default: drafts-<name>-<date>.tar.gz)")
-    p_export.add_argument(
-        "--with-rendered",
-        action="store_true",
-        help="Include content/rendered/, and the .tex/.pdf renders "
-        "of content/review/'s reports (large: PDFs)",
-    )
-    p_export.add_argument("--json", action="store_true", help=_JSON_HELP)
-
-
-def _add_restore_parser(sub) -> None:
-    p_restore = sub.add_parser("restore", help="Unpack a bundle (dry run unless --force)")
-    p_restore.add_argument("archive", help="Path to a tar.gz written by `export`")
-    p_restore.add_argument(
-        "--force", action="store_true", help="Actually write, overwriting what is already there"
-    )
-    p_restore.add_argument("--json", action="store_true", help=_JSON_HELP)
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = ClickParser(
         prog=f"{prog_for('draft')} dossier",
@@ -251,8 +234,9 @@ def build_parser() -> argparse.ArgumentParser:
     _add_check_evidence_parser(sub)
     add_discover_parser(sub)
     _add_list_parser(sub)
-    _add_export_parser(sub)
-    _add_restore_parser(sub)
+    add_export_parser(sub)
+    add_restore_parser(sub)
+    add_rollback_parser(sub)
     _add_style_parser(sub)
     return parser
 

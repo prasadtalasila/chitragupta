@@ -11,7 +11,7 @@ OTHER = "content/drafts/agents/chapter.md"
 BOOK = "content/drafts/twin-basics"
 SCOPES = [READ, Scope(BOUND)]
 TIER_4 = {row.number for row in rows.ROWS if row.tier == 4}
-THEIRS = {100, 101, 103, 106, 111, 112}
+THEIRS = {100, 101, 103, 106, 113, 114}
 OURS = TIER_4 - THEIRS
 LINES = {
     11: f"{PY}.draft dossier init {{d}} --genre survey",
@@ -37,10 +37,11 @@ LINES = {
     93: f"{PY}.figure new {{f}} flow --layout pipeline",
     98: f"{PY}.draft dossier skeleton {{d}}",
     109: f"{PY}.draft tokens mark {{d}} --skill draft-reviser",
+    112: f"{PY}.draft dossier rollback {{d}} 001-before --force",
 }
 BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109}
 LOGGED = {34, 36}
-HUMAN = {25, 27, 32, 41, 47, 83}
+HUMAN = {25, 27, 32, 41, 47, 83, 112}
 SIGN_OFF = {43, 49}
 SKELETON = [
     f"{PY}.draft dossier skeleton {BOUND}",
@@ -65,7 +66,7 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 23
+    assert len(OURS) == 24
     assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98} == OURS
 
 

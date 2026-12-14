@@ -12,9 +12,12 @@ NO_ROUTE: dict[int, NoRoute] = {
         "a harness session runs it, not a person; the webapp's own agent runs follow",
         issue="#1465",
     ),
-    112: NoRoute("FIELD", "style_like", shows=111),
+    114: NoRoute("FIELD", "style_like", shows=113),
     21: NoRoute("PREVIEW", "the confirmation of row 22's write lists what it removes", shows=22),
     31: NoRoute("PREVIEW", "the confirmation of row 32's write lists what it overwrites", shows=32),
+    111: NoRoute(
+        "PREVIEW", "the confirmation of row 112's write lists what it overwrites", shows=112
+    ),
     46: NoRoute(
         "PREVIEW", "the confirmation of row 47's write shows the outline it seeds", shows=47
     ),

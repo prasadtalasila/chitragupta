@@ -40,6 +40,7 @@ them costs.
 | `content/specs/` | A book's outline and sign-off record | Lost; not in a dossier bundle |
 | `content/review/` | Review reports and accepted agenda items | Rerun the review aids; accepted items come back open |
 | `content/acronyms.toml`, `content/seed_topics.toml`, `content/verbatim_allowlist.toml`, `content/tldr/`, `content/style-notes/` | Files you wrote or approved by hand | Lost; not in a dossier bundle |
+| `content/tokens.jsonl` | Each session's token total per draft ([TOKENS.md](TOKENS.md)) | Lost; not in a dossier bundle. `draft tokens show` starts again from empty |
 | `content/rendered/` | PDFs and `.tex` built from your drafts | Run `chitragupta draft render` again |
 | `content/ledger.sqlite` | What `sync` knows about each paper | Run `chitragupta corpus sync` |
 | `content/parsed/` | The text extracted from each PDF | `corpus sync` re-parses; Docling's new text may differ slightly |
@@ -79,6 +80,14 @@ relative to `content/`, so a bundle restores into a project whose
 `drafts-<names>-<date>.tar.gz`, or `drafts-all-<date>.tar.gz`, in the
 current directory.
 
+Naming a topic, or nothing, bundles every file under it, figures
+included. Naming one draft bundles that draft's file, the figures its
+markers name, its dossier and its review reports, `<stem>.accepted.json`
+included. A symlinked file is refused at export, since `restore` refuses
+an archive with a link in it. How this differs from a
+snapshot, and from `mark-revision`, is in [Snapshot, mark-revision and
+export compared](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared).
+
 ### What stays out of the bundle
 
 - `content/ledger.sqlite`, `content/parsed/` and the `enrich` outputs,
@@ -87,7 +96,7 @@ current directory.
   reference manager's backup.
 - `content/specs/`, `content/acronyms.toml`, `content/seed_topics.toml`,
   `content/verbatim_allowlist.toml`, `content/tldr/`,
-  `content/style-notes/` and `config.toml`.
+  `content/style-notes/`, `content/tokens.jsonl` and `config.toml`.
   Keep these with a [full backup](#-a-full-backup).
 
 On a machine that has never run `sync`, a restored draft is readable,

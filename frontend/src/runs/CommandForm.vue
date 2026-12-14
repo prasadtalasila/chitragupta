@@ -61,7 +61,10 @@ onMounted(() => {
   });
   void suggest("book", async () => ((await getSpecStatus({ all: "true" })) as SpecBooksPayload).books.map((entry) => entry.book));
   const draft = props.draft;
-  if (draft) void suggest("against", async () => (await listVersions(draft)).dossier_versions.map((entry) => entry.path.split("/").at(-1)!));
+  if (!draft) return;
+  const versions = async () => (await listVersions(draft)).dossier_versions.map((entry) => entry.path.split("/").at(-1)!);
+  void suggest("against", versions);
+  void suggest("version", versions);
 });
 </script>
 

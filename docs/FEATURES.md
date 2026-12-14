@@ -274,6 +274,11 @@ lets you declare the structure and queries before drafting, and `status`
 reports whether the draft ran them. `draft diff <draft>` compares the
 draft with a snapshot the reviser kept, linking each changed section to
 its `revisions.md` entry, with a latexdiff redline under `--format pdf`.
+`draft dossier rollback <draft> <version>` puts the draft, its figures
+and its dossier back as a snapshot holds them, after keeping the present
+state as a snapshot of its own; it is a dry run unless `--force`, which
+the terminal policy asks you about every time an agent runs it. The
+webapp offers it as Backup › Roll back.
 [DRAFT-ITERATION.md](DRAFT-ITERATION.md) has the reasoning.
 
 `chitragupta draft dossier discover` answers the questions that span

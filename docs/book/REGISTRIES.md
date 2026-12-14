@@ -121,7 +121,7 @@ has the rules.
   page as in the chapter.
 
 **A glossary bullet in another shape stops the build.** `--glossary`
-and `--notation` write the three registries (a page with nothing to
+and `--notation` write the four registries (a page with nothing to
 show is not written, and last run's copy is removed), then refuse (exit 1, no
 page written) if any accepted unit's glossary holds a bullet they cannot
 print: `**Term**:` instead of `**Term** --`, several terms in one

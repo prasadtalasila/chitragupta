@@ -89,7 +89,7 @@ def mark_revision(draft: Path, label: str = "") -> Path:
     """
     if draft.is_file():
         try:
-            take(draft, trigger=MARK_REVISION, revision_label=label)
+            take(draft, trigger=MARK_REVISION, revision_label=label, with_dossier=True)
         except VersionError as error:
             events.note(f"[warning] {error}; no snapshot taken")
     target = dossier_dir(draft)

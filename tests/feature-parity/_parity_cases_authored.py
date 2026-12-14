@@ -53,7 +53,7 @@ CASES = (
         vale=True,
     ),
     _dossier(
-        111,
+        113,
         "init/draft",
         {"draft": NEW_DRAFT, "genre": "survey", "title": "A New Survey", "topic": "twins"},
         *("init", NEW_DRAFT, "--genre", "survey", "--title", "A New Survey", "--topic", "twins"),
@@ -107,6 +107,17 @@ CASES = (
         "{archive}",
         "--force",
         setup="export",
+    ),
+    _dossier(
+        112,
+        "rollback/force",
+        {"draft": SURVEY, "version": "{version}"},
+        "rollback",
+        SURVEY,
+        "{version}",
+        "--force",
+        setup="snapshot",
+        differs="rollback",
     ),
     _post(37, "draft/references", {"draft": SURVEY}, "draft", "references", SURVEY),
     _post(

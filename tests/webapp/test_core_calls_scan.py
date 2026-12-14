@@ -64,6 +64,9 @@ REGISTER = {
     ("_routes/book_authored.py", "chitragupta.core.draft.spec._align.chapter_draft"): AUTHORED,
     ("_routes/book_authored.py", "chitragupta.core.draft.spec._align.chapters"): AUTHORED,
     ("_routes/book_authored.py", "chitragupta.core.draft.dossier.dossier_dir"): AUTHORED,
+    ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._rollback.plan_rollback"): (
+        AUTHORED
+    ),
     ("_routes/project_authored.py", "chitragupta.core.draft.dossier._archive.restore"): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.config.DRAFTS_DIR.resolve"): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.figure._layout.layout_names"): CHOICES,

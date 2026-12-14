@@ -49,6 +49,7 @@ ARGV = {
     "draft dossier set-language": [DRAFT, "en-GB"],
     "draft dossier style": [DRAFT, "--from", "k"],
     "draft dossier restore": ["a.tar.gz"],
+    "draft dossier rollback": [DRAFT, "1"],
     "draft style": [DRAFT],
     "draft spec align": [BOOK],
     "draft spec show": [BOOK],

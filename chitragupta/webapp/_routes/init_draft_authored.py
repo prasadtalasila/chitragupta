@@ -92,7 +92,7 @@ def _figures(body: OnDraft) -> dict[str, Any]:
 ROUTES = (
     AuthoredRoute(
         "/api/draft/dossier/init/draft",
-        111,
+        113,
         InitDraftBody,
         build_dossier_init,
         lambda b: {

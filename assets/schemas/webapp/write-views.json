@@ -675,6 +675,22 @@
     "confirm": true
   },
   {
+    "path": "/api/draft/dossier/rollback/force",
+    "leaf": "draft dossier rollback",
+    "label": "Roll back",
+    "fields": {
+      "draft": "draft",
+      "version": "version"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
     "path": "/api/draft/retrieve/search/log",
     "leaf": "draft retrieve search",
     "label": "Search and log",

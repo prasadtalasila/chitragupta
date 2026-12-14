@@ -126,6 +126,14 @@ describe("CommandForm", () => {
     expect(unfixed.wrapper.get("#command-field-against").attributes("autocomplete")).toBeUndefined();
   });
 
+  it("suggests the fixed draft's snapshots for a rollback's version too", async () => {
+    vi.mocked(drafts.listVersions).mockResolvedValue({ dossier_versions: [{ path: "dossiers/survey/versions/003-sent" }] } as never);
+    const version: Field = { name: "version", label: "Version", kind: "str", many: false, required: true, choices: null, help: "", hint: "" };
+    const { wrapper } = await form([version], {}, false, "content/drafts/survey.md");
+    expect(wrapper.get("#command-field-version").attributes()).toMatchObject({ list: "command-field-version-suggest", autocomplete: "off" });
+    expect(wrapper.findAll("#command-field-version-suggest option").map((option) => option.attributes("value"))).toEqual(["003-sent"]);
+  });
+
   it("skips a draft with no file, and works with no suggestions when a list fails or is not needed", async () => {
     const listed = dossierList(["one"]);
     listed.dossiers[0]!.draft = null as never;

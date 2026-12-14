@@ -25,7 +25,7 @@ const GUIDED = [
   "Draft: ○Content, pending: References: Render",
   "Review: Style: Text overlap: ✓Report, done",
   "Cost: Tokens",
-  "Backup: Snapshot: Versions: Restore: Reviewer copy",
+  "Backup: Snapshot: Versions: Roll back: Restore: Reviewer copy",
 ];
 
 describe("the step menu at 1440px", () => {

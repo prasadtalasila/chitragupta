@@ -80,7 +80,7 @@ door and redesigns nothing.
 | Command | What it does |
 | --- | --- |
 | `chitragupta init [DIR] [--force] [--dry-run]` | Scaffold a project directory: `config.toml`, `.claude/` skills and hooks, `papers/`, `content/`, `assets/`, the prose docs, and Codex's and OpenCode's launchers and copies of each `SKILL.md`, every harness's config carrying the terminal policy ([LLM-AGENTS.md](LLM-AGENTS.md), [HARNESS.md](HARNESS.md)) |
-| `chitragupta doctor [--json]` | Probe OS binaries, the `enrich` extra, torch against the GPU driver, a competing `chitragupta` distribution, and hook launchers that cannot start. Exits 0 on findings; never a gate |
+| `chitragupta doctor [--json]` | Probe OS binaries (and the optional `pdflatex` and `ripgrep`), the `enrich` extra, torch against the GPU driver, a competing `chitragupta` distribution, hook launchers that cannot start, the terminal policy, the security log, OpenCode's skill copies, the PDF fonts and the webapp build. Exits 0 on findings; never a gate |
 | `chitragupta install os-deps\|gpu-torch\|enrich` | Run the shipped `install_full_pipeline.sh` for stages pip cannot do, or install the `enrich` extra at the running version. `all`, `dev-deps` and `python-deps` are refused with the pip equivalent |
 | `chitragupta figure sync [PATH ...] [--check] [--json]` | Stamp or refresh the house figure-style block in each figure file, never touching a hand-edited block ([TIKZ-STYLE.md](TIKZ-STYLE.md#-the-house-figure-style)). Exits 0; `--check` writes nothing and exits 1 if a file is not current; 2 if the installed block cannot be read |
 | `chitragupta figure check <figure.tex> [--page article\|book] [--width PT] [--layout NAME] [--json]` | Report every rule one figure breaks, its `% cg-allow:` exceptions, and its size beside its layout's reference ranges ([figure-checks/README.md](figure-checks/README.md)). Exits 0 whatever it finds; 2 on a usage error or with no `lualatex` or `tikz.sty` |
@@ -94,7 +94,7 @@ door and redesigns nothing.
 | Command | Flags |
 | --- | --- |
 | `chitragupta corpus sync` | `--reparse`, `--remove-stale`, `--json` |
-| `chitragupta corpus ledger` | `--list`, `--status`, `--citekey`, `--collection`, `--collections`, `--json` |
+| `chitragupta corpus ledger` | `--list`, `--status`, `--citekey`, `--collection`, `--collections`, `--find`, `--in`, `--author`, `--sort`, `--desc`, `--grouped`, `--limit`, `--json` |
 | `chitragupta corpus topics` | `--topic`, `--json` |
 | `chitragupta corpus discover` | `[PHRASE ...]`, `--paper CITEKEY`, `--json`, `--out FILE`, `--k`, `--why`, `--groups`, `--compare`, `--hops`, `--clusters`, `--inflation`, `--path`, `--family`, `--origins` |
 
@@ -105,16 +105,16 @@ door and redesigns nothing.
 | `chitragupta draft gate <file>...` | `--json` (its only option; this is the hard gate) |
 | `chitragupta draft references <file>` | `--heading`, `--json` |
 | `chitragupta draft evidence <file>` | `--format`, `--output-dir`, `--json` |
-| `chitragupta draft render <file>` | `--format`, `--documentclass`, `--fontsize`, `--papersize`, `--margin`, `--csl`, `--output-dir`, `--fragment`, `--no-collapse-citations`, `--json` |
+| `chitragupta draft render <file>` | `--format`, `--documentclass`, `--fontsize`, `--papersize`, `--margin`, `--csl`, `--output-dir`, `--fragment`, `--index-terms`, `--omit-solutions`, `--no-collapse-citations`, `--json` |
 | `chitragupta draft style <draft>...` | `--language`, `--json` |
 | `chitragupta draft retrieve` | `search`, `evidence` |
-| `chitragupta draft dossier` | `init`, `status`, `mark-revision`, `apply-renames`, `snapshot`, `versions`, `stamp`, `sections`, `prune`, `outline`, `brief`, `skeleton`, `set-language`, `acronyms-suggest`, `check-evidence`, `discover`, `list`, `export`, `restore`, `style`, `pick` |
+| `chitragupta draft dossier` | `init`, `status`, `mark-revision`, `apply-renames`, `snapshot`, `versions`, `stamp`, `sections`, `prune`, `outline`, `brief`, `skeleton`, `set-language`, `acronyms-suggest`, `check-evidence`, `discover`, `list`, `export`, `restore`, `rollback`, `style`, `pick` |
 | `chitragupta draft spec` | `init`, `show`, `sign`, `status`, `align`, `seed` |
 | `chitragupta draft unit` | `contract`, `accept`, `status` |
 | `chitragupta draft registry` | `build`, `check`, `excerpt`, `index` |
 | `chitragupta draft tldr` | `write`, `show` |
 | `chitragupta draft style-notes` | `write`, `show` |
-| `chitragupta draft figures` | *(none; takes a citekey)* |
+| `chitragupta draft figures <citekey>` | `--draft`, `--section`, `--json` |
 | `chitragupta draft paper <citekey>` | `--json` |
 | `chitragupta draft diff <draft>` | `--against`, `--format`, `--json` |
 | `chitragupta draft tokens` | `mark`, `show` |
@@ -143,8 +143,8 @@ door and redesigns nothing.
 | `chitragupta enrich` | `--stages docling,embed,bertopic,extract-keywords,seed-topics,converge,topic-graph`, `--for-draft PATH`, `--target host\|docker` (informational only; the probes decide), `--json` |
 
 That is 4 layers and 33 verbs and aids (4 + 16 + 12 + 1), plus 4
-package-level commands, giving **77 invocable leaf commands**: 7 + 4 +
-(8 + 42) + (11 + 4) + 1. A test pins these counts by walking the live
+package-level commands, giving **78 invocable leaf commands**: 7 + 4 +
+(8 + 43) + (11 + 4) + 1. A test pins these counts by walking the live
 parsers, so a verb added without a row here fails the suite.
 
 `chitragupta/sync.py` carries a `__main__` block that looks like a fifth

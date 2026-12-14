@@ -1,0 +1,39 @@
+{
+  "leaf": "draft dossier rollback",
+  "help": "Roll a draft and its dossier back to a version (dry run unless --force)",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "version",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The version: its number, label or directory name (see `versions`)"
+    },
+    {
+      "dest": "force",
+      "flag": "--force",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Actually write, after snapshotting the present state as before-rollback"
+    }
+  ]
+}
