@@ -15,13 +15,6 @@ NO_ROUTE: dict[int, NoRoute] = {
         ),
     ),
     114: NoRoute("FIELD", "style_like", shows=113),
-    115: NoRoute(
-        "POSTPONED",
-        "the Edit view's style cards apply a fix to its text, saved by its own save",
-        issue="#1479",
-    ),
-    116: NoRoute("POSTPONED", "the Edit view's style cards dismiss through it", issue="#1479"),
-    117: NoRoute("POSTPONED", "the Edit view's style cards restore through it", issue="#1479"),
     21: NoRoute("PREVIEW", "the confirmation of row 22's write lists what it removes", shows=22),
     31: NoRoute("PREVIEW", "the confirmation of row 32's write lists what it overwrites", shows=32),
     111: NoRoute(

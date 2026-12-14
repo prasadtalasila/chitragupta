@@ -582,7 +582,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-102 of the 115 commands and modes have a route in the webapp; 13 do not,
+105 of the 115 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -705,9 +705,9 @@ Book screen).
 | `draft dossier rollback --force` | authored content, after a confirmation | `POST /api/draft/dossier/rollback/force` |
 | `draft dossier init --title` | authored content, after a confirmation | `POST /api/draft/dossier/init/draft` |
 | `draft dossier init --style-like` | authored content, after a confirmation | sent as `style_like` in the route of `draft dossier init --title` |
-| `draft style fix` | authored content, after a confirmation | not yet: the Edit view's style cards apply a fix to its text, saved by its own save (#1479) |
-| `draft style dismiss` | authored content, after a confirmation | not yet: the Edit view's style cards dismiss through it (#1479) |
-| `draft style restore` | authored content, after a confirmation | not yet: the Edit view's style cards restore through it (#1479) |
+| `draft style fix` | authored content, after a confirmation | `POST /api/draft/style/fix` |
+| `draft style dismiss` | authored content, after a confirmation | `POST /api/draft/style/dismiss` |
+| `draft style restore` | authored content, after a confirmation | `POST /api/draft/style/restore` |
 
 ## ⌨ Every command and flag
 

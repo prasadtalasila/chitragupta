@@ -3,6 +3,7 @@ import shutil
 import pytest
 
 from chitragupta.core.corpus import ledger
+from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.style_notes import build_style_notes_show
 from tests.webapp._papers import FACTORY, OVERVIEW, SYNC
@@ -84,3 +85,59 @@ def test_a_stale_expect_is_409(project, client):
     stale = {**body, "expect": "0" * 64}
     answer = client.post("/api/draft/dossier/style/from", json=stale, headers=HEADERS)
     assert answer.status_code == 409
+
+
+STYLED = "content/drafts/dt-overview/styled-findings.md"
+DEFECT = "# Styled\n\n## One\n\nThis is obviously true.\n"
+
+
+def _findings(client):
+    answer = client.get("/api/draft/style", params={"drafts": STYLED}, headers=AUTH)
+    assert answer.status_code == 200, answer.text
+    return answer.json()["drafts"][0]["findings"]
+
+
+def _styled_draft(project, client):
+    (project / STYLED).write_text(DEFECT, encoding="utf-8")
+    dossier.init(project / STYLED, "survey")
+    (found,) = _findings(client)
+    return {"draft": STYLED, "id": found["occurrences"][0]["id"]}
+
+
+@vale_only
+def test_a_dismissal_shows_in_the_style_view_and_a_restore_undoes_it(project, client):
+    body = _styled_draft(project, client)
+    answer = confirmed(client, "/api/draft/style/dismiss", {**body, "reason": "on purpose"})
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["payload"]["dismissed"]["reason"] == "on purpose"
+    (found,) = _findings(client)
+    assert (found["count"], found["dismissed"]) == (0, 1)
+    answer = confirmed(client, "/api/draft/style/restore", body)
+    assert answer.status_code == 200, answer.text
+    (found,) = _findings(client)
+    assert (found["count"], found["dismissed"]) == (1, 0)
+
+
+@vale_only
+def test_a_fix_rewrites_the_draft_and_the_finding_goes(project, client):
+    body = _styled_draft(project, client)
+    answer = confirmed(client, "/api/draft/style/fix", body)
+    assert answer.status_code == 200, answer.text
+    assert "obviously" not in (project / STYLED).read_text(encoding="utf-8")
+    assert _findings(client) == []
+
+
+@vale_only
+def test_an_unknown_id_is_refused_with_the_cores_message(project, client):
+    _styled_draft(project, client)
+    body = {"draft": STYLED, "id": "ffffff.0000"}
+    for route in ("dismiss", "restore", "fix"):
+        answer = confirmed(client, f"/api/draft/style/{route}", body)
+        assert 400 <= answer.status_code < 500, (route, answer.text)
+        assert "ffffff.0000" in answer.text
+
+
+def test_the_dismiss_confirmation_names_the_finding(project, client):
+    said = confirm(client, "/api/draft/style/dismiss", {"draft": SURVEY, "id": "abc.1234"})
+    assert said.status_code == 200, said.text
+    assert "abc.1234" in said.json()["text"]
