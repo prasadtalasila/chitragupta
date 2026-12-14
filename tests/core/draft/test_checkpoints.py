@@ -131,3 +131,10 @@ def test_checkpoint_outside_drafts_takes_none(isolated_config, tmp_path):
     outside.write_text("t\n", encoding="utf-8")
 
     assert _checkpoints.checkpoint(outside, "end", None, ("codex", "t")) is None
+
+
+def test_a_draft_that_is_not_utf8_is_a_note_not_a_failure(isolated_config):
+    draft = _with_dossier()
+    draft.write_bytes("caf\xe9\n".encode("latin-1"))
+
+    assert _checkpoints.checkpoint(draft, "end", None, ("codex", "t")) is None

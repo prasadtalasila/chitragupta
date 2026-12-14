@@ -14,7 +14,7 @@ from chitragupta.core.draft._markdown_inert import blank
 BEFORE_FIRST_HEADING = "(before the first heading)"
 
 _MD_NOT_PROSE = re.compile(
-    r"\$\$.*?\$\$|\$[^$\n]+\$|\[[^\]\n]*@[^\]\n]*\]|(?<![\w@])@[\w:.-]+|<!--.*?-->",
+    r"https?://\S+|\$\$.*?\$\$|\$[^$\n]+\$|\[[^\]\n]*@[^\]\n]*\]|(?<![\w@])@[\w:.-]+|<!--.*?-->",
     re.DOTALL,
 )
 _TEX_NOT_PROSE = re.compile(
@@ -54,8 +54,14 @@ def words(text: str, is_tex: bool) -> list[Word]:
 
 
 def headings(text: str, is_tex: bool) -> list[tuple[int, str]]:
-    pattern = _TEX_HEADING if is_tex else _MD_HEADING
-    return [(match.start(), " ".join(match.group(1).split())) for match in pattern.finditer(text)]
+    # A Markdown heading is found in the prose, so a `#` line in a code block is none; its
+    # title is read from the source, where its own code spans are not blanked.
+    found = _TEX_HEADING.finditer(text) if is_tex else _MD_HEADING.finditer(blank(text))
+    source = _TEX_HEADING if is_tex else _MD_HEADING
+    return [
+        (match.start(), " ".join(source.match(text, match.start()).group(1).split()))
+        for match in found
+    ]
 
 
 def section_at(marks: list[tuple[int, str]], offset: int) -> str:

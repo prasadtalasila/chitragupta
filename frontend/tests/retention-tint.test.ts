@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { applyTint, clearTint, tintOf } from "@/document/tint";
+import { useAgentStore } from "@/stores/agent";
 import DraftToolbar from "@/workspace/DraftToolbar.vue";
 
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
@@ -27,6 +28,15 @@ describe("applyTint", () => {
     expect(marks(root)).toEqual(["twin", "and", "the", "twin", "kept", "words", "here"]);
     expect(root.querySelector("[data-line='1'] mark")?.getAttribute("title")).toBe("Untouched since survey-writer wrote it");
     expect(root.querySelector(".draft-cite mark, .katex mark")).toBeNull();
+  });
+
+  it("tints whole words only, never the letters inside a longer one", () => {
+    const root = document.createElement("div");
+    root.innerHTML = block(1, "The data a model gave");
+    applyTint(root, [{ line: 1, text: "a model", title: "t" }]);
+    expect(marks(root)).toEqual(["a", "model"]);
+    expect(root.querySelector("p")!.textContent).toBe("The data a model gave");
+    expect(root.querySelector("p")!.innerHTML.startsWith("The data <mark")).toBe(true);
   });
 
   it("skips a word the block no longer holds", () => {
@@ -89,6 +99,25 @@ describe("the Agent text toggle", () => {
     expect(document.querySelector("mark.agent-tint")?.getAttribute("title")).toBe("Untouched since survey-writer wrote it");
     toggle.click();
     await settle();
+    expect(marks(document)).toEqual([]);
+  });
+
+  it("goes off once the draft's text changes, and stays on while it does not", async () => {
+    const text = { draft: DRAFT, text: "# Twins\n", expect: "e".repeat(64) };
+    await stepsAt(observer, 1440, { retention: REPORT, text }, "?step=content&mode=read");
+    const toggle = document.querySelector<HTMLButtonElement>("[data-tint]")!;
+    toggle.click();
+    await vi.dynamicImportSettled();
+    await settle();
+    const agent = useAgentStore();
+    const gate = { kind: "gate", seq: 3, agent: null, draft: DRAFT, trigger: "call", call: null, verdict: 0, ok: true, files: [], problem: null, notes: [] };
+    agent.items.push({ kind: "gate", key: 3, agent: null, gate } as never);
+    await settle();
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    text.text = "# Twins grew\n";
+    agent.items.push({ kind: "gate", key: 4, agent: null, gate } as never);
+    await settle();
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
     expect(marks(document)).toEqual([]);
   });
 

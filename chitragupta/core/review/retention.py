@@ -26,6 +26,7 @@ from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.draft.spec import digest
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
+from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _retention_render
 from chitragupta.core.review._retention_render import NO_RUNS
 from chitragupta.core.review._retention_attribute import PERSON, Attributed, State, attribute
@@ -73,8 +74,13 @@ class RetentionPayload(RetentionReport, results.Noted):
 
 
 def _is_start(before: Snapshot, end: Snapshot) -> bool:
+    if before.trigger == AGENT_RUN and before.phase == "start":
+        return True
     if before.trigger == AGENT_RUN:
-        return before.phase == "start" or (bool(end.session) and before.session == end.session)
+        # Only a webapp turn's own end follows a skill's end with nothing between: each
+        # turn opens with a start, while a later skill in a terminal session may follow
+        # edits made in an editor, which no snapshot saw.
+        return end.skill is None and bool(end.session) and before.session == end.session
     return before.trigger == MARK_REVISION and before.session is not None
 
 
@@ -85,19 +91,31 @@ def step_of(versions: list[Snapshot], index: int) -> str | None:
     return snap.ref if _is_start(versions[index - 1], snap) else PERSON
 
 
-def states(draft: Path) -> tuple[list[State], list[Snapshot]]:
+def _text(path: Path) -> str | None:
+    try:
+        return _as_read_text(path.read_bytes())
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def states(draft: Path, notes: list[str]) -> tuple[list[State], list[Snapshot]]:
     tex = is_latex(draft)
     versions = list_versions(draft)
-    found = [
-        State(_as_read_text(snap.source.read_bytes()), snap.fingerprint, step_of(versions, i), tex)
-        for i, snap in enumerate(versions)
-    ]
-    live = _as_read_text(draft.read_bytes())
+    live = _text(draft)
+    if live is None:
+        raise UsageRefused(f"{draft} is not readable UTF-8 text, so its words cannot be counted.")
+    found = []
+    for i, snap in enumerate(versions):
+        text = _text(snap.source)
+        if text is None:
+            notes.append(f"Snapshot {snap.path.name} has no readable draft copy; it was skipped.")
+        else:
+            found.append(State(text, snap.fingerprint, step_of(versions, i), tex))
     return [*found, State(live, digest(live), PERSON, tex)], versions
 
 
-def compute(draft: Path) -> tuple[Attributed, State, list[Snapshot]]:
-    found, versions = states(draft)
+def compute(draft: Path, notes: list[str]) -> tuple[Attributed, State, list[Snapshot]]:
+    found, versions = states(draft, notes)
     return attribute(found), found[-1], versions
 
 
@@ -119,7 +137,7 @@ def build_retention(
     notes: list[str],
 ) -> RetentionPayload:
     path = review.reviewable(draft)
-    attributed, live, versions = compute(path)
+    attributed, live, versions = compute(path, notes)
     if not any(snap.trigger == AGENT_RUN for snap in versions):
         notes.append(NO_RUNS)
     command = envelope["command"]

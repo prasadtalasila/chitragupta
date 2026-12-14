@@ -52,10 +52,18 @@ function textNodes(block: HTMLElement): Text[] {
   return found;
 }
 
+// A whole word only: "a" in a range never tints the "a" inside "data".
+function wordAt(data: string, word: string, offset: number): number {
+  const finder = new RegExp(WORD.source, "gu");
+  finder.lastIndex = offset;
+  for (let found = finder.exec(data); found; found = finder.exec(data)) if (found[0] === word) return found.index;
+  return -1;
+}
+
 function wrapWord(nodes: Text[], from: { node: number; offset: number }, word: string, title: string): void {
   for (let index = from.node; index < nodes.length; index++) {
     const node = nodes[index]!;
-    const at = node.data.indexOf(word, index === from.node ? from.offset : 0);
+    const at = wordAt(node.data, word, index === from.node ? from.offset : 0);
     if (at === -1) continue;
     const rest = node.splitText(at);
     const after = rest.splitText(word.length);

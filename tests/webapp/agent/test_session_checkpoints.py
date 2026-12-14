@@ -1,6 +1,9 @@
 import asyncio
 
+import pytest
+
 from chitragupta.core.draft.dossier._checkpoints import checkpoint
+from chitragupta.webapp.agent._session_kit import Busy, Working
 from chitragupta.webapp.agent._turn_checkpoints import TurnCheckpoints
 from tests.webapp.agent.test_session import _drained
 from tests.webapp.agent.test_session_tokens import DRAFT, END, FATAL, _made
@@ -106,3 +109,30 @@ def test_the_start_waits_for_the_previous_end():
 
     asyncio.run(body())
     assert order == ["end", "start"]
+
+
+def test_a_second_prompt_or_a_rollback_is_refused_while_the_start_is_taken(tmp_path):
+    gate = asyncio.Event()
+
+    async def run(fn, *args):
+        if fn is checkpoint and args[1] == "start":
+            await gate.wait()
+
+    found, adapter, _ = _made(tmp_path, run=run)
+
+    async def body():
+        await found.start()
+        first = asyncio.create_task(found.prompt("go"))
+        await asyncio.sleep(0)
+        with pytest.raises(Busy):
+            await found.prompt("again")
+        with pytest.raises(Working):
+            await found.rollback()
+        gate.set()
+        await first
+        adapter.queue.put_nowait(END)
+        await _drained(adapter)
+        await found.close()
+
+    asyncio.run(body())
+    assert found.turn == 1

@@ -47,6 +47,10 @@ const file = computed(() => props.name ?? props.draft);
 const tex = computed(() => file.value.endsWith(".tex"));
 const unknown = computed(() => (props.name ? [] : (gates.unknown[props.draft] ?? [])));
 const tinted = computed(() => tintOf(props.draft));
+// The ranges name the text they were read from; once it changes they would tint the wrong words.
+watch(text, (now, before) => {
+  if (before !== null && now !== before) tinted.value.on = false;
+});
 // Two halves of the pane's minimum each, or tabs.
 const fits = computed(() => width.value >= 2 * PAPER_MIN);
 const tabbed = computed(() => props.mode === "split" && (!fits.value || layout.tier !== "wide"));

@@ -3,14 +3,16 @@
 import argparse
 from functools import partial
 
+from chitragupta.cli._run import DEFAULT_STYLE
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
+from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review._retention_render import table
 from chitragupta.core.review.retention import RetentionPayload, RetentionReport, build_retention
 
 BUILD = build_retention  # pylint: disable=invalid-name
 
-REFUSALS: dict = {}
+REFUSALS = {UsageRefused: DEFAULT_STYLE}
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:

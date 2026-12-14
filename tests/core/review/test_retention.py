@@ -292,3 +292,47 @@ def test_an_agent_run_that_restores_an_earlier_text_is_still_credited(isolated_c
     _end(draft, skill="draft-reviser")
 
     assert _row(_report(draft))["written"] == 10
+
+
+def test_a_skill_end_after_another_in_the_same_session_is_person(isolated_config):
+    draft = _draft()
+    _start(draft)
+    _write(draft, "# S\n\nalpha\n")
+    _end(draft, skill="survey-writer")
+    _write(draft, "# S\n\nalpha typed in an editor\n")
+    _end(draft, skill="corpus-reviser")
+
+    assert [(row["skill"], row["written"]) for row in _report(draft)["rows"]] == [
+        ("survey-writer", 2)
+    ]
+
+
+def test_an_unreadable_snapshot_is_skipped_with_a_note(isolated_config):
+    draft = _draft()
+    _start(draft)
+    _write(draft, "# S\n\nalpha\n")
+    end = _end(draft)
+    take(draft, trigger=MANUAL, label="later", with_dossier=True).source.unlink()
+
+    payload = _report(draft)
+
+    assert _row(payload)["run"] == end.ref
+    assert any("no readable draft copy" in note for note in payload["notes"])
+
+
+def test_a_live_draft_that_is_not_utf8_is_refused(isolated_config):
+    from chitragupta.core.refusals import UsageRefused
+
+    draft = _draft()
+    draft.write_bytes("# S\n\ncaf\xe9\n".encode("latin-1"))
+
+    with pytest.raises(UsageRefused, match="not readable UTF-8"):
+        _report(draft)
+
+
+def test_a_heading_in_code_is_no_section_and_a_url_is_no_word():
+    from chitragupta.core.review._retention_words import headings
+
+    text = "# Real `x`\n\nsee https://example.com/a here\n\n```sh\n# not a heading\n```\n"
+    assert headings(text, False) == [(0, "Real `x`")]
+    assert [word.text for word in words(text, False)] == ["Real", "see", "here"]

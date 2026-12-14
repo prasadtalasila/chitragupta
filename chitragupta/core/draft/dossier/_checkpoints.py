@@ -15,7 +15,6 @@ from chitragupta.core.draft.dossier._versions import (
     AGENT_RUN,
     RunMark,
     Snapshot,
-    VersionError,
     take,
 )
 
@@ -43,6 +42,6 @@ def checkpoint(draft: Path, phase: str, skill: str | None, where: Where | None) 
     run = RunMark(phase=phase, skill=skill, harness=where[0], session=where[1])
     try:
         return take(draft, trigger=AGENT_RUN, with_dossier=True, run=run)
-    except (OSError, VersionError) as error:
+    except (OSError, ValueError) as error:
         events.note(f"[warning] no {phase} checkpoint for {draft.name}: {error}")
         return None

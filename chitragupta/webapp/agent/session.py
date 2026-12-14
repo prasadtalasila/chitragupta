@@ -97,11 +97,13 @@ class Session(Approvals):
             raise Busy
         # Inline, not on the core executor: a queued read must not let this turn's marks in first.
         self._log_at = tokens.log_size()
+        # Running before the first await, so a second prompt or a rollback is refused meanwhile.
+        self.running = True
         binding = self.binder.state()
         if binding is not None:
             await self._checkpoints.start(binding["draft"], *self._where())
         self.turn += 1
-        self.buffer, self._text, self.running = [], "", True
+        self.buffer, self._text = [], ""
         self._publish({"kind": "prompt", "agent": None, "text": text, "turn": self.turn})
         await self.adapter.send(text)
         return self.turn
