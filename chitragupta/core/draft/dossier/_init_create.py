@@ -155,7 +155,7 @@ def create(
         fill_scope(draft, scope)
         if outline_body is not None:
             (dossier / "outline.md").write_text(outline_body, encoding="utf-8")
-        if "language" in scope:
+        if scope.get("language", "").strip():
             set_language(draft, scope["language"])
             dialect = scope["language"]
         if figure_conventions:

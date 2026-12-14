@@ -75,7 +75,7 @@ def _tail(stamp: str) -> TaskSpec:
 
 SURVEY = (
     _t("scope", "open", "Open the dossier", _OPEN, "0", "scope"),
-    _t("scope", "reader", _READER, _OPEN, "0", "reader"),
+    _t("scope", "reader", _READER, "", "0", "reader"),
     _t("scope", "language", "Record the language", _OPEN, "0", "language"),
     _t("evidence", "retrieve", "Retrieve per sub-theme", _SEARCH, "1 2a 3", "retrieved"),
     _t("evidence", "score", "Score candidates", _SCORE, "2", "scored"),
@@ -96,7 +96,7 @@ SURVEY = (
 
 THESIS = (
     _t("scope", "open", "Open the dossier", _OPEN, "0", "scope"),
-    _t("scope", "reader", _READER, _OPEN, "0", "reader"),
+    _t("scope", "reader", _READER, "", "0", "reader"),
     _t("scope", "language", "Record the language", _OPEN, "0", "language"),
     _t("scope", "question", "Clarify the research question", "", "1", "unrecorded"),
     _t("evidence", "retrieve", "Retrieve per concept", _SEARCH, "2 3", "retrieved"),
@@ -118,7 +118,7 @@ THESIS = (
 
 TEXTBOOK = (
     _t("scope", "open", "Open the dossier", _OPEN, "0", "scope"),
-    _t("scope", "reader", _READER, _OPEN, "0", "reader"),
+    _t("scope", "reader", _READER, "", "0", "reader"),
     _t("scope", "language", "Record the language", _OPEN, "0", "language"),
     _t("scope", "objectives", "Objectives and background", "", "1 2", "unrecorded"),
     _t("evidence", "retrieve", "Retrieve for the motivation", _SEARCH, "3", "retrieved"),
@@ -140,7 +140,7 @@ TEXTBOOK = (
 
 TUTORIAL = (
     _t("scope", "open", "Name the destination, open the dossier", _OPEN, "1", "scope"),
-    _t("scope", "reader", _READER, _OPEN, "1", "reader"),
+    _t("scope", "reader", _READER, "", "1", "reader"),
     _t("scope", "language", "Record the language", _OPEN, "1", "language"),
     _t("evidence", "retrieve", "Retrieve for where to go next", _SEARCH, "6", "retrieved"),
     _t("evidence", "score", "Score candidates", "draft dossier check-evidence", "6", "scored"),
@@ -164,7 +164,7 @@ TUTORIAL = (
 
 DIGEST = (
     _t("scope", "open", "Open the dossier", _OPEN, "0", "scope"),
-    _t("scope", "reader", _READER, _OPEN, "0", "reader"),
+    _t("scope", "reader", _READER, "", "0", "reader"),
     _t("scope", "language", "Record the language", _OPEN, "0", "language"),
     _t("evidence", "retrieve", "Retrieve per theme", _SEARCH, "1 3", "retrieved"),
     _t("evidence", "score", "Score candidates, record passages", "", "2", "scored"),
@@ -201,7 +201,7 @@ DIGEST = (
 
 DEEP_RESEARCH = (
     _t("scope", "open", "Discover perspectives, open the dossier", _OPEN, "1", "scope"),
-    _t("scope", "reader", _READER, _OPEN, "1", "reader"),
+    _t("scope", "reader", _READER, "", "1", "reader"),
     _t("scope", "language", "Record the language", _OPEN, "1", "language"),
     _t("evidence", "retrieve", "Interview each perspective", "", "2", "retrieved"),
     _t(

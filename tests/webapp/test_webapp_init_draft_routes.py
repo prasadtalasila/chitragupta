@@ -141,3 +141,10 @@ def test_init_draft_route_refuses_too_many_sections(project, client):
     said = confirm(client, INIT, body)
     assert said.status_code == 422, said.text
     assert not (project / NEW).exists()
+
+
+def test_init_draft_route_treats_an_empty_language_as_absent(project, client):
+    body = {"draft": NEW, "genre": "survey", "title": "T", "scope": {"language": ""}}
+    answer = confirmed(client, INIT, body)
+    assert answer.status_code == 200, answer.text
+    assert (project / NEW).is_file()

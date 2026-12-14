@@ -50,8 +50,6 @@ def _scope(value: Any) -> NewScope:
                     "--prepare: objections must be a list of [objection, section] pairs of strings."
                 )
             out[name] = [tuple(pair) for pair in field]
-        elif name == "language" and not _text(field, name).strip():
-            continue
         else:
             out[name] = _text(field, name)
     return NewScope(**out)

@@ -12,7 +12,7 @@ def add_init_parser(sub) -> None:
         "--outline",
         action="store_true",
         help="Also create outline.md, for a human to declare per-section "
-        "brief/claim/queries before drafting (#455)",
+        "brief/claim/queries/picks before drafting (#455)",
     )
     p_init.add_argument(
         "--style-from",

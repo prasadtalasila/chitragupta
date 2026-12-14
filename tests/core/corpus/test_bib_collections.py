@@ -225,10 +225,10 @@ class TestReport:
                 ("sample_ml_anomaly_2023", []),
             ],
             {"twins": "Digital Twins", "twins.modelling": "Modelling", "twins.empty": "Empty"},
-            discovered=("sample_ml_anomaly_2023",),
+            discovered=("sample_dt_sync_2023",),
         )
         assert lines == [
-            "  twins            Digital Twins              2 (2 parsed)",
+            "  twins            Digital Twins              2 (1 parsed)",
             "  twins.empty      Digital Twins / Empty      0 (0 parsed)",
             "  twins.modelling  Digital Twins / Modelling  1 (1 parsed)",
             "",

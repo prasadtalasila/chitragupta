@@ -1,6 +1,6 @@
 {
   "leaf": "draft dossier outline",
-  "help": "Read and validate outline.md -- the human's own per-section brief/claim/queries",
+  "help": "Read and validate outline.md -- the human's own per-section brief/claim/queries/picks",
   "parameters": [
     {
       "dest": "draft",
