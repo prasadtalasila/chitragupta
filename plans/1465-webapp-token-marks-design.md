@@ -1,6 +1,6 @@
 # Webapp agent runs mark their draft in the token log
 
-Status: **design, awaiting approval.** Written 2026-12-14 for issue
+Status: **design approved 2026-12-14.** Written 2026-12-14 for issue
 #1465, on branch `1465-webapp-token-marks` (from `main` at 4e249ae6).
 
 **Written for** whoever plans and builds #1465. **Assumed:** #1460's
@@ -43,12 +43,16 @@ draft bound to the tab, so it can name the draft itself.
   `turn_end`, so they are covered.
 - **What it writes:** one `kind: "mark"` line, `skill: null`, the same
   shape `build_tokens_mark` writes, through `_log.append`.
-- **No double mark (my call):** skip the webapp mark when the session's
-  latest line in `content/tokens.jsonl` is already a mark. The skill's
-  closing mark has then attributed the turn, and the few tokens after it
-  are added to that mark's chunk by the existing attribution
-  (`_attribute._session`). Without this, every skill run would show an
-  extra near-empty row.
+- **No double mark (my call):** skip the webapp mark when a mark for the
+  same session was written during the turn. The webapp records the size
+  of `content/tokens.jsonl` when the turn starts and, at its end, reads
+  only the lines after that offset. The skill's closing mark has then
+  attributed the turn, and the few tokens after it are added to that
+  mark's chunk by the existing attribution (`_attribute._session`).
+  Without this, every skill run would show an extra near-empty row.
+  "The session's latest line is a mark" is not enough: under a harness
+  whose hooks write no checkpoints, the previous turn's webapp mark
+  would be the latest line and every later turn would be skipped.
 - **Where the harness log is (constraint):** the webapp runs Codex under
   its own `CODEX_HOME` and OpenCode under its own `XDG_DATA_HOME`
   (`codex_home.py`, `opencode_home.py`). The lookup must use the
@@ -83,8 +87,7 @@ draft bound to the tab, so it can name the draft itself.
 - Whether the webapp's Claude Code, Codex and OpenCode runs already get
   checkpoint lines from the project hooks; the mark works either way,
   but the docs should say what happens.
-- Test layout, and how the "latest line is a mark" read stays cheap on a
-  long `tokens.jsonl` (read the tail, not the whole file).
+- Test layout.
 
 ## Release
 
