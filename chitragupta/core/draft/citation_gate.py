@@ -279,7 +279,7 @@ def build_gate(paths: list[str]) -> GatePayload:
     # Here, and only here, can it be said whether the automatic gate runs
     # at all (gate_liveness.py).
     gate_liveness.observe(paths)
-    known, unparsed, problem = _citable()
+    known, unparsed, problem = citable()
     if not known:
         events.note(f"WARNING: {problem} Every citekey will be reported as unknown.")
     files = []
@@ -290,7 +290,7 @@ def build_gate(paths: list[str]) -> GatePayload:
     return GatePayload(problem=None if known else problem, files=files)
 
 
-def _citable() -> tuple[set[str], dict[str, str], str]:
+def citable() -> tuple[set[str], dict[str, str], str]:
     # No ledger fails closed like an empty one; a citation-free draft
     # still passes, which the session-start probe relies on. Read-only (#843).
     try:
