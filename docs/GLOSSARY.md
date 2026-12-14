@@ -76,7 +76,7 @@ the detail. Terms are grouped by when you first meet them.
 
 ## 🔍 Checking
 
-- **Review aid**: one of the eleven read-only reports you can run over a
+- **Review aid**: one of the twelve read-only reports you can run over a
   finished draft. Every aid is **advisory**: it reports and never blocks
   ([REVIEW.md](REVIEW.md)).
 - **Provenance**: the aid answering "does the cited paper actually say

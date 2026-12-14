@@ -108,7 +108,7 @@ flowchart TB
   L2["<b>Layer 2 · Drafting</b> — generative, you review it<br/><small>11 skills · dossier · retrieval · references · evidence · render · style · book pipeline</small>"]:::flow
   GATE{{"<b>chitragupta draft gate</b><br/><small>this layer's only exit</small>"}}:::key
   OUT["rendered document"]:::alt
-  L4["<b>Layer 4 · Review</b> — advisory, never a gate<br/><small>11 aids, each exits 0 whatever it finds</small>"]:::flow
+  L4["<b>Layer 4 · Review</b> — advisory, never a gate<br/><small>12 aids, each exits 0 whatever it finds</small>"]:::flow
 
   L1 -->|"a ledger to draft from"| L2
   L1 -.->|"optional, never run for you"| L3
@@ -392,7 +392,7 @@ label, and, for a quotable passage, the first eight digits of its
 digest. The index and the digest are what `draft dossier pick` names a
 passage by ([CLI.md](CLI.md#-chitragupta-draft-paper)).
 
-## 🔍 Review layer: eleven advisory aids
+## 🔍 Review layer: twelve advisory aids
 
 Run by hand on a finished draft. **None of them gates anything, and none
 may be promoted to a gate**; [SOUL.md](../SOUL.md) has why. Each
@@ -411,12 +411,14 @@ produces evidence for a human judgement and exits 0 whatever it finds.
 | `review support` | does the cited source actually entail this claim, scored by a real NLI entailment model |
 | `review union` | does an assembled book still cite every citekey its accepted units stand on? The one aid that reads a book rather than a draft |
 | `review digest` | how much of a verbatim digest is not the sources' own words, and what each such sentence is. The one aid over a genre of its own, and the one the agenda never reads |
+| `review retention` | how much of each agent run's text is still in the draft, per section, and which skill wrote it. The one aid about authorship rather than evidence; the webapp's Read view can tint the untouched agent words |
 
 The gate answers a question with one correct answer, so it can be
-absolute. Eight of the eleven aids answer questions of judgement.
+absolute. Eight of the twelve aids answer questions of judgement.
 `quotation` is binary but measures against the parse rather than the
 ledger ([ARCHITECTURE.md](ARCHITECTURE.md)); `union` is set arithmetic
-that decides nothing about whether dropping a source was right; `agenda`
+that decides nothing about whether dropping a source was right;
+`retention` counts words and judges nothing about them; `agenda`
 inherits its items' answers. [REVIEW.md](REVIEW.md) explains each aid
 and the two limits to know before you trust a report.
 
@@ -476,7 +478,7 @@ because an optional package is absent; it drops to the next rung and
   manager. There is no auto-download and no auto-sync.
 - **It does not rewrite a citekey**, ever, whether to sanitise it or
   to deduplicate it.
-- **It does not promote a review aid to a gate.** Eleven advisory aids
+- **It does not promote a review aid to a gate.** Twelve advisory aids
   and one gate is the design. See [SOUL.md](../SOUL.md).
 - **It does not have a genre for everything.**
   [GENRE.md](GENRE.md#-genres-this-project-does-not-have) lists the ones

@@ -586,7 +586,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-105 of the 115 commands and modes have a route in the webapp; 10 do not,
+107 of the 117 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -712,6 +712,8 @@ Book screen).
 | `draft style fix` | authored content, after a confirmation | `POST /api/draft/style/fix` |
 | `draft style dismiss` | authored content, after a confirmation | `POST /api/draft/style/dismiss` |
 | `draft style restore` | authored content, after a confirmation | `POST /api/draft/style/restore` |
+| `review retention` | nothing | `GET /api/review/retention` |
+| `review retention --write` | a regenerable output | `POST /api/review/retention/write` |
 
 ## ⌨ Every command and flag
 

@@ -191,6 +191,8 @@ ROWS = (
     Row(115, "draft style fix", 4, **_DD),
     Row(116, "draft style dismiss", 4, **_DD),
     Row(117, "draft style restore", 4, **_DD),
+    Row(121, "review retention", 1, **_RD),
+    Row(122, "review retention", 2, **_W, **_HUMAN),
 )
 
 # Per registered verb, the options that select no row: they change what is
@@ -248,6 +250,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "review figure": "formats",
         "review provenance": "formats",
         "review quotation": "formats",
+        "review retention": "formats",
         "review support": "formats",
         "review synthesis": "unit formats",
         "review uncited": "genre formats",

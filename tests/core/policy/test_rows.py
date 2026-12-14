@@ -5,7 +5,7 @@ import pytest
 from chitragupta.core.policy import rows
 
 ALWAYS_DENIED = {1, 2, 3, 86, 87, 88, 90, 97, 98}
-EVERY_TIME = {25, 27, 30, 32, 41, 47, 51, 52, 53, 80, 83, 103, 106, 112, 113, 114}
+EVERY_TIME = {25, 27, 30, 32, 41, 47, 51, 52, 53, 80, 83, 103, 106, 112, 113, 114, 122}
 SIGN_OFF = {43, 49}
 UNFILED = {61, 81, 84}
 
@@ -14,17 +14,18 @@ def _numbers(predicate):
     return {row.number for row in rows.ROWS if predicate(row)}
 
 
-def test_the_table_holds_115_rows_numbered_in_order():
-    assert [row.number for row in rows.ROWS] == [n for n in range(1, 118) if n not in (8, 9)]
+def test_the_table_holds_117_rows_numbered_in_order():
+    held = (8, 9, 118, 119, 120)
+    assert [row.number for row in rows.ROWS] == [n for n in range(1, 123) if n not in held]
 
 
 def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
-    assert Counter(row.tier for row in rows.ROWS) == {1: 49, 2: 25, 3: 4, 4: 33, "X": 4}
+    assert Counter(row.tier for row in rows.ROWS) == {1: 50, 2: 26, 3: 4, 4: 33, "X": 4}
 
 
-def test_49_rows_are_on_the_read_list_and_83_on_the_draft_list():
-    assert len(_numbers(lambda row: row.read)) == 49
-    assert len(_numbers(lambda row: row.draft)) == 83
+def test_50_rows_are_on_the_read_list_and_84_on_the_draft_list():
+    assert len(_numbers(lambda row: row.read)) == 50
+    assert len(_numbers(lambda row: row.draft)) == 84
 
 
 def test_every_read_row_is_also_a_draft_row():

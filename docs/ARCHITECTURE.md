@@ -274,7 +274,7 @@ default when it does not. Reading an artefact is not calling a layer.
 
 ## 🔍 Layer 4: the review layer
 
-Eleven aids behind one command, run over a finished draft (or, for
+Twelve aids behind one command, run over a finished draft (or, for
 `union`, a book). [REVIEW.md](REVIEW.md) covers what each answers and how
 to read its report; this section is the layer's boundary only:
 
@@ -390,7 +390,7 @@ lists what it does and does not protect.
 
 | Tier | Needs | Commands |
 | --- | --- | --- |
-| 1 | bare `python`, stdlib only | `chitragupta.draft` (all sixteen commands), `chitragupta.corpus ledger`, `chitragupta.review` (all eleven aids) |
+| 1 | bare `python`, stdlib only | `chitragupta.draft` (all sixteen commands), `chitragupta.corpus ledger`, `chitragupta.review` (all twelve aids) |
 | 2 | venv + `bibtexparser` | `chitragupta.corpus sync` |
 | 3 | venv + the `enrich` group | `python -m chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 

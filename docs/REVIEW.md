@@ -196,6 +196,23 @@ that unit may record the citekey after all. It also names every
 non-unit file it read and every include it could not find, so a report
 cannot be misread as covering prose it never opened.
 
+**`review retention`: how much of each agent run's text is still in
+the draft?** The only aid about authorship rather than evidence, and a
+**continuous** one: a person reads it, and no agenda, baseline or loop
+acts on it. It reads the draft's snapshots in order (`dossier versions
+--all` lists them) and diffs each against the next word by word,
+carrying a label for every word: an agent run's, or yours. A step counts
+as an agent run's only when it ends at that run's `agent-run` end
+checkpoint and starts at its start, so text of unknown origin, such as
+an agent edit made outside any skill, counts as yours; a `corpus-reviser`
+run takes no start checkpoint and counts as yours too. Its table gives,
+per section and run, the agent's words, how many are still there, and
+the skill that wrote them; a later agent rewrite counts as not kept for
+the earlier run. Citekeys, mathematics, code and comments are not words.
+The webapp's Read view can tint the untouched agent words from the same
+report ([web/REVIEW.md](web/REVIEW.md)). Its inspiration and caveats are
+in [INSPIRATION.md](INSPIRATION.md).
+
 **`review digest`: how much of a verbatim digest is not the sources'
 own words?** A digest ([VERBATIM-DIGEST.md](VERBATIM-DIGEST.md)) is
 private study text, a survey whose body is copied from the corpus, each
@@ -252,6 +269,7 @@ content/drafts/<topic>/survey.md
      content/review/<topic>/survey.agenda.md       (+ .tex/.pdf, .json)
      content/review/<topic>/survey.support.md      (+ .tex/.pdf, .json)
      content/review/<topic>/survey.digest.md       (+ .tex/.pdf, .json)
+     content/review/<topic>/survey.retention.md    (+ .tex/.pdf, .json)
 ```
 
 `union` reads a book, so its report mirrors the book's path:

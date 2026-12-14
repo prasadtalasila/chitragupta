@@ -310,7 +310,7 @@ flowchart TB
 
   SH["<b>OPTIONAL · ENRICHMENT</b>, same lock<br/>docling · embed · bertopic · extract-keywords<br/>seed-topics · converge · topic-graph"]
 
-  SA["<b>REVIEW AIDS</b>, never a gate<br/>provenance · verbatim · coverage · synthesis<br/>figure · uncited · quotation · agenda<br/>support · union · digest"]
+  SA["<b>REVIEW AIDS</b>, never a gate<br/>provenance · verbatim · coverage · synthesis<br/>figure · uncited · quotation · agenda<br/>support · union · digest · retention"]
 
   BIB --> LED
   TXT --> XOR

@@ -45,6 +45,7 @@ ORDER = {
         "support",
         "union",
         "digest",
+        "retention",
         "activity",
     ],
     "figure": ["sync", "new", "look", "check"],

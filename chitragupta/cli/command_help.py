@@ -59,7 +59,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
         },
     ),
     "review": (
-        "eleven read-only aids over a finished draft; never a gate",
+        "twelve read-only aids over a finished draft; never a gate",
         {
             "provenance": "what in the source supports this claim?",
             "verbatim": "verbatim overlap with one source, or with the whole corpus",
@@ -72,6 +72,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "support": "does the cited source entail this claim?",
             "union": "does the assembly still carry every unit's citekeys?",
             "digest": "how much of a verbatim digest is not the sources' own words?",
+            "retention": "how much of each agent run's text is still in the draft?",
             "activity": "what changed in each draft, and which reviews are now stale?",
         },
     ),

@@ -1,42 +1,11 @@
-import json
-
 from chitragupta.core import config
-from chitragupta.core.draft.dossier import _checkpoints, _retrieval, dossier_dir
+from chitragupta.core.draft.dossier import _checkpoints, _retrieval
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._versions import AGENT_RUN, MARK_REVISION, list_versions, take
 from chitragupta.core.tokens import _mark
 from tests.conftest import versioned_draft
-
-
-def _transcript(home):
-    project = home / "projects" / "p"
-    project.mkdir(parents=True)
-    row = {
-        "type": "assistant",
-        "message": {
-            "model": "claude-sonnet-5-5",
-            "usage": {
-                "input_tokens": 1,
-                "output_tokens": 1,
-                "cache_read_input_tokens": 0,
-                "cache_creation_input_tokens": 0,
-            },
-        },
-    }
-    (project / "cc1.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
-
-
-def _in_claude(tmp_path, monkeypatch):
-    _transcript(tmp_path / "claude")
-    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "cc1")
-    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
-
-
-def _with_dossier():
-    draft = versioned_draft()
-    dossier_dir(draft).mkdir(parents=True, exist_ok=True)
-    (dossier_dir(draft) / "scope.md").write_text("scope\n", encoding="utf-8")
-    return draft
+from tests.core.draft.test_versions_agent_run import _with_dossier
+from tests.core.tokens.test_mark import _in_claude
 
 
 def test_tokens_mark_takes_end_checkpoint(isolated_config, tmp_path, monkeypatch):
