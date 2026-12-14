@@ -209,7 +209,7 @@ chitragupta draft dossier init \
     --genre textbook-chapter --outline
 ```
 
-Edit `content/dossiers/course/ch3-state-estimation/outline.md`. Three
+Edit `content/dossiers/course/ch3-state-estimation/outline.md`. Four
 fields per section:
 
 | Field | What goes in it | What the skill does with it |
@@ -217,11 +217,12 @@ fields per section:
 | `brief:` | steering in your own words: what to emphasise, what to leave out, how long | consumed once, **never appears in the chapter** |
 | `claim:` | your own prose, where you want a specific statement made | rewritten and grounded; anything the corpus cannot support is reported rather than shipped |
 | `queries:` | a `-` list of search terms | run **verbatim** instead of the skill inventing sub-themes |
+| `picks:` | passages you chose, one `- \`citekey\`, p. N: passage` line each | filed verbatim under the section by the webapp's **Pick** or `draft dossier pick`; counts as declaring the section |
 
-A section needs at least a `brief:`, a `claim:`, a `queries:` list or a `picks:` line. In this
-genre most sections have only a `brief:` and no `queries:` at all, because a
-worked example and a set of exercises are yours to design, not the corpus'. An
-outline of almost all briefs is normal here.
+A section needs at least a `brief:`, a `claim:`, a `queries:` list or a
+`picks:` line. In this genre most sections have only a `brief:` and no
+`queries:` at all, because a worked example and a set of exercises are yours to
+design, not the corpus'. An outline of almost all briefs is normal here.
 
 A worked example (the whole file is at
 [`examples/dossiers/textbook-chapter/outline.md`](examples/dossiers/textbook-chapter/outline.md)):

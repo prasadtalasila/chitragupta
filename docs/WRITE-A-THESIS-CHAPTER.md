@@ -222,7 +222,7 @@ Look at what the corpus holds before you commit to sections:
 chitragupta draft retrieve search "surrogate model fidelity" --k 15
 ```
 
-Then edit `content/dossiers/thesis/methods/outline.md`. Three fields per
+Then edit `content/dossiers/thesis/methods/outline.md`. Four fields per
 section:
 
 | Field | What goes in it | What the skill does with it |
@@ -230,11 +230,12 @@ section:
 | `brief:` | steering in your own words | consumed once, **never appears in the chapter** |
 | `claim:` | your own prose: the argument you intend to make | rewritten and **grounded**; any sentence the corpus cannot support is reported back rather than shipped |
 | `queries:` | a `-` list of search terms | run **verbatim** instead of the skill inventing sub-themes |
+| `picks:` | passages you chose, one `- \`citekey\`, p. N: passage` line each | filed verbatim under the section by the webapp's **Pick** or `draft dossier pick`; counts as declaring the section |
 
-A section needs at least a `brief:`, a `claim:`, a `queries:` list or a `picks:` line. Sections
-may nest (`###` under `##`), which this genre uses more than the others, because
-a chapter's technical core usually has two or three families to treat
-separately.
+A section needs at least a `brief:`, a `claim:`, a `queries:` list or a
+`picks:` line. Sections may nest (`###` under `##`), which this genre uses more
+than the others, because a chapter's technical core usually has two or three
+families to treat separately.
 
 This genre gets the most out of `claim:`. A thesis chapter argues, and
 writing your intended argument as `claim:` blocks means the skill either

@@ -214,17 +214,18 @@ chitragupta draft dossier init content/drafts/labs/first-twin.md \
     --genre tutorial --outline
 ```
 
-Three fields per section:
+Four fields per section:
 
 | Field | What goes in it | What the skill does with it |
 | --- | --- | --- |
 | `brief:` | steering in your own words | consumed once, **never appears in the lesson** |
 | `claim:` | your own prose | rewritten and grounded. **Rare in this genre**: a tutorial makes few claims about the literature |
 | `queries:` | a `-` list of search terms | run **verbatim**. In a tutorial these belong to the closing section only |
+| `picks:` | passages you chose, one `- \`citekey\`, p. N: passage` line each | filed verbatim under the section by the webapp's **Pick** or `draft dossier pick`; counts as declaring the section |
 
-A section needs at least a `brief:`, a `claim:`, a `queries:` list or a `picks:` line. A
-tutorial's outline is almost all briefs, with one `queries:` block at the end,
-the only place this genre may cite.
+A section needs at least a `brief:`, a `claim:`, a `queries:` list or a
+`picks:` line. A tutorial's outline is almost all briefs, with one `queries:`
+block at the end, the only place this genre may cite.
 
 A worked example (the whole file is at
 [`examples/dossiers/tutorial/outline.md`](examples/dossiers/tutorial/outline.md)):

@@ -784,12 +784,13 @@ rest `pending`. The check stage counts the filed agenda's items, which
 it reads from `content/review/`, and says when the draft changed after
 the agenda was filed.
 
-Each scope, outline and evidence stage also reports `filled`: true when a
-person has set a scope field, when an outline section declares a brief,
-a claim, queries or picks, or when a section has a pick. A `filled`
-stage that is not `done` prints as `[/] N. Label, <state>, filled in,
-not run yet` and the webapp marks it ◐ (✓ done, ○ otherwise), so the
-strip tells a prepared draft from an empty one before anything has run.
+Each scope, outline and evidence stage also reports `filled`: true when
+a person has set a scope field, when an outline section declares a
+brief, a claim, queries or picks, or when a section has a pick. A
+`filled` stage that is not `done` prints as `[/] N. Label, <state>,
+filled in, not run yet` and the webapp marks it ◐ (✓ done, ○ otherwise),
+so the strip tells a prepared draft from an empty one before anything
+has run.
 `--steps` with `--all` is refused; a
 `research-paper`, which has no writer skill, or a `scope.md` with no
 genre line prints the reason instead of the stages.
