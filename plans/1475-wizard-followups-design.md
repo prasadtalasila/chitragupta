@@ -1,6 +1,6 @@
 # Clear the new-draft dialog's deferred problems: design
 
-Status: **approved design, not built**. Written 2026-12-14 for
+Status: **built** (v9.17.0). Written 2026-12-14 for
 [issue 1475](https://github.com/prasadtalasila/chitragupta/issues/1475),
 the problems found while building #1469 (PR #1474, v9.16.0) and deferred.
 
