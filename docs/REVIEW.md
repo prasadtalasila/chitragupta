@@ -212,7 +212,7 @@ the skill that wrote them; a later agent rewrite counts as not kept for
 the earlier run. Citekeys, mathematics, code and comments are not words.
 The webapp's Read view can tint the untouched agent words from the same
 report ([web/REVIEW.md](web/REVIEW.md)). Its inspiration and caveats are
-in [INSPIRATION.md](INSPIRATION.md).
+in [INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md).
 
 **`review digest`: how much of a verbatim digest is not the sources'
 own words?** A digest ([VERBATIM-DIGEST.md](VERBATIM-DIGEST.md)) is
