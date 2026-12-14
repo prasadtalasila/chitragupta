@@ -8,7 +8,7 @@ JSON_HELP = "Print the result as JSON instead of as text"
 def add_outline_parser(sub) -> None:
     p_outline = sub.add_parser(
         "outline",
-        help="Read and validate outline.md -- the human's own per-section brief/claim/queries/picks",
+        help="Read and validate outline.md -- the human's per-section brief/claim/queries/picks",
     )
     p_outline.add_argument("draft", help="Draft path, or the dossier directory itself")
     p_outline.add_argument(
