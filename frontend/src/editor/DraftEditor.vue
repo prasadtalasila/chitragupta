@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 
 import { Refusal } from "@/api/client";
 import { getDossierFile, saveDossierFile } from "@/api/dossierFile";
@@ -15,7 +15,8 @@ import { useDraftTitlesStore } from "@/stores/draftTitles";
 import { bufferKey, buffers } from "./buffers";
 import type { Editor } from "./codemirror";
 import DiscardButton from "./DiscardButton.vue";
-import { type Finding, gateFindings, modeOf, styleFindings } from "./findings";
+import { type Finding, gateFindings, modeOf, type StyleFinding, styleFindings } from "./findings";
+import StyleCards from "./StyleCards.vue";
 
 const MOVED = /changed on disk since you opened it/;
 const OFFLINE = "The server is not answering.";
@@ -28,6 +29,9 @@ const expect = ref("");
 const problem = ref<string | null>(null);
 const saved = ref<DraftSaved | null>(null);
 const findings = ref<Finding[]>([]);
+const style = ref<StyleFinding[]>([]);
+const revision = ref(0);
+const view = shallowRef<Editor | null>(null);
 const styleProblem = ref<string | null>(null);
 const busy = ref(false);
 const agentBound = ref(false);
@@ -68,25 +72,38 @@ async function load(): Promise<void> {
     const found = kept ?? (await read());
     expect.value = found.expect;
     const { createEditor } = await import("./codemirror");
-    editor = createEditor(host.value!, found.text, modeOf(props.name ?? props.draft), cspNonce(document), () => setDirty(true));
+    const mode = modeOf(props.name ?? props.draft);
+    editor = createEditor(host.value!, found.text, mode, cspNonce(document), () => setDirty(true), () => revision.value++);
+    view.value = editor;
     editor.scroller.addEventListener("scroll", () => emit("scrolled"));
     if (kept) setDirty(true);
     if (pending !== null) editor.goto(pending);
+    // Only text that is the file on disk: the style run reads the file, and its columns are that text's.
+    if (!kept) await restyle(found.text);
   } catch (error) {
     problem.value = loadProblem(error, "list") ?? OFFLINE;
   }
 }
 
-async function check(): Promise<void> {
+// `text`: what the style run reads. Typed over before it answers, the spans already shown are kept instead.
+async function restyle(text: string): Promise<void> {
+  if (dossier.value) return;
   styleProblem.value = null;
-  let style: Finding[] = [];
   try {
-    style = styleFindings(await getStyle(props.draft));
+    const payload = await getStyle(props.draft);
+    if (editor!.text() !== text) return;
+    const found = styleFindings(payload, text);
+    editor!.mark(found);
+    style.value = found;
   } catch (error) {
     styleProblem.value = `draft style could not run: ${loadProblem(error, "list") ?? OFFLINE}`;
   }
-  findings.value = [...gateFindings(saved.value!), ...style];
+}
+
+async function check(text: string): Promise<void> {
+  findings.value = gateFindings(saved.value!);
   editor!.show(findings.value);
+  await restyle(text);
 }
 
 async function save(over?: string): Promise<void> {
@@ -107,7 +124,7 @@ async function save(over?: string): Promise<void> {
     }
     setDirty(false);
     theirs.value = null;
-    if (saved.value) await check();
+    if (saved.value) await check(text);
   } catch (error) {
     const said = loadProblem(error, "list") ?? OFFLINE;
     problem.value = said;
@@ -122,11 +139,13 @@ async function save(over?: string): Promise<void> {
 }
 
 function discard(): void {
+  const { text } = theirs.value!;
   expect.value = theirs.value!.expect;
-  editor!.replace(theirs.value!.text);
+  editor!.replace(text);
   setDirty(false);
   theirs.value = null;
   problem.value = null;
+  void restyle(text);
 }
 
 async function drop(): Promise<void> {
@@ -137,6 +156,7 @@ async function drop(): Promise<void> {
     expect.value = found.expect;
     editor!.replace(found.text);
     setDirty(false);
+    await restyle(found.text);
   } catch (error) {
     problem.value = loadProblem(error, "list") ?? OFFLINE;
   }
@@ -175,7 +195,9 @@ defineExpose({
       <DiscardButton v-if="dirty && !theirs" :what="named" @discard="drop" />
       <span class="text-muted-foreground text-xs">{{ dirty ? "Unsaved changes" : "Saved on disk" }}</span>
     </div>
-    <div ref="host" data-editor class="min-h-64 flex-1 overflow-hidden rounded-md border" />
+    <StyleCards :draft="draft" :findings="style" :editor="view" :revision="revision">
+      <div ref="host" data-editor class="min-h-40 min-w-0 flex-1 overflow-hidden rounded-md border" />
+    </StyleCards>
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <div v-if="theirs" data-moved class="flex flex-wrap gap-2">
       <Button variant="outline" size="sm" @click="comparing = !comparing">Compare</Button>

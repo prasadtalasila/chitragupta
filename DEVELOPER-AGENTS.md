@@ -661,7 +661,9 @@ Before saying so, run, in this repo:
   `frontend/e2e/README.md` says.
   `opencode.test.ts` needs a real `rg` on `PATH`
   (`bash scripts/install_full_pipeline.sh ripgrep`), since the
-  webapp chooses OpenCode only with one. CI's `e2e` job runs
+  webapp chooses OpenCode only with one, and `workspace.test.ts`
+  needs Vale (`bash scripts/install_full_pipeline.sh vale`) for the
+  Edit view's style cards. CI's `e2e` job runs
   it in Chrome and then in Firefox, and `check_local.sh` does not.
   To run it locally, from `frontend/`: `npm run build`,
   `npm run e2e:browser` once (it installs the chrome-headless-shell

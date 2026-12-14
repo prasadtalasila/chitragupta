@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { type App, atWidth, FIREFOX, hasHorizontalScroll, launch, seriousViolations, textOf } from "./harness";
 import { type Hold, holdResponses, logRoutes, routesSeen } from "./page-checks";
 import { cliJson } from "./reads";
+import { clickOnCard, DISMISSED, dismissOnCard, FIXED, STYLED, withStyleFindings } from "./style-cards";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const SURVEY = "content/drafts/dt-overview/survey.md";
@@ -108,6 +109,20 @@ describe("the draft workspace, on a copy of the sample project", () => {
     await page.locator(`${TOOLBAR} [data-mode="read"]`).click();
     await modeIs(page, "read");
     await textOf(page, READ, ADDED);
+  });
+
+  it("fixes two style findings in the buffer, saves once, then dismisses a third with a reason kept in the dossier", async () => {
+    await withStyleFindings(page, join(app.project, SURVEY));
+    await page.locator(`${TOOLBAR} [data-mode="edit"]`).click();
+    await clickOnCard(page, "DefectMarkers", "Delete “Obviously”");
+    await clickOnCard(page, "ComprisedOf", "Replace with “comprises”");
+    await textOf(page, "[data-edit-side] .cm-content", FIXED);
+    expect([await page.$$eval("[data-fixed]", (found) => found.length), readFileSync(join(app.project, SURVEY), "utf8").includes(STYLED)]).toEqual([2, true]);
+    await page.click("[data-editor-save]");
+    await page.waitForFunction(() => document.querySelector('[aria-label="Draft editor"]')?.textContent?.includes("Saved on disk") && !document.querySelector("[data-fixed]"));
+    await dismissOnCard(page, "Wordiness", "house usage");
+    await textOf(page, '[data-chip="dismissed"]', "Dismissed 1");
+    expect(readFileSync(join(app.project, SURVEY), "utf8") + readFileSync(join(app.project, DISMISSED), "utf8")).toMatch(new RegExp(`${FIXED}[^]*house usage`));
   });
 
   it("follows a link to a heading of the draft in Read, keeping the route, and ignores one to no heading", async () => {
