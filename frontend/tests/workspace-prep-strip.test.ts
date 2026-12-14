@@ -72,6 +72,18 @@ describe("the prep strip", () => {
     ]);
   });
 
+  it("shows a filled-in step as half done, a done one as a tick and an empty one as a circle", async () => {
+    await strip({ marks: { scope: "done", outline: "filled" } });
+    const step = (id: string) => document.querySelector(`[data-prep-step="${id}"]`)!;
+    expect(step("outline").getAttribute("data-done")).toBe("filled");
+    expect(step("outline").textContent).toContain("◐");
+    expect(step("outline").querySelector(".sr-only")!.textContent).toBe(", filled in, not run yet");
+    expect(step("scope").textContent).toContain("✓");
+    expect(step("scope").querySelector(".sr-only")!.textContent).toBe(", done");
+    expect(step("evidence").textContent).toContain("○");
+    expect(step("evidence").querySelector(".sr-only")!.textContent).toBe(", not done");
+  });
+
   it("links a label to its step", async () => {
     const { selected } = await strip();
     for (const id of ["scope", "outline", "retrieval"]) (document.querySelector(`[data-prep-link="${id}"]`) as HTMLElement).click();
@@ -160,7 +172,6 @@ describe("the request", () => {
     expect(handRequest("d.md", "tutorial", null)).toBe("Start a Tutorial in d.md with the tutorial-writer skill.");
     expect(handRequest("d.md", "nothing", null)).toBeNull();
   });
-
 });
 
 describe("the prep strip on the draft page", () => {
