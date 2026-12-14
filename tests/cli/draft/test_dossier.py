@@ -3,11 +3,12 @@ import tarfile
 import pytest
 
 from chitragupta.cli.draft import dossier as dossier_cli
-from chitragupta.cli.draft._dossier_archive import render_rollback
+from chitragupta.cli.draft._dossier_archive import render_export, render_restore, render_rollback
 from chitragupta.cli.draft._dossier_status import render_status
 from chitragupta.core import config
 from chitragupta.core.draft import acronyms, dossier
 from chitragupta.core.draft.dossier import _archive, _drift, _retrieval
+from chitragupta.core.terminal_profile import quoted
 from tests.conftest import ATTRIBUTED_DRAFT, drift_payload
 from tests.conftest import RESTATED_BLOCK as _RESTATED_BLOCK
 from tests.conftest import REWORDED_BLOCK as _REWORDED_BLOCK
@@ -153,7 +154,10 @@ class TestCli:
         assert dossier_cli.main(["rollback", str(draft), "sent"]) == 0
         out = capsys.readouterr().out
         assert out.startswith("Would roll back to 001-sent:\n")
-        assert f"python -m chitragupta.draft dossier rollback {draft} 001-sent --force" in out
+        assert (
+            f"python -m chitragupta.draft dossier rollback {quoted(str(draft))} 001-sent --force"
+            in out
+        )
         assert draft.read_text(encoding="utf-8") == "# A rewrite\n"
 
         assert dossier_cli.main(["rollback", str(draft), "sent", "--force"]) == 0
@@ -184,6 +188,27 @@ class TestCli:
             "  1 file(s) made since, left as they are\n    content/drafts/figures/new.tex\n" in text
         )
         assert text.endswith("  The state before it is kept as 004-before-rollback-x.\n")
+
+    def test_the_printed_force_commands_quote_a_path_with_a_space_or_a_quote(self):
+        draft, archive = "content/drafts/it's a draft.md", "exports/my export.tar.gz"
+        rollback = {
+            "draft": draft,
+            "snapshot": "001-sent",
+            "performed": False,
+            "restore": [],
+            "left": [],
+        }
+        assert f"dossier rollback {quoted(draft)} 001-sent --force\n" in render_rollback(rollback)
+        restore = {
+            "archive": archive,
+            "content_dir": "content",
+            "performed": False,
+            "new": [],
+            "overwrite": [],
+        }
+        assert f"dossier restore {quoted(archive)} --force\n" in render_restore(restore)
+        export = {"archive": archive, "count": 1, "size": 1024}
+        assert f"dossier restore {quoted(archive)} --force\n" in render_export(export)
 
     def test_export_with_nothing_to_export_exits_nonzero(self, isolated_config, capsys):
         assert dossier_cli.main(["export"]) == 1

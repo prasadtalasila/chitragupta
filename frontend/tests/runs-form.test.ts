@@ -126,12 +126,26 @@ describe("CommandForm", () => {
     expect(unfixed.wrapper.get("#command-field-against").attributes("autocomplete")).toBeUndefined();
   });
 
-  it("suggests the fixed draft's snapshots for a rollback's version too", async () => {
-    vi.mocked(drafts.listVersions).mockResolvedValue({ dossier_versions: [{ path: "dossiers/survey/versions/003-sent" }] } as never);
+  it("suggests only the snapshots that hold a dossier for a rollback's version, and every one for against", async () => {
+    vi.mocked(drafts.listVersions).mockResolvedValue({
+      dossier_versions: [
+        { path: "dossiers/survey/versions/002-old", has_dossier: false },
+        { path: "dossiers/survey/versions/003-sent", has_dossier: true },
+      ],
+    } as never);
     const version: Field = { name: "version", label: "Version", kind: "str", many: false, required: true, choices: null, help: "", hint: "" };
-    const { wrapper } = await form([version], {}, false, "content/drafts/survey.md");
+    const against: Field = { ...version, name: "against", label: "Against", required: false };
+    const { wrapper } = await form([version, against], {}, false, "content/drafts/survey.md");
     expect(wrapper.get("#command-field-version").attributes()).toMatchObject({ list: "command-field-version-suggest", autocomplete: "off" });
     expect(wrapper.findAll("#command-field-version-suggest option").map((option) => option.attributes("value"))).toEqual(["003-sent"]);
+    expect(wrapper.findAll("#command-field-against-suggest option").map((option) => option.attributes("value"))).toEqual(["002-old", "003-sent"]);
+  });
+
+  it("suggests no version when no snapshot holds a dossier", async () => {
+    vi.mocked(drafts.listVersions).mockResolvedValue({ dossier_versions: [{ path: "dossiers/survey/versions/002-old", has_dossier: false }] } as never);
+    const version: Field = { name: "version", label: "Version", kind: "str", many: false, required: true, choices: null, help: "", hint: "" };
+    const { wrapper } = await form([version], {}, false, "content/drafts/survey.md");
+    expect(wrapper.findAll("#command-field-version-suggest option")).toEqual([]);
   });
 
   it("skips a draft with no file, and works with no suggestions when a list fails or is not needed", async () => {

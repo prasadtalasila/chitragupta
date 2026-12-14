@@ -188,3 +188,18 @@ def test_the_acronyms_file_is_watched(project, client):
         ).status_code
         == 409
     )
+
+
+def test_rollback_confirmation_says_what_it_creates_overwrites_and_leaves(project, client):
+    build_dossier_snapshot(str(project / SURVEY), "sent")
+    dossier = dossier_dir(project / SURVEY)
+    (dossier / "steering.md").unlink()
+    (dossier / "made-since.md").write_text("# New\n", encoding="utf-8")
+    said = confirm(
+        client, "/api/draft/dossier/rollback/force", {"draft": SURVEY, "version": "sent"}
+    ).json()["details"]
+    survey = "content/dossiers/dt-overview/survey"
+    assert f"It creates {survey}/steering.md." in said
+    assert f"It overwrites {survey}/scope.md." in said
+    assert f"It leaves {survey}/made-since.md." in said
+    assert not any("overwrites" in line and "steering.md" in line for line in said)

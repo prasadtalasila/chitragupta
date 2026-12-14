@@ -342,6 +342,19 @@ under `content/style-notes/`, keyed like a TL;DR to the parsed text. A
 note that copies an 8-word run of its paper is refused, and `dossier
 style <draft> --check` looks for the same runs in `style.md`.
 
+### 🎨 A style learnt from example papers
+
+`dossier style <draft> --from <papers>` (or `dossier init
+--style-from`), given a collection or a list of citekeys, measures how
+those example papers write and records it in the dossier's `style.md`:
+a measured range per feature, which the skill then aims for, the
+patterns two or more of the papers share, and where the writing
+standards override them. The standards always win.
+[DOSSIER.md](DOSSIER.md#stylemd-the-style-learnt-from-example-papers)
+has the file's shape, and
+[learnt-style.md](writing-standards/styles/learnt-style.md) how a skill
+uses it.
+
 ### 🔢 Per-draft token accounting
 
 `draft tokens mark <draft> --skill <name>` is a skill's closing step: it
@@ -405,6 +418,12 @@ that decides nothing about whether dropping a source was right; `agenda`
 inherits its items' answers. [REVIEW.md](REVIEW.md) explains each aid
 and the two limits to know before you trust a report.
 
+`review activity` is not an aid: it files nothing and reads no corpus.
+It gives one row per draft, with the last change, the workflow step, the
+gate, the open agenda items, and each filed review report marked stale
+when the draft changed after it
+([CLI.md](CLI.md#-chitragupta-review-activity)).
+
 ## 🧠 Enrichment layer: optional depth
 
 Nothing above needs it, and a skill never runs it on your behalf,
@@ -431,6 +450,7 @@ carries the evidence for the topic stages,
 | --- | --- | --- |
 | One CLI, one level deep | `chitragupta <layer> <verb>`, four layers plus `init`/`doctor`/`install`/`figure` | [PACKAGING.md](PACKAGING.md) |
 | `--help` everywhere | every layer and command has `--help` in one layout | [CLI.md](CLI.md#-every-command-and-flag) |
+| `--json` and its schemas | a command that takes `--json` prints one JSON document instead of text, with a JSON Schema for each under `assets/schemas/`, so a script or an agent reads results without parsing prose | [CLI.md](CLI.md#-structured-output---json) |
 | `chitragupta init` | scaffolds a project directory to draft in | [PACKAGING.md](PACKAGING.md) |
 | `chitragupta doctor` | tells you what is missing and what to type next | [CLI.md](CLI.md) |
 | `chitragupta webapp` | a local browser app over the same commands: a draft in Read or Edit beside its steps, a console showing each command a terminal would run, one Corpus screen and the agent's pane | [web/README.md](web/README.md) |

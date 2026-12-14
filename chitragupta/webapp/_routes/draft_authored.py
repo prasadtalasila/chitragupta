@@ -110,7 +110,11 @@ def _rollback_said(arguments: dict[str, Any]) -> Confirmation:
         f"This writes `{arguments['draft']}`, its figures and its dossier back as version "
         f"{plan.version} holds them: {len(plan.restore)} files. Files made since are left.",
         (
-            *(f"It overwrites {draft_relpath(path)}." for path in plan.restore),
+            *(
+                f"It {'overwrites' if path.exists() else 'creates'} {draft_relpath(path)}."
+                for path in plan.restore
+            ),
+            *(f"It leaves {draft_relpath(path)}." for path in plan.left),
             "A before-rollback snapshot is taken first, so this can itself be rolled back.",
         ),
     )

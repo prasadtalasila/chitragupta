@@ -6,7 +6,13 @@ from typing import TypedDict
 
 from chitragupta.core import config, results
 from chitragupta.core.draft.dossier import draft_relpath
-from chitragupta.core.draft.dossier._versions import MANUAL, Snapshot, list_versions, take
+from chitragupta.core.draft.dossier._versions import (
+    DOSSIER_COPY,
+    MANUAL,
+    Snapshot,
+    list_versions,
+    take,
+)
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound
@@ -44,6 +50,7 @@ class VersionEntry(TypedDict):
     fingerprint: str
     draft_name: str
     path: str
+    has_dossier: bool
 
 
 class DossierVersionsPayload(Envelope, results.Noted):
@@ -68,6 +75,7 @@ def build_dossier_versions(draft: str, *, as_json: bool = False) -> DossierVersi
 
 def _version_entry(snap: Snapshot, *, strict: bool) -> VersionEntry:
     entry = asdict(snap)
+    entry["has_dossier"] = (snap.path / DOSSIER_COPY).is_dir()
     try:
         entry["path"] = snap.path.resolve().relative_to(config.CONTENT_DIR.resolve()).as_posix()
     except ValueError:
