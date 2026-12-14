@@ -100,6 +100,16 @@
               "type": "null"
             }
           ]
+        },
+        "style": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -109,7 +119,8 @@
         "genre",
         "modified",
         "folders",
-        "title"
+        "title",
+        "style"
       ],
       "additionalProperties": false
     }

@@ -2,13 +2,11 @@
 import { ChevronDown } from "lucide-vue-next";
 import { computed, defineAsyncComponent, onMounted, onUpdated, ref } from "vue";
 
-import { noticeOf } from "@/agent/problems";
 import type { StepsEntry, StepTask } from "@/api/generated/draft/dossier/status";
 import { loadProblem } from "@/api/problems";
 import { gate } from "@/api/reads";
 import { confirmThen } from "@/authored/confirm";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import DraftName from "@/drafts/DraftName.vue";
 import { step } from "@/lib/roving";
@@ -20,6 +18,8 @@ import { useGateMarksStore } from "@/stores/gateMarks";
 import { useShellStore } from "@/stores/shell";
 
 import { type Mode, NEEDS_WIDTH } from "./modes";
+import HandMoveDialog from "./HandMoveDialog.vue";
+import { useHand } from "./useHand";
 
 // Loaded on first open, to keep it out of the initial JS (the 150 KB budget).
 const RollbackDialog = defineAsyncComponent(() => import("@/shell/RollbackDialog.vue"));
@@ -29,21 +29,19 @@ const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRi
 const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
 const agent = useAgentStore();
+const { hand, handOrAsk, moving, bound, problem } = useHand(() => props.draft);
 const gates = useGateMarksStore();
 const shell = useShellStore();
 const layout = useLayoutStore();
 const bar = ref<HTMLElement | null>(null);
 const menuButton = ref<InstanceType<typeof Button> | null>(null);
 const busy = ref<"gate" | "stamp" | null>(null);
-const problem = ref("");
 const refused = ref("");
 const menuOpen = ref(false);
-const moving = ref(false);
 const rollbackLoaded = ref(false);
 let rollbackAsked = false;
 let current = 0;
 
-const bound = computed(() => agent.session?.binding?.draft ?? null);
 const writes = computed(() => bound.value === props.draft);
 const gateTask = computed(() => taskOf("check", "gate"));
 const stampTask = computed(() => taskOf("output", "stamp"));
@@ -110,17 +108,6 @@ async function stamp(): Promise<void> {
   } finally {
     busy.value = null;
   }
-}
-
-async function hand(): Promise<void> {
-  moving.value = false;
-  const refused = await agent.claim(props.draft);
-  problem.value = refused ? noticeOf(refused) : "";
-}
-
-function handOrAsk(): void {
-  if (bound.value) moving.value = true;
-  else void hand();
 }
 
 function takeBack(): void {
@@ -192,21 +179,7 @@ onUpdated(roving);
     </div>
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <p data-toolbar-refused aria-live="polite" class="text-destructive text-sm empty:hidden">{{ refused }}</p>
-    <Dialog v-model:open="moving">
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Hand this draft to the agent?</DialogTitle>
-          <DialogDescription>
-            The agent writes <DraftName v-if="bound" :draft="bound" /> now. It will write <DraftName :draft="draft" /> instead, and may no longer write
-            <DraftName v-if="bound" :draft="bound" />.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose as-child><Button variant="outline">Cancel</Button></DialogClose>
-          <Button data-move-grant @click="hand">Hand to agent</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <HandMoveDialog v-model:open="moving" :draft="draft" :bound="bound" @confirm="hand" />
     <RollbackDialog v-if="rollbackLoaded" v-model:open="shell.rollbackOpen" @closed="focusMenu" />
   </div>
 </template>

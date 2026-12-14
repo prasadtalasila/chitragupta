@@ -15,6 +15,7 @@ const NEW_DRAFT: readonly Run[] = [
   "POST /api/draft/dossier/init",
   "POST /api/draft/dossier/init/outline",
   "POST /api/draft/dossier/init/style",
+  "POST /api/draft/dossier/init/draft",
   "POST /api/draft/spec/init",
 ];
 const EXCLUDED: Readonly<Record<Run, string>> = {

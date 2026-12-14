@@ -87,6 +87,7 @@ describe("the book at 1440px", () => {
     expect(text()).toContain("Agenda: 2 open");
     expect(text()).toContain("Draft: current");
     expect(button("Accept chapter").getAttribute("aria-disabled")).toBeNull();
+    await import("@/screens/DraftWorkspace.vue");
     button("Open chapter ▸").click();
     await settle();
     button("Read").click();

@@ -217,6 +217,7 @@ class TestBuildDossierList:
                 "modified": "2026-01-01T00:00:00Z",
                 "folders": ["dt-for-engineers"],
                 "title": "A survey",
+                "style": None,
             },
             {
                 "name": "gone",
@@ -226,6 +227,7 @@ class TestBuildDossierList:
                 "modified": None,
                 "folders": [],
                 "title": None,
+                "style": None,
             },
         ]
 

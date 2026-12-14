@@ -11,6 +11,7 @@ from _parity_project import (
 )
 
 FRESH = "content/drafts/fresh.md"
+NEW_DRAFT = "content/drafts/created.md"
 NEW_BOOK = "content/drafts/new-book"
 PAPERS = f"{OVERVIEW},{SYNC}"
 SUMMARY = "Twins are kept in step with the asset by pushed state."
@@ -50,6 +51,18 @@ CASES = (
         *("init", FRESH, "--genre", "survey", "--style-from", PAPERS),
         setup="fresh",
         vale=True,
+    ),
+    _dossier(
+        113,
+        "init/draft",
+        {"draft": NEW_DRAFT, "genre": "survey", "title": "A New Survey", "topic": "twins"},
+        *("init", NEW_DRAFT, "--genre", "survey", "--title", "A New Survey", "--topic", "twins"),
+    ),
+    _dossier(
+        11,
+        "figure-conventions",
+        {"draft": SURVEY},
+        *("init", SURVEY, "--genre", "survey", "--figure-conventions"),
     ),
     _dossier(
         14,

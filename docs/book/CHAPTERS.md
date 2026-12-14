@@ -44,8 +44,8 @@ add. The write itself is done by `dossier init`, so the package that owns
 `content/dossiers/` stays the one creating files in it.
 
 A freshly seeded outline has headings and no briefs, so
-`dossier outline <draft> --check` will report each as "neither a brief:
-nor a claim: block". That is expected, since nobody has filled it in yet.
+`dossier outline <draft> --check` will report each as "nothing declared: no brief:,
+claim:, queries: or picks:". That is expected, since nobody has filled it in yet.
 
 **Filling it in is the chapter author's job, and it is the same
 `outline.md` every other genre uses.** Per section: `brief:` (steering,

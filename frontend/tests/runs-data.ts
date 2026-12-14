@@ -49,6 +49,7 @@ export function dossierList(names: string[] = []) {
       modified: null,
       folders: [],
       title: null,
+      style: null,
     })),
     notes: [],
   };

@@ -301,12 +301,13 @@ class TestBuildDossierOutline:
 
     def test_problems_are_a_verdict_of_1(self, draft):
         dossier.init(draft, "survey")
-        (dossier.dossier_dir(draft) / "outline.md").write_text(
-            "## Empty\n\nqueries:\n- q\n", encoding="utf-8"
-        )
+        (dossier.dossier_dir(draft) / "outline.md").write_text("## Empty\n", encoding="utf-8")
         payload = _outline.build_dossier_outline(str(draft), check=True)
         assert payload["problems"] == [
-            {"heading": "Empty", "problem": "nothing declared: no brief:, claim: or picks:"}
+            {
+                "heading": "Empty",
+                "problem": "nothing declared: no brief:, claim:, queries: or picks:",
+            }
         ]
         assert payload["check"] is True
         assert _outline.dossier_outline_verdict(payload) == 1

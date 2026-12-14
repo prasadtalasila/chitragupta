@@ -242,13 +242,14 @@ def test_status_with_no_draft_reports_no_orphan(drafted):
 
 def test_the_outline_reads_picks_and_reports_a_malformed_one():
     parsed = _outline.parse(
-        "## A\n\npicks:\n- `k_1`, p. 4: one\n- `k_2`, p. ?: two\n\n## B\n\npicks:\n- k_3 p. 1: x\n\n## C\n"
+        "## A\n\npicks:\n- `k_1`, p. 4: one\n- `k_2`, p. ?: two\n\n"
+        "## B\n\npicks:\n- k_3 p. 1: x\n\n## C\n"
     )
     assert parsed.sections["A"].picks == [Pick("k_1", 4, "one"), Pick("k_2", None, "two")]
     assert [(p.heading, p.problem) for p in parsed.problems] == [
         ("B", "picks: expects - `<citekey>`, p. <page or ?>: <span>, not '- k_3 p. 1: x'"),
-        ("B", "nothing declared: no brief:, claim: or picks:"),
-        ("C", "nothing declared: no brief:, claim: or picks:"),
+        ("B", "nothing declared: no brief:, claim:, queries: or picks:"),
+        ("C", "nothing declared: no brief:, claim:, queries: or picks:"),
     ]
 
 

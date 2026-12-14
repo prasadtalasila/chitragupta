@@ -75,6 +75,7 @@ describe("the landing at 1440px", () => {
 
   it("routes the paper search's Enter to Corpus › Search with its text, or with none", async () => {
     const { router } = await landing();
+    await import("@/screens/CorpusScreen.vue");
     const box = document.querySelector<HTMLInputElement>('input[type="search"][aria-label^="Find a paper"]')!;
     box.value = "  twin state ";
     box.dispatchEvent(new Event("input"));

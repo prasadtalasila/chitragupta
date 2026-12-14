@@ -108,7 +108,12 @@ describe("the draft's toolbar", () => {
   });
 
   it("hands an unwritten draft to the agent, and says a refusal", async () => {
-    const fetcher = served({ "/api/agent/scope": [{ status: 409, body: { detail: "This draft is open for writing in another tab" } }, { status: 200, body: { scope: "draft" } }] });
+    const scopes = [{ status: 409, body: { detail: "This draft is open for writing in another tab" } }, { status: 200, body: { scope: "draft" } }];
+    const fetcher = vi.fn(async (path: string) => {
+      const answer = path === "/api/agent/scope" ? scopes.shift()! : { status: 200, body: path.startsWith("/api/draft/text") ? { draft: PASSING, text: "# T\n\nText.\n", expect: "e".repeat(64) } : path === "/api/draft/dossier/list" ? LIST : { scope: "read" } };
+      return { ok: answer.status < 300, status: answer.status, json: () => Promise.resolve(answer.body) };
+    });
+    vi.stubGlobal("fetch", fetcher);
     await toolbar();
     buttonNamed("Hand to agent").click();
     await settle();
@@ -223,5 +228,47 @@ describe("the Agent pane's grant", () => {
     buttonNamed("Dismiss").click();
     await settle();
     expect(agent.scopeNotice).toBeNull();
+  });
+});
+
+describe("the toolbar's Hand to agent on a new draft", () => {
+  function plan(text: string, files: Record<string, string | null>): ReturnType<typeof vi.fn> {
+    const fetcher = vi.fn(async (path: string) => {
+      const url = new URL(path, "http://x");
+      const body = (value: unknown, status = 200) => ({ ok: status < 300, status, json: () => Promise.resolve(value) });
+      if (url.pathname === "/api/draft/text") return body({ draft: PASSING, text, expect: "e".repeat(64) });
+      if (url.pathname === "/api/draft/dossier/file") {
+        const found = files[url.searchParams.get("name")!];
+        return found == null ? body({ detail: "none" }, 404) : body({ draft: PASSING, name: url.searchParams.get("name"), text: found, expect: "e".repeat(64), editable: true });
+      }
+      return body({ scope: "draft" });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    return fetcher;
+  }
+
+  async function handed(text: string, files: Record<string, string | null>): Promise<string> {
+    plan(text, files);
+    const { agent } = await toolbar();
+    buttonNamed("Hand to agent").click();
+    await settle();
+    return agent.draftText;
+  }
+
+  it("fills the request of a title-only draft, with its topic", async () => {
+    expect(await handed("# T\n", { "scope.md": "- genre: thesis-chapter\n", "steering.md": "- Topic: twins (2026-12-13)\n" })).toBe(`Start a Thesis chapter in ${PASSING} with the thesis-chapter-writer skill. Topic: twins.`);
+  });
+
+  it("leaves out the topic sentence when the dossier records none", async () => {
+    expect(await handed("# T\n", { "scope.md": "- genre: survey\n", "steering.md": null })).toBe(`Start a Survey in ${PASSING} with the survey-writer skill.`);
+  });
+
+  it("fills nothing for a draft with prose, an unknown genre or an unreadable scope", async () => {
+    expect(await handed("# T\n\nText.\n", { "scope.md": "- genre: survey\n" })).toBe("");
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+    unmountAll();
+    expect(await handed("# T\n", { "scope.md": "- genre: other\n" })).toBe("");
+    unmountAll();
+    expect(await handed("# T\n", { "scope.md": null })).toBe("");
   });
 });

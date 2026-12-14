@@ -222,9 +222,9 @@ Three fields per section:
 | `claim:` | your own prose | rewritten and grounded. **Rare in this genre**: a tutorial makes few claims about the literature |
 | `queries:` | a `-` list of search terms | run **verbatim**. In a tutorial these belong to the closing section only |
 
-A section needs at least a `brief:` or a `claim:`. A tutorial's outline
-is almost all briefs, with one `queries:` block at the end, the only
-place this genre may cite.
+A section needs at least a `brief:`, a `claim:` or a `queries:` list. A
+tutorial's outline is almost all briefs, with one `queries:` block at the end,
+the only place this genre may cite.
 
 A worked example (the whole file is at
 [`examples/dossiers/tutorial/outline.md`](examples/dossiers/tutorial/outline.md)):

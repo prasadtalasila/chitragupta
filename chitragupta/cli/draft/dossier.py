@@ -8,7 +8,6 @@ is the layer's one front door (`docs/ARCHITECTURE.md`), and a package
 
 import argparse
 
-from chitragupta.core.draft.dossier import GENRES
 from chitragupta.cli.draft._dossier_outline_parsers import (
     DRAFT_PATH_HELP as _DRAFT_PATH_HELP,
     JSON_HELP as _JSON_HELP,
@@ -22,6 +21,7 @@ from chitragupta.cli.draft._dossier_backup_parsers import (
     add_rollback_parser,
 )
 from chitragupta.cli.draft._dossier_discover_parser import add_discover_parser
+from chitragupta.cli.draft._dossier_init_parser import add_init_parser
 from chitragupta.cli.draft._dossier_pick import add_pick_parser
 from chitragupta.cli.draft._dossier_run import BUILDS, RENDERS, run
 from chitragupta.cli.help_format import ClickParser
@@ -29,34 +29,6 @@ from chitragupta.core.progname import prog_for
 
 # BUILDS and RENDERS are the help-tree census's view of the split commands.
 __all__ = ["BUILDS", "RENDERS", "build_parser", "main"]
-
-
-def _add_init_parser(sub) -> None:
-    p_init = sub.add_parser("init", help="Create a dossier skeleton for a draft")
-    p_init.add_argument("draft", help=_DRAFT_PATH_HELP)
-    p_init.add_argument("--genre", required=True, help=", ".join(GENRES))
-    p_init.add_argument(
-        "--outline",
-        action="store_true",
-        help="Also create outline.md, for a human to declare per-section "
-        "brief/claim/queries before drafting (#455)",
-    )
-    p_init.add_argument(
-        "--style-from",
-        dest="style_from",
-        help='Learn the writing style from example papers: `collection "<name>"` or a '
-        "comma-separated citekey list. Writes style.md, records the source in scope.md, "
-        "and fills an unset language from the papers' dialect",
-    )
-    p_init.add_argument(
-        "--figure-conventions",
-        dest="figure_conventions",
-        action="store_true",
-        help="Opt in to figure conventions learnt from the source figures the kept "
-        "evidence references: writes figure-conventions.md and a scope.md line. "
-        "Survey, thesis and textbook chapters only; safe on an existing dossier",
-    )
-    p_init.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_status_parser(sub) -> None:
@@ -244,7 +216,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    _add_init_parser(sub)
+    add_init_parser(sub)
     _add_status_parser(sub)
     _add_mark_revision_parser(sub)
     _add_apply_renames_parser(sub)

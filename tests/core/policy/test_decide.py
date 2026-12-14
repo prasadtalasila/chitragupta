@@ -207,6 +207,8 @@ EVERY_TIME_LINES = [
     (25, f"{PY}.draft dossier set-language content/drafts/rag/survey.md en-GB"),
     (103, f"{PY}.draft dossier init content/drafts/rag/survey.md --style-from a_2020,b_2021"),
     (103, f"{PY}.draft dossier init content/drafts/rag/survey.md --style-f a_2020"),
+    (113, f"{PY}.draft dossier init content/drafts/rag/new.md --genre survey --title Twins"),
+    (114, f"{PY}.draft dossier init content/drafts/rag/new.md --genre survey --style-like x.md"),
     (27, f"{PY}.draft dossier acronyms-suggest content/drafts/rag/survey.md --apply"),
     (27, f"{PY}.draft dossier acronyms-suggest content/drafts/rag/survey.md --app"),
     (30, f"{PY}.draft dossier export rag"),
@@ -224,6 +226,18 @@ EVERY_TIME_LINES = [
     (83, f"{PY}.review agenda content/drafts/rag/survey.md --acc 3"),
     (83, f"{PY}.review agenda content/drafts/rag/survey.md --accept=3"),
 ]
+
+
+def test_a_plain_dossier_init_stays_row_11_and_its_create_flags_are_not(layout):
+    plain = _line(
+        f"{PY}.draft dossier init content/drafts/rag/survey.md --genre survey", layout, READ
+    )
+    topic = _line(
+        f"{PY}.draft dossier init content/drafts/rag/survey.md --genre survey --topic x",
+        layout,
+        READ,
+    )
+    assert plain.row == topic.row == 11 and plain.reason != "every_time"
 
 
 @pytest.mark.parametrize("scope", SCOPES)

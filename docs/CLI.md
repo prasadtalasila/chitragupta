@@ -580,7 +580,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-101 of the 110 commands and modes have a route in the webapp; 9 do not,
+102 of the 112 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -599,7 +599,7 @@ Book screen).
 | `corpus discover` | nothing | `GET /api/corpus/discover` |
 | `corpus discover --out` | a regenerable output | `POST /api/corpus/discover/out` |
 | `draft gate` | nothing | `GET /api/draft/gate` |
-| `draft dossier init` | authored content, after a confirmation | `POST /api/draft/dossier/init` |
+| `draft dossier init` | authored content, after a confirmation | `POST /api/draft/dossier/init`, `POST /api/draft/dossier/figure-conventions` |
 | `draft dossier init --outline` | authored content, after a confirmation | `POST /api/draft/dossier/init/outline` |
 | `draft dossier status` | nothing | `GET /api/draft/dossier/status` |
 | `draft dossier mark-revision` | authored content, after a confirmation | `POST /api/draft/dossier/mark-revision` |
@@ -701,6 +701,8 @@ Book screen).
 | `draft tokens show` | nothing | `GET /api/draft/tokens/show` |
 | `draft dossier rollback` | nothing | shown as the confirmation of `draft dossier rollback --force` |
 | `draft dossier rollback --force` | authored content, after a confirmation | `POST /api/draft/dossier/rollback/force` |
+| `draft dossier init --title` | authored content, after a confirmation | `POST /api/draft/dossier/init/draft` |
+| `draft dossier init --style-like` | authored content, after a confirmation | sent as `style_like` in the route of `draft dossier init --title` |
 
 ## ⌨ Every command and flag
 
@@ -1182,7 +1184,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `status --all` | Corpus drift over every dossier: broken citations (including keys the last sync found stale, before `--remove-stale` prunes them), citekeys sync recorded as renamed, recorded collections that no longer resolve, and new candidates. Always exits 0 |
 | `sections <draft>` | Heading -> line range, for editing one section instead of the file |
 | `sections <draft> --citekeys` | The `sections.md` table derived from the draft: each heading with the citekeys cited under it |
-| `outline <draft>` | Read and validate `outline.md` (sections are `##`-or-deeper headings). **Exits 1** if there's no `outline.md`, or a section has neither a `brief:` nor a `claim:` |
+| `outline <draft>` | Read and validate `outline.md` (sections are `##`-or-deeper headings). **Exits 1** if there's no `outline.md`, or a section declares nothing (no `brief:`, `claim:`, `queries:` or `picks:`) |
 | `skeleton <draft>` | Write `outline.md` from the draft's title and headings, with no brief, claim or query. Never replaces an existing `outline.md` |
 | `mark-revision <draft>` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and keep a numbered snapshot of the draft, its figures and its dossier's top-level files under `versions/` (skipped when neither the draft nor the dossier's files, `retrieval.md` aside, changed since a latest snapshot that holds the dossier) |
 | `apply-renames <draft>` | Swap every citekey sync recorded as renamed for its replacement, in the draft, `evidence.md`, `sections.md` and `rejected.md`, and log it in `revisions.md`. A renamed key whose new key the draft cites or `evidence.md` heads leaves `rejected.md` instead of being swapped there (its row goes when it named nothing else), and is logged and printed (`dropped` in `--json`): it rejected a duplicate that no longer exists, and swapping it would list a cited paper as rejected. A paper rejected for one query and kept for another, with no rename, is left alone. Refuses, changing nothing for it, a key whose recorded renames form a cycle or whose replacement is not citable (a parsed row sync did not find stale), swaps the rest, and **exits 1** naming each refused key. Writes every file or none: a failed write (a full disk, say) changes nothing and logs nothing. **Exits 1** too, changing nothing, for a draft path that does not exist, a draft with no dossier (run `dossier init` first), or a file that is not UTF-8 text. Names the `review quotation` re-check when a renamed paper's PDF changed |
@@ -1213,6 +1215,10 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--outline` | `init` | Also create `outline.md`. Opt-in |
 | `--style-from SPEC` | `init` | Learn the writing style from example papers (`collection "<name>"` or a comma-separated citekey list): writes `style.md` unless one exists, adds a `- style:` line to `scope.md`, and fills an unset `language:` from the papers' dialect. Refused for the `digest` genre |
 | `--figure-conventions` | `init` | Opt in to figure conventions: writes `figure-conventions.md` unless one exists and a `- figure-conventions: on` line in `scope.md`. Safe on an existing dossier. Refused, writing nothing, unless the genre (as `scope.md` records it, else `--genre`) is `survey`, `thesis-chapter` or `textbook-chapter` ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)) |
+| `--style-like DRAFT` | `init` | Learn the style from another draft's dossier (the papers its `style.md` was learnt from). Needs `--title`; give this or `--style-from`, not both |
+| `--title TITLE` | `init` | Create mode: also write the draft file, headed by this title, and the dossier, all or nothing (an existing draft or dossier is refused, writing nothing). **Exits 2** for an empty title |
+| `--topic TOPIC` | `init` | With `--title`: record the topic as a line in `steering.md`. **Exits 2** without `--title` |
+| `--prepare FILE.json` | `init` | With `--title`: a JSON file `{"scope": {...}, "sections": [...]}` that fills `scope.md` (`reader`, `covers`, `does_not_cover`, `language`, `condition`, `consequence`, `question`, `key_terms`, `objections` as `[objection, section]` pairs) and writes `outline.md` from sections of `heading`, `brief`, `claims`, `queries`. **Exits 2** for an unknown key, a malformed file, or no `--title` |
 | `--all` | `status` | Report every dossier. Mutually exclusive with a draft path |
 | `--steps` | `status` | The draft's genre steps as a checklist, each task done, pending or not used |
 | `--json` | `status`, `versions`, `apply-renames`, `sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `discover`, `list` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
@@ -1289,7 +1295,8 @@ value, so `unconsidered` is a count here and a list of citekeys in the
 text.
 
 The writes print, between the envelope and `notes`: `init` `dossier`,
-`created`, `fingerprinted`, `ledger`, `style` and `language_set`;
+`created`, `fingerprinted`, `ledger`, `style`, `language_set`,
+`draft_created` and `figure_conventions`;
 `mark-revision` `path` (the `retrieval.md` it appended to) and `label`;
 `snapshot` `draft`,
 `snapshot`, `number` and `label`; `stamp` `draft` and `digest`; `prune`

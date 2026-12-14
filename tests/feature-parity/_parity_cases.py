@@ -33,9 +33,9 @@ DIFFERENCES: dict[str, frozenset[str]] = {
 }
 
 
-NoRouteKind = Literal["CLI_ONLY", "POSTPONED", "PREVIEW"]
+NoRouteKind = Literal["CLI_ONLY", "POSTPONED", "PREVIEW", "FIELD"]
 OnlyKind = Literal["SESSION", "SUPPORT", "EDITOR"]
-NO_ROUTE_KINDS: tuple[str, ...] = ("CLI_ONLY", "POSTPONED", "PREVIEW")
+NO_ROUTE_KINDS: tuple[str, ...] = ("CLI_ONLY", "POSTPONED", "PREVIEW", "FIELD")
 ONLY_KINDS: tuple[str, ...] = ("SESSION", "SUPPORT", "EDITOR")
 
 

@@ -10,16 +10,11 @@ private name.
 import hashlib
 import re
 import sqlite3
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import TypedDict
 
-from chitragupta.core import config, results
+from chitragupta.core import config
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft.draft_title import draft_title
 from chitragupta.core.ledger_citable import PARSED
-from chitragupta.core.envelope import Envelope
-from chitragupta.core.invocation import Invocation
 from chitragupta.core.refusals import Refusal
 
 # One constant per dossier filename: a filename spelled at every use
@@ -232,6 +227,18 @@ def recorded_genre(dossier: Path) -> str | None:
     return None
 
 
+def recorded_style(dossier: Path) -> str | None:
+    """The `- style:` line of `scope.md`; None for no file, line or value."""
+    scope = dossier / SCOPE_MD
+    if not scope.is_file():
+        return None
+    for line in scope.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("- style:"):
+            return stripped.split(":", 1)[1].strip() or None
+    return None
+
+
 def recorded_corpus(dossier: Path) -> tuple[int, str] | None:
     """(citekey count, digest) as recorded in `scope.md` at draft time."""
     scope = dossier / SCOPE_MD
@@ -276,55 +283,6 @@ def dossier_name(dossier: Path) -> str:
         return dossier.name
 
 
-class DossierEntry(TypedDict):
-    name: str
-    draft_missing: bool
-    draft: str | None
-    genre: str | None
-    # The draft's mtime, ISO 8601 UTC.
-    modified: str | None
-    folders: list[str]
-    title: str | None
-
-
-class DossierListPayload(Envelope, results.Noted):
-    """`dossiers_dir` as the empty message prints it; `relpath` as the count does."""
-
-    dossiers_dir: str
-    relpath: str
-    dossiers: list[DossierEntry]
-
-
-def _entry(dossier: Path, root: Path) -> DossierEntry:
-    draft = find_draft(dossier)
-    name = dossier.resolve().relative_to(root).as_posix()
-    return DossierEntry(
-        name=name,
-        draft_missing=draft is None,
-        draft=None if draft is None else draft_relpath(draft),
-        genre=recorded_genre(dossier),
-        modified=None if draft is None else _modified(draft),
-        folders=name.split("/")[:-1],
-        title=None if draft is None else draft_title(draft),
-    )
-
-
-def _modified(draft: Path) -> str:
-    when = datetime.fromtimestamp(draft.stat().st_mtime, timezone.utc)
-    return when.strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-@results.command(Invocation("draft dossier list"))
-def build_dossier_list() -> DossierListPayload:
-    root = config.DOSSIERS_DIR.resolve()
-    entries = [_entry(dossier, root) for dossier in all_dossiers()]
-    return DossierListPayload(
-        dossiers_dir=str(config.DOSSIERS_DIR),
-        relpath=draft_relpath(config.DOSSIERS_DIR),
-        dossiers=entries,
-    )
-
-
 # Re-exported so `from chitragupta import dossier` keeps reaching these
 # names (#219); the list is an AST scan's result, not everything
 # exportable. Position is load-bearing: each submodule imports the core
@@ -337,6 +295,11 @@ from chitragupta.core.draft.dossier._glossary import glossary_terms
 from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._drift import drift, drift_all
 from chitragupta.core.draft.dossier._language import set_language
+from chitragupta.core.draft.dossier._list import (
+    DossierEntry,
+    DossierListPayload,
+    build_dossier_list,
+)
 from chitragupta.core.draft.dossier._retrieval import log_retrieval
 from chitragupta.core.draft.dossier._sections import sections, sections_markdown
 from chitragupta.core.draft.dossier._versions import (

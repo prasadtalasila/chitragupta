@@ -19,16 +19,20 @@ _LANGUAGE_TAG = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
 _LANGUAGE_LINE = re.compile(r"^- language:.*$", re.MULTILINE)
 
 
+def check_language(tag: str) -> None:
+    if not _LANGUAGE_TAG.match(tag):
+        raise ValueError(
+            f"{tag!r} is not a BCP-47 language tag. Expected a form like en-GB, en-US or en-IN."
+        )
+
+
 def set_language(draft: Path, tag: str) -> Path:
     """Record `tag` as the draft's dialect in its dossier `scope.md`.
 
     Replaces the line (including `init`'s placeholder), else inserts it
     after `- genre:`; older dossiers lack it, so the insert is common.
     """
-    if not _LANGUAGE_TAG.match(tag):
-        raise ValueError(
-            f"{tag!r} is not a BCP-47 language tag. Expected a form like en-GB, en-US or en-IN."
-        )
+    check_language(tag)
     scope = dossier_dir(draft) / SCOPE_MD
     if not scope.is_file():
         raise FileNotFoundError(

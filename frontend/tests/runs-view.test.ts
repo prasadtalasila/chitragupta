@@ -132,6 +132,15 @@ describe("a step's runs", () => {
     expect(outputs.postWrite).not.toHaveBeenCalled();
   });
 
+  it("switches figure conventions on only through the confirmation", async () => {
+    const wrapper = await shown(stepOf("figure-conventions")!.runs);
+    vi.mocked(authored.confirmThen).mockResolvedValueOnce(null);
+    await button(wrapper, "Switch on figure conventions").trigger("click");
+    await settled();
+    expect(authored.confirmThen).toHaveBeenCalledWith("/api/draft/dossier/figure-conventions", { draft: DRAFT }, { action: "Switch on figure conventions" });
+    expect(wrapper.emitted("wrote")).toBeUndefined();
+  });
+
   it("shows a PDF as a file to open or download, never as text, and runs once at a time", async () => {
     vi.mocked(outputs.postWrite).mockResolvedValue({ verb: "draft render", output: "/p/content/rendered/x/survey.pdf", format: "pdf", notes: [] });
     const wrapper = await shown(["POST /api/draft/render"]);

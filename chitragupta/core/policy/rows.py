@@ -184,6 +184,10 @@ ROWS = (
     Row(110, "draft tokens show", 1, **_RD),
     Row(111, "draft dossier rollback", 1, **_RD),
     Row(112, "draft dossier rollback", 4, _when(force=True), flags=("--force",), **_HUMAN),
+    # `--title` writes a new draft file, which a person approves every time.
+    Row(113, "draft dossier init", 4, _when(title=True), flags=("--title",), **_HUMAN),
+    # `--style-like` can fill `scope.md`'s `language:`, as `--style-from` does.
+    Row(114, "draft dossier init", 4, _when(style_like=True), flags=("--style-like",), **_HUMAN),
 )
 
 # Per registered verb, the options that select no row: they change what is
@@ -201,7 +205,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "review activity": "since draft stale limit",
         "draft dossier discover": "paper title draft contested topic topics verdict group_by limit",
         "draft dossier export": "out with_rendered",
-        "draft dossier init": "genre figure_conventions",
+        "draft dossier init": "genre figure_conventions topic prepare",
         "draft dossier mark-revision": "label",
         "draft dossier outline": "check",
         "draft dossier pick": "heading citekey passage digest",

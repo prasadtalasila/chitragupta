@@ -1,116 +1,106 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, provide, reactive, ref, watch } from "vue";
+import { useRouter } from "vue-router";
 
-import { noticeOf } from "@/agent/problems";
+import { writeProblem } from "@/api/problems";
+import { confirmThen } from "@/authored/confirm";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useFillPrompt } from "@/composables/useFillPrompt";
-import { useAgentStore } from "@/stores/agent";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { draftLocation } from "@/lib/draftUrls";
 
 import type { Genre } from "./genres";
+import ArgumentStep from "./new/ArgumentStep.vue";
+import BasicsStep from "./new/BasicsStep.vue";
+import { allBlockers, blankForm, blockers, requestBody } from "./new/newDraft";
+import OutlineStep from "./new/OutlineStep.vue";
+import ScopeStep from "./new/ScopeStep.vue";
+import { FORM } from "./new/useForm";
 import { suggestedFile } from "./slug";
-
-import { BOUND_WAIT } from "./wait";
 
 const open = defineModel<boolean>("open", { required: true });
 const props = defineProps<{ genre: Genre }>();
 
-const agent = useAgentStore();
-const fill = useFillPrompt();
-const topic = ref("");
-const file = ref("");
+const router = useRouter();
+const form = reactive(blankForm());
+provide(FORM, form);
+const step = ref<1 | 2 | 3 | 4>(1);
 const edited = ref(false);
 const problem = ref("");
-const existing = ref(false);
-const starting = ref(false);
+const creating = ref(false);
 
-const ready = computed(() => topic.value.trim() !== "" && file.value.trim() !== "" && !starting.value);
+const STEPS = ["1 Basics", "2 Reader & scope", "3 Argument", "4 Outline"] as const;
+const reasons = computed(() => (step.value === 4 || !form.advanced ? allBlockers(form, props.genre) : blockers(form, props.genre, step.value)));
+const ready = computed(() => reasons.value.length === 0 && !creating.value);
+const last = computed(() => !form.advanced || step.value === 4);
 
-watch(topic, (text) => {
-  if (!edited.value) file.value = suggestedFile(text, props.genre.suffix);
+watch(() => form.title, (text) => {
+  if (!edited.value) form.file = suggestedFile(text, props.genre.suffix);
 });
 watch(open, (now) => {
   if (!now) return;
-  topic.value = "";
-  file.value = "";
+  Object.assign(form, blankForm());
+  step.value = 1;
   edited.value = false;
   problem.value = "";
-  existing.value = false;
 });
 
-function boundTo(path: string): Promise<boolean | null> {
-  return new Promise((done) => {
-    const seen = () => (agent.session?.binding?.draft === path ? agent.session.binding.new : null);
-    if (seen() !== null) return done(seen());
-    const timer = setTimeout(() => { stop(); done(null); }, BOUND_WAIT);
-    // Its first change is the binding's: the value starts as null.
-    const stop = watch(seen, (found) => {
-      clearTimeout(timer);
-      stop();
-      done(found);
-    });
-  });
+function go(delta: number): void {
+  step.value = (step.value + delta) as 1 | 2 | 3 | 4;
 }
 
-async function start(): Promise<void> {
-  const path = file.value.trim();
-  starting.value = true;
+async function create(): Promise<void> {
+  const body = requestBody(form, props.genre);
+  creating.value = true;
   problem.value = "";
-  const refused = await agent.claim(path);
-  if (refused) {
-    problem.value = noticeOf(refused);
-    starting.value = false;
-    return;
+  try {
+    const result = await confirmThen("/api/draft/dossier/init/draft", body, { action: "Create draft" });
+    if (result === null) return;
+    open.value = false;
+    await router.push(await draftLocation(body.draft, form.advanced ? { step: "retrieval" } : {}));
+  } catch (error) {
+    problem.value = writeProblem(error);
+  } finally {
+    creating.value = false;
   }
-  existing.value = (await boundTo(path)) === false;
-  starting.value = false;
-  if (!existing.value) await ask();
-}
-
-// Fills the prompt box and sends nothing: the person reads it and sends it.
-async function ask(): Promise<void> {
-  open.value = false;
-  const { label, skill } = props.genre;
-  await fill(`Start a ${label} in ${file.value.trim()} with the ${skill} skill. Topic: ${topic.value.trim()}.`, "Draft request added to the prompt");
 }
 </script>
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent>
+    <DialogContent class="sm:max-w-2xl">
       <DialogHeader>
         <DialogTitle>New {{ genre.label.toLowerCase() }}</DialogTitle>
-        <DialogDescription>The conversation will write this draft once you start it. Nothing is sent until you send it.</DialogDescription>
+        <DialogDescription>Nothing goes to the agent until you hand it over.</DialogDescription>
       </DialogHeader>
-      <form v-if="!existing" class="flex flex-col gap-3" @submit.prevent="ready && start()">
-        <label class="flex flex-col gap-1 text-sm">
-          What is it about?
-          <textarea v-model="topic" rows="2" class="border-input bg-background rounded-md border px-2 py-1" />
-        </label>
-        <label class="flex flex-col gap-1 text-sm">
-          File
-          <input
-            v-model="file"
-            type="text"
-            aria-describedby="new-draft-hint new-draft-problem"
-            class="border-input bg-background h-9 rounded-md border px-2 font-mono text-xs"
-            @input="edited = true"
-          >
-        </label>
-        <p id="new-draft-hint" class="text-muted-foreground text-xs">
-          A draft that may gain figures is best in its own directory, such as content/drafts/topic/{{ genre.id }}{{ genre.suffix }}.
-        </p>
+      <Tabs activation-mode="manual" :model-value="form.advanced ? 'advanced' : 'simple'" @update:model-value="form.advanced = $event === 'advanced'">
+        <TabsList aria-label="How much to fill in">
+          <TabsTrigger value="simple">Simple</TabsTrigger>
+          <TabsTrigger value="advanced">Advanced</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <Tabs v-if="form.advanced" activation-mode="manual" :model-value="String(step)" @update:model-value="step = Number($event) as 1 | 2 | 3 | 4">
+        <TabsList aria-label="Steps" class="h-auto w-full flex-wrap justify-start">
+          <TabsTrigger v-for="(label, index) in STEPS" :key="label" :value="String(index + 1)">{{ label }}</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <form class="flex flex-col gap-3" @submit.prevent="last && ready && create()">
+        <BasicsStep v-show="step === 1 || !form.advanced" :genre="genre" @typed-file="edited = true" />
+        <template v-if="form.advanced">
+          <ScopeStep v-show="step === 2" />
+          <ArgumentStep v-show="step === 3" />
+          <OutlineStep v-if="step === 4" :genre="genre" />
+        </template>
+        <ul v-if="reasons.length" id="new-draft-reasons" class="text-muted-foreground list-disc ps-5 text-xs">
+          <li v-for="reason in reasons" :key="reason">{{ reason }}</li>
+        </ul>
         <p id="new-draft-problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
         <DialogFooter>
-          <Button type="submit" :disabled="!ready">Start</Button>
+          <Button v-if="form.advanced && step > 1" type="button" variant="outline" @click="go(-1)">Back</Button>
+          <Button v-if="!last" type="button" :disabled="!ready" @click="go(1)">Next</Button>
+          <Button v-else type="submit" :disabled="!ready" aria-describedby="new-draft-reasons">Create draft</Button>
         </DialogFooter>
       </form>
-      <div v-else class="flex flex-col gap-3">
-        <p role="status">{{ file.trim() }} exists already, so the conversation now writes it.</p>
-        <DialogFooter>
-          <Button @click="ask">Add the request to the prompt</Button>
-        </DialogFooter>
-      </div>
     </DialogContent>
   </Dialog>
 </template>

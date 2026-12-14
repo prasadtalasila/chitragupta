@@ -147,8 +147,8 @@ lets a later revision tell whether the ledger has moved since.
 Read this when the dossier has an `outline.md` and it passes its check.
 
 A human writes `outline.md` by hand, when the dossier is created or
-later. Per section it holds a heading, a `brief:` and/or a `claim:`
-block, and optional declared `queries:`.
+later. Per section it holds a heading, a `brief:`, a `claim:` and/or declared
+`queries:`; any one of them is enough.
 
 **Run each section's declared queries verbatim**, in place of breaking
 the topic into sub-themes yourself, logged with origin `declared`. Score

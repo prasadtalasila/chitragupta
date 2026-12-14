@@ -1,7 +1,7 @@
 import pytest
 
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import _outline
+from chitragupta.core.draft.dossier import _outline, _outline_drift
 
 
 @pytest.fixture
@@ -62,11 +62,18 @@ class TestParse:
         assert result.sections["Before you start"].queries == []
         assert result.problems == []
 
-    def test_a_section_with_neither_brief_nor_claim_is_a_problem(self):
-        result = _outline.parse("## Empty section\n\nqueries:\n- something\n")
+    def test_queries_only_section_passes(self):
+        result = _outline.parse("## Searched\n\nqueries:\n- q\n")
+        assert result.problems == []
+        assert result.sections["Searched"].queries == ["q"]
+
+    def test_empty_section_still_refused(self):
+        result = _outline.parse("## Empty section\n")
         assert len(result.problems) == 1
         assert result.problems[0].heading == "Empty section"
-        assert "nothing declared" in result.problems[0].problem
+        assert result.problems[0].problem == (
+            "nothing declared: no brief:, claim:, queries: or picks:"
+        )
 
     def test_a_second_brief_block_is_a_problem(self):
         result = _outline.parse(
@@ -140,7 +147,7 @@ class TestParse:
 class TestDeclaredVsActual:
     def test_no_outline_file_reports_nothing_declared(self, draft):
         dossier.init(draft, "survey")
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft))
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft))
         assert drift.sections == {}
         assert drift.extended == []
 
@@ -150,7 +157,7 @@ class TestDeclaredVsActual:
         outline_ = _outline.parse(
             "## Failure modes\n\nbrief: text\n\nqueries:\n- timestep mismatch\n"
         )
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft), outline_)
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft), outline_)
         assert drift.sections["Failure modes"].run == ["timestep mismatch"]
         assert drift.sections["Failure modes"].not_run == []
 
@@ -159,7 +166,7 @@ class TestDeclaredVsActual:
         outline_ = _outline.parse(
             "## Failure modes\n\nbrief: text\n\nqueries:\n- timestep mismatch\n"
         )
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft), outline_)
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft), outline_)
         assert drift.sections["Failure modes"].not_run == ["timestep mismatch"]
         assert drift.sections["Failure modes"].run == []
 
@@ -169,7 +176,7 @@ class TestDeclaredVsActual:
         outline_ = _outline.parse(
             "## Failure modes\n\nbrief: text\n\nqueries:\n- timestep mismatch\n"
         )
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft), outline_)
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft), outline_)
         assert drift.sections["Failure modes"].run == ["timestep mismatch"]
         assert drift.sections["Failure modes"].run_empty == ["timestep mismatch"]
         assert drift.sections["Failure modes"].not_run == []
@@ -180,7 +187,7 @@ class TestDeclaredVsActual:
         outline_ = _outline.parse(
             "## Failure modes\n\nbrief: text\n\nqueries:\n- timestep mismatch\n"
         )
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft), outline_)
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft), outline_)
         assert drift.sections["Failure modes"].run_empty == []
 
     def test_a_query_answered_after_an_empty_first_call_is_not_run_empty(self, draft):
@@ -190,7 +197,7 @@ class TestDeclaredVsActual:
         outline_ = _outline.parse(
             "## Failure modes\n\nbrief: text\n\nqueries:\n- timestep mismatch\n"
         )
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft), outline_)
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft), outline_)
         assert drift.sections["Failure modes"].run == ["timestep mismatch"]
         assert drift.sections["Failure modes"].run_empty == []
 
@@ -199,7 +206,7 @@ class TestDeclaredVsActual:
         outline_ = _outline.parse(
             "## Failure modes\n\nbrief: text\n\nqueries:\n- timestep mismatch\n"
         )
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft), outline_)
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft), outline_)
         assert drift.sections["Failure modes"].not_run == ["timestep mismatch"]
         assert drift.sections["Failure modes"].run_empty == []
 
@@ -209,7 +216,7 @@ class TestDeclaredVsActual:
         outline_ = _outline.parse(
             "## Failure modes\n\nbrief: text\n\nqueries:\n- timestep mismatch\n"
         )
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft), outline_)
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft), outline_)
         assert drift.sections["Failure modes"].run == ["timestep mismatch"]
         assert drift.sections["Failure modes"].run_empty == ["timestep mismatch"]
 
@@ -217,7 +224,7 @@ class TestDeclaredVsActual:
         dossier.init(draft, "survey")
         dossier.log_retrieval(draft, "search", "surrogate model twin", 5, 5, 100, origin="extended")
         outline_ = _outline.parse("## Family 3\n\nbrief: text\n\nqueries:\n- corrected physics\n")
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft), outline_)
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft), outline_)
         assert drift.extended == ["surrogate model twin"]
         assert drift.sections["Family 3"].not_run == ["corrected physics"]
 
@@ -227,7 +234,7 @@ class TestDeclaredVsActual:
         outline_ = _outline.parse(
             "## Failure modes\n\nbrief: text\n\nqueries:\n- timestep mismatch\n"
         )
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft), outline_)
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft), outline_)
         assert drift.sections["Failure modes"].not_run == ["timestep mismatch"]
         assert drift.extended == []
 
@@ -237,7 +244,7 @@ class TestDeclaredVsActual:
         outline_ = _outline.parse(
             "## Failure modes\n\nbrief: text\n\nqueries:\n- timestep mismatch\n"
         )
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft), outline_)
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft), outline_)
         assert drift.sections["Failure modes"].run == ["timestep mismatch"]
         assert drift.sections["Failure modes"].not_run == []
         assert drift.regrounded == ["timestep mismatch"]
@@ -246,7 +253,7 @@ class TestDeclaredVsActual:
         dossier.init(draft, "survey")
         dossier.log_retrieval(draft, "search", "surrogate model twin", 5, 5, 100, origin="reground")
         outline_ = _outline.parse("## Family 3\n\nbrief: text\n\nqueries:\n- corrected physics\n")
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft), outline_)
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft), outline_)
         assert drift.regrounded == ["surrogate model twin"]
         assert drift.sections["Family 3"].not_run == ["corrected physics"]
 
@@ -256,7 +263,7 @@ class TestDeclaredVsActual:
         outline_ = _outline.parse(
             "## Failure modes\n\nbrief: text\n\nqueries:\n- timestep mismatch\n"
         )
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft), outline_)
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft), outline_)
         assert drift.sections["Failure modes"].not_run == ["timestep mismatch"]
         assert drift.regrounded == []
 
@@ -265,7 +272,7 @@ class TestDeclaredVsActual:
         outline_ = _outline.parse(
             "## Why calibration matters\n\nclaim: Calibration dominates prediction error.\n"
         )
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft), outline_)
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft), outline_)
         assert "Why calibration matters" in drift.sections
         assert drift.sections["Why calibration matters"].run == []
         assert drift.sections["Why calibration matters"].not_run == []
@@ -275,7 +282,7 @@ class TestDeclaredVsActual:
         path = dossier.dossier_dir(draft) / "outline.md"
         path.write_text("## Failure modes\n\nbrief: text\n\nqueries:\n- timestep mismatch\n")
         dossier.log_retrieval(draft, "search", "timestep mismatch", 5, 5, 100, origin="declared")
-        drift = _outline.declared_vs_actual(dossier.dossier_dir(draft))
+        drift = _outline_drift.declared_vs_actual(dossier.dossier_dir(draft))
         assert drift.sections["Failure modes"].run == ["timestep mismatch"]
 
 

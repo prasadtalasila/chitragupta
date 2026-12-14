@@ -246,7 +246,7 @@ chitragupta draft retrieve search "digital twin fidelity" --k 15
 ```
 
 Then edit `content/dossiers/dt/survey/outline.md`. It has exactly three
-fields, all optional per section but at least one of the first two
+fields, all optional per section but at least one of the three
 required:
 
 | Field | What goes in it | What the skill does with it |
@@ -257,10 +257,11 @@ required:
 
 Three rules to know before you write one:
 
-- **A section needs at least a `brief:` or a `claim:`.** `--check` exits
-  1 if one has neither.
-- **`queries:` is optional even then.** A framing or gap-analysis section
-  usually has nothing to retrieve, and leaving it out is correct, not lazy.
+- **A section needs at least a `brief:`, a `claim:` or a `queries:` list.**
+  `--check` exits 1 if one has none of them.
+- **`queries:` is optional alongside a brief or a claim.** A framing or
+  gap-analysis section usually has nothing to retrieve, and leaving it out
+  is correct, not lazy.
 - **A `#` level-1 line is the file's title** and is passed over; sections
   start at `##`.
 
@@ -322,7 +323,8 @@ Validate the shape before drafting:
 chitragupta draft dossier outline content/drafts/dt/survey.md --check
 ```
 
-It exits 1 if a section has neither a `brief:` nor a `claim:`.
+It exits 1 if a section declares nothing (no `brief:`, `claim:`, `queries:` or
+`picks:`).
 
 ## 🗣 Step 4: ask for the draft
 
