@@ -33,6 +33,21 @@ function widths(page: Page): Promise<Record<string, number>> {
   return page.$$eval("[data-panel]", (panels) => Object.fromEntries(panels.map((panel) => [panel.id, Math.round(panel.getBoundingClientRect().width)])));
 }
 
+function settled(page: Page): Promise<void> {
+  return page.evaluate(async () => {
+    const read = () => [...document.querySelectorAll("[data-panel]")].map((panel) => Math.round(panel.getBoundingClientRect().width)).join();
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    let last = read();
+    let steady = 0;
+    while (steady < 2) {
+      await frame();
+      const now = read();
+      steady = now === last ? steady + 1 : 0;
+      last = now;
+    }
+  });
+}
+
 const SEEDED: Readonly<Record<string, string>> = {
   "chitragupta.layout.agent": "380",
   "chitragupta.layout.draft.rail": "280",
@@ -123,6 +138,7 @@ describe("the screens and their pane widths", () => {
     const saved = await page.evaluate(() => localStorage.getItem("chitragupta.layout.reader.list"));
     await page.focus('[aria-label="Resize Agent pane"]');
     for (let press = 0; press < 30; press += 1) await page.keyboard.press("ArrowLeft");
+    await settled(page);
     const after = await widths(page);
     expect(after.list).toBeGreaterThan(198);
     expect(after.reader).toBeGreaterThan(378);
