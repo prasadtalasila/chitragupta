@@ -61,7 +61,7 @@ _REFERENCES_RE = re.compile(
 
 
 def _finding(rule: str, match: str, line: int, message: str, repair: str = "edit") -> dict:
-    """One finding in `style_check.collapse()`'s shape, bound to `RULES`."""
+    """One finding in the shape `style_occurrences.group` merges, bound to `RULES`."""
     return style_elements.finding(RULES, rule, match, line, message, repair)
 
 

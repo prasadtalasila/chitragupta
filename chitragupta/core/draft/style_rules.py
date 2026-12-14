@@ -92,7 +92,7 @@ _ALWAYS_REVIEW = (
 
 
 def with_repair(findings: "list[dict]", language_source: str) -> "list[dict]":
-    """Vale's collapsed `findings`, each stamped with a `repair` mode
+    """Vale's grouped `findings`, each stamped with a `repair` mode
     (issue 836).
 
     `"review"` for: a dialect finding when the dialect did not come from

@@ -27,9 +27,9 @@ const STYLE = {
   notice: "n",
   warnings: [],
   drafts: [{ draft: DRAFT, language: "en-GB", language_source: "scope.md", proposed_language: null, vale_error: null, profile_warnings: [], findings: [
-    { rule: "Vale.Spelling", match: "teh", line: 1, message: "Did you mean 'the'?", severity: "error", count: 1 },
-    { rule: "house.Passive", match: "was done", line: 3, message: "Passive voice.", severity: "suggestion", count: 1 },
-    { rule: "house.Long", match: "x", line: 2, message: "Long sentence.", severity: "warning", count: 1 },
+    { rule: "Vale.Spelling", match: "teh", line: 1, message: "Did you mean 'the'?", severity: "error", count: 1, dismissed: 0, id: "20c71a8", occurrences: [{ id: "20c71a8.db34", line: 1 }] },
+    { rule: "house.Passive", match: "was done", line: 3, message: "Passive voice.", severity: "suggestion", count: 1, dismissed: 0, id: "b9ca401", occurrences: [{ id: "b9ca401.db34", line: 3 }] },
+    { rule: "house.Long", match: "x", line: 2, message: "Long sentence.", severity: "warning", count: 1, dismissed: 0, id: "33c68b1", occurrences: [{ id: "33c68b1.db34", line: 2 }] },
   ] }],
 };
 

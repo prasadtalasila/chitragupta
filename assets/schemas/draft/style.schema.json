@@ -47,6 +47,53 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "Dismissal": {
+      "title": "Dismissal",
+      "type": "object",
+      "properties": {
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "date": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason",
+        "date"
+      ],
+      "additionalProperties": false
+    },
+    "Fix": {
+      "title": "Fix",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "replace",
+            "remove"
+          ],
+          "type": "string"
+        },
+        "replacements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
     "LanguageProposal": {
       "title": "LanguageProposal",
       "type": "object",
@@ -64,6 +111,35 @@
       "required": [
         "language",
         "findings_by_language"
+      ],
+      "additionalProperties": false
+    },
+    "Occurrence": {
+      "title": "Occurrence",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "column": {
+          "type": "integer"
+        },
+        "end_column": {
+          "type": "integer"
+        },
+        "fix": {
+          "$ref": "#/$defs/Fix"
+        },
+        "dismissed": {
+          "$ref": "#/$defs/Dismissal"
+        }
+      },
+      "required": [
+        "id",
+        "line"
       ],
       "additionalProperties": false
     },
@@ -89,6 +165,18 @@
         "count": {
           "type": "integer"
         },
+        "dismissed": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "occurrences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Occurrence"
+          }
+        },
         "repair": {
           "enum": [
             "edit",
@@ -107,7 +195,10 @@
         "line",
         "message",
         "severity",
-        "count"
+        "count",
+        "dismissed",
+        "id",
+        "occurrences"
       ],
       "additionalProperties": false
     },
