@@ -55,12 +55,12 @@ export async function settle(page: Page): Promise<void> {
   }, STILL);
 }
 
-export async function shot(page: Page, directory: string, name: string, around?: string): Promise<void> {
+export async function shot(page: Page, directory: string, name: string, around?: string, below = 8): Promise<void> {
   await settle(page);
-  const clip = around ? await page.$eval(around, (found) => {
+  const clip = around ? await page.$eval(around, (found, extra) => {
     const box = found.getBoundingClientRect();
-    return { x: Math.max(0, box.x - 8), y: Math.max(0, box.y - 8), width: box.width + 16, height: box.height + 16 };
-  }) : undefined;
+    return { x: Math.max(0, box.x - 8), y: Math.max(0, box.y - 8), width: box.width + 16, height: box.height + 8 + extra };
+  }, below) : undefined;
   mkdirSync(directory, { recursive: true });
   const path = join(directory, `${name}.png`);
   await page.screenshot(clip ? { path, clip } : { path });

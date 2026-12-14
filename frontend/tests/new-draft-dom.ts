@@ -4,7 +4,7 @@ import AppShell from "@/shell/AppShell.vue";
 import { useAgentStore } from "@/stores/agent";
 
 import { SESSION } from "./agent-dom";
-import { collections, items, OVERVIEW, ROWS, summary, SYNC } from "./corpus-data";
+import { collections, items, OVERVIEW, ROWS, summary } from "./corpus-data";
 import { dossierEntry, mountWithApp, stubResizeObserver } from "./helpers";
 import { LIST, landingServer } from "./landing-data";
 import { button, choose, settle } from "./landing-dom";
@@ -21,8 +21,6 @@ export function ledgerAt(path: string): unknown {
   const url = new URL(path, "http://x");
   if (!url.search) return summary();
   if (url.searchParams.get("collections")) return collections();
-  if (url.searchParams.get("collection") === "twins.operations") return items("parsed", "twins.operations", ROWS.filter((row) => row.citekey === SYNC));
-  if (url.searchParams.get("collection")) return items("parsed", url.searchParams.get("collection"));
   return items(null, null, url.searchParams.get("find") === "anomaly" ? ROWS : ROWS.filter((row) => row.citekey === OVERVIEW));
 }
 

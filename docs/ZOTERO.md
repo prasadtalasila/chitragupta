@@ -191,16 +191,17 @@ chitragupta draft retrieve search "surrogate models" \
     --collection "Digital Twin/Use Cases"            # or a display path
 ```
 
-`ledger --collections` prints each collection's slug path, display path
-and paper count, counting the papers beneath it; a collection the table
-names but no paper is in shows `0`:
+`ledger --collections` prints each collection's slug path, display path,
+paper count and, in brackets, how many of those papers are parsed,
+counting the papers beneath it; a collection the table names but no paper
+is in shows `0 (0 parsed)`:
 
 ```text
-  digital-twin                      Digital Twin                        2
-  digital-twin.dt-platforms         Digital Twin / DT Platforms         1
-  digital-twin.use-cases            Digital Twin / Use Cases            1
-  digital-twin.use-cases.medical    Digital Twin / Use Cases / Medical  1
-  digital-twin.use-cases.medical-1  Digital Twin / Use Cases / Medical  0
+  digital-twin                      Digital Twin                        2 (2 parsed)
+  digital-twin.dt-platforms         Digital Twin / DT Platforms         1 (1 parsed)
+  digital-twin.use-cases            Digital Twin / Use Cases            1 (1 parsed)
+  digital-twin.use-cases.medical    Digital Twin / Use Cases / Medical  1 (1 parsed)
+  digital-twin.use-cases.medical-1  Digital Twin / Use Cases / Medical  0 (0 parsed)
 
   5 collection(s).
 ```

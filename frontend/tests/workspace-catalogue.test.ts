@@ -4,9 +4,10 @@ import { ACTION_VIEWS } from "@/actions/actions";
 import { BOOK_ROWS } from "@/book/rows";
 import { CORPUS_VIEWS } from "@/corpus/views";
 import { READ_VIEWS, WRITE_VIEWS } from "@/runs/specs";
-import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, OVERLAP, type Run, stepOf } from "@/workspace/catalogue";
+import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, OVERLAP, prepMarks, type Run, stepOf } from "@/workspace/catalogue";
 import { readTicks, ticksKey } from "@/workspace/ticks";
 
+import { FILLED_MARK } from "@/steps/marks";
 import { stepsEntry } from "./steps-data";
 
 const TOKENS: Run = "GET /api/draft/tokens/show";
@@ -96,6 +97,22 @@ describe("the step catalogue", () => {
     const noAgenda = { ...entry, stages: entry.stages.map((stage) => (stage.id === "check" ? { ...stage, tasks: [] } : stage)) };
     expect(markOf(stepOf("report")!, noAgenda)?.words).toBe("pending");
     expect(markOf(stepOf("scope")!, null)).toBeNull();
+  });
+
+  it("marks a filled-in step that has not run yet as half done", () => {
+    const entry = stepsEntry();
+    const filled = { ...entry, stages: entry.stages.map((stage) => (stage.id === "outline" ? { ...stage, state: "current" as const, filled: true } : stage)) };
+    expect(markOf(stepOf("outline")!, filled)).toEqual(FILLED_MARK);
+    expect(FILLED_MARK).toEqual({ icon: "◐", words: "filled in, not run yet" });
+    expect(markOf(stepOf("scope")!, filled)?.words).toBe("done");
+  });
+
+  it("says each prep step is done, filled in or empty", () => {
+    const entry = stepsEntry();
+    const filled = { ...entry, stages: entry.stages.map((stage) => (stage.id === "outline" ? { ...stage, state: "current" as const, filled: true } : stage)) };
+    expect(prepMarks(entry)).toEqual({ scope: "done", outline: "empty", evidence: "done" });
+    expect(prepMarks(filled)).toEqual({ scope: "done", outline: "filled", evidence: "done" });
+    expect(prepMarks(null)).toEqual({ scope: "empty", outline: "empty", evidence: "empty" });
   });
 });
 

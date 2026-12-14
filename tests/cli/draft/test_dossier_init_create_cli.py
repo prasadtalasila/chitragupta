@@ -5,8 +5,9 @@ import pytest
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import _init_prepare
-from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.dossier import _init_prepare, dossier_dir
+from chitragupta.core.draft.dossier._steps import steps_entry
+from chitragupta.core.draft.style_language import language_of
 from chitragupta.core.refusals import UsageRefused
 
 
@@ -152,7 +153,7 @@ def test_prepare_is_not_read_when_title_is_missing(target, tmp_path, monkeypatch
     assert "need --title" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("language", ["British English", ""])
+@pytest.mark.parametrize("language", ["British English"])
 def test_prepare_bad_language_is_a_clean_error_and_writes_nothing(
     target, tmp_path, capsys, language
 ):
@@ -177,3 +178,33 @@ def test_prepare_scope_text_that_breaks_scope_md_is_a_clean_error(
     assert code != 0
     assert f"{field} cannot hold" in capsys.readouterr().err
     assert not target.parent.exists()
+
+
+def test_an_empty_language_in_prepare_settles_later(target, tmp_path):
+    spec = prepare_file(tmp_path, {"scope": {"language": ""}})
+    code = dossier_cli.main(
+        ["init", str(target), "--genre", "survey", "--title", "T", "--prepare", spec]
+    )
+    assert code == 0
+    assert language_of(target) is None
+    stage = next(item for item in steps_entry(target)["stages"] if item["id"] == "scope")
+    assert stage["filled"] is False
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"scope": {"language": "xx_bad"}},
+        {"scope": {"reader": "## heading"}},
+        {"sections": [{"heading": "", "brief": "", "claims": [], "queries": []}]},
+    ],
+)
+def test_a_bad_scope_field_in_prepare_exits_2(target, tmp_path, capsys, body):
+    spec = prepare_file(tmp_path, body)
+    code = dossier_cli.main(
+        ["init", str(target), "--genre", "survey", "--title", "T", "--prepare", spec]
+    )
+    assert code == 2
+    assert "--prepare" in capsys.readouterr().err
+    assert not target.exists()
+    assert not dossier_dir(target).exists()

@@ -37,6 +37,7 @@ const UNREADABLE = (path: string) => (path.includes("?") ? { not: "a ledger" } :
 describe("the style picker", () => {
   it("sends the chosen collection and warns when some of its papers are not parsed", async () => {
     const { fetcher } = await opened();
+    expect((fetcher.mock.calls as unknown as [string][]).filter(([path]) => path.includes("collection")).map(([path]) => path)).toHaveLength(1);
     expect(text()).toContain("Digital Twins3 papers · 3 parsed");
     expect(text()).toContain("Digital Twins / Operations2 papers · 1 parsed");
     expect(button("Create draft").disabled).toBe(true);

@@ -61,10 +61,11 @@ heading:
 | `brief:` | steering, in your words | consumed once, **never appears in the draft** |
 | `claim:` | your own prose, a sentence or short block | rewritten and grounded; every sentence that cannot be grounded in the corpus is reported rather than shipped |
 | `queries:` | a `-` list of search terms | run **verbatim** instead of the skill inventing sub-themes |
+| `picks:` | passages you chose, one `- \`citekey\`, p. N: passage` line each | filed verbatim under the section by the webapp's **Pick** or `draft dossier pick`; counts as declaring the section |
 
-A section needs at least a `brief:`, a `claim:` or a `queries:` list. A section
-that declares only `queries:` is written from what they find. A level-1 (`#`)
-line is the file's own title and is passed over.
+A section needs at least a `brief:`, a `claim:`, a `queries:` list or a
+`picks:` line. A section that declares only `queries:` is written from what
+they find. A level-1 (`#`) line is the file's own title and is passed over.
 
 Validate the shape before drafting:
 

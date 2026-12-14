@@ -18,7 +18,7 @@ import { useRenderedStore } from "@/stores/rendered";
 import { useStepsStore } from "@/stores/steps";
 import { tokensKey, useTokensStore } from "@/stores/tokens";
 import { menuTotal } from "@/tokens/format";
-import { doneMarks, type Group, stepOf } from "@/workspace/catalogue";
+import { prepMarks, type Group, stepOf } from "@/workspace/catalogue";
 import { LAST_DRAFT_KEY, type Mode, modeOf, OLD_STEPS } from "@/workspace/modes";
 import PrepStrip from "@/workspace/PrepStrip.vue";
 import { titleOnly } from "@/workspace/prep";
@@ -55,7 +55,7 @@ const gatesRun = computed(() => agent.items.filter((item) => item.kind === "gate
 const ticks = useTicks(draft);
 const text = ref<string | null>(null);
 const bare = computed(() => text.value !== null && titleOnly(text.value));
-const marks = computed(() => doneMarks(entry.value));
+const marks = computed(() => prepMarks(entry.value));
 const handed = computed(() => agent.session?.binding?.draft === draft.value);
 const staleRender = computed(() => rendered.drafts[draft.value]?.files?.stale ?? false);
 const tokensShown = computed(() => step.value.id === "tokens" || ticks.ticked.value.includes("tokens"));
@@ -67,7 +67,7 @@ async function loadText(found: string): Promise<void> {
     const loaded = (await getDraftText(found)).text;
     if (found === draft.value) text.value = loaded;
   } catch {
-    text.value = null;
+    if (found === draft.value) text.value = null;
   }
 }
 

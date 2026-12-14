@@ -1,4 +1,7 @@
 from chitragupta.core.draft.dossier import dossier_dir, recorded_genre
+from chitragupta.webapp._guards import MAX_BODY
+from chitragupta.webapp._routes._reads import MAX_ITEMS
+from chitragupta.webapp._routes.style_authored import MAX_NOTE
 from tests.webapp._papers import OVERVIEW, SYNC
 from tests.webapp.authored import HEADERS, SURVEY, TUTORIAL, confirm, confirmed
 
@@ -103,3 +106,45 @@ def test_init_draft_route_refuses_a_scope_text_with_a_heading(project, client):
     assert 400 <= answer.status_code < 500, answer.text
     assert "covers" in answer.json()["refusal"]["message"]
     assert not (project / NEW).exists()
+
+
+def test_init_draft_route_refuses_an_over_long_field(project, client):
+    body = {
+        "draft": NEW,
+        "genre": "survey",
+        "title": "T",
+        "scope": {"reader": "r" * (MAX_NOTE + 1)},
+    }
+    assert len(str(body).encode()) < MAX_BODY
+    said = confirm(client, INIT, body)
+    assert said.status_code == 422, said.text
+    assert not (project / NEW).exists()
+
+
+def test_init_draft_route_refuses_too_many_key_terms(project, client):
+    body = {
+        "draft": NEW,
+        "genre": "survey",
+        "title": "T",
+        "scope": {"key_terms": [f"term {index}" for index in range(MAX_ITEMS + 1)]},
+    }
+    assert len(str(body).encode()) < MAX_BODY
+    said = confirm(client, INIT, body)
+    assert said.status_code == 422, said.text
+    assert not (project / NEW).exists()
+
+
+def test_init_draft_route_refuses_too_many_sections(project, client):
+    sections = [{"heading": f"Part {index}"} for index in range(MAX_ITEMS + 1)]
+    body = {"draft": NEW, "genre": "survey", "title": "T", "sections": sections}
+    assert len(str(body).encode()) < MAX_BODY
+    said = confirm(client, INIT, body)
+    assert said.status_code == 422, said.text
+    assert not (project / NEW).exists()
+
+
+def test_init_draft_route_treats_an_empty_language_as_absent(project, client):
+    body = {"draft": NEW, "genre": "survey", "title": "T", "scope": {"language": ""}}
+    answer = confirmed(client, INIT, body)
+    assert answer.status_code == 200, answer.text
+    assert (project / NEW).is_file()

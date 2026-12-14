@@ -4,8 +4,6 @@ from pathlib import Path
 
 from chitragupta.core import config, results
 from chitragupta.core.draft.dossier import (
-    STYLE_MD,
-    DossierError,
     dossier_dir,
     draft_relpath,
     known_citekeys,
@@ -13,43 +11,11 @@ from chitragupta.core.draft.dossier import (
 from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._figure_conventions import check_genre, switch_on
 from chitragupta.core.draft.dossier._init_prepare import load as load_prepare
+from chitragupta.core.draft.dossier._init_styled import init_styled
 from chitragupta.core.draft.dossier._init_create import NewScope, NewSection, create
-from chitragupta.core.draft.dossier._language import set_language
-from chitragupta.core.draft.dossier._style import learnt_from, read_doc, remeasure
-from chitragupta.core.draft.dossier._style_scope import record_style, source_line
-from chitragupta.core.draft.style_language import language_of
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
-
-
-def init_styled(
-    draft: Path, genre: str, outline: bool, style_from: str
-) -> tuple[list[Path], str, str | None]:
-    """The files written, the `scope.md` source text (a kept `style.md`'s
-    own, so `scope.md` never names papers the file does not hold), and the
-    dialect filled in (None when one was declared or the papers read both
-    ways)."""
-    if genre == "digest":
-        raise DossierError(
-            "A digest copies the papers' own words and has no prose style to learn, "
-            "so --style-from does not apply to it."
-        )
-    # Every refusal (bad key, unparsed paper, Vale missing) comes from here,
-    # before `init` writes anything.
-    source, dialect = learnt_from(style_from)
-    target = dossier_dir(draft) / STYLE_MD
-    kept = source_line(read_doc(target)[1]) if target.exists() else None
-    written = init(draft, genre, outline)
-    if kept is None:
-        written.append(remeasure(draft, style_from)[0])
-    source = kept or source
-    record_style(draft, f"- style: {source}")
-    language_set = None
-    if dialect is not None and language_of(draft) is None:
-        set_language(draft, dialect)
-        language_set = dialect
-    return written, source, language_set
 
 
 class DossierInitPayload(Envelope, results.Noted):

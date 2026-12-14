@@ -25,7 +25,7 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._draft_fingerprint import Staleness, staleness
 from chitragupta.core.draft.dossier._drift import DriftEntry, drift, drift_all
-from chitragupta.core.draft.dossier._outline import parse
+from chitragupta.core.draft.dossier._outline import Outline, parse
 from chitragupta.core.draft.dossier._outline_drift import OutlineDrift, declared_vs_actual
 from chitragupta.core.draft.dossier._picks import PicksReport, picks_entry
 from chitragupta.core.draft.dossier._retrieval import RevisionCost, retrieval_cost_by_revision
@@ -70,6 +70,7 @@ class Status:
     # headings), when this is about the human-authored outline.md.
     declared_vs_actual: OutlineDrift | None = None
     picks: PicksEntry | None = None
+    declared: Outline | None = None
 
     @property
     def drifted(self) -> bool:
@@ -137,6 +138,7 @@ def _fill_outline(report: Status, dossier: Path, corpus_keys: set[str] | None) -
     if not (dossier / OUTLINE_MD).is_file():
         return
     outline = parse((dossier / OUTLINE_MD).read_text(encoding="utf-8"))
+    report.declared = outline
     report.declared_vs_actual = declared_vs_actual(dossier, outline)
     titles = [section.title for section in report.outline] if report.draft is not None else None
     report.picks = picks_entry(PicksReport(outline, titles), corpus_keys)

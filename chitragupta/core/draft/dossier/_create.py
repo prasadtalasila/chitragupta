@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 from chitragupta.core.draft.dossier import (
+    _SECTIONS_TEMPLATE,
     EVIDENCE_MD,
     OUTLINE_MD,
     PAPER_MD,
@@ -15,14 +16,13 @@ from chitragupta.core.draft.dossier import (
     SCOPE_MD,
     SECTIONS_MD,
     STEERING_MD,
-    _SECTIONS_TEMPLATE,
+    _paper,
     digest,
     dossier_dir,
     draft_name,
     draft_relpath,
     known_citekeys,
 )
-from chitragupta.core.draft.dossier import _paper
 
 
 def _readme(name: str, draft: Path, genre: str) -> str:
@@ -224,8 +224,8 @@ _OUTLINE_TEMPLATE = """<!-- Outline. Edited by hand before drafting. Per `##`-or
      can't be grounded is reported rather than shipped), and an
      optional `queries:` list of the search terms to run verbatim
      instead of the skill inventing sub-themes. A section needs at
-     least a brief, a claim or a queries: list; a section may declare
-     only queries: and be written from what they find.
+     least a brief, a claim, a queries: list or picks:; a section may
+     declare only queries: and be written from what they find.
 
      Declared queries bind by default. `--origin extended` on the
      skill's own retrieval calls covers a section that came up thin,
@@ -272,9 +272,9 @@ def init(
     opt-in (#455). Stdlib-only and ledger-read-only.
     """
     if style_from is not None:
-        # Deferred: style_check imports style_language, which imports this package.
+        # Deferred: _init_styled imports this module.
         # pylint: disable-next=import-outside-toplevel
-        from chitragupta.core.draft.dossier._init_style import init_styled
+        from chitragupta.core.draft.dossier._init_styled import init_styled
 
         return init_styled(draft, genre, outline, style_from)[0]
     target = dossier_dir(draft)

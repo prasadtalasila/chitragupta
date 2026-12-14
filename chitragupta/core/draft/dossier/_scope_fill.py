@@ -71,7 +71,7 @@ def check_scope(scope: NewScope) -> None:
             raise DossierError(
                 f"{name} cannot hold a heading line or an HTML comment: scope.md would misread it."
             )
-    if "language" in scope:
+    if scope.get("language", "").strip():
         try:
             check_language(scope["language"])
         except ValueError as exc:

@@ -3,8 +3,9 @@
 import json
 from typing import Any, get_type_hints
 
-from chitragupta.core.draft.dossier._outline_write import NewSection
-from chitragupta.core.draft.dossier._scope_fill import NewScope
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier._outline_write import NewSection, checked_outline
+from chitragupta.core.draft.dossier._scope_fill import NewScope, check_scope
 from chitragupta.core.refusals import UsageRefused
 
 _TOP = {"scope", "sections"}
@@ -80,7 +81,13 @@ def load(path: str | None) -> tuple[NewScope | None, list[NewSection] | None]:
     sections = top.get("sections")
     if sections is not None and not isinstance(sections, list):
         raise UsageRefused("--prepare: sections must be a list.")
-    return (
-        _scope(top["scope"]) if "scope" in top else None,
-        [_section(item) for item in sections] if sections is not None else None,
-    )
+    scope = _scope(top["scope"]) if "scope" in top else None
+    drafted = [_section(item) for item in sections] if sections is not None else None
+    try:
+        if scope is not None:
+            check_scope(scope)
+        if drafted:
+            checked_outline(drafted)
+    except DossierError as exc:
+        raise UsageRefused(f"--prepare: {exc}") from exc
+    return scope, drafted

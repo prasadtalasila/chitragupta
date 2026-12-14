@@ -201,9 +201,10 @@ chitragupta draft dossier init \
     content/drafts/deep-research-fidelity.md --genre deep-research --outline
 ```
 
-The three fields are the same as every genre: `brief:` (steering, never
+The four fields are the same as every genre: `brief:` (steering, never
 printed), `claim:` (your prose, grounded or reported), `queries:` (run
-verbatim). A complete example is at
+verbatim), `picks:` (passages you chose, filed verbatim under the
+section). A complete example is at
 [`examples/dossiers/deep-research/outline.md`](examples/dossiers/deep-research/outline.md).
 Leave the file out entirely if you would rather see what the corpus
 suggests, which is the normal choice for a first run on a question.

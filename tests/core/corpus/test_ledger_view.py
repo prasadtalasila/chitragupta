@@ -105,17 +105,24 @@ class TestViews:
                 "digital-twins.empty": "Nothing Yet",
             },
         )
+        ledger_con.execute("UPDATE items SET status = 'discovered' WHERE citekey = 'in_other_2024'")
         ledger_con.commit()
         payload = build_ledger(collections=True)
         assert payload["collections"] == [
-            {"slug": "digital-twins", "display": "Digital Twins", "papers": 1},
-            {"slug": "digital-twins.empty", "display": "Digital Twins / Nothing Yet", "papers": 0},
+            {"slug": "digital-twins", "display": "Digital Twins", "papers": 1, "parsed": 1},
+            {
+                "slug": "digital-twins.empty",
+                "display": "Digital Twins / Nothing Yet",
+                "papers": 0,
+                "parsed": 0,
+            },
             {
                 "slug": "digital-twins.modelling",
                 "display": "Digital Twins / Modelling",
                 "papers": 1,
+                "parsed": 1,
             },
-            {"slug": "reading-list", "display": "reading-list", "papers": 1},
+            {"slug": "reading-list", "display": "reading-list", "papers": 1, "parsed": 0},
         ]
         assert payload["lines"][-1] == "  4 collection(s)."
 

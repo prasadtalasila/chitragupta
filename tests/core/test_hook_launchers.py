@@ -3,7 +3,6 @@ import os
 import stat
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
 
 import pytest
@@ -817,16 +816,15 @@ def test_the_probe_imports_as_a_hook_does_not_from_cwd(monkeypatch, tmp_path):
 
 @pytest.mark.real_version_probe
 def test_a_checkout_root_is_still_found_after_what_is_installed(monkeypatch, tmp_path):
-    project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    current = project["project"]["version"]
-    checkout = _package(tmp_path / "checkout", current)
+    installed = import_probe.probed_version()
+    checkout = _package(tmp_path / "checkout", installed)
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("PYTHONPATH", raising=False)
     monkeypatch.delenv("SHELL", raising=False)
     monkeypatch.setattr(
         import_probe.programs, "resolve_program", lambda name, path=None: sys.executable
     )
-    assert import_probe.version_faults("python", checkout, current) == []
+    assert import_probe.version_faults("python", checkout, installed) == []
 
 
 @pytest.mark.real_version_probe
