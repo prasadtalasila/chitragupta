@@ -1,0 +1,75 @@
+import json
+
+import pytest
+
+from chitragupta.cli.draft import carry as carry_cli
+from chitragupta.core.draft.carry.command import build_carry
+from chitragupta.core.draft.dossier._versions import list_versions
+from chitragupta.core.refusals import UsageRefused
+from tests.cli._same_dict import assert_same_dict
+from tests.core.draft.carry.conftest import elsewhere, sample  # noqa: F401
+from tests.core.draft.conftest import project  # noqa: F401
+
+FOUR = "4. Integrating with everything else"
+
+
+def test_the_dry_run_text_is_rendered_from_the_printed_document(sample, capsys):
+    argv = [str(sample.survey), str(sample.chapter), "--section", FOUR, "--before", "Exercises"]
+    document = assert_same_dict("draft carry", argv, capsys)
+    assert document["applied"] is False
+    assert document["reopened"][0]["citekey"] == "sample_std_interop_2021"
+
+
+def test_the_dry_run_names_what_travels_and_writes_nothing(sample, elsewhere, capsys):
+    before = elsewhere.read_bytes()
+    argv = [str(sample.survey), str(elsewhere), "--section", "2. Keeping the twin true", "--move"]
+    assert carry_cli.main(argv) == 0
+    out = capsys.readouterr().out
+    assert out.startswith(
+        "Carry (move, dry run): content/drafts/dt-overview/survey.md -> "
+        "content/drafts/other-topic/notes.md\n"
+    )
+    assert "Goes: at the end of the target (line 90; the default)\n" in out
+    assert "  sample_dt_sync_2023 (target's evidence)\n" in out
+    assert "  figures/sync-loop: copied as figures/sync-loop\n" in out
+    assert "  create content/drafts/other-topic/figures/sync-loop.tex\n" in out
+    assert "Left for you:\n  figures/sync-loop is no longer used" in out
+    assert out.endswith("add --apply to carry.\n")
+    assert elsewhere.read_bytes() == before
+
+
+def test_apply_carries_and_names_the_record_and_snapshot(sample, capsys):
+    argv = [
+        str(sample.survey),
+        str(sample.chapter),
+        "--blocks",
+        "60-61",
+        "--after",
+        "3.1 Motivation",
+    ]
+    assert carry_cli.main([*argv, "--apply", "--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert document["applied"] is True
+    assert document["position"]["kind"] == "after"
+    [snapshot] = list_versions(sample.chapter)
+    assert document["snapshots"] == [snapshot.path.name]
+    assert document["command"].endswith("--after '3.1 Motivation' --apply --json")
+    assert (
+        carry_cli.render_text(document)
+        .splitlines()[-1]
+        .startswith(f"Carried as {document['carry']} (")
+    )
+
+
+def test_a_refusal_is_one_error_line(sample, capsys):
+    assert carry_cli.main([str(sample.survey), str(sample.chapter), "--section", "Nope"]) == 1
+    assert capsys.readouterr().err.startswith("[error] survey.md has no heading 'Nope'")
+
+
+def test_end_with_a_heading_is_bad_usage(sample):
+    with pytest.raises(UsageRefused):
+        build_carry(str(sample.survey), str(sample.chapter), FOUR, before="Exercises", end=True)
+    with pytest.raises(SystemExit):
+        carry_cli.main(
+            [str(sample.survey), str(sample.chapter), "--section", FOUR, "--end", "--before", "x"]
+        )

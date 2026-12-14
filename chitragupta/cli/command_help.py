@@ -56,6 +56,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "paper": "one paper's parsed passages, each with the index and digest a pick names",
             "diff": "what changed in a draft since a snapshot: report and redline",
             "tokens": "what a harness session's tokens were spent on, per draft",
+            "carry": "copy or move a section or blocks to another draft, evidence and figures too",
         },
     ),
     "review": (

@@ -29,7 +29,7 @@ def test_a_changed_cell_is_caught():
 
 
 def test_the_section_opens_with_the_pinned_counts():
-    assert "107 of the 117 commands and modes have a route in the webapp; 10 do not" in " ".join(
+    assert "107 of the 120 commands and modes have a route in the webapp; 13 do not" in " ".join(
         _rendered().split()
     )
 
@@ -42,3 +42,4 @@ def test_each_kind_of_exclusion_reads_as_its_own_line():
         in text
     )
     assert "shown as the confirmation of `draft dossier prune --apply`" in text
+    assert "| `draft carry --apply` | authored content, after a confirmation | not yet:" in text

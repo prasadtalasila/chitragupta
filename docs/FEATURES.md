@@ -373,6 +373,18 @@ what it spent after the last one goes there too. A session that never
 marked is reported as `unattributed`, and a total marked `≥` is a lower
 bound, because the session's last calls were not yet logged.
 
+### 📦 Carrying a section to another draft
+
+`draft carry <source> <target> --section <heading>` (or `--blocks A-B`)
+copies a section, or a run of whole blocks, from one Markdown draft into
+another, with what it depends on: each citekey's `evidence.md` block,
+copied byte for byte, and its figure and image files. A paper the target
+had rejected is reopened there and the earlier reason logged. It is a
+dry run that writes nothing until `--apply`, which snapshots each draft
+first, gates the result before writing anything, and leaves a carry
+record in the target's dossier; `--move` also takes the text out of the
+source. Only a person applies a carry.
+
 ### 🖼 Per-citekey figures
 
 `draft figures <citekey>` lists one paper's figures (caption, page, the

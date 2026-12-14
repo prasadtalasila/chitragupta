@@ -186,6 +186,12 @@ ROWS = (
     Row(115, "draft style fix", 4, **_DD),
     Row(116, "draft style dismiss", 4, **_DD),
     Row(117, "draft style restore", 4, **_DD),
+    # A carry writes two drafts and one grant binds one, so only a person applies one.
+    Row(118, "draft carry", 1, **_RD),
+    Row(119, "draft carry", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
+    Row(
+        120, "draft carry", 4, _when(apply=True, move=True), flags=("--apply", "--move"), **_HUMAN
+    ),
     Row(121, "review retention", 1, **_RD),
     Row(122, "review retention", 2, **_W, **_HUMAN),
 )
@@ -199,6 +205,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "corpus ledger": "list_all status citekey collection collections find field author sort"
         " desc grouped limit",
         "corpus topics": "topic",
+        "draft carry": "section blocks after before end",
         "draft diff": "against",
         "draft dossier brief": "section check",
         "draft dossier check-evidence": "score",

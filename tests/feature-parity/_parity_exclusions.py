@@ -15,6 +15,10 @@ NO_ROUTE: dict[int, NoRoute] = {
         ),
     ),
     114: NoRoute("FIELD", "style_like", shows=113),
+    **{
+        number: NoRoute("POSTPONED", "the carry routes come with its dialog", issue="#1470")
+        for number in (118, 119, 120)
+    },
     21: NoRoute("PREVIEW", "the confirmation of row 22's write lists what it removes", shows=22),
     31: NoRoute("PREVIEW", "the confirmation of row 32's write lists what it overwrites", shows=32),
     111: NoRoute(

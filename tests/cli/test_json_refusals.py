@@ -77,6 +77,7 @@ ARGV = {
     "draft diff": [DRAFT],
     "draft tokens mark": [DRAFT],
     "draft tokens show": [],
+    "draft carry": [DRAFT, DRAFT],
     "figure check": ["drafts/t/figures/f.tex"],
     "figure new": ["drafts/t/figures", "f", "--layout", "pipeline"],
     "doctor": [],
