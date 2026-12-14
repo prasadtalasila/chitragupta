@@ -395,6 +395,24 @@ class TestStepsText:
         assert "[x] 2. Evidence, done\n" in out
         assert "    [?] Gate -- " in out
 
+    def test_a_filled_unrun_stage_is_marked_filled_in(self, draft, capsys):
+        dossier.init(draft, "survey", outline=True)
+        (dossier.dossier_dir(draft) / "outline.md").write_text(
+            "## Background\n\nbrief: text\n", encoding="utf-8"
+        )
+        dossier_cli.main(["status", str(draft), "--steps"])
+        out = capsys.readouterr().out
+        assert "[/] 3. Outline, pending, filled in, not run yet\n" in out
+        assert "[>] 1. Scope, current\n" in out
+
+    def test_a_filled_done_stage_keeps_its_tick(self, draft, capsys):
+        dossier.init(draft, "survey", outline=True)
+        (dossier.dossier_dir(draft) / "outline.md").write_text(
+            "## 1. First\n\nbrief: text\n", encoding="utf-8"
+        )
+        dossier_cli.main(["status", str(draft), "--steps"])
+        assert "[x] 3. Outline, done\n" in capsys.readouterr().out
+
     def test_an_unknown_genre_prints_the_reason(self, draft, capsys):
         dossier.init(draft, "research-paper")
         dossier_cli.main(["status", str(draft), "--steps"])

@@ -11,6 +11,7 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _steps
 from chitragupta.core.draft.dossier._draft_fingerprint import stamp
 from chitragupta.core.draft.dossier._language import set_language
+from chitragupta.core.draft.dossier._scope_fill import fill_scope
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
 from chitragupta.core.review import report_path
 from chitragupta.core.review.agenda._payload import AgendaItem
@@ -49,6 +50,18 @@ def entry_of(draft):
     return _steps.steps_entry(draft)
 
 
+def stage(entry, stage_id):
+    return next(s for s in entry["stages"] if s["id"] == stage_id)
+
+
+def covered(entry):
+    return next(t for t in stage(entry, "outline")["tasks"] if t["id"] == "covered")
+
+
+def write_outline(draft, text):
+    (dossier.dossier_dir(draft) / "outline.md").write_text(text, encoding="utf-8")
+
+
 def touch(path, seconds):
     os.utime(path, (seconds, seconds))
 
@@ -85,9 +98,115 @@ class TestTaskRules:
         assert entry["reason"] is None
         assert entry["draft"] == dossier.draft_relpath(draft)
         assert entry["dossier"] == dossier.draft_relpath(dossier.dossier_dir(draft))
-        assert states(entry, "scope") == {"open": "done", "language": "pending"}
+        assert states(entry, "scope") == {
+            "open": "done",
+            "reader": "pending",
+            "language": "pending",
+        }
         assert states(entry, "evidence") == {"retrieve": "pending", "score": "pending"}
-        assert states(entry, "outline") == {"queries": "not_used", "cluster": "unrecorded"}
+        assert states(entry, "outline") == {
+            "queries": "not_used",
+            "covered": "not_used",
+            "cluster": "unrecorded",
+        }
+
+    def test_a_language_alone_does_not_finish_scope(self, draft):
+        dossier.init(draft, "survey")
+        set_language(draft, "en-GB")
+        scope = stage(entry_of(draft), "scope")
+        assert scope["state"] != "done"
+        assert scope["filled"] is True
+
+    def test_reader_and_covers_and_language_finish_scope(self, draft):
+        dossier.init(draft, "survey")
+        fill_scope(draft, {"reader": "An engineer new to twins.", "covers": "Synchronisation."})
+        reader = next(t for t in stage(entry_of(draft), "scope")["tasks"] if t["id"] == "reader")
+        assert (reader["state"], reader["evidence"]) == (
+            "done",
+            "scope.md names the reader and what it covers.",
+        )
+        set_language(draft, "en-GB")
+        entry = entry_of(draft)
+        assert states(entry, "scope")["reader"] == "done"
+        assert stage(entry, "scope")["state"] == "done"
+
+    def test_a_reader_without_covers_is_pending(self, draft):
+        dossier.init(draft, "survey")
+        fill_scope(draft, {"reader": "An engineer new to twins."})
+        reader = next(t for t in stage(entry_of(draft), "scope")["tasks"] if t["id"] == "reader")
+        assert (reader["state"], reader["evidence"]) == (
+            "pending",
+            "scope.md lacks the reader or what it covers.",
+        )
+
+    def test_a_brief_only_section_is_not_done_until_its_heading_is_written(self, draft):
+        dossier.init(draft, "survey", outline=True)
+        write_outline(draft, "## Background\n\nbrief: text\n")
+        entry = entry_of(draft)
+        assert states(entry, "outline") == {
+            "queries": "done",
+            "covered": "pending",
+            "cluster": "unrecorded",
+        }
+        assert stage(entry, "outline")["filled"] is True
+        assert covered(entry)["evidence"] == "No draft heading for Background."
+        draft.write_text(draft.read_text("utf-8") + "\n## Background\n\ntext\n", "utf-8")
+        task = covered(entry_of(draft))
+        assert (task["state"], task["evidence"]) == (
+            "done",
+            "The draft has a heading for every outline section.",
+        )
+
+    def test_a_heading_differing_in_case_is_not_written(self, draft):
+        dossier.init(draft, "survey", outline=True)
+        write_outline(draft, "## Background\n\nbrief: text\n")
+        draft.write_text(draft.read_text("utf-8") + "\n## background\n\ntext\n", "utf-8")
+        task = covered(entry_of(draft))
+        assert task["state"] == "pending"
+        assert "Background" in task["evidence"]
+
+    def test_no_outline_leaves_outline_unused(self, draft):
+        dossier.init(draft, "survey")
+        entry = entry_of(draft)
+        assert covered(entry)["state"] == "not_used"
+        assert stage(entry, "outline")["filled"] is False
+
+    def test_a_pick_fills_evidence(self, draft):
+        dossier.init(draft, "survey", outline=True)
+        assert stage(entry_of(draft), "evidence")["filled"] is False
+        write_outline(draft, f"## Background\n\npicks:\n- `{PARSED_KEY}`, p. 3: a span\n")
+        assert stage(entry_of(draft), "evidence")["filled"] is True
+
+    def test_an_outline_of_no_section_is_unused(self, draft):
+        dossier.init(draft, "survey", outline=True)
+        write_outline(draft, "# Outline\n")
+        entry = entry_of(draft)
+        assert stage(entry, "outline")["filled"] is False
+        assert states(entry, "outline") == {
+            "queries": "not_used",
+            "covered": "not_used",
+            "cluster": "unrecorded",
+        }
+        assert covered(entry)["evidence"] == "outline.md declares no section."
+        assert stage(entry, "outline")["state"] == "not_used"
+
+    def test_placeholder_scope_is_not_filled(self, draft):
+        dossier.init(draft, "survey")
+        assert stage(entry_of(draft), "scope")["filled"] is False
+
+    def test_only_prep_stages_can_be_filled(self, draft, citable, monkeypatch):
+        dossier.init(draft, "survey", outline=True)
+        write_outline(draft, f"## Background\n\npicks:\n- `{PARSED_KEY}`, p. 3: a span\n")
+        fill_scope(draft, {"reader": "An engineer new to twins."})
+        entry = entry_of(draft)
+        assert {s["id"]: s["filled"] for s in entry["stages"]} == {
+            "scope": True,
+            "evidence": True,
+            "outline": True,
+            "draft": False,
+            "check": False,
+            "output": False,
+        }
 
     def test_a_recorded_language_is_done(self, draft):
         dossier.init(draft, "survey")
@@ -311,6 +430,7 @@ class TestStages:
 
     def test_unrecorded_tasks_never_block_a_stage(self, draft):
         dossier.init(draft, "survey")
+        fill_scope(draft, {"reader": "An engineer new to twins.", "covers": "Synchronisation."})
         set_language(draft, "en-GB")
         dossier.log_retrieval(draft, "search", "DT fidelity", 5, 1, 10)
         (dossier.dossier_dir(draft) / "evidence.md").write_text(REWORDED_BLOCK, encoding="utf-8")
@@ -374,7 +494,7 @@ def test_the_sample_projects_survey(isolated_config):
         shutil.copytree(sample / name, config.CONTENT_DIR / name)
     entry = _steps.steps_entry(config.DRAFTS_DIR / "dt-overview" / "survey.md")
     assert entry["genre"] == "survey"
-    assert states(entry, "scope") == {"open": "done", "language": "done"}
+    assert states(entry, "scope") == {"open": "done", "reader": "done", "language": "done"}
     assert states(entry, "evidence") == {"retrieve": "done", "score": "done"}
     assert states(entry, "draft") == {"write": "done", "map": "done"}
     assert states(entry, "output")["stamp"] == "done"

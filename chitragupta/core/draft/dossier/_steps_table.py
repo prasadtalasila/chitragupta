@@ -10,10 +10,12 @@ from typing import Literal, NamedTuple
 
 Rule = Literal[
     "scope",
+    "reader",
     "language",
     "retrieved",
     "scored",
     "outline",
+    "covered",
     "unrecorded",
     "drafted",
     "sections",
@@ -59,6 +61,8 @@ _QUERIES = "draft dossier outline,draft retrieve search"
 _MAP = "draft dossier sections"
 _PROSE = "draft style,review verbatim scan"
 _RENDER = "draft render,draft evidence"
+_READER = "Name the reader and the scope"
+_HEADINGS = "Write a heading for each outline section"
 
 
 def _agenda() -> TaskSpec:
@@ -71,10 +75,12 @@ def _tail(stamp: str) -> TaskSpec:
 
 SURVEY = (
     _t("scope", "open", "Open the dossier", _OPEN, "0", "scope"),
+    _t("scope", "reader", _READER, _OPEN, "0", "reader"),
     _t("scope", "language", "Record the language", _OPEN, "0", "language"),
     _t("evidence", "retrieve", "Retrieve per sub-theme", _SEARCH, "1 2a 3", "retrieved"),
     _t("evidence", "score", "Score candidates", _SCORE, "2", "scored"),
     _t("outline", "queries", "Run the declared queries", _QUERIES, "1", "outline"),
+    _t("outline", "covered", _HEADINGS, "", "6 7 9", "covered"),
     _t("outline", "cluster", "Cluster, and note disagreements", "", "4 5", "unrecorded"),
     _t("draft", "write", "Write the sections", "", "6 7 9", "drafted"),
     _t("draft", "map", "Map sections to citekeys", _MAP, "8", "sections"),
@@ -90,11 +96,13 @@ SURVEY = (
 
 THESIS = (
     _t("scope", "open", "Open the dossier", _OPEN, "0", "scope"),
+    _t("scope", "reader", _READER, _OPEN, "0", "reader"),
     _t("scope", "language", "Record the language", _OPEN, "0", "language"),
     _t("scope", "question", "Clarify the research question", "", "1", "unrecorded"),
     _t("evidence", "retrieve", "Retrieve per concept", _SEARCH, "2 3", "retrieved"),
     _t("evidence", "score", "Score candidates", _SCORE, "2", "scored"),
     _t("outline", "queries", "Run the declared queries", _QUERIES, "2", "outline"),
+    _t("outline", "covered", _HEADINGS, "", "5 6 9", "covered"),
     _t("outline", "disagreements", "Check for disagreement", "", "4", "unrecorded"),
     _t("draft", "write", "Write the chapter", "", "5 6 9", "drafted"),
     _t("draft", "provenance", "Log provenance", "", "7", "unrecorded"),
@@ -110,11 +118,13 @@ THESIS = (
 
 TEXTBOOK = (
     _t("scope", "open", "Open the dossier", _OPEN, "0", "scope"),
+    _t("scope", "reader", _READER, _OPEN, "0", "reader"),
     _t("scope", "language", "Record the language", _OPEN, "0", "language"),
     _t("scope", "objectives", "Objectives and background", "", "1 2", "unrecorded"),
     _t("evidence", "retrieve", "Retrieve for the motivation", _SEARCH, "3", "retrieved"),
     _t("evidence", "score", "Keep diverse evidence per section", "", "4", "scored"),
     _t("outline", "queries", "Run the declared queries", _QUERIES, "3", "outline"),
+    _t("outline", "covered", _HEADINGS, "", "5 6 7 8 9", "covered"),
     _t("draft", "write", "Write examples, checks, exercises, summary", "", "5 6 7 8 9", "drafted"),
     _t("draft", "map", "Map the chapter's sections", _MAP, "11", "sections"),
     _t("check", "reread", "Read it as the student", "", "10", "unrecorded"),
@@ -130,10 +140,12 @@ TEXTBOOK = (
 
 TUTORIAL = (
     _t("scope", "open", "Name the destination, open the dossier", _OPEN, "1", "scope"),
+    _t("scope", "reader", _READER, _OPEN, "1", "reader"),
     _t("scope", "language", "Record the language", _OPEN, "1", "language"),
     _t("evidence", "retrieve", "Retrieve for where to go next", _SEARCH, "6", "retrieved"),
     _t("evidence", "score", "Score candidates", "draft dossier check-evidence", "6", "scored"),
     _t("outline", "queries", "Run the declared queries", _QUERIES, "6", "outline"),
+    _t("outline", "covered", _HEADINGS, "", "3 4 5 9", "covered"),
     _t("outline", "analysis", "Do a task analysis", "", "2", "unrecorded"),
     _t("outline", "budget", "Budget the length", "", "7", "unrecorded"),
     _t("draft", "write", "Write the front matter, steps and ending", "", "3 4 5 9", "drafted"),
@@ -152,10 +164,12 @@ TUTORIAL = (
 
 DIGEST = (
     _t("scope", "open", "Open the dossier", _OPEN, "0", "scope"),
+    _t("scope", "reader", _READER, _OPEN, "0", "reader"),
     _t("scope", "language", "Record the language", _OPEN, "0", "language"),
     _t("evidence", "retrieve", "Retrieve per theme", _SEARCH, "1 3", "retrieved"),
     _t("evidence", "score", "Score candidates, record passages", "", "2", "scored"),
     _t("outline", "queries", "Run the declared queries", _QUERIES, "1", "outline"),
+    _t("outline", "covered", _HEADINGS, "", "6 7 9", "covered"),
     _t(
         "outline",
         "cluster",
@@ -187,6 +201,7 @@ DIGEST = (
 
 DEEP_RESEARCH = (
     _t("scope", "open", "Discover perspectives, open the dossier", _OPEN, "1", "scope"),
+    _t("scope", "reader", _READER, _OPEN, "1", "reader"),
     _t("scope", "language", "Record the language", _OPEN, "1", "language"),
     _t("evidence", "retrieve", "Interview each perspective", "", "2", "retrieved"),
     _t(
@@ -198,6 +213,7 @@ DEEP_RESEARCH = (
         "scored",
     ),
     _t("outline", "queries", "Run the declared queries", "draft dossier outline", "1", "outline"),
+    _t("outline", "covered", _HEADINGS, "", "5", "covered"),
     _t("outline", "contradictions", "Map the contradictions", "", "3", "unrecorded"),
     _t("outline", "outline", "Write the outline", "", "4", "unrecorded"),
     _t("draft", "write", "Write the cited sections", "draft dossier brief", "5", "drafted"),

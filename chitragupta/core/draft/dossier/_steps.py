@@ -15,9 +15,10 @@ from pathlib import Path
 from chitragupta.core import config, events
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier import EVIDENCE_MD, SECTIONS_MD, draft_relpath
+from chitragupta.core.draft.dossier import EVIDENCE_MD, SCOPE_MD, SECTIONS_MD, draft_relpath
 from chitragupta.core.draft.dossier import recorded_genre
 from chitragupta.core.draft.draft_title import draft_title
+from chitragupta.core.draft.dossier._scope_read import filled_fields
 from chitragupta.core.draft.dossier._status import Status, status
 from chitragupta.core.draft.dossier._status_entries import (
     AgendaEntry,
@@ -45,6 +46,10 @@ class _Facts:
 
     def entries(self, name: str) -> int:
         return next((f.entries for f in self.report.files if f.name == name and f.present), 0)
+
+    def scope_filled(self) -> set[str]:
+        text = (self.report.dossier / SCOPE_MD).read_text(encoding="utf-8")
+        return filled_fields(text, self.draft)
 
 
 def agenda_path(draft: Path) -> Path:
@@ -110,6 +115,12 @@ def _language(facts: _Facts) -> tuple[TaskState, str]:
     return ("done", f"The language is {tag}.") if tag else ("pending", "No language recorded.")
 
 
+def _reader(facts: _Facts) -> tuple[TaskState, str]:
+    if {"reader", "covers"} <= facts.scope_filled():
+        return "done", "scope.md names the reader and what it covers."
+    return "pending", "scope.md lacks the reader or what it covers."
+
+
 def _retrieved(facts: _Facts) -> tuple[TaskState, str]:
     calls = facts.report.retrieval_calls
     if calls:
@@ -124,14 +135,32 @@ def _scored(facts: _Facts) -> tuple[TaskState, str]:
     return "pending", "evidence.md holds no block."
 
 
+def _unused_outline(facts: _Facts) -> str | None:
+    if facts.report.declared is None:
+        return "No outline.md."
+    if not facts.report.declared.sections:
+        return "outline.md declares no section."
+    return None
+
+
 def _outline(facts: _Facts) -> tuple[TaskState, str]:
+    if unused := _unused_outline(facts):
+        return "not_used", unused
     drift = facts.report.declared_vs_actual
-    if drift is None:
-        return "not_used", "No outline.md."
     not_run = sum(len(section.not_run) for section in drift.sections.values())
     if not not_run:
         return "done", "Every declared query has run."
     return "pending", f"{_plural(not_run, 'declared query has', 'declared queries have')} not run."
+
+
+def _covered(facts: _Facts) -> tuple[TaskState, str]:
+    if unused := _unused_outline(facts):
+        return "not_used", unused
+    written = {section.title for section in facts.report.outline}
+    missing = [h for h in facts.report.declared.sections if h not in written]
+    if missing:
+        return "pending", f"No draft heading for {missing[0]}."
+    return "done", "The draft has a heading for every outline section."
 
 
 def _drafted(facts: _Facts) -> tuple[TaskState, str]:
@@ -205,10 +234,12 @@ def _stamped(facts: _Facts) -> tuple[TaskState, str]:
 _RULES: dict[Rule, Callable[[_Facts], tuple[TaskState, str]]] = {
     # A genre, and so a table, is only ever read from a present scope.md.
     "scope": lambda facts: ("done", "scope.md is present."),
+    "reader": _reader,
     "language": _language,
     "retrieved": _retrieved,
     "scored": _scored,
     "outline": _outline,
+    "covered": _covered,
     "unrecorded": lambda facts: ("unrecorded", UNRECORDED),
     "drafted": _drafted,
     "sections": _sections,
@@ -246,6 +277,17 @@ def _own_state(tasks: list[StepTask]) -> StageState | None:
     return None
 
 
+def _filled(stage_id: str, facts: _Facts) -> bool:
+    declared = facts.report.declared
+    if stage_id == "scope":
+        return bool(facts.scope_filled())
+    if stage_id == "outline":
+        return bool(declared and declared.sections)
+    if stage_id == "evidence":
+        return bool(declared and any(s.picks for s in declared.sections.values()))
+    return False
+
+
 def _stages(table: tuple[TaskSpec, ...], facts: _Facts) -> list[StepStage]:
     stages, current = [], None
     for stage_id, label in STAGES:
@@ -263,6 +305,7 @@ def _stages(table: tuple[TaskSpec, ...], facts: _Facts) -> list[StepStage]:
                 commands=commands,
                 findings=findings,
                 tasks=tasks,
+                filled=_filled(stage_id, facts),
             )
         )
     return stages

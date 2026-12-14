@@ -1003,6 +1003,9 @@
           "items": {
             "$ref": "#/$defs/StepTask"
           }
+        },
+        "filled": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -1011,7 +1014,8 @@
         "state",
         "commands",
         "findings",
-        "tasks"
+        "tasks",
+        "filled"
       ],
       "additionalProperties": false
     },

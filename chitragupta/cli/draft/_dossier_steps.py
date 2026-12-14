@@ -6,6 +6,8 @@ from chitragupta.cli.draft._dossier_lines import Line, out
 from chitragupta.core.draft.dossier._status_entries import StepsEntry
 
 STAGE_MARKS = {"done": "[x]", "current": "[>]", "pending": "[ ]", "not_used": "[-]"}
+FILLED_MARK = "[/]"
+FILLED_SUFFIX = ", filled in, not run yet"
 TASK_MARKS = {
     "done": "[x]",
     "pending": "[ ]",
@@ -21,7 +23,10 @@ def steps_lines(entry: StepsEntry) -> Iterator[Line]:
         yield out(f"{entry['reason']}\n")
     for number, stage in enumerate(entry["stages"], start=1):
         state = stage["state"].replace("_", " ")
-        yield out(f"{STAGE_MARKS[stage['state']]} {number}. {stage['label']}, {state}\n")
+        mark = STAGE_MARKS[stage["state"]]
+        if stage["filled"] and stage["state"] != "done":
+            mark, state = FILLED_MARK, f"{state}{FILLED_SUFFIX}"
+        yield out(f"{mark} {number}. {stage['label']}, {state}\n")
         for task in stage["tasks"]:
             yield out(f"    {TASK_MARKS[task['state']]} {task['label']} -- {task['evidence']}\n")
             if task["commands"]:
