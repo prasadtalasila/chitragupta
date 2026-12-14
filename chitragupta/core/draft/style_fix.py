@@ -75,6 +75,24 @@ def _group(findings: "list[StyleFinding]", ident: str) -> "StyleFinding":
     return finding
 
 
+def _meets(before: FixEdit, after: FixEdit) -> bool:
+    return before["line"] == after["line"] and after["column"] <= before["end_column"] + 1
+
+
+def _apart(edits: list[Edit]) -> tuple[list[Edit], list[Skipped]]:
+    """`edits` less each whose range overlaps or touches the one kept
+    before it on its line: made together, the later range would be stale."""
+    kept: list[Edit] = []
+    met: list[Skipped] = []
+    for edit in sorted(edits, key=lambda e: (e.edit["line"], e.edit["column"])):
+        if kept and _meets(kept[-1].edit, edit.edit):
+            reason = f"its edit meets {kept[-1].occurrence['id']}'s; fix it again after this"
+            met.append(Skipped(edit.occurrence["id"], reason))
+        else:
+            kept.append(edit)
+    return kept, met
+
+
 def plan(
     findings: "list[StyleFinding]", ident: str, with_: str | None = None
 ) -> tuple[list[Edit], list[Skipped]]:
@@ -91,6 +109,8 @@ def plan(
             edits.append(_edit(finding, occ, with_))
         except _Skip as exc:
             skipped.append(Skipped(occ["id"], str(exc)))
+    edits, met = _apart(edits)
+    skipped += met
     if not edits:
         reasons = "; ".join(f"{s.id}: {s.reason}" for s in skipped) or "every one is dismissed"
         raise UsageRefused(f"Nothing in {ident} can be fixed ({reasons}).")

@@ -52,7 +52,8 @@ def _began(lines: list[str], line: int, start: int, match: str) -> bool:
     while not before and row > 0:
         row -= 1
         before = lines[row].rstrip()
-    return not _NOT_A_SENTENCE_START.search(before) or bool(_HEADING.match(before))
+    heading = row < line - 1 and bool(_HEADING.match(before))
+    return heading or not _NOT_A_SENTENCE_START.search(before)
 
 
 def _removal(lines: list[str], line: int, start: int, end: int, match: str) -> FixEdit:

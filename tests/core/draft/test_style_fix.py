@@ -35,6 +35,7 @@ RULES = [
     ("parts", "chitragupta.Choice", {"Name": "replace", "Params": ["pieces", "bits"]}),
     ("citep", "chitragupta.Cite", {"Name": "remove", "Params": None}),
     ("true", "chitragupta.NoFix", {"Name": "edit", "Params": ["x"]}),
+    ("very", "chitragupta.Very", {"Name": "remove", "Params": None}),
 ]
 
 
@@ -103,6 +104,15 @@ class TestBuildStyleFix:
         with pytest.raises(UsageRefused, match="no fix"):
             style_actions.build_style_fix(str(draft), occurrence)
         assert draft.read_text(encoding="utf-8") == TEXT
+
+    def test_a_group_fix_skips_an_edit_meeting_the_one_before_it_and_names_it(self, draft):
+        draft.write_text("It is very very.\ngood very very\n", encoding="utf-8")
+        found = group_of(draft, "very")
+        payload = style_actions.build_style_fix(str(draft), found["id"])
+        assert draft.read_text(encoding="utf-8") == "It is very.\ngood very\n"
+        second = [found["occurrences"][1]["id"], found["occurrences"][3]["id"]]
+        assert [skip["id"] for skip in payload["skipped"]] == second
+        assert all("meets" in skip["reason"] for skip in payload["skipped"])
 
     def test_an_occurrence_with_no_fix_is_refused(self, draft):
         occurrence = group_of(draft, "true")["occurrences"][0]["id"]

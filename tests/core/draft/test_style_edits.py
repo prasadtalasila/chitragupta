@@ -35,6 +35,10 @@ class TestEditFor:
         text = f"{heading}\n\nObviously the twin.\n"
         assert fixed(text, "Obviously", None, line=3) == f"{heading}\n\nThe twin.\n"
 
+    def test_a_removal_later_on_a_heading_line_does_not_capitalise(self):
+        text = "## Using Really large models\n"
+        assert fixed(text, "Really", None) == "## Using large models\n"
+
     def test_a_removal_after_a_word_on_the_line_before_does_not(self):
         text = "It is plain\nObviously the twin.\n"
         assert fixed(text, "Obviously", None, line=2) == "It is plain\nthe twin.\n"
