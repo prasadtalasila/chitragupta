@@ -23,7 +23,9 @@ reviewer copy is drawn against. The webapp also takes snapshots of its
 own, which **Versions** lists beside yours: one when you hand a draft to
 the agent, one before a rollback, and one before a Save over a file
 someone else changed. Each holds the draft, its figures and its
-dossier's top-level files.
+dossier's top-level files. Agent runs also leave **agent-run
+checkpoints**, at each turn's start and end and at each skill's; they
+are what `review retention` reads, and Versions hides them until you ask.
 
 Snapshots, Mark revision and Export are three different things: the
 first two are points inside the project that Redline compares against,
@@ -62,14 +64,23 @@ is refused.
 
 ## 🔍 Compare two versions
 
-**Backup › Versions** runs `draft dossier versions`: every snapshot,
-oldest first, with its number, date, trigger and label.
+**Backup › Versions** lists every snapshot as a table, newest first:
+its number, when it was taken (`14 Dec 2026 11:02`), who took it
+(`mark-revision`, `manual`, `webapp-bind`, `webapp-edit`,
+`before-rollback` or `agent-run`) and its label. **Show agent-run
+checkpoints** lists those too, greyed; its count says how many are
+hidden. Each row's **Diff** opens Reviewer copy, and **Roll back…** opens
+Roll back, with that version filled in. It is `draft dossier versions`
+in a terminal, and `--all` there is the box here.
+
+![Versions: newest first, agent-run checkpoints hidden behind a box](../images/web/versions-desktop.png)
 
 **Draft › Redline**, under Advanced, runs `draft diff` and writes the
 change report: sections added, removed, moved or changed, citekeys
 added and dropped, and figures changed, against the latest snapshot or
-the one you name. Its *Against* field, and Reviewer copy's, lists this
-draft's snapshots by directory name.
+the one you name. Its *Against* field, and Reviewer copy's, suggests
+this draft's snapshots newest first, each with its line from the
+Versions table, and follows that table's agent-run box.
 
 ## 🖍 Read the redline
 

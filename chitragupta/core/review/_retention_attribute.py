@@ -69,7 +69,9 @@ def attribute(states: list[State]) -> Attributed:
     written: dict[Origin, int] = {}
     previous = State("", "", PERSON, False)
     for state in states:
-        if state.fingerprint in seen and state.fingerprint != previous.fingerprint:
+        # A person's step back to an earlier text is a rollback: that text's labels return.
+        restored = state.step is PERSON and state.fingerprint != previous.fingerprint
+        if restored and state.fingerprint in seen:
             labels = list(seen[state.fingerprint])
         else:
             labels = _next(previous, labels, state, written)

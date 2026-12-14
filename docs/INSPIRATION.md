@@ -27,6 +27,7 @@ came from.
 - [A local wiki builder, read under GPL-3.0](#-a-local-wiki-builder-read-under-gpl-30)
 - [A local knowledge graph, read under AGPL-3.0](#-a-local-knowledge-graph-read-under-agpl-30)
 - [Image generation](#-image-generation)
+- [Co-writing support](#-co-writing-support)
 - [The rule on borrowing](#-the-rule-on-borrowing)
 
 ## ✍ The drafting layer's method
@@ -651,6 +652,27 @@ code from either is copied.
   FLUX.2 [dev] and klein 9B, which were gated on 2026-11-26 and whose
   licences differ; the skill names them as needing a token and the
   person's own acceptance, and ships nothing of theirs.
+
+## 🤝 Co-writing support
+
+- **Chakrabarty, Padmakumar, Brahman and Muresan, "Creativity Support in
+  the Age of Large Language Models: An Empirical Study Involving
+  Professional Writers"** (C&C '24, <https://doi.org/10.1145/3635636.3656201>):
+  the co-writing epic ([#1482](https://github.com/prasadtalasila/chitragupta/issues/1482))
+  takes every item from it. **`review retention`** (CW-5) is the first to
+  ship. The study measured how much of the model's text writers kept,
+  first draft and per instruction, with Rouge-L recall (§5.3, Fig. 7),
+  and found writers kept under 35 % of the first draft in half their
+  stories; its participants also felt they went along with the model's
+  narrative rather than reinsert themselves (§6.3). Taken: measuring
+  survival of agent text per run, and showing a writer where the agent's
+  untouched prose still stands.
+
+  *Not taken:* Rouge-L itself. It gives one number per run but cannot
+  say which words to tint, and it credits a run with words it inherited.
+  `review retention` carries an author label for every word through the
+  draft's snapshots instead, and counts a word as the agent's only when a
+  checkpoint shows the agent wrote it.
 
 ## 🔑 The rule on borrowing
 

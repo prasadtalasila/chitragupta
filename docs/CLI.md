@@ -207,6 +207,7 @@ chitragupta review quotation content/drafts/<slug>.md            # is each quote
 chitragupta review agenda content/drafts/<slug>.md               # merges the eight draft-level aids into one worklist
 chitragupta review support content/drafts/<slug>.md              # does the cited source actually entail this claim?
 chitragupta review union content/rendered/<book>/book.tex          # did assembling the book lose a unit's citekey?
+chitragupta review retention content/drafts/<slug>.md            # how much of each agent run's text is still there?
 chitragupta review activity --since 2026-11-01 --stale             # which drafts changed, and which reviews are now stale?
 # add --write to any of these to file the report under content/review/,
 # mirroring the draft's path -- printing stays the default
@@ -1228,8 +1229,8 @@ a gate: it takes no lock and opens the ledger read-only.
 | `prune <draft> --apply` | The same, and removes them by line span, from `evidence.md` only, never `sections.md` or `rejected.md` |
 | `prune <draft> --citekey <key>` | Restrict to one citekey (repeatable). Exits **1** if a named citekey was refused (still cited, unrecorded, `sections.md`-only, or with more than one block) |
 | `list` | Every dossier on this machine |
-| `export [<name> ...]` | Bundle drafts + dossiers to a `.tar.gz`. A draft's name brings the figures its markers name. Refuses a symlinked file |
-| `restore <archive>` | Unpack a bundle. **Dry run unless `--force`** |
+| `export [<name> ...]` | Bundle drafts + dossiers to a `.tar.gz`. A draft's name brings the figures its markers name, and the bundle carries the `content/tokens.jsonl` lines naming its drafts. Refuses a symlinked file |
+| `restore <archive>` | Unpack a bundle. **Dry run unless `--force`**. Appends the bundle's token lines the log lacks, never overwriting the log: `tokens.jsonl: N lines to add, M already present` |
 | `rollback <draft> <version>` | Put the draft, its figures and its dossier's top-level files back as a version holds them, after a `before-rollback-*` snapshot of the present state. **Dry run unless `--force`**; refuses a version with no dossier copy |
 | `style <draft> --check` | Read-only: scan `style.md` for 8-word runs copied from the listed papers, and report each paper's `style-notes` entry as fresh, stale or missing. Prints findings and exits 0 |
 | `pick [<draft>]` | Where a pick can go: `outline.md`'s sections with their pick counts (or, with no outline yet, the sections its skeleton would hold), and the draft files that have no dossier. With `--heading`, `--citekey`, `--passage` and `--digest`, also the line the pick would add. Writes nothing |
@@ -1948,7 +1949,14 @@ line, each written by a single append so two sessions never interleave:
 | `usage` | the session's **running total** so far, subagents included: `fresh` (uncached input), `cache_read`, `cache_write`, `output`, and `reasoning` and `cost_usd` where the harness reports them, else null. Only OpenCode reports `cost_usd`; a Claude Code line always holds null |
 
 It holds counts, ids, a model name, a draft path and a skill name, and
-never prompt or response text.
+never prompt or response text. It sits outside every dossier, so a
+rollback never rewinds it; `dossier export` bundles the lines that name
+the exported drafts, and `dossier restore` appends those the log does
+not already hold, so a restored project keeps their token history.
+
+`mark` also takes the run's `agent-run` end checkpoint, inside a harness
+session, for `review retention`
+([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-reviewing-a-revision)).
 
 **How `show` attributes a session.** It groups the lines by session and
 walks each one's running totals in time order. What a session spent up
@@ -2214,6 +2222,43 @@ trusting an empty `appeared`**: while any unit is unwritten, unaccepted
 or edited since acceptance, that direction is withheld and the field is
 `false`. `includes_unresolved` lists includes that could not be opened,
 so a report with entries there covers less than it appears to.
+
+### 🖋 `chitragupta review retention`
+
+How much of each agent run's text is still in the draft, per section,
+and which skill wrote it. **Continuous and advisory, exits 0 whatever it
+finds**: a person reads it, and no agenda, baseline or loop acts on it.
+Stdlib-only: it walks the draft's snapshots in order, `agent-run`
+checkpoints included, and carries an author label for every prose word
+through a word-level diff. A step is an agent run's only when it ends
+at that run's end checkpoint and starts at its start; every other
+change, unknown origin included, counts as yours. A later agent rewrite
+counts as not kept for the earlier run. Citekeys, mathematics, code and
+comments are not words.
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `-h`, `--help` | -- | Show help and exit |
+| `<draft>` | required | The draft |
+| `--json` | off | Print the report as JSON; `--write` files the `.json` either way |
+| `--write` | off | Also file the report under `content/review/`, mirroring the draft's path |
+| `--formats FORMATS` | `md,tex,pdf` | With `--write`, extra formats beside the Markdown report; `tex` needs `pandoc`, `pdf` also LuaLaTeX |
+
+```text
+$ chitragupta review retention content/drafts/dt-overview/survey.md
+Retention for content/drafts/dt-overview/survey.md
+section                           run agent words   kept kept %  written by
+2. Keeping the twin true          003         173    165    95%  draft-reviser
+total                                         173    165    95%
+Words count as an agent run's only when a checkpoint shows that run wrote them; ...
+```
+
+`run` is the number of the run's end checkpoint in `dossier versions
+--all`. **`--json`**: the shared envelope plus `rows` (`section`, `run`,
+`skill`, `written`, `kept`, `percent`), `total`, `runs`, `tint` (`line`,
+`start`, `end`, `run`, `text`: the untouched agent words the webapp's
+Read view tints) and `counted`. A draft with no checkpoints yet has no
+rows and a note saying how they come to exist.
 
 ### 🧩 `chitragupta review synthesis`
 

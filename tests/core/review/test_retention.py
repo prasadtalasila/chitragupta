@@ -281,3 +281,14 @@ def test_percent_of_nothing_is_zero(written):
     from chitragupta.core.review._retention_render import percent
 
     assert percent(0, written) == 0
+
+
+def test_an_agent_run_that_restores_an_earlier_text_is_still_credited(isolated_config):
+    draft = _draft(text=f"# S\n\n{TEN}\n")
+    take(draft, trigger=MARK_REVISION, with_dossier=True)
+    _write(draft, "# S\n\n")
+    _start(draft)
+    _write(draft, f"# S\n\n{TEN}\n")
+    _end(draft, skill="draft-reviser")
+
+    assert _row(_report(draft))["written"] == 10
