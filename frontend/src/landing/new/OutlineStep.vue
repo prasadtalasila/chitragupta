@@ -28,7 +28,7 @@ function remove(index: number): void {
           <th scope="col" class="text-start">Brief</th>
           <th scope="col" class="text-start">Claims</th>
           <th scope="col" class="text-start">Queries</th>
-          <td />
+          <th scope="col"><span class="sr-only">Remove</span></th>
         </tr>
       </thead>
       <tbody>

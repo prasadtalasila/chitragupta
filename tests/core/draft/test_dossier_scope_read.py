@@ -62,3 +62,13 @@ def test_placeholder_comments_are_not_a_value(dossier_draft):
 
 def test_a_scope_with_no_such_section_or_field_names_nothing(dossier_draft):
     assert filled_fields("# Scope\n\n## Glossary\n", dossier_draft) == set()
+
+
+def test_the_inline_comma_form_and_other_bullets_count_as_filled(dossier_draft):
+    dossier.init(dossier_draft, "survey")
+    scope = dossier.dossier_dir(dossier_draft) / "scope.md"
+    text = scope_of(dossier_draft)
+    text = text.replace("- key_terms:", "- key_terms: twin, sync", 1)
+    text = text.replace("- objections:", "- objections:\n    * Twins are costly", 1)
+    scope.write_text(text, encoding="utf-8")
+    assert filled_fields(scope_of(dossier_draft), dossier_draft) == {"key_terms", "objections"}

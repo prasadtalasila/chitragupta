@@ -8,7 +8,7 @@ import type { ActionId } from "@/actions/actions";
 import { Button } from "@/components/ui/button";
 import AgendaList from "@/steps/AgendaList.vue";
 import ConfirmBind from "@/steps/ConfirmBind.vue";
-import { STAGE_MARKS } from "@/steps/marks";
+import { stageMark } from "@/steps/marks";
 import { useStepsStore } from "@/stores/steps";
 
 import { CHAPTER_MARKS } from "./marks";
@@ -38,7 +38,7 @@ watch(() => unit.value.draft, (draft) => void steps.refresh(draft), { immediate:
       <li v-if="entry?.gate" class="rounded-md border px-2 py-1">Gate: {{ entry.gate.ok ? "OK" : "FAIL" }}</li>
       <li v-else-if="entry?.gate_problem" class="rounded-md border px-2 py-1">Gate: unknown</li>
       <li v-if="entry?.agenda" class="rounded-md border px-2 py-1">Agenda: {{ entry.agenda.items.length }} open</li>
-      <li v-for="stage in entry?.stages ?? []" :key="stage.id" class="rounded-md border px-2 py-1">{{ stage.label }}: {{ STAGE_MARKS[stage.state].words }}</li>
+      <li v-for="stage in entry?.stages ?? []" :key="stage.id" class="rounded-md border px-2 py-1">{{ stage.label }}: {{ stageMark(stage).words }}</li>
     </ul>
     <p v-if="entry && !entry.known">{{ entry.reason }}</p>
     <Button class="self-start" @click="confirming = true">Open chapter ▸</Button>

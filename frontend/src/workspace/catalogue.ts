@@ -1,5 +1,5 @@
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
-import { FILLED_MARK, type Mark, STAGE_MARKS, STALE_MARK, TASK_MARKS } from "@/steps/marks";
+import { type Mark, stageMark, STALE_MARK, TASK_MARKS } from "@/steps/marks";
 
 export type Group = "prepare" | "draft" | "review" | "cost" | "backup" | "dossier";
 
@@ -158,7 +158,7 @@ export function markOf(found: Step, entry: StepsEntry | null, staleRender = fals
     const [stageId, taskId] = id.split(".");
     const stage = entry?.stages.find((each) => each.id === stageId);
     if (!stage) continue;
-    if (!taskId) return stage.filled && stage.state !== "done" ? FILLED_MARK : STAGE_MARKS[stage.state];
+    if (!taskId) return stageMark(stage);
     const task = stage.tasks.find((each) => each.id === taskId);
     if (task) return TASK_MARKS[task.state];
   }

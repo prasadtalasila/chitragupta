@@ -142,6 +142,13 @@ describe("the book at 1440px", () => {
     expectNoNumberedReference();
   });
 
+  it("says a filled-in stage that has not run is filled in, not pending", async () => {
+    const filled = stepsEntry({ stages: stepsEntry().stages.map((found) => (found.id === "outline" ? { ...found, state: "pending" as const, filled: true } : found)) });
+    vi.spyOn(steps, "getSteps").mockResolvedValue(stepsAnswer(filled));
+    await bookAt(1440, {}, "?stop=chapters&unit=ch-vocabulary");
+    expect(text()).toContain("Outline: filled in, not run yet");
+  });
+
   it("says why a chapter's steps are not known, and an unknown gate", async () => {
     const unknown = stepsEntry({ known: false, reason: "No dossier for this draft.", stages: [], current: null, gate: null, gate_problem: "No ledger.", agenda: null });
     vi.spyOn(steps, "getSteps").mockResolvedValue(stepsAnswer(unknown));

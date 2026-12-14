@@ -177,23 +177,24 @@ class TestResolve:
 
 class TestReport:
     @staticmethod
-    def rows(spec):
+    def rows(spec, discovered=()):
         return [
             {
                 "citekey": key,
                 "collections": json.dumps(list(paths)) if paths else None,
-                "status": "discovered" if key.startswith("pending") else "parsed",
+                "status": "discovered" if key in discovered else "parsed",
             }
             for key, paths in spec
         ]
 
-    def listing(self, spec, names):
-        return bib_collections.report(bib_collections.entries(self.rows(spec), names))
+    def listing(self, spec, names, discovered=()):
+        return bib_collections.report(bib_collections.entries(self.rows(spec, discovered), names))
 
     def test_columns_and_counts_include_descendants_and_empty_rows(self):
         lines = self.listing(
-            [("k1", ["a.b"]), ("pending2", ["a"]), ("k3", [])],
+            [("k1", ["a.b"]), ("k2", ["a"]), ("k3", [])],
             {"a": "Alpha", "a.b": "Beta", "a.c": "Gamma"},
+            discovered=("k2",),
         )
         assert [line.split() for line in lines[:3]] == [
             ["a", "Alpha", "2", "(1", "parsed)"],
@@ -221,9 +222,10 @@ class TestReport:
             [
                 ("sample_dt_overview_2024", ["twins.modelling"]),
                 ("sample_dt_sync_2023", ["twins"]),
-                ("pending_ml_anomaly_2023", []),
+                ("sample_ml_anomaly_2023", []),
             ],
             {"twins": "Digital Twins", "twins.modelling": "Modelling", "twins.empty": "Empty"},
+            discovered=("sample_ml_anomaly_2023",),
         )
         assert lines == [
             "  twins            Digital Twins              2 (2 parsed)",
@@ -242,8 +244,9 @@ class TestEntries:
             self.rows(
                 [
                     ("sample_dt_overview_2024", ["twins.modelling.sync"]),
-                    ("pending_dt_sync_2023", ["twins.modelling"]),
-                ]
+                    ("sample_dt_sync_2023", ["twins.modelling"]),
+                ],
+                discovered=("sample_dt_sync_2023",),
             ),
             {"twins": "Digital Twins"},
         )

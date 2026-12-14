@@ -173,7 +173,7 @@ describe("the new draft dialog, Advanced", () => {
     const { fetcher, router } = await dialog();
     await say("Title", "Twin");
     await advanced("4 Outline");
-    expect([...document.querySelectorAll("th")].map((cell) => cell.textContent)).toEqual(["Section", "Brief", "Claims", "Queries"]);
+    expect([...document.querySelectorAll("th")].map((cell) => cell.textContent)).toEqual(["Section", "Brief", "Claims", "Queries", "Remove"]);
     type(labelled("Section 1: heading"), "Model types");
     type(labelled("Section 1: queries, one per line"), "q1\nq2");
     button("Add section").click();
