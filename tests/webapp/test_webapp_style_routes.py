@@ -137,6 +137,13 @@ def test_an_unknown_id_is_refused_with_the_cores_message(project, client):
         assert "ffffff.0000" in answer.text
 
 
+def test_a_missing_draft_is_refused_not_a_server_error(project, client):
+    body = {"draft": "content/drafts/dt-overview/gone.md", "id": "abc123.0000"}
+    for route in ("dismiss", "fix"):
+        answer = confirmed(client, f"/api/draft/style/{route}", body)
+        assert 400 <= answer.status_code < 500, (route, answer.text)
+
+
 def test_the_dismiss_confirmation_names_the_finding(project, client):
     said = confirm(client, "/api/draft/style/dismiss", {"draft": SURVEY, "id": "abc.1234"})
     assert said.status_code == 200, said.text

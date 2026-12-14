@@ -76,6 +76,7 @@ STYLE_MD = "style.md"
 # `style-dismissed.md`: the style findings a person dismissed (#1479).
 # Outside `FILES`, as `style.md` is. See `style_dismissed.py`.
 STYLE_DISMISSED_MD = "style-dismissed.md"
+
 FIGURE_CONVENTIONS_MD = "figure-conventions.md"
 
 

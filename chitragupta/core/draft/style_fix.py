@@ -36,11 +36,11 @@ def _chosen(occ: Occurrence, with_: str | None) -> FixEdit:
     if fix is None:
         raise _Skip("it has no fix; edit it by hand")
     offered = fix.get("replacements", [])
-    if fix["kind"] == "remove":
-        return fix["edits"][0]
-    if with_ in offered:
+    if with_ is not None:
+        if with_ not in offered:
+            raise _Skip(f"it does not offer {with_!r}")
         return fix["edits"][offered.index(with_)]
-    if len(offered) == 1:
+    if fix["kind"] == "remove" or len(offered) == 1:
         return fix["edits"][0]
     raise _Skip(f"it offers {', '.join(map(repr, offered))}; pick one with --with")
 
@@ -68,10 +68,11 @@ def _group(findings: "list[StyleFinding]", ident: str) -> "StyleFinding":
         raise UsageRefused(f"The id {ident} names {len(found)} groups; fix their occurrences.")
     finding = found[0]
     if finding.get("repair") == "review":
-        ids = " ".join(o["id"] for o in finding["occurrences"] if "fix" in o) or "none"
-        raise UsageRefused(
-            f"{ident} needs a person's review, so it is fixed one occurrence at a time: {ids}."
+        ids = " ".join(
+            o["id"] for o in finding["occurrences"] if "fix" in o and "dismissed" not in o
         )
+        tail = f"it is fixed one occurrence at a time: {ids}" if ids else "none has a fix"
+        raise UsageRefused(f"{ident} needs a person's review, so {tail}.")
     return finding
 
 

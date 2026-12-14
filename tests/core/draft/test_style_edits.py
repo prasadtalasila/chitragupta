@@ -79,10 +79,10 @@ class TestCitationOverlap:
     @pytest.mark.parametrize(
         "text, match",
         [
-            ("As shown \\citep{a} here.", "citep"),
-            ("As shown [@a] here.", "@a"),
-            ("As shown [see @a, p. 3] here.", "see"),
-            ("As shown @a here.", "@a"),
+            ("As shown \\citep{sample_dt_overview_2024} here.", "citep"),
+            ("As shown [@sample_dt_overview_2024] here.", "@sample_dt_overview_2024"),
+            ("As shown [see @sample_dt_overview_2024, p. 3] here.", "see"),
+            ("As shown @sample_dt_overview_2024 here.", "@sample_dt_overview_2024"),
         ],
     )
     def test_an_edit_inside_a_citation_overlaps_it(self, text, match):
@@ -90,5 +90,5 @@ class TestCitationOverlap:
         assert style_edits.overlaps(style_edits.citation_spans(text), start, start + len(match))
 
     def test_an_edit_beside_a_citation_does_not(self):
-        text = "Plainly \\citep{a} here."
+        text = "Plainly \\citep{sample_dt_overview_2024} here."
         assert not style_edits.overlaps(style_edits.citation_spans(text), 0, 8)

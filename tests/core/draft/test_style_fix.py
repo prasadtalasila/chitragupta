@@ -4,7 +4,7 @@ from chitragupta.core.draft import dossier, style_actions, style_check
 from chitragupta.core.refusals import UsageRefused
 
 
-TEXT = "It is obviously true.\n\nThe set is comprised of parts. Utilize it \\citep{a}.\n"
+TEXT = "It is obviously true.\n\nThe set is comprised of parts. Utilize it \\citep{sample_dt_overview_2024}.\n"
 
 
 def vale_found(text, rules):
@@ -98,6 +98,30 @@ class TestBuildStyleFix:
         occurrence = group_of(draft, "parts")["occurrences"][0]["id"]
         with pytest.raises(UsageRefused, match="does not offer"):
             style_actions.build_style_fix(str(draft), occurrence, "whatever")
+
+    def test_with_text_no_occurrence_offers_refuses_the_group(self, draft):
+        found = group_of(draft, "is comprised of")
+        with pytest.raises(UsageRefused, match="does not offer 'employ'"):
+            style_actions.build_style_fix(str(draft), found["id"], "employ")
+        assert draft.read_text(encoding="utf-8") == TEXT
+
+    def test_a_review_group_refusal_leaves_out_a_dismissed_occurrence(self, draft):
+        found = group_of(draft, "Utilize")
+        occurrence = found["occurrences"][0]["id"]
+        style_actions.build_style_dismiss(str(draft), occurrence)
+        with pytest.raises(UsageRefused, match="none has a fix"):
+            style_actions.build_style_fix(str(draft), found["id"])
+
+    @pytest.mark.parametrize("raised", [ValueError("malformed"), FileNotFoundError("gone")])
+    def test_a_check_that_cannot_run_is_a_refusal(self, draft, monkeypatch, raised):
+        def broken(*_args, **_kwargs):
+            raise raised
+
+        monkeypatch.setattr(style_check, "check", broken)
+        with pytest.raises(UsageRefused, match=str(raised)):
+            style_actions.build_style_fix(str(draft), "abc123")
+        with pytest.raises(UsageRefused, match=str(raised)):
+            style_actions.build_style_dismiss(str(draft), "abc123.0000")
 
     def test_an_edit_overlapping_a_citation_has_no_fix_to_apply(self, draft):
         occurrence = group_of(draft, "citep")["occurrences"][0]["id"]

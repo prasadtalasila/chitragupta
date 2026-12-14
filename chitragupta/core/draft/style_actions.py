@@ -69,7 +69,10 @@ RESTORE = Invocation(
 
 def _findings(draft: Path, ident: str) -> list[style_check.StyleFinding]:
     """The draft's findings now; without Vale, an id is refused for that."""
-    report = style_check.check(draft, propose=False)
+    try:
+        report = style_check.check(draft, propose=False)
+    except (OSError, ValueError) as exc:
+        raise UsageRefused(str(exc)) from exc
     found = any(
         finding["id"] == ident or any(o["id"] == ident for o in finding["occurrences"])
         for finding in report["findings"]

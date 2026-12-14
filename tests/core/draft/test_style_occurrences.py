@@ -134,13 +134,14 @@ class TestFix:
         assert found[0]["occurrences"][0]["fix"] == {"kind": "remove", "edits": [edit]}
 
     def test_an_edit_touching_a_citation_withholds_the_fix(self):
-        text = "Plainly true [@a]. Plainly [@b] too.\n"
+        text = "Plainly true [@sample_dt_overview_2024]. Plainly [@sample_dt_sync_2023] too.\n"
         remove = {"Name": "remove", "Params": None}
+        cite = "[@sample_dt_overview_2024]"
         found = group(
-            [vale("[@a]", 1, 14, action=remove), vale("Plainly", 1, 20, action=remove)], text
+            [vale(cite, 1, 14, action=remove), vale("Plainly", 1, 42, action=remove)], text
         )
         assert {f["match"]: "fix" in f["occurrences"][0] for f in found} == {
-            "[@a]": False,
+            cite: False,
             "Plainly": True,
         }
 

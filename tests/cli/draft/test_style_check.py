@@ -254,6 +254,21 @@ class TestVerbs:
         assert style.main(["fix", str(vale_draft), "nope.0000"]) == 2
         assert "No style finding" in capsys.readouterr().err
 
+    @pytest.mark.parametrize("verb", ["fix", "dismiss"])
+    def test_a_broken_exceptions_file_is_a_json_refusal(
+        self, vale_draft, verb, isolated_config, capsys
+    ):
+        isolated_config.STYLE_EXCEPTIONS_PATH.write_text("terms = 3\n", encoding="utf-8")
+        assert style.main([verb, str(vale_draft), "abc123.0000", "--json"]) == 2
+        out = capsys.readouterr().out
+        assert json.loads(out)["refusal"]["reason"] == "usage"
+
+    @pytest.mark.parametrize("verb", ["fix", "dismiss"])
+    def test_a_missing_draft_is_a_json_refusal(self, vale_draft, verb, capsys):
+        missing = str(vale_draft.with_name("gone.md"))
+        assert style.main([verb, missing, "abc123.0000", "--json"]) == 2
+        assert json.loads(capsys.readouterr().out)["refusal"]["reason"] == "usage"
+
     def test_dismiss_then_restore(self, vale_draft, capsys):
         _, occurrences = ids(vale_draft)
         assert style.main(["dismiss", str(vale_draft), occurrences[0], "--reason", "meant"]) == 0
