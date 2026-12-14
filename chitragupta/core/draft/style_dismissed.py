@@ -66,7 +66,10 @@ def read(draft: Path) -> dict[str, DismissedRow]:
         cells = _cells(line) if line.startswith("|") else []
         if len(cells) != len(_COLUMNS) or cells[0] in ("id", "---"):
             continue
-        rows[cells[0]] = {**dict(zip(_COLUMNS, cells)), "reason": cells[4] or None}  # type: ignore[typeddict-item]
+        rows[cells[0]] = {  # type: ignore[typeddict-item]
+            **dict(zip(_COLUMNS, cells)),
+            "reason": cells[4] or None,
+        }
     return rows
 
 
