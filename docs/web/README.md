@@ -152,7 +152,9 @@ The steps beyond the guided ones, by group:
 | Backup | Mark revision, Export |
 
 Each step's mark comes from `draft dossier status --steps`: ✓ done,
-▸ current, ○ pending, – not used, ◌ not recorded by any file, and
+▸ current, ○ pending, ◐ filled in but not run yet (Scope, Outline and
+Retrieval only, and Pick evidence on a new draft's strip), – not
+used, ◌ not recorded by any file, and
 ? unknown. A screen reader hears the word. A step the status does not
 report has no mark.
 

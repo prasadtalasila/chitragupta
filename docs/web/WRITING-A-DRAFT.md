@@ -93,14 +93,19 @@ draft's page, on its Retrieval step if you used Advanced.
 A strip at the top of the step guides a draft that has only its
 title:
 
-![The step strip of a new draft: Basics ticked, Scope, Outline and
-Pick evidence not yet done, and a Hand to agent button](../images/web/draft-strip-desktop.png)
+![The step strip of a new draft: Basics ticked, Scope and Pick evidence
+not yet done, Outline filled in but not run yet, and a Hand to agent
+button](../images/web/draft-strip-desktop.png)
 
 **Basics** is done. **Scope**, **Outline** and **Pick evidence** each
-link to their step. **Scope** ticks once `scope.md` exists and a language
-is recorded. **Outline** ticks once `outline.md` exists and every query it
-declares has run. **Pick evidence** ticks once retrieval is logged and
-`evidence.md` holds a block. The strip goes away when the draft gains
+link to their step. **Scope** ticks once `scope.md` names the reader and
+what the draft covers and a language is recorded. **Outline** ticks once
+every query `outline.md` declares has run and the draft has a heading for
+each outline section. **Pick evidence** ticks once retrieval is logged
+and `evidence.md` holds a block. A step you have filled in but not yet
+run shows ◐ ("filled in, not run yet") instead of ○: a scope field you
+set, an outline section with a brief, a claim, queries or picks, or a
+section with a pick. The strip goes away when the draft gains
 prose or the agent is handed it. **Prepare › Scope** shows `scope.md`,
 whatever you left empty in the dialog, with the same toolbar as the
 draft. A figure style you skipped can be set later in **Dossier ›

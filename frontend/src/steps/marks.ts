@@ -24,3 +24,9 @@ export const STAGE_MARKS: Readonly<Record<StepStage["state"], Mark>> = {
 };
 
 export const STALE_MARK: Mark = { icon: "!", words: "out of date" };
+
+export const FILLED_MARK: Mark = { icon: "◐", words: "filled in, not run yet" };
+
+export function stageMark(stage: Pick<StepStage, "state" | "filled">): Mark {
+  return stage.filled && stage.state !== "done" ? FILLED_MARK : STAGE_MARKS[stage.state];
+}

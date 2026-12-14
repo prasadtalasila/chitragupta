@@ -165,9 +165,9 @@ class TestRenderText:
     def test_collections_print_exactly_their_lines(self, collection_corpus, capsys):
         assert ledger_cli.main(["--collections"]) == 0
         assert capsys.readouterr().out == (
-            "  digital-twins            digital-twins              1\n"
-            "  digital-twins.modelling  digital-twins / modelling  1\n"
-            "  reading-list             reading-list               1\n"
+            "  digital-twins            digital-twins              1 (1 parsed)\n"
+            "  digital-twins.modelling  digital-twins / modelling  1 (1 parsed)\n"
+            "  reading-list             reading-list               1 (1 parsed)\n"
             "\n  3 collection(s).\n"
         )
 

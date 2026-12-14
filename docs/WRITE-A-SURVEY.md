@@ -245,8 +245,8 @@ section it cannot support:
 chitragupta draft retrieve search "digital twin fidelity" --k 15
 ```
 
-Then edit `content/dossiers/dt/survey/outline.md`. It has exactly three
-fields, all optional per section but at least one of the three
+Then edit `content/dossiers/dt/survey/outline.md`. It has exactly four
+fields, all optional per section but at least one of them
 required:
 
 | Field | What goes in it | What the skill does with it |
@@ -254,11 +254,12 @@ required:
 | `brief:` | steering, in your own words: what to emphasise, what to skip, how long | consumed once and **never appears in the draft** |
 | `claim:` | your own prose: a sentence or short block you believe is true | rewritten into the draft, and **grounded**: any sentence the corpus cannot support is reported back instead of shipped |
 | `queries:` | a `-` list of search terms | run **verbatim**, instead of the skill inventing its own sub-themes |
+| `picks:` | passages you chose, one `- \`citekey\`, p. N: passage` line each | filed verbatim under the section by the webapp's **Pick** or `draft dossier pick`; counts as declaring the section |
 
 Three rules to know before you write one:
 
-- **A section needs at least a `brief:`, a `claim:` or a `queries:` list.**
-  `--check` exits 1 if one has none of them.
+- **A section needs at least a `brief:`, a `claim:`, a `queries:` list
+  or a `picks:` line.** `--check` exits 1 if one has none of these.
 - **`queries:` is optional alongside a brief or a claim.** A framing or
   gap-analysis section usually has nothing to retrieve, and leaving it out
   is correct, not lazy.

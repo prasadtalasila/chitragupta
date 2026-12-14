@@ -52,6 +52,10 @@ class OutlineSection:
     picks: list[Pick] = field(default_factory=list)
 
 
+def declares_something(section: OutlineSection) -> bool:
+    return bool(section.brief or section.claims or section.queries or section.picks)
+
+
 @dataclass
 class OutlineProblem:
     heading: str
@@ -180,12 +184,7 @@ class _Parser:
     def finish(self) -> Outline:
         self.flush()
         for heading, section in self.result.sections.items():
-            if (
-                not section.brief
-                and not section.claims
-                and not section.queries
-                and not section.picks
-            ):
+            if not declares_something(section):
                 self.problem_for(heading, "nothing declared: no brief:, claim:, queries: or picks:")
         return self.result
 

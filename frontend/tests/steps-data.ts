@@ -13,8 +13,8 @@ function task(id: string, state: StepTask["state"], commands: string[] = []): St
   return { id, label: `Task ${id}`, state, commands, skill_steps: ["1"], evidence: `Evidence for ${id}.` };
 }
 
-function stage(id: string, label: string, state: StepStage["state"], tasks: StepTask[], findings: number | null = null): StepStage {
-  return { id, label, state, commands: [...new Set(tasks.flatMap((found) => found.commands))], findings, tasks };
+function stage(id: string, label: string, state: StepStage["state"], tasks: StepTask[], findings: number | null = null, filled = false): StepStage {
+  return { id, label, state, filled, commands: [...new Set(tasks.flatMap((found) => found.commands))], findings, tasks };
 }
 
 export function stepsEntry(fields: Partial<StepsEntry> = {}): StepsEntry {

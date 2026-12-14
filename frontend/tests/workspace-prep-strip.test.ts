@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAgentStore } from "@/stores/agent";
-import { doneMarks } from "@/workspace/catalogue";
 import PrepStrip from "@/workspace/PrepStrip.vue";
 import { genreOf, handRequest, titleOnly, topicOf } from "@/workspace/prep";
 
@@ -11,7 +10,7 @@ import { calls, stepsAt } from "./steps-dom";
 import { withToken } from "./agent-server";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { binding } from "./draft-dom";
-import { DRAFT as SURVEY, stepsEntry } from "./steps-data";
+import { DRAFT as SURVEY } from "./steps-data";
 
 const DRAFT = "content/drafts/fresh/notes.md";
 const SCOPE = "# Scope\n\n- genre: survey\n- reader: students\n";
@@ -34,9 +33,9 @@ function serve(files: Files, text = "# Notes\n\n"): ReturnType<typeof vi.fn> {
   return fetcher;
 }
 
-async function strip(props: { marks?: string[]; titleOnly?: boolean; bound?: boolean } = {}) {
+async function strip(props: { marks?: Partial<Record<"scope" | "outline" | "evidence", "done" | "filled" | "empty">>; titleOnly?: boolean; bound?: boolean } = {}) {
   const selected = vi.fn();
-  const mounted = await mountWithApp(PrepStrip, { draft: DRAFT, titleOnly: props.titleOnly ?? true, bound: props.bound ?? false, marks: new Set(props.marks ?? []), onSelect: selected });
+  const mounted = await mountWithApp(PrepStrip, { draft: DRAFT, titleOnly: props.titleOnly ?? true, bound: props.bound ?? false, marks: { scope: "empty", outline: "empty", evidence: "empty", ...props.marks }, onSelect: selected });
   const agent = useAgentStore();
   agent.$patch({ session: { ...SESSION } });
   await settle();
@@ -62,7 +61,7 @@ describe("the prep strip", () => {
   });
 
   it("ticks the steps the marks say are done, and Basics always", async () => {
-    await strip({ marks: ["scope", "evidence"] });
+    await strip({ marks: { scope: "done", evidence: "done" } });
     const ticks = [...document.querySelectorAll("[data-prep-step]")].map((found) => [found.getAttribute("data-prep-step"), found.getAttribute("data-done")]);
     expect(ticks).toEqual([
       ["basics", "true"],
@@ -71,6 +70,18 @@ describe("the prep strip", () => {
       ["evidence", "true"],
       ["hand", "false"],
     ]);
+  });
+
+  it("shows a filled-in step as half done, a done one as a tick and an empty one as a circle", async () => {
+    await strip({ marks: { scope: "done", outline: "filled" } });
+    const step = (id: string) => document.querySelector(`[data-prep-step="${id}"]`)!;
+    expect(step("outline").getAttribute("data-done")).toBe("filled");
+    expect(step("outline").textContent).toContain("◐");
+    expect(step("outline").querySelector(".sr-only")!.textContent).toBe(", filled in, not run yet");
+    expect(step("scope").textContent).toContain("✓");
+    expect(step("scope").querySelector(".sr-only")!.textContent).toBe(", done");
+    expect(step("evidence").textContent).toContain("○");
+    expect(step("evidence").querySelector(".sr-only")!.textContent).toBe(", not done");
   });
 
   it("links a label to its step", async () => {
@@ -138,6 +149,41 @@ describe("the prep strip", () => {
   });
 });
 
+describe("a hand-over that cannot fill its request", () => {
+  it("says the text could not be read, not that the request could not be filled in", async () => {
+    const fetcher = vi.fn(async (path: string) => {
+      if (path.startsWith("/api/draft/text")) throw new TypeError("offline");
+      return { ok: true, status: 200, json: () => Promise.resolve({ scope: "draft" }) };
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const { agent } = await strip();
+    (document.querySelector("[data-prep-hand]") as HTMLElement).click();
+    await settle();
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("The agent writes this draft now. Its text could not be read, so no request was added.");
+    expect(agent.draftText).toBe("");
+  });
+
+  it("says nothing when the draft has prose", async () => {
+    serve({ "scope.md": SCOPE }, "# Notes\n\nProse.\n");
+    await strip();
+    (document.querySelector("[data-prep-hand]") as HTMLElement).click();
+    await settle();
+    expect(document.querySelector('[role="alert"]')?.textContent ?? "").toBe("");
+  });
+
+  it("says so, without an unhandled rejection, when the prompt filler cannot load", async () => {
+    vi.doMock("@/composables/useFillPrompt", () => {
+      throw new Error("chunk failed");
+    });
+    serve({ "scope.md": SCOPE, "steering.md": STEERING });
+    await strip();
+    (document.querySelector("[data-prep-hand]") as HTMLElement).click();
+    await settle();
+    vi.doUnmock("@/composables/useFillPrompt");
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("The agent writes this draft now, but its request could not be filled in.");
+  });
+});
+
 describe("the request", () => {
   it("is title-only until there is prose", () => {
     expect(titleOnly("# T\n\n\n")).toBe(true);
@@ -160,11 +206,6 @@ describe("the request", () => {
     expect(handRequest("d.md", "survey", "twins")).toBe("Start a Survey in d.md with the survey-writer skill. Topic: twins.");
     expect(handRequest("d.md", "tutorial", null)).toBe("Start a Tutorial in d.md with the tutorial-writer skill.");
     expect(handRequest("d.md", "nothing", null)).toBeNull();
-  });
-
-  it("takes the done marks from the stages", () => {
-    expect([...doneMarks(stepsEntry())].sort()).toEqual(["evidence", "scope"]);
-    expect(doneMarks(null).size).toBe(0);
   });
 });
 
@@ -212,6 +253,21 @@ describe("the prep strip on the draft page", () => {
     await router.push("/drafts/dt-overview/survey");
     await landed();
     release({ ok: true, status: 200, json: () => Promise.resolve({ draft: SURVEY, text: "# Other\n\nProse.\n", expect: "e".repeat(64) }) });
+    await landed();
+    expect(document.querySelector("[data-prep-strip]")).not.toBeNull();
+  });
+
+  it("ignores a failure to read the text of a draft the page has left", async () => {
+    const { router, fetcher } = await stepsAt(observer);
+    const answered = fetcher.getMockImplementation()!;
+    let fail: (reason: unknown) => void = () => undefined;
+    fetcher.mockImplementationOnce(() => new Promise((_done, reject) => (fail = reject)));
+    await router.push("/drafts/dt-overview/other");
+    await landed();
+    fetcher.mockImplementation(answered);
+    await router.push("/drafts/dt-overview/survey");
+    await landed();
+    fail(new TypeError("offline"));
     await landed();
     expect(document.querySelector("[data-prep-strip]")).not.toBeNull();
   });

@@ -262,7 +262,7 @@ def _items(
 
 
 def _collections(con: sqlite3.Connection) -> LedgerCollections:
-    rows = con.execute("SELECT citekey, collections FROM items").fetchall()
+    rows = con.execute("SELECT citekey, collections, status FROM items").fetchall()
     found = bib_collections.entries(rows, ledger_tables.collection_names(con))
     return {"view": "collections", "lines": bib_collections.report(found), "collections": found}
 

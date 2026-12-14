@@ -6,7 +6,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import DossierError, _init_create
+from chitragupta.core.draft.dossier import DossierError, _init_create, _init_styled, _style
 from chitragupta.core.draft.dossier._argument import ArgumentFields, Objection, argument_fields
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._outline import parse
@@ -419,3 +419,27 @@ def test_a_scope_text_that_breaks_scope_md_is_refused_naming_the_field(target, f
 def test_a_scope_text_with_hash_inside_a_line_is_fine(target):
     build_dossier_init(str(target), "survey", title="T", scope={"reader": "C# and #1 fans"})
     assert "C# and #1 fans" in scope_text(target)
+
+
+def test_create_learns_the_style_once(target, init_fake, monkeypatch):
+    calls = []
+    real = _style.learnt_from
+
+    def counted(spec):
+        calls.append(spec)
+        return real(spec)
+
+    monkeypatch.setattr(_init_create, "learnt_from", counted)
+    monkeypatch.setattr(_init_styled, "learnt_from", counted)
+    build_dossier_init(str(target), "survey", title="T", style_from=SPEC)
+    assert calls == [SPEC]
+
+
+def test_a_bad_genre_is_refused_before_a_bad_outline(target):
+    empty = {"heading": "", "brief": "", "claims": [], "queries": []}
+    with pytest.raises(DossierError, match="figure conventions are for survey"):
+        build_dossier_init(
+            str(target), "tutorial", title="T", figure_conventions=True, sections=[empty]
+        )
+    assert not target.exists()
+    assert not dossier.dossier_dir(target).exists()

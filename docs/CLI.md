@@ -308,7 +308,7 @@ status` and `draft tldr show`. Six have more to say:
   the instruction text mode prints and exits 0. Each row carries the
   paper's `title`, `null` when it has none, and its `authors`, each
   "Given Family", `[]` when the bib gave none; `collections` lists each
-  collection as data, `slug`, `display` and `papers`, beside the
+  collection as data, `slug`, `display`, `papers` and `parsed`, beside the
   `lines` text mode prints. The summary carries `last_synced`, the
   latest row's, `null` for an empty ledger. `items` echoes `find`,
   `field`, `author`, `sort` (the one applied) and `desc`; `found`, the
@@ -945,7 +945,7 @@ a sync is running. With no flags it prints a summary.
 | `--list` | off | List every item |
 | `--status STATUS` | -- | List only items with this status: `parsed`, `no_pdf`, `discovered`, `parse_failed` |
 | `--citekey CITEKEY` | -- | Show one item in full |
-| `--collections` | off | List every collection the corpus holds, with its slug path, display path and paper count, and stop |
+| `--collections` | off | List every collection the corpus holds, with its slug path, display path, paper count and parsed count, and stop |
 | `--collection PATH` | -- | List only items in this collection or one beneath it: a slug path or a `/` display path. An unknown or ambiguous one exits 2 |
 | `--find TEXT` | -- | List only items where every word of TEXT is in the field `--in` names, ignoring case and braces |
 | `--in FIELD` | `all` | What `--find` searches: `citekey`, `author` (one author's name), `title`, or `all`, where each word may match any of the three |
@@ -982,10 +982,10 @@ file). A stale ledger still exits `0` here, unlike the gate.
 Collections come from a bib written by chitragupta-importer
 ([ZOTERO.md](ZOTERO.md#-keeping-your-collections-optional)); without
 them `--collections` prints nothing and says why. `--collections` prints
-each collection's slug path, display path and paper count, counting the
-papers beneath it. `--collection` takes a slug path or a `/` display
-path, and a parent selects everything beneath it. A value that names no
-collection, or several, **exits 2** with the choices on stderr.
+each collection's slug path, display path, paper count and parsed
+count, counting the papers beneath it. `--collection` takes a slug path
+or a `/` display path, and a parent selects everything beneath it. A
+value that names no collection, or several, **exits 2** with the choices on stderr.
 
 ### 🏷 `chitragupta corpus topics`
 
@@ -1236,9 +1236,9 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--style-like DRAFT` | `init` | Learn the style from another draft's dossier (the papers its `style.md` was learnt from). Needs `--title`; give this or `--style-from`, not both |
 | `--title TITLE` | `init` | Create mode: also write the draft file, headed by this title, and the dossier, all or nothing (an existing draft or dossier is refused, writing nothing). **Exits 2** for an empty title |
 | `--topic TOPIC` | `init` | With `--title`: record the topic as a line in `steering.md`. **Exits 2** without `--title` |
-| `--prepare FILE.json` | `init` | With `--title`: a JSON file `{"scope": {...}, "sections": [...]}` that fills `scope.md` (`reader`, `covers`, `does_not_cover`, `language`, `condition`, `consequence`, `question`, `key_terms`, `objections` as `[objection, section]` pairs) and writes `outline.md` from sections of `heading`, `brief`, `claims`, `queries`. **Exits 2** for an unknown key, a malformed file, or no `--title` |
+| `--prepare FILE.json` | `init` | With `--title`: a JSON file `{"scope": {...}, "sections": [...]}` that fills `scope.md` (`reader`, `covers`, `does_not_cover`, `language`, `condition`, `consequence`, `question`, `key_terms`, `objections` as `[objection, section]` pairs) and writes `outline.md` from sections of `heading`, `brief`, `claims`, `queries`. **Exits 2** for an unknown key, a malformed file, or no `--title`, and for a scope or section value `dossier init` would refuse (a bad language tag, a heading line, an empty objection, an empty section); `"language": ""` means settle it later |
 | `--all` | `status` | Report every dossier. Mutually exclusive with a draft path |
-| `--steps` | `status` | The draft's genre steps as a checklist, each task done, pending or not used |
+| `--steps` | `status` | The draft's genre steps as a checklist, each task done, pending or not used. A scope, outline or evidence stage you have filled in but not run prints as `[/] N. Label, <state>, filled in, not run yet` |
 | `--json` | `status`, `versions`, `apply-renames`, `sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `discover`, `list` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
 | `--from SPEC` | `style` | The example papers: `collection "<name>"` or a comma-separated citekey list |
 | `--check` | `style` | Scan instead of measure; mutually exclusive with `--from` |

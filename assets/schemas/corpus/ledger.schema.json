@@ -35,12 +35,16 @@
         },
         "papers": {
           "type": "integer"
+        },
+        "parsed": {
+          "type": "integer"
         }
       },
       "required": [
         "slug",
         "display",
-        "papers"
+        "papers",
+        "parsed"
       ],
       "additionalProperties": false
     },

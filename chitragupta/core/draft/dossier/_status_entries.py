@@ -89,6 +89,7 @@ class StepStage(TypedDict):
     commands: list[str]
     findings: int | None
     tasks: list[StepTask]
+    filled: bool
 
 
 # The keys of a filed `review agenda` item the steps view carries, copied
