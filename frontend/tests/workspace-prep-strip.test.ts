@@ -149,6 +149,41 @@ describe("the prep strip", () => {
   });
 });
 
+describe("a hand-over that cannot fill its request", () => {
+  it("says the text could not be read, not that the request could not be filled in", async () => {
+    const fetcher = vi.fn(async (path: string) => {
+      if (path.startsWith("/api/draft/text")) throw new TypeError("offline");
+      return { ok: true, status: 200, json: () => Promise.resolve({ scope: "draft" }) };
+    });
+    vi.stubGlobal("fetch", fetcher);
+    const { agent } = await strip();
+    (document.querySelector("[data-prep-hand]") as HTMLElement).click();
+    await settle();
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("The agent writes this draft now. Its text could not be read, so no request was added.");
+    expect(agent.draftText).toBe("");
+  });
+
+  it("says nothing when the draft has prose", async () => {
+    serve({ "scope.md": SCOPE }, "# Notes\n\nProse.\n");
+    await strip();
+    (document.querySelector("[data-prep-hand]") as HTMLElement).click();
+    await settle();
+    expect(document.querySelector('[role="alert"]')?.textContent ?? "").toBe("");
+  });
+
+  it("says so, without an unhandled rejection, when the prompt filler cannot load", async () => {
+    vi.doMock("@/composables/useFillPrompt", () => {
+      throw new Error("chunk failed");
+    });
+    serve({ "scope.md": SCOPE, "steering.md": STEERING });
+    await strip();
+    (document.querySelector("[data-prep-hand]") as HTMLElement).click();
+    await settle();
+    vi.doUnmock("@/composables/useFillPrompt");
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("The agent writes this draft now, but its request could not be filled in.");
+  });
+});
+
 describe("the request", () => {
   it("is title-only until there is prose", () => {
     expect(titleOnly("# T\n\n\n")).toBe(true);
@@ -218,6 +253,21 @@ describe("the prep strip on the draft page", () => {
     await router.push("/drafts/dt-overview/survey");
     await landed();
     release({ ok: true, status: 200, json: () => Promise.resolve({ draft: SURVEY, text: "# Other\n\nProse.\n", expect: "e".repeat(64) }) });
+    await landed();
+    expect(document.querySelector("[data-prep-strip]")).not.toBeNull();
+  });
+
+  it("ignores a failure to read the text of a draft the page has left", async () => {
+    const { router, fetcher } = await stepsAt(observer);
+    const answered = fetcher.getMockImplementation()!;
+    let fail: (reason: unknown) => void = () => undefined;
+    fetcher.mockImplementationOnce(() => new Promise((_done, reject) => (fail = reject)));
+    await router.push("/drafts/dt-overview/other");
+    await landed();
+    fetcher.mockImplementation(answered);
+    await router.push("/drafts/dt-overview/survey");
+    await landed();
+    fail(new TypeError("offline"));
     await landed();
     expect(document.querySelector("[data-prep-strip]")).not.toBeNull();
   });

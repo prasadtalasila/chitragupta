@@ -56,8 +56,8 @@ async function create(): Promise<void> {
   try {
     const result = await confirmThen("/api/draft/dossier/init/draft", body, { action: "Create draft" });
     if (result === null) return;
-    open.value = false;
     await router.push(await draftLocation(body.draft, form.advanced ? { step: "retrieval" } : {}));
+    open.value = false;
   } catch (error) {
     problem.value = writeProblem(error);
   } finally {

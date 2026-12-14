@@ -69,6 +69,16 @@ describe("the new draft dialog, Simple", () => {
     expectNoNumberedReference();
   });
 
+  it("keeps the dialog open and says why when the draft cannot be opened after it is created", async () => {
+    const { router } = await dialog();
+    vi.spyOn(router, "push").mockRejectedValue(new Error("navigation failed"));
+    await say("Title", "Twin");
+    await create();
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(alert()).not.toBe("");
+    expect(button("Create draft").disabled).toBe(false);
+  });
+
   it("stays put when the confirmation is cancelled", async () => {
     const { fetcher, router } = await dialog();
     await say("Title", "Twin");
@@ -186,6 +196,19 @@ describe("the new draft dialog, Advanced", () => {
     });
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/drafts/twin"), { timeout: 3000 });
     expect(router.currentRoute.value.query).toEqual({ step: "retrieval" });
+  });
+
+  it("removes the row asked for and no other", async () => {
+    await dialog();
+    await advanced("4 Outline");
+    type(labelled("Section 1: heading"), "First");
+    button("Add section").click();
+    await settle();
+    type(labelled("Section 2: heading"), "Second");
+    button("Remove section 1").click();
+    await settle();
+    expect(document.querySelectorAll('[aria-label^="Remove section"]').length).toBe(1);
+    expect(labelled("Section 1: heading").value).toBe("Second");
   });
 
   it("names a section with nothing in it and holds Create", async () => {

@@ -12,6 +12,10 @@ defineProps<{ genre: Genre }>();
 function add(): void {
   form.sections.push(blankRow());
 }
+
+function remove(index: number): void {
+  form.sections.splice(index, 1);
+}
 </script>
 
 <template>
@@ -24,6 +28,7 @@ function add(): void {
           <th scope="col" class="text-start">Brief</th>
           <th scope="col" class="text-start">Claims</th>
           <th scope="col" class="text-start">Queries</th>
+          <td />
         </tr>
       </thead>
       <tbody>
@@ -32,6 +37,7 @@ function add(): void {
           <td><textarea v-model="row.brief" rows="2" :aria-label="`Section ${index + 1}: brief`" class="border-input bg-background w-full rounded-md border px-1" /></td>
           <td><textarea v-model="row.claims" rows="2" :aria-label="`Section ${index + 1}: claims, one per line`" class="border-input bg-background w-full rounded-md border px-1" /></td>
           <td><textarea v-model="row.queries" rows="2" :aria-label="`Section ${index + 1}: queries, one per line`" class="border-input bg-background w-full rounded-md border px-1 font-mono text-xs" /></td>
+          <td><Button type="button" variant="ghost" size="sm" :aria-label="`Remove section ${index + 1}`" @click="remove(index)">Remove</Button></td>
         </tr>
       </tbody>
     </table>

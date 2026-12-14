@@ -67,7 +67,7 @@ async function loadText(found: string): Promise<void> {
     const loaded = (await getDraftText(found)).text;
     if (found === draft.value) text.value = loaded;
   } catch {
-    text.value = null;
+    if (found === draft.value) text.value = null;
   }
 }
 
