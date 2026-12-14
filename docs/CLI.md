@@ -1913,7 +1913,7 @@ line, each written by a single append so two sessions never interleave:
 
 | Field | Holds |
 | --- | --- |
-| `kind` | `mark` (a skill ran `mark`) or `checkpoint` (an end-of-turn hook); a checkpoint's `draft` and `skill` are null |
+| `kind` | `mark` (a skill ran `mark`, or the webapp marked an agent-pane turn, with `skill` null) or `checkpoint` (an end-of-turn hook); a checkpoint's `draft` and `skill` are null |
 | `harness` | `claude-code`, `codex` or `opencode` |
 | `draft` | the draft's path relative to the drafts folder, or its project-relative path for a file outside it (book-assembler's `content/rendered/<book>/book.tex`) |
 | `usage` | the session's **running total** so far, subagents included: `fresh` (uncached input), `cache_read`, `cache_write`, `output`, and `reasoning` and `cost_usd` where the harness reports them, else null. Only OpenCode reports `cost_usd`; a Claude Code line always holds null |

@@ -158,7 +158,6 @@ def settle(home: Home) -> str | None:
 
 
 def serving(home: Home | None) -> Mapping[str, str]:
-    """What the adapter's server runs in: this process's environment until a home is ready."""
     return os.environ if home is None else environment(home, os.environ)
 
 
