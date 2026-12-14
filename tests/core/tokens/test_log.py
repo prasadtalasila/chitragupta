@@ -164,3 +164,61 @@ def test_elsewhere_the_line_is_written_without_a_lock(tmp_path, monkeypatch):
     target = tmp_path / "tokens.jsonl"
     _log.append({"kind": "mark"}, target)
     assert len(target.read_text(encoding="utf-8").splitlines()) == 1
+
+
+def _lines(target, *rows):
+    with target.open("a", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write((row if isinstance(row, str) else json.dumps(row)) + "\n")
+
+
+MARK = {"kind": "mark", "harness": "codex", "session": "t1"}
+
+
+def test_size_is_zero_without_a_log(tmp_path):
+    assert _log.size(tmp_path / "tokens.jsonl") == 0
+
+
+def test_size_is_the_files_length(tmp_path):
+    target = tmp_path / "tokens.jsonl"
+    _lines(target, MARK)
+    assert _log.size(target) == target.stat().st_size
+
+
+def test_marked_since_sees_only_lines_after_the_offset(tmp_path):
+    target = tmp_path / "tokens.jsonl"
+    _lines(target, MARK)
+    after = _log.size(target)
+    assert _log.marked_since("codex", "t1", after, target) is False
+    _lines(target, MARK)
+    assert _log.marked_since("codex", "t1", after, target) is True
+
+
+def test_marked_since_ignores_other_sessions_and_checkpoints(tmp_path):
+    target = tmp_path / "tokens.jsonl"
+    _lines(
+        target,
+        {**MARK, "session": "t2"},
+        {**MARK, "harness": "opencode"},
+        {**MARK, "kind": "checkpoint"},
+        "not json",
+        "[1]",
+        "",
+    )
+    assert _log.marked_since("codex", "t1", 0, target) is False
+
+
+def test_marked_since_reads_from_the_start_when_the_log_shrank(tmp_path):
+    target = tmp_path / "tokens.jsonl"
+    _lines(target, MARK)
+    assert _log.marked_since("codex", "t1", 10_000, target) is True
+
+
+def test_marked_since_without_a_log_is_false(tmp_path):
+    assert _log.marked_since("codex", "t1", 0, tmp_path / "tokens.jsonl") is False
+
+
+def test_log_size_reads_the_projects_log(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "CONTENT_DIR", tmp_path)
+    _lines(tmp_path / "tokens.jsonl", MARK)
+    assert tokens.log_size() == (tmp_path / "tokens.jsonl").stat().st_size

@@ -20,6 +20,40 @@ def path() -> Path:
     return config.CONTENT_DIR / LOG_NAME
 
 
+def size(target: Path | None = None) -> int:
+    try:
+        return (target or path()).stat().st_size
+    except FileNotFoundError:
+        return 0
+
+
+def _is_mark(raw: bytes, harness: str, session: str) -> bool:
+    try:
+        row = json.loads(raw)
+    except ValueError:
+        return False
+    return (
+        isinstance(row, dict)
+        and row.get("kind") == "mark"
+        and row.get("harness") == harness
+        and row.get("session") == session
+    )
+
+
+def marked_since(harness: str, session: str, after: int, target: Path | None = None) -> bool:
+    """Whether a mark for this session starts at or after byte `after`; a log shorter than
+    `after` was replaced, so it is read whole."""
+    target = target or path()
+    try:
+        handle = target.open("rb")
+    except FileNotFoundError:
+        return False
+    with handle:
+        if after <= size(target):
+            handle.seek(after)
+        return any(_is_mark(raw, harness, session) for raw in handle)
+
+
 def append(line: dict, target: Path | None = None) -> None:
     """One os.write on an O_APPEND descriptor, so concurrent writers never interleave."""
     target = target or path()
