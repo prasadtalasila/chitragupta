@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from chitragupta.core.policy import opencode, several, spelling
+from chitragupta.core.policy import opencode, rejudged, several, spelling
 from chitragupta.core.policy.actions import Command
 from chitragupta.core.policy.scope import READ, TERMINAL, Scope
 from chitragupta.core.policy.several import decide_all
@@ -319,3 +319,7 @@ def test_a_draft_bound_writer_before_a_chitragupta_command_allows(tree, line):
 )
 def test_a_chain_past_a_writer_stays_unallowed_unless_every_part_is_draft_bound(tree, line):
     assert _decided(line, tree).verdict != "allow"
+
+
+def test_a_command_that_is_not_chitragupta_is_never_draft_bound():
+    assert not rejudged.draft_bound(("cat", DIGEST), SCOPE)

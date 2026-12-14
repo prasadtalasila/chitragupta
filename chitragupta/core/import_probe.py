@@ -124,7 +124,7 @@ def probed_version() -> str:
 
 VERSION_PROBE = (
     textwrap.dedent(inspect.getsource(probed_version))
-    + "import sys\nsys.path.append(sys.argv[1])\n"
+    + "import sys\nsys.path.extend(sys.argv[1:])\n"
     + f"print({MARKER!r}, sys.executable, probed_version())\n"
 )
 
@@ -133,9 +133,9 @@ VERSION_PROBE = (
 # interpreter first on PATH. The shell only prints that PATH: the launcher
 # is resolved on its absolute entries here and spawned by absolute path,
 # so a relative entry never makes cwd's `python` the one probed (#974).
-# The probe imports as a hook does: never from cwd, and with the project
+# The probe imports as a hook does: never from cwd, and with a checkout's
 # root after everything installed (session_start_hook.py's `sys.path`).
-def version_faults(program: str, root: Path, expected: str) -> list[str]:
+def version_faults(program: str, root: Path | None, expected: str) -> list[str]:
     """A fault for each way of starting `program` that imports a
     `chitragupta-cli` version other than `expected`; none when either side
     is unknown or the probe could not run."""
@@ -188,9 +188,10 @@ def _marked(launcher: str, args: list[str], env: dict) -> str | None:
 
 
 def _version_fault(
-    launcher: str, env: dict, program: str, via: str, expected: str, root: Path
+    launcher: str, env: dict, program: str, via: str, expected: str, root: Path | None
 ) -> str | None:
-    printed = _marked(launcher, ["-c", VERSION_PROBE, str(root)], env)
+    extra = [] if root is None else [str(root)]
+    printed = _marked(launcher, ["-c", VERSION_PROBE, *extra], env)
     if printed is None:
         return None
     interpreter, _, got = printed.rpartition(" ")

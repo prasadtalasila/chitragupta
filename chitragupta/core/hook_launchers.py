@@ -65,6 +65,9 @@ def faults(settings_path: Path = SETTINGS) -> list[str]:
                 if program and program not in launchers:
                     launchers.append(program)
     env = import_probe.probe_env(settings_path)
+    # Only a checkout's own root, which a hook there appends: an installed
+    # project's root was found by walking cwd (#637) and is not trusted.
+    root = Path(settings_path).resolve().parent.parent if env is None else None
     for program in launchers:
         if import_probe.is_python_interpreter(program) and import_probe.is_bare_command(program):
             fault = import_probe.import_fault(program, env)
@@ -72,11 +75,7 @@ def faults(settings_path: Path = SETTINGS) -> list[str]:
                 found.append(fault)  # pragma: no cover-windows
             else:
                 found.extend(
-                    import_probe.version_faults(
-                        program,
-                        Path(settings_path).resolve().parent.parent,
-                        import_probe.probed_version(),
-                    )
+                    import_probe.version_faults(program, root, import_probe.probed_version())
                 )
     return list(dict.fromkeys(found))
 

@@ -844,3 +844,22 @@ def test_a_login_shell_printing_undecodable_bytes_is_no_crash(monkeypatch, tmp_p
     )
     assert import_probe.version_faults("python", REPO_ROOT, import_probe.probed_version()) == []
     assert all(kw["stdin"] is subprocess.DEVNULL for kw in calls)
+
+
+@pytest.mark.real_version_probe
+@pytest.mark.parametrize("checkout", [False, True])
+def test_only_a_checkout_root_is_put_on_the_probe_path(monkeypatch, tmp_path, checkout):
+    project = tmp_path / "project"
+    (project / ".claude").mkdir(parents=True)
+    settings = project / ".claude" / "settings.json"
+    hook = {"command": "python3", "args": []}
+    settings.write_text(json.dumps({"hooks": {"S": [{"hooks": [hook]}]}}), encoding="utf-8")
+    monkeypatch.setattr(import_probe, "import_fault", lambda program, env=None: None)
+    monkeypatch.setattr(import_probe, "probed_version", lambda: "9.17.0")
+    monkeypatch.setattr(
+        import_probe, "probe_env", lambda path: None if checkout else {"PYTHONSAFEPATH": "1"}
+    )
+    monkeypatch.delenv("SHELL", raising=False)
+    calls = _answers(monkeypatch, (0, NEW))
+    hook_launchers.faults(settings)
+    assert (str(project.resolve()) in calls[0]) is checkout
