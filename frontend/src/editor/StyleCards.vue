@@ -9,11 +9,11 @@ import { Button } from "@/components/ui/button";
 import { useConsoleStore } from "@/stores/console";
 
 import type { Editor } from "./codemirror";
-import type { Level, StyleFinding } from "./findings";
+import type { Choice, Level, StyleFinding } from "./findings";
 
 type Filter = "all" | Level | "dismissed";
 
-const WIDE = 768;
+const WIDE = 640;
 const GAP = 8;
 const TAGS: Record<Level, string> = {
   error: "bg-destructive/10 text-destructive",
@@ -59,9 +59,11 @@ const shown = computed(() => {
   const at = new Map(chosen.map((card) => [card.id, props.editor!.place(card.id).from]));
   return [...chosen].sort((one, other) => at.get(one.id)! - at.get(other.id)!);
 });
-const readable = computed(() => {
+// Each card's choices that still fit the text, by card id.
+const fitting = computed(() => {
   void props.revision;
-  return new Set(shown.value.filter((card) => props.editor?.reads(card.id, card.match)).map((card) => card.id));
+  const fits = (card: StyleFinding) => (card.choices ?? []).filter((choice) => props.editor!.fits(card.id, card.match, choice));
+  return new Map(shown.value.map((card) => [card.id, fits(card)]));
 });
 
 watch(
@@ -95,12 +97,10 @@ function held(id: string, element: unknown): void {
 }
 
 const short = (rule: string) => rule.split(".").pop();
-const choices = (card: StyleFinding) => (card.fix!.kind === "remove" ? [null] : card.fix!.replacements!);
-const fixSays = (card: StyleFinding, replacement: string | null) => (replacement === null ? `Delete “${card.match}”` : `Replace with “${replacement}”`);
 const dismissalSays = (when: Dismissal) => `dismissed ${when.date}${when.reason ? `: ${when.reason}` : ""}`;
 
-function fix(card: StyleFinding, replacement: string | null): void {
-  props.editor!.applyFix(card.id, card.match, replacement);
+function fix(card: StyleFinding, choice: Choice): void {
+  props.editor!.applyFix(card.id, card.match, choice);
   fixed.value = new Set(fixed.value).add(card.id);
 }
 
@@ -159,7 +159,7 @@ function restore(card: StyleFinding): Promise<void> {
       v-if="findings.length"
       data-style-cards
       :data-wide="wide || undefined"
-      :class="wide ? 'bg-muted/40 relative w-80 shrink-0 overflow-hidden border-l' : 'max-h-48 min-h-0 overflow-y-auto'"
+      :class="wide ? 'bg-muted/40 relative w-64 shrink-0 overflow-hidden border-l' : 'max-h-48 min-h-0 overflow-y-auto'"
     >
       <ul aria-label="Style findings" :class="wide ? 'absolute inset-x-0 top-0' : 'flex flex-col gap-2'" :style="wide ? { transform: `translateY(${-scrollTop}px)` } : undefined">
         <li
@@ -174,7 +174,7 @@ function restore(card: StyleFinding): Promise<void> {
           <div class="mb-1 flex items-center gap-1.5">
             <span :class="['rounded px-1 font-medium', TAGS[card.level]]">{{ card.level }}</span>
             <span class="font-semibold">{{ short(card.rule) }}</span>
-            <span class="text-muted-foreground ms-auto">line {{ card.line }}</span>
+            <span class="text-muted-foreground ms-auto">{{ card.line < 1 ? "whole draft" : `line ${card.line}` }}</span>
           </div>
           <p class="mb-1.5">{{ card.message }}</p>
           <p v-if="fixed.has(card.id)" class="text-muted-foreground">fixed, save to re-check</p>
@@ -191,12 +191,16 @@ function restore(card: StyleFinding): Promise<void> {
             </div>
           </template>
           <div v-else class="flex flex-wrap gap-1.5">
-            <template v-if="card.fix">
-              <Button v-for="choice in choices(card)" :key="String(choice)" size="xs" :disabled="!readable.has(card.id)" @click="fix(card, choice)">
-                {{ fixSays(card, choice) }}
-              </Button>
-            </template>
-            <Button v-if="!card.fix || !readable.has(card.id)" size="xs" :variant="card.fix ? 'outline' : 'default'" @click="editor!.select(card.id)">Edit here</Button>
+            <Button
+              v-for="choice in card.choices"
+              :key="choice.label"
+              size="xs"
+              :disabled="!fitting.get(card.id)!.includes(choice)"
+              @click="fix(card, choice)"
+            >
+              {{ choice.label }}
+            </Button>
+            <Button v-if="!fitting.get(card.id)!.length" size="xs" :variant="card.choices ? 'outline' : 'default'" @click="editor!.select(card.id)">Edit here</Button>
             <Button size="xs" variant="outline" @click="startDismiss(card)">Dismiss here</Button>
           </div>
           <p v-if="problem?.id === card.id" role="alert" class="text-destructive mt-1">{{ problem.text }}</p>

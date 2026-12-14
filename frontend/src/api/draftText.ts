@@ -1,5 +1,4 @@
-import { getPayload, postJson } from "@/api/client";
-import type { AuthoredResult } from "@/api/generated/api/authored";
+import { firstErrorPath, getPayload, postJson, Refusal, type Validator } from "@/api/client";
 import type { DraftSaved } from "@/api/generated/api/draft-saved";
 import validateSaved from "@/api/generated/api/draft-saved.validate.js";
 import type { DraftText } from "@/api/generated/api/draft-text";
@@ -7,7 +6,9 @@ import validateText from "@/api/generated/api/draft-text.validate.js";
 import type { StylePayload } from "@/api/generated/draft/style";
 import validateStyle from "@/api/generated/draft/style.validate.js";
 import type { StyleDismissPayload } from "@/api/generated/draft/style/dismiss";
+import validateDismiss from "@/api/generated/draft/style/dismiss.validate.js";
 import type { StyleRestorePayload } from "@/api/generated/draft/style/restore";
+import validateRestore from "@/api/generated/draft/style/restore.validate.js";
 import { at } from "@/api/steps";
 
 export function getDraftText(draft: string): Promise<DraftText> {
@@ -24,16 +25,17 @@ export function getStyle(draft: string): Promise<StylePayload> {
 
 // A card's click is the person's confirmation, so the server's confirmation is asked for and the write posted back
 // to back, with no dialog between them.
-async function confirmed(route: string, body: Record<string, unknown>): Promise<AuthoredResult> {
+async function confirmed<T>(route: string, body: Record<string, unknown>, validate: Validator<T>): Promise<T> {
   const { askConfirm, postAuthored } = await import("@/api/authored");
-  return postAuthored(route, body, (await askConfirm(route, body)).expect);
+  const { payload } = await postAuthored(route, body, (await askConfirm(route, body)).expect);
+  if (!validate(payload)) throw new Refusal("shape", firstErrorPath(validate));
+  return payload;
 }
 
-export async function dismissStyle(draft: string, id: string, reason: string): Promise<StyleDismissPayload> {
-  const result = await confirmed("/api/draft/style/dismiss", reason ? { draft, id, reason } : { draft, id });
-  return result.payload as unknown as StyleDismissPayload;
+export function dismissStyle(draft: string, id: string, reason: string): Promise<StyleDismissPayload> {
+  return confirmed("/api/draft/style/dismiss", reason ? { draft, id, reason } : { draft, id }, validateDismiss);
 }
 
-export async function restoreStyle(draft: string, id: string): Promise<StyleRestorePayload> {
-  return (await confirmed("/api/draft/style/restore", { draft, id })).payload as unknown as StyleRestorePayload;
+export function restoreStyle(draft: string, id: string): Promise<StyleRestorePayload> {
+  return confirmed("/api/draft/style/restore", { draft, id }, validateRestore);
 }

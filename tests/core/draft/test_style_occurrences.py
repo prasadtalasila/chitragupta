@@ -109,11 +109,49 @@ class TestFix:
         found = group(
             [vale("utilize", 1, 9, "Microsoft.Wordiness", action)], "We will utilize it.\n"
         )
-        assert found[0]["occurrences"][0]["fix"] == {"kind": "replace", "replacements": ["use"]}
+        edit = {
+            "label": "Replace with “use”",
+            "line": 1,
+            "column": 9,
+            "end_column": 15,
+            "text": "use",
+        }
+        assert found[0]["occurrences"][0]["fix"] == {
+            "kind": "replace",
+            "replacements": ["use"],
+            "edits": [edit],
+        }
 
-    def test_a_remove_action_becomes_a_remove_fix(self):
+    def test_a_remove_action_becomes_a_remove_fix_eating_a_space(self):
         found = group([vale("obviously", 1, 30, action={"Name": "remove", "Params": None})], TEXT)
-        assert found[0]["occurrences"][0]["fix"] == {"kind": "remove"}
+        edit = {
+            "label": "Delete “obviously”",
+            "line": 1,
+            "column": 30,
+            "end_column": 39,
+            "text": "",
+        }
+        assert found[0]["occurrences"][0]["fix"] == {"kind": "remove", "edits": [edit]}
+
+    def test_an_edit_touching_a_citation_withholds_the_fix(self):
+        text = "Plainly true [@a]. Plainly [@b] too.\n"
+        remove = {"Name": "remove", "Params": None}
+        found = group(
+            [vale("[@a]", 1, 14, action=remove), vale("Plainly", 1, 20, action=remove)], text
+        )
+        assert {f["match"]: "fix" in f["occurrences"][0] for f in found} == {
+            "[@a]": False,
+            "Plainly": True,
+        }
+
+    def test_a_span_that_does_not_read_as_its_match_withholds_the_fix(self):
+        remove = {"Name": "remove", "Params": None}
+        assert (
+            "fix" not in group([vale("obviously", 1, 3, action=remove)], TEXT)[0]["occurrences"][0]
+        )
+        assert (
+            "fix" not in group([vale("obviously", 9, 3, action=remove)], TEXT)[0]["occurrences"][0]
+        )
 
     @pytest.mark.parametrize("name", ["edit", "suggest", ""])
     def test_other_actions_give_no_fix(self, name):
@@ -181,6 +219,8 @@ class TestAgainstRealVale:
         found = {f["rule"]: f for f in style_check.check(draft, override="en-GB")["findings"]}
         marker = found["chitragupta.DefectMarkers"]["occurrences"][0]
         assert marker["column"] == text.index("obviously") + 1
-        assert marker["fix"] == {"kind": "remove"}
+        assert marker["fix"]["kind"] == "remove"
+        assert marker["fix"]["edits"][0]["column"] == marker["column"]
         wordy = found["Microsoft.Wordiness"]["occurrences"][0]
-        assert wordy["fix"] == {"kind": "replace", "replacements": ["use"]}
+        assert wordy["fix"]["replacements"] == ["use"]
+        assert wordy["fix"]["edits"][0]["text"] == "use"

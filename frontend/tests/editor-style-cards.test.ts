@@ -11,34 +11,11 @@ import { useConsoleStore } from "@/stores/console";
 import { answer } from "./corpus-data";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
+import { CONFIRMED, DRAFT, ENVELOPE, GATE, ROW, style, TEXT } from "./style-cards-data";
 
 const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
-const DRAFT = "content/drafts/dt-overview/survey.md";
-const TEXT = "# T\n😀 Obviously the twin is comprised of parts.\nWe utilize it.\n";
-const ENVELOPE = { command: "c", version: "1", notes: [] };
-const CONFIRMED = { title: "Dismiss?", text: "t", details: [], choices: null, expect: "e".repeat(64), snapshot: false };
-const ROW = { rule: "Microsoft.Wordiness", match: "utilize", sentence: "we utilize it.", reason: "house usage", date: "2026-12-14" };
-const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: true, citations: 0, unknown: [], outside: null }] };
-
-function group(rule: string, match: string, severity: string, occurrences: object[]) {
-  return { rule, match, line: 1, message: `${rule.split(".").pop()} says.`, severity, count: occurrences.length, dismissed: 0, id: rule.slice(0, 7), occurrences };
-}
-
-const FINDINGS = [
-  group("chitragupta.DefectMarkers", "Obviously", "warning", [{ id: "d.0001", line: 2, column: 3, end_column: 11, fix: { kind: "remove" } }]),
-  group("chitragupta.ComprisedOf", "is comprised of", "warning", [{ id: "c.0001", line: 2, column: 22, end_column: 36, fix: { kind: "replace", replacements: ["comprises"] } }]),
-  group("Microsoft.Wordiness", "utilize", "suggestion", [{ id: "w.0001", line: 3, column: 4, end_column: 10, fix: { kind: "replace", replacements: ["use", "employ"] } }]),
-  group("Vale.Spelling", "twin", "error", [{ id: "s.0001", line: 2, column: 17, end_column: 20 }]),
-  group("house.Profile", "T", "suggestion", [{ id: "p.0001", line: 1, dismissed: { reason: null, date: "2026-12-01" } }]),
-];
-
-function style(findings: object[] = FINDINGS) {
-  const report = { draft: DRAFT, language: "en-GB", language_source: "scope.md", proposed_language: null, vale_error: null, profile_warnings: [], lapsed: [], findings };
-  return { ...ENVELOPE, verb: "draft style", notice: "n", view: "live", warnings: [], drafts: [report] };
-}
-
 function server(writes: Record<string, () => Promise<unknown>> = {}) {
   const fetcher = vi.fn((path: string) => {
     const planned = writes[path.split("?")[0]!];
@@ -104,7 +81,7 @@ describe("style findings beside the draft", () => {
     expect(document.querySelector(".cm-style-warning")?.textContent).toBe("Obviously");
     expect(document.querySelector(".cm-style-error")?.textContent).toBe("twin");
     expect(document.querySelector(".cm-style-suggestion")?.textContent).toBe("utilize");
-    expect(chips()).toEqual(["All 4", "Errors 1", "Warnings 2", "Suggestions 1", "Dismissed 1"]);
+    expect(chips()).toEqual(["All 4", "Errors 1", "Warnings 2", "Suggestions 1", "Dismissed 2"]);
     expect(shown()).toEqual(["d.0001", "s.0001", "c.0001", "w.0001"]);
     expect(card("d.0001").textContent).toContain("warningDefectMarkersline 2");
     expect(card("s.0001").textContent).toContain("Spelling says.");
@@ -118,7 +95,8 @@ describe("style findings beside the draft", () => {
     expect(shown()).toEqual(["w.0001"]);
     (document.querySelector('[data-chip="dismissed"]') as HTMLButtonElement).click();
     await settle();
-    expect(shown()).toEqual(["p.0001"]);
+    expect(shown()).toEqual(["p.0001", "z.0001"]);
+    expect(card("z.0001").textContent).toContain("whole draft");
     expect(card("p.0001").textContent).toContain("dismissed 2026-12-01");
     expect(button(card("p.0001"), "Restore")).toBeDefined();
     expect(document.querySelector('[data-chip="dismissed"]')?.getAttribute("aria-pressed")).toBe("true");
@@ -176,7 +154,7 @@ describe("style findings beside the draft", () => {
     expect(sent(fetcher, "/api/confirm")).toEqual([{ route: "/api/draft/style/dismiss", body: { draft: DRAFT, id: "w.0001", reason: "house usage" } }]);
     expect(sent(fetcher, "/api/draft/style/dismiss")).toEqual([{ draft: DRAFT, id: "w.0001", reason: "house usage", expect: "e".repeat(64) }]);
     expect(document.querySelector(".cm-style-suggestion")).toBeNull();
-    expect(chips()).toEqual(["All 3", "Errors 1", "Warnings 2", "Suggestions 0", "Dismissed 2"]);
+    expect(chips()).toEqual(["All 3", "Errors 1", "Warnings 2", "Suggestions 0", "Dismissed 3"]);
     expect(useConsoleStore().entries.map((entry) => entry.failed)).toEqual([false]);
     (document.querySelector('[data-chip="dismissed"]') as HTMLButtonElement).click();
     await settle();
@@ -248,8 +226,34 @@ describe("style findings beside the draft", () => {
     editor.mark(styleFindings(style() as never, TEXT));
     const at = TEXT.indexOf("utilize");
     view().dispatch({ changes: { from: at, to: at + 1, insert: "U" } });
-    editor.applyFix("w.0001", "utilize", "use");
+    const [use] = styleFindings(style() as never, TEXT).find((found) => found.id === "w.0001")!.choices!;
+    editor.applyFix("w.0001", "utilize", use!);
     expect(editor.text()).toBe(TEXT.replace("utilize", "Utilize"));
     editor.destroy();
+  });
+
+  it("disables a fix once the text its edit widens over changes, though the words themselves still read", async () => {
+    server();
+    await opened();
+    const at = TEXT.indexOf("the twin");
+    view().dispatch({ changes: { from: at, to: at + 1, insert: "a" } });
+    await settle();
+    expect(button(card("d.0001"), "Delete “Obviously”")!.disabled).toBe(true);
+    expect(button(card("d.0001"), "Edit here")).toBeDefined();
+    button(card("d.0001"), "Delete “Obviously”")!.click();
+    expect(view().state.doc.toString()).toContain("Obviously ahe twin");
+  });
+
+  it("clears the cards when Discard loads the saved file again, until the style run over it answers", async () => {
+    let calls = 0;
+    server({ "/api/draft/style": () => (calls++ ? new Promise(() => undefined) : answer(style())) });
+    await opened();
+    view().dispatch({ changes: { from: 0, insert: "x" } });
+    await settle();
+    (document.querySelector("[data-discard]") as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(document.querySelector("[data-discard-confirm]")).not.toBeNull());
+    (document.querySelector("[data-discard-confirm]") as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(document.querySelector("[data-style-card]")).toBeNull());
+    expect(document.querySelector(".cm-style-warning")).toBeNull();
   });
 });

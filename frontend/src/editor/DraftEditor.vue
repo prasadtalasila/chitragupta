@@ -138,10 +138,17 @@ async function save(over?: string): Promise<void> {
   }
 }
 
+// The spans shown were the replaced text's; none until the style run over the new text answers.
+function replaced(text: string): void {
+  editor!.replace(text);
+  editor!.mark([]);
+  style.value = [];
+}
+
 function discard(): void {
   const { text } = theirs.value!;
   expect.value = theirs.value!.expect;
-  editor!.replace(text);
+  replaced(text);
   setDirty(false);
   theirs.value = null;
   problem.value = null;
@@ -154,7 +161,7 @@ async function drop(): Promise<void> {
   try {
     const found = await read();
     expect.value = found.expect;
-    editor!.replace(found.text);
+    replaced(found.text);
     setDirty(false);
     await restyle(found.text);
   } catch (error) {

@@ -107,7 +107,7 @@ def build_style_fix(draft: str, id: str, with_: str | None = None) -> StyleFixPa
     findings = _findings(path, id)
     # Bytes, not `read_text`: a CRLF draft keeps its line endings.
     text = path.read_bytes().decode("utf-8")
-    edits, skipped = style_fix.plan(findings, id, text, with_)
+    edits, skipped = style_fix.plan(findings, id, with_)
     fixed = style_fix.applied(text, edits)
     snapshot = _snapshot(path)
     write_atomically(path, fixed.encode("utf-8"))

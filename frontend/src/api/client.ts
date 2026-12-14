@@ -65,7 +65,7 @@ async function refusalOf(response: Response): Promise<Refusal> {
   return new Refusal(String(response.status), detailOf(body));
 }
 
-function firstErrorPath(validate: Validator<unknown>): string {
+export function firstErrorPath(validate: Validator<unknown>): string {
   return validate.errors?.[0]?.instancePath || "/";
 }
 

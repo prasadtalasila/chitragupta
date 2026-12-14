@@ -11,7 +11,11 @@ line, and line 0 (a finding about another file) hashes "".
 
 import hashlib
 import re
+from functools import cache
 from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict
+
+from chitragupta.core.draft import style_edits
+from chitragupta.core.draft.style_edits import FixEdit
 
 if TYPE_CHECKING:
     from chitragupta.core.draft.style_check import StyleFinding
@@ -23,6 +27,8 @@ _SHARED = ("rule", "match", "line", "message", "severity")
 class Fix(TypedDict):
     kind: Literal["replace", "remove"]
     replacements: NotRequired[list[str]]
+    # One per choice, in `replacements` order; a removal has one.
+    edits: list[FixEdit]
 
 
 class Dismissal(TypedDict):
@@ -83,15 +89,37 @@ def _normalised(text: str) -> str:
     return " ".join(text.split()).casefold()
 
 
-def _fix(action: dict | None) -> Fix | None:
+def _kind(action: dict | None) -> tuple[str, list[str | None]] | None:
     """Vale's `replace` with its `Params`, or `remove`; None for `edit`,
     `suggest`, no action, or a replace with nothing to put in."""
     action = action or {}
     if action.get("Name") == "remove":
-        return {"kind": "remove"}
+        return "remove", [None]
     if action.get("Name") == "replace" and action.get("Params"):
-        return {"kind": "replace", "replacements": list(action["Params"])}
+        return "replace", list(action["Params"])
     return None
+
+
+def _fix(finding: dict, match: str, lines: list[str], spans) -> Fix | None:
+    """The fix with its exact edits; None as well when the span no longer
+    reads `match` or an edit would touch a citation."""
+    kind, span = _kind(finding.get("Action")), finding.get("Span")
+    line = finding.get("Line", 0)
+    if not kind or not span or not 1 <= line <= len(lines):
+        return None
+    if lines[line - 1][span[0] - 1 : span[1]] != match:
+        return None
+    edits = [style_edits.edit_for(lines, line, span[0], span[1], match, r) for r in kind[1]]
+    start = style_edits.line_start(lines, line)
+    if any(
+        style_edits.overlaps(spans(), start + e["column"] - 1, start + e["end_column"])
+        for e in edits
+    ):
+        return None
+    fix: Fix = {"kind": "remove", "edits": edits}
+    if kind[0] == "replace":
+        fix = {"kind": "replace", "replacements": [str(r) for r in kind[1]], "edits": edits}
+    return fix
 
 
 def _common(finding: dict) -> dict:
@@ -108,12 +136,11 @@ def _common(finding: dict) -> dict:
     }
 
 
-def _occurrence(finding: dict, line: int) -> dict:
+def _occurrence(finding: dict, line: int, fix: Fix | None) -> dict:
     occurrence: dict = {"line": line}
     span = finding.get("Span")
     if span:
         occurrence["column"], occurrence["end_column"] = span[0], span[1]
-    fix = _fix(finding.get("Action"))
     if fix:
         occurrence["fix"] = fix
     return occurrence
@@ -129,13 +156,14 @@ def group(findings: list[dict], text: str) -> "list[StyleFinding]":
     occurrence's, most-repeated first, then by line. `findings` are
     Vale's dicts or a Python-side check's; `text` is the draft's own."""
     lines = text.split("\n")
+    spans = cache(lambda: style_edits.citation_spans(text))
     groups: dict[tuple[str, str], dict] = {}
     seen: dict[tuple[str, str, str], int] = {}
     for finding in sorted(findings, key=_place):
         common = _common(finding)
         key = (common["rule"], common["match"])
         entry = groups.setdefault(key, _start(common))
-        place = _occurrence(finding, common["line"])
+        place = _occurrence(finding, common["line"], _fix(finding, common["match"], lines, spans))
         sentence = _sentence(lines, place["line"], place.get("column"))
         index = seen.get((*key, sentence), 0)
         seen[(*key, sentence)] = index + 1

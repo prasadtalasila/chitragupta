@@ -135,10 +135,47 @@
           "items": {
             "type": "string"
           }
+        },
+        "edits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FixEdit"
+          }
         }
       },
       "required": [
-        "kind"
+        "kind",
+        "edits"
+      ],
+      "additionalProperties": false
+    },
+    "FixEdit": {
+      "title": "FixEdit",
+      "type": "object",
+      "description": "Replace columns `column` to `end_column` of `line` with `text`: one line, 1-based, inclusive, in code points as Vale's span, and never empty (`end_column` >= `column`). `label` names the choice.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "column": {
+          "type": "integer"
+        },
+        "end_column": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "line",
+        "column",
+        "end_column",
+        "text"
       ],
       "additionalProperties": false
     },

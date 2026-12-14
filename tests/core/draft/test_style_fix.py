@@ -1,94 +1,7 @@
 import pytest
 
-from chitragupta.core.draft import dossier, style_actions, style_check, style_fix
+from chitragupta.core.draft import dossier, style_actions, style_check
 from chitragupta.core.refusals import UsageRefused
-
-
-def occurrence(text, match, line=1, nth=0, fix=None):
-    row = text.split("\n")[line - 1]
-    start = -1
-    for _ in range(nth + 1):
-        start = row.find(match, start + 1)
-    found = {"id": f"g.{nth:04d}", "line": line, "column": start + 1}
-    found["end_column"] = start + len(match)
-    if fix:
-        found["fix"] = fix
-    return found
-
-
-REMOVE = {"kind": "remove"}
-
-
-def replace(*words):
-    return {"kind": "replace", "replacements": list(words)}
-
-
-class TestApplyFix:
-    def test_a_replacement_takes_the_matched_words_place(self):
-        text = "The set is comprised of parts.\n"
-        occ = occurrence(text, "is comprised of", fix=replace("comprises"))
-        assert style_fix.apply_fix(text, occ, "is comprised of", "comprises") == (
-            "The set comprises parts.\n"
-        )
-
-    def test_a_replacement_keeps_the_matchs_initial_capital(self):
-        text = "Utilize X here."
-        occ = occurrence(text, "Utilize", fix=replace("use"))
-        assert style_fix.apply_fix(text, occ, "Utilize", "use") == "Use X here."
-
-    def test_a_removal_eats_one_adjacent_space(self):
-        text = "This is obviously true."
-        occ = occurrence(text, "obviously", fix=REMOVE)
-        assert style_fix.apply_fix(text, occ, "obviously", None) == "This is true."
-
-    def test_a_removal_that_began_a_sentence_capitalises_the_next_word(self):
-        text = "Obviously the sky."
-        occ = occurrence(text, "Obviously", fix=REMOVE)
-        assert style_fix.apply_fix(text, occ, "Obviously", None) == "The sky."
-
-    def test_a_removal_after_a_full_stop_capitalises_the_next_word(self):
-        text = "It rains. Obviously the sky is grey."
-        occ = occurrence(text, "Obviously", fix=REMOVE)
-        assert style_fix.apply_fix(text, occ, "Obviously", None) == "It rains. The sky is grey."
-
-    def test_a_removal_at_the_end_of_a_line_eats_the_space_before_it(self):
-        text = "It is true obviously\nnext"
-        occ = occurrence(text, "obviously", fix=REMOVE)
-        assert style_fix.apply_fix(text, occ, "obviously", None) == "It is true\nnext"
-
-    def test_it_works_on_a_later_line(self):
-        text = "First.\n\nThis is obviously true.\n"
-        occ = occurrence(text, "obviously", line=3, fix=REMOVE)
-        assert style_fix.apply_fix(text, occ, "obviously", None) == "First.\n\nThis is true.\n"
-
-    def test_text_that_no_longer_reads_as_the_match_is_refused(self):
-        text = "This is obviously true."
-        occ = occurrence(text, "obviously", fix=REMOVE)
-        with pytest.raises(UsageRefused, match="no longer reads"):
-            style_fix.apply_fix(text.replace("obviously", "plainly!!"), occ, "obviously", None)
-
-    def test_an_occurrence_without_columns_is_refused(self):
-        with pytest.raises(UsageRefused, match="no columns"):
-            style_fix.apply_fix("x", {"id": "g.0000", "line": 1}, "x", None)
-
-
-class TestCitationOverlap:
-    @pytest.mark.parametrize(
-        "text, match",
-        [
-            ("As shown \\citep{a} here.", "citep"),
-            ("As shown [@a] here.", "@a"),
-            ("As shown [see @a, p. 3] here.", "see"),
-            ("As shown @a here.", "@a"),
-        ],
-    )
-    def test_an_edit_inside_a_citation_overlaps_it(self, text, match):
-        occ = occurrence(text, match)
-        assert style_fix.overlaps_citation(text, occ)
-
-    def test_an_edit_beside_a_citation_does_not(self):
-        text = "Plainly \\citep{a} here."
-        assert not style_fix.overlaps_citation(text, occurrence(text, "Plainly"))
 
 
 TEXT = "It is obviously true.\n\nThe set is comprised of parts. Utilize it \\citep{a}.\n"
@@ -185,9 +98,9 @@ class TestBuildStyleFix:
         with pytest.raises(UsageRefused, match="does not offer"):
             style_actions.build_style_fix(str(draft), occurrence, "whatever")
 
-    def test_an_edit_overlapping_a_citation_is_refused(self, draft):
+    def test_an_edit_overlapping_a_citation_has_no_fix_to_apply(self, draft):
         occurrence = group_of(draft, "citep")["occurrences"][0]["id"]
-        with pytest.raises(UsageRefused, match="overlaps a citation"):
+        with pytest.raises(UsageRefused, match="no fix"):
             style_actions.build_style_fix(str(draft), occurrence)
         assert draft.read_text(encoding="utf-8") == TEXT
 

@@ -6,8 +6,7 @@ import { lintGutter, setDiagnostics } from "@codemirror/lint";
 import { type ChangeDesc, EditorState, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, keymap, lineNumbers } from "@codemirror/view";
 
-import type { Finding, Level, Mode, StyleFinding } from "./findings";
-import { fixChanges } from "./fix";
+import type { Choice, Finding, Level, Mode, StyleFinding } from "./findings";
 
 export interface Editor {
   text(): string;
@@ -16,9 +15,10 @@ export interface Editor {
   goto(line: number): void;
   mark(findings: readonly StyleFinding[]): void;
   quiet(id: string, quiet: boolean): void;
-  reads(id: string, match: string): boolean;
-  // A no-op once the span no longer reads as `match`, as the core refuses it.
-  applyFix(id: string, match: string, replacement: string | null): void;
+  // Whether the text the core's edit replaces still reads as it did: the span as `match`, and its lead and trail.
+  fits(id: string, match: string, choice: Choice): boolean;
+  // A no-op once the edit no longer fits, as the core refuses it.
+  applyFix(id: string, match: string, choice: Choice): void;
   select(id: string): void;
   // Where a finding's span starts now, and the top of its line in the scroller's content, scroll aside.
   place(id: string): { from: number; top: number };
@@ -119,9 +119,11 @@ export function createEditor(
   });
   const lineAt = (line: number) => view.state.doc.line(Math.min(Math.max(line, 1), view.state.doc.lines));
   const spanOf = (id: string) => view.state.field(spansField).get(id);
-  const reads = (id: string, match: string) => {
-    const span = spanOf(id);
-    return Boolean(span && !span.quiet && view.state.sliceDoc(span.from, span.to) === match);
+  const fits = (id: string, match: string, choice: Choice) => {
+    const span = spanOf(id)!;
+    const slice = (from: number, to: number) => view.state.sliceDoc(Math.max(from, 0), to);
+    const around = slice(span.from - choice.lead.length, span.from) === choice.lead && slice(span.to, span.to + choice.trail.length) === choice.trail;
+    return !span.quiet && around && slice(span.from, span.to) === match;
   };
   return {
     text: () => view.state.doc.toString(),
@@ -136,17 +138,18 @@ export function createEditor(
     mark(findings) {
       const spans = new Map<string, Span>();
       for (const found of findings) {
-        const line = lineAt(found.line);
+        const line = found.line < 1 ? { from: 0, to: 0 } : lineAt(found.line);
         spans.set(found.id, { from: found.from ?? line.from, to: found.to ?? line.to, level: found.level, quiet: Boolean(found.dismissed) });
       }
       view.dispatch({ effects: setSpans.of(spans) });
     },
     quiet: (id, quiet) => view.dispatch({ effects: quietSpan.of({ id, quiet }) }),
-    reads,
-    applyFix(id, match, replacement) {
-      if (!reads(id, match)) return;
+    fits,
+    applyFix(id, match, choice) {
+      if (!fits(id, match, choice)) return;
       const span = spanOf(id)!;
-      view.dispatch({ changes: fixChanges(view.state.doc.toString(), span.from, span.to, match, replacement), effects: quietSpan.of({ id, quiet: true }) });
+      const changes = { from: span.from - choice.lead.length, to: span.to + choice.trail.length, insert: choice.text };
+      view.dispatch({ changes, effects: quietSpan.of({ id, quiet: true }) });
     },
     select(id) {
       const span = spanOf(id)!;
