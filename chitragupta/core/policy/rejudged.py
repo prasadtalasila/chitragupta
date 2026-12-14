@@ -50,12 +50,30 @@ def writes(words: tuple[str, ...], scope: Scope) -> bool:
     entry = lines.entry(words)
     if entry is None or lines.help_line(words):
         return False
+    return bool(_held(entry, words, scope))
+
+
+def _held(entry: tuple[str, ...], words: tuple[str, ...], scope: Scope) -> list[rows.Row]:
     rest = words[len(entry) :]
     filing = scope.draft is not None or scope.terminal or scope.unrestricted
-    return any(
-        _may_hold(row, rest)
+    return [
+        row
         for row in rows.rows_of(rows.ENTRIES[entry])
-        if row.tier != 1 and (filing or not row.unfiled_under_read)
+        if row.tier != 1 and (filing or not row.unfiled_under_read) and _may_hold(row, rest)
+    ]
+
+
+# A write only into the draft the command names moves no link, scope or
+# path that a later command's answer reads.
+def draft_bound(words: tuple[str, ...], scope: Scope) -> bool:
+    """Is `words` a chitragupta command whose every row that may hold
+    writes only into the draft it names?"""
+    entry = lines.entry(words)
+    if entry is None:
+        return False
+    return all(
+        row.draft_arg is not None and not (row.every_time or row.sign_off)
+        for row in _held(entry, words, scope)
     )
 
 

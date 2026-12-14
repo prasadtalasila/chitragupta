@@ -294,3 +294,28 @@ def test_an_allowed_chain_carries_its_last_parts_decision(tree):
     alone = _decided(f"{PY}.draft render {DIGEST}", tree)
     assert (decision.verdict, decision.reason, decision.row) == ("allow", "listed", alone.row)
     assert decision.row is not None
+
+
+STAMP = f"{PY}.draft dossier stamp {DIGEST}"
+MARK = f"{PY}.draft tokens mark {DIGEST} --skill draft-reviser"
+GATE = f"{PY}.draft gate {DIGEST}"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [f"{GATE}; {MARK}", f"{STAMP}; {MARK}", f"{STAMP} && {MARK}", f"{STAMP} 2>&1; {MARK}"],
+)
+def test_a_draft_bound_writer_before_a_chitragupta_command_allows(tree, line):
+    assert _shape(line, tree) == ("allow", "listed")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"{PY}.draft retrieve search x --log {DIGEST}; {MARK}",
+        f"{STAMP}; cat {DIGEST}",
+        f"{STAMP}; {PY}.draft dossier set-language {DIGEST} en-GB",
+    ],
+)
+def test_a_chain_past_a_writer_stays_unallowed_unless_every_part_is_draft_bound(tree, line):
+    assert _decided(line, tree).verdict != "allow"

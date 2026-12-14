@@ -61,3 +61,14 @@ def test_each_closing_line_alone_passes_the_terminal_policy(layout, name, root, 
             continue
         assert got.verdict in ("allow", "pass"), (line, got)
         assert got.reason == "listed", (line, got)
+
+
+@pytest.mark.parametrize("joint", ["; ", " && "])
+@pytest.mark.parametrize("harness", HARNESSES)
+def test_the_stamp_and_mark_joined_get_the_answer_each_gets_alone(layout, harness, joint):
+    lines, _ = _closing("draft-reviser", harness)
+    lines = [_concrete(line) for line in lines]
+    assert "dossier stamp" in lines[0]
+    joined = answer([Command(joint.join(lines))], harness, {}, layout)
+    alone = answer([Command(lines[-1])], harness, {}, layout)
+    assert (joined.verdict, joined.reason) == (alone.verdict, alone.reason)
