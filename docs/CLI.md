@@ -984,8 +984,8 @@ Collections come from a bib written by chitragupta-importer
 them `--collections` prints nothing and says why. `--collections` prints
 each collection's slug path, display path, paper count and parsed
 count, counting the papers beneath it. `--collection` takes a slug path
-or a `/` display path, and a parent selects everything beneath it. A value that names no
-collection, or several, **exits 2** with the choices on stderr.
+or a `/` display path, and a parent selects everything beneath it. A
+value that names no collection, or several, **exits 2** with the choices on stderr.
 
 ### 🏷 `chitragupta corpus topics`
 

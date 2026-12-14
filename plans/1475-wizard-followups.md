@@ -59,6 +59,7 @@ TypeScript, vitest, puppeteer e2e.
 ### Task 1: Core: the `filled` fact and the new done rules
 
 **Files:**
+
 - Create: `chitragupta/core/draft/dossier/_scope_read.py`
 - Modify: `chitragupta/core/draft/dossier/_status_entries.py` (`StepStage`)
 - Modify: `chitragupta/core/draft/dossier/_status.py` (`Status`, `_fill_outline`)
@@ -73,6 +74,7 @@ TypeScript, vitest, puppeteer e2e.
   `tests/cli/draft/test_dossier_reads.py`
 
 **Interfaces:**
+
 - Produces: `filled_fields(text: str, draft: Path) -> set[str]` in
   `_scope_read.py`, returning the `NewScope` keys that hold a real value.
 - Produces: `StepStage["filled"]: bool` (true only for `scope`,
@@ -102,7 +104,7 @@ TypeScript, vitest, puppeteer e2e.
   with `<!-- ... -->` removed, is non-blank. `- problem.condition:`,
   `- problem.consequence:`, `- question:` count when the value after the
   colon is non-blank. `key_terms` / `objections` count when at least one
-  `  - ` item follows. `language` counts when
+  indented `-` item follows. `language` counts when
   `style_language.language_of(draft)` is not None. Reuse the `_SECTIONS`
   and `_FIELDS` maps from `_scope_fill.py` (import them; do not copy).
 
@@ -186,6 +188,7 @@ TypeScript, vitest, puppeteer e2e.
 ### Task 2: Webapp: ◐ on the prep strip and the Steps rail
 
 **Files:**
+
 - Modify: `frontend/src/steps/marks.ts`
 - Modify: `frontend/src/workspace/catalogue.ts` (`doneMarks`, `markOf`)
 - Modify: `frontend/src/workspace/PrepStrip.vue`
@@ -195,6 +198,7 @@ TypeScript, vitest, puppeteer e2e.
   `frontend/tests/workspace-catalogue.test.ts`
 
 **Interfaces:**
+
 - Consumes: `StepStage["filled"]` (Task 1).
 - Produces: `FILLED_MARK: Mark = { icon: "◐", words: "filled in, not run
   yet" }` in `marks.ts`; `prepMarks(entry: StepsEntry | null):
@@ -226,6 +230,7 @@ TypeScript, vitest, puppeteer e2e.
 ### Task 3: Core and CLI: `dossier init` create mode
 
 **Files:**
+
 - Create: `chitragupta/core/draft/dossier/_init_styled.py`
 - Modify: `chitragupta/core/draft/dossier/_init_style.py`,
   `_init_create.py`, `_init_prepare.py`
@@ -233,6 +238,7 @@ TypeScript, vitest, puppeteer e2e.
   `tests/cli/draft/test_dossier_init_create_cli.py`
 
 **Interfaces:**
+
 - Produces: `init_styled(draft: Path, genre: str, outline: bool,
   style_from: str, learnt: tuple[str, str | None] | None = None) ->
   tuple[list[Path], str, str | None]` in `_init_styled.py`; it calls
@@ -276,6 +282,7 @@ TypeScript, vitest, puppeteer e2e.
 ### Task 4: Collections report their parsed count
 
 **Files:**
+
 - Modify: `chitragupta/core/corpus/bib_collections.py` (`CollectionEntry`,
   `entries`, `report`)
 - Modify: `chitragupta/core/corpus/ledger_view.py` (`_collections` SQL)
@@ -285,6 +292,7 @@ TypeScript, vitest, puppeteer e2e.
   `frontend/tests/landing-style.test.ts`
 
 **Interfaces:**
+
 - Produces: `CollectionEntry["parsed"]: int`. `entries(rows, names)`
   reads `row["status"]` (missing column → not parsed, like `of_row`).
   `report` lines end `{papers} ({parsed} parsed)`.
@@ -303,6 +311,7 @@ TypeScript, vitest, puppeteer e2e.
 ### Task 5: Webapp: dialog and draft-page fixes
 
 **Files:**
+
 - Modify: `frontend/src/landing/NewDraftDialog.vue`
 - Modify: `frontend/src/landing/new/OutlineStep.vue`
 - Modify: `frontend/src/screens/DraftWorkspace.vue` (`loadText`)
@@ -337,6 +346,7 @@ TypeScript, vitest, puppeteer e2e.
 ### Task 6: Webapp routes: body caps are tested
 
 **Files:**
+
 - Test: `tests/webapp/test_webapp_init_draft_routes.py`
 
 - [ ] **Step 1: Write tests**: a `scope.reader` of `MAX_NOTE + 1`
@@ -356,6 +366,7 @@ TypeScript, vitest, puppeteer e2e.
 ### Task 7: Docs, help cap, screenshot
 
 **Files:**
+
 - Modify: `frontend/build/help-docs.ts` (`HELP_CAP = 8_700_000`)
 - Modify: `frontend/e2e/docs-new-draft-screenshots.test.ts`,
   `docs/images/web/draft-strip-desktop.png`
@@ -386,6 +397,7 @@ TypeScript, vitest, puppeteer e2e.
 ### Task 8: The flaky drag test
 
 **Files:**
+
 - Modify: `frontend/e2e/screens.test.ts:120-132` (and the component if
   the cause is there)
 

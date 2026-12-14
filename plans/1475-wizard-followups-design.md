@@ -49,8 +49,8 @@ filled in, not only what the pipeline has run.
    by 1 MB, 7_700_000 → 8_700_000. The "lasting answer" item is closed
    with this as its recorded reason.
 2. **Docs:** correct `docs/WRITE-A-SURVEY.md` and every other doc that is
-   wrong, WRITE-A-* guides included. This overrides the standing "never
-   change WRITE-A-*" rule for this issue only.
+   wrong, `WRITE-A-*` guides included. This overrides the standing "never
+   change `WRITE-A-*`" rule for this issue only.
 3. **Strip:** option **B**, a third ◐ state.
 4. **How B is built:** approach **1**, a `filled` fact in the core steps
    report.
@@ -117,8 +117,8 @@ filled in, not only what the pipeline has run.
 ### B. Webapp: the new-draft dialog
 
 - **Collection counts:** core's collections view reports a parsed count
-  per collection, so the CLI shows it too (*my call*, for parity); `listCollections` stops reading every
-  collection's rows.
+  per collection, so the CLI shows it too (my call, for parity);
+  `listCollections` stops reading every collection's rows.
 - **Close after navigating:** `NewDraftDialog.vue` resolves
   `draftLocation` and runs `router.push` before setting `open = false`;
   a failure stays visible in the open dialog.
