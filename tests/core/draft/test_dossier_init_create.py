@@ -6,7 +6,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import DossierError, _init_create
+from chitragupta.core.draft.dossier import DossierError, _init_create, _init_styled, _style
 from chitragupta.core.draft.dossier._argument import ArgumentFields, Objection, argument_fields
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._outline import parse
@@ -422,8 +422,6 @@ def test_a_scope_text_with_hash_inside_a_line_is_fine(target):
 
 
 def test_create_learns_the_style_once(target, init_fake, monkeypatch):
-    from chitragupta.core.draft.dossier import _init_styled, _style
-
     calls = []
     real = _style.learnt_from
 
@@ -439,10 +437,9 @@ def test_create_learns_the_style_once(target, init_fake, monkeypatch):
 
 def test_a_bad_genre_is_refused_before_a_bad_outline(target):
     empty = {"heading": "", "brief": "", "claims": [], "queries": []}
-    with pytest.raises(Refusal) as bad_genre:
+    with pytest.raises(DossierError, match="figure conventions are for survey"):
         build_dossier_init(
             str(target), "tutorial", title="T", figure_conventions=True, sections=[empty]
         )
-    assert "outline" not in str(bad_genre.value)
     assert not target.exists()
     assert not dossier.dossier_dir(target).exists()

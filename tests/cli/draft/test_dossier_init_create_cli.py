@@ -5,8 +5,9 @@ import pytest
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import _init_prepare
-from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.dossier import _init_prepare, dossier_dir
+from chitragupta.core.draft.dossier._steps import steps_entry
+from chitragupta.core.draft.style_language import language_of
 from chitragupta.core.refusals import UsageRefused
 
 
@@ -180,9 +181,6 @@ def test_prepare_scope_text_that_breaks_scope_md_is_a_clean_error(
 
 
 def test_an_empty_language_in_prepare_settles_later(target, tmp_path):
-    from chitragupta.core.draft.dossier._steps import steps_entry
-    from chitragupta.core.draft.style_language import language_of
-
     spec = prepare_file(tmp_path, {"scope": {"language": ""}})
     code = dossier_cli.main(
         ["init", str(target), "--genre", "survey", "--title", "T", "--prepare", spec]
