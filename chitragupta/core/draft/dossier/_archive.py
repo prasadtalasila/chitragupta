@@ -209,8 +209,14 @@ def restore(archive: Path, force: bool = False) -> RestorePlan:
     plan = RestorePlan(archive=archive)
     with tarfile.open(archive, "r:gz") as tar:
         checked = _checked_members(tar)
-        log = next((m for m in checked if m.name == _archive_tokens.MEMBER), None)
-        members = [member for member in checked if member is not log]
+        logs = [member for member in checked if member.name == _archive_tokens.MEMBER]
+        if len(logs) > 1:
+            raise DossierError(
+                f"The archive holds {_archive_tokens.MEMBER} {len(logs)} times. "
+                "Refusing the whole archive."
+            )
+        log = logs[0] if logs else None
+        members = [member for member in checked if member.name != _archive_tokens.MEMBER]
         plan.tokens = _archive_tokens.plan(tar, log)
         for member in members:
             if not member.isfile():

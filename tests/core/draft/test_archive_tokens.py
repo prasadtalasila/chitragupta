@@ -167,3 +167,19 @@ def test_the_log_skips_a_torn_line(isolated_config):
         handle.write('{"torn"\n[1]\n')
 
     assert log_module.rows() == [_row("dt/survey.md", "a")]
+
+
+def test_two_token_members_refuse_the_whole_restore(isolated_config, tmp_path):
+    log = _log(_row("dt/survey.md", "keep"))
+    before = log.read_bytes()
+    archive = tmp_path / "twice.tar.gz"
+    with tarfile.open(archive, "w:gz") as tar:
+        for data in (b"", b"overwritten\n"):
+            info = tarfile.TarInfo("tokens.jsonl")
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+
+    with pytest.raises(DossierError, match="2 times"):
+        build_dossier_restore(str(archive), force=True)
+
+    assert log.read_bytes() == before
