@@ -120,9 +120,16 @@ def prose_items(source: StyleSource, sections: list[Section]) -> list[Item]:
         live = _live_occurrences(finding)
         if live == []:
             continue
+        section = section_anchor(sections, finding.get("line") or None)
         line = (live[0]["line"] if live else finding.get("line")) or None
         count = len(live) if live else finding.get("count", 1)
-        section = section_anchor(sections, line)
+        detail = {
+            "message": finding.get("message"),
+            "severity": finding.get("severity"),
+            "count": count if live else finding.get("count"),
+        }
+        if live:
+            detail["occurrences"] = [{"id": o["id"], "line": o["line"]} for o in live]
         span = f"{finding.get('rule', '')}\x00{finding.get('match', '')}"
         items.append(
             Item(
@@ -133,16 +140,7 @@ def prose_items(source: StyleSource, sections: list[Section]) -> list[Item]:
                 line=line,
                 unattended=finding.get("repair", "edit") == "edit",
                 summary=f"{finding.get('rule')}: {_shown(finding.get('match') or '')} ({count}x)",
-                detail={
-                    "message": finding.get("message"),
-                    "severity": finding.get("severity"),
-                    "count": count if live else finding.get("count"),
-                    **(
-                        {"occurrences": [{"id": o["id"], "line": o["line"]} for o in live]}
-                        if live
-                        else {}
-                    ),
-                },
+                detail=detail,
                 # Vale's `Match` alone: the id hashes `rule\x00match`, not
                 # draft text (R12); never refused in practice (#839).
                 span=finding.get("match") or None,
