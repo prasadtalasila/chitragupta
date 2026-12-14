@@ -1,5 +1,7 @@
+import ast
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -261,3 +263,52 @@ class TestNoInstalledPackageVisibleAtAll:
         assert "no installed chitragupta visible to" in context
         assert sys.executable in context
         assert "Traceback" not in result.stderr
+
+
+def _hook_imports() -> tuple[str, ...]:
+    tree = ast.parse(HOOK_PATH.read_text(encoding="utf-8"))
+    found = next(
+        node.value
+        for node in tree.body
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "HOOK_IMPORTS"
+    )
+    return ast.literal_eval(found)
+
+
+def _old_package(root: Path, *, shim: bool) -> Path:
+    pkg = root / "old" / "chitragupta"
+    pkg.mkdir(parents=True)
+    init = "def __getattr__(name):\n    raise AttributeError(name)\n" if shim else ""
+    (pkg / "__init__.py").write_text(init, encoding="utf-8")
+    (pkg / "launcher_configs.py").write_text("def faults(root):\n    return []\n")
+    return pkg.parent
+
+
+class TestThePackageHasWhatTheHooksImport:
+    def test_hook_imports_matches_what_the_hooks_import(self):
+        named = {
+            match
+            for path in HOOK_PATH.parent.glob("*.py")
+            for match in re.findall(
+                r"^\s*from chitragupta import (\w+)", path.read_text(encoding="utf-8"), re.M
+            )
+        }
+        assert set(_hook_imports()) == named
+
+    @pytest.mark.parametrize("shim", [False, True])
+    def test_a_package_without_tokens_is_reported(self, synced, tmp_path, shim):
+        synced.env["PYTHONPATH"] = str(_old_package(tmp_path, shim=shim))
+        context = PreflightRepo.context(synced.run())
+        line = next(part for part in context.split("\n\n") if "`tokens`" in part)
+        assert line.startswith("BROKEN: ")
+        assert sys.executable in line
+        assert "launcher_configs" not in line
+
+    def test_a_complete_package_reports_no_missing_part(self, synced):
+        assert "has no" not in PreflightRepo.context(synced.run())
+
+    def test_a_submodule_not_yet_imported_counts_as_there(self, synced, tmp_path):
+        old = _old_package(tmp_path, shim=False)
+        (old / "chitragupta" / "tokens.py").write_text("", encoding="utf-8")
+        synced.env["PYTHONPATH"] = str(old)
+        assert "has no" not in PreflightRepo.context(synced.run())
