@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useRoute } from "vue-router";
 
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import type { Focus } from "@/document/focus";
@@ -7,6 +8,7 @@ import OutlineSplit from "@/outline/OutlineSplit.vue";
 import RenderView from "@/outputs/RenderView.vue";
 import RunsView from "@/runs/RunsView.vue";
 import TokensPanel from "@/tokens/TokensPanel.vue";
+import VersionsView from "@/versions/VersionsView.vue";
 
 import AgendaView from "./AgendaView.vue";
 import type { Step } from "./catalogue";
@@ -19,6 +21,9 @@ const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
 const shown = ref<InstanceType<typeof DraftDocument> | null>(null);
 const logs = computed(() => props.step.runs.filter((run) => run.startsWith("POST ")));
 const fixed = computed(() => ({ draft: props.draft, drafts: [props.draft], input_path: props.draft }));
+const route = useRoute();
+// A version the Versions table chose, filled in on the step it opened.
+const preset = computed(() => Object.fromEntries(["against", "version"].flatMap((name) => (typeof route.query[name] === "string" ? [[name, route.query[name]]] : []))));
 
 defineExpose({ reload: () => shown.value?.reload() });
 </script>
@@ -35,7 +40,8 @@ defineExpose({ reload: () => shown.value?.reload() });
     </template>
     <RenderView v-else-if="step.view === 'render'" :key="draft" :draft="draft" @wrote="emit('changed')" />
     <TokensPanel v-else-if="step.view === 'tokens'" :draft="draft" />
-    <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :title="step.label" @wrote="emit('changed')" />
+    <VersionsView v-else-if="step.view === 'versions'" :key="draft" :draft="draft" />
+    <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :preset="preset" :title="step.label" @wrote="emit('changed')" />
     <DraftDocument v-if="step.view === 'document'" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
       <template #toolbar="{ fits }">
         <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" @mode="emit('mode', $event)" @changed="emit('changed')" />

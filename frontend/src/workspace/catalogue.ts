@@ -3,7 +3,7 @@ import { type Mark, stageMark, STALE_MARK, TASK_MARKS } from "@/steps/marks";
 
 export type Group = "prepare" | "draft" | "review" | "cost" | "backup" | "dossier";
 
-export type StepView = "document" | "outline" | "retrieval" | "runs" | "agenda" | "outputs" | "render" | "tokens";
+export type StepView = "document" | "outline" | "retrieval" | "runs" | "agenda" | "outputs" | "render" | "tokens" | "versions";
 
 // A run is a view's method and route, as `read-views.json` and `write-views.json` name it: "GET /api/…" or "POST /api/…".
 export type Run = `${"GET" | "POST"} /api/${string}`;
@@ -101,10 +101,11 @@ export const CATALOGUE: readonly Step[] = [
   report("synthesis", "Synthesis", "synthesis"),
   report("uncited", "Uncited", "uncited"),
   report("union", "Union", "union"),
+  report("retention", "Retention", "retention"),
   step("digest", "review", "Digest", "runs", ["GET /api/review/digest", "POST /api/review/digest", "POST /api/review/digest/baseline"]),
   step("tokens", "cost", "Tokens", "tokens", ["GET /api/draft/tokens/show"], GUIDED),
   step("snapshot", "backup", "Snapshot", "runs", ["POST /api/draft/dossier/snapshot"], GUIDED),
-  step("versions", "backup", "Versions", "runs", ["GET /api/draft/dossier/versions"], GUIDED),
+  step("versions", "backup", "Versions", "versions", ["GET /api/draft/dossier/versions"], GUIDED),
   step("rollback", "backup", "Roll back", "runs", ["POST /api/draft/dossier/rollback/force"], GUIDED),
   step("restore", "backup", "Restore", "runs", ["POST /api/draft/dossier/restore/force"], GUIDED),
   step("reviewer-copy", "backup", "Reviewer copy", "outputs", ["POST /api/draft/diff/redline"], GUIDED),

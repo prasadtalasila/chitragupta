@@ -6,6 +6,7 @@ import { listDrafts, listVersions } from "@/api/drafts";
 import type { SpecBooksPayload } from "@/api/generated/draft/spec/status";
 import { Button } from "@/components/ui/button";
 import { useDraftTitlesStore } from "@/stores/draftTitles";
+import { folderOf, listed, versionLine } from "@/versions/format";
 
 import FieldControl from "./FieldControl.vue";
 import type { Field, Values } from "./fields";
@@ -18,6 +19,7 @@ const props = withDefaults(defineProps<{ fields: Field[]; problems: Record<strin
 const emit = defineEmits<{ submit: [] }>();
 
 const suggestions = ref<Record<string, string[]>>({});
+const labels = ref<Record<string, string>>({});
 const titles = useDraftTitlesStore();
 
 function idOf(field: Field, part = ""): string {
@@ -62,10 +64,11 @@ onMounted(() => {
   void suggest("book", async () => ((await getSpecStatus({ all: "true" })) as SpecBooksPayload).books.map((entry) => entry.book));
   const draft = props.draft;
   if (!draft) return;
-  const versions = (rollable: boolean) => async () =>
-    (await listVersions(draft)).dossier_versions
-      .filter((entry) => !rollable || entry.has_dossier)
-      .map((entry) => entry.path.split("/").at(-1)!);
+  const versions = (rollable: boolean) => async () => {
+    const shown = listed((await listVersions(draft)).dossier_versions, draft).filter((entry) => !rollable || entry.has_dossier);
+    labels.value = { ...labels.value, ...Object.fromEntries(shown.map((entry) => [folderOf(entry), versionLine(entry)])) };
+    return shown.reverse().map(folderOf);
+  };
   void suggest("against", versions(false));
   void suggest("version", versions(true));
 });
@@ -127,7 +130,7 @@ onMounted(() => {
         />
       </template>
       <datalist v-if="suggestOf(field)" :id="suggestOf(field)">
-        <option v-for="path in suggestions[field.name]" :key="path" :value="path" :label="field.name === 'draft' ? titles.titleOf(path) : undefined" />
+        <option v-for="path in suggestions[field.name]" :key="path" :value="path" :label="field.name === 'draft' ? titles.titleOf(path) : labels[path]" />
       </datalist>
       <p v-if="field.help" :id="idOf(field, '-help')" class="text-muted-foreground text-xs">{{ field.help }}</p>
       <p v-if="field.hint" :id="idOf(field, '-hint')" class="text-muted-foreground text-xs">{{ field.hint }}</p>
