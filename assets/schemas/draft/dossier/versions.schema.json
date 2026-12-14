@@ -63,6 +63,9 @@
         },
         "path": {
           "type": "string"
+        },
+        "has_dossier": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -73,7 +76,8 @@
         "revision_label",
         "fingerprint",
         "draft_name",
-        "path"
+        "path",
+        "has_dossier"
       ],
       "additionalProperties": false
     }

@@ -204,6 +204,16 @@ class TestBuildDossierVersions:
         (entry,) = _versions_commands.build_dossier_versions(str(draft))["dossier_versions"]
         assert entry["path"] == snap.path.as_posix()
 
+    def test_each_entry_says_whether_it_holds_a_dossier_copy(self, isolated_config):
+        draft = versioned_draft()
+        _versions.take(draft, trigger="manual", label="plain")
+        _versions.take(draft, trigger="manual", label="kept", with_dossier=True)
+        entries = _versions_commands.build_dossier_versions(str(draft))["dossier_versions"]
+        assert [(entry["label"], entry["has_dossier"]) for entry in entries] == [
+            ("plain", False),
+            ("kept", True),
+        ]
+
     def test_no_snapshots_is_an_empty_list(self, isolated_config):
         assert (
             _versions_commands.build_dossier_versions(str(versioned_draft()))["dossier_versions"]

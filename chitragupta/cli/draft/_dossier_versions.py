@@ -20,6 +20,8 @@ def versions_lines(payload: DossierVersionsPayload) -> Iterator[Line]:
         label = snap["revision_label"]
         about = snap["label"] or (f'"{label}"' if label else "")
         line = f"{snap['number']:03d}  {snap['taken_at'][:10]}  {snap['trigger']:<13}  {about}"
+        if not snap["has_dossier"]:
+            line = f"{line.rstrip()}  (no dossier)"
         yield out(f"{line.rstrip()}\n")
 
 
