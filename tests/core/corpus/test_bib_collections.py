@@ -179,7 +179,11 @@ class TestReport:
     @staticmethod
     def rows(spec):
         return [
-            {"citekey": key, "collections": json.dumps(list(paths)) if paths else None}
+            {
+                "citekey": key,
+                "collections": json.dumps(list(paths)) if paths else None,
+                "status": "discovered" if key.startswith("pending") else "parsed",
+            }
             for key, paths in spec
         ]
 
@@ -188,24 +192,24 @@ class TestReport:
 
     def test_columns_and_counts_include_descendants_and_empty_rows(self):
         lines = self.listing(
-            [("k1", ["a.b"]), ("k2", ["a"]), ("k3", [])],
+            [("k1", ["a.b"]), ("pending2", ["a"]), ("k3", [])],
             {"a": "Alpha", "a.b": "Beta", "a.c": "Gamma"},
         )
         assert [line.split() for line in lines[:3]] == [
-            ["a", "Alpha", "2"],
-            ["a.b", "Alpha", "/", "Beta", "1"],
-            ["a.c", "Alpha", "/", "Gamma", "0"],
+            ["a", "Alpha", "2", "(1", "parsed)"],
+            ["a.b", "Alpha", "/", "Beta", "1", "(1", "parsed)"],
+            ["a.c", "Alpha", "/", "Gamma", "0", "(0", "parsed)"],
         ]
         assert lines[-1] == "  3 collection(s)."
 
     def test_a_paper_in_two_branches_counts_once_per_ancestor(self):
         lines = self.listing([("k1", ["a.b", "a.c"])], {})
-        assert lines[0].split() == ["a", "a", "1"]
+        assert lines[0].split() == ["a", "a", "1", "(1", "parsed)"]
 
     def test_columns_line_up(self):
         lines = self.listing([("k1", ["a.long-name"])], {})
         assert lines[0].index("a ") == lines[1].index("a.long-name")
-        assert len({line.rstrip().rfind(" ") for line in lines[:2]}) == 1
+        assert len({line.index(" 1 (") for line in lines[:2]}) == 1
 
     def test_nothing_recorded_points_at_the_importer(self):
         lines = self.listing([("k1", [])], {})
@@ -217,14 +221,14 @@ class TestReport:
             [
                 ("sample_dt_overview_2024", ["twins.modelling"]),
                 ("sample_dt_sync_2023", ["twins"]),
-                ("sample_ml_anomaly_2023", []),
+                ("pending_ml_anomaly_2023", []),
             ],
             {"twins": "Digital Twins", "twins.modelling": "Modelling", "twins.empty": "Empty"},
         )
         assert lines == [
-            "  twins            Digital Twins              2",
-            "  twins.empty      Digital Twins / Empty      0",
-            "  twins.modelling  Digital Twins / Modelling  1",
+            "  twins            Digital Twins              2 (2 parsed)",
+            "  twins.empty      Digital Twins / Empty      0 (0 parsed)",
+            "  twins.modelling  Digital Twins / Modelling  1 (1 parsed)",
             "",
             "  3 collection(s).",
         ]
@@ -238,18 +242,24 @@ class TestEntries:
             self.rows(
                 [
                     ("sample_dt_overview_2024", ["twins.modelling.sync"]),
-                    ("sample_dt_sync_2023", ["twins.modelling"]),
+                    ("pending_dt_sync_2023", ["twins.modelling"]),
                 ]
             ),
             {"twins": "Digital Twins"},
         )
         assert found == [
-            {"slug": "twins", "display": "Digital Twins", "papers": 2},
-            {"slug": "twins.modelling", "display": "Digital Twins / modelling", "papers": 2},
+            {"slug": "twins", "display": "Digital Twins", "papers": 2, "parsed": 1},
+            {
+                "slug": "twins.modelling",
+                "display": "Digital Twins / modelling",
+                "papers": 2,
+                "parsed": 1,
+            },
             {
                 "slug": "twins.modelling.sync",
                 "display": "Digital Twins / modelling / sync",
                 "papers": 1,
+                "parsed": 1,
             },
         ]
 
@@ -257,7 +267,13 @@ class TestEntries:
         found = bib_collections.entries(
             self.rows([("sample_dt_factory_2022", [])]), {"reading": "Reading List"}
         )
-        assert found == [{"slug": "reading", "display": "Reading List", "papers": 0}]
+        assert found == [{"slug": "reading", "display": "Reading List", "papers": 0, "parsed": 0}]
+
+    def test_a_row_without_a_status_column_is_not_parsed(self):
+        rows = [{"citekey": "k1", "collections": json.dumps(["a"])}]
+        assert bib_collections.entries(rows, {}) == [
+            {"slug": "a", "display": "a", "papers": 1, "parsed": 0}
+        ]
 
     def test_nothing_recorded_is_an_empty_list(self):
         assert bib_collections.entries(self.rows([("sample_dt_factory_2022", [])]), {}) == []

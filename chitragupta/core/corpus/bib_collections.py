@@ -33,6 +33,7 @@ class CollectionEntry(TypedDict):
     slug: str
     display: str
     papers: int
+    parsed: int
 
 
 class UnknownCollection(ValueError):
@@ -151,16 +152,28 @@ def of_row(row) -> tuple[str, ...]:
     return tuple(str(p) for p in loaded) if isinstance(loaded, list) else ()
 
 
+def _is_parsed(row) -> bool:
+    try:
+        return row["status"] == "parsed"
+    except (IndexError, KeyError, TypeError):
+        return False
+
+
 def entries(rows, names: dict[str, str]) -> list[CollectionEntry]:
     """Every known collection with its display path and paper count
-    (subtree included; empty named collections counted 0), in slug order."""
+    and parsed-paper count (subtree included; empty named collections
+    counted 0), in slug order."""
     by_citekey = [of_row(row) for row in rows]
+    parsed = [_is_parsed(row) for row in rows]
     shown = display_paths(names, [path for paths in by_citekey for path in paths])
     return [
         {
             "slug": path,
             "display": display,
             "papers": sum(matches(paths, path) for paths in by_citekey),
+            "parsed": sum(
+                matches(paths, path) and done for paths, done in zip(by_citekey, parsed)
+            ),
         }
         for path, display in shown.items()
     ]
@@ -168,7 +181,7 @@ def entries(rows, names: dict[str, str]) -> list[CollectionEntry]:
 
 def report(found: list[CollectionEntry]) -> list[str]:
     """The `--collections` listing of `entries`: slug path, display path,
-    paper count."""
+    paper count and parsed count."""
     if not found:
         return [
             "No collections recorded.",
@@ -178,7 +191,7 @@ def report(found: list[CollectionEntry]) -> list[str]:
     slug_width = max(len(entry["slug"]) for entry in found)
     display_width = max(len(entry["display"]) for entry in found)
     lines = [
-        f"  {entry['slug']:<{slug_width}}  {entry['display']:<{display_width}}  {entry['papers']}"
+        f"  {entry['slug']:<{slug_width}}  {entry['display']:<{display_width}}  {entry['papers']} ({entry['parsed']} parsed)"
         for entry in found
     ]
     return lines + ["", f"  {len(found)} collection(s)."]

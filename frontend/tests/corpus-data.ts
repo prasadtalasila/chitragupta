@@ -52,8 +52,8 @@ export const ROWS: readonly LedgerRow[] = [
 ];
 
 export const COLLECTIONS: readonly CollectionEntry[] = [
-  { slug: "twins", display: "Digital Twins", papers: 3 },
-  { slug: "twins.operations", display: "Digital Twins / Operations", papers: 2 },
+  { slug: "twins", display: "Digital Twins", papers: 3, parsed: 3 },
+  { slug: "twins.operations", display: "Digital Twins / Operations", papers: 2, parsed: 1 },
 ];
 
 const MEMBERS: Readonly<Record<string, readonly string[]>> = {
@@ -84,7 +84,7 @@ export function items(status: string | null, collection: string | null, rows: re
 }
 
 export function collections(entries: readonly CollectionEntry[] = COLLECTIONS): LedgerCollections {
-  const lines = entries.length ? entries.map((entry) => `  ${entry.slug}  ${entry.display}  ${entry.papers}`) : ["No collections recorded.", "Collections come from the cg-collections field."];
+  const lines = entries.length ? entries.map((entry) => `  ${entry.slug}  ${entry.display}  ${entry.papers} (${entry.parsed} parsed)`) : ["No collections recorded.", "Collections come from the cg-collections field."];
   return { ...ENVELOPE, view: "collections", lines, collections: [...entries] };
 }
 

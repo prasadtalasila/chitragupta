@@ -308,7 +308,7 @@ status` and `draft tldr show`. Six have more to say:
   the instruction text mode prints and exits 0. Each row carries the
   paper's `title`, `null` when it has none, and its `authors`, each
   "Given Family", `[]` when the bib gave none; `collections` lists each
-  collection as data, `slug`, `display` and `papers`, beside the
+  collection as data, `slug`, `display`, `papers` and `parsed`, beside the
   `lines` text mode prints. The summary carries `last_synced`, the
   latest row's, `null` for an empty ledger. `items` echoes `find`,
   `field`, `author`, `sort` (the one applied) and `desc`; `found`, the
@@ -945,7 +945,7 @@ a sync is running. With no flags it prints a summary.
 | `--list` | off | List every item |
 | `--status STATUS` | -- | List only items with this status: `parsed`, `no_pdf`, `discovered`, `parse_failed` |
 | `--citekey CITEKEY` | -- | Show one item in full |
-| `--collections` | off | List every collection the corpus holds, with its slug path, display path and paper count, and stop |
+| `--collections` | off | List every collection the corpus holds, with its slug path, display path, paper count and parsed count, and stop |
 | `--collection PATH` | -- | List only items in this collection or one beneath it: a slug path or a `/` display path. An unknown or ambiguous one exits 2 |
 | `--find TEXT` | -- | List only items where every word of TEXT is in the field `--in` names, ignoring case and braces |
 | `--in FIELD` | `all` | What `--find` searches: `citekey`, `author` (one author's name), `title`, or `all`, where each word may match any of the three |
@@ -982,9 +982,9 @@ file). A stale ledger still exits `0` here, unlike the gate.
 Collections come from a bib written by chitragupta-importer
 ([ZOTERO.md](ZOTERO.md#-keeping-your-collections-optional)); without
 them `--collections` prints nothing and says why. `--collections` prints
-each collection's slug path, display path and paper count, counting the
-papers beneath it. `--collection` takes a slug path or a `/` display
-path, and a parent selects everything beneath it. A value that names no
+each collection's slug path, display path, paper count and parsed
+count, counting the papers beneath it. `--collection` takes a slug path
+or a `/` display path, and a parent selects everything beneath it. A value that names no
 collection, or several, **exits 2** with the choices on stderr.
 
 ### 🏷 `chitragupta corpus topics`

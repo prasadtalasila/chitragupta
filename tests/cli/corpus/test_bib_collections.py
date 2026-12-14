@@ -67,9 +67,11 @@ class TestTheLedgerCLI:
     def test_collections_lists_every_path_with_its_ancestors(self, corpus, capsys):
         assert ledger_cli.main(["--collections"]) == 0
         rows = [line.split() for line in capsys.readouterr().out.splitlines()]
-        assert ["digital-twins", "digital-twins", "1"] in rows
-        assert ["digital-twins.modelling", "digital-twins", "/", "modelling", "1"] in rows
-        assert ["reading-list", "reading-list", "1"] in rows
+        assert ["digital-twins", "digital-twins", "1", "(0", "parsed)"] in rows
+        assert [
+            "digital-twins.modelling", "digital-twins", "/", "modelling", "1", "(0", "parsed)"
+        ] in rows
+        assert ["reading-list", "reading-list", "1", "(0", "parsed)"] in rows
         assert ["3", "collection(s)."] in rows
 
     def test_collections_on_a_corpus_without_any_explains_why(
@@ -116,4 +118,4 @@ class TestTheLedgerCLI:
             con.close()
         assert ledger_cli.main(["--collections"]) == 0
         rows = [line.split() for line in capsys.readouterr().out.splitlines()]
-        assert ["digital-twins.modelling", "Digital", "Twins", "/", "Modelling", "1"] in rows
+        assert ["digital-twins.modelling", "Digital", "Twins", "/", "Modelling", "1", "(0", "parsed)"] in rows

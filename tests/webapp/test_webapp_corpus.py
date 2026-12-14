@@ -123,8 +123,13 @@ def test_the_collections_and_titles_reach_the_route(client, papers):
     )
     found = _get(client, LEDGER, {"collections": "true"}).json()["collections"]
     assert found == [
-        {"slug": "twins", "display": "Digital Twins", "papers": 3},
-        {"slug": "twins.operations", "display": "Digital Twins / Operations", "papers": 2},
+        {"slug": "twins", "display": "Digital Twins", "papers": 3, "parsed": 3},
+        {
+            "slug": "twins.operations",
+            "display": "Digital Twins / Operations",
+            "papers": 2,
+            "parsed": 2,
+        },
     ]
 
 
