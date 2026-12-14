@@ -7,7 +7,8 @@ so a path escaping the draft's directory is never read.
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core.draft.dossier._versions import _FIGURE_FORMS, Snapshot, figure_names
+from chitragupta.core.draft.dossier._versions import Snapshot
+from chitragupta.core.draft.dossier._versions_figures import _FIGURE_FORMS, figure_names
 from chitragupta.core.draft.render_output._figures import _resolve_sibling
 
 

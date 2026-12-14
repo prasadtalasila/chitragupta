@@ -22,11 +22,10 @@ from chitragupta.core.draft.dossier._versions import (
     SNAPSHOT_JSON,
     Snapshot,
     VersionError,
-    _as_read_text,
-    figure_files,
     resolve,
     take,
 )
+from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound, OutsideProject

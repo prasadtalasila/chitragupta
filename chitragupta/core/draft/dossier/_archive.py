@@ -10,7 +10,7 @@ from pathlib import Path, PurePosixPath
 from chitragupta.core import config, results
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import DossierError, draft_relpath
-from chitragupta.core.draft.dossier._versions import _as_read_text, figure_files
+from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
 from chitragupta.core.policy.scope import DRAFT_SUFFIXES
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional

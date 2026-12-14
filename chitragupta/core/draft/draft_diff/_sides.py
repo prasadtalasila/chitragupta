@@ -14,7 +14,7 @@ from pathlib import Path
 from chitragupta.core.draft import _pandoc_cites, citation_gate
 from chitragupta.core import config
 from chitragupta.core import ledger_citable
-from chitragupta.core.draft.dossier._versions import _FIGURE_FORMS
+from chitragupta.core.draft.dossier._versions_figures import _FIGURE_FORMS
 from chitragupta.core.draft.draft_diff._views import VersionView
 
 WITHDRAWN = "(citation withdrawn)"

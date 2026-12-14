@@ -1,5 +1,6 @@
 """`dossier snapshot` and `versions`' builders: `_versions` keeps the snapshots."""
 
+import re
 from dataclasses import asdict
 from pathlib import Path
 from typing import TypedDict
@@ -39,6 +40,16 @@ def build_dossier_snapshot(draft: str, label: str) -> DossierSnapshotPayload:
     return DossierSnapshotPayload(
         draft=draft_relpath(path), snapshot=snap.path.name, number=snap.number, label=snap.label
     )
+
+
+# A label the webapp or a rollback made: `<kind>-<YYYYMMDD>-<HHMMSS>-<hex4>`.
+_MADE_LABEL = re.compile(r"^(.+?)-\d{8}-\d{6}-[0-9a-f]{4}$")
+
+
+def taken_by(snap: Snapshot) -> str:
+    """Who took `snap`, as the version lists name it."""
+    made = _MADE_LABEL.match(snap.label) if snap.trigger == MANUAL else None
+    return made.group(1) if made else snap.trigger
 
 
 class VersionEntry(TypedDict):
