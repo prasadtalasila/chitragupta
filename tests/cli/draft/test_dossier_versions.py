@@ -50,7 +50,16 @@ def test_versions_command_lists_and_json(isolated_config, capsys):
     lines = capsys.readouterr().out.splitlines()
     today = _versions.latest(draft).taken_at[:10]
     assert lines[0].split() == ["001", today, "mark-revision", '"shorten', '§4"']
-    assert lines[1].split() == ["002", today, "manual", "sent", "to", "supervisor", "(no", "dossier)"]
+    assert lines[1].split() == [
+        "002",
+        today,
+        "manual",
+        "sent",
+        "to",
+        "supervisor",
+        "(no",
+        "dossier)",
+    ]
     assert not lines[0].endswith("(no dossier)")
 
     assert dossier_cli.main(["versions", str(draft), "--json"]) == 0

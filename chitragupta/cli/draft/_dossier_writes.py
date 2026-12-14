@@ -139,7 +139,7 @@ REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
     "list": {},
     "export": {DossierError: _ERROR},
     "restore": {NotFound: ("", "stderr"), DossierError: _ERROR},
-    "rollback": {NotFound: _ERROR, Refusal: _ERROR},
+    "rollback": {Refusal: _ERROR},
     "style": {DossierError: _ERROR},
     "skeleton": {NotFound: _ERROR, Conflict: _ERROR, DossierError: _ERROR},
 }
