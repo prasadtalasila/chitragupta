@@ -24,6 +24,8 @@ def _where(
     entry = no_route[row.number]
     if entry.kind == "CLI_ONLY":
         return f"CLI only: {entry.reason}"
+    if entry.kind == "AGENT":
+        return f"agent only: {entry.reason}"
     if entry.kind == "POSTPONED":
         return f"not yet: {entry.reason} ({entry.issue})"
     if entry.kind == "FIELD":

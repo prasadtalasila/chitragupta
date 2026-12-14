@@ -33,9 +33,9 @@ DIFFERENCES: dict[str, frozenset[str]] = {
 }
 
 
-NoRouteKind = Literal["CLI_ONLY", "POSTPONED", "PREVIEW", "FIELD"]
+NoRouteKind = Literal["CLI_ONLY", "POSTPONED", "PREVIEW", "FIELD", "AGENT"]
 OnlyKind = Literal["SESSION", "SUPPORT", "EDITOR"]
-NO_ROUTE_KINDS: tuple[str, ...] = ("CLI_ONLY", "POSTPONED", "PREVIEW", "FIELD")
+NO_ROUTE_KINDS: tuple[str, ...] = ("CLI_ONLY", "POSTPONED", "PREVIEW", "FIELD", "AGENT")
 ONLY_KINDS: tuple[str, ...] = ("SESSION", "SUPPORT", "EDITOR")
 
 
@@ -45,6 +45,7 @@ class NoRoute:
     reason: str
     issue: str | None = None
     shows: int | None = None
+    proof: str | None = None
 
 
 @dataclass(frozen=True)

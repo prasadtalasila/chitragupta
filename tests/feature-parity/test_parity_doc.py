@@ -38,7 +38,7 @@ def test_each_kind_of_exclusion_reads_as_its_own_line():
     text = _rendered()
     assert "| `init` | -- | CLI only: it scaffolds a project" in text
     assert (
-        "| `draft tokens mark` | authored content, after a confirmation | not yet: a harness"
+        "| `draft tokens mark` | authored content, after a confirmation | agent only: a harness"
         in text
     )
     assert "shown as the confirmation of `draft dossier prune --apply`" in text

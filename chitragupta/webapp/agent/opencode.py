@@ -76,6 +76,8 @@ class OpenCodeAdapter:
             return None
         return _resume.opencode(opencode_home.data_home(self._home), self._reader.session_id)
 
+    environment = property(lambda self: opencode_home.serving(self._home))
+
     async def start(self, resume: str | None = None) -> None:
         """Starts the server in the background: `note` is set until it is
         ready, and a `session` item follows."""

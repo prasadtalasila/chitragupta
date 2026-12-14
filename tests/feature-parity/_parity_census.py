@@ -104,6 +104,8 @@ def _entry_problems(number: int, entry: NoRoute, found: Mapping[int, Row], route
         problems.append(f"row {number} has the unknown kind {entry.kind}")
     if entry.kind == "CLI_ONLY" and row.tier != "X":
         problems.append(f"row {number} is CLI_ONLY but is tier {row.tier}, not X")
+    if entry.kind == "AGENT" and (row.tier != 4 or entry.proof is None):
+        problems.append(f"row {number} is AGENT but is tier {row.tier} or names no proof")
     if entry.kind == "POSTPONED" and not re.fullmatch(r"#\d+", entry.issue or ""):
         problems.append(f"row {number} is POSTPONED with no issue (`#N`)")
     if entry.kind == "FIELD" and not _routed_tier_4(found.get(entry.shows or 0), routed):
@@ -184,6 +186,17 @@ def bad_proofs(only: Mapping[Route, Only], root: Path) -> list[str]:
         file, _, name = entry.proof.partition("::")
         if not _defines(root / file, name):
             problems.append(f"{method} {path}: its proof {entry.proof} does not exist")
+    return problems
+
+
+def bad_agent_proofs(no_route: Mapping[int, NoRoute], root: Path) -> list[str]:
+    problems = []
+    for number, entry in no_route.items():
+        if entry.kind != "AGENT" or entry.proof is None:
+            continue
+        file, _, name = entry.proof.partition("::")
+        if not _defines(root / file, name):
+            problems.append(f"row {number}: its proof {entry.proof} does not exist")
     return problems
 
 

@@ -5,11 +5,11 @@ import sqlite3
 from pathlib import Path
 
 from chitragupta.core import config, events, results
-from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound
 from chitragupta.core.tokens import _log, _session
+from chitragupta.core.tokens._run_mark import under_drafts
 from chitragupta.core.tokens._usage import Usage
 
 
@@ -30,13 +30,6 @@ NO_SESSION = "Not inside a Claude Code, Codex or OpenCode session: nothing recor
 LOST = "{harness} session {id} found, but its log could not be located: nothing recorded."
 UNREADABLE = "The {harness} session log could not be read ({reason}): nothing recorded."
 UNWRITABLE = "The token log {path} could not be written ({reason}): nothing recorded."
-
-
-def _under_drafts(path: Path) -> str:
-    try:
-        return path.resolve().relative_to(config.DRAFTS_DIR.resolve()).as_posix()
-    except ValueError:
-        return draft_relpath(path)
 
 
 def _nothing(note: str, found: _session.Session | _session.Lost | None = None) -> MarkPayload:
@@ -70,7 +63,7 @@ def build_tokens_mark(draft: str, skill: str | None) -> MarkPayload:
                 "harness": found.harness,
                 "session": found.id,
                 "model": got.model,
-                "draft": _under_drafts(path),
+                "draft": under_drafts(path),
                 "skill": skill,
                 "usage": got.usage,
             }

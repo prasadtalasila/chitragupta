@@ -1,6 +1,5 @@
 """Which harness session this process belongs to, and where its log lives."""
 
-import os
 import sqlite3
 from collections.abc import Mapping
 from pathlib import Path
@@ -80,8 +79,13 @@ def current(environ: Mapping[str, str], root: Path) -> Session | Lost | None:
     return None
 
 
-def named(harness: str, session_id: str, transcript: str | None, root: Path) -> Session | None:
-    environ = os.environ
+def named(
+    harness: str,
+    session_id: str,
+    transcript: str | None,
+    root: Path,
+    environ: Mapping[str, str],
+) -> Session | None:
     if harness == "opencode":
         db = _opencode_db(environ)
         # A child's tokens are already in its root's total.
