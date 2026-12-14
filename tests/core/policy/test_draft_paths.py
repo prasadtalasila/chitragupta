@@ -140,7 +140,9 @@ def _dossier_names():
     from chitragupta.core.draft.render_output import _math
 
     named = {value for name, value in vars(dossier).items() if name.endswith("_MD")}
-    return named | set(dossier.FILES) | {_versions.VERSIONS_DIR, _math.MAPPING_FILENAME, CARRIES_DIR}
+    return (
+        named | set(dossier.FILES) | {_versions.VERSIONS_DIR, _math.MAPPING_FILENAME, CARRIES_DIR}
+    )
 
 
 def test_every_dossier_file_the_core_names_is_decided_once():
