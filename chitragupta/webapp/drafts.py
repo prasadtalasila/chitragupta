@@ -4,6 +4,7 @@
 the draft selector, the landing, the draft's steps and the book's Assemble
 stop. Read-only."""
 
+import asyncio
 from pathlib import Path
 
 from typing import Annotated
@@ -17,13 +18,29 @@ from chitragupta.core.draft.dossier._outline import build_dossier_outline
 from chitragupta.core.draft.dossier._status import NOT_YET_PRINTED, build_dossier_status
 from chitragupta.core.draft.spec._pipeline import book_tex
 from chitragupta.core.policy.scope import READ
+from chitragupta.core.refusals import Conflict
 from chitragupta.core.results import printed
-from chitragupta.webapp import _executor
+from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import MAX_PATH, confined, refused
 
 
 async def list_dossiers(request: Request) -> JSONResponse:
     return JSONResponse(await _executor.call(request, build_dossier_list, write_scope=READ))
+
+
+DROPPED_WAIT = 0.5
+
+
+# A page reloaded while its drift read runs asks again at once: it waits for
+# that run to end and asks after it, where a person's slow verb is dropped.
+async def _undropped(request: Request, kwargs: dict) -> dict:
+    while True:
+        try:
+            return await _spare.call(request, "read", build_dossier_status, **kwargs)
+        except _spare.Dropped:
+            if await request.is_disconnected():
+                raise Conflict(_spare.LEFT) from None
+            await asyncio.sleep(DROPPED_WAIT)
 
 
 async def dossier_status(
@@ -32,15 +49,19 @@ async def dossier_status(
     draft: Annotated[str | None, Query(min_length=1, max_length=MAX_PATH)] = None,
     steps: bool = False,
 ) -> JSONResponse:
-    payload = await _executor.call(
-        request,
-        build_dossier_status,
-        None if draft is None else confined(draft, "draft"),
-        all_dossiers=all_dossiers,
-        steps=steps,
-        as_json=True,
-        write_scope=READ,
-    )
+    kwargs = {
+        "draft": None if draft is None else confined(draft, "draft"),
+        "all_dossiers": all_dossiers,
+        "steps": steps,
+        "as_json": True,
+        "write_scope": READ,
+    }
+    # --all re-runs every dossier's queries, seconds on a real project, so
+    # it runs in a spare process and no quick read waits behind it (#1467).
+    if all_dossiers:
+        payload = await _undropped(request, kwargs)
+    else:
+        payload = await _executor.call(request, build_dossier_status, **kwargs)
     return JSONResponse(printed(payload, NOT_YET_PRINTED))
 
 

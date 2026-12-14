@@ -76,7 +76,11 @@ def final(renames: dict[str, tuple[str, str, bool]], old: str) -> tuple[str, boo
 
 
 def cited(texts, renames) -> list[str]:
-    return sorted(old for old in renames if any(citekey_pattern(old).search(t) for t in texts))
+    # The pattern is the literal key, so a text without it cannot match:
+    # most keys skip the regex scan of every text (#1467).
+    return sorted(
+        old for old in renames if any(old in t and citekey_pattern(old).search(t) for t in texts)
+    )
 
 
 class RenamedEntry(TypedDict):

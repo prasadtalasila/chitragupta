@@ -5,6 +5,7 @@ import { useRoute, useRouter } from "vue-router";
 import ActivityFilters from "@/activity/ActivityFilters.vue";
 import ActivityRows from "@/activity/ActivityRows.vue";
 import { askOf, queryOf, type ActivityAsk } from "@/activity/ask";
+import { summaryLine } from "@/activity/marks";
 import { getActivity } from "@/api/activity";
 import type { ReviewActivityPayload } from "@/api/generated/review/activity";
 import { writeProblem } from "@/api/problems";
@@ -34,11 +35,7 @@ const chips = computed<Chip[]>(() => [
   ...(ask.value.stale ? [{ name: "stale", label: "stale only" } as Chip] : []),
 ]);
 
-const summary = computed(() => {
-  const found = answer.value!;
-  const shown = `${found.summary.shown} of ${found.total} drafts`;
-  return `${shown} · ${found.summary.with_stale} with stale reviews · ${found.summary.gate_failing} failing the gate`;
-});
+const summary = computed(() => summaryLine(answer.value!));
 
 function go(next: ActivityAsk): void {
   filtersOpen.value = false;

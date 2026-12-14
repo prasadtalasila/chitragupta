@@ -212,7 +212,7 @@ def test_every_new_route_runs_on_the_core_thread(client, monkeypatch):
     monkeypatch.setattr(drafts, "build_dossier_status", recorded)
     monkeypatch.setattr(paper, "build_tldr_show", recorded)
     monkeypatch.setattr(paper, "build_figures", recorded)
-    assert _get(client, STATUS, {"all": "true"}).json() == {}
+    assert _get(client, STATUS, {"draft": "content/drafts/a.md"}).json() == {}
     assert _get(client, TLDR, {"citekey": OVERVIEW}).json() == {}
     assert _get(client, FIGURES, {"citekey": OVERVIEW}).json() == {}
     assert seen == ["chitragupta-core_0"] * 3

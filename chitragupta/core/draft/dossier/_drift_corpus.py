@@ -6,6 +6,7 @@ import sqlite3
 
 from chitragupta.core.corpus import bib_collections, ledger
 from chitragupta.core import ledger_tables
+from chitragupta.core.draft import retrieval_cache
 
 # Matches `survey-writer`'s `search(sub_theme, k=15)`, so a paper is
 # surfaced iff the draft's original search would have shown it.
@@ -33,7 +34,7 @@ class Corpus:
     def index(self) -> dict:
         if self._index is None:
             # Read-only: a report must not write the cache it inspects.
-            from chitragupta.core.draft import retrieval, retrieval_cache
+            from chitragupta.core.draft import retrieval
 
             self._index = retrieval_cache.read_only_index(self.rows, retrieval._tokenize_item)
         return self._index
@@ -113,19 +114,23 @@ class Corpus:
         from chitragupta.core.draft import retrieval
 
         hits: dict[str, list[str]] = {}
-        for query, collection in queries:
-            terms, _added = retrieval.query_terms(query)
-            if not terms:
-                continue
-            scores = retrieval._bm25_scores(self.index, terms)
-            if collection:
-                scores = {
-                    citekey: score
-                    for citekey, score in scores.items()
-                    if bib_collections.matches(self.collections.get(citekey, ()), collection)
-                }
-            # Ties broken by citekey so reruns report the same order.
-            ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))[:k]
-            for citekey, _score in ranked:
-                hits.setdefault(citekey, []).append(query)
+        with retrieval_cache.held_stats():
+            for query, collection in queries:
+                self._rank(retrieval, query, collection, k, hits)
         return hits
+
+    def _rank(self, retrieval, query: str, collection: str, k: int, hits: dict) -> None:
+        terms, _added = retrieval.query_terms(query)
+        if not terms:
+            return
+        scores = retrieval._bm25_scores(self.index, terms)
+        if collection:
+            scores = {
+                citekey: score
+                for citekey, score in scores.items()
+                if bib_collections.matches(self.collections.get(citekey, ()), collection)
+            }
+        # Ties broken by citekey so reruns report the same order.
+        ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))[:k]
+        for citekey, _score in ranked:
+            hits.setdefault(citekey, []).append(query)

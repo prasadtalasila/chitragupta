@@ -458,8 +458,16 @@ rows and 47.4 MB of parsed text. It never opens a PDF:
 corpus is tokenised once per sweep. Dossiers that logged no retrieval
 queries never build an index (0.040s for 50). Cold cost is linear in
 corpus size (5.857s on a generated 2000-document corpus), and a warm
-cache is 5.1-9.3x faster. **About two seconds after a sync, and it does
-not grow with your drafts.**
+cache is 5.1-9.3x faster. **About two seconds after a sync for a few
+dossiers.**
+
+What does grow is each dossier's **recorded queries**: the sweep re-runs
+every one. A real project with 23 dossiers and 1,319 recorded queries
+took 65s until #1467, because each query re-checked every parsed file
+on disk before reusing the in-memory index (840,884 checks). Each file
+is now checked once per sweep, and that project's sweep takes 9.5s,
+with byte-identical output; most of what remains is BM25 scoring, about
+7ms per query.
 [bench/RESULTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/bench/RESULTS.md)
 has the spread and what the measurement excludes.
 

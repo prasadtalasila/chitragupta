@@ -1,9 +1,11 @@
-import type { ActivityRow } from "@/api/generated/review/activity";
+import type { ActivityRow, ReviewActivityPayload } from "@/api/generated/review/activity";
 
 export const STALE = "rounded-full border border-amber-500 px-2 py-0.5 text-xs text-amber-700 dark:text-amber-300";
 export const CURRENT = "bg-kept text-kept-foreground rounded-full px-2 py-0.5 text-xs";
 export const FAILING = "bg-rejected text-rejected-foreground rounded-full px-2 py-0.5 text-xs";
 export const PLAIN = "bg-muted rounded-full px-2 py-0.5 text-xs";
+// A pill in a table cell keeps to one line; the table scrolls instead.
+export const ONE_LINE = "whitespace-nowrap";
 
 export function gateLabel(row: ActivityRow): string {
   if (row.gate === "pass") return "gate pass";
@@ -18,4 +20,9 @@ export function agendaLabel(row: ActivityRow): string | null {
 
 export function changeSource(row: ActivityRow): string {
   return row.last_change.source === "file" ? "file date" : "revisions.md";
+}
+
+export function summaryLine(found: ReviewActivityPayload): string {
+  const shown = `${found.summary.shown} of ${found.total} drafts`;
+  return `${shown} · ${found.summary.with_stale} with stale reviews · ${found.summary.gate_failing} failing the gate`;
 }

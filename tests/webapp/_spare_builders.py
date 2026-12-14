@@ -42,6 +42,13 @@ def held(*, gate, **_kwargs):
     return {"pid": os.getpid()}
 
 
+def drifting(**kwargs):
+    gate = Path(os.environ["DRIFT_GATE"])
+    while not gate.exists():
+        time.sleep(0.02)
+    return {"pid": os.getpid(), "all": kwargs["all_dossiers"]}
+
+
 def _seen_by(draft):
     return Path(f"{draft}.pid")
 
