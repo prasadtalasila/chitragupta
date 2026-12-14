@@ -22,7 +22,7 @@ because three OS packages have no apt to install them from.
 | | Native Windows | WSL2 (Debian/Ubuntu) |
 | --- | --- | --- |
 | Corpus sync, drafting, the citation gate | yes | yes |
-| The review layer's eleven aids | yes, bar two: `verbatim` needs `pdftotext`, and `figure` runs but reports only four of its nine checks without `lualatex` | yes |
+| The review layer's twelve aids | yes, bar two: `verbatim` needs `pdftotext`, and `figure` runs but reports only four of its nine checks without `lualatex` | yes |
 | `draft render` to PDF | needs Pandoc + a TeX distribution installed by hand | yes, via `os-deps` |
 | `chitragupta enrich` | yes | yes |
 | GPU acceleration | CPU only | yes; see [below](#-gpu-features-under-wsl2) |
@@ -101,7 +101,7 @@ Always write `${CLAUDE_PROJECT_DIR}`.
 
 Without step 4, `draft render` and the `verbatim` aid report a missing
 binary, and the corresponding tests self-skip. The citation gate,
-`corpus sync`, every genre skill and eight of the eleven review aids
+`corpus sync`, every genre skill and nine of the twelve review aids
 need no OS package at all.
 
 **The `figure` aid is the one to watch**, because it does not refuse:

@@ -39,7 +39,7 @@ that finds nothing is not a clean bill of health, and an aid that finds
 something is not an accusation.** They take no lock, so any of them runs
 while `chitragupta corpus sync` is rebuilding the corpus.
 
-## 🧩 The eleven aids
+## 🧩 The twelve aids
 
 **`review provenance`: does the cited paper say this?** The gate answers
 only "is this citekey real?", so a claim that drifted from its source
@@ -144,19 +144,20 @@ dossier is still checked for prose quotations. Each quote and finding
 carries an `origin`, `dossier` or `prose`, and the report lists prose
 quotations after the dossier's.
 
-**`review agenda`: one ranked, deduplicated worklist across the eight
-it reads.** It reads eight of the other ten aids (not `union`, which
-reads a book, nor `digest`, whose classes mean nothing outside a
-digest), plus the prose check, the dossier's drift report and its
-recorded-but-uncited citekeys, and merges them into one ordered list a
-person or the `agenda-reviser` skill can work down. An aid that never
-ran is named as absent, not treated as clean. In its bare form it
-**reads, never runs, an aid**: a stale or missing input is named in the
-header. `--baseline` is the exception: it re-runs the eight aids, then
-rebuilds and diffs against a previous agenda. Every item is either
-`unattended` (safe for an automated pass) or surfaced for a person, and
-some surfaced items can be accepted with `--accept <id>`.
-[AGENDA.md](AGENDA.md) walks one report and owns the class table.
+**`review agenda`: one ranked, deduplicated worklist across the eight it
+reads.** It reads eight of the other eleven aids (not `union`, which
+reads a book, nor `digest`, whose classes mean nothing outside a digest,
+nor `retention`, which only a person reads), plus the prose check, the
+dossier's drift report and its recorded-but-uncited citekeys, and merges
+them into one ordered list a person or the `agenda-reviser` skill can
+work down. An aid that never ran is named as absent, not treated as
+clean. In its bare form it **reads, never runs, an aid**: a stale or
+missing input is named in the header. `--baseline` is the exception: it
+re-runs the eight aids, then rebuilds and diffs against a previous
+agenda. Every item is either `unattended` (safe for an automated pass)
+or surfaced for a person, and some surfaced items can be accepted with
+`--accept <id>`. [AGENDA.md](AGENDA.md) walks one report and owns the
+class table.
 
 **`review support`: does the source entail this claim?** `provenance`
 scores lexical overlap, enough to catch a citekey pointing at the wrong
@@ -302,7 +303,7 @@ from the same run.
 
 ## ⏱ What the layer costs
 
-The layer costs zero tokens, always. Ten of the eleven aids are
+The layer costs zero tokens, always. Eleven of the twelve aids are
 deterministic Python with no model call. `support`'s NLI model scores
 rather than generates, so it has no token cost either, but it is the
 only aid besides `verbatim`'s tier 3 with a real wall-clock and memory

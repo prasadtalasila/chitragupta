@@ -32,7 +32,7 @@ them and what they may do*.
 | **1. Corpus** | `python -m chitragupta.corpus sync` and its ledger. Deterministic, unattended-safe | On demand or on a schedule |
 | **2. Drafting** | The genre skills in `.claude/skills/` and the gate/references/render chain. Generative, reviewed by you | When you ask for a draft |
 | **3. Enrichment** | `python -m chitragupta.enrich`: Docling, embeddings, topic modelling. Optional; nothing above depends on it | Only if you choose to |
-| **4. Review** | The eleven review aids in `chitragupta/core/review/` ([REVIEW.md](REVIEW.md)). Advisory over a finished draft; never a gate | When you ask, and at the end of a drafting skill's run |
+| **4. Review** | The twelve review aids in `chitragupta/core/review/` ([REVIEW.md](REVIEW.md)). Advisory over a finished draft; never a gate | When you ask, and at the end of a drafting skill's run |
 
 The numbers are introduction order, not a dependency rank.
 
@@ -413,7 +413,7 @@ either imports or raises `ModuleNotFoundError`.
 
 | # | Needs | Commands |
 | --- | --- | --- |
-| 1 | bare `python`, stdlib only | `chitragupta.draft` (all sixteen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover`, `chitragupta.review` (all eleven aids; `support` and `verbatim`'s tier 3 also need the `enrich` group to score, and say so when it is missing) |
+| 1 | bare `python`, stdlib only | `chitragupta.draft` (all sixteen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover`, `chitragupta.review` (all twelve aids; `support` and `verbatim`'s tier 3 also need the `enrich` group to score, and say so when it is missing) |
 | 2 | a venv with `bibtexparser` | `python -m chitragupta.corpus sync` |
 | 3 | a venv with the `enrich` group | `python -m chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
@@ -485,7 +485,7 @@ And the same decisions against the layer that makes them:
 | 1. Corpus (`chitragupta.corpus sync`) | accelerator | parser backend, interpreter 2 | **holds it** |
 | 2. Drafting (genre skills) | evidence passages | interpreter 1, render format | none |
 | 3. Enrichment (`python -m chitragupta.enrich`) | enrichment text source, accelerator | interpreter 3, render format | **same lock as sync** |
-| 4. Review (the eleven aids) | evidence passages, detection tiers | interpreter 1, render format | none |
+| 4. Review (the twelve aids) | evidence passages, detection tiers | interpreter 1, render format | none |
 
 The two lock-holders never run at once: the second to start exits `2`
 rather than interleaving writes to `content/`.

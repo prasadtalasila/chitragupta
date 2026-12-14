@@ -883,7 +883,7 @@ installed package, then:
    Codex hook in Codex first, then run `chitragupta webapp --agent
    <harness>`, bind a draft, and ask the agent for one read inside the
    project (`ls content/drafts`), one write to another draft (a card),
-   `python -m chitragupta.draft spec sign <spec> --as <name>` (the
+   `python -m chitragupta.draft spec sign <book> --by <name>` (the
    sign-off card) and `python -m chitragupta.corpus sync` (refused).
    Repeat in a copy scaffolded without the profile (delete the policy
    hook, plugin and static rules), and record whether each outcome

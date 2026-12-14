@@ -245,7 +245,7 @@ chitragupta/              the package: the public entry points at the top level,
   corpus.py, sync.py        shims for `python -m chitragupta.corpus`, whose code is cli/corpus/, and for
                           the removed `chitragupta.sync`, which refuses with exit 64
   draft.py                  shim for `python -m chitragupta.draft gate|dossier|retrieve|references|
-                          render|...`, twelve verbs (see --help), whose code is cli/draft/
+                          render|...`, sixteen verbs (see --help), whose code is cli/draft/
   review.py, enrich.py, figure.py  shims for `python -m chitragupta.review|enrich|figure`, whose code
                           is cli/review/, cli/enrich.py and cli/figure/
   init.py, doctor.py, install.py  shims for the package-level commands, whose code is
@@ -272,13 +272,13 @@ chitragupta/              the package: the public entry points at the top level,
       discover.py               the read-only `discover` verb's parser and text, over core/corpus/discover/
     draft/                    the drafting layer's single entry point; one module per verb with its own
                           parser (gate, dossier, retrieve, references, evidence, render, style, spec,
-                          unit, registry, tldr, figures, diff), plus the book track's private
-                          _book_run.py, _spec_lines.py and _registry_lines.py and dossier's
+                          unit, registry, tldr, style-notes, figures, paper, diff, tokens), plus the
+                          book track's private _book_run.py, _spec_lines.py and _registry_lines.py and dossier's
                           _dossier_*.py renderers. gate.py and its core import
                           only the standard library, so the gate runs under a bare python3
-    review/                   the review layer's single entry point: one parser, eleven subcommands, each
-                          wired to its aid's own build_parser()/run(): every aid has its module
-                          here, over its core builder, with _emit.py printing it (verbatim's
+    review/                   the review layer's single entry point: one parser, thirteen subcommands
+                          (twelve aids and `activity`), each wired to its own build_parser()/run(): every
+                          aid has its module here, over its core builder, with _emit.py printing it (verbatim's
                           four modes print through _verbatim_render.py) and _registry.py, the
                           one name->module map, keyed by review.AIDS.
                           No __main__ block of their own -- see docs/ARCHITECTURE.md on why a
@@ -353,10 +353,10 @@ chitragupta/              the package: the public entry points at the top level,
                           needed, which is why it sits in the drafting layer and not in core/corpus/enrich/.
                           `--format md` on a Markdown draft skips pandoc entirely and emits
                           references.numbered_markdown's plain numbered copy instead
-    review/                   the review layer -- one command, `python -m chitragupta.review <aid>`, eleven aids
+    review/                   the review layer -- one command, `python -m chitragupta.review <aid>`, twelve aids
       __init__.py               the layer's shared output contract -- report path (content/review/,
                           mirroring the draft), the "not a gate" banner, the header, and the
-                          write-md-then-render routine all eleven aids use. No timestamp, so a
+                          write-md-then-render routine all twelve aids use. No timestamp, so a
                           report diffs across revisions
       citation_coverage.py      `coverage` -- retrieval-candidates-vs-actually-cited report, not a gate
       citation_provenance.py    `provenance` -- what in each cited source supports the claim citing it,
@@ -402,7 +402,9 @@ logs/                     gitignored -- pipeline.log, rotated at 5MB x 5 backups
                           deep-research, review-digest), three that revise one that already exists
                           (draft-reviser, corpus-reviser, agenda-reviser), one that
                           assembles accepted units into a book (book-assembler), and one
-                          that draws a figure for the others (figure-drawer). Each has a
+                          that draws a figure for the others (figure-drawer), one that makes a
+                          picture from a prompt (ai-images), and one that answers read-only
+                          questions from the dossiers (dossier-explorer). Each has a
                           SKILL.md and, where it needs one, a references/ folder read on
                           demand. Plus demo-recorder, which records the feature demo, and
                           skill-bench, which measures a skill change on three harnesses:

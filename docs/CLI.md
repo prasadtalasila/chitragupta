@@ -86,7 +86,7 @@ why).
 
 | Tier | Interpreter | Commands |
 | --- | --- | --- |
-| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all sixteen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover` (its semantic rung upgrades itself when tier 3 is installed), `chitragupta.review` (all eleven aids; `support` needs the `enrich` extra and exits 0 with a notice without it) |
+| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all sixteen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover` (its semantic rung upgrades itself when tier 3 is installed), `chitragupta.review` (all twelve aids; `support` needs the `enrich` extra and exits 0 with a notice without it) |
 | 2 | **`.venv-full/bin/python`**: venv, for `bibtexparser` | `chitragupta.corpus sync` |
 | 3 | **`.venv-full/bin/python`**: venv with the `enrich` group | `python -m chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
@@ -2452,7 +2452,7 @@ misses, severity buckets, cost, the `--json` fields, repair, and
 | `recheck` | `<draft> --baseline PATH [--json]` | Re-scans the draft and compares it against a payload `scan --write` filed earlier, reporting each finding as resolved, persisting or new plus the change in the objective count. `--baseline` is required and its `--min-run`/`--gap` are reused, so the two scans are comparable. Prints only; there is no `--write` |
 | `locate` | `<citekey> "<phrase>" [more...] [--json]` | Which PDF page each phrase (or its distinctive words) appears on |
 
-**Exit codes**, shared with the other ten review aids. `0` on every
+**Exit codes**, shared with the other eleven review aids. `0` on every
 successful invocation, findings or not: these are advisory, never a
 gate. That includes `recheck`: a draft that got worse still exits 0.
 `1` is a draft this layer will not read, because it is missing or

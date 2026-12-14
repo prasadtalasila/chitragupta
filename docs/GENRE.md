@@ -9,14 +9,15 @@ the drafting contract these skills work under.
 **Not covered here:** how a skill is written or changed. That is
 `DEVELOPER-AGENTS.md` (git checkout only).
 
-Twelve user-facing skills live in `.claude/` (a git checkout also
+Thirteen user-facing skills live in `.claude/` (a git checkout also
 holds `demo-recorder` and `skill-bench`, developer tools no project
 receives): six write a new draft, three change an existing one, one
-assembles a book from units the others wrote, one draws the figures
-the others hand it, and one, `ai-images`, makes a picture from a prompt
-and drafts nothing. Of the three revisers, one is cheap and scoped, one
-goes back to the whole corpus when you ask it to, and one works the
-review agenda's unattended findings.
+assembles a book from units the others wrote, one draws the figures the
+others hand it, one, `ai-images`, makes a picture from a prompt and
+drafts nothing, and one, `dossier-explorer`, answers questions from the
+dossiers and writes nothing. Of the three revisers, one is cheap and
+scoped, one goes back to the whole corpus when you ask it to, and one
+works the review agenda's unattended findings.
 
 You do not invoke any of them by name. Each has a `description` in its
 frontmatter that names its triggers, and asking for the thing in ordinary

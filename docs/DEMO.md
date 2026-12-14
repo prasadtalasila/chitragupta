@@ -17,7 +17,8 @@ citekey in it is real:
    called.
 2. **The terminal.** Thirty-six numbered commands at 80 columns, from
    `pip install` (a dry run) and `corpus sync` through topic discovery,
-   the citation gate, the dossier, the book track and every review aid.
+   the citation gate, the dossier, the book track and nine of the twelve
+   review aids.
 
 <!-- markdownlint-disable-next-line MD033 -->
 <img src="images/demo.gif" alt="Animated recording: the webapp opens

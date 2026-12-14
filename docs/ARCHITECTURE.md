@@ -140,7 +140,7 @@ if it is a command's front end.
 | `cli/main.py` | the `chitragupta`/`cg` command tree: parses the command name and forwards the rest |
 | `cli/command_help.py`, `cli/help_format.py` | the help index and the `ClickParser` every `--help` uses |
 | `cli/corpus/` | the corpus layer's dispatcher (`__init__.py`) and its `sync`, `ledger`, `topics` and `discover` verbs |
-| `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), each of its sixteen verbs (`gate`, `dossier`, `retrieve`, `references`, `evidence`, `render`, `style`, `spec`, `unit`, `registry`, `tldr`, `style-notes`, `figures`, `paper`, `tokens` and `diff`), the three private modules that run and print `spec`, `unit` and `registry`, and the twenty `_dossier_*.py` modules that parse and print every `dossier` subcommand |
+| `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), each of its sixteen verbs (`gate`, `dossier`, `retrieve`, `references`, `evidence`, `render`, `style`, `spec`, `unit`, `registry`, `tldr`, `style-notes`, `figures`, `paper`, `tokens` and `diff`), the three private modules that run and print `spec`, `unit` and `registry`, and the twenty-one `_dossier_*.py` modules that parse and print every `dossier` subcommand |
 | `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser off one parser; `_registry.py`, which names each aid's module and, in `VERBS`, the verbs beside the aids that file no report (`activity`); every aid's parser and text, and `_emit.py`, which prints them |
 | `cli/enrich.py` | the enrichment layer's parser, and the printer of the run `core/corpus/enrich/run.py` holds |
 | `cli/figure/` | the `figure` command's dispatcher (`__init__.py`) and its `sync`, `new`, `look` and `check` verbs, each with its parser and text; their builders are `core/figure/_commands.py` and `_look_command.py` |
@@ -201,11 +201,12 @@ answers "what does the corpus hold?" while a sync runs.
 
 ## ✍ Layer 2: the drafting layer
 
-Twelve user-facing skills in `.claude/skills/`: six write a new draft,
+Thirteen user-facing skills in `.claude/skills/`: six write a new draft,
 three revise an existing one, `book-assembler` composes a book from
 accepted units, `figure-drawer` draws the figures the others ask for,
-and `ai-images` makes a picture from a prompt, drafts nothing and runs
-none of the chain below. [GENRE.md](GENRE.md) says what each produces.
+`ai-images` makes a picture from a prompt, and `dossier-explorer`
+answers read-only questions from the dossiers; those two draft nothing
+and run none of the chain below. [GENRE.md](GENRE.md) says what each produces.
 The layer's code lives in `chitragupta/core/draft/`, its front ends in
 `chitragupta/cli/draft/`, and `chitragupta/draft.py` is its one entry
 point. It reads `core.corpus.discover`'s data helpers for topic

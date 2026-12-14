@@ -245,7 +245,7 @@ flowchart TB
 
   DO --- N["<b>seven dossier files</b><br/>scope · evidence · rejected<br/>sections · steering · revisions · retrieval"]
   RE --- M["<b>plus the evidence sidecar</b><br/>survey.evidence.{md,tex,pdf}<br/><small>never committed</small>"]
-  RV --- P["<b>nine review reports</b><br/>provenance · verbatim · coverage<br/>synthesis · figure · uncited · quotation · agenda · support<br/><small>each + .tex/.pdf, some + .json; union and digest report on a book and a digest</small>"]
+  RV --- P["<b>ten review reports</b><br/>provenance · verbatim · coverage<br/>synthesis · figure · uncited · quotation · agenda · support · retention<br/><small>each + .tex/.pdf, some + .json; union and digest report on a book and a digest</small>"]
 
   class DO flow
   class RE flow
