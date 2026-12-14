@@ -65,8 +65,8 @@ def _tint(attributed: Attributed, live: State) -> list:
             continue
         line = bisect_right(starts, word.start)
         start, end = word.start - starts[line - 1], word.end - starts[line - 1]
-        last = ranges[-1] if ranges else None
-        if last and (last["line"], last["run"]) == (line, label.run):
+        if ranges and (ranges[-1]["line"], ranges[-1]["run"]) == (line, label.run):
+            last = ranges[-1]
             last["end"], last["text"] = end, live.text[starts[line - 1] + last["start"] : word.end]
         else:
             ranges.append(
