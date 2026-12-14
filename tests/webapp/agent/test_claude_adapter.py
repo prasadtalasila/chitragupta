@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -525,3 +526,7 @@ def test_the_hook_command_runs_the_hook_isolated(monkeypatch, platform):
 
 def test_kill_before_start_does_nothing(tmp_path):
     _adapter(tmp_path).kill()
+
+
+def test_claude_environment_is_the_servers(tmp_path):
+    assert _adapter(tmp_path).environment is os.environ

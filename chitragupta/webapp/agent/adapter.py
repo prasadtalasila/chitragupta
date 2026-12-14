@@ -67,6 +67,10 @@ class Adapter(Protocol):
     def resume(self) -> str | None:
         """The terminal command that resumes the conversation, once it has an id."""
 
+    @property
+    def environment(self) -> Mapping[str, str]:
+        """The environment the harness runs in, where its session log is found."""
+
     async def start(self, resume: str | None = None) -> None:
         """Starts the process, resuming conversation `resume` when given."""
 

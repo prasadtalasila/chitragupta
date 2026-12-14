@@ -8,7 +8,7 @@ import asyncio
 import contextlib
 import functools
 import os
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from pathlib import Path
 from typing import Literal
 from urllib.parse import quote
@@ -75,6 +75,12 @@ class OpenCodeAdapter:
         if self._home is None:
             return None
         return _resume.opencode(opencode_home.data_home(self._home), self._reader.session_id)
+
+    @property
+    def environment(self) -> Mapping[str, str]:
+        if self._home is None:
+            return os.environ
+        return opencode_home.environment(self._home, os.environ)
 
     async def start(self, resume: str | None = None) -> None:
         """Starts the server in the background: `note` is set until it is

@@ -11,7 +11,7 @@ import json
 import os
 import sys
 from asyncio.subprocess import PIPE, Process
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from pathlib import Path
 
 from chitragupta.core.policy.scope import VARIABLE
@@ -94,6 +94,10 @@ class ClaudeAdapter:
     @property
     def resume(self) -> str | None:
         return _resume.claude(self._reader.session_id)
+
+    @property
+    def environment(self) -> Mapping[str, str]:
+        return os.environ
 
     def command(self, resume: str | None = None) -> list[str]:
         found = [*self._program, *FLAGS, "--settings", str(self._settings)]

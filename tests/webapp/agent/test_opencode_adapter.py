@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -124,6 +125,7 @@ def test_two_prompts_share_one_server_and_one_session(tmp_path, root, state):
         adapter = _adapter(tmp_path, root)
         stream = adapter.messages()
         assert adapter.resume is None
+        assert adapter.environment is os.environ
         opening = await _started(adapter, stream)
         assert adapter.note is None
         await adapter.send(_steps({"text": "one two three", "chunks": 3}))
@@ -143,6 +145,7 @@ def test_two_prompts_share_one_server_and_one_session(tmp_path, root, state):
     assert first[-1]["session_id"] == adapter.session_id
     home = opencode_home.home_path()
     assert adapter.resume == _resume.opencode(home / "data", adapter.session_id)
+    assert adapter.environment["XDG_DATA_HOME"] == str(home / "data")
     _assert_started_in_the_home(state, tmp_path, root, home)
     _assert_the_ruleset(state)
 
