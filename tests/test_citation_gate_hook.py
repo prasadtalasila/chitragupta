@@ -77,6 +77,7 @@ def plant_package(root: Path, sentinel: Path, *, checkout: bool = False) -> None
         body += f"__path__.append({str(REPO_ROOT / 'chitragupta')!r})\n"
         body += (REPO_ROOT / "chitragupta" / "__init__.py").read_text(encoding="utf-8")
         shutil.copyfile(REPO_ROOT / "config.toml.example", root / "config.toml")
+        shutil.copyfile(REPO_ROOT / "pyproject.toml", root / "pyproject.toml")
     (pkg / "__init__.py").write_text(body, encoding="utf-8")
 
 
