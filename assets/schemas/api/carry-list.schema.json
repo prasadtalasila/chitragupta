@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/carry-list",
+  "title": "CarryList",
+  "type": "object",
+  "properties": {
+    "draft": {
+      "type": "string"
+    },
+    "carries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CarryListed"
+      }
+    }
+  },
+  "required": [
+    "draft",
+    "carries"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CarryListed": {
+      "title": "CarryListed",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "copy",
+            "move"
+          ],
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "selection": {
+          "$ref": "#/$defs/CarrySelection"
+        },
+        "citekeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "glossary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "figures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "snapshots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "undoable": {
+          "type": "boolean"
+        },
+        "changed": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "kind",
+        "source",
+        "target",
+        "selection",
+        "citekeys",
+        "glossary",
+        "figures",
+        "snapshots",
+        "undoable",
+        "changed",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "CarrySelection": {
+      "title": "CarrySelection",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "section",
+            "blocks"
+          ],
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "end": {
+          "type": "integer"
+        },
+        "snapped": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "start",
+        "end",
+        "snapped"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

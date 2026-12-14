@@ -587,7 +587,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-107 of the 120 commands and modes have a route in the webapp; 13 do not,
+110 of the 120 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -715,9 +715,9 @@ Book screen).
 | `draft style restore` | authored content, after a confirmation | `POST /api/draft/style/restore` |
 | `review retention` | nothing | `GET /api/review/retention` |
 | `review retention --write` | a regenerable output | `POST /api/review/retention/write` |
-| `draft carry` | nothing | not yet: the carry routes come with its dialog (#1470) |
-| `draft carry --apply` | authored content, after a confirmation | not yet: the carry routes come with its dialog (#1470) |
-| `draft carry --apply --move` | authored content, after a confirmation | not yet: the carry routes come with its dialog (#1470) |
+| `draft carry` | nothing | `POST /api/draft/carry/plan` |
+| `draft carry --apply` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
+| `draft carry --apply --move` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
 
 ## ⌨ Every command and flag
 

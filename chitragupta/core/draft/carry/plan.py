@@ -103,19 +103,27 @@ def _in_book(draft: Path) -> bool:
     return False
 
 
-def _checked(draft: Path) -> str:
-    if not draft.is_file():
-        raise NotFound(f"No such draft: {draft}")
+def why_not(draft: Path) -> str | None:
+    """Why `draft` can be neither end of a carry, or None."""
     if draft.suffix.lower() != ".md":
-        raise CarryRefused(f"{draft.name} is not a Markdown draft; a carry moves Markdown only.")
+        return f"{draft.name} is not a Markdown draft; a carry moves Markdown only."
     folder = dossier_dir(draft)
     if _in_book(draft):
-        raise CarryRefused(f"{draft.name} is a unit of a book, which a carry does not change.")
+        return f"{draft.name} is a unit of a book, which a carry does not change."
     if not folder.is_dir():
-        raise CarryRefused(
+        return (
             f"{draft.name} has no dossier, which a carry writes and snapshots: run "
             f"`python -m chitragupta.draft dossier init {draft_relpath(draft)}` first."
         )
+    return None
+
+
+def _checked(draft: Path) -> str:
+    if not draft.is_file():
+        raise NotFound(f"No such draft: {draft}")
+    why = why_not(draft)
+    if why is not None:
+        raise CarryRefused(why)
     return draft.read_bytes().decode("utf-8")
 
 

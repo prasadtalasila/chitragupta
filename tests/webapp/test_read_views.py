@@ -34,6 +34,8 @@ NO_VIEW = {
     "/api/draft/rendered": "a draft's rendered files and their age, which no CLI leaf prints",
     "/api/draft/rendered/markdown": "a rendered Markdown file for the viewer, not a CLI leaf",
     "/api/corpus/discover/graph": "the whole topic graph, which no CLI leaf prints",
+    "/api/draft/carry/targets": "the drafts a carry could go into, which the Carry dialog reads",
+    "/api/draft/carry/list": "the carry records in a draft's dossier, which no CLI leaf prints",
 }
 ROUTES = {
     route.path: route

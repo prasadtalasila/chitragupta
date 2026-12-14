@@ -1,0 +1,279 @@
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from chitragupta.core import config
+from chitragupta.webapp._app import build_app
+from chitragupta.webapp._routes import draft_text
+from chitragupta.webapp._routes.carry import UNDO
+from tests.core.draft.carry.conftest import elsewhere, extend, sample  # noqa: F401
+from tests._ledger_items import add_item
+from tests.document_schemas import mismatch
+from tests.webapp._papers import INTEROP, TITLES
+from tests.webapp.authored import HEADERS, SURVEY, TRUST, UNIT_DRAFT
+from tests.webapp.conftest import PORT, TOKEN
+
+TARGETS = "/api/draft/carry/targets"
+PLAN = "/api/draft/carry/plan"
+APPLY = "/api/draft/carry/apply"
+UNDO_ROUTE = "/api/draft/carry/undo"
+LIST = "/api/draft/carry/list"
+CHAPTER = "content/drafts/dt-overview/staleness-chapter.md"
+NOTES = "content/drafts/other-topic/notes.md"
+TWO = "2. Keeping the twin true"
+FOUR = "4. Integrating with everything else"
+
+
+@pytest.fixture(autouse=True)
+def _interop_parsed(project):
+    add_item(INTEROP, parsed_text="page one\fpage two", title=TITLES[INTEROP])
+
+
+class _Session:
+    def __init__(self, running):
+        self.running = running
+
+
+def _tree():
+    return {
+        path: path.read_bytes()
+        for path in sorted(config.CONTENT_DIR.rglob("*"))
+        if path.is_file()
+        and path.suffix != ".sqlite"
+        and "versions" not in path.parts
+        and path.name != "revisions.md"
+    }
+
+
+def _bind(client, monkeypatch, running, drafts):
+    sessions = client.app.app.state.sessions
+    monkeypatch.setattr(
+        sessions, "bound_to", lambda draft: [_Session(running)] if draft in drafts else []
+    )
+
+
+def _body(target=CHAPTER, section=FOUR, **changed):
+    return {"source": SURVEY, "target": target, "section": section, **changed}
+
+
+def _planned(client, **changed):
+    answer = client.post(PLAN, json=_body(**changed), headers=HEADERS)
+    assert answer.status_code == 200, answer.text
+    return answer.json()
+
+
+def _apply(client, **changed):
+    expect = _planned(client, **changed)["expect"]
+    return client.post(APPLY, json={**_body(**changed), "expect": expect}, headers=HEADERS)
+
+
+def _undo(client, carry, draft=CHAPTER):
+    return client.post(UNDO_ROUTE, json={"draft": draft, "carry": carry}, headers=HEADERS)
+
+
+def _listed(client, draft=CHAPTER):
+    answer = client.get(LIST, params={"draft": draft}, headers=HEADERS)
+    assert answer.status_code == 200, answer.text
+    assert mismatch(answer.json(), "api/carry-list") is None
+    return answer.json()["carries"]
+
+
+def test_the_targets_are_the_other_markdown_drafts_with_a_dossier_and_the_rest_say_why(
+    sample, client
+):
+    outline = sample.dossier(sample.chapter) / "outline.md"
+    outline.write_text("## 3.1 Motivation\n\nbrief: why\n\n## Coming next\n\nbrief: later\n")
+    answer = client.get(TARGETS, params={"draft": SURVEY}, headers=HEADERS)
+    assert answer.status_code == 200, answer.text
+    found = answer.json()
+    assert mismatch(found, "api/carry-targets") is None
+    assert (found["source"], found["eligible"], found["reason"]) == (SURVEY, True, None)
+    chapter = next(t for t in found["targets"] if t["draft"] == CHAPTER)
+    assert chapter["genre"] == "textbook-chapter"
+    assert chapter["headings"][1:3] == ["Learning objectives", "3.1 Motivation"]
+    assert chapter["unwritten"] == ["Coming next"]
+    assert SURVEY not in {t["draft"] for t in found["targets"]}
+    reasons = {entry["draft"]: entry["reason"] for entry in found["ineligible"]}
+    assert "not a Markdown draft" in reasons[TRUST]
+    assert "unit of a book" in reasons[UNIT_DRAFT]
+
+
+def test_a_target_an_agent_is_writing_is_listed_as_ineligible_and_a_tex_source_says_why(
+    sample, client, monkeypatch
+):
+    _bind(client, monkeypatch, True, {CHAPTER})
+    found = client.get(TARGETS, params={"draft": SURVEY}, headers=HEADERS).json()
+    assert CHAPTER not in {t["draft"] for t in found["targets"]}
+    assert {"draft": CHAPTER, "reason": draft_text.WRITING} in found["ineligible"]
+    tex = client.get(TARGETS, params={"draft": TRUST}, headers=HEADERS).json()
+    assert tex["eligible"] is False and "not a Markdown draft" in tex["reason"]
+
+
+def test_the_targets_of_a_missing_draft_are_not_found_and_a_stray_parameter_is_refused(
+    client, sample
+):
+    missing = client.get(TARGETS, params={"draft": "content/drafts/none.md"}, headers=HEADERS)
+    assert missing.status_code == 404
+    stray = client.get(TARGETS, params={"draft": SURVEY, "x": "1"}, headers=HEADERS)
+    assert stray.status_code == 422
+    assert client.get(LIST, params={"draft": SURVEY, "x": "1"}, headers=HEADERS).status_code == 422
+
+
+def test_the_plan_is_the_dry_run_with_per_block_answers_and_writes_nothing(sample, client):
+    extend(sample)
+    before = _tree()
+    found = _planned(client, section=TWO, refs={"table strategies": "leave"})
+    assert found["applied"] is False and found["carry"] is None
+    assert found["brought"] == []
+    assert [(c["subject"], c["taken"]) for c in found["choices"]] == [("table strategies", "leave")]
+    assert mismatch(found, "draft carry") is None
+    assert _tree() == before
+
+
+def test_the_plan_names_an_acronym_the_target_never_expands(sample, client):
+    text = sample.survey.read_text(encoding="utf-8")
+    text = text.replace("## 2. Keeping", "A Digital Twin (DT) mirrors one asset.\n\n## 2. Keeping")
+    text = text.replace("Trust is behavioural", "Every DT keeps step.\n\nTrust is behavioural")
+    sample.survey.write_text(text, encoding="utf-8")
+    found = _planned(client, section=TWO)
+    assert any(
+        w.startswith("The carried text uses DT, which the target") for w in found["warnings"]
+    )
+    assert any(w.startswith("The carried text uses DT") for w in found["left_for_you"])
+
+
+def test_apply_carries_and_answers_with_the_command_and_no_agent_bound(sample, client):
+    answer = _apply(client)
+    assert answer.status_code == 200, answer.text
+    found = answer.json()
+    assert mismatch(found, "api/carried") is None
+    assert found["applied"] is True and found["agent_bound"] is False
+    assert found["command"].startswith("python -m chitragupta.draft carry ")
+    assert "--apply" in found["command"]
+    assert (config.PROJECT_ROOT / found["record"]).is_file()
+
+
+@pytest.mark.parametrize(
+    "moved",
+    [
+        CHAPTER,
+        "content/dossiers/dt-overview/staleness-chapter/rejected.md",
+        "content/dossiers/dt-overview/survey/evidence.md",
+    ],
+)
+def test_a_file_the_plan_read_changing_before_apply_is_409_and_nothing_is_written(
+    sample, client, moved
+):
+    expect = _planned(client)["expect"]
+    path = config.PROJECT_ROOT / moved
+    path.write_bytes(path.read_bytes() + b"\n")
+    before = _tree()
+    answer = client.post(APPLY, json={**_body(), "expect": expect}, headers=HEADERS)
+    assert answer.status_code == 409
+    assert answer.json()["refusal"]["message"].startswith(f"{moved} changed since the carry")
+    assert _tree() == before
+    assert not (sample.dossier(sample.chapter) / "carries").exists()
+
+
+@pytest.mark.parametrize(
+    "move, bound",
+    [(False, CHAPTER), (True, CHAPTER), (True, SURVEY)],
+)
+def test_an_agent_writing_a_draft_the_carry_writes_refuses_it(
+    sample, client, monkeypatch, move, bound
+):
+    expect = _planned(client, move=move)["expect"]
+    _bind(client, monkeypatch, True, {bound})
+    body = {**_body(move=move), "expect": expect}
+    answer = client.post(APPLY, json=body, headers=HEADERS)
+    assert answer.status_code == 409
+    assert answer.json()["refusal"]["message"] == draft_text.WRITING
+
+
+def test_a_copy_ignores_an_agent_writing_the_source(sample, client, monkeypatch):
+    _bind(client, monkeypatch, True, {SURVEY})
+    assert _apply(client).status_code == 200
+
+
+def test_an_agent_bound_between_turns_lets_the_carry_through_and_says_so(
+    sample, client, monkeypatch
+):
+    _bind(client, monkeypatch, False, {CHAPTER})
+    answer = _apply(client)
+    assert answer.status_code == 200
+    assert answer.json()["agent_bound"] is True
+
+
+def test_a_move_then_undo_restores_both_drafts_and_dossiers_and_removes_what_it_made(
+    sample, elsewhere, client
+):
+    extend(sample)
+    before = _tree()
+    found = _apply(client, target=NOTES, section=TWO, move=True).json()
+    created = [entry["path"] for entry in _record(found)["created"]]
+    assert any(path.endswith("figures/sync-loop.tex") for path in created)
+    [listed] = _listed(client, NOTES)
+    assert (listed["id"], listed["undoable"], listed["kind"]) == (found["carry"], True, "move")
+    answer = _undo(client, found["carry"], NOTES)
+    assert answer.status_code == 200, answer.text
+    undone = answer.json()
+    assert mismatch(undone, "api/carry-undone") is None
+    assert (undone["command"], undone["agent_bound"]) == (UNDO, False)
+    assert undone["deleted"] == [*created, found["record"]]
+    assert _tree() == before
+    assert _listed(client, NOTES) == []
+
+
+def _record(found):
+    return json.loads((config.PROJECT_ROOT / found["record"]).read_text(encoding="utf-8"))
+
+
+def test_undo_after_an_edit_to_a_file_the_carry_wrote_is_409_naming_it(sample, client):
+    found = _apply(client).json()
+    sample.chapter.write_text(sample.chapter.read_text(encoding="utf-8") + "\nLater.\n")
+    after = _tree()
+    answer = _undo(client, found["carry"])
+    assert answer.status_code == 409
+    assert answer.json()["refusal"]["message"].startswith(f"{CHAPTER} changed after the carry")
+    assert _tree() == after
+    [listed] = _listed(client)
+    assert (listed["undoable"], listed["changed"]) == (False, CHAPTER)
+
+
+def test_undo_after_an_edit_to_steering_md_keeps_it(sample, client):
+    found = _apply(client).json()
+    steering = sample.dossier(sample.chapter) / "steering.md"
+    steering.write_text("Plain words.\n", encoding="utf-8")
+    assert _undo(client, found["carry"]).status_code == 200
+    assert steering.read_text(encoding="utf-8") == "Plain words.\n"
+
+
+def test_undo_works_from_a_fresh_server(sample, client, app_dir, sessions):
+    before = _tree()
+    found = _apply(client).json()
+    fresh = build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
+    with TestClient(fresh, base_url=f"http://127.0.0.1:{PORT}") as again:
+        [listed] = _listed(again)
+        assert listed["undoable"] is True
+        assert _undo(again, found["carry"]).status_code == 200
+    assert _tree() == before
+
+
+def test_undo_while_an_agent_writes_a_moved_source_is_409(sample, client, monkeypatch):
+    found = _apply(client, move=True).json()
+    _bind(client, monkeypatch, True, {SURVEY})
+    answer = _undo(client, found["carry"])
+    assert answer.status_code == 409
+    assert answer.json()["refusal"]["message"] == draft_text.WRITING
+
+
+def test_undo_with_an_agent_bound_between_turns_says_so(sample, client, monkeypatch):
+    found = _apply(client).json()
+    _bind(client, monkeypatch, False, {CHAPTER})
+    assert _undo(client, found["carry"]).json()["agent_bound"] is True
+
+
+def test_undo_of_an_unknown_carry_is_404_and_a_bad_id_422(sample, client):
+    assert _undo(client, "20261214-000000-abcd").status_code == 404
+    assert _undo(client, "../x").status_code == 422

@@ -31,6 +31,9 @@ DIFFERENCES: dict[str, frozenset[str]] = {
     "rollback": frozenset({"verb", "command", "version", "notes", "saved_as"}),
     "snapshotted": frozenset({"verb", "command", "version", "notes", "snapshot"}),
     "pick": frozenset({"verb", "command", "version", "notes", "expect", "would_add", "view"}),
+    "carry": frozenset(
+        {"verb", "command", "version", "notes", "carry", "record", "snapshots", "agent_bound"}
+    ),
 }
 
 

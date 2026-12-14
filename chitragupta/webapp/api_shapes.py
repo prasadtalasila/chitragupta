@@ -6,9 +6,11 @@ from typing import Any
 
 from chitragupta.core import results
 from chitragupta.core.corpus.discover._graph import TopicGraph
+from chitragupta.core.draft.carry.targets import CarryTargets
 from chitragupta.core.draft.paper_passages import PaperPayload
 from chitragupta.webapp._jobs_events import CurrentJob
 from chitragupta.webapp._routes._authored import AuthoredResult, ConfirmPayload
+from chitragupta.webapp._routes.carry import Carried, CarryList, CarryUndone
 from chitragupta.webapp._routes.dossier_file import DossierFile, DossierFiles, DossierSaved
 from chitragupta.webapp._routes.draft_text import DraftSaved, DraftText
 from chitragupta.webapp._routes.picks import Picked, PickTargetsAnswer
@@ -31,6 +33,10 @@ SHAPES: dict[str, Any] = {
     "api/confirm": ConfirmPayload,
     "api/pick-targets": PickTargetsAnswer,
     "api/picked": Picked,
+    "api/carry-targets": CarryTargets,
+    "api/carried": Carried,
+    "api/carry-undone": CarryUndone,
+    "api/carry-list": CarryList,
     "api/draft-text": DraftText,
     "api/draft-saved": DraftSaved,
     "api/dossier-file": DossierFile,

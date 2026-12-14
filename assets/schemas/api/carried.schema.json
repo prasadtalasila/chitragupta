@@ -1,0 +1,409 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/carried",
+  "title": "Carried",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source": {
+      "type": "string"
+    },
+    "target": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "copy",
+        "move"
+      ],
+      "type": "string"
+    },
+    "applied": {
+      "type": "boolean"
+    },
+    "selection": {
+      "$ref": "#/$defs/CarrySelection"
+    },
+    "position": {
+      "$ref": "#/$defs/CarryPosition"
+    },
+    "text": {
+      "type": "string"
+    },
+    "citekeys": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CarriedKey"
+      }
+    },
+    "reopened": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Reopened"
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CarriedFile"
+      }
+    },
+    "brought": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "math": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "outline": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "writes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CarryWrite"
+      }
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Choice"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "left_for_you": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "citations": {
+      "type": "integer"
+    },
+    "expect": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "carry": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "record": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "snapshots": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "agent_bound": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "notes",
+    "source",
+    "target",
+    "kind",
+    "applied",
+    "selection",
+    "position",
+    "text",
+    "citekeys",
+    "reopened",
+    "files",
+    "brought",
+    "glossary",
+    "math",
+    "outline",
+    "writes",
+    "choices",
+    "warnings",
+    "left_for_you",
+    "citations",
+    "expect",
+    "carry",
+    "record",
+    "snapshots",
+    "agent_bound"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CarriedFile": {
+      "title": "CarriedFile",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "figure",
+            "image"
+          ],
+          "type": "string"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "action": {
+          "enum": [
+            "shared",
+            "copied",
+            "reused",
+            "renamed",
+            "dropped",
+            "omitted",
+            "missing"
+          ],
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "ref",
+        "action",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "CarriedKey": {
+      "title": "CarriedKey",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "copied",
+            "target's",
+            "none"
+          ],
+          "type": "string"
+        },
+        "reopened": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "citekey",
+        "evidence",
+        "reopened"
+      ],
+      "additionalProperties": false
+    },
+    "CarryPosition": {
+      "title": "CarryPosition",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "after",
+            "before",
+            "end"
+          ],
+          "type": "string"
+        },
+        "heading": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "line": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "heading",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "CarrySelection": {
+      "title": "CarrySelection",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "section",
+            "blocks"
+          ],
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "end": {
+          "type": "integer"
+        },
+        "snapped": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "start",
+        "end",
+        "snapped"
+      ],
+      "additionalProperties": false
+    },
+    "CarryWrite": {
+      "title": "CarryWrite",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "action": {
+          "enum": [
+            "write",
+            "create",
+            "append"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "Choice": {
+      "title": "Choice",
+      "type": "object",
+      "description": "A choice the carry met, the answer it took, and the flag that changes it.",
+      "properties": {
+        "choice": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "taken": {
+          "type": "string"
+        },
+        "default": {
+          "type": "boolean"
+        },
+        "flag": {
+          "type": "string"
+        },
+        "others": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "choice",
+        "subject",
+        "taken",
+        "default",
+        "flag",
+        "others"
+      ],
+      "additionalProperties": false
+    },
+    "Reopened": {
+      "title": "Reopened",
+      "type": "object",
+      "description": "A paper the target had rejected, reopened by the carry.",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "still_rejected": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "citekey",
+        "rows",
+        "reasons",
+        "still_rejected"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
