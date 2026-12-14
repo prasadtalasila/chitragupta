@@ -103,6 +103,13 @@ describe("a step's view", () => {
 
   it("runs a read from its form and prints it to the console", async () => {
     await stepsAt(observer, 1440, {}, "?step=style");
+    expect([...document.querySelectorAll("[data-run]")].map((found) => found.getAttribute("data-run"))).toEqual([
+      "GET /api/draft/style",
+      "POST /api/draft/style/fix",
+      "POST /api/draft/style/dismiss",
+      "POST /api/draft/style/restore",
+    ]);
+    (document.querySelector('[data-run="GET /api/draft/style"]') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(document.querySelector('[data-run-form] [data-field="language"]')).not.toBeNull());
     expect(document.querySelector('[data-field="drafts"]')).toBeNull();
     (document.querySelector("[data-run-form] form button[type=submit]") as HTMLButtonElement).click();

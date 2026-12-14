@@ -38,8 +38,11 @@ LINES = {
     98: f"{PY}.draft dossier skeleton {{d}}",
     109: f"{PY}.draft tokens mark {{d}} --skill draft-reviser",
     112: f"{PY}.draft dossier rollback {{d}} 001-before --force",
+    115: f"{PY}.draft style fix {{d}} 3fa9c21",
+    116: f"{PY}.draft style dismiss {{d}} 3fa9c21.a7b2 --reason quoted",
+    117: f"{PY}.draft style restore {{d}} 3fa9c21.a7b2",
 }
-BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109}
+BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117}
 LOGGED = {34, 36}
 HUMAN = {25, 27, 32, 41, 47, 83, 112}
 SIGN_OFF = {43, 49}
@@ -66,7 +69,7 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 24
+    assert len(OURS) == 27
     assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98} == OURS
 
 

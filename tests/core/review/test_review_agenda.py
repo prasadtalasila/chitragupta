@@ -13,7 +13,7 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft import style_check
 from chitragupta.core import events, review
 from chitragupta.core.corpus.ledger import NoLedger
-from chitragupta.core.draft.dossier import _retrieval
+from chitragupta.core.draft.dossier import _retrieval, _sections
 from chitragupta.core.draft.dossier._drift import Candidate, Drift
 from chitragupta.core.refusals import NotFound, ToolMissing, UsageRefused
 from chitragupta.core.review import _aids, agenda, quotation
@@ -538,6 +538,60 @@ class TestProseItems:
         items = _items_findings.prose_items(source, [])
         assert items[0].line is None
         assert items[0].section is None
+
+
+class TestProseDismissedOccurrences:
+    @staticmethod
+    def _items(occurrences, **extra):
+        finding = {
+            "rule": "r",
+            "match": "AI",
+            "line": 9,
+            "message": "m",
+            "severity": "s",
+            "count": 99,
+            "occurrences": occurrences,
+            **extra,
+        }
+        return _items_findings.prose_items(
+            _sources.StyleSource(available=True, data={"findings": [finding]}), []
+        )
+
+    def test_a_fully_dismissed_group_makes_no_item(self):
+        occurrences = [{"id": "a", "line": 3, "dismissed": True}]
+        assert self._items(occurrences) == []
+
+    def test_a_partly_dismissed_group_lists_only_live_places(self):
+        occurrences = [
+            {"id": "a", "line": 3, "dismissed": True},
+            {"id": "b", "line": 5, "column": 1},
+            {"id": "c", "line": 8},
+        ]
+        item = self._items(occurrences)[0]
+        assert item.detail["occurrences"] == [{"id": "b", "line": 5}, {"id": "c", "line": 8}]
+        assert item.detail["count"] == 2
+        assert item.line == 5
+        assert item.summary.endswith("(2x)")
+
+    def test_the_id_ignores_dismissals(self):
+        live = [{"id": "a", "line": 3}, {"id": "b", "line": 5}]
+        part = [{"id": "a", "line": 3, "dismissed": True}, {"id": "b", "line": 5}]
+        assert self._items(live)[0].id == self._items(part)[0].id
+
+    def test_the_id_keeps_the_section_of_the_first_occurrence(self):
+        sections = [_sections.Section("A", 1, 1, 5), _sections.Section("B", 1, 6, 10)]
+        finding = {"rule": "r", "match": "AI", "line": 3, "message": "m", "severity": "s"}
+
+        def build(occurrences):
+            data = {"findings": [{**finding, "occurrences": occurrences}]}
+            return _items_findings.prose_items(
+                _sources.StyleSource(available=True, data=data), sections
+            )[0]
+
+        whole = build([{"id": "a", "line": 3}, {"id": "b", "line": 8}])
+        part = build([{"id": "a", "line": 3, "dismissed": True}, {"id": "b", "line": 8}])
+        assert part.id == whole.id
+        assert part.line == 8
 
 
 class TestDraftTextInSummaries:

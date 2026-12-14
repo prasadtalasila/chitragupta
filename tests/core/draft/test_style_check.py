@@ -8,6 +8,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft import style_check, style_language, style_report, style_rules
+from chitragupta.core.draft.style_occurrences import group
 from chitragupta.core.refusals import UsageRefused
 from tests.conftest import REPO_ROOT
 
@@ -219,34 +220,33 @@ class TestDialectCountsWithoutVale:
         assert f"--config={tmp_path / 'house.ini'}" in argv
 
 
-class TestCollapse:
+class TestGroup:
     def test_repeats_of_one_token_become_one_finding_with_a_count(self):
-        collapsed = style_check.collapse([finding(match="AI", line=n) for n in (5, 9, 20)])
-        assert len(collapsed) == 1
-        assert collapsed[0]["count"] == 3
-        assert collapsed[0]["line"] == 5  # the first, so a reader starts there
+        grouped = group([finding(match="AI", line=n) for n in (5, 9, 20)], "")
+        assert len(grouped) == 1
+        assert grouped[0]["count"] == 3
+        assert grouped[0]["line"] == 5  # the first, so a reader starts there
 
     def test_different_tokens_stay_separate(self):
-        collapsed = style_check.collapse([finding(match="simply"), finding(match="clearly")])
-        assert {f["match"] for f in collapsed} == {"simply", "clearly"}
+        grouped = group([finding(match="simply"), finding(match="clearly")], "")
+        assert {f["match"] for f in grouped} == {"simply", "clearly"}
 
     def test_the_same_token_under_two_rules_stays_separate(self):
-        collapsed = style_check.collapse(
+        grouped = group(
             [
                 finding(check="chitragupta.DefectMarkers", match="just"),
                 finding(check="chitragupta.Just", match="just"),
-            ]
+            ],
+            "",
         )
-        assert len(collapsed) == 2
+        assert len(grouped) == 2
 
     def test_the_most_repeated_finding_sorts_first(self):
-        collapsed = style_check.collapse(
-            [finding(match="once", line=1)] + [finding(match="often", line=2)] * 4
-        )
-        assert collapsed[0]["match"] == "often"
+        grouped = group([finding(match="once", line=1)] + [finding(match="often", line=2)] * 4, "")
+        assert grouped[0]["match"] == "often"
 
     def test_a_finding_missing_every_optional_key_does_not_crash(self):
-        assert style_check.collapse([{}])[0]["count"] == 1
+        assert group([{}], "")[0]["count"] == 1
 
 
 class TestResolveLanguage:
@@ -330,17 +330,17 @@ class TestReport:
         assert any("no findings" in line for line in lines)
 
     def test_a_repeated_finding_shows_its_count(self, draft):
-        collapsed = style_check.collapse([finding(), finding()])
-        lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md", collapsed))
+        grouped = group([finding(), finding()], "")
+        lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md", grouped))
         assert any("(x2)" in line for line in lines)
 
     def test_a_single_finding_shows_no_count(self, draft):
-        collapsed = style_check.collapse([finding()])
-        lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md", collapsed))
+        grouped = group([finding()], "")
+        lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md", grouped))
         assert not any("(x" in line for line in lines)
 
     def test_a_profile_finding_is_tagged_and_a_profile_warning_listed(self, draft):
-        profiled = dict(style_check.collapse([finding()])[0], source="profile")
+        profiled = dict(group([finding()], "")[0], source="profile")
         payload = self._payload(draft, "en-GB", "scope.md", [profiled])
         payload["profile_warnings"] = ["style.md has no `heading-case` row"]
         lines = style_report.report(draft, payload)
@@ -348,13 +348,13 @@ class TestReport:
         assert any(line.startswith("  profile: style.md has no") for line in lines)
 
     def test_an_untagged_finding_has_no_profile_tag(self, draft):
-        collapsed = style_check.collapse([finding()])
-        lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md", collapsed))
+        grouped = group([finding()], "")
+        lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md", grouped))
         assert not any("[profile]" in line for line in lines)
 
     def test_the_report_says_it_is_not_a_gate(self, draft):
-        collapsed = style_check.collapse([finding()])
-        lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md", collapsed))
+        grouped = group([finding()], "")
+        lines = style_report.report(draft, self._payload(draft, "en-GB", "scope.md", grouped))
         assert any("not a gate" in line for line in lines)
 
 
@@ -478,7 +478,9 @@ class TestTheRuleRegistry:
         mine = {"rule": "demo", "match": "x", "line": 1, "repair": "review"}
         monkeypatch.setattr(style_check, "PYTHON_CHECKS", (lambda path: [mine],))
         monkeypatch.setattr(style_check, "run_vale", lambda d, lang: [])
-        assert style_check.check(draft, propose=False)["findings"] == [mine]
+        [found] = style_check.check(draft, propose=False)["findings"]
+        assert {key: found[key] for key in mine} == mine
+        assert [o["line"] for o in found["occurrences"]] == [1]
 
 
 class TestCheckWiring:
@@ -489,7 +491,7 @@ class TestCheckWiring:
             style_check.style_profile_check, "profile_findings", lambda d: ([mine], ["careful"])
         )
         report = style_check.check(draft, propose=False)
-        assert mine in report["findings"]
+        assert [{key: f[key] for key in mine} for f in report["findings"]] == [mine]
         assert report["profile_warnings"] == ["careful"]
 
     def test_a_failing_profile_run_is_a_profile_warning_and_keeps_house_findings(

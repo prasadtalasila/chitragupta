@@ -75,7 +75,10 @@ export const CATALOGUE: readonly Step[] = [
   ]),
   step("redline", "draft", "Redline", "runs", ["POST /api/draft/diff"]),
   step("tldr", "draft", "TL;DR", "runs", ["GET /api/draft/tldr/show"]),
-  step("style", "review", "Style", "runs", ["GET /api/draft/style"], { ...GUIDED, marks: ["check.prose"] }),
+  step("style", "review", "Style", "runs", ["GET /api/draft/style", "POST /api/draft/style/fix", "POST /api/draft/style/dismiss", "POST /api/draft/style/restore"], {
+    ...GUIDED,
+    marks: ["check.prose"],
+  }),
   step("overlap", "review", "Text overlap", "runs", [OVERLAP], GUIDED),
   step("report", "review", "Report", "agenda", ["GET /api/review/agenda", "POST /api/review/agenda", "POST /api/review/agenda/baseline"], {
     ...GUIDED,

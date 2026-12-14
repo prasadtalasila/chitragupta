@@ -863,6 +863,56 @@
     "confirm": true
   },
   {
+    "path": "/api/draft/style/fix",
+    "leaf": "draft style fix",
+    "label": "Fix",
+    "fields": {
+      "draft": "draft",
+      "id": "id",
+      "with_": "with_"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/style/dismiss",
+    "leaf": "draft style dismiss",
+    "label": "Dismiss",
+    "fields": {
+      "draft": "draft",
+      "id": "id",
+      "reason": "reason"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/style/restore",
+    "leaf": "draft style restore",
+    "label": "Restore",
+    "fields": {
+      "draft": "draft",
+      "id": "id"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
     "path": "/api/draft/dossier/init/style",
     "leaf": "draft dossier init",
     "label": "Create the dossier with a learnt style",

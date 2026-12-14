@@ -1,0 +1,28 @@
+{
+  "leaf": "draft style restore",
+  "help": "Bring a dismissed occurrence back.",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "the draft under content/"
+    },
+    {
+      "dest": "id",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "an occurrence id, as `draft style` prints it"
+    }
+  ]
+}

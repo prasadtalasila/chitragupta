@@ -1,0 +1,39 @@
+{
+  "leaf": "draft style dismiss",
+  "help": "Set one occurrence aside in the dossier, so the listing leaves it out.",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "the draft under content/"
+    },
+    {
+      "dest": "id",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "an occurrence id, as `draft style` prints it"
+    },
+    {
+      "dest": "reason",
+      "flag": "--reason",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "why, kept beside the dismissal"
+    }
+  ]
+}

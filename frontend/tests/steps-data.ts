@@ -192,7 +192,7 @@ export function stepsServer(plan: StepsPlan = {}) {
     if (path === "/api/draft/text") return answer({ draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: { ...GATE, verb: "draft gate" }, agent_bound: false });
     if (path.startsWith("/api/draft/rendered?")) return pick(plan.rendered, renderedAnswer());
     if (path.startsWith("/api/draft/tokens/show") && plan.tokens !== undefined) return pick(plan.tokens, null);
-    if (path.startsWith("/api/draft/style")) return answer({ ...ENVELOPE, verb: "draft style", notice: "n", warnings: [], drafts: [] });
+    if (path.startsWith("/api/draft/style")) return answer({ ...ENVELOPE, verb: "draft style", notice: "n", view: "live", warnings: [], drafts: [] });
     if (path in WRITTEN) {
       const refused = plan.writes?.[path];
       return refused ? answer(refused.body, refused.status) : answer(WRITTEN[path]);

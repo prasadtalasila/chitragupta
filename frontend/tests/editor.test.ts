@@ -25,11 +25,12 @@ const STYLE = {
   ...ENVELOPE,
   verb: "draft style",
   notice: "n",
+  view: "live",
   warnings: [],
-  drafts: [{ draft: DRAFT, language: "en-GB", language_source: "scope.md", proposed_language: null, vale_error: null, profile_warnings: [], findings: [
-    { rule: "Vale.Spelling", match: "teh", line: 1, message: "Did you mean 'the'?", severity: "error", count: 1 },
-    { rule: "house.Passive", match: "was done", line: 3, message: "Passive voice.", severity: "suggestion", count: 1 },
-    { rule: "house.Long", match: "x", line: 2, message: "Long sentence.", severity: "warning", count: 1 },
+  drafts: [{ draft: DRAFT, language: "en-GB", language_source: "scope.md", proposed_language: null, vale_error: null, profile_warnings: [], lapsed: [], findings: [
+    { rule: "Vale.Spelling", match: "teh", line: 1, message: "Did you mean 'the'?", severity: "error", count: 1, dismissed: 0, id: "20c71a8", occurrences: [{ id: "20c71a8.db34", line: 1 }] },
+    { rule: "house.Passive", match: "was done", line: 3, message: "Passive voice.", severity: "suggestion", count: 1, dismissed: 0, id: "b9ca401", occurrences: [{ id: "b9ca401.db34", line: 3 }] },
+    { rule: "house.Long", match: "x", line: 2, message: "Long sentence.", severity: "warning", count: 1, dismissed: 0, id: "33c68b1", occurrences: [{ id: "33c68b1.db34", line: 2 }] },
   ] }],
 };
 
@@ -48,10 +49,10 @@ describe("the editor's findings", () => {
       { line: 2, message: "sample_absent_2020 is not a parsed citekey in the ledger.", severity: "error", source: "gate" },
       { line: 3, message: "sample_unparsed_2021 is not a parsed citekey in the ledger (missing_pdf).", severity: "error", source: "gate" },
     ]);
-    expect(styleFindings(STYLE as never).map((found) => [found.line, found.severity, found.message])).toEqual([
-      [1, "error", "Vale.Spelling: Did you mean 'the'?"],
-      [3, "info", "house.Passive: Passive voice."],
-      [2, "warning", "house.Long: Long sentence."],
+    expect(styleFindings(STYLE as never, "teh\nx\nwas done").map((found) => [found.line, found.severity, found.level, found.message])).toEqual([
+      [1, "error", "error", "Did you mean 'the'?"],
+      [3, "info", "suggestion", "Passive voice."],
+      [2, "warning", "warning", "Long sentence."],
     ]);
   });
 });
@@ -116,15 +117,17 @@ describe("the draft editor", () => {
 
   afterEach(unmountAll);
 
-  it("saves the text with the expect it read, and lists the gate's and style's findings", async () => {
+  it("saves the text with the expect it read, lists the gate's findings, and gives style's findings a card each", async () => {
     const fetcher = server();
     await opened();
+    await vi.waitFor(() => expect(document.querySelectorAll("[data-style-card]")).toHaveLength(3));
     click("[data-editor-save]");
     await vi.waitFor(() => expect(document.body.textContent).toContain("The gate fails: 2 citekeys are not in the ledger."));
     const [, init] = fetcher.mock.calls.find(([path]) => path === "/api/draft/text")! as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({ draft: DRAFT, text: "# Twins\nteh\n", expect: "e".repeat(64) });
-    await vi.waitFor(() => expect(document.querySelectorAll('[aria-label="Findings"] li')).toHaveLength(5));
-    named("Line 1 · draft style: Vale.Spelling: Did you mean 'the'?").click();
+    await vi.waitFor(() => expect(document.querySelectorAll('[aria-label="Findings"] li')).toHaveLength(2));
+    expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/style"))).toHaveLength(2);
+    named("Line 2 · gate: sample_absent_2020 is not a parsed citekey in the ledger.").click();
     expect(document.body.textContent).toContain("Saved on disk");
     const view = EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!;
     view.dispatch({ changes: { from: 0, insert: "x" } });

@@ -93,6 +93,15 @@ def _run_summary(tier: str | None, words, matched, citekey: str | None) -> str:
     )
 
 
+def _live_occurrences(finding: dict) -> "list[dict] | None":
+    """The finding's undismissed occurrences; `None` for a finding filed
+    without occurrences (an older payload), which is read as it stands."""
+    occurrences = finding.get("occurrences")
+    if occurrences is None:
+        return None
+    return [o for o in occurrences if not o.get("dismissed")]
+
+
 def prose_items(source: StyleSource, sections: list[Section]) -> list[Item]:
     """One item per `style_check` finding, as-is: it already keeps to
     WRITING-STANDARDS.md Section 9's decidable rules. A `line` of 0
@@ -108,8 +117,19 @@ def prose_items(source: StyleSource, sections: list[Section]) -> list[Item]:
         return []
     items = []
     for finding in source.data.get("findings", []):
-        line = finding.get("line") or None
-        section = section_anchor(sections, line)
+        live = _live_occurrences(finding)
+        if live == []:
+            continue
+        section = section_anchor(sections, finding.get("line") or None)
+        line = (live[0]["line"] if live else finding.get("line")) or None
+        count = len(live) if live else finding.get("count", 1)
+        detail = {
+            "message": finding.get("message"),
+            "severity": finding.get("severity"),
+            "count": count if live else finding.get("count"),
+        }
+        if live:
+            detail["occurrences"] = [{"id": o["id"], "line": o["line"]} for o in live]
         span = f"{finding.get('rule', '')}\x00{finding.get('match', '')}"
         items.append(
             Item(
@@ -119,13 +139,8 @@ def prose_items(source: StyleSource, sections: list[Section]) -> list[Item]:
                 citekey=None,
                 line=line,
                 unattended=finding.get("repair", "edit") == "edit",
-                summary=f"{finding.get('rule')}: {_shown(finding.get('match') or '')} "
-                f"({finding.get('count', 1)}x)",
-                detail={
-                    "message": finding.get("message"),
-                    "severity": finding.get("severity"),
-                    "count": finding.get("count"),
-                },
+                summary=f"{finding.get('rule')}: {_shown(finding.get('match') or '')} ({count}x)",
+                detail=detail,
                 # Vale's `Match` alone: the id hashes `rule\x00match`, not
                 # draft text (R12); never refused in practice (#839).
                 span=finding.get("match") or None,

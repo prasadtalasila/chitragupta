@@ -28,7 +28,7 @@ RULES = {
 
 
 def _finding(rule: str, match: str, line: int, message: str) -> dict:
-    """One finding in `style_check.collapse()`'s shape, bound to `RULES`."""
+    """One finding in the shape `style_occurrences.group` merges, bound to `RULES`."""
     return style_elements.finding(RULES, rule, match, line, message)
 
 

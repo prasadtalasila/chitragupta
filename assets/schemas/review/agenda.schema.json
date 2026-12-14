@@ -786,6 +786,12 @@
             }
           ]
         },
+        "occurrences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProseOccurrence"
+          }
+        },
         "also_flagged": {
           "type": "array",
           "items": {
@@ -1079,6 +1085,12 @@
             }
           ]
         },
+        "occurrences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProseOccurrence"
+          }
+        },
         "also_flagged": {
           "type": "array",
           "items": {
@@ -1090,6 +1102,23 @@
         "message",
         "severity",
         "count"
+      ],
+      "additionalProperties": false
+    },
+    "ProseOccurrence": {
+      "title": "ProseOccurrence",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "line"
       ],
       "additionalProperties": false
     },

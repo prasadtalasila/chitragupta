@@ -17,7 +17,7 @@ RULE = "chitragupta.AcronymDrift"
 
 def findings(draft: Path) -> list[dict]:
     """One finding per acronym whose glossary expansion disagrees with the
-    vocabulary, in `style_check.collapse()`'s shape so the two merge.
+    vocabulary, in the shape `style_occurrences.group` merges.
 
     `line` is always 0 (the mismatch is between two files, and the message
     says so). `[]` for a draft outside content/, which has no dossier.

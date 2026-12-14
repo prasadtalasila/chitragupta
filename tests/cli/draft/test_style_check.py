@@ -1,4 +1,5 @@
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -6,7 +7,7 @@ import pytest
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.cli.draft import style
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft import style_check
+from chitragupta.core.draft import style_check, style_dismissed
 
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
@@ -89,7 +90,7 @@ class TestMain:
         assert json.loads(capsys.readouterr().out)["warnings"]
 
 
-def style_payload(draft="content/drafts/s.md"):
+def style_payload(draft="content/drafts/s.md", view="live"):
     checked = {
         "draft": draft,
         "language": "en-GB",
@@ -102,12 +103,55 @@ def style_payload(draft="content/drafts/s.md"):
                 "message": "'simply' is a defect marker.",
                 "severity": "warning",
                 "count": 2,
-            }
+                "dismissed": 1,
+                "id": "3fa9c21",
+                "occurrences": [
+                    {"id": "3fa9c21.a7b2", "line": 3},
+                    {"id": "3fa9c21.0c11", "line": 9},
+                    {
+                        "id": "3fa9c21.77e0",
+                        "line": 12,
+                        "dismissed": {"reason": "on purpose", "date": "2026-12-14"},
+                    },
+                ],
+            },
+            {
+                "rule": "chitragupta.Just",
+                "match": "just",
+                "line": 5,
+                "message": "Drop 'just'.",
+                "severity": "warning",
+                "count": 0,
+                "dismissed": 1,
+                "id": "b9ca401",
+                "occurrences": [
+                    {
+                        "id": "b9ca401.db34",
+                        "line": 5,
+                        "dismissed": {"reason": None, "date": "2026-12-13"},
+                    }
+                ],
+            },
         ],
         "proposed_language": None,
         "vale_error": None,
+        "lapsed": [
+            {
+                "id": "0d0d0d0.1111",
+                "rule": "chitragupta.Just",
+                "match": "just",
+                "sentence": "it was just so.",
+                "reason": "quoted",
+                "date": "2026-12-01",
+            }
+        ],
     }
-    return {"notice": "Review aid, not a gate.", "drafts": [checked], "warnings": ["w: x"]}
+    return {
+        "notice": "Review aid, not a gate.",
+        "view": view,
+        "drafts": [checked],
+        "warnings": ["w: x"],
+    }
 
 
 class TestRenderText:
@@ -118,8 +162,23 @@ class TestRenderText:
         assert style.render_text(style_payload()) == (
             f"{Path('content/drafts/s.md')}\n"
             "  dialect: en-GB (from scope.md)\n"
-            "      3  warning    'simply' is a defect marker. (x2)\n"
+            "      3  warning    'simply' is a defect marker. (x2) 3fa9c21 (1 dismissed)\n"
+            "           line 3  3fa9c21.a7b2   line 9  3fa9c21.0c11\n"
             "  1 finding(s). A review aid, not a gate: nothing here blocks the draft.\n"
+            "WARNING: w: x\n"
+        )
+
+    def test_the_dismissed_view_lists_reason_date_and_the_lapsed(self):
+        assert style.render_text(style_payload(view="dismissed")) == (
+            f"{Path('content/drafts/s.md')}\n"
+            "  dialect: en-GB (from scope.md)\n"
+            "      3  warning    'simply' is a defect marker. 3fa9c21\n"
+            "           line 12  3fa9c21.77e0  dismissed 2026-12-14: on purpose\n"
+            "      5  warning    Drop 'just'. b9ca401\n"
+            "           line 5  b9ca401.db34  dismissed 2026-12-13\n"
+            "  0d0d0d0.1111  chitragupta.Just 'just': no longer in the draft"
+            " (dismissed 2026-12-01: quoted)\n"
+            "  3 dismissed. `draft style restore <draft> <id>` brings one back.\n"
             "WARNING: w: x\n"
         )
 
@@ -151,3 +210,112 @@ class TestSetLanguageRoundTrip:
         dossier.init(draft, "survey")
         assert dossier_cli.main(["set-language", str(draft), "nonsense!"]) == 1
         assert "BCP-47" in capsys.readouterr().err
+
+
+ACTION = {"Name": "remove", "Params": None}
+
+
+@pytest.fixture
+def vale_draft(survey_draft, monkeypatch):
+    survey_draft.write_text("It is simply wrong.\n\nAnd simply so.\n", encoding="utf-8")
+    dossier.init(survey_draft, "survey")
+    found = [
+        {**finding(line=1), "Span": [7, 12], "Action": ACTION},
+        {**finding(line=3), "Span": [5, 10], "Action": ACTION},
+    ]
+    monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
+    monkeypatch.setattr(style_check, "_run", fake_run({str(survey_draft): found}))
+    return survey_draft
+
+
+def ids(draft):
+    (report,) = style_check.build_style([str(draft)])["drafts"]
+    (group,) = [f for f in report["findings"] if f["match"] == "simply"]
+    return group["id"], [o["id"] for o in group["occurrences"]]
+
+
+class TestVerbs:
+    def test_the_listing_shows_every_occurrence_id_under_its_group(self, vale_draft, capsys):
+        group, occurrences = ids(vale_draft)
+        assert style.main([str(vale_draft)]) == 0
+        out = capsys.readouterr().out
+        assert group in out
+        assert f"line 1  {occurrences[0]}" in out and f"line 3  {occurrences[1]}" in out
+
+    def test_fix_writes_the_draft_and_prints_what_changed(self, vale_draft, capsys):
+        group, _ = ids(vale_draft)
+        assert style.main(["fix", str(vale_draft), group]) == 0
+        assert vale_draft.read_text(encoding="utf-8") == "It is wrong.\n\nAnd so.\n"
+        out = capsys.readouterr().out
+        assert "- It is simply wrong." in out and "+ It is wrong." in out
+        assert "gate:" in out
+
+    def test_fix_of_an_unknown_id_is_refused(self, vale_draft, capsys):
+        assert style.main(["fix", str(vale_draft), "nope.0000"]) == 2
+        assert "No style finding" in capsys.readouterr().err
+
+    @pytest.mark.parametrize("verb", ["fix", "dismiss"])
+    def test_a_broken_exceptions_file_is_a_json_refusal(
+        self, vale_draft, verb, isolated_config, capsys
+    ):
+        isolated_config.STYLE_EXCEPTIONS_PATH.write_text("terms = 3\n", encoding="utf-8")
+        assert style.main([verb, str(vale_draft), "abc123.0000", "--json"]) == 2
+        out = capsys.readouterr().out
+        assert json.loads(out)["refusal"]["reason"] == "usage"
+
+    @pytest.mark.parametrize("verb", ["fix", "dismiss"])
+    def test_a_missing_draft_is_a_json_refusal(self, vale_draft, verb, capsys):
+        missing = str(vale_draft.with_name("gone.md"))
+        assert style.main([verb, missing, "abc123.0000", "--json"]) == 2
+        assert json.loads(capsys.readouterr().out)["refusal"]["reason"] == "usage"
+
+    def test_dismiss_then_restore(self, vale_draft, capsys):
+        _, occurrences = ids(vale_draft)
+        assert style.main(["dismiss", str(vale_draft), occurrences[0], "--reason", "meant"]) == 0
+        assert "dismissed" in capsys.readouterr().out
+        assert style.main([str(vale_draft)]) == 0
+        listed = capsys.readouterr().out
+        assert "(1 dismissed)" in listed and occurrences[0] not in listed
+        assert style.main([str(vale_draft), "--dismissed"]) == 0
+        assert f"{occurrences[0]}  dismissed" in capsys.readouterr().out
+        assert style.main(["restore", str(vale_draft), occurrences[0]]) == 0
+        assert "restored" in capsys.readouterr().out
+        assert style.main([str(vale_draft)]) == 0
+        assert occurrences[0] in capsys.readouterr().out
+
+    def test_fix_text_is_rendered_from_its_document(self, vale_draft, capsys):
+        group, _ = ids(vale_draft)
+        before = vale_draft.read_text(encoding="utf-8")
+        shutil.rmtree(dossier.dossier_dir(vale_draft))
+        document = assert_same_dict(
+            "draft style fix",
+            [str(vale_draft), group],
+            capsys,
+            between=lambda: vale_draft.write_text(before, encoding="utf-8"),
+        )
+        assert document["verb"] == "draft style fix"
+
+    def test_dismiss_text_is_rendered_from_its_document(self, vale_draft, capsys):
+        _, occurrences = ids(vale_draft)
+        document = assert_same_dict(
+            "draft style dismiss",
+            [str(vale_draft), occurrences[0]],
+            capsys,
+            between=lambda: style_dismissed.restore(vale_draft, occurrences[0]),
+        )
+        assert document["dismissed"]["id"] == occurrences[0]
+
+    def test_restore_text_is_rendered_from_its_document(self, vale_draft, capsys):
+        _, occurrences = ids(vale_draft)
+        style.main(["dismiss", str(vale_draft), occurrences[0]])
+        capsys.readouterr()
+        document = assert_same_dict(
+            "draft style restore",
+            [str(vale_draft), occurrences[0]],
+            capsys,
+            between=lambda: (
+                style.main(["dismiss", str(vale_draft), occurrences[0]]),
+                capsys.readouterr(),
+            ),
+        )
+        assert document["restored"]["id"] == occurrences[0]

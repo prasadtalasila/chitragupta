@@ -17,6 +17,13 @@
     "notice": {
       "type": "string"
     },
+    "view": {
+      "enum": [
+        "live",
+        "dismissed"
+      ],
+      "type": "string"
+    },
     "drafts": {
       "type": "array",
       "items": {
@@ -41,12 +48,137 @@
     "command",
     "version",
     "notice",
+    "view",
     "drafts",
     "warnings",
     "notes"
   ],
   "additionalProperties": false,
   "$defs": {
+    "Dismissal": {
+      "title": "Dismissal",
+      "type": "object",
+      "properties": {
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "date": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason",
+        "date"
+      ],
+      "additionalProperties": false
+    },
+    "DismissedRow": {
+      "title": "DismissedRow",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "match": {
+          "type": "string"
+        },
+        "sentence": {
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "date": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "rule",
+        "match",
+        "sentence",
+        "reason",
+        "date"
+      ],
+      "additionalProperties": false
+    },
+    "Fix": {
+      "title": "Fix",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "replace",
+            "remove"
+          ],
+          "type": "string"
+        },
+        "replacements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "edits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FixEdit"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "edits"
+      ],
+      "additionalProperties": false
+    },
+    "FixEdit": {
+      "title": "FixEdit",
+      "type": "object",
+      "description": "Replace columns `column` to `end_column` of `line` with `text`: one line, 1-based, inclusive, in code points as Vale's span, and never empty (`end_column` >= `column`). `label` names the choice.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "column": {
+          "type": "integer"
+        },
+        "end_column": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "line",
+        "column",
+        "end_column",
+        "text"
+      ],
+      "additionalProperties": false
+    },
     "LanguageProposal": {
       "title": "LanguageProposal",
       "type": "object",
@@ -64,6 +196,35 @@
       "required": [
         "language",
         "findings_by_language"
+      ],
+      "additionalProperties": false
+    },
+    "Occurrence": {
+      "title": "Occurrence",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "column": {
+          "type": "integer"
+        },
+        "end_column": {
+          "type": "integer"
+        },
+        "fix": {
+          "$ref": "#/$defs/Fix"
+        },
+        "dismissed": {
+          "$ref": "#/$defs/Dismissal"
+        }
+      },
+      "required": [
+        "id",
+        "line"
       ],
       "additionalProperties": false
     },
@@ -89,6 +250,18 @@
         "count": {
           "type": "integer"
         },
+        "dismissed": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "occurrences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Occurrence"
+          }
+        },
         "repair": {
           "enum": [
             "edit",
@@ -107,7 +280,10 @@
         "line",
         "message",
         "severity",
-        "count"
+        "count",
+        "dismissed",
+        "id",
+        "occurrences"
       ],
       "additionalProperties": false
     },
@@ -168,6 +344,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "lapsed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DismissedRow"
+          }
         }
       },
       "required": [
@@ -177,7 +359,8 @@
         "findings",
         "proposed_language",
         "vale_error",
-        "profile_warnings"
+        "profile_warnings",
+        "lapsed"
       ],
       "additionalProperties": false
     }

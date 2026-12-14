@@ -1,0 +1,94 @@
+import pytest
+
+from chitragupta.core.draft import style_edits
+
+
+def fixed(text, match, replacement, line=1, nth=0):
+    lines = text.split("\n")
+    start = -1
+    for _ in range(nth + 1):
+        start = lines[line - 1].find(match, start + 1)
+    edit = style_edits.edit_for(lines, line, start + 1, start + len(match), match, replacement)
+    return style_edits.applied(text, [edit])
+
+
+class TestEditFor:
+    def test_a_replacement_takes_the_matched_words_place(self):
+        text = "The set is comprised of parts.\n"
+        assert fixed(text, "is comprised of", "comprises") == "The set comprises parts.\n"
+
+    def test_a_replacement_keeps_the_matchs_initial_capital(self):
+        assert fixed("Utilize X here.", "Utilize", "use") == "Use X here."
+
+    def test_a_removal_eats_one_adjacent_space(self):
+        assert fixed("This is obviously true.", "obviously", None) == "This is true."
+
+    def test_a_removal_that_began_a_sentence_capitalises_the_next_word(self):
+        assert fixed("Obviously the sky.", "Obviously", None) == "The sky."
+
+    def test_a_removal_after_a_full_stop_capitalises_the_next_word(self):
+        text = "It rains. Obviously the sky is grey."
+        assert fixed(text, "Obviously", None) == "It rains. The sky is grey."
+
+    @pytest.mark.parametrize("heading", ["## 1. Introduction", "\\section{Introduction}"])
+    def test_a_removal_after_a_heading_line_capitalises_the_next_word(self, heading):
+        text = f"{heading}\n\nObviously the twin.\n"
+        assert fixed(text, "Obviously", None, line=3) == f"{heading}\n\nThe twin.\n"
+
+    def test_a_removal_later_on_a_heading_line_does_not_capitalise(self):
+        text = "## Using Really large models\n"
+        assert fixed(text, "Really", None) == "## Using large models\n"
+
+    def test_a_removal_after_a_word_on_the_line_before_does_not(self):
+        text = "It is plain\nObviously the twin.\n"
+        assert fixed(text, "Obviously", None, line=2) == "It is plain\nthe twin.\n"
+
+    def test_a_removal_after_a_comma_does_not_capitalise(self):
+        assert fixed("Then, Obviously the sky.", "Obviously", None) == "Then, the sky."
+
+    def test_a_removal_skips_spaces_and_tabs_to_the_next_word(self):
+        assert fixed("Obviously \tthe sky.", "Obviously", None) == "\tThe sky."
+
+    def test_a_removal_at_the_end_of_a_line_eats_the_space_before_it(self):
+        assert fixed("It is true obviously\nnext", "obviously", None) == "It is true\nnext"
+
+    def test_the_next_word_on_another_line_is_left_alone(self):
+        assert fixed("Obviously\nthe sky.", "Obviously", None) == "\nthe sky."
+
+    def test_it_works_on_a_later_line_with_columns_in_code_points(self):
+        text = "First.\n\n😀 This is obviously true.\n"
+        assert fixed(text, "obviously", None, line=3) == "First.\n\n😀 This is true.\n"
+
+    def test_the_labels_name_the_choice(self):
+        lines = ["We utilize it."]
+        assert (
+            style_edits.edit_for(lines, 1, 4, 10, "utilize", "use")["label"] == "Replace with “use”"
+        )
+        assert style_edits.edit_for(lines, 1, 4, 10, "utilize", None)["label"] == "Delete “utilize”"
+
+    def test_edits_on_one_line_are_made_last_first(self):
+        lines = ["Obviously it is obviously so."]
+        edits = [
+            style_edits.edit_for(lines, 1, 1, 9, "Obviously", None),
+            style_edits.edit_for(lines, 1, 17, 25, "obviously", None),
+        ]
+        assert style_edits.applied(lines[0], edits) == "It is so."
+
+
+class TestCitationOverlap:
+    @pytest.mark.parametrize(
+        "text, match",
+        [
+            ("As shown \\citep{sample_dt_overview_2024} here.", "citep"),
+            ("As shown [@sample_dt_overview_2024] here.", "@sample_dt_overview_2024"),
+            ("As shown [see @sample_dt_overview_2024, p. 3] here.", "see"),
+            ("As shown @sample_dt_overview_2024 here.", "@sample_dt_overview_2024"),
+        ],
+    )
+    def test_an_edit_inside_a_citation_overlaps_it(self, text, match):
+        start = text.find(match)
+        assert style_edits.overlaps(style_edits.citation_spans(text), start, start + len(match))
+
+    def test_an_edit_beside_a_citation_does_not(self):
+        text = "Plainly \\citep{sample_dt_overview_2024} here."
+        assert not style_edits.overlaps(style_edits.citation_spans(text), 0, 8)

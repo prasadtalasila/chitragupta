@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/style/fix",
+  "title": "StyleFixPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft style fix",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "changed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StyleFixChange"
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StyleFixSkip"
+      }
+    },
+    "snapshot": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "gate": {
+      "$ref": "#/$defs/GatePayload"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "draft",
+    "changed",
+    "skipped",
+    "snapshot",
+    "gate",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "GateFile": {
+      "title": "GateFile",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "citations": {
+          "type": "integer"
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GateKey"
+          }
+        },
+        "outside": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "ok",
+        "citations",
+        "unknown",
+        "outside"
+      ],
+      "additionalProperties": false
+    },
+    "GateKey": {
+      "title": "GateKey",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "line",
+        "citekey",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "GatePayload": {
+      "title": "GatePayload",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GateFile"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "notes",
+        "problem",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "StyleFixChange": {
+      "title": "StyleFixChange",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "before": {
+          "type": "string"
+        },
+        "after": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "line",
+        "before",
+        "after"
+      ],
+      "additionalProperties": false
+    },
+    "StyleFixSkip": {
+      "title": "StyleFixSkip",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -12,8 +12,8 @@ with an optional `vale` binary, reported missing rather than assumed.
 
 Learned on a 178,000-word book: dialect rules are exclusive and picked
 by `--filter` (a second config section makes Vale drop
-`BasedOnStyles`); findings collapse per (rule, match) with a count; and
-an unrecorded dialect gets no dialect rules, and is told so.
+`BasedOnStyles`); findings group per (rule, match) with a count
+(`style_occurrences`); and an unrecorded dialect gets no dialect rules, and is told so.
 """
 
 import json
@@ -26,6 +26,7 @@ from typing import Literal, NotRequired, TypedDict
 
 from chitragupta.core.draft import (
     citation_gate,
+    style_dismissed,
     style_exceptions,
     style_latex,
     style_profile,
@@ -36,9 +37,10 @@ from chitragupta.core.draft import (
 from chitragupta.core import config
 from chitragupta.core import install, programs, results
 from chitragupta.core.draft.style_language import resolve_language, rule_filter
+from chitragupta.core.draft.style_occurrences import Occurrence, group
 from chitragupta.core.draft.style_rules import PYTHON_CHECKS, with_repair
 from chitragupta.core.envelope import Envelope
-from chitragupta.core.invocation import Invocation, Option, Positional
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import ToolMissing, UsageRefused
 
 _DIALECTS = ("en-GB", "en-US")
@@ -133,28 +135,6 @@ def _vale_findings(
     return style_vendored.reconcile(kept)
 
 
-def collapse(findings: list[dict]) -> list[dict]:
-    """One entry per (rule, matched text), carrying the first line it
-    appears on and how many times it appears (a chapter never expanding
-    "AI" gave 45 identical findings; the count keeps "throughout" visible).
-    """
-    collapsed: dict[tuple[str, str], dict] = {}
-    for finding in sorted(findings, key=lambda f: (f.get("Line", 0), f.get("Check", ""))):
-        key = (finding.get("Check", ""), finding.get("Match", ""))
-        if key in collapsed:
-            collapsed[key]["count"] += 1
-            continue
-        collapsed[key] = {
-            "rule": key[0],
-            "match": key[1],
-            "line": finding.get("Line", 0),
-            "message": finding.get("Message", ""),
-            "severity": finding.get("Severity", ""),
-            "count": 1,
-        }
-    return sorted(collapsed.values(), key=lambda f: (-f["count"], f["line"]))
-
-
 def _dialect_total(findings: list[dict]) -> int:
     return sum(1 for f in findings if f.get("Check", "").startswith("chitragupta.Dialect"))
 
@@ -189,7 +169,11 @@ class StyleFinding(TypedDict):
     line: int
     message: str
     severity: str
+    # Occurrences not dismissed; `dismissed` counts the rest.
     count: int
+    dismissed: int
+    id: str
+    occurrences: list[Occurrence]
     # `style_acronym_drift` stamps none.
     repair: NotRequired[Literal["edit", "review"]]
     source: NotRequired[Literal["profile"]]
@@ -208,6 +192,8 @@ class StyleReport(TypedDict):
     proposed_language: LanguageProposal | None
     vale_error: str | None
     profile_warnings: list[str]
+    # Dismissals whose occurrence id no longer occurs: its sentence changed.
+    lapsed: list[style_dismissed.DismissedRow]
 
 
 def check(draft: Path, override: str | None = None, propose: bool = True) -> StyleReport:
@@ -218,10 +204,11 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> Sty
     # Python-side findings first, so they survive a missing Vale, which is
     # reported as `vale_error` rather than raised.
     language, source = resolve_language(draft, override)
-    findings = [found for rule in PYTHON_CHECKS for found in rule(draft)]
+    text = Path(draft).read_text(encoding="utf-8")
+    findings = group([found for rule in PYTHON_CHECKS for found in rule(draft)], text)
     vale_error, proposal, profile_warnings = None, None, []
     try:
-        findings = with_repair(collapse(run_vale(draft, language)), source) + findings
+        findings = with_repair(group(run_vale(draft, language), text), source) + findings
     except MissingBinary as exc:
         vale_error = str(exc)
     else:
@@ -230,26 +217,30 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> Sty
         except style_profile.ProfileValeMissing as exc:
             profile_warnings = [str(exc)]
         else:
-            findings += profiled
+            findings += group(profiled, text)
     # Not attempted without Vale: the proposal is measured by running it.
     proposed = (
         propose_language(draft) if propose and language is None and vale_error is None else None
     )
     if proposed:
         proposal = {"language": proposed[0], "findings_by_language": proposed[1]}
+    rows = style_dismissed.read(draft)
     return {
         "draft": str(draft),
         "language": language,
         "language_source": source,
-        "findings": findings,
+        "findings": style_dismissed.apply(findings, rows),
         "proposed_language": proposal,
         "vale_error": vale_error,
         "profile_warnings": profile_warnings,
+        # Without Vale every Vale dismissal would read as lapsed.
+        "lapsed": [] if vale_error else style_dismissed.lapsed(findings, rows),
     }
 
 
 class StylePayload(Envelope, results.Noted):
     notice: str
+    view: Literal["live", "dismissed"]
     drafts: list[StyleReport]
     warnings: list[str]
 
@@ -258,14 +249,18 @@ INVOCATION = Invocation(
     "draft style",
     Positional("drafts", kind="path"),
     Option("language", "--language"),
+    Flag("dismissed", "--dismissed"),
 )
 
 
 @results.command(INVOCATION)
-def build_style(drafts: list[str], language: str | None = None) -> StylePayload:
+def build_style(
+    drafts: list[str], language: str | None = None, dismissed: bool = False
+) -> StylePayload:
     """Any finding, with or without Vale, is a result. Raises `UsageRefused`
     for a `ValueError`, including a broken `style_exceptions.toml` (#1187):
-    loading it as empty would silently re-raise every declared term."""
+    loading it as empty would silently re-raise every declared term.
+    `dismissed` sets only the `view` the text renders."""
     payloads, warnings = [], []
     for name in drafts:
         draft = Path(name)
@@ -277,4 +272,9 @@ def build_style(drafts: list[str], language: str | None = None) -> StylePayload:
             raise UsageRefused(str(exc)) from exc
     # Warned once, not per draft; every draft is still checked.
     warnings += sorted({payload["vale_error"] for payload in payloads} - {None})
-    return StylePayload(notice="Review aid, not a gate.", drafts=payloads, warnings=warnings)
+    return StylePayload(
+        notice="Review aid, not a gate.",
+        view="dismissed" if dismissed else "live",
+        drafts=payloads,
+        warnings=warnings,
+    )

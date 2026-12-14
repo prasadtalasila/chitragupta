@@ -327,6 +327,10 @@ jobs:
       - name: Install ripgrep
         run: bash scripts/install_full_pipeline.sh ripgrep
 
+      # `workspace.test.ts`: the Edit view's style cards come from Vale's findings.
+      - name: Install Vale
+        run: bash scripts/install_full_pipeline.sh vale
+
       - name: Build the frontend
         run: npm --prefix frontend run build
 

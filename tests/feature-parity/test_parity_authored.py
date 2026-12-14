@@ -7,6 +7,7 @@ from _parity_project import SURVEY, VALE, run_cli
 from _parity_run import BASE, cli, compare
 from test_parity_write import _changes, _digest, _restore, files
 
+from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier._archive import build_dossier_export
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.policy import rows, scope
@@ -15,7 +16,7 @@ from chitragupta.webapp._routes import write_views
 from tests.webapp.conftest import AUTH
 
 ROUTES = {route.path: route for module in write_views.MODULES for route in module.ROUTES}
-SNAPSHOTS = ("webapp-", "-before-rollback-")
+SNAPSHOTS = ("webapp-", "-before-rollback-", "-cli-style-fix-")
 
 
 def _fresh(root):
@@ -46,7 +47,31 @@ def _kept(changes):
     return {k: v for k, v in changes.items() if not any(mark in k for mark in SNAPSHOTS)}
 
 
-SETUPS = {"fresh": _fresh, "export": _export, "agenda": _agenda, "snapshot": _snapshot}
+def _styled(root):
+    (root / FRESH).write_text("# Fresh\n\n## One\n\nThis is obviously true.\n", encoding="utf-8")
+    dossier.init(root / FRESH, "survey")
+    done = run_cli(root, "draft", "style", FRESH, "--json")
+    assert done.returncode in (0, 1), done.stderr
+    found = json.loads(done.stdout)["drafts"][0]["findings"]
+    return {"{occurrence}": found[0]["occurrences"][0]["id"]} if found else {}
+
+
+def _dismissed(root):
+    found = _styled(root)
+    if found:
+        done = run_cli(root, "draft", "style", "dismiss", FRESH, found["{occurrence}"])
+        assert done.returncode == 0, done.stderr
+    return found
+
+
+SETUPS = {
+    "fresh": _fresh,
+    "export": _export,
+    "agenda": _agenda,
+    "snapshot": _snapshot,
+    "styled": _styled,
+    "dismissed": _dismissed,
+}
 
 
 def _filled(case, root):

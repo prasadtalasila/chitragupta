@@ -219,7 +219,7 @@ def _named(row: rows.Row, call: _Call) -> str | None:
     if row.draft_arg != rows.DRAFT or not call.rest or call.scope.terminal:
         return None
     bind = draft_paths.draft_named(call.layout.roots, reads.resolved(call.layout, call.rest[0]))
-    if not terminal_rows.kept(call.layout, bind, call.rest[1:]):
+    if not terminal_rows.kept(call.layout, bind, terminal_rows.after_id(row, call.rest[1:])):
         return None
     under = replace(call, scope=Scope(bind))
     return bind if _listed(row, under) and not _flagged(under) else None

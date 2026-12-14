@@ -73,6 +73,22 @@ gate on it:
 drops the text and loads the saved file again. A dossier file saves the
 same way, without the gate.
 
+`draft style` runs when Edit opens a draft and after each save. Each
+finding's words are underlined in its severity's colour, and its card
+sits in a margin beside its line, or in a list below the editor when
+the pane is narrow. The chips above filter the cards: All, Errors,
+Warnings, Suggestions and Dismissed. A card offers:
+
+- **Delete "…"** or **Replace with "…"**, where `draft style` has a
+  fix. It changes the text in the editor only, so you can fix several
+  and save once. The card greys out until the save's style run. Once
+  you have edited the words themselves, the fix is disabled.
+- **Edit here** selects the words in the editor.
+- **Dismiss here** takes an optional reason and records the dismissal
+  in the dossier, as `draft style dismiss` does. It comes back if that
+  sentence changes. A dismissed card shows only under Dismissed, with
+  **Restore**.
+
 ![Edit: the draft's Markdown in the editor with line numbers, Save and
 "Saved on disk" above it, and the console showing the gate's
 result](../images/web/draft-edit-desktop.png)

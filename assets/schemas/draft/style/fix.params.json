@@ -1,0 +1,39 @@
+{
+  "leaf": "draft style fix",
+  "help": "Apply the fix a finding offers: a group id fixes each live occurrence, after a snapshot, then gates the draft.",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "the draft under content/"
+    },
+    {
+      "dest": "id",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "a group id or an occurrence id, as `draft style` prints it"
+    },
+    {
+      "dest": "with_",
+      "flag": "--with",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "the replacement to use, of those offered"
+    }
+  ]
+}

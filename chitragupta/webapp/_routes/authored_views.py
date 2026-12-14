@@ -95,6 +95,9 @@ AUTHORED = (
         "draft",
         "from_spec",
     ),
+    _asks("/api/draft/style/fix", "draft style fix", "Fix", "draft", "id", "with_"),
+    _asks("/api/draft/style/dismiss", "draft style dismiss", "Dismiss", "draft", "id", "reason"),
+    _asks("/api/draft/style/restore", "draft style restore", "Restore", "draft", "id"),
     _asks(
         "/api/draft/dossier/init/style",
         "draft dossier init",
