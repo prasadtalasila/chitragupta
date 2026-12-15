@@ -131,7 +131,10 @@ touched.
 ## ➖ What a move also does to the source
 
 1. Removes the carried lines. A block brought along from outside the
-   selection is copied and stays in the source.
+   selection is copied and stays in the source. So does a figure the
+   carry leaves out, because the target already shows it
+   (`--on-duplicate-figure drop`) or a clash was answered `omit`; a
+   dropped figure adds a **Left for you** line.
 2. Regenerates `sections.md` and removes the carried `outline.md` entry.
 3. Prunes the `evidence.md` blocks of exactly the citekeys the source no
    longer cites, and removes the `math.md` rows whose span is gone.

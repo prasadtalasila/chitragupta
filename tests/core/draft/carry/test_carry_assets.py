@@ -83,6 +83,20 @@ def test_a_figure_the_target_already_shows_is_dropped_with_its_caption(sample):
     ]
 
 
+def test_a_move_leaves_a_dropped_figure_in_the_source_and_says_so(sample):
+    chapter = sample.chapter.read_text(encoding="utf-8")
+    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8")
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO, move=True))
+    assert plan.files[0]["action"] == "dropped"
+    source = plan.writes[sample.survey].decode("utf-8")
+    assert FIGURE in source and "## 2. Keeping" not in source
+    assert plan.writes[sample.chapter].decode("utf-8").count(FIGURE) == 1
+    assert (
+        "Figure figures/sync-loop stays in the source: the target already shows it."
+        in plan.checklist
+    )
+
+
 def test_a_dropped_figure_with_no_caption_takes_only_its_marker(sample):
     survey = sample.survey.read_text(encoding="utf-8")
     sample.survey.write_text(survey.replace("The synchronisation loop of a twin.\n", ""), "utf-8")

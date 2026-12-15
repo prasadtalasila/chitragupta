@@ -239,8 +239,15 @@ def _composed(
     plan.choices = carried.choices + math_choices + found.choices
     plan.warnings = carried.warnings + found.warnings + renames
     plan.checklist = list(carried.checklist)
+    dropped = [f["ref"] for f in plan.files if f["action"] == "dropped"]
+    if plan.move:
+        plan.checklist += [
+            f"Figure {ref} stays in the source: the target already shows it." for ref in dropped
+        ]
     omitted = {
-        ("figure", PurePosixPath(f["ref"]).name) for f in plan.files if f["action"] == "omitted"
+        ("figure", PurePosixPath(f["ref"]).name)
+        for f in plan.files
+        if f["action"] in ("omitted", "dropped")
     }
     table = math_rows.of(plan.source)
 
