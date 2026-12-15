@@ -4,6 +4,7 @@ from chitragupta.core.policy import cards, rows
 from chitragupta.core.policy.actions import Command
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, TERMINAL, Scope
+from chitragupta.core.policy.several import decide_all
 
 PY = "python -m chitragupta"
 BOUND = "content/drafts/rag/survey.md"
@@ -162,3 +163,28 @@ def test_a_move_dry_run_is_the_read_row(layout, scope, tail):
 def test_any_apply_asks_every_time(layout, scope, tail):
     decision = decide(Command(f"{CARRY} {tail}"), scope, layout)
     assert (decision.verdict, decision.reason, decision.grant) == ("ask", "every_time", None)
+
+
+GATE = f"{PY}.draft gate {BOUND}"
+
+
+@pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
+@pytest.mark.parametrize("tail", ["| head -5", f"&& {GATE}"])
+def test_a_piped_or_chained_move_dry_run_is_judged_as_the_dry_run(layout, scope, tail):
+    decision = decide_all([Command(f"{CARRY} --section Intro --move {tail}")], scope, layout)
+    assert (decision.verdict, decision.reason) == ("allow", "listed")
+
+
+@pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
+@pytest.mark.parametrize("flags", ["--apply", "--apply --move", "--move --apply"])
+@pytest.mark.parametrize("tail", ["| head -5", f"&& {GATE}"])
+def test_a_piped_or_chained_apply_still_asks(layout, scope, flags, tail):
+    line = f"{CARRY} --section Intro {flags} {tail}"
+    assert decide_all([Command(line)], scope, layout).verdict == "ask"
+
+
+@pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
+@pytest.mark.parametrize("tail", ["| head", f"&& {GATE}"])
+def test_a_registry_build_of_one_part_still_asks_when_piped_or_chained(layout, scope, tail):
+    line = f"{PY}.draft registry build {BOOK} --glossary {tail}"
+    assert decide_all([Command(line)], scope, layout).verdict == "ask"
