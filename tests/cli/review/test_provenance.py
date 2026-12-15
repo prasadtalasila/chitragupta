@@ -6,7 +6,9 @@ from chitragupta.core.review import citation_provenance as cp
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
 from chitragupta.core import review
-from tests.conftest import add_item, filed_then
+from chitragupta.core.draft.paper_passages import passage_digest
+from tests.conftest import add_item, filed_then, plant_sidecar
+from tests.document_schemas import mismatch
 
 
 class TestWriteReportAndCli:
@@ -150,3 +152,57 @@ class TestTextAndJsonAreOneDict:
         path.write_text("The hysteresis band matters [@a_2024].\n", encoding="utf-8")
         document = assert_same_dict("review provenance", [str(path), "--formats", "md"], capsys)
         assert document["verb"] == "review provenance"
+
+
+OVERVIEW = "sample_dt_overview_2024"
+SYNC = "sample_dt_sync_2023"
+MATCHED = "Digital twins mirror a physical asset in real time."
+
+
+class TestLine:
+    def _draft(self):
+        add_item(OVERVIEW)
+        plant_sidecar(OVERVIEW, [{"text": "Weather.", "page": 1}, {"text": MATCHED, "page": 2}])
+        add_item(SYNC)
+        path = config.DRAFTS_DIR / "dt" / "survey.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            f"Digital twins mirror a physical asset [@{OVERVIEW}].\n\n"
+            f"A twin keeps its state in step [@{SYNC}].\n",
+            encoding="utf-8",
+        )
+        return path
+
+    def test_line_prints_its_card(self, isolated_config, capsys):
+        path = self._draft()
+        assert provenance.main([str(path), "--formats", "md", "--line", "1"]) == 0
+        out = capsys.readouterr().out
+        digest = passage_digest(MATCHED)
+        assert f"line 1: [@{OVERVIEW}]  supported" in out
+        assert "p. 2 · passage [1] of 2" in out
+        assert MATCHED in out
+        assert "wording: supported" in out
+        assert "entailment: support not run" in out
+        assert f"python -m chitragupta.draft paper {OVERVIEW} --passage {digest[:8]}" in out
+        assert "survey.provenance.md" in out
+
+    def test_line_json_carries_the_cards_and_files_none(self, isolated_config, capsys):
+        path = self._draft()
+        assert provenance.main([str(path), "--formats", "md", "--line", "3", "--json"]) == 0
+        document = json.loads(capsys.readouterr().out)
+        [card] = document["cards"]
+        assert (card["citekey"], card["line"]) == (SYNC, 3)
+        assert "--line" not in document["command"]
+        assert mismatch(document, "review provenance") is None
+        filed = json.loads(review.report_path(path, "provenance", "json").read_text("utf-8"))
+        assert "cards" not in filed
+
+    def test_a_line_with_no_citation_says_so(self, isolated_config, capsys):
+        path = self._draft()
+        assert provenance.main([str(path), "--formats", "md", "--line", "2"]) == 0
+        assert "no citation on line 2" in capsys.readouterr().out
+
+    def test_without_line_there_are_no_cards(self, isolated_config, capsys):
+        path = self._draft()
+        assert provenance.main([str(path), "--formats", "md", "--json"]) == 0
+        assert "cards" not in json.loads(capsys.readouterr().out)

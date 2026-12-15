@@ -250,6 +250,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "figure new": "layout",
         **{f"review {leaf}": "formats" for leaf in _FORMATS_ONLY},
         "review coverage": "queries k formats",
+        "review provenance": "line formats",
         "review synthesis": "unit formats",
         "review uncited": "genre formats",
         "review verbatim overlap": "n",

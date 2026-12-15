@@ -5,6 +5,7 @@ from functools import partial
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
+from chitragupta.core.review import _sources_render
 from chitragupta.core.review.citation_provenance import (
     ProvenancePayload,
     ProvenanceReport,
@@ -29,6 +30,14 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
         "written-files summary. The .json sibling is filed "
         "beside the Markdown report either way.",
     )
+    parser.add_argument(
+        "--line",
+        type=int,
+        metavar="N",
+        help="Also print the Source card of each citation on line N: the matched passage "
+        "and its page, the wording band, the entailment score from the last `review "
+        "support`, and the `draft paper` command that shows the source.",
+    )
     return parser
 
 
@@ -41,8 +50,8 @@ def run(args: argparse.Namespace) -> int:
     stderr so `provenance --json > findings.json` stays valid JSON."""
     return _emit.run(
         args.draft,
-        partial(build_provenance, formats=_emit.formats(args)),
-        render_report,
+        partial(build_provenance, formats=_emit.formats(args), line=args.line),
+        partial(render_report, line=args.line),
         as_json=args.json,
     )
 
@@ -51,5 +60,7 @@ def render_text(payload: ProvenancePayload) -> str:
     return render_report(payload) + _emit.written_lines(payload["written"])
 
 
-def render_report(_report: ProvenanceReport) -> str:
-    return ""
+def render_report(report: ProvenanceReport, line: int | None = None) -> str:
+    if "cards" not in report:
+        return ""
+    return _sources_render.render(report["cards"], line)  # type: ignore[typeddict-item]

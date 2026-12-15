@@ -17,11 +17,11 @@ Usage:
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
-from chitragupta.core import results, review
+from chitragupta.core import config, results, review
 from chitragupta.core.envelope import Envelope, envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.policy import guard
@@ -58,6 +58,8 @@ class ProvenanceReport(review.AidEnvelope):
 
 class ProvenancePayload(ProvenanceReport, results.Noted):
     written: dict[str, str]
+    # Only with `--line`: that line's Source cards, never filed.
+    cards: NotRequired[list[_sources_cards.SourceCard]]
 
 
 @dataclass
@@ -174,6 +176,7 @@ INVOCATION = Invocation(
     "review provenance",
     Positional("draft", kind="path"),
     Option("formats", "--formats", kind="csv", default=review.FORMATS),
+    Option("line", "--line", kind="int", recorded=False),
 )
 
 
@@ -202,6 +205,7 @@ def build_provenance(
     draft: Path,
     *,
     formats: Sequence[str] = review.FORMATS,
+    line: int | None = None,
     envelope: Envelope,
     notes: list[str],
 ) -> ProvenancePayload:
@@ -214,8 +218,19 @@ def build_provenance(
     if guard.files():
         written = write_report(draft_path, list(formats), report)
         written["json"] = review.write_json(draft_path, "provenance", results.noted(payload, notes))
+    if line is not None:
+        payload["cards"] = _line_cards(draft_path, payload["findings"], line)
     review.show(payload)
     return ProvenancePayload(**payload, written={fmt: str(path) for fmt, path in written.items()})
+
+
+def _line_cards(draft_path: Path, findings: list[dict], line: int) -> list:
+    """`line`'s Source cards, from this run's findings rather than the
+    filed report, which a read-only run leaves as it was."""
+    text = draft_path.read_text(encoding="utf-8")
+    found = claims(text, latex=citation_gate.is_latex(draft_path))
+    cards, _ = _sources_cards.cards(draft_path, found, findings, config.REVIEW_CHECK_COUNT)
+    return [card for card in cards if card["line"] == line]
 
 
 RECHECK_FORMATS = ["md"]
