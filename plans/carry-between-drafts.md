@@ -1,7 +1,21 @@
 # Carry: copy or move paragraphs and sections between drafts
 
-Status: **proposed, not built.** Written 2026-12-12, for
-[issue 1470](https://github.com/prasadtalasila/chitragupta/issues/1470).
+Status: **built** for
+[issue 1470](https://github.com/prasadtalasila/chitragupta/issues/1470),
+in the same PR as this plan, in five slices, as version 9.22.0.
+Written 2026-12-12. What changed during the build: on a copy only the
+target is snapshotted, since the source is not written; the glossary
+terms are shown on the review step but cannot be unticked one by one;
+unticking a brought block sets it to `leave`; an acronym warning was
+added (an acronym the carried text uses that the target never expands,
+or uses before its expansion; one neither draft defines is left to
+`draft style`); Undo is in the webapp only and refuses naming the
+changed file, and snapshots each draft it writes first
+(`undo-carry-before-*`); and the agent's file tools may not write a
+carry record. Deferred to the roadmap: the outline `carry:` field,
+per-term glossary unticking and a Carries count badge; sentence-level
+fragments stay not planned. The feature's page is
+[docs/CARRY-TEXT.md](../docs/CARRY-TEXT.md).
 Related: [1471](https://github.com/prasadtalasila/chitragupta/issues/1471)
 (backup gaps found while planning) and
 [1472](https://github.com/prasadtalasila/chitragupta/issues/1472) (the docs
