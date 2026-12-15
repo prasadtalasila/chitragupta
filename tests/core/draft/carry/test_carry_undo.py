@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+from datetime import datetime
 
 import pytest
 
@@ -167,17 +168,48 @@ def test_the_carries_are_listed_newest_first_each_undoable_until_undone(sample, 
     assert (left["id"], left["undoable"]) == (first["carry"], True)
 
 
-def test_a_record_that_is_not_json_is_skipped_in_the_list_and_refused_by_undo(sample):
+def test_a_record_that_is_not_json_is_listed_unreadable_and_refused_by_undo(sample):
     applied = _carried(sample.survey, sample.chapter, FOUR)
     path = config.PROJECT_ROOT / applied["record"]
     path.write_text("[1, 2]", encoding="utf-8")
     (path.parent / "notes.json").write_text("{}", encoding="utf-8")
-    assert carry_records(sample.chapter) == []
+    [listed] = carry_records(sample.chapter)
+    assert (listed["id"], listed["readable"], listed["undoable"]) == (
+        applied["carry"],
+        False,
+        False,
+    )
+    assert "is not a carry record" in listed["reason"]
     with pytest.raises(CarryRefused, match="is not a carry record"):
         undo_carry(sample.chapter, applied["carry"])
     path.write_text("{", encoding="utf-8")
     with pytest.raises(CarryRefused, match="is not a carry record"):
         undo_carry(sample.chapter, applied["carry"])
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"written": None},
+        {"written": [{"path": 3, "sha256": "x"}]},
+        {"created": [{"path": "x"}]},
+        {"snapshots": "one"},
+        {"selection": {"kind": "section"}},
+        {"position": None},
+        {"choices": [{"flag": 1}]},
+        {"citekeys": [1]},
+        {"at": None},
+    ],
+)
+def test_a_malformed_record_is_listed_not_undoable_with_a_reason_and_refused(sample, changed):
+    applied = _carried(sample.survey, sample.chapter, FOUR)
+    _rewrite(applied, **changed)
+    [listed] = carry_records(sample.chapter)
+    [name] = changed
+    assert (listed["readable"], listed["undoable"], listed["changed"]) == (False, False, None)
+    assert f"its {name} is missing or malformed" in listed["reason"]
+    assert listed["at"] == datetime.strptime(applied["carry"][:15], "%Y%m%d-%H%M%S").isoformat()
+    _refused(sample.chapter, applied["carry"], f"its {name} is missing or malformed")
 
 
 @pytest.mark.parametrize("carry", ["20261214-000000-abcd", "../../x", "nope"])
@@ -242,10 +274,15 @@ def _named(applied, key, path):
         ("created", "content/drafts/dt-overview/staleness-chapter.md"),
         ("written", "content/drafts/dt-overview/figures/sync-loop.tex"),
         ("written", "content/dossiers/dt-overview/survey/evidence.md"),
+        ("written", "content/dossiers/dt-overview/staleness-chapter/steering.md"),
+        ("created", "content/dossiers/dt-overview/staleness-chapter/steering.md"),
+        ("written", "content/dossiers/dt-overview/staleness-chapter/revisions.md"),
     ],
 )
 def test_a_path_no_carry_of_that_kind_writes_refuses_the_whole_undo(sample, key, path):
     (config.PROJECT_ROOT / "stray.txt").write_text("not the carry's\n", encoding="utf-8")
+    steering = sample.dossier(sample.chapter) / "steering.md"
+    steering.write_text("steer\n", encoding="utf-8")
     applied = _carried(sample.survey, sample.chapter, FOUR)
     _rewrite(applied, **_named(applied, key, path))
     _refused(sample.chapter, applied["carry"], f"names {path}, which no copy writes")

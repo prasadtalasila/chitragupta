@@ -119,6 +119,9 @@
               "type": "null"
             }
           ]
+        },
+        "readable": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -139,7 +142,8 @@
         "removed_rejected_rows",
         "undoable",
         "changed",
-        "reason"
+        "reason",
+        "readable"
       ],
       "additionalProperties": false
     },

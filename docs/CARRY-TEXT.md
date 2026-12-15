@@ -223,6 +223,12 @@ not the whole snapshot:
   snapshot, in the reverse of the carry's order (a move's source side
   first), and then deletes each file the carry created (a copied figure
   or image, a new `math.md`, the record itself).
+- It trusts the record no further than a carry could have written it:
+  a record missing a field, or naming a file a carry never writes (in
+  a dossier, only `evidence.md`, `rejected.md`, `scope.md`, `math.md`,
+  `outline.md` and `sections.md`; `revisions.md` is only appended to),
+  is refused whole. The Carries step lists such a record as one Undo
+  cannot read, with the reason.
 - It writes the source only for a move.
 - It snapshots each draft it writes first, as `undo-carry-before-…`,
   so an Undo can itself be undone by hand.

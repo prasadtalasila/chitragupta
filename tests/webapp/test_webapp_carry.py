@@ -271,6 +271,18 @@ def test_undo_after_an_edit_to_a_file_the_carry_wrote_is_409_naming_it(sample, c
     assert (listed["undoable"], listed["changed"]) == (False, CHAPTER)
 
 
+def test_a_malformed_record_is_listed_unreadable_and_its_undo_is_refused(sample, client):
+    found = _apply(client).json()
+    path = config.PROJECT_ROOT / found["record"]
+    record = _record(found)
+    del record["written"]
+    path.write_text(json.dumps(record), encoding="utf-8")
+    [listed] = _listed(client)
+    assert (listed["id"], listed["readable"], listed["undoable"]) == (found["carry"], False, False)
+    assert "its written is missing or malformed" in listed["reason"]
+    assert _undo(client, found["carry"]).status_code == 422
+
+
 def test_undo_after_an_edit_to_steering_md_keeps_it(sample, client):
     found = _apply(client).json()
     steering = sample.dossier(sample.chapter) / "steering.md"

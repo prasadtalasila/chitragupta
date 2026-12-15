@@ -11,23 +11,69 @@ only ever appended to."""
 
 import json
 import re
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import config
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft.carry import CARRIES_DIR, CarryRefused, Choice, dossier_edits
+from chitragupta.core.draft.carry import CARRIES_DIR, CarryRefused, Choice, dossier_edits, math_rows
 from chitragupta.core.draft.carry.apply import append, carry_roots, snapshot
 from chitragupta.core.draft.carry.assets import confined
 from chitragupta.core.draft.carry.plan import CarryPosition, CarrySelection, digest, why_not
-from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier import (
+    EVIDENCE_MD,
+    OUTLINE_MD,
+    REJECTED_MD,
+    REVISIONS_MD,
+    SCOPE_MD,
+    SECTIONS_MD,
+    dossier_dir,
+    draft_relpath,
+)
 from chitragupta.core.draft.dossier._rollback import snapshot_files
 from chitragupta.core.policy.scope import draft_problem
 from chitragupta.core.refusals import Conflict, NotFound, Refusal
 
 RECORD_ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
 UNDO_PREFIX = "undo-carry-before-"
+# The dossier files a carry writes or creates; `revisions.md` is only
+# appended to, so a record naming it, or any other file, is refused.
+CARRIED_DOSSIER = frozenset(
+    {EVIDENCE_MD, REJECTED_MD, SCOPE_MD, OUTLINE_MD, SECTIONS_MD, math_rows.MAPPING_FILENAME}
+)
+
+
+def _strings(held: object) -> bool:
+    return isinstance(held, list) and all(isinstance(item, str) for item in held)
+
+
+def _fields(held: object, kinds: dict[str, type | tuple[type, ...]]) -> bool:
+    return isinstance(held, dict) and all(isinstance(held.get(k), t) for k, t in kinds.items())
+
+
+def _each(kinds: dict[str, type | tuple[type, ...]]) -> Callable[[object], bool]:
+    return lambda held: isinstance(held, list) and all(_fields(item, kinds) for item in held)
+
+
+CHOICE = {"choice": str, "subject": str, "taken": str, "default": bool, "flag": str, "others": list}
+SHAPE: dict[str, Callable[[object], bool]] = {
+    "at": lambda held: isinstance(held, str),
+    "source": lambda held: isinstance(held, str),
+    "selection": lambda held: _fields(
+        held, {"kind": str, "value": str, "start": int, "end": int, "snapped": bool}
+    ),
+    "position": lambda held: _fields(held, {"kind": str, "heading": (str, type(None)), "line": int}),
+    "snapshots": _strings,
+    "written": _each({"path": str, "sha256": str}),
+    "created": _each({"path": str, "sha256": str}),
+    "removed_rejected_rows": _strings,
+    "choices": _each(CHOICE),
+    "citekeys": _strings,
+    "glossary": _strings,
+    "figures": _strings,
+}
 
 
 class CarryListed(TypedDict):
@@ -49,6 +95,7 @@ class CarryListed(TypedDict):
     undoable: bool
     changed: str | None
     reason: str | None
+    readable: bool
 
 
 class Undone(TypedDict):
@@ -82,6 +129,12 @@ def _load(target: Path, carry: str) -> tuple[Path, dict]:
             f"{path.name} is not the record of a carry {carry} into {draft_relpath(target)}; "
             "nothing was undone."
         )
+    bad = next((name for name, shaped in SHAPE.items() if not shaped(record.get(name))), None)
+    if bad is not None:
+        raise CarryRefused(
+            f"{path.name} is not a whole carry record: its {bad} is missing or malformed; "
+            "nothing was undone."
+        )
     return path, record
 
 
@@ -113,7 +166,7 @@ def _allowed(path: Path, drafts: list[Path], created: bool) -> bool:
     if path in drafts:
         return not created
     if any(path.parent == dossier_dir(draft) for draft in drafts):
-        return True
+        return path.name in CARRIED_DOSSIER
     beside = path.is_relative_to(drafts[0].parent) and bool(draft_problem(draft_relpath(path)))
     return created and beside
 
@@ -177,6 +230,35 @@ def _listed(target: Path, record: dict) -> CarryListed:
         undoable=reason is None,
         changed=_changed(record),
         reason=reason,
+        readable=True,
+    )
+
+
+def _unreadable(target: Path, carry: str, reason: str) -> CarryListed:
+    """A record Undo cannot read, listed by its file name so it is seen."""
+    day, time = carry[:8], carry[9:15]
+    at = f"{day[:4]}-{day[4:6]}-{day[6:]}T{time[:2]}:{time[2:4]}:{time[4:]}"
+    nothing = CarryPosition(kind="end", heading=None, line=0)
+    return CarryListed(
+        id=carry,
+        at=at,
+        kind="copy",
+        source="",
+        target=draft_relpath(target),
+        selection=CarrySelection(kind="blocks", value="", start=0, end=0, snapped=False),
+        position=nothing,
+        citekeys=[],
+        glossary=[],
+        figures=[],
+        snapshots=[],
+        written=[],
+        created=[],
+        choices=[],
+        removed_rejected_rows=[],
+        undoable=False,
+        changed=None,
+        reason=reason,
+        readable=False,
     )
 
 
@@ -185,11 +267,12 @@ def carry_records(target: Path) -> list[CarryListed]:
     target = _live(draft_relpath(target))
     folder = dossier_dir(target) / CARRIES_DIR
     found = []
-    for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+    named = sorted(folder.glob("*.json")) if folder.is_dir() else []
+    for path in (path for path in named if RECORD_ID.match(path.stem)):
         try:
             found.append(_listed(target, _load(target, path.stem)[1]))
-        except Refusal:
-            continue
+        except Refusal as exc:
+            found.append(_unreadable(target, path.stem, str(exc)))
     return sorted(found, key=lambda record: record["id"], reverse=True)
 
 
