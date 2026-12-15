@@ -249,9 +249,10 @@ def _entry(base: rows.Row, call: _Call) -> Decision:
 
 
 def _carried(row: rows.Row, call: _Call) -> str | None:
-    return next(
-        (flag for flag in row.flags for word in call.rest if lines.abbreviates(word, flag)), None
-    )
+    # A `when_any` row writes on any one of its flags, a `when` row only on all.
+    found = [flag for flag in row.flags if any(lines.abbreviates(w, flag) for w in call.rest)]
+    whole = bool(row.when_any) or len(found) == len(row.flags)
+    return found[0] if found and whole else None
 
 
 def _flagged(call: _Call) -> list[tuple[rows.Row, str]]:
