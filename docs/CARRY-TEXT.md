@@ -112,9 +112,10 @@ allows by hand:
 2. The source's `evidence.md` block for the key is copied into the
    target's.
 3. The key is taken out of each row of the target's `rejected.md` that
-   names it. A row naming several papers loses only that key, and is
-   dropped only when no other backticked key is left, whatever its
-   spelling. Every other byte stays. If the row would not keep every
+   names it, written `` `key` `` or `@key`. A row naming several papers
+   loses only that key, and is dropped only when no other key is left in
+   it: neither a backticked one, whatever its spelling, nor an `@key`.
+   Every other byte stays. If the row would not keep every
    other key it names, for example because it names the carried key
    twice, the carry is refused. The original rows are kept in the carry
    record.

@@ -243,8 +243,9 @@ in `revisions.md`"), done by the carry instead of by hand:
 3. The key is removed from the target's `rejected.md` with the existing
    `_rejected_rows.drop_rejected(text, key)` (written for #1449), applied
    to each row that names it. A row's citekey cell can name several papers
-   (`` `a`, `b` ``); only the carried key's token is removed, and the row
-   is dropped only if no key is left in it. Every other byte stays. The
+   (`` `a`, `b` ``, or `@a`); only the carried key's token is removed,
+   in either form, and the row is dropped only if no key is left in it,
+   backticked or `@`-written. Every other byte stays. The
    original rows are stored verbatim in the carry record as an **audit
    copy**; Undo restores `rejected.md` from the snapshot under its digest
    guard and has no second restore path.

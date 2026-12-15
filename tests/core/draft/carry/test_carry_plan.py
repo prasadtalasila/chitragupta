@@ -273,3 +273,36 @@ def test_a_target_block_with_the_same_claim_raises_no_warning(sample):
 )
 def test_a_block_is_appended_after_one_blank_line(held, expected):
     assert appended(held, "B") == expected
+
+
+def test_a_row_naming_the_other_paper_in_the_at_form_keeps_it_rejected(sample):
+    rejected = sample.dossier(sample.chapter) / "rejected.md"
+    row = "| `sample_std_interop_2021`, @sample_ml_anomaly_2023 | q | off topic |\n"
+    rejected.write_text(rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8")
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
+    assert "| @sample_ml_anomaly_2023 | q | off topic |\n" in _written(plan, rejected)
+    assert plan.reopened[0]["still_rejected"] == ["sample_ml_anomaly_2023"]
+
+
+def test_a_paper_rejected_only_in_the_at_form_is_reopened(sample):
+    rejected = sample.dossier(sample.chapter) / "rejected.md"
+    row = "| @sample_std_interop_2021 | q | off topic |\n"
+    rejected.write_text(rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8")
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
+    assert row not in _written(plan, rejected)
+    assert plan.reopened == [
+        {
+            "citekey": "sample_std_interop_2021",
+            "rows": [row.rstrip("\n")],
+            "reasons": ["off topic"],
+            "still_rejected": [],
+        }
+    ]
+
+
+def test_an_at_form_key_that_runs_on_is_not_taken_for_the_carried_one(sample):
+    rejected = sample.dossier(sample.chapter) / "rejected.md"
+    row = "| `sample_std_interop_2021`, @sample_std_interop_2021x | q | off topic |\n"
+    rejected.write_text(rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8")
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
+    assert "| @sample_std_interop_2021x | q | off topic |\n" in _written(plan, rejected)

@@ -23,7 +23,7 @@ from chitragupta.core.draft.dossier._citekeys import (
     evidence_blocks,
 )
 from chitragupta.core.draft.dossier._rejected_rows import drop_rejected
-from chitragupta.core.draft.dossier._sections import sections_markdown
+from chitragupta.core.draft.dossier._sections import _citekeys, sections_markdown
 
 _CLAIM = re.compile(r"^claim:[ \t]*(.*?)[ \t]*$", re.MULTILINE)
 _TOKEN = re.compile(r"`([^`]+)`")
@@ -101,13 +101,16 @@ def _claim(block: str) -> str | None:
 
 
 def _tokens(row: str) -> list[str]:
-    # Every backticked token of the citekey cell, separator-free keys too:
-    # the strict citekey grammar would drop a row still naming one.
-    return _TOKEN.findall(_ROW_SPLIT.split(row.strip().strip("|"))[0])
+    # Every backticked token of the citekey cell, separator-free keys too,
+    # and every key `rejected_rows` reads there, `@key` too: either reader
+    # alone would drop a row still naming a paper the other sees.
+    cell = _ROW_SPLIT.split(row.strip().strip("|"))[0]
+    ticked = _TOKEN.findall(cell)
+    return ticked + [key for key in _citekeys(cell) if key not in ticked]
 
 
-def _dropped(line: str, key: str) -> str:
-    return drop_rejected(line, key, _tokens)
+def _dropped(text: str, key: str) -> str:
+    return drop_rejected(text, key, _tokens, at_form=True)
 
 
 def _rows_naming(rejected: str, key: str) -> list[str]:
@@ -168,7 +171,7 @@ def target_edits(keys: list[str], source: Path, target: Path) -> Edits:
                 "so there is nothing to reopen it with. Record its evidence in the source first."
             )
         if rows:
-            rejected = drop_rejected(rejected, key, _tokens)
+            rejected = _dropped(rejected, key)
             edits.reopened.append(_reopened(key, rows))
         status, evidence = _key(key, sides, edits, evidence)
         edits.keys.append(CarriedKey(citekey=key, evidence=status, reopened=bool(rows)))
