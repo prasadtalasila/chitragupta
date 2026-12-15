@@ -138,7 +138,8 @@ def sources_payload(draft: Path) -> SourcesPayload
 
 ### Task 1.2: Check rank and accepted state
 
-**Interfaces — Produces:** `def check_ids(cards: list[SourceCard], count: int) -> set[str]`;
+**Interfaces — Produces:**
+`def check_ids(cards: list[SourceCard], count: int) -> set[str]`;
 config key `[review] check_count`, `config.REVIEW_CHECK_COUNT`, default `5`.
 
 - [ ] Tests: `test_check_is_lowest_scores_among_supported_wording`,
@@ -154,7 +155,8 @@ config key `[review] check_count`, `config.REVIEW_CHECK_COUNT`, default `5`.
 
 ### Task 1.3: `draft paper --passage/--context`
 
-**Interfaces — Produces:** `build_paper(citekey, *, passage: str | None = None, context: int = 0)`;
+**Interfaces — Produces:**
+`build_paper(citekey, *, passage: str | None = None, context: int = 0)`;
 with `passage`, payload `passages` holds the matched one and `context` either
 side, plus `focus: int` (its index in the full list).
 

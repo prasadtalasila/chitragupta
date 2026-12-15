@@ -2277,7 +2277,8 @@ chitragupta review support content/drafts/survey.md
 **`--json`**: the shared envelope plus `scored`, `unscoreable`, and one
 `findings` object per citation (`id`, `line`, `citekey`, `claim`,
 `score`, `note`, and `passage`, the premise scored as its `page` and
-`digest`, or `null` when nothing was scored). `scored` counts findings; `unscoreable` counts
+`digest`, or `null` when nothing was scored). `scored` counts
+findings; `unscoreable` counts
 citekeys with no passage to score against, either because no passage
 has readable text or because every readable one is a section heading.
 Headings are excluded from the premises because a heading asserts

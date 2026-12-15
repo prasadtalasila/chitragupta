@@ -30,10 +30,6 @@ class PaperPayload(TypedDict):
     source: Source | None
     reason: str | None
     passages: list[PaperPassage]
-    # Only with `--passage`: the named passage's index in the whole paper,
-    # and the index of `passages[0]`, so a window keeps a pick's indexes.
-    focus: NotRequired[int]
-    first: NotRequired[int]
 
 
 def _passage(found: Passage) -> PaperPassage:
@@ -67,8 +63,13 @@ def paper_passages(citekey: str) -> PaperPayload:
     )
 
 
+# Not on `PaperPayload`: `/api/paper` keeps its shape, and its validator
+# sits in the page's initial bundle.
 class PaperDocument(PaperPayload, Envelope, results.Noted):
-    pass
+    # Only with `--passage`: the named passage's index in the whole paper,
+    # and the index of `passages[0]`, so a window keeps a pick's indexes.
+    focus: NotRequired[int]
+    first: NotRequired[int]
 
 
 DIGEST = re.compile(r"^[0-9a-f]{8,64}$")
@@ -105,10 +106,10 @@ def _window(found: list[PaperPassage], digest: str, context: int) -> tuple[int, 
     )
 )
 def build_paper(citekey: str, *, passage: str | None = None, context: int = 0) -> PaperDocument:
-    payload = paper_passages(citekey)
+    document = PaperDocument(**paper_passages(citekey))  # type: ignore[typeddict-item]
     if passage is not None:
-        focus, first = _window(payload["passages"], passage, context)
-        payload.update(
-            passages=payload["passages"][first : focus + context + 1], focus=focus, first=first
+        focus, first = _window(document["passages"], passage, context)
+        document.update(
+            passages=document["passages"][first : focus + context + 1], focus=focus, first=first
         )
-    return PaperDocument(**payload)  # type: ignore[typeddict-item]
+    return document

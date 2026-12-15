@@ -85,7 +85,7 @@ export const CATALOGUE: readonly Step[] = [
   step("report", "review", "Report", "agenda", ["GET /api/review/agenda", "POST /api/review/agenda", "POST /api/review/agenda/baseline"], {
     ...GUIDED,
     marks: ["check.agenda", "check"],
-    also: ["POST /api/review/agenda/accept"],
+    also: ["POST /api/review/agenda/accept", "POST /api/review/agenda/unaccept"],
   }),
   step("style-notes", "review", "Style notes", "runs", ["GET /api/draft/style-notes/show"]),
   report("figure", "Figure", "figure"),

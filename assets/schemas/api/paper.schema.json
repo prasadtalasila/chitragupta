@@ -49,12 +49,6 @@
       "items": {
         "$ref": "#/$defs/PaperPassage"
       }
-    },
-    "focus": {
-      "type": "integer"
-    },
-    "first": {
-      "type": "integer"
     }
   },
   "required": [
