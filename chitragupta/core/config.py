@@ -264,6 +264,9 @@ PROVENANCE_WEAK_SCORE = _get_float(
 PROVENANCE_GOOD_SCORE = _get_float(
     "PROVENANCE_GOOD_SCORE", "provenance", "good_score", default=0.50
 )
+# How many "supported" citations with the lowest entailment scores a
+# draft's Source cards mark "check": a rank, since support has no bands.
+REVIEW_CHECK_COUNT = _get_positive_int("REVIEW_CHECK_COUNT", "review", "check_count", default=5)
 
 # Heavier optional pipeline (pyproject.toml's "enrich" extra), per chitragupta/core/corpus/enrich/.
 DOCLING_DIR = CONTENT_DIR / "docling"

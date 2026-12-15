@@ -66,6 +66,30 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "ScoredPassage": {
+      "title": "ScoredPassage",
+      "type": "object",
+      "properties": {
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "digest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "page",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
     "SupportFinding": {
       "title": "SupportFinding",
       "type": "object",
@@ -94,6 +118,16 @@
               "type": "null"
             }
           ]
+        },
+        "passage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScoredPassage"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -102,7 +136,8 @@
         "citekey",
         "claim",
         "score",
-        "note"
+        "note",
+        "passage"
       ],
       "additionalProperties": false
     }

@@ -376,6 +376,14 @@ level = "INFO"
 weak_score = 0.20
 good_score = 0.50
 
+[review]
+# The webapp's Source cards and `review provenance --line` mark a citation
+# "check" when its wording band is "supported" and its entailment score
+# (`review support`) is among the check_count lowest in the draft: same
+# words, perhaps a different claim. A rank, not a cutoff, because support
+# scores are ranked, never banded (docs/REVIEW.md).        Default: 5
+check_count = 5
+
 [retrieval]
 # BM25 keyword search: chitragupta/core/draft/retrieval.py and its scorer,
 # chitragupta/core/draft/retrieval_scoring.py. Tier 1: stdlib only, no venv, no

@@ -38,6 +38,11 @@ from chitragupta.core.review import _claim_support_render as _render
 from chitragupta.core.review import citation_provenance
 
 
+class ScoredPassage(TypedDict):
+    page: int | None
+    digest: str
+
+
 class SupportFinding(TypedDict):
     id: str
     line: int
@@ -45,6 +50,7 @@ class SupportFinding(TypedDict):
     claim: str
     score: float
     note: str | None
+    passage: ScoredPassage | None
 
 
 class SupportReport(review.AidEnvelope):
