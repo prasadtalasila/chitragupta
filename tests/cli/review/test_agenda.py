@@ -78,7 +78,7 @@ class TestBuildAgendaAndCli:
         assert written["md"] == str(review.report_path(draft, "agenda"))
         assert written["json"] == str(filed)
         assert out == filed_then(
-            filed.read_text(encoding="utf-8"), written=written, accepted_now=[]
+            filed.read_text(encoding="utf-8"), written=written, accepted_now=[], unaccepted_now=[]
         )
 
     def test_missing_draft_exits_one(self, isolated_config, capsys):
@@ -588,6 +588,21 @@ class TestAcceptedAgendaEndToEnd:
         built = agenda.collect_agenda(draft)
         assert built.items == []
         assert [item.id for item in built.suppressed] == [item_id]
+
+    def test_unaccepting_puts_the_item_back_on_the_worklist(
+        self, isolated_config, monkeypatch, capsys
+    ):
+        draft = self._draft(isolated_config, monkeypatch)
+        item_id = self._only_id(draft)
+        assert agenda_cli.main([str(draft), "--accept", item_id]) == 0
+        assert agenda_cli.main([str(draft), "--unaccept", item_id]) == 0
+        assert f"un-accepted `{item_id}`" in capsys.readouterr().out
+        assert [item.id for item in agenda.collect_agenda(draft).items] == [item_id]
+
+    def test_unaccepting_an_unrecorded_id_exits_2(self, isolated_config, monkeypatch, capsys):
+        draft = self._draft(isolated_config, monkeypatch)
+        assert agenda_cli.main([str(draft), "--unaccept", "deadbeef0000"]) == 2
+        assert "not in this draft's acceptance record" in capsys.readouterr().err
 
     def test_json_lists_what_this_run_accepted(self, isolated_config, monkeypatch, capsys):
         draft = self._draft(isolated_config, monkeypatch)

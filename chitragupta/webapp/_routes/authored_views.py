@@ -78,6 +78,9 @@ AUTHORED = (
     _asks("/api/draft/spec/init", "draft spec init", "Start the book", "book", "title", "author"),
     _asks("/api/draft/spec/seed", "draft spec seed", "Seed the chapters", "book", "genre"),
     _asks("/api/review/agenda/accept", "review agenda", "Accept findings", "draft", "accept"),
+    _asks(
+        "/api/review/agenda/unaccept", "review agenda", "Un-accept findings", "draft", "unaccept"
+    ),
     _asks("/api/figure/sync/write", "figure sync", "Sync the figures", "paths"),
     _asks("/api/figure/new", "figure new", "Draw the figure", "figures_dir", "name", "layout"),
     _asks("/api/draft/spec/sign", "draft spec sign", "Sign the outline", "book", "by"),

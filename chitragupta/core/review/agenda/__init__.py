@@ -121,6 +121,7 @@ class AgendaReport(review.AidEnvelope):
 class AgendaPayload(AgendaReport, results.Noted):
     written: dict[str, str]
     accepted_now: list[str]
+    unaccepted_now: list[str]
 
 
 class AgendaRecheckReport(review.AidEnvelope):
@@ -142,13 +143,20 @@ class AgendaRecheckPayload(AgendaRecheckReport, results.Noted):
     written: dict[str, str]
 
 
-def _accept_ids(draft: Path, ids: Sequence[str]) -> list[str]:
-    """Applied before any refresh: the ids were read off the pre-refresh
-    report, and filing after makes the report agree with it."""
-    messages = _accept.apply(draft, collect_agenda(draft), ids) if ids else []
+def _said(messages: list[str]) -> list[str]:
     for message in messages:
         events.emit(events.Notice(kind="notice", channel="report", text=message))
     return messages
+
+
+def _accept_ids(draft: Path, ids: Sequence[str]) -> list[str]:
+    """Applied before any refresh: the ids were read off the pre-refresh
+    report, and filing after makes the report agree with it."""
+    return _said(_accept.apply(draft, collect_agenda(draft), ids) if ids else [])
+
+
+def _unaccept_ids(draft: Path, ids: Sequence[str]) -> list[str]:
+    return _said(_accept.unaccept(draft, ids) if ids else [])
 
 
 def _file(
@@ -178,6 +186,7 @@ INVOCATION = Invocation(
     Positional("draft", kind="path"),
     Option("formats", "--formats", kind="csv", default=review.FORMATS),
     Option("accept", "--accept", kind="append", recorded=False),
+    Option("unaccept", "--unaccept", kind="append", recorded=False),
     Option("baseline", "--baseline", kind="path"),
     slow=True,
 )
@@ -190,15 +199,19 @@ def build_agenda(
     draft: Path,
     *,
     accept: Sequence[str] = (),
+    unaccept: Sequence[str] = (),
     formats: Sequence[str] = review.FORMATS,
     envelope: Envelope,
     notes: list[str],
 ) -> AgendaPayload:
     draft_path = review.reviewable(draft)
     accepted_now = _accept_ids(draft_path, accept)
+    unaccepted_now = _unaccept_ids(draft_path, unaccept)
     report, written = _file(draft_path, formats, envelope, notes)
     review.show(report)
-    return AgendaPayload(**report, written=written, accepted_now=accepted_now)
+    return AgendaPayload(
+        **report, written=written, accepted_now=accepted_now, unaccepted_now=unaccepted_now
+    )
 
 
 # The order is load-bearing: the baseline loads first, since a bad one is a
@@ -211,6 +224,7 @@ def build_agenda_recheck(
     baseline: str | Path,
     *,
     accept: Sequence[str] = (),
+    unaccept: Sequence[str] = (),
     formats: Sequence[str] = review.FORMATS,
     envelope: Envelope,
     notes: list[str],
@@ -222,6 +236,7 @@ def build_agenda_recheck(
         raise UsageRefused(str(exc)) from exc
     ledger.read_connection().close()
     _accept_ids(draft_path, accept)
+    _unaccept_ids(draft_path, unaccept)
     refreshed, errors = _refresh.refresh_aids(draft_path)
     regenerating = INVOCATION.command({"draft": draft, "formats": formats})
     filed: Envelope = {**envelope, "command": regenerating}

@@ -292,6 +292,12 @@
             "type": "string"
           }
         },
+        "unaccepted_now": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "notes": {
           "type": "array",
           "items": {
@@ -315,6 +321,7 @@
         "accepted",
         "written",
         "accepted_now",
+        "unaccepted_now",
         "notes"
       ],
       "additionalProperties": false

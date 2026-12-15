@@ -37,6 +37,13 @@ def _agenda(root):
     return {"{finding}": next(item["id"] for item in items if item["class"] in ACCEPTABLE)}
 
 
+def _accepted(root):
+    found = _agenda(root)
+    done = run_cli(root, "review", "agenda", SURVEY, "--accept", found["{finding}"])
+    assert done.returncode == 0, done.stderr
+    return found
+
+
 def _snapshot(root):
     snap = build_dossier_snapshot(SURVEY, "kept")["snapshot"]
     (root / SURVEY).write_text("# Changed since the snapshot\n", encoding="utf-8")
@@ -68,6 +75,7 @@ SETUPS = {
     "fresh": _fresh,
     "export": _export,
     "agenda": _agenda,
+    "accepted": _accepted,
     "snapshot": _snapshot,
     "styled": _styled,
     "dismissed": _dismissed,

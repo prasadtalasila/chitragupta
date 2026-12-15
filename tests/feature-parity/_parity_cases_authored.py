@@ -218,6 +218,13 @@ CASES = (
         *("review", "agenda", SURVEY, "--accept", "{finding}"),
         setup="agenda",
     ),
+    _post(
+        123,
+        "review/agenda/unaccept",
+        {"draft": SURVEY, "unaccept": ["{finding}"]},
+        *("review", "agenda", SURVEY, "--unaccept", "{finding}"),
+        setup="accepted",
+    ),
     _post(91, "figure/sync/write", {"paths": [STALE]}, "figure", "sync", STALE),
     _post(
         93,

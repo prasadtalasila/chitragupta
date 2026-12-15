@@ -218,7 +218,9 @@ class TestPassageWindow:
 
     def test_unknown_digest_refused(self, isolated_config):
         _five()
-        with pytest.raises(UsageRefused, match="(?i)this passage is no longer in the paper") as raised:
+        with pytest.raises(
+            UsageRefused, match="(?i)this passage is no longer in the paper"
+        ) as raised:
             build_paper(OVERVIEW, passage="0" * 64)
         assert raised.value.exit_code == 2
 

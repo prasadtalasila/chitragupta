@@ -146,6 +146,7 @@ export const FILED = {
   accepted: [],
   written: { md: "/p/content/review/dt-overview/survey.agenda.md", json: "/p/content/review/dt-overview/survey.agenda.json" },
   accepted_now: [],
+  unaccepted_now: [],
 };
 
 export const CONFIRMED = { title: "Take a snapshot?", text: "This keeps it.", details: [], choices: null, expect: "e".repeat(64), snapshot: false };

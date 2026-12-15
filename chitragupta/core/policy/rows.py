@@ -192,6 +192,7 @@ ROWS = (
     Row(120, "draft carry", 4, _when(apply=True, move=True), flags=("--apply", "--move"), **_HUMAN),
     Row(121, "review retention", 1, **_RD),
     Row(122, "review retention", 2, **_W, **_HUMAN),
+    Row(123, "review agenda", 4, _when(unaccept=True), flags=("--unaccept",), **_HUMAN),
 )
 
 _FORMATS_ONLY = "agenda digest figure provenance quotation retention support union".split()

@@ -51,6 +51,14 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
         "brings the item back, the id being a hash of that span.",
     )
     parser.add_argument(
+        "--unaccept",
+        action="append",
+        metavar="ID",
+        help="Remove this id from the acceptance record, so the agenda "
+        "raises the item again. Repeatable. An id the record does not hold "
+        "is refused and nothing is written.",
+    )
+    parser.add_argument(
         "--baseline",
         help="Re-run the eight aids and compare the result against a "
         "previously written agenda .json, reporting resolved/persisting/"
@@ -69,6 +77,7 @@ def run(args: argparse.Namespace) -> int:
     """Exits 0 whatever the worklist holds: the agenda has no verdict."""
     options = {
         "accept": args.accept or (),
+        "unaccept": args.unaccept or (),
         "formats": _emit.formats(args),
     }
     if args.baseline:

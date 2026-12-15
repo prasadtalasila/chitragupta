@@ -100,10 +100,10 @@ def partition(items: list, source: AcceptedSource) -> tuple[list, list]:
     return kept, suppressed
 
 
-def accept_command(draft: Path, ids: list[str]) -> str:
+def accept_command(draft: Path, ids: list[str], flag: str = "--accept") -> str:
     """The invocation recorded in the acceptance file's envelope, so the
     record says how it came to exist."""
-    flags = [flag for item_id in ids for flag in ("--accept", item_id)]
+    flags = [word for item_id in ids for word in (flag, item_id)]
     parts = ["python", "-m", "chitragupta.review", "agenda", str(draft), *flags]
     return shlex.join(parts)
 
@@ -139,11 +139,7 @@ def _resolve(item_id: str, by_id: dict) -> object:
     return item
 
 
-def accept(draft: Path, items: list, ids: list[str], command: str) -> list[str]:
-    """Record each of `ids` as accepted, returning one message per id.
-    Raises `NotAcceptable` before writing, so a mistyped id leaves the
-    record untouched.
-    """
+def _readable(draft: Path) -> AcceptedSource:
     source = load(draft)
     if source.reason:
         raise NotAcceptable(
@@ -151,6 +147,15 @@ def accept(draft: Path, items: list, ids: list[str], command: str) -> list[str]:
             "run will not rewrite it. Repair or delete the file; every "
             "accepted item is on the worklist again until you do."
         )
+    return source
+
+
+def accept(draft: Path, items: list, ids: list[str], command: str) -> list[str]:
+    """Record each of `ids` as accepted, returning one message per id.
+    Raises `NotAcceptable` before writing, so a mistyped id leaves the
+    record untouched.
+    """
+    source = _readable(draft)
     by_id = {item.id: item for item in items}
     known = accepted_ids(source)
     records, messages = list(source.records), []
@@ -187,3 +192,23 @@ def write(draft: Path, records: list[dict], command: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return path
+
+
+def unaccept(draft: Path, ids: Sequence[str]) -> list[str]:
+    """Remove each of `ids` from the record, returning one message per id.
+    Raises `NotAcceptable` before writing for an id the record lacks."""
+    source = _readable(draft)
+    known = accepted_ids(source)
+    missing = [item_id for item_id in ids if item_id not in known]
+    if missing:
+        raise NotAcceptable(
+            f"`{missing[0]}` is not in this draft's acceptance record, so there "
+            "is nothing to un-accept. The ids accepted are listed under the "
+            "agenda's accepted items."
+        )
+    kept = [record for record in source.records if record["id"] not in ids]
+    write(draft, kept, accept_command(draft, list(ids), "--unaccept"))
+    return [
+        f"un-accepted `{item_id}`: the agenda raises it again while its words are unchanged"
+        for item_id in ids
+    ]

@@ -225,6 +225,8 @@ EVERY_TIME_LINES = [
     (83, f"{PY}.review agenda content/drafts/rag/survey.md --accept 3"),
     (83, f"{PY}.review agenda content/drafts/rag/survey.md --acc 3"),
     (83, f"{PY}.review agenda content/drafts/rag/survey.md --accept=3"),
+    (123, f"{PY}.review agenda content/drafts/rag/survey.md --unaccept 3"),
+    (123, f"{PY}.review agenda content/drafts/rag/survey.md --unacc=3"),
 ]
 
 

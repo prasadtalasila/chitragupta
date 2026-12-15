@@ -55,6 +55,11 @@ class AgendaAccept(Body):
     accept: Some
 
 
+class AgendaUnaccept(Body):
+    draft: DraftPath
+    unaccept: Some
+
+
 class FigureSync(Body):
     paths: Annotated[tuple[FigurePath, ...], Field(min_length=1, max_length=MAX_ITEMS)]
 
@@ -114,6 +119,11 @@ def _agenda(body: AgendaAccept) -> dict[str, Any]:
     return {"draft": draft, "accept": list(body.accept), "formats": list(review.FORMATS)}
 
 
+def _unaccept(body: AgendaUnaccept) -> dict[str, Any]:
+    draft = Path(confined(body.draft, "draft", DRAFTS))
+    return {"draft": draft, "unaccept": list(body.unaccept), "formats": list(review.FORMATS)}
+
+
 def _agenda_watch(arguments: dict[str, Any]) -> list[Path]:
     draft = arguments["draft"]
     return [
@@ -157,6 +167,19 @@ ROUTES = (
             "Accept these findings?",
             f"This records that you accepted {', '.join(arguments['accept'])} on "
             f"`{arguments['draft']}`, so the agenda stops raising them, and files it again.",
+        ),
+        _agenda_watch,
+    ),
+    AuthoredRoute(
+        "/api/review/agenda/unaccept",
+        123,
+        AgendaUnaccept,
+        build_agenda,
+        _unaccept,
+        lambda arguments: Confirmation(
+            "Un-accept these findings?",
+            f"This removes {', '.join(arguments['unaccept'])} from the acceptance record of "
+            f"`{arguments['draft']}`, so the agenda raises them again, and files it again.",
         ),
         _agenda_watch,
     ),

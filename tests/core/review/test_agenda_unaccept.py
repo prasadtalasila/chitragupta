@@ -1,0 +1,70 @@
+import json
+import os
+
+import pytest
+
+from chitragupta.core import review
+from chitragupta.core.review import agenda
+from chitragupta.core.review.agenda import _accept
+from tests.conftest import content_draft
+
+SENTENCE = "Digital twins are widely deployed in industry."
+
+
+@pytest.fixture
+def draft(isolated_config, monkeypatch):
+    path = content_draft(isolated_config, "drafts/t/survey.md")
+    path.write_text("# Survey\n\nSome prose here.\n", encoding="utf-8")
+    monkeypatch.setattr(
+        agenda._sources.style_check,
+        "check",
+        lambda d, override=None, propose=True: {"findings": [], "vale_error": None},
+    )
+    filed = review.write_json(
+        path, "uncited", {"findings": [{"id": "u1", "line": 3, "sentence": SENTENCE}]}
+    )
+    os.utime(filed, (1_000_000, 1_000_000))
+    return path
+
+
+def _only_id(draft):
+    return agenda.collect_agenda(draft).items[0].id
+
+
+def test_unaccept_round_trip(draft):
+    item_id = _only_id(draft)
+    agenda.build_agenda(draft, accept=[item_id], formats=["md"])
+    assert agenda.collect_agenda(draft).items == []
+    payload = agenda.build_agenda(draft, unaccept=[item_id], formats=["md"])
+    assert payload["unaccepted_now"] == [
+        f"un-accepted `{item_id}`: the agenda raises it again while its words are unchanged"
+    ]
+    assert [item.id for item in agenda.collect_agenda(draft).items] == [item_id]
+    record = json.loads(_accept.accepted_path(draft).read_text(encoding="utf-8"))
+    assert record["accepted"] == []
+    assert record["command"].endswith(f"--unaccept {item_id}")
+
+
+def test_an_id_not_in_the_record_is_refused_and_nothing_is_written(draft):
+    item_id = _only_id(draft)
+    agenda.build_agenda(draft, accept=[item_id], formats=["md"])
+    before = _accept.accepted_path(draft).read_text(encoding="utf-8")
+    with pytest.raises(
+        _accept.NotAcceptable, match="not in this draft's acceptance record"
+    ) as raised:
+        agenda.build_agenda(draft, unaccept=[item_id, "deadbeef0000"], formats=["md"])
+    assert raised.value.exit_code == 2
+    assert _accept.accepted_path(draft).read_text(encoding="utf-8") == before
+
+
+def test_an_unreadable_record_is_not_rewritten(draft):
+    path = _accept.accepted_path(draft)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{", encoding="utf-8")
+    with pytest.raises(_accept.NotAcceptable, match="unreadable"):
+        agenda.build_agenda(draft, unaccept=["deadbeef0000"], formats=["md"])
+    assert path.read_text(encoding="utf-8") == "{"
+
+
+def test_a_run_without_unaccept_says_nothing_was_unaccepted(draft):
+    assert agenda.build_agenda(draft, formats=["md"])["unaccepted_now"] == []
