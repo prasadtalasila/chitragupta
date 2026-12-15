@@ -41,7 +41,7 @@ class Assets:
 
 def _real(path: Path, directory: Path) -> Path:
     if path.is_symlink() or not config.resolves_inside(path, directory):
-        raise CarryRefused(
+        raise CarryRefused(  # pragma: no cover-windows
             f"{path} is a symlink or lies outside {directory}; a carry reads and writes "
             "only real files beside a draft."
         )

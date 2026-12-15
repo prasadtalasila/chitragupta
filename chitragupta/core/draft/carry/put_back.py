@@ -66,7 +66,7 @@ class Held:
         for folder in sorted(self.made, key=lambda found: len(found.parts), reverse=True):
             try:
                 inside(folder, self.roots)
-            except CarryRefused:
+            except CarryRefused:  # pragma: no cover-windows
                 failed.append(_named(folder))
                 continue
             with suppress(OSError):
