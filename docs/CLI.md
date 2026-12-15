@@ -2025,7 +2025,7 @@ chitragupta draft carry <source> <target> --section "Methods" --move --apply --j
 | `--on-left-ref keep\|cut\|refuse` | `keep` | On a move, a selected block text staying in the source still cites: keep it in the source, cut those references, or refuse |
 | `--on-duplicate-figure drop\|keep` | `drop` | A selected figure the target already shows: drop the carried marker and caption, or keep both. On a move, a dropped figure stays in the source |
 | `--on-math-conflict target\|skip` | `target` | A span the target's `math.md` maps differently: keep the target's row, or skip the block that uses it |
-| `--ref BLOCK=ANSWER` | -- | One brought block's own `--on-ref` answer (`bring`, `cut` or `leave`), the block named as the report's choices name it, for example `--ref "table strategies=leave"`. Repeatable; the webapp's review ticks are these |
+| `--ref BLOCK=ANSWER` | -- | One brought block's own `--on-ref` answer (`bring`, `cut` or `leave`), the block named as the report's choices name it, for example `--ref "table strategies=leave"`; spaces around the block and the answer are ignored. Repeatable; the webapp's review ticks are these. A block the selection does not cite from outside it, directly or through another such block, an answer other than the three, or two answers for one block exit 2; the same answer twice counts once |
 | `--json` | off | Print the payload as JSON |
 
 The report names the selection and where it goes, each citekey and
@@ -2043,8 +2043,9 @@ as it lands), `writes` (each `path` with `write`, `create` or
 `append`), `choices` (each with `choice`, `subject`, `taken`, `default`,
 `flag` and `others`), `expect` (the SHA-256 of each file the plan read,
 which the webapp's apply sends back), `plan_digest` (one SHA-256 of the
-carried text, every write, append and choice, which the apply sends back
-too and must match), and `carry`, `record` and `snapshots`, null or
+carried text, every write, append and choice, the date of a
+`revisions.md` entry left out, which the apply sends back too and must
+match), and `carry`, `record` and `snapshots`, null or
 empty on a dry run.
 
 The approval model lets an agent run the dry run and asks a person

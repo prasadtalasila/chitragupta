@@ -1,8 +1,10 @@
 import json
+from datetime import date
 
 import pytest
 
 from chitragupta.cli.draft import carry as carry_cli
+from chitragupta.core.draft.carry import dossier_edits
 from chitragupta.core.draft.carry.command import build_carry
 from chitragupta.core.draft.dossier._versions import list_versions
 from chitragupta.core.refusals import UsageRefused
@@ -149,3 +151,74 @@ def test_a_ref_answers_one_block_and_the_command_reproduces_it(sample, capsys):
 def test_a_malformed_ref_is_bad_usage(sample, ref):
     with pytest.raises(UsageRefused, match="--ref takes BLOCK=bring, cut or leave"):
         build_carry(str(sample.survey), str(sample.chapter), FOUR, refs=[ref])
+
+
+TWO = "2. Keeping the twin true"
+
+
+def _ticked(sample, *refs):
+    extend(sample)
+    return build_carry(str(sample.survey), str(sample.chapter), TWO, refs=list(refs))
+
+
+def _on_ref(found):
+    return [(c["subject"], c["taken"]) for c in found["choices"] if c["flag"] == "--on-ref"]
+
+
+def test_a_ref_is_read_without_the_spaces_around_its_block_and_answer(sample):
+    found = _ticked(sample, " table strategies = leave ")
+    assert _on_ref(found) == [("table strategies", "leave")]
+    assert found["command"].endswith("--ref 'table strategies=leave' --json")
+
+
+def test_the_same_ref_given_twice_is_echoed_once(sample):
+    found = _ticked(sample, "table strategies=leave", "table strategies = leave")
+    assert found["command"].count("--ref") == 1
+
+
+@pytest.mark.parametrize(
+    "refs, said",
+    [
+        (["table strategy=leave"], "table strategy, which the selection does not cite"),
+        (["table strategies=leave=cut"], "--ref takes BLOCK=bring, cut or leave"),
+        (["table strategies=leave", "table strategies=bring"], "two answers for table strategies"),
+    ],
+)
+def test_a_ref_matching_no_cited_block_or_answered_twice_is_bad_usage(sample, refs, said):
+    with pytest.raises(UsageRefused, match=said):
+        _ticked(sample, *refs)
+
+
+def test_a_ref_for_no_cited_block_exits_2(sample):
+    extend(sample)
+    argv = [str(sample.survey), str(sample.chapter), "--section", TWO]
+    assert carry_cli.main([*argv, "--ref", "figure nowhere=cut"]) == 2
+
+
+def test_a_ref_for_a_block_reached_only_through_a_brought_one_is_accepted(sample):
+    found = _ticked(sample, "equation staleness=leave")
+    assert ("equation staleness", "leave") in _on_ref(found)
+
+
+def test_a_plan_shown_before_midnight_applies_after_it(sample, monkeypatch):
+    class Day(date):
+        today_is = date(2026, 12, 14)
+
+        @classmethod
+        def today(cls):
+            return cls.today_is
+
+    monkeypatch.setattr(dossier_edits, "date", Day)
+    shown = build_carry(str(sample.survey), str(sample.chapter), FOUR)
+    Day.today_is = date(2026, 12, 15)
+    applied = build_carry(
+        str(sample.survey),
+        str(sample.chapter),
+        FOUR,
+        apply=True,
+        expect=shown["expect"],
+        plan_digest=shown["plan_digest"],
+    )
+    assert applied["applied"] is True
+    log = (sample.dossier(sample.chapter) / "revisions.md").read_text(encoding="utf-8")
+    assert "## 2026-12-15 -- " in log

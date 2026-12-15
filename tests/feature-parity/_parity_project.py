@@ -29,6 +29,7 @@ CHAPTER = "content/drafts/dt-overview/staleness-chapter.md"
 TRUST = "content/drafts/dt-overview/trust-chapter.tex"
 OUTLINED = "content/drafts/outlined.md"
 PAPER = "content/drafts/paper.md"
+TABLED = "content/drafts/tabled.md"
 BOOK = "content/drafts/twin-basics"
 UNSIGNED = "content/drafts/unsigned"
 BROKEN = "content/drafts/broken"
@@ -85,6 +86,13 @@ def _drafts_beside_the_sample(root: Path) -> None:
     paper = root / PAPER
     paper.write_text("# Paper\n\n## One\n\ntext\n", encoding="utf-8")
     dossier.init(paper, "research-paper")
+    tabled = root / TABLED
+    tabled.write_text(
+        "# Tabled\n\n## Cites\n\nSee <!-- tableref: values -->.\n\n## Holds\n\n"
+        "| a | b |\n| --- | --- |\n| 1 | 2 |\n\n: Values.\n<!-- table: values -->\n",
+        encoding="utf-8",
+    )
+    dossier.init(tabled, "survey")
 
 
 def _books_beside_the_sample(root: Path) -> None:

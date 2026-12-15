@@ -326,3 +326,12 @@ def test_undo_with_an_agent_bound_between_turns_says_so(sample, client, monkeypa
 def test_undo_of_an_unknown_carry_is_404_and_a_bad_id_422(sample, client):
     assert _undo(client, "20261214-000000-abcd").status_code == 404
     assert _undo(client, "../x").status_code == 422
+
+
+def test_a_tick_for_a_block_the_selection_does_not_cite_is_refused(sample, client):
+    extend(sample)
+    answer = client.post(
+        PLAN, json=_body(section=TWO, refs={"table strategy": "leave"}), headers=HEADERS
+    )
+    assert answer.status_code == 400
+    assert "table strategy, which the selection does not cite" in answer.text

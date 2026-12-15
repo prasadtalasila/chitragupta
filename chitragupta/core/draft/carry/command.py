@@ -103,13 +103,14 @@ def _unchanged(plan: CarryPlan, expect: dict[str, str], shown: str | None) -> No
 
 
 def _ticks(refs: list[str] | None) -> tuple[tuple[str, str], ...]:
-    """Each `--ref BLOCK=ANSWER`, the block named as the plan names it."""
-    ticks = {}
+    """Each `--ref BLOCK=ANSWER`, the block named as the plan names it, once."""
+    ticks: dict[str, str] = {}
     for ref in refs or []:
-        block, _, answer = ref.rpartition("=")
-        if not block.strip() or answer not in ANSWERS["on_ref"]:
+        block, _, answer = (part.strip() for part in ref.partition("="))
+        if not block or answer not in ANSWERS["on_ref"]:
             raise UsageRefused(f"--ref takes BLOCK=bring, cut or leave, not {ref!r}.")
-        ticks[block] = answer
+        if ticks.setdefault(block, answer) != answer:
+            raise UsageRefused(f"--ref gives two answers for {block}: {ticks[block]} and {answer}.")
     return tuple(sorted(ticks.items()))
 
 
@@ -133,10 +134,14 @@ def build_carry(
     refs: list[str] | None = None,
     expect: dict[str, str] | None = None,
     plan_digest: str | None = None,
+    envelope: Envelope,
 ) -> CarryPayload:
+    given = dict(locals())
     if end and (after is not None or before is not None):
         raise UsageRefused("Give at most one of --after, --before and --end.")
     ticks = _ticks(refs)
+    # The command reproduces the ticks as read: trimmed, each block once.
+    said = INVOCATION.command({**given, "refs": [f"{block}={answer}" for block, answer in ticks]})
     answers = Answers(on_clash, on_ref, on_left_ref, on_duplicate_figure, on_math_conflict, ticks)
     request = Request(section, blocks, after, before, move, answers)
     plan = plan_carry(Path(source), Path(target), request)
@@ -144,6 +149,7 @@ def build_carry(
         _unchanged(plan, expect, plan_digest)
     applied = apply_carry(plan) if apply else None
     return CarryPayload(  # type: ignore[typeddict-item]
+        **{**envelope, "command": said},
         source=draft_relpath(plan.source),
         target=draft_relpath(plan.target),
         kind="move" if move else "copy",

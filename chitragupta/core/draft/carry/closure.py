@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from chitragupta.core.draft.carry import Answers, CarryRefused, Choice, chose, markers
 from chitragupta.core.draft.carry.markers import Ref
+from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.draft.carry.selection import (
     Selected,
     Span,
@@ -120,10 +121,34 @@ def _brought(walk: _Walk, text: str) -> list[str]:
     return placed
 
 
+def _citable(
+    lines: list[str], outside: list[Span], selected: list[Span], seen: set[Ref]
+) -> set[str]:
+    """Every block the selection cites from outside it, directly or through
+    another such block: what a `--ref` may answer, whatever the answers."""
+    found: set[str] = set()
+    texts = [_text(lines, block) for block in selected]
+    while texts:
+        for ref in (ref for ref in markers.cited(texts.pop()) if ref not in seen):
+            seen.add(ref)
+            owner = next((s for s in outside if ref in markers.declared(_text(lines, s))), None)
+            if owner is not None:
+                found.add(markers.named(ref))
+                seen.update(markers.declared(_text(lines, owner)))
+                texts.append(_text(lines, owner))
+    return found
+
+
 def carried(source: str, chosen: Selected, answers: Answers, target: str = "") -> Carried:
     lines = lines_of(source)
     selected = inside(lines, chosen.span)
     outside = [s for s in blocks(lines) if s.end < chosen.span.start or s.start > chosen.span.end]
+    citable = _citable(lines, outside, selected, set(markers.declared("".join(chosen.chunk))))
+    for block, _ in answers.refs:
+        if block not in citable:
+            raise UsageRefused(
+                f"--ref names {block}, which the selection does not cite from outside it."
+            )
     chunk = list(chosen.chunk)
     found = Carried("")
     visited, theirs = set(markers.declared("".join(chunk))), set(markers.declared(target))

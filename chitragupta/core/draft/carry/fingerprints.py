@@ -3,6 +3,7 @@ of the plan itself, so an apply can refuse a plan other than the one shown."""
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -10,6 +11,10 @@ from chitragupta.core.draft.dossier import draft_relpath
 
 if TYPE_CHECKING:
     from chitragupta.core.draft.carry.plan import CarryPlan
+
+# A `revisions.md` entry's date is the day it is written, so a plan shown
+# before midnight and applied after it is still the plan shown.
+_DATED = re.compile(r"^## \d{4}-\d{2}-\d{2} -- ", re.MULTILINE)
 
 
 def digest_of(raw: bytes) -> str:
@@ -27,7 +32,7 @@ def plan_digest(plan: "CarryPlan") -> str:
         "text": plan.text,
         "writes": {draft_relpath(p): digest_of(raw) for p, raw in plan.writes.items()},
         "created": sorted(draft_relpath(path) for path in plan.created),
-        "appends": {draft_relpath(path): text for path, text in plan.appends.items()},
+        "appends": {draft_relpath(p): _DATED.sub("## ", text) for p, text in plan.appends.items()},
         "choices": plan.choices,
     }
     return hashlib.sha256(json.dumps(held, sort_keys=True).encode("utf-8")).hexdigest()

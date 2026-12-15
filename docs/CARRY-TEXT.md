@@ -169,7 +169,9 @@ leave a broken sentence. The glossary terms are listed but cannot be
 unticked one by one. In the terminal, `--ref "table strategies=leave"`
 gives one block its own answer, named as the report's choices name it;
 it is repeatable, and the command the webapp's console prints carries
-one `--ref` per tick.
+one `--ref` per tick. A `--ref` naming a block the selection does not
+cite from outside it, or answering one block two ways, is refused
+rather than ignored.
 
 ## ⚠ Warnings and Left for you
 
@@ -365,4 +367,4 @@ A refusal writes nothing.
 | `--on-left-ref refuse` and staying text cites a moved block; every carried block clashes with the target's `math.md`; the target already shows every selected figure | 1 | 422 |
 | A file the carry read changed between the plan and the write | 1 | 409, with **Look at it again** |
 | The agent bound to a draft the carry would write has a turn running | -- | 409 |
-| Flags that do not combine, or `--blocks` that is not a range inside the draft | 2 | 400 |
+| Flags that do not combine, `--blocks` that is not a range inside the draft, or a `--ref` for a block the selection does not cite from outside it, with another answer than `bring`, `cut` or `leave`, or answered two ways | 2 | 400 |
