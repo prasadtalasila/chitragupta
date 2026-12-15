@@ -2,10 +2,11 @@
 draft it writes, and the warnings and checklist lines no single dossier
 edit owns."""
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from chitragupta.core.draft.carry import dossier_edits, markers, refs
-from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.style_language import language_of
 
 if TYPE_CHECKING:
@@ -44,23 +45,21 @@ def _summary(plan: "CarryPlan") -> list[str]:
     return lines
 
 
+def _log(plan: "CarryPlan", draft: Path, title: str, lines: list[str]) -> None:
+    path, text = dossier_edits.logged(draft, title, lines)
+    plan.appends[path] = text
+
+
 def logged(plan: "CarryPlan", pruned: list[str], math_gone: list[str]) -> None:
     what = f"{plan.selection['kind']} {plan.selection['value']!r}"
     kind = "move" if plan.move else "copy"
-    plan.appends[dossier_edits.unlinked(dossier_dir(plan.target) / REVISIONS_MD)] = (
-        dossier_edits.entry(
-            f"carried in ({kind}) from {draft_relpath(plan.source)}: {what}", _summary(plan)
-        )
-    )
+    source, target = draft_relpath(plan.source), draft_relpath(plan.target)
+    _log(plan, plan.target, f"carried in ({kind}) from {source}: {what}", _summary(plan))
     if plan.move:
         lines = [f"Evidence blocks pruned: {_named(pruned)}."]
         if math_gone:
             lines.append(f"math.md rows removed: {_named(math_gone)}.")
-        plan.appends[dossier_edits.unlinked(dossier_dir(plan.source) / REVISIONS_MD)] = (
-            dossier_edits.entry(
-                f"carried out (move) to {draft_relpath(plan.target)}: {what}", lines
-            )
-        )
+        _log(plan, plan.source, f"carried out (move) to {target}: {what}", lines)
 
 
 def notes(plan: "CarryPlan", chunk: str, new_source: str) -> None:

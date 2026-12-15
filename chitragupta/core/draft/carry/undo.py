@@ -27,7 +27,7 @@ from chitragupta.core.draft.carry.apply import append, carry_roots, snapshot
 from chitragupta.core.draft.carry.fingerprints import digest
 from chitragupta.core.draft.carry.plan import CarryPosition, CarrySelection, why_not
 from chitragupta.core.draft.carry.put_back import Held, inside
-from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import snapshot_files
 from chitragupta.core.policy.scope import draft_problem
 from chitragupta.core.refusals import Conflict, Refusal
@@ -209,9 +209,9 @@ def _logged(
     sides = [f"from {record['source']}", f"to {record['target']}"]
     for draft, side in zip(drafts, sides):
         title = f"undid carry {record['id']} ({record['kind']}) {side}: {what}"
-        log = dossier_edits.unlinked(dossier_dir(draft) / REVISIONS_MD)
+        log, text = dossier_edits.logged(draft, title, lines)
         held.hold(log)
-        append(log, dossier_edits.entry(title, lines))
+        append(log, text)
 
 
 def undo_drafts(target: Path, carry: str) -> list[str]:

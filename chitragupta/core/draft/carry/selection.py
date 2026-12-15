@@ -7,6 +7,7 @@ them gives back the text byte for byte.
 """
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from chitragupta.core.draft.carry import CarryRefused
@@ -17,6 +18,7 @@ _FENCE = re.compile(r"^\s*(?:```|~~~)")
 _DOLLARS = re.compile(r"^\s*\$\$\s*$")
 _TABLE_CAPTION = re.compile(r"^[ \t]*:[ \t]*\S")
 _RANGE = re.compile(r"^\s*(\d+)\s*-\s*(\d+)\s*$")
+_LINE = re.compile(r"([^\n]*?)(\r?\n|$)")
 
 
 @dataclass(frozen=True)
@@ -34,6 +36,35 @@ class Selected:
 
 def lines_of(text: str) -> list[str]:
     return text.splitlines(keepends=True)
+
+
+def lf(text: str) -> str:
+    """`text` as the renderer reads a file, every line ending `\n`: its
+    patterns anchor at `$`, which a `\r` before the `\n` defeats."""
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def by_line(change: Callable[[str], str]) -> Callable[[str], str]:
+    """`change` applied to each line without its ending, the ending kept."""
+
+    def changed(text: str) -> str:
+        return _LINE.sub(lambda m: change(m.group(1)) + m.group(2), text)
+
+    return changed
+
+
+def newline(text: str, fallback: str = "\n") -> str:
+    """The ending of `text`'s first line, which every line a carry adds to
+    that file takes; `fallback` when no line ends."""
+    first = lines_of(text)[:1]
+    if not first or not first[0].endswith(("\n", "\r")):
+        return fallback
+    return "\r\n" if first[0].endswith("\r\n") else "\n"
+
+
+def relined(text: str, ending: str) -> str:
+    """`text` with every line ending `ending`."""
+    return "".join(line.rstrip("\r\n") + ending for line in lines_of(text))
 
 
 def _blank(line: str) -> bool:
@@ -144,7 +175,7 @@ def insertion(text: str, name: str, after: str | None, before: str | None) -> in
 
 
 def _newline(lines: list[str]) -> str:
-    return "\r\n" if lines and lines[0].endswith("\r\n") else "\n"
+    return newline("".join(lines[:1]))
 
 
 def inserted(lines: list[str], at: int, chunk: list[str]) -> list[str]:

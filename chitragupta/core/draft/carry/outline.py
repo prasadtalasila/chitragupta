@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from chitragupta.core.draft.carry.dossier_edits import appended, read
-from chitragupta.core.draft.carry.selection import lines_of
+from chitragupta.core.draft.carry.selection import lines_of, newline, relined
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir
 from chitragupta.core.draft.dossier._outline import _HEADING, _Parser
 from chitragupta.core.draft.dossier._sections import sections
@@ -57,7 +57,7 @@ def target_edit(text: str, source: Path, target: Path) -> OutlineEdit:
             edit.warnings.append(f"The target's outline.md has its own entry for {title!r}; kept.")
             continue
         start, end = held[title]
-        new = appended(new, "".join(lines[start:end]))
+        new = appended(new, relined("".join(lines[start:end]), newline(theirs, newline(ours))))
         edit.entries.append(title)
     if edit.entries:
         edit.files[theirs_path] = new

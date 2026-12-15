@@ -1,10 +1,12 @@
 """Figure, table and equation ids: which a text declares, which it cites,
 and the renames that keep a carried table's or equation's id unique in its
-target. Every pattern is the renderer's own."""
+target. Every pattern is the renderer's own, so each reads the text as
+the renderer does, line by line with no `\r`."""
 
 from pathlib import PurePosixPath
 
 from chitragupta.core.draft.carry.refs import _swap
+from chitragupta.core.draft.carry.selection import by_line, lf
 from chitragupta.core.draft.render_output import _equation_captions, _tables
 from chitragupta.core.draft.render_output._figure_captions import _FIGUREREF_RE
 from chitragupta.core.draft.render_output._figures import _FIGURE_MARKER_MD_RE
@@ -20,6 +22,7 @@ _CITES = {
 
 
 def declared(text: str) -> list[Ref]:
+    text = lf(text)
     found = [("figure", PurePosixPath(ref).name) for ref in _FIGURE_MARKER_MD_RE.findall(text)]
     for kind, pattern in _DECLARES.items():
         found += [(kind, match.group("id")) for match in pattern.finditer(text)]
@@ -31,7 +34,7 @@ def cited(text: str) -> list[Ref]:
         dict.fromkeys(
             (kind, match.group("id"))
             for kind, pattern in _CITES.items()
-            for match in pattern.finditer(text)
+            for match in pattern.finditer(lf(text))
         )
     )
 
@@ -46,7 +49,7 @@ def without_refs(text: str, ref: Ref) -> str:
 
 
 def _renamed(text: str, kind: str, old: str, new: str) -> str:
-    text = _swap(_DECLARES[kind], "id", old, new)(text)
+    text = by_line(_swap(_DECLARES[kind], "id", old, new))(text)
     return _swap(_CITES[kind], "id", old, new)(text)
 
 

@@ -7,7 +7,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from chitragupta.core.draft.carry import Answers, CarryRefused, Choice, chose
-from chitragupta.core.draft.carry.selection import blocks, inserted, lines_of, removed
+from chitragupta.core.draft.carry.selection import (
+    blocks,
+    inserted,
+    lf,
+    lines_of,
+    newline,
+    relined,
+    removed,
+)
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.render_output._math import (
     _BLOCK_RE,
@@ -46,7 +54,7 @@ def path_of(draft: Path) -> Path:
 
 def parsed(text: str) -> Table:
     table = Table(text, lines_of(text))
-    masked = without_symbols(text).splitlines()
+    masked = without_symbols(lf(text)).splitlines()
     for index, line in enumerate(table.lines):
         bare = line.rstrip("\r\n")
         if (masked[index] if index < len(masked) else "") != bare:
@@ -67,6 +75,7 @@ def of(draft: Path) -> Table:
 
 def bodies(text: str) -> set[str]:
     """Every backtick span outside a fence and every `<!-- math -->` body."""
+    text = lf(text)
     masked = _BLOCK_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
     masked = _FENCE_RE.sub(lambda m: "\n" * m.group(0).count("\n"), masked)
     spans = {match.group("body").strip() for match in _SPAN_RE.finditer(masked)}
@@ -114,8 +123,8 @@ def skipped(
     return "".join(lines), choices, set(clashing)
 
 
-def _ended(line: str) -> str:
-    return line if line.endswith(("\n", "\r")) else line + "\n"
+def _ended(line: str, ending: str) -> str:
+    return line if line.endswith(("\n", "\r")) else line + ending
 
 
 def _heading_at(lines: list[str], title: str, start: int = 0) -> int | None:
@@ -138,15 +147,19 @@ def _anchor(table: Table, group: str) -> int:
     return end if found is None else found
 
 
-def with_rows(text: str, group: str, rows: list[str]) -> str:
+def with_rows(text: str, group: str, rows: list[str], fallback: str = "\n") -> str:
+    """`text` with `rows` after its `group` rows, each ending as the file's
+    lines do, or as `fallback` for a file with none."""
     table = parsed(text)
     held = list(getattr(table, group).values())
     lines = list(table.lines)
+    ending = newline(text, fallback)
+    added = [row.rstrip("\r\n") + ending for row in rows]
     if held:
         at = max(held)
-        lines[at] = _ended(lines[at])
-        return "".join(lines[: at + 1] + [_ended(row) for row in rows] + lines[at + 1 :])
-    block = lines_of(_HEADERS[group]) + [_ended(row) for row in rows]
+        lines[at] = _ended(lines[at], ending)
+        return "".join(lines[: at + 1] + added + lines[at + 1 :])
+    block = lines_of(relined(_HEADERS[group], ending)) + added
     section = group == "symbols" and _heading_at(lines, "## Symbols") is not None
     return "".join(inserted(lines, _anchor(table, group), block[2:] if section else block))
 
@@ -161,7 +174,7 @@ def dropped(text: str, keys: list[str]) -> str:
 
 def links(text: str, keys: list[str]) -> list[str]:
     """The glossary terms the `## Symbols` rows of `keys` link to."""
-    return [m.text for symbol, m in load_symbols(text) if symbol in keys and m.kind == "link"]
+    return [m.text for symbol, m in load_symbols(lf(text)) if symbol in keys and m.kind == "link"]
 
 
 def source_gone(carried: str, source: Path, new_source: str) -> list[str]:

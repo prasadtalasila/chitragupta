@@ -9,7 +9,7 @@ from urllib.parse import unquote
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.carry import CarryRefused
-from chitragupta.core.draft.carry.selection import Span, lines_of, removed
+from chitragupta.core.draft.carry.selection import Span, by_line, lf, lines_of, removed
 from chitragupta.core.draft.render_output._assets import _MD_IMAGE_RE, _URI_SCHEME_RE
 from chitragupta.core.draft.render_output._figure_captions import _FIGUREREF_RE
 from chitragupta.core.draft.render_output._figures import _FIGURE_MARKER_MD_RE
@@ -20,11 +20,11 @@ _DRIVE = re.compile(r"^[A-Za-z]:")
 
 
 def citekeys(path: Path, text: str) -> list[str]:
-    return list(dict.fromkeys(key for _, key in citation_gate.extract_citekeys_for(path, text)))
+    return list(dict.fromkeys(key for _, key in citation_gate.extract_citekeys_for(path, lf(text))))
 
 
 def figure_markers(text: str) -> list[str]:
-    return list(dict.fromkeys(_FIGURE_MARKER_MD_RE.findall(text)))
+    return list(dict.fromkeys(_FIGURE_MARKER_MD_RE.findall(lf(text))))
 
 
 def images(text: str) -> list[str]:
@@ -68,7 +68,7 @@ def _swap(pattern: re.Pattern[str], group: str | int, old: str, new: str) -> Cal
 def renamed_figure(text: str, old: str, new: str) -> str:
     """`text` with the marker naming `old` naming `new`, and each
     `figureref` to the old id pointing at the new one."""
-    text = _swap(_FIGURE_MARKER_MD_RE, 1, old, new)(text)
+    text = by_line(_swap(_FIGURE_MARKER_MD_RE, 1, old, new))(text)
     old_id, new_id = PurePosixPath(old).name, PurePosixPath(new).name
     return _swap(_FIGUREREF_RE, "id", old_id, new_id)(text) if old_id != new_id else text
 

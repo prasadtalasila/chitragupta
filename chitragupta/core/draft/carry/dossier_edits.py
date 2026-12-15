@@ -10,9 +10,11 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core.draft.carry import CarryRefused, refs
+from chitragupta.core.draft.carry.selection import lf, newline, relined
 from chitragupta.core.draft.dossier import (
     EVIDENCE_MD,
     REJECTED_MD,
+    REVISIONS_MD,
     SECTIONS_MD,
     _ROW_SPLIT,
     dossier_dir,
@@ -73,14 +75,16 @@ def _raw_lines(path: Path) -> list[str]:
 
 
 def appended(text: str, block: str) -> str:
-    """`text` with `block` after one blank line, every byte of `text` kept."""
-    body = block if block.endswith("\n") else block + "\n"
+    """`text` with `block` after one blank line, every byte of `text` and
+    of `block` kept; a line ending added takes `text`'s own."""
+    ending = newline(text, newline(block))
+    body = block if block.endswith("\n") else block + ending
     if not text.strip():
         return text + body
     if not text.endswith("\n"):
-        text += "\n"
+        text += ending
     if not text.endswith(("\n\n", "\n\r\n")):
-        text += "\n"
+        text += ending
     return text + body
 
 
@@ -96,7 +100,7 @@ def _source_blocks(dossier: Path) -> dict[str, str]:
 
 
 def _claim(block: str) -> str | None:
-    match = _CLAIM.search(block)
+    match = _CLAIM.search(lf(block))
     return match.group(1) if match else None
 
 
@@ -205,11 +209,19 @@ def source_edits(keys: list[str], source: Path, new_text: str) -> Edits:
 def sections_file(draft: Path, old_text: str, new_text: str, warnings: list[str]) -> tuple:
     """`sections.md` derived from the new text; a hand-edited one is overwritten, and said so."""
     path = dossier_dir(draft) / SECTIONS_MD
-    if path.is_file() and read(path) != sections_markdown(old_text):
+    held = read(path)
+    if path.is_file() and lf(held) != sections_markdown(lf(old_text)):
         warnings.append(f"{draft.name}'s sections.md had been edited by hand; it is regenerated.")
-    return path, sections_markdown(new_text)
+    return path, relined(sections_markdown(lf(new_text)), newline(held, newline(new_text)))
 
 
-def entry(title: str, lines: list[str]) -> str:
+def entry(title: str, lines: list[str], ending: str = "\n") -> str:
     """One `revisions.md` entry, in the shape `dossier apply-renames` writes."""
-    return "\n".join([f"## {date.today().isoformat()} -- {title}", "", *lines]) + "\n\n"
+    return ending.join([f"## {date.today().isoformat()} -- {title}", "", *lines]) + ending * 2
+
+
+def logged(draft: Path, title: str, lines: list[str]) -> tuple[Path, str]:
+    """`draft`'s `revisions.md` and its entry, in the log's line ending, or
+    the draft's for a log with none."""
+    path = unlinked(dossier_dir(draft) / REVISIONS_MD)
+    return path, entry(title, lines, newline(read(path), newline(read(draft))))

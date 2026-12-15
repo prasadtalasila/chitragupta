@@ -7,6 +7,7 @@ from pathlib import Path
 
 from chitragupta.core.draft.carry import math_rows
 from chitragupta.core.draft.carry.math_rows import Table
+from chitragupta.core.draft.carry.selection import newline
 from chitragupta.core.draft.render_output._math_findings import findings
 from chitragupta.core.draft.render_output._math_symbols import glossary_spans
 from chitragupta.core.draft.style_latex import MATH
@@ -73,7 +74,8 @@ def target_edit(text: str, drafts: tuple[Path, Path], target_text: str) -> MathE
     new = target.text
     for group, wanted in (("rows", mapped), ("code", code), ("symbols", symbols)):
         if wanted:
-            new = math_rows.with_rows(new, group, _raw(source, group, wanted))
+            raw = _raw(source, group, wanted)
+            new = math_rows.with_rows(new, group, raw, newline(target_text))
     edit.files[math_rows.path_of(drafts[1])] = new
     edit.rows = mapped + code
     edit.links = math_rows.links(source.text, symbols)

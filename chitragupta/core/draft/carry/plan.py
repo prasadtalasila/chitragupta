@@ -29,7 +29,14 @@ from chitragupta.core.draft.carry.assets import CarriedFile
 from chitragupta.core.draft.carry.dossier_edits import CarriedKey, Reopened, unlinked
 from chitragupta.core.draft.carry.fingerprints import digest
 from chitragupta.core.draft.carry.markers import Ref
-from chitragupta.core.draft.carry.selection import Selected, inserted, insertion, lines_of, select
+from chitragupta.core.draft.carry.selection import (
+    Selected,
+    inserted,
+    insertion,
+    lf,
+    lines_of,
+    select,
+)
 from chitragupta.core.draft.dossier import (
     EVIDENCE_MD,
     OUTLINE_MD,
@@ -136,7 +143,7 @@ def _gated(texts: list[tuple[Path, str]]) -> int:
     known, unparsed, problem = citation_gate.citable()
     total = 0
     for path, text in texts:
-        result = citation_gate.check_text(path, text, known, unparsed)
+        result = citation_gate.check_text(path, lf(text), known, unparsed)
         if not result.ok:
             unknown = ", ".join(sorted({key for _, key in result.unknown}))
             why = "" if known else f" {problem}"
