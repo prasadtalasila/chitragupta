@@ -113,8 +113,11 @@ allows by hand:
    target's.
 3. The key is taken out of each row of the target's `rejected.md` that
    names it. A row naming several papers loses only that key, and is
-   dropped only when none is left. Every other byte stays. The original
-   rows are kept in the carry record.
+   dropped only when no other backticked key is left, whatever its
+   spelling. Every other byte stays. If the row would not keep every
+   other key it names, for example because it names the carried key
+   twice, the carry is refused. The original rows are kept in the carry
+   record.
 4. The target's `revisions.md` entry names the key, the earlier reason
    for the rejection, and any other key still named in an edited row.
 
@@ -312,6 +315,7 @@ A refusal writes nothing.
 | The heading is not in the source, or is there more than once (select by line with `--blocks` instead), or the lines hold only blank lines | 1 | 422 |
 | The composed target, or a move's source, would fail the gate | 1 | 422 |
 | The target rejected a carried paper and the source keeps no evidence block for it | 1 | 422 |
+| Taking a reopened paper's key out of a `rejected.md` row would not keep that row's other keys | 1 | 422 |
 | More than 20 blocks would be brought along | 1 | 422 |
 | A figure or image path is absolute, uses `..`, a backslash or a drive letter, or a file to read or write is a symlink or lies outside the draft's folder | 1 | 422 |
 | `--on-left-ref refuse` and staying text cites a moved block; every carried block clashes with the target's `math.md`; the target already shows every selected figure | 1 | 422 |

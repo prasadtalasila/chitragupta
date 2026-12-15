@@ -2,6 +2,7 @@
 keeps the key it was renamed to (#1449), for `_renames.apply_renames`."""
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
@@ -19,9 +20,10 @@ def kept(texts: dict[Path, str], draft: Path, key: str) -> bool:
     return any(match and key in match.groups() for match in headings if match)
 
 
-def _without(line: str, old: str) -> str | None:
+def _without(line: str, old: str, left: Callable[[str], list[str]]) -> str | None:
     """`line` with the `old` token and one separator gone from its citekey
-    cell, the rest kept as written; None drops a row that named only `old`."""
+    cell, the rest kept as written; None drops a row in which `left` finds
+    nothing left."""
     cells = _ROW_SPLIT.split(line.strip().strip("|"))
     if not line.lstrip().startswith("|") or len(cells) != 3:
         return line
@@ -32,12 +34,14 @@ def _without(line: str, old: str) -> str | None:
             break
     else:
         return line
-    if not _citekeys(cell):
+    if not left(cell):
         return None
     at = line.index(cells[0])
     return line[:at] + cell + line[at + len(cells[0]) :]
 
 
-def drop_rejected(text: str, old: str) -> str:
-    lines = (_without(line, old) for line in text.splitlines(keepends=True))
+def drop_rejected(
+    text: str, old: str, left: Callable[[str], list[str]] = _citekeys
+) -> str:
+    lines = (_without(line, old, left) for line in text.splitlines(keepends=True))
     return "".join(line for line in lines if line is not None)

@@ -23,9 +23,10 @@ from chitragupta.core.draft.dossier._citekeys import (
     evidence_blocks,
 )
 from chitragupta.core.draft.dossier._rejected_rows import drop_rejected
-from chitragupta.core.draft.dossier._sections import _citekeys, sections_markdown
+from chitragupta.core.draft.dossier._sections import sections_markdown
 
 _CLAIM = re.compile(r"^claim:[ \t]*(.*?)[ \t]*$", re.MULTILINE)
+_TOKEN = re.compile(r"`([^`]+)`")
 
 Evidence = Literal["copied", "target's", "none"]
 
@@ -99,13 +100,30 @@ def _claim(block: str) -> str | None:
     return match.group(1) if match else None
 
 
+def _tokens(row: str) -> list[str]:
+    # Every backticked token of the citekey cell, separator-free keys too:
+    # the strict citekey grammar would drop a row still naming one.
+    return _TOKEN.findall(_ROW_SPLIT.split(row.strip().strip("|"))[0])
+
+
+def _dropped(line: str, key: str) -> str:
+    return drop_rejected(line, key, _tokens)
+
+
 def _rows_naming(rejected: str, key: str) -> list[str]:
-    return [line for line in rejected.splitlines(keepends=True) if drop_rejected(line, key) != line]
+    rows = [line for line in rejected.splitlines(keepends=True) if _dropped(line, key) != line]
+    for row in rows:
+        if _tokens(_dropped(row, key)) != [token for token in _tokens(row) if token != key]:
+            raise CarryRefused(
+                f"Taking {key} out of the target's rejected.md would not keep the rest of "
+                f"its row as written: {row.strip()}. Edit that row by hand first."
+            )
+    return rows
 
 
 def _reopened(key: str, rows: list[str]) -> Reopened:
     cells = [_ROW_SPLIT.split(row.strip().strip("|")) for row in rows]
-    others = {other for row in rows for other in _citekeys(row) if other != key}
+    others = {other for row in rows for other in _tokens(row) if other != key}
     return Reopened(
         citekey=key,
         rows=[row.rstrip("\r\n") for row in rows],
@@ -150,7 +168,7 @@ def target_edits(keys: list[str], source: Path, target: Path) -> Edits:
                 "so there is nothing to reopen it with. Record its evidence in the source first."
             )
         if rows:
-            rejected = drop_rejected(rejected, key)
+            rejected = drop_rejected(rejected, key, _tokens)
             edits.reopened.append(_reopened(key, rows))
         status, evidence = _key(key, sides, edits, evidence)
         edits.keys.append(CarriedKey(citekey=key, evidence=status, reopened=bool(rows)))

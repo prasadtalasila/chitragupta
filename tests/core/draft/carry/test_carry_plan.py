@@ -79,6 +79,23 @@ def test_a_row_naming_two_papers_loses_only_the_carried_key(sample):
     )
 
 
+def test_a_row_naming_a_separator_free_token_keeps_that_token_rejected(sample):
+    rejected = sample.dossier(sample.chapter) / "rejected.md"
+    row = "| `sample_std_interop_2021`, `smith2020digital` | budgets | both off topic |\n"
+    rejected.write_text(rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8")
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
+    assert "| `smith2020digital` | budgets | both off topic |\n" in _written(plan, rejected)
+    assert plan.reopened[0]["still_rejected"] == ["smith2020digital"]
+
+
+def test_a_row_naming_the_carried_key_twice_is_refused(sample):
+    rejected = sample.dossier(sample.chapter) / "rejected.md"
+    row = "| `sample_std_interop_2021`, `sample_std_interop_2021` | q | twice |\n"
+    rejected.write_text(rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8")
+    with pytest.raises(CarryRefused, match="would not keep"):
+        plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
+
+
 def _without_block(dossier, key):
     path = dossier / "evidence.md"
     text = path.read_text(encoding="utf-8")
