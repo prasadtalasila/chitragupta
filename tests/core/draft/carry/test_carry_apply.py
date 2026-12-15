@@ -163,3 +163,16 @@ def test_a_write_failing_mid_move_puts_back_every_file_written_and_leaves_no_rec
     assert written.index(elsewhere) < written.index(sample.survey)
     assert _content() == before
     assert not (sample.dossier(elsewhere) / "carries").exists()
+
+
+def test_a_write_outside_both_drafts_directories_is_refused_and_nothing_is_written(
+    sample, tmp_path
+):
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
+    stray = tmp_path / "stray.md"
+    plan.writes[stray] = b"x"
+    before = _content()
+    with pytest.raises(CarryRefused, match="outside the directories"):
+        apply_carry(plan)
+    assert not stray.exists()
+    assert _content() == before

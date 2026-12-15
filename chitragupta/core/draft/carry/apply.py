@@ -15,7 +15,7 @@ from typing import TypedDict
 
 from chitragupta.core import config
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft.carry import CARRIES_DIR, dossier_edits
+from chitragupta.core.draft.carry import CARRIES_DIR, CarryRefused, dossier_edits
 from chitragupta.core.draft.carry.assets import confined
 from chitragupta.core.draft.carry.plan import CarryPlan, digest
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
@@ -91,9 +91,12 @@ def carry_roots(drafts: list[Path]) -> list[Path]:
 
 def _confined(path: Path, roots: list[Path]) -> None:
     # Checked again at the write, since a symlink can appear after the plan.
-    held = [root for root in roots if path.is_relative_to(root)] or [path.parent]
-    root = max(held, key=lambda found: len(found.parts))
-    confined(path, root)
+    held = [root for root in roots if path.is_relative_to(root)]
+    if not held:
+        raise CarryRefused(
+            f"{path} lies outside the directories a carry writes in; nothing was written."
+        )
+    confined(path, max(held, key=lambda found: len(found.parts)))
 
 
 def _put_back(held: dict[Path, bytes | None]) -> None:
