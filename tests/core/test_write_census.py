@@ -80,6 +80,7 @@ REGISTER = {
     "draft/carry/apply.py::append": (119, 120),
     "draft/carry/undo.py::undo_carry": "person",
     "draft/carry/apply.py::apply_carry": (119, 120),
+    "draft/carry/apply.py::_put_back": (119, 120),
     "draft/dossier/_init_create.py::_undo": (113, 114),
     "draft/dossier/_init_create.py::create": (113, 114),
     "draft/dossier/_discover_filters.py::_hits": "temp",
