@@ -40,6 +40,7 @@ class _Walk:
     theirs: set[Ref]
     taken: list[Span] = field(default_factory=list)
     cut: list[Ref] = field(default_factory=list)
+    asked: set[str] = field(default_factory=set)
 
 
 def _text(lines: list[str], span: Span) -> str:
@@ -61,6 +62,7 @@ def _owner(walk: _Walk, ref: Ref) -> Span | None:
 
 def _cited(walk: _Walk, ref: Ref, owner: Span) -> list[str]:
     answer = walk.answers.on_ref_for(markers.named(ref))
+    walk.asked.add(markers.named(ref))
     walk.found.choices.append(
         chose("on_ref", "cited outside the selection", markers.named(ref), answer)
     )
@@ -154,6 +156,12 @@ def carried(source: str, chosen: Selected, answers: Answers, target: str = "") -
     visited, theirs = set(markers.declared("".join(chunk))), set(markers.declared(target))
     walk = _Walk(lines, outside, answers, found, visited, theirs)
     placements = [(block, _brought(walk, _text(lines, block))) for block in selected]
+    for block, answer in answers.refs:
+        if block not in walk.asked:
+            found.warnings.append(
+                f"--ref {block}={answer} was not used: the selection reaches it only through "
+                "a block left behind."
+            )
     for block, placed in reversed(placements):
         if placed:
             chunk = inserted(chunk, block.end - chosen.span.start + 1, placed)

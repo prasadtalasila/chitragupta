@@ -5,7 +5,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.carry import CarryRefused
-from chitragupta.core.draft.carry.dossier_edits import appended
+from chitragupta.core.draft.carry.dossier_edits import _dropped, appended
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from tests.core.draft.carry.conftest import REJECTED_ROW, cited_only_in
 
@@ -306,3 +306,8 @@ def test_an_at_form_key_that_runs_on_is_not_taken_for_the_carried_one(sample):
     rejected.write_text(rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8")
     plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
     assert "| @sample_std_interop_2021x | q | off topic |\n" in _written(plan, rejected)
+
+
+def test_a_row_of_separator_free_at_form_keys_is_kept_whole():
+    row = "| @smith2020digital, @jones2021twins | budgets | both off topic |\n"
+    assert _dropped(row, "smith2020digital") == row

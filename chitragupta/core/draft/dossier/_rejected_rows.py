@@ -23,12 +23,13 @@ def kept(texts: dict[Path, str], draft: Path, key: str) -> bool:
 def _without(line: str, old: str, left: Callable[[str], list[str]], at_form: bool) -> str | None:
     """`line` with the `old` token and one separator gone from its citekey
     cell, the rest kept as written; None drops a row in which `left` finds
-    nothing left. With `at_form`, an `@old` token goes too."""
+    nothing left. With `at_form`, an `@old` token goes too, but only where
+    `rejected_rows` reads the row as naming `old`."""
     cells = _ROW_SPLIT.split(line.strip().strip("|"))
     if not line.lstrip().startswith("|") or len(cells) != 3:
         return line
     key = re.escape(f"`{old}`")
-    if at_form:
+    if at_form and old in _citekeys(cells[0]):
         # Where the strict citekey grammar would end the key, so `@old` is
         # gone exactly when `rejected_rows` reads the row as naming `old`.
         key = rf"(?:{key}|@{re.escape(old)}(?![A-Za-z0-9]|[_:-]+[A-Za-z0-9]))"

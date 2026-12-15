@@ -193,3 +193,15 @@ def test_a_cut_on_a_move_names_each_reference_once():
     new = source_after_move(text, Span(1, 8), "cut", choices, lambda _: False)
     assert new == "## B\n\n \n"
     assert len(choices) == 1
+
+
+def test_an_answer_for_a_block_reached_only_through_one_left_behind_is_named_unused(sample):
+    extend(sample)
+    answers = Answers(refs=(("table strategies", "leave"), ("equation staleness", "bring")))
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO, answers=answers))
+    assert plan.brought == []
+    said = (
+        "--ref equation staleness=bring was not used: the selection reaches it only through "
+        "a block left behind."
+    )
+    assert said in plan.warnings
