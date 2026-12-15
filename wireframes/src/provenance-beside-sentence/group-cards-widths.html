@@ -1,0 +1,135 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font:14px/1.45 system-ui,sans-serif;margin:0;background:#eee;color:#222}
+.frame{width:1000px;background:#fff;border:1px solid #bbb;margin:16px;position:relative;overflow:hidden}
+.bar{background:#f3f3f3;border-bottom:1px solid #ccc;padding:6px 12px;font-size:12px;color:#555;display:flex;gap:14px}
+.bar b{color:#222}.tab{padding:2px 8px;border-radius:4px}.tab.on{background:#222;color:#fff}
+.cols{display:flex}.text{flex:1;padding:14px 18px;font-family:ui-monospace,monospace;font-size:13px;line-height:1.7;border-right:1px solid #ddd}
+.ln{color:#aaa;display:inline-block;width:26px}
+.hl{background:#fff3c4;outline:1px solid #e3c25a}
+.cite{background:#e8eefc;border-radius:3px;padding:0 3px;color:#2546a8}
+.margin{width:330px;padding:12px;background:#fafafa;position:relative}
+.card{border:1px solid #c9c9c9;border-radius:8px;background:#fff;padding:10px 12px;margin-bottom:10px;font-size:12.5px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card h4{margin:0 0 6px;font-size:12px;display:flex;justify-content:space-between;color:#444}
+.pg{font-weight:600}.quote{border-left:3px solid #8aa4e8;padding:2px 8px;margin:6px 0;font-style:italic;color:#333;background:#f5f8ff}
+.pill{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;margin-right:4px}
+.ok{background:#dff3e3;color:#1d6b33}.weak{background:#fdecc8;color:#7a5200}.none{background:#f8d7d7;color:#8a1f1f}.grey{background:#eee;color:#555}
+.btn{display:inline-block;border:1px solid #999;border-radius:5px;padding:2px 8px;font-size:11.5px;margin-top:6px;margin-right:4px;background:#fff}
+.btn.p{background:#222;color:#fff;border-color:#222}
+.stale{border-style:dashed;background:#fbfbfb;color:#666}
+.note{font-size:11px;color:#777;margin-top:4px}
+.prose{flex:1;padding:20px 28px;font-family:Georgia,serif;font-size:15px;line-height:1.75}
+.pop{position:absolute;width:360px;border:1px solid #aaa;border-radius:8px;background:#fff;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.18);font-size:12.5px}
+.pop:before{content:"";position:absolute;top:-7px;left:40px;width:12px;height:12px;background:#fff;border-left:1px solid #aaa;border-top:1px solid #aaa;transform:rotate(45deg)}
+.cap{font:600 13px system-ui;margin:16px 16px -8px;color:#333}
+.overlay{position:absolute;inset:34px 0 0 0;background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:center}
+.sheet{width:760px;height:520px;background:#fff;border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.sheet .hd{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #ddd;font-size:12.5px}
+.pdf{flex:1;background:#6b6b6b;display:flex;justify-content:center;padding:16px}
+.page{width:420px;background:#fff;padding:24px;font:11px/1.6 Georgia,serif;color:#444}
+.page .bar2{height:7px;background:#ddd;margin:7px 0;border-radius:2px}
+.page .found{background:#fff3c4;padding:2px;outline:1px solid #e3c25a;color:#222}
+.sel{display:flex;gap:6px;align-items:center;margin-bottom:10px;font-size:11.5px;flex-wrap:wrap}
+.chip{border:1px solid #bbb;border-radius:12px;padding:2px 9px;background:#fff;color:#444}
+.chip.on{background:#222;color:#fff;border-color:#222}.chip.off{color:#aaa;border-style:dashed}
+.sub{display:flex;gap:5px;font-size:11px;margin:-4px 0 10px;color:#666}
+.more{display:block;text-align:center;border:1px dashed #aaa;border-radius:6px;padding:4px;font:12px system-ui;color:#444;background:#fff;margin:6px 0}
+.ctx{color:#555;padding:4px 10px;border-left:3px solid #ddd;margin:4px 0;font-size:13px}
+</style></head><style>
+.tag{font:700 9.5px system-ui;letter-spacing:.04em;padding:1px 5px;border-radius:3px;margin-right:6px}
+.ts{background:#efe6ff;color:#5b2ea6}.tc{background:#e3ecff;color:#2546a8}
+.row{display:flex;gap:6px;align-items:center;padding:5px 0;border-top:1px solid #eee;font-size:12px}
+.row .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv{font-size:10.5px;padding:0 6px;border-radius:8px;white-space:nowrap}
+.w{background:#fdecc8;color:#7a5200}.e{background:#f8d7d7;color:#8a1f1f}.s{background:#dff3e3;color:#1d6b33}
+.mini{border:1px solid #999;border-radius:4px;padding:0 6px;font-size:11px;background:#fff;white-space:nowrap}
+.open{background:#f7f5ff;border:1px solid #d9cff5;border-radius:6px;padding:6px 8px;margin:4px 0 6px;font-size:12px}
+.opens{background:#f5f8ff;border-color:#cdd9f5}
+.anno{position:absolute;bottom:8px;left:12px;right:12px;font:12px system-ui;color:#555;background:#fff;border:1px solid #ccc;border-radius:6px;padding:6px 10px}
+.filt{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:11px;margin:0 0 6px}
+.filt .chip{font-size:10.5px;padding:1px 7px}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font:600 12px system-ui}
+.rail{width:30px;background:#f1f1f1;border-left:1px solid #ccc;display:flex;flex-direction:column;align-items:center;padding-top:10px;gap:8px;font:11px system-ui;color:#444}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.drawer{border-top:2px solid #bbb;background:#fafafa;padding:8px 10px}
+</style><body><div class="frame" id="wide" style="width:1440px;height:820px;margin:0"><div class="bar"><b>dt-survey.md</b><span class="tab">Read</span><span class="tab on">Edit</span><span>Render</span><span style="margin-left:auto">1440 px wide</span></div><div class="cols"><div class="text" style="height:780px"><div><span class="ln">12</span>Industrial adoption lags the rhetoric.</div>
+<div><span class="ln">13</span>Most surveyed systems <u style="text-decoration:wavy underline #c08400">were described</u> as twins but</div>
+<div><span class="ln">14</span><span class="hl"><u style="text-decoration:wavy underline #c08400">are very often</u> <u style="text-decoration:wavy underline #c08400">considered</u> shadows <span class="cite">[@sample_dt_factory_2022;</span></span></div>
+<div><span class="ln">15</span><span class="hl"><span class="cite">@sample_dt_sync_2023; @sample_dt_overview_2024]</span>.</span></div>
+<div><span class="ln">16</span>The gap is <u style="text-decoration:wavy underline #c08400">very</u> important for control.</div></div><div class="margin" style="width:400px"><div class="ph"><span>Cards · 8</span><span class="mini">Hide ▸</span></div><div class="sel" style="margin-bottom:6px"><span class="chip on">Sources 3</span><span class="chip on">Style 5</span></div><div class="filt"><span style="color:#777;width:52px">Sources</span><span class="chip on">All</span><span class="chip">Weak</span><span class="chip">No support</span><span class="chip">Edited</span></div>
+<div class="filt"><span style="color:#777;width:52px">Style</span><span class="chip on">All</span><span class="chip">Errors</span><span class="chip">Warnings</span><span class="chip">Suggestions</span><span class="chip">Dismissed</span></div><div class="card" style="padding:8px 10px"><h4><span>Lines 13–15 · 7</span><span style="font-weight:400;color:#777">fold ▴</span></h4>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Passive voice "were described"</span><span class="lv w">warning</span><span class="mini">Dismiss</span></div>
+<div class="row" style="border-top:1px solid #eee"><span class="tag ts">STYLE</span><span class="grow"><b>Vale.Very "very often"</b></span><span class="lv w">warning</span><span style="color:#777">▾</span></div>
+<div class="open">"very often": cut "very", or say how often.<div><span class="btn">Fix: "often"</span><span class="btn">Fix: "frequently"</span><span class="btn">Dismiss</span><span class="btn">Edit here</span></div></div>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Weasel "often"</span><span class="lv s">suggestion</span><span class="mini">Dismiss</span></div>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Passive voice "considered"</span><span class="lv w">warning</span><span class="mini">Dismiss</span></div>
+<div class="row"><span class="tag tc">SOURCE</span><span class="grow">sample_dt_factory_2022 · p. 4</span><span class="lv s">supported</span><span class="mini">Open</span></div>
+<div class="row"><span class="tag tc">SOURCE</span><span class="grow"><b>sample_dt_sync_2023 · p. 2</b></span><span class="lv w">weak</span><span style="color:#777">▾</span></div>
+<div class="open opens"><div class="quote" style="margin:0 0 4px">"…the virtual entity can only observe the physical entity…"</div><span class="pill weak">wording: weak</span><span class="pill grey">entailment 0.41</span><div><span class="btn p">Open paper at this passage</span></div></div>
+<div class="row"><span class="tag tc">SOURCE</span><span class="grow">sample_dt_overview_2024</span><span class="lv e">no support</span><span class="mini">Open</span></div>
+</div>
+<div class="card" style="padding:8px 10px"><h4><span>Line 16 · 1</span><span style="font-weight:400;color:#777">fold ▴</span></h4>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Vale.Very "very"</span><span class="lv w">warning</span><span class="mini">Fix: "important"</span></div></div></div></div><div class="anno">Wide: panel 400 px. Every row has one quick action (Dismiss, Open, or the fix itself when Vale has one). Click a row for the full card: the message, every fix choice, Dismiss, Edit here.</div></div>
+<div class="frame" id="medium" style="width:1024px;height:820px;margin:0"><div class="bar"><b>dt-survey.md</b><span class="tab">Read</span><span class="tab on">Edit</span><span>Render</span><span style="margin-left:auto">1024 px wide</span></div><div class="cols"><div class="text" style="height:780px"><div><span class="ln">12</span>Industrial adoption lags the rhetoric.</div>
+<div><span class="ln">13</span>Most surveyed systems <u style="text-decoration:wavy underline #c08400">were described</u> as twins but</div>
+<div><span class="ln">14</span><span class="hl"><u style="text-decoration:wavy underline #c08400">are very often</u> <u style="text-decoration:wavy underline #c08400">considered</u> shadows <span class="cite">[@sample_dt_factory_2022;</span></span></div>
+<div><span class="ln">15</span><span class="hl"><span class="cite">@sample_dt_sync_2023; @sample_dt_overview_2024]</span>.</span></div>
+<div><span class="ln">16</span>The gap is <u style="text-decoration:wavy underline #c08400">very</u> important for control.</div></div><div class="margin" style="width:330px"><div class="ph"><span>Cards · 8</span><span class="mini">Hide ▸</span></div><div class="sel" style="margin-bottom:6px"><span class="chip on">Sources 3</span><span class="chip on">Style 5</span></div><div class="filt"><span class="mini">Filters ▾ (2 on)</span></div><div class="card" style="padding:8px 10px"><h4><span>Lines 13–15 · 7</span><span style="font-weight:400;color:#777">fold ▴</span></h4>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Passive voice "were described"</span><span class="lv w">warning</span><span class="mini">Dismiss</span></div>
+<div class="row" style="border-top:1px solid #eee"><span class="tag ts">STYLE</span><span class="grow"><b>Vale.Very "very often"</b></span><span class="lv w">warning</span><span style="color:#777">▾</span></div>
+<div class="open">"very often": cut "very", or say how often.<div><span class="btn">Fix: "often"</span><span class="btn">Fix: "frequently"</span><span class="btn">Dismiss</span><span class="btn">Edit here</span></div></div>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Weasel "often"</span><span class="lv s">suggestion</span><span class="mini">Dismiss</span></div>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Passive voice "considered"</span><span class="lv w">warning</span><span class="mini">Dismiss</span></div>
+<div class="row"><span class="tag tc">SOURCE</span><span class="grow">sample_dt_factory_2022 · p. 4</span><span class="lv s">supported</span><span class="mini">Open</span></div>
+<div class="row"><span class="tag tc">SOURCE</span><span class="grow"><b>sample_dt_sync_2023 · p. 2</b></span><span class="lv w">weak</span><span style="color:#777">▾</span></div>
+<div class="open opens"><div class="quote" style="margin:0 0 4px">"…the virtual entity can only observe the physical entity…"</div><span class="pill weak">wording: weak</span><span class="pill grey">entailment 0.41</span><div><span class="btn p">Open paper at this passage</span></div></div>
+<div class="row"><span class="tag tc">SOURCE</span><span class="grow">sample_dt_overview_2024</span><span class="lv e">no support</span><span class="mini">Open</span></div>
+</div>
+<div class="card" style="padding:8px 10px"><h4><span>Line 16 · 1</span><span style="font-weight:400;color:#777">fold ▴</span></h4>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Vale.Very "very"</span><span class="lv w">warning</span><span class="mini">Fix: "important"</span></div></div></div></div><div class="anno">Medium: panel 330 px. Sub-filters fold into "Filters ▾" (below); the cards are the same.</div></div>
+<div class="frame" id="filters" style="width:1024px;height:520px;margin:0"><div class="bar"><b>dt-survey.md</b><span class="tab">Read</span><span class="tab on">Edit</span><span>Render</span><span style="margin-left:auto">1024 px wide</span></div><div class="cols"><div class="text" style="height:480px"><div><span class="ln">12</span>Industrial adoption lags the rhetoric.</div>
+<div><span class="ln">13</span>Most surveyed systems <u style="text-decoration:wavy underline #c08400">were described</u> as twins but</div>
+<div><span class="ln">14</span><span class="hl"><u style="text-decoration:wavy underline #c08400">are very often</u> <u style="text-decoration:wavy underline #c08400">considered</u> shadows <span class="cite">[@sample_dt_factory_2022;</span></span></div>
+<div><span class="ln">15</span><span class="hl"><span class="cite">@sample_dt_sync_2023; @sample_dt_overview_2024]</span>.</span></div>
+<div><span class="ln">16</span>The gap is <u style="text-decoration:wavy underline #c08400">very</u> important for control.</div></div><div class="margin" style="width:330px"><div class="ph"><span>Cards · 8</span><span class="mini">Hide ▸</span></div><div class="sel" style="margin-bottom:6px"><span class="chip on">Sources 3</span><span class="chip on">Style 5</span></div><div class="filt"><span class="mini">Filters ▾ (2 on)</span></div><div style="opacity:.35"><div class="card" style="padding:8px 10px"><h4><span>Lines 13–15 · 7</span><span style="font-weight:400;color:#777">fold ▴</span></h4>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Passive voice "were described"</span><span class="lv w">warning</span><span class="mini">Dismiss</span></div>
+<div class="row" style="border-top:1px solid #eee"><span class="tag ts">STYLE</span><span class="grow"><b>Vale.Very "very often"</b></span><span class="lv w">warning</span><span style="color:#777">▾</span></div>
+<div class="open">"very often": cut "very", or say how often.<div><span class="btn">Fix: "often"</span><span class="btn">Fix: "frequently"</span><span class="btn">Dismiss</span><span class="btn">Edit here</span></div></div>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Weasel "often"</span><span class="lv s">suggestion</span><span class="mini">Dismiss</span></div>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Passive voice "considered"</span><span class="lv w">warning</span><span class="mini">Dismiss</span></div>
+<div class="row"><span class="tag tc">SOURCE</span><span class="grow">sample_dt_factory_2022 · p. 4</span><span class="lv s">supported</span><span class="mini">Open</span></div>
+<div class="row"><span class="tag tc">SOURCE</span><span class="grow"><b>sample_dt_sync_2023 · p. 2</b></span><span class="lv w">weak</span><span style="color:#777">▾</span></div>
+<div class="open opens"><div class="quote" style="margin:0 0 4px">"…the virtual entity can only observe the physical entity…"</div><span class="pill weak">wording: weak</span><span class="pill grey">entailment 0.41</span><div><span class="btn p">Open paper at this passage</span></div></div>
+<div class="row"><span class="tag tc">SOURCE</span><span class="grow">sample_dt_overview_2024</span><span class="lv e">no support</span><span class="mini">Open</span></div>
+</div>
+<div class="card" style="padding:8px 10px"><h4><span>Line 16 · 1</span><span style="font-weight:400;color:#777">fold ▴</span></h4>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Vale.Very "very"</span><span class="lv w">warning</span><span class="mini">Fix: "important"</span></div></div></div></div></div><div class="pop" style="right:30px;top:150px;width:290px;left:auto"><div style="font:600 12px system-ui;margin-bottom:6px">Filters</div>
+<div class="filt"><span style="color:#777;width:52px">Sources</span><span class="chip">All</span><span class="chip on">Weak</span><span class="chip on">No support</span><span class="chip">Edited</span></div>
+<div class="filt"><span style="color:#777;width:52px">Style</span><span class="chip on">All</span><span class="chip">Errors</span><span class="chip">Warnings</span><span class="chip">Suggestions</span><span class="chip">Dismissed</span></div>
+<div style="font-size:11px;color:#777">Remembered per view.</div></div><div class="anno">Filters ▾ open: each card type lists its own sub-filters; a new card type adds its own row here.</div></div>
+<div class="frame" id="hidden" style="width:1024px;height:420px;margin:0"><div class="bar"><b>dt-survey.md</b><span class="tab">Read</span><span class="tab on">Edit</span><span>Render</span><span style="margin-left:auto">1024 px wide</span></div><div class="cols"><div class="text" style="height:380px"><div><span class="ln">12</span>Industrial adoption lags the rhetoric.</div>
+<div><span class="ln" style="width:44px"><span class="dot" style="background:#c08400;margin-right:4px"></span>13</span>Most surveyed systems <u style="text-decoration:wavy underline #c08400">were described</u> as twins but</div>
+<div><span class="ln" style="width:44px"><span class="dot" style="background:#2546a8;margin-right:4px"></span>14</span><span class="hl"><u style="text-decoration:wavy underline #c08400">are very often</u> <u style="text-decoration:wavy underline #c08400">considered</u> shadows <span class="cite">[@sample_dt_factory_2022;</span></span></div>
+<div><span class="ln">15</span><span class="hl"><span class="cite">@sample_dt_sync_2023; @sample_dt_overview_2024]</span>.</span></div>
+<div><span class="ln" style="width:44px"><span class="dot" style="background:#c08400;margin-right:4px"></span>16</span>The gap is <u style="text-decoration:wavy underline #c08400">very</u> important for control.</div></div><div class="rail"><span>◂</span><span style="writing-mode:vertical-rl">Cards · 8</span><span class="dot" style="background:#2546a8;margin:0"></span><span style="font-size:10px">3</span><span class="dot" style="background:#c08400;margin:0"></span><span style="font-size:10px">5</span></div></div><div class="anno">Hidden: "Hide ▸" (or Alt+C) folds the panel to a 30 px rail with counts; coloured dots in the gutter mark lines with cards. Click the rail or a dot to reopen. Remembered per view.</div></div>
+<div class="frame" id="narrow" style="width:600px;height:1060px;margin:0"><div class="bar"><b>dt-survey.md</b><span class="tab">Read</span><span class="tab on">Edit</span><span>Render</span><span style="margin-left:auto">600 px wide</span></div><div class="text" style="height:300px;border-right:0;font-size:12px"><div><span class="ln">12</span>Industrial adoption lags the rhetoric.</div>
+<div><span class="ln">13</span>Most surveyed systems <u style="text-decoration:wavy underline #c08400">were described</u> as twins but</div>
+<div><span class="ln">14</span><span class="hl"><u style="text-decoration:wavy underline #c08400">are very often</u> <u style="text-decoration:wavy underline #c08400">considered</u> shadows <span class="cite">[@sample_dt_factory_2022;</span></span></div>
+<div><span class="ln">15</span><span class="hl"><span class="cite">@sample_dt_sync_2023; @sample_dt_overview_2024]</span>.</span></div>
+<div><span class="ln">16</span>The gap is <u style="text-decoration:wavy underline #c08400">very</u> important for control.</div></div><div class="drawer"><div class="ph"><span>Cards · 8 &nbsp;<span style="font-weight:400;color:#777">for lines on screen</span></span><span class="mini">▾ Close</span></div><div class="sel" style="margin-bottom:6px"><span class="chip on">Sources 3</span><span class="chip on">Style 5</span><span class="mini">Filters ▾</span></div><div class="card" style="padding:8px 10px"><h4><span>Lines 13–15 · 7</span><span style="font-weight:400;color:#777">fold ▴</span></h4>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Passive voice "were described"</span><span class="lv w">warning</span><span class="mini">Dismiss</span></div>
+<div class="row" style="border-top:1px solid #eee"><span class="tag ts">STYLE</span><span class="grow"><b>Vale.Very "very often"</b></span><span class="lv w">warning</span><span style="color:#777">▾</span></div>
+<div class="open">"very often": cut "very", or say how often.<div><span class="btn">Fix: "often"</span><span class="btn">Fix: "frequently"</span><span class="btn">Dismiss</span><span class="btn">Edit here</span></div></div>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Weasel "often"</span><span class="lv s">suggestion</span><span class="mini">Dismiss</span></div>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Passive voice "considered"</span><span class="lv w">warning</span><span class="mini">Dismiss</span></div>
+<div class="row"><span class="tag tc">SOURCE</span><span class="grow">sample_dt_factory_2022 · p. 4</span><span class="lv s">supported</span><span class="mini">Open</span></div>
+<div class="row"><span class="tag tc">SOURCE</span><span class="grow"><b>sample_dt_sync_2023 · p. 2</b></span><span class="lv w">weak</span><span style="color:#777">▾</span></div>
+<div class="open opens"><div class="quote" style="margin:0 0 4px">"…the virtual entity can only observe the physical entity…"</div><span class="pill weak">wording: weak</span><span class="pill grey">entailment 0.41</span><div><span class="btn p">Open paper at this passage</span></div></div>
+<div class="row"><span class="tag tc">SOURCE</span><span class="grow">sample_dt_overview_2024</span><span class="lv e">no support</span><span class="mini">Open</span></div>
+</div>
+<div class="card" style="padding:8px 10px"><h4><span>Line 16 · 1</span><span style="font-weight:400;color:#777">fold ▴</span></h4>
+<div class="row"><span class="tag ts">STYLE</span><span class="grow">Vale.Very "very"</span><span class="lv w">warning</span><span class="mini">Fix: "important"</span></div></div></div><div class="anno">Narrow (under 640 px, phones/split screen): cards move into a drawer below the text, as Style cards do today. Same group cards, full width.</div></div>
+<div class="frame" id="narrowclosed" style="width:600px;height:500px;margin:0"><div class="bar"><b>dt-survey.md</b><span class="tab">Read</span><span class="tab on">Edit</span><span>Render</span><span style="margin-left:auto">600 px wide</span></div><div class="text" style="height:300px;border-right:0;font-size:12px"><div><span class="ln">12</span>Industrial adoption lags the rhetoric.</div>
+<div><span class="ln" style="width:44px"><span class="dot" style="background:#c08400;margin-right:4px"></span>13</span>Most surveyed systems <u style="text-decoration:wavy underline #c08400">were described</u> as twins but</div>
+<div><span class="ln" style="width:44px"><span class="dot" style="background:#2546a8;margin-right:4px"></span>14</span><span class="hl"><u style="text-decoration:wavy underline #c08400">are very often</u> <u style="text-decoration:wavy underline #c08400">considered</u> shadows <span class="cite">[@sample_dt_factory_2022;</span></span></div>
+<div><span class="ln">15</span><span class="hl"><span class="cite">@sample_dt_sync_2023; @sample_dt_overview_2024]</span>.</span></div>
+<div><span class="ln" style="width:44px"><span class="dot" style="background:#c08400;margin-right:4px"></span>16</span>The gap is <u style="text-decoration:wavy underline #c08400">very</u> important for control.</div></div><div class="drawer" style="padding:6px 10px"><div class="ph" style="margin:0"><span>Cards · 8 <span class="tag tc" style="margin-left:6px">3</span><span class="tag ts">5</span></span><span class="mini">▴ Open</span></div></div><div class="anno">Narrow, hidden: the drawer shrinks to one bar with counts; gutter dots stay.</div></div></body></html>
