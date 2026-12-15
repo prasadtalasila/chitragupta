@@ -183,8 +183,9 @@ banner with **Undo**, **View changes** and a **Left for you** checklist.
 Undo puts back only what the carry wrote, and refuses, naming the file,
 if any of it changed since. Like the carry, it waits with "Save first"
 while the editor has unsaved text, and it warns when a figure it
-deletes is used by another draft in the same folder. **Draft › Carries**, under Advanced, lists
-every carry into the draft and offers Undo while it holds.
+deletes is used by another draft in the same folder. **Draft ›
+Carries**, under Advanced, lists every carry into the draft and offers
+Undo while it holds.
 [CARRY-TEXT.md](../CARRY-TEXT.md) has what travels, file by file, and
 when a carry is refused.
 
