@@ -7,7 +7,8 @@ from chitragupta.core.review import _blocks, _citation_provenance_render, _claim
 from chitragupta.core.review import citation_provenance as cp
 from chitragupta.core import config, events, review
 from chitragupta.core.refusals import NotFound, OutsideProject
-from chitragupta.core.draft import passages
+from chitragupta.core.draft import passages, render_output
+from chitragupta.core.draft.render_output._errors import MissingBinary
 from tests.conftest import add_item, plant_sidecar
 
 
@@ -880,12 +881,26 @@ class TestRecheck:
         pdf.parent.mkdir(parents=True, exist_ok=True)
         pdf.write_bytes(b"%PDF stale")
 
-        def md_only(draft, aid, body, formats):
-            review.report_path(draft, aid).write_text(body, encoding="utf-8")
-            return {"md": review.report_path(draft, aid)}
+        def unavailable(*_args, **_kwargs):
+            raise MissingBinary("lualatex is not installed")
 
-        monkeypatch.setattr(review, "write", md_only)
+        monkeypatch.setattr(render_output, "render", unavailable)
         cp.recheck(path)
         assert not pdf.exists()
         [note] = self._filed(path)["notes"]
-        assert str(pdf) in note
+        assert "skipped pdf -- lualatex is not installed; removed the earlier pdf" in note
+
+    def test_only_notes_are_filed_and_every_event_still_reaches_the_caller(
+        self, isolated_config, monkeypatch, emitted
+    ):
+        path = self._draft()
+
+        def noisy(draft_path, formats, report=None):
+            events.emit(events.Notice(kind="notice", channel="report", text="shown"))
+            events.emit(events.Notice(kind="notice", channel="note", text="kept"))
+            return {}
+
+        monkeypatch.setattr(cp, "write_report", noisy)
+        cp.recheck(path)
+        assert [event["text"] for event in emitted] == ["shown", "kept"]
+        assert self._filed(path)["notes"] == ["kept"]

@@ -21,7 +21,7 @@ from typing import NotRequired, TypedDict
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
-from chitragupta.core import config, results, review
+from chitragupta.core import config, events, results, review
 from chitragupta.core.envelope import Envelope, envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.policy import guard
@@ -240,18 +240,21 @@ def _known(filed: dict | None) -> dict[str, dict] | None:
 
 def _refiled(draft_path: Path, report: Report) -> tuple[list[str], list[str]]:
     """The `.md`, and each render already beside it, filed again; a render
-    that fails is removed rather than left showing the earlier report."""
+    that fails is removed by `review.write`, and its note kept."""
     formats = ["md"]
     formats += [
         f for f in ("tex", "pdf") if review.report_path(draft_path, "provenance", f).exists()
     ]
-    written = write_report(draft_path, formats, report)
-    notes = []
-    for fmt in formats:
-        if fmt not in written:
-            stale = review.report_path(draft_path, "provenance", fmt)
-            stale.unlink(missing_ok=True)
-            notes.append(f"Removed {stale}: it could not be rendered again.")
+    notes: list[str] = []
+    outer = events.current()
+
+    def collect(event: events.Event) -> None:
+        if event.get("kind") == "notice" and event.get("channel") == "note":
+            notes.append(str(event["text"]))
+        outer(event)
+
+    with events.sink(collect):
+        write_report(draft_path, formats, report)
     return formats, notes
 
 
