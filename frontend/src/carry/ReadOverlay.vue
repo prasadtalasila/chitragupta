@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-import { headings, type Picked } from "./where";
+import { headings, type Picked, sectionAt } from "./where";
 
 // Drawn beside the Read pane, never inside it: the pane's blocks are patched in from rendered HTML, which would drop
 // or fight a node added there, and a button in each heading would add a tab stop to its one-block navigation.
@@ -109,7 +109,7 @@ onBeforeUnmount(() => {
 
 function choose(move: boolean): void {
   menu.value = false;
-  emit("carry", { kind: "section", value: title.value! }, move);
+  emit("carry", sectionAt(props.text, line.value!)!, move);
 }
 </script>
 

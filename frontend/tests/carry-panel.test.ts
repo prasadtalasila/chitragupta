@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CarriesPanel from "@/carry/CarriesPanel.vue";
+import { bufferKey, buffers } from "@/editor/buffers";
 import { useCarryStore } from "@/stores/carry";
 import { useConsoleStore } from "@/stores/console";
 
@@ -119,5 +120,27 @@ describe("the Carries step", () => {
     server({});
     await panel();
     expect(text('[role="status"]')).toBe("Loading the carries…");
+  });
+
+  it("lists a record Undo cannot read by its time, with the reason and no detail to pick", async () => {
+    const broken = listed({ id: "20261212-070000-bb22", at: "2026-12-12T07:00:00", readable: false, undoable: false, source: "", reason: "20261212-070000-bb22.json is not a whole carry record: its written is missing or malformed; nothing was undone." });
+    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [broken] } }] });
+    await panel();
+    expect(rows()).toEqual([["12 Dec 07:00", "?", "A carry record Undo cannot read", "Undo unavailable: 20261212-070000-bb22.json is not a whole carry record: its written is missing or malformed; nothing was undone."]]);
+    expect(document.querySelector("[data-carry-detail]")).toBeNull();
+  });
+
+  it("holds Undo while the draft has unsaved changes, and shows Undo's warnings", async () => {
+    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed()] } }, { body: { draft: CHAPTER, carries: [listed()] } }, { body: { draft: CHAPTER, carries: [] } }], [UNDO]: [{ body: undone({ warnings: ["figures/a.tex was deleted, and notes.md uses it."] }) }] });
+    buffers.set(bufferKey(CHAPTER), { text: "y", expect: "e" });
+    await panel();
+    expect(document.querySelector<HTMLButtonElement>("[data-row-undo]")!.disabled).toBe(true);
+    expect(text("[data-undo-blocked]")).toBe("Save first: the editor has unsaved changes.");
+    buffers.clear();
+    unmountAll();
+    await panel();
+    document.querySelector<HTMLButtonElement>("[data-row-undo]")!.click();
+    await settle();
+    expect(text("[data-undo-warnings]")).toBe("figures/a.tex was deleted, and notes.md uses it.");
   });
 });

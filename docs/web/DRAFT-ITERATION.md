@@ -167,7 +167,8 @@ ways:
 
 Each is disabled with "Save first" while the editor has unsaved text.
 Move is disabled while the agent is bound to this draft; Copy is
-not.
+not. A section whose heading the draft repeats is carried by its lines,
+and a heading the target repeats offers no gap before it.
 
 The dialog asks where (Copy or Move, the target draft, and the gap
 between its headings), then any choice that arises, each with its safe
@@ -180,7 +181,9 @@ until you confirm on that last step.
 The target then opens on the carried text, marked **carried**, under a
 banner with **Undo**, **View changes** and a **Left for you** checklist.
 Undo puts back only what the carry wrote, and refuses, naming the file,
-if any of it changed since. **Draft › Carries**, under Advanced, lists
+if any of it changed since. Like the carry, it waits with "Save first"
+while the editor has unsaved text, and it warns when a figure it
+deletes is used by another draft in the same folder. **Draft › Carries**, under Advanced, lists
 every carry into the draft and offers Undo while it holds.
 [CARRY-TEXT.md](../CARRY-TEXT.md) has what travels, file by file, and
 when a carry is refused.

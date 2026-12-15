@@ -94,6 +94,6 @@ export function summary(plan: Pick<CarryPayload, "text" | "files" | "citekeys" |
   ].join(" · ");
 }
 
-export function undoneText(done: { restored: readonly string[]; deleted: readonly string[] }): string {
-  return `Restored: ${done.restored.join(", ") || "none"}.\nDeleted: ${done.deleted.join(", ")}.`;
+export function undoneText(done: { restored: readonly string[]; deleted: readonly string[]; warnings: readonly string[] }): string {
+  return [`Restored: ${done.restored.join(", ") || "none"}.`, `Deleted: ${done.deleted.join(", ")}.`, ...done.warnings].join("\n");
 }

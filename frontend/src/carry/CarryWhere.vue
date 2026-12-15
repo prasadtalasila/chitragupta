@@ -16,7 +16,11 @@ function folderOf(path: string): string {
 }
 
 const chosen = computed<CarryTarget | null>(() => props.targets.targets.find((found) => found.draft === target.value) ?? null);
-const gaps = computed(() => chosen.value!.headings.map((heading, index) => ({ heading, gap: index > 0 })));
+// A heading the target repeats names no one place to the core, so no gap goes by it.
+const gaps = computed(() => {
+  const headings = chosen.value!.headings;
+  return headings.map((heading, index) => ({ heading, index, gap: index > 0, twice: headings.indexOf(heading) !== headings.lastIndexOf(heading) }));
+});
 </script>
 
 <template>
@@ -46,9 +50,9 @@ const gaps = computed(() => chosen.value!.headings.map((heading, index) => ({ he
     <fieldset v-if="chosen" class="flex flex-col gap-1">
       <legend class="text-muted-foreground mb-1 text-xs font-semibold tracking-wide uppercase">Position in {{ nameOf(chosen.draft) }}</legend>
       <div class="flex flex-col gap-0.5 rounded-md border p-3">
-        <template v-for="row in gaps" :key="row.heading">
+        <template v-for="row in gaps" :key="row.index">
           <label v-if="row.gap" data-gap :class="['flex items-center gap-2 text-xs', position === `before:${row.heading}` ? 'text-kept-foreground font-semibold' : 'text-muted-foreground']">
-            <input v-model="position" type="radio" name="carry-position" :value="`before:${row.heading}`" />insert here, before “{{ row.heading }}”
+            <input v-model="position" type="radio" name="carry-position" :value="row.twice ? `twice:${row.index}` : `before:${row.heading}`" :disabled="row.twice" />insert here, before “{{ row.heading }}”<span v-if="row.twice">&#32;(the target has more than one “{{ row.heading }}”)</span>
           </label>
           <span class="text-muted-foreground">{{ row.heading }}</span>
         </template>

@@ -156,4 +156,15 @@ describe("a section's carry button beside the Read pane", () => {
     wrapper.unmount();
     expect(removed).toHaveBeenCalledTimes(5);
   });
+
+  it("carries a section whose title the draft repeats by its lines", async () => {
+    const text = "# Title\n\n## One\n\nPara.\n\n## One\n";
+    const { props, carry } = await overlay({ text });
+    await over(block(props, 7));
+    trigger()!.click();
+    await settle();
+    document.querySelector<HTMLButtonElement>("[data-heading-menu] [data-carry-copy]")!.click();
+    await settle();
+    expect(carry.mock.calls).toEqual([[{ kind: "blocks", value: "7-7" }, false]]);
+  });
 });

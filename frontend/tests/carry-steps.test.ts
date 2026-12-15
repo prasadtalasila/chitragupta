@@ -32,7 +32,7 @@ describe("the Carries step", () => {
     const { fetcher } = await stepsAt(observer, 1440, { carries: { draft: DRAFT, carries: [listed({ target: DRAFT })] } }, "?step=carries");
     await vi.waitFor(() => expect(document.querySelector("[data-row-undo]")).not.toBeNull());
     const before = fetcher.mock.calls.filter(([path]) => String(path).includes("steps=true")).length;
-    fetcher.mockImplementationOnce(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ carry: "20261214-101500-ab12", kind: "copy", source: DRAFT, target: DRAFT, restored: [], deleted: [], snapshots: [], command: "webapp: undo carry", agent_bound: false }) }) as never);
+    fetcher.mockImplementationOnce(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ carry: "20261214-101500-ab12", kind: "copy", source: DRAFT, target: DRAFT, restored: [], deleted: [], snapshots: [], warnings: [], command: "webapp: undo carry", agent_bound: false }) }) as never);
     document.querySelector<HTMLButtonElement>("[data-row-undo]")!.click();
     await vi.waitFor(() => expect(fetcher.mock.calls.filter(([path]) => String(path).includes("steps=true")).length).toBeGreaterThan(before));
   });

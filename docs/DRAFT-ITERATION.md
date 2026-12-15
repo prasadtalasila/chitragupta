@@ -602,8 +602,11 @@ memory before anything is written, each draft written is snapshotted
 first (`carry-before-*`), and a carry record in the target's
 `carries/` lists every file it wrote, so the webapp's Undo can put back
 exactly those files while they are unchanged. No command undoes a
-carry. Only a person applies one: the terminal policy lets an agent run
-the dry run and refuses it `--apply`.
+carry. If a write fails part way, the carry puts back what it had
+written and leaves no record. Only a person applies one: the terminal
+policy lets an agent run the dry run, `--move` or not, and asks a
+person every time for `--apply`. `--ref "table strategies=leave"`
+answers one brought block, as the webapp's ticks do.
 
 [CARRY-TEXT.md](CARRY-TEXT.md) has what travels, file by file, the
 choices and their defaults, Undo and the refusals;

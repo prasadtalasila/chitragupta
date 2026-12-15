@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { blocksOf, headings, readLines, sectionAt, touched } from "@/carry/where";
+import { blocksOf, headings, readLines, sectionAt, splitLines, touched } from "@/carry/where";
 
 const TEXT = ["# Title", "", "## One ##", "", "Para one", "goes on.", "", "```", "# not a heading", "", "```", "", "<!-- figure: figures/a -->", "Caption.", "", "## Two", "", "![x](y.png) and text"].join("\n");
 
@@ -34,6 +34,26 @@ describe("what a carry selects", () => {
     expect(sectionAt(TEXT, 16)).toEqual({ kind: "section", value: "Two" });
     expect(sectionAt("Intro\n\n## A\n", 1)).toBeNull();
     expect(blocksOf({ first: 3, last: 9 })).toEqual({ kind: "blocks", value: "3-9" });
+  });
+
+  it("splits lines as Python's str.splitlines does, the core's own count", () => {
+    expect(splitLines("a\fb\u2028c\u2029d\x85e\rf\x1cg\x1dh\x1ei\vj\r\nk\n")).toEqual(["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"]);
+    expect(splitLines("a\n\n")).toEqual(["a", ""]);
+    expect(splitLines("")).toEqual([]);
+    expect([...headings("# A\f## B\r## C")]).toEqual([
+      [1, "A"],
+      [2, "B"],
+      [3, "C"],
+    ]);
+    expect(touched("a\u2028\u2028<!-- figure: figures/a -->", { first: 3, last: 3 })).toEqual({ blocks: 1, figures: 1 });
+  });
+
+  it("names a section whose heading is not unique by its lines, its subsections included", () => {
+    const twice = ["# T", "", "## Notes", "", "x", "", "## Other", "", "### Notes", "", "y", "", "## Last", "", "z", "", "## Notes", "w"].join("\n");
+    expect(sectionAt(twice, 5)).toEqual({ kind: "blocks", value: "3-6" });
+    expect(sectionAt(twice, 11)).toEqual({ kind: "blocks", value: "9-12" });
+    expect(sectionAt(twice, 18)).toEqual({ kind: "blocks", value: "17-18" });
+    expect(sectionAt(twice, 8)).toEqual({ kind: "section", value: "Other" });
   });
 
   it("counts the blocks lines touch, a fence one block, and those holding a figure or an image", () => {

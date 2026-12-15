@@ -5,7 +5,6 @@ import { getDossierFile } from "@/api/dossierFile";
 import { getDraftText } from "@/api/draftText";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
-import CarryBanner from "@/carry/CarryBanner.vue";
 import ReadOverlay from "@/carry/ReadOverlay.vue";
 import SelectionBar from "@/carry/SelectionBar.vue";
 import { useCarry } from "@/carry/useCarry";
@@ -25,6 +24,8 @@ const MarkdownRead = defineAsyncComponent(() => import("@/document/MarkdownRead.
 const TexRead = defineAsyncComponent(() => import("@/document/TexRead.vue"));
 const DraftEditor = defineAsyncComponent(() => import("@/editor/DraftEditor.vue"));
 const CarryDialog = defineAsyncComponent(() => import("@/carry/CarryDialog.vue"));
+// Shown only after a carry: it and its Undo stay out of the initial JS.
+const CarryBanner = defineAsyncComponent(() => import("@/carry/CarryBanner.vue"));
 
 interface Scrolling {
   topLine(): number;
@@ -158,7 +159,7 @@ defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
   <div ref="root" class="flex h-full min-h-0 flex-col gap-2">
     <slot name="toolbar" :fits="fits" :carry="carryable && text !== null ? carry.here : null" :carry-blocked="carry.blocked.value" />
     <p v-if="carry.note.value" role="status" class="text-muted-foreground text-sm">{{ carry.note.value }}</p>
-    <CarryBanner v-if="carry.result.value && !name" :result="carry.result.value" @undone="load" @changes="carry.changes" />
+    <CarryBanner v-if="carry.result.value && !name" :result="carry.result.value" :blocked="carry.blocked.value" @undone="load" @changes="carry.changes" />
     <CitationSteps v-if="focus && cited" :citekey="focus.key" :lines="cited" :at="at" @step="stepTo" />
     <Tabs v-if="tabbed" v-model="tab" class="shrink-0">
       <TabsList aria-label="Side by side">

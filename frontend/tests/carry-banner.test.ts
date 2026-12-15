@@ -16,10 +16,10 @@ beforeEach(() => {
 });
 afterEach(unmountAll);
 
-async function banner(result: Carried) {
+async function banner(result: Carried, blocked: string | null = null) {
   const undoneSeen = vi.fn();
   const changes = vi.fn();
-  await mountWithApp(CarryBanner, { result, onUndone: undoneSeen, onChanges: changes });
+  await mountWithApp(CarryBanner, { result, blocked, onUndone: undoneSeen, onChanges: changes });
   const store = useCarryStore();
   store.carried(result);
   return { undoneSeen, changes, store };
@@ -71,5 +71,20 @@ describe("the banner on a carry's target", () => {
     await settle();
     expect(text('[role="alert"]')).toContain("Undo would overwrite that edit");
     expect([undoneSeen.mock.calls.length, store.result?.carry]).toEqual([0, "20261214-101500-ab12"]);
+  });
+
+  it("holds Undo while the draft has unsaved changes, saying why", async () => {
+    await banner(carried(), "Save first: the editor has unsaved changes.");
+    const undo = document.querySelector<HTMLButtonElement>("[data-carry-undo]")!;
+    expect([undo.disabled, undo.title]).toEqual([true, "Save first: the editor has unsaved changes."]);
+    expect(text("[data-undo-blocked]")).toBe("Save first: the editor has unsaved changes.");
+  });
+
+  it("puts Undo's warnings in the console", async () => {
+    server({ "/api/draft/carry/undo": [{ body: undone({ warnings: ["figures/a.tex was deleted, and notes.md uses it."] }) }] });
+    await banner(carried());
+    click("[data-carry-undo]");
+    await settle();
+    expect(useConsoleStore().entries.at(-1)!.text).toContain("\nfigures/a.tex was deleted, and notes.md uses it.");
   });
 });

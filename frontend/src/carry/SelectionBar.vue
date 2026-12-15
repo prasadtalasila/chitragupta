@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 import { Button } from "@/components/ui/button";
 
-import { blocksOf, type Lines, type Picked, readLines, touched } from "./where";
+import { blocksOf, type Lines, type Picked, readLines, splitLines, touched } from "./where";
 
 // Shown for a non-empty selection in the draft panel, and never changes it: the blocks it touches are worked out
 // again when a button is clicked, and pressing one keeps the selection and the focus where they were.
@@ -11,7 +11,7 @@ const props = defineProps<{ root: HTMLElement | null; text: string; editLines: L
 const emit = defineEmits<{ carry: [picked: Picked, move: boolean] }>();
 const read = ref<{ lines: Lines; top: number } | null>(null);
 
-const count = computed(() => props.text.split(/\r?\n/).length);
+const count = computed(() => splitLines(props.text).length);
 
 function readSelection(): { lines: Lines; range: Range } | null {
   const selection = document.getSelection();

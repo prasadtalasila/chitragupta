@@ -258,8 +258,11 @@ ways:
 3. **Carry…** on the toolbar: the selection if there is one, otherwise
    the section holding the cursor in Edit, or the focused block in Read.
 
-All three are disabled with "Save first" while the editor has unsaved
-changes, because a carry reads the drafts from disk. Move is disabled
+A section whose heading the draft writes more than once is carried by
+its lines, since its title names no one section. All three are
+disabled with "Save first" while the editor has unsaved changes,
+because a carry reads the drafts from disk; so is Undo, on the banner
+and on the Carries step. Move is disabled
 while the agent is bound to the draft, since a move writes it; Copy,
 which only reads the source, stays enabled. A target the agent is
 writing in a running turn is offered disabled, with that reason.
@@ -268,7 +271,8 @@ The dialog has three steps:
 
 1. **Choose where.** Copy or Move; the Markdown drafts with a dossier,
    each with its genre and dialect, and every other draft disabled with
-   its reason; then a gap between the target's headings. When the target
+   its reason; then a gap between the target's headings, except before
+   a heading the target repeats, which names no one place. When the target
    has an `outline.md`, its sections not yet written are offered too.
 2. **Choices**, only when one arises.
 3. **Review what travels.** The text as it will read, each figure's
@@ -278,7 +282,9 @@ The dialog has three steps:
    Nothing is written until you confirm here. If a file changed since
    the review was built, or the carry would now do anything other than
    what the review shows, it is refused and offers **Look at it
-   again**.
+   again**. While a choice or a tick is being planned again, the
+   choices wait; if that plan is refused, the answer goes back to the
+   one the review shows, and the carry applied is always the one shown.
 
 The target then opens on the carried text, marked with a **carried**
 chip until its next save, under a banner with **Undo**, **View

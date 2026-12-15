@@ -7,7 +7,7 @@ import { useAgentStore } from "@/stores/agent";
 import { useCarryStore } from "@/stores/carry";
 
 import { SAVE_FIRST, unsaved, WRITING } from "./labels";
-import { blocksOf, headings, type Lines, type Picked, readLines, sectionAt } from "./where";
+import { blocksOf, headings, type Lines, type Picked, readLines, sectionAt, splitLines } from "./where";
 
 export interface CarryReader {
   scrollToLine(line: number): void;
@@ -32,7 +32,7 @@ interface Sides {
 export const NOTHING = "Select text, or put the cursor in a section, to carry it.";
 
 function firstText(text: string, line: number): number {
-  const lines = text.split(/\r?\n/);
+  const lines = splitLines(text);
   let at = Math.max(line, 1);
   while (at < lines.length && !lines[at - 1]!.trim()) at += 1;
   return at;
@@ -66,7 +66,7 @@ export function useCarry(sides: Sides) {
   function readPicked(text: string, focused: boolean): Picked | null {
     const found = root.value;
     const selection = document.getSelection();
-    const lines = found && selection?.rangeCount && !selection.isCollapsed ? readLines(found, selection.getRangeAt(0), text.split(/\r?\n/).length) : null;
+    const lines = found && selection?.rangeCount && !selection.isCollapsed ? readLines(found, selection.getRangeAt(0), splitLines(text).length) : null;
     if (lines) return blocksOf(lines);
     const block = focused && found?.querySelector<HTMLElement>(':scope > [data-line][tabindex="0"]');
     if (!block) return null;

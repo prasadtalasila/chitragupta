@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { useCarryStore } from "@/stores/carry";
 import { useConsoleStore } from "@/stores/console";
 
-import { nameOf, placed, undoneText } from "./labels";
+import { nameOf, placed, SAVE_FIRST, undoneText, unsaved } from "./labels";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -20,8 +20,11 @@ const problem = ref("");
 const refused = ref("");
 const chosen = ref<string | null>(null);
 const busy = ref<string | null>(null);
+const warned = ref<readonly string[]>([]);
+// Undo writes the draft from disk, so text kept unsaved in the editor would be lost under it.
+const blocked = computed(() => (unsaved(props.draft) ? SAVE_FIRST : null));
 
-const selected = computed(() => carries.value?.find((found) => found.id === chosen.value) ?? null);
+const selected = computed(() => carries.value?.find((found) => found.id === chosen.value && found.readable) ?? null);
 
 async function load(): Promise<void> {
   try {
@@ -46,8 +49,10 @@ function unavailable(found: CarryListed): string {
 async function undo(found: CarryListed): Promise<void> {
   busy.value = found.id;
   refused.value = "";
+  warned.value = [];
   try {
     const done = await undoCarry(props.draft, found.id);
+    warned.value = done.warnings;
     useConsoleStore().webapp("undo carry", undoneText(done));
     useCarryStore().undone(props.draft, found.id);
     emit("changed");
@@ -62,6 +67,9 @@ async function undo(found: CarryListed): Promise<void> {
 
 <template>
   <div data-carries-panel class="flex flex-col gap-4 overflow-y-auto text-sm">
+    <ul v-if="warned.length" data-undo-warnings role="status" class="text-xs">
+      <li v-for="item in warned" :key="item">{{ item }}</li>
+    </ul>
     <p v-if="problem" role="alert">{{ problem }}</p>
     <p v-else-if="!carries" role="status">Loading the carries…</p>
     <p v-else-if="!carries.length" data-carries-empty>No carry has come into this draft. Copy or move a section from another draft with its ⋯ button or the toolbar's Carry….</p>
@@ -79,20 +87,23 @@ async function undo(found: CarryListed): Promise<void> {
           <tbody>
             <tr v-for="found in carries" :key="found.id" data-carry-row :class="['border-t align-top', found.id === chosen && 'bg-kept/40']">
               <td class="whitespace-nowrap tabular-nums">{{ when(found.at) }}</td>
-              <td>{{ found.kind === "move" ? "Move" : "Copy" }}</td>
-              <td>
+              <td v-if="!found.readable">?</td>
+              <td v-if="!found.readable">A carry record Undo cannot read</td>
+              <td v-if="found.readable">{{ found.kind === "move" ? "Move" : "Copy" }}</td>
+              <td v-if="found.readable">
                 <button type="button" class="text-start underline-offset-2 hover:underline" :aria-pressed="found.id === chosen" @click="chosen = found.id">
                   {{ nameOf(found.source) }} {{ found.selection.kind === "section" ? `“${found.selection.value}”` : `lines ${found.selection.start}–${found.selection.end}` }} → {{ placed(found.position) }}
                 </button> <span class="text-muted-foreground block text-xs">{{ found.citekeys.length }} {{ found.citekeys.length === 1 ? "citekey" : "citekeys" }} · {{ found.figures.length }} {{ found.figures.length === 1 ? "figure" : "figures" }} · {{ found.glossary.length }} glossary {{ found.glossary.length === 1 ? "term" : "terms" }}</span>
               </td>
               <td>
-                <Button v-if="found.undoable" size="sm" variant="outline" data-row-undo :disabled="busy !== null" @click="undo(found)">Undo</Button>
+                <Button v-if="found.undoable" size="sm" variant="outline" data-row-undo :disabled="busy !== null || blocked !== null" :title="blocked ?? undefined" @click="undo(found)">Undo</Button>
                 <span v-else data-undo-unavailable class="text-rejected-foreground text-xs">Undo unavailable: {{ unavailable(found) }}</span>
               </td>
             </tr>
           </tbody>
         </table>
       </Card>
+      <p v-if="blocked" data-undo-blocked class="text-xs">{{ blocked }}</p>
       <p v-if="refused" role="alert" class="text-destructive">{{ refused }}</p>
       <section v-if="selected" data-carry-detail class="flex flex-col gap-2">
         <h3 class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">The selected carry · {{ selected.id }}</h3>
