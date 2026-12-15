@@ -1,0 +1,33 @@
+"""The SHA-256 fingerprints a carry plan holds: of each file it read, and
+of the plan itself, so an apply can refuse a plan other than the one shown."""
+
+import hashlib
+import json
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from chitragupta.core.draft.dossier import draft_relpath
+
+if TYPE_CHECKING:
+    from chitragupta.core.draft.carry.plan import CarryPlan
+
+
+def digest_of(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
+def digest(path: Path) -> str:
+    return digest_of(path.read_bytes()) if path.is_file() else ""
+
+
+def plan_digest(plan: "CarryPlan") -> str:
+    """One digest of everything the plan would do, so an apply can refuse
+    a plan that is not the one the person was shown."""
+    held = {
+        "text": plan.text,
+        "writes": {draft_relpath(p): digest_of(raw) for p, raw in plan.writes.items()},
+        "created": sorted(draft_relpath(path) for path in plan.created),
+        "appends": {draft_relpath(path): text for path, text in plan.appends.items()},
+        "choices": plan.choices,
+    }
+    return hashlib.sha256(json.dumps(held, sort_keys=True).encode("utf-8")).hexdigest()

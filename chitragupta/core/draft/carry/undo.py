@@ -11,7 +11,6 @@ only ever appended to."""
 
 import json
 import re
-from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -23,64 +22,19 @@ from chitragupta.core.draft.carry import (
     CarryRefused,
     Choice,
     dossier_edits,
-    math_rows,
-    refs,
+    record_checks,
 )
 from chitragupta.core.draft.carry.apply import append, carry_roots, snapshot
 from chitragupta.core.draft.carry.assets import confined
-from chitragupta.core.draft.carry.plan import CarryPosition, CarrySelection, digest, why_not
-from chitragupta.core.draft.dossier import (
-    EVIDENCE_MD,
-    OUTLINE_MD,
-    REJECTED_MD,
-    REVISIONS_MD,
-    SCOPE_MD,
-    SECTIONS_MD,
-    dossier_dir,
-    draft_relpath,
-)
+from chitragupta.core.draft.carry.fingerprints import digest
+from chitragupta.core.draft.carry.plan import CarryPosition, CarrySelection, why_not
+from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import snapshot_files
 from chitragupta.core.policy.scope import draft_problem
 from chitragupta.core.refusals import Conflict, NotFound, Refusal
 
 RECORD_ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
 UNDO_PREFIX = "undo-carry-before-"
-# The dossier files a carry writes or creates; `revisions.md` is only
-# appended to, so a record naming it, or any other file, is refused.
-CARRIED_DOSSIER = frozenset(
-    {EVIDENCE_MD, REJECTED_MD, SCOPE_MD, OUTLINE_MD, SECTIONS_MD, math_rows.MAPPING_FILENAME}
-)
-
-
-def _strings(held: object) -> bool:
-    return isinstance(held, list) and all(isinstance(item, str) for item in held)
-
-
-def _fields(held: object, kinds: dict[str, type | tuple[type, ...]]) -> bool:
-    return isinstance(held, dict) and all(isinstance(held.get(k), t) for k, t in kinds.items())
-
-
-def _each(kinds: dict[str, type | tuple[type, ...]]) -> Callable[[object], bool]:
-    return lambda held: isinstance(held, list) and all(_fields(item, kinds) for item in held)
-
-
-CHOICE = {"choice": str, "subject": str, "taken": str, "default": bool, "flag": str, "others": list}
-SHAPE: dict[str, Callable[[object], bool]] = {
-    "at": lambda held: isinstance(held, str),
-    "source": lambda held: isinstance(held, str),
-    "selection": lambda held: _fields(
-        held, {"kind": str, "value": str, "start": int, "end": int, "snapped": bool}
-    ),
-    "position": lambda held: _fields(held, {"kind": str, "heading": (str, type(None)), "line": int}),
-    "snapshots": _strings,
-    "written": _each({"path": str, "sha256": str}),
-    "created": _each({"path": str, "sha256": str}),
-    "removed_rejected_rows": _strings,
-    "choices": _each(CHOICE),
-    "citekeys": _strings,
-    "glossary": _strings,
-    "figures": _strings,
-}
 
 
 class CarryListed(TypedDict):
@@ -137,7 +91,7 @@ def _load(target: Path, carry: str) -> tuple[Path, dict]:
             f"{path.name} is not the record of a carry {carry} into {draft_relpath(target)}; "
             "nothing was undone."
         )
-    bad = next((name for name, shaped in SHAPE.items() if not shaped(record.get(name))), None)
+    bad = record_checks.misshapen(record)
     if bad is not None:
         raise CarryRefused(
             f"{path.name} is not a whole carry record: its {bad} is missing or malformed; "
@@ -174,7 +128,7 @@ def _allowed(path: Path, drafts: list[Path], created: bool) -> bool:
     if path in drafts:
         return not created
     if any(path.parent == dossier_dir(draft) for draft in drafts):
-        return path.name in CARRIED_DOSSIER
+        return path.name in record_checks.CARRIED_DOSSIER
     beside = path.is_relative_to(drafts[0].parent) and bool(draft_problem(draft_relpath(path)))
     return created and beside
 
@@ -296,23 +250,6 @@ def _logged(drafts: list[Path], record: dict, restored: list[str], deleted: list
         )
 
 
-def _used_elsewhere(created: list[Path], drafts: list[Path]) -> list[str]:
-    """A figure or image file Undo deletes that another draft beside it names."""
-    found = []
-    folder = drafts[0].parent
-    for path in created:
-        if not path.is_relative_to(folder):
-            continue
-        spelled = path.relative_to(folder).as_posix()
-        for other in sorted(set(folder.glob("*.md")) - set(drafts)):
-            text = other.read_bytes().decode("utf-8", errors="replace")
-            named = {refs.image_path(ref) for ref in refs.images(text)}
-            named |= {f"{ref}{path.suffix}" for ref in refs.figure_markers(text)}
-            if spelled in named:
-                found.append(f"{draft_relpath(path)} was deleted, and {other.name} uses it.")
-    return found
-
-
 def undo_drafts(target: Path, carry: str) -> list[str]:
     """The drafts Undo of `carry` would write: the target, and a move's source."""
     target = _live(draft_relpath(target))
@@ -331,7 +268,7 @@ def undo_carry(target: Path, carry: str) -> Undone:
     snapshots = [snapshot(draft, stamp, UNDO_PREFIX) for draft in drafts]
     for live, copy in restore.items():
         write_atomically(_inside(live, roots), copy.read_bytes())
-    warnings = _used_elsewhere(created, drafts)
+    warnings = record_checks.used_elsewhere(created, drafts)
     for live in [*created, path]:
         _inside(live, roots).unlink(missing_ok=True)
     restored = [draft_relpath(live) for live in restore]

@@ -17,7 +17,8 @@ from chitragupta.core import config
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.carry import CARRIES_DIR, CarryRefused, dossier_edits
 from chitragupta.core.draft.carry.assets import confined
-from chitragupta.core.draft.carry.plan import CarryPlan, digest
+from chitragupta.core.draft.carry.fingerprints import digest
+from chitragupta.core.draft.carry.plan import CarryPlan
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import MANUAL, take
 from chitragupta.core.refusals import Conflict

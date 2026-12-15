@@ -40,8 +40,6 @@ def _without(line: str, old: str, left: Callable[[str], list[str]]) -> str | Non
     return line[:at] + cell + line[at + len(cells[0]) :]
 
 
-def drop_rejected(
-    text: str, old: str, left: Callable[[str], list[str]] = _citekeys
-) -> str:
+def drop_rejected(text: str, old: str, left: Callable[[str], list[str]] = _citekeys) -> str:
     lines = (_without(line, old, left) for line in text.splitlines(keepends=True))
     return "".join(line for line in lines if line is not None)

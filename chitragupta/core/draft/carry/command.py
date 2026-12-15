@@ -19,7 +19,7 @@ from chitragupta.core.draft.carry.plan import (
     Request,
     plan_carry,
 )
-from chitragupta.core.draft.carry.plan import plan_digest as digested
+from chitragupta.core.draft.carry.fingerprints import plan_digest as digested
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
