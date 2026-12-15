@@ -232,7 +232,9 @@ def settle(built: Built, checked: set[str], accepted: set[str]) -> SourceState:
     return "check" if in_check else card["state"]
 
 
-def cards(draft: Path, claims: list[tuple[int, str, str]], provenance: list[dict], count: int):
+def cards(
+    draft: Path, claims: list[tuple[int, str, str]], provenance: list[dict], count: int
+) -> tuple[list[SourceCard], Evidence]:
     """One card per (line, citekey) of `claims`, in line order."""
     ev = evidence(draft, draft.read_text(encoding="utf-8"), provenance)
     seen: set[tuple[int, str]] = set()
