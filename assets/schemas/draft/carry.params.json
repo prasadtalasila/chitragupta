@@ -1,0 +1,189 @@
+{
+  "leaf": "draft carry",
+  "help": "Copy or move a section or a run of blocks from one Markdown draft to another, with its citekeys' evidence, figures and images. A dry run unless --apply.",
+  "parameters": [
+    {
+      "dest": "source",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The draft to carry from, under content/drafts/"
+    },
+    {
+      "dest": "target",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The draft to carry into, under content/drafts/"
+    },
+    {
+      "dest": "section",
+      "flag": "--section",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A heading, with its subsections"
+    },
+    {
+      "dest": "blocks",
+      "flag": "--blocks",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Lines A-B, widened to whole blocks"
+    },
+    {
+      "dest": "after",
+      "flag": "--after",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "After this target section"
+    },
+    {
+      "dest": "before",
+      "flag": "--before",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Before this target heading"
+    },
+    {
+      "dest": "end",
+      "flag": "--end",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "At the end of the target (default)"
+    },
+    {
+      "dest": "move",
+      "flag": "--move",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Also remove it from the source"
+    },
+    {
+      "dest": "apply",
+      "flag": "--apply",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Actually carry; snapshots first"
+    },
+    {
+      "dest": "on_clash",
+      "flag": "--on-clash",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "rename",
+        "reuse",
+        "omit"
+      ],
+      "default": "rename",
+      "default_from": null,
+      "help": "A figure or image file the target holds with other bytes (default: rename)"
+    },
+    {
+      "dest": "on_ref",
+      "flag": "--on-ref",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "bring",
+        "cut",
+        "leave"
+      ],
+      "default": "bring",
+      "default_from": null,
+      "help": "A figure, table or equation the selection cites from outside it (default: bring)"
+    },
+    {
+      "dest": "on_left_ref",
+      "flag": "--on-left-ref",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "keep",
+        "cut",
+        "refuse"
+      ],
+      "default": "keep",
+      "default_from": null,
+      "help": "On a move, a selected block text staying in the source cites (default: keep)"
+    },
+    {
+      "dest": "on_duplicate_figure",
+      "flag": "--on-duplicate-figure",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "drop",
+        "keep"
+      ],
+      "default": "drop",
+      "default_from": null,
+      "help": "A figure the target already shows (default: drop)"
+    },
+    {
+      "dest": "on_math_conflict",
+      "flag": "--on-math-conflict",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "target",
+        "skip"
+      ],
+      "default": "target",
+      "default_from": null,
+      "help": "A math.md span the target maps differently (default: target)"
+    },
+    {
+      "dest": "ref",
+      "flag": "--ref",
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "One brought block's own answer, as the plan names it: 'table strategies=leave' (bring, cut or leave; repeatable)"
+    }
+  ]
+}

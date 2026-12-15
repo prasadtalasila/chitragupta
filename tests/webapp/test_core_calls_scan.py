@@ -25,6 +25,7 @@ CONFINED = "confined() states a path from where the core resolves it, and moves 
 AUTHORED = "inside confirming or perform, run only on the executor or, if slow, in a spare child"
 PICKS = "inside _targets or _pick, which the pick routes run only on the executor"
 SAVED = "inside _save, which the draft save runs only on the executor"
+CARRIED = "inside _carry or _undone, which the carry routes run only on the executor"
 DOSSIER_SAVED = (
     "inside _list, _read or _save, which the dossier-file routes run only on the executor"
 )
@@ -112,6 +113,8 @@ REGISTER = {
         "chitragupta.core.draft.dossier._pick_command.build_dossier_pick",
     ): PICKS,
     ("_routes/picks.py", "chitragupta.core.draft.dossier._skeleton.outline_of"): PICKS,
+    ("_routes/carry.py", "chitragupta.core.draft.carry.command.build_carry"): CARRIED,
+    ("_routes/carry.py", "chitragupta.core.draft.carry.undo.undo_carry"): CARRIED,
     ("_routes/output_files.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): CONTAINMENT,
     (
         "_routes/draft_writes.py",

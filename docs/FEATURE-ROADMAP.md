@@ -33,7 +33,8 @@ multi-source synthesis and the pre-gate self-feedback step in the genre
 skills, the review aids (`provenance`, `quotation`, `uncited`,
 `support`, `union` and the rest), the TikZ scaffolds and figure checks,
 outline-driven drafting and the draft fingerprint, the `agenda` loop,
-and topic modelling and discovery
+copying or moving a section between drafts (`draft carry`,
+[CARRY-TEXT.md](CARRY-TEXT.md)), and topic modelling and discovery
 ([TOPIC-MODELLING.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOPIC-MODELLING.md),
 [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md)).
 
@@ -65,6 +66,9 @@ A new item goes here as one row once it has been proposed and costed.
 | **CW-7**: standing preferences proposed from the author's repeated accept and dismiss decisions, applied only when the author accepts; the writing standards win ([#1489](https://github.com/prasadtalasila/chitragupta/issues/1489)) | Co-writing | One PR | #1479, and CW-1 or CW-2 for evidence |
 | **CW-8**: a read-through of a finished draft by a model of the dossier's reader, optionally with the `peer-reviewer` roles, for any genre ([#1490](https://github.com/prasadtalasila/chitragupta/issues/1490)) | Co-writing | One PR | None |
 | **CW-9**: a structured first pass (claim, citekey, one sentence per paragraph) instead of polished prose ([#1491](https://github.com/prasadtalasila/chitragupta/issues/1491)) | Co-writing | One PR, or closed with the numbers | First-draft numbers from `review retention` (CW-5, shipped) on this project's drafts |
+| A `carry:` field in `outline.md`, declaring that a section comes from another draft. Today's parser reports a lone `carry:` line as unrecognised and folds one after `brief:` or `claim:` into that text | Carry | One PR: the parser, `--check`, `dossier status`, every genre skill that drafts from `outline.md`, and the help bundle | `draft carry` ([#1470](https://github.com/prasadtalasila/chitragupta/issues/1470), shipped) |
+| Untick a glossary term one by one on the carry dialog's review step, as a brought block is; today every used term is listed and carried | Carry | One PR | `draft carry` (shipped) |
+| A count of the carries into a draft beside its **Draft › Carries** step, as the Tokens step shows a total; the step model has marks, not counts | Carry | One PR | `draft carry` (shipped) |
 
 The three TB rows are what remains open of the textbook-pedagogy epic,
 [#1128](https://github.com/prasadtalasila/chitragupta/issues/1128).
@@ -75,6 +79,10 @@ ships with this roadmap's update, and TB-3 and TB-8 are below under
 closed without building. Every new check the epic proposes is a review
 aid in `draft style` or `registry check`, never a gate, and none
 touches a citekey.
+
+The Carry rows are what
+[#1470](https://github.com/prasadtalasila/chitragupta/issues/1470) left
+for later; `plans/carry-between-drafts.md` has the reasoning behind each.
 
 The Co-writing rows are the co-writing support epic,
 [#1482](https://github.com/prasadtalasila/chitragupta/issues/1482),
@@ -113,6 +121,7 @@ reopen it.
 | **D5**: two figure checks computed from source | Closed, not planned ([#624](https://github.com/prasadtalasila/chitragupta/issues/624)) | The point-size half is `figure check`'s `type-below-floor` rule. Whether two declared colours stay apart in a greyscale print is still a human judgement on [TIKZ-STYLE.md](TIKZ-STYLE.md)'s pre-flight list | Someone wants the greyscale half; the design is in the issue |
 | **TB-3**: backward design (exercises with solutions before the prose), a four-field learner persona and an expected-misconceptions table in `scope.md` | Closed, not planned ([#1131](https://github.com/prasadtalasila/chitragupta/issues/1131)) | The project owner decided on 2026-12-07 that an exercises-before-prose drafting sequence is not wanted. The persona fields and the misconceptions table went with it; TB-4's Check yourself blocks take each wrong answer from what its own section rebuts instead | The owner asks for a different drafting order, or for a reader record in `scope.md` |
 | **TB-8**: `DismissiveWord` ("just", "simply", "obviously", "clearly", "trivially", "of course") and `HeadingLevelSkipped` findings in `draft style` | Closed, not planned ([#1136](https://github.com/prasadtalasila/chitragupta/issues/1136)) | No reason was recorded in the issue. `draft style` already reports *easy* and a tentative *just* | Someone wants the rest of the list or the heading check; the design is in the issue |
+| Carry part of a paragraph: a selection that starts or ends mid-sentence carried as a fragment rather than widened to whole blocks | Not planned (the owner, 2026-12-13) | Whole blocks, with the figures, tables and equations they cite brought along, are enough. A fragment needs token-safe edges in Markdown, sentence snapping that can land a clause early or late (on a move, deleting part of the next sentence), footnotes and reference-style links as a fourth reference kind, and about three times the block work (`plans/carry-between-drafts.md`) | Authors report carrying part of a paragraph often enough that widening to whole blocks gets in the way |
 | **F4**: a blocking overlap gate | Declined | Measured on this project's own 178,000-word book, no span-length threshold separated the one genuine violation from correctly quoted passages several corpus papers share | A corpus of real rather than planted reuse, or a version-controlled seed allowlist |
 | Earlier judgements shown inside `retrieve search` results (from the basic-memory comparison, [#1450](https://github.com/prasadtalasila/chitragupta/issues/1450)) | Skipped by the owner, 2026-12-10 | Cheap to get already: `draft dossier discover --paper` answers it in one call next to the existing retrieval commands | A drafting run is seen re-judging a paper another draft already settled |
 | Refuse a dossier-file save when the file changed since it was read (from [#1450](https://github.com/prasadtalasila/chitragupta/issues/1450)) | Declined, 2026-12-10 | A person works in the terminal or the webapp, not both at once on one draft, and the webapp's draft lock already keeps a second tab off a bound draft | A lost edit is reported from overlapping terminal and webapp work |

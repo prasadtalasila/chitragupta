@@ -186,9 +186,15 @@ ROWS = (
     Row(115, "draft style fix", 4, **_DD),
     Row(116, "draft style dismiss", 4, **_DD),
     Row(117, "draft style restore", 4, **_DD),
+    # A carry writes two drafts and one grant binds one, so only a person applies one.
+    Row(118, "draft carry", 1, **_RD),
+    Row(119, "draft carry", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
+    Row(120, "draft carry", 4, _when(apply=True, move=True), flags=("--apply", "--move"), **_HUMAN),
     Row(121, "review retention", 1, **_RD),
     Row(122, "review retention", 2, **_W, **_HUMAN),
 )
+
+_FORMATS_ONLY = "agenda digest figure provenance quotation retention support union".split()
 
 # Per registered verb, the options that select no row: they change what is
 # printed, or where a row's write lands, never whether it writes.
@@ -199,6 +205,8 @@ DISPLAY: dict[str, frozenset[str]] = {
         "corpus ledger": "list_all status citekey collection collections find field author sort"
         " desc grouped limit",
         "corpus topics": "topic",
+        "draft carry": "section blocks after before end on_clash on_ref on_left_ref"
+        " on_duplicate_figure on_math_conflict refs",
         "draft diff": "against",
         "draft dossier brief": "section check",
         "draft dossier check-evidence": "score",
@@ -239,17 +247,10 @@ DISPLAY: dict[str, frozenset[str]] = {
         "figure check": "page width layout",
         "figure look": "output_dir",
         "figure new": "layout",
-        "review agenda": "formats",
+        **{f"review {leaf}": "formats" for leaf in _FORMATS_ONLY},
         "review coverage": "queries k formats",
-        "review digest": "formats",
-        "review figure": "formats",
-        "review provenance": "formats",
-        "review quotation": "formats",
-        "review retention": "formats",
-        "review support": "formats",
         "review synthesis": "unit formats",
         "review uncited": "genre formats",
-        "review union": "formats",
         "review verbatim overlap": "n",
         "review verbatim recheck": "baseline",
         "review verbatim scan": "min_run gap limit formats",

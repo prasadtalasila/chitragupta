@@ -4,6 +4,7 @@ from chitragupta.core.policy import cards, rows
 from chitragupta.core.policy.actions import Command
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, TERMINAL, Scope
+from chitragupta.core.policy.several import decide_all
 
 PY = "python -m chitragupta"
 BOUND = "content/drafts/rag/survey.md"
@@ -41,10 +42,12 @@ LINES = {
     115: f"{PY}.draft style fix {{d}} 3fa9c21",
     116: f"{PY}.draft style dismiss {{d}} 3fa9c21.a7b2 --reason quoted",
     117: f"{PY}.draft style restore {{d}} 3fa9c21.a7b2",
+    119: f"{PY}.draft carry {{d}} {OTHER} --section Intro --apply",
+    120: f"{PY}.draft carry {{d}} {OTHER} --section Intro --apply --move",
 }
 BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117}
 LOGGED = {34, 36}
-HUMAN = {25, 27, 32, 41, 47, 83, 112}
+HUMAN = {25, 27, 32, 41, 47, 83, 112, 119, 120}
 SIGN_OFF = {43, 49}
 SKELETON = [
     f"{PY}.draft dossier skeleton {BOUND}",
@@ -69,7 +72,7 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 27
+    assert len(OURS) == 29
     assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98} == OURS
 
 
@@ -132,3 +135,56 @@ def test_row_98_is_tier_4_and_always_denied_and_runs_no_entry():
     assert (row.number, row.verb, row.tier) == (98, "draft dossier skeleton", 4)
     assert row.always_denied and row.entry is None
     assert GRANTS[0][3:] not in rows.ENTRIES
+
+
+CARRY = f"{PY}.draft carry {BOUND} {OTHER}"
+
+
+@pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
+@pytest.mark.parametrize("tail", ["--section Intro --move", "--move --section Intro"])
+def test_a_move_dry_run_is_the_read_row(layout, scope, tail):
+    decision = decide(Command(f"{CARRY} {tail}"), scope, layout)
+    assert (decision.verdict, decision.row) == ("allow", 118)
+
+
+@pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
+@pytest.mark.parametrize(
+    "tail",
+    [
+        "--section Intro --apply",
+        "--section Intro --apply --move",
+        "--section Intro --move --apply",
+        "--section Intro --appl",
+        "--section Intro --ap --move",
+        "--section=Intro --apply --mov",
+        "--section Intro -- --apply",
+    ],
+)
+def test_any_apply_asks_every_time(layout, scope, tail):
+    decision = decide(Command(f"{CARRY} {tail}"), scope, layout)
+    assert (decision.verdict, decision.reason, decision.grant) == ("ask", "every_time", None)
+
+
+GATE = f"{PY}.draft gate {BOUND}"
+
+
+@pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
+@pytest.mark.parametrize("tail", ["| head -5", f"&& {GATE}"])
+def test_a_piped_or_chained_move_dry_run_is_judged_as_the_dry_run(layout, scope, tail):
+    decision = decide_all([Command(f"{CARRY} --section Intro --move {tail}")], scope, layout)
+    assert (decision.verdict, decision.reason) == ("allow", "listed")
+
+
+@pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
+@pytest.mark.parametrize("flags", ["--apply", "--apply --move", "--move --apply"])
+@pytest.mark.parametrize("tail", ["| head -5", f"&& {GATE}"])
+def test_a_piped_or_chained_apply_still_asks(layout, scope, flags, tail):
+    line = f"{CARRY} --section Intro {flags} {tail}"
+    assert decide_all([Command(line)], scope, layout).verdict == "ask"
+
+
+@pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
+@pytest.mark.parametrize("tail", ["| head", f"&& {GATE}"])
+def test_a_registry_build_of_one_part_still_asks_when_piped_or_chained(layout, scope, tail):
+    line = f"{PY}.draft registry build {BOOK} --glossary {tail}"
+    assert decide_all([Command(line)], scope, layout).verdict == "ask"

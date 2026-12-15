@@ -24,6 +24,9 @@ export interface Editor {
   place(id: string): { from: number; top: number };
   topLine(): number;
   scrollToLine(line: number): void;
+  // The lines a non-empty selection touches, the last not counted when the selection stops at its very start.
+  selected(): { first: number; last: number } | null;
+  cursorLine(): number;
   readonly scroller: HTMLElement;
   destroy(): void;
 }
@@ -93,6 +96,7 @@ export function createEditor(
   nonce: string | undefined,
   onChange: () => void,
   onLayout: () => void = () => undefined,
+  onSelect: () => void = () => undefined,
 ): Editor {
   const view = new EditorView({
     parent,
@@ -109,6 +113,7 @@ export function createEditor(
         EditorView.updateListener.of((update) => {
           if (update.docChanged) onChange();
           if (update.docChanged || update.geometryChanged || update.heightChanged) onLayout();
+          if (update.selectionSet) onSelect();
         }),
         lintGutter(),
         spansField,
@@ -167,6 +172,14 @@ export function createEditor(
       view.dispatch({ selection: { anchor: at }, scrollIntoView: true });
       view.focus();
     },
+    selected() {
+      const { from, to, empty } = view.state.selection.main;
+      if (empty) return null;
+      const first = view.state.doc.lineAt(from).number;
+      const end = view.state.doc.lineAt(to);
+      return { first, last: to === end.from && end.number > first ? end.number - 1 : end.number };
+    },
+    cursorLine: () => view.state.doc.lineAt(view.state.selection.main.head).number,
     topLine: () => topLineOf(view),
     scrollToLine: (line) => scrollViewTo(view, line),
     scroller: view.scrollDOM,

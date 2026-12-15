@@ -10,6 +10,7 @@ from chitragupta.webapp._routes import (
     _reads,
     _writes,
     book_authored,
+    carry,
     draft_authored,
     draft_reads,
     dossier_file,
@@ -65,6 +66,7 @@ def add(app: FastAPI) -> None:
     for module in AUTHORED:
         _authored.add(app, module.ROUTES, module.__name__)
     picks.add(app)
+    carry.add(app)
     topic_graph.add(app)
     draft_text.add(app)
     dossier_file.add(app)

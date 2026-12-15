@@ -17,6 +17,8 @@ READ_FROM_A_FILE = {"draft dossier init": {"scope", "sections"}}
 
 PARSED_BY_HAND = frozenset({"draft gate"})
 
+SENT_BY_A_ROUTE = {"draft carry": {"expect", "plan_digest"}}
+
 
 def _actions(verb):
     parser = _parser(verb.split())
@@ -90,6 +92,7 @@ def test_every_builder_parameter_is_an_argument_and_every_argument_a_parameter(v
         unaccounted = parameters - NOT_ARGUMENTS - {RUN_DIRECTORY.get(verb)}
         unaccounted -= {READ_FROM_STDIN.get(verb)}
         unaccounted -= READ_FROM_A_FILE.get(verb, set())
+        unaccounted -= SENT_BY_A_ROUTE.get(verb, set())
         assert unaccounted <= declared, build.__name__
         taken |= parameters
     assert declared <= taken

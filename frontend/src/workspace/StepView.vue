@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, defineAsyncComponent, ref } from "vue";
 import { useRoute } from "vue-router";
 
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
@@ -15,6 +15,8 @@ import type { Step } from "./catalogue";
 import DraftDocument from "./DraftDocument.vue";
 import DraftToolbar from "./DraftToolbar.vue";
 import type { Mode } from "./modes";
+
+const CarriesPanel = defineAsyncComponent(() => import("@/carry/CarriesPanel.vue"));
 
 const props = defineProps<{ step: Step; draft: string; entry: StepsEntry | null; mode: Mode; focus?: Focus | null }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
@@ -41,10 +43,11 @@ defineExpose({ reload: () => shown.value?.reload() });
     <RenderView v-else-if="step.view === 'render'" :key="draft" :draft="draft" @wrote="emit('changed')" />
     <TokensPanel v-else-if="step.view === 'tokens'" :draft="draft" />
     <VersionsView v-else-if="step.view === 'versions'" :key="draft" :draft="draft" />
+    <CarriesPanel v-else-if="step.view === 'carries'" :draft="draft" @changed="emit('changed')" />
     <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :preset="preset" :title="step.label" @wrote="emit('changed')" />
     <DraftDocument v-if="step.view === 'document'" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
-      <template #toolbar="{ fits }">
-        <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" @mode="emit('mode', $event)" @changed="emit('changed')" />
+      <template #toolbar="{ fits, carry, carryBlocked }">
+        <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :carry="carry" :carry-blocked="carryBlocked" @mode="emit('mode', $event)" @changed="emit('changed')" />
       </template>
     </DraftDocument>
   </div>

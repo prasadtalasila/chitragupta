@@ -153,3 +153,13 @@ def body_candidates(text: str) -> dict[str, str]:
         name = match.group("name").strip()
         found[f"{name} ({acronym})"] = name
     return found
+
+
+def definitions(text: str) -> dict[str, int]:
+    """Each acronym `text` expands as "Name (ACRONYM)", by the offset of its
+    first expansion; a hard wrap inside the name is read as a space."""
+    flat = re.sub(r"(?<!\n)\n(?!\n)", " ", text)
+    found: dict[str, int] = {}
+    for match in _BODY_ACRONYM.finditer(flat):
+        found.setdefault(match.group("acronym"), match.start())
+    return found

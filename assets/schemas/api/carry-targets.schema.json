@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/carry-targets",
+  "title": "CarryTargets",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string"
+    },
+    "eligible": {
+      "type": "boolean"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CarryTarget"
+      }
+    },
+    "ineligible": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CarryIneligible"
+      }
+    }
+  },
+  "required": [
+    "source",
+    "eligible",
+    "reason",
+    "targets",
+    "ineligible"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CarryIneligible": {
+      "title": "CarryIneligible",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "draft",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "CarryTarget": {
+      "title": "CarryTarget",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "genre": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "headings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unwritten": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CarryUnwritten"
+          }
+        }
+      },
+      "required": [
+        "draft",
+        "genre",
+        "language",
+        "headings",
+        "unwritten"
+      ],
+      "additionalProperties": false
+    },
+    "CarryUnwritten": {
+      "title": "CarryUnwritten",
+      "type": "object",
+      "properties": {
+        "heading": {
+          "type": "string"
+        },
+        "before": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "heading",
+        "before"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

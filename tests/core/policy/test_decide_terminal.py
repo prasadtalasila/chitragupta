@@ -135,6 +135,7 @@ def test_scope_md_is_writable_by_a_file_tool_in_the_terminal(layout):
         "content/dossiers/rag/survey/versions/v1/survey.md",
         "content/dossiers/rag/survey/versions/v1/steering.md",
         "content/dossiers/rag/survey/versions/steering.md",
+        "content/dossiers/rag/survey/carries/20261214-101010-abcd.json",
         "content/dossiers/rag/survey/notes.md",
         "content/dossiers/steering.md",
         "content/dossiers/rag/figures/steering.md",

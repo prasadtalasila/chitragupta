@@ -248,17 +248,11 @@ def _entry(base: rows.Row, call: _Call) -> Decision:
     return ask(reason, ("command", *call.entry), base.number)
 
 
-def _carried(row: rows.Row, call: _Call) -> str | None:
-    return next(
-        (flag for flag in row.flags for word in call.rest if lines.abbreviates(word, flag)), None
-    )
-
-
 def _flagged(call: _Call) -> list[tuple[rows.Row, str]]:
     return [
         (row, option)
         for row in rows.rows_of(call.verb)
-        if row.flags and not _listed(row, call) and (option := _carried(row, call))
+        if row.flags and not _listed(row, call) and (option := lines.carried(row, call.rest))
     ]
 
 

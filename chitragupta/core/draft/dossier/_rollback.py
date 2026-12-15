@@ -86,6 +86,11 @@ def _held(snap: Snapshot, draft: Path) -> dict[Path, Path]:
     return held
 
 
+def snapshot_files(draft: Path, ref: str) -> dict[Path, Path]:
+    """Each file the snapshot `ref` of `draft` holds, by its live path."""
+    return _held(resolve(draft, ref), draft)
+
+
 def _restore(held: dict[Path, Path]) -> None:
     for target, source in held.items():
         target.parent.mkdir(parents=True, exist_ok=True)

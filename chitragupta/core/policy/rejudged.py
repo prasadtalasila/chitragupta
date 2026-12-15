@@ -77,12 +77,13 @@ def draft_bound(words: tuple[str, ...], scope: Scope) -> bool:
     )
 
 
-# A flag row holds when one of its flags is carried; a row asking for a
-# flag's absence holds unless it is carried and no `--` could make it an
-# operand; any other row is taken to hold.
+# A flag row holds as `decide` reads it: a `when_any` row on any one of
+# its flags, any other on all; a row asking for a flag's absence holds
+# unless it is carried and no `--` could make it an operand; any other
+# row is taken to hold.
 def _may_hold(row: rows.Row, rest: tuple[str, ...]) -> bool:
     if row.flags:
-        return any(lines.abbreviates(word, flag) for flag in row.flags for word in rest)
+        return lines.carried(row, rest) is not None
     absent = [f"--{name.replace('_', '-')}" for name, wanted in row.when.items() if wanted is False]
     if not absent or "--" in rest:
         return True

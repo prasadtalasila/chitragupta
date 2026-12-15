@@ -172,6 +172,7 @@ nav:
           - Artwork: docs/ARTWORK.md
       - Iterating on a draft: docs/DRAFT-ITERATION.md
       - Hand-editing a draft: docs/USER-EDITS.md
+      - Carrying a section to another draft: docs/CARRY-TEXT.md
       - Reviewer copy: docs/REVIEWER-COPY.md
       - The dossier (machine-facing): docs/DOSSIER.md
       - TLDR on papers: docs/TLDR.md

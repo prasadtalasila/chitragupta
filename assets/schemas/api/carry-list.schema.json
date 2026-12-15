@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/carry-list",
+  "title": "CarryList",
+  "type": "object",
+  "properties": {
+    "draft": {
+      "type": "string"
+    },
+    "carries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CarryListed"
+      }
+    }
+  },
+  "required": [
+    "draft",
+    "carries"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CarryListed": {
+      "title": "CarryListed",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "copy",
+            "move"
+          ],
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "selection": {
+          "$ref": "#/$defs/CarrySelection"
+        },
+        "position": {
+          "$ref": "#/$defs/CarryPosition"
+        },
+        "citekeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "glossary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "figures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "snapshots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "written": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "created": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Choice"
+          }
+        },
+        "removed_rejected_rows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "undoable": {
+          "type": "boolean"
+        },
+        "changed": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "readable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "kind",
+        "source",
+        "target",
+        "selection",
+        "position",
+        "citekeys",
+        "glossary",
+        "figures",
+        "snapshots",
+        "written",
+        "created",
+        "choices",
+        "removed_rejected_rows",
+        "undoable",
+        "changed",
+        "reason",
+        "readable"
+      ],
+      "additionalProperties": false
+    },
+    "CarryPosition": {
+      "title": "CarryPosition",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "after",
+            "before",
+            "end"
+          ],
+          "type": "string"
+        },
+        "heading": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "line": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "heading",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "CarrySelection": {
+      "title": "CarrySelection",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "section",
+            "blocks"
+          ],
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "end": {
+          "type": "integer"
+        },
+        "snapped": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "start",
+        "end",
+        "snapped"
+      ],
+      "additionalProperties": false
+    },
+    "Choice": {
+      "title": "Choice",
+      "type": "object",
+      "description": "A choice the carry met, the answer it took, and the flag that changes it.",
+      "properties": {
+        "choice": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "taken": {
+          "type": "string"
+        },
+        "default": {
+          "type": "boolean"
+        },
+        "flag": {
+          "type": "string"
+        },
+        "others": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "choice",
+        "subject",
+        "taken",
+        "default",
+        "flag",
+        "others"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

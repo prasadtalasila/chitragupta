@@ -27,7 +27,7 @@ const RollbackDialog = defineAsyncComponent(() => import("@/shell/RollbackDialog
 
 const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRight: "ArrowDown", Home: "Home", End: "End" };
 
-const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null }>();
+const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; carry?: (() => void) | null; carryBlocked?: string | null }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
 const agent = useAgentStore();
 const { hand, handOrAsk, moving, bound, problem } = useHand(() => props.draft);
@@ -190,6 +190,10 @@ onUpdated(roving);
       <template v-else>
         <Button data-tool data-hand size="sm" variant="outline" :disabled="!agent.session || agent.choosing" @click="handOrAsk">Hand to agent</Button>
         <span v-if="bound" data-agent-note class="text-muted-foreground text-xs">The agent writes <DraftName :draft="bound" /></span>
+      </template>
+      <template v-if="carry">
+        <Button data-tool data-carry size="sm" variant="outline" :aria-disabled="carryBlocked ? true : undefined" :aria-describedby="carryBlocked ? 'carry-blocked' : undefined" :class="carryBlocked && 'opacity-50'" @click="carryBlocked || carry()">Carry…</Button>
+        <span v-if="carryBlocked" id="carry-blocked" class="text-muted-foreground text-xs">{{ carryBlocked }}</span>
       </template>
     </div>
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>

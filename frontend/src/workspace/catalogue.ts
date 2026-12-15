@@ -3,7 +3,7 @@ import { type Mark, stageMark, STALE_MARK, TASK_MARKS } from "@/steps/marks";
 
 export type Group = "prepare" | "draft" | "review" | "cost" | "backup" | "dossier";
 
-export type StepView = "document" | "outline" | "retrieval" | "runs" | "agenda" | "outputs" | "render" | "tokens" | "versions";
+export type StepView = "document" | "outline" | "retrieval" | "runs" | "agenda" | "outputs" | "render" | "tokens" | "versions" | "carries";
 
 // A run is a view's method and route, as `read-views.json` and `write-views.json` name it: "GET /api/…" or "POST /api/…".
 export type Run = `${"GET" | "POST"} /api/${string}`;
@@ -63,6 +63,8 @@ export const CATALOGUE: readonly Step[] = [
   step("content", "draft", "Content", "document", [], { ...GUIDED, marks: ["draft.write"] }),
   step("references", "draft", "References", "runs", ["POST /api/draft/references"], { ...GUIDED, marks: ["output.references"] }),
   step("render", "draft", "Render", "render", ["POST /api/draft/render"], { ...GUIDED, marks: ["output.render"] }),
+  // The carry routes are the dialog's and this view's own, as the picks are, so no generic runs view hosts them.
+  step("carries", "draft", "Carries", "carries", []),
   step("evidence-sidecar", "draft", "Evidence sidecar", "runs", ["POST /api/draft/evidence"]),
   step("figures", "draft", "Figures", "runs", [
     "GET /api/draft/figures",

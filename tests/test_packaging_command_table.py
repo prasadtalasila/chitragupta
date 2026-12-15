@@ -45,7 +45,17 @@ DRAFT_SUBCOMMANDS = {
     "style-notes": {"write", "show"},
     "tokens": {"mark", "show"},
 }
-DRAFT_FLAT_VERBS = {"gate", "references", "evidence", "render", "style", "figures", "paper", "diff"}
+DRAFT_FLAT_VERBS = {
+    "gate",
+    "references",
+    "evidence",
+    "render",
+    "style",
+    "figures",
+    "paper",
+    "diff",
+    "carry",
+}
 
 REVIEW_SUBCOMMANDS = {"verbatim": {"overlap", "scan", "recheck", "locate"}}
 REVIEW_FLAT_AIDS = {

@@ -196,6 +196,14 @@ def abbreviates(word: str, option: str) -> bool:
     return len(head) >= 3 and head.startswith("--") and option.startswith(head)
 
 
+def carried(row: rows.Row, rest: tuple[str, ...]) -> str | None:
+    """The first of `row`'s flags carried in `rest`, when the row writes:
+    a `when_any` row on any one of its flags, a `when` row only on all."""
+    found = [flag for flag in row.flags if any(abbreviates(word, flag) for word in rest)]
+    whole = bool(row.when_any) or len(found) == len(row.flags)
+    return found[0] if found and whole else None
+
+
 _HELP = frozenset({"--help", "-h"})
 _COMMAND_PATHS = frozenset(key[:size] for key in rows.ENTRIES for size in range(3, len(key) + 1))
 

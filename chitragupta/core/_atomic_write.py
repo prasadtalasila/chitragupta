@@ -3,8 +3,8 @@
 For the parsed text (#894) and the passage sidecar (#844): no torn file
 (a torn one would read as a finished parse and never be re-parsed), no
 collision between pool workers (unique temp name), and no debris read
-as output (the temp suffix differs, and is removed on failure). The
-`OSError` reaches the caller, which decides what it means (#842).
+as output (the temp suffix differs, and is removed on any failure, an
+interrupt too). The `OSError` reaches the caller, which decides what it means (#842).
 `temp_sibling` alone serves all-or-none multi-file writers
 (`core/draft/dossier/_renames.py`).
 """
@@ -30,6 +30,6 @@ def write_atomically(path: Path, data: bytes | str) -> None:
         else:
             tmp.write_text(data, encoding="utf-8")
         os.replace(tmp, path)
-    except OSError:
+    except BaseException:
         tmp.unlink(missing_ok=True)
         raise

@@ -32,6 +32,7 @@ ORDER = {
         "paper",
         "diff",
         "tokens",
+        "carry",
     ],
     "review": [
         "provenance",

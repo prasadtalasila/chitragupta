@@ -149,6 +149,46 @@ To roll back to any other version, use **Backup › Roll back**
 ([Back up a draft](BACKUP.md)), or `draft dossier rollback` in a
 terminal.
 
+## 📦 Carrying a section to another draft
+
+**Terminal twin:** [Carrying a section to another draft](../DRAFT-ITERATION.md#-carrying-a-section-to-another-draft).
+
+Open the draft you are carrying **from**, then start in one of three
+ways:
+
+- **⋯ beside a heading** in Read (hover, tap or focus the heading):
+  **Copy section to another draft…** or **Move section to another
+  draft…**.
+- **Select text** in Read or Edit: a bar offers **Copy to…** and
+  **Move to…**. The selection itself is left alone; the carry takes the
+  whole blocks it touches.
+- **Carry…** on the toolbar: the selection, else the section holding
+  the cursor in Edit, else the focused block in Read.
+
+Each is disabled with "Save first" while the editor has unsaved text.
+Move is disabled while the agent is bound to this draft; Copy is
+not. A section whose heading the draft repeats is carried by its lines,
+and a heading the target repeats offers no gap before it.
+
+The dialog asks where (Copy or Move, the target draft, and the gap
+between its headings), then any choice that arises, each with its safe
+default selected, then shows what travels: the text, each figure's
+`.txt` twin, the blocks brought along because the text cites them (untick
+one to leave it behind), the citekeys and any paper the target had
+rejected, the dossier writes and the gate's result. Nothing is written
+until you confirm on that last step.
+
+The target then opens on the carried text, marked **carried**, under a
+banner with **Undo**, **View changes** and a **Left for you** checklist.
+Undo puts back only what the carry wrote, and refuses, naming the file,
+if any of it changed since. Like the carry, it waits with "Save first"
+while the editor has unsaved text, and it warns when a figure it
+deletes is used by another draft in the same folder. **Draft ›
+Carries**, under Advanced, lists every carry into the draft and offers
+Undo while it holds.
+[CARRY-TEXT.md](../CARRY-TEXT.md) has what travels, file by file, and
+when a carry is refused.
+
 ## 📚 Re-grounding, renamed citekeys and the copy-edit pass
 
 These are the agent's work, in the webapp as in a terminal: ask for

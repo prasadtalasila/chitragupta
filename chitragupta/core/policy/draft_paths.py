@@ -30,11 +30,12 @@ FILE_TOOL_DOSSIER = frozenset(
 # the skills write it too: a file tool asks in the webapp, where a person
 # can answer, and may write it in the terminal.
 ASKING_DOSSIER = frozenset({"scope.md"})
-# The person's picks, and what a rollback trusts: commands only. The human
-# may edit `outline.md` in the webapp as in a text editor, while the pick
-# route still names a passage and never carries its text. A style
-# dismissal is written by `draft style dismiss`, under its policy row.
-COMMAND_DOSSIER = frozenset({"outline.md", "versions", "style-dismissed.md"})
+# The person's picks, and what a rollback or a carry's Undo trusts: commands
+# only. The human may edit `outline.md` in the webapp as in a text editor,
+# while the pick route still names a passage and never carries its text. A
+# style dismissal is written by `draft style dismiss`, under its policy row;
+# a carry record in `carries/` only by `draft carry --apply` and its route.
+COMMAND_DOSSIER = frozenset({"outline.md", "versions", "style-dismissed.md", "carries"})
 
 
 @dataclass(frozen=True)

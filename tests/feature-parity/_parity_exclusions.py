@@ -41,6 +41,10 @@ DOSSIER_LIST_PROOF = (
     DOSSIER_TESTS + "test_a_dossiers_files_are_listed_in_order_the_humans_own_editable"
 )
 DOSSIER_SAVE_PROOF = DOSSIER_TESTS + "test_a_save_is_written_as_sent_and_snapshotted_first"
+CARRY_TESTS = "tests/webapp/test_webapp_carry.py::"
+UNDO_PROOF = (
+    CARRY_TESTS + "test_a_move_then_undo_restores_both_drafts_and_dossiers_and_removes_what_it_made"
+)
 FIGURE_PROOF = (
     "tests/webapp/test_webapp_draft_figure.py::test_an_image_beside_the_draft_is_served_as_its_type"
 )
@@ -96,6 +100,17 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ),
     ("POST", "/api/draft/dossier/file"): Only(
         "EDITOR", "a dossier file saved, as an editor saves it", DOSSIER_SAVE_PROOF
+    ),
+    ("GET", "/api/draft/carry/targets"): Only(
+        "SUPPORT", "the drafts a carry could go into, which a terminal finds with ls"
+    ),
+    ("GET", "/api/draft/carry/list"): Only(
+        "SUPPORT", "the carry records in a draft's dossier, which a terminal shows with ls"
+    ),
+    ("POST", "/api/draft/carry/undo"): Only(
+        "EDITOR",
+        "a carry undone from its record, as an editor's undo; no command rolls a carry back",
+        UNDO_PROOF,
     ),
     ("GET", "/api/draft/figure"): Only(
         "EDITOR", "an image a draft references, which a terminal opens in a viewer", FIGURE_PROOF

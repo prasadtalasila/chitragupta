@@ -24,6 +24,7 @@ BACKING_MODULES = {
     "paper": "paper",
     "diff": "diff",
     "tokens": "tokens",
+    "carry": "carry",
 }
 
 LOCATED = {
