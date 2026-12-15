@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.core.draft.carry import CarryRefused
+from chitragupta.core.draft.carry import CarryRefused, outline
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from tests.core.draft.carry.conftest import READ_TIME, extend
 
@@ -134,3 +134,12 @@ def test_a_symlinked_outline_in_the_target_is_refused(sample, tmp_path):
     (sample.dossier(sample.chapter) / "outline.md").symlink_to(outside)
     with pytest.raises(CarryRefused, match="symlink"):
         plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
+
+
+def test_a_title_the_carried_text_repeats_appends_its_outline_entry_once(sample):
+    _outlines(sample, "# Outline\n\n## Summary\n\nbrief: wrap up\n")
+    text = f"## {FOUR}\n\nOne.\n\n### {FIVE}\n\nTwo.\n\n### {FIVE}\n\nThree.\n"
+    edit = outline.target_edit(text, sample.survey, sample.chapter)
+    written = edit.files[sample.dossier(sample.chapter) / "outline.md"]
+    assert edit.entries == [FOUR, FIVE]
+    assert written.count(f"## {FIVE}\n") == 1

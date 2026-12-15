@@ -36,7 +36,7 @@ def _entries(text: str) -> dict[str, tuple[int, int]]:
 
 
 def _titles(text: str) -> list[str]:
-    return [section.title for section in sections(text)]
+    return list(dict.fromkeys(section.title for section in sections(text)))
 
 
 def target_edit(text: str, source: Path, target: Path) -> OutlineEdit:
