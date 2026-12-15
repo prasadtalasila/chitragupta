@@ -1,7 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { Page } from "puppeteer-core";
+import type { ElementHandle, Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, launch, seriousViolations, textOf } from "./harness";
@@ -35,6 +35,10 @@ async function open(page: Page, key: string, query = ""): Promise<void> {
 
 function headingNamed(page: Page, title: string) {
   return page.waitForFunction((where, text) => [...document.querySelectorAll(`${where} > h2`)].find((found) => found.textContent === text), {}, READ, title);
+}
+
+function editLine(page: Page, start: string) {
+  return page.waitForFunction((text) => [...document.querySelectorAll("[data-edit-side] .cm-content .cm-line")].find((found) => found.textContent!.startsWith(text)), {}, start);
 }
 
 describe("carrying a section between drafts, on a copy of the sample project", () => {
@@ -115,8 +119,9 @@ describe("carrying a section between drafts, on a copy of the sample project", (
 
   it("carries the whole blocks an Edit-mode selection touches, leaving the selection as it was", async () => {
     await open(page, "dt-overview/survey", "?mode=edit");
-    await page.waitForSelector("[data-edit-side] .cm-content .cm-line");
-    await page.click("[data-edit-side] .cm-content");
+    const first = await editLine(page, "A twin is only");
+    await (first.asElement() as ElementHandle<Element>).click();
+    await editLine(page, "Trust is behavioural");
     const selected = await page.$eval("[data-edit-side] .cm-content", (content) => {
       const lines = [...content.querySelectorAll(".cm-line")];
       const start = lines.find((line) => line.textContent!.startsWith("A twin is only"))!.firstChild!;
