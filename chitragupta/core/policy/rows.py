@@ -189,7 +189,7 @@ ROWS = (
     # A carry writes two drafts and one grant binds one, so only a person applies one.
     Row(118, "draft carry", 1, **_RD),
     Row(119, "draft carry", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
-    Row(120, "draft carry", 4, _when(apply=True, move=True), flags=("--apply", "--move"), **_HUMAN),
+    Row(120, "draft carry", 4, _when(apply=True, move=True), flags=("--apply",), **_HUMAN),
     Row(121, "review retention", 1, **_RD),
     Row(122, "review retention", 2, **_W, **_HUMAN),
 )

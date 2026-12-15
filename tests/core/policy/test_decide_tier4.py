@@ -134,3 +134,31 @@ def test_row_98_is_tier_4_and_always_denied_and_runs_no_entry():
     assert (row.number, row.verb, row.tier) == (98, "draft dossier skeleton", 4)
     assert row.always_denied and row.entry is None
     assert GRANTS[0][3:] not in rows.ENTRIES
+
+
+CARRY = f"{PY}.draft carry {BOUND} {OTHER}"
+
+
+@pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
+@pytest.mark.parametrize("tail", ["--section Intro --move", "--move --section Intro"])
+def test_a_move_dry_run_is_the_read_row(layout, scope, tail):
+    decision = decide(Command(f"{CARRY} {tail}"), scope, layout)
+    assert (decision.verdict, decision.row) == ("allow", 118)
+
+
+@pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
+@pytest.mark.parametrize(
+    "tail",
+    [
+        "--section Intro --apply",
+        "--section Intro --apply --move",
+        "--section Intro --move --apply",
+        "--section Intro --appl",
+        "--section Intro --ap --move",
+        "--section=Intro --apply --mov",
+        "--section Intro -- --apply",
+    ],
+)
+def test_any_apply_asks_every_time(layout, scope, tail):
+    decision = decide(Command(f"{CARRY} {tail}"), scope, layout)
+    assert (decision.verdict, decision.reason, decision.grant) == ("ask", "every_time", None)

@@ -313,8 +313,9 @@ then the carry's id, its record and its snapshot. `--json` prints the
 payload, the webapp's own. Every flag, default and exit code is in
 [CLI.md](CLI.md#-chitragupta-draft-carry).
 
-Only a person applies a carry. An agent may run the dry run, and the
-approval model refuses it `--apply`, since a carry writes two drafts
+Only a person applies a carry. An agent may run the dry run, with or
+without `--move`, and the approval model asks a person every time for
+`--apply`, since a carry writes two drafts
 and an agent's grant names one ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)).
 
 ## 🚫 When a carry is refused
