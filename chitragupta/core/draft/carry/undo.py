@@ -18,7 +18,14 @@ from typing import Literal, TypedDict
 
 from chitragupta.core import config
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft.carry import CARRIES_DIR, CarryRefused, Choice, dossier_edits, math_rows
+from chitragupta.core.draft.carry import (
+    CARRIES_DIR,
+    CarryRefused,
+    Choice,
+    dossier_edits,
+    math_rows,
+    refs,
+)
 from chitragupta.core.draft.carry.apply import append, carry_roots, snapshot
 from chitragupta.core.draft.carry.assets import confined
 from chitragupta.core.draft.carry.plan import CarryPosition, CarrySelection, digest, why_not
@@ -106,6 +113,7 @@ class Undone(TypedDict):
     restored: list[str]
     deleted: list[str]
     snapshots: list[str]
+    warnings: list[str]
 
 
 def _record_path(target: Path, carry: str) -> Path:
@@ -288,6 +296,23 @@ def _logged(drafts: list[Path], record: dict, restored: list[str], deleted: list
         )
 
 
+def _used_elsewhere(created: list[Path], drafts: list[Path]) -> list[str]:
+    """A figure or image file Undo deletes that another draft beside it names."""
+    found = []
+    folder = drafts[0].parent
+    for path in created:
+        if not path.is_relative_to(folder):
+            continue
+        spelled = path.relative_to(folder).as_posix()
+        for other in sorted(set(folder.glob("*.md")) - set(drafts)):
+            text = other.read_bytes().decode("utf-8", errors="replace")
+            named = {refs.image_path(ref) for ref in refs.images(text)}
+            named |= {f"{ref}{path.suffix}" for ref in refs.figure_markers(text)}
+            if spelled in named:
+                found.append(f"{draft_relpath(path)} was deleted, and {other.name} uses it.")
+    return found
+
+
 def undo_drafts(target: Path, carry: str) -> list[str]:
     """The drafts Undo of `carry` would write: the target, and a move's source."""
     target = _live(draft_relpath(target))
@@ -306,6 +331,7 @@ def undo_carry(target: Path, carry: str) -> Undone:
     snapshots = [snapshot(draft, stamp, UNDO_PREFIX) for draft in drafts]
     for live, copy in restore.items():
         write_atomically(_inside(live, roots), copy.read_bytes())
+    warnings = _used_elsewhere(created, drafts)
     for live in [*created, path]:
         _inside(live, roots).unlink(missing_ok=True)
     restored = [draft_relpath(live) for live in restore]
@@ -319,4 +345,5 @@ def undo_carry(target: Path, carry: str) -> Undone:
         restored=restored,
         deleted=deleted,
         snapshots=snapshots,
+        warnings=warnings,
     )

@@ -232,6 +232,8 @@ not the whole snapshot:
   `outline.md` and `sections.md`; `revisions.md` is only appended to),
   is refused whole. The Carries step lists such a record as one Undo
   cannot read, with the reason.
+- When a figure or image file it deletes is named by another draft in
+  the same folder, it still deletes it, and warns, naming both.
 - It writes the source only for a move.
 - It snapshots each draft it writes first, as `undo-carry-before-…`,
   so an Undo can itself be undone by hand.

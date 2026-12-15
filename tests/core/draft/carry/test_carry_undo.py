@@ -320,3 +320,25 @@ def test_a_symlink_put_where_the_carry_wrote_is_refused_even_with_the_same_bytes
     with pytest.raises(Refusal, match="symlink|resolves outside"):
         undo_carry(elsewhere, applied["carry"])
     assert outside.is_file() and path.is_symlink()
+
+
+def test_undo_warns_when_a_figure_it_deletes_is_used_by_a_sibling_draft(sample, elsewhere):
+    applied = _carried(sample.survey, elsewhere, TWO)
+    sibling = elsewhere.parent / "sibling.md"
+    sibling.write_text(
+        "# Sibling\n\n<!-- figure: figures/sync-loop -->\n\n![Cell](figures/cell%2Epng)\n",
+        encoding="utf-8",
+    )
+    (elsewhere.parent / "plain.md").write_text("# Plain\n", encoding="utf-8")
+    undone = undo_carry(elsewhere, applied["carry"])
+    assert undone["warnings"] == [
+        "content/drafts/other-topic/figures/sync-loop.tex was deleted, and sibling.md uses it.",
+        "content/drafts/other-topic/figures/sync-loop.txt was deleted, and sibling.md uses it.",
+        "content/drafts/other-topic/figures/cell.png was deleted, and sibling.md uses it.",
+    ]
+    assert not (elsewhere.parent / "figures" / "cell.png").exists()
+
+
+def test_undo_of_a_copy_with_no_figure_warns_of_nothing(sample):
+    applied = _carried(sample.survey, sample.chapter, FOUR)
+    assert undo_carry(sample.chapter, applied["carry"])["warnings"] == []

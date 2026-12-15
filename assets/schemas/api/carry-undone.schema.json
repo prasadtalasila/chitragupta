@@ -38,6 +38,12 @@
         "type": "string"
       }
     },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "command": {
       "type": "string"
     },
@@ -53,6 +59,7 @@
     "restored",
     "deleted",
     "snapshots",
+    "warnings",
     "command",
     "agent_bound"
   ],
