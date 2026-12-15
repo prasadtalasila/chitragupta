@@ -295,3 +295,34 @@ def test_a_planned_new_file_made_by_someone_else_since_is_refused_and_kept(
     with pytest.raises(Conflict, match="figures/cell.png was created since"):
         apply_carry(plan)
     assert _content() == {**before, made: b"someone else's"}
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_folder_turned_symlink_before_the_put_back_is_left_alone_and_named(
+    sample, elsewhere, monkeypatch, tmp_path
+):
+    plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
+    figures = elsewhere.parent / "figures"
+    outside = tmp_path / "outside"
+    before = elsewhere.read_bytes()
+    real = apply.write_atomically
+
+    def swapping(path, raw):
+        if path.parent.name == "carries":
+            figures.rename(outside)
+            figures.symlink_to(outside, target_is_directory=True)
+            raise OSError("disk full")
+        real(path, raw)
+
+    monkeypatch.setattr(apply, "write_atomically", swapping)
+    with pytest.raises(put_back.PutBackFailed) as raised:
+        apply_carry(plan)
+    assert sorted(path.name for path in outside.iterdir()) == [
+        "cell.png",
+        "sync-loop.tex",
+        "sync-loop.txt",
+    ]
+    assert "content/drafts/other-topic/figures/cell.png" in str(raised.value)
+    assert "carry-before-" in str(raised.value)
+    assert figures.is_symlink()
+    assert elsewhere.read_bytes() == before

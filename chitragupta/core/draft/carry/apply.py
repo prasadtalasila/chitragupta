@@ -17,11 +17,10 @@ from typing import TypedDict
 
 from chitragupta.core import config
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft.carry import CARRIES_DIR, CarryRefused, dossier_edits
-from chitragupta.core.draft.carry.assets import confined
+from chitragupta.core.draft.carry import CARRIES_DIR, dossier_edits
 from chitragupta.core.draft.carry.fingerprints import digest
 from chitragupta.core.draft.carry.plan import CarryPlan
-from chitragupta.core.draft.carry.put_back import Held
+from chitragupta.core.draft.carry.put_back import Held, inside
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import MANUAL, take
 from chitragupta.core.refusals import Conflict
@@ -93,16 +92,6 @@ def carry_roots(drafts: list[Path]) -> list[Path]:
     return [*(dossier_dir(draft) for draft in drafts), *(draft.parent for draft in drafts)]
 
 
-def _confined(path: Path, roots: list[Path]) -> None:
-    # Checked again at the write, since a symlink can appear after the plan.
-    held = [root for root in roots if path.is_relative_to(root)]
-    if not held:
-        raise CarryRefused(
-            f"{path} lies outside the directories a carry writes in; nothing was written."
-        )
-    confined(path, max(held, key=lambda found: len(found.parts)))
-
-
 def _absent(path: Path) -> None:
     if path.exists() or path.is_symlink():
         raise Conflict(
@@ -112,15 +101,16 @@ def _absent(path: Path) -> None:
 
 
 def _write(plan: CarryPlan, writes: dict[Path, bytes], roots: list[Path], held: Held) -> None:
+    # Each path is checked again at its write: a symlink can appear after the plan.
     for path, raw in writes.items():
-        _confined(path, roots)
+        inside(path, roots)
         if path in plan.created:
             _absent(path)
         held.hold(path)
         held.make_parent(path)
         write_atomically(path, raw)
     for path, text in plan.appends.items():
-        held.hold(path)
+        held.hold(inside(path, roots))
         append(path, text)
 
 
@@ -133,14 +123,14 @@ def apply_carry(plan: CarryPlan) -> Applied:
         )
     roots = carry_roots([plan.target, plan.source])
     for path in [*plan.writes, *plan.appends]:
-        _confined(path, roots)
+        inside(path, roots)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     drafts = [plan.target, plan.source] if plan.move else [plan.target]
     snapshots = [snapshot(draft, stamp) for draft in drafts]
     carry = f"{stamp}-{secrets.token_hex(2)}"
     record = dossier_dir(plan.target) / CARRIES_DIR / f"{carry}.json"
     body = json.dumps(_record(plan, carry, snapshots), indent=2, ensure_ascii=False) + "\n"
-    held = Held()
+    held = Held(roots)
     try:
         _write(plan, {**plan.writes, record: body.encode("utf-8")}, roots, held)
     except BaseException as error:

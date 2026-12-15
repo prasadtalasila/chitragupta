@@ -24,10 +24,9 @@ from chitragupta.core.draft.carry import (
     record_checks,
 )
 from chitragupta.core.draft.carry.apply import append, carry_roots, snapshot
-from chitragupta.core.draft.carry.assets import confined
 from chitragupta.core.draft.carry.fingerprints import digest
 from chitragupta.core.draft.carry.plan import CarryPosition, CarrySelection, why_not
-from chitragupta.core.draft.carry.put_back import Held
+from chitragupta.core.draft.carry.put_back import Held, inside
 from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import snapshot_files
 from chitragupta.core.policy.scope import draft_problem
@@ -112,12 +111,6 @@ def _listed_paths(record: dict, drafts: list[Path]) -> None:
                 )
 
 
-def _inside(path: Path, roots: list[Path]) -> Path:
-    # `_allowed` has already kept `path` under one of `roots`.
-    held = [root for root in roots if path.is_relative_to(root)]
-    return confined(path, max(held, key=lambda root: len(root.parts)))
-
-
 def _planned(target: Path, record: dict) -> tuple[list[Path], dict[Path, Path], list[Path]]:
     """The drafts, each changed file with its snapshot copy, and each
     created file; refuses, touching nothing, when Undo cannot be whole."""
@@ -141,8 +134,8 @@ def _planned(target: Path, record: dict) -> tuple[list[Path], dict[Path, Path], 
     # The carry's own order reversed: a move's source side first, each
     # draft's dossier around its draft so no draft cites a missing block.
     written = reversed(record["written"])
-    restore = {_inside(_live(e["path"]), roots): held[e["path"]] for e in written}
-    created = [_inside(_live(entry["path"]), roots) for entry in record["created"]]
+    restore = {inside(_live(e["path"]), roots): held[e["path"]] for e in written}
+    created = [inside(_live(entry["path"]), roots) for entry in record["created"]]
     return drafts, restore, created
 
 
@@ -232,12 +225,12 @@ def _undone(
 ) -> list[str]:
     drafts, roots = where
     for live, copy in restore.items():
-        held.hold(_inside(live, roots))
-        write_atomically(_inside(live, roots), copy.read_bytes())
+        held.hold(inside(live, roots))
+        write_atomically(inside(live, roots), copy.read_bytes())
     warnings = record_checks.used_elsewhere(doomed[:-1], drafts)
     for live in doomed:
-        held.hold(_inside(live, roots))
-        _inside(live, roots).unlink(missing_ok=True)
+        held.hold(inside(live, roots))
+        inside(live, roots).unlink(missing_ok=True)
     return warnings
 
 
@@ -253,7 +246,7 @@ def undo_carry(target: Path, carry: str) -> Undone:
     snapshots = [snapshot(draft, stamp, UNDO_PREFIX) for draft in drafts]
     restored = [draft_relpath(live) for live in restore]
     deleted = [draft_relpath(live) for live in [*created, path]]
-    held = Held()
+    held = Held(roots)
     try:
         warnings = _undone(restore, [*created, path], (drafts, roots), held)
         _logged(drafts, record, (restored, deleted), held)

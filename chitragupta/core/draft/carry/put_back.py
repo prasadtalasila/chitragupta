@@ -1,23 +1,46 @@
 """Putting files back when a carry, or its Undo, fails part way: each
 file it changed is written back from the bytes held before its first
 write, each file it created is deleted, and each directory it made is
-removed once empty. Every path is tried; those that could not be put
-back are named in one error, with the snapshots to recover them from."""
+removed once empty. Each path is checked again, as at its write, to lie
+inside the drafts' directories with no symlink on the way, since one can
+appear after the write; a path that fails is left alone. Every path is
+tried; those not put back are named in one error, with the snapshots to
+recover them from."""
 
+import os
 from contextlib import suppress
 from itertools import takewhile
 from pathlib import Path
 
+from chitragupta.core import config
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.carry import CarryRefused
+from chitragupta.core.draft.carry.assets import confined
 
 
 class PutBackFailed(OSError):
     """A failed write whose put-back left some files as they now are."""
 
 
+def _named(path: Path) -> str:
+    # As spelled, never resolved: a symlink must not rename what is reported.
+    return Path(os.path.relpath(path, config.PROJECT_ROOT)).as_posix()
+
+
+def inside(path: Path, roots: list[Path]) -> Path:
+    """`path`, refused unless it lies in one of `roots`, the directories a
+    carry or its Undo writes in, with no symlink on the way."""
+    held = [root for root in roots if path.is_relative_to(root)]
+    if not held:
+        raise CarryRefused(
+            f"{path} lies outside the directories a carry writes in; nothing was written."
+        )
+    return confined(path, max(held, key=lambda found: len(found.parts)))
+
+
 class Held:
-    def __init__(self) -> None:
+    def __init__(self, roots: list[Path]) -> None:
+        self.roots = roots
         self.files: dict[Path, bytes | None] = {}
         self.made: list[Path] = []
 
@@ -33,13 +56,19 @@ class Held:
         failed = []
         for path, raw in reversed(self.files.items()):
             try:
+                inside(path, self.roots)
                 if raw is None:
                     path.unlink(missing_ok=True)
                 else:
                     write_atomically(path, raw)
             except Exception:  # noqa: BLE001 - every other path is still put back
-                failed.append(draft_relpath(path))
+                failed.append(_named(path))
         for folder in sorted(self.made, key=lambda found: len(found.parts), reverse=True):
+            try:
+                inside(folder, self.roots)
+            except CarryRefused:
+                failed.append(_named(folder))
+                continue
             with suppress(OSError):
                 folder.rmdir()
         if failed:

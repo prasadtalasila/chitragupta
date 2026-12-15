@@ -215,10 +215,12 @@ every file it had created and every folder it made that is left empty,
 then reports the failure: the drafts are as they were, and there is no
 record, no entry and nothing to undo, so carrying again is safe. The
 snapshots stay. A file the carry would create that someone else created
-after the plan is refused, not overwritten. If a file cannot be put
-back, the carry still tries every other one, and the error names each
-file left as it is and the `carry-before-…` snapshots to restore it
-from.
+after the plan is refused, not overwritten. Each path is checked again
+before it is put back, as at its write: one now reached through a
+symlink, or lying outside the drafts' folders, is left alone. If a file
+cannot be put back, the carry still tries every other one, and the
+error names each file left as it is and the `carry-before-…` snapshots
+to restore it from.
 
 **Undo** is in the webapp only, on the result banner and on the
 target's **Carries** step. No command rolls a carry back: the command
