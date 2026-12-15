@@ -30,6 +30,8 @@ def _entailment(card) -> str:
     if support["score"] is None:
         return "not scored: no readable passage"
     score = f"{support['score']:.2f}"
+    if not support["passage_known"]:
+        return f"{score} · scored passage not recorded: re-run review support"
     other = support["passage"]
     if other is None:
         return score

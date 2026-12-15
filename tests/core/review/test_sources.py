@@ -89,6 +89,10 @@ def _edit(draft, old, new):
     os.utime(draft, (later, later))
 
 
+def _edit_unfiled(draft, old, new):
+    draft.write_text(draft.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+
+
 def _accepted(draft, *ids):
     _accept.write(draft, [{"id": each} for each in ids], "cmd")
 
@@ -161,6 +165,7 @@ class TestCards:
             "score": None,
             "same_passage": False,
             "passage": None,
+            "passage_known": False,
             "stale": False,
         }
 
@@ -196,6 +201,15 @@ class TestCards:
         assert payload["provenance_report"] == "missing"
         assert payload["citations"] == 3
 
+    def test_the_support_report_is_described_without_a_provenance_report(self, monkeypatch):
+        draft = _draft()
+        _support(draft, monkeypatch)
+        payload = sources.sources_payload(draft)
+        assert (payload["support_report"], payload["changed_since_support"]) == ("current", 0)
+        _edit_unfiled(draft, "with quantum annealers", "by hand")
+        payload = sources.sources_payload(draft)
+        assert (payload["support_report"], payload["changed_since_support"]) == ("stale", 1)
+
     def test_a_current_report_says_current(self):
         draft = _draft()
         _provenance(draft)
@@ -221,6 +235,7 @@ class TestSupport:
             "score": 0.9,
             "same_passage": True,
             "passage": None,
+            "passage_known": True,
             "stale": False,
         }
 
@@ -238,16 +253,23 @@ class TestSupport:
             "count": 2,
         }
 
-    def test_a_support_report_from_before_passages_were_filed_names_none(self, monkeypatch):
+    def test_a_support_report_from_before_passages_were_filed_says_so(self, monkeypatch):
         draft = _draft()
         _provenance(draft)
-        _support(draft, monkeypatch)
+        _support(draft, monkeypatch, {(MATCHED, MIRROR): 0.1, (WEATHER, MIRROR): 0.88})
         filed = sources._sources_cards.filed(draft, "support")
         for finding in filed["findings"]:
             del finding["passage"]
         review.write_json(draft, "support", filed)
         support = _cards(draft)[OVERVIEW]["support"]
-        assert (support["same_passage"], support["passage"]) == (False, None)
+        assert support == {
+            "score": 0.88,
+            "same_passage": False,
+            "passage": None,
+            "passage_known": False,
+            "stale": False,
+        }
+        assert _cards(draft)[OVERVIEW]["state"] == "supported"
 
     def test_support_stale_when_id_absent(self, monkeypatch):
         draft = _draft()
@@ -261,6 +283,7 @@ class TestSupport:
             "score": None,
             "same_passage": False,
             "passage": None,
+            "passage_known": False,
             "stale": True,
         }
         assert (payload["support_report"], payload["changed_since_support"]) == ("stale", 1)
@@ -304,6 +327,27 @@ class TestAgendaIds:
         assert len(_cards(draft)[OVERVIEW]["agenda_ids"]) == 1
         assert len(_cards(draft)[SYNC]["agenda_ids"]) == 2
 
+    def test_accepted_ids_are_the_recorded_ones(self, monkeypatch):
+        draft = _draft()
+        _provenance(draft)
+        assert _cards(draft)[SYNC]["accepted_ids"] == []
+        unsupported = _cards(draft)[SYNC]["agenda_ids"]
+        _accept.apply(draft, collect_agenda(draft), unsupported)
+        _support(draft, monkeypatch)
+        card = _cards(draft)[SYNC]
+        assert len(card["agenda_ids"]) == 2
+        assert card["accepted_ids"] == unsupported
+        assert card["state"] == "accepted"
+        _accept.unaccept(draft, card["accepted_ids"])
+        assert _cards(draft)[SYNC]["state"] == "weak"
+
+    def test_an_edited_card_has_no_accepted_ids(self):
+        draft = _draft()
+        _provenance(draft)
+        _accepted(draft, *_cards(draft)[FACTORY]["agenda_ids"])
+        _edit(draft, "with quantum annealers", "by hand")
+        assert _cards(draft)[FACTORY]["accepted_ids"] == []
+
     def test_accepting_the_ids_through_the_agenda_accepts_the_card(self, monkeypatch):
         draft = _draft()
         _provenance(draft)
@@ -313,11 +357,17 @@ class TestAgendaIds:
         assert _cards(draft)[SYNC]["state"] == "accepted"
 
 
-def _card(card_id, score, band="supported", stale=False):
+def _card(card_id, score, band="supported", stale=False, known=True):
     return {
         "id": card_id,
         "band": band,
-        "support": {"score": score, "same_passage": True, "passage": None, "stale": stale},
+        "support": {
+            "score": score,
+            "same_passage": known,
+            "passage": None,
+            "passage_known": known,
+            "stale": stale,
+        },
     }
 
 
@@ -329,11 +379,14 @@ class TestCheckRank:
     def test_check_ignores_stale_or_missing_support(self):
         cards = [
             _card("a", 0.9),
-            _card("b", None, stale=True),
+            _card("b", None, stale=True, known=False),
             {"id": "c", "band": "supported", "support": None},
             {"id": "e", "band": None, "support": None},
         ]
         assert sources.check_ids(cards, 5) == {"a"}
+
+    def test_check_ignores_a_score_whose_passage_is_not_recorded(self):
+        assert sources.check_ids([_card("a", 0.1, known=False), _card("b", 0.9)], 1) == {"b"}
 
     def test_duplicate_id_counted_once(self):
         cards = [_card("a", 0.1), _card("a", 0.1), _card("b", 0.3), _card("c", 0.9)]

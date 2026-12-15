@@ -51,6 +51,18 @@ def _provenance_state(draft: Path, filed: dict | None) -> ReportState:
     return "stale" if path.stat().st_mtime < draft.stat().st_mtime else "current"
 
 
+def _support_state(draft: Path, claims: list) -> tuple[int, ReportState]:
+    """Sentences the filed support report has no finding for, and its
+    state; independent of whether provenance has been filed."""
+    support = _sources_cards.filed(draft, "support")
+    if support is None:
+        return 0, "missing"
+    scored = _sources_cards.by_id(support.get("findings", []))
+    ids = {_sources_cards.finding_id(citekey, claim) for _, citekey, claim in claims}
+    changed = len(ids - set(scored))
+    return changed, "stale" if changed else "current"
+
+
 def sources_payload(draft: Path) -> SourcesPayload:
     """Every citation's card, in line order. With no provenance report
     filed there are no cards and `provenance_report` says "missing", so an
@@ -58,14 +70,12 @@ def sources_payload(draft: Path) -> SourcesPayload:
     text = draft.read_text(encoding="utf-8")
     claims = citation_provenance.claims(text, latex=citation_gate.is_latex(draft))
     filed = _sources_cards.filed(draft, "provenance")
-    found, changed, support = [], 0, "missing"
+    found: list[SourceCard] = []
     if filed is not None:
-        found, ev = _sources_cards.cards(
+        found, _ = _sources_cards.cards(
             draft, claims, filed.get("findings", []), config.REVIEW_CHECK_COUNT
         )
-        if ev.support is not None:
-            changed = len({card["id"] for card in found if card["id"] not in ev.support})
-            support = "stale" if changed else "current"
+    changed, support = _support_state(draft, claims)
     command = citation_provenance.INVOCATION.command({"draft": draft})
     return SourcesPayload(
         **review.placed(

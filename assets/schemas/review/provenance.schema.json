@@ -230,6 +230,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "accepted_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -242,7 +248,8 @@
         "passage",
         "support",
         "note",
-        "agenda_ids"
+        "agenda_ids",
+        "accepted_ids"
       ],
       "additionalProperties": false
     },
@@ -337,6 +344,9 @@
             }
           ]
         },
+        "passage_known": {
+          "type": "boolean"
+        },
         "stale": {
           "type": "boolean"
         }
@@ -345,6 +355,7 @@
         "score",
         "same_passage",
         "passage",
+        "passage_known",
         "stale"
       ],
       "additionalProperties": false

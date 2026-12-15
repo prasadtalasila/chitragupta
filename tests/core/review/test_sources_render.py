@@ -24,7 +24,13 @@ def _card(**changes):
 
 
 def _support(**changes):
-    support = {"score": 0.88, "same_passage": True, "passage": None, "stale": False}
+    support = {
+        "score": 0.88,
+        "same_passage": True,
+        "passage": None,
+        "passage_known": True,
+        "stale": False,
+    }
     support.update(changes)
     return support
 
@@ -70,6 +76,10 @@ def test_each_kind_of_passage_says_what_it_is(changes, said):
         (_support(score=None, stale=True), "support not run since this sentence changed"),
         (_support(score=None), "not scored: no readable passage"),
         (_support(), "entailment: 0.88\n"),
+        (
+            _support(same_passage=False, passage_known=False),
+            "entailment: 0.88 · scored passage not recorded: re-run review support",
+        ),
         (
             _support(same_passage=False, passage={"page": 6}),
             "entailment: 0.88 · p. 6 -- the 0.88 is for a different passage, on p. 6",

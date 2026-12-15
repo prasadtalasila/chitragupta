@@ -38,6 +38,9 @@ class SourceSupport(TypedDict):
     score: float | None
     same_passage: bool
     passage: SourcePassage | None
+    # False when the support report predates recording which passage it
+    # scored: such a score is never shown as the shown passage's.
+    passage_known: bool
     stale: bool
 
 
@@ -52,6 +55,7 @@ class SourceCard(TypedDict):
     support: SourceSupport | None
     note: str | None
     agenda_ids: list[str]
+    accepted_ids: list[str]
 
 
 def filed(draft: Path, aid: str) -> dict | None:
@@ -136,15 +140,20 @@ def _support(
 ) -> SourceSupport | None:
     if ev.support is None:
         return None
+    unscored = SourceSupport(
+        score=None, same_passage=False, passage=None, passage_known=False, stale=scored is None
+    )
     if scored is None or scored.get("note") is not None:
-        return SourceSupport(score=None, same_passage=False, passage=None, stale=scored is None)
+        return unscored
     raw = scored.get("passage")
-    digest = raw.get("digest") if raw else None
-    same = shown is not None and digest is not None and digest == shown["digest"]
-    other = None
-    if raw and not same:
-        other = ev.papers.located(citekey, raw.get("page"), None, digest)
-    return SourceSupport(score=scored["score"], same_passage=same, passage=other, stale=False)
+    digest = raw.get("digest") if isinstance(raw, dict) else None
+    if not isinstance(digest, str):
+        return SourceSupport(**{**unscored, "score": scored["score"]})
+    same = shown is not None and digest == shown["digest"]
+    other = None if same else ev.papers.located(citekey, raw.get("page"), None, digest)
+    return SourceSupport(
+        score=scored["score"], same_passage=same, passage=other, passage_known=True, stale=False
+    )
 
 
 def _ids(
@@ -185,6 +194,7 @@ def build(line: int, citekey: str, claim: str, ev: Evidence) -> Built:
         support=_support(citekey, scored, None, ev),
         note=None,
         agenda_ids=[],
+        accepted_ids=[],
     )
     if found is None:
         return Built(card)
@@ -212,7 +222,7 @@ def check_ids(cards: list[SourceCard], count: int) -> set[str]:
     scores: dict[str, float] = {}
     for card in cards:
         support = card["support"]
-        if card["band"] != "supported" or support is None or support["score"] is None:
+        if card["band"] != "supported" or support is None or not support["passage_known"]:
             continue
         scores.setdefault(card["id"], support["score"])
     return set(sorted(scores, key=lambda key: (scores[key], key))[:count])
@@ -246,4 +256,6 @@ def cards(
     checked = check_ids([each.card for each in built], count)
     for each in built:
         each.card["state"] = settle(each, checked, ev.accepted)
+        recorded = (each.unsupported_id, each.support_id)
+        each.card["accepted_ids"] = [i for i in recorded if i is not None and i in ev.accepted]
     return [each.card for each in built], ev
