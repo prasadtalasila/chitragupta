@@ -205,6 +205,7 @@ def build_agenda(
     notes: list[str],
 ) -> AgendaPayload:
     draft_path = review.reviewable(draft)
+    _accept.check_unaccept(draft_path, unaccept, accept)
     accepted_now = _accept_ids(draft_path, accept)
     unaccepted_now = _unaccept_ids(draft_path, unaccept)
     report, written = _file(draft_path, formats, envelope, notes)
@@ -235,6 +236,7 @@ def build_agenda_recheck(
     except ValueError as exc:
         raise UsageRefused(str(exc)) from exc
     ledger.read_connection().close()
+    _accept.check_unaccept(draft_path, unaccept, accept)
     _accept_ids(draft_path, accept)
     _unaccept_ids(draft_path, unaccept)
     refreshed, errors = _refresh.refresh_aids(draft_path)

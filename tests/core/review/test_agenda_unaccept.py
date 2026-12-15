@@ -4,6 +4,7 @@ import os
 import pytest
 
 from chitragupta.core import review
+from chitragupta.core.corpus import ledger
 from chitragupta.core.review import agenda
 from chitragupta.core.review.agenda import _accept
 from tests.conftest import content_draft
@@ -68,3 +69,27 @@ def test_an_unreadable_record_is_not_rewritten(draft):
 
 def test_a_run_without_unaccept_says_nothing_was_unaccepted(draft):
     assert agenda.build_agenda(draft, formats=["md"])["unaccepted_now"] == []
+
+
+def test_a_refused_unaccept_writes_no_accept_of_the_same_run(draft):
+    with pytest.raises(_accept.NotAcceptable, match="not in this draft's acceptance record"):
+        agenda.build_agenda(draft, accept=[_only_id(draft)], unaccept=["bad"], formats=["md"])
+    assert not _accept.accepted_path(draft).exists()
+
+
+def test_an_id_accepted_in_the_same_run_may_be_unaccepted(draft):
+    item_id = _only_id(draft)
+    agenda.build_agenda(draft, accept=[item_id], unaccept=[item_id], formats=["md"])
+    assert _accept.load(draft).records == []
+
+
+def test_a_refused_unaccept_under_baseline_writes_nothing(draft, tmp_path):
+    ledger.connect().close()
+    baseline = tmp_path / "baseline.agenda.json"
+    baseline.write_text(json.dumps({"aid": "agenda", "items": []}), encoding="utf-8")
+    with pytest.raises(_accept.NotAcceptable):
+        agenda.build_agenda_recheck(
+            draft, baseline, accept=[_only_id(draft)], unaccept=["bad"], formats=["md"]
+        )
+    assert not _accept.accepted_path(draft).exists()
+    assert not review.report_path(draft, "agenda", "json").exists()

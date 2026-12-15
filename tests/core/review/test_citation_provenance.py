@@ -785,7 +785,10 @@ class TestRecheck:
         )
         calls = self._counted(monkeypatch)
         cp.recheck(path)
-        assert sorted(calls) == ["Nothing is parsed for this one.", "Page two holds everything else."]
+        assert sorted(calls) == [
+            "Nothing is parsed for this one.",
+            "Page two holds everything else.",
+        ]
 
     def test_a_noted_finding_is_rescored_and_its_note_does_not_spread(
         self, isolated_config, monkeypatch
@@ -798,9 +801,7 @@ class TestRecheck:
         assert report.unreadable == {}
         assert {f.citekey: f.note for f in report.findings} == {"a_2024": None, "b_2024": None}
 
-    def test_a_finding_whose_passage_left_the_paper_is_rescored(
-        self, isolated_config, monkeypatch
-    ):
+    def test_a_finding_whose_passage_left_the_paper_is_rescored(self, isolated_config, monkeypatch):
         path = self._draft()
         cp.recheck(path)
         plant_sidecar("a_2024", [self.PASSAGES[1], {"text": "Bands matter.", "page": 1}])

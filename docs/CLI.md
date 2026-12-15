@@ -2108,7 +2108,7 @@ agenda file section by section, including the JSON sibling, and
 | `--formats FORMATS` | `md,tex,pdf` | Extra formats beside the Markdown report, which is always written; `tex` needs `pandoc`, `pdf` also LuaLaTeX |
 | `--json` | off | Print the worklist as JSON instead of just the written-files summary. The `.json` sibling is filed either way |
 | `--accept ID` | unset | Record this item id as considered and accepted, keeping it off the worklist while the finding's identity is unchanged. Repeatable. Only `claim-support`, `uncited-claim` and `unsupported-claim` may be accepted; every other class is refused with exit code 2 |
-| `--unaccept ID` | unset | Remove this id from the acceptance record, so the agenda raises the item again. Repeatable. An id the record does not hold is refused with exit code 2 and nothing is written |
+| `--unaccept ID` | unset | Remove this id from the acceptance record, so the agenda raises the item again. Repeatable. An id neither the record nor this run's `--accept` holds is refused with exit code 2, and nothing is written, `--accept` included |
 | `--baseline PATH` | unset | Re-run the eight aids at `--formats md`, rebuild, and report `resolved`/`persisting`/`new`/`accepted` against the agenda `.json` at `PATH`, with the objective count before and after. **The one mode that runs another aid** (the bare command above never does), so it costs seconds rather than milliseconds |
 
 ```bash
@@ -2248,7 +2248,11 @@ With `--line`, it adds `cards`, that line's Source cards; the filed
 `no support` from the wording band, `check` when the band is
 `supported` and its entailment score is among the `[review]
 check_count` lowest in the draft (a rank, not a cutoff), or `accepted`
-when the agenda's acceptance record holds one of its `agenda_ids`.
+when the agenda's acceptance record holds one of its ids (listed in
+`accepted_ids`, which `review agenda --unaccept` takes). A support score
+filed before `review support` recorded the passage it scored has
+`passage_known` false, prints as "scored passage not recorded", and is
+left out of the check rank.
 With `--json`, the written-files summary moves to stderr.
 
 ### 🔬 `chitragupta review support`

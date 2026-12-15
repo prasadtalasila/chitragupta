@@ -194,11 +194,13 @@ def write(draft: Path, records: list[dict], command: str) -> Path:
     return path
 
 
-def unaccept(draft: Path, ids: Sequence[str]) -> list[str]:
-    """Remove each of `ids` from the record, returning one message per id.
-    Raises `NotAcceptable` before writing for an id the record lacks."""
-    source = _readable(draft)
-    known = accepted_ids(source)
+def check_unaccept(draft: Path, ids: Sequence[str], accepting: Sequence[str] = ()) -> None:
+    """Raise `NotAcceptable` for an id neither the record nor this run's
+    `--accept` holds: asked before anything is written, so a refused run
+    writes no acceptance either."""
+    if not ids:
+        return
+    known = accepted_ids(_readable(draft)) | set(accepting)
     missing = [item_id for item_id in ids if item_id not in known]
     if missing:
         raise NotAcceptable(
@@ -206,6 +208,13 @@ def unaccept(draft: Path, ids: Sequence[str]) -> list[str]:
             "is nothing to un-accept. The ids accepted are listed under the "
             "agenda's accepted items."
         )
+
+
+def unaccept(draft: Path, ids: Sequence[str]) -> list[str]:
+    """Remove each of `ids` from the record, returning one message per id.
+    Raises `NotAcceptable` before writing for an id the record lacks."""
+    check_unaccept(draft, ids)
+    source = _readable(draft)
     kept = [record for record in source.records if record["id"] not in ids]
     write(draft, kept, accept_command(draft, list(ids), "--unaccept"))
     return [

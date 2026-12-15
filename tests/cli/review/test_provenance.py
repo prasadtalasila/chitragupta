@@ -210,7 +210,7 @@ class TestLine:
     def test_any_line_of_a_hard_wrapped_sentence_finds_its_card(self, isolated_config, capsys):
         path = self._draft()
         path.write_text(
-            "Digital twins mirror\na physical asset\n" f"[@{OVERVIEW}].\n\nPlain prose.\n",
+            f"Digital twins mirror\na physical asset\n[@{OVERVIEW}].\n\nPlain prose.\n",
             encoding="utf-8",
         )
         for line in ("1", "2", "3"):
