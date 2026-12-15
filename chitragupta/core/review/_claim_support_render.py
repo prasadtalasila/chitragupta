@@ -12,6 +12,7 @@ percentage: its `score=0.0` is for sorting, and "0%" would read as
 import hashlib
 
 from chitragupta.core import review
+from chitragupta.core.draft.paper_passages import passage_digest
 
 _HOW_TO_READ = [
     "## How to read this",
@@ -99,6 +100,13 @@ def finding_id(citekey: str, claim: str) -> str:
     return digest.hexdigest()[:12]
 
 
+def _scored_passage(passage) -> dict | None:
+    """The premise the score is for, named as `draft paper` names it."""
+    if passage is None:
+        return None
+    return {"page": passage.page, "digest": passage_digest(passage.text)}
+
+
 def findings(report) -> list[dict]:
     """One object per citation, worst-scoring first (the Report's order)."""
     return [
@@ -109,6 +117,7 @@ def findings(report) -> list[dict]:
             "claim": f.claim,
             "score": f.score,
             "note": f.note,
+            "passage": _scored_passage(f.passage),
         }
         for f in report.findings
     ]

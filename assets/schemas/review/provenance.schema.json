@@ -41,6 +41,12 @@
         "type": "string"
       }
     },
+    "cards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SourceCard"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -149,6 +155,208 @@
         "page",
         "quotable",
         "text"
+      ],
+      "additionalProperties": false
+    },
+    "SourceCard": {
+      "title": "SourceCard",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "claim": {
+          "type": "string"
+        },
+        "band": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "enum": [
+            "supported",
+            "weak",
+            "no support",
+            "check",
+            "edited",
+            "accepted"
+          ],
+          "type": "string"
+        },
+        "passage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourcePassage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "support": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceSupport"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agenda_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "accepted_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "line",
+        "citekey",
+        "claim",
+        "band",
+        "state",
+        "passage",
+        "support",
+        "note",
+        "agenda_ids",
+        "accepted_ids"
+      ],
+      "additionalProperties": false
+    },
+    "SourcePassage": {
+      "title": "SourcePassage",
+      "type": "object",
+      "properties": {
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "index": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "page",
+        "text",
+        "digest",
+        "index",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "SourceSupport": {
+      "title": "SourceSupport",
+      "type": "object",
+      "properties": {
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "same_passage": {
+          "type": "boolean"
+        },
+        "passage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourcePassage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "passage_known": {
+          "type": "boolean"
+        },
+        "stale": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "score",
+        "same_passage",
+        "passage",
+        "passage_known",
+        "stale"
       ],
       "additionalProperties": false
     }

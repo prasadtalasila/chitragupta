@@ -255,6 +255,18 @@ banded "supported". The defaults are round on purpose: the report sets a reading
 order for a human, not a pass/fail line. Neither is range-checked, and nothing
 enforces `weak_score < good_score`.
 
+### 🃏 `[review]` -- the Source cards' check rank
+
+| Key | Env var | Accepts | Default |
+| --- | --- | --- | --- |
+| `check_count` | `REVIEW_CHECK_COUNT` | integer >= 1 | `5` |
+
+The Source cards (`review provenance --line`, and the webapp's) mark a
+citation **check** when its wording band is "supported" and its
+entailment score from `review support` is among the `check_count` lowest
+in the draft: the same words, perhaps a different claim. It is a rank,
+not a cutoff, because support scores are ranked, never banded.
+
 ### 🔎 `[retrieval]` -- BM25's field weights, cap and floor
 
 Tier 1: stdlib only, no venv and no model, which is why these are not

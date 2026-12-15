@@ -203,3 +203,11 @@ def test_rollback_confirmation_says_what_it_creates_overwrites_and_leaves(projec
     assert f"It overwrites {survey}/scope.md." in said
     assert f"It leaves {survey}/made-since.md." in said
     assert not any("overwrites" in line and "steering.md" in line for line in said)
+
+
+def test_an_unrecorded_finding_cannot_be_unaccepted(project, client):
+    answer = confirmed(
+        client, "/api/review/agenda/unaccept", {"draft": SURVEY, "unaccept": ["no-such-id"]}
+    )
+    assert answer.status_code >= 400
+    assert "acceptance record" in answer.json()["refusal"]["message"]

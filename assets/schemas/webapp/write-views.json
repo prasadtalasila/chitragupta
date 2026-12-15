@@ -801,6 +801,22 @@
     "confirm": true
   },
   {
+    "path": "/api/review/agenda/unaccept",
+    "leaf": "review agenda",
+    "label": "Un-accept findings",
+    "fields": {
+      "draft": "draft",
+      "unaccept": "unaccept"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
     "path": "/api/figure/sync/write",
     "leaf": "figure sync",
     "label": "Sync the figures",

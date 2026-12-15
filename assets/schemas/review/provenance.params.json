@@ -23,6 +23,17 @@
       "default": "md,tex,pdf",
       "default_from": null,
       "help": "Additional formats to render beside the Markdown report (default: md,tex,pdf). The .md is always written -- it is the report; tex and pdf are renders of it: tex needs pandoc, and pdf needs pandoc and LuaLaTeX with the fonts `chitragupta install os-deps` installs."
+    },
+    {
+      "dest": "line",
+      "flag": "--line",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Also print the Source card of each citation on line N: the matched passage and its page, the wording band, the entailment score from the last `review support`, and the `draft paper` command that shows the source."
     }
   ]
 }

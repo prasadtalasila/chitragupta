@@ -91,3 +91,38 @@ def test_a_paper_with_no_passages_prints_the_reason(isolated_config, capsys):
         con.close()
     assert paper.main([OVERVIEW]) == 0
     assert "no current parsed text" in capsys.readouterr().out
+
+
+FIVE = [{"text": f"Passage number {n}.", "page": n + 1, "label": "text"} for n in range(5)]
+
+
+def _five():
+    add_item(OVERVIEW)
+    plant_sidecar(OVERVIEW, FIVE, docling=True)
+
+
+def test_a_passage_prints_with_its_neighbours_and_their_full_indexes(isolated_config, capsys):
+    _five()
+    digest = passage_digest(FIVE[2]["text"])
+    assert paper.main([OVERVIEW, "--passage", digest[:8], "--context", "1"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [line[:4] for line in lines[1:]] == ["[1] ", "[2]*", "[3] "]
+    assert lines[2].endswith("Passage number 2.")
+
+
+def test_a_passage_under_json_carries_its_focus(isolated_config, capsys):
+    _five()
+    digest = passage_digest(FIVE[4]["text"])
+    assert paper.main([OVERVIEW, "--passage", digest, "--context", "2", "--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert (document["focus"], document["first"], len(document["passages"])) == (4, 2, 3)
+    assert document["command"].endswith(f"--passage {digest} --context 2 --json")
+    assert mismatch(document, "draft paper") is None
+
+
+def test_a_passage_no_longer_in_the_paper_exits_2(isolated_config, capsys):
+    _five()
+    assert paper.main([OVERVIEW, "--passage", "0" * 64]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "this passage is no longer in the paper" in captured.err.lower()

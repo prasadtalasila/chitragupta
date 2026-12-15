@@ -44,10 +44,11 @@ LINES = {
     117: f"{PY}.draft style restore {{d}} 3fa9c21.a7b2",
     119: f"{PY}.draft carry {{d}} {OTHER} --section Intro --apply",
     120: f"{PY}.draft carry {{d}} {OTHER} --section Intro --apply --move",
+    123: f"{PY}.review agenda {{d}} --unaccept a1",
 }
 BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117}
 LOGGED = {34, 36}
-HUMAN = {25, 27, 32, 41, 47, 83, 112, 119, 120}
+HUMAN = {25, 27, 32, 41, 47, 83, 112, 119, 120, 123}
 SIGN_OFF = {43, 49}
 SKELETON = [
     f"{PY}.draft dossier skeleton {BOUND}",
@@ -72,7 +73,7 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 29
+    assert len(OURS) == 30
     assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98} == OURS
 
 

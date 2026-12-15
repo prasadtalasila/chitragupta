@@ -12,6 +12,28 @@
       "default": null,
       "default_from": null,
       "help": null
+    },
+    {
+      "dest": "passage",
+      "flag": "--passage",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Show only the passage whose digest starts with this (8 to 64 hex digits), printed in full; refused when the paper was re-parsed and no longer has it"
+    },
+    {
+      "dest": "context",
+      "flag": "--context",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 0,
+      "default_from": null,
+      "help": "With --passage, also show N passages either side (default: 0)"
     }
   ]
 }

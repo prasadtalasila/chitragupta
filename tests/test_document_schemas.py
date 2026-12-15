@@ -143,6 +143,6 @@ class TestFiled:
         filed = filed_form(schema)
         for member in filed["anyOf"]:
             found = filed["$defs"][member["$ref"].rsplit("/", 1)[1]]
-            assert not {"written", "accepted_now"} & set(found["properties"])
-            assert not {"written", "accepted_now"} & set(found["required"])
+            assert not {"written", "accepted_now", "unaccepted_now"} & set(found["properties"])
+            assert not {"written", "accepted_now", "unaccepted_now"} & set(found["required"])
         assert "written" in json.dumps(schema)

@@ -2131,10 +2131,14 @@ class TestBuilders:
         draft = self._draft(isolated_config, monkeypatch)
         payload = agenda.build_agenda(draft, formats=["md"])
         filed = json.loads(review.report_path(draft, "agenda", "json").read_text(encoding="utf-8"))
-        assert {k: v for k, v in payload.items() if k not in ("written", "accepted_now")} == filed
+        assert {
+            k: v
+            for k, v in payload.items()
+            if k not in ("written", "accepted_now", "unaccepted_now")
+        } == filed
         assert list(payload)[:8] == [*AID_ENVELOPE, "view", "sources"]
         assert payload["view"] == "report"
-        assert list(payload)[-3:] == ["written", "accepted_now", "notes"]
+        assert list(payload)[-4:] == ["written", "accepted_now", "unaccepted_now", "notes"]
         assert payload["written"] == {
             "md": str(review.report_path(draft, "agenda", "md")),
             "json": str(review.report_path(draft, "agenda", "json")),

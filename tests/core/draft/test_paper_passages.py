@@ -4,7 +4,7 @@ import pytest
 
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import passages
-from chitragupta.core.draft.paper_passages import paper_passages
+from chitragupta.core.draft.paper_passages import build_paper, paper_passages, passage_digest
 from chitragupta.core.refusals import NotFound, UsageRefused
 from tests.conftest import add_item, plant_sidecar
 from tests.document_schemas import mismatch
@@ -169,3 +169,68 @@ class TestConnection:
         with contextlib.suppress(NotFound):
             paper_passages(citekey)
         assert [con.closed for con in opened] == [True]
+
+
+FIVE = [{"text": f"Passage number {n}.", "page": n + 1, "label": "text"} for n in range(5)]
+
+
+def _five():
+    add_item(OVERVIEW, title=TITLE)
+    plant_sidecar(OVERVIEW, FIVE)
+
+
+def _digest(n):
+    return passage_digest(FIVE[n]["text"])
+
+
+class TestPassageWindow:
+    def test_passage_and_context_window(self, isolated_config):
+        _five()
+        document = build_paper(OVERVIEW, passage=_digest(2), context=1)
+        assert [p["text"] for p in document["passages"]] == [
+            "Passage number 1.",
+            "Passage number 2.",
+            "Passage number 3.",
+        ]
+        assert (document["focus"], document["first"]) == (2, 1)
+        assert mismatch(document, "draft paper") is None
+
+    def test_a_prefix_of_eight_digits_names_the_passage(self, isolated_config):
+        _five()
+        document = build_paper(OVERVIEW, passage=_digest(3)[:8])
+        assert [p["text"] for p in document["passages"]] == ["Passage number 3."]
+        assert (document["focus"], document["first"]) == (3, 3)
+
+    def test_context_clamped_at_ends(self, isolated_config):
+        _five()
+        start = build_paper(OVERVIEW, passage=_digest(0), context=2)
+        end = build_paper(OVERVIEW, passage=_digest(4), context=3)
+        assert [p["page"] for p in start["passages"]] == [1, 2, 3]
+        assert (start["focus"], start["first"]) == (0, 0)
+        assert [p["page"] for p in end["passages"]] == [2, 3, 4, 5]
+        assert (end["focus"], end["first"]) == (4, 1)
+
+    def test_without_a_passage_the_whole_paper_is_shown(self, isolated_config):
+        _five()
+        document = build_paper(OVERVIEW)
+        assert len(document["passages"]) == 5
+        assert "focus" not in document and "first" not in document
+
+    def test_unknown_digest_refused(self, isolated_config):
+        _five()
+        with pytest.raises(
+            UsageRefused, match="(?i)this passage is no longer in the paper"
+        ) as raised:
+            build_paper(OVERVIEW, passage="0" * 64)
+        assert raised.value.exit_code == 2
+
+    @pytest.mark.parametrize("digest", ["abc", "XYZ12345", "0" * 65])
+    def test_a_digest_that_is_not_one_is_refused(self, isolated_config, digest):
+        _five()
+        with pytest.raises(UsageRefused, match="8 to 64 lowercase hex digits"):
+            build_paper(OVERVIEW, passage=digest)
+
+    def test_a_negative_context_is_refused(self, isolated_config):
+        _five()
+        with pytest.raises(UsageRefused, match="--context"):
+            build_paper(OVERVIEW, passage=_digest(1), context=-1)

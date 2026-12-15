@@ -47,7 +47,10 @@ def test_every_route_of_a_slow_verb_and_no_other_takes_the_lane():
         "/api/review/agenda/baseline",
         "/api/draft/render",
     }
-    assert set().union(*map(_slow, _routes.AUTHORED)) == {"/api/review/agenda/accept"}
+    assert set().union(*map(_slow, _routes.AUTHORED)) == {
+        "/api/review/agenda/accept",
+        "/api/review/agenda/unaccept",
+    }
     kinds = _routes.READS + _routes.WRITES + _routes.AUTHORED
     routed = {route.builder for module in kinds for route in module.ROUTES}
     assert results.slow(build_sync) and results.slow(build_enrich)

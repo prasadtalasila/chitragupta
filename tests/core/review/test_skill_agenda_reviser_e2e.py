@@ -34,7 +34,9 @@ def _run_agenda(draft, *extra):
         payload = agenda.build_agenda_recheck(draft, baseline)
     else:
         payload = agenda.build_agenda(draft)
-    shown = {k: v for k, v in payload.items() if k not in ("written", "accepted_now")}
+    shown = {
+        k: v for k, v in payload.items() if k not in ("written", "accepted_now", "unaccepted_now")
+    }
     return json.loads(json.dumps(shown))
 
 

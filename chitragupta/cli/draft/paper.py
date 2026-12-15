@@ -23,6 +23,19 @@ DESCRIPTION = (
 def build_parser() -> argparse.ArgumentParser:
     parser = ClickParser(prog=f"{prog_for('draft')} paper", description=DESCRIPTION)
     parser.add_argument("citekey")
+    parser.add_argument(
+        "--passage",
+        metavar="DIGEST",
+        help="Show only the passage whose digest starts with this (8 to 64 hex digits), "
+        "printed in full; refused when the paper was re-parsed and no longer has it",
+    )
+    parser.add_argument(
+        "--context",
+        type=int,
+        default=0,
+        metavar="N",
+        help="With --passage, also show N passages either side (default: 0)",
+    )
     parser.add_argument("--json", action="store_true", help="Machine-readable output")
     return parser
 
@@ -33,7 +46,7 @@ def main(argv: "list[str] | None" = None) -> int:
 
     return run(
         "draft paper",
-        lambda: build_paper(args.citekey),
+        lambda: build_paper(args.citekey, passage=args.passage, context=args.context),
         render_text,
         as_json=args.json,
         refusals=REFUSALS,
@@ -51,9 +64,12 @@ def render_text(payload: PaperDocument) -> str:
     if not payload["passages"]:
         return head + f"{payload['reason'] or 'no passages'}\n"
     lines = [head]
-    for index, passage in enumerate(payload["passages"]):
+    focus = payload.get("focus")
+    for index, passage in enumerate(payload["passages"], start=payload.get("first", 0)):
         page = "?" if passage["page"] is None else str(passage["page"])
         label = passage["label"] or "-"
         mark = passage_digest(passage["text"])[:DIGITS] if passage["quotable"] else "not quotable"
-        lines.append(f"[{index}]  p.{page}  {label}  {mark}  {_opening(passage['text'])}\n")
+        text = _opening(passage["text"]) if focus is None else " ".join(passage["text"].split())
+        star = "*" if index == focus else " "
+        lines.append(f"[{index}]{star} p.{page}  {label}  {mark}  {text}\n")
     return "".join(lines)

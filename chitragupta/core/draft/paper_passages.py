@@ -3,7 +3,8 @@ passages, unchanged and in its order. Reads the ledger read-only and
 writes nothing. Standard library and core only."""
 
 import hashlib
-from typing import TypedDict
+import re
+from typing import NotRequired, TypedDict
 
 from chitragupta.core import results
 from chitragupta.core.citekey_safety import citekey_problem
@@ -11,7 +12,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import passages
 from chitragupta.core.draft.passages import Passage, Source
 from chitragupta.core.envelope import Envelope
-from chitragupta.core.invocation import Invocation, Positional
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
 
 
@@ -62,8 +63,21 @@ def paper_passages(citekey: str) -> PaperPayload:
     )
 
 
+# Not on `PaperPayload`: `/api/paper` keeps its shape, and its validator
+# sits in the page's initial bundle.
 class PaperDocument(PaperPayload, Envelope, results.Noted):
-    pass
+    # Only with `--passage`: the named passage's index in the whole paper,
+    # and the index of `passages[0]`, so a window keeps a pick's indexes.
+    focus: NotRequired[int]
+    first: NotRequired[int]
+
+
+DIGEST = re.compile(r"^[0-9a-f]{8,64}$")
+NOT_A_DIGEST = "The digest is 8 to 64 lowercase hex digits, as `draft paper` prints them."
+GONE = (
+    "This passage is no longer in the paper: it was re-parsed since. "
+    "Leave out --passage to see the whole paper."
+)
 
 
 def passage_digest(text: str) -> str:
@@ -71,6 +85,31 @@ def passage_digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-@results.command(Invocation("draft paper", Positional("citekey")))
-def build_paper(citekey: str) -> PaperDocument:
-    return PaperDocument(**paper_passages(citekey))  # type: ignore[typeddict-item]
+def _window(found: list[PaperPassage], digest: str, context: int) -> tuple[int, int]:
+    """(focus, first) for the passage whose digest starts with `digest`."""
+    if not DIGEST.match(digest):
+        raise UsageRefused(NOT_A_DIGEST)
+    if context < 0:
+        raise UsageRefused("--context counts passages either side: 0 or more.")
+    for focus, passage in enumerate(found):
+        if passage_digest(passage["text"]).startswith(digest):
+            return focus, max(0, focus - context)
+    raise UsageRefused(GONE)
+
+
+@results.command(
+    Invocation(
+        "draft paper",
+        Positional("citekey"),
+        Option("passage", "--passage"),
+        Option("context", "--context", kind="int", default=0),
+    )
+)
+def build_paper(citekey: str, *, passage: str | None = None, context: int = 0) -> PaperDocument:
+    document = PaperDocument(**paper_passages(citekey))  # type: ignore[typeddict-item]
+    if passage is not None:
+        focus, first = _window(document["passages"], passage, context)
+        document.update(
+            passages=document["passages"][first : focus + context + 1], focus=focus, first=first
+        )
+    return document

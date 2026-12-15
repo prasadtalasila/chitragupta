@@ -282,7 +282,7 @@ findings, and ends with `notes`. The two shapes of it:
   `notes`. It is what a later `--baseline` run reads.
 - **What `--json` prints**: the same document with this run's own keys
   between the findings and `notes`: `written` on every filing aid, and
-  `accepted_now` on the agenda's worklist (see
+  `accepted_now` and `unaccepted_now` on the agenda's worklist (see
   [the agenda](#-chitragupta-review-agenda)).
 
 `review agenda` and `review digest` open their findings with `view`:
@@ -555,7 +555,8 @@ every line of a `corpus sync` or `enrich` stream is validated against
 its file, and one that does not match fails the test that printed it,
 naming the verb, the JSON path and the rule it broke
 (`tests/document_schemas.py`). A review aid's filed `.json` is checked
-against its verb's file less `written` and `accepted_now`, the keys the
+against its verb's file less `written`, `accepted_now` and
+`unaccepted_now`, the keys the
 aid adds only after filing. The CLI validates nothing at run time: the
 command prints what the core built, and the tests are what prove that
 matches the schema. The webapp's page is the one reader that checks
@@ -587,7 +588,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-110 of the 120 commands and modes have a route in the webapp; 10 do not,
+111 of the 121 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -718,6 +719,7 @@ Book screen).
 | `draft carry --apply --move` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
 | `review retention` | nothing | `GET /api/review/retention` |
 | `review retention --write` | a regenerable output | `POST /api/review/retention/write` |
+| `review agenda --unaccept` | authored content, after a confirmation | `POST /api/review/agenda/unaccept` |
 
 ## ⌨ Every command and flag
 
@@ -1857,11 +1859,19 @@ pane shows them, so a terminal can choose a passage to pick.
 ```bash
 chitragupta draft paper smith2024
 chitragupta draft paper smith2024 --json
+chitragupta draft paper smith2024 --passage 3cb72760 --context 1
 ```
 
 | Command | Does | Exit |
 | --- | --- | --- |
 | `<citekey> [--json]` | list that paper's passages | 1 if the citekey isn't in the ledger; 2 for a citekey that is not a safe name; **0** otherwise |
+| `<citekey> --passage DIGEST [--context N] [--json]` | print the passage whose digest starts with `DIGEST` (8 to 64 hex digits) and `N` passages either side (default 0), in full, the matched one marked `*` | as above, and 2 when the paper was re-parsed and no longer holds that passage, or for a digest or `N` of the wrong shape |
+
+With `--passage`, `--json` adds `focus`, the matched passage's index in
+the whole paper, and `first`, the index of the first passage printed, so
+the indexes stay the ones `draft dossier pick` takes.
+`review provenance --line` prints the `--passage` command for each
+citation it shows.
 
 Each line holds the passage's index, its page and label, the first
 eight digits of the SHA-256 of its text, and its opening words. The
@@ -2098,6 +2108,7 @@ agenda file section by section, including the JSON sibling, and
 | `--formats FORMATS` | `md,tex,pdf` | Extra formats beside the Markdown report, which is always written; `tex` needs `pandoc`, `pdf` also LuaLaTeX |
 | `--json` | off | Print the worklist as JSON instead of just the written-files summary. The `.json` sibling is filed either way |
 | `--accept ID` | unset | Record this item id as considered and accepted, keeping it off the worklist while the finding's identity is unchanged. Repeatable. Only `claim-support`, `uncited-claim` and `unsupported-claim` may be accepted; every other class is refused with exit code 2 |
+| `--unaccept ID` | unset | Remove this id from the acceptance record, so the agenda raises the item again. Repeatable. An id neither the record nor this run's `--accept` holds is refused with exit code 2, and nothing is written, `--accept` included |
 | `--baseline PATH` | unset | Re-run the eight aids at `--formats md`, rebuild, and report `resolved`/`persisting`/`new`/`accepted` against the agenda `.json` at `PATH`, with the objective count before and after. **The one mode that runs another aid** (the bare command above never does), so it costs seconds rather than milliseconds |
 
 ```bash
@@ -2105,6 +2116,7 @@ chitragupta review agenda content/drafts/survey.md
 # chitragupta review agenda content/drafts/survey.md --formats md
 # chitragupta review agenda content/drafts/survey.md --json > agenda.json
 # chitragupta review agenda content/drafts/survey.md --accept 3f2a91c40b7e
+# chitragupta review agenda content/drafts/survey.md --unaccept 3f2a91c40b7e
 # chitragupta review agenda content/drafts/survey.md \
 #     --baseline content/review/survey.agenda.json --json
 ```
@@ -2128,7 +2140,8 @@ every file this run filed, the same paths the written-files summary
 lists on stderr, and `{}` when it filed nothing (an aid run without
 `--write`). The filed `.json` never carries `written`. The agenda's
 worklist then adds `accepted_now`, one string per `--accept` id,
-worded as the text mode prints it (`[]` without `--accept`); its
+worded as the text mode prints it (`[]` without `--accept`), and
+`unaccepted_now` the same for `--unaccept`; its
 `--baseline` comparison gains `written` alone.
 [Structured output](#-structured-output---json) has the fields every
 aid's document shares.
@@ -2217,10 +2230,12 @@ given.
 | `<draft>` | required | The Markdown draft to check |
 | `--formats FORMATS` | `md,tex,pdf` | Extra formats beside the Markdown report, which is always written; `tex` needs `pandoc`, `pdf` also LuaLaTeX |
 | `--json` | off | Print the findings as JSON instead of just the written-files summary. The `.json` sibling is filed either way |
+| `--line N` | unset | After the run, also print the Source card of each citation on line `N`: the matched passage with its page and its place in the paper, the wording band, the entailment score from the last filed `review support` (or why there is none), a check note, and the `draft paper --passage` command that shows the source. `no citation on line N` when it cites nothing |
 
 ```bash
 chitragupta review provenance content/drafts/survey.md
 # chitragupta review provenance content/drafts/survey.md --formats md
+# chitragupta review provenance content/drafts/survey.md --line 42
 # chitragupta review provenance content/drafts/survey.md --formats md,tex,pdf
 # chitragupta review provenance content/drafts/survey.md --json > provenance.json
 ```
@@ -2228,6 +2243,16 @@ chitragupta review provenance content/drafts/survey.md
 **`--json`**: the shared envelope plus one `findings` object per citing
 sentence, worst match first: `id`, `line`, `citekey`, `claim`, `score`,
 `band`, `passage` (`page`/`quotable`/`text`, or `null`) and `note`.
+With `--line`, it adds `cards`, that line's Source cards; the filed
+`.json` never carries them. A card's `state` is `supported`, `weak` or
+`no support` from the wording band, `check` when the band is
+`supported` and its entailment score is among the `[review]
+check_count` lowest in the draft (a rank, not a cutoff), or `accepted`
+when the agenda's acceptance record holds one of its ids (listed in
+`accepted_ids`, which `review agenda --unaccept` takes). A support score
+filed before `review support` recorded the passage it scored has
+`passage_known` false, prints as "scored passage not recorded", and is
+left out of the check rank.
 With `--json`, the written-files summary moves to stderr.
 
 ### 🔬 `chitragupta review support`
@@ -2255,7 +2280,9 @@ chitragupta review support content/drafts/survey.md
 
 **`--json`**: the shared envelope plus `scored`, `unscoreable`, and one
 `findings` object per citation (`id`, `line`, `citekey`, `claim`,
-`score`, `note`). `scored` counts findings; `unscoreable` counts
+`score`, `note`, and `passage`, the premise scored as its `page` and
+`digest`, or `null` when nothing was scored). `scored` counts
+findings; `unscoreable` counts
 citekeys with no passage to score against, either because no passage
 has readable text or because every readable one is a section heading.
 Headings are excluded from the premises because a heading asserts

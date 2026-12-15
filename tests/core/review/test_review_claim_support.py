@@ -4,6 +4,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
+from chitragupta.core.draft.paper_passages import passage_digest
 from chitragupta.core.review import entailment
 from chitragupta.core import review
 from chitragupta.core.refusals import ToolMissing
@@ -368,8 +369,14 @@ class TestFindings:
                 "claim": "Digital twins close the loop.",
                 "score": pytest.approx(0.9),
                 "note": None,
+                "passage": {"page": 1, "digest": passage_digest("Twins close the loop.")},
             }
         ]
+
+    def test_an_unscored_finding_names_no_passage(self, isolated_config):
+        draft = _draft(config, "A claim citing nothing on record [@missing_2024].\n")
+        [found] = render.findings(claim_support.build_report(draft, FakeEntailer({})))
+        assert found["passage"] is None
 
 
 class TestRenderMarkdown:

@@ -192,6 +192,7 @@ ROWS = (
     Row(120, "draft carry", 4, _when(apply=True, move=True), flags=("--apply", "--move"), **_HUMAN),
     Row(121, "review retention", 1, **_RD),
     Row(122, "review retention", 2, **_W, **_HUMAN),
+    Row(123, "review agenda", 4, _when(unaccept=True), flags=("--unaccept",), **_HUMAN),
 )
 
 _FORMATS_ONLY = "agenda digest figure provenance quotation retention support union".split()
@@ -225,6 +226,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft dossier style": "check",
         "draft evidence": "output_format output_dir",
         "draft figures": "draft section",
+        "draft paper": "passage context",
         "draft references": "heading",
         "draft registry index": "idx",
         "draft render": "output_format documentclass fontsize papersize margin csl output_dir "
@@ -249,6 +251,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "figure new": "layout",
         **{f"review {leaf}": "formats" for leaf in _FORMATS_ONLY},
         "review coverage": "queries k formats",
+        "review provenance": "line formats",
         "review synthesis": "unit formats",
         "review uncited": "genre formats",
         "review verbatim overlap": "n",

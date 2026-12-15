@@ -1,0 +1,483 @@
+import os
+
+import pytest
+
+from chitragupta.core import config, review
+from chitragupta.core.corpus import ledger
+from chitragupta.core.draft.paper_passages import passage_digest
+from chitragupta.core.review import _citation_provenance_render as prov_render
+from chitragupta.core.review import citation_provenance as cp
+from chitragupta.core.review import claim_support, entailment, sources
+from chitragupta.core.review.agenda import _accept, collect_agenda
+from tests.conftest import add_item, plant_sidecar
+
+OVERVIEW = "sample_dt_overview_2024"
+SYNC = "sample_dt_sync_2023"
+FACTORY = "sample_dt_factory_2022"
+INTEROP = "sample_std_interop_2021"
+
+MIRROR = "Digital twins mirror a physical asset."
+STEP = "A twin keeps its state in step with the asset."
+QUANTUM = "Factories schedule maintenance with quantum annealers."
+WEATHER = "Weather is mild."
+MATCHED = "Digital twins mirror a physical asset in real time."
+
+DRAFT = (
+    "# Twins\n"
+    "\n"
+    "## Mirrors\n"
+    "\n"
+    f"Digital twins mirror a physical asset [@{OVERVIEW}].\n"
+    f"A twin keeps its state in step with the asset [@{SYNC}].\n"
+    "\n"
+    "## Factories\n"
+    "\n"
+    f"Factories schedule maintenance with quantum annealers [@{FACTORY}].\n"
+)
+
+
+class FakeEntailer:
+    def __init__(self, scores, default=0.5):
+        self.scores = scores
+        self.default = default
+
+    def score(self, pairs):
+        return [self.scores.get(pair, self.default) for pair in pairs]
+
+
+@pytest.fixture(autouse=True)
+def _corpus(isolated_config):
+    ledger.connect().close()
+    add_item(OVERVIEW)
+    plant_sidecar(
+        OVERVIEW,
+        [{"text": WEATHER, "page": 1, "label": "text"}, {"text": MATCHED, "page": 2}],
+    )
+    add_item(SYNC)
+    plant_sidecar(SYNC, [{"text": "The twin keeps logs.", "page": 3, "label": "text"}])
+    add_item(FACTORY)
+    plant_sidecar(FACTORY, [{"text": "Lines run three shifts.", "page": 1, "label": "text"}])
+
+
+def _draft(text=DRAFT):
+    path = config.DRAFTS_DIR / "dt" / "survey.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _provenance(draft):
+    cp.build_provenance(draft, formats=["md"])
+    filed = review.report_path(draft, "provenance", "json")
+    later = draft.stat().st_mtime + 10
+    os.utime(filed, (later, later))
+
+
+def _support(draft, monkeypatch, scores=None, default=0.5):
+    entailer = FakeEntailer(scores or {}, default)
+    monkeypatch.setattr(entailment, "open_entailer", lambda: (entailer, None))
+    claim_support.build_support(draft, formats=["md"], write=True)
+
+
+def _cards(draft):
+    return {card["citekey"]: card for card in sources.sources_payload(draft)["cards"]}
+
+
+def _edit(draft, old, new):
+    draft.write_text(draft.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+    later = review.report_path(draft, "provenance", "json").stat().st_mtime + 10
+    os.utime(draft, (later, later))
+
+
+def _edit_unfiled(draft, old, new):
+    draft.write_text(draft.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+
+
+def _accepted(draft, *ids):
+    _accept.write(draft, [{"id": each} for each in ids], "cmd")
+
+
+class TestCards:
+    def test_card_per_citation_in_line_order(self):
+        draft = _draft()
+        _provenance(draft)
+        found = sources.sources_payload(draft)["cards"]
+        assert [(c["line"], c["citekey"]) for c in found] == [
+            (5, OVERVIEW),
+            (6, SYNC),
+            (10, FACTORY),
+        ]
+        assert [c["id"] for c in found] == [
+            prov_render.finding_id(OVERVIEW, MIRROR),
+            prov_render.finding_id(SYNC, STEP),
+            prov_render.finding_id(FACTORY, QUANTUM),
+        ]
+        assert [c["claim"] for c in found] == [MIRROR, STEP, QUANTUM]
+
+    def test_band_maps_to_state(self):
+        draft = _draft()
+        _provenance(draft)
+        found = _cards(draft)
+        assert [(found[k]["band"], found[k]["state"]) for k in (OVERVIEW, SYNC, FACTORY)] == [
+            ("supported", "supported"),
+            ("weak", "weak"),
+            ("no support found", "no support"),
+        ]
+
+    def test_the_passage_carries_its_digest_index_and_count(self):
+        draft = _draft()
+        _provenance(draft)
+        assert _cards(draft)[OVERVIEW]["passage"] == {
+            "page": 2,
+            "text": MATCHED,
+            "digest": passage_digest(MATCHED),
+            "index": 1,
+            "count": 2,
+        }
+
+    def test_a_reparsed_paper_keeps_the_digest_and_loses_the_index(self):
+        draft = _draft()
+        _provenance(draft)
+        plant_sidecar(OVERVIEW, [{"text": "Rewritten entirely.", "page": 1}])
+        passage = _cards(draft)[OVERVIEW]["passage"]
+        assert passage["digest"] == passage_digest(MATCHED)
+        assert (passage["index"], passage["count"]) == (None, 1)
+
+    def test_a_paper_that_left_the_corpus_has_no_index(self):
+        draft = _draft()
+        _provenance(draft)
+        con = ledger.connect()
+        con.execute("DELETE FROM items WHERE citekey = ?", (OVERVIEW,))
+        con.commit()
+        con.close()
+        passage = _cards(draft)[OVERVIEW]["passage"]
+        assert (passage["index"], passage["count"]) == (None, 0)
+
+    def test_unreadable_source_keeps_note_and_no_score(self, monkeypatch):
+        add_item(INTEROP)
+        draft = _draft(f"Interfaces follow the standard [@{INTEROP}].\n")
+        _provenance(draft)
+        _support(draft, monkeypatch)
+        [card] = sources.sources_payload(draft)["cards"]
+        assert card["note"] and "no parsed text" in card["note"]
+        assert card["passage"] is None
+        assert card["support"] == {
+            "score": None,
+            "same_passage": False,
+            "passage": None,
+            "passage_known": False,
+            "stale": False,
+        }
+
+    def test_a_page_only_source_has_a_page_and_no_digest(self, monkeypatch):
+        add_item(INTEROP, parsed_text="interfaces follow standards\fsecond page")
+        draft = _draft(f"Interfaces follow the standard [@{INTEROP}].\n")
+        _provenance(draft)
+        _support(draft, monkeypatch)
+        [card] = sources.sources_payload(draft)["cards"]
+        assert card["note"] is None
+        assert card["passage"] == {
+            "page": 1,
+            "text": None,
+            "digest": None,
+            "index": None,
+            "count": 2,
+        }
+        assert card["support"]["score"] is None
+
+    def test_an_edited_sentence_has_no_evidence(self):
+        draft = _draft()
+        _provenance(draft)
+        _edit(draft, "with quantum annealers", "by hand")
+        payload = sources.sources_payload(draft)
+        card = {c["citekey"]: c for c in payload["cards"]}[FACTORY]
+        assert (card["state"], card["band"], card["passage"]) == ("edited", None, None)
+        assert card["agenda_ids"] == []
+        assert payload["provenance_report"] == "stale"
+
+    def test_no_provenance_report_has_no_cards_and_says_so(self):
+        payload = sources.sources_payload(_draft())
+        assert payload["cards"] == []
+        assert payload["provenance_report"] == "missing"
+        assert payload["citations"] == 3
+
+    def test_the_support_report_is_described_without_a_provenance_report(self, monkeypatch):
+        draft = _draft()
+        _support(draft, monkeypatch)
+        payload = sources.sources_payload(draft)
+        assert (payload["support_report"], payload["changed_since_support"]) == ("current", 0)
+        _edit_unfiled(draft, "with quantum annealers", "by hand")
+        payload = sources.sources_payload(draft)
+        assert (payload["support_report"], payload["changed_since_support"]) == ("stale", 1)
+
+    def test_a_current_report_says_current(self):
+        draft = _draft()
+        _provenance(draft)
+        payload = sources.sources_payload(draft)
+        assert payload["provenance_report"] == "current"
+        assert (payload["verb"], payload["aid"]) == ("review provenance", "provenance")
+        assert payload["command"] == cp.INVOCATION.command({"draft": draft})
+
+
+class TestSupport:
+    def test_no_support_report_gives_none(self):
+        draft = _draft()
+        _provenance(draft)
+        payload = sources.sources_payload(draft)
+        assert {c["support"] is None for c in payload["cards"]} == {True}
+        assert (payload["support_report"], payload["changed_since_support"]) == ("missing", 0)
+
+    def test_support_same_passage_true_when_digests_match(self, monkeypatch):
+        draft = _draft()
+        _provenance(draft)
+        _support(draft, monkeypatch, {(MATCHED, MIRROR): 0.9, (WEATHER, MIRROR): 0.1})
+        assert _cards(draft)[OVERVIEW]["support"] == {
+            "score": 0.9,
+            "same_passage": True,
+            "passage": None,
+            "passage_known": True,
+            "stale": False,
+        }
+
+    def test_support_different_passage_carries_its_page(self, monkeypatch):
+        draft = _draft()
+        _provenance(draft)
+        _support(draft, monkeypatch, {(MATCHED, MIRROR): 0.1, (WEATHER, MIRROR): 0.88})
+        support = _cards(draft)[OVERVIEW]["support"]
+        assert (support["score"], support["same_passage"]) == (0.88, False)
+        assert support["passage"] == {
+            "page": 1,
+            "text": None,
+            "digest": passage_digest(WEATHER),
+            "index": 0,
+            "count": 2,
+        }
+
+    def test_a_support_report_from_before_passages_were_filed_says_so(self, monkeypatch):
+        draft = _draft()
+        _provenance(draft)
+        _support(draft, monkeypatch, {(MATCHED, MIRROR): 0.1, (WEATHER, MIRROR): 0.88})
+        filed = sources._sources_cards.filed(draft, "support")
+        for finding in filed["findings"]:
+            del finding["passage"]
+        review.write_json(draft, "support", filed)
+        support = _cards(draft)[OVERVIEW]["support"]
+        assert support == {
+            "score": 0.88,
+            "same_passage": False,
+            "passage": None,
+            "passage_known": False,
+            "stale": False,
+        }
+        assert _cards(draft)[OVERVIEW]["state"] == "supported"
+
+    def test_support_stale_when_id_absent(self, monkeypatch):
+        draft = _draft()
+        _provenance(draft)
+        _support(draft, monkeypatch)
+        _edit(draft, "with quantum annealers", "by hand")
+        _provenance(draft)
+        payload = sources.sources_payload(draft)
+        card = {c["citekey"]: c for c in payload["cards"]}[FACTORY]
+        assert card["support"] == {
+            "score": None,
+            "same_passage": False,
+            "passage": None,
+            "passage_known": False,
+            "stale": True,
+        }
+        assert (payload["support_report"], payload["changed_since_support"]) == ("stale", 1)
+
+    def test_a_current_support_report_says_current(self, monkeypatch):
+        draft = _draft()
+        _provenance(draft)
+        _support(draft, monkeypatch)
+        payload = sources.sources_payload(draft)
+        assert (payload["support_report"], payload["changed_since_support"]) == ("current", 0)
+
+    def test_an_unreadable_report_counts_as_missing(self):
+        draft = _draft()
+        _provenance(draft)
+        review.report_path(draft, "support", "json").write_text("{", encoding="utf-8")
+        assert sources.sources_payload(draft)["support_report"] == "missing"
+        review.report_path(draft, "provenance", "json").write_text("[]", encoding="utf-8")
+        assert sources.sources_payload(draft)["provenance_report"] == "missing"
+
+
+class TestAgendaIds:
+    def test_agenda_ids_match_agenda_items(self, monkeypatch):
+        draft = _draft()
+        _provenance(draft)
+        _support(draft, monkeypatch)
+        items = collect_agenda(draft).items
+        for card in sources.sources_payload(draft)["cards"]:
+            raised = {
+                item.id
+                for item in items
+                if item.citekey == card["citekey"]
+                and item.cls in ("unsupported-claim", "claim-support")
+            }
+            assert set(card["agenda_ids"]) == raised, card["citekey"]
+
+    def test_a_supported_card_offers_only_its_support_id(self, monkeypatch):
+        draft = _draft()
+        _provenance(draft)
+        assert _cards(draft)[OVERVIEW]["agenda_ids"] == []
+        _support(draft, monkeypatch)
+        assert len(_cards(draft)[OVERVIEW]["agenda_ids"]) == 1
+        assert len(_cards(draft)[SYNC]["agenda_ids"]) == 2
+
+    def test_accepted_ids_are_the_recorded_ones(self, monkeypatch):
+        draft = _draft()
+        _provenance(draft)
+        assert _cards(draft)[SYNC]["accepted_ids"] == []
+        unsupported = _cards(draft)[SYNC]["agenda_ids"]
+        _accept.apply(draft, collect_agenda(draft), unsupported)
+        _support(draft, monkeypatch)
+        card = _cards(draft)[SYNC]
+        assert len(card["agenda_ids"]) == 2
+        assert card["accepted_ids"] == unsupported
+        assert card["state"] == "accepted"
+        _accept.unaccept(draft, card["accepted_ids"])
+        assert _cards(draft)[SYNC]["state"] == "weak"
+
+    def test_an_edited_card_has_no_accepted_ids(self):
+        draft = _draft()
+        _provenance(draft)
+        _accepted(draft, *_cards(draft)[FACTORY]["agenda_ids"])
+        _edit(draft, "with quantum annealers", "by hand")
+        assert _cards(draft)[FACTORY]["accepted_ids"] == []
+
+    def test_accepting_the_ids_through_the_agenda_accepts_the_card(self, monkeypatch):
+        draft = _draft()
+        _provenance(draft)
+        _support(draft, monkeypatch)
+        card = _cards(draft)[SYNC]
+        _accept.apply(draft, collect_agenda(draft), card["agenda_ids"])
+        assert _cards(draft)[SYNC]["state"] == "accepted"
+
+
+def _card(card_id, score, band="supported", stale=False, known=True):
+    return {
+        "id": card_id,
+        "band": band,
+        "support": {
+            "score": score,
+            "same_passage": known,
+            "passage": None,
+            "passage_known": known,
+            "stale": stale,
+        },
+    }
+
+
+class TestCheckRank:
+    def test_check_is_lowest_scores_among_supported_wording(self):
+        cards = [_card("a", 0.9), _card("b", 0.2), _card("c", 0.5), _card("d", 0.1, "weak")]
+        assert sources.check_ids(cards, 2) == {"b", "c"}
+
+    def test_check_ignores_stale_or_missing_support(self):
+        cards = [
+            _card("a", 0.9),
+            _card("b", None, stale=True, known=False),
+            {"id": "c", "band": "supported", "support": None},
+            {"id": "e", "band": None, "support": None},
+        ]
+        assert sources.check_ids(cards, 5) == {"a"}
+
+    def test_check_ignores_a_score_whose_passage_is_not_recorded(self):
+        assert sources.check_ids([_card("a", 0.1, known=False), _card("b", 0.9)], 1) == {"b"}
+
+    def test_duplicate_id_counted_once(self):
+        cards = [_card("a", 0.1), _card("a", 0.1), _card("b", 0.3), _card("c", 0.9)]
+        assert sources.check_ids(cards, 2) == {"a", "b"}
+
+    def test_ties_break_on_the_id(self):
+        assert sources.check_ids([_card("b", 0.4), _card("a", 0.4)], 1) == {"a"}
+
+
+SUPPORTED = (
+    "## Mirrors\n"
+    "\n"
+    f"Digital twins mirror a physical asset [@{OVERVIEW}].\n"
+    "\n"
+    f"Twins mirror assets [@{OVERVIEW}].\n"
+    "\n"
+    f"The twin keeps logs always [@{SYNC}].\n"
+)
+LOGS = "The twin keeps logs always."
+LOG_PASSAGE = "The twin keeps logs."
+SHORT = "Twins mirror assets."
+
+
+class TestCheckState:
+    def _filed(self, monkeypatch):
+        draft = _draft(SUPPORTED)
+        _provenance(draft)
+        scores = {(MATCHED, MIRROR): 0.9, (WEATHER, SHORT): 0.2, (LOG_PASSAGE, LOGS): 0.4}
+        _support(draft, monkeypatch, scores, 0.1)
+        return draft
+
+    def _states(self, draft):
+        return {c["claim"]: c["state"] for c in sources.sources_payload(draft)["cards"]}
+
+    def test_check_count_from_config(self, monkeypatch):
+        draft = self._filed(monkeypatch)
+        monkeypatch.setattr(config, "REVIEW_CHECK_COUNT", 1)
+        assert self._states(draft) == {MIRROR: "supported", SHORT: "check", LOGS: "supported"}
+        monkeypatch.setattr(config, "REVIEW_CHECK_COUNT", 2)
+        assert self._states(draft) == {MIRROR: "supported", SHORT: "check", LOGS: "check"}
+
+    def test_accepted_cards_stay_in_rank(self, monkeypatch):
+        draft = self._filed(monkeypatch)
+        monkeypatch.setattr(config, "REVIEW_CHECK_COUNT", 1)
+        short = {c["claim"]: c for c in sources.sources_payload(draft)["cards"]}[SHORT]
+        _accepted(draft, *short["agenda_ids"])
+        assert self._states(draft) == {MIRROR: "supported", SHORT: "accepted", LOGS: "supported"}
+
+    def test_accepted_state_when_any_agenda_id_recorded(self, monkeypatch):
+        draft = _draft()
+        _provenance(draft)
+        _support(draft, monkeypatch)
+        unsupported, support_id = _cards(draft)[SYNC]["agenda_ids"]
+        _accepted(draft, unsupported)
+        assert _cards(draft)[SYNC]["state"] == "accepted"
+        _accepted(draft, support_id)
+        assert _cards(draft)[SYNC]["state"] == "accepted"
+
+    def test_accepted_card_returns_when_it_becomes_check_unaccepted(self, monkeypatch):
+        draft = self._filed(monkeypatch)
+        monkeypatch.setattr(config, "REVIEW_CHECK_COUNT", 1)
+        section = "Mirrors"
+        unsupported = sources._sources_cards.item_id(
+            "provenance", "unsupported-claim", section, OVERVIEW, SHORT
+        )
+        _accepted(draft, unsupported)
+        assert self._states(draft)[SHORT] == "check"
+
+    def test_an_edited_card_stays_edited_whatever_was_accepted(self, monkeypatch):
+        draft = self._filed(monkeypatch)
+        ids = [i for c in sources.sources_payload(draft)["cards"] for i in c["agenda_ids"]]
+        _accepted(draft, *ids)
+        _edit(draft, "Twins mirror assets", "Twins mirror many assets")
+        assert self._states(draft)["Twins mirror many assets."] == "edited"
+
+
+class TestRepeatedCitations:
+    def test_the_same_key_twice_in_one_sentence_is_one_card(self):
+        draft = _draft(f"Twins mirror assets [@{OVERVIEW}] and states [@{OVERVIEW}].\n")
+        _provenance(draft)
+        assert len(sources.sources_payload(draft)["cards"]) == 1
+
+    def test_two_identical_sentences_are_two_cards_counted_once(self, monkeypatch):
+        draft = _draft(
+            f"Twins mirror assets [@{OVERVIEW}].\n\nTwins mirror assets [@{OVERVIEW}].\n"
+            f"\nThe twin keeps logs always [@{SYNC}].\n"
+        )
+        _provenance(draft)
+        _support(draft, monkeypatch, {(WEATHER, SHORT): 0.2, (LOG_PASSAGE, LOGS): 0.3}, 0.1)
+        monkeypatch.setattr(config, "REVIEW_CHECK_COUNT", 2)
+        found = sources.sources_payload(draft)["cards"]
+        assert [c["line"] for c in found] == [1, 3, 5]
+        assert found[0]["id"] == found[1]["id"]
+        assert [c["state"] for c in found] == ["check", "check", "check"]

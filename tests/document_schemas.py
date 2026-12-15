@@ -12,7 +12,7 @@ from jsonschema.exceptions import best_match
 from chitragupta.cli import _run
 from scripts.gen_schemas import KIND, REFUSAL, ROOT, SUFFIX, VERB
 
-FILED_LATER = ("written", "accepted_now")
+FILED_LATER = ("written", "accepted_now", "unaccepted_now")
 PRINTING = "chitragupta.cli."
 FIXTURE = "printed_documents"
 LINE_WRITER = _run.write_line.__code__

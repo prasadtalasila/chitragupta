@@ -7,7 +7,8 @@ from chitragupta.core.review import _blocks, _citation_provenance_render, _claim
 from chitragupta.core.review import citation_provenance as cp
 from chitragupta.core import config, events, review
 from chitragupta.core.refusals import NotFound, OutsideProject
-from chitragupta.core.draft import passages
+from chitragupta.core.draft import passages, render_output
+from chitragupta.core.draft.render_output._errors import MissingBinary
 from tests.conftest import add_item, plant_sidecar
 
 
@@ -732,3 +733,174 @@ class TestBuildProvenance:
         ):
             cp.build_provenance(path, formats=["md"])
         assert seen == [(review.REPORT_READY, True)]
+
+
+class TestRecheck:
+    TEXT = (
+        "The hysteresis band matters [@a_2024].\n"
+        "\n"
+        "Page two holds the rest [@a_2024].\n"
+        "\n"
+        "Nothing is parsed for this one [@b_2024].\n"
+    )
+    PASSAGES = [
+        {"text": "The hysteresis band matters a lot.", "page": 1},
+        {"text": "Page two holds the rest of it.", "page": 2},
+    ]
+
+    def _draft(self, text=TEXT):
+        add_item("a_2024")
+        plant_sidecar("a_2024", self.PASSAGES)
+        add_item("b_2024")
+        path = config.DRAFTS_DIR / "t" / "d.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def _counted(self, monkeypatch):
+        calls = []
+        real = cp.score_claim
+
+        def counting(claim, found):
+            calls.append(claim)
+            return real(claim, found)
+
+        monkeypatch.setattr(cp, "score_claim", counting)
+        return calls
+
+    def _filed(self, path):
+        return json.loads(review.report_path(path, "provenance", "json").read_text("utf-8"))
+
+    def test_recheck_without_report_runs_all(self, isolated_config, monkeypatch):
+        path = self._draft()
+        calls = self._counted(monkeypatch)
+        report = cp.recheck(path)
+        assert len(calls) == 3
+        assert len(report.findings) == 3
+
+    def test_recheck_reuses_unchanged_findings(self, isolated_config, monkeypatch):
+        path = self._draft()
+        cp.recheck(path)
+        path.write_text(
+            self.TEXT.replace("holds the rest", "holds everything else"), encoding="utf-8"
+        )
+        calls = self._counted(monkeypatch)
+        cp.recheck(path)
+        assert sorted(calls) == [
+            "Nothing is parsed for this one.",
+            "Page two holds everything else.",
+        ]
+
+    def test_a_noted_finding_is_rescored_and_its_note_does_not_spread(
+        self, isolated_config, monkeypatch
+    ):
+        path = self._draft()
+        cp.recheck(path)
+        assert "b_2024" in self._filed(path)["unreadable"]
+        plant_sidecar("b_2024", [{"text": "Nothing is parsed here, they said.", "page": 1}])
+        report = cp.recheck(path)
+        assert report.unreadable == {}
+        assert {f.citekey: f.note for f in report.findings} == {"a_2024": None, "b_2024": None}
+
+    def test_a_finding_whose_passage_left_the_paper_is_rescored(self, isolated_config, monkeypatch):
+        path = self._draft()
+        cp.recheck(path)
+        plant_sidecar("a_2024", [self.PASSAGES[1], {"text": "Bands matter.", "page": 1}])
+        calls = self._counted(monkeypatch)
+        cp.recheck(path)
+        assert sorted(calls) == ["Nothing is parsed for this one.", "The hysteresis band matters."]
+
+    def test_a_malformed_filed_finding_is_rescored(self, isolated_config, monkeypatch):
+        path = self._draft()
+        claim = "The hysteresis band matters."
+        malformed = [
+            "not a finding",
+            {"citekey": "a_2024"},
+            {"id": _citation_provenance_render.finding_id("a_2024", claim), "note": None},
+            {
+                "id": _citation_provenance_render.finding_id("a_2024", "Page two holds the rest."),
+                "note": None,
+                "score": "high",
+                "passage": {"page": 2, "text": self.PASSAGES[1]["text"]},
+            },
+        ]
+        review.write_json(path, "provenance", {"findings": malformed})
+        calls = self._counted(monkeypatch)
+        cp.recheck(path)
+        assert len(calls) == 3
+
+    def test_recheck_files_report(self, isolated_config):
+        path = self._draft()
+        cp.recheck(path)
+        filed = self._filed(path)
+        assert filed["verb"] == "review provenance"
+        assert filed["command"].endswith(" --formats md --json")
+        assert filed["notes"] == []
+        markdown = review.report_path(path, "provenance").read_text(encoding="utf-8")
+        assert f"- Command: `{filed['command']}`" in markdown.splitlines()
+
+    @pytest.mark.parametrize("corpus_changed", [False, True])
+    def test_recheck_result_equals_full_run(self, isolated_config, corpus_changed):
+        path = self._draft()
+        cp.build_provenance(path, formats=["md"])
+        if corpus_changed:
+            plant_sidecar("a_2024", [{"text": "The band of hysteresis.", "page": 4}])
+            plant_sidecar("b_2024", [{"text": "Nothing parsed, this one.", "page": 1}])
+        path.write_text("Intro line.\n\n" + self.TEXT.replace("holds the", "keeps the"), "utf-8")
+        cp.recheck(path)
+        rechecked = self._filed(path)
+        cp.build_provenance(path, formats=["md"])
+        full = self._filed(path)
+        assert rechecked["findings"] == full["findings"]
+        assert rechecked["unreadable"] == full["unreadable"]
+
+    def test_a_render_filed_earlier_is_filed_again(self, isolated_config, monkeypatch):
+        path = self._draft()
+        tex = review.report_path(path, "provenance", "tex")
+        tex.parent.mkdir(parents=True, exist_ok=True)
+        tex.write_text("stale", encoding="utf-8")
+        asked = []
+
+        def rendered(draft, aid, body, formats):
+            asked.append(list(formats))
+            review.report_path(draft, aid).write_text(body, encoding="utf-8")
+            tex.write_text("fresh", encoding="utf-8")
+            return {"md": review.report_path(draft, aid), "tex": tex}
+
+        monkeypatch.setattr(review, "write", rendered)
+        cp.recheck(path)
+        assert asked == [["md", "tex"]]
+        assert tex.read_text(encoding="utf-8") == "fresh"
+        assert self._filed(path)["command"].endswith(" --formats md,tex --json")
+
+    def test_a_render_that_cannot_be_filed_again_is_removed_and_noted(
+        self, isolated_config, monkeypatch
+    ):
+        path = self._draft()
+        pdf = review.report_path(path, "provenance", "pdf")
+        pdf.parent.mkdir(parents=True, exist_ok=True)
+        pdf.write_bytes(b"%PDF stale")
+
+        def unavailable(*_args, **_kwargs):
+            raise MissingBinary("lualatex is not installed")
+
+        monkeypatch.setattr(render_output, "render", unavailable)
+        cp.recheck(path)
+        assert not pdf.exists()
+        [note] = self._filed(path)["notes"]
+        assert "skipped pdf -- lualatex is not installed; removed the earlier pdf" in note
+
+    def test_only_notes_are_filed_and_every_event_still_reaches_the_caller(
+        self, isolated_config, monkeypatch, emitted
+    ):
+        path = self._draft()
+
+        def noisy(draft_path, formats, report=None):
+            events.emit(events.Notice(kind="notice", channel="report", text="shown"))
+            events.emit(events.Notice(kind="notice", channel="note", text="kept"))
+            return {}
+
+        monkeypatch.setattr(cp, "write_report", noisy)
+        cp.recheck(path)
+        assert [event["text"] for event in emitted] == ["shown", "kept"]
+        assert self._filed(path)["notes"] == ["kept"]

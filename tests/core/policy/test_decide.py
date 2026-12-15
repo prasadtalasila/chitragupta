@@ -225,6 +225,8 @@ EVERY_TIME_LINES = [
     (83, f"{PY}.review agenda content/drafts/rag/survey.md --accept 3"),
     (83, f"{PY}.review agenda content/drafts/rag/survey.md --acc 3"),
     (83, f"{PY}.review agenda content/drafts/rag/survey.md --accept=3"),
+    (123, f"{PY}.review agenda content/drafts/rag/survey.md --unaccept 3"),
+    (123, f"{PY}.review agenda content/drafts/rag/survey.md --unacc=3"),
 ]
 
 
@@ -317,6 +319,7 @@ def test_a_write_flag_the_draft_scope_lists_stays_allowed(layout, line):
         f"{PY}.figure sync --check content/drafts/rag/figures",
         f"{PY}.figure sync content/drafts/rag/figures",
         f"{PY}.draft dossier style content/drafts/rag/survey.md --check",
+        f"{PY}.draft paper k --passage 3cb72760 --context 2",
     ],
 )
 def test_options_that_select_no_write_stay_allowed_under_read(layout, line):
