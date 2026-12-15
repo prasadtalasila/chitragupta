@@ -1,21 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { h, ref } from "vue";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import CarryDialog from "@/carry/CarryDialog.vue";
-import type { Picked } from "@/carry/where";
 import { bufferKey, buffers } from "@/editor/buffers";
 import { useConsoleStore } from "@/stores/console";
 
 import { settle } from "./agent-dom";
 import { withToken } from "./agent-server";
 import { bodies, CHAPTER, carried, conflict, NOTES, ONE, plan, server, SURVEY, targets, TRUST } from "./carry-data";
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
-
-const PLAN = "/api/draft/carry/plan";
-const APPLY = "/api/draft/carry/apply";
-const SECTION: Picked = { kind: "section", value: ONE };
-const CLASH = { choice: "figure clash", subject: "figures/sync-loop", taken: "rename", default: true, flag: "--on-clash", others: ["reuse", "omit"] };
-const CITED = { choice: "cited outside the selection", subject: "table strategies", taken: "bring", default: true, flag: "--on-ref", others: ["cut", "leave"] };
+import { APPLY, button, choose, CITED, CLASH, dialog, find, input, PLAN, press, text } from "./carry-dialog-dom";
+import { stubResizeObserver, unmountAll } from "./helpers";
 
 beforeEach(() => {
   stubResizeObserver();
@@ -23,42 +15,6 @@ beforeEach(() => {
   buffers.clear();
 });
 afterEach(unmountAll);
-
-async function dialog(props: { picked?: Picked; move?: boolean; moveBlocked?: string | null } = {}) {
-  const open = ref(true);
-  const done = vi.fn();
-  await mountWithApp({
-    setup: () => () => h(CarryDialog, { source: SURVEY, picked: SECTION, move: false, moveBlocked: null, ...props, open: open.value, "onUpdate:open": (next: boolean) => (open.value = next), onDone: done }),
-  });
-  await settle();
-  return { open, done };
-}
-
-function find(selector: string): HTMLElement {
-  return document.querySelector<HTMLElement>(`[data-carry-dialog] ${selector}`)!;
-}
-
-function text(selector = ""): string {
-  return (selector ? find(selector) : document.querySelector("[data-carry-dialog]")!).textContent!.replace(/\s+/g, " ").trim();
-}
-
-function input(selector: string): HTMLInputElement {
-  return find(selector) as HTMLInputElement;
-}
-
-function button(name: string): HTMLButtonElement {
-  return [...document.querySelectorAll<HTMLButtonElement>("[data-carry-dialog] button")].find((found) => found.textContent!.trim() === name)!;
-}
-
-async function choose(selector: string): Promise<void> {
-  input(selector).click();
-  await settle();
-}
-
-async function press(name: string): Promise<void> {
-  button(name).click();
-  await settle();
-}
 
 describe("choosing where a carry goes", () => {
   it("lists the targets that can take it, with genre and dialect, and the rest disabled with their reason", async () => {
@@ -89,6 +45,21 @@ describe("choosing where a carry goes", () => {
     await choose('[data-kind="copy"]');
     await choose(`input[value="${NOTES}"]`);
     expect(document.querySelectorAll("[data-gap]")).toHaveLength(1);
+  });
+
+  it("offers no gap before a heading the target repeats, since no one heading is named by it", async () => {
+    const repeated = targets();
+    repeated.targets[0]!.headings = ["Chapter 3", "Notes", "Exercises", "Notes"];
+    repeated.targets[0]!.unwritten = [];
+    server({ "/api/draft/carry/targets": [{ body: repeated }] });
+    await dialog();
+    const gaps = [...document.querySelectorAll<HTMLElement>("[data-gap]")];
+    expect(gaps.map((gap) => [gap.textContent!.replace(/\s+/g, " ").trim(), gap.querySelector("input")!.disabled])).toEqual([
+      ["insert here, before “Notes” (the target has more than one “Notes”)", true],
+      ["insert here, before “Exercises”", false],
+      ["insert here, before “Notes” (the target has more than one “Notes”)", true],
+      ["at the end", false],
+    ]);
   });
 
   it("disables a target with unsaved text, and Move while the agent writes the source", async () => {
@@ -229,7 +200,7 @@ describe("applying a carry", () => {
     await choose('input[value="outline:Coming next"]');
     await press("Next →");
     await press("Copy now");
-    expect(bodies(fetcher, APPLY)).toEqual([{ source: SURVEY, target: CHAPTER, section: ONE, before: "3.2 Definitions", move: false, refs: {}, expect: plan().expect }]);
+    expect(bodies(fetcher, APPLY)).toEqual([{ source: SURVEY, target: CHAPTER, section: ONE, before: "3.2 Definitions", move: false, refs: {}, expect: plan().expect, plan_digest: plan().plan_digest }]);
     expect([open.value, done.mock.calls[0]![0].carry]).toEqual([false, "20261214-101500-ab12"]);
     const logged = useConsoleStore().entries.at(-1)!;
     expect(logged.command).toBe(`chitragupta draft carry ${SURVEY} ${CHAPTER} --section '${ONE}' --end`);

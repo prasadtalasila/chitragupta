@@ -49,7 +49,7 @@ describe("the carry routes", () => {
     expect((await getCarryTargets(SURVEY)).targets).toHaveLength(2);
     const body = { source: SURVEY, target: CHAPTER, section: ONE, end: true, move: false, answers: { on_clash: "omit" }, refs: {} };
     expect((await planCarry(body)).citations).toBe(6);
-    expect((await applyCarry(body, { [CHAPTER]: "b".repeat(64) })).carry).toBe("20261214-101500-ab12");
+    expect((await applyCarry(body, { expect: { [CHAPTER]: "b".repeat(64) }, plan_digest: "c".repeat(64) })).carry).toBe("20261214-101500-ab12");
     expect((await listCarries(CHAPTER)).carries[0]!.id).toBe("20261214-101500-ab12");
     expect((await undoCarry(CHAPTER, "20261214-101500-ab12")).restored).toEqual([CHAPTER]);
     expect(fetcher.mock.calls[0]![0]).toBe(`/api/draft/carry/targets?${new URLSearchParams({ draft: SURVEY })}`);

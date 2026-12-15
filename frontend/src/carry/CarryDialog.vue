@@ -34,6 +34,10 @@ const position = ref("end");
 const answers = reactive<Partial<Record<Answer, string>>>({});
 const refs = reactive<Record<string, string>>({});
 const plan = ref<CarryPayload | null>(null);
+// The body the shown plan was made from: Apply sends exactly this, never answers whose re-plan failed or is pending.
+let shown: CarryBody | null = null;
+let asking = 0;
+const epoch = ref(0);
 const twins = reactive<Record<string, string>>({});
 const busy = ref(false);
 const problem = ref("");
@@ -75,27 +79,44 @@ async function figures(found: CarryPayload): Promise<void> {
   }
 }
 
-async function replan(): Promise<boolean> {
+// Only the latest re-plan's answer is kept, and only it ends `busy`: "stale" when a later one was asked meanwhile.
+async function replan(): Promise<"planned" | "failed" | "stale"> {
+  const mine = ++asking;
+  const sent = body();
   busy.value = true;
   problem.value = "";
   conflict.value = false;
   try {
-    plan.value = await planCarry(body());
-    void figures(plan.value);
-    return true;
+    const found = await planCarry(sent);
+    if (mine !== asking) return "stale";
+    [plan.value, shown] = [found, sent];
+    void figures(found);
+    return "planned";
   } catch (error) {
+    if (mine !== asking) return "stale";
     problem.value = writeProblem(error);
-    return false;
+    return "failed";
   } finally {
-    busy.value = false;
+    if (mine === asking) busy.value = false;
   }
+}
+
+// A failed re-plan puts every answer and tick back as the shown plan has them, and redraws the inputs the click changed.
+async function retried(put: () => void): Promise<void> {
+  put();
+  if ((await replan()) !== "failed") return;
+  for (const key of Object.keys(answers) as Answer[]) delete answers[key];
+  for (const key of Object.keys(refs)) delete refs[key];
+  Object.assign(answers, shown!.answers);
+  Object.assign(refs, shown!.refs);
+  epoch.value++;
 }
 
 async function next(): Promise<void> {
   if (step.value === "where") {
     for (const key of Object.keys(answers) as Answer[]) delete answers[key];
     for (const key of Object.keys(refs)) delete refs[key];
-    if (!(await replan())) return;
+    if ((await replan()) !== "planned") return;
     step.value = asked.value.length ? "choices" : "review";
   } else step.value = "review";
 }
@@ -106,20 +127,18 @@ function back(): void {
 }
 
 async function answer(name: Answer, taken: string): Promise<void> {
-  answers[name] = taken;
-  await replan();
+  await retried(() => (answers[name] = taken));
 }
 
 async function tick(subject: string, bring: boolean): Promise<void> {
-  refs[subject] = bring ? "bring" : "leave";
-  await replan();
+  await retried(() => (refs[subject] = bring ? "bring" : "leave"));
 }
 
 async function apply(): Promise<void> {
   busy.value = true;
   problem.value = "";
   try {
-    const done = await logged("draft carry", applyCarry(body(), plan.value!.expect), { brief: (found) => `Carry ${found.carry}: ${summary(found)}.\nSnapshots: ${found.snapshots.join(", ")}.` });
+    const done = await logged("draft carry", applyCarry(shown!, plan.value!), { brief: (found) => `Carry ${found.carry}: ${summary(found)}.\nSnapshots: ${found.snapshots.join(", ")}.` });
     open.value = false;
     emit("done", done);
   } catch (error) {
@@ -149,8 +168,8 @@ async function apply(): Promise<void> {
         <template v-else-if="targets">
           <p v-if="!targets.eligible" role="alert" class="text-sm">{{ targets.reason }}</p>
           <CarryWhere v-else-if="step === 'where'" v-model:move="move" v-model:target="target" v-model:position="position" :source="source" :targets="targets" :move-blocked="moveBlocked" />
-          <CarryChoices v-else-if="step === 'choices'" :choices="asked" @answer="answer" />
-          <CarryReview v-else :plan="plan!" :twins="twins" :busy="busy" @tick="tick" />
+          <CarryChoices v-else-if="step === 'choices'" :key="epoch" :choices="asked" :busy="busy" @answer="answer" />
+          <CarryReview v-else :key="epoch" :plan="plan!" :twins="twins" :busy="busy" @tick="tick" />
         </template>
       </div>
       <p v-if="problem" role="alert" data-carry-problem class="text-destructive text-sm">{{ problem }}</p>

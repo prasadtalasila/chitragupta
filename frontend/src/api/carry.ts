@@ -37,9 +37,10 @@ export async function planCarry(body: CarryBody): Promise<CarryPayload> {
   return (await postJson("/api/draft/carry/plan", sent(body), validatePlan))!;
 }
 
-// The server plans again from the same selection and answers, and refuses (409) if anything the plan read has moved.
-export async function applyCarry(body: CarryBody, expect: Record<string, string>): Promise<Carried> {
-  return (await postJson("/api/draft/carry/apply", { ...sent(body), expect }, validateCarried))!;
+// The server plans again from the same selection and answers, and refuses (409) if anything the plan read has moved
+// or the plan it makes is not the one shown.
+export async function applyCarry(body: CarryBody, { expect, plan_digest }: Pick<CarryPayload, "expect" | "plan_digest">): Promise<Carried> {
+  return (await postJson("/api/draft/carry/apply", { ...sent(body), expect, plan_digest }, validateCarried))!;
 }
 
 export function listCarries(draft: string): Promise<CarryList> {
