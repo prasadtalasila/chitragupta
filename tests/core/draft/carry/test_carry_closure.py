@@ -55,6 +55,31 @@ def test_a_reference_the_source_never_declares_is_a_warning():
     ]
 
 
+def test_leave_warns_when_the_target_declares_the_same_id(sample):
+    extend(sample)
+    chapter = sample.chapter.read_text(encoding="utf-8")
+    sample.chapter.write_text(chapter + "\n" + _table("strategies", "Theirs."), "utf-8")
+    left = plan_carry(
+        sample.survey, sample.chapter, Request(section=TWO, answers=Answers(on_ref="leave"))
+    )
+    said = (
+        "table strategies stays behind, and the target declares its own table strategies: "
+        "the reference will print the target's block."
+    )
+    assert said in left.warnings and said in left.checklist
+    assert not any("prints unresolved" in item for item in left.checklist)
+
+
+def test_an_undeclared_reference_the_target_declares_warns_it_prints_the_targets_block():
+    text = "Para cites <!-- figureref: nowhere -->.\n"
+    chosen = select(text, "x.md", None, "1-1")
+    found = carried(text, chosen, Answers(), "<!-- figure: figures/nowhere -->\n")
+    assert found.warnings == [
+        "The carried text cites figure nowhere, which the source does not declare; "
+        "the target declares its own, so the reference will print the target's block."
+    ]
+
+
 def _table(name, caption="A table."):
     return f"| a |\n| --- |\n| 1 |\n\n: {caption}\n<!-- table: {name} -->\n"
 

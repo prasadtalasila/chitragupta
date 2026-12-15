@@ -2021,7 +2021,7 @@ chitragupta draft carry <source> <target> --section "Methods" --move --apply --j
 | `--move` | off | Also take the text out of the source, prune its orphaned evidence blocks and `math.md` rows, and drop its `outline.md` entry |
 | `--apply` | off | Carry it: refuse if anything the plan read has changed, snapshot each draft written (`carry-before-*`), write, and leave the record in the target's `carries/` |
 | `--on-clash rename\|reuse\|omit` | `rename` | A figure or image file the target already holds with other bytes: copy it as the first free `<name>-N`, use the target's, or leave it out |
-| `--on-ref bring\|cut\|leave` | `bring` | A figure, table or equation the selection cites from outside it: bring the block along, cut the references to it, or leave it behind unresolved |
+| `--on-ref bring\|cut\|leave` | `bring` | A figure, table or equation the selection cites from outside it: bring the block along, cut the references to it, or leave it behind unresolved (a warning names the target's block of the same id, which the reference then prints) |
 | `--on-left-ref keep\|cut\|refuse` | `keep` | On a move, a selected block text staying in the source still cites: keep it in the source, cut those references, or refuse |
 | `--on-duplicate-figure drop\|keep` | `drop` | A selected figure the target already shows: drop the carried marker and caption, or keep both. On a move, a dropped figure stays in the source |
 | `--on-math-conflict target\|skip` | `target` | A span the target's `math.md` maps differently: keep the target's row, or skip the block that uses it |

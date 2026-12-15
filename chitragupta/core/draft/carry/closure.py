@@ -36,6 +36,7 @@ class _Walk:
     answers: Answers
     found: Carried
     visited: set[Ref]
+    theirs: set[Ref]
     taken: list[Span] = field(default_factory=list)
     cut: list[Ref] = field(default_factory=list)
 
@@ -67,9 +68,18 @@ def _cited(walk: _Walk, ref: Ref, owner: Span) -> list[str]:
         walk.found.checklist.append(f"References to {markers.named(ref)} were cut from the text.")
         return []
     if answer == "leave":
-        walk.found.checklist.append(
-            f"{markers.named(ref)} stays behind; its reference prints unresolved in the target."
-        )
+        name = markers.named(ref)
+        if ref in walk.theirs:
+            said = (
+                f"{name} stays behind, and the target declares its own {name}: "
+                "the reference will print the target's block."
+            )
+            walk.found.warnings.append(said)
+            walk.found.checklist.append(said)
+        else:
+            walk.found.checklist.append(
+                f"{name} stays behind; its reference prints unresolved in the target."
+            )
         return []
     walk.taken.append(owner)
     if len(walk.taken) > MAX_BROUGHT:
@@ -94,8 +104,14 @@ def _brought(walk: _Walk, text: str) -> list[str]:
         walk.visited.add(ref)
         owner = _owner(walk, ref)
         if owner is None:
+            theirs = (
+                "; the target declares its own, so the reference will print the target's block"
+                if ref in walk.theirs
+                else ""
+            )
             walk.found.warnings.append(
-                f"The carried text cites {markers.named(ref)}, which the source does not declare."
+                f"The carried text cites {markers.named(ref)}, which the source does not "
+                f"declare{theirs}."
             )
             continue
         more = _cited(walk, ref, owner)
@@ -104,13 +120,14 @@ def _brought(walk: _Walk, text: str) -> list[str]:
     return placed
 
 
-def carried(source: str, chosen: Selected, answers: Answers) -> Carried:
+def carried(source: str, chosen: Selected, answers: Answers, target: str = "") -> Carried:
     lines = lines_of(source)
     selected = inside(lines, chosen.span)
     outside = [s for s in blocks(lines) if s.end < chosen.span.start or s.start > chosen.span.end]
     chunk = list(chosen.chunk)
     found = Carried("")
-    walk = _Walk(lines, outside, answers, found, set(markers.declared("".join(chunk))))
+    visited, theirs = set(markers.declared("".join(chunk))), set(markers.declared(target))
+    walk = _Walk(lines, outside, answers, found, visited, theirs)
     placements = [(block, _brought(walk, _text(lines, block))) for block in selected]
     for block, placed in reversed(placements):
         if placed:

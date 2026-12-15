@@ -156,7 +156,7 @@ a step of its dialog, only when one arises, with the default selected.
 | Flag | When it arises | Default | The others |
 | --- | --- | --- | --- |
 | `--on-clash` | a figure or image file the target already holds with different bytes | `rename`: copy it under the first free `<name>-N`, and update the marker and its references | `reuse` the target's file (its caption may describe a different picture); `omit` it, so its reference prints unresolved |
-| `--on-ref` | a figure, table or equation the selection cites from outside it | `bring` it along | `leave` it behind, so its reference prints unresolved and `draft style` reports it; `cut` the references to it |
+| `--on-ref` | a figure, table or equation the selection cites from outside it | `bring` it along | `leave` it behind, so its reference prints unresolved and `draft style` reports it, or, when the target declares the same id, prints the target's block, which a warning names; `cut` the references to it |
 | `--on-left-ref` | on a move, a selected block that text staying in the source still cites | `keep` it in the source | `cut` the references to it in the source; `refuse` the move |
 | `--on-duplicate-figure` | the target already shows a selected figure | `drop` the carried marker and caption, so the reference uses the target's figure | `keep` both |
 | `--on-math-conflict` | the target's `math.md` maps a carried span to different LaTeX, or lists it as code | `target`: keep the target's row, so the carried text is set the way the target sets that span | `skip` the block that uses it |

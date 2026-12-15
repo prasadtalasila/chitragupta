@@ -252,7 +252,7 @@ def _composed(
     """The carried text: the selection, the blocks it cites brought along,
     math conflicts skipped if asked, files placed, table and equation ids
     made unique in the target; and what a move may not take with it."""
-    carried = closure.carried(old[0], chosen, answers)
+    carried = closure.carried(old[0], chosen, answers, old[1])
     text, math_choices, skipped = math_rows.skipped(
         carried.text, (plan.source, plan.target), answers
     )
