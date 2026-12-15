@@ -20,9 +20,7 @@ def kept(texts: dict[Path, str], draft: Path, key: str) -> bool:
     return any(match and key in match.groups() for match in headings if match)
 
 
-def _without(
-    line: str, old: str, left: Callable[[str], list[str]], at_form: bool
-) -> str | None:
+def _without(line: str, old: str, left: Callable[[str], list[str]], at_form: bool) -> str | None:
     """`line` with the `old` token and one separator gone from its citekey
     cell, the rest kept as written; None drops a row in which `left` finds
     nothing left. With `at_form`, an `@old` token goes too."""
