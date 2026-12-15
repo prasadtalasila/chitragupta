@@ -234,8 +234,9 @@ ways:
 
 All three are disabled with "Save first" while the editor has unsaved
 changes, because a carry reads the drafts from disk. Move is disabled
-while the agent bound to the draft has a turn running; Copy, which only
-reads the source, stays enabled.
+while the agent is bound to the draft, since a move writes it; Copy,
+which only reads the source, stays enabled. A target the agent is
+writing in a running turn is offered disabled, with that reason.
 
 The dialog has three steps:
 

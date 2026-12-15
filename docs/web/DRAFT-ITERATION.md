@@ -166,8 +166,8 @@ ways:
   the cursor in Edit, else the focused block in Read.
 
 Each is disabled with "Save first" while the editor has unsaved text.
-Move is disabled while the agent bound to this draft has a turn
-running; Copy is not.
+Move is disabled while the agent is bound to this draft; Copy is
+not.
 
 The dialog asks where (Copy or Move, the target draft, and the gap
 between its headings), then any choice that arises, each with its safe
