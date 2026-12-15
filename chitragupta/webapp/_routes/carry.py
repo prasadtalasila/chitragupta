@@ -96,7 +96,7 @@ def _carry(body: PlanBody, apply: bool) -> CarryPayload:
         move=body.move,
         apply=apply,
         **body.model_dump(include=set(ANSWERS)),
-        refs=dict(body.refs) or None,
+        refs=[f"{block}={answer}" for block, answer in body.refs.items()] or None,
         expect=body.expect if isinstance(body, ApplyBody) else None,
         plan_digest=body.plan_digest if isinstance(body, ApplyBody) else None,
         write_scope=UNRESTRICTED if apply else READ,

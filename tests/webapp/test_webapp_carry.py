@@ -186,6 +186,13 @@ def test_a_file_the_plan_read_changing_before_apply_is_409_and_nothing_is_writte
     assert not (sample.dossier(sample.chapter) / "carries").exists()
 
 
+def test_apply_with_ticks_answers_with_a_command_that_reproduces_them(sample, client):
+    extend(sample)
+    answer = _apply(client, section=TWO, refs={"table strategies": "leave"})
+    assert answer.status_code == 200, answer.text
+    assert "--ref 'table strategies=leave'" in answer.json()["command"]
+
+
 def test_apply_with_no_fingerprints_is_409_and_writes_nothing(sample, client):
     found = _planned(client)
     before = _tree()

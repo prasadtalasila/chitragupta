@@ -2025,6 +2025,7 @@ chitragupta draft carry <source> <target> --section "Methods" --move --apply --j
 | `--on-left-ref keep\|cut\|refuse` | `keep` | On a move, a selected block text staying in the source still cites: keep it in the source, cut those references, or refuse |
 | `--on-duplicate-figure drop\|keep` | `drop` | A selected figure the target already shows: drop the carried marker and caption, or keep both. On a move, a dropped figure stays in the source |
 | `--on-math-conflict target\|skip` | `target` | A span the target's `math.md` maps differently: keep the target's row, or skip the block that uses it |
+| `--ref BLOCK=ANSWER` | -- | One brought block's own `--on-ref` answer (`bring`, `cut` or `leave`), the block named as the report's choices name it, for example `--ref "table strategies=leave"`. Repeatable; the webapp's review ticks are these |
 | `--json` | off | Print the payload as JSON |
 
 The report names the selection and where it goes, each citekey and

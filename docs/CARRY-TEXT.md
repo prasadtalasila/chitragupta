@@ -165,7 +165,10 @@ In the webapp the review step lists each brought block with a tick, on
 by default. Unticking one leaves it behind, as `leave` does, because a
 reference marker stands for the words "Figure N" and cutting it would
 leave a broken sentence. The glossary terms are listed but cannot be
-unticked one by one.
+unticked one by one. In the terminal, `--ref "table strategies=leave"`
+gives one block its own answer, named as the report's choices name it;
+it is repeatable, and the command the webapp's console prints carries
+one `--ref` per tick.
 
 ## ⚠ Warnings and Left for you
 

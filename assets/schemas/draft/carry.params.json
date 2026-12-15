@@ -173,6 +173,17 @@
       "default": "target",
       "default_from": null,
       "help": "A math.md span the target maps differently (default: target)"
+    },
+    {
+      "dest": "ref",
+      "flag": "--ref",
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "One brought block's own answer, as the plan names it: 'table strategies=leave' (bring, cut or leave; repeatable)"
     }
   ]
 }

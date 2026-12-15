@@ -50,6 +50,13 @@ def build_parser() -> argparse.ArgumentParser:
             default=answers[0],
             help=f"{help_text} (default: {answers[0]})",
         )
+    parser.add_argument(
+        "--ref",
+        action="append",
+        metavar="BLOCK=ANSWER",
+        help="One brought block's own answer, as the plan names it: "
+        "'table strategies=leave' (bring, cut or leave; repeatable)",
+    )
     parser.add_argument("--json", action="store_true", help="Machine-readable output")
     return parser
 
@@ -137,6 +144,7 @@ def main(argv: list[str] | None = None) -> int:
             on_left_ref=args.on_left_ref,
             on_duplicate_figure=args.on_duplicate_figure,
             on_math_conflict=args.on_math_conflict,
+            refs=args.ref,
         ),
         render_text,
         as_json=args.json,

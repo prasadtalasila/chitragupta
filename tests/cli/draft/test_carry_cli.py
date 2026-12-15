@@ -132,3 +132,20 @@ def test_the_dry_run_warns_of_an_acronym_the_target_never_expands(sample, capsys
     )
     assert "Warnings:\n" in out.split("Left for you:")[0] and f"  {never}\n" in out
     assert f"  {never}\n" in out.split("Left for you:")[1]
+
+
+def test_a_ref_answers_one_block_and_the_command_reproduces_it(sample, capsys):
+    extend(sample)
+    argv = [str(sample.survey), str(sample.chapter), "--section", "2. Keeping the twin true"]
+    assert carry_cli.main([*argv, "--ref", "table strategies=leave", "--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert document["brought"] == []
+    on_ref = [(c["subject"], c["taken"]) for c in document["choices"] if c["flag"] == "--on-ref"]
+    assert on_ref == [("table strategies", "leave")]
+    assert document["command"].endswith("--ref 'table strategies=leave' --json")
+
+
+@pytest.mark.parametrize("ref", ["table strategies", "=leave", "table strategies=keep"])
+def test_a_malformed_ref_is_bad_usage(sample, ref):
+    with pytest.raises(UsageRefused, match="--ref takes BLOCK=bring, cut or leave"):
+        build_carry(str(sample.survey), str(sample.chapter), FOUR, refs=[ref])

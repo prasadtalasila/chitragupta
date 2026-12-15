@@ -1,13 +1,14 @@
 """`draft carry`: a dry run of carrying a section or blocks from one draft
 to another, and with `--apply` the carry itself. The webapp's plan and
-apply routes run the same builder, adding per-block `refs` answers and the
-`expect` fingerprints the person saw."""
+apply routes run the same builder, its review ticks sent as `--ref`
+answers, adding the `expect` fingerprints and `plan_digest` of the plan
+the person saw."""
 
 from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import results
-from chitragupta.core.draft.carry import Answers, Choice, markers
+from chitragupta.core.draft.carry import ANSWERS, Answers, Choice, markers
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.assets import CarriedFile
 from chitragupta.core.draft.carry.dossier_edits import CarriedKey, Reopened
@@ -40,6 +41,7 @@ INVOCATION = Invocation(
     Option("on_left_ref", "--on-left-ref", default="keep"),
     Option("on_duplicate_figure", "--on-duplicate-figure", default="drop"),
     Option("on_math_conflict", "--on-math-conflict", default="target"),
+    Option("refs", "--ref", kind="append"),
 )
 
 
@@ -100,6 +102,17 @@ def _unchanged(plan: CarryPlan, expect: dict[str, str], shown: str | None) -> No
         )
 
 
+def _ticks(refs: list[str] | None) -> tuple[tuple[str, str], ...]:
+    """Each `--ref BLOCK=ANSWER`, the block named as the plan names it."""
+    ticks = {}
+    for ref in refs or []:
+        block, _, answer = ref.rpartition("=")
+        if not block.strip() or answer not in ANSWERS["on_ref"]:
+            raise UsageRefused(f"--ref takes BLOCK=bring, cut or leave, not {ref!r}.")
+        ticks[block] = answer
+    return tuple(sorted(ticks.items()))
+
+
 @results.command(INVOCATION)
 def build_carry(
     source: str,
@@ -117,13 +130,13 @@ def build_carry(
     on_left_ref: str = "keep",
     on_duplicate_figure: str = "drop",
     on_math_conflict: str = "target",
-    refs: dict[str, str] | None = None,
+    refs: list[str] | None = None,
     expect: dict[str, str] | None = None,
     plan_digest: str | None = None,
 ) -> CarryPayload:
     if end and (after is not None or before is not None):
         raise UsageRefused("Give at most one of --after, --before and --end.")
-    ticks = tuple(sorted((refs or {}).items()))
+    ticks = _ticks(refs)
     answers = Answers(on_clash, on_ref, on_left_ref, on_duplicate_figure, on_math_conflict, ticks)
     request = Request(section, blocks, after, before, move, answers)
     plan = plan_carry(Path(source), Path(target), request)
