@@ -1,0 +1,92 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font:14px/1.45 system-ui,sans-serif;margin:0;background:#eee;color:#222}
+.frame{width:1000px;background:#fff;border:1px solid #bbb;margin:16px;position:relative;overflow:hidden}
+.bar{background:#f3f3f3;border-bottom:1px solid #ccc;padding:6px 12px;font-size:12px;color:#555;display:flex;gap:14px}
+.bar b{color:#222}.tab{padding:2px 8px;border-radius:4px}.tab.on{background:#222;color:#fff}
+.cols{display:flex}.text{flex:1;padding:14px 18px;font-family:ui-monospace,monospace;font-size:13px;line-height:1.7;border-right:1px solid #ddd}
+.ln{color:#aaa;display:inline-block;width:26px}
+.hl{background:#fff3c4;outline:1px solid #e3c25a}
+.cite{background:#e8eefc;border-radius:3px;padding:0 3px;color:#2546a8}
+.margin{width:330px;padding:12px;background:#fafafa;position:relative}
+.card{border:1px solid #c9c9c9;border-radius:8px;background:#fff;padding:10px 12px;margin-bottom:10px;font-size:12.5px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card h4{margin:0 0 6px;font-size:12px;display:flex;justify-content:space-between;color:#444}
+.pg{font-weight:600}.quote{border-left:3px solid #8aa4e8;padding:2px 8px;margin:6px 0;font-style:italic;color:#333;background:#f5f8ff}
+.pill{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;margin-right:4px}
+.ok{background:#dff3e3;color:#1d6b33}.weak{background:#fdecc8;color:#7a5200}.none{background:#f8d7d7;color:#8a1f1f}.grey{background:#eee;color:#555}
+.btn{display:inline-block;border:1px solid #999;border-radius:5px;padding:2px 8px;font-size:11.5px;margin-top:6px;margin-right:4px;background:#fff}
+.btn.p{background:#222;color:#fff;border-color:#222}
+.stale{border-style:dashed;background:#fbfbfb;color:#666}
+.note{font-size:11px;color:#777;margin-top:4px}
+.prose{flex:1;padding:20px 28px;font-family:Georgia,serif;font-size:15px;line-height:1.75}
+.pop{position:absolute;width:360px;border:1px solid #aaa;border-radius:8px;background:#fff;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.18);font-size:12.5px}
+.pop:before{content:"";position:absolute;top:-7px;left:40px;width:12px;height:12px;background:#fff;border-left:1px solid #aaa;border-top:1px solid #aaa;transform:rotate(45deg)}
+.cap{font:600 13px system-ui;margin:16px 16px -8px;color:#333}
+.overlay{position:absolute;inset:34px 0 0 0;background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:center}
+.sheet{width:760px;height:520px;background:#fff;border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.sheet .hd{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #ddd;font-size:12.5px}
+.pdf{flex:1;background:#6b6b6b;display:flex;justify-content:center;padding:16px}
+.page{width:420px;background:#fff;padding:24px;font:11px/1.6 Georgia,serif;color:#444}
+.page .bar2{height:7px;background:#ddd;margin:7px 0;border-radius:2px}
+.page .found{background:#fff3c4;padding:2px;outline:1px solid #e3c25a;color:#222}
+.sel{display:flex;gap:6px;align-items:center;margin-bottom:10px;font-size:11.5px;flex-wrap:wrap}
+.chip{border:1px solid #bbb;border-radius:12px;padding:2px 9px;background:#fff;color:#444}
+.chip.on{background:#222;color:#fff;border-color:#222}.chip.off{color:#aaa;border-style:dashed}
+.sub{display:flex;gap:5px;font-size:11px;margin:-4px 0 10px;color:#666}
+.more{display:block;text-align:center;border:1px dashed #aaa;border-radius:6px;padding:4px;font:12px system-ui;color:#444;background:#fff;margin:6px 0}
+.ctx{color:#555;padding:4px 10px;border-left:3px solid #ddd;margin:4px 0;font-size:13px}
+</style></head><style>.tag{font:700 9.5px system-ui;letter-spacing:.04em;padding:1px 6px;border-radius:3px;margin-right:6px}
+.ts{background:#efe6ff;color:#5b2ea6}.tc{background:#e3ecff;color:#2546a8}
+.row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px solid #eee;font-size:12px}
+.row:first-of-type{border-top:0}.lv{font-size:10.5px;padding:0 6px;border-radius:8px}
+.w{background:#fdecc8;color:#7a5200}.e{background:#f8d7d7;color:#8a1f1f}.s{background:#dff3e3;color:#1d6b33}
+.tabs2{display:flex;gap:4px;margin:4px 0 6px}.t2{font-size:11px;border:1px solid #bbb;border-radius:4px;padding:1px 6px}.t2.on{background:#2546a8;color:#fff;border-color:#2546a8}
+.gut{display:inline-block;width:18px;font:700 10px system-ui;color:#fff;background:#c08400;border-radius:8px;text-align:center;margin-right:4px}
+.anno{position:absolute;bottom:8px;left:18px;font:12px system-ui;color:#555;background:#fff;border:1px solid #ccc;border-radius:6px;padding:6px 10px;width:600px}
+</style><body><div class="frame" id="tabs" style="height:520px"><div class="bar"><b>dt-survey.md</b><span class="tab">Read</span><span class="tab on">Edit</span><span>Render</span><span style="margin-left:auto;font-weight:600">Choice 1 · Tabs</span></div>
+<div class="cols"><div class="text" style="height:480px"><div><span class="ln">12</span>Industrial adoption lags the rhetoric. Of the systems</div>
+<div><span class="ln">13</span><span class="hl">surveyed, twenty-eight described as twins were in</span></div>
+<div><span class="ln">14</span><span class="hl">practice one-way shadows <span class="cite">[@sample_dt_factory_2022]</span>.</span> The</div>
+<div><span class="ln">15</span>gap is <u style="text-decoration:wavy underline #c08400">very</u> important for control: a shadow cannot act</div>
+<div><span class="ln">16</span>on the plant <span class="cite">[@sample_dt_sync_2023]</span>.</div></div><div class="margin"><div class="sel"><span style="color:#777">Cards:</span><span class="chip on">Sources 2</span><span class="chip">Style 1</span></div><div class="card"><h4><span>sample_dt_factory_2022 · line 14</span><span class="pg">p. 4</span></h4><div class="quote">"Of the 43 deployments reviewed, 28 met only the criteria of a digital shadow…"</div><span class="pill ok">wording: supported</span><span class="pill grey">entailment 0.97</span></div><div class="card"><h4><span>sample_dt_sync_2023 · line 16</span><span class="pg">p. 2</span></h4><div class="quote">"…the virtual entity can only observe the physical entity…"</div><span class="pill weak">wording: weak</span><span class="pill grey">entailment 0.41</span></div></div></div><div class="anno">Tabs: one type at a time. Line 15's style warning is hidden until you click "Style 1"; its wavy underline in the text stays.</div></div>
+<div class="frame" id="mixed" style="height:560px"><div class="bar"><b>dt-survey.md</b><span class="tab">Read</span><span class="tab on">Edit</span><span>Render</span><span style="margin-left:auto;font-weight:600">Choice 2 · Mixed</span></div>
+<div class="cols"><div class="text" style="height:520px"><div><span class="ln">12</span>Industrial adoption lags the rhetoric. Of the systems</div>
+<div><span class="ln">13</span><span class="hl">surveyed, twenty-eight described as twins were in</span></div>
+<div><span class="ln">14</span><span class="hl">practice one-way shadows <span class="cite">[@sample_dt_factory_2022]</span>.</span> The</div>
+<div><span class="ln">15</span>gap is <u style="text-decoration:wavy underline #c08400">very</u> important for control: a shadow cannot act</div>
+<div><span class="ln">16</span>on the plant <span class="cite">[@sample_dt_sync_2023]</span>.</div></div><div class="margin"><div class="sel"><span style="color:#777">Cards:</span><span class="chip on">Sources 2</span><span class="chip on">Style 1</span></div><div class="card"><h4><span><span class="tag tc">SOURCE</span>sample_dt_factory_2022 · line 14</span><span class="pg">p. 4</span></h4><div class="quote">"Of the 43 deployments reviewed, 28 met only the criteria of a digital shadow…"</div><span class="pill ok">wording: supported</span><span class="pill grey">entailment 0.97</span></div><div class="card"><h4><span><span class="tag ts">STYLE</span>line 15 · Vale.Very</span><span class="lv w">warning</span></h4>"very important": cut "very", or say how important.<div><span class="btn">Fix: "important"</span><span class="btn">Dismiss</span></div></div><div class="card"><h4><span><span class="tag tc">SOURCE</span>sample_dt_sync_2023 · line 16</span><span class="pg">p. 2</span></h4><div class="quote">"…the virtual entity can only observe the physical entity…"</div><span class="pill weak">wording: weak</span><span class="pill grey">entailment 0.41</span></div></div></div><div class="anno">Mixed: both chips on, one column sorted by line; each card tagged with its type. Turning a chip off hides that type.</div></div>
+<div class="frame" id="denseA" style="height:620px"><div class="bar"><b>dt-survey.md</b><span class="tab">Read</span><span class="tab on">Edit</span><span>Render</span><span style="margin-left:auto;font-weight:600">Idea A · One group card per line</span></div>
+<div class="cols"><div class="text" style="height:580px"><div><span class="ln">13</span>Most surveyed systems <u style="text-decoration:wavy underline #c08400">were described</u> as twins but</div>
+<div><span class="ln">14</span><span class="hl"><u style="text-decoration:wavy underline #c08400">are very often</u> <u style="text-decoration:wavy underline #c08400">considered</u> shadows <span class="cite">[@sample_dt_factory_2022;</span></span></div>
+<div><span class="ln">15</span><span class="hl"><span class="cite">@sample_dt_sync_2023; @sample_dt_overview_2024]</span>.</span></div>
+<div><span class="ln">16</span>The gap matters for control.</div></div><div class="margin"><div class="sel"><span style="color:#777">Cards:</span><span class="chip on">Sources 3</span><span class="chip on">Style 4</span></div>
+<div class="card"><h4><span>Lines 13–15 · 7 cards</span><span style="font-weight:400;color:#777">collapse ▴</span></h4>
+<div class="row"><span><span class="tag ts">STYLE</span>Passive voice "were described"</span><span class="lv w">warning</span></div>
+<div class="row"><span><span class="tag ts">STYLE</span>Vale.Very "very"</span><span class="lv w">warning</span></div>
+<div class="row"><span><span class="tag ts">STYLE</span>Weasel "very often"</span><span class="lv s">suggestion</span></div>
+<div class="row"><span><span class="tag ts">STYLE</span>Passive voice "considered"</span><span class="lv w">warning</span></div>
+<div class="row" style="background:#f5f8ff"><span><span class="tag tc">SOURCE</span>sample_dt_factory_2022 · p. 4</span><span class="pill ok">supported</span></div>
+<div class="quote" style="font-size:12px">"Of the 43 deployments reviewed, 28 met only the criteria of a digital shadow…"</div>
+<div style="font-size:11px"><span class="pill grey">entailment 0.97</span><span class="btn">Open paper at this passage</span></div>
+<div class="row"><span><span class="tag tc">SOURCE</span>sample_dt_sync_2023 · p. 2</span><span class="pill weak">weak</span></div>
+<div class="row"><span><span class="tag tc">SOURCE</span>sample_dt_overview_2024</span><span class="pill none">no support</span></div>
+</div></div></div><div class="anno">A: everything on nearby lines folds into one card of one-line rows. Click a row to open it in place (the first source is open). Worst rows first.</div></div>
+<div class="frame" id="denseB" style="height:560px"><div class="bar"><b>dt-survey.md</b><span class="tab">Read</span><span class="tab on">Edit</span><span>Render</span><span style="margin-left:auto;font-weight:600">Idea B · One card per type per line, with a pager</span></div>
+<div class="cols"><div class="text" style="height:520px"><div><span class="ln">13</span>Most surveyed systems <u style="text-decoration:wavy underline #c08400">were described</u> as twins but</div>
+<div><span class="ln">14</span><span class="hl"><u style="text-decoration:wavy underline #c08400">are very often</u> <u style="text-decoration:wavy underline #c08400">considered</u> shadows <span class="cite">[@sample_dt_factory_2022;</span></span></div>
+<div><span class="ln">15</span><span class="hl"><span class="cite">@sample_dt_sync_2023; @sample_dt_overview_2024]</span>.</span></div>
+<div><span class="ln">16</span>The gap matters for control.</div></div><div class="margin"><div class="sel"><span style="color:#777">Cards:</span><span class="chip on">Sources 3</span><span class="chip on">Style 4</span></div>
+<div class="card"><h4><span><span class="tag ts">STYLE</span>line 14 · Vale.Very</span><span style="font-weight:400">‹ 2 of 4 ›</span></h4>"very often": cut "very".<div><span class="btn">Fix: "often"</span><span class="btn">Dismiss</span><span class="btn">Dismiss all 4</span></div></div>
+<div class="card"><h4><span><span class="tag tc">SOURCE</span>sample_dt_factory_2022 · p. 4</span><span style="font-weight:400">‹ 1 of 3 ›</span></h4><div class="quote">"Of the 43 deployments reviewed, 28 met only the criteria of a digital shadow…"</div><span class="pill ok">wording: supported</span><span class="pill grey">entailment 0.97</span><div><span class="btn p">Open paper at this passage</span></div></div></div></div><div class="anno">B: at most one Style card and one Source card per line; ‹ › steps through the rest. Card height never grows with the count.</div></div>
+<div class="frame" id="denseC" style="height:560px"><div class="bar"><b>dt-survey.md</b><span class="tab">Read</span><span class="tab on">Edit</span><span>Render</span><span style="margin-left:auto;font-weight:600">Idea C · Merge by kind</span></div>
+<div class="cols"><div class="text" style="height:520px"><div><span class="ln">13</span>Most surveyed systems <u style="text-decoration:wavy underline #c08400">were described</u> as twins but</div>
+<div><span class="ln">14</span><span class="hl"><u style="text-decoration:wavy underline #c08400">are very often</u> <u style="text-decoration:wavy underline #c08400">considered</u> shadows <span class="cite">[@sample_dt_factory_2022;</span></span></div>
+<div><span class="ln">15</span><span class="hl"><span class="cite">@sample_dt_sync_2023; @sample_dt_overview_2024]</span>.</span></div>
+<div><span class="ln">16</span>The gap matters for control.</div></div><div class="margin"><div class="sel"><span style="color:#777">Cards:</span><span class="chip on">Sources 3</span><span class="chip on">Style 4</span></div>
+<div class="card"><h4><span><span class="tag ts">STYLE</span>lines 13–14 · 4 findings</span><span class="lv w">3 warnings</span></h4>
+<div class="row"><span>Passive voice <b>×2</b>: "were described", "considered"</span><span class="btn" style="margin:0">Fix…</span></div>
+<div class="row"><span>Vale.Very: "very often"</span><span class="btn" style="margin:0">Fix</span></div>
+<div class="row"><span>Weasel: "very often"</span><span class="btn" style="margin:0">Dismiss</span></div></div>
+<div class="card"><h4><span><span class="tag tc">SOURCE</span>sentence on lines 13–15 · 3 citations</span></h4>
+<div class="tabs2"><span class="t2 on">factory_2022 ✓</span><span class="t2">sync_2023 ~</span><span class="t2">overview_2024 ✗</span></div>
+<div class="quote">"Of the 43 deployments reviewed, 28 met only the criteria of a digital shadow…"</div><span class="pill ok">wording: supported</span><span class="pill grey">entailment 0.97</span>
+<div><span class="btn p">Open paper at this passage</span></div></div></div></div><div class="anno">C: same-rule style findings merge (×2); one Source card per sentence with a tab per citation, each tab marked ✓ / ~ / ✗.</div></div></body></html>
