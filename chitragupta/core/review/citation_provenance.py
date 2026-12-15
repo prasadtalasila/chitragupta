@@ -138,7 +138,7 @@ def _scored(report: Report, con, cache: dict, line_no: int, citekey: str, claim:
 def _reused(report: Report, filed: dict, line_no: int) -> Finding:
     """A filed finding for an unchanged sentence, at the line it is on now."""
     shown = filed["passage"]
-    passage = None if shown is None else Passage(page=shown["page"], words=set(), text=shown["text"])
+    passage = None if shown is None else Passage(shown["page"], set(), text=shown["text"])
     if filed["note"]:
         report.unreadable[filed["citekey"]] = filed["note"]
     return Finding(

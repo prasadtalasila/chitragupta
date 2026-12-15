@@ -33,7 +33,8 @@ def _entailment(card) -> str:
     other = support["passage"]
     if other is None:
         return score
-    return f"{score} · p. {other['page']} -- the {score} is for a different passage, on p. {other['page']}"
+    page = other["page"]
+    return f"{score} · p. {page} -- the {score} is for a different passage, on p. {page}"
 
 
 def _see(card) -> str:
