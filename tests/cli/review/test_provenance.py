@@ -206,3 +206,15 @@ class TestLine:
         path = self._draft()
         assert provenance.main([str(path), "--formats", "md", "--json"]) == 0
         assert "cards" not in json.loads(capsys.readouterr().out)
+
+    def test_any_line_of_a_hard_wrapped_sentence_finds_its_card(self, isolated_config, capsys):
+        path = self._draft()
+        path.write_text(
+            "Digital twins mirror\na physical asset\n" f"[@{OVERVIEW}].\n\nPlain prose.\n",
+            encoding="utf-8",
+        )
+        for line in ("1", "2", "3"):
+            assert provenance.main([str(path), "--formats", "md", "--line", line]) == 0
+            assert f"line 3: [@{OVERVIEW}]" in capsys.readouterr().out
+        assert provenance.main([str(path), "--formats", "md", "--line", "5"]) == 0
+        assert "no citation on line 5" in capsys.readouterr().out

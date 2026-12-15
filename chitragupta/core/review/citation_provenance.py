@@ -118,37 +118,27 @@ def score_claim(claim: str, passages: list[Passage]) -> tuple[float, Passage | N
     return best_score, best
 
 
-def _scored(report: Report, con, cache: dict, line_no: int, citekey: str, claim: str) -> Finding:
+def _passages(report: Report, con, cache: dict, citekey: str) -> list[Passage]:
     if citekey not in cache:
         passages, reason = source_passages(con, citekey)
         cache[citekey] = passages
         if reason:
             report.unreadable[citekey] = reason
-    score, passage = score_claim(claim, cache[citekey])
-    return Finding(
-        line=line_no,
-        citekey=citekey,
-        claim=claim,
-        score=score,
-        passage=passage,
-        note=report.unreadable.get(citekey),
-    )
+    return cache[citekey]
 
 
-def _reused(report: Report, filed: dict, line_no: int) -> Finding:
-    """A filed finding for an unchanged sentence, at the line it is on now."""
-    shown = filed["passage"]
-    passage = None if shown is None else Passage(shown["page"], set(), text=shown["text"])
-    if filed["note"]:
-        report.unreadable[filed["citekey"]] = filed["note"]
-    return Finding(
-        line=line_no,
-        citekey=filed["citekey"],
-        claim=filed["claim"],
-        score=filed["score"],
-        passage=passage,
-        note=filed["note"],
-    )
+def _reused(filed: dict, line_no: int, citekey: str, claim: str, passages: list) -> Finding | None:
+    """The filed finding for an unchanged sentence, at its line now; None
+    unless it quoted a passage the paper still holds and carries no note,
+    since anything else may score differently now."""
+    shown, score = filed.get("passage"), filed.get("score")
+    text = shown.get("text") if isinstance(shown, dict) else None
+    if filed.get("note") is not None or isinstance(score, bool):
+        return None
+    if not isinstance(score, (int, float)) or not any(p.text == text for p in passages if text):
+        return None
+    passage = Passage(shown.get("page"), set(), text=text)
+    return Finding(line=line_no, citekey=citekey, claim=claim, score=score, passage=passage)
 
 
 def build_report(draft_path: Path, known: "dict[str, dict] | None" = None) -> Report:
@@ -161,12 +151,14 @@ def build_report(draft_path: Path, known: "dict[str, dict] | None" = None) -> Re
     with ledger.reading() as con:
         cache: dict[str, list[Passage]] = {}
         for line_no, citekey, claim in claims(text, latex=citation_gate.is_latex(draft_path)):
+            found = _passages(report, con, cache, citekey)
             filed = (known or {}).get(_citation_provenance_render.finding_id(citekey, claim))
-            report.findings.append(
-                _scored(report, con, cache, line_no, citekey, claim)
-                if filed is None
-                else _reused(report, filed, line_no)
-            )
+            reused = None if filed is None else _reused(filed, line_no, citekey, claim, found)
+            if reused is None:
+                score, passage = score_claim(claim, found)
+                reused = Finding(line_no, citekey, claim, score, passage)
+                reused.note = report.unreadable.get(citekey)
+            report.findings.append(reused)
     # Worst first, so the report opens on what deserves attention.
     report.findings.sort(key=lambda f: (f.score, f.line))
     return report
@@ -225,30 +217,55 @@ def build_provenance(
 
 
 def _line_cards(draft_path: Path, findings: list[dict], line: int) -> list:
-    """`line`'s Source cards, from this run's findings rather than the
-    filed report, which a read-only run leaves as it was."""
+    """The Source cards of every citation whose block holds `line`, from
+    this run's findings rather than the filed report, which a read-only
+    run leaves as it was."""
     text = draft_path.read_text(encoding="utf-8")
     found = claims(text, latex=citation_gate.is_latex(draft_path))
     cards, _ = _sources_cards.cards(draft_path, found, findings, config.REVIEW_CHECK_COUNT)
-    return [card for card in cards if card["line"] == line]
+    blocks = [(start, end) for start, end, _ in _blocks.spans(text.splitlines())]
+    near = {
+        cited for start, end in blocks if start <= line <= end for cited in range(start, end + 1)
+    }
+    return [card for card in cards if card["line"] in (near or {line})]
 
 
-RECHECK_FORMATS = ["md"]
+def _known(filed: dict | None) -> dict[str, dict] | None:
+    if filed is None:
+        return None
+    found = filed.get("findings")
+    rows = found if isinstance(found, list) else []
+    return {row["id"]: row for row in rows if isinstance(row, dict) and "id" in row}
+
+
+def _refiled(draft_path: Path, report: Report) -> tuple[list[str], list[str]]:
+    """The `.md`, and each render already beside it, filed again; a render
+    that fails is removed rather than left showing the earlier report."""
+    formats = ["md"]
+    formats += [
+        f for f in ("tex", "pdf") if review.report_path(draft_path, "provenance", f).exists()
+    ]
+    written = write_report(draft_path, formats, report)
+    notes = []
+    for fmt in formats:
+        if fmt not in written:
+            stale = review.report_path(draft_path, "provenance", fmt)
+            stale.unlink(missing_ok=True)
+            notes.append(f"Removed {stale}: it could not be rendered again.")
+    return formats, notes
 
 
 def recheck(draft: Path) -> Report:
     """Re-score only the sentences missing from the filed report, reuse the
-    rest, and file `.md` and `.json` as `--formats md` would: one filed
+    rest, and file the report again in every format it has: one filed
     report, so the cards, `--line` and `agenda --accept` read one evidence."""
     draft_path = review.reviewable(draft)
-    filed = _sources_cards.filed(draft_path, "provenance")
-    known = None if filed is None else {f["id"]: f for f in filed.get("findings", [])}
-    report = build_report(draft_path, known)
-    command = INVOCATION.command({"draft": draft_path, "formats": RECHECK_FORMATS})
-    write_report(draft_path, RECHECK_FORMATS, report)
+    report = build_report(draft_path, _known(_sources_cards.filed(draft_path, "provenance")))
+    formats, notes = _refiled(draft_path, report)
+    command = INVOCATION.command({"draft": draft_path, "formats": formats})
     payload = review.placed(
         envelope("review provenance", command),
         _citation_provenance_render.provenance_payload(report, command),
     )
-    review.write_json(draft_path, "provenance", results.noted(payload, []))
+    review.write_json(draft_path, "provenance", results.noted(payload, notes))
     return report
