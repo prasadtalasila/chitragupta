@@ -52,3 +52,17 @@ def test_the_temp_name_never_carries_the_target_suffix(tmp_path, monkeypatch):
     write_atomically(tmp_path / "k.passages.json", "[]")
     assert not seen[0].endswith(".passages.json")
     assert seen[0].startswith("k.passages.json.tmp-")
+
+
+def test_an_interrupted_write_removes_its_temp(tmp_path, monkeypatch):
+    target = tmp_path / "k.txt"
+    target.write_bytes(b"old")
+
+    def interrupted(src, dst):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(_atomic_write.os, "replace", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        write_atomically(target, b"new")
+    assert target.read_bytes() == b"old"
+    assert [p.name for p in tmp_path.iterdir()] == ["k.txt"]

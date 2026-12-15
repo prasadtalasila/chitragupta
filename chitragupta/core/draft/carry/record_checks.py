@@ -1,19 +1,26 @@
-"""What Undo checks a carry record and its effects against: the shape a
-carry writes its record in, the dossier files a carry may name, and the
-figure files another draft beside the target still uses."""
+"""What Undo checks a carry record and its effects against: the record's
+id, target and kind, the shape a carry writes its record in, the dossier
+files a carry may name, and the figure files another draft beside the
+target still uses."""
 
+import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 
-from chitragupta.core.draft.carry import math_rows, refs
+from chitragupta.core.draft.carry import CARRIES_DIR, CarryRefused, math_rows, refs
 from chitragupta.core.draft.dossier import (
     EVIDENCE_MD,
     OUTLINE_MD,
     REJECTED_MD,
     SCOPE_MD,
     SECTIONS_MD,
+    dossier_dir,
     draft_relpath,
 )
+from chitragupta.core.refusals import NotFound
+
+RECORD_ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
 
 # The dossier files a carry writes or creates; `revisions.md` is only
 # appended to, so a record naming it, or any other file, is refused.
@@ -58,6 +65,38 @@ SHAPE: dict[str, Callable[[object], bool]] = {
 def misshapen(record: dict) -> str | None:
     """The first field of `record` that is missing or of the wrong shape."""
     return next((name for name, shaped in SHAPE.items() if not shaped(record.get(name))), None)
+
+
+def _record_path(target: Path, carry: str) -> Path:
+    path = dossier_dir(target) / CARRIES_DIR / f"{carry}.json"
+    if not RECORD_ID.match(carry) or not path.is_file() or path.is_symlink():
+        raise NotFound(f"{draft_relpath(target)} has no carry {carry!r} to undo.")
+    return path
+
+
+def load(target: Path, carry: str) -> tuple[Path, dict]:
+    """The record of carry `carry` into `target`, refused unless it is one a
+    carry into `target` with that id could have written."""
+    path = _record_path(target, carry)
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        record = None
+    if not isinstance(record, dict):
+        raise CarryRefused(f"{path.name} is not a carry record; nothing was undone.")
+    named = (record.get("id"), record.get("target"), record.get("kind"))
+    if named[:2] != (carry, draft_relpath(target)) or named[2] not in ("copy", "move"):
+        raise CarryRefused(
+            f"{path.name} is not the record of a carry {carry} into {draft_relpath(target)}; "
+            "nothing was undone."
+        )
+    bad = misshapen(record)
+    if bad is not None:
+        raise CarryRefused(
+            f"{path.name} is not a whole carry record: its {bad} is missing or malformed; "
+            "nothing was undone."
+        )
+    return path, record
 
 
 def used_elsewhere(created: list[Path], drafts: list[Path]) -> list[str]:

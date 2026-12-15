@@ -208,11 +208,17 @@ backup that survives losing the project.
 
 A carry writes the target's dossier files before the target, and a
 move's source before the source's dossier, so a draft never cites an
-evidence block that is not there yet or no longer. If a write fails
-part way, the carry puts back every file it had already written and
-deletes every file it had created, then reports the failure: the drafts
-are as they were, and there is no record and nothing to undo. The
-snapshots stay.
+evidence block that is not there yet or no longer. If a write, the
+record or a `revisions.md` entry fails part way, or the carry is
+interrupted, it puts back every file it had already written, deletes
+every file it had created and every folder it made that is left empty,
+then reports the failure: the drafts are as they were, and there is no
+record, no entry and nothing to undo, so carrying again is safe. The
+snapshots stay. A file the carry would create that someone else created
+after the plan is refused, not overwritten. If a file cannot be put
+back, the carry still tries every other one, and the error names each
+file left as it is and the `carry-before-…` snapshots to restore it
+from.
 
 **Undo** is in the webapp only, on the result banner and on the
 target's **Carries** step. No command rolls a carry back: the command
@@ -239,6 +245,10 @@ not the whole snapshot:
 - It snapshots each draft it writes first, as `undo-carry-before-…`,
   so an Undo can itself be undone by hand.
 - `revisions.md` keeps the carry's entry and gains one for the Undo.
+- If Undo fails part way, it puts back what it had already changed, as
+  a failed carry does, so the carried state is whole and can still be
+  undone. A file it cannot put back is named in the error, with the
+  `undo-carry-before-…` snapshots.
 
 Undo survives a server restart: the Carries step lists the records and
 whether each can still be undone.

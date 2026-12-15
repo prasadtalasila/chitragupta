@@ -2,9 +2,11 @@
 each draft it writes, write every file through `write_atomically` in the
 plan's order (the target's files and draft, then a move's source draft
 and its dossier), then the carry record and the `revisions.md` entries.
-A write that fails, atomically, puts back every file already written,
-from the bytes held just before it, and deletes every file created, so a failed carry
-leaves the drafts as they were and no record; the snapshots stay."""
+A failure at any write or append, an interrupt too, puts back every file
+already written from the bytes held before it, deletes every file created
+and removes every directory made (`put_back`), so a failed carry leaves
+the drafts as they were and no record; the snapshots stay. A file the plan
+creates that exists by the write is refused, never overwritten."""
 
 import hashlib
 import json
@@ -19,6 +21,7 @@ from chitragupta.core.draft.carry import CARRIES_DIR, CarryRefused, dossier_edit
 from chitragupta.core.draft.carry.assets import confined
 from chitragupta.core.draft.carry.fingerprints import digest
 from chitragupta.core.draft.carry.plan import CarryPlan
+from chitragupta.core.draft.carry.put_back import Held
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import MANUAL, take
 from chitragupta.core.refusals import Conflict
@@ -100,12 +103,25 @@ def _confined(path: Path, roots: list[Path]) -> None:
     confined(path, max(held, key=lambda found: len(found.parts)))
 
 
-def _put_back(held: dict[Path, bytes | None]) -> None:
-    for path, raw in reversed(held.items()):
-        if raw is None:
-            path.unlink(missing_ok=True)
-        else:
-            write_atomically(path, raw)
+def _absent(path: Path) -> None:
+    if path.exists() or path.is_symlink():
+        raise Conflict(
+            f"{draft_relpath(path)} was created since the carry was planned; nothing was "
+            "written. Plan it again."
+        )
+
+
+def _write(plan: CarryPlan, writes: dict[Path, bytes], roots: list[Path], held: Held) -> None:
+    for path, raw in writes.items():
+        _confined(path, roots)
+        if path in plan.created:
+            _absent(path)
+        held.hold(path)
+        held.make_parent(path)
+        write_atomically(path, raw)
+    for path, text in plan.appends.items():
+        held.hold(path)
+        append(path, text)
 
 
 def apply_carry(plan: CarryPlan) -> Applied:
@@ -124,17 +140,10 @@ def apply_carry(plan: CarryPlan) -> Applied:
     carry = f"{stamp}-{secrets.token_hex(2)}"
     record = dossier_dir(plan.target) / CARRIES_DIR / f"{carry}.json"
     body = json.dumps(_record(plan, carry, snapshots), indent=2, ensure_ascii=False) + "\n"
-    held: dict[Path, bytes | None] = {}
+    held = Held()
     try:
-        for path, raw in [*plan.writes.items(), (record, body.encode("utf-8"))]:
-            _confined(path, roots)
-            was = path.read_bytes() if path.is_file() else None
-            path.parent.mkdir(parents=True, exist_ok=True)
-            write_atomically(path, raw)
-            held[path] = was
-    except BaseException:
-        _put_back(held)
+        _write(plan, {**plan.writes, record: body.encode("utf-8")}, roots, held)
+    except BaseException as error:
+        held.put_back("The carry", snapshots, error)
         raise
-    for path, text in plan.appends.items():
-        append(path, text)
     return Applied(carry=carry, record=draft_relpath(record), snapshots=snapshots)

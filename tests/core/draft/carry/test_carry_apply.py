@@ -5,7 +5,7 @@ import os
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.carry import CarryRefused, apply
+from chitragupta.core.draft.carry import CarryRefused, apply, put_back
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.dossier._versions import list_versions
@@ -176,3 +176,122 @@ def test_a_write_outside_both_drafts_directories_is_refused_and_nothing_is_writt
         apply_carry(plan)
     assert not stray.exists()
     assert _content() == before
+
+
+def _dirs():
+    return {path for path in config.CONTENT_DIR.rglob("*") if path.is_dir()}
+
+
+def _move(sample, elsewhere):
+    cited_only_in(sample.survey, "## 2.", "sample_dt_sync_2023")
+    return plan_carry(sample.survey, elsewhere, Request(section=TWO, move=True))
+
+
+def test_a_failing_record_write_puts_back_every_file_and_removes_the_folders_it_made(
+    sample, elsewhere, monkeypatch
+):
+    plan = _move(sample, elsewhere)
+    before, folders = _content(), _dirs()
+    real = apply.write_atomically
+
+    def failing(path, raw):
+        if path.parent.name == "carries":
+            raise OSError("disk full")
+        real(path, raw)
+
+    monkeypatch.setattr(apply, "write_atomically", failing)
+    with pytest.raises(OSError, match="disk full"):
+        apply_carry(plan)
+    assert _content() == before
+    assert not (elsewhere.parent / "figures").exists()
+    assert not (sample.dossier(elsewhere) / "carries").exists()
+    assert _dirs() - folders == {path for path in _dirs() - folders if "versions" in path.parts}
+
+
+def test_a_failing_append_undoes_the_whole_carry_and_the_entries_already_appended(
+    sample, elsewhere, monkeypatch
+):
+    plan = _move(sample, elsewhere)
+    assert len(plan.appends) == 2
+    before = _content()
+    real = apply.append
+    calls = []
+
+    def failing(path, text):
+        calls.append(path)
+        if len(calls) == 2:
+            raise OSError("disk full")
+        real(path, text)
+
+    monkeypatch.setattr(apply, "append", failing)
+    with pytest.raises(OSError, match="disk full"):
+        apply_carry(plan)
+    assert _content() == before
+    assert not (sample.dossier(elsewhere) / "carries").exists()
+
+
+def test_a_failing_put_back_tries_every_file_and_names_those_left_and_the_snapshots(
+    sample, elsewhere, monkeypatch
+):
+    plan = _move(sample, elsewhere)
+    pruned = sample.dossier(sample.survey) / "evidence.md"
+    before = _content()
+    real = apply.write_atomically
+    seen = []
+
+    def failing(path, raw):
+        seen.append(path)
+        if (path, seen.count(path)) in {(pruned, 1), (sample.survey, 2)}:
+            raise OSError("disk full")
+        real(path, raw)
+
+    monkeypatch.setattr(apply, "write_atomically", failing)
+    monkeypatch.setattr(put_back, "write_atomically", failing)
+    with pytest.raises(put_back.PutBackFailed) as raised:
+        apply_carry(plan)
+    message = str(raised.value)
+    assert "content/drafts/dt-overview/survey.md" in message
+    assert message.count("carry-before-") == 2
+    assert isinstance(raised.value.__cause__, OSError)
+    after = _content()
+    assert after[sample.survey] != before[sample.survey]
+    assert {path: raw for path, raw in after.items() if path != sample.survey} == {
+        path: raw for path, raw in before.items() if path != sample.survey
+    }
+
+
+def test_an_interrupt_after_a_write_lands_still_puts_that_file_back(sample, elsewhere, monkeypatch):
+    plan = _move(sample, elsewhere)
+    before = _content()
+    real = apply.write_atomically
+
+    def interrupted(path, raw):
+        real(path, raw)
+        if path == sample.survey:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(apply, "write_atomically", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        apply_carry(plan)
+    assert _content() == before
+
+
+def test_a_planned_new_file_made_by_someone_else_since_is_refused_and_kept(
+    sample, elsewhere, monkeypatch
+):
+    plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
+    made = elsewhere.parent / "figures" / "cell.png"
+    assert made in plan.created
+    real = apply._stale
+
+    def stale(found):
+        held = real(found)
+        made.parent.mkdir()
+        made.write_bytes(b"someone else's")
+        return held
+
+    monkeypatch.setattr(apply, "_stale", stale)
+    before = _content()
+    with pytest.raises(Conflict, match="figures/cell.png was created since"):
+        apply_carry(plan)
+    assert _content() == {**before, made: b"someone else's"}

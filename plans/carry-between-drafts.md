@@ -388,7 +388,12 @@ Project-level files such as `acronyms.toml` are not touched; running
    (`carries/<id>.json`): the snapshot names, every file written or
    created, the post-carry digest of each, and any `rejected.md` row
    removed. Append a `revisions.md` line to the target's dossier, and to the
-   source's on a move only.
+   source's on a move only. A failure anywhere in steps 4 and 5, an
+   interrupt too, puts back every file written from the bytes held before
+   its first write (the `revisions.md` entries included), deletes every
+   file created and every folder made that is left empty, and tries every
+   path; any not put back are named in one error with the snapshots. A
+   file to be created that exists by its write is refused (409).
 
 ### Undo
 
@@ -411,6 +416,8 @@ an agent session's bind snapshot. So Undo is new code that does not call
 - It touches the source draft and dossier only for a move, because only a
   move wrote them. The `revisions.md` log is append-only: a line written
   by a carry stays after Undo, and Undo appends its own line.
+- A failed Undo puts back what it changed the same way, so the carry
+  stays whole and undoable.
 - A person's click only. No CLI verb rolls back; the CLI prints the carry
   id and says to use Undo in the webapp, as `_rollback.py` prescribes.
 - `GET /api/draft/carry/list?draft=` returns the records and whether each

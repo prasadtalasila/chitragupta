@@ -6,7 +6,7 @@ from datetime import datetime
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.carry import CarryRefused, undo
+from chitragupta.core.draft.carry import CarryRefused, put_back, undo
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.carry.undo import carry_records, undo_carry, undo_drafts
@@ -342,3 +342,81 @@ def test_undo_warns_when_a_figure_it_deletes_is_used_by_a_sibling_draft(sample, 
 def test_undo_of_a_copy_with_no_figure_warns_of_nothing(sample):
     applied = _carried(sample.survey, sample.chapter, FOUR)
     assert undo_carry(sample.chapter, applied["carry"])["warnings"] == []
+
+
+def _everything():
+    return {
+        path: path.read_bytes()
+        for path in sorted(config.CONTENT_DIR.rglob("*"))
+        if path.is_file() and path.suffix != ".sqlite" and "versions" not in path.parts
+    }
+
+
+def _moved(sample, elsewhere):
+    cited_only_in(sample.survey, "## 2.", "sample_dt_sync_2023")
+    return _carried(sample.survey, elsewhere, TWO, move=True)
+
+
+def test_a_failing_delete_puts_back_what_undo_changed_and_the_carry_stays_undoable(
+    sample, elsewhere, monkeypatch
+):
+    applied = _moved(sample, elsewhere)
+    record = config.PROJECT_ROOT / applied["record"]
+    carried = _everything()
+    real = undo.Path.unlink
+
+    def failing(path, **kw):
+        if path == record:
+            raise OSError("disk full")
+        real(path, **kw)
+
+    monkeypatch.setattr(undo.Path, "unlink", failing)
+    with pytest.raises(OSError, match="disk full"):
+        undo_carry(elsewhere, applied["carry"])
+    monkeypatch.setattr(undo.Path, "unlink", real)
+    assert _everything() == carried
+    assert carry_records(elsewhere)[0]["undoable"]
+    undo_carry(elsewhere, applied["carry"])
+
+
+def test_a_failing_undo_log_puts_back_the_whole_undo(sample, elsewhere, monkeypatch):
+    applied = _moved(sample, elsewhere)
+    carried = _everything()
+    real = undo.append
+    calls = []
+
+    def failing(path, text):
+        calls.append(path)
+        if len(calls) == 2:
+            raise OSError("disk full")
+        real(path, text)
+
+    monkeypatch.setattr(undo, "append", failing)
+    with pytest.raises(OSError, match="disk full"):
+        undo_carry(elsewhere, applied["carry"])
+    assert _everything() == carried
+
+
+def test_a_failing_undo_put_back_names_the_file_left_and_the_undo_snapshots(
+    sample, elsewhere, monkeypatch
+):
+    applied = _moved(sample, elsewhere)
+    record = config.PROJECT_ROOT / applied["record"]
+    real_unlink, real_write = undo.Path.unlink, put_back.write_atomically
+
+    def failing_unlink(path, **kw):
+        if path == record:
+            raise OSError("disk full")
+        real_unlink(path, **kw)
+
+    def failing_write(path, raw):
+        if path == elsewhere:
+            raise OSError("still full")
+        real_write(path, raw)
+
+    monkeypatch.setattr(undo.Path, "unlink", failing_unlink)
+    monkeypatch.setattr(put_back, "write_atomically", failing_write)
+    with pytest.raises(put_back.PutBackFailed) as raised:
+        undo_carry(elsewhere, applied["carry"])
+    assert "The Undo failed, and content/drafts/other-topic/notes.md could not" in str(raised.value)
+    assert str(raised.value).count("undo-carry-before-") == 2
