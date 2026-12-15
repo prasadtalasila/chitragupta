@@ -56,7 +56,7 @@ headings, or at its end (the default).
 | Text | Copied verbatim |
 | A figure whose marker is in the selection | Drafts in one topic folder share `figures/`, so nothing is copied: the marker and caption travel and already name the same files. From another folder, the `.tex` and `.txt` pair is copied beside the target; a file with identical bytes is reused, and a different file of the same name is a [choice](#-the-choices-and-their-defaults) |
 | A figure the target already shows | A choice: by default the carried marker and caption are dropped and the carried reference uses the target's figure |
-| A Markdown image `![…](path)` in the selection | The figure-file rule: shared when the folder is the same, otherwise copied beside the target |
+| A Markdown image in the selection | The figure-file rule: shared when the folder is the same, otherwise copied beside the target |
 | A figure, table or equation the selected blocks cite from outside them | **Brought along**: the block is added after the first selected block that cites it. A block reached only through another brought block goes after that one, each block is brought once, and a cycle ends. More than 20 brought blocks refuses the carry |
 | A table or equation id the target already uses | Made unique in the carried text, with every reference to it rewritten to match; a warning names each rename |
 | A citekey | `[@key]` is copied as is. Its `evidence.md` block is copied byte for byte when the target has none. When the target has one, the target's stays, and a different `claim:` is a warning. A key the ledger does not hold fails the gate and refuses the carry |
