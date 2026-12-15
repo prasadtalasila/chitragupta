@@ -17,10 +17,10 @@ from typing import Literal, TypedDict
 
 from chitragupta.core import config
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft.carry import CARRIES_DIR, CarryRefused, dossier_edits
+from chitragupta.core.draft.carry import CARRIES_DIR, CarryRefused, Choice, dossier_edits
 from chitragupta.core.draft.carry.apply import append, carry_roots, snapshot
 from chitragupta.core.draft.carry.assets import confined
-from chitragupta.core.draft.carry.plan import CarrySelection, digest, why_not
+from chitragupta.core.draft.carry.plan import CarryPosition, CarrySelection, digest, why_not
 from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import snapshot_files
 from chitragupta.core.policy.scope import draft_problem
@@ -37,10 +37,15 @@ class CarryListed(TypedDict):
     source: str
     target: str
     selection: CarrySelection
+    position: CarryPosition
     citekeys: list[str]
     glossary: list[str]
     figures: list[str]
     snapshots: list[str]
+    written: list[str]
+    created: list[str]
+    choices: list[Choice]
+    removed_rejected_rows: list[str]
     undoable: bool
     changed: str | None
     reason: str | None
@@ -160,11 +165,12 @@ def _listed(target: Path, record: dict) -> CarryListed:
         reason = None
     except Refusal as exc:
         reason = str(exc)
-    fields = ("id", "at", "kind", "source", "target", "selection", "citekeys", "glossary")
+    fields = ("id", "at", "kind", "source", "target", "selection", "position", "citekeys")
+    held = ("glossary", "figures", "snapshots", "choices", "removed_rejected_rows")
     return CarryListed(  # type: ignore[typeddict-item]
-        **{name: record[name] for name in fields},
-        figures=record["figures"],
-        snapshots=record["snapshots"],
+        **{name: record[name] for name in fields + held},
+        written=[entry["path"] for entry in record["written"]],
+        created=[entry["path"] for entry in record["created"]],
         undoable=reason is None,
         changed=_changed(record),
         reason=reason,

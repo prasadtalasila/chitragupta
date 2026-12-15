@@ -14,13 +14,19 @@ from chitragupta.core.policy.scope import DRAFT_SUFFIXES, draft_problem
 from chitragupta.core.refusals import NotFound
 
 
+class CarryUnwritten(TypedDict):
+    heading: str
+    # The first written heading the outline declares after it; None: the end.
+    before: str | None
+
+
 class CarryTarget(TypedDict):
     draft: str
     genre: str | None
     language: str | None
     headings: list[str]
     # Sections the target's outline.md declares that its text has not written.
-    unwritten: list[str]
+    unwritten: list[CarryUnwritten]
 
 
 class CarryIneligible(TypedDict):
@@ -36,6 +42,15 @@ class CarryTargets(TypedDict):
     ineligible: list[CarryIneligible]
 
 
+def _unwritten(declared: list[str], headings: list[str]) -> list[CarryUnwritten]:
+    found = []
+    for at, heading in enumerate(declared):
+        if heading not in headings:
+            later = [name for name in declared[at + 1 :] if name in headings]
+            found.append(CarryUnwritten(heading=heading, before=later[0] if later else None))
+    return found
+
+
 def _target(draft: Path) -> CarryTarget:
     headings = [section.title for section in sections(draft.read_text(encoding="utf-8"))]
     outline = dossier_dir(draft) / OUTLINE_MD
@@ -45,7 +60,7 @@ def _target(draft: Path) -> CarryTarget:
         genre=recorded_genre(dossier_dir(draft)),
         language=language_of(draft),
         headings=headings,
-        unwritten=[heading for heading in declared if heading not in headings],
+        unwritten=_unwritten(list(declared), headings),
     )
 
 

@@ -46,6 +46,9 @@
         "selection": {
           "$ref": "#/$defs/CarrySelection"
         },
+        "position": {
+          "$ref": "#/$defs/CarryPosition"
+        },
         "citekeys": {
           "type": "array",
           "items": {
@@ -65,6 +68,30 @@
           }
         },
         "snapshots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "written": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "created": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Choice"
+          }
+        },
+        "removed_rejected_rows": {
           "type": "array",
           "items": {
             "type": "string"
@@ -101,13 +128,51 @@
         "source",
         "target",
         "selection",
+        "position",
         "citekeys",
         "glossary",
         "figures",
         "snapshots",
+        "written",
+        "created",
+        "choices",
+        "removed_rejected_rows",
         "undoable",
         "changed",
         "reason"
+      ],
+      "additionalProperties": false
+    },
+    "CarryPosition": {
+      "title": "CarryPosition",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "after",
+            "before",
+            "end"
+          ],
+          "type": "string"
+        },
+        "heading": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "line": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "heading",
+        "line"
       ],
       "additionalProperties": false
     },
@@ -141,6 +206,43 @@
         "start",
         "end",
         "snapped"
+      ],
+      "additionalProperties": false
+    },
+    "Choice": {
+      "title": "Choice",
+      "type": "object",
+      "description": "A choice the carry met, the answer it took, and the flag that changes it.",
+      "properties": {
+        "choice": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "taken": {
+          "type": "string"
+        },
+        "default": {
+          "type": "boolean"
+        },
+        "flag": {
+          "type": "string"
+        },
+        "others": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "choice",
+        "subject",
+        "taken",
+        "default",
+        "flag",
+        "others"
       ],
       "additionalProperties": false
     }

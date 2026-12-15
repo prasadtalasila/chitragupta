@@ -128,6 +128,11 @@ def test_the_carries_are_listed_newest_first_each_undoable_until_undone(sample, 
     written = [entry["path"] for entry in _record(sample.chapter, first)["written"]]
     assert older["undoable"] is False and older["changed"] in written
     assert newest["source"] == draft_relpath(sample.survey)
+    record = _record(sample.chapter, second)
+    assert newest["written"] == [entry["path"] for entry in record["written"]]
+    assert newest["created"] == [entry["path"] for entry in record["created"]]
+    assert (newest["position"], newest["choices"]) == (record["position"], record["choices"])
+    assert newest["removed_rejected_rows"] == record["removed_rejected_rows"]
     undo_carry(sample.chapter, second["carry"])
     [left] = carry_records(sample.chapter)
     assert (left["id"], left["undoable"]) == (first["carry"], True)

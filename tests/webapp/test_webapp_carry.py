@@ -83,7 +83,10 @@ def test_the_targets_are_the_other_markdown_drafts_with_a_dossier_and_the_rest_s
     sample, client
 ):
     outline = sample.dossier(sample.chapter) / "outline.md"
-    outline.write_text("## 3.1 Motivation\n\nbrief: why\n\n## Coming next\n\nbrief: later\n")
+    outline.write_text(
+        "## 3.1 Motivation\n\nbrief: why\n\n## Coming next\n\nbrief: later\n\n"
+        "## 3.2 Definitions\n\nbrief: terms\n\n## Last of all\n\nbrief: end\n"
+    )
     answer = client.get(TARGETS, params={"draft": SURVEY}, headers=HEADERS)
     assert answer.status_code == 200, answer.text
     found = answer.json()
@@ -92,7 +95,10 @@ def test_the_targets_are_the_other_markdown_drafts_with_a_dossier_and_the_rest_s
     chapter = next(t for t in found["targets"] if t["draft"] == CHAPTER)
     assert chapter["genre"] == "textbook-chapter"
     assert chapter["headings"][1:3] == ["Learning objectives", "3.1 Motivation"]
-    assert chapter["unwritten"] == ["Coming next"]
+    assert chapter["unwritten"] == [
+        {"heading": "Coming next", "before": "3.2 Definitions"},
+        {"heading": "Last of all", "before": None},
+    ]
     assert SURVEY not in {t["draft"] for t in found["targets"]}
     reasons = {entry["draft"]: entry["reason"] for entry in found["ineligible"]}
     assert "not a Markdown draft" in reasons[TRUST]

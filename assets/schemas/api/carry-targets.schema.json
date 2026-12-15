@@ -95,7 +95,7 @@
         "unwritten": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/CarryUnwritten"
           }
         }
       },
@@ -105,6 +105,30 @@
         "language",
         "headings",
         "unwritten"
+      ],
+      "additionalProperties": false
+    },
+    "CarryUnwritten": {
+      "title": "CarryUnwritten",
+      "type": "object",
+      "properties": {
+        "heading": {
+          "type": "string"
+        },
+        "before": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "heading",
+        "before"
       ],
       "additionalProperties": false
     }
