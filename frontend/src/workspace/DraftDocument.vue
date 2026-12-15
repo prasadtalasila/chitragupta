@@ -5,6 +5,10 @@ import { getDossierFile } from "@/api/dossierFile";
 import { getDraftText } from "@/api/draftText";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
+import CarryBanner from "@/carry/CarryBanner.vue";
+import ReadOverlay from "@/carry/ReadOverlay.vue";
+import SelectionBar from "@/carry/SelectionBar.vue";
+import { useCarry } from "@/carry/useCarry";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useShellWidth } from "@/composables/useShellWidth";
 import type { Focus } from "@/document/focus";
@@ -20,13 +24,14 @@ import type { Mode } from "./modes";
 const MarkdownRead = defineAsyncComponent(() => import("@/document/MarkdownRead.vue"));
 const TexRead = defineAsyncComponent(() => import("@/document/TexRead.vue"));
 const DraftEditor = defineAsyncComponent(() => import("@/editor/DraftEditor.vue"));
+const CarryDialog = defineAsyncComponent(() => import("@/carry/CarryDialog.vue"));
 
 interface Scrolling {
   topLine(): number;
   scrollToLine(line: number): void;
 }
-type ReaderApi = Scrolling & { citedLines(key: string): number[]; target(line: number | null, key: string, moveFocus?: boolean): void };
-type EditorApi = Scrolling & { goto(line: number): void; drop(): Promise<void> };
+type ReaderApi = Scrolling & { citedLines(key: string): number[]; target(line: number | null, key: string, moveFocus?: boolean): void; el?(): HTMLElement };
+type EditorApi = Scrolling & { goto(line: number): void; drop(): Promise<void>; selected(): { first: number; last: number } | null; cursorLine(): number | null };
 
 // `name`: one of the dossier's own files; none is the draft. `readOnly`: a file the pipeline writes, never edited.
 const props = defineProps<{ draft: string; name?: string | null; mode: Mode; readOnly?: boolean; focus?: Focus | null }>();
@@ -57,6 +62,8 @@ const tabbed = computed(() => props.mode === "split" && (!fits.value || layout.t
 const editShown = computed(() => props.mode === "edit" || (props.mode === "split" && (!tabbed.value || tab.value === "edit")));
 const readShown = computed(() => props.mode === "read" || (props.mode === "split" && (!tabbed.value || tab.value === "read")));
 const sideBySide = computed(() => props.mode === "split" && !tabbed.value);
+const carryable = computed(() => !props.name && !tex.value);
+const carry = useCarry({ draft: () => props.draft, text, dirty, reader, editor, editShown, readShown });
 
 // The pane's own width, padding and all: the halves split the pane, as two panes would.
 const measured = computed(() => root.value?.closest<HTMLElement>("[data-pane]") ?? root.value);
@@ -106,6 +113,7 @@ watch(
 
 function saved(next: string, gate: GatePayload | null): void {
   text.value = next;
+  carry.saved();
   if (gate) gates.gated(props.draft, gate);
   emit("saved", gate);
 }
@@ -148,7 +156,9 @@ defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
 
 <template>
   <div ref="root" class="flex h-full min-h-0 flex-col gap-2">
-    <slot name="toolbar" :fits="fits" />
+    <slot name="toolbar" :fits="fits" :carry="carryable && text !== null ? carry.here : null" :carry-blocked="carry.blocked.value" />
+    <p v-if="carry.note.value" role="status" class="text-muted-foreground text-sm">{{ carry.note.value }}</p>
+    <CarryBanner v-if="carry.result.value && !name" :result="carry.result.value" @undone="load" @changes="carry.changes" />
     <CitationSteps v-if="focus && cited" :citekey="focus.key" :lines="cited" :at="at" @step="stepTo" />
     <Tabs v-if="tabbed" v-model="tab" class="shrink-0">
       <TabsList aria-label="Side by side">
@@ -156,11 +166,11 @@ defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
         <TabsTrigger value="read">Read</TabsTrigger>
       </TabsList>
     </Tabs>
-    <div :class="['grid min-h-0 flex-1 gap-2', sideBySide ? 'grid-cols-2' : 'grid-cols-1']" data-document :data-mode="mode">
+    <div :class="['relative grid min-h-0 flex-1 gap-2', sideBySide ? 'grid-cols-2' : 'grid-cols-1']" data-document :data-mode="mode">
       <div v-if="opened && !readOnly" v-show="editShown" data-edit-side class="flex min-h-0 flex-col" @keydown="onKeydown">
-        <DraftEditor ref="editor" :draft="draft" :name="name" @saved="saved" @dirty="(dirty = $event), emit('dirty', $event)" @scrolled="follow(editor, reader)" />
+        <DraftEditor ref="editor" :draft="draft" :name="name" @saved="saved" @dirty="(dirty = $event), emit('dirty', $event)" @scrolled="follow(editor, reader)" @selected="carry.editLines.value = editor!.selected()" />
       </div>
-      <div v-show="readShown" data-read-side class="min-h-0 overflow-hidden rounded-md border">
+      <div v-show="readShown" data-read-side class="relative min-h-0 overflow-hidden rounded-md border">
         <p v-if="problem" role="status" class="p-3 text-sm">{{ problem }}</p>
         <p v-else-if="text === null" role="status" class="p-3 text-sm">Loading the text…</p>
         <TexRead v-else-if="tex" ref="reader" :text="text" :unknown="unknown" :marked="focus?.key" @edit="editAt" @scrolled="follow(reader, editor)" />
@@ -175,7 +185,20 @@ defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
           @edit="editAt"
           @scrolled="follow(reader, editor)"
         />
+        <ReadOverlay v-if="carryable && carry.root.value" :root="carry.root.value" :text="text!" :blocked="carry.blocked.value" :move-blocked="carry.moveBlocked.value" :chip="carry.chipLine.value" :narrow="layout.tier === 'narrow'" @carry="carry.carry" />
       </div>
+      <SelectionBar
+        v-if="carryable && text !== null"
+        :root="carry.root.value"
+        :text="text"
+        :edit-lines="editShown ? carry.editLines.value : null"
+        :pick-edit="() => editor?.selected() ?? null"
+        :blocked="carry.blocked.value"
+        :move-blocked="carry.moveBlocked.value"
+        :narrow="layout.tier === 'narrow'"
+        @carry="carry.carry"
+      />
     </div>
+    <CarryDialog v-if="carry.asked.value" :key="carry.asked.value.id" v-model:open="carry.open.value" :source="draft" :picked="carry.asked.value.picked" :move="carry.asked.value.move" :move-blocked="carry.moveBlocked.value" @done="carry.done" />
   </div>
 </template>

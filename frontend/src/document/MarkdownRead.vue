@@ -168,7 +168,7 @@ onMounted(() => {
   void ledger.load();
   draw();
 });
-defineExpose({ topLine, scrollToLine, citedLines: (key: string) => citedLinesIn(root.value!, key), target });
+defineExpose({ topLine, scrollToLine, citedLines: (key: string) => citedLinesIn(root.value!, key), target, el: () => root.value! });
 </script>
 
 <template>

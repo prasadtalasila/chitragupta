@@ -78,6 +78,8 @@ describe("the step catalogue", () => {
       "Reviewer copy",
     ]);
     expect(CATALOGUE.filter((step) => step.group === "dossier" && step.guided)).toEqual([]);
+    expect(stepOf("carries")).toMatchObject({ group: "draft", label: "Carries", view: "carries", runs: [], guided: false, marks: [] });
+    expect(GUIDED_IDS).not.toContain("carries");
     expect(new Set(CATALOGUE.map((step) => step.id)).size).toBe(CATALOGUE.length);
     expect(stepOf("nothing")).toBeNull();
   });

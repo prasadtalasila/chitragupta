@@ -23,7 +23,7 @@ const OFFLINE = "The server is not answering.";
 
 // `name`: one of the dossier's own files, saved through its route with no gate; none is the draft.
 const props = defineProps<{ draft: string; name?: string | null }>();
-const emit = defineEmits<{ saved: [text: string, gate: GatePayload | null]; dirty: [dirty: boolean]; scrolled: [] }>();
+const emit = defineEmits<{ saved: [text: string, gate: GatePayload | null]; dirty: [dirty: boolean]; scrolled: []; selected: [selected: boolean] }>();
 const host = ref<HTMLElement | null>(null);
 const expect = ref("");
 const problem = ref<string | null>(null);
@@ -73,7 +73,7 @@ async function load(): Promise<void> {
     expect.value = found.expect;
     const { createEditor } = await import("./codemirror");
     const mode = modeOf(props.name ?? props.draft);
-    editor = createEditor(host.value!, found.text, mode, cspNonce(document), () => setDirty(true), () => revision.value++);
+    editor = createEditor(host.value!, found.text, mode, cspNonce(document), () => setDirty(true), () => revision.value++, () => emit("selected", editor!.selected() !== null));
     view.value = editor;
     editor.scroller.addEventListener("scroll", () => emit("scrolled"));
     if (kept) setDirty(true);
@@ -190,6 +190,8 @@ defineExpose({
   save,
   drop,
   goto,
+  selected: () => editor?.selected() ?? null,
+  cursorLine: () => editor?.cursorLine() ?? null,
   topLine: () => editor?.topLine() ?? 1,
   scrollToLine: (line: number) => editor?.scrollToLine(line),
 });
