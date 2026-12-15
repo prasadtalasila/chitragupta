@@ -72,16 +72,16 @@ def _held(path: Path, directory: Path, planned: dict[Path, bytes]) -> bytes | No
 
 
 def _free(
-    directory: Path, base: PurePosixPath, wanted: dict[str, bytes], planned: dict[Path, bytes]
+    directory: Path, base: PurePosixPath, wanted: dict[str, bytes], state: "Assets"
 ) -> tuple[PurePosixPath, bool]:
     """The first of `base`, `base-2`, `base-3`, ... whose files are all free,
-    or all hold `wanted`'s bytes already (True)."""
+    or all hold `wanted`'s bytes already (True); every file probed is read."""
     number = 1
     while True:
         name = base if number == 1 else base.with_name(f"{base.name}-{number}")
-        held = {
-            suffix: _held(directory / f"{name}{suffix}", directory, planned) for suffix in wanted
-        }
+        probed = {suffix: directory / f"{name}{suffix}" for suffix in wanted}
+        state.read += probed.values()
+        held = {suffix: _held(path, directory, state.files) for suffix, path in probed.items()}
         if held == wanted:
             return name, True
         if all(found is None for found in held.values()):
@@ -102,7 +102,7 @@ def _wanted(directory: Path, base: str, suffixes: tuple[str, ...], state: Assets
 def _placed(
     kind: str, base: PurePosixPath, wanted: dict[str, bytes], target_dir: Path, state: Assets
 ) -> tuple[str, Action]:
-    name, reused = _free(target_dir, base, wanted, state.files)
+    name, reused = _free(target_dir, base, wanted, state)
     if name != base:
         taken = state.answers.on_clash
         state.choices.append(chose("on_clash", f"{kind} clash", str(base), taken))

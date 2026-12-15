@@ -105,3 +105,26 @@ def test_a_symlink_where_math_md_will_be_created_is_refused_at_apply(sample, els
         apply_carry(plan)
     assert not outside.exists()
     assert elsewhere.read_bytes() == before
+
+
+def test_a_rejected_row_added_for_a_carried_key_after_the_plan_refuses(sample):
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO))
+    rejected = sample.dossier(sample.chapter) / "rejected.md"
+    with rejected.open("a", encoding="utf-8") as handle:
+        handle.write("| `sample_dt_sync_2023` | sync | off topic after all |\n")
+    before = sample.chapter.read_bytes()
+    with pytest.raises(Conflict, match="rejected.md changed since"):
+        apply_carry(plan)
+    assert sample.chapter.read_bytes() == before
+
+
+def test_a_reused_figure_changed_beside_the_target_after_the_plan_refuses(sample, elsewhere):
+    made = elsewhere.parent / "figures"
+    made.mkdir()
+    for name in ("sync-loop.tex", "sync-loop.txt", "cell.png"):
+        (made / name).write_bytes((sample.survey.parent / "figures" / name).read_bytes())
+    plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
+    assert [f["action"] for f in plan.files] == ["reused", "reused"]
+    (made / "sync-loop.tex").write_text("changed\n", encoding="utf-8")
+    with pytest.raises(Conflict, match="sync-loop.tex changed since"):
+        apply_carry(plan)

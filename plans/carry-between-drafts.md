@@ -597,7 +597,7 @@ help bundle, so this plan promises no syntax for it.
 | --- | --- |
 | `GET /api/draft/carry/targets?draft=` | Eligible drafts with genre and dialect, headings, and for each ineligible one the reason (a disabled row says why) |
 | `POST /api/draft/carry/plan` | The dry run: a plan, with the choices and the defaults taken |
-| `POST /api/draft/carry/apply` | Takes selection, position and answers, **re-plans server-side**, checks `expect`, writes; the text is never in the body, so the 1 MiB cap is not an issue |
+| `POST /api/draft/carry/apply` | Takes selection, position and answers, **re-plans server-side**, refuses (409) unless every file it reads is in `expect` unchanged and its `plan_digest` matches the plan shown, writes; the text is never in the body, so the 1 MiB cap is not an issue |
 | `POST /api/draft/carry/undo` | See Undo |
 | `GET /api/draft/carry/list?draft=` | The carry records in this draft's own dossier (the target's; Undo of a move is offered from the target), newest first, each with whether Undo is still valid and, if not, the file that changed; it feeds the Carries step and the page-5 banner |
 

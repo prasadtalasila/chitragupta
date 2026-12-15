@@ -119,6 +119,9 @@
         "type": "string"
       }
     },
+    "plan_digest": {
+      "type": "string"
+    },
     "carry": {
       "anyOf": [
         {
@@ -174,6 +177,7 @@
     "left_for_you",
     "citations",
     "expect",
+    "plan_digest",
     "carry",
     "record",
     "snapshots",

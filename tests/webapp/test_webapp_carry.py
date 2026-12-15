@@ -63,9 +63,13 @@ def _planned(client, **changed):
     return answer.json()
 
 
+def _sent(found):
+    return {"expect": found["expect"], "plan_digest": found["plan_digest"]}
+
+
 def _apply(client, **changed):
-    expect = _planned(client, **changed)["expect"]
-    return client.post(APPLY, json={**_body(**changed), "expect": expect}, headers=HEADERS)
+    found = _planned(client, **changed)
+    return client.post(APPLY, json={**_body(**changed), **_sent(found)}, headers=HEADERS)
 
 
 def _undo(client, carry, draft=CHAPTER):
@@ -171,15 +175,35 @@ def test_apply_carries_and_answers_with_the_command_and_no_agent_bound(sample, c
 def test_a_file_the_plan_read_changing_before_apply_is_409_and_nothing_is_written(
     sample, client, moved
 ):
-    expect = _planned(client)["expect"]
+    sent = _sent(_planned(client))
     path = config.PROJECT_ROOT / moved
     path.write_bytes(path.read_bytes() + b"\n")
     before = _tree()
-    answer = client.post(APPLY, json={**_body(), "expect": expect}, headers=HEADERS)
+    answer = client.post(APPLY, json={**_body(), **sent}, headers=HEADERS)
     assert answer.status_code == 409
     assert answer.json()["refusal"]["message"].startswith(f"{moved} changed since the carry")
     assert _tree() == before
     assert not (sample.dossier(sample.chapter) / "carries").exists()
+
+
+def test_apply_with_no_fingerprints_is_409_and_writes_nothing(sample, client):
+    found = _planned(client)
+    before = _tree()
+    body = {**_body(), "expect": {}, "plan_digest": found["plan_digest"]}
+    answer = client.post(APPLY, json=body, headers=HEADERS)
+    assert answer.status_code == 409
+    assert "changed since the carry was shown" in answer.json()["refusal"]["message"]
+    assert _tree() == before
+
+
+def test_apply_with_ticks_other_than_the_plan_shown_is_409(sample, client):
+    extend(sample)
+    sent = _sent(_planned(client, section=TWO, refs={"table strategies": "leave"}))
+    before = _tree()
+    answer = client.post(APPLY, json={**_body(section=TWO), **sent}, headers=HEADERS)
+    assert answer.status_code == 409
+    assert "differs from the one shown" in answer.json()["refusal"]["message"]
+    assert _tree() == before
 
 
 @pytest.mark.parametrize(
@@ -189,9 +213,9 @@ def test_a_file_the_plan_read_changing_before_apply_is_409_and_nothing_is_writte
 def test_an_agent_writing_a_draft_the_carry_writes_refuses_it(
     sample, client, monkeypatch, move, bound
 ):
-    expect = _planned(client, move=move)["expect"]
+    sent = _sent(_planned(client, move=move))
     _bind(client, monkeypatch, True, {bound})
-    body = {**_body(move=move), "expect": expect}
+    body = {**_body(move=move), **sent}
     answer = client.post(APPLY, json=body, headers=HEADERS)
     assert answer.status_code == 409
     assert answer.json()["refusal"]["message"] == draft_text.WRITING

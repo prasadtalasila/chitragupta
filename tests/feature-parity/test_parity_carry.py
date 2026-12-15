@@ -24,7 +24,8 @@ def test_the_plan_route_answers_what_the_cli_dry_run_prints_and_writes_nothing(
 def _filled(case, client):
     headers = {**AUTH, "Origin": BASE}
     answer = client.post(case.expect_from, json=dict(case.request), headers=headers)
-    body = {**case.request, "expect": answer.json()["expect"]}
+    found = answer.json()
+    body = {**case.request, "expect": found["expect"], "plan_digest": found["plan_digest"]}
     return dataclasses.replace(case, request=body, argv=(*case.argv, "--apply"))
 
 

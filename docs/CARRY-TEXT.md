@@ -256,7 +256,8 @@ The dialog has three steps:
    any paper reopened and its reason, each dossier write, the glossary
    terms, the gate's result, and that the drafts are snapshotted first.
    Nothing is written until you confirm here. If a file changed since
-   the review was built, the carry is refused and offers **Look at it
+   the review was built, or the carry would now do anything other than
+   what the review shows, it is refused and offers **Look at it
    again**.
 
 The target then opens on the carried text, marked with a **carried**

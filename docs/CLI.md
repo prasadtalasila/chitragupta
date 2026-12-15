@@ -2041,8 +2041,10 @@ The `--json` payload carries the same, plus `text` (the carried text
 as it lands), `writes` (each `path` with `write`, `create` or
 `append`), `choices` (each with `choice`, `subject`, `taken`, `default`,
 `flag` and `others`), `expect` (the SHA-256 of each file the plan read,
-which the webapp's apply sends back), and `carry`, `record` and
-`snapshots`, null or empty on a dry run.
+which the webapp's apply sends back), `plan_digest` (one SHA-256 of the
+carried text, every write, append and choice, which the apply sends back
+too and must match), and `carry`, `record` and `snapshots`, null or
+empty on a dry run.
 
 The approval model lets an agent run the dry run and asks a person
 every time for `--apply`, with or without `--move`: a carry writes two

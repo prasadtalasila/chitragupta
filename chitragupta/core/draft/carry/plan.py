@@ -3,6 +3,7 @@ memory and gated there, with what it read fingerprinted so an apply can
 refuse when anything moved since."""
 
 import hashlib
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
@@ -33,6 +34,7 @@ from chitragupta.core.draft.carry.selection import Selected, inserted, insertion
 from chitragupta.core.draft.dossier import (
     EVIDENCE_MD,
     OUTLINE_MD,
+    REJECTED_MD,
     SCOPE_MD,
     dossier_dir,
     draft_relpath,
@@ -90,8 +92,12 @@ class CarryPlan:
     citations: int = 0
 
 
+def digest_of(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
 def digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
+    return digest_of(path.read_bytes()) if path.is_file() else ""
 
 
 def _in_book(draft: Path) -> bool:
@@ -166,9 +172,23 @@ def _draft_side(plan: CarryPlan, draft: Path, texts: tuple[str, str], files: dic
 def _fingerprinted(plan: CarryPlan, read: list[Path]) -> None:
     folders = [dossier_dir(plan.source), dossier_dir(plan.target)]
     named = [EVIDENCE_MD, SCOPE_MD, OUTLINE_MD, math_rows.MAPPING_FILENAME]
-    seen = [plan.source, plan.target, *(f / name for f in folders for name in named), *read]
-    for path in [*seen, *plan.writes, *plan.appends]:
+    judged = [folders[1] / REJECTED_MD, folders[1] / report.PROVENANCE_JSON]
+    seen = [plan.source, plan.target, *(f / name for f in folders for name in named), *judged]
+    for path in [*seen, *read, *plan.writes, *plan.appends]:
         plan.expect[draft_relpath(path)] = digest(path)
+
+
+def plan_digest(plan: CarryPlan) -> str:
+    """One digest of everything the plan would do, so an apply can refuse
+    a plan that is not the one the person was shown."""
+    held = {
+        "text": plan.text,
+        "writes": {draft_relpath(p): digest_of(raw) for p, raw in plan.writes.items()},
+        "created": sorted(draft_relpath(path) for path in plan.created),
+        "appends": {draft_relpath(path): text for path, text in plan.appends.items()},
+        "choices": plan.choices,
+    }
+    return hashlib.sha256(json.dumps(held, sort_keys=True).encode("utf-8")).hexdigest()
 
 
 def _target_files(plan: CarryPlan, old_target: str) -> dict[Path, str]:

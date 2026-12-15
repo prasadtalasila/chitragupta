@@ -2,8 +2,9 @@
 go, its dry run, the carry itself, the carries into a draft, and Undo.
 
 The apply re-plans on the server from the selection and answers, never
-from text the page sends, and is refused (409) when any file both plans
-read has changed. Neither it nor Undo runs while an agent turn is writing
+from text the page sends, and is refused (409) when any file it reads was
+not read unchanged by the plan shown, or when it would do anything other
+than that plan. Neither it nor Undo runs while an agent turn is writing
 a draft it would write."""
 
 from pathlib import Path
@@ -75,6 +76,7 @@ class PlanBody(Body):
 
 class ApplyBody(PlanBody):
     expect: Annotated[dict[Text, Digest], Field(max_length=MAX_EXPECT)]
+    plan_digest: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 
 
 class UndoBody(Body):
@@ -96,6 +98,7 @@ def _carry(body: PlanBody, apply: bool) -> CarryPayload:
         **body.model_dump(include=set(ANSWERS)),
         refs=dict(body.refs) or None,
         expect=body.expect if isinstance(body, ApplyBody) else None,
+        plan_digest=body.plan_digest if isinstance(body, ApplyBody) else None,
         write_scope=UNRESTRICTED if apply else READ,
     )
 
