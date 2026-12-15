@@ -713,11 +713,11 @@ Book screen).
 | `draft style fix` | authored content, after a confirmation | `POST /api/draft/style/fix` |
 | `draft style dismiss` | authored content, after a confirmation | `POST /api/draft/style/dismiss` |
 | `draft style restore` | authored content, after a confirmation | `POST /api/draft/style/restore` |
-| `review retention` | nothing | `GET /api/review/retention` |
-| `review retention --write` | a regenerable output | `POST /api/review/retention/write` |
 | `draft carry` | nothing | `POST /api/draft/carry/plan` |
 | `draft carry --apply` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
 | `draft carry --apply --move` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
+| `review retention` | nothing | `GET /api/review/retention` |
+| `review retention --write` | a regenerable output | `POST /api/review/retention/write` |
 
 ## ⌨ Every command and flag
 

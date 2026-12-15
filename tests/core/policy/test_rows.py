@@ -22,9 +22,9 @@ def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
     assert Counter(row.tier for row in rows.ROWS) == {1: 51, 2: 26, 3: 4, 4: 35, "X": 4}
 
 
-def test_50_rows_are_on_the_read_list_and_84_on_the_draft_list():
-    assert len(_numbers(lambda row: row.read)) == 50
-    assert len(_numbers(lambda row: row.draft)) == 84
+def test_51_rows_are_on_the_read_list_and_85_on_the_draft_list():
+    assert len(_numbers(lambda row: row.read)) == 51
+    assert len(_numbers(lambda row: row.draft)) == 85
 
 
 def test_every_read_row_is_also_a_draft_row():
