@@ -1,8 +1,10 @@
 """Writing a planned carry: refuse if anything it read has moved, snapshot
 each draft it writes, write every file through `write_atomically` in the
-plan's order (files, then the target, then a move's source, so a failed
-move leaves a duplicate rather than a loss), then the carry record and
-the `revisions.md` entries."""
+plan's order (the target's files and draft, then a move's source draft
+and its dossier), then the carry record and the `revisions.md` entries.
+A write that fails, atomically, puts back every file already written,
+from the bytes held just before it, and deletes every file created, so a failed carry
+leaves the drafts as they were and no record; the snapshots stay."""
 
 import hashlib
 import json
@@ -94,6 +96,14 @@ def _confined(path: Path, roots: list[Path]) -> None:
     confined(path, root)
 
 
+def _put_back(held: dict[Path, bytes | None]) -> None:
+    for path, raw in reversed(held.items()):
+        if raw is None:
+            path.unlink(missing_ok=True)
+        else:
+            write_atomically(path, raw)
+
+
 def apply_carry(plan: CarryPlan) -> Applied:
     stale = _stale(plan)
     if stale:
@@ -107,15 +117,20 @@ def apply_carry(plan: CarryPlan) -> Applied:
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     drafts = [plan.target, plan.source] if plan.move else [plan.target]
     snapshots = [snapshot(draft, stamp) for draft in drafts]
-    for path, raw in plan.writes.items():
-        _confined(path, roots)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        write_atomically(path, raw)
     carry = f"{stamp}-{secrets.token_hex(2)}"
     record = dossier_dir(plan.target) / CARRIES_DIR / f"{carry}.json"
-    record.parent.mkdir(exist_ok=True)
     body = json.dumps(_record(plan, carry, snapshots), indent=2, ensure_ascii=False) + "\n"
-    write_atomically(record, body.encode("utf-8"))
+    held: dict[Path, bytes | None] = {}
+    try:
+        for path, raw in [*plan.writes.items(), (record, body.encode("utf-8"))]:
+            _confined(path, roots)
+            was = path.read_bytes() if path.is_file() else None
+            path.parent.mkdir(parents=True, exist_ok=True)
+            write_atomically(path, raw)
+            held[path] = was
+    except BaseException:
+        _put_back(held)
+        raise
     for path, text in plan.appends.items():
         append(path, text)
     return Applied(carry=carry, record=draft_relpath(record), snapshots=snapshots)

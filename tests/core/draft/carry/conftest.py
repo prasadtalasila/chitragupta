@@ -106,3 +106,15 @@ def extend(sample):
     with (dossier / "scope.md").open("a", encoding="utf-8") as handle:
         handle.write(READ_TIME)
     return text
+
+
+def cited_only_in(survey, heading, key):
+    text = survey.read_text(encoding="utf-8")
+    start = text.index(heading)
+    end = text.index("\n## ", start)
+    survey.write_text(
+        text[:start].replace(f"[@{key}]", "")
+        + text[start:end]
+        + text[end:].replace(f"[@{key}]", "").replace(f"@{key}", ""),
+        encoding="utf-8",
+    )

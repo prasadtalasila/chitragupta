@@ -202,6 +202,14 @@ it with the other kinds of backup). A snapshot is a local undo point;
 before a move between drafts you care about, `dossier export` is the
 backup that survives losing the project.
 
+A carry writes the target's dossier files before the target, and a
+move's source before the source's dossier, so a draft never cites an
+evidence block that is not there yet or no longer. If a write fails
+part way, the carry puts back every file it had already written and
+deletes every file it had created, then reports the failure: the drafts
+are as they were, and there is no record and nothing to undo. The
+snapshots stay.
+
 **Undo** is in the webapp only, on the result banner and on the
 target's **Carries** step. No command rolls a carry back: the command
 prints the carry's id and says to use Undo. Undo reads the carry record,
@@ -212,8 +220,9 @@ not the whole snapshot:
   later edit to anything else is neither a reason to refuse nor
   something Undo reverts.
 - Otherwise it copies each changed file back from the `carry-before-…`
-  snapshot and deletes each file the carry created (a copied figure or
-  image, a new `math.md`, the record itself).
+  snapshot, in the reverse of the carry's order (a move's source side
+  first), and then deletes each file the carry created (a copied figure
+  or image, a new `math.md`, the record itself).
 - It writes the source only for a move.
 - It snapshots each draft it writes first, as `undo-carry-before-…`,
   so an Undo can itself be undone by hand.

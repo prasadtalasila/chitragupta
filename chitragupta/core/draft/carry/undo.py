@@ -154,7 +154,10 @@ def _planned(target: Path, record: dict) -> tuple[list[Path], dict[Path, Path], 
     if missing:
         raise CarryRefused(f"The snapshot holds no copy of {missing[0]}; nothing was undone.")
     roots = carry_roots(drafts)
-    restore = {_inside(_live(e["path"]), roots): held[e["path"]] for e in record["written"]}
+    # The carry's own order reversed: a move's source side first, each
+    # draft's dossier around its draft so no draft cites a missing block.
+    written = reversed(record["written"])
+    restore = {_inside(_live(e["path"]), roots): held[e["path"]] for e in written}
     created = [_inside(_live(entry["path"]), roots) for entry in record["created"]]
     return drafts, restore, created
 

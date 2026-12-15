@@ -7,7 +7,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.carry import CarryRefused
 from chitragupta.core.draft.carry.dossier_edits import appended
 from chitragupta.core.draft.carry.plan import Request, plan_carry
-from tests.core.draft.carry.conftest import REJECTED_ROW
+from tests.core.draft.carry.conftest import REJECTED_ROW, cited_only_in
 
 TWO = "2. Keeping the twin true"
 FOUR = "4. Integrating with everything else"
@@ -140,20 +140,8 @@ def test_a_move_takes_the_text_and_prunes_evidence_no_longer_cited(sample):
     assert "Evidence blocks pruned: none." in plan.appends[survey / "revisions.md"]
 
 
-def _cited_only_in(survey, heading, key):
-    text = survey.read_text(encoding="utf-8")
-    start = text.index(heading)
-    end = text.index("\n## ", start)
-    survey.write_text(
-        text[:start].replace(f"[@{key}]", "")
-        + text[start:end]
-        + text[end:].replace(f"[@{key}]", "").replace(f"@{key}", ""),
-        encoding="utf-8",
-    )
-
-
 def test_a_move_prunes_the_block_of_a_key_the_source_stops_citing(sample):
-    _cited_only_in(sample.survey, "## 3.", "sample_ml_anomaly_2023")
+    cited_only_in(sample.survey, "## 3.", "sample_ml_anomaly_2023")
     evidence = sample.dossier(sample.survey) / "evidence.md"
     head, rest = evidence.read_text(encoding="utf-8").split("## `sample_ml_anomaly_2023`")
     plan = plan_carry(
@@ -164,7 +152,7 @@ def test_a_move_prunes_the_block_of_a_key_the_source_stops_citing(sample):
 
 
 def test_a_move_keeps_a_duplicated_block_and_lists_a_figure_the_source_stops_using(sample):
-    _cited_only_in(sample.survey, "## 2.", "sample_dt_sync_2023")
+    cited_only_in(sample.survey, "## 2.", "sample_dt_sync_2023")
     evidence = sample.dossier(sample.survey) / "evidence.md"
     with evidence.open("a", encoding="utf-8") as handle:
         handle.write("\n## `sample_dt_sync_2023`\n\nclaim: twice\n")

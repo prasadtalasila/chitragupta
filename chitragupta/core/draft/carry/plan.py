@@ -162,11 +162,16 @@ def _write(plan: CarryPlan, path: Path, text: str | bytes) -> None:
 
 
 def _draft_side(plan: CarryPlan, draft: Path, texts: tuple[str, str], files: dict) -> None:
-    for path, text in files.items():
-        _write(plan, path, text)
+    # The target's dossier is written before its draft, a move's source after
+    # its draft, so a failed write never leaves a draft citing a pruned block.
     path, sections = dossier_edits.sections_file(draft, texts[0], texts[1], plan.warnings)
-    _write(plan, path, sections)
-    _write(plan, draft, texts[1])
+    dossier = {**files, path: sections}
+    if draft == plan.source:
+        _write(plan, draft, texts[1])
+    for path, text in dossier.items():
+        _write(plan, path, text)
+    if draft == plan.target:
+        _write(plan, draft, texts[1])
 
 
 def _fingerprinted(plan: CarryPlan, read: list[Path]) -> None:

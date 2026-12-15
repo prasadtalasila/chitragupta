@@ -5,7 +5,7 @@ import os
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.carry import CarryRefused
+from chitragupta.core.draft.carry import CarryRefused, undo
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.carry.undo import carry_records, undo_carry, undo_drafts
@@ -13,7 +13,7 @@ from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier._rollback import snapshot_files
 from chitragupta.core.draft.dossier._versions import list_versions
 from chitragupta.core.refusals import Conflict, NotFound, Refusal
-from tests.core.draft.carry.conftest import extend
+from tests.core.draft.carry.conftest import cited_only_in, extend
 
 TWO = "2. Keeping the twin true"
 FOUR = "4. Integrating with everything else"
@@ -67,6 +67,35 @@ def test_a_move_then_undo_puts_both_drafts_and_dossiers_back_byte_for_byte(
         text = log.read_text(encoding="utf-8")
         assert text.startswith(carried)
         assert f"undid carry {applied['carry']} (move) {side} " in text[len(carried) :]
+
+
+def test_undo_of_a_move_restores_the_source_side_first_and_deletes_created_files_last(
+    sample, elsewhere, monkeypatch
+):
+    cited_only_in(sample.survey, "## 2.", "sample_dt_sync_2023")
+    applied = _carried(sample.survey, elsewhere, TWO, move=True)
+    record = _record(elsewhere, applied)
+    done = []
+    real_write, real_unlink = undo.write_atomically, undo.Path.unlink
+    monkeypatch.setattr(
+        undo, "write_atomically", lambda p, raw: (done.append(p), real_write(p, raw))
+    )
+    monkeypatch.setattr(
+        undo.Path, "unlink", lambda p, **kw: (done.append(("delete", p)), real_unlink(p, **kw))
+    )
+    undo_carry(elsewhere, applied["carry"])
+    restored = [p for p in done if not isinstance(p, tuple)]
+    source_side = [
+        p for p in restored if p == sample.survey or p.parent == sample.dossier(sample.survey)
+    ]
+    assert restored[: len(source_side)] == source_side
+    assert restored.index(sample.dossier(sample.survey) / "evidence.md") < restored.index(
+        sample.survey
+    )
+    assert restored.index(elsewhere) < restored.index(sample.dossier(elsewhere) / "sections.md")
+    deleted = [p for p in done if isinstance(p, tuple)]
+    assert done[len(restored) :] == deleted
+    assert len(deleted) == len(record["created"]) + 1
 
 
 def test_a_copy_then_undo_touches_the_source_not_at_all_and_logs_only_the_target(sample):

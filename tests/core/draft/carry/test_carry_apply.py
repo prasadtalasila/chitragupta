@@ -4,12 +4,13 @@ import os
 
 import pytest
 
-from chitragupta.core.draft.carry import CarryRefused
+from chitragupta.core import config
+from chitragupta.core.draft.carry import CarryRefused, apply
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.dossier._versions import list_versions
 from chitragupta.core.refusals import Conflict
-from tests.core.draft.carry.conftest import REJECTED_ROW, extend
+from tests.core.draft.carry.conftest import REJECTED_ROW, cited_only_in, extend
 
 TWO = "2. Keeping the twin true"
 FOUR = "4. Integrating with everything else"
@@ -128,3 +129,37 @@ def test_a_reused_figure_changed_beside_the_target_after_the_plan_refuses(sample
     (made / "sync-loop.tex").write_text("changed\n", encoding="utf-8")
     with pytest.raises(Conflict, match="sync-loop.tex changed since"):
         apply_carry(plan)
+
+
+def _content():
+    return {
+        path: path.read_bytes()
+        for path in sorted(config.CONTENT_DIR.rglob("*"))
+        if path.is_file() and path.suffix != ".sqlite" and "versions" not in path.parts
+    }
+
+
+def test_a_write_failing_mid_move_puts_back_every_file_written_and_leaves_no_record(
+    sample, elsewhere, monkeypatch
+):
+    cited_only_in(sample.survey, "## 2.", "sample_dt_sync_2023")
+    plan = plan_carry(sample.survey, elsewhere, Request(section=TWO, move=True))
+    pruned = sample.dossier(sample.survey) / "evidence.md"
+    assert pruned in plan.writes and plan.created
+    before = _content()
+    written = []
+    real = apply.write_atomically
+
+    def failing(path, raw):
+        if path == pruned:
+            raise OSError("disk full")
+        written.append(path)
+        real(path, raw)
+
+    monkeypatch.setattr(apply, "write_atomically", failing)
+    with pytest.raises(OSError, match="disk full"):
+        apply_carry(plan)
+    assert sample.survey in written
+    assert written.index(elsewhere) < written.index(sample.survey)
+    assert _content() == before
+    assert not (sample.dossier(elsewhere) / "carries").exists()
