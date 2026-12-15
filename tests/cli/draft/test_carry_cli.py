@@ -82,7 +82,9 @@ def test_the_dry_run_lists_each_default_with_the_flag_that_changes_it(sample, ca
     extend(sample)
     scope = sample.dossier(sample.chapter) / "scope.md"
     held = scope.read_text(encoding="utf-8")
-    scope.write_text(held.replace("- **Staleness** -- the age of a reading at", "at"), "utf-8")
+    scope.write_text(
+        held.replace("- **Staleness** -- the age of a reading at", "at"), "utf-8", newline="\n"
+    )
     argv = [str(sample.survey), str(sample.chapter), "--section", "2. Keeping the twin true"]
     assert carry_cli.main([*argv, "--on-duplicate-figure", "keep"]) == 0
     out = capsys.readouterr().out
@@ -94,7 +96,7 @@ def test_the_dry_run_lists_each_default_with_the_flag_that_changes_it(sample, ca
     assert "Glossary terms:\n  Staleness\n" in out
     assert "math.md rows:\n  `s = t_r - t_w`\n" in out
     chapter = sample.chapter.read_text(encoding="utf-8")
-    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8")
+    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8", newline="\n")
     assert carry_cli.main([*argv, "--on-duplicate-figure", "keep", "--json"]) == 0
     document = json.loads(capsys.readouterr().out)
     assert document["command"].endswith("--on-duplicate-figure keep --json")
@@ -105,8 +107,10 @@ def test_the_dry_run_lists_each_default_with_the_flag_that_changes_it(sample, ca
 
 def test_an_outline_entry_is_listed(sample, capsys):
     outline = "## 4. Integrating with everything else\n\nbrief: integration\n"
-    (sample.dossier(sample.survey) / "outline.md").write_text(outline, encoding="utf-8")
-    (sample.dossier(sample.chapter) / "outline.md").write_text("", encoding="utf-8")
+    (sample.dossier(sample.survey) / "outline.md").write_text(
+        outline, encoding="utf-8", newline="\n"
+    )
+    (sample.dossier(sample.chapter) / "outline.md").write_text("", encoding="utf-8", newline="\n")
     assert carry_cli.main([str(sample.survey), str(sample.chapter), "--section", FOUR]) == 0
     assert "Outline entries:\n  4. Integrating with everything else\n" in capsys.readouterr().out
 
@@ -124,7 +128,7 @@ def test_the_dry_run_warns_of_an_acronym_the_target_never_expands(sample, capsys
     text = sample.survey.read_text(encoding="utf-8")
     text = text.replace("## 2. Keeping", "A Digital Twin (DT) mirrors one asset.\n\n## 2. Keeping")
     text = text.replace("Trust is behavioural", "Every DT keeps step.\n\nTrust is behavioural")
-    sample.survey.write_text(text, encoding="utf-8")
+    sample.survey.write_text(text, encoding="utf-8", newline="\n")
     argv = [str(sample.survey), str(sample.chapter), "--section", "2. Keeping the twin true"]
     assert carry_cli.main(argv) == 0
     out = capsys.readouterr().out

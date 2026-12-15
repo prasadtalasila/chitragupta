@@ -26,11 +26,15 @@ class Sample:
 def _add_figure(survey):
     text = survey.read_text(encoding="utf-8")
     anchor = "## 3. Using the state stream"
-    survey.write_text(text.replace(anchor, FIGURE + "\n" + IMAGE + "\n" + anchor), "utf-8")
+    survey.write_text(
+        text.replace(anchor, FIGURE + "\n" + IMAGE + "\n" + anchor), "utf-8", newline="\n"
+    )
     figures = survey.parent / "figures"
     figures.mkdir(exist_ok=True)
-    (figures / "sync-loop.tex").write_text("\\begin{tikzpicture}\\end{tikzpicture}\n", "utf-8")
-    (figures / "sync-loop.txt").write_text("[asset] <-> [twin]\n", "utf-8")
+    (figures / "sync-loop.tex").write_text(
+        "\\begin{tikzpicture}\\end{tikzpicture}\n", "utf-8", newline="\n"
+    )
+    (figures / "sync-loop.txt").write_text("[asset] <-> [twin]\n", "utf-8", newline="\n")
     (figures / "cell.png").write_bytes(b"\x89PNG cell")
 
 
@@ -41,7 +45,9 @@ def sample(project):
         drafts / "survey.md", drafts / "staleness-chapter.md", drafts / "staleness-tutorial.md"
     )
     _add_figure(found.survey)
-    with (found.dossier(found.chapter) / "rejected.md").open("a", encoding="utf-8") as handle:
+    with (found.dossier(found.chapter) / "rejected.md").open(
+        "a", encoding="utf-8", newline="\n"
+    ) as handle:
         handle.write(REJECTED_ROW)
     return found
 
@@ -100,10 +106,10 @@ def extend(sample):
     text = _put(text, "Trust is behavioural", CITES_TABLE)
     text = _put(text, "## 4. Integrating", TABLE)
     text = _put(text, "## 6. Conclusion", EQUATION + "\n" + USES_SPANS)
-    sample.survey.write_text(text, encoding="utf-8")
+    sample.survey.write_text(text, encoding="utf-8", newline="\n")
     dossier = sample.dossier(sample.survey)
-    (dossier / "math.md").write_text(MATH_MD, encoding="utf-8")
-    with (dossier / "scope.md").open("a", encoding="utf-8") as handle:
+    (dossier / "math.md").write_text(MATH_MD, encoding="utf-8", newline="\n")
+    with (dossier / "scope.md").open("a", encoding="utf-8", newline="\n") as handle:
         handle.write(READ_TIME)
     return text
 
@@ -117,4 +123,5 @@ def cited_only_in(survey, heading, key):
         + text[start:end]
         + text[end:].replace(f"[@{key}]", "").replace(f"@{key}", ""),
         encoding="utf-8",
+        newline="\n",
     )

@@ -78,7 +78,7 @@ def test_a_reopening_move_snapshots_both_logs_both_and_records_the_row(sample):
 def test_anything_changed_since_the_plan_refuses_and_writes_nothing(sample):
     plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
     rejected = sample.dossier(sample.chapter) / "rejected.md"
-    rejected.write_text(rejected.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    rejected.write_text(rejected.read_text(encoding="utf-8") + "\n", encoding="utf-8", newline="\n")
     before = sample.chapter.read_bytes()
     with pytest.raises(Conflict, match="rejected.md changed since"):
         apply_carry(plan)
@@ -111,7 +111,7 @@ def test_a_symlink_where_math_md_will_be_created_is_refused_at_apply(sample, els
 def test_a_rejected_row_added_for_a_carried_key_after_the_plan_refuses(sample):
     plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO))
     rejected = sample.dossier(sample.chapter) / "rejected.md"
-    with rejected.open("a", encoding="utf-8") as handle:
+    with rejected.open("a", encoding="utf-8", newline="\n") as handle:
         handle.write("| `sample_dt_sync_2023` | sync | off topic after all |\n")
     before = sample.chapter.read_bytes()
     with pytest.raises(Conflict, match="rejected.md changed since"):
@@ -126,7 +126,7 @@ def test_a_reused_figure_changed_beside_the_target_after_the_plan_refuses(sample
         (made / name).write_bytes((sample.survey.parent / "figures" / name).read_bytes())
     plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
     assert [f["action"] for f in plan.files] == ["reused", "reused"]
-    (made / "sync-loop.tex").write_text("changed\n", encoding="utf-8")
+    (made / "sync-loop.tex").write_text("changed\n", encoding="utf-8", newline="\n")
     with pytest.raises(Conflict, match="sync-loop.tex changed since"):
         apply_carry(plan)
 

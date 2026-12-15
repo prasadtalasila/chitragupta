@@ -42,7 +42,9 @@ def _record(target, applied):
 
 def _rewrite(applied, **changed):
     path = config.PROJECT_ROOT / applied["record"]
-    path.write_text(json.dumps({**_record(None, applied), **changed}), encoding="utf-8")
+    path.write_text(
+        json.dumps({**_record(None, applied), **changed}), encoding="utf-8", newline="\n"
+    )
 
 
 @pytest.mark.parametrize("section", [TWO, FIVE])
@@ -129,7 +131,7 @@ def test_undo_refuses_after_a_later_edit_to_a_file_the_carry_wrote_and_names_it(
 def test_undo_keeps_a_later_edit_to_a_file_the_carry_never_wrote(sample):
     applied = _carried(sample.survey, sample.chapter, FOUR)
     steering = sample.dossier(sample.chapter) / "steering.md"
-    steering.write_text("Keep the tone plain.\n", encoding="utf-8")
+    steering.write_text("Keep the tone plain.\n", encoding="utf-8", newline="\n")
     undo_carry(sample.chapter, applied["carry"])
     assert steering.read_text(encoding="utf-8") == "Keep the tone plain.\n"
 
@@ -171,8 +173,8 @@ def test_the_carries_are_listed_newest_first_each_undoable_until_undone(sample, 
 def test_a_record_that_is_not_json_is_listed_unreadable_and_refused_by_undo(sample):
     applied = _carried(sample.survey, sample.chapter, FOUR)
     path = config.PROJECT_ROOT / applied["record"]
-    path.write_text("[1, 2]", encoding="utf-8")
-    (path.parent / "notes.json").write_text("{}", encoding="utf-8")
+    path.write_text("[1, 2]", encoding="utf-8", newline="\n")
+    (path.parent / "notes.json").write_text("{}", encoding="utf-8", newline="\n")
     [listed] = carry_records(sample.chapter)
     assert (listed["id"], listed["readable"], listed["undoable"]) == (
         applied["carry"],
@@ -182,7 +184,7 @@ def test_a_record_that_is_not_json_is_listed_unreadable_and_refused_by_undo(samp
     assert "is not a carry record" in listed["reason"]
     with pytest.raises(CarryRefused, match="is not a carry record"):
         undo_carry(sample.chapter, applied["carry"])
-    path.write_text("{", encoding="utf-8")
+    path.write_text("{", encoding="utf-8", newline="\n")
     with pytest.raises(CarryRefused, match="is not a carry record"):
         undo_carry(sample.chapter, applied["carry"])
 
@@ -280,9 +282,11 @@ def _named(applied, key, path):
     ],
 )
 def test_a_path_no_carry_of_that_kind_writes_refuses_the_whole_undo(sample, key, path):
-    (config.PROJECT_ROOT / "stray.txt").write_text("not the carry's\n", encoding="utf-8")
+    (config.PROJECT_ROOT / "stray.txt").write_text(
+        "not the carry's\n", encoding="utf-8", newline="\n"
+    )
     steering = sample.dossier(sample.chapter) / "steering.md"
-    steering.write_text("steer\n", encoding="utf-8")
+    steering.write_text("steer\n", encoding="utf-8", newline="\n")
     applied = _carried(sample.survey, sample.chapter, FOUR)
     _rewrite(applied, **_named(applied, key, path))
     _refused(sample.chapter, applied["carry"], f"names {path}, which no copy writes")
@@ -328,8 +332,9 @@ def test_undo_warns_when_a_figure_it_deletes_is_used_by_a_sibling_draft(sample, 
     sibling.write_text(
         "# Sibling\n\n<!-- figure: figures/sync-loop -->\n\n![Cell](figures/cell%2Epng)\n",
         encoding="utf-8",
+        newline="\n",
     )
-    (elsewhere.parent / "plain.md").write_text("# Plain\n", encoding="utf-8")
+    (elsewhere.parent / "plain.md").write_text("# Plain\n", encoding="utf-8", newline="\n")
     undone = undo_carry(elsewhere, applied["carry"])
     assert undone["warnings"] == [
         "content/drafts/other-topic/figures/sync-loop.tex was deleted, and sibling.md uses it.",

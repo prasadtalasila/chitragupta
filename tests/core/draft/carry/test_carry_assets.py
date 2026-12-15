@@ -45,12 +45,14 @@ def test_identical_bytes_already_beside_the_target_are_reused(sample, elsewhere)
 def test_different_bytes_take_the_first_free_number_and_the_text_follows(sample, elsewhere):
     made = _figures(elsewhere)
     made.mkdir()
-    (made / "sync-loop.tex").write_text("other\n", encoding="utf-8")
-    (made / "sync-loop-2.txt").write_text("taken\n", encoding="utf-8")
+    (made / "sync-loop.tex").write_text("other\n", encoding="utf-8", newline="\n")
+    (made / "sync-loop-2.txt").write_text("taken\n", encoding="utf-8", newline="\n")
     (made / "cell.png").write_bytes(b"other")
     survey = sample.survey.read_text(encoding="utf-8")
     sample.survey.write_text(
-        survey.replace("## 3.", "As <!-- figureref: sync-loop --> shows.\n\n## 3."), "utf-8"
+        survey.replace("## 3.", "As <!-- figureref: sync-loop --> shows.\n\n## 3."),
+        "utf-8",
+        newline="\n",
     )
     plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
     assert [(f["action"], f["target"]) for f in plan.files] == [
@@ -66,7 +68,7 @@ def test_different_bytes_take_the_first_free_number_and_the_text_follows(sample,
 
 def test_a_figure_the_target_already_shows_is_dropped_with_its_caption(sample):
     chapter = sample.chapter.read_text(encoding="utf-8")
-    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8")
+    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8", newline="\n")
     plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO))
     assert plan.files[0]["action"] == "dropped"
     assert "figures/sync-loop" not in plan.text
@@ -85,7 +87,7 @@ def test_a_figure_the_target_already_shows_is_dropped_with_its_caption(sample):
 
 def test_a_move_leaves_a_dropped_figure_in_the_source_and_says_so(sample):
     chapter = sample.chapter.read_text(encoding="utf-8")
-    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8")
+    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8", newline="\n")
     plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO, move=True))
     assert plan.files[0]["action"] == "dropped"
     source = plan.writes[sample.survey].decode("utf-8")
@@ -99,9 +101,13 @@ def test_a_move_leaves_a_dropped_figure_in_the_source_and_says_so(sample):
 
 def test_a_dropped_figure_with_no_caption_takes_only_its_marker(sample):
     survey = sample.survey.read_text(encoding="utf-8")
-    sample.survey.write_text(survey.replace("The synchronisation loop of a twin.\n", ""), "utf-8")
+    sample.survey.write_text(
+        survey.replace("The synchronisation loop of a twin.\n", ""), "utf-8", newline="\n"
+    )
     chapter = sample.chapter.read_text(encoding="utf-8")
-    sample.chapter.write_text(chapter + "\n<!-- figure: figures/sync-loop -->\n", "utf-8")
+    sample.chapter.write_text(
+        chapter + "\n<!-- figure: figures/sync-loop -->\n", "utf-8", newline="\n"
+    )
     plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO))
     assert "figures/sync-loop" not in plan.text
     assert "\n\n\n" not in plan.text
@@ -109,7 +115,7 @@ def test_a_dropped_figure_with_no_caption_takes_only_its_marker(sample):
 
 def test_a_selection_that_is_only_a_figure_the_target_shows_is_refused(sample):
     chapter = sample.chapter.read_text(encoding="utf-8")
-    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8")
+    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8", newline="\n")
     line = sample.survey.read_text(encoding="utf-8").splitlines().index(FIGURE.splitlines()[0]) + 1
     with pytest.raises(CarryRefused, match="nothing is left"):
         plan_carry(sample.survey, sample.chapter, Request(blocks=f"{line}-{line}"))
@@ -131,7 +137,9 @@ def test_an_unsafe_path_is_refused(ref):
 
 def test_an_unsafe_marker_in_the_selection_refuses_the_carry(sample, elsewhere):
     survey = sample.survey.read_text(encoding="utf-8")
-    sample.survey.write_text(survey.replace("figures/sync-loop", "../sync-loop"), "utf-8")
+    sample.survey.write_text(
+        survey.replace("figures/sync-loop", "../sync-loop"), "utf-8", newline="\n"
+    )
     with pytest.raises(CarryRefused, match="'../sync-loop'"):
         plan_carry(sample.survey, elsewhere, Request(section=TWO))
 
@@ -171,10 +179,10 @@ def test_a_url_image_is_not_a_file_and_a_renamed_figure_keeps_other_refs():
 def test_two_figures_with_one_id_never_share_a_file_beside_the_target(sample, elsewhere):
     nested = _figures(sample.survey) / "other"
     nested.mkdir()
-    (nested / "sync-loop.tex").write_text("another loop\n", encoding="utf-8")
+    (nested / "sync-loop.tex").write_text("another loop\n", encoding="utf-8", newline="\n")
     survey = sample.survey.read_text(encoding="utf-8")
     second = "<!-- figure: figures/other/sync-loop -->\nA second loop.\n\n"
-    sample.survey.write_text(survey.replace("![Cell", second + "![Cell"), "utf-8")
+    sample.survey.write_text(survey.replace("![Cell", second + "![Cell"), "utf-8", newline="\n")
     plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
     assert [f["target"] for f in plan.files[:2]] == ["figures/sync-loop", "figures/sync-loop-2"]
     assert plan.writes[_figures(elsewhere) / "sync-loop-2.tex"] == b"another loop\n"
@@ -198,10 +206,12 @@ def test_a_symlinked_figures_directory_in_the_target_is_refused(sample, elsewher
 def test_a_source_marker_resolving_outside_the_source_is_refused(sample, elsewhere, tmp_path):
     outside = tmp_path / "outside"
     outside.mkdir()
-    (outside / "sync-loop.tex").write_text("x\n", encoding="utf-8")
+    (outside / "sync-loop.tex").write_text("x\n", encoding="utf-8", newline="\n")
     (_figures(sample.survey) / "link").symlink_to(outside)
     survey = sample.survey.read_text(encoding="utf-8")
-    sample.survey.write_text(survey.replace("figures/sync-loop", "figures/link/sync-loop"), "utf-8")
+    sample.survey.write_text(
+        survey.replace("figures/sync-loop", "figures/link/sync-loop"), "utf-8", newline="\n"
+    )
     before = _snapshot_of(elsewhere.parent)
     with pytest.raises(CarryRefused, match="outside"):
         plan_carry(sample.survey, elsewhere, Request(section=TWO))
@@ -233,7 +243,7 @@ def test_a_path_outside_or_climbing_out_of_the_directory_is_refused(tmp_path):
 def _clashing(sample, elsewhere):
     made = _figures(elsewhere)
     made.mkdir()
-    (made / "sync-loop.tex").write_text("other\n", encoding="utf-8")
+    (made / "sync-loop.tex").write_text("other\n", encoding="utf-8", newline="\n")
     (made / "cell.png").write_bytes(b"other")
 
 
@@ -280,7 +290,7 @@ def test_an_omitted_image_inside_a_paragraph_keeps_the_paragraph():
 
 def test_keep_places_a_second_marker_for_a_figure_the_target_shows(sample):
     chapter = sample.chapter.read_text(encoding="utf-8")
-    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8")
+    sample.chapter.write_text(chapter + "\n" + FIGURE, encoding="utf-8", newline="\n")
     answers = Answers(on_duplicate_figure="keep")
     plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO, answers=answers))
     assert plan.files[0]["action"] == "shared"

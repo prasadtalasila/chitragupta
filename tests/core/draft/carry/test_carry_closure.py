@@ -58,7 +58,9 @@ def test_a_reference_the_source_never_declares_is_a_warning():
 def test_leave_warns_when_the_target_declares_the_same_id(sample):
     extend(sample)
     chapter = sample.chapter.read_text(encoding="utf-8")
-    sample.chapter.write_text(chapter + "\n" + _table("strategies", "Theirs."), "utf-8")
+    sample.chapter.write_text(
+        chapter + "\n" + _table("strategies", "Theirs."), "utf-8", newline="\n"
+    )
     left = plan_carry(
         sample.survey, sample.chapter, Request(section=TWO, answers=Answers(on_ref="leave"))
     )
@@ -132,6 +134,7 @@ def test_a_move_keeps_a_moved_table_that_staying_text_still_cites(sample):
     sample.survey.write_text(
         text.replace("## 6. Conclusion", "See <!-- tableref: strategies -->.\n\n## 6. Conclusion"),
         encoding="utf-8",
+        newline="\n",
     )
     plan = plan_carry(
         sample.survey, sample.chapter, Request(section="3. Using the state stream", move=True)
@@ -148,6 +151,7 @@ def test_cut_and_refuse_answer_a_moved_block_staying_text_cites(sample):
     sample.survey.write_text(
         text.replace("## 6. Conclusion", "See <!-- tableref: strategies -->.\n\n## 6. Conclusion"),
         encoding="utf-8",
+        newline="\n",
     )
     section = "3. Using the state stream"
     cut = plan_carry(

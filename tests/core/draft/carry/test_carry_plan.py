@@ -70,7 +70,9 @@ def test_a_paper_the_target_rejected_is_reopened_with_the_source_evidence(sample
 def test_a_row_naming_two_papers_loses_only_the_carried_key(sample):
     rejected = sample.dossier(sample.chapter) / "rejected.md"
     row = "| `sample_std_interop_2021`, `sample_ml_anomaly_2023` | q | off topic |\n"
-    rejected.write_text(rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8")
+    rejected.write_text(
+        rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8", newline="\n"
+    )
     plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
     assert "| `sample_ml_anomaly_2023` | q | off topic |\n" in _written(plan, rejected)
     assert plan.reopened[0]["still_rejected"] == ["sample_ml_anomaly_2023"]
@@ -82,7 +84,9 @@ def test_a_row_naming_two_papers_loses_only_the_carried_key(sample):
 def test_a_row_naming_a_separator_free_token_keeps_that_token_rejected(sample):
     rejected = sample.dossier(sample.chapter) / "rejected.md"
     row = "| `sample_std_interop_2021`, `smith2020digital` | budgets | both off topic |\n"
-    rejected.write_text(rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8")
+    rejected.write_text(
+        rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8", newline="\n"
+    )
     plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
     assert "| `smith2020digital` | budgets | both off topic |\n" in _written(plan, rejected)
     assert plan.reopened[0]["still_rejected"] == ["smith2020digital"]
@@ -91,7 +95,9 @@ def test_a_row_naming_a_separator_free_token_keeps_that_token_rejected(sample):
 def test_a_row_naming_the_carried_key_twice_is_refused(sample):
     rejected = sample.dossier(sample.chapter) / "rejected.md"
     row = "| `sample_std_interop_2021`, `sample_std_interop_2021` | q | twice |\n"
-    rejected.write_text(rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8")
+    rejected.write_text(
+        rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8", newline="\n"
+    )
     with pytest.raises(CarryRefused, match="would not keep"):
         plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
 
@@ -100,7 +106,7 @@ def _without_block(dossier, key):
     path = dossier / "evidence.md"
     text = path.read_text(encoding="utf-8")
     head, _, tail = text.partition(f"## `{key}`")
-    path.write_text(head + tail.partition("\n## ")[2], encoding="utf-8")
+    path.write_text(head + tail.partition("\n## ")[2], encoding="utf-8", newline="\n")
 
 
 def test_a_rejected_paper_without_source_evidence_refuses_the_carry(sample):
@@ -118,7 +124,7 @@ def test_an_unrejected_key_without_source_evidence_is_a_warning(sample):
 
 def test_a_target_block_stays_and_only_the_row_goes_when_both_exist(sample):
     dossier = sample.dossier(sample.chapter)
-    with (dossier / "evidence.md").open("a", encoding="utf-8") as handle:
+    with (dossier / "evidence.md").open("a", encoding="utf-8", newline="\n") as handle:
         handle.write("\n## `sample_std_interop_2021`\n\nclaim: semantics need an owner\n")
     plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
     assert plan.keys[0] == {
@@ -154,7 +160,7 @@ def test_a_move_prunes_the_block_of_a_key_the_source_stops_citing(sample):
 def test_a_move_keeps_a_duplicated_block_and_lists_a_figure_the_source_stops_using(sample):
     cited_only_in(sample.survey, "## 2.", "sample_dt_sync_2023")
     evidence = sample.dossier(sample.survey) / "evidence.md"
-    with evidence.open("a", encoding="utf-8") as handle:
+    with evidence.open("a", encoding="utf-8", newline="\n") as handle:
         handle.write("\n## `sample_dt_sync_2023`\n\nclaim: twice\n")
     plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO, move=True))
     assert evidence not in plan.writes
@@ -169,12 +175,16 @@ def test_a_move_keeps_a_duplicated_block_and_lists_a_figure_the_source_stops_usi
 def test_footnotes_provenance_language_and_a_snapped_range_are_reported(sample, elsewhere):
     text = sample.survey.read_text(encoding="utf-8")
     sample.survey.write_text(
-        text.replace("## 5. Gaps", "## 5. Gaps\n\nSee[^1] and [x][y]."), "utf-8"
+        text.replace("## 5. Gaps", "## 5. Gaps\n\nSee[^1] and [x][y]."),
+        "utf-8",
+        newline="\n",
     )
     dossier = sample.dossier(elsewhere)
-    (dossier / "provenance.json").write_text("{}\n", encoding="utf-8")
+    (dossier / "provenance.json").write_text("{}\n", encoding="utf-8", newline="\n")
     scope = dossier / "scope.md"
-    scope.write_text(scope.read_text(encoding="utf-8").replace("en-GB", "en-US"), "utf-8")
+    scope.write_text(
+        scope.read_text(encoding="utf-8").replace("en-GB", "en-US"), "utf-8", newline="\n"
+    )
     line = text.splitlines().index("## 5. Gaps") + 3
     plan = plan_carry(sample.survey, elsewhere, Request(blocks=f"{line}-{line + 1}"))
     assert plan.selection["snapped"]
@@ -189,7 +199,7 @@ def test_a_hand_edited_sections_file_is_regenerated_with_a_warning_and_a_missing
     sample,
 ):
     dossier = sample.dossier(sample.chapter)
-    (dossier / "sections.md").write_text("by hand\n", encoding="utf-8")
+    (dossier / "sections.md").write_text("by hand\n", encoding="utf-8", newline="\n")
     plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO))
     assert any("edited by hand" in w for w in plan.warnings)
     (dossier / "sections.md").unlink()
@@ -234,7 +244,7 @@ def test_a_target_the_carry_cannot_write_is_refused(sample, target, match):
 
 def test_a_draft_without_a_dossier_names_dossier_init(sample):
     draft = config.DRAFTS_DIR / "loose.md"
-    draft.write_text("# Loose\n", encoding="utf-8")
+    draft.write_text("# Loose\n", encoding="utf-8", newline="\n")
     with pytest.raises(CarryRefused, match="dossier init content/drafts/loose.md"):
         plan_carry(sample.survey, draft, Request(section=FOUR))
 
@@ -261,7 +271,9 @@ def test_the_plan_fingerprints_what_it_read_and_will_write(sample):
 def test_a_target_block_with_the_same_claim_raises_no_warning(sample):
     source = (sample.dossier(sample.survey) / "evidence.md").read_text(encoding="utf-8")
     block = "## `sample_std_interop_2021`" + source.split("## `sample_std_interop_2021`")[1]
-    with (sample.dossier(sample.chapter) / "evidence.md").open("a", encoding="utf-8") as handle:
+    with (sample.dossier(sample.chapter) / "evidence.md").open(
+        "a", encoding="utf-8", newline="\n"
+    ) as handle:
         handle.write("\n" + block)
     plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
     assert not any("claim differs" in w for w in plan.warnings)
@@ -278,7 +290,9 @@ def test_a_block_is_appended_after_one_blank_line(held, expected):
 def test_a_row_naming_the_other_paper_in_the_at_form_keeps_it_rejected(sample):
     rejected = sample.dossier(sample.chapter) / "rejected.md"
     row = "| `sample_std_interop_2021`, @sample_ml_anomaly_2023 | q | off topic |\n"
-    rejected.write_text(rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8")
+    rejected.write_text(
+        rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8", newline="\n"
+    )
     plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
     assert "| @sample_ml_anomaly_2023 | q | off topic |\n" in _written(plan, rejected)
     assert plan.reopened[0]["still_rejected"] == ["sample_ml_anomaly_2023"]
@@ -287,7 +301,9 @@ def test_a_row_naming_the_other_paper_in_the_at_form_keeps_it_rejected(sample):
 def test_a_paper_rejected_only_in_the_at_form_is_reopened(sample):
     rejected = sample.dossier(sample.chapter) / "rejected.md"
     row = "| @sample_std_interop_2021 | q | off topic |\n"
-    rejected.write_text(rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8")
+    rejected.write_text(
+        rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8", newline="\n"
+    )
     plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
     assert row not in _written(plan, rejected)
     assert plan.reopened == [
@@ -303,7 +319,9 @@ def test_a_paper_rejected_only_in_the_at_form_is_reopened(sample):
 def test_an_at_form_key_that_runs_on_is_not_taken_for_the_carried_one(sample):
     rejected = sample.dossier(sample.chapter) / "rejected.md"
     row = "| `sample_std_interop_2021`, @sample_std_interop_2021x | q | off topic |\n"
-    rejected.write_text(rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8")
+    rejected.write_text(
+        rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8", newline="\n"
+    )
     plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
     assert "| @sample_std_interop_2021x | q | off topic |\n" in _written(plan, rejected)
 

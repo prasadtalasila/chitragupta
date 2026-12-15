@@ -16,7 +16,7 @@ NEVER = (
 
 def _put(path, anchor, block):
     text = path.read_text(encoding="utf-8")
-    path.write_text(text.replace(anchor, block + anchor, 1), encoding="utf-8")
+    path.write_text(text.replace(anchor, block + anchor, 1), encoding="utf-8", newline="\n")
 
 
 @pytest.fixture

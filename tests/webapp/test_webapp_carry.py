@@ -89,7 +89,8 @@ def test_the_targets_are_the_other_markdown_drafts_with_a_dossier_and_the_rest_s
     outline = sample.dossier(sample.chapter) / "outline.md"
     outline.write_text(
         "## 3.1 Motivation\n\nbrief: why\n\n## Coming next\n\nbrief: later\n\n"
-        "## 3.2 Definitions\n\nbrief: terms\n\n## Last of all\n\nbrief: end\n"
+        "## 3.2 Definitions\n\nbrief: terms\n\n## Last of all\n\nbrief: end\n",
+        newline="\n",
     )
     answer = client.get(TARGETS, params={"draft": SURVEY}, headers=HEADERS)
     assert answer.status_code == 200, answer.text
@@ -145,7 +146,7 @@ def test_the_plan_names_an_acronym_the_target_never_expands(sample, client):
     text = sample.survey.read_text(encoding="utf-8")
     text = text.replace("## 2. Keeping", "A Digital Twin (DT) mirrors one asset.\n\n## 2. Keeping")
     text = text.replace("Trust is behavioural", "Every DT keeps step.\n\nTrust is behavioural")
-    sample.survey.write_text(text, encoding="utf-8")
+    sample.survey.write_text(text, encoding="utf-8", newline="\n")
     found = _planned(client, section=TWO)
     assert any(
         w.startswith("The carried text uses DT, which the target") for w in found["warnings"]
@@ -268,7 +269,9 @@ def _record(found):
 
 def test_undo_after_an_edit_to_a_file_the_carry_wrote_is_409_naming_it(sample, client):
     found = _apply(client).json()
-    sample.chapter.write_text(sample.chapter.read_text(encoding="utf-8") + "\nLater.\n")
+    sample.chapter.write_text(
+        sample.chapter.read_text(encoding="utf-8") + "\nLater.\n", newline="\n"
+    )
     after = _tree()
     answer = _undo(client, found["carry"])
     assert answer.status_code == 409
@@ -283,7 +286,7 @@ def test_a_malformed_record_is_listed_unreadable_and_its_undo_is_refused(sample,
     path = config.PROJECT_ROOT / found["record"]
     record = _record(found)
     del record["written"]
-    path.write_text(json.dumps(record), encoding="utf-8")
+    path.write_text(json.dumps(record), encoding="utf-8", newline="\n")
     [listed] = _listed(client)
     assert (listed["id"], listed["readable"], listed["undoable"]) == (found["carry"], False, False)
     assert "its written is missing or malformed" in listed["reason"]
@@ -293,7 +296,7 @@ def test_a_malformed_record_is_listed_unreadable_and_its_undo_is_refused(sample,
 def test_undo_after_an_edit_to_steering_md_keeps_it(sample, client):
     found = _apply(client).json()
     steering = sample.dossier(sample.chapter) / "steering.md"
-    steering.write_text("Plain words.\n", encoding="utf-8")
+    steering.write_text("Plain words.\n", encoding="utf-8", newline="\n")
     assert _undo(client, found["carry"]).status_code == 200
     assert steering.read_text(encoding="utf-8") == "Plain words.\n"
 

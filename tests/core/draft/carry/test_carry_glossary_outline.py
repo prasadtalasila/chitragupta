@@ -18,7 +18,9 @@ def _written(plan, path):
 
 
 def _replace(path, old, new):
-    path.write_text(path.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(old, new), encoding="utf-8", newline="\n"
+    )
 
 
 def test_a_used_term_is_appended_byte_for_byte_and_a_held_one_differing_warns(sample, elsewhere):
@@ -60,10 +62,10 @@ def test_a_target_glossary_without_bullets_or_heading_takes_the_term(sample, els
     scope = _scope(sample, elsewhere)
     text = scope.read_text(encoding="utf-8")
     head = text[: text.index("## Glossary")]
-    scope.write_text(head + "## Glossary\n", encoding="utf-8")
+    scope.write_text(head + "## Glossary\n", encoding="utf-8", newline="\n")
     plan = plan_carry(sample.survey, elsewhere, Request(section=FIVE))
     assert "## Glossary\n\n- **Staleness** -- the age" in _written(plan, scope)
-    scope.write_text(head.rstrip("\n"), encoding="utf-8")
+    scope.write_text(head.rstrip("\n"), encoding="utf-8", newline="\n")
     plan = plan_carry(sample.survey, elsewhere, Request(section=FIVE))
     assert _written(plan, scope).startswith(head.rstrip("\n") + "\n\n## Glossary\n\n- **")
 
@@ -71,7 +73,7 @@ def test_a_target_glossary_without_bullets_or_heading_takes_the_term(sample, els
 def test_a_last_bullet_without_a_newline_is_ended_before_the_term(sample, elsewhere):
     extend(sample)
     scope = _scope(sample, elsewhere)
-    scope.write_text(scope.read_text(encoding="utf-8").rstrip("\n"), encoding="utf-8")
+    scope.write_text(scope.read_text(encoding="utf-8").rstrip("\n"), encoding="utf-8", newline="\n")
     plan = plan_carry(sample.survey, elsewhere, Request(section=FIVE))
     assert _written(plan, scope).endswith("  tolerates.\n" + READ_TIME)
 
@@ -95,9 +97,13 @@ OUTLINE = (
 
 
 def _outlines(sample, target_text):
-    (sample.dossier(sample.survey) / "outline.md").write_text(OUTLINE, encoding="utf-8")
+    (sample.dossier(sample.survey) / "outline.md").write_text(
+        OUTLINE, encoding="utf-8", newline="\n"
+    )
     if target_text is not None:
-        (sample.dossier(sample.chapter) / "outline.md").write_text(target_text, encoding="utf-8")
+        (sample.dossier(sample.chapter) / "outline.md").write_text(
+            target_text, encoding="utf-8", newline="\n"
+        )
 
 
 def test_an_outline_entry_is_appended_and_a_move_takes_it_out_of_the_source(sample):
@@ -129,7 +135,7 @@ def test_a_target_entry_is_kept_and_a_target_without_an_outline_gets_none(sample
 
 def test_a_symlinked_outline_in_the_target_is_refused(sample, tmp_path):
     outside = tmp_path / "outline.md"
-    outside.write_text("## Other\n\nbrief: x\n", encoding="utf-8")
+    outside.write_text("## Other\n\nbrief: x\n", encoding="utf-8", newline="\n")
     _outlines(sample, None)
     (sample.dossier(sample.chapter) / "outline.md").symlink_to(outside)
     with pytest.raises(CarryRefused, match="symlink"):
