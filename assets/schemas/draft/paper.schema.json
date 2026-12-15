@@ -60,6 +60,12 @@
         "$ref": "#/$defs/PaperPassage"
       }
     },
+    "focus": {
+      "type": "integer"
+    },
+    "first": {
+      "type": "integer"
+    },
     "notes": {
       "type": "array",
       "items": {
