@@ -22,11 +22,16 @@ from typing import TypedDict
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
 from chitragupta.core import results, review
-from chitragupta.core.envelope import Envelope
+from chitragupta.core.envelope import Envelope, envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.policy import guard
 from chitragupta.core.draft.passages import Passage, distinctive, source_passages
-from chitragupta.core.review import _blocks, _citation_provenance_render, _claim_sentence
+from chitragupta.core.review import (
+    _blocks,
+    _citation_provenance_render,
+    _claim_sentence,
+    _sources_cards,
+)
 
 
 class ProvenancePassage(TypedDict):
@@ -111,7 +116,42 @@ def score_claim(claim: str, passages: list[Passage]) -> tuple[float, Passage | N
     return best_score, best
 
 
-def build_report(draft_path: Path) -> Report:
+def _scored(report: Report, con, cache: dict, line_no: int, citekey: str, claim: str) -> Finding:
+    if citekey not in cache:
+        passages, reason = source_passages(con, citekey)
+        cache[citekey] = passages
+        if reason:
+            report.unreadable[citekey] = reason
+    score, passage = score_claim(claim, cache[citekey])
+    return Finding(
+        line=line_no,
+        citekey=citekey,
+        claim=claim,
+        score=score,
+        passage=passage,
+        note=report.unreadable.get(citekey),
+    )
+
+
+def _reused(report: Report, filed: dict, line_no: int) -> Finding:
+    """A filed finding for an unchanged sentence, at the line it is on now."""
+    shown = filed["passage"]
+    passage = None if shown is None else Passage(page=shown["page"], words=set(), text=shown["text"])
+    if filed["note"]:
+        report.unreadable[filed["citekey"]] = filed["note"]
+    return Finding(
+        line=line_no,
+        citekey=filed["citekey"],
+        claim=filed["claim"],
+        score=filed["score"],
+        passage=passage,
+        note=filed["note"],
+    )
+
+
+def build_report(draft_path: Path, known: "dict[str, dict] | None" = None) -> Report:
+    """`known`: filed findings by id, reused for each sentence still in
+    the draft instead of scoring it again."""
     text = draft_path.read_text(encoding="utf-8")
     # The path, not `.name`: two topics' `survey.md` would otherwise share
     # a header, and the recorded command would not re-run.
@@ -119,22 +159,11 @@ def build_report(draft_path: Path) -> Report:
     with ledger.reading() as con:
         cache: dict[str, list[Passage]] = {}
         for line_no, citekey, claim in claims(text, latex=citation_gate.is_latex(draft_path)):
-            if citekey not in cache:
-                passages, reason = source_passages(con, citekey)
-                cache[citekey] = passages
-                if reason:
-                    report.unreadable[citekey] = reason
-            score, passage = score_claim(claim, cache[citekey])
-            note = report.unreadable.get(citekey)
+            filed = (known or {}).get(_citation_provenance_render.finding_id(citekey, claim))
             report.findings.append(
-                Finding(
-                    line=line_no,
-                    citekey=citekey,
-                    claim=claim,
-                    score=score,
-                    passage=passage,
-                    note=note,
-                )
+                _scored(report, con, cache, line_no, citekey, claim)
+                if filed is None
+                else _reused(report, filed, line_no)
             )
     # Worst first, so the report opens on what deserves attention.
     report.findings.sort(key=lambda f: (f.score, f.line))
@@ -187,3 +216,24 @@ def build_provenance(
         written["json"] = review.write_json(draft_path, "provenance", results.noted(payload, notes))
     review.show(payload)
     return ProvenancePayload(**payload, written={fmt: str(path) for fmt, path in written.items()})
+
+
+RECHECK_FORMATS = ["md"]
+
+
+def recheck(draft: Path) -> Report:
+    """Re-score only the sentences missing from the filed report, reuse the
+    rest, and file `.md` and `.json` as `--formats md` would: one filed
+    report, so the cards, `--line` and `agenda --accept` read one evidence."""
+    draft_path = review.reviewable(draft)
+    filed = _sources_cards.filed(draft_path, "provenance")
+    known = None if filed is None else {f["id"]: f for f in filed.get("findings", [])}
+    report = build_report(draft_path, known)
+    command = INVOCATION.command({"draft": draft_path, "formats": RECHECK_FORMATS})
+    write_report(draft_path, RECHECK_FORMATS, report)
+    payload = review.placed(
+        envelope("review provenance", command),
+        _citation_provenance_render.provenance_payload(report, command),
+    )
+    review.write_json(draft_path, "provenance", results.noted(payload, []))
+    return report

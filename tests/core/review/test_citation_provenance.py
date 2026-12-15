@@ -732,3 +732,73 @@ class TestBuildProvenance:
         ):
             cp.build_provenance(path, formats=["md"])
         assert seen == [(review.REPORT_READY, True)]
+
+
+class TestRecheck:
+    TEXT = (
+        "The hysteresis band matters [@a_2024].\n"
+        "\n"
+        "Page two holds the rest [@a_2024].\n"
+        "\n"
+        "Nothing is parsed for this one [@b_2024].\n"
+    )
+
+    def _draft(self, text=TEXT):
+        add_item("a_2024", parsed_text="hysteresis band\fpage two rest")
+        add_item("b_2024")
+        path = config.DRAFTS_DIR / "t" / "d.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def _counted(self, monkeypatch):
+        calls = []
+        real = cp.score_claim
+
+        def counting(claim, found):
+            calls.append(claim)
+            return real(claim, found)
+
+        monkeypatch.setattr(cp, "score_claim", counting)
+        return calls
+
+    def _filed(self, path):
+        return json.loads(review.report_path(path, "provenance", "json").read_text("utf-8"))
+
+    def test_recheck_without_report_runs_all(self, isolated_config, monkeypatch):
+        path = self._draft()
+        calls = self._counted(monkeypatch)
+        report = cp.recheck(path)
+        assert len(calls) == 3
+        assert len(report.findings) == 3
+
+    def test_recheck_reuses_unchanged_findings(self, isolated_config, monkeypatch):
+        path = self._draft()
+        cp.recheck(path)
+        path.write_text(
+            self.TEXT.replace("holds the rest", "holds everything else"), encoding="utf-8"
+        )
+        calls = self._counted(monkeypatch)
+        cp.recheck(path)
+        assert calls == ["Page two holds everything else."]
+
+    def test_recheck_files_report(self, isolated_config):
+        path = self._draft()
+        cp.recheck(path)
+        filed = self._filed(path)
+        assert filed["verb"] == "review provenance"
+        assert filed["command"].endswith(" --formats md --json")
+        assert filed["notes"] == []
+        markdown = review.report_path(path, "provenance").read_text(encoding="utf-8")
+        assert f"- Command: `{filed['command']}`" in markdown.splitlines()
+
+    def test_recheck_result_equals_full_run(self, isolated_config):
+        path = self._draft()
+        cp.build_provenance(path, formats=["md"])
+        path.write_text("Intro line.\n\n" + self.TEXT.replace("matters", "counts"), "utf-8")
+        cp.recheck(path)
+        rechecked = self._filed(path)
+        cp.build_provenance(path, formats=["md"])
+        full = self._filed(path)
+        assert rechecked["findings"] == full["findings"]
+        assert rechecked["unreadable"] == full["unreadable"]
