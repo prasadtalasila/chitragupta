@@ -16,7 +16,8 @@ export type Action =
   | "escape"
   | "send"
   | "stop"
-  | "recall";
+  | "recall"
+  | "cards";
 
 // A row with no action is listed only: a resize handle or the passage list binds its own keys.
 export interface Shortcut {
@@ -31,6 +32,7 @@ export interface Shortcut {
   primary?: boolean;
   // "either": Shift chooses the direction, as F3 and Shift+F3 do.
   shift?: boolean | "either";
+  alt?: boolean;
 }
 
 // #1261's table, which the shortcut list shows. The pane shortcuts match by code: Shift+1 is "!" on a US
@@ -67,7 +69,7 @@ function modifiersOf(row: Shortcut, platform: Platform): Modifiers {
     ctrlKey: Boolean(row.ctrl) || (primary && platform === "other"),
     metaKey: primary && platform === "mac",
     shiftKey: row.shift === true,
-    altKey: false,
+    altKey: Boolean(row.alt),
   };
 }
 

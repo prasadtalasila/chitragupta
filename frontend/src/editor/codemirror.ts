@@ -3,8 +3,8 @@ import { markdown } from "@codemirror/lang-markdown";
 import { StreamLanguage } from "@codemirror/language";
 import { stex } from "@codemirror/legacy-modes/mode/stex";
 import { lintGutter, setDiagnostics } from "@codemirror/lint";
-import { type ChangeDesc, EditorState, StateEffect, StateField } from "@codemirror/state";
-import { Decoration, EditorView, keymap, lineNumbers } from "@codemirror/view";
+import { type ChangeDesc, EditorState, RangeSet, StateEffect, StateField } from "@codemirror/state";
+import { Decoration, EditorView, gutter, GutterMarker, keymap, lineNumbers } from "@codemirror/view";
 
 import type { Choice, Finding, Level, Mode, StyleFinding } from "./findings";
 
@@ -27,6 +27,8 @@ export interface Editor {
   // The lines a non-empty selection touches, the last not counted when the selection stops at its very start.
   selected(): { first: number; last: number } | null;
   cursorLine(): number;
+  // A coloured dot beside each line given, which `open` answers when clicked; none for an empty list.
+  dots(dots: readonly { line: number; tone: string }[], open: () => void): void;
   readonly scroller: HTMLElement;
   destroy(): void;
 }
@@ -71,7 +73,32 @@ const spansField = StateField.define<Map<string, Span>>({
     ),
 });
 
+class Dot extends GutterMarker {
+  constructor(readonly tone: string) {
+    super();
+  }
+  override toDOM(): Node {
+    const dot = document.createElement("span");
+    dot.className = "cm-card-dot";
+    dot.style.background = this.tone;
+    return dot;
+  }
+}
+
+const setDots = StateEffect.define<RangeSet<GutterMarker>>();
+const dotsField = StateField.define<RangeSet<GutterMarker>>({
+  create: () => RangeSet.empty,
+  update: (dots, transaction) => transaction.effects.find((effect) => effect.is(setDots))?.value ?? dots.map(transaction.changes),
+});
+
+function dotted(view: EditorView, at: number): boolean {
+  let found = false;
+  view.state.field(dotsField).between(at, at, () => void (found = true));
+  return found;
+}
+
 const underlines = EditorView.baseTheme({
+  ".cm-card-dot": { display: "inline-block", width: "8px", height: "8px", borderRadius: "50%", cursor: "pointer" },
   ".cm-style-error, .cm-style-warning, .cm-style-suggestion": { textDecoration: "underline wavy", textUnderlineOffset: "4px" },
   ".cm-style-error": { textDecorationColor: "var(--destructive)" },
   ".cm-style-warning": { textDecorationColor: "var(--rejected-foreground)" },
@@ -98,11 +125,14 @@ export function createEditor(
   onLayout: () => void = () => undefined,
   onSelect: () => void = () => undefined,
 ): Editor {
+  let opener: () => void;
   const view = new EditorView({
     parent,
     state: EditorState.create({
       doc,
       extensions: [
+        dotsField,
+        gutter({ class: "cm-card-dots", markers: (view) => view.state.field(dotsField), domEventHandlers: { mousedown: (view, line) => dotted(view, line.from) && (opener(), true) } }),
         lineNumbers(),
         history(),
         keymap.of([...defaultKeymap, ...historyKeymap]),
@@ -180,6 +210,11 @@ export function createEditor(
       return { first, last: to === end.from && end.number > first ? end.number - 1 : end.number };
     },
     cursorLine: () => view.state.doc.lineAt(view.state.selection.main.head).number,
+    dots(dots, open) {
+      opener = open;
+      const marks = dots.map((dot) => new Dot(dot.tone).range(lineAt(dot.line).from));
+      view.dispatch({ effects: setDots.of(RangeSet.of(marks, true)) });
+    },
     topLine: () => topLineOf(view),
     scrollToLine: (line) => scrollViewTo(view, line),
     scroller: view.scrollDOM,

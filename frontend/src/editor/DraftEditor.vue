@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, toRef } from "vue";
 
 import { Refusal } from "@/api/client";
 import { getDossierFile, saveDossierFile } from "@/api/dossierFile";
@@ -7,6 +7,9 @@ import { getDraftText, getStyle, saveDraftText } from "@/api/draftText";
 import type { DraftSaved } from "@/api/generated/api/draft-saved";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
+import CardPanel from "@/cards/CardPanel.vue";
+import { useStyleType } from "@/cards/styleType";
+import type { CardRow, CardType } from "@/cards/types";
 import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { cspNonce } from "@/lib/nonce";
@@ -16,7 +19,6 @@ import { bufferKey, buffers } from "./buffers";
 import type { Editor } from "./codemirror";
 import DiscardButton from "./DiscardButton.vue";
 import { type Finding, gateFindings, modeOf, type StyleFinding, styleFindings } from "./findings";
-import StyleCards from "./StyleCards.vue";
 
 const MOVED = /changed on disk since you opened it/;
 const OFFLINE = "The server is not answering.";
@@ -46,6 +48,7 @@ const titles = useDraftTitlesStore();
 let editor: Editor | null = null;
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
+const types = [useStyleType(reactive({ draft: toRef(props, "draft"), findings: style, editor: view, revision }))] as CardType[];
 const dossier = computed(() => Boolean(props.name));
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
@@ -83,6 +86,11 @@ async function load(): Promise<void> {
   } catch (error) {
     problem.value = loadProblem(error, "list") ?? OFFLINE;
   }
+}
+
+function anchor(row: CardRow) {
+  const { from, top } = view.value!.place(row.id);
+  return { top, at: from };
 }
 
 // `text`: what the style run reads. Typed over before it answers, the spans already shown are kept instead.
@@ -204,9 +212,9 @@ defineExpose({
       <DiscardButton v-if="dirty && !theirs" :what="named" @discard="drop" />
       <span class="text-muted-foreground text-xs">{{ dirty ? "Unsaved changes" : "Saved on disk" }}</span>
     </div>
-    <StyleCards :draft="draft" :findings="style" :editor="view" :revision="revision">
+    <CardPanel view="edit" :types="types" :anchor="anchor" :revision="revision" :scroller="view?.scroller ?? null" @dots="(dots, reopen) => view!.dots(dots, reopen)">
       <div ref="host" data-editor class="min-h-40 min-w-0 flex-1 overflow-hidden rounded-md border" />
-    </StyleCards>
+    </CardPanel>
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <div v-if="theirs" data-moved class="flex flex-wrap gap-2">
       <Button variant="outline" size="sm" @click="comparing = !comparing">Compare</Button>

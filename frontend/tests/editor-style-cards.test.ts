@@ -54,6 +54,12 @@ function button(within: ParentNode, name: string): HTMLButtonElement | undefined
   return [...within.querySelectorAll<HTMLButtonElement>("button")].find((found) => found.textContent?.trim() === name);
 }
 
+async function open(id: string): Promise<HTMLElement> {
+  (card(id).querySelector("[data-row-toggle]") as HTMLButtonElement).click();
+  await settle();
+  return card(id);
+}
+
 function chips(): string[] {
   return [...document.querySelectorAll("[data-chip]")].map((found) => found.textContent!.trim().replace(/\s+/g, " "));
 }
@@ -65,12 +71,14 @@ function shown(): string[] {
 describe("style findings beside the draft", () => {
   beforeEach(() => {
     sessionStorage.setItem("chitragupta.token", "t");
+    vi.stubGlobal("innerWidth", 1440);
     client.adoptToken(window);
   });
 
   afterEach(() => {
     unmountAll();
     buffers.clear();
+    localStorage.clear();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -82,9 +90,9 @@ describe("style findings beside the draft", () => {
     expect(document.querySelector(".cm-style-error")?.textContent).toBe("twin");
     expect(document.querySelector(".cm-style-suggestion")?.textContent).toBe("utilize");
     expect(chips()).toEqual(["All 4", "Errors 1", "Warnings 2", "Suggestions 1", "Dismissed 2"]);
-    expect(shown()).toEqual(["d.0001", "s.0001", "c.0001", "w.0001"]);
+    expect(shown()).toEqual(["s.0001", "d.0001", "c.0001", "w.0001"]);
     expect(card("d.0001").textContent).toContain("warningDefectMarkersline 2");
-    expect(card("s.0001").textContent).toContain("Spelling says.");
+    expect((await open("s.0001")).textContent).toContain("Spelling says.");
     button(card("s.0001"), "Edit here")!.click();
     expect(view().state.sliceDoc(view().state.selection.main.from, view().state.selection.main.to)).toBe("twin");
     (document.querySelector('[data-chip="error"]') as HTMLButtonElement).click();
@@ -97,6 +105,7 @@ describe("style findings beside the draft", () => {
     await settle();
     expect(shown()).toEqual(["p.0001", "z.0001"]);
     expect(card("z.0001").textContent).toContain("whole draft");
+    await open("p.0001");
     expect(card("p.0001").textContent).toContain("dismissed 2026-12-01");
     expect(button(card("p.0001"), "Restore")).toBeDefined();
     expect(document.querySelector('[data-chip="dismissed"]')?.getAttribute("aria-pressed")).toBe("true");
@@ -123,6 +132,7 @@ describe("style findings beside the draft", () => {
   it("disables Fix once the words inside the span are edited, offering Edit here instead", async () => {
     server();
     await opened();
+    await open("w.0001");
     expect(button(card("w.0001"), "Replace with “use”")!.disabled).toBe(false);
     expect(button(card("w.0001"), "Replace with “employ”")).toBeDefined();
     expect(button(card("w.0001"), "Edit here")).toBeUndefined();
@@ -138,6 +148,7 @@ describe("style findings beside the draft", () => {
   it("dismisses with a reason by asking the confirmation and posting the write back to back", async () => {
     const fetcher = server();
     await opened();
+    await open("w.0001");
     button(card("w.0001"), "Dismiss here")!.click();
     await settle();
     expect(card("w.0001").textContent).toContain("kept in dossier; returns if this sentence changes");
@@ -176,6 +187,7 @@ describe("style findings beside the draft", () => {
   it("dismisses with no reason, and says a refused write on its card", async () => {
     const fetcher = server({ "/api/draft/style/dismiss": () => answer({ refusal: { reason: "usage", message: "No dossier to record a dismissal in.", exit_code: 2 } }, 400) });
     await opened();
+    await open("d.0001");
     button(card("d.0001"), "Dismiss here")!.click();
     await settle();
     button(card("d.0001"), "Dismiss")!.click();
@@ -197,16 +209,16 @@ describe("style findings beside the draft", () => {
     server();
     await opened();
     observer.resize(document.querySelector("[data-editor]")!.parentElement!, 1000);
-    await vi.waitFor(() => expect(document.querySelector("[data-style-cards][data-wide]")).not.toBeNull());
+    await vi.waitFor(() => expect(document.querySelector("[data-cards][data-wide]")).not.toBeNull());
     await settle();
-    const tops = shown().map((id) => parseFloat(card(id).style.top));
-    expect(tops[0]).toBeGreaterThan(0);
-    expect(tops.map((top) => Math.round(top - tops[0]!))).toEqual([0, 58, 116, 174]);
+    const groups = [...document.querySelectorAll<HTMLElement>("[data-card-group]")];
+    expect(groups.map((group) => group.querySelectorAll("[data-style-card]").length)).toEqual([4]);
+    expect(parseFloat(groups[0]!.style.top)).toBeGreaterThan(0);
     const scroller = document.querySelector(".cm-scroller") as HTMLElement;
     scroller.scrollTop = 30;
     scroller.dispatchEvent(new Event("scroll"));
     await settle();
-    expect((document.querySelector('[aria-label="Style findings"]') as HTMLElement).style.transform).toBe("translateY(-30px)");
+    expect((document.querySelector('[aria-label="Cards"]') as HTMLElement).style.transform).toBe("translateY(-30px)");
   });
 
   it("keeps the spans it shows when the text was typed over before the style run answered", async () => {
@@ -239,6 +251,7 @@ describe("style findings beside the draft", () => {
     view().dispatch({ changes: { from: at, to: at + 1, insert: "a" } });
     await settle();
     expect(button(card("d.0001"), "Delete “Obviously”")!.disabled).toBe(true);
+    await open("d.0001");
     expect(button(card("d.0001"), "Edit here")).toBeDefined();
     button(card("d.0001"), "Delete “Obviously”")!.click();
     expect(view().state.doc.toString()).toContain("Obviously ahe twin");
