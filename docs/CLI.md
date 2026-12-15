@@ -86,7 +86,7 @@ why).
 
 | Tier | Interpreter | Commands |
 | --- | --- | --- |
-| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all sixteen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover` (its semantic rung upgrades itself when tier 3 is installed), `chitragupta.review` (all twelve aids; `support` needs the `enrich` extra and exits 0 with a notice without it) |
+| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all seventeen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover` (its semantic rung upgrades itself when tier 3 is installed), `chitragupta.review` (all twelve aids; `support` needs the `enrich` extra and exits 0 with a notice without it) |
 | 2 | **`.venv-full/bin/python`**: venv, for `bibtexparser` | `chitragupta.corpus sync` |
 | 3 | **`.venv-full/bin/python`**: venv with the `enrich` group | `python -m chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
@@ -1992,6 +1992,70 @@ folder, from any directory) or as a path to the file.
 | `summary` | the same fields over every row shown, keyed `all` |
 | `lines`, `skipped_lines` | how many lines the log holds, and how many could not be read |
 | `log`, `drafts_dir` | the log's path and the drafts folder, from the project root |
+
+### 📦 `chitragupta draft carry`
+
+Copy or move a section, or a run of whole blocks, from one Markdown
+draft into another, with each citekey's evidence block, its figure and
+image files, `math.md` rows, glossary terms and outline entry. A dry run
+unless `--apply`. [CARRY-TEXT.md](CARRY-TEXT.md) has what travels, file
+by file, and why.
+
+```bash
+chitragupta draft carry content/drafts/dt-overview/survey.md \
+    content/drafts/dt-overview/staleness-chapter.md \
+    --section "2. Keeping the twin true" --after "3.2 Definitions"
+chitragupta draft carry <source> <target> --blocks 20-43 --end --apply
+chitragupta draft carry <source> <target> --section "Methods" --move --apply --json
+```
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `<source>` | required | The draft to carry from, under `content/drafts/` |
+| `<target>` | required | The draft to carry into, under `content/drafts/` |
+| `--section HEADING` | -- | The section under this heading, with its subsections, named as the draft writes it (a leading `#` run is ignored). One of `--section` and `--blocks` is required |
+| `--blocks A-B` | -- | Lines A to B of the source, widened outwards to whole blocks |
+| `--after HEADING` | -- | After this section of the target, its subsections included |
+| `--before HEADING` | -- | Before this heading of the target |
+| `--end` | on, when neither of the two above is given | At the end of the target. At most one of `--after`, `--before` and `--end` |
+| `--move` | off | Also take the text out of the source, prune its orphaned evidence blocks and `math.md` rows, and drop its `outline.md` entry |
+| `--apply` | off | Carry it: refuse if anything the plan read has changed, snapshot each draft written (`carry-before-*`), write, and leave the record in the target's `carries/` |
+| `--on-clash rename\|reuse\|omit` | `rename` | A figure or image file the target already holds with other bytes: copy it as the first free `<name>-N`, use the target's, or leave it out |
+| `--on-ref bring\|cut\|leave` | `bring` | A figure, table or equation the selection cites from outside it: bring the block along, cut the references to it, or leave it behind unresolved |
+| `--on-left-ref keep\|cut\|refuse` | `keep` | On a move, a selected block text staying in the source still cites: keep it in the source, cut those references, or refuse |
+| `--on-duplicate-figure drop\|keep` | `drop` | A selected figure the target already shows: drop the carried marker and caption, or keep both |
+| `--on-math-conflict target\|skip` | `target` | A span the target's `math.md` maps differently: keep the target's row, or skip the block that uses it |
+| `--json` | off | Print the payload as JSON |
+
+The report names the selection and where it goes, each citekey and
+what happens to its evidence block, any paper reopened (taken out of the
+target's `rejected.md`) with its earlier reason, the figure and image
+files, every file written, created or appended to, the blocks brought
+along, the glossary terms, `math.md` rows and outline entries, each
+choice met with the answer taken and the flag that changes it, the
+warnings, the **Left for you** checklist, and the gate's citation
+count. `--apply` adds the carry's id, its record and its snapshots, and
+says that only the webapp's Undo rolls it back; no command does.
+
+The `--json` payload carries the same, plus `text` (the carried text
+as it lands), `writes` (each `path` with `write`, `create` or
+`append`), `choices` (each with `choice`, `subject`, `taken`, `default`,
+`flag` and `others`), `expect` (the SHA-256 of each file the plan read,
+which the webapp's apply sends back), and `carry`, `record` and
+`snapshots`, null or empty on a dry run.
+
+The approval model lets an agent run the dry run and asks a person
+every time for `--apply`, with or without `--move`: a carry writes two
+drafts and an agent's grant names one.
+
+| Situation | Exit |
+| --- | --- |
+| Planned (dry run) or carried | 0 |
+| A refusal, with nothing written: a draft missing, not Markdown, outside `content/drafts/`, in a book or with no dossier; source and target the same; an unknown or repeated heading; a composed draft that fails the gate; a rejected paper with no evidence block in the source; more than 20 blocks to bring along; an unsafe figure or image path or a symlink; `--on-left-ref refuse` met; a file changed since the plan | 1 |
+| Bad usage: neither or both of `--section` and `--blocks`, more than one placement flag, a `--blocks` range that is not one or not inside the draft, an answer a choice does not take | 2 |
+
+Each refusal is reported on stderr as an `[error]` line, and under
+`--json` as a refusal document.
 
 ### 🗓 `chitragupta review activity`
 

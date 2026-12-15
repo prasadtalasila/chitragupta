@@ -47,6 +47,7 @@ that switch.
 | [RETRIEVAL.md](RETRIEVAL.md) | BM25, embeddings, topic models: which one answers my question, and which is worth building? |
 | [DRAFT-ITERATION.md](DRAFT-ITERATION.md) | What does a draft's dossier hold, and how do I change a draft weeks later without re-running the pipeline that produced it? |
 | [USER-EDITS.md](USER-EDITS.md) | I edited a draft myself, by hand. How do I hand it back so the pipeline picks the edit up cleanly, and what does it check for when I do? |
+| [CARRY-TEXT.md](CARRY-TEXT.md) | How do I copy or move a section from one draft to another, with its evidence, figures and equations, and undo it? What travels, file by file, and what does not |
 | [PROMPTS.md](PROMPTS.md) | What does the prompt sent to the model contain, layer by layer, for a single-context genre skill and for the multi-agent `deep-research` skill, and why don't the two look the same? |
 
 ### ⚙ Choosing settings
@@ -78,7 +79,7 @@ names its twin in its first line, and this table lists both.
 | Write a survey, chapter, tutorial, report or digest | [WRITE-A-SURVEY.md](WRITE-A-SURVEY.md), [WRITE-A-THESIS-CHAPTER.md](WRITE-A-THESIS-CHAPTER.md), [WRITE-A-TEXTBOOK-CHAPTER.md](WRITE-A-TEXTBOOK-CHAPTER.md), [WRITE-A-TUTORIAL.md](WRITE-A-TUTORIAL.md), [WRITE-A-DEEP-RESEARCH-REPORT.md](WRITE-A-DEEP-RESEARCH-REPORT.md), [VERBATIM-DIGEST.md](VERBATIM-DIGEST.md) | [web/WRITING-A-DRAFT.md](web/WRITING-A-DRAFT.md) |
 | Plan the outline and gather evidence | [WRITING-PROCESS.md](WRITING-PROCESS.md) | [web/OUTLINE-AND-RETRIEVAL.md](web/OUTLINE-AND-RETRIEVAL.md) |
 | Write a book | [WRITE-A-BOOK.md](WRITE-A-BOOK.md), [book/OUTLINE.md](book/OUTLINE.md), [book/SIGN-OFF.md](book/SIGN-OFF.md), [book/CHAPTERS.md](book/CHAPTERS.md), [book/REGISTRIES.md](book/REGISTRIES.md), [book/ASSEMBLE.md](book/ASSEMBLE.md) | [web/WRITING-A-BOOK.md](web/WRITING-A-BOOK.md) |
-| Revise or hand-edit a draft | [DRAFT-ITERATION.md](DRAFT-ITERATION.md), [USER-EDITS.md](USER-EDITS.md) | [web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md) |
+| Revise or hand-edit a draft | [DRAFT-ITERATION.md](DRAFT-ITERATION.md), [USER-EDITS.md](USER-EDITS.md), [CARRY-TEXT.md](CARRY-TEXT.md) | [web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md) |
 | Summaries and figures | [TLDR.md](TLDR.md), [FIGURE-DRAWER.md](FIGURE-DRAWER.md), [MANUAL-FIGURE.md](MANUAL-FIGURE.md) | [web/FIGURES-AND-TLDR.md](web/FIGURES-AND-TLDR.md) |
 | Review a draft | [REVIEW.md](REVIEW.md), [AGENDA.md](AGENDA.md), [CITATION-PROVENANCE.md](CITATION-PROVENANCE.md), [PLAGIARISM.md](PLAGIARISM.md) | [web/REVIEW.md](web/REVIEW.md) |
 | Snapshot, compare, back up and move | [REVIEWER-COPY.md](REVIEWER-COPY.md), [MIGRATION.md](MIGRATION.md) | [web/BACKUP.md](web/BACKUP.md) |

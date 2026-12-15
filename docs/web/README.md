@@ -147,7 +147,7 @@ The steps beyond the guided ones, by group:
 | Group | Further steps |
 | --- | --- |
 | Prepare | Sections, Retrieval, Skeleton, Language |
-| Draft | Evidence sidecar, Figures, Redline, TL;DR |
+| Draft | Carries, Evidence sidecar, Figures, Redline, TL;DR |
 | Review | Style notes, Figure, Verbatim, Coverage, Provenance, Quotation, Support, Synthesis, Uncited, Union, Retention, Digest |
 | Backup | Mark revision, Export |
 
@@ -183,6 +183,10 @@ What a step shows:
   the webapp, with no skill, unless a skill marked it during the turn. No
   money amounts are shown. A draft no skill has marked says so, and
   names the command that records it.
+- **Carries**: every carry into this draft, newest first, with Undo
+  while each still holds, and the files it wrote, the rows it took out
+  of `rejected.md`, the choices it took and its snapshots
+  ([Carrying a section](DRAFT-ITERATION.md#-carrying-a-section-to-another-draft)).
 
 ## 📚 The Corpus screen
 

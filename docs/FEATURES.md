@@ -383,7 +383,8 @@ had rejected is reopened there and the earlier reason logged. It is a
 dry run that writes nothing until `--apply`, which snapshots each draft
 first, gates the result before writing anything, and leaves a carry
 record in the target's dossier; `--move` also takes the text out of the
-source. Only a person applies a carry.
+source. Only a person applies a carry, and the webapp can undo one.
+[CARRY-TEXT.md](CARRY-TEXT.md) has what travels and what does not.
 
 ### 🖼 Per-citekey figures
 

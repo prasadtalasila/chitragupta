@@ -522,11 +522,11 @@ project**; an export is a **backup outside it**.
 | --- | --- | --- | --- | --- |
 | What it is for | Starts a revision pass: a boundary in `retrieval.md` and a version to compare against | A named milestone you choose | A safety copy before the webapp changes something | A backup you can keep elsewhere and restore from |
 | Who runs it | A reviser skill, once per pass; you can run it too | You | The webapp, on its own | You |
-| When it is taken | Skipped if the draft and the dossier's files (`retrieval.md` aside) are unchanged since the latest snapshot, and it holds the dossier | Always | When you hand a draft to the agent (`webapp-bind-*`), before a Save over bytes it did not write (`webapp-edit-*`), and before each authored write (`webapp-<row>-*`) | When you run it |
+| When it is taken | Skipped if the draft and the dossier's files (`retrieval.md` aside) are unchanged since the latest snapshot, and it holds the dossier | Always | When you hand a draft to the agent (`webapp-bind-*`), before a Save over bytes it did not write (`webapp-edit-*`), before each authored write (`webapp-<row>-*`), and before a carry or its Undo, from the webapp or `draft carry --apply` (`carry-before-*`, `undo-carry-before-*`) | When you run it |
 | The draft file | Yes | Yes | Yes | Yes |
 | Figure `.tex` and `.txt` | Those a marker in the draft names, at that moment | Same | Same | Naming a draft: those its markers name. Naming a topic or nothing: every file under `drafts/` |
 | Dossier top-level files (`evidence.md`, `rejected.md`, `math.md`, `scope.md`, `provenance.json`, ...) | Yes | Yes | Yes | Yes |
-| Dossier subfolders (`versions/`) | No | No | No | Yes: the dossier is walked in full |
+| Dossier subfolders (`versions/`, `carries/`) | No | No | No | Yes: the dossier is walked in full |
 | Review reports, `<stem>.accepted.json` included | No | No | No | The `.md` and `.json` files; `--with-rendered` adds the rest of `review/` and `rendered/` |
 | Other drafts of the topic | No | No | No | Yes, when you name the topic or nothing |
 | Where it lives | The dossier's `versions/`, numbered | The same, with your label | The same | A `.tar.gz` where you put it |
@@ -577,6 +577,37 @@ version that holds no dossier copy is refused.
 person every time an agent runs it, as for `dossier restore --force`.
 In the webapp it is **Backup › Roll back**, whose confirmation lists
 each file it overwrites.
+
+## 📦 Carrying a section to another draft
+
+**Webapp twin:** [Carrying a section in the webapp](web/DRAFT-ITERATION.md#-carrying-a-section-to-another-draft).
+
+`draft carry` copies or moves a section, or a run of whole blocks, from
+one Markdown draft into another, with what the text depends on: each
+citekey's `evidence.md` block byte for byte, figure and image files,
+`math.md` rows, glossary terms and the outline entry. A paper the target
+had rejected is reopened there, with the earlier reason logged in
+`revisions.md`.
+
+```bash
+chitragupta draft carry content/drafts/dt-overview/survey.md \
+    content/drafts/dt-overview/staleness-chapter.md \
+    --section "2. Keeping the twin true" --after "3.2 Definitions"          # what it would do
+chitragupta draft carry ... --apply                                         # do it
+chitragupta draft carry ... --apply --move                                  # and take it out of the source
+```
+
+It is a dry run until `--apply`. The composed drafts are gated in
+memory before anything is written, each draft written is snapshotted
+first (`carry-before-*`), and a carry record in the target's
+`carries/` lists every file it wrote, so the webapp's Undo can put back
+exactly those files while they are unchanged. No command undoes a
+carry. Only a person applies one: the terminal policy lets an agent run
+the dry run and refuses it `--apply`.
+
+[CARRY-TEXT.md](CARRY-TEXT.md) has what travels, file by file, the
+choices and their defaults, Undo and the refusals;
+[CLI.md](CLI.md#-chitragupta-draft-carry) has every flag.
 
 ## 🚫 What this deliberately does not do
 

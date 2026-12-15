@@ -245,7 +245,7 @@ chitragupta/              the package: the public entry points at the top level,
   corpus.py, sync.py        shims for `python -m chitragupta.corpus`, whose code is cli/corpus/, and for
                           the removed `chitragupta.sync`, which refuses with exit 64
   draft.py                  shim for `python -m chitragupta.draft gate|dossier|retrieve|references|
-                          render|...`, sixteen verbs (see --help), whose code is cli/draft/
+                          render|...`, seventeen verbs (see --help), whose code is cli/draft/
   review.py, enrich.py, figure.py  shims for `python -m chitragupta.review|enrich|figure`, whose code
                           is cli/review/, cli/enrich.py and cli/figure/
   init.py, doctor.py, install.py  shims for the package-level commands, whose code is
