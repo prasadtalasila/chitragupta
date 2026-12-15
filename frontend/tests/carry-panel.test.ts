@@ -130,6 +130,13 @@ describe("the Carries step", () => {
     expect(document.querySelector("[data-carry-detail]")).toBeNull();
   });
 
+  it("shows a time it cannot read as the record wrote it", async () => {
+    const odd = listed({ id: "20261212-070000-bb22", at: "yesterday", readable: false, undoable: false, source: "", reason: "not a whole carry record" });
+    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [odd] } }] });
+    await panel();
+    expect(rows()[0]?.[0]).toBe("yesterday");
+  });
+
   it("holds Undo while the draft has unsaved changes, and shows Undo's warnings", async () => {
     server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed()] } }, { body: { draft: CHAPTER, carries: [listed()] } }, { body: { draft: CHAPTER, carries: [] } }], [UNDO]: [{ body: undone({ warnings: ["figures/a.tex was deleted, and notes.md uses it."] }) }] });
     buffers.set(bufferKey(CHAPTER), { text: "y", expect: "e" });

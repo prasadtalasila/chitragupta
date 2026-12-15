@@ -4,7 +4,7 @@ import pytest
 
 from chitragupta.core.draft.carry import Answers, CarryRefused
 from chitragupta.core.draft.carry.apply import apply_carry
-from chitragupta.core.draft.carry.assets import confined
+from chitragupta.core.draft.carry.assets import _dropped, confined
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.dossier._versions import list_versions
 from chitragupta.core.draft.carry.markers import unique
@@ -307,3 +307,11 @@ def test_a_table_or_equation_id_the_target_declares_takes_the_first_free_number(
         "The carried table a is a-3: the target declares a already.",
         "The carried equation e is e-2: the target declares e already.",
     ]
+
+
+def test_dropping_a_figure_shown_twice_takes_out_every_marker_and_caption():
+    text = (
+        "<!-- figure: figures/sync-loop -->\nThe loop.\n\nBetween.\n\n"
+        "<!-- figure: figures/sync-loop -->\nThe loop again.\n"
+    )
+    assert _dropped(text, "figures/sync-loop") == "Between.\n"

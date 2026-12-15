@@ -121,14 +121,15 @@ def _marker(line: str) -> str | None:
 
 
 def _dropped(text: str, ref: str) -> str:
-    """`text` without the marker naming `ref` and the caption line under it."""
+    """`text` without any marker naming `ref` and the caption line under each."""
     lines = lines_of(text)
-    at = next(index for index, line in enumerate(lines) if _marker(line) == ref)
-    end = at + 1
-    following = lines[end].strip() if end < len(lines) else ""
-    if following and not following.startswith(_NOT_A_CAPTION):
-        end += 1
-    return "".join(removed(lines, Span(at + 1, end)))
+    while (at := next((i for i, row in enumerate(lines) if _marker(row) == ref), -1)) >= 0:
+        end = at + 1
+        following = lines[end].strip() if end < len(lines) else ""
+        if following and not following.startswith(_NOT_A_CAPTION):
+            end += 1
+        lines = removed(lines, Span(at + 1, end))
+    return "".join(lines)
 
 
 def _duplicate(state: Assets, final: str) -> str:

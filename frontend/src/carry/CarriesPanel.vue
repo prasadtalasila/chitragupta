@@ -38,7 +38,9 @@ void load();
 
 // The record's own local time, as the carry wrote it.
 function when(at: string): string {
-  const [, month, day, time] = /^\d{4}-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(at)!;
+  const found = /^\d{4}-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(at);
+  if (!found) return at;
+  const [, month, day, time] = found;
   return `${Number(day)} ${MONTHS[Number(month) - 1]} ${time}`;
 }
 
