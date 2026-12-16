@@ -40,7 +40,8 @@
 - Modify: `chitragupta/core/review/uncited_prose.py`
 - Modify: `chitragupta/core/review/_claim_span.py` (add `sentence_span`)
 - Modify: `chitragupta/core/review/agenda/_items_findings.py:217-237` (only if `uncited_id` needs no change, leave it; it now equals the item id)
-- Regenerate: `assets/schemas/review/uncited.schema.json` (`python -m scripts.gen_schemas`), `docs/examples/sample-project/content/review/dt-overview/*.uncited.{json,md}` (its `regenerate.sh`)
+- Regenerate: `assets/schemas/review/uncited.schema.json` (`python -m scripts.gen_schemas`); the sample project's reports by hand (its `regenerate.sh` does not touch review reports): `python -m chitragupta.review uncited <draft> --write --formats json,md` for each of the four drafts under `docs/examples/sample-project/content/drafts/dt-overview/`, then re-file `survey.agenda.json` and `trust-chapter.agenda.json` (they hold the old `uncited_id`) with `review agenda <draft> --write` in their filed formats. Run from `docs/examples/sample-project` so its `config.toml` applies.
+- Modify: the module docstrings of `uncited_prose.py` and `_blocks.py:10-11`, which say the aid reads no corpus: it now imports `dossier` for sections (no import cycle; checked).
 - Test: `tests/core/review/test_review_uncited.py`, `tests/core/review/test_claim_span.py` (or the existing span test module)
 
 **Interfaces:**
@@ -53,9 +54,10 @@
   - `test_sentence_span_exact_in_plain_paragraph`: survey.md line 22's "A twin is only as trustworthy as its last synchronisation." → `from_line=22, from_col=0, to_line=22, to_col=58`.
   - `test_sentence_span_multi_line`: survey.md lines 16-18 sentence → `from_line=16, to_line=18`, `to_col` at the closing period.
   - `test_sentence_span_falls_back_to_block`: a sentence containing inline code (masked by `_claims`) → whole-block span.
+  - `test_sentence_span_duplicate_in_paragraph`: the same sentence twice in one paragraph → each finding's span starts on its own `line` (pick the occurrence whose start maps to `line`).
   - `test_sentence_span_latex`: one finding of `trust-chapter.tex` gets a non-null span within its block.
 - [ ] **Step 2: Run** `pytest tests/core/review/test_review_uncited.py -q` → the new tests FAIL.
-- [ ] **Step 3: Implement.** `sentence_span` finds the block holding `line` with `_blocks.spans`; if `_blocks._is_plain_paragraph`, finds `sentence` in `_blocks.text_of(block)` and maps start/end with `_at`; otherwise, or when not found, returns the whole block as `span_of` does. `findings()` computes `sections = dossier.sections(text)` once and `section_anchor(sections, s.line)` per sentence. Sort order unchanged.
+- [ ] **Step 3: Implement.** `sentence_span` finds the block holding `line` with `_blocks.spans`; if `_blocks._is_plain_paragraph`, finds each occurrence of `sentence` in `_blocks.text_of(block)`, keeps the first whose start maps (via `_at`) to `line`, and maps start/end with `_at`; otherwise, or when not found, returns the whole block as `span_of` does. `findings()` computes `sections = dossier.sections(text)` once and `section_anchor(sections, s.line)` per sentence. Sort order unchanged.
 - [ ] **Step 4: Measure** the exact-match miss rate: a throwaway script over the sample project and, if present, `/workspace/content/drafts/**` (read-only) counting findings whose span is the whole block of a multi-sentence paragraph. Record the number in the PR body. If above 5 %, stop and report to the controller (the design's fallback is a larger change to `_claims`).
 - [ ] **Step 5: Regenerate** schemas and the sample project's uncited reports; run `pytest tests/core/review tests/test_schemas_current.py -q` → PASS.
 - [ ] **Step 6: Commit** `Name each uncited finding by its agenda id, and give it a section and a span (#1505)`.
@@ -63,7 +65,8 @@
 ### Task 2: The card read, `review uncited-cards`, and `review uncited --line`
 
 **Files:**
-- Create: `chitragupta/core/review/uncited_cards.py`
+- Create: `chitragupta/core/review/_uncited_cards.py` (leaf: card building, imported by both `uncited_prose.build_uncited(line=…)` and `uncited_cards.py`, so there is no import cycle, as `_sources_cards.py` is for provenance)
+- Create: `chitragupta/core/review/uncited_cards.py` (the command)
 - Create: `chitragupta/cli/review/uncited_cards.py`
 - Modify: `chitragupta/cli/review/__init__.py` (register the leaf), `chitragupta/cli/review/uncited.py` (`--line`), `chitragupta/core/review/uncited_prose.py` (`line` param on `build_uncited`)
 - Modify: `chitragupta/core/policy/rows.py` (row 125; flag list `"review uncited": "genre line formats"`, `"review uncited-cards": "genre"`)
@@ -74,7 +77,8 @@
 - Consumes: Task 1's `UncitedFinding` (`id`, `line`, `section`, `sentence`, `span`, `block_cites`).
 - Produces:
   - `UncitedCardState = Literal["bare", "in-block", "accepted"]`
-  - `class UncitedCard(TypedDict)`: `id, line, section, sentence, span, block_cites, state, search: str, accept: str`
+  - `class UncitedCard(TypedDict)` (in `_uncited_cards.py`): `id, line, section, sentence, span, block_cites, state, search: str | None, accept: str`. `search` is `None` when the sentence is longer than 512 characters (the search route's `MAX_TEXT`, `chitragupta/webapp/corpus.py:21`); the card then says the sentence is too long to search.
+  - `_uncited_cards.cards(draft: Path, text: str, findings: list[UncitedFinding]) -> list[UncitedCard]`
   - `class UncitedCardsPayload(review.AidEnvelope, results.Noted)`: `genre, genre_source, standing, note: str | None, report: Literal["missing","current","stale"], fingerprint: str, latex: bool, cards: list[UncitedCard], refile_running: bool`
   - `build_uncited_cards(draft: Path, *, genre: str | None = None, envelope: Envelope) -> UncitedCardsPayload` decorated with `@results.command(Invocation("review uncited-cards", Positional("draft", kind="path"), Option("genre", "--genre")))`
   - `uncited_cards.filed_genre(draft: Path) -> str | None`: the filed report's `genre` when its `genre_source` names the flag, else `None`.
@@ -87,12 +91,12 @@
   - `test_report_states`: no filed `uncited.json` → `"missing"`; filed after the draft's mtime → `"current"`; draft touched later → `"stale"`.
   - `test_ordinary_genre_note`: `staleness-tutorial.md` → `cards == []`, `standing == "ordinary"`, `note == "Uncited prose is ordinary in a tutorial: no cards."`.
   - `test_filed_genre_override_reused` (Review Focus 5): file `review uncited --genre survey --write` on the tutorial → `build_uncited_cards(tutorial)` without `genre` reads it strictly (cards present, `genre_source` names the flag).
-  - `test_search_and_accept_commands`: card `search == shlex.join(["python","-m","chitragupta.draft","retrieve","search",sentence])`; `accept == _accept.accept_command(draft, [id])`.
+  - `test_search_and_accept_commands`: card `search == shlex.join(["python","-m","chitragupta.draft","retrieve","search",sentence,"--unit","passage"])`; a 513-character sentence gives `search is None`; `accept == _accept.accept_command(draft, [id])`.
   - `test_latex_flag`: `trust-chapter.tex` → `latex is True`.
   - CLI: `review uncited-cards <survey> --json` parses and matches the core payload; text output lists `line 16 [bare] § 1. Introduction`; `review uncited <survey> --line 17` prints the line-16 card with its search and accept commands and files nothing.
   - Policy: row 125 resolves for `review uncited-cards`, tier 1, read; `--line` is a known flag of `review uncited`.
 - [ ] **Step 2: Run** the new tests → FAIL.
-- [ ] **Step 3: Implement** `uncited_cards.py` (≤250 lines): run `uncited_prose.build_report` on the saved draft with `genre or filed_genre(draft)`, take `findings`, settle state from `_accept.accepted_ids(_accept.load(draft))`, `fingerprint([draft], {draft: data})` as `sources.py`, `report` state as `sources._provenance_state` but for `"uncited"`. CLI renderer mirrors `cli/review/sources.py`. `--line` in `uncited.py` mirrors `provenance --line` (rendering via a shared `_uncited_render.card_lines(card)`).
+- [ ] **Step 3: Implement** `uncited_cards.py` (≤250 lines): read the draft's bytes once (as `sources.py:95-96`) and build the report, spans and fingerprint from that one text, so they cannot disagree; run the aid on it with `genre or filed_genre(draft)`, take `findings`, settle state from `_accept.accepted_ids(_accept.load(draft))`, `fingerprint([draft], {draft: data})` as `sources.py`, `report` state as `sources._provenance_state` but for `"uncited"`. CLI renderer mirrors `cli/review/sources.py`. `--line`: `show_then_file` renders text from the payload it shows first (`core/review/__init__.py:227-240`, `cli/review/_emit.py:71-80`), so build the cards first, `review.show` the payload **with** `cards`, then `file_report` the payload **without** `cards` when `write`. Rendering via a shared `_uncited_render.card_lines(card)`. Add a CLI test that `review uncited <survey> --line 17 --write` prints the card and the filed JSON has no `cards` key.
 - [ ] **Step 4: Regenerate** schemas; run `pytest tests/core/review tests/cli/review tests/core/policy tests/test_schemas_current.py -q` → PASS.
 - [ ] **Step 5: Commit** `Add review uncited-cards and review uncited --line (#1505)`.
 
@@ -104,21 +108,37 @@
 
 **Interfaces:**
 - Consumes: Task 2's `build_uncited_cards`, `filed_genre`.
-- Produces: `GET /api/review/uncited-cards?draft=…[&genre=…]` → `UncitedCardsPayload` with `refile_running` from `in_flight(request, REFILE, draft)`; `REFILE = "/api/review/uncited/refile"`, a `SpareRoute(REFILE, 74, DraftBody, build_uncited, lambda b: {"draft": aid_draft(b), "write": True, "genre": filed_genre(...), "formats": review.filed_formats(draft, "uncited") or review.FORMATS})`.
+- Produces: `GET /api/review/uncited-cards?draft=…[&genre=…]` → `UncitedCardsPayload` with `refile_running` from `in_flight(request, REFILE, draft)`; `REFILE = "/api/review/uncited/refile"`, a `SpareRoute(REFILE, 74, DraftBody, build_uncited, lambda b: {"draft": aid_draft(b), "write": True, "genre": filed_genre(...), "formats": review.filed_formats(draft, "uncited")})` (`filed_formats` never returns an empty list).
 
-- [ ] **Step 1: Write failing tests**: the read route returns the core payload with `refile_running: false`; while a refile is in flight it reports `true`; a duplicate refile is dropped with the house 503; the refile keeps a filed `--genre` and the formats already filed; the parity census lists both routes.
+- [ ] **Step 1: Write failing tests**: the read route returns the core payload with `refile_running: false`; while a refile is in flight it reports `true`; a duplicate refile is dropped with the house 503; a refile and a Sources recheck of the same draft can run together on the spare lane; the refile keeps a filed `--genre` and the formats already filed; the parity census lists both routes.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement** following `RECHECK`/`/api/review/sources`. **Step 4: Run** `pytest tests/webapp -q` → PASS.
 - [ ] **Step 5: Commit** `Serve the Uncited cards, and re-file the uncited report on the spare lane (#1505)`.
 
-### Task 4: Frontend Uncited card type
+### Task 4: Span tracking for more than one card type
+
+Today only Sources tracks spans, and three places assume it. This task makes them type-neutral with no visible change, so Sources' existing tests guard it.
 
 **Files:**
+- Modify: `frontend/src/editor/tracked.ts:89-100` (`track` replaces the whole map), `frontend/src/editor/codemirror.ts:37`, `frontend/src/cards/ReadCards.vue:27-33,51`, `frontend/src/cards/sources/shared.ts:15,64`, `frontend/src/cards/sources/context.ts:55-63`, `frontend/src/editor/DraftEditor.vue:101-102`
+- Test: `frontend/tests/cards-sources*.test.ts` (unchanged, must pass), new `frontend/tests/tracked-owners.test.ts`
+
+**Interfaces:**
+- Produces: `track(owner: string, rows)` replaces only `owner`'s entries; tracked ids are namespaced `` `${owner}:${id}` `` internally, and `unsaved/saved/placeTracked/selectClaim` take `(owner, id)`. `CardType` gains `tracked?: boolean`; `DraftEditor.anchor` uses `placeTracked(type.name, row.id)` when `type.tracked`, else `place(row.id)`. A Read-view claim carries its type: `rephrase({ type, id })`, and Sources' watcher ignores claims whose `type` is not `"Sources"`.
+
+- [ ] **Step 1: Write failing tests**: tracking rows for owner A then owner B keeps A's rows placed; a claim for type "Uncited" does not call Sources' `claimed`; a tracked non-Sources type is anchored by `placeTracked`.
+- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** `npm run typecheck && npm test` → PASS, Sources' tests unchanged.
+- [ ] **Step 5: Commit** `Track card spans per card type, so a second type can follow its sentences (#1505)`.
+
+### Task 5: Frontend Uncited card type
+
+**Files:**
+- Modify: `frontend/src/api/corpus.ts:35` (`searchCorpus` gains an optional `unit`; the route's parameter is `q`, `chitragupta/webapp/corpus.py:68`)
 - Create: `frontend/src/api/uncited.ts` (`getUncitedCards(draft)`, `refileUncited(draft)`), `frontend/src/cards/uncitedType.ts`, `frontend/src/cards/uncited/{context.ts,runs.ts,UncitedHeader.vue,UncitedSummary.vue,UncitedQuick.vue,UncitedDetail.vue,FindSource.vue}`
 - Modify: `frontend/src/editor/DraftEditor.vue:60`, `frontend/src/cards/ReadCards.vue:47` (register the type third), any card-tone token
 - Test: `frontend/tests/cards-uncited*.test.ts`, `frontend/tests/uncited-data.ts` (fixtures from the sample project's survey only)
 
 **Interfaces:**
-- Consumes: Task 3's routes; generated type `@/api/generated/review/uncited-cards`; the agenda accept/unaccept API Sources uses (`frontend/src/cards/sources/shared.ts`); `/api/draft/retrieve/search` (read-only).
+- Consumes: Task 4's `track(owner, rows)`, `tracked: true`, typed claims; Task 3's routes; generated type `@/api/generated/review/uncited-cards`; the agenda accept/unaccept API Sources uses (`frontend/src/cards/sources/shared.ts`); `searchCorpus` (read-only `GET /api/draft/retrieve/search`, `chitragupta/webapp/corpus.py:67-90`).
 - Produces: `useUncitedType(source): CardType<UncitedRow>` with `name: "Uncited"`, `views: ["edit","read"]`, `multi: true`, filters in order `bare` ("Bare", default), `in-block` ("In a citing block"), `accepted` ("Accepted"); `worst`: bare 2.4, in-block 1.6, accepted 0; row id `` `${card.id}:${card.line}` ``.
 
 - [ ] **Step 1: Write failing tests** (vitest, mirroring `cards-sources*.test.ts`):
@@ -126,7 +146,7 @@
   - edited unsaved sentence (span changed through the editor's mapping) → dashed, Find a source and Accept disabled, Edit here enabled.
   - after save: `refileUncited` sent once on the spare lane; while `report !== "current"` or `refile_running`, Accept disabled with "re-checking…" (Review Focus 4); a busy refusal is waited out, not shown.
   - Accept posts the card's id; toast "Accepted the uncited sentence at line N · Undo"; Undo calls unaccept; the row moves to Accepted where Unaccept shows.
-  - Find a source: GET `/api/draft/retrieve/search` with `query` = sentence; lists title, citekey, page, snippet; empty → "No passage in the corpus matched this sentence."; Copy citation writes `[@key]` (Markdown) or `\citep{key}` (`latex: true`, Review Focus 3) to the clipboard; nothing is sent to any write route.
+  - Find a source: `searchCorpus` with `q` = sentence and `unit: "passage"`; a card whose `search` is null shows "This sentence is too long to search" and no button; lists title, citekey, page, snippet; empty → "No passage in the corpus matched this sentence."; Copy citation writes `[@key]` (Markdown) or `\citep{key}` (`latex: true`, Review Focus 3) to the clipboard; nothing is sent to any write route.
   - Edit here: Edit view selects the span; Read view switches to Edit first.
   - ordinary genre: chip "Uncited · none" and the payload's `note` in the header.
   - Read view: anchors by line like Sources; `.tex` with no anchor → "Uncited: Edit view only for this draft".
@@ -135,7 +155,7 @@
 - [ ] **Step 4: Run** `npm run typecheck && npm run lint && npm test && npm run build && npm run size` → all pass, coverage 100 %.
 - [ ] **Step 5: Commit** `Show the Uncited cards beside each uncited sentence in Edit and Read view (#1505)`.
 
-### Task 5: Docs, version, checks, PR
+### Task 6: Docs, version, checks, PR
 
 **Files:**
 - Modify: `docs/REVIEW.md` (ids now equal agenda ids; the cards), `docs/AGENDA.md` (one id), `docs/CLI.md` (`uncited-cards`, `--line`), `docs/FEATURES.md`, `docs/web/DRAFT-ITERATION.md`, `docs/FEATURE-ROADMAP.md` (#1505 shipped), the webapp help bundle source, `CHANGELOG`/release-notes file if the repo keeps one, `pyproject.toml` + lockfile version `9.24.0`
