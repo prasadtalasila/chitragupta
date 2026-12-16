@@ -109,7 +109,8 @@ it: it governs the sentences around every symbol and derivation.
 
    If it passes, read `.claude/skills-common/references/genre-steps.md`
    §4, then run each section's declared queries verbatim; a thin
-   section's reformulations are `--origin extended --section "<its heading>"`. Citing stays
+   section's reformulations are
+   `--origin extended --section "<its heading>"`. Citing stays
    optional, so a `claim:` block is a steer.
 
    ```bash

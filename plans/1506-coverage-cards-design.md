@@ -215,7 +215,7 @@ digest}` for the overlay), and rows already rejected (citekey, the
 The retrieved passage is the parsed passage that holds most of the
 search snippet (dt-platforms example: robles_composit_2026, passage 305 of
 a snippet spanning 305-307, p. 13). The core maps snippet to passage, as
-#1486 does for provenance. The browser only finds it by digest.
+issue #1486 does for provenance. The browser only finds it by digest.
 
 **Freshness.** The report is stale when the corpus was synced after it
 was filed, or `retrieval.md` gained queries. Then the panel shows "Run
