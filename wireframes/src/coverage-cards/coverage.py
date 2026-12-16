@@ -48,7 +48,7 @@ def text(hl=False, dots=False, title=False):
 
 row = lambda tag, label, lv, cls, act, bold=False: f'<div class="row"><span class="tag {dict(STYLE="ts",SOURCE="tc",COVERAGE="tv")[tag]}">{tag}</span><span class="grow">{"<b>" if bold else ""}{label}{"</b>" if bold else ""}</span>{f"<span class=\"lv {cls}\">{lv}</span>" if lv else ""}{act}</div>'
 mini = lambda t: f'<span class="mini">{t}</span>'
-ACT = '<span class="mini">See source</span><span class="mini">Reject…</span>'
+ACT = '<span class="mini">See source</span><span class="mini">Reject</span>'
 arrow = '<span style="color:#777">▾</span>'
 SEC = '§ Building on a Platform in Practice'
 QA = 'Eclipse Ditto Kafka InfluxDB integration digital twin'
@@ -63,7 +63,7 @@ CANDS = [
 rob_open = f"""<div class="open opens"><div style="font-weight:600">Composite Digital Twins: From Formalization to a Scalable, Semantic Graph…</div>
 <div class="quote" style="margin:4px 0;font-size:11.5px">{SNIP}</div>
 <div style="font-size:11.5px;color:#555">Found by 2 queries, each rank 3:<br>· "{QA}"<br>· "{QB}"<br><span style="color:#777">Both placed here by matching the query to this section's text.</span></div>
-<div><span class="btn p">See source</span><span class="btn">Reject…</span></div></div>"""
+<div><span class="btn p">See source</span><span class="btn">Reject</span></div></div>"""
 
 def cov(opened=False, after=False, n=None, show=None):
     if after:
@@ -101,7 +101,7 @@ F = []
 cov_whole_line = '<div class="card" style="padding:8px 10px"><h4><span>§ Lifecycle: DevOps, Evolution, and Operations · 25 to judge</span><span style="font-weight:400;color:#777">at line 275 ▾</span></h4></div>'
 F.append(page('c01-edit-1440', 1440, 700,
   f'<div class="cols"><div class="text" style="height:660px">{text(hl=True)}</div><div class="margin" style="width:470px">{head(False)}{cov()}{src}{cov_whole_line}</div></div>',
-  'Edit view, 1440 px, on the real dt-platforms draft. A new card type, Coverage, sits beside each ## heading. It lists the papers that the section\'s queries found and the draft cites nowhere, best rank first, with no cap: here 10, plus 9 already in rejected.md (hidden and counted). Every row has See source and Reject… side by side, so a paper can be rejected without opening it. Clicking the row itself opens its details.'))
+  'Edit view, 1440 px, on the real dt-platforms draft. A new card type, Coverage, sits beside each ## heading. It lists the papers that the section\'s queries found and the draft cites nowhere, best rank first, with no cap: here 10, plus 9 already in rejected.md (hidden and counted). Every row has See source and Reject side by side. Reject on a row is one click: it writes the fixed reason and shows Undo. Clicking the row itself opens its details.'))
 F.append(page('c02-row-open', 1024, 640,
   f'<div class="cols"><div class="text" style="height:600px">{text(hl=True)}</div><div class="margin" style="width:420px">{head(True, note=False)}{cov(opened=True, show=5)}</div></div>',
   'A row opened: the title, the passage the search matched, and every query that found the paper with its rank, plus how each query was placed at this section. Buttons: See source and Reject…. Nothing inserts a citation.'))
@@ -113,15 +113,12 @@ dlg = f"""<div class="shade"></div><div class="dlg"><div style="font:600 15px sy
 <div class="code">| robles_composit_2026 | {QA} | rejected from coverage card, no reason given |</div>
 <div style="font-size:11px;color:#777;margin-top:4px">A typed reason replaces the last cell. The query is the one that ranked the paper best.</div>
 <div style="text-align:right;margin-top:8px"><span class="btn">Cancel</span><span class="btn p">Reject</span></div></div>"""
-F.append(page('c03-reject-dialog', 1024, 640,
-  f'<div class="cols"><div class="text" style="height:600px">{text(hl=True)}</div><div class="margin" style="width:420px">{head(True, note=False)}{cov(opened=True, show=5)}</div></div>',
-  'Reject… asks for an optional reason. With none typed, the fixed text "rejected from coverage card, no reason given" is written, so the "why rejected" column is never blank.', extra=dlg))
 F.append(page('c04-after-reject', 1024, 560,
   f'<div class="cols"><div class="text" style="height:520px">{text()}</div><div class="margin" style="width:420px">{head(True, cov="100", note=False)}{cov(after=True)}</div></div>',
-  'After Reject: the row leaves the card (10 → 9 to judge, 9 → 10 rejected) and a toast offers Undo for a few seconds. Undo removes the row the card wrote.',
-  extra='<div class="toast">Rejected robles_composit_2026 · written to rejected.md &nbsp;<u style="color:#9cf">Undo</u></div>'))
+  'One-click Reject on a row: no box. rejected.md gets the row with "rejected from coverage card, no reason given"; the row leaves the card (10 → 9 to judge) and a toast offers Undo and Add reason for a few seconds.',
+  extra='<div class="toast">Rejected robles_composit_2026 · written to rejected.md &nbsp;<u style="color:#9cf">Undo</u> &nbsp;<u style="color:#9cf">Add reason</u></div>'))
 R = [
-  ('robles_composit_2026', 3, 'OpenTwins architecture already covered by infante_distributed_2025', 'from this card, 2026-12-16', True),
+  ('robles_composit_2026', 3, 'rejected from coverage card, no reason given', 'from this card, 2026-12-16', True),
   ('bellavista_exploiting_2024', 1, 'overlapping claim content with kept bellavista_entanglement-aware_2024; not double-counted', 'written while drafting', False),
   ('ullah_micado-edge_2021', 2, 'general edge/cloud continuum, not DT-platform-specific enough', 'written while drafting', False),
   ('noauthor_survey_nodate', 3, 'duplicate record of gil_survey_2024', 'written while drafting', False),
@@ -170,6 +167,16 @@ F.append(page('c08-see-source', 1024, 640, '<div class="cols" style="filter:blur
   'See source: the Source cards overlay (SourceOverlay), same conventions. It opens on the passage the coverage search retrieved, found by digest. The line under the title says which query found it, instead of "Cited at line …". ✕ or Esc closes it. Proposed: Reject… in the footer (the Source overlay has no actions).'))
 F.append(page('c08b-see-source-context', 1024, 640, '<div class="cols" style="filter:blur(1px)"><div class="text" style="height:600px"></div></div>' + ov('<span class="more">▲ Show the passage before</span>' + ctx('p. 13 · ' + P304) + match + ctx('p. 13 · ' + P306) + ctx('p. 13 · ' + P307) + '<span class="more">▼ Show the passage after</span>', REJ),
   'After one "before" and two "after" clicks. The search snippet ran across three passages (this one, the heading and the next paragraph). The overlay marks the one holding most of it, and the rest are a click away.'))
+dlg = f"""<div class="dlg" style="top:150px;z-index:5"><div style="font:600 15px system-ui;margin-bottom:6px">Reject robles_composit_2026 for this draft?</div>
+<div style="font-size:12.5px;color:#444">It stays out of the draft and is hidden from every Coverage card. The next revision reads it from rejected.md.</div>
+<div style="font:600 12px system-ui;margin-top:10px">Reason <span style="font-weight:400;color:#777">(optional)</span></div>
+<div class="ta">e.g. OpenTwins architecture already covered by infante_distributed_2025</div>
+<div style="font-size:11.5px;color:#555;margin:6px 0 3px">This row is added to rejected.md:</div>
+<div class="code">| robles_composit_2026 | {QA} | rejected from coverage card, no reason given |</div>
+<div style="font-size:11px;color:#777;margin-top:4px">A typed reason replaces the last cell. The query is the one that ranked the paper best.</div>
+<div style="text-align:right;margin-top:8px"><span class="btn">Cancel</span><span class="btn p">Reject</span></div></div>"""
+F.append(page('c03-reject-from-overlay', 1024, 640, '<div class="cols" style="filter:blur(1px)"><div class="text" style="height:600px"></div></div>' + ov('<span class="more">▲ Show the passage before</span>' + match + '<span class="more">▼ Show the passage after</span>', REJ) + '<div class="shade" style="z-index:4"></div>' + dlg,
+  'Reject… in the overlay footer opens the reason box, since you have read the paper by then. The reason is optional; with none typed the fixed text is written. On Reject the overlay closes and the row leaves the card.'))
 prose = ('<div class="prose" style="border-right:1px solid #ddd"><div style="font:700 21px Georgia,serif;margin-bottom:10px" class="hl">Building on a Platform in Practice</div>'
   '<div style="font:700 16px Georgia,serif;margin:6px 0">What a platform ships versus what a builder must add</div>OpenTwins illustrates the gap between a platform\'s stated core and the infrastructure required to run it. Its architecture names Eclipse Ditto as its "central piece," but Ditto itself does not ship storage for its own state, historical data retention, or simulation support (Infante et al., 2025). Builders adopting OpenTwins must supply MongoDB …'
   '<div style="font:700 16px Georgia,serif;margin:14px 0 6px">Documentation maturity as a selection filter</div>Before any platform\'s technical merits are weighed, its documentation must clear a bar. …</div>')
