@@ -59,6 +59,9 @@ class _Entry(TypedDict):
     replaces: str
 
 
+TEMP_SUFFIX = ".jtmp"
+
+
 def journal_dir() -> Path:
     return config.CONTENT_DIR / ".journal"
 
@@ -72,7 +75,15 @@ def _absolute(relative: str) -> Path:
 
 
 def _temp(path: Path, txid: str) -> Path:
-    return path.with_name(f".{path.name}.{txid}.jtmp")
+    return path.with_name(f".{path.name}.{txid}{TEMP_SUFFIX}")
+
+
+def journal_debris(path: Path) -> bool:
+    """The journal folder, a file in it, or a staged temp: never backed up
+    or snapshotted, since a copy written back would look like a crash."""
+    folder = journal_dir()
+    named = path.name.startswith(".") and path.name.endswith(TEMP_SUFFIX)
+    return named or path == folder or folder in path.parents
 
 
 def _digest(path: Path) -> str:

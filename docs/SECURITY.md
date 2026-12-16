@@ -139,6 +139,21 @@ file (`<slug>.preamble.tex` or `preamble.tex` beside it, which its
 preview loads) is refused the same way, since pandoc reads it with no
 fence.
 
+A carry and its Undo write only where the carry's checks put them: each
+path lies in the draft's own folder or its dossier, with no symlink on
+the way from `content/drafts/` or `content/dossiers/`. A symlinked topic
+folder (`content/drafts/a/` or `content/drafts/a/b/` when it is a link)
+is refused, at plan time, before the journal's intent is written and
+again before each rename or delete, including one recovery makes.
+`content/drafts` and `content/dossiers` themselves may be symlinks,
+since the webapp serves a project kept behind one. The redo journal that
+makes a carry all or nothing keeps its files in `content/.journal/` and
+stages each new file as a hidden `.<name>.<id>.jtmp` beside its
+destination. Recovery deletes only temps of that exact form that its
+own journal names, and `dossier export` and every snapshot leave the
+journal folder and those temps out, so a backup restored later cannot
+bring back half a carry.
+
 ### Safer archive restore
 
 `chitragupta.core.draft.dossier` exports and restores draft records as `tar.gz`

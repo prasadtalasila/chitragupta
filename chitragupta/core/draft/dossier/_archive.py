@@ -8,6 +8,7 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config, results
+from chitragupta.core._journal_steps import journal_debris
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import DossierError, _archive_tokens, draft_relpath
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
@@ -91,7 +92,7 @@ def _root_members(
 ) -> list[tuple[Path, str]]:
     members: dict[Path, str] = {}
     for path in sorted(root.rglob("*")):
-        if not path.is_file():
+        if not path.is_file() or journal_debris(path):
             continue
         if label == "review" and not with_rendered and path.suffix.lower() not in (".md", ".json"):
             continue

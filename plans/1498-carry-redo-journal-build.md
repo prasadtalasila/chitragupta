@@ -1,4 +1,8 @@
+<!-- markdownlint-disable MD013 -->
+
 # Carry redo journal: implementation plan
+
+Status: built, 2026-12-16
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -36,10 +40,12 @@
 ### Task 1: An OS file lock
 
 **Files:**
+
 - Create: `chitragupta/core/_file_lock.py`
 - Test: `tests/core/test_file_lock.py`
 
 **Interfaces:**
+
 - Produces: `class Busy(Exception)`; `held(path: Path) -> ContextManager[None]` takes an exclusive non-blocking lock on `path` (created if absent), raising `Busy` if another process holds it; `is_held(path: Path) -> bool` (True when the lock cannot be taken right now; False also for a missing file).
 
 - [ ] **Step 1: Write the failing tests**
@@ -57,6 +63,7 @@ def test_a_dead_holders_lock_is_free(tmp_path):
     with held(lock):
         pass
 ```
+
 Use `subprocess.run([sys.executable, "-c", …])` for the second process; `flock` locks are per open file description, so an in-process second `open` must also report busy — add `test_a_second_open_in_this_process_is_busy`.
 
 - [ ] **Step 2: Run** `/workspace/.venv-full/bin/python -m pytest tests/core/test_file_lock.py -q` — expected FAIL (module missing).
@@ -67,10 +74,12 @@ Use `subprocess.run([sys.executable, "-c", …])` for the second process; `flock
 ### Task 2: The journal transaction
 
 **Files:**
+
 - Create: `chitragupta/core/_journal.py`
 - Test: `tests/core/test_journal.py`
 
 **Interfaces:**
+
 - Consumes: Task 1's `held`, `is_held`, `Busy`; `core._atomic_write.write_atomically` is **not** used (temps are written directly).
 - Produces:
   - `@dataclass(frozen=True) class Write: path: Path; data: bytes`
@@ -100,10 +109,12 @@ Use `subprocess.run([sys.executable, "-c", …])` for the second process; `flock
 ### Task 3: Recovery
 
 **Files:**
+
 - Modify: `chitragupta/core/_journal.py`
 - Test: `tests/core/test_journal_recovery.py`
 
 **Interfaces:**
+
 - Produces: `recover(only: Iterable[Path] | None = None) -> list[tuple[str, Outcome]]` — for every journal whose `<id>.lock` is not held (and, if `only` is given, which names one of those paths): committed → place (idempotent table in the spec) and delete; pending → delete its `.jtmp` temps (found from the journal, or by `*.{id}.jtmp` under `CONTENT_DIR` if the journal is unreadable), remove its made folders if empty, delete it; a lone lock → delete. An unreadable committed journal is kept and reported as `Unplaced(path=<journal>, reason="unreadable")`.
 
 - [ ] **Step 1: Write the failing tests**, each abandoning a transaction at one boundary by monkeypatching to raise `SystemExit` and then releasing its locks:
@@ -122,11 +133,13 @@ Use `subprocess.run([sys.executable, "-c", …])` for the second process; `flock
 ### Task 4: Carry writes through the journal; symlinked roots refused
 
 **Files:**
+
 - Modify: `chitragupta/core/draft/carry/apply.py`, `chitragupta/core/draft/carry/assets.py`, `chitragupta/core/draft/carry/command.py`, `chitragupta/core/verdicts.py`, `chitragupta/cli/draft/carry.py`
 - Delete: `chitragupta/core/draft/carry/put_back.py`
 - Test: `tests/core/draft/carry/test_carry_apply.py`, `tests/cli/test_run.py`, `tests/cli/draft/test_carry_cli.py` (or wherever the carry CLI tests live)
 
 **Interfaces:**
+
 - Consumes: Task 2's `run`, `Write`, `Outcome`, `NotWritten`.
 - Produces:
   - `assets.inside(path: Path, roots: list[Path]) -> Path` (moved from `put_back.py`, same behaviour) and `assets.confined` refusing a symlink in **every** folder from below `config.DRAFTS_DIR` / `config.DOSSIERS_DIR` down to `path` (`content/drafts/a/b/x.md` checks `a`, `a/b`; never the two content folders themselves).
@@ -139,7 +152,7 @@ Use `subprocess.run([sys.executable, "-c", …])` for the second process; `flock
   - `test_a_placement_failing_twice_still_carries_and_names_the_unplaced_file` — `Applied["unplaced"]` names it; the record exists.
   - `test_a_symlinked_topic_folder_is_refused_before_any_write` (`# pragma`-free test, skipped on Windows as the existing symlink tests are) and `test_a_symlinked_nested_topic_folder_is_refused`.
   - `test_a_symlinked_content_drafts_folder_is_allowed`.
-  - In the CLI tests: `test_carry_exits_3_and_warns_when_a_file_is_unplaced` — stderr has one `[warning] ` line naming the file; `--json` result carries `unplaced`.
+  - In the CLI tests: `test_carry_exits_3_and_warns_when_a_file_is_unplaced` — stderr has one `[warning]` line naming the file; `--json` result carries `unplaced`.
 - [ ] **Step 2: Run** `/workspace/.venv-full/bin/python -m pytest tests/core/draft/carry tests/cli -q -k carry` — FAIL.
 - [ ] **Step 3: Implement.** `apply_carry` keeps `_stale`, the `inside` loop and the snapshots, then calls `run(carry, "The carry", steps, guard=lambda p: inside(p, roots), before_commit=lambda: _absent_all(plan.created) or _refuse_stale(plan))` with `steps = [Write(p, b) for p, b in plan.writes.items()] + [Write(record, body)] + [Write(p, (read(p) + appended…).encode()) for each append]` — the appends become whole-file writes built with `dossier_edits.appended(dossier_edits.read(p), text)`. `append()` stays only if Undo still needs it after Task 5; otherwise delete it. Update the module docstring (no `put_back`). CLI: print `[warning] Carried, but … still to be placed: <files>. The next carry or Undo on these drafts, or the next webapp start, places them.` on stderr when `unplaced`, and `main`'s docstring mentions exit 3.
 - [ ] **Step 4: Run** the Step 2 command and `tests/core/test_write_census.py` — PASS (census fixed in Task 6 if it fails here only on `put_back` keys: remove those keys now).
@@ -148,10 +161,12 @@ Use `subprocess.run([sys.executable, "-c", …])` for the second process; `flock
 ### Task 5: Undo through the journal
 
 **Files:**
+
 - Modify: `chitragupta/core/draft/carry/undo.py`
 - Test: `tests/core/draft/carry/test_carry_undo.py`
 
 **Interfaces:**
+
 - Consumes: Task 2's `run`, Task 4's `assets.inside`.
 - Produces: `Undone` gains `unplaced: list[Unplaced]` and `overwritten: list[str]`.
 - [ ] **Step 1: Replace** `test_a_failing_delete_puts_back…`, `test_a_failing_undo_log_puts_back…`, `test_a_failing_undo_put_back_names…` (lines 365–430) with `test_a_failing_delete_before_commit_undoes_nothing_and_the_carry_stays_undoable`, `test_a_failing_log_write_undoes_nothing`, `test_an_undo_placement_failing_twice_names_the_unplaced_file`, and `test_a_crash_mid_undo_is_finished_by_the_next_undo_or_carry_on_those_drafts`.
@@ -163,10 +178,12 @@ Use `subprocess.run([sys.executable, "-c", …])` for the second process; `flock
 ### Task 6: Webapp start-up recovery, reporting, census
 
 **Files:**
+
 - Modify: `chitragupta/webapp/_executor.py` (`lifespan`), `chitragupta/core/draft/carry/undo.py` (`carry_records`), `chitragupta/webapp/_routes/carry.py` (`CarryList`), `chitragupta/core/draft/dossier/_status.py`, `tests/core/test_write_census.py`, `frontend/src/carry/CarryBanner.vue`, `frontend/src/carry/CarriesPanel.vue`; regenerate schemas with `/workspace/.venv-full/bin/python -m scripts.gen_schemas`.
 - Test: `tests/webapp/test_carry_routes.py` (or the existing carry route test file), `tests/core/draft/dossier/test_status*.py`, `frontend/src/carry/*.test.ts`
 
 **Interfaces:**
+
 - Consumes: Task 3's `recover`, Task 2's `paths_in_flight`.
 - Produces: `CarryList` gains `unfinished: list[str]` (journal ids naming the draft or its dossier, via `paths_in_flight`); the dossier status entry gains `unfinished_carries: list[str]`, printed as one text line `Unfinished carry <id>: the next carry or Undo on this draft, or the next webapp start, finishes it.`; `CATEGORIES` gains `"journal"` and every `_journal.py` / `_file_lock.py` writer is registered under it (the start-up call is reached from no policy row).
 - [ ] **Step 1: Write the failing tests:** `test_webapp_start_finishes_an_abandoned_committed_journal`; `test_the_carry_list_reports_an_unfinished_journal_and_writes_nothing`; `test_dossier_status_reports_an_unfinished_carry_and_writes_nothing`; `test_a_dry_run_reports_and_does_not_recover`; vitest: the banner shows the `unplaced` warning, the Carries panel shows the unfinished line.
@@ -178,6 +195,7 @@ Use `subprocess.run([sys.executable, "-c", …])` for the second process; `flock
 ### Task 7: Keep the journal out of backups; docs; MINOR bump
 
 **Files:**
+
 - Modify: the export / backup / snapshot walkers if they would pick up `content/.journal/` or `*.jtmp` (find them with `grep -rn "gate-seen" chitragupta/core` — they already skip that sibling); `docs/CARRY-TEXT.md` (the failure paragraph at lines ~211–224 and Undo's ~254), `docs/CLI.md` (carry exit table: add `3`, "Carried, but files still to be placed; the next carry or Undo on these drafts, or the next webapp start, places them"), `docs/ARCHITECTURE.md` (row for `core/_journal.py` and `core/_file_lock.py`; `put_back` gone), `docs/SECURITY.md` (symlinked topic folder rule), `pyproject.toml` version, the spec's `Status:` line.
 - Test: `tests/core/draft/dossier/test_archive*.py` / export tests; the docs tests (`tests/test_features_doc.py` and friends).
 - [ ] **Step 1: Write** `test_export_and_snapshots_skip_the_journal_folder_and_temps`.

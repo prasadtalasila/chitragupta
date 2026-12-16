@@ -1,6 +1,6 @@
 # A redo journal for carry and Undo (#1498)
 
-Status: **design**, written 2026-12-16, not built.
+Status: **built** on branch 1498-carry-journal; PR to follow. Written 2026-12-16.
 
 **Written for** whoever builds #1498. **Assumed:** `draft carry` and its
 webapp Undo as shipped in v9.22.0 (PR #1497), and
@@ -137,8 +137,8 @@ says nothing was written and why (disk full, permission denied, a file
 changed). The snapshots stay, as today.
 
 A failure in step 6 retries the remaining steps once; if it still fails,
-it raises `JournalUnfinished` (below) and leaves the committed journal
-for recovery.
+it returns the files still to place as `unplaced` (below) and leaves the
+committed journal for recovery.
 
 ### Every step is idempotent
 
@@ -186,20 +186,22 @@ when the webapp starts, with the journal's recovery as its only member;
 the writes inside carry and Undo are reached from their existing human
 rows (above tier 1), as `put_back`'s are today.
 
-If recovery cannot finish a committed journal, it raises
-`JournalUnfinished` naming each file still to place and why.
+If recovery cannot finish a committed journal, it returns an outcome
+whose `unplaced` list names each file still to place and why, and keeps
+the journal for the next try.
 
 ### Errors
 
 | Situation | Class | CLI exit | HTTP |
 | --- | --- | --- | --- |
-| Anything before the commit | today's `Refusal` subclasses (`CarryRefused`, `Conflict`), message saying nothing was written | 1 | 422 / 409 |
+| A check before the commit fails (a file changed, a symlink, a path outside the roots) | today's `Refusal` subclasses (`CarryRefused`, `Conflict`), message saying nothing was written | 1 | 422 / 409 |
+| An `OSError` before the commit (disk full, permission denied) | `NotWritten` (`REASON` `not_written`), message saying nothing was written and why | 1 | 500 |
 | Another transaction holds a path | `Conflict` | 1 | 409 |
-| Committed but not every file placed, even after one retry | **not an error**: the carry's ordinary result, with a new `unfinished` list (each file still to place and why) | **3** | 200 |
+| Committed but not every file placed, even after one retry | **not an error**: the carry's ordinary result, with a new `unplaced` list (each file still to place and why) | **3** | 200 |
 
 The carry exists once committed: its record is one of the staged
 writes, and it is undoable once recovery finishes. So the result keeps
-its carry id and snapshots, as a success does, and adds `unfinished`.
+its carry id and snapshots, as a success does, and adds `unplaced`.
 The CLI prints the result, then one `[warning] …` line on stderr naming
 those files and saying the next carry or Undo on these drafts, or the
 next webapp start, finishes them, and exits 3 (new in the carry exit
@@ -216,7 +218,9 @@ written through. New rule: every folder on the way from
 **excluding those two folders and including nested topic folders**
 (`content/drafts/a/b/x.md` checks `a` and `a/b`), must not be a symlink.
 Checked at plan time, at the intent step, and before each rename and
-delete in apply and recovery. `content/drafts` and `content/dossiers`
+delete in apply and recovery; the last is built into the journal's
+placement itself, as the guard every step passes before its rename or
+delete. `content/drafts` and `content/dossiers`
 themselves may be symlinks, as the webapp's `_paths.unlinked` allows a
 project behind one. *(Claude's call, stated to the owner 2026-12-16.)*
 
@@ -230,8 +234,9 @@ project behind one. *(Claude's call, stated to the owner 2026-12-16.)*
 | `core/draft/carry/put_back.py` | Deleted; `inside` moves to `assets.py` beside `confined` |
 | `core/draft/carry/assets.py` | `confined` refuses a symlinked topic root |
 | `webapp/_executor.py` | Recovery at start-up |
-| `webapp/_routes/carry.py`, `frontend/src/carry/` | Report an unfinished journal on the Carries step; show `unfinished` on the result banner (lazy-loaded if it costs initial-JS bytes) |
+| `webapp/_routes/carry.py`, `frontend/src/carry/` | Report an unfinished journal on the Carries step; show `unplaced` on the result banner (lazy-loaded if it costs initial-JS bytes) |
 | `core/draft/dossier` status | Reports an unfinished journal |
+| `core/draft/dossier/_archive.py`, `_versions.py`, `_rollback.py` | `dossier export`, every snapshot and a rollback leave `content/.journal/` and every `.jtmp` temp out |
 | `tests/core/test_write_census.py` | Census rows for the journal's writers replace `put_back`'s; the new start-up category |
 | `docs/CARRY-TEXT.md`, `docs/CLI.md`, `docs/ARCHITECTURE.md`, `docs/SECURITY.md` | The failure section rewritten; exit 3; the new module; the symlinked-root rule |
 

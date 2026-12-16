@@ -383,9 +383,9 @@ before the refusal. `refusal.reason` is one of `refused`, `not_found`,
 `unreadable_ledger`, `write_scope`, the scope guard's refusal of a
 write the webapp agent's scope does not cover
 ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)), and `not_written`, a
-multi-file write that failed before anything was written. A refusal document is the
-only document with a `refusal` key, so that key tells it from a
-result. A review aid's
+multi-file write that failed before anything was written. A refusal
+document is the only document with a `refusal` key, so that key tells
+it from a result. A review aid's
 refusal is this document too, without the aid's `notice`, `aid` and
 `draft`.
 
@@ -401,7 +401,8 @@ These are not refusals, and print as before under `--json`:
   `command` can be built from it.
 - **A verdict**, such as findings or a failed check: the document, with
   the verdict's exit code. `draft dossier status <draft>` with no
-  dossier is one: its entry, exit 1.
+  dossier is one: its entry, exit 1. So is `draft carry --apply` that
+  committed with a file still to be placed: its document, exit 3.
 - **A failure after the document has printed**: `draft diff --format
   pdf`'s failed redline, or a review aid's failed filing, leaves the
   document it already printed as the only one, the sentence on stderr.
@@ -1321,7 +1322,7 @@ sentence there, as for every command.
 
 **`status <draft> --json`** prints the envelope, then `dossiers`, a
 one-element list, then `notes`. The entry is the drift
-report `--all --json` gives each dossier, then eight keys holding what
+report `--all --json` gives each dossier, then nine keys holding what
 the text shows and the drift lacks: `sections` (the draft's heading
 count), `files` (per dossier file: `name`, `present`, `entries`,
 `shape`), `versions` (`count`, `latest`, `taken_on`, `unreadable`),
@@ -1329,7 +1330,10 @@ count), `files` (per dossier file: `name`, `present`, `entries`,
 segment: `label`, `calls`, `chars`), `outline` (`run`, `empty`,
 `not_run`, `extended`, `regrounded`) and `fingerprint` (the draft
 fingerprint's `recorded_digest`, `current_digest` and five finding
-lists). `versions` and `fingerprint` are `null` with no draft, and
+lists) and `unfinished_carries` (the id of each carry or Undo left
+unfinished on the draft or its dossier, which the next carry or Undo
+on it, or the next webapp start, finishes; `status` only reports it).
+`versions` and `fingerprint` are `null` with no draft, and
 `outline` with no `outline.md`. A key both reports hold keeps the drift's
 value, so `unconsidered` is a count here and a list of citekeys in the
 text.
@@ -2063,7 +2067,13 @@ which the webapp's apply sends back), `plan_digest` (one SHA-256 of the
 carried text, every write, append and choice, the date of a
 `revisions.md` entry left out, which the apply sends back too and must
 match), and `carry`, `record` and `snapshots`, null or
-empty on a dry run.
+empty on a dry run. `unplaced` lists each file a carry committed but
+could not yet place, with the reason, and `overwritten` each file it
+placed over an edit made after its commit; both are empty on a dry run.
+`unfinished` names, on a dry run only, the carries left unfinished on
+either draft. The text report prints one line for each, saying that the
+next carry or Undo on these drafts, or the next webapp start, finishes
+it; a dry run only reports one and writes nothing.
 
 The approval model lets an agent run the dry run and asks a person
 every time for `--apply`, with or without `--move`: a carry writes two
@@ -2072,7 +2082,8 @@ drafts and an agent's grant names one.
 | Situation | Exit |
 | --- | --- |
 | Planned (dry run) or carried | 0 |
-| A refusal, with nothing written: a draft missing, not Markdown, outside `content/drafts/`, in a book or with no dossier; source and target the same; an unknown or repeated heading; a composed draft that fails the gate; a rejected paper with no evidence block in the source; more than 20 blocks to bring along; an unsafe figure or image path or a symlink; `--on-left-ref refuse` met; a file changed since the plan | 1 |
+| Carried, but files still to be placed; the next carry or Undo on these drafts, or the next webapp start, places them. A `[warning]` line on stderr names them | 3 |
+| A refusal, with nothing written: a draft missing, not Markdown, outside `content/drafts/`, in a book or with no dossier; source and target the same; an unknown or repeated heading; a composed draft that fails the gate; a rejected paper with no evidence block in the source; more than 20 blocks to bring along; an unsafe figure or image path or a symlink; `--on-left-ref refuse` met; a file changed since the plan; a symlinked topic folder; another carry or Undo still writing one of these files; a disk or permission failure before the commit (`not_written`) | 1 |
 | Bad usage: neither or both of `--section` and `--blocks`, more than one placement flag, a `--blocks` range that is not one or not inside the draft, an answer a choice does not take | 2 |
 
 Each refusal is reported on stderr as an `[error]` line, and under
