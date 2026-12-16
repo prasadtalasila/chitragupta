@@ -42,6 +42,7 @@ def _tree():
         if path.is_file()
         and path.suffix != ".sqlite"
         and "versions" not in path.parts
+        and ".journal" not in path.parts
         and path.name != "revisions.md"
     }
 

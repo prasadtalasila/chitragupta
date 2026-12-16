@@ -2,6 +2,7 @@
 between two Markdown drafts. A dry run unless `--apply`."""
 
 import argparse
+import sys
 from collections.abc import Iterator
 
 from chitragupta.cli.help_format import ClickParser
@@ -122,29 +123,44 @@ def render_text(payload: CarryPayload) -> str:
     return "".join(_lines(payload)) + tail
 
 
+def _warned(payload: CarryPayload) -> CarryPayload:
+    unplaced = [found["path"] for found in payload["unplaced"]]
+    if unplaced:
+        count = "1 file is" if len(unplaced) == 1 else f"{len(unplaced)} files are"
+        print(
+            f"[warning] Carried, but {count} still to be placed: {', '.join(unplaced)}. "
+            "The next carry or Undo on these drafts, or the next webapp start, places them.",
+            file=sys.stderr,
+        )
+    return payload
+
+
 def main(argv: list[str] | None = None) -> int:
-    """Exit 0 when planned or carried, 1 on a refusal, 2 for bad usage."""
+    """Exit 0 when planned or carried, 3 when carried with a file still to
+    be placed, 1 on a refusal, 2 for bad usage."""
     args = build_parser().parse_args(argv)
     from chitragupta.cli._run import run
 
     return run(
         "draft carry",
-        lambda: build_carry(
-            args.source,
-            args.target,
-            args.section,
-            args.blocks,
-            args.after,
-            args.before,
-            end=args.end,
-            move=args.move,
-            apply=args.apply,
-            on_clash=args.on_clash,
-            on_ref=args.on_ref,
-            on_left_ref=args.on_left_ref,
-            on_duplicate_figure=args.on_duplicate_figure,
-            on_math_conflict=args.on_math_conflict,
-            refs=args.ref,
+        lambda: _warned(
+            build_carry(
+                args.source,
+                args.target,
+                args.section,
+                args.blocks,
+                args.after,
+                args.before,
+                end=args.end,
+                move=args.move,
+                apply=args.apply,
+                on_clash=args.on_clash,
+                on_ref=args.on_ref,
+                on_left_ref=args.on_left_ref,
+                on_duplicate_figure=args.on_duplicate_figure,
+                on_math_conflict=args.on_math_conflict,
+                refs=args.ref,
+            )
         ),
         render_text,
         as_json=args.json,

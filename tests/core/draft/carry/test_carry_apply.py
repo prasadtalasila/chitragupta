@@ -1,13 +1,16 @@
 import hashlib
 import json
 import os
+import shutil
 
 import pytest
 
-from chitragupta.core import config
-from chitragupta.core.draft.carry import CarryRefused, apply, put_back
+from chitragupta.core import _journal, _journal_steps, config
+from chitragupta.core._journal import NotWritten, recover
+from chitragupta.core.draft.carry import CarryRefused, apply
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.plan import Request, plan_carry
+from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier._versions import list_versions
 from chitragupta.core.refusals import Conflict
 from tests.core.draft.carry.conftest import REJECTED_ROW, cited_only_in, extend
@@ -135,34 +138,117 @@ def _content():
     return {
         path: path.read_bytes()
         for path in sorted(config.CONTENT_DIR.rglob("*"))
-        if path.is_file() and path.suffix != ".sqlite" and "versions" not in path.parts
+        if path.is_file()
+        and path.suffix != ".sqlite"
+        and "versions" not in path.parts
+        and ".journal" not in path.parts
     }
 
 
-def test_a_write_failing_mid_move_puts_back_every_file_written_and_leaves_no_record(
+def _left_by_the_journal():
+    folder = config.CONTENT_DIR / ".journal"
+    journals = sorted(path.name for path in folder.glob("*.json")) if folder.is_dir() else []
+    return journals + sorted(path.name for path in config.CONTENT_DIR.rglob("*.jtmp"))
+
+
+def _dirs():
+    return {
+        path
+        for path in config.CONTENT_DIR.rglob("*")
+        if path.is_dir() and path != config.CONTENT_DIR / ".journal"
+    }
+
+
+def _move(sample, elsewhere):
+    cited_only_in(sample.survey, "## 2.", "sample_dt_sync_2023")
+    return plan_carry(sample.survey, elsewhere, Request(section=TWO, move=True))
+
+
+def _staging(monkeypatch, fails, error):
+    real = _journal._write_file
+
+    def failing(path, data):
+        if path.name.startswith(f".{fails.name}.") and path.parent == fails.parent:
+            raise error
+        real(path, data)
+
+    monkeypatch.setattr(_journal, "_write_file", failing)
+
+
+def test_a_write_failing_mid_move_writes_nothing_and_leaves_no_record(
     sample, elsewhere, monkeypatch
 ):
-    cited_only_in(sample.survey, "## 2.", "sample_dt_sync_2023")
-    plan = plan_carry(sample.survey, elsewhere, Request(section=TWO, move=True))
+    plan = _move(sample, elsewhere)
     pruned = sample.dossier(sample.survey) / "evidence.md"
     assert pruned in plan.writes and plan.created
     before = _content()
-    written = []
-    real = apply.write_atomically
-
-    def failing(path, raw):
-        if path == pruned:
-            raise OSError("disk full")
-        written.append(path)
-        real(path, raw)
-
-    monkeypatch.setattr(apply, "write_atomically", failing)
-    with pytest.raises(OSError, match="disk full"):
+    _staging(monkeypatch, pruned, OSError("disk full"))
+    with pytest.raises(NotWritten, match="disk full"):
         apply_carry(plan)
-    assert sample.survey in written
-    assert written.index(elsewhere) < written.index(sample.survey)
     assert _content() == before
+    assert _left_by_the_journal() == []
     assert not (sample.dossier(elsewhere) / "carries").exists()
+
+
+def test_an_interrupt_while_staging_writes_nothing(sample, elsewhere, monkeypatch):
+    plan = _move(sample, elsewhere)
+    before, folders = _content(), _dirs()
+    record = sample.dossier(elsewhere) / "carries" / "x.json"
+    monkeypatch.setattr(
+        _journal, "_write_file", _only_in(_journal._write_file, record.parent, KeyboardInterrupt)
+    )
+    with pytest.raises(KeyboardInterrupt):
+        apply_carry(plan)
+    assert _content() == before
+    assert _left_by_the_journal() == []
+    assert not (elsewhere.parent / "figures").exists()
+    assert {path for path in _dirs() - folders if "versions" not in path.parts} == set()
+
+
+def _only_in(real, folder, error):
+    def failing(path, data):
+        if path.parent == folder:
+            raise error
+        real(path, data)
+
+    return failing
+
+
+def _unplaceable(monkeypatch, path):
+    real = _journal_steps._place_one
+
+    def failing(entry, guard, overwritten):
+        if entry["path"] == draft_relpath(path):
+            raise OSError("disk full")
+        real(entry, guard, overwritten)
+
+    monkeypatch.setattr(_journal_steps, "_place_one", failing)
+    return real
+
+
+def test_a_placement_failing_twice_still_carries_and_names_the_unplaced_file(
+    sample, elsewhere, monkeypatch
+):
+    plan = _move(sample, elsewhere)
+    real = _unplaceable(monkeypatch, sample.survey)
+    applied = apply_carry(plan)
+    assert applied["unplaced"] == [
+        {"path": "content/drafts/dt-overview/survey.md", "reason": "disk full"}
+    ]
+    assert applied["overwritten"] == []
+    assert (config.PROJECT_ROOT / applied["record"]).is_file()
+    assert elsewhere.read_bytes() == plan.writes[elsewhere]
+    assert sample.survey.read_bytes() != plan.writes[sample.survey]
+    monkeypatch.setattr(_journal_steps, "_place_one", real)
+    recover()
+    assert sample.survey.read_bytes() == plan.writes[sample.survey]
+    assert _left_by_the_journal() == []
+
+
+def test_a_carry_records_no_overwrite_or_unplaced_file(sample):
+    applied = apply_carry(plan_carry(sample.survey, sample.chapter, Request(section=FOUR)))
+    assert (applied["overwritten"], applied["unplaced"]) == ([], [])
+    assert _left_by_the_journal() == []
 
 
 def test_a_write_outside_both_drafts_directories_is_refused_and_nothing_is_written(
@@ -178,104 +264,6 @@ def test_a_write_outside_both_drafts_directories_is_refused_and_nothing_is_writt
     assert _content() == before
 
 
-def _dirs():
-    return {path for path in config.CONTENT_DIR.rglob("*") if path.is_dir()}
-
-
-def _move(sample, elsewhere):
-    cited_only_in(sample.survey, "## 2.", "sample_dt_sync_2023")
-    return plan_carry(sample.survey, elsewhere, Request(section=TWO, move=True))
-
-
-def test_a_failing_record_write_puts_back_every_file_and_removes_the_folders_it_made(
-    sample, elsewhere, monkeypatch
-):
-    plan = _move(sample, elsewhere)
-    before, folders = _content(), _dirs()
-    real = apply.write_atomically
-
-    def failing(path, raw):
-        if path.parent.name == "carries":
-            raise OSError("disk full")
-        real(path, raw)
-
-    monkeypatch.setattr(apply, "write_atomically", failing)
-    with pytest.raises(OSError, match="disk full"):
-        apply_carry(plan)
-    assert _content() == before
-    assert not (elsewhere.parent / "figures").exists()
-    assert not (sample.dossier(elsewhere) / "carries").exists()
-    assert _dirs() - folders == {path for path in _dirs() - folders if "versions" in path.parts}
-
-
-def test_a_failing_append_undoes_the_whole_carry_and_the_entries_already_appended(
-    sample, elsewhere, monkeypatch
-):
-    plan = _move(sample, elsewhere)
-    assert len(plan.appends) == 2
-    before = _content()
-    real = apply.append
-    calls = []
-
-    def failing(path, text):
-        calls.append(path)
-        if len(calls) == 2:
-            raise OSError("disk full")
-        real(path, text)
-
-    monkeypatch.setattr(apply, "append", failing)
-    with pytest.raises(OSError, match="disk full"):
-        apply_carry(plan)
-    assert _content() == before
-    assert not (sample.dossier(elsewhere) / "carries").exists()
-
-
-def test_a_failing_put_back_tries_every_file_and_names_those_left_and_the_snapshots(
-    sample, elsewhere, monkeypatch
-):
-    plan = _move(sample, elsewhere)
-    pruned = sample.dossier(sample.survey) / "evidence.md"
-    before = _content()
-    real = apply.write_atomically
-    seen = []
-
-    def failing(path, raw):
-        seen.append(path)
-        if (path, seen.count(path)) in {(pruned, 1), (sample.survey, 2)}:
-            raise OSError("disk full")
-        real(path, raw)
-
-    monkeypatch.setattr(apply, "write_atomically", failing)
-    monkeypatch.setattr(put_back, "write_atomically", failing)
-    with pytest.raises(put_back.PutBackFailed) as raised:
-        apply_carry(plan)
-    message = str(raised.value)
-    assert "content/drafts/dt-overview/survey.md" in message
-    assert message.count("carry-before-") == 2
-    assert isinstance(raised.value.__cause__, OSError)
-    after = _content()
-    assert after[sample.survey] != before[sample.survey]
-    assert {path: raw for path, raw in after.items() if path != sample.survey} == {
-        path: raw for path, raw in before.items() if path != sample.survey
-    }
-
-
-def test_an_interrupt_after_a_write_lands_still_puts_that_file_back(sample, elsewhere, monkeypatch):
-    plan = _move(sample, elsewhere)
-    before = _content()
-    real = apply.write_atomically
-
-    def interrupted(path, raw):
-        real(path, raw)
-        if path == sample.survey:
-            raise KeyboardInterrupt
-
-    monkeypatch.setattr(apply, "write_atomically", interrupted)
-    with pytest.raises(KeyboardInterrupt):
-        apply_carry(plan)
-    assert _content() == before
-
-
 def test_a_planned_new_file_made_by_someone_else_since_is_refused_and_kept(
     sample, elsewhere, monkeypatch
 ):
@@ -286,8 +274,9 @@ def test_a_planned_new_file_made_by_someone_else_since_is_refused_and_kept(
 
     def stale(found):
         held = real(found)
-        made.parent.mkdir()
-        made.write_bytes(b"someone else's")
+        if not made.exists():
+            made.parent.mkdir()
+            made.write_bytes(b"someone else's")
         return held
 
     monkeypatch.setattr(apply, "_stale", stale)
@@ -295,34 +284,101 @@ def test_a_planned_new_file_made_by_someone_else_since_is_refused_and_kept(
     with pytest.raises(Conflict, match="figures/cell.png was created since"):
         apply_carry(plan)
     assert _content() == {**before, made: b"someone else's"}
+    assert _left_by_the_journal() == []
+
+
+def test_an_edit_after_the_check_and_before_the_journal_is_refused(sample, monkeypatch):
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
+    rejected = sample.dossier(sample.chapter) / "rejected.md"
+    real = apply.run
+
+    def edited(*args, **kwargs):
+        rejected.write_bytes(rejected.read_bytes() + b"\n")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(apply, "run", edited)
+    before = sample.chapter.read_bytes()
+    with pytest.raises(Conflict, match="rejected.md changed since"):
+        apply_carry(plan)
+    assert sample.chapter.read_bytes() == before
+    assert _left_by_the_journal() == []
+    assert not (sample.dossier(sample.chapter) / "carries").exists()
+
+
+def _symlinked(folder, real):
+    real.parent.mkdir(parents=True, exist_ok=True)
+    folder.rename(real)
+    folder.symlink_to(real, target_is_directory=True)
+
+
+def _beside(folder):
+    return folder.with_name(f"{folder.name}-real")
+
+
+def _linked_topic(side, top):
+    drafts, dossiers = config.DRAFTS_DIR / top, config.DOSSIERS_DIR / top
+    if side == "draft":
+        _symlinked(drafts, _beside(drafts))
+        dossiers.rename(_beside(dossiers))
+    else:
+        _symlinked(dossiers, _beside(dossiers))
 
 
 @pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
-def test_a_folder_turned_symlink_before_the_put_back_is_left_alone_and_named(
-    sample, elsewhere, monkeypatch, tmp_path
+@pytest.mark.parametrize("side", ["draft", "dossier"])
+def test_a_symlinked_topic_folder_is_refused_before_any_write(sample, elsewhere, side):
+    _linked_topic(side, "other-topic")
+    before, folders = _content(), _dirs()
+    with pytest.raises(CarryRefused, match="symlink"):
+        apply_carry(plan_carry(sample.survey, elsewhere, Request(section=FOUR)))
+    assert _content() == before
+    assert _dirs() == folders
+    assert _left_by_the_journal() == []
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_symlinked_topic_folder_figures_would_be_copied_into_is_refused_at_plan(
+    sample, elsewhere
 ):
+    _linked_topic("draft", "other-topic")
+    with pytest.raises(CarryRefused, match="symlink"):
+        plan_carry(sample.survey, elsewhere, Request(section=TWO))
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_symlinked_nested_topic_folder_is_refused(sample):
+    nested = config.DRAFTS_DIR / "nest" / "deep" / "notes.md"
+    nested.parent.mkdir(parents=True)
+    shutil.copyfile(sample.chapter, nested)
+    shutil.copytree(sample.dossier(sample.chapter), config.DOSSIERS_DIR / "nest/deep/notes")
+    _linked_topic("draft", "nest")
+    before, folders = _content(), _dirs()
+    with pytest.raises(CarryRefused, match="symlink"):
+        apply_carry(plan_carry(sample.survey, nested, Request(section=FOUR)))
+    assert _content() == before
+    assert _dirs() == folders
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+@pytest.mark.parametrize("side", ["drafts", "dossiers"])
+def test_a_symlinked_content_drafts_folder_is_allowed(sample, elsewhere, tmp_path, side):
+    _symlinked(config.CONTENT_DIR / side, tmp_path / "real" / side)
     plan = plan_carry(sample.survey, elsewhere, Request(section=TWO))
-    figures = elsewhere.parent / "figures"
-    outside = tmp_path / "outside"
-    before = elsewhere.read_bytes()
-    real = apply.write_atomically
+    applied = apply_carry(plan)
+    assert (applied["overwritten"], applied["unplaced"]) == ([], [])
+    for path, raw in plan.writes.items():
+        assert path.read_bytes() == raw
+    assert (config.PROJECT_ROOT / applied["record"]).is_file()
+    assert _left_by_the_journal() == []
 
-    def swapping(path, raw):
-        if path.parent.name == "carries":
-            figures.rename(outside)
-            figures.symlink_to(outside, target_is_directory=True)
-            raise OSError("disk full")
-        real(path, raw)
 
-    monkeypatch.setattr(apply, "write_atomically", swapping)
-    with pytest.raises(put_back.PutBackFailed) as raised:
-        apply_carry(plan)
-    assert sorted(path.name for path in outside.iterdir()) == [
-        "cell.png",
-        "sync-loop.tex",
-        "sync-loop.txt",
-    ]
-    assert "content/drafts/other-topic/figures/cell.png" in str(raised.value)
-    assert "carry-before-" in str(raised.value)
-    assert figures.is_symlink()
-    assert elsewhere.read_bytes() == before
+def test_a_carry_planned_from_relative_paths_places_every_file(sample, monkeypatch):
+    monkeypatch.chdir(config.PROJECT_ROOT)
+    survey, chapter = (
+        path.relative_to(config.PROJECT_ROOT) for path in (sample.survey, sample.chapter)
+    )
+    plan = plan_carry(survey, chapter, Request(section=FOUR, move=True))
+    applied = apply_carry(plan)
+    assert (applied["overwritten"], applied["unplaced"]) == ([], [])
+    assert sample.chapter.read_bytes() == plan.writes[chapter]
+    assert _left_by_the_journal() == []

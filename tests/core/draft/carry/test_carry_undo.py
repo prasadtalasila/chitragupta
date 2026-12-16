@@ -6,7 +6,7 @@ from datetime import datetime
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.carry import CarryRefused, put_back, undo
+from chitragupta.core.draft.carry import CarryRefused, apply, undo
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.carry.undo import carry_records, undo_carry, undo_drafts
@@ -28,6 +28,7 @@ def _tree():
         if path.is_file()
         and path.suffix != ".sqlite"
         and "versions" not in path.parts
+        and ".journal" not in path.parts
         and path.name != "revisions.md"
     }
 
@@ -414,12 +415,31 @@ def test_a_failing_undo_log_puts_back_the_whole_undo(sample, elsewhere, monkeypa
     assert _everything() == carried
 
 
+def test_a_failing_undo_log_removes_a_log_the_undo_created(sample, elsewhere, monkeypatch):
+    applied = _moved(sample, elsewhere)
+    (sample.dossier(elsewhere) / "revisions.md").unlink()
+    carried = _everything()
+    real = undo.append
+    calls = []
+
+    def failing(path, text):
+        calls.append(path)
+        if len(calls) == 2:
+            raise OSError("disk full")
+        real(path, text)
+
+    monkeypatch.setattr(undo, "append", failing)
+    with pytest.raises(OSError, match="disk full"):
+        undo_carry(elsewhere, applied["carry"])
+    assert _everything() == carried
+
+
 def test_a_failing_undo_put_back_names_the_file_left_and_the_undo_snapshots(
     sample, elsewhere, monkeypatch
 ):
     applied = _moved(sample, elsewhere)
     record = config.PROJECT_ROOT / applied["record"]
-    real_unlink, real_write = undo.Path.unlink, put_back.write_atomically
+    real_unlink, real_write = undo.Path.unlink, apply.write_atomically
 
     def failing_unlink(path, **kw):
         if path == record:
@@ -432,8 +452,8 @@ def test_a_failing_undo_put_back_names_the_file_left_and_the_undo_snapshots(
         real_write(path, raw)
 
     monkeypatch.setattr(undo.Path, "unlink", failing_unlink)
-    monkeypatch.setattr(put_back, "write_atomically", failing_write)
-    with pytest.raises(put_back.PutBackFailed) as raised:
+    monkeypatch.setattr(apply, "write_atomically", failing_write)
+    with pytest.raises(apply.PutBackFailed) as raised:
         undo_carry(elsewhere, applied["carry"])
     assert "The Undo failed, and content/drafts/other-topic/notes.md could not" in str(raised.value)
     assert str(raised.value).count("undo-carry-before-") == 2

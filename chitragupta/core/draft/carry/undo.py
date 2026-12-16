@@ -8,7 +8,7 @@ its id, target and source must be the ones asked for, and each path it
 names must be one that kind of carry writes. Each draft Undo writes is
 snapshotted first, so an Undo can itself be undone. `revisions.md` is
 only ever appended to. A failure part way puts back everything the Undo
-changed (`put_back`), so the carry stays whole and undoable."""
+changed (`Held.put_back`), so the carry stays whole and undoable."""
 
 from datetime import datetime
 from pathlib import Path
@@ -23,10 +23,10 @@ from chitragupta.core.draft.carry import (
     dossier_edits,
     record_checks,
 )
-from chitragupta.core.draft.carry.apply import append, carry_roots, snapshot
+from chitragupta.core.draft.carry.apply import Held, append, carry_roots, snapshot
+from chitragupta.core.draft.carry.assets import inside
 from chitragupta.core.draft.carry.fingerprints import digest
 from chitragupta.core.draft.carry.plan import CarryPosition, CarrySelection, why_not
-from chitragupta.core.draft.carry.put_back import Held, inside
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import snapshot_files
 from chitragupta.core.policy.scope import draft_problem

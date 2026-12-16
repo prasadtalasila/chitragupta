@@ -50,9 +50,14 @@ def _real(path: Path, directory: Path) -> Path:
 
 def confined(path: Path, directory: Path) -> Path:
     """`path` if it lands inside `directory` with no symlink on the way,
-    whether or not it exists yet; a carry writes there."""
+    whether or not it exists yet; a carry writes there. Every folder from
+    below `content/drafts/` or `content/dossiers/` is checked, so a symlinked
+    topic folder is refused; those two folders themselves may be symlinks."""
     parts = path.relative_to(directory).parts if path.is_relative_to(directory) else ("..",)
-    steps = [directory.joinpath(*parts[: end + 1]) for end in range(len(parts))]
+    tops = (config.DRAFTS_DIR, config.DOSSIERS_DIR)
+    top = next((found for found in tops if directory.is_relative_to(found)), directory)
+    below = path.relative_to(top).parts if path.is_relative_to(top) else ()
+    steps = [top.joinpath(*below[: end + 1]) for end in range(len(below))]
     linked = ".." in parts or any(step.is_symlink() for step in steps)
     if not linked and config.resolves_inside(path, directory):
         return path
@@ -60,6 +65,17 @@ def confined(path: Path, directory: Path) -> Path:
         f"{path} is reached through a symlink or lies outside {directory}; "
         "a carry writes only real files beside a draft."
     )
+
+
+def inside(path: Path, roots: list[Path]) -> Path:
+    """`path`, refused unless it lies in one of `roots`, the directories a
+    carry or its Undo writes in, with no symlink on the way."""
+    held = [root for root in roots if path.is_relative_to(root)]
+    if not held:
+        raise CarryRefused(
+            f"{path} lies outside the directories a carry writes in; nothing was written."
+        )
+    return confined(path, max(held, key=lambda found: len(found.parts)))
 
 
 def _held(path: Path, directory: Path, planned: dict[Path, bytes]) -> bytes | None:

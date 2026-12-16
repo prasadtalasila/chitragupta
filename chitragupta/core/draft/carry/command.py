@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import results
+from chitragupta.core._journal import Unplaced
 from chitragupta.core.draft.carry import ANSWERS, Answers, Choice, markers
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.assets import CarriedFile
@@ -75,6 +76,13 @@ class CarryPayload(Envelope, results.Noted):
     carry: str | None
     record: str | None
     snapshots: list[str]
+    unplaced: list[Unplaced]
+    overwritten: list[str]
+
+
+def carry_verdict(payload: CarryPayload) -> int:
+    """3 when the carry stands but a file is still to be placed."""
+    return 3 if payload["unplaced"] else 0
 
 
 def _writes(plan: CarryPlan) -> list[CarryWrite]:
@@ -174,4 +182,6 @@ def build_carry(
         carry=applied["carry"] if applied else None,
         record=applied["record"] if applied else None,
         snapshots=applied["snapshots"] if applied else [],
+        unplaced=applied["unplaced"] if applied else [],
+        overwritten=applied["overwritten"] if applied else [],
     )
