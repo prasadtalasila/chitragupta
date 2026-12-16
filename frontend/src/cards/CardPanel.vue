@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useElementSize, useEventListener } from "@vueuse/core";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, provide, ref, watch } from "vue";
 
 import { Button } from "@/components/ui/button";
 
 import { linesOf } from "./groups";
 import { CHORD, isCardsKey } from "./chord";
 import CardsMenu from "./CardsMenu.vue";
+import { BACK_TO_FILTERS } from "./focus";
 import { useCardLayout } from "./layout";
 import { useOpenRows } from "./open";
 import { type Dot, useCardRows } from "./rows";
@@ -15,7 +16,7 @@ import TypeCapsule from "./TypeCapsule.vue";
 import type { Anchor, CardRow, CardType, Status, View } from "./types";
 
 const WIDE = 640;
-const DOTS: Record<Status["state"], string> = { ok: "bg-kept-foreground", stale: "bg-rejected-foreground", busy: "bg-rejected-foreground", none: "bg-muted-foreground" };
+const DOTS: Record<Status["state"], string> = { ok: "bg-status-ok", stale: "bg-status-warn", busy: "bg-status-warn", none: "bg-muted-foreground" };
 
 const props = defineProps<{ view: View; types: CardType[]; anchor: (row: CardRow, type: CardType) => Anchor; revision: number; scroller: HTMLElement | null }>();
 const emit = defineEmits<{ dots: [dots: Dot[], reopen: () => void]; hidden: [hidden: boolean] }>();
@@ -34,6 +35,10 @@ const { chosen, isOpen, flip, fold } = useOpenRows(groups);
 const { tops, scrollTop, layout } = useCardLayout(groups, list, () => wide.value && !state.hidden, () => props.scroller, () => headHeight.value);
 const counts = computed(() => shown.value.map((type) => `${type.name} ${counted(type)}`).join(", "));
 const reopen = () => (state.hidden = false);
+provide(BACK_TO_FILTERS, (event: Event) => {
+  event.preventDefault();
+  head.value?.querySelector<HTMLElement>("[data-cards-filters-toggle]")?.focus();
+});
 
 watch(chosen, layout, { flush: "post" });
 watch(() => state.hidden, (hidden) => emit("hidden", hidden), { immediate: true });
@@ -109,12 +114,20 @@ useEventListener(
         </div>
         <template v-if="!state.hidden">
           <div v-if="statuses.length" data-cards-status class="text-muted-foreground flex flex-wrap items-center gap-x-1">
-            <template v-for="({ type, status }, index) in statuses" :key="type.name">
+            <span v-for="({ type, status }, index) in statuses" :key="type.name" class="inline-flex items-center gap-1">
               <span v-if="index" aria-hidden="true">·</span>
-              <button type="button" :data-status-dot="type.name" :data-state="status.state" class="inline-flex items-center gap-1" @click="menu!.openAt(type.name)">
+              <button
+                type="button"
+                :data-status-dot="type.name"
+                :data-state="status.state"
+                aria-haspopup="dialog"
+                :aria-label="`${status.text}: open the ${type.name} filters and report`"
+                class="inline-flex items-center gap-1"
+                @click="menu!.openAt(type.name)"
+              >
                 <span aria-hidden="true" :class="['size-2 rounded-full', DOTS[status.state]]" />{{ status.text }}
               </button>
-            </template>
+            </span>
           </div>
           <template v-for="type in shown" :key="type.name">
             <component :is="type.messages" v-if="type.messages" />

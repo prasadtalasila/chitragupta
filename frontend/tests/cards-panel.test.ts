@@ -120,6 +120,8 @@ describe("the card panel", () => {
     await settle();
     expect(texts("[data-cards-status] [data-status-dot]")).toEqual(["Notes stale", "Other 2 d"]);
     expect(one("[data-cards-status]").textContent!.replace(/\s+/g, "")).toBe("Notesstale·Other2d");
+    expect([...one("[data-cards-status]").children].map((item) => item.textContent!.replace(/\s+/g, ""))).toEqual(["Notesstale", "·Other2d"]);
+    expect([one('[data-status-dot="Other"]').getAttribute("aria-haspopup"), one('[data-status-dot="Other"]').getAttribute("aria-label")]).toEqual(["dialog", "Other 2 d: open the Other filters and report"]);
     await click('[data-status-dot="Other"]');
     expect(document.activeElement).toBe(one(`${MENU} [data-menu-section="Other"] [data-type-chip]`));
     document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -128,6 +130,13 @@ describe("the card panel", () => {
     expect(document.activeElement).toBe(one("[data-cards-filters-toggle]"));
     await menu();
     expect(document.activeElement).not.toBe(one(`${MENU} [data-menu-section="Other"] [data-type-chip]`));
+  });
+
+  it("colours a status dot green when current, amber when stale or busy, and grey when there is no report", async () => {
+    const states = ["ok", "stale", "busy", "none"] as const;
+    panel(states.map((state) => kind(state, marks(), ["edit"], { status: () => ({ text: state, state }) })));
+    await settle();
+    expect(all("[data-status-dot] > span").map((dot) => dot.className.split(" ").find((name) => name.startsWith("bg-")))).toEqual(["bg-status-ok", "bg-status-warn", "bg-status-warn", "bg-muted-foreground"]);
   });
 
   it("puts a type's live message once under the status line, where its Undo still works", async () => {

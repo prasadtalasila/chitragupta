@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
 
+import { BACK_TO_FILTERS } from "@/cards/focus";
+
 import { took } from "@/cards/sources/labels";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -8,6 +10,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { COVERAGE } from "./context";
 
 const coverage = inject(COVERAGE)!;
+const backToFilters = inject(BACK_TO_FILTERS)!;
 const found = computed(() => coverage.payload);
 </script>
 
@@ -21,7 +24,7 @@ const found = computed(() => coverage.payload);
     </p>
   </div>
   <Dialog :open="coverage.asking" @update:open="coverage.asking = $event">
-    <DialogContent data-run-coverage>
+    <DialogContent data-run-coverage @close-auto-focus="backToFilters">
       <DialogHeader>
         <DialogTitle>Run coverage?</DialogTitle>
         <DialogDescription>

@@ -100,6 +100,7 @@ describe("Coverage cards beside each section heading", () => {
     expect(text(asked)).toContain("29 s");
     await click(asked.querySelector<HTMLElement>("[data-run-coverage-go]")!);
     expect(runCoverage).toHaveBeenCalledWith(DRAFT);
+    expect(document.activeElement).toBe(document.querySelector("[data-cards-filters-toggle]"));
   });
 
   it("says a draft with no recorded queries has none to show, and makes none up", async () => {
@@ -226,6 +227,7 @@ describe("Coverage cards beside each section heading", () => {
     await click(button(await report(), "Run coverage…"));
     await click(button(document.querySelector<HTMLElement>("[data-run-coverage]")!, "Cancel"));
     expect(document.querySelector("[data-run-coverage]")).toBeNull();
+    expect(document.activeElement).toBe(document.querySelector("[data-cards-filters-toggle]"));
     expect(runCoverage).not.toHaveBeenCalled();
   });
 

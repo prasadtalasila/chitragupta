@@ -21,7 +21,7 @@ function openAt(name: string | null): void {
 function opened(event: Event): void {
   if (target === null) return;
   event.preventDefault();
-  const section = document.querySelector<HTMLElement>(`[data-cards-menu] [data-menu-section="${target}"]`)!;
+  const section = (event.target as HTMLElement).querySelector<HTMLElement>(`[data-menu-section="${target}"]`)!;
   section.scrollIntoView?.({ block: "nearest" });
   section.querySelector<HTMLElement>("[data-type-chip]")!.focus();
   target = null;

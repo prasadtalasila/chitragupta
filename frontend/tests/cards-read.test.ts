@@ -11,7 +11,7 @@ import { FACTORY, INTEROP, OVERVIEW, SYNC } from "./corpus-data";
 import { mountWithApp, stubResizeObserver } from "./helpers";
 import { settle } from "./landing-dom";
 import { by, DRAFT, OPENED, sources, TEXT } from "./sources-data";
-import { button, buttons, click, deferred, disk, open, row, setUp, shown, tearDown, text, view } from "./sources-dom";
+import { button, buttons, click, deferred, disk, open, row, section, setUp, shown, tearDown, text, view } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({
   getSources: vi.fn(),
@@ -100,6 +100,7 @@ describe("Source cards in Read view", () => {
     await reading();
     await shownCards();
     expect(text(document.querySelector('[data-status-dot="Coverage"]'))).toBe("Coverage current");
+    expect([...(await section("Coverage")).querySelectorAll("[data-chip]")].map((found) => text(found))).toEqual(["Open 2", "Done 1"]);
     expect(document.querySelectorAll("[data-coverage-card]").length).toBeGreaterThan(0);
   });
 

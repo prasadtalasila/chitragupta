@@ -26,7 +26,8 @@ describe("Source cards beside the draft", () => {
     expect(getSources).toHaveBeenCalledWith(DRAFT);
     expect(recheckSources).not.toHaveBeenCalled();
     expect(text(document.querySelector('[data-type-chip="Sources"]'))).toBe("Sources");
-    expect(text(document.querySelector('[data-status-dot="Sources"]'))).toMatch(/^Support \d+ d$/);
+    expect(text(document.querySelector('[data-status-dot="Sources"]'))).toBe("Support: 3 changed");
+    expect(document.querySelector('[data-status-dot="Sources"]')!.getAttribute("data-state")).toBe("stale");
     await menu();
     expect(chips()).toEqual(["All 4", "Weak 1", "Absent 1", "Check 1", "Edited 0", "Done 1"]);
     expect(shown()).toEqual([`${SYNC} · p. 2`, `${OVERVIEW} · p. 2`, FACTORY, `${INTEROP} · p. 4`]);
@@ -99,6 +100,13 @@ describe("Source cards beside the draft", () => {
     await click(button(row(SYNC), "Accept"));
     await click(button(document.querySelector("[data-accepted-toast]")!, "Undo"));
     expect(unacceptSources).toHaveBeenCalledWith(DRAFT, ["s-sync"]);
+  });
+
+  it("dots the support report green with its age once no sentence changed since it ran", async () => {
+    vi.mocked(getSources).mockImplementation(async () => sources({ changed_since_support: 0 }));
+    await opened();
+    const dot = document.querySelector('[data-status-dot="Sources"]')!;
+    expect([text(dot), dot.getAttribute("data-state"), dot.querySelector("span")!.className]).toEqual([expect.stringMatching(/^Support \d+ d$/), "ok", expect.stringContaining("bg-status-ok")]);
   });
 
   it("lists accepted sources under Accepted, each with Un-accept", async () => {

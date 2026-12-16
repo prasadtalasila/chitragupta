@@ -83,8 +83,10 @@ The margin's header sits at the top of the card column, above the
 cards, so the editor starts right under Save. It holds **Cards · N**,
 **Filters ▾** and **Hide ▸**; a capsule per kind of card, which turns
 that kind on or off (off, it is struck through and its cards are
-hidden); a line of status dots, one per kind with a report, such as
-"Support 2 d" or "Coverage stale"; and any message that needs you, such
+hidden); a line of status dots, one per kind with a report, green when
+the report is current and amber while it is stale or running, such as
+"Support 2 d", "Support: 3 changed" (sentences changed since support
+last ran) or "Coverage stale"; and any message that needs you, such
 as an **Undo**. **Filters ▾** opens one menu with a section per kind:
 its capsule, its filters with their counts, and its report with its
 **Run…** button. A kind that is off has its section greyed. Click a

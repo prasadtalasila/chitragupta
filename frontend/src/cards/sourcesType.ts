@@ -19,6 +19,7 @@ function statusOf(context: ReturnType<typeof sourcesContext>): Status | null {
   if (context.running) return { text: "Support running…", state: "busy" };
   if (!payload || payload.provenance_report === "missing") return context.checking ? { text: "Support checking…", state: "busy" } : null;
   if (payload.support_modified === null) return { text: "Support none", state: "none" };
+  if (payload.changed_since_support) return { text: `Support: ${payload.changed_since_support} changed`, state: "stale" };
   return { text: `Support ${shortAge(payload.support_modified, Date.now())}`, state: "ok" };
 }
 

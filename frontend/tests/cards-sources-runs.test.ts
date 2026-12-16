@@ -209,17 +209,20 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
     await opened();
     await runSupportNow();
     expect(runSupport).toHaveBeenCalledWith(DRAFT, ["md", "tex"]);
+    expect(document.activeElement).toBe(document.querySelector("[data-cards-filters-toggle]"));
   });
 
   it("says a run can take several minutes when none was timed, and Cancel runs nothing", async () => {
     vi.mocked(getSources).mockResolvedValue(sources({ support_seconds: null, support_modified: null }));
     await opened();
     expect(text(document.querySelector('[data-status-dot="Sources"]'))).toBe("Support none");
+    expect(document.querySelector('[data-status-dot="Sources"]')!.getAttribute("data-state")).toBe("none");
     expect(text((await report()).querySelector("[data-support-report]"))).toBe("Support report: none yet");
     await click(button(await report(), "Run support…"));
     expect(text(document.querySelector("[data-run-support]"))).toContain("It can take several minutes.");
     await click(button(document.querySelector("[data-run-support]")!, "Cancel"));
     expect(document.querySelector("[data-run-support]")).toBeNull();
+    expect(document.activeElement).toBe(document.querySelector("[data-cards-filters-toggle]"));
     expect(runSupport).not.toHaveBeenCalled();
   });
 

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
 
+import { BACK_TO_FILTERS } from "@/cards/focus";
+
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -8,6 +10,7 @@ import { SOURCES } from "./context";
 import { took } from "./labels";
 
 const sources = inject(SOURCES)!;
+const backToFilters = inject(BACK_TO_FILTERS)!;
 const found = computed(() => sources.payload);
 </script>
 
@@ -20,7 +23,7 @@ const found = computed(() => sources.payload);
     </p>
   </div>
   <Dialog :open="sources.asking" @update:open="sources.asking = $event">
-    <DialogContent data-run-support>
+    <DialogContent data-run-support @close-auto-focus="backToFilters">
       <DialogHeader>
         <DialogTitle>Run the support check?</DialogTitle>
         <DialogDescription>
