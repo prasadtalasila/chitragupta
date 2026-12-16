@@ -79,7 +79,7 @@ describe("Coverage cards beside each section heading", () => {
     box.value = "already covered";
     box.dispatchEvent(new Event("input"));
     await settle();
-    expect(text(overlay()!.querySelector("[data-reason]"))).toContain(`| ${ANOMALY} | ${Q1} | already covered |`);
+    expect(text(overlay()!.querySelector("[data-reason]"))).toMatch(new RegExp(`\\| \`${ANOMALY}\` \\| state stream detectors \\| already covered <!-- coverage-card \\d{4}-\\d{2}-\\d{2} --> \\|`));
     await click(button(overlay()!.querySelector("[data-reason]")!, "Reject"));
     expect(rejectCandidate).toHaveBeenCalledWith(DRAFT, ANOMALY, "already covered");
     expect(overlay()).toBeNull();
@@ -136,6 +136,7 @@ describe("Coverage cards beside each section heading", () => {
     await click(button(coverageRow(ANOMALY), "Reject"));
     await click(button(document.querySelector<HTMLElement>("[data-rejected-toast]")!, "Add reason"));
     await vi.waitFor(() => expect(overlay()?.querySelector("[data-reason]")).not.toBeNull());
+    expect(button(overlay()!.querySelector("[data-reason]")!, "Reject").disabled).toBe(true);
     await click(button(overlay()!.querySelector("[data-reason]")!, "Cancel"));
     expect(overlay()).toBeNull();
   });

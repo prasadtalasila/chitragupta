@@ -125,6 +125,18 @@ def _rejected(folder: Path, known: set[str] | None) -> dict[str, list[RejectedRo
     return found
 
 
+def _merged(rows: list[RejectedRow]) -> RejectedRow:
+    """One row per rejected key: a key rejected twice is still one paper."""
+    mine = next((row for row in rows if row["by_card"]), None)
+    return RejectedRow(
+        citekey=rows[0]["citekey"],
+        reason="; ".join(row["reason"] for row in rows),
+        query=rows[0]["query"],
+        by_card=mine is not None,
+        date=mine["date"] if mine else None,
+    )
+
+
 def _group_key(heading: Heading | None) -> str:
     return "whole" if heading is None else f"h{heading.line}"
 
@@ -173,7 +185,7 @@ def _cards(draft: Path, filed: dict) -> list[CoverageCard]:
             if not ranks:
                 continue
             if key in rejected:
-                card["rejected"].extend(rejected[key])
+                card["rejected"].append(_merged(rejected[key]))
                 continue
             card["to_judge"].append(
                 CoverageRow(

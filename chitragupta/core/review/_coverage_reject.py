@@ -80,23 +80,51 @@ def _best_query(draft: Path, citekey: str) -> str:
     return min(found["queries"], key=lambda hit: hit["rank"])["query"]
 
 
+_TABLE = [line for line in _REJECTED_TEMPLATE.splitlines() if line.startswith("|")]
+
+
+def _three_cells(line: str) -> bool:
+    return line.lstrip().startswith("|") and len(_ROW_SPLIT.split(line.strip().strip("|"))) == 3
+
+
+def _table_end(lines: list[str]) -> int | None:
+    """The index after the citekey table's last row: the `| citekey | ... |`
+    table, else the last run of three-cell rows; None when there is neither."""
+    for index, line in enumerate(lines):
+        if line.strip().lower().startswith("| citekey |"):
+            end = index + 1
+            while end < len(lines) and lines[end].lstrip().startswith("|"):
+                end += 1
+            return end
+    rows = [index for index, line in enumerate(lines) if _three_cells(line)]
+    return rows[-1] + 1 if rows else None
+
+
 def reject(draft: Path, citekey: str, reason: str | None, *, today: date) -> str:
     query = _best_query(draft, citekey)
+    known = known_citekeys()
+    if known is not None and citekey not in known:
+        raise UsageRefused(f"{citekey} is not in the corpus any more; there is nothing to reject.")
     path, lines, mine, theirs = _rows(draft, citekey)
     if mine or theirs:
         raise UsageRefused(f"{citekey} is already rejected in {path.name}.")
     row = (
-        f"| `{citekey}` | {_cell(query)} | {_cell(reason or DEFAULT_REASON)} "
+        f"| `{citekey}` | {_cell(query)} | {_cell(reason or '') or DEFAULT_REASON} "
         f"<!-- coverage-card {today.isoformat()} --> |"
     )
     ending = "\r\n" if lines and lines[0].endswith("\r\n") else "\n"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8", newline="") as handle:
-        if not lines:
-            handle.write(_REJECTED_TEMPLATE)
-        elif not lines[-1].endswith(("\n", "\r")):
-            handle.write(ending)
-        handle.write(row + ending)
+    if not lines:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_atomically(path, (_REJECTED_TEMPLATE + row + "\n").encode("utf-8"))
+        return row
+    if not lines[-1].endswith(("\n", "\r")):
+        lines[-1] += ending
+    end = _table_end(lines)
+    if end is None:
+        lines += [ending, *(line + ending for line in _TABLE), row + ending]
+    else:
+        lines.insert(end, row + ending)
+    write_atomically(path, "".join(lines).encode("utf-8"))
     return row
 
 
@@ -105,6 +133,7 @@ def reject_or_amend(
 ) -> tuple[str, str]:
     """`("rejected", row)`, or `("reasoned", row)` when a reason is given for
     a key only this card has rejected: the toast's Add reason."""
+    reason = reason if reason and _cell(reason) else None
     _, _, mine, theirs = _rows(draft, citekey)
     if reason and mine and not theirs:
         return "reasoned", amend(draft, citekey, reason)
@@ -112,6 +141,8 @@ def reject_or_amend(
 
 
 def amend(draft: Path, citekey: str, reason: str) -> str:
+    if not _cell(reason):
+        raise UsageRefused("A blank reason cannot replace a row's reason.")
     path, lines, mine, _ = _rows(draft, citekey)
     if not mine:
         raise UsageRefused(f"{path.name} has no row this card wrote for {citekey}.")

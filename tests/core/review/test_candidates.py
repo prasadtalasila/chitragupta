@@ -219,6 +219,22 @@ class TestCards:
             },
         ]
 
+    def test_a_key_rejected_twice_is_one_row_with_both_reasons(self):
+        draft = _draft()
+        _filed(draft)
+        (dossier.dossier_dir(draft) / "rejected.md").write_text(
+            f"| {INTEROP} | q1 | off topic |\n"
+            f"| `{INTEROP}` | q2 | dup <!-- coverage-card 2026-12-16 --> |\n"
+        )
+        (row,) = _cards(draft)["Keeping the twin true"]["rejected"]
+        assert row == {
+            "citekey": INTEROP,
+            "reason": "off topic; dup",
+            "query": "q1",
+            "by_card": True,
+            "date": "2026-12-16",
+        }
+
     def test_a_key_that_left_the_ledger_is_dropped(self):
         draft = _draft()
         _filed(draft)

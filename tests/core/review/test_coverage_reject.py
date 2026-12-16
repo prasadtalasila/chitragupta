@@ -116,6 +116,49 @@ class TestReject:
         with pytest.raises(NotFound, match="--write"):
             _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
 
+    def test_a_key_that_left_the_ledger_is_refused(self):
+        from chitragupta.core.corpus import ledger
+
+        draft = _ready()
+        con = ledger.connect()
+        con.execute("DELETE FROM items WHERE citekey = ?", (INTEROP,))
+        con.commit()
+        con.close()
+        with pytest.raises(UsageRefused, match="not in the corpus"):
+            _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        assert not (
+            dossier.dossier_dir(draft) / "rejected.md"
+        ).exists() or INTEROP not in _rejected(draft)
+
+    def test_the_row_goes_into_the_citekey_table_not_a_later_one(self):
+        draft = _ready()
+        path = dossier.dossier_dir(draft) / "rejected.md"
+        path.write_text(
+            "# Rejected\n\n| citekey | query that surfaced it | why rejected |\n|---|---|---|\n"
+            f"| `{OVERVIEW}` | q | r |\n\n## Pedagogical rejects\n\n| alternative | why not |\n"
+            "|---|---|\n| a | b |\n",
+            encoding="utf-8",
+        )
+        row = _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        lines = _rejected(draft).splitlines()
+        assert lines[lines.index(f"| `{OVERVIEW}` | q | r |") + 1] == row
+        assert lines[-1] == "| a | b |"
+
+    def test_a_file_with_no_citekey_table_gets_one_before_the_row(self):
+        draft = _ready()
+        path = dossier.dossier_dir(draft) / "rejected.md"
+        path.write_text("# Rejected\n\nNothing yet.\n", encoding="utf-8")
+        row = _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        assert _rejected(draft).endswith(
+            "Nothing yet.\n\n| citekey | query that surfaced it | why rejected |\n"
+            f"|---|---|---|\n{row}\n"
+        )
+
+    def test_a_blank_reason_writes_the_default(self):
+        draft = _ready()
+        row = _coverage_reject.reject(draft, INTEROP, "  \n ", today=TODAY)
+        assert f"| {DEFAULT} <!-- coverage-card 2026-12-16 --> |" in row
+
 
 class TestAmend:
     def test_a_reason_added_later_rewrites_the_card_row_and_keeps_its_date(self):
@@ -124,6 +167,13 @@ class TestAmend:
         row = _coverage_reject.amend(draft, INTEROP, "kept elsewhere")
         assert row.endswith("| kept elsewhere <!-- coverage-card 2026-12-16 --> |")
         assert DEFAULT not in _rejected(draft)
+
+    def test_a_blank_reason_never_blanks_a_row(self):
+        draft = _ready()
+        _coverage_reject.reject(draft, INTEROP, "kept", today=TODAY)
+        with pytest.raises(UsageRefused, match="reason"):
+            _coverage_reject.amend(draft, INTEROP, "   ")
+        assert "kept" in _rejected(draft)
 
     def test_amending_a_key_the_card_never_rejected_is_refused(self):
         draft = _ready()

@@ -16,8 +16,12 @@ const best = computed(() => {
   const mine = new Set(card.queries.map((one) => one.query));
   return row.queries.filter((hit) => mine.has(hit.query)).sort((one, other) => one.rank - other.rank)[0] ?? row.queries[0]!;
 });
-const cell = (text: string) => text.split(/\s+/).filter(Boolean).join(" ").replaceAll("|", "\\|");
-const preview = computed(() => `| ${seeing.value!.row.citekey} | ${cell(best.value.query)} | ${cell(reason.value) || "rejected from coverage card, no reason given"} |`);
+// The row the core writes: its cells cleaned as `_coverage_reject._cell` cleans them, its query the one that ranked
+// the paper best of all, and the marker dated today.
+const cell = (text: string) => text.split(/\s+/).filter(Boolean).join(" ").replaceAll("|", "\\|").replaceAll("<!--", "<!-");
+const written = computed(() => [...seeing.value!.row.queries].sort((one, other) => one.rank - other.rank)[0]!.query);
+const today = () => new Date().toISOString().slice(0, 10);
+const preview = computed(() => `| \`${seeing.value!.row.citekey}\` | ${cell(written.value)} | ${cell(reason.value) || "rejected from coverage card, no reason given"} <!-- coverage-card ${today()} --> |`);
 
 function close(): void {
   coverage.seeing = null;
@@ -52,7 +56,7 @@ async function reject(): Promise<void> {
         <p class="text-muted-foreground text-xs">Writes to rejected.md: <code>{{ preview }}</code></p>
         <div class="flex justify-end gap-1.5">
           <Button size="sm" variant="outline" @click="seeing.reasoning ? close() : (reasoning = false)">Cancel</Button>
-          <Button size="sm" :disabled="coverage.busy" @click="reject">Reject</Button>
+          <Button size="sm" :disabled="coverage.busy || (seeing.reasoning && !reason.trim())" @click="reject">Reject</Button>
         </div>
       </div>
       <div v-else class="flex justify-end">
