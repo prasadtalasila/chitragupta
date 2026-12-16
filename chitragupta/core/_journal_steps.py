@@ -89,7 +89,10 @@ def journal_dir() -> Path:
 
 
 def _relative(path: Path) -> str:
-    return Path(os.path.relpath(path, config.PROJECT_ROOT)).as_posix()
+    try:
+        return Path(os.path.relpath(path, config.PROJECT_ROOT)).as_posix()
+    except ValueError:  # content on another Windows drive than the project
+        return Path(os.path.abspath(path)).as_posix()
 
 
 def _absolute(relative: str) -> Path:

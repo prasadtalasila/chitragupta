@@ -9,7 +9,7 @@ import types
 
 import pytest
 
-from chitragupta.core import _journal, _journal_recovery, config
+from chitragupta.core import _journal, _journal_recovery, _journal_steps, config
 from chitragupta.core._file_lock import held
 from chitragupta.core._journal import (
     Delete,
@@ -21,6 +21,7 @@ from chitragupta.core._journal import (
     recover,
     run,
 )
+from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.refusals import Conflict, Refusal
 
 REAL_REPLACE = os.replace
@@ -661,3 +662,18 @@ def test_a_path_named_twice_is_a_value_error(journal_files):
     with pytest.raises(ValueError, match="drafts/t/a.md"):
         run("tx", "The carry", steps, guard=_ok, before_commit=_nothing)
     assert not journal_dir().exists()
+
+
+def _other_drive(path, start=os.curdir):
+    raise ValueError(f"path is on mount 'C:', start on mount 'D:' ({path}, {start})")
+
+
+def test_content_on_another_drive_than_the_project_carries_and_reads(journal_files, monkeypatch):
+    monkeypatch.setattr(_journal_steps.os.path, "relpath", _other_drive)
+    steps = [Write(journal_files / "a.md", b"new a"), Delete(journal_files / "gone.md")]
+    assert paths_in_flight([journal_files / "a.md"], under=[journal_files]) == []
+    refuse_in_flight("A rollback", [journal_files / "a.md"])
+    run("tx", "The carry", steps, guard=_ok, before_commit=_nothing)
+    assert (journal_files / "a.md").read_bytes() == b"new a"
+    assert not (journal_files / "gone.md").exists()
+    assert not list(journal_dir().glob("*.json"))
