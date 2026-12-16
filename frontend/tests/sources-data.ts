@@ -77,6 +77,8 @@ export function sources(fields: Partial<SourcesPayload> = {}): SourcesPayload {
     support_formats: ["md", "tex"],
     fingerprint: OPENED,
     citations: 5,
+    recheck_running: false,
+    support_running: false,
     cards: CARDS,
     notes: [],
     ...fields,

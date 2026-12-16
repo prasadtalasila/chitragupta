@@ -69,13 +69,6 @@ def test_the_core_executor_refuses_a_slow_verbs_builder():
 
 
 @pytest.fixture
-def gates(tmp_path):
-    folder = tmp_path / "gates"
-    folder.mkdir()
-    return folder
-
-
-@pytest.fixture
 def slow_app(app_dir, sessions, monkeypatch, gates):
     for verb in ("review verbatim scan", "review agenda"):
         monkeypatch.setitem(results.REGISTRY, verb, [builders.held, builders.stamped])

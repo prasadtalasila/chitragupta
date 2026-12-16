@@ -53,6 +53,21 @@ describe("carrying a section between drafts, on a copy of the sample project", (
 
   afterAll(() => app?.close());
 
+  it("keeps a section's carry at the text's right edge with the Source cards shown and hidden", async () => {
+    await open(page, "dt-overview/survey");
+    for (const shown of [true, false]) {
+      if (shown) await (await page.waitForSelector("[data-read-side] [data-cards-strip]", { timeout: 60_000 }))!.click();
+      else await page.click("[data-read-side] [data-cards-hide]");
+      await page.waitForFunction((want) => Boolean(document.querySelector("[data-read-side] [data-cards]")) === want, {}, shown);
+      const heading = await headingNamed(page, ONE);
+      await heading.asElement()!.evaluate((found) => (found as HTMLElement).focus());
+      await page.waitForSelector("[data-heading-carry] button");
+      const { carry, text } = await page.$eval("[data-heading-carry]", (found) => ({ carry: found.getBoundingClientRect().right, text: document.querySelector("[data-read]")!.getBoundingClientRect().right }));
+      expect(carry).toBeLessThanOrEqual(text);
+      expect(text - carry).toBeLessThan(40);
+    }
+  });
+
   it("offers a section's carry beside its focused heading, outside the Read pane's own blocks", async () => {
     await open(page, "dt-overview/survey");
     const heading = await headingNamed(page, ONE);

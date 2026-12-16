@@ -52,6 +52,10 @@ class SourcesPayload(review.AidEnvelope, results.Noted):
     fingerprint: str
     citations: int
     cards: list[SourceCard]
+    # Whether the webapp is running a provenance re-check or a support run of
+    # this draft: only it can know, so the CLI prints false.
+    recheck_running: bool
+    support_running: bool
 
 
 def _provenance_state(draft: Path, filed: dict | None) -> ReportState:
@@ -105,6 +109,8 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
         support_seconds=_support_run.last_seconds(draft),
         support_formats=review.filed_formats(draft, "support"),
         fingerprint=fingerprint([draft], {draft: data}),
+        recheck_running=False,
+        support_running=False,
         citations=len(claims),
         cards=found,
     )

@@ -128,7 +128,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
   it("follows a link to a heading of the draft in Read, keeping the route, and ignores one to no heading", async () => {
     withLinks(app.project);
     await page.reload();
-    await page.waitForSelector(`${READ} a[href="#gaps"]`);
+    await Promise.all([page.waitForSelector(`${READ} a[href="#gaps"]`), page.waitForSelector("[data-read-side] [data-cards-strip]")]);
     const route = await page.evaluate(() => location.hash);
     await page.click(`${READ} a[href="#gaps"]`);
     await page.waitForFunction(() => document.activeElement?.textContent === "5. Gaps");

@@ -12,10 +12,11 @@ import { useShellStore } from "@/stores/shell";
 import { isStale, readerView, usePaperStore } from "@/stores/paper";
 
 import { countOf, plural } from "./labels";
-import PassageFeed from "./PassageFeed.vue";
+import PassageFeed, { type Marked } from "./PassageFeed.vue";
 import { shortCount, shownIndexes } from "./short";
 
-const props = defineProps<{ citekey: string }>();
+// `only`: the passages a focused view shows, in place of the feed's own; `marked`: one passage highlighted under a header.
+const props = defineProps<{ citekey: string; only?: readonly number[] | null; marked?: Marked | null }>();
 const shell = useShellStore();
 const emit = defineEmits<{ loaded: [payload: PaperPayload] }>();
 const paper = usePaperStore();
@@ -36,7 +37,8 @@ const floor = computed(() => (showShort.value ? 0 : connection.minPassageChars))
 const shorts = computed(() => shortCount(payload.value!, connection.minPassageChars));
 // Hidden passages keep their indexes: the feed renders these, and selection, Ask agent and marks are unchanged.
 const rows = computed(() => {
-  const kept = [...(paper.revealed[props.citekey] ?? []), ...(selected.value === null ? [] : [selected.value])];
+  if (props.only) return props.only;
+  const kept = [...(paper.revealed[props.citekey] ?? []), ...(selected.value === null ? [] : [selected.value]), ...(props.marked ? [props.marked.index] : [])];
   return shownIndexes(payload.value!, floor.value, kept);
 });
 const hidden = computed(() => payload.value!.passages.length - rows.value.length);
@@ -98,7 +100,7 @@ defineExpose({
       <p v-else-if="view === 'error'">{{ entry?.problem }}</p>
       <p v-else-if="view === 'offline'">The paper cannot load while the server is not answering.</p>
     </div>
-    <p v-if="view === 'ready' && (showShort ? shorts : hidden) > 0" class="text-muted-foreground mb-2 flex shrink-0 items-center gap-2 text-xs">
+    <p v-if="view === 'ready' && !only && (showShort ? shorts : hidden) > 0" class="text-muted-foreground mb-2 flex shrink-0 items-center gap-2 text-xs">
       <template v-if="showShort">
         {{ plural(shorts, "short passage") }} shown
         <Button variant="outline" size="sm" aria-label="Hide short passages" @click="paper.setShowShort(citekey, false)">
@@ -121,14 +123,10 @@ defineExpose({
     >
       Try again
     </Button>
-    <PassageFeed
-      v-if="view === 'ready'"
-      :key="citekey"
-      ref="feed"
-      :citekey="citekey"
-      :payload="payload!"
-      :rows="rows"
-      @ask="(index) => ask(payload!, index)"
-    />
+    <template v-if="view === 'ready'">
+      <slot name="before" />
+      <PassageFeed :key="citekey" ref="feed" :citekey="citekey" :payload="payload!" :rows="rows" :marked="marked" @ask="(index) => ask(payload!, index)" />
+      <slot name="after" />
+    </template>
   </div>
 </template>

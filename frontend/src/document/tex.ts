@@ -4,6 +4,7 @@ import { Compartment, EditorState, type Range, Text } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 
 import { scrollViewTo, topLineOf } from "@/editor/codemirror";
+import { topOf } from "@/editor/tracked";
 
 import { mathml } from "./math";
 import { chip, type ReadContext } from "./render";
@@ -82,6 +83,8 @@ export interface TexView {
   lineAt(x: number, y: number): number | null;
   topLine(): number;
   scrollToLine(line: number): void;
+  // The line's top in the scrolled content; the view shows the source, so its lines are the file's.
+  topAt(line: number): number;
   readonly scroller: HTMLElement;
   destroy(): void;
 }
@@ -115,6 +118,7 @@ export function createTexView(parent: HTMLElement, doc: string, context: ReadCon
     },
     topLine: () => topLineOf(view),
     scrollToLine: (line) => scrollViewTo(view, line),
+    topAt: (line) => topOf(view, view.state.doc.line(Math.min(Math.max(line, 1), view.state.doc.lines)).from),
     scroller: view.scrollDOM,
     destroy: () => view.destroy(),
   };

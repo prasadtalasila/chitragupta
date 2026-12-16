@@ -38,6 +38,16 @@ export const useSourceRuns = defineStore("source-runs", {
         if (found && moved(found)) return;
       }
     },
+    // A run an earlier page started, which the cards say is still going: shown as running here and waited out,
+    // never sent again, since the server would drop the duplicate.
+    async following(draft: string, flag: "checking" | "running", ended: (found: SourcesPayload) => boolean): Promise<void> {
+      this[flag][draft] = true;
+      try {
+        await this.until(draft, ended);
+      } finally {
+        this[flag][draft] = false;
+      }
+    },
     async settle(draft: string, write: () => Promise<void>, moved: (found: SourcesPayload) => boolean): Promise<void> {
       this.problems[draft] = null;
       try {

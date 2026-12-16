@@ -36,10 +36,10 @@ describe("Source cards beside the draft", () => {
     await click(document.querySelector('[data-chip="all"]')!);
     expect(shown()).toHaveLength(4);
     await click(button(row(OVERVIEW), "See source"));
-    await vi.waitFor(() => expect(usePaperStore().selected[OVERVIEW]).toBe(1));
+    await vi.waitFor(() => expect(text(document.querySelector("[data-source-overlay] h2"))).toBe(`${OVERVIEW} · p. 2`));
   });
 
-  it("opens a weak row to its passage, scores and three actions, and See source goes to the paper at the passage", async () => {
+  it("opens a weak row to its passage, scores and three actions, and its link opens the passage support scored", async () => {
     const { router } = await opened();
     const weak = await open(SYNC);
     expect(text(weak.querySelector("[data-passage]"))).toBe("p. 2 · “the virtual entity can only observe the physical entity”");
@@ -48,8 +48,11 @@ describe("Source cards beside the draft", () => {
     expect(text(weak.querySelector("[data-support-says]"))).toBe("The 0.88 is for a different passage, on p. 6, which the entailment model chose. Open p. 6");
     expect(buttons(weak).slice(1)).toEqual(["Open p. 6", "See source", "Accept", "Rephrase"]);
     await click(button(weak, "Open p. 6"));
-    expect(usePaperStore().selected[SYNC]).toBe(4);
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/paper/${SYNC}`));
+    await vi.waitFor(() => expect(text(document.querySelector("[data-source-overlay] h2"))).toBe(`${SYNC} · p. 6`));
+    expect(router.currentRoute.value.path).not.toBe(`/paper/${SYNC}`);
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await settle();
+    expect(document.querySelector("[data-source-overlay]")).toBeNull();
   });
 
   it("offers See source alone on a supported row, and says check on a low score", async () => {
@@ -63,6 +66,7 @@ describe("Source cards beside the draft", () => {
     const none = await open(FACTORY);
     expect(text(none.querySelector("[data-passage-says]"))).toContain("No passage in this paper shares the sentence's key words");
     await click(button(none, "See source"));
+    await vi.waitFor(() => expect(text(document.querySelector("[data-source-overlay] h2"))).toBe(FACTORY));
     expect(usePaperStore().selected[FACTORY]).toBeUndefined();
   });
 

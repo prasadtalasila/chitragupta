@@ -24,7 +24,7 @@ from chitragupta.core.review.verbatim_digest import build_digest, build_digest_r
 from chitragupta.webapp._paths import confined
 from chitragupta.webapp._routes._reads import Count, Some, Text, given
 from chitragupta.webapp._routes._writes import DraftBody, SpareRoute, WriteRoute
-from chitragupta.webapp._routes.review_reads import Gap, Genre, aid_draft
+from chitragupta.webapp._routes.review_reads import RECHECK, SUPPORT_WRITE, Gap, Genre, aid_draft
 
 Format = Literal[review.FORMATS]  # type: ignore[valid-type]
 # A list, or `--formats`' own comma-separated text, read as the CLI reads it.
@@ -85,7 +85,7 @@ def _write(path: str, row: int, builder, body=Filed, extra=lambda _: {}) -> Writ
 ROUTES = (
     WriteRoute("/api/review/provenance", 61, Filed, build_provenance, _filed),
     SpareRoute(
-        "/api/review/provenance/recheck",
+        RECHECK,
         61,
         DraftBody,
         build_provenance,
@@ -109,7 +109,7 @@ ROUTES = (
     _write("figure", 72, build_figure),
     _write("uncited", 74, build_uncited, Uncited, lambda b: {"genre": b.genre}),
     _write("quotation", 76, build_quotation),
-    _write("support", 78, build_support),
+    WriteRoute(SUPPORT_WRITE, 78, Filed, build_support, _written()),
     _write("union", 80, build_union),
     _write("retention", 122, build_retention),
     WriteRoute("/api/review/agenda", 81, Filed, build_agenda, _filed),
