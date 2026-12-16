@@ -380,9 +380,10 @@ mode prints, without its prefix. `notes` holds the notes written
 before the refusal. `refusal.reason` is one of `refused`, `not_found`,
 `outside_project`, `usage`, `conflict`, `tool_missing`,
 `writer_busy`, `command_removed`, `no_ledger`, `stale_ledger`,
-`unreadable_ledger` and `write_scope`, the scope guard's refusal of a
+`unreadable_ledger`, `write_scope`, the scope guard's refusal of a
 write the webapp agent's scope does not cover
-([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). A refusal document is the
+([APPROVAL-MODEL.md](APPROVAL-MODEL.md)), and `not_written`, a
+multi-file write that failed before anything was written. A refusal document is the
 only document with a `refusal` key, so that key tells it from a
 result. A review aid's
 refusal is this document too, without the aid's `notice`, `aid` and

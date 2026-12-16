@@ -54,6 +54,7 @@ Reason = Literal[
     "stale_ledger",
     "unreadable_ledger",
     "write_scope",
+    "not_written",
 ]
 
 
