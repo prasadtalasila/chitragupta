@@ -184,7 +184,8 @@ def place(
     for entry in entries:
         try:
             _place_one(entry, guard, overwritten)
-        except (OSError, Refusal) as exc:
+        except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+            # After the commit the carry stands: whatever fails is reported, never raised.
             failed.append((entry, str(exc)))
     return overwritten, failed
 

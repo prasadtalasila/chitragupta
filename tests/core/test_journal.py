@@ -511,6 +511,20 @@ def test_the_guard_is_asked_again_before_each_placement(journal_files):
     assert outcome.unplaced == [{"path": "content/drafts/t/b.md", "reason": "b.md left the draft"}]
 
 
+def test_any_exception_from_the_guard_after_the_commit_leaves_the_file_unplaced(journal_files):
+    asked = []
+
+    def guard(path):
+        asked.append(path.name)
+        if path.name == "b.md" and asked.count("b.md") > 1:
+            raise ValueError("bad guard")
+
+    outcome = _carry(journal_files, guard=guard)
+    assert outcome.unplaced == [{"path": "content/drafts/t/b.md", "reason": "bad guard"}]
+    assert (journal_files / "a.md").read_bytes() == b"new a"
+    assert (journal_dir() / "tx.committed.json").exists()
+
+
 def test_an_edit_overwritten_on_the_retry_is_named_once(journal_files, monkeypatch):
     left = [1]
 
