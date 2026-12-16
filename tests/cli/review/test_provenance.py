@@ -197,6 +197,16 @@ class TestLine:
         filed = json.loads(review.report_path(path, "provenance", "json").read_text("utf-8"))
         assert "cards" not in filed
 
+    def test_recheck_files_the_formats_already_filed(self, isolated_config, capsys):
+        path = self._draft()
+        assert provenance.main([str(path), "--formats", "md"]) == 0
+        capsys.readouterr()
+        assert provenance.main([str(path), "--recheck", "--json"]) == 0
+        document = json.loads(capsys.readouterr().out)
+        assert document["command"].endswith(" --recheck --json")
+        assert set(document["written"]) == {"md", "json"}
+        assert mismatch(document, "review provenance") is None
+
     def test_a_line_with_no_citation_says_so(self, isolated_config, capsys):
         path = self._draft()
         assert provenance.main([str(path), "--formats", "md", "--line", "2"]) == 0

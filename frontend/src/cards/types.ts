@@ -17,7 +17,7 @@ export interface CardFilter<R extends CardRow = CardRow> {
 
 // The panel draws every type the same way; `summary`, `quick` and `detail` each take the row as `row`, and `quick`
 // emits `open` to open its row in place. The first filter is the type's default; `multi` lets several be on at once.
-// `header`, when given, sits under the chips while the type is on.
+// `header`, when given, sits under the chips while the type is on; `active` shows the panel for it with no rows.
 export interface CardType<R extends CardRow = CardRow> {
   name: string;
   tone: string;
@@ -25,6 +25,7 @@ export interface CardType<R extends CardRow = CardRow> {
   filters: readonly CardFilter<R>[];
   multi?: boolean;
   rows(): R[];
+  active?(): boolean;
   attrs(row: R): Record<string, unknown>;
   header?: Component;
   summary: Component;

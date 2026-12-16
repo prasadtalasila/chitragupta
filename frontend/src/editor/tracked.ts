@@ -1,0 +1,109 @@
+import { ChangeSet, type ChangeDesc, StateEffect, StateField, type Text } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
+
+// The text last known to equal the file on disk, and every change since: the core's spans are in `doc`, so a card
+// is placed there and is edited when a change since touches its sentence. `unknown`: a buffer kept from before,
+// whose disk text is not known, so every card is edited until it is saved.
+interface Base {
+  doc: Text;
+  changes: ChangeSet;
+  unknown: boolean;
+}
+
+// A cited sentence in the editor now, and the start of its citation's line. `unsaved`: touched since the base;
+// `saved`: touched before the base was last set by a save, which only a re-check after that save covers.
+interface Tracked {
+  from: number;
+  to: number;
+  at: number;
+  unsaved: boolean;
+  saved: boolean;
+}
+
+// The core's span of the citing sentence: lines from 1, columns from 0 in characters, not UTF-16 units.
+export interface ClaimSpan {
+  from_line: number;
+  from_col: number;
+  to_line: number;
+  to_col: number;
+}
+
+const setBase = StateEffect.define<boolean>();
+const setTracked = StateEffect.define<Map<string, Tracked>>();
+
+export const baseField = StateField.define<Base>({
+  create: (state) => ({ doc: state.doc, changes: ChangeSet.empty(state.doc.length), unknown: false }),
+  update(base, transaction) {
+    const set = transaction.effects.find((effect) => effect.is(setBase));
+    if (set) return { doc: transaction.state.doc, changes: ChangeSet.empty(transaction.state.doc.length), unknown: set.value };
+    return transaction.docChanged ? { ...base, changes: base.changes.compose(transaction.changes) } : base;
+  },
+});
+
+function moved(one: Tracked, changes: ChangeDesc): Tracked {
+  const from = changes.mapPos(one.from, 1);
+  const unsaved = one.unsaved || changes.touchesRange(one.from, one.to) !== false;
+  return { ...one, from, to: Math.max(from, changes.mapPos(one.to, -1)), at: changes.mapPos(one.at, -1), unsaved };
+}
+
+export const trackedField = StateField.define<Map<string, Tracked>>({
+  create: () => new Map(),
+  update(tracked, transaction) {
+    const set = transaction.effects.find((effect) => effect.is(setTracked));
+    if (set) return set.value;
+    let next = tracked;
+    if (transaction.docChanged) next = new Map([...next].map(([id, one]) => [id, moved(one, transaction.changes)]));
+    if (transaction.effects.some((effect) => effect.is(setBase) && !effect.value)) {
+      next = new Map([...next].map(([id, one]) => [id, { ...one, saved: one.saved || one.unsaved, unsaved: false }]));
+    }
+    return next;
+  },
+});
+
+function offset(doc: Text, line: number, column: number): number {
+  if (line > doc.lines) return doc.length;
+  const found = doc.line(Math.max(line, 1));
+  let at = 0;
+  let left = column;
+  for (const character of found.text) {
+    if (left-- <= 0) break;
+    at += character.length;
+  }
+  return found.from + at;
+}
+
+// Placed in the base text, where the core read it, then mapped to the editor now. With no span the core has no
+// evidence for the sentence: edited.
+function placed(base: Base, row: { line: number; span: ClaimSpan | null }): Tracked {
+  const at = offset(base.doc, row.line, 0);
+  const { span } = row;
+  const range = span ? { from: offset(base.doc, span.from_line, span.from_col), to: offset(base.doc, span.to_line, span.to_col) } : { from: at, to: base.doc.lineAt(at).to };
+  return moved({ ...range, at, unsaved: base.unknown || !span, saved: false }, base.changes);
+}
+
+export function topOf(view: EditorView, at: number): number {
+  const scroller = view.scrollDOM;
+  return view.lineBlockAt(at).top + view.documentTop - scroller.getBoundingClientRect().top + scroller.scrollTop;
+}
+
+export function trackedApi(view: EditorView) {
+  const of = (id: string) => view.state.field(trackedField).get(id);
+  return {
+    markBase: (unknown: boolean) => view.dispatch({ effects: setBase.of(unknown) }),
+    track(rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void {
+      const base = view.state.field(baseField);
+      view.dispatch({ effects: setTracked.of(new Map(rows.map((row) => [row.id, placed(base, row)]))) });
+    },
+    unsaved: (id: string) => of(id)?.unsaved ?? false,
+    saved: (id: string) => of(id)?.saved ?? false,
+    placeTracked(id: string): { from: number; top: number } {
+      const at = of(id)?.at ?? 0;
+      return { from: at, top: topOf(view, at) };
+    },
+    selectClaim(id: string): void {
+      const one = of(id)!;
+      view.dispatch({ selection: { anchor: one.from, head: one.to }, scrollIntoView: true });
+      view.focus();
+    },
+  };
+}

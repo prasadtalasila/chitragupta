@@ -209,6 +209,7 @@ chitragupta review support content/drafts/<slug>.md              # does the cite
 chitragupta review union content/rendered/<book>/book.tex          # did assembling the book lose a unit's citekey?
 chitragupta review retention content/drafts/<slug>.md            # how much of each agent run's text is still there?
 chitragupta review activity --since 2026-11-01 --stale             # which drafts changed, and which reviews are now stale?
+chitragupta review sources content/drafts/<slug>.md              # the passage and score beside each citation
 # add --write to any of these to file the report under content/review/,
 # mirroring the draft's path -- printing stays the default
 ```
@@ -588,7 +589,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-111 of the 121 commands and modes have a route in the webapp; 10 do not,
+112 of the 122 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -657,7 +658,7 @@ Book screen).
 | `draft figures` | nothing | `GET /api/draft/figures` |
 | `draft diff` | a regenerable output | `POST /api/draft/diff` |
 | `draft diff --format` | a regenerable output | `POST /api/draft/diff/redline` |
-| `review provenance` | a regenerable output | `GET /api/review/provenance`, `POST /api/review/provenance` |
+| `review provenance` | a regenerable output | `GET /api/review/provenance`, `POST /api/review/provenance`, `POST /api/review/provenance/recheck` |
 | `review verbatim overlap` | nothing | `GET /api/review/verbatim/overlap` |
 | `review verbatim scan` | nothing | `GET /api/review/verbatim/scan` |
 | `review verbatim scan --write` | a regenerable output | `POST /api/review/verbatim/scan/write` |
@@ -720,6 +721,7 @@ Book screen).
 | `review retention` | nothing | `GET /api/review/retention` |
 | `review retention --write` | a regenerable output | `POST /api/review/retention/write` |
 | `review agenda --unaccept` | authored content, after a confirmation | `POST /api/review/agenda/unaccept` |
+| `review sources` | nothing | `GET /api/review/sources` |
 
 ## ⌨ Every command and flag
 
@@ -2089,6 +2091,25 @@ chitragupta review activity --draft survey --json        # one dossier name or p
 row that matched. `--since` takes `YYYY-MM-DD` and keeps drafts changed
 on or after that day. A bad date or `--limit 0` exits 2.
 
+### 🔖 `chitragupta review sources`
+
+Every citation's Source card, read from the filed `provenance` and
+`support` reports and the agenda's acceptance record: the cards the
+webapp's Edit view draws beside each cited sentence. Not an aid: it
+runs no aid and files nothing. With no provenance report filed it
+prints no cards and says `provenance report: missing`.
+
+```bash
+chitragupta review sources content/drafts/survey.md          # every card, in line order
+chitragupta review sources content/drafts/survey.md --json   # the cards as JSON
+```
+
+**`--json`**: the shared envelope, `provenance_report` and
+`support_report` (`missing`, `current` or `stale`),
+`changed_since_support`, `support_modified` and `support_seconds` (when
+the support report was filed and how long its run took, or `null`),
+`citations`, and `cards`, each shaped as `review provenance --line`'s.
+
 ### 🗺 `chitragupta review agenda`
 
 One ranked, deduplicated worklist merged across the other eight aids'
@@ -2231,11 +2252,13 @@ given.
 | `--formats FORMATS` | `md,tex,pdf` | Extra formats beside the Markdown report, which is always written; `tex` needs `pandoc`, `pdf` also LuaLaTeX |
 | `--json` | off | Print the findings as JSON instead of just the written-files summary. The `.json` sibling is filed either way |
 | `--line N` | unset | After the run, also print the Source card of each citation on line `N`: the matched passage with its page and its place in the paper, the wording band, the entailment score from the last filed `review support` (or why there is none), a check note, and the `draft paper --passage` command that shows the source. `no citation on line N` when it cites nothing |
+| `--recheck` | off | Score only the sentences the filed report has no finding for, reuse the rest, and file the report again in the formats it already has (`--formats` is not read). The webapp runs it after each save |
 
 ```bash
 chitragupta review provenance content/drafts/survey.md
 # chitragupta review provenance content/drafts/survey.md --formats md
 # chitragupta review provenance content/drafts/survey.md --line 42
+# chitragupta review provenance content/drafts/survey.md --recheck
 # chitragupta review provenance content/drafts/survey.md --formats md,tex,pdf
 # chitragupta review provenance content/drafts/survey.md --json > provenance.json
 ```

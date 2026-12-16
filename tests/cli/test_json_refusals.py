@@ -99,6 +99,7 @@ ARGV = {
     "review digest": [DRAFT],
     "review retention": [DRAFT],
     "review activity": [],
+    "review sources": [DRAFT],
 }
 
 SPECIAL = {

@@ -23,7 +23,7 @@ from chitragupta.core.review.verbatim_check._scan_cmd import build_verbatim_scan
 from chitragupta.core.review.verbatim_digest import build_digest, build_digest_recheck
 from chitragupta.webapp._paths import confined
 from chitragupta.webapp._routes._reads import Count, Some, Text, given
-from chitragupta.webapp._routes._writes import DraftBody, WriteRoute
+from chitragupta.webapp._routes._writes import DraftBody, SpareRoute, WriteRoute
 from chitragupta.webapp._routes.review_reads import Gap, Genre, aid_draft
 
 Format = Literal[review.FORMATS]  # type: ignore[valid-type]
@@ -84,6 +84,13 @@ def _write(path: str, row: int, builder, body=Filed, extra=lambda _: {}) -> Writ
 
 ROUTES = (
     WriteRoute("/api/review/provenance", 61, Filed, build_provenance, _filed),
+    SpareRoute(
+        "/api/review/provenance/recheck",
+        61,
+        DraftBody,
+        build_provenance,
+        lambda body: {"draft": aid_draft(body), "recheck": True},
+    ),
     _write(
         "verbatim/scan",
         64,

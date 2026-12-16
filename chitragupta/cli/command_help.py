@@ -75,6 +75,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "digest": "how much of a verbatim digest is not the sources' own words?",
             "retention": "how much of each agent run's text is still in the draft?",
             "activity": "what changed in each draft, and which reviews are now stale?",
+            "sources": "the passage and score beside each citation, from the filed reports",
         },
     ),
     "enrich": (

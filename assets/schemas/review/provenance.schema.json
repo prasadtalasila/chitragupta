@@ -68,6 +68,31 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "ClaimSpan": {
+      "title": "ClaimSpan",
+      "type": "object",
+      "properties": {
+        "from_line": {
+          "type": "integer"
+        },
+        "from_col": {
+          "type": "integer"
+        },
+        "to_line": {
+          "type": "integer"
+        },
+        "to_col": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from_line",
+        "from_col",
+        "to_line",
+        "to_col"
+      ],
+      "additionalProperties": false
+    },
     "ProvenanceFinding": {
       "title": "ProvenanceFinding",
       "type": "object",
@@ -225,6 +250,16 @@
             }
           ]
         },
+        "span": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClaimSpan"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "agenda_ids": {
           "type": "array",
           "items": {
@@ -248,6 +283,7 @@
         "passage",
         "support",
         "note",
+        "span",
         "agenda_ids",
         "accepted_ids"
       ],

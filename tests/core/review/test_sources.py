@@ -1,4 +1,5 @@
 import os
+from types import SimpleNamespace
 
 import pytest
 
@@ -7,8 +8,11 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.paper_passages import passage_digest
 from chitragupta.core.review import _citation_provenance_render as prov_render
 from chitragupta.core.review import citation_provenance as cp
-from chitragupta.core.review import claim_support, entailment, sources
-from chitragupta.core.review.agenda import _accept, collect_agenda
+from chitragupta.core.fingerprint import fingerprint
+from chitragupta.core.mtime import iso_at
+from chitragupta.core.refusals import Refusal
+from chitragupta.core.review import _support_run, claim_support, entailment, sources
+from chitragupta.core.review.agenda import _accept, build_agenda, collect_agenda
 from tests.conftest import add_item, plant_sidecar
 
 OVERVIEW = "sample_dt_overview_2024"
@@ -80,7 +84,7 @@ def _support(draft, monkeypatch, scores=None, default=0.5):
 
 
 def _cards(draft):
-    return {card["citekey"]: card for card in sources.sources_payload(draft)["cards"]}
+    return {card["citekey"]: card for card in sources.build_sources(draft)["cards"]}
 
 
 def _edit(draft, old, new):
@@ -101,7 +105,7 @@ class TestCards:
     def test_card_per_citation_in_line_order(self):
         draft = _draft()
         _provenance(draft)
-        found = sources.sources_payload(draft)["cards"]
+        found = sources.build_sources(draft)["cards"]
         assert [(c["line"], c["citekey"]) for c in found] == [
             (5, OVERVIEW),
             (6, SYNC),
@@ -158,7 +162,7 @@ class TestCards:
         draft = _draft(f"Interfaces follow the standard [@{INTEROP}].\n")
         _provenance(draft)
         _support(draft, monkeypatch)
-        [card] = sources.sources_payload(draft)["cards"]
+        [card] = sources.build_sources(draft)["cards"]
         assert card["note"] and "no parsed text" in card["note"]
         assert card["passage"] is None
         assert card["support"] == {
@@ -174,7 +178,7 @@ class TestCards:
         draft = _draft(f"Interfaces follow the standard [@{INTEROP}].\n")
         _provenance(draft)
         _support(draft, monkeypatch)
-        [card] = sources.sources_payload(draft)["cards"]
+        [card] = sources.build_sources(draft)["cards"]
         assert card["note"] is None
         assert card["passage"] == {
             "page": 1,
@@ -185,18 +189,30 @@ class TestCards:
         }
         assert card["support"]["score"] is None
 
+    def test_each_card_carries_its_sentence_span_and_an_edited_one_none(self):
+        draft = _draft()
+        _provenance(draft)
+        assert _cards(draft)[FACTORY]["span"] == {
+            "from_line": 10,
+            "from_col": 0,
+            "to_line": 10,
+            "to_col": len(DRAFT.splitlines()[9]),
+        }
+        _edit(draft, "with quantum annealers", "by hand")
+        assert _cards(draft)[FACTORY]["span"] is None
+
     def test_an_edited_sentence_has_no_evidence(self):
         draft = _draft()
         _provenance(draft)
         _edit(draft, "with quantum annealers", "by hand")
-        payload = sources.sources_payload(draft)
+        payload = sources.build_sources(draft)
         card = {c["citekey"]: c for c in payload["cards"]}[FACTORY]
         assert (card["state"], card["band"], card["passage"]) == ("edited", None, None)
         assert card["agenda_ids"] == []
         assert payload["provenance_report"] == "stale"
 
     def test_no_provenance_report_has_no_cards_and_says_so(self):
-        payload = sources.sources_payload(_draft())
+        payload = sources.build_sources(_draft())
         assert payload["cards"] == []
         assert payload["provenance_report"] == "missing"
         assert payload["citations"] == 3
@@ -204,26 +220,45 @@ class TestCards:
     def test_the_support_report_is_described_without_a_provenance_report(self, monkeypatch):
         draft = _draft()
         _support(draft, monkeypatch)
-        payload = sources.sources_payload(draft)
+        payload = sources.build_sources(draft)
         assert (payload["support_report"], payload["changed_since_support"]) == ("current", 0)
         _edit_unfiled(draft, "with quantum annealers", "by hand")
-        payload = sources.sources_payload(draft)
+        payload = sources.build_sources(draft)
         assert (payload["support_report"], payload["changed_since_support"]) == ("stale", 1)
 
     def test_a_current_report_says_current(self):
         draft = _draft()
         _provenance(draft)
-        payload = sources.sources_payload(draft)
+        payload = sources.build_sources(draft)
         assert payload["provenance_report"] == "current"
-        assert (payload["verb"], payload["aid"]) == ("review provenance", "provenance")
-        assert payload["command"] == cp.INVOCATION.command({"draft": draft})
+        assert (payload["verb"], payload["aid"]) == ("review sources", "provenance")
+        assert payload["command"] == sources.INVOCATION.command({"draft": draft})
+
+    def test_the_cards_name_the_fingerprint_of_the_text_they_were_built_from(self):
+        draft = _draft()
+        _provenance(draft)
+        payload = sources.build_sources(draft)
+        assert payload["fingerprint"] == fingerprint([draft])
+        _edit_unfiled(draft, "Weather", "Climate")
+        _edit_unfiled(draft, "with quantum", "by quantum")
+        assert (
+            sources.build_sources(draft)["fingerprint"]
+            == fingerprint([draft])
+            != payload["fingerprint"]
+        )
+
+    def test_a_draft_outside_content_is_refused(self, tmp_path):
+        outside = tmp_path / "loose.md"
+        outside.write_text(DRAFT, encoding="utf-8")
+        with pytest.raises(Refusal):
+            sources.build_sources(outside)
 
 
 class TestSupport:
     def test_no_support_report_gives_none(self):
         draft = _draft()
         _provenance(draft)
-        payload = sources.sources_payload(draft)
+        payload = sources.build_sources(draft)
         assert {c["support"] is None for c in payload["cards"]} == {True}
         assert (payload["support_report"], payload["changed_since_support"]) == ("missing", 0)
 
@@ -277,7 +312,7 @@ class TestSupport:
         _support(draft, monkeypatch)
         _edit(draft, "with quantum annealers", "by hand")
         _provenance(draft)
-        payload = sources.sources_payload(draft)
+        payload = sources.build_sources(draft)
         card = {c["citekey"]: c for c in payload["cards"]}[FACTORY]
         assert card["support"] == {
             "score": None,
@@ -288,20 +323,55 @@ class TestSupport:
         }
         assert (payload["support_report"], payload["changed_since_support"]) == ("stale", 1)
 
+    def test_the_last_filed_run_says_when_and_how_long(self, monkeypatch):
+        draft = _draft()
+        _provenance(draft)
+        payload = sources.build_sources(draft)
+        assert (payload["support_modified"], payload["support_seconds"]) == (None, None)
+        ticks = iter([100.0, 562.34])
+        monkeypatch.setattr(claim_support, "time", SimpleNamespace(monotonic=lambda: next(ticks)))
+        _support(draft, monkeypatch)
+        payload = sources.build_sources(draft)
+        assert payload["support_seconds"] == 462.3
+        assert payload["support_modified"] == iso_at(review.report_path(draft, "support", "json"))
+
+    def test_a_printed_support_run_records_no_time(self, monkeypatch):
+        draft = _draft()
+        monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))
+        claim_support.build_support(draft, formats=["md"])
+        assert not _support_run.run_path(draft).exists()
+
+    def test_an_unreadable_run_record_gives_no_time(self):
+        draft = _draft()
+        path = _support_run.run_path(draft)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        for text in ("{", "[]", '{"seconds": "slow"}', '{"seconds": -1}'):
+            path.write_text(text, encoding="utf-8")
+            assert _support_run.last_seconds(draft) is None
+        path.write_text('{"seconds": 7}', encoding="utf-8")
+        assert _support_run.last_seconds(draft) == 7.0
+
+    def test_the_support_formats_are_those_filed_or_md(self, monkeypatch):
+        draft = _draft()
+        assert sources.build_sources(draft)["support_formats"] == ["md"]
+        _support(draft, monkeypatch)
+        review.report_path(draft, "support", "tex").write_text("x", encoding="utf-8")
+        assert sources.build_sources(draft)["support_formats"] == ["md", "tex"]
+
     def test_a_current_support_report_says_current(self, monkeypatch):
         draft = _draft()
         _provenance(draft)
         _support(draft, monkeypatch)
-        payload = sources.sources_payload(draft)
+        payload = sources.build_sources(draft)
         assert (payload["support_report"], payload["changed_since_support"]) == ("current", 0)
 
     def test_an_unreadable_report_counts_as_missing(self):
         draft = _draft()
         _provenance(draft)
         review.report_path(draft, "support", "json").write_text("{", encoding="utf-8")
-        assert sources.sources_payload(draft)["support_report"] == "missing"
+        assert sources.build_sources(draft)["support_report"] == "missing"
         review.report_path(draft, "provenance", "json").write_text("[]", encoding="utf-8")
-        assert sources.sources_payload(draft)["provenance_report"] == "missing"
+        assert sources.build_sources(draft)["provenance_report"] == "missing"
 
 
 class TestAgendaIds:
@@ -310,7 +380,7 @@ class TestAgendaIds:
         _provenance(draft)
         _support(draft, monkeypatch)
         items = collect_agenda(draft).items
-        for card in sources.sources_payload(draft)["cards"]:
+        for card in sources.build_sources(draft)["cards"]:
             raised = {
                 item.id
                 for item in items
@@ -355,6 +425,22 @@ class TestAgendaIds:
         card = _cards(draft)[SYNC]
         _accept.apply(draft, collect_agenda(draft), card["agenda_ids"])
         assert _cards(draft)[SYNC]["state"] == "accepted"
+
+    def test_accept_then_undo_leaves_no_entry_and_an_edit_reopens_a_new_card(self, monkeypatch):
+        draft = _draft()
+        _provenance(draft)
+        _support(draft, monkeypatch)
+        ids = _cards(draft)[SYNC]["agenda_ids"]
+        build_agenda(draft, accept=ids, formats=["md"])
+        assert _cards(draft)[SYNC]["state"] == "accepted"
+        build_agenda(draft, unaccept=ids, formats=["md"])
+        assert _accept.load(draft).records == []
+        before = _cards(draft)[SYNC]["id"]
+        _edit(draft, "in step with", "in line with")
+        cp.recheck(draft)
+        card = _cards(draft)[SYNC]
+        assert card["id"] != before
+        assert (card["state"], card["accepted_ids"]) == ("weak", [])
 
 
 def _card(card_id, score, band="supported", stale=False, known=True):
@@ -419,7 +505,7 @@ class TestCheckState:
         return draft
 
     def _states(self, draft):
-        return {c["claim"]: c["state"] for c in sources.sources_payload(draft)["cards"]}
+        return {c["claim"]: c["state"] for c in sources.build_sources(draft)["cards"]}
 
     def test_check_count_from_config(self, monkeypatch):
         draft = self._filed(monkeypatch)
@@ -431,7 +517,7 @@ class TestCheckState:
     def test_accepted_cards_stay_in_rank(self, monkeypatch):
         draft = self._filed(monkeypatch)
         monkeypatch.setattr(config, "REVIEW_CHECK_COUNT", 1)
-        short = {c["claim"]: c for c in sources.sources_payload(draft)["cards"]}[SHORT]
+        short = {c["claim"]: c for c in sources.build_sources(draft)["cards"]}[SHORT]
         _accepted(draft, *short["agenda_ids"])
         assert self._states(draft) == {MIRROR: "supported", SHORT: "accepted", LOGS: "supported"}
 
@@ -457,7 +543,7 @@ class TestCheckState:
 
     def test_an_edited_card_stays_edited_whatever_was_accepted(self, monkeypatch):
         draft = self._filed(monkeypatch)
-        ids = [i for c in sources.sources_payload(draft)["cards"] for i in c["agenda_ids"]]
+        ids = [i for c in sources.build_sources(draft)["cards"] for i in c["agenda_ids"]]
         _accepted(draft, *ids)
         _edit(draft, "Twins mirror assets", "Twins mirror many assets")
         assert self._states(draft)["Twins mirror many assets."] == "edited"
@@ -467,7 +553,7 @@ class TestRepeatedCitations:
     def test_the_same_key_twice_in_one_sentence_is_one_card(self):
         draft = _draft(f"Twins mirror assets [@{OVERVIEW}] and states [@{OVERVIEW}].\n")
         _provenance(draft)
-        assert len(sources.sources_payload(draft)["cards"]) == 1
+        assert len(sources.build_sources(draft)["cards"]) == 1
 
     def test_two_identical_sentences_are_two_cards_counted_once(self, monkeypatch):
         draft = _draft(
@@ -477,7 +563,7 @@ class TestRepeatedCitations:
         _provenance(draft)
         _support(draft, monkeypatch, {(WEATHER, SHORT): 0.2, (LOG_PASSAGE, LOGS): 0.3}, 0.1)
         monkeypatch.setattr(config, "REVIEW_CHECK_COUNT", 2)
-        found = sources.sources_payload(draft)["cards"]
+        found = sources.build_sources(draft)["cards"]
         assert [c["line"] for c in found] == [1, 3, 5]
         assert found[0]["id"] == found[1]["id"]
         assert [c["state"] for c in found] == ["check", "check", "check"]

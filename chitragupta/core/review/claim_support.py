@@ -20,6 +20,7 @@ Usage:
     python -m chitragupta.review support <draft.md> --json --write
 """
 
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -35,6 +36,7 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.draft.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import _claim_support_render as _render
+from chitragupta.core.review import _support_run
 from chitragupta.core.review import citation_provenance
 
 
@@ -198,6 +200,7 @@ def build_support(
     notes: list[str],
 ) -> SupportPayload:
     draft_path = review.reviewable(draft)
+    started = time.monotonic()
     report = _scored(draft_path)
     found = _render.findings(report)
     command = envelope["command"]
@@ -211,4 +214,6 @@ def build_support(
         filing=write,
         notes=notes,
     )
+    if written:
+        _support_run.record(draft_path, time.monotonic() - started)
     return SupportPayload(**payload, written=written)

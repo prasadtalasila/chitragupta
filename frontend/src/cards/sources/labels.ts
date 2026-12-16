@@ -1,0 +1,62 @@
+import type { SourceCard, SourcePassage, SourceSupport } from "@/api/generated/review/sources";
+
+import type { SourceState } from "./context";
+
+export const CHECK = "Same words, different claim: read the passage before trusting this citation.";
+
+export const TONES: Record<SourceState, string> = {
+  "no support": "bg-destructive/10 text-destructive",
+  check: "bg-rejected text-rejected-foreground",
+  weak: "bg-rejected text-rejected-foreground",
+  edited: "bg-muted text-muted-foreground",
+  supported: "bg-kept text-kept-foreground",
+  accepted: "bg-muted text-muted-foreground",
+};
+
+export const FLAGGED: readonly SourceState[] = ["weak", "no support", "check"];
+
+const score = (support: SourceSupport) => support.score!.toFixed(2);
+
+// What the card says of the passage, when it shows no quotation; null when it shows one.
+export function passageSays(card: SourceCard): string | null {
+  const passage = card.passage;
+  if (card.note) return `The source cannot be read: ${card.note}. See source opens the whole paper.`;
+  if (passage === null) return "No passage in this paper shares the sentence's key words, so See source opens the paper at its start.";
+  if (passage.digest === null) return `p. ${passage.page}: a whole page, not a passage that can be quoted.`;
+  if (passage.index === null) return "The paper was re-parsed; this passage is no longer in it.";
+  return null;
+}
+
+export function quoted(passage: SourcePassage): string {
+  return `p. ${passage.page} · “${passage.text}”`;
+}
+
+// The entailment pill: a bare number, and the page when it was scored on another passage.
+export function entailment(support: SourceSupport | null): string {
+  if (support === null) return "support not run";
+  if (support.stale) return "support not run since this sentence changed";
+  if (support.score === null) return "not scored: no readable passage";
+  if (!support.passage_known) return `entailment ${score(support)} · passage not recorded`;
+  return support.passage ? `entailment ${score(support)} · p. ${support.passage.page}` : `entailment ${score(support)}`;
+}
+
+export function supportSays(support: SourceSupport | null): string | null {
+  if (support === null || support.stale || support.score === null) return null;
+  if (!support.passage_known) return `The support report does not record which passage its ${score(support)} is for. Run support again to see.`;
+  if (!support.passage) return null;
+  return `The ${score(support)} is for a different passage, on p. ${support.passage.page}, which the entailment model chose.`;
+}
+
+export function ageOf(modified: string, now: number): string {
+  const minutes = Math.max(0, Math.round((now - Date.parse(modified)) / 60_000));
+  if (minutes < 60) return `${minutes} min old`;
+  if (minutes < 24 * 60) return `${Math.round(minutes / 60)} h old`;
+  const days = Math.round(minutes / (24 * 60));
+  return days === 1 ? "1 day old" : `${days} days old`;
+}
+
+export function took(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = Math.round(seconds - minutes * 60);
+  return minutes ? `${minutes} min ${rest} s` : `${rest} s`;
+}

@@ -54,6 +54,16 @@ class WriteRoute:
         return results.slow(self.builder)
 
 
+@dataclass(frozen=True)
+class SpareRoute(WriteRoute):
+    """A write of a quick verb that a page sends on its own, after every
+    save: it runs in the slow lane so it never holds the core thread."""
+
+    @property
+    def slow(self) -> bool:
+        return True
+
+
 def _key(route: WriteRoute, arguments: Mapping[str, Any]) -> str:
     return route.path + json.dumps(arguments, sort_keys=True, default=str)
 

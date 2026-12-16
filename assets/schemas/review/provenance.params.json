@@ -34,6 +34,17 @@
       "default": null,
       "default_from": null,
       "help": "Also print the Source card of each citation on line N: the matched passage and its page, the wording band, the entailment score from the last `review support`, and the `draft paper` command that shows the source."
+    },
+    {
+      "dest": "recheck",
+      "flag": "--recheck",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Score only the sentences the filed report has no finding for, reuse the rest, and file the report again in the formats it already has."
     }
   ]
 }

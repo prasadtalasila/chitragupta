@@ -6,6 +6,7 @@ import pytest
 from chitragupta.core.review import _blocks, _citation_provenance_render, _claim_sentence
 from chitragupta.core.review import citation_provenance as cp
 from chitragupta.core import config, events, review
+from chitragupta.core.policy import scope
 from chitragupta.core.refusals import NotFound, OutsideProject
 from chitragupta.core.draft import passages, render_output
 from chitragupta.core.draft.render_output._errors import MissingBinary
@@ -904,3 +905,29 @@ class TestRecheck:
         cp.recheck(path)
         assert [event["text"] for event in emitted] == ["shown", "kept"]
         assert self._filed(path)["notes"] == ["kept"]
+
+    def test_the_recheck_flag_rescores_only_changed_sentences_and_files_what_was_filed(
+        self, isolated_config, monkeypatch
+    ):
+        path = self._draft()
+        cp.build_provenance(path, formats=["md"])
+        path.write_text(self.TEXT.replace("holds the rest", "holds everything else"), "utf-8")
+        calls = self._counted(monkeypatch)
+        payload = cp.build_provenance(path, formats=["md", "tex", "pdf"], recheck=True)
+        assert sorted(calls) == [
+            "Nothing is parsed for this one.",
+            "Page two holds everything else.",
+        ]
+        assert set(payload["written"]) == {"md", "json"}
+        assert payload["command"].endswith(" --recheck --json")
+        assert self._filed(path)["command"].endswith(" --formats md --json")
+        assert "Page two holds everything else." in {
+            f["claim"] for f in self._filed(path)["findings"]
+        }
+
+    def test_the_recheck_flag_files_nothing_under_the_read_scope(self, isolated_config):
+        path = self._draft()
+        with scope.override(scope.READ):
+            payload = cp.build_provenance(path, recheck=True)
+        assert payload["written"] == {}
+        assert not review.report_path(path, "provenance", "json").exists()

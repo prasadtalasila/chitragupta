@@ -1,0 +1,17 @@
+{
+  "leaf": "review sources",
+  "help": "the passage and score beside each citation, from the filed reports",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft"
+    }
+  ]
+}

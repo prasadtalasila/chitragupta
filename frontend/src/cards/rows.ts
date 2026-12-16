@@ -28,7 +28,7 @@ export function useCardRows(props: RowSource, state: CardsState) {
     return type.rows().filter((row) => tests.some((filter) => filter.test(row)));
   };
   const label = (type: CardType) => (available(type) ? `${type.name} ${shownOf(type).length}` : `${type.name} · ${type.views.map((view) => VIEWS[view]).join(" and ")} view only`);
-  const any = computed(() => props.types.some((type) => available(type) && type.rows().length > 0));
+  const any = computed(() => props.types.some((type) => available(type) && (type.rows().length > 0 || Boolean(type.active?.()))));
   const shown = computed(() => props.types.filter(on));
   const count = computed(() => shown.value.reduce((sum, type) => sum + shownOf(type).length, 0));
   const changedFilters = computed(() => shown.value.filter((type) => chosen(type).length).length);

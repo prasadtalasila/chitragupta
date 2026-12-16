@@ -48,6 +48,7 @@ ORDER = {
         "digest",
         "retention",
         "activity",
+        "sources",
     ],
     "figure": ["sync", "new", "look", "check"],
 }

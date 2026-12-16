@@ -124,7 +124,7 @@ door and redesigns nothing.
 
 | Command | Subcommands / flags |
 | --- | --- |
-| `chitragupta review provenance <draft>` | `--json`, `--formats` |
+| `chitragupta review provenance <draft>` | `--json`, `--formats`, `--line N`, `--recheck` |
 | `chitragupta review verbatim` | `overlap`, `scan`, `recheck`, `locate` |
 | `chitragupta review coverage <draft>` | `--query` (required, repeatable), `--k`, `--json`, `--write`, `--formats` |
 | `chitragupta review synthesis <draft>` | `--unit`, `--json`, `--write`, `--formats` |
@@ -137,6 +137,7 @@ door and redesigns nothing.
 | `chitragupta review digest <draft>` | `--json`, `--formats`, `--baseline PATH` |
 | `chitragupta review retention <draft>` | `--json`, `--write`, `--formats` |
 | `chitragupta review activity` | `--since DATE`, `--draft TEXT`, `--stale`, `--limit`, `--json` |
+| `chitragupta review sources <draft>` | `--json` |
 
 ### 🧠 `enrich` -- optional, whole-corpus
 
@@ -144,9 +145,9 @@ door and redesigns nothing.
 | --- | --- |
 | `chitragupta enrich` | `--stages docling,embed,bertopic,extract-keywords,seed-topics,converge,topic-graph`, `--for-draft PATH`, `--target host\|docker` (informational only; the probes decide), `--json` |
 
-That is 4 layers and 35 verbs and aids (4 + 17 + 13 + 1), plus 4
-package-level commands, giving **80 invocable leaf commands**: 7 + 4 +
-(9 + 43) + (12 + 4) + 1. A test pins these counts by walking the live
+That is 4 layers and 36 verbs and aids (4 + 17 + 14 + 1), plus 4
+package-level commands, giving **81 invocable leaf commands**: 7 + 4 +
+(9 + 43) + (13 + 4) + 1. A test pins these counts by walking the live
 parsers, so a verb added without a row here fails the suite.
 
 `chitragupta/sync.py` carries a `__main__` block that looks like a fifth

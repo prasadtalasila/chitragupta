@@ -71,6 +71,7 @@ REVIEW_FLAT_AIDS = {
     "union",
     "digest",
     "retention",
+    "sources",
 }
 
 CORPUS_VERBS = {"sync", "ledger", "topics", "discover"}

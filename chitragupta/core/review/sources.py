@@ -11,10 +11,13 @@ computed for other words.
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core import config, review
+from chitragupta.core import config, results, review
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.envelope import envelope
-from chitragupta.core.review import _sources_cards, citation_provenance
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.fingerprint import fingerprint
+from chitragupta.core.invocation import Invocation, Positional
+from chitragupta.core.mtime import iso_at
+from chitragupta.core.review import _sources_cards, _support_run, citation_provenance
 from chitragupta.core.review._sources_cards import (
     SourceCard,
     SourcePassage,
@@ -29,17 +32,24 @@ __all__ = [
     "SourceState",
     "SourceSupport",
     "SourcesPayload",
+    "build_sources",
     "check_ids",
-    "sources_payload",
 ]
 
 ReportState = Literal["missing", "current", "stale"]
 
 
-class SourcesPayload(review.AidEnvelope):
+class SourcesPayload(review.AidEnvelope, results.Noted):
     provenance_report: ReportState
     support_report: ReportState
     changed_since_support: int
+    # When the support report was filed, ISO 8601 UTC, and how long its run took.
+    support_modified: str | None
+    support_seconds: float | None
+    # What Run support files: what is filed already, so no older render stays.
+    support_formats: list[str]
+    # The draft text the cards' spans were read from, as the draft-text route's `expect` hashes it.
+    fingerprint: str
     citations: int
     cards: list[SourceCard]
 
@@ -63,27 +73,38 @@ def _support_state(draft: Path, claims: list) -> tuple[int, ReportState]:
     return changed, "stale" if changed else "current"
 
 
-def sources_payload(draft: Path) -> SourcesPayload:
+def _support_modified(draft: Path, state: ReportState) -> str | None:
+    return None if state == "missing" else iso_at(review.report_path(draft, "support", "json"))
+
+
+INVOCATION = Invocation("review sources", Positional("draft", kind="path"))
+
+
+@results.command(INVOCATION)
+def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
     """Every citation's card, in line order. With no provenance report
     filed there are no cards and `provenance_report` says "missing", so an
     unchecked draft never reads as one citing nothing."""
-    text = draft.read_text(encoding="utf-8")
+    draft = review.reviewable(draft)
+    data = draft.read_bytes()
+    text = data.decode("utf-8")
     claims = citation_provenance.claims(text, latex=citation_gate.is_latex(draft))
     filed = _sources_cards.filed(draft, "provenance")
     found: list[SourceCard] = []
     if filed is not None:
         found, _ = _sources_cards.cards(
-            draft, claims, filed.get("findings", []), config.REVIEW_CHECK_COUNT
+            draft, claims, filed.get("findings", []), config.REVIEW_CHECK_COUNT, text
         )
     changed, support = _support_state(draft, claims)
-    command = citation_provenance.INVOCATION.command({"draft": draft})
     return SourcesPayload(
-        **review.placed(
-            envelope("review provenance", command), review.envelope(draft, "provenance", command)
-        ),
+        **review.placed(envelope, review.envelope(draft, "provenance", envelope["command"])),
         provenance_report=_provenance_state(draft, filed),
         support_report=support,
         changed_since_support=changed,
+        support_modified=_support_modified(draft, support),
+        support_seconds=_support_run.last_seconds(draft),
+        support_formats=review.filed_formats(draft, "support"),
+        fingerprint=fingerprint([draft], {draft: data}),
         citations=len(claims),
         cards=found,
     )

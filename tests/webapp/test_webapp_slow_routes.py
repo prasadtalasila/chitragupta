@@ -28,6 +28,9 @@ SCAN = "/api/review/verbatim/scan"
 SCAN_WRITE = "/api/review/verbatim/scan/write"
 STAMP = "/api/test/stamp"
 STATUS = "/api/draft/dossier/status"
+RECHECK = "/api/review/provenance/recheck"
+TEXT = "/api/draft/text"
+SURVEY = "content/drafts/dt-overview/survey.md"
 
 
 def _slow(module):
@@ -46,6 +49,7 @@ def test_every_route_of_a_slow_verb_and_no_other_takes_the_lane():
         "/api/review/agenda",
         "/api/review/agenda/baseline",
         "/api/draft/render",
+        RECHECK,
     }
     assert set().union(*map(_slow, _routes.AUTHORED)) == {
         "/api/review/agenda/accept",
@@ -304,3 +308,39 @@ def test_a_client_that_disconnects_is_told_so_when_the_cancel_reaches_the_answer
         return queued.cancelled(), answer.cancelled()
 
     assert asyncio.run(body()) == (True, True)
+
+
+@pytest.fixture
+def recheck_app(project, app_dir, sessions, monkeypatch, gates):
+    recheck = next(route for route in review_writes.ROUTES if route.path == RECHECK)
+    held = {"builder": builders.held, "arguments": lambda body: {"gate": str(gates / "recheck")}}
+    monkeypatch.setattr(review_writes, "ROUTES", (dataclasses.replace(recheck, **held),))
+    built = build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
+    yield built
+    (gates / "recheck").write_text("go", encoding="utf-8")
+    built.app.state.spares.close()
+    built.app.state.core.shutdown(wait=True)
+
+
+def test_a_save_answers_while_a_provenance_recheck_is_held_in_a_child(recheck_app, gates):
+    async def body():
+        async with posting_client(recheck_app) as client:
+            recheck = asyncio.create_task(client.post(RECHECK, json={"draft": SURVEY}))
+            await _started(recheck_app.app.state.spares, 1)
+            found = (await client.get(TEXT, params={"draft": SURVEY})).json()
+            saved = await client.post(
+                TEXT,
+                json={
+                    "draft": SURVEY,
+                    "text": found["text"] + "\nMore.\n",
+                    "expect": found["expect"],
+                },
+            )
+            held = not recheck.done()
+            (gates / "recheck").write_text("go", encoding="utf-8")
+            return saved, held, await recheck
+
+    saved, held, recheck = asyncio.run(body())
+    assert saved.status_code == 200, saved.text
+    assert held
+    assert recheck.status_code == 200 and recheck.json()["pid"] != os.getpid()
