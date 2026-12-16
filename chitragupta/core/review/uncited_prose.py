@@ -40,7 +40,7 @@ class UncitedFinding(TypedDict):
     line: int
     sentence: str
     block_cites: bool
-    span: _claim_span.ClaimSpan | None
+    span: _claim_span.ClaimSpan
 
 
 class UncitedReport(review.AidEnvelope):
@@ -64,6 +64,7 @@ class Report:
     genre_source: str
     standing: str
     sentences: list[_claims.Sentence]
+    text: str = ""
 
     @property
     def uncited(self) -> list[_claims.Sentence]:
@@ -82,7 +83,7 @@ def resolve(draft: Path, genre: str | None) -> tuple[str, str | None, str]:
 
 def build_report(draft: Path, standing: str, genre: str | None, genre_source: str) -> Report:
     text = Path(draft).read_text(encoding="utf-8")
-    return Report(Path(draft), genre, genre_source, standing, _claims.claim_sentences(text))
+    return Report(Path(draft), genre, genre_source, standing, _claims.claim_sentences(text), text)
 
 
 def finding_id(section: str | None, sentence: str) -> str:
@@ -96,7 +97,7 @@ def findings(report: Report) -> list[UncitedFinding]:
     """
     if report.standing == ORDINARY:
         return []
-    sections = dossier.sections(report.draft.read_text(encoding="utf-8"))
+    sections = dossier.sections(report.text)
     found = []
     for s in report.uncited:
         section = _identity.section_anchor(sections, s.line)

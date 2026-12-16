@@ -9,6 +9,7 @@ from chitragupta.core import review
 from chitragupta.core import events
 from chitragupta.core.refusals import NotFound, OutsideProject
 from chitragupta.core.review import _blocks, _claims, _uncited_render, _units, uncited_prose
+from chitragupta.core.review.agenda import _identity, _items_findings, _sources
 from tests.core.review.test_review_units import a_draft, draft_at
 
 
@@ -400,8 +401,7 @@ class TestBuildUncited:
 
 
 SAMPLE_DRAFTS = (
-    Path(__file__).resolve().parents[3]
-    / "docs/examples/sample-project/content/drafts/dt-overview"
+    Path(__file__).resolve().parents[3] / "docs/examples/sample-project/content/drafts/dt-overview"
 )
 
 
@@ -412,21 +412,22 @@ def payload_for(draft: Path, genre: str | None = None) -> dict:
 class TestFindingsCarryTheAgendasIdentity:
     @pytest.mark.parametrize(
         ("name", "genre"),
-        [("survey.md", "survey"), ("staleness-chapter.md", None), ("trust-chapter.tex", None)],
+        [
+            ("survey.md", "survey"),
+            ("staleness-chapter.md", "survey"),
+            ("trust-chapter.tex", "survey"),
+        ],
     )
     def test_finding_ids_equal_agenda_item_ids(self, name, genre):
-        from chitragupta.core.review.agenda import _items_findings, _sources
-
         draft = SAMPLE_DRAFTS / name
         payload = payload_for(draft, genre)
         source = _sources.AidSource(available=True, data=payload)
         sections = dossier.sections(draft.read_text(encoding="utf-8"))
         items = _items_findings.uncited_claim_items(source, sections)
+        assert payload["findings"]
         assert [f["id"] for f in payload["findings"]] == [i.id for i in items]
 
     def test_sentence_before_first_heading_has_no_section(self, tmp_path):
-        from chitragupta.core.review.agenda import _identity
-
         draft = tmp_path / "d.md"
         draft.write_text("Twins drift without any resync at all.\n\n## One\n\nBody text here.\n")
         found = uncited_prose.findings(report_for(draft, "survey"))[0]
@@ -469,12 +470,6 @@ class TestSentenceSpan:
         assert found[0].span == {"from_line": 1, "from_col": 0, "to_line": 1, "to_col": 26}
         assert found[1].span["from_col"] == 27
 
-    def test_marker_substitution_clamps_columns(self):
-        text = "Alpha <!-- tableref: t --> beta gamma. Delta.\n"
-        found = _claims.claim_sentences(text)
-        width = len(text.splitlines()[0])
-        assert all(s.span["to_col"] <= width for s in found)
-
     def test_non_plain_block_gets_the_whole_block(self):
         found = _claims.claim_sentences("- Alpha one. Beta two.\n")
         assert [s.span for s in found] == [
@@ -486,9 +481,42 @@ class TestSentenceSpan:
         assert [(s.span["from_line"], s.span["to_line"]) for s in found] == [(1, 1), (2, 2)]
 
     def test_latex_finding_has_a_span_inside_its_block(self):
-        found = payload_for(SAMPLE_DRAFTS / "trust-chapter.tex")["findings"]
+        draft = SAMPLE_DRAFTS / "trust-chapter.tex"
+        lines = draft.read_text(encoding="utf-8").splitlines()
+        blocks = _blocks.spans(lines)
+        found = payload_for(draft, "survey")["findings"]
         assert found
-        assert all(f["span"] is not None for f in found)
+        for f in found:
+            first, last, _ = next(b for b in blocks if b[0] <= f["line"] <= b[1])
+            assert f["span"]["from_line"] == f["line"]
+            assert first <= f["span"]["from_line"] <= f["span"]["to_line"] <= last
+
+    @pytest.mark.parametrize(
+        ("text", "index", "expected"),
+        [
+            ("Alpha <!-- tableref: t --> beta gamma. Delta here.\n", 1, "Delta here."),
+            ("Alpha one. Beta <!-- figureref: f --> two here.\n", 0, "Alpha one."),
+            (
+                "Alpha <!-- equationref: e --> beta gamma. Delta.\n",
+                0,
+                "Alpha <!-- equationref: e --> beta gamma.",
+            ),
+            ("A <!-- tableref: a --> <!-- figureref: b --> go. Next one.\n", 1, "Next one."),
+        ],
+    )
+    def test_columns_map_exactly_through_a_marker(self, text, index, expected):
+        span = _claims.claim_sentences(text)[index].span
+        assert text.splitlines()[0][span["from_col"] : span["to_col"]] == expected
+
+    def test_a_comment_line_inside_a_paragraph_is_not_remapped(self):
+        text = "First line here.\n<!-- tableref: t --> Second here. Third one.\n"
+        last = _claims.claim_sentences(text)[-1].span
+        assert text.splitlines()[last["from_line"] - 1][last["from_col"] :].startswith("Third")
+
+    def test_offsets_inside_a_marker_map_to_its_edges(self):
+        line = "Alpha <!-- tableref: t --> beta."
+        assert _claims._raw_column(line, 8, False) == 5
+        assert _claims._raw_column(line, 8, True) == 27
 
     def test_sentences_are_otherwise_unchanged(self):
         pinned = json.loads((Path(__file__).parent / "claim_sentences_pinned.json").read_text())

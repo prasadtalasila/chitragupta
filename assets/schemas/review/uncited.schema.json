@@ -138,14 +138,7 @@
           "type": "boolean"
         },
         "span": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ClaimSpan"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/ClaimSpan"
         }
       },
       "required": [

@@ -41,16 +41,13 @@ CAPTION = re.compile(
     re.IGNORECASE,
 )
 
-# §13's reference marker sits inside a sentence, where `COMMENT` cannot see
-# it. Replaced by its word ("Table"), not nothing, so no noun goes missing;
-# the number is the renderer's and is not guessed.
-INLINE_TABLE_REF = re.compile(r"[ \t]*<!--[ \t]*tableref:[ \t]*\S+?[ \t]*-->[ \t]*")
-
-# Issue 411's `figureref`, same reason.
-INLINE_FIGURE_REF = re.compile(r"[ \t]*<!--[ \t]*figureref:[ \t]*\S+?[ \t]*-->[ \t]*")
-
-# Issue 457's `equationref`, same reason.
-INLINE_EQUATION_REF = re.compile(r"[ \t]*<!--[ \t]*equationref:[ \t]*\S+?[ \t]*-->[ \t]*")
+# §13's reference marker (`tableref`; issue 411's `figureref`; issue 457's
+# `equationref`) sits inside a sentence, where `COMMENT` cannot see it.
+# Replaced by its word, not nothing, so no noun goes missing; the number is
+# the renderer's and is not guessed.
+INLINE_REF = re.compile(
+    r"[ \t]*<!--[ \t]*(?P<kind>table|figure|equation)ref:[ \t]*\S+?[ \t]*-->[ \t]*"
+)
 
 # A comment-only block, including §11's `<!-- single-source: ... -->`,
 # which explains a citation rather than asserting anything.
@@ -106,6 +103,39 @@ def _excluded(block: list[str], next_line: str) -> bool:
     return any(TEX_HEADER_RULE.search(line) for line in block)
 
 
+def _substituted(line: str) -> tuple[str, list[tuple[int, int, int, int]]]:
+    """`line` with its reference markers replaced by their words, and each
+    replacement as (processed start, processed end, raw start, raw end).
+    """
+    out, marks, cursor, shift = [], [], 0, 0
+    for match in INLINE_REF.finditer(line):
+        word = f" {match['kind'].capitalize()} "
+        out.append(line[cursor : match.start()])
+        start = match.start() - shift
+        marks.append((start, start + len(word), match.start(), match.end()))
+        out.append(word)
+        shift += match.end() - match.start() - len(word)
+        cursor = match.end()
+    out.append(line[cursor:])
+    return "".join(out), marks
+
+
+def _raw_column(line: str, column: int, ending: bool) -> int:
+    """A column of the processed line as the same place in the draft's own;
+    inside a substituted marker, the marker's near edge.
+    """
+    if COMMENT.match(line):
+        return column
+    delta = 0
+    for start, end, raw_start, raw_end in _substituted(line)[1]:
+        if column <= start:
+            break
+        if column < end:
+            return raw_end if ending else raw_start
+        delta = raw_end - end
+    return column + delta
+
+
 def _body(text: str) -> list[str]:
     """The draft's lines up to its reference list, code already blanked.
 
@@ -114,11 +144,7 @@ def _body(text: str) -> list[str]:
     not a claim.
     """
     lines = [
-        line
-        if COMMENT.match(line)
-        else INLINE_EQUATION_REF.sub(
-            " Equation ", INLINE_FIGURE_REF.sub(" Figure ", INLINE_TABLE_REF.sub(" Table ", line))
-        )
+        line if COMMENT.match(line) else _substituted(line)[0]
         for line in citation_gate._blank_code(text).splitlines()
     ]
     for index, line in enumerate(lines):
@@ -175,7 +201,9 @@ def claim_sentences(text: str) -> list[Sentence]:
                     block[sent_start:sent_end],
                     bool(citation_gate.extract_citekeys(block[sent_start:sent_end])),
                     block_cites,
-                    _claim_span.sentence_span(start, raw_block, original, sent_start, sent_end),
+                    _claim_span.sentence_span(
+                        start, raw_block, original, sent_start, sent_end, _raw_column
+                    ),
                 )
             )
     return found
