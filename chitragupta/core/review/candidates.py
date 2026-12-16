@@ -184,9 +184,9 @@ def _cards(draft: Path, filed: dict) -> list[CoverageCard]:
                     passage=finding.get("passage"),
                 )
             )
+    order = {key: index for index, key in enumerate(rejected)}
     for card in cards.values():
         card["to_judge"].sort(key=lambda row: (row["best_rank"], row["citekey"]))
-        order = {key: index for index, key in enumerate(rejected)}
         card["rejected"].sort(key=lambda row: order[row["citekey"]])
     return sorted(cards.values(), key=lambda card: card["line"])
 

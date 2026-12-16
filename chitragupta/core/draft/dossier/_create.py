@@ -219,8 +219,7 @@ _RETRIEVAL_TEMPLATE = """# Retrieval calls
      existed. The Coverage cards place a query by it before falling back
      to matching the query against the draft's section text. -->
 
-"""
-_RETRIEVAL_TEMPLATE += (
+""" + (
     "| date | mode | query | asked | results | chars | collection | origin | expanded "
     "| k1 | b | section |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n"
 )
