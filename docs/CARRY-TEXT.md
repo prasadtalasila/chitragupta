@@ -236,8 +236,10 @@ next webapp start, places them, and until then the dry run, the
 **Carries** step and `dossier status` name the unfinished carry without
 writing anything. The carry wins over an edit made to a file it has not
 yet placed: that edit is overwritten, and the file is named, in the
-result's `overwritten` list or, when the webapp's start finishes the
-carry, in its log. An edit made after a file was placed is left alone,
+result's `overwritten` list, in a `[warning]` line the command prints
+and on the webapp's banner ("These files were changed after the carry
+began and were overwritten by it: …"; an Undo's says the same of the
+Undo) or, when the webapp's start finishes the carry, in its log. An edit made after a file was placed is left alone,
 and so is a file re-created after the carry deleted it: each delete is
 recorded in the journal as done. When recovery finishes the carry, it
 names each such file as changed after it was placed. While a carry or

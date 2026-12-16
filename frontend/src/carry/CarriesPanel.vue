@@ -10,7 +10,7 @@ import { useCarryStore } from "@/stores/carry";
 import { useConsoleStore } from "@/stores/console";
 
 import { nameOf, placed, SAVE_FIRST, undoneText, unsaved } from "./labels";
-import { stillToPlace } from "./unplaced";
+import { placementNotes } from "./unplaced";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -56,7 +56,7 @@ async function undo(found: CarryListed): Promise<void> {
   warned.value = [];
   try {
     const done = await undoCarry(props.draft, found.id);
-    warned.value = done.unplaced.length ? [...done.warnings, stillToPlace("Undone", done.unplaced)] : done.warnings;
+    warned.value = [...done.warnings, ...placementNotes("Undone", done)];
     useConsoleStore().webapp("undo carry", undoneText(done));
     useCarryStore().undone(props.draft, found.id);
     emit("changed");

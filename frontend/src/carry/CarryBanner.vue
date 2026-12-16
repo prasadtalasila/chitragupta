@@ -9,15 +9,15 @@ import { useCarryStore } from "@/stores/carry";
 import { useConsoleStore } from "@/stores/console";
 
 import { nameOf, summary, undoneText } from "./labels";
-import { stillToPlace } from "./unplaced";
+import { placementNotes } from "./unplaced";
 
 const props = defineProps<{ result: Carried; blocked: string | null }>();
 const emit = defineEmits<{ undone: []; changes: [] }>();
 const carry = useCarryStore();
 const problem = ref("");
 const busy = ref(false);
-// What an Undo left to place: the banner stays to say so until it is closed.
-const left = ref<readonly { path: string }[]>([]);
+// What an Undo overwrote or left to place: the banner stays to say so until it is closed.
+const left = ref<readonly string[]>([]);
 
 // A person's click: no CLI verb undoes a carry, so the console names the webapp's own act.
 async function undo(): Promise<void> {
@@ -26,8 +26,8 @@ async function undo(): Promise<void> {
   try {
     const done = await undoCarry(props.result.target, props.result.carry!);
     useConsoleStore().webapp("undo carry", undoneText(done));
-    if (done.unplaced.length) left.value = done.unplaced;
-    else carry.undone(props.result.target, props.result.carry!);
+    left.value = placementNotes("Undone", done);
+    if (!left.value.length) carry.undone(props.result.target, props.result.carry!);
     emit("undone");
   } catch (error) {
     problem.value = writeProblem(error);
@@ -53,7 +53,7 @@ function close(): void {
       <Button size="sm" variant="outline" data-carry-changes @click="emit('changes')">View changes</Button>
       <Button size="sm" variant="ghost" data-carry-close @click="close">Close</Button>
     </div>
-    <p v-if="left.length || result.unplaced.length" data-carry-unplaced class="text-rejected-foreground text-xs">{{ left.length ? stillToPlace("Undone", left) : stillToPlace("Carried", result.unplaced) }}</p>
+    <p v-for="note in left.length ? left : placementNotes('Carried', result)" :key="note" data-carry-note class="text-rejected-foreground text-xs">{{ note }}</p>
     <p v-if="blocked" data-undo-blocked class="text-xs">{{ blocked }}</p>
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
     <fieldset v-if="result.left_for_you.length" data-left-for-you class="bg-background rounded-md border p-2">

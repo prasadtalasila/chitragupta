@@ -151,12 +151,15 @@ describe("the Carries step", () => {
     expect(text("[data-undo-warnings]")).toBe("figures/a.tex was deleted, and notes.md uses it.");
   });
   it("names a carry the journal has not finished, and an Undo that still has files to place", async () => {
-    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed()], unfinished: ["20261214-101500-ab12"] } }], [UNDO]: [{ body: undone({ unplaced: [{ path: CHAPTER, reason: "disk full" }] }) }] });
+    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed()], unfinished: ["20261214-101500-ab12"] } }], [UNDO]: [{ body: undone({ overwritten: [`${DOSSIER}/evidence.md`], unplaced: [{ path: CHAPTER, reason: "disk full" }] }) }] });
     await panel();
     expect(text("[data-carries-unfinished]")).toBe("Unfinished carry 20261214-101500-ab12: the next carry or Undo on this draft, or the next webapp start, finishes it.");
     document.querySelector<HTMLButtonElement>("[data-row-undo]")!.click();
     await settle();
-    expect(text("[data-undo-warnings]")).toBe(`Undone, but these files are still to be placed: ${CHAPTER}. The next carry or Undo on these drafts, or the next webapp start, places them.`);
+    expect([...document.querySelectorAll("[data-undo-warnings] li")].map((found) => found.textContent)).toEqual([
+      `These files were changed after the Undo began and were overwritten by it: ${DOSSIER}/evidence.md.`,
+      `Undone, but these files are still to be placed: ${CHAPTER}. The next carry or Undo on these drafts, or the next webapp start, places them.`,
+    ]);
   });
 
   it("names an unfinished carry even when no record is left", async () => {

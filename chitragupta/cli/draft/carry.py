@@ -133,16 +133,25 @@ def _kept(built: list[CarryPayload], payload: CarryPayload) -> CarryPayload:
     return payload
 
 
-def _warn(payload: CarryPayload) -> None:
-    from chitragupta.cli._run import render_event
-
+def _warnings(payload: CarryPayload) -> Iterator[str]:
+    if payload["overwritten"]:
+        yield (
+            "[warning] These files were changed after the carry began and were overwritten "
+            f"by it: {', '.join(payload['overwritten'])}."
+        )
     unplaced = [found["path"] for found in payload["unplaced"]]
     if unplaced:
         count = "1 file is" if len(unplaced) == 1 else f"{len(unplaced)} files are"
-        text = (
+        yield (
             f"[warning] Carried, but {count} still to be placed: {', '.join(unplaced)}. "
             "The next carry or Undo on these drafts, or the next webapp start, places them."
         )
+
+
+def _warn(payload: CarryPayload) -> None:
+    from chitragupta.cli._run import render_event
+
+    for text in _warnings(payload):
         render_event(Notice(kind="notice", channel="note", text=text))
 
 

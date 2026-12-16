@@ -2073,6 +2073,9 @@ match), and `carry`, `record` and `snapshots`, null or
 empty on a dry run. `unplaced` lists each file a carry committed but
 could not yet place, with the reason, and `overwritten` each file it
 placed over an edit made after its commit; both are empty on a dry run.
+A carry that overwrote a file also prints `[warning] These files were
+changed after the carry began and were overwritten by it:` and their
+paths on stderr, whatever its exit code.
 `unfinished` names, on a dry run only, the carries left unfinished on
 either draft. The text report prints one line for each, saying that the
 next carry or Undo on these drafts, or the next webapp start, finishes
