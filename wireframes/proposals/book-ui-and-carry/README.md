@@ -1,7 +1,7 @@
 # Book UI redesign and carry into book chapters
 
-Wireframes on the current webapp layout (top bar, Pipeline pane, paper panel, Agent pane, console), 2026-12-16.
-00 today; 01-03 Chapters designs B1-B3; 04 Outline; 05 Assemble; 06 Read; 07-09 carry into book chapters.
+Wireframes on the current webapp layout, 2026-12-16.
+00 today; 01-03 Chapters designs B1-B3; 04 Outline; 05 Assemble; 06 Read; 07-09 carry into book chapters; 10-12 variants of B1.
 
 ## 00-book-screen-today.png
 
@@ -42,4 +42,16 @@ Wireframes on the current webapp layout (top bar, Pipeline pane, paper panel, Ag
 ## 09-carry-done-book.png
 
 ![09-carry-done-book.png](09-carry-done-book.png)
+
+## 10-chapters-B1a-grouped-by-part.png
+
+![10-chapters-B1a-grouped-by-part.png](10-chapters-B1a-grouped-by-part.png)
+
+## 11-chapters-B1b-next-action-and-filters.png
+
+![11-chapters-B1b-next-action-and-filters.png](11-chapters-B1b-next-action-and-filters.png)
+
+## 12-chapters-B1c-chapter-steps-and-docked-results.png
+
+![12-chapters-B1c-chapter-steps-and-docked-results.png](12-chapters-B1c-chapter-steps-and-docked-results.png)
 
