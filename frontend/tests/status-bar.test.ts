@@ -107,6 +107,7 @@ describe("the status bar", () => {
     const { router } = await landing();
     for (const path of ["/corpus", `/paper/${SYNC}`, OUTLINE]) {
       await router.push(path);
+      await vi.dynamicImportSettled();
       await settle();
       expect(document.querySelectorAll("[data-status-bar]")).toHaveLength(1);
     }
