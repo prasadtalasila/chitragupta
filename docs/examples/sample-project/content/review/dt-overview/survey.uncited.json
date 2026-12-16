@@ -1,9 +1,10 @@
 {
   "notice": "Review aid, not a gate. This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's \"Layer 4: the review layer\".",
   "aid": "uncited",
+  "verb": "review uncited",
   "draft": "content/drafts/dt-overview/survey.md",
-  "command": "python -m chitragupta.review uncited content/drafts/dt-overview/survey.md --write",
-  "version": "6.166.1",
+  "command": "python -m chitragupta.review uncited content/drafts/dt-overview/survey.md --write --formats md --json",
+  "version": "9.23.0",
   "genre": "survey",
   "genre_source": "scope.md",
   "standing": "exceptional",
@@ -12,52 +13,109 @@
   "bare": 1,
   "findings": [
     {
-      "id": "49ea2256160e",
+      "id": "491fe09dcc87",
+      "section": "1. Introduction",
       "line": 16,
       "sentence": "This survey groups the sample corpus into three themes -- keeping the twin true to its asset, using its state stream, and integrating it with everything else -- and closes with the gaps the corpus leaves open.",
-      "block_cites": false
+      "block_cites": false,
+      "span": {
+        "from_line": 16,
+        "from_col": 0,
+        "to_line": 18,
+        "to_col": 67
+      }
     },
     {
-      "id": "4d7403ef038c",
+      "id": "91bd35436e62",
+      "section": "1. Introduction",
       "line": 5,
       "sentence": "The phrase *digital twin* is applied to systems with very different levels of ambition, and the corpus surveyed here begins by fixing that vocabulary.",
-      "block_cites": true
+      "block_cites": true,
+      "span": {
+        "from_line": 5,
+        "from_col": 0,
+        "to_line": 7,
+        "to_col": 11
+      }
     },
     {
-      "id": "841d1fb8bc75",
+      "id": "89452ab2d5ad",
+      "section": "2. Keeping the twin true",
       "line": 22,
       "sentence": "A twin is only as trustworthy as its last synchronisation.",
-      "block_cites": true
+      "block_cites": true,
+      "span": {
+        "from_line": 22,
+        "from_col": 0,
+        "to_line": 22,
+        "to_col": 58
+      }
     },
     {
-      "id": "fe47623570bf",
+      "id": "7823f44ba5ae",
+      "section": "2. Keeping the twin true",
       "line": 31,
       "sentence": "Trust is behavioural as much as technical.",
-      "block_cites": true
+      "block_cites": true,
+      "span": {
+        "from_line": 31,
+        "from_col": 0,
+        "to_line": 31,
+        "to_col": 42
+      }
     },
     {
-      "id": "14fc9d46f400",
+      "id": "6531eaa55379",
+      "section": "3. Using the state stream",
       "line": 46,
       "sentence": "Once a twin exists, its state stream is a naturally clean substrate for analytics.",
-      "block_cites": true
+      "block_cites": true,
+      "span": {
+        "from_line": 46,
+        "from_col": 0,
+        "to_line": 47,
+        "to_col": 10
+      }
     },
     {
-      "id": "562a15a8c78d",
+      "id": "bb027cc3f4cf",
+      "section": "4. Integrating with everything else",
       "line": 58,
       "sentence": "Twin pilots rarely die of modelling problems; they die of integration.",
-      "block_cites": true
+      "block_cites": true,
+      "span": {
+        "from_line": 58,
+        "from_col": 0,
+        "to_line": 58,
+        "to_col": 70
+      }
     },
     {
-      "id": "ecdf4f5e661d",
+      "id": "13645296d189",
+      "section": "5. Gaps",
       "line": 72,
       "sentence": "Three gaps stand out.",
-      "block_cites": true
+      "block_cites": true,
+      "span": {
+        "from_line": 72,
+        "from_col": 0,
+        "to_line": 72,
+        "to_col": 21
+      }
     },
     {
-      "id": "2ba2d479ed94",
+      "id": "a65e62d24215",
+      "section": "5. Gaps",
       "line": 72,
       "sentence": "The corpus measures synchronisation and anomaly detection separately, but no paper studies how detector accuracy degrades under the staleness its own synchronisation strategy permits.",
-      "block_cites": true
+      "block_cites": true,
+      "span": {
+        "from_line": 72,
+        "from_col": 22,
+        "to_line": 74,
+        "to_col": 70
+      }
     }
-  ]
+  ],
+  "notes": []
 }

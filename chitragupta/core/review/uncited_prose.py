@@ -12,32 +12,35 @@ reported instead.
 
 Surfaced, never repaired unattended: the fix for an uncited claim is
 evidence, and rewording would make it look supported without being so.
-A review aid, never a gate, no write lock; reads only the draft.
+A review aid, never a gate, no write lock; reads the draft and its sections (the agenda's identity).
 
 Usage:
     python -m chitragupta.review uncited <draft.md>
     python -m chitragupta.review uncited <draft.md> --genre survey --write
 """
 
-import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import results, review
+from chitragupta.core.draft import dossier
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
-from chitragupta.core.review import _claims, _uncited_render, _units
+from chitragupta.core.review import _claim_span, _claims, _uncited_render, _units
+from chitragupta.core.review.agenda import _identity
 
 ORDINARY = "ordinary"
 
 
 class UncitedFinding(TypedDict):
     id: str
+    section: str | None
     line: int
     sentence: str
     block_cites: bool
+    span: _claim_span.ClaimSpan | None
 
 
 class UncitedReport(review.AidEnvelope):
@@ -82,14 +85,9 @@ def build_report(draft: Path, standing: str, genre: str | None, genre_source: st
     return Report(Path(draft), genre, genre_source, standing, _claims.claim_sentences(text))
 
 
-def finding_id(sentence: str) -> str:
-    """A finding's name, stable across runs and position-free.
-
-    Keyed on the sentence alone: unrelated edits rename nothing, citing it
-    removes the finding (R2), and a citation elsewhere in the block only
-    flips `block_cites`.
-    """
-    return hashlib.sha256(sentence.encode()).hexdigest()[:12]
+def finding_id(section: str | None, sentence: str) -> str:
+    """The agenda's own item id, so a card and its agenda item are one."""
+    return _identity.item_id("uncited", "uncited-claim", section, None, sentence)
 
 
 def findings(report: Report) -> list[UncitedFinding]:
@@ -98,12 +96,22 @@ def findings(report: Report) -> list[UncitedFinding]:
     """
     if report.standing == ORDINARY:
         return []
-    found = [
-        UncitedFinding(
-            id=finding_id(s.text), line=s.line, sentence=s.text, block_cites=s.block_cites
+    text = report.draft.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    sections = dossier.sections(text)
+    found = []
+    for s in report.uncited:
+        section = _identity.section_anchor(sections, s.line)
+        found.append(
+            UncitedFinding(
+                id=finding_id(section, s.text),
+                section=section,
+                line=s.line,
+                sentence=s.text,
+                block_cites=s.block_cites,
+                span=_claim_span.sentence_span(lines, s.line, s.text),
+            )
         )
-        for s in report.uncited
-    ]
     return sorted(found, key=lambda f: (f["block_cites"], f["line"]))
 
 

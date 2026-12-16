@@ -397,3 +397,100 @@ class TestBuildUncited:
         ):
             uncited_prose.build_uncited(draft, formats=["md"], write=True)
         assert seen == [(review.REPORT_READY, False)]
+
+
+SAMPLE_DRAFTS = (
+    Path(__file__).resolve().parents[3]
+    / "docs/examples/sample-project/content/drafts/dt-overview"
+)
+
+
+def payload_for(draft: Path, genre: str | None = None) -> dict:
+    return dict(uncited_prose.uncited_payload(report_for(draft, genre), "review uncited"))
+
+
+class TestFindingsCarryTheAgendasIdentity:
+    @pytest.mark.parametrize(
+        ("name", "genre"),
+        [("survey.md", "survey"), ("staleness-chapter.md", None), ("trust-chapter.tex", None)],
+    )
+    def test_finding_ids_equal_agenda_item_ids(self, name, genre):
+        from chitragupta.core.review.agenda import _items_findings, _sources
+
+        draft = SAMPLE_DRAFTS / name
+        payload = payload_for(draft, genre)
+        source = _sources.AidSource(available=True, data=payload)
+        sections = dossier.sections(draft.read_text(encoding="utf-8"))
+        items = _items_findings.uncited_claim_items(source, sections)
+        assert [f["id"] for f in payload["findings"]] == [i.id for i in items]
+
+    def test_sentence_before_first_heading_has_no_section(self, tmp_path):
+        from chitragupta.core.review.agenda import _identity
+
+        draft = tmp_path / "d.md"
+        draft.write_text("Twins drift without any resync at all.\n\n## One\n\nBody text here.\n")
+        found = uncited_prose.findings(report_for(draft, "survey"))[0]
+        assert found["section"] is None
+        assert found["id"] == _identity.item_id(
+            "uncited", "uncited-claim", None, None, found["sentence"]
+        )
+
+    def test_section_rename_changes_id(self, tmp_path):
+        ids = []
+        for heading in ("## One", "## Two"):
+            draft = tmp_path / "d.md"
+            draft.write_text(f"{heading}\n\nTwins drift without any resync at all.\n")
+            ids.append(uncited_prose.findings(report_for(draft, "survey"))[0]["id"])
+        assert ids[0] != ids[1]
+
+
+def lines_of(name: str) -> list[str]:
+    return (SAMPLE_DRAFTS / name).read_text(encoding="utf-8").splitlines()
+
+
+class TestSentenceSpan:
+    def test_exact_in_plain_paragraph(self):
+        from chitragupta.core.review import _claim_span
+
+        sentence = "A twin is only as trustworthy as its last synchronisation."
+        span = _claim_span.sentence_span(lines_of("survey.md"), 22, sentence)
+        assert span == {"from_line": 22, "from_col": 0, "to_line": 22, "to_col": 58}
+
+    def test_multi_line(self):
+        from chitragupta.core.review import _claim_span
+
+        sentence = (
+            "This survey groups the sample corpus into three themes -- keeping the twin true "
+            "to its asset, using its state stream, and integrating it with everything else "
+            "-- and closes with the gaps the corpus leaves open."
+        )
+        lines = lines_of("survey.md")
+        span = _claim_span.sentence_span(lines, 16, sentence)
+        assert (span["from_line"], span["to_line"]) == (16, 18)
+        assert span["to_col"] == len(lines[17].rstrip())
+
+    def test_falls_back_to_block_when_masked(self):
+        from chitragupta.core.review import _claim_span
+
+        lines = ["Twins use `code` to drift.", "Second line."]
+        span = _claim_span.sentence_span(lines, 1, "Twins use    to drift.")
+        assert span == {"from_line": 1, "from_col": 0, "to_line": 2, "to_col": 12}
+
+    def test_duplicate_in_paragraph_picks_the_occurrence_on_its_line(self):
+        from chitragupta.core.review import _claim_span
+
+        lines = ["Twins drift.", "Twins drift."]
+        span = _claim_span.sentence_span(lines, 2, "Twins drift.")
+        assert (span["from_line"], span["to_line"]) == (2, 2)
+
+    def test_block_missing_gives_the_line(self):
+        from chitragupta.core.review import _claim_span
+
+        span = _claim_span.sentence_span(["x"], 5, "x")
+        assert span["from_line"] == 5
+
+    def test_latex_finding_has_a_span_inside_its_block(self):
+        draft = SAMPLE_DRAFTS / "trust-chapter.tex"
+        found = payload_for(draft)["findings"]
+        assert found
+        assert all(f["span"] is not None for f in found)

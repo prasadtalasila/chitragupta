@@ -8,7 +8,7 @@ items and headings, in both Markdown and LaTeX.
 
 Rejected homes, so neither is re-proposed: importing from
 `citation_provenance` drags `ledger` in, and `uncited_prose` reads no
-corpus; `_units.py` would exceed CODE-STANDARDS C2's 250-line cap.
+corpus (only the draft and its sections); `_units.py` would exceed CODE-STANDARDS C2's 250-line cap.
 `verbatim_check._paragraphs` stays a separate copy, frozen in the size
 register.
 """

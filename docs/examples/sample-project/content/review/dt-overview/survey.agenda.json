@@ -3,8 +3,8 @@
   "aid": "agenda",
   "verb": "review agenda",
   "draft": "content/drafts/dt-overview/survey.md",
-  "command": "python -m chitragupta.review agenda content/drafts/dt-overview/survey.md --json",
-  "version": "7.6.1",
+  "command": "python -m chitragupta.review agenda content/drafts/dt-overview/survey.md --formats md --json",
+  "version": "9.23.0",
   "view": "report",
   "sources": {
     "aids": {
@@ -63,7 +63,7 @@
     },
     "drift": {
       "available": true,
-      "corpus_available": true
+      "corpus_available": false
     },
     "accepted": {
       "available": false,
@@ -295,11 +295,17 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "proselint.Very: 'very' (1x)",
+      "summary": "proselint.Very: `very` (1x)",
       "detail": {
         "message": "Remove 'very'. (WRITING-STANDARDS.md \u00a74)",
         "severity": "suggestion",
         "count": 1,
+        "occurrences": [
+          {
+            "id": "f135939.2841",
+            "line": 5
+          }
+        ],
         "also_flagged": [
           {
             "id": "91bd35436e62",
@@ -319,7 +325,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "`[@sample_dt_factory_2022]` scores no support found: Across the sample corpus, the recurring finding is that twins succeed on honesty",
+      "summary": "`[@sample_dt_factory_2022]` scores no support found: `Across the sample corpus, the recurring finding is that twins succeed on honesty`",
       "detail": {
         "band": "no support found",
         "score": 0.1935483870967742,
@@ -338,7 +344,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "`[@sample_ml_anomaly_2023]` scores no support found: Across the sample corpus, the recurring finding is that twins succeed on honesty",
+      "summary": "`[@sample_ml_anomaly_2023]` scores no support found: `Across the sample corpus, the recurring finding is that twins succeed on honesty`",
       "detail": {
         "band": "no support found",
         "score": 0.12903225806451613,
@@ -357,7 +363,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "`[@sample_std_interop_2021]` scores no support found: Across the sample corpus, the recurring finding is that twins succeed on honesty",
+      "summary": "`[@sample_std_interop_2021]` scores no support found: `Across the sample corpus, the recurring finding is that twins succeed on honesty`",
       "detail": {
         "band": "no support found",
         "score": 0.12903225806451613,
@@ -376,7 +382,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "`[@sample_dt_overview_2024]` scores weak: Fidelity is argued to be purchased \"decision by decision\", yet no paper offers a",
+      "summary": "`[@sample_dt_overview_2024]` scores weak: `Fidelity is argued to be purchased \"decision by decision\", yet no paper offers a`",
       "detail": {
         "band": "weak",
         "score": 0.3,
@@ -395,7 +401,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "`[@sample_dt_factory_2022]` scores weak: And the organisational trust mechanisms of the factory study have no counterpart",
+      "summary": "`[@sample_dt_factory_2022]` scores weak: `And the organisational trust mechanisms of the factory study have no counterpart`",
       "detail": {
         "band": "weak",
         "score": 0.21428571428571427,
@@ -414,7 +420,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "`[@sample_ml_anomaly_2023]` scores weak: And the organisational trust mechanisms of the factory study have no counterpart",
+      "summary": "`[@sample_ml_anomaly_2023]` scores weak: `And the organisational trust mechanisms of the factory study have no counterpart`",
       "detail": {
         "band": "weak",
         "score": 0.2857142857142857,
@@ -433,7 +439,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "`[@sample_dt_overview_2024]` scores weak: Across the sample corpus, the recurring finding is that twins succeed on honesty",
+      "summary": "`[@sample_dt_overview_2024]` scores weak: `Across the sample corpus, the recurring finding is that twins succeed on honesty`",
       "detail": {
         "band": "weak",
         "score": 0.22580645161290322,
@@ -458,7 +464,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "`[@sample_dt_sync_2023]` scores weak: Across the sample corpus, the recurring finding is that twins succeed on honesty",
+      "summary": "`[@sample_dt_sync_2023]` scores weak: `Across the sample corpus, the recurring finding is that twins succeed on honesty`",
       "detail": {
         "band": "weak",
         "score": 0.3225806451612903,
@@ -483,10 +489,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "This survey groups the sample corpus into three themes -- keeping the twin true ",
+      "summary": "`This survey groups the sample corpus into three themes -- keeping the twin true `",
       "detail": {
         "block_cites": false,
-        "uncited_id": "49ea2256160e"
+        "uncited_id": "491fe09dcc87"
       }
     },
     {
@@ -500,10 +506,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "The phrase *digital twin* is applied to systems with very different levels of am",
+      "summary": "`The phrase *digital twin* is applied to systems with very different levels of am`",
       "detail": {
         "block_cites": true,
-        "uncited_id": "4d7403ef038c",
+        "uncited_id": "91bd35436e62",
         "also_flagged": [
           {
             "id": "c04889846e34",
@@ -523,10 +529,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "A twin is only as trustworthy as its last synchronisation.",
+      "summary": "`A twin is only as trustworthy as its last synchronisation.`",
       "detail": {
         "block_cites": true,
-        "uncited_id": "841d1fb8bc75",
+        "uncited_id": "89452ab2d5ad",
         "also_flagged": [
           {
             "id": "15443321c043",
@@ -546,10 +552,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "Trust is behavioural as much as technical.",
+      "summary": "`Trust is behavioural as much as technical.`",
       "detail": {
         "block_cites": true,
-        "uncited_id": "fe47623570bf"
+        "uncited_id": "7823f44ba5ae"
       }
     },
     {
@@ -563,10 +569,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "Once a twin exists, its state stream is a naturally clean substrate for analytic",
+      "summary": "`Once a twin exists, its state stream is a naturally clean substrate for analytic`",
       "detail": {
         "block_cites": true,
-        "uncited_id": "14fc9d46f400"
+        "uncited_id": "6531eaa55379"
       }
     },
     {
@@ -580,10 +586,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "Twin pilots rarely die of modelling problems; they die of integration.",
+      "summary": "`Twin pilots rarely die of modelling problems; they die of integration.`",
       "detail": {
         "block_cites": true,
-        "uncited_id": "562a15a8c78d",
+        "uncited_id": "bb027cc3f4cf",
         "also_flagged": [
           {
             "id": "3acc4d59f0b1",
@@ -603,10 +609,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "Three gaps stand out.",
+      "summary": "`Three gaps stand out.`",
       "detail": {
         "block_cites": true,
-        "uncited_id": "ecdf4f5e661d",
+        "uncited_id": "13645296d189",
         "also_flagged": [
           {
             "id": "a65e62d24215",
@@ -626,10 +632,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "The corpus measures synchronisation and anomaly detection separately, but no pap",
+      "summary": "`The corpus measures synchronisation and anomaly detection separately, but no pap`",
       "detail": {
         "block_cites": true,
-        "uncited_id": "2ba2d479ed94",
+        "uncited_id": "a65e62d24215",
         "also_flagged": [
           {
             "id": "13645296d189",

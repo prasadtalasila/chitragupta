@@ -1,14 +1,16 @@
 {
   "notice": "Review aid, not a gate. This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's \"Layer 4: the review layer\".",
   "aid": "uncited",
+  "verb": "review uncited",
   "draft": "content/drafts/dt-overview/staleness-tutorial.md",
-  "command": "python -m chitragupta.review uncited content/drafts/dt-overview/staleness-tutorial.md --write",
-  "version": "6.166.1",
+  "command": "python -m chitragupta.review uncited content/drafts/dt-overview/staleness-tutorial.md --write --formats md --json",
+  "version": "9.23.0",
   "genre": "tutorial",
   "genre_source": "scope.md",
   "standing": "ordinary",
   "sentences_total": 20,
   "uncited": 18,
   "bare": 18,
-  "findings": []
+  "findings": [],
+  "notes": []
 }

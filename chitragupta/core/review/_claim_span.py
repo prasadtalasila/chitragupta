@@ -64,3 +64,24 @@ def span_of(lines: list[str], line: int, citekey: str) -> ClaimSpan:
             (from_line, from_col), (to_line, to_col) = _at(start, raw, first), _at(start, raw, last)
             return ClaimSpan(from_line=from_line, from_col=from_col, to_line=to_line, to_col=to_col)
     return _block(start, end, lines)
+
+
+def sentence_span(lines: list[str], line: int, sentence: str) -> ClaimSpan:
+    block = next(((s, e) for s, e, _ in _blocks.spans(lines) if s <= line <= e), None)
+    if block is None:
+        return span_of(lines, line, "")
+    start, end = block
+    raw = lines[start - 1 : end]
+    if not _blocks._is_plain_paragraph(raw):  # pylint: disable=protected-access
+        return _block(start, end, lines)
+    text = _blocks.text_of(raw)
+    at = text.find(sentence)
+    while sentence and at >= 0:
+        if _at(start, raw, at)[0] == line:
+            (from_line, from_col), (to_line, to_col) = (
+                _at(start, raw, at),
+                _at(start, raw, at + len(sentence)),
+            )
+            return ClaimSpan(from_line=from_line, from_col=from_col, to_line=to_line, to_col=to_col)
+        at = text.find(sentence, at + 1)
+    return _block(start, end, lines)
