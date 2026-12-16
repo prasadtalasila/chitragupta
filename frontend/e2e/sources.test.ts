@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { ElementHandle, Page } from "puppeteer-core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, launch } from "./harness";
 
@@ -40,6 +40,17 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
   });
 
   afterAll(() => app?.close());
+
+  afterEach(async (context) => {
+    if (context.task.result?.state !== "fail") return;
+    const dump = await page.evaluate(() => ({
+      hash: location.hash,
+      cards: [...document.querySelectorAll("[data-source-card]")].map((each) => [each.closest("[data-edit-side]") ? "edit" : each.closest("[data-read-side]") ? "read" : "?", each.getAttribute("data-state"), (each.textContent ?? "").slice(0, 80)]),
+      strip: !!document.querySelector("[data-cards-strip]"),
+      body: document.body.innerText.slice(0, 1500),
+    }));
+    console.log("DIAG", JSON.stringify(dump));
+  });
 
   it("opens a flagged source, accepts it in one click, and Undo takes the acceptance back", async () => {
     const card = (await flagged(page)) as unknown as ElementHandle<HTMLElement>;
