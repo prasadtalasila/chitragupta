@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { ElementHandle, Page } from "puppeteer-core";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, launch } from "./harness";
 
@@ -40,24 +40,6 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
   });
 
   afterAll(() => app?.close());
-
-  afterEach(async (context) => {
-    if (context.task.result?.state !== "fail") return;
-    const dump = await page.evaluate(async () => {
-      const token = sessionStorage.getItem("chitragupta.token") ?? "";
-      const api = async (path: string) => {
-        const answer = await fetch(path, { headers: { Authorization: `Bearer ${token}` } });
-        return `${answer.status} ${(await answer.text()).slice(0, 3000)}`;
-      };
-      return {
-        hash: location.hash,
-        cards: [...document.querySelectorAll("[data-source-card]")].map((each) => [each.closest("[data-edit-side]") ? "edit" : each.closest("[data-read-side]") ? "read" : "?", each.getAttribute("data-state"), (each.textContent ?? "").slice(0, 60)]),
-        sources: await api("/api/review/sources?draft=content%2Fdrafts%2Fdt-overview%2Fsurvey.md"),
-        body: document.body.innerText.slice(0, 2500),
-      };
-    });
-    console.log("DIAG-BEGIN" + JSON.stringify(dump).replaceAll("\n", " ") + "DIAG-END");
-  });
 
   it("opens a flagged source, accepts it in one click, and Undo takes the acceptance back", async () => {
     const card = (await flagged(page)) as unknown as ElementHandle<HTMLElement>;
