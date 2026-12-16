@@ -21,6 +21,7 @@ from chitragupta.core.review.claim_support import build_support
 from chitragupta.core.review.figure_layout import NOT_YET_PRINTED as FIGURE_HIDDEN
 from chitragupta.core.review.figure_layout import build_figure
 from chitragupta.core.review.quotation import build_quotation
+from chitragupta.core.review.uncited_cards import build_uncited_cards
 from chitragupta.core.review.uncited_prose import build_uncited
 from chitragupta.core.review.verbatim_check._overlap import (
     build_verbatim_locate,
@@ -96,6 +97,7 @@ def _drafted(path: str, builder) -> ReadRoute:
 
 RECHECK = "/api/review/provenance/recheck"
 SUPPORT_WRITE = "/api/review/support/write"
+REFILE = "/api/review/uncited/refile"
 
 
 # A page that sent one of these from an earlier load must not send it again
@@ -106,6 +108,10 @@ def _running(request: Request, arguments: dict) -> dict[str, bool]:
         "recheck_running": in_flight(request, RECHECK, draft),
         "support_running": in_flight(request, SUPPORT_WRITE, draft),
     }
+
+
+def _refiling(request: Request, arguments: dict) -> dict[str, bool]:
+    return {"refile_running": in_flight(request, REFILE, arguments["draft"])}
 
 
 ROUTES = (
@@ -166,6 +172,13 @@ ROUTES = (
         Uncited,
         build_uncited,
         lambda q: {"draft": aid_draft(q), "genre": q.genre},
+    ),
+    ReadRoute(
+        "/api/review/uncited-cards",
+        Uncited,
+        build_uncited_cards,
+        lambda q: {"draft": aid_draft(q), "genre": q.genre},
+        extra=_refiling,
     ),
     _drafted("/api/review/quotation", build_quotation),
     _drafted("/api/review/support", build_support),

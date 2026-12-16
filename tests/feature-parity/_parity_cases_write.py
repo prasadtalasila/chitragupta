@@ -161,6 +161,12 @@ REVIEW_CASES = (
         {"draft": SURVEY, "genre": "tutorial"},
         *("uncited", SURVEY, "--genre", "tutorial", "--write"),
     ),
+    _post(
+        74,
+        "/api/review/uncited/refile",
+        {"draft": SURVEY},
+        *("review", "uncited", SURVEY, "--formats", "md", "--write"),
+    ),
     _filed(80, "union", BOOK_TEX),
     _filed(80, "union", BOOK_UNIT, status=400),
     _filed(122, "retention", SURVEY),

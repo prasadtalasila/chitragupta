@@ -589,7 +589,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-112 of the 122 commands and modes have a route in the webapp; 10 do not,
+113 of the 123 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -671,7 +671,7 @@ Book screen).
 | `review figure` | nothing | `GET /api/review/figure` |
 | `review figure --write` | a regenerable output | `POST /api/review/figure/write` |
 | `review uncited` | nothing | `GET /api/review/uncited` |
-| `review uncited --write` | a regenerable output | `POST /api/review/uncited/write` |
+| `review uncited --write` | a regenerable output | `POST /api/review/uncited/write`, `POST /api/review/uncited/refile` |
 | `review quotation` | nothing | `GET /api/review/quotation` |
 | `review quotation --write` | a regenerable output | `POST /api/review/quotation/write` |
 | `review support` | nothing | `GET /api/review/support` |
@@ -722,6 +722,7 @@ Book screen).
 | `review retention --write` | a regenerable output | `POST /api/review/retention/write` |
 | `review agenda --unaccept` | authored content, after a confirmation | `POST /api/review/agenda/unaccept` |
 | `review sources` | nothing | `GET /api/review/sources` |
+| `review uncited-cards` | nothing | `GET /api/review/uncited-cards` |
 
 ## ⌨ Every command and flag
 

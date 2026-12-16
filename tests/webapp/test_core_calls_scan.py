@@ -32,6 +32,7 @@ DOSSIER_SAVED = (
 REVIEW_FILES = "inside _files or _index, which the review-file routes run only on the executor"
 RENDER_FILES = "inside _files or _markdown, which the rendered routes run only on the executor"
 TOKEN_OFFSET = "one stat of the token log's size, taken before the turn so its marks follow it"
+REFILED = "reads the filed uncited report's genre and renders in the refile's own arguments"
 VERBS = "reads which verb a builder is registered under, in memory, and no project file"
 
 REGISTER = {
@@ -78,6 +79,8 @@ REGISTER = {
         "chitragupta.core.review.agenda._accept.accepted_path",
     ): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.review.report_path"): AUTHORED,
+    ("_routes/review_writes.py", "chitragupta.core.review.uncited_cards.filed_genre"): REFILED,
+    ("_routes/review_writes.py", "chitragupta.core.review.filed_formats"): REFILED,
     ("_routes/project_authored.py", "chitragupta.core.draft.tldr.sidecar_path"): AUTHORED,
     ("_routes/style_authored.py", "chitragupta.core.draft.style_notes.note_path"): AUTHORED,
     ("_routes/init_draft_authored.py", "chitragupta.core.draft.dossier.dossier_dir"): AUTHORED,

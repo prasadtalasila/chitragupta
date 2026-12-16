@@ -50,6 +50,7 @@ def test_every_route_of_a_slow_verb_and_no_other_takes_the_lane():
         "/api/review/agenda/baseline",
         "/api/draft/render",
         RECHECK,
+        "/api/review/uncited/refile",
     }
     assert set().union(*map(_slow, _routes.AUTHORED)) == {
         "/api/review/agenda/accept",
