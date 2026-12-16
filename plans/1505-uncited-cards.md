@@ -40,7 +40,7 @@
 - Modify: `chitragupta/core/review/uncited_prose.py`
 - Modify: `chitragupta/core/review/_claim_span.py` (add `sentence_span`)
 - Modify: `chitragupta/core/review/agenda/_items_findings.py:217-237` (only if `uncited_id` needs no change, leave it; it now equals the item id)
-- Regenerate: `assets/schemas/review/uncited.schema.json` (`python -m scripts.gen_schemas`); the sample project's reports by hand (its `regenerate.sh` does not touch review reports): `python -m chitragupta.review uncited <draft> --write --formats json,md` for each of the four drafts under `docs/examples/sample-project/content/drafts/dt-overview/`, then re-file `survey.agenda.json` and `trust-chapter.agenda.json` (they hold the old `uncited_id`) with `review agenda <draft> --write` in their filed formats. Run from `docs/examples/sample-project` so its `config.toml` applies.
+- Regenerate: `assets/schemas/review/uncited.schema.json` (`python -m scripts.gen_schemas`); the sample project's reports by hand (its `regenerate.sh` does not touch review reports): `python -m chitragupta.review uncited <draft> --write --formats md` for each of the four drafts under `docs/examples/sample-project/content/drafts/dt-overview/`, then re-file `survey.agenda.json` and `trust-chapter.agenda.json` (they hold the old `uncited_id`) with `review agenda <draft> --formats md` (the agenda always files; it has no `--write`). Use `--formats md` for the uncited reports too. Run from `docs/examples/sample-project` so its `config.toml` applies.
 - Modify: the module docstrings of `uncited_prose.py` and `_blocks.py:10-11`, which say the aid reads no corpus: it now imports `dossier` for sections (no import cycle; checked).
 - Test: `tests/core/review/test_review_uncited.py`, `tests/core/review/test_claim_span.py` (or the existing span test module)
 
@@ -77,7 +77,7 @@
 - Consumes: Task 1's `UncitedFinding` (`id`, `line`, `section`, `sentence`, `span`, `block_cites`).
 - Produces:
   - `UncitedCardState = Literal["bare", "in-block", "accepted"]`
-  - `class UncitedCard(TypedDict)` (in `_uncited_cards.py`): `id, line, section, sentence, span, block_cites, state, search: str | None, accept: str`. `search` is `None` when the sentence is longer than 512 characters (the search route's `MAX_TEXT`, `chitragupta/webapp/corpus.py:21`); the card then says the sentence is too long to search.
+  - `class UncitedCard(TypedDict)` (in `_uncited_cards.py`): `id, line, section, sentence, span, block_cites, state, search: str | None, accept: str`. `search` is `None` when the sentence is longer than `_uncited_cards.MAX_QUERY = 512` (a core constant; a webapp test pins it equal to `chitragupta/webapp/corpus.py:21`'s `MAX_TEXT`, since core may not import webapp); the card then says the sentence is too long to search.
   - `_uncited_cards.cards(draft: Path, text: str, findings: list[UncitedFinding]) -> list[UncitedCard]`
   - `class UncitedCardsPayload(review.AidEnvelope, results.Noted)`: `genre, genre_source, standing, note: str | None, report: Literal["missing","current","stale"], fingerprint: str, latex: bool, cards: list[UncitedCard], refile_running: bool`
   - `build_uncited_cards(draft: Path, *, genre: str | None = None, envelope: Envelope) -> UncitedCardsPayload` decorated with `@results.command(Invocation("review uncited-cards", Positional("draft", kind="path"), Option("genre", "--genre")))`
@@ -119,7 +119,7 @@
 Today only Sources tracks spans, and three places assume it. This task makes them type-neutral with no visible change, so Sources' existing tests guard it.
 
 **Files:**
-- Modify: `frontend/src/editor/tracked.ts:89-100` (`track` replaces the whole map), `frontend/src/editor/codemirror.ts:37`, `frontend/src/cards/ReadCards.vue:27-33,51`, `frontend/src/cards/sources/shared.ts:15,64`, `frontend/src/cards/sources/context.ts:55-63`, `frontend/src/editor/DraftEditor.vue:101-102`
+- Modify: `frontend/src/editor/tracked.ts:89-100` (`track` replaces the whole map), `frontend/src/editor/codemirror.ts:37`, `frontend/src/cards/ReadCards.vue:27-33,51`, `frontend/src/cards/sources/shared.ts:15,64`, `frontend/src/cards/sources/context.ts:55-63`, `frontend/src/editor/DraftEditor.vue:31,58,101-102` (the `claim` prop), `frontend/src/workspace/DraftDocument.vue:161,219-220,232` (carries the claim)
 - Test: `frontend/tests/cards-sources*.test.ts` (unchanged, must pass), new `frontend/tests/tracked-owners.test.ts`
 
 **Interfaces:**
@@ -147,7 +147,7 @@ Today only Sources tracks spans, and three places assume it. This task makes the
   - after save: `refileUncited` sent once on the spare lane; while `report !== "current"` or `refile_running`, Accept disabled with "re-checking…" (Review Focus 4); a busy refusal is waited out, not shown.
   - Accept posts the card's id; toast "Accepted the uncited sentence at line N · Undo"; Undo calls unaccept; the row moves to Accepted where Unaccept shows.
   - Find a source: `searchCorpus` with `q` = sentence and `unit: "passage"`; a card whose `search` is null shows "This sentence is too long to search" and no button; lists title, citekey, page, snippet; empty → "No passage in the corpus matched this sentence."; Copy citation writes `[@key]` (Markdown) or `\citep{key}` (`latex: true`, Review Focus 3) to the clipboard; nothing is sent to any write route.
-  - Edit here: Edit view selects the span; Read view switches to Edit first.
+  - Edit here: Edit view selects the span; Read view switches to Edit first, and Uncited's own claim watcher calls `claimed()` so the claim is cleared.
   - ordinary genre: chip "Uncited · none" and the payload's `note` in the header.
   - Read view: anchors by line like Sources; `.tex` with no anchor → "Uncited: Edit view only for this draft".
 - [ ] **Step 2: Run** `cd frontend && npm test -- cards-uncited` → FAIL.
@@ -165,3 +165,5 @@ Today only Sources tracks spans, and three places assume it. This task makes the
 - [ ] **Step 2: Bump** to `9.24.0` the way `scripts/check_version_bump.py` expects.
 - [ ] **Step 3: Run** `bash scripts/check_local.sh` → all green (split full-suite runs if slow).
 - [ ] **Step 4: Commit** `Document the Uncited cards, and bump to 9.24.0 (#1505)`; push `1505-uncited-cards`; open the PR (template headings; body closes #1505, reports the Task 1 miss rate, names the #1506 overlaps from the design).
+
+- The PR's #1506 overlap list names Task 4's `CardType.tracked` addition.
