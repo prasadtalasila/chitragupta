@@ -70,7 +70,7 @@ def run(args: argparse.Namespace) -> int:
             write=args.write,
             line=args.line,
         ),
-        partial(render_report, line=args.line),
+        render_report,
         as_json=args.json,
     )
 
@@ -79,12 +79,12 @@ def render_text(payload: UncitedPayload) -> str:
     return render_report(payload) + _emit.written_lines(payload["written"])
 
 
-def render_report(report: UncitedReport, line: int | None = None) -> str:
+def render_report(report: UncitedReport) -> str:
     text = _report_text(report)
     if "cards" not in report:
         return text
     cards = report["cards"]  # type: ignore[typeddict-item]
-    return text + "\n" + _uncited_render.render_cards(cards, line)
+    return text + "\n" + _uncited_render.render_cards(cards)
 
 
 def _report_text(report: UncitedReport) -> str:

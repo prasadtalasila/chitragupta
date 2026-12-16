@@ -127,7 +127,8 @@ def card_lines(card) -> list[str]:
     return lines
 
 
-def render_cards(cards: list, line: int) -> str:
+def render_cards(cards: list) -> str:
+    """From the payload alone, so `--json` rendered is the text printed."""
     if not cards:
-        return f"no uncited sentence in the block on line {line}\n"
+        return "no uncited sentence in that block\n"
     return "\n".join("\n".join(card_lines(card)) for card in cards) + "\n"

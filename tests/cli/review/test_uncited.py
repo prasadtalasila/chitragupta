@@ -153,7 +153,7 @@ class TestLine:
     def test_a_line_with_no_uncited_sentence_says_so(self, isolated_config, capsys):
         draft = placed("survey.md")
         assert uncited.main([str(draft), "--line", "15"]) == 0
-        assert capsys.readouterr().out.endswith("no uncited sentence in the block on line 15\n")
+        assert capsys.readouterr().out.endswith("no uncited sentence in that block\n")
 
     def test_write_prints_the_card_and_files_none(self, isolated_config, capsys):
         draft = placed("survey.md")
@@ -172,3 +172,8 @@ class TestLine:
     def test_the_text_renders_from_the_printed_document(self, isolated_config, capsys):
         draft = placed("survey.md")
         assert_same_dict("review uncited", [str(draft), "--line", "17"], capsys)
+
+    def test_an_empty_block_renders_from_the_printed_document(self, isolated_config, capsys):
+        draft = placed("survey.md")
+        document = assert_same_dict("review uncited", [str(draft), "--line", "15"], capsys)
+        assert document["cards"] == []

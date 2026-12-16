@@ -70,8 +70,8 @@ def cards(draft: Path, findings: Sequence["UncitedFinding"]) -> list[UncitedCard
 def line_cards(
     draft: Path, text: str, findings: Sequence["UncitedFinding"], line: int
 ) -> list[UncitedCard]:
-    """The cards of every uncited sentence in the block holding `line`, or
-    on `line` itself when no block holds it."""
+    """The cards of every uncited sentence in the block holding `line`; none
+    when no block holds it, since every sentence the aid reads is in one."""
     blocks = [(start, end) for start, end, _ in _blocks.spans(text.splitlines())]
     near = {n for start, end in blocks if start <= line <= end for n in range(start, end + 1)}
-    return [card for card in cards(draft, findings) if card["line"] in (near or {line})]
+    return [card for card in cards(draft, findings) if card["line"] in near]

@@ -8,7 +8,6 @@ as the file. `report` says whether the filed `uncited.json` is, since
 """
 
 from pathlib import Path
-from typing import Literal
 
 from chitragupta.core import results, review
 from chitragupta.core.draft import citation_gate
@@ -16,6 +15,7 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.review import _sources_cards, _uncited_cards, _units, uncited_prose
+from chitragupta.core.review._sources_cards import ReportState
 from chitragupta.core.review._uncited_cards import UncitedCard, UncitedCardState
 
 __all__ = [
@@ -25,8 +25,6 @@ __all__ = [
     "build_uncited_cards",
     "filed_genre",
 ]
-
-ReportState = Literal["missing", "current", "stale"]
 
 
 class UncitedCardsPayload(review.AidEnvelope, results.Noted):
@@ -48,18 +46,14 @@ class UncitedCardsPayload(review.AidEnvelope, results.Noted):
 def filed_genre(draft: Path) -> str | None:
     """The genre the filed report was read under when an author gave it with
     `--genre`, so a re-file never silently drops their override."""
-    filed = _sources_cards.filed(draft, "uncited")
+    return _override(_sources_cards.filed(draft, "uncited"))
+
+
+def _override(filed: dict | None) -> str | None:
     if filed is None or filed.get("genre_source") != "--genre":
         return None
     genre = filed.get("genre")
     return genre if genre in _units.UNCITED_PROSE else None
-
-
-def _report_state(draft: Path, filed: dict | None) -> ReportState:
-    if filed is None:
-        return "missing"
-    path = review.report_path(draft, "uncited", "json")
-    return "stale" if path.stat().st_mtime < draft.stat().st_mtime else "current"
 
 
 def _note(standing: str, genre: str | None) -> str | None:
@@ -81,7 +75,8 @@ def build_uncited_cards(
     draft = review.reviewable(draft)
     data = draft.read_bytes()
     text = data.decode("utf-8")
-    standing, genre, source = uncited_prose.resolve(draft, genre or filed_genre(draft))
+    filed = _sources_cards.filed(draft, "uncited")
+    standing, genre, source = uncited_prose.resolve(draft, genre or _override(filed))
     report = uncited_prose.build_report(draft, standing, genre, source, text)
     return UncitedCardsPayload(
         **review.placed(envelope, review.envelope(draft, "uncited", envelope["command"])),
@@ -89,7 +84,7 @@ def build_uncited_cards(
         genre_source=source,
         standing=standing,
         note=_note(standing, genre),
-        report=_report_state(draft, _sources_cards.filed(draft, "uncited")),
+        report=_sources_cards.report_state(draft, "uncited", filed),
         fingerprint=fingerprint([draft], {draft: data}),
         latex=citation_gate.is_latex(draft),
         refile_running=False,

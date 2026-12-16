@@ -174,9 +174,18 @@ def test_line_cards_are_the_block_holding_the_line(isolated_config):
     assert payload["cards"][0]["state"] == "bare"
 
 
-def test_line_cards_on_a_line_outside_any_block_hold_that_line_only(isolated_config):
+def test_a_line_outside_any_block_has_no_cards(isolated_config):
     draft = placed("survey.md")
     assert uncited_prose.build_uncited(draft, line=15)["cards"] == []
+
+
+def test_every_finding_lies_in_a_block_so_no_line_falls_back(isolated_config):
+    for name in ("survey.md", "trust-chapter.tex", "staleness-chapter.md"):
+        draft = placed(name)
+        found = uncited_prose.build_uncited(draft)["findings"]
+        for finding in found:
+            cards = uncited_prose.build_uncited(draft, line=finding["line"])["cards"]
+            assert (finding["id"], finding["line"]) in {(c["id"], c["line"]) for c in cards}
 
 
 def test_line_cards_are_never_filed(isolated_config):
