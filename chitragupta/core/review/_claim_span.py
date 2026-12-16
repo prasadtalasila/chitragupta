@@ -66,22 +66,20 @@ def span_of(lines: list[str], line: int, citekey: str) -> ClaimSpan:
     return _block(start, end, lines)
 
 
-def sentence_span(lines: list[str], line: int, sentence: str) -> ClaimSpan:
-    block = next(((s, e) for s, e, _ in _blocks.spans(lines) if s <= line <= e), None)
-    if block is None:
-        return span_of(lines, line, "")
-    start, end = block
-    raw = lines[start - 1 : end]
+def sentence_span(
+    start: int, raw: list[str], lines: list[str], first: int, last: int
+) -> ClaimSpan:
+    """Offsets `first`..`last` of `text_of(raw)`, `raw` being the processed
+    lines from `start`; columns clamp to the draft's own lines, which differ
+    only where a reference marker was substituted.
+    """
+    end = start + len(raw) - 1
     if not _blocks._is_plain_paragraph(raw):  # pylint: disable=protected-access
         return _block(start, end, lines)
-    text = _blocks.text_of(raw)
-    at = text.find(sentence)
-    while sentence and at >= 0:
-        if _at(start, raw, at)[0] == line:
-            (from_line, from_col), (to_line, to_col) = (
-                _at(start, raw, at),
-                _at(start, raw, at + len(sentence)),
-            )
-            return ClaimSpan(from_line=from_line, from_col=from_col, to_line=to_line, to_col=to_col)
-        at = text.find(sentence, at + 1)
-    return _block(start, end, lines)
+    (from_line, from_col), (to_line, to_col) = _at(start, raw, first), _at(start, raw, last)
+    return ClaimSpan(
+        from_line=from_line,
+        from_col=min(from_col, len(lines[from_line - 1])),
+        to_line=to_line,
+        to_col=min(to_col, len(lines[to_line - 1])),
+    )

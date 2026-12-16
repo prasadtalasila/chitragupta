@@ -96,9 +96,7 @@ def findings(report: Report) -> list[UncitedFinding]:
     """
     if report.standing == ORDINARY:
         return []
-    text = report.draft.read_text(encoding="utf-8")
-    lines = text.splitlines()
-    sections = dossier.sections(text)
+    sections = dossier.sections(report.draft.read_text(encoding="utf-8"))
     found = []
     for s in report.uncited:
         section = _identity.section_anchor(sections, s.line)
@@ -109,7 +107,7 @@ def findings(report: Report) -> list[UncitedFinding]:
                 line=s.line,
                 sentence=s.text,
                 block_cites=s.block_cites,
-                span=_claim_span.sentence_span(lines, s.line, s.text),
+                span=s.span,
             )
         )
     return sorted(found, key=lambda f: (f["block_cites"], f["line"]))

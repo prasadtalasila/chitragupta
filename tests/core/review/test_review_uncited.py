@@ -449,48 +449,49 @@ def lines_of(name: str) -> list[str]:
 
 
 class TestSentenceSpan:
-    def test_exact_in_plain_paragraph(self):
-        from chitragupta.core.review import _claim_span
+    def sentences_of(self, name: str) -> list[_claims.Sentence]:
+        return _claims.claim_sentences((SAMPLE_DRAFTS / name).read_text(encoding="utf-8"))
 
-        sentence = "A twin is only as trustworthy as its last synchronisation."
-        span = _claim_span.sentence_span(lines_of("survey.md"), 22, sentence)
-        assert span == {"from_line": 22, "from_col": 0, "to_line": 22, "to_col": 58}
+    def test_exact_in_plain_paragraph(self):
+        found = next(
+            s for s in self.sentences_of("survey.md") if s.text.startswith("A twin is only as")
+        )
+        assert found.span == {"from_line": 22, "from_col": 0, "to_line": 22, "to_col": 58}
 
     def test_multi_line(self):
-        from chitragupta.core.review import _claim_span
-
-        sentence = (
-            "This survey groups the sample corpus into three themes -- keeping the twin true "
-            "to its asset, using its state stream, and integrating it with everything else "
-            "-- and closes with the gaps the corpus leaves open."
-        )
         lines = lines_of("survey.md")
-        span = _claim_span.sentence_span(lines, 16, sentence)
-        assert (span["from_line"], span["to_line"]) == (16, 18)
-        assert span["to_col"] == len(lines[17].rstrip())
+        found = next(s for s in self.sentences_of("survey.md") if s.text.startswith("This survey"))
+        assert (found.span["from_line"], found.span["to_line"]) == (16, 18)
+        assert found.span["to_col"] == len(lines[17].rstrip())
 
-    def test_falls_back_to_block_when_masked(self):
-        from chitragupta.core.review import _claim_span
+    def test_inline_code_keeps_the_exact_span(self):
+        found = _claims.claim_sentences("Twins use `code` to drift. Second line.\n")
+        assert found[0].span == {"from_line": 1, "from_col": 0, "to_line": 1, "to_col": 26}
+        assert found[1].span["from_col"] == 27
 
-        lines = ["Twins use `code` to drift.", "Second line."]
-        span = _claim_span.sentence_span(lines, 1, "Twins use    to drift.")
-        assert span == {"from_line": 1, "from_col": 0, "to_line": 2, "to_col": 12}
+    def test_marker_substitution_clamps_columns(self):
+        text = "Alpha <!-- tableref: t --> beta gamma. Delta.\n"
+        found = _claims.claim_sentences(text)
+        width = len(text.splitlines()[0])
+        assert all(s.span["to_col"] <= width for s in found)
 
-    def test_duplicate_in_paragraph_picks_the_occurrence_on_its_line(self):
-        from chitragupta.core.review import _claim_span
+    def test_non_plain_block_gets_the_whole_block(self):
+        found = _claims.claim_sentences("- Alpha one. Beta two.\n")
+        assert [s.span for s in found] == [
+            {"from_line": 1, "from_col": 0, "to_line": 1, "to_col": 22}
+        ] * 2
 
-        lines = ["Twins drift.", "Twins drift."]
-        span = _claim_span.sentence_span(lines, 2, "Twins drift.")
-        assert (span["from_line"], span["to_line"]) == (2, 2)
-
-    def test_block_missing_gives_the_line(self):
-        from chitragupta.core.review import _claim_span
-
-        span = _claim_span.sentence_span(["x"], 5, "x")
-        assert span["from_line"] == 5
+    def test_duplicate_in_paragraph_has_its_own_span(self):
+        found = _claims.claim_sentences("Twins drift.\nTwins drift.\n")
+        assert [(s.span["from_line"], s.span["to_line"]) for s in found] == [(1, 1), (2, 2)]
 
     def test_latex_finding_has_a_span_inside_its_block(self):
-        draft = SAMPLE_DRAFTS / "trust-chapter.tex"
-        found = payload_for(draft)["findings"]
+        found = payload_for(SAMPLE_DRAFTS / "trust-chapter.tex")["findings"]
         assert found
         assert all(f["span"] is not None for f in found)
+
+    def test_sentences_are_otherwise_unchanged(self):
+        pinned = json.loads((Path(__file__).parent / "claim_sentences_pinned.json").read_text())
+        for name, rows in pinned.items():
+            got = [[s.line, s.text, s.cites, s.block_cites] for s in self.sentences_of(name)]
+            assert got == rows

@@ -1,0 +1,556 @@
+{
+ "survey.md": [
+  [
+   5,
+   "The phrase *digital twin* is applied to systems with very different levels of ambition, and the corpus surveyed here begins by fixing that vocabulary.",
+   false,
+   true
+  ],
+  [
+   7,
+   "A digital model exchanges data with its physical counterpart only through manual steps; a digital shadow adds an automatic flow in one direction; a digital twin closes the loop, with data flowing automatically both ways [@sample_dt_overview_2024].",
+   true,
+   true
+  ],
+  [
+   10,
+   "The distinction is one of data flow rather than model sophistication, and holding it strictly keeps expectations honest: in one synthetic survey of forty deployments, twenty-eight systems described as twins were, by this definition, shadows [@sample_dt_overview_2024].",
+   true,
+   true
+  ],
+  [
+   16,
+   "This survey groups the sample corpus into three themes -- keeping the twin true to its asset, using its state stream, and integrating it with everything else -- and closes with the gaps the corpus leaves open.",
+   false,
+   false
+  ],
+  [
+   22,
+   "A twin is only as trustworthy as its last synchronisation.",
+   false,
+   true
+  ],
+  [
+   22,
+   "Comparing periodic pull, threshold push and event-driven flows across nine simulated production cells, event-driven synchronisation reduced transmitted volume by 71 percent against one-second polling while holding worst-case staleness under two seconds [@sample_dt_sync_2023].",
+   true,
+   true
+  ],
+  [
+   27,
+   "Threshold push matched that volume but produced the study's two worst staleness excursions, both during slow thermal drift that never crossed its configured delta [@sample_dt_sync_2023].",
+   true,
+   true
+  ],
+  [
+   31,
+   "Trust is behavioural as much as technical.",
+   false,
+   true
+  ],
+  [
+   31,
+   "Marking staleness explicitly -- a twin that knows it is stale must say so on every read -- roughly halved operator mistrust incidents in the same trials [@sample_dt_sync_2023].",
+   true,
+   true
+  ],
+  [
+   34,
+   "The eighteen-month factory case study reaches the same conclusion from the organisational side: its twin earned scheduling authority station by station, and the deciding argument was never abstract model accuracy but a published override log showing supervisors agreeing with the twin in over ninety-five percent of cases [@sample_dt_factory_2022].",
+   true,
+   true
+  ],
+  [
+   39,
+   "Both failures it records were silent divergences between plant and model, and its recommendation is to treat any such divergence as a severity-one defect [@sample_dt_factory_2022].",
+   true,
+   true
+  ],
+  [
+   46,
+   "Once a twin exists, its state stream is a naturally clean substrate for analytics.",
+   false,
+   true
+  ],
+  [
+   47,
+   "For anomaly detection, a layered configuration -- a rolling z-score everywhere, with a learned detector added only where the false-positive cost justifies its upkeep -- matched an autoencoder's precision on point faults while remaining immune to the baseline corruption that made the autoencoder miss the slowest drift entirely [@sample_ml_anomaly_2023].",
+   true,
+   true
+  ],
+  [
+   52,
+   "The cost asymmetry is stark: constant memory per signal for the baseline against a weekly GPU hour and a human retraining decision for the learned model [@sample_ml_anomaly_2023].",
+   true,
+   true
+  ],
+  [
+   58,
+   "Twin pilots rarely die of modelling problems; they die of integration.",
+   false,
+   true
+  ],
+  [
+   59,
+   "Interoperability requires agreement at three layers -- transport, syntax and semantics -- and only the first two can be bought as mature standards [@sample_std_interop_2021].",
+   true,
+   true
+  ],
+  [
+   61,
+   "The practical instrument for the third is a shared asset-model registry with named owners: sites that maintained one integrated a new asset in a median of six days, against seven weeks where semantics were negotiated per project [@sample_std_interop_2021].",
+   true,
+   true
+  ],
+  [
+   65,
+   "Versioning discipline follows the same logic; the corpus recommends append-only models, where a field is deprecated and replaced but never repurposed [@sample_std_interop_2021].",
+   true,
+   true
+  ],
+  [
+   72,
+   "Three gaps stand out.",
+   false,
+   true
+  ],
+  [
+   72,
+   "The corpus measures synchronisation and anomaly detection separately, but no paper studies how detector accuracy degrades under the staleness its own synchronisation strategy permits.",
+   false,
+   true
+  ],
+  [
+   75,
+   "Fidelity is argued to be purchased \"decision by decision\" [@sample_dt_overview_2024], yet no paper offers a costing method for that purchase.",
+   true,
+   true
+  ],
+  [
+   77,
+   "And the organisational trust mechanisms of the factory study [@sample_dt_factory_2022] have no counterpart for the anomaly detectors of [@sample_ml_anomaly_2023], whose false positives spend the same trust budget.",
+   true,
+   true
+  ],
+  [
+   84,
+   "Across the sample corpus, the recurring finding is that twins succeed on honesty rather than sophistication: strict vocabulary [@sample_dt_overview_2024], marked staleness [@sample_dt_sync_2023], published override logs [@sample_dt_factory_2022], incorruptible baselines [@sample_ml_anomaly_2023] and owned semantics [@sample_std_interop_2021] are all instances of one design value -- never let the representation be confidently wrong.",
+   true,
+   true
+  ]
+ ],
+ "staleness-chapter.md": [
+  [
+   5,
+   "After this chapter you can: (1) define staleness and compute it from a timestamped reading; (2) choose a staleness budget from a decision's tolerance rather than a technology's habit; (3) explain why a stale value served as current is worse than no value at all.",
+   false,
+   false
+  ],
+  [
+   12,
+   "A digital twin promises a current picture of a physical asset, and everything built on the twin -- dashboards, predictions, schedules -- inherits that promise.",
+   false,
+   true
+  ],
+  [
+   14,
+   "The promise breaks quietly: links drop, publishers pause, clocks drift.",
+   false,
+   true
+  ],
+  [
+   15,
+   "Field studies report that the costly failures are precisely the quiet ones, where the representation and the asset part company without anyone being told [@sample_dt_factory_2022], and that making the twin announce its own uncertainty measurably improves how far operators trust it [@sample_dt_sync_2023].",
+   true,
+   true
+  ],
+  [
+   20,
+   "This chapter builds the smallest tool for that honesty: knowing, at every read, how old a value is.",
+   false,
+   true
+  ],
+  [
+   25,
+   "Let a reading be a pair $v, t_w$: a value and the time it was written.",
+   false,
+   false
+  ],
+  [
+   26,
+   "A reader at time $t_r$ observes **staleness** $s = t_r - t_w$.",
+   false,
+   false
+  ],
+  [
+   27,
+   "A **staleness budget** $B$ is the largest $s$ a given decision tolerates; a reading with $s > B$ is **stale for that decision**.",
+   false,
+   false
+  ],
+  [
+   29,
+   "Staleness is a property of a read, not of a value: the same reading can be fresh for a daily report and stale for a safety stop.",
+   false,
+   false
+  ],
+  [
+   34,
+   "A temperature reading is written at 09:00:00.",
+   false,
+   false
+  ],
+  [
+   34,
+   "A control loop with $B = 2\\,\\text{s}$ reads at 09:00:03: $s = 3\\,\\text{s} > B$, stale -- the loop must fall back to its safe action.",
+   false,
+   false
+  ],
+  [
+   36,
+   "A shift report with $B = 15\\,\\text{min}$ reads at 09:04:00: $s = 4\\,\\text{min} < B$, fresh -- the same value serves both readers differently, which is why the budget belongs to the decision.",
+   false,
+   false
+  ],
+  [
+   41,
+   "**Check yourself:** a reading written at 09:00:00 is read at 09:00:02 by the control loop and at 09:20:00 by the report.",
+   false,
+   false
+  ],
+  [
+   42,
+   "Which reads are stale?",
+   false,
+   false
+  ],
+  [
+   43,
+   "(The first is fresh by one second; the second exceeds the report's budget by five minutes.)",
+   false,
+   false
+  ],
+  [
+   48,
+   "A packaging line stops safely within 4 s of a jam signal, and a jammed line damages product after roughly 10 s.",
+   false,
+   false
+  ],
+  [
+   49,
+   "The decision \"stop on jam\" can therefore tolerate at most $10 - 4 = 6\\,\\text{s}$ between the jam occurring and the decision seeing it.",
+   false,
+   false
+  ],
+  [
+   51,
+   "If sensing and transport already consume up to 2 s, the staleness budget for the jam signal is $B = 4\\,\\text{s}$.",
+   false,
+   false
+  ],
+  [
+   53,
+   "The number came from the decision's physics, not from how often the network happens to deliver.",
+   false,
+   false
+  ],
+  [
+   58,
+   "Three behaviours, from worst to best. *Serve silently*: present the last value as current -- the reader cannot distinguish an old 20 \u00b0C from a fresh one, and this is the failure mode the field studies record. *Refuse*: return an error -- honest, but discards the information the last value still carries. *Serve marked*: return the value with its age, letting each decision apply its own budget.",
+   false,
+   false
+  ],
+  [
+   63,
+   "Marked service is strictly more informative than either alternative and costs one timestamp per reading.",
+   false,
+   false
+  ],
+  [
+   69,
+   "A reading carries $t_w$ from a device whose clock runs 3 s ahead of the reader's.",
+   false,
+   false
+  ],
+  [
+   69,
+   "What does naive $s = t_r - t_w$ report for a just-written value, and what could go wrong at a 2 s budget?",
+   false,
+   false
+  ],
+  [
+   72,
+   "Extend the marked-read rule to a twin aggregating five sensors: propose and defend a definition of the aggregate's staleness.",
+   false,
+   false
+  ],
+  [
+   74,
+   "Section 3.4's line is upgraded to stop within 2 s.",
+   false,
+   false
+  ],
+  [
+   74,
+   "Recompute the budget, and state the general formula.",
+   false,
+   false
+  ],
+  [
+   79,
+   "Staleness is the age of a value at the moment it is used; a budget turns a decision's tolerance into a test; and a twin that serves marked values converts silent failure into visible degradation -- the property the operational literature identifies as what trust is actually built on [@sample_dt_sync_2023; @sample_dt_factory_2022].",
+   true,
+   true
+  ]
+ ],
+ "staleness-tutorial.md": [
+  [
+   3,
+   "You will build a staleness monitor for a simulated digital twin: a script that watches a twin's state file and says, on every read, whether the value can be trusted.",
+   false,
+   false
+  ],
+  [
+   5,
+   "By the end you will see the monitor catch a simulated link failure that a naive reader would have missed.",
+   false,
+   false
+  ],
+  [
+   8,
+   "You need Python 3.10 or newer and a terminal.",
+   false,
+   false
+  ],
+  [
+   8,
+   "Nothing else.",
+   false,
+   false
+  ],
+  [
+   12,
+   "A twin's live state, reduced to the smallest thing that can go stale: a file holding one value and the time it was written.",
+   false,
+   false
+  ],
+  [
+   13,
+   "Create          :",
+   false,
+   false
+  ],
+  [
+   25,
+   "Run it in one terminal and leave it running:",
+   false,
+   false
+  ],
+  [
+   33,
+   "In a second terminal, create                :",
+   false,
+   false
+  ],
+  [
+   48,
+   "It prints a temperature every time -- including, as you are about to see, when the value is minutes old.",
+   false,
+   false
+  ],
+  [
+   53,
+   "Create                 .",
+   false,
+   false
+  ],
+  [
+   53,
+   "The only change is that the reader compares the write timestamp with its own clock and refuses to present a stale value as current:",
+   false,
+   false
+  ],
+  [
+   78,
+   "Stop           with          -- this is your link failure.",
+   false,
+   false
+  ],
+  [
+   78,
+   "Wait ten seconds, then run both readers:",
+   false,
+   false
+  ],
+  [
+   89,
+   "The naive reader is confidently wrong: it presents an eleven-second-old value with no hint that the twin has stopped tracking reality.",
+   false,
+   false
+  ],
+  [
+   90,
+   "The marked reader gives you the same information and the honesty to use it.",
+   false,
+   false
+  ],
+  [
+   93,
+   "Restart           and run                  again to see it recover on its own -- staleness is a property of the read, so no reset is needed.",
+   false,
+   false
+  ],
+  [
+   98,
+   "You have a twin, a link failure, and a reader that cannot be fooled by one.",
+   false,
+   false
+  ],
+  [
+   99,
+   "The pattern -- carry the write time with the state, and make every read compare it against a staleness budget -- scales unchanged from this one file to a production state stream.",
+   false,
+   false
+  ],
+  [
+   105,
+   "Explicit staleness marking roughly halved operator mistrust incidents in a comparative study of synchronisation strategies [@sample_dt_sync_2023], and the factory case study shows what silent staleness costs when it is not marked: both of its recorded failures were divergences nobody was told about [@sample_dt_factory_2022].",
+   true,
+   true
+  ],
+  [
+   109,
+   "For the vocabulary of what you just built -- and why it is a shadow, not yet a twin -- see [@sample_dt_overview_2024].",
+   true,
+   true
+  ]
+ ],
+ "trust-chapter.tex": [
+  [
+   4,
+   "\\label{ch:trust}",
+   false,
+   false
+  ],
+  [
+   7,
+   "\\label{sec:trust-rq}",
+   false,
+   false
+  ],
+  [
+   9,
+   "This chapter addresses RQ2: \\emph{what limits the operational authority a digital twin is granted -- model accuracy, or something else?} The question matters because deployment decisions are usually argued in accuracy terms, while the corpus examined here suggests the binding constraint lies elsewhere.",
+   false,
+   false
+  ],
+  [
+   16,
+   "\\label{sec:trust-argument}",
+   false,
+   false
+  ],
+  [
+   18,
+   "Three strands of evidence converge on the same answer: the limiting resource is \\emph{operator trust}, and trust responds to the twin's honesty about its own state rather than to its accuracy in the mean.",
+   false,
+   false
+  ],
+  [
+   22,
+   "First, the synchronisation literature separates the two directly.",
+   false,
+   true
+  ],
+  [
+   22,
+   "In comparative trials, explicit staleness marking -- returning every value with its age, so a twin that has stopped tracking reality says so -- roughly halved operator mistrust incidents without any change to the underlying model \\citep{sample_dt_sync_2023}.",
+   true,
+   true
+  ],
+  [
+   26,
+   "Accuracy was held constant; honesty moved; trust followed the honesty.",
+   false,
+   true
+  ],
+  [
+   29,
+   "Second, the longest observational record in the corpus shows authority following audited agreement rather than claimed accuracy.",
+   false,
+   true
+  ],
+  [
+   30,
+   "The packaging line twin of \\citet{sample_dt_factory_2022} gained scheduling authority station by station, and each extension was argued from a published override log -- supervisors observed agreeing with the twin in over ninety-five percent of cases -- not from validation statistics.",
+   true,
+   true
+  ],
+  [
+   34,
+   "The two failures that record contains were both \\emph{silent} divergences between plant and model, and the study's operational recommendation is to treat any such divergence as a severity-one defect \\citep{sample_dt_factory_2022}.",
+   true,
+   true
+  ],
+  [
+   40,
+   "Third, the same asymmetry appears at the analytics layer.",
+   false,
+   true
+  ],
+  [
+   40,
+   "Comparing anomaly detectors over twin state streams, the learned model with the best mean precision was also the one whose failure was invisible: it absorbed a slow drift into its own retraining baseline and missed it entirely, while an incorruptible statistical baseline flagged it \\citep{sample_ml_anomaly_2023}.",
+   true,
+   true
+  ],
+  [
+   45,
+   "The recommended layered configuration buys accuracy where it is cheap but anchors trust to the component whose errors are legible.",
+   false,
+   true
+  ],
+  [
+   50,
+   "\\label{sec:trust-synthesis}",
+   false,
+   false
+  ],
+  [
+   52,
+   "Across all three strands, the mechanism that converts a working twin into a trusted one is the same: make its uncertainty visible at the point of use, and let humans audit the record on their own schedule.",
+   false,
+   true
+  ],
+  [
+   55,
+   "The vocabulary of \\citet{sample_dt_overview_2024} sharpens the claim: what distinguishes a twin from a shadow is a closed actuation loop, and closing that loop is precisely the step organisations refuse until the audit trail exists.",
+   true,
+   true
+  ],
+  [
+   58,
+   "Authority, in other words, is granted against the override log, not against the validation report.",
+   false,
+   true
+  ],
+  [
+   62,
+   "\\label{sec:trust-limitations}",
+   false,
+   false
+  ],
+  [
+   64,
+   "The corpus is small and synthetic, its trust measures are behavioural proxies (mistrust incidents, override rates) rather than instruments, and no study in it manipulates honesty and accuracy independently.",
+   false,
+   false
+  ],
+  [
+   66,
+   "The claim this chapter defends is therefore directional: where the two have been separated at all, honesty dominated.",
+   false,
+   false
+  ]
+ ]
+}

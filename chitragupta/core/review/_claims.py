@@ -11,6 +11,9 @@ caller read unsupported paragraphs first), and dropping table rows (a
 backtick citekey in a table is invisible to the gate, and hiding the rows
 would hide that).
 
+Each sentence also reports where it is (`Sentence.span`), from the
+offsets the split already has, so no caller searches the text for it.
+
 Stdlib-only, and reads only the draft -- no ledger, no corpus, no sync.
 """
 
@@ -19,7 +22,7 @@ from dataclasses import dataclass
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core import references_section, sentences
-from chitragupta.core.review import _blocks
+from chitragupta.core.review import _blocks, _claim_span
 
 # A bibliography heading, matched on the title `_blocks` already strips.
 # Titles are `references_section.REFERENCE_TITLE`'s (#951); its optional
@@ -76,6 +79,7 @@ class Sentence:
     text: str
     cites: bool
     block_cites: bool
+    span: _claim_span.ClaimSpan
 
 
 def _is_heading(line: str) -> bool:
@@ -161,6 +165,7 @@ def claim_sentences(text: str) -> list[Sentence]:
     item is its own claim.
     """
     found = []
+    original = text.splitlines()
     for start, raw_block, block in claim_blocks(text):
         block_cites = bool(citation_gate.extract_citekeys(block))
         for sent_start, sent_end in sentences.spans(block):
@@ -170,6 +175,7 @@ def claim_sentences(text: str) -> list[Sentence]:
                     block[sent_start:sent_end],
                     bool(citation_gate.extract_citekeys(block[sent_start:sent_end])),
                     block_cites,
+                    _claim_span.sentence_span(start, raw_block, original, sent_start, sent_end),
                 )
             )
     return found
