@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, reactive, watch } from "vue";
 import type { SourceCard, SourcesPayload } from "@/api/generated/review/sources";
 import { loadProblem } from "@/api/problems";
 import { acceptSources, getSources, unacceptSources } from "@/api/sources";
+import type { Claim } from "@/cards/types";
 import type { ClaimSpan } from "@/editor/tracked";
 import { useConsoleStore } from "@/stores/console";
 
@@ -11,11 +12,12 @@ import { useOutsideChanges } from "./outside";
 import { useSourceRuns } from "./runs";
 
 // Where the cards' sentences are in the text a view shows: the editor's, or Read view's, which hands Rephrase to Edit.
+// Each card type's rows are its own, under its name.
 export interface Spans {
-  track(rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void;
-  unsaved(id: string): boolean;
-  saved(id: string): boolean;
-  selectClaim(id: string): void;
+  track(owner: string, rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void;
+  unsaved(owner: string, id: string): boolean;
+  saved(owner: string, id: string): boolean;
+  selectClaim(owner: string, id: string): void;
 }
 
 // One view of the draft's cards. `saves` moves on each save of the draft, `reads` each time the view holds the file
@@ -31,7 +33,7 @@ export interface SourcesSource {
   enabled: boolean;
   // The fingerprint of the text the view last read from or saved to disk.
   expect: string;
-  claim?: string | null;
+  claim?: Claim | null;
   claimed?: () => void;
   outdated?: (fingerprint: string) => void;
   eager: boolean;
@@ -55,13 +57,14 @@ const SHOWN = 5000;
 
 // One card per citation and line: two sentences with the same words share a finding id.
 export const keyOf = (card: SourceCard) => `${card.id}:${card.line}`;
+export const SOURCES_NAME = "Sources";
 
 // Each view places the cards against its own text: spans read from other text are placed nowhere, and every card
 // is edited until they agree. `answered`: the cards were just read, so a view showing older text is told.
 function place(view: SourcesSource, found: SourcesPayload, answered = false): void {
   if (!view.editor) return;
   const same = found.fingerprint === view.expect;
-  view.editor.track(found.cards.map((card) => ({ id: keyOf(card), line: card.line, span: same ? card.span : null })));
+  view.editor.track(SOURCES_NAME, found.cards.map((card) => ({ id: keyOf(card), line: card.line, span: same ? card.span : null })));
   if (!same && answered) view.outdated?.(found.fingerprint);
 }
 

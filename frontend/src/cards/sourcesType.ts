@@ -4,7 +4,7 @@ import SourceDetail from "./sources/SourceDetail.vue";
 import SourceQuick from "./sources/SourceQuick.vue";
 import SourcesHeader from "./sources/SourcesHeader.vue";
 import SourceSummary from "./sources/SourceSummary.vue";
-import { keyOf, SOURCES, sourcesContext, type SourceRow, type SourcesSource, type SourceState } from "./sources/context";
+import { keyOf, SOURCES, SOURCES_NAME, sourcesContext, type SourceRow, type SourcesSource, type SourceState } from "./sources/context";
 import type { CardType } from "./types";
 
 // On the scale Style's levels share: an error 3, a warning 2, a suggestion 1.
@@ -16,7 +16,8 @@ export function useSourcesType(source: SourcesSource): CardType<SourceRow> {
   const context = sourcesContext(source);
   provide(SOURCES, context);
   return {
-    name: "Sources",
+    name: SOURCES_NAME,
+    tracked: true,
     tone: "var(--primary)",
     views: ["edit", "read"],
     multi: true,

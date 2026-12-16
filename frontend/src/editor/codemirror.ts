@@ -32,13 +32,13 @@ export interface Editor {
   dots(dots: readonly { at: number; tone: string }[], open: () => void): void;
   // The text now equals the file on disk, or (`unknown`) may not: what the next `track` places cards against.
   markBase(unknown: boolean): void;
-  // Each cited sentence's paragraph, by id: edited since the base, edited before the last save, where its line is,
-  // and its claim selected.
-  track(rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void;
-  unsaved(id: string): boolean;
-  saved(id: string): boolean;
-  placeTracked(id: string): { from: number; top: number };
-  selectClaim(id: string): void;
+  // Each cited sentence's paragraph, by card type and id: edited since the base, edited before the last save, where
+  // its line is, and its claim selected. Tracking one type's rows leaves every other type's as they were.
+  track(owner: string, rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void;
+  unsaved(owner: string, id: string): boolean;
+  saved(owner: string, id: string): boolean;
+  placeTracked(owner: string, id: string): { from: number; top: number };
+  selectClaim(owner: string, id: string): void;
   readonly scroller: HTMLElement;
   destroy(): void;
 }

@@ -3,9 +3,9 @@ import { type InjectionKey, nextTick, reactive, toRefs, watch } from "vue";
 import type { SourceCard } from "@/api/generated/review/sources";
 import type { CardRow } from "@/cards/types";
 
-import { keyOf, type SourcesSource, useSharedSources } from "./shared";
+import { keyOf, SOURCES_NAME, type SourcesSource, useSharedSources } from "./shared";
 
-export { keyOf, type Seeing, type SourcesSource, type Spans } from "./shared";
+export { keyOf, SOURCES_NAME, type Seeing, type SourcesSource, type Spans } from "./shared";
 
 export type SourceState = SourceCard["state"];
 
@@ -23,8 +23,8 @@ export function sourcesContext(source: SourcesSource) {
   const view = Symbol("view");
 
   // Edited in the buffer since the last save, or before it and not checked since.
-  const unsaved = (card: SourceCard) => source.editor!.unsaved(keyOf(card));
-  const edited = (card: SourceCard) => card.state === "edited" || unsaved(card) || source.editor!.saved(keyOf(card));
+  const unsaved = (card: SourceCard) => source.editor!.unsaved(SOURCES_NAME, keyOf(card));
+  const edited = (card: SourceCard) => card.state === "edited" || unsaved(card) || source.editor!.saved(SOURCES_NAME, keyOf(card));
   // None until the view has its text: an editor still loading has nothing to place them on.
   const rows = () => {
     void source.revision;
@@ -32,7 +32,7 @@ export function sourcesContext(source: SourcesSource) {
     return (shared.state.payload?.cards ?? []).map((card) => ({ card, state: edited(card) ? ("edited" as const) : card.state }));
   };
   function says(card: SourceCard): string {
-    if (source.outdated && source.editor!.saved(keyOf(card))) return OUT_OF_DATE;
+    if (source.outdated && source.editor!.saved(SOURCES_NAME, keyOf(card))) return OUT_OF_DATE;
     return shared.checking.value && !unsaved(card) ? "changed since the last check · re-checking…" : "edited, re-checks after save";
   }
 
@@ -47,14 +47,14 @@ export function sourcesContext(source: SourcesSource) {
   watch(() => source.saves, shared.saved);
   watch(() => source.eager, (eager) => eager && shared.state.payload && shared.nudge());
 
-  const rephrase = (card: SourceCard) => source.editor!.selectClaim(keyOf(card));
+  const rephrase = (card: SourceCard) => source.editor!.selectClaim(SOURCES_NAME, keyOf(card));
   // Selected once the editor holds the file and the flush that shows Edit view is done: a hidden editor cannot take
-  // focus.
+  // focus. Another type's claim is that type's to take.
   watch(
-    () => source.claim && source.reads && shared.state.payload,
+    () => source.claim?.type === SOURCES_NAME && source.reads && shared.state.payload,
     (ready) => {
       if (!ready) return;
-      const card = ready.cards.find((one) => keyOf(one) === source.claim);
+      const card = ready.cards.find((one) => keyOf(one) === source.claim!.id);
       source.claimed!();
       if (card && !edited(card)) void nextTick(() => rephrase(card));
     },

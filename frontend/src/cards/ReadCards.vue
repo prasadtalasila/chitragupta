@@ -2,11 +2,11 @@
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from "vue";
 
 import CardPanel from "./CardPanel.vue";
+import { readSpans } from "./readSpans";
 import SeeSource from "./sources/SeeSource.vue";
-import type { Spans } from "./sources/context";
 import { useSourcesType } from "./sourcesType";
 import { useStyleType } from "./styleType";
-import type { CardRow, CardType } from "./types";
+import type { CardRow, CardType, Claim } from "./types";
 
 export interface ReadText {
   topAt(line: number): number;
@@ -15,23 +15,10 @@ export interface ReadText {
 
 // `expect`: the fingerprint of the text the reader shows, the file on disk; `enabled`: the draft itself is shown.
 const props = defineProps<{ draft: string; expect: string; reader: ReadText | null; enabled: boolean }>();
-const emit = defineEmits<{ rephrase: [id: string]; outdated: [fingerprint: string] }>();
-const revision = ref(0);
+const emit = defineEmits<{ rephrase: [claim: Claim]; outdated: [fingerprint: string] }>();
 const reads = ref(1);
 const shown = ref(false);
-// Each card's line to place it by: its sentence's first line, or with no span its citation's.
-const lines = shallowRef(new Map<string, { line: number; placed: boolean }>());
-
-// Read view shows no unsaved text: a card is edited only when the cards were read from other text than it shows.
-const spans: Spans = {
-  track(rows) {
-    lines.value = new Map(rows.map((row) => [row.id, { line: row.span?.from_line ?? row.line, placed: row.span !== null }]));
-    revision.value++;
-  },
-  unsaved: () => false,
-  saved: (id) => !lines.value.get(id)!.placed,
-  selectClaim: (id) => emit("rephrase", id),
-};
+const { revision, spans, lineOf } = readSpans((claim) => emit("rephrase", claim));
 const source = reactive({
   draft: computed(() => props.draft),
   editor: spans,
@@ -47,8 +34,8 @@ const source = reactive({
 const types = [useSourcesType(source), useStyleType({ draft: props.draft, findings: [], editor: null, revision: 0 })] as CardType[];
 watch(() => props.expect, () => reads.value++);
 
-function anchor(row: CardRow) {
-  const { line } = lines.value.get(row.id)!;
+function anchor(row: CardRow, type: CardType) {
+  const line = lineOf(row, type);
   return { top: props.reader?.topAt(line) ?? 0, at: line };
 }
 
