@@ -55,11 +55,11 @@ describe("the Uncited card type", () => {
     expect(refileUncited).not.toHaveBeenCalled();
   });
 
-  it("shows Bare alone by default, beside Sources and Style, and adds In a citing block and Accepted on request", async () => {
+  it("shows Bare alone by default, beside Sources, Style and Coverage, and adds In a citing block and Accepted on request", async () => {
     vi.mocked(getUncitedCards).mockResolvedValue(uncited({ cards: by(TRUST, { state: "accepted" }) }));
     await opened();
     expect(getUncitedCards).toHaveBeenCalledWith(DRAFT);
-    expect([...document.querySelectorAll("[data-type-chip]")].map((found) => text(found))).toEqual(["Sources 0", "Style 0", "Uncited 1"]);
+    expect([...document.querySelectorAll("[data-type-chip]")].map((found) => text(found))).toEqual(["Sources 0", "Style 0", "Coverage 0", "Uncited 1"]);
     expect(uncitedChips()).toEqual(["Bare 1", "In a citing block 2", "Accepted 1"]);
     expect(shownIds()).toEqual([BARE]);
     expect(text(header())).toBe("Uncited report: up to date");

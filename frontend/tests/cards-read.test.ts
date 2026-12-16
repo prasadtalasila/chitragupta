@@ -21,6 +21,13 @@ vi.mock("@/api/sources", () => ({
   unacceptSources: vi.fn(async () => ({ verb: "review agenda" })),
 }));
 
+vi.mock("@/api/coverage", () => ({
+  getCandidates: vi.fn(() => new Promise(() => undefined)),
+  runCoverage: vi.fn(),
+  rejectCandidate: vi.fn(),
+  unrejectCandidate: vi.fn(),
+}));
+
 const RECT = { x: 0, y: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
 const LINE = 100;
 let observer: ReturnType<typeof stubResizeObserver>;
@@ -87,12 +94,43 @@ describe("Source cards in Read view", () => {
     expect(recheckSources).not.toHaveBeenCalled();
   });
 
+  it("places each Coverage card at its heading's rendered line in Read view", async () => {
+    const { getCandidates } = await import("@/api/coverage");
+    const { candidates } = await import("./coverage-data");
+    vi.mocked(getCandidates).mockResolvedValue(candidates());
+    await reading();
+    await shownCards();
+    expect(text(document.querySelector('[data-type-chip="Coverage"]'))).toBe("Coverage 2");
+    expect(document.querySelectorAll("[data-coverage-card]").length).toBeGreaterThan(0);
+  });
+
   it("opens See source's overlay over Read view", async () => {
     await reading();
     await shownCards();
     await click(button(row(OVERVIEW), "See source"));
     await vi.waitFor(() => expect(document.querySelector("[data-source-overlay]")).not.toBeNull());
     expect(text(document.querySelector("[data-source-overlay] h2"))).toContain(OVERVIEW);
+  });
+
+  it("rephrases from the overlay's footer: it closes and selects the sentence in Edit view", async () => {
+    const { mode } = await reading();
+    await shownCards();
+    await click(button(await open(SYNC), "See source"));
+    await vi.waitFor(() => expect(document.querySelector("[data-overlay-footer]")).not.toBeNull());
+    await click(button(document.querySelector("[data-overlay-footer]")!, "Rephrase"));
+    expect(document.querySelector("[data-source-overlay]")).toBeNull();
+    expect(mode.value).toBe("edit");
+  });
+
+  it("accepts from the overlay's footer and closes it", async () => {
+    await reading();
+    await shownCards();
+    await click(button(await open(SYNC), "See source"));
+    await vi.waitFor(() => expect(document.querySelector("[data-overlay-footer]")).not.toBeNull());
+    await click(button(document.querySelector("[data-overlay-footer]")!, "Accept"));
+    const { acceptSources } = await import("@/api/sources");
+    await vi.waitFor(() => expect(acceptSources).toHaveBeenCalled());
+    expect(document.querySelector("[data-source-overlay]")).toBeNull();
   });
 
   it("switches to Edit view on Rephrase with the cited sentence selected", async () => {

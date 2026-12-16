@@ -96,6 +96,17 @@
       "default": null,
       "default_from": null,
       "help": "With --log: this query came verbatim from outline.md (declared), was added because a declared section came up thin (extended), or is a --y-prev re-grounding round after a hand edit (reground). Omit for a call outline.md had no say in"
+    },
+    {
+      "dest": "section",
+      "flag": "--section",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "With --log: the draft heading this query was run for, so review coverage can show what it found beside that section"
     }
   ]
 }

@@ -18,14 +18,16 @@ from chitragupta.core.draft.dossier import (
     SECTIONS_MD,
     _ROW_SPLIT,
     dossier_dir,
+    known_citekeys,
 )
 from chitragupta.core.draft.dossier._citekeys import (
     duplicate_evidence_keys,
     evidence_block_spans,
     evidence_blocks,
+    rejected_cell_citekeys,
 )
 from chitragupta.core.draft.dossier._rejected_rows import drop_rejected
-from chitragupta.core.draft.dossier._sections import _citekeys, sections_markdown
+from chitragupta.core.draft.dossier._sections import sections_markdown
 
 _CLAIM = re.compile(r"^claim:[ \t]*(.*?)[ \t]*$", re.MULTILINE)
 _TOKEN = re.compile(r"`([^`]+)`")
@@ -104,23 +106,29 @@ def _claim(block: str) -> str | None:
     return match.group(1) if match else None
 
 
-def _tokens(row: str) -> list[str]:
+def _tokens(row: str, known: "set[str] | None" = None) -> list[str]:
     # Every backticked token of the citekey cell, separator-free keys too,
-    # and every key `rejected_rows` reads there, `@key` too: either reader
-    # alone would drop a row still naming a paper the other sees.
+    # and every key `rejected_rows` reads there, `@key` and bare keys too:
+    # either reader alone would drop a row still naming a paper the other sees.
     cell = _ROW_SPLIT.split(row.strip().strip("|"))[0]
     ticked = _TOKEN.findall(cell)
-    return ticked + [key for key in _citekeys(cell) if key not in ticked]
+    return ticked + [key for key in rejected_cell_citekeys(cell, known) if key not in ticked]
 
 
-def _dropped(text: str, key: str) -> str:
-    return drop_rejected(text, key, _tokens, at_form=True)
+def _dropped(text: str, key: str, known: "set[str] | None" = None) -> str:
+    return drop_rejected(
+        text, key, lambda cell: _tokens(f"|{cell}|", known), at_form=True, known=known
+    )
 
 
-def _rows_naming(rejected: str, key: str) -> list[str]:
-    rows = [line for line in rejected.splitlines(keepends=True) if _dropped(line, key) != line]
+def _rows_naming(rejected: str, key: str, known: "set[str] | None" = None) -> list[str]:
+    rows = [
+        line for line in rejected.splitlines(keepends=True) if _dropped(line, key, known) != line
+    ]
     for row in rows:
-        if _tokens(_dropped(row, key)) != [token for token in _tokens(row) if token != key]:
+        if _tokens(_dropped(row, key, known), known) != [
+            token for token in _tokens(row, known) if token != key
+        ]:
             raise CarryRefused(
                 f"Taking {key} out of the target's rejected.md would not keep the rest of "
                 f"its row as written: {row.strip()}. Edit that row by hand first."
@@ -128,9 +136,9 @@ def _rows_naming(rejected: str, key: str) -> list[str]:
     return rows
 
 
-def _reopened(key: str, rows: list[str]) -> Reopened:
+def _reopened(key: str, rows: list[str], known: "set[str] | None" = None) -> Reopened:
     cells = [_ROW_SPLIT.split(row.strip().strip("|")) for row in rows]
-    others = {other for row in rows for other in _tokens(row) if other != key}
+    others = {other for row in rows for other in _tokens(row, known) if other != key}
     return Reopened(
         citekey=key,
         rows=[row.rstrip("\r\n") for row in rows],
@@ -167,16 +175,17 @@ def target_edits(keys: list[str], source: Path, target: Path) -> Edits:
     sides = _Sides(_source_blocks(dossier_dir(source)), evidence_blocks(folder), source.name)
     evidence, rejected = read(folder / EVIDENCE_MD), read(folder / REJECTED_MD)
     edits = Edits()
+    known = known_citekeys()
     for key in keys:
-        rows = _rows_naming(rejected, key)
+        rows = _rows_naming(rejected, key, known)
         if rows and key not in sides.target and key not in sides.source:
             raise CarryRefused(
                 f"The target rejected {key}, and {source.name} keeps no evidence block for it, "
                 "so there is nothing to reopen it with. Record its evidence in the source first."
             )
         if rows:
-            rejected = _dropped(rejected, key)
-            edits.reopened.append(_reopened(key, rows))
+            rejected = _dropped(rejected, key, known)
+            edits.reopened.append(_reopened(key, rows, known))
         status, evidence = _key(key, sides, edits, evidence)
         edits.keys.append(CarriedKey(citekey=key, evidence=status, reopened=bool(rows)))
     if evidence != read(folder / EVIDENCE_MD):

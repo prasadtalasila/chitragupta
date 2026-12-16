@@ -10,6 +10,7 @@ from chitragupta.cli.review import (
     activity,
     agenda,
     coverage,
+    candidates,
     digest,
     figure,
     provenance,
@@ -50,6 +51,7 @@ AIDS = {
 VERBS = {
     "activity": (activity, verbs("review")["activity"]),
     "sources": (sources, verbs("review")["sources"]),
+    "candidates": (candidates, verbs("review")["candidates"]),
     "uncited-cards": (uncited_cards, verbs("review")["uncited-cards"]),
 }
 

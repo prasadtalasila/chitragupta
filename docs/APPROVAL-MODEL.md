@@ -423,7 +423,8 @@ file in it). A row whose draft is a flag's value (`retrieve --log`) is
 left to the guard.
 
 **These ask every time, under any scope:** `review agenda --accept` and
-`--unaccept`, `draft dossier set-language`, `acronyms-suggest --apply`,
+`--unaccept`, `review coverage --reject` and `--unreject`,
+`draft dossier set-language`, `acronyms-suggest --apply`,
 `restore --force`, `export`, `init --style-from` and `pick --apply`
 (refused outright while the draft has no outline: only a person starts
 one); and the book track's `draft spec init` and `seed`, `draft registry

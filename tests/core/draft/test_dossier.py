@@ -1000,6 +1000,47 @@ class TestRetrievalLog:
         text = (dossier.dossier_dir(draft) / "retrieval.md").read_text()
         assert "| Digital twins |" in text
 
+    def test_a_call_records_the_section_it_was_run_for(self, draft):
+        dossier.init(draft, "survey")
+        dossier.log_retrieval(draft, "search", "staleness budget", 5, 5, 100, section="Background")
+        row = (dossier.dossier_dir(draft) / "retrieval.md").read_text().splitlines()[-1]
+        assert row.endswith("| Background |")
+        assert len(row.strip().strip("|").split(" | ")) == 12
+
+    def test_a_declared_query_takes_its_outline_section(self, draft):
+        dossier.init(draft, "survey")
+        (dossier.dossier_dir(draft) / "outline.md").write_text(
+            "# Outline\n## Keeping the twin true\nqueries:\n- staleness budget\n"
+        )
+        dossier.log_retrieval(draft, "search", "staleness budget", 5, 5, 100)
+        text = (dossier.dossier_dir(draft) / "retrieval.md").read_text()
+        assert text.splitlines()[-1].endswith("| Keeping the twin true |")
+        assert _retrieval.recorded_queries_with_section(dossier.dossier_dir(draft)) == {
+            "staleness budget": "Keeping the twin true"
+        }
+
+    def test_a_pipe_in_a_section_is_escaped(self, draft):
+        dossier.init(draft, "survey")
+        dossier.log_retrieval(draft, "search", "q", 5, 5, 100, section="A | B")
+        assert _retrieval.recorded_queries_with_section(dossier.dossier_dir(draft)) == {
+            "q": "A | B"
+        }
+
+    def test_the_last_non_empty_section_wins_and_old_rows_have_none(self, draft):
+        dossier.init(draft, "survey")
+        path = dossier.dossier_dir(draft) / "retrieval.md"
+        path.write_text(path.read_text() + "| 2026-01-01 | search | old | 15 | 15 | 100 |\n")
+        dossier.log_retrieval(draft, "search", "q", 5, 5, 100, section="One")
+        dossier.log_retrieval(draft, "search", "q", 5, 5, 100, section="Two")
+        dossier.log_retrieval(draft, "search", "q", 5, 5, 100)
+        assert _retrieval.recorded_queries_with_section(dossier.dossier_dir(draft)) == {"q": "Two"}
+
+    def test_a_ten_cell_row_is_still_refused(self, draft):
+        dossier.init(draft, "survey")
+        path = dossier.dossier_dir(draft) / "retrieval.md"
+        path.write_text(path.read_text() + "| 2026-01-01 | search | q | 1 | 1 | 9 | | | | 1.2 |\n")
+        assert retrieval_cost(dossier.dossier_dir(draft)) == (0, 0)
+
     def test_a_row_written_before_the_collection_column_still_parses(self, draft):
         dossier.init(draft, "survey")
         path = dossier.dossier_dir(draft) / "retrieval.md"
@@ -1330,12 +1371,12 @@ class TestTheExpandedColumn:
         )
         row = path.read_text().splitlines()[-1]
         assert [c.strip() for c in row.strip().strip("|").split("|")][8] == "dt -> digital twin"
-        assert row.count("|") == 12
+        assert row.count("|") == 13
 
     def test_a_call_that_expanded_nothing_writes_an_empty_cell(self, draft):
         dossier.init(draft, "survey")
         path = dossier.log_retrieval(draft, "search", "digital twin", 5, 5, 100)
-        assert path.read_text().splitlines()[-1].endswith("| 100 |  |  |  | 1.5 | 0.75 |")
+        assert path.read_text().splitlines()[-1].endswith("| 100 |  |  |  | 1.5 | 0.75 |  |")
 
     def test_a_pipe_in_an_expansion_cannot_split_the_row(self, draft):
         dossier.init(draft, "survey")
@@ -1957,6 +1998,23 @@ class TestReconsider:
             ]
         )
         assert _drift.drift(grounded).reconsider == []
+
+    def test_a_bare_rejected_key_is_offered_back_not_as_new(self, grounded):
+        _seed_corpus(
+            [
+                ("kept_paper_2024", "Kept", "digital twin"),
+                ("sample_dt_sync_2023", "Sync", "digital twin everywhere"),
+            ]
+        )
+        (grounded / "rejected.md").write_text(
+            "# Rejected\n\n| citekey | query | why |\n|---|---|---|\n"
+            "| sample_dt_sync_2023 (dup) | q | general |\n"
+        )
+        report = _drift.drift(grounded)
+        assert report.candidates == []
+        assert [(r.citekey, r.reason) for r in report.reconsider] == [
+            ("sample_dt_sync_2023", "general")
+        ]
 
     def test_it_never_duplicates_a_candidate(self, grounded):
         _seed_corpus(

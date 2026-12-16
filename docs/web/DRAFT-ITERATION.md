@@ -177,6 +177,34 @@ each; **Open whole paper** shows the rest with the passage still marked;
 is gone, it says so rather than mark another. A source with no passage
 opens at the paper's start.
 
+A third kind, **Coverage**, sits beside each section heading, in Edit
+and Read alike. It lists the corpus papers that the section's own
+recorded queries found and the draft cites nowhere, best rank first,
+from `review candidates`; a paper already in the dossier's
+`rejected.md` is left out and counted under the **Rejected** filter. A
+section with nothing left reads "✓ … nothing to judge"; queries that
+fit no one section go on a **Whole draft** card. Every row offers:
+
+- **See source**, which opens the paper on the passage the search
+  retrieved, in the same overlay as Sources. Its footer has
+  **Reject…**, which opens a box inside the overlay for an optional
+  reason and shows the row it will write.
+- **Reject**, one click, which writes that row with "rejected from
+  coverage card, no reason given". **Undo** and **Add reason** show
+  for a few seconds after.
+
+Nothing on a Coverage card inserts a citation. Under **Rejected**, a row
+the cards wrote offers **Unreject**; one written while drafting does
+not, so the cards never remove your own reasoning. The header says
+whether the coverage report is current; **Run coverage…** asks first,
+with the number of recorded queries and how long the last run took,
+and runs in the background. A draft with no recorded queries says so,
+and no query is made up.
+
+The Source overlay's footer now carries the card's own actions too: on
+a weak, no-support or check citation, **Accept** and **Rephrase** sit
+under the passage, so you can act while reading.
+
 ![Edit: the draft's Markdown in the editor with line numbers, Save and
 "Saved on disk" above it, and the console showing the gate's
 result](../images/web/draft-edit-desktop.png)

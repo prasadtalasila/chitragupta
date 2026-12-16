@@ -161,6 +161,8 @@ REGISTER = {
     "review/__init__.py::write": REPORTS,
     "review/__init__.py::_drop_earlier": REPORTS,
     "review/_support_run.py::record": (78,),
+    "review/_coverage_run.py::record": (68,),
+    "review/_coverage_reject.py::reject": (126,),
     "review/agenda/_accept.py::write": (83,),
     "review/agenda/_refresh.py::_restore": (82,),
     "review/figure_layout/_probe.py::measure": "temp",

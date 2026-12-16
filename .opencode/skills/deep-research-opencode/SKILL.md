@@ -123,7 +123,7 @@ If it passes, read `.claude/skills-common/references/genre-steps.md` §4.
 Its sections are the report's declared structure, its declared
 `queries:` are what Phase 2's interviewers run verbatim
 (`--origin declared`; a thin section's reformulations are
-`--origin extended`), and its headings name the personas.
+`--origin extended --section "<its heading>"`), and its headings name the personas.
 `python -m chitragupta.review uncited` is the backstop for a `claim:`
 you could not ground. With no `outline.md`, or one that fails `--check`,
 read `.claude/skills/deep-research/references/report.md` §2 and derive

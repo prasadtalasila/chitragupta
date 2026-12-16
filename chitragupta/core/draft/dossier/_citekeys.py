@@ -42,12 +42,38 @@ def cited_citekeys(dossier: Path, known: "set[str] | None" = None) -> set[str]:
     return _citekeys_in(dossier, MENTIONED_FILES, known)
 
 
-def rejected_row_lines(dossier: Path) -> list[tuple[int, str, str, str]]:
+_BARE = re.compile(_LOOSE_KEY)
+
+# Ends the reason cell of a row `review coverage --reject` wrote, so
+# `--unreject` removes that row and no other. Never shown as reason text.
+COVERAGE_MARK = "<!-- coverage-card -->"
+# What a card-written row's reason ends with; group 1 is the date it was written.
+MARK = re.compile(r"\s*<!-- coverage-card(?: (\d{4}-\d{2}-\d{2}))? -->\s*$")
+
+
+def rejected_cell_citekeys(cell: str, known: "set[str] | None") -> list[str]:
+    """The citekeys a `rejected.md` citekey cell names, in order.
+
+    Drafting sessions write bare, comma-listed and annotated keys
+    (`key_a, key_b (dup)`); a bare token counts only if the ledger holds
+    it, so no key is ever read that the ledger did not supply.
+    """
+    found = _citekeys(cell, known)
+    if known is not None:
+        found += [token for token in _BARE.findall(cell) if token in known]
+    return list(dict.fromkeys(found))
+
+
+def rejected_row_lines(
+    dossier: Path, known: "set[str] | None" = None
+) -> list[tuple[int, str, str, str]]:
     """`(line, citekey, query, reason)` for every row of `rejected.md`, in
     file order; `line` is 1-based.
 
     A row naming no citekey is skipped; one naming several yields one
-    tuple per key, all on the row's line.
+    tuple per key, all on the row's line. Pass the ledger's keys as
+    `known` so bare keys are read too. The reason never carries
+    `COVERAGE_MARK`.
     """
     path = dossier / REJECTED_MD
     if not path.is_file():
@@ -60,22 +86,27 @@ def rejected_row_lines(dossier: Path) -> list[tuple[int, str, str, str]]:
         cells = [cell.strip() for cell in _ROW_SPLIT.split(stripped.strip("|"))]
         if len(cells) != 3:
             continue
-        found.extend((number, citekey, cells[1], cells[2]) for citekey in _citekeys(cells[0]))
+        found.extend(
+            (number, citekey, cells[1], MARK.sub("", cells[2]))
+            for citekey in rejected_cell_citekeys(cells[0], known)
+        )
     return found
 
 
-def rejected_rows(dossier: Path) -> list[tuple[str, str, str]]:
+def rejected_rows(dossier: Path, known: "set[str] | None" = None) -> list[tuple[str, str, str]]:
     """`(citekey, query, reason)` for every row of `rejected.md`, in file order."""
-    return [(citekey, query, reason) for _, citekey, query, reason in rejected_row_lines(dossier)]
+    return [
+        (citekey, query, reason) for _, citekey, query, reason in rejected_row_lines(dossier, known)
+    ]
 
 
-def rejected_reasons(dossier: Path) -> dict[str, str]:
+def rejected_reasons(dossier: Path, known: "set[str] | None" = None) -> dict[str, str]:
     """citekey -> why `rejected.md` says this draft turned it down.
 
     The reason matters: "nothing better in the corpus" is worth revisiting
     when the corpus grows, "different field" is not.
     """
-    return {citekey: reason for citekey, _, reason in rejected_rows(dossier)}
+    return {citekey: reason for citekey, _, reason in rejected_rows(dossier, known)}
 
 
 def section_citekeys(dossier: Path, known: "set[str] | None" = None) -> dict[str, list[str]]:

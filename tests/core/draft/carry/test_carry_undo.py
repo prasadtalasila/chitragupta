@@ -128,6 +128,18 @@ def test_undo_refuses_after_a_later_edit_to_a_file_the_carry_wrote_and_names_it(
     assert "changed after the carry" in listed["reason"]
 
 
+def test_undo_refuses_after_a_later_card_rejection_in_rejected_md(sample):
+    applied = _carried(sample.survey, sample.chapter, FOUR)
+    rejected = sample.dossier(sample.chapter) / "rejected.md"
+    with rejected.open("a", encoding="utf-8", newline="") as handle:
+        handle.write(
+            "| `sample_ml_anomaly_2023` | q | rejected from coverage card, no reason given "
+            "<!-- coverage-card 2026-12-16 --> |\n"
+        )
+    with pytest.raises(Conflict, match="rejected.md changed after the carry"):
+        undo_carry(sample.chapter, applied["carry"])
+
+
 def test_undo_keeps_a_later_edit_to_a_file_the_carry_never_wrote(sample):
     applied = _carried(sample.survey, sample.chapter, FOUR)
     steering = sample.dossier(sample.chapter) / "steering.md"

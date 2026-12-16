@@ -98,7 +98,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
     await page.click(`${READ} h1`, { count: 2 });
     await modeIs(page, "edit");
     await page.waitForSelector("[data-edit-side] .cm-content");
-    await page.click("[data-edit-side] .cm-content");
+    await page.click("[data-edit-side] .cm-line");
     await page.keyboard.down("Control");
     await page.keyboard.press("End");
     await page.keyboard.up("Control");
@@ -231,7 +231,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
     await pressModeKey(page);
     await modeIs(page, "edit");
     await page.waitForSelector("[data-edit-side] .cm-content");
-    await page.click("[data-edit-side] .cm-content");
+    await page.click("[data-edit-side] .cm-line");
     await page.keyboard.press("Escape");
     await modeIs(page, "read");
   });
@@ -256,7 +256,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
     const editorText = () => page.$eval("[data-edit-side] .cm-content", (found) => (found as HTMLElement).innerText);
     await page.locator(`${TOOLBAR} [data-mode="edit"]`).click();
     await page.waitForSelector("[data-edit-side] .cm-content");
-    await page.click("[data-edit-side] .cm-content");
+    await page.click("[data-edit-side] .cm-line");
     await page.keyboard.down("Control");
     await page.keyboard.press("Home");
     await page.keyboard.up("Control");

@@ -139,3 +139,17 @@ def test_titles_read_the_ledger(project):
     for path in config.CONTENT_DIR.glob("ledger.sqlite*"):
         path.unlink()
     assert _discover_rows.titles() == {}
+
+
+def test_collect_reads_a_bare_rejected_key(project):
+    rejected = project / SURVEY / "rejected.md"
+    rejected.write_text(
+        rejected.read_text()
+        + "| sample_ml_anomaly_2023 (dup) | anomaly detection state stream | general |\n"
+    )
+    got = _discover_rows.collect().judgements
+    assert [
+        (j.verdict, j.reason)
+        for j in got
+        if j.draft == SURVEY and j.citekey == "sample_ml_anomaly_2023" and j.verdict == "rejected"
+    ] == [("rejected", "general")]

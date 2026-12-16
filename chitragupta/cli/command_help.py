@@ -76,6 +76,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "retention": "how much of each agent run's text is still in the draft?",
             "activity": "what changed in each draft, and which reviews are now stale?",
             "sources": "the passage and score beside each citation, from the filed reports",
+            "candidates": "each section's uncited candidates, from the filed coverage report",
             "uncited-cards": "each uncited sentence, with a source search and an accept command",
         },
     ),

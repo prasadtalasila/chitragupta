@@ -23,6 +23,8 @@ export interface Editor {
   select(id: string): void;
   // Where a finding's span starts now, and the top of its line in the scroller's content, scroll aside.
   place(id: string): { from: number; top: number };
+  // Where a line starts and its top, as `place` gives them; line 0 is the text's start.
+  placeLine(line: number): { from: number; top: number };
   topLine(): number;
   scrollToLine(line: number): void;
   // The lines a non-empty selection touches, the last not counted when the selection stops at its very start.
@@ -205,6 +207,10 @@ export function createEditor(
     },
     place(id) {
       const { from } = spanOf(id)!;
+      return { from, top: topOf(view, from) };
+    },
+    placeLine(line) {
+      const from = line < 1 ? 0 : lineAt(line).from;
       return { from, top: topOf(view, from) };
     },
     goto(line) {

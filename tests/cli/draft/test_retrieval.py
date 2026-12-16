@@ -258,6 +258,20 @@ class TestCli:
             ("digital twin architecture", "declared"),
         ]
 
+    def test_log_records_the_section_a_search_was_run_for(self, ledger_con, tmp_path):
+        from chitragupta.core.draft import dossier
+        from chitragupta.core.draft.dossier import _retrieval
+
+        self._seed(ledger_con, tmp_path)
+        draft = config.DRAFTS_DIR / "survey.md"
+        draft.parent.mkdir(parents=True, exist_ok=True)
+        draft.write_text("# s\n")
+        argv = ["search", "digital twin", "--section", "Background", "--log", str(draft)]
+        assert retrieve.main(argv) == 0
+        assert _retrieval.recorded_queries_with_section(dossier.dossier_dir(draft)) == {
+            "digital twin": "Background"
+        }
+
     def test_evidence_also_takes_origin(self, ledger_con, tmp_path):
         from chitragupta.core.draft import dossier
         from chitragupta.core.draft.dossier import _retrieval

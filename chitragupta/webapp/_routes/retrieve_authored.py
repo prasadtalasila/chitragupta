@@ -29,6 +29,7 @@ class Search(Logged):
     unit: Literal["document", "passage"] | None = None
     collection: Text | None = None
     y_prev: Text | None = None
+    section: Text | None = None
 
 
 class Evidence(Logged):
@@ -68,6 +69,7 @@ ROUTES = (
                 collection=b.collection,
                 y_prev=b.y_prev,
                 origin=b.origin,
+                section=b.section,
             ),
         },
         _said,

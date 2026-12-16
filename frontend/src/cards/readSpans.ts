@@ -5,7 +5,7 @@ import type { CardRow, CardType, Claim } from "./types";
 
 // Read view shows no unsaved text: a card is edited only when the cards were read from other text than it shows.
 // Each card type's lines are its own, keyed `${owner}:${id}`: its sentence's first line, or with no span its
-// citation's. Rephrase is handed on with the card's type, for Edit view to select.
+// citation's; an untracked type's row is at its own line. Rephrase is handed on with the card's type, for Edit view to select.
 export function readSpans(rephrase: (claim: Claim) => void) {
   const revision = ref(0);
   const lines = shallowRef(new Map<string, { line: number; placed: boolean }>());
@@ -19,6 +19,6 @@ export function readSpans(rephrase: (claim: Claim) => void) {
     saved: (owner, id) => !lines.value.get(`${owner}:${id}`)!.placed,
     selectClaim: (type, id) => rephrase({ type, id }),
   };
-  const lineOf = (row: CardRow, type: CardType) => lines.value.get(`${type.name}:${row.id}`)!.line;
+  const lineOf = (row: CardRow, type: CardType) => lines.value.get(`${type.name}:${row.id}`)?.line ?? row.line;
   return { revision, spans, lineOf };
 }

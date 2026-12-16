@@ -128,7 +128,8 @@ is the one skill allowed to widen.
    If it passes, read `.claude/skills-common/references/genre-steps.md`
    §4 and run this section's declared queries verbatim, logged
    `--origin declared`; a thin one's reformulations are
-   `--origin extended`. Otherwise over-fetch on your own terms:
+   `--origin extended --section "<its heading>"`. Otherwise over-fetch
+   on your own terms:
 
    ```bash
    python -m chitragupta.draft retrieve search "<topic>" --k 15 --collection "<from scope.md>" --log content/drafts/<slug>.md

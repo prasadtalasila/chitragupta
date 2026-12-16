@@ -18,11 +18,11 @@
       "flag": "--query",
       "kind": "str",
       "many": true,
-      "required": true,
+      "required": false,
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "A retrieval query to check coverage for (repeatable)"
+      "help": "A retrieval query to check coverage for (repeatable). Without one, the queries the draft's retrieval.md recorded"
     },
     {
       "dest": "k",
@@ -45,6 +45,50 @@
       "default": false,
       "default_from": null,
       "help": "Also write the report to content/review/, mirroring the draft's path. Off by default: printing is the usual use."
+    },
+    {
+      "dest": "section",
+      "flag": "--section",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Print one section's uncited candidates from the filed report, and what rejected.md already turned down there"
+    },
+    {
+      "dest": "reject",
+      "flag": "--reject",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Record in rejected.md that this candidate was considered and left out; the draft is not changed"
+    },
+    {
+      "dest": "reason",
+      "flag": "--reason",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "With --reject: why. Given for a key already rejected from the cards, it replaces that row's reason"
+    },
+    {
+      "dest": "unreject",
+      "flag": "--unreject",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Remove the rejected.md row --reject wrote for this key; a row written by hand is left alone"
     },
     {
       "dest": "formats",

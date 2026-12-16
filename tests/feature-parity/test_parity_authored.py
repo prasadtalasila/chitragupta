@@ -71,7 +71,27 @@ def _dismissed(root):
     return found
 
 
+def _covered(root):
+    survey = root / SURVEY
+    survey.write_text(
+        survey.read_text("utf-8").replace("@sample_ml_anomaly_2023", "@sample_dt_sync_2023"),
+        "utf-8",
+    )
+    done = run_cli(root, "review", "coverage", SURVEY, "--write", "--formats", "md")
+    assert done.returncode == 0, done.stderr
+    return {"{candidate}": "sample_ml_anomaly_2023"}
+
+
+def _card_rejected(root):
+    found = _covered(root)
+    done = run_cli(root, "review", "coverage", SURVEY, "--reject", found["{candidate}"])
+    assert done.returncode == 0, done.stderr
+    return found
+
+
 SETUPS = {
+    "covered": _covered,
+    "card_rejected": _card_rejected,
     "fresh": _fresh,
     "export": _export,
     "agenda": _agenda,

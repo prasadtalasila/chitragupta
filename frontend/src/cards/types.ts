@@ -3,10 +3,15 @@ import type { Component } from "vue";
 export type View = "edit" | "read";
 
 // `worst` is one scale across every type, so rows of different types sort together: the higher, the earlier.
+// `group`: rows sharing it sit on one card titled `title`, never merged with nearby rows; `quiet` rows say something
+// but are not counted.
 export interface CardRow {
   id: string;
   line: number;
   worst: number;
+  group?: string;
+  title?: string;
+  quiet?: boolean;
 }
 
 export interface CardFilter<R extends CardRow = CardRow> {

@@ -11,9 +11,9 @@ from chitragupta.core.draft.dossier import RETRIEVAL_MD, _REVISION_MARKER_MODE, 
 
 
 def _retrieval_rows(dossier: Path) -> list[list[str]]:
-    """The parseable rows of `retrieval.md`, normalised to eleven cells:
+    """The parseable rows of `retrieval.md`, normalised to twelve cells:
     date, mode, query, asked, results, chars, collection, origin, expanded,
-    k1, b.
+    k1, b, section.
 
     An integer `chars` cell tells a logged call from the template's header
     rows; unparsable rows are skipped. Older widths (before #254, #455,
@@ -29,13 +29,13 @@ def _retrieval_rows(dossier: Path) -> list[list[str]]:
     for line in path.read_text(encoding="utf-8").splitlines():
         # Split on unescaped pipes only: a query pipe is logged as `\|`.
         cells = [cell.strip() for cell in _ROW_SPLIT.split(line.strip().strip("|"))]
-        if len(cells) not in (6, 7, 8, 9, 11):
+        if len(cells) not in (6, 7, 8, 9, 11, 12):
             continue
         try:
             int(cells[5])
         except ValueError:
             continue
-        cells += [""] * (11 - len(cells))
+        cells += [""] * (12 - len(cells))
         rows.append(cells)
     return rows
 
@@ -123,3 +123,14 @@ def recorded_queries_with_evidence(dossier: Path) -> list[tuple[str, str, bool]]
         key = (query, origin)
         seen[key] = seen.get(key, False) or _returned_something(cells[4])
     return [(query, origin, evidence) for (query, origin), evidence in seen.items()]
+
+
+def recorded_queries_with_section(dossier: Path) -> dict[str, str]:
+    """query -> the draft section its last call named, for the calls that
+    named one. Rows before the `section` column name none."""
+    found: dict[str, str] = {}
+    for cells in _retrieval_rows(dossier):
+        section = cells[11].replace("\\|", "|").strip()
+        if cells[1] != _REVISION_MARKER_MODE and section:
+            found[cells[2].replace("\\|", "|").strip()] = section
+    return found

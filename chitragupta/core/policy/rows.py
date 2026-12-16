@@ -194,7 +194,10 @@ ROWS = (
     Row(122, "review retention", 2, **_W, **_HUMAN),
     Row(123, "review agenda", 4, _when(unaccept=True), flags=("--unaccept",), **_HUMAN),
     Row(124, "review sources", 1, **_RD),
-    Row(125, "review uncited-cards", 1, **_RD),
+    Row(125, "review candidates", 1, **_RD),
+    Row(126, "review coverage", 4, _when(reject=True), flags=("--reject",), **_HUMAN),
+    Row(127, "review coverage", 4, _when(unreject=True), flags=("--unreject",), **_HUMAN),
+    Row(128, "review uncited-cards", 1, **_RD),
 )
 
 # Rows 8 and 9 (`corpus discover --html` and `--app`) were removed with

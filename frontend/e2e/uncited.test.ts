@@ -48,7 +48,7 @@ describe("Uncited cards on a copy of the sample project's survey", () => {
   it("shows the bare sentence beside Sources and Style, and Find a source lists passages from the ledger", async () => {
     const card = await bare(page, "[data-edit-side]");
     const chips = await page.$$eval("[data-edit-side] [data-type-chip]", (found) => found.map((each) => each.getAttribute("data-type-chip")));
-    expect(chips).toEqual(["Sources", "Style", "Uncited"]);
+    expect(chips).toEqual(["Sources", "Style", "Coverage", "Uncited"]);
     await (await named(card, "Find a source")).click();
     await page.waitForFunction((key) => document.querySelector(`[data-uncited-card="${key}"] [data-find-source] [data-hit], [data-uncited-card="${key}"] [data-no-passage]`), WAIT, await card.evaluate((each) => each.getAttribute("data-uncited-card")));
     const keys = await card.$$eval("[data-hit-key]", (found) => found.map((each) => each.textContent!.split(" · ")[0]!.trim()));
