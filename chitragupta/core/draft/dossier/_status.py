@@ -4,12 +4,14 @@ moved since -- the report a person runs to find out what they have.
 Depends on `_drift` for the `--json` path, never the reverse.
 """
 
+import os
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import config, results
+from chitragupta.core._journal import paths_in_flight
 from chitragupta.core.draft.dossier._citekeys import cited_citekeys, declared_citekeys
 from chitragupta.core.draft.dossier._versions import VersionsSummary, versions_summary
 from chitragupta.core.draft.dossier import (
@@ -36,9 +38,10 @@ from chitragupta.core.draft.dossier._status_entries import (
     FingerprintEntry,
     OutlineEntry,
     PicksEntry,
-    QueryEntry,
     RevisionEntry,
     StepsEntry,
+    fingerprint_entry,
+    outline_entry,
 )
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
@@ -71,6 +74,7 @@ class Status:
     declared_vs_actual: OutlineDrift | None = None
     picks: PicksEntry | None = None
     declared: Outline | None = None
+    unfinished: list[str] = field(default_factory=list)
 
     @property
     def drifted(self) -> bool:
@@ -99,6 +103,17 @@ def _count(text: str, shape: str) -> int:
     )
 
 
+def _in_flight(dossier: Path, draft: Path | None) -> list[str]:
+    return paths_in_flight([] if draft is None else [draft], under=[dossier])
+
+
+def unfinished_carries(draft: Path) -> list[str]:
+    """The journals a carry or Undo left on `draft` or its dossier. Only
+    reports: recovery runs at webapp start-up and inside carry and Undo."""
+    draft = Path(os.path.abspath(draft))
+    return _in_flight(dossier_dir(draft), draft)
+
+
 def status(draft_or_dossier: Path) -> Status:
     """What this dossier holds, and whether the corpus has moved since.
 
@@ -111,7 +126,7 @@ def status(draft_or_dossier: Path) -> Status:
     else:
         dossier, draft = dossier_dir(path), (path if path.is_file() else None)
 
-    report = Status(dossier=dossier, draft=draft)
+    report = Status(dossier=dossier, draft=draft, unfinished=_in_flight(dossier, draft))
     for name, shape in FILES.items():
         file_path = dossier / name
         if file_path.is_file():
@@ -169,6 +184,7 @@ class StatusEntry(TypedDict):
     unconsidered: list[str]
     fingerprint: FingerprintEntry | None
     picks: PicksEntry | None
+    unfinished_carries: list[str]
 
 
 class DossierStatusPayload(Envelope, results.Noted):
@@ -199,6 +215,7 @@ STATUS_FIELDS = (
     "outline",
     "fingerprint",
     "picks",
+    "unfinished_carries",
 )
 
 
@@ -275,30 +292,12 @@ def _status_entry(report: Status) -> StatusEntry:
         retrieval_calls=report.retrieval_calls,
         retrieval_chars=report.retrieval_chars,
         revisions=[asdict(segment) for segment in report.revisions],
-        outline=_outline_entry(report.declared_vs_actual),
+        outline=outline_entry(report.declared_vs_actual),
         recorded=list(report.recorded) if report.recorded else None,
         current=list(report.current) if report.current else None,
         drifted=report.drifted,
         unconsidered=sorted(report.unconsidered),
-        fingerprint=_fingerprint_entry(report.fingerprint),
+        fingerprint=fingerprint_entry(report.fingerprint),
         picks=report.picks,
+        unfinished_carries=report.unfinished,
     )
-
-
-def _outline_entry(drift_: OutlineDrift | None) -> OutlineEntry | None:
-    if drift_ is None:
-        return None
-    sections_ = drift_.sections.values()
-    return OutlineEntry(
-        run=[query for section in sections_ for query in section.run],
-        empty=[QueryEntry(heading=s.heading, query=q) for s in sections_ for q in s.run_empty],
-        not_run=[QueryEntry(heading=s.heading, query=q) for s in sections_ for q in s.not_run],
-        extended=list(drift_.extended),
-        regrounded=list(drift_.regrounded),
-    )
-
-
-def _fingerprint_entry(fingerprint: Staleness | None) -> FingerprintEntry | None:
-    if fingerprint is None:
-        return None
-    return asdict(fingerprint)

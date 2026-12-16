@@ -22,6 +22,7 @@ from chitragupta.core.draft.carry.plan import (
 )
 from chitragupta.core.draft.carry.fingerprints import plan_digest as digested
 from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.dossier._status import unfinished_carries
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import Conflict, UsageRefused
@@ -78,6 +79,7 @@ class CarryPayload(Envelope, results.Noted):
     snapshots: list[str]
     unplaced: list[Unplaced]
     overwritten: list[str]
+    unfinished: list[str]
 
 
 def carry_verdict(payload: CarryPayload) -> int:
@@ -108,6 +110,10 @@ def _unchanged(plan: CarryPlan, expect: dict[str, str], shown: str | None) -> No
             "The carry as planned now differs from the one shown; nothing was written. "
             "Look at it again."
         )
+
+
+def _unfinished(plan: CarryPlan) -> list[str]:
+    return sorted({*unfinished_carries(plan.source), *unfinished_carries(plan.target)})
 
 
 def _ticks(refs: list[str] | None) -> tuple[tuple[str, str], ...]:
@@ -184,4 +190,5 @@ def build_carry(
         snapshots=applied["snapshots"] if applied else [],
         unplaced=applied["unplaced"] if applied else [],
         overwritten=applied["overwritten"] if applied else [],
+        unfinished=[] if applied else _unfinished(plan),
     )

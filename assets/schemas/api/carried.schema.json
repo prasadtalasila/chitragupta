@@ -160,6 +160,12 @@
         "type": "string"
       }
     },
+    "unfinished": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "agent_bound": {
       "type": "boolean"
     }
@@ -195,6 +201,7 @@
     "snapshots",
     "unplaced",
     "overwritten",
+    "unfinished",
     "agent_bound"
   ],
   "additionalProperties": false,

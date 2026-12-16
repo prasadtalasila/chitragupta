@@ -7,7 +7,7 @@ import { useConsoleStore } from "@/stores/console";
 
 import { settle } from "./agent-dom";
 import { withToken } from "./agent-server";
-import { bodies, CHAPTER, carried, conflict, server, undone } from "./carry-data";
+import { bodies, CHAPTER, carried, conflict, DOSSIER, server, undone } from "./carry-data";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 
 beforeEach(() => {
@@ -86,5 +86,21 @@ describe("the banner on a carry's target", () => {
     click("[data-carry-undo]");
     await settle();
     expect(useConsoleStore().entries.at(-1)!.text).toContain("\nfigures/a.tex was deleted, and notes.md uses it.");
+  });
+  it("names the files a carry still has to place", async () => {
+    await banner(carried({ unplaced: [{ path: CHAPTER, reason: "disk full" }, { path: `${DOSSIER}/evidence.md`, reason: "disk full" }] }));
+    expect(text("[data-carry-unplaced]")).toBe(`Carried, but these files are still to be placed: ${CHAPTER}, ${DOSSIER}/evidence.md. The next carry or Undo on these drafts, or the next webapp start, places them.`);
+  });
+
+  it("keeps the banner after an Undo that still has files to place, until it is closed", async () => {
+    server({ "/api/draft/carry/undo": [{ body: undone({ unplaced: [{ path: CHAPTER, reason: "disk full" }] }) }] });
+    const { undoneSeen, store } = await banner(carried());
+    expect(document.querySelector("[data-carry-unplaced]")).toBeNull();
+    click("[data-carry-undo]");
+    await settle();
+    expect(text("[data-carry-unplaced]")).toBe(`Undone, but these files are still to be placed: ${CHAPTER}. The next carry or Undo on these drafts, or the next webapp start, places them.`);
+    expect([undoneSeen.mock.calls.length, store.result?.carry, document.querySelector("[data-carry-undo]")]).toEqual([1, "20261214-101500-ab12", null]);
+    click("[data-carry-close]");
+    expect([store.result, store.chips[CHAPTER]]).toEqual([null, undefined]);
   });
 });

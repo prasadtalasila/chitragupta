@@ -324,6 +324,18 @@ def test_paths_in_flight_names_the_journal_holding_a_path(journal_files):
     assert sorted(journal_dir().iterdir()) == listed
 
 
+def test_paths_in_flight_names_a_journal_holding_a_path_under_a_folder(journal_files):
+    _journal_naming("x.pending.json", ["dossiers/t/a/evidence.md"])
+    _journal_naming("y.committed.json", ["dossiers/t/ab/evidence.md"])
+    _journal_naming("z.committed.json", ["drafts/t/a.md"])
+    listed = sorted(journal_dir().iterdir())
+    folder = journal_files.parent.parent / "dossiers" / "t" / "a"
+    assert paths_in_flight([], under=[folder]) == ["x"]
+    assert paths_in_flight([journal_files / "a.md"], under=[folder]) == ["x", "z"]
+    assert paths_in_flight([journal_files / "b.md"], under=[folder.parent / "c"]) == []
+    assert sorted(journal_dir().iterdir()) == listed
+
+
 def test_paths_in_flight_without_a_journal_folder_is_empty(journal_files):
     assert paths_in_flight([journal_files / "a.md"]) == []
     assert not journal_dir().exists()

@@ -116,9 +116,15 @@ def _journals() -> Iterator[tuple[str, Path]]:
             yield found["id"], journal
 
 
-def paths_in_flight(paths: Iterable[Path]) -> list[str]:
+def _holds(journal: Path, names: set[str], folders: tuple[str, ...]) -> bool:
+    return any(name in names or name.startswith(folders) for name in _named(journal))
+
+
+def paths_in_flight(paths: Iterable[Path], under: Iterable[Path] = ()) -> list[str]:
+    """Read-only: the journals naming one of `paths`, or a path under one of `under`."""
     names = {_relative(path) for path in paths}
-    return sorted({txid for txid, journal in _journals() if names & _named(journal)})
+    folders = tuple(f"{_relative(folder)}/" for folder in under)
+    return sorted({txid for txid, journal in _journals() if _holds(journal, names, folders)})
 
 
 def _inside(relative: str) -> Path:

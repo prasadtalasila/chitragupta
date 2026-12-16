@@ -61,7 +61,7 @@ function text(selector: string): string {
 
 describe("the Carries step", () => {
   it("lists the carries into the draft, newest first, with Undo while it holds and why not otherwise", async () => {
-    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed(), OLDER, ODD] } }] });
+    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed(), OLDER, ODD], unfinished: [] } }] });
     await panel();
     expect(rows()).toEqual([
       ["14 Dec 10:15", "Copy", "survey.md “1. Introduction” → before “3.2 Definitions” 1 citekey · 0 figures · 1 glossary term", "Undo"],
@@ -78,7 +78,7 @@ describe("the Carries step", () => {
   });
 
   it("undoes a carry on a click, says so in the console, and reads the list again", async () => {
-    const fetcher = server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed()] } }, { body: { draft: CHAPTER, carries: [] } }], [UNDO]: [{ body: undone({ restored: [] }) }] });
+    const fetcher = server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed()], unfinished: [] } }, { body: { draft: CHAPTER, carries: [], unfinished: [] } }], [UNDO]: [{ body: undone({ restored: [] }) }] });
     const store = useCarryStore();
     const changed = await panel();
     useCarryStore().carried(carried());
@@ -92,7 +92,7 @@ describe("the Carries step", () => {
   });
 
   it("keeps the carry it shows when the list read again still holds it", async () => {
-    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [ODD, listed({ id: "20261209-080000-aa11" })] } }], [UNDO]: [{ body: undone() }] });
+    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [ODD, listed({ id: "20261209-080000-aa11" })], unfinished: [] } }], [UNDO]: [{ body: undone() }] });
     await panel();
     document.querySelectorAll<HTMLButtonElement>("[data-carry-row] button[aria-pressed]")[1]!.click();
     await settle();
@@ -102,7 +102,7 @@ describe("the Carries step", () => {
   });
 
   it("shows Undo's refusal and a list that could not load", async () => {
-    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed()] } }], [UNDO]: [conflict("evidence.md changed after the carry; Undo would overwrite that edit, so nothing was undone.")] });
+    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed()], unfinished: [] } }], [UNDO]: [conflict("evidence.md changed after the carry; Undo would overwrite that edit, so nothing was undone.")] });
     const changed = await panel();
     document.querySelector<HTMLButtonElement>("[data-row-undo]")!.click();
     await settle();
@@ -124,7 +124,7 @@ describe("the Carries step", () => {
 
   it("lists a record Undo cannot read by its time, with the reason and no detail to pick", async () => {
     const broken = listed({ id: "20261212-070000-bb22", at: "2026-12-12T07:00:00", readable: false, undoable: false, source: "", reason: "20261212-070000-bb22.json is not a whole carry record: its written is missing or malformed; nothing was undone." });
-    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [broken] } }] });
+    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [broken], unfinished: [] } }] });
     await panel();
     expect(rows()).toEqual([["12 Dec 07:00", "?", "A carry record Undo cannot read", "Undo unavailable: 20261212-070000-bb22.json is not a whole carry record: its written is missing or malformed; nothing was undone."]]);
     expect(document.querySelector("[data-carry-detail]")).toBeNull();
@@ -132,13 +132,13 @@ describe("the Carries step", () => {
 
   it("shows a time it cannot read as the record wrote it", async () => {
     const odd = listed({ id: "20261212-070000-bb22", at: "yesterday", readable: false, undoable: false, source: "", reason: "not a whole carry record" });
-    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [odd] } }] });
+    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [odd], unfinished: [] } }] });
     await panel();
     expect(rows()[0]?.[0]).toBe("yesterday");
   });
 
   it("holds Undo while the draft has unsaved changes, and shows Undo's warnings", async () => {
-    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed()] } }, { body: { draft: CHAPTER, carries: [listed()] } }, { body: { draft: CHAPTER, carries: [] } }], [UNDO]: [{ body: undone({ warnings: ["figures/a.tex was deleted, and notes.md uses it."] }) }] });
+    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed()], unfinished: [] } }, { body: { draft: CHAPTER, carries: [listed()], unfinished: [] } }, { body: { draft: CHAPTER, carries: [], unfinished: [] } }], [UNDO]: [{ body: undone({ warnings: ["figures/a.tex was deleted, and notes.md uses it."] }) }] });
     buffers.set(bufferKey(CHAPTER), { text: "y", expect: "e" });
     await panel();
     expect(document.querySelector<HTMLButtonElement>("[data-row-undo]")!.disabled).toBe(true);
@@ -149,5 +149,20 @@ describe("the Carries step", () => {
     document.querySelector<HTMLButtonElement>("[data-row-undo]")!.click();
     await settle();
     expect(text("[data-undo-warnings]")).toBe("figures/a.tex was deleted, and notes.md uses it.");
+  });
+  it("names a carry the journal has not finished, and an Undo that still has files to place", async () => {
+    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed()], unfinished: ["20261214-101500-ab12"] } }], [UNDO]: [{ body: undone({ unplaced: [{ path: CHAPTER, reason: "disk full" }] }) }] });
+    await panel();
+    expect(text("[data-carries-unfinished]")).toBe("Unfinished carry 20261214-101500-ab12: the next carry or Undo on this draft, or the next webapp start, finishes it.");
+    document.querySelector<HTMLButtonElement>("[data-row-undo]")!.click();
+    await settle();
+    expect(text("[data-undo-warnings]")).toBe(`Undone, but these files are still to be placed: ${CHAPTER}. The next carry or Undo on these drafts, or the next webapp start, places them.`);
+  });
+
+  it("names an unfinished carry even when no record is left", async () => {
+    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [], unfinished: ["20261214-101500-ab12"] } }] });
+    await panel();
+    expect(document.querySelector("[data-carries-unfinished]")).not.toBeNull();
+    expect(document.querySelector("[data-carries-empty]")).not.toBeNull();
   });
 });

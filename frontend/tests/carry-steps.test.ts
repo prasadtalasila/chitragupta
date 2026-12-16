@@ -20,7 +20,7 @@ afterEach(unmountAll);
 
 describe("the Carries step", () => {
   it("is an advanced step of the Draft group that lists the draft's carries", async () => {
-    const { fetcher } = await stepsAt(observer, 1440, { carries: { draft: DRAFT, carries: [listed({ target: DRAFT })] } }, "?step=carries");
+    const { fetcher } = await stepsAt(observer, 1440, { carries: { draft: DRAFT, carries: [listed({ target: DRAFT })], unfinished: [] } }, "?step=carries");
     expect(menu().find((group) => group.startsWith("Draft"))).toBe("Draft: ○Content, pending: References: Render: Carries");
     expect(document.querySelector('[data-pane="step"] h2')?.textContent).toBe("Carries · Twins at a glance");
     await vi.waitFor(() => expect(document.querySelector("[data-carry-row]")).not.toBeNull());
@@ -29,10 +29,10 @@ describe("the Carries step", () => {
   });
 
   it("reads the steps again after an Undo there", async () => {
-    const { fetcher } = await stepsAt(observer, 1440, { carries: { draft: DRAFT, carries: [listed({ target: DRAFT })] } }, "?step=carries");
+    const { fetcher } = await stepsAt(observer, 1440, { carries: { draft: DRAFT, carries: [listed({ target: DRAFT })], unfinished: [] } }, "?step=carries");
     await vi.waitFor(() => expect(document.querySelector("[data-row-undo]")).not.toBeNull());
     const before = fetcher.mock.calls.filter(([path]) => String(path).includes("steps=true")).length;
-    fetcher.mockImplementationOnce(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ carry: "20261214-101500-ab12", kind: "copy", source: DRAFT, target: DRAFT, restored: [], deleted: [], snapshots: [], warnings: [], command: "webapp: undo carry", agent_bound: false }) }) as never);
+    fetcher.mockImplementationOnce(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ carry: "20261214-101500-ab12", kind: "copy", source: DRAFT, target: DRAFT, restored: [], deleted: [], snapshots: [], warnings: [], overwritten: [], unplaced: [], command: "webapp: undo carry", agent_bound: false }) }) as never);
     document.querySelector<HTMLButtonElement>("[data-row-undo]")!.click();
     await vi.waitFor(() => expect(fetcher.mock.calls.filter(([path]) => String(path).includes("steps=true")).length).toBeGreaterThan(before));
   });

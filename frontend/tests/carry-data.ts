@@ -67,6 +67,9 @@ export function plan(fields: Partial<CarryPayload> = {}): CarryPayload {
     carry: null,
     record: null,
     snapshots: [],
+    unplaced: [],
+    overwritten: [],
+    unfinished: [],
     ...fields,
   };
 }
@@ -101,7 +104,7 @@ export function listed(fields: Partial<CarryListed> = {}): CarryListed {
 }
 
 export function undone(fields: Record<string, unknown> = {}) {
-  return { carry: "20261214-101500-ab12", kind: "copy", source: SURVEY, target: CHAPTER, restored: [CHAPTER], deleted: [`${DOSSIER}/carries/20261214-101500-ab12.json`], snapshots: ["002-undo-carry-before-x"], warnings: [], command: "webapp: undo carry", agent_bound: false, ...fields };
+  return { carry: "20261214-101500-ab12", kind: "copy", source: SURVEY, target: CHAPTER, restored: [CHAPTER], deleted: [`${DOSSIER}/carries/20261214-101500-ab12.json`], snapshots: ["002-undo-carry-before-x"], warnings: [], overwritten: [], unplaced: [], command: "webapp: undo carry", agent_bound: false, ...fields };
 }
 
 type Answer = { status?: number; body: unknown } | (() => Promise<never>);

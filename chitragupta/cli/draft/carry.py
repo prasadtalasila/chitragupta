@@ -120,7 +120,12 @@ def render_text(payload: CarryPayload) -> str:
         else "Dry run: nothing written. Each draft written is snapshotted first; "
         "add --apply to carry.\n"
     )
-    return "".join(_lines(payload)) + tail
+    unfinished = "".join(
+        f"Unfinished carry {carry}: the next carry or Undo on these drafts, "
+        "or the next webapp start, finishes it.\n"
+        for carry in payload["unfinished"]
+    )
+    return "".join(_lines(payload)) + tail + unfinished
 
 
 def _kept(built: list[CarryPayload], payload: CarryPayload) -> CarryPayload:

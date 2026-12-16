@@ -155,6 +155,12 @@
         "type": "string"
       }
     },
+    "unfinished": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -192,6 +198,7 @@
     "snapshots",
     "unplaced",
     "overwritten",
+    "unfinished",
     "notes"
   ],
   "additionalProperties": false,
