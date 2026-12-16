@@ -12,16 +12,17 @@ class Busy(Exception):
     """Another open file description already holds the lock."""
 
 
-def _take(fd: int) -> None:
-    if sys.platform == "win32":
-        import msvcrt  # pylint: disable=import-outside-toplevel,import-error
+def _take_windows(fd: int) -> None:
+    import msvcrt  # pylint: disable=import-outside-toplevel,import-error
 
-        os.lseek(fd, 0, os.SEEK_SET)
-        try:
-            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
-        except OSError as exc:
-            raise Busy from exc
-        return
+    os.lseek(fd, 0, os.SEEK_SET)
+    try:
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+    except OSError as exc:
+        raise Busy from exc
+
+
+def _take_posix(fd: int) -> None:  # pragma: no cover-windows
     import fcntl  # pylint: disable=import-outside-toplevel
 
     try:
@@ -30,6 +31,13 @@ def _take(fd: int) -> None:
         if exc.errno not in (errno.EACCES, errno.EAGAIN):
             raise
         raise Busy from exc
+
+
+def _take(fd: int) -> None:
+    if sys.platform == "win32":
+        _take_windows(fd)
+    else:  # pragma: no cover-windows
+        _take_posix(fd)
 
 
 def _open(path: Path, create: bool) -> int:

@@ -66,6 +66,7 @@ def test_the_lock_is_released_when_the_body_raises(tmp_path):
     assert not is_held(lock)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="flock is POSIX-only")
 def test_an_unexpected_os_error_is_not_mistaken_for_busy(tmp_path, monkeypatch):
     def broken(fd, op):
         raise OSError(errno.EIO, "io")
