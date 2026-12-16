@@ -149,8 +149,10 @@ again before each rename or delete, including one recovery makes.
 since the webapp serves a project kept behind one. The redo journal that
 makes a carry all or nothing keeps its files in `content/.journal/` and
 stages each new file as a hidden `.<name>.<id>.jtmp` beside its
-destination. Recovery deletes only temps of that exact form that its
-own journal names, and `dossier export` and every snapshot leave the
+destination. Recovery deletes only temps of that exact form: those its
+own journal names or, when an uncommitted journal cannot be read, any
+`.<name>.<id>.jtmp` under `content/` that carries that journal's id.
+`dossier export` and every snapshot leave the
 journal folder and those temps out, so a backup restored later cannot
 bring back half a carry.
 

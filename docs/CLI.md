@@ -1322,21 +1322,24 @@ sentence there, as for every command.
 
 **`status <draft> --json`** prints the envelope, then `dossiers`, a
 one-element list, then `notes`. The entry is the drift
-report `--all --json` gives each dossier, then nine keys holding what
+report `--all --json` gives each dossier, then ten keys holding what
 the text shows and the drift lacks: `sections` (the draft's heading
 count), `files` (per dossier file: `name`, `present`, `entries`,
 `shape`), `versions` (`count`, `latest`, `taken_on`, `unreadable`),
 `retrieval_calls`, `retrieval_chars`, `revisions` (per `mark-revision`
 segment: `label`, `calls`, `chars`), `outline` (`run`, `empty`,
-`not_run`, `extended`, `regrounded`) and `fingerprint` (the draft
+`not_run`, `extended`, `regrounded`), `fingerprint` (the draft
 fingerprint's `recorded_digest`, `current_digest` and five finding
-lists) and `unfinished_carries` (the id of each carry or Undo left
-unfinished on the draft or its dossier, which the next carry or Undo
-on it, or the next webapp start, finishes; `status` only reports it).
-`versions` and `fingerprint` are `null` with no draft, and
-`outline` with no `outline.md`. A key both reports hold keeps the drift's
-value, so `unconsidered` is a count here and a list of citekeys in the
-text.
+lists), `picks` (the outline's passage picks: `total`, `sections`,
+`orphaned`, each pick under a heading the draft no longer has, with
+its `heading`, `citekey` and `page`, and `absent`, the picked citekeys
+the ledger no longer holds) and `unfinished_carries` (the id of each
+carry or Undo left unfinished on the draft or its dossier, which the
+next carry or Undo on it, or the next webapp start, finishes; `status`
+only reports it). `versions` and `fingerprint` are `null` with no
+draft, and `outline` and `picks` with no `outline.md`. A key both
+reports hold keeps the drift's value, so `unconsidered` is a count here
+and a list of citekeys in the text.
 
 The writes print, between the envelope and `notes`: `init` `dossier`,
 `created`, `fingerprinted`, `ledger`, `style`, `language_set`,

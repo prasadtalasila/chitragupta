@@ -218,11 +218,12 @@ replaces, with a journal of what it is about to do in
 `content/.journal/`, and then commits with one rename of that journal.
 Before the commit, nothing in the drafts has changed: if a write, the
 record or a `revisions.md` entry fails, or the carry is interrupted, it
-deletes its temps and every folder it made, and reports why (`not_written`
-for a disk or permission failure, a conflict for a file changed since
-the plan). There is no record, no entry and nothing to undo, so carrying
-again is safe. The snapshots stay. A file the carry would create that
-someone else created after the plan is refused, not overwritten.
+deletes its temps and each folder it made that is left empty, and
+reports why (`not_written` for a disk or permission failure, a conflict
+for a file changed since the plan). There is no record, no entry and
+nothing to undo, so carrying again is safe. The snapshots stay. A file
+the carry would create that someone else created after the plan is
+refused, not overwritten.
 
 After the commit, the carry stands: it has its id and its record, and
 it is never rolled back. Each temp is then renamed over its file. If
@@ -236,11 +237,19 @@ yet placed: that edit is overwritten, and the file is named, in the
 result's `overwritten` list or, when the webapp's start finishes the
 carry, in its log. An edit made after a file was placed is left alone.
 
+On Windows, a file held open by another program, such as an editor or a
+sync client, can make a carry refuse with `not_written` and nothing
+written, or leave that file to be placed later. Two carries or Undos
+started at the same moment can get a 409 that nothing caused but the
+timing; it is safe to try again.
+
 Every path is checked before the journal is written and again before
 each rename or delete: it must lie in the draft's folder or its dossier,
 with no symlink on the way from `content/drafts/` or `content/dossiers/`.
 A symlinked topic folder is refused; `content/drafts` and
-`content/dossiers` themselves may be symlinks. `dossier export` and the
+`content/dossiers` themselves may be symlinks. A draft named through a
+symlink to the project folder is carried as if named from the project
+folder itself. `dossier export` and the
 snapshots leave the journal and its temps out.
 
 **Undo** is in the webapp only, on the result banner and on the

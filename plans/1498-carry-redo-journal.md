@@ -181,10 +181,12 @@ drafts and saying the next carry or Undo on them, or the next webapp
 start, finishes it.
 
 Policy and census: start-up is not a policy row, so
-`tests/core/test_write_census.py` gets a new category for writes made
-when the webapp starts, with the journal's recovery as its only member;
-the writes inside carry and Undo are reached from their existing human
-rows (above tier 1), as `put_back`'s are today.
+`tests/core/test_write_census.py` gets a new `journal` category holding
+every writer in the journal modules (`core/_journal.py`,
+`_journal_steps.py`, `_journal_recovery.py`) and the file-lock module
+(`core/_file_lock.py`), whether reached from recovery at start-up or
+from inside a carry or Undo; the carry and Undo themselves stay reached
+from their existing human rows (above tier 1).
 
 If recovery cannot finish a committed journal, it returns an outcome
 whose `unplaced` list names each file still to place and why, and keeps
@@ -237,7 +239,7 @@ project behind one. *(Claude's call, stated to the owner 2026-12-16.)*
 | `webapp/_routes/carry.py`, `frontend/src/carry/` | Report an unfinished journal on the Carries step; show `unplaced` on the result banner (lazy-loaded if it costs initial-JS bytes) |
 | `core/draft/dossier` status | Reports an unfinished journal |
 | `core/draft/dossier/_archive.py`, `_versions.py`, `_rollback.py` | `dossier export`, every snapshot and a rollback leave `content/.journal/` and every `.jtmp` temp out |
-| `tests/core/test_write_census.py` | Census rows for the journal's writers replace `put_back`'s; the new start-up category |
+| `tests/core/test_write_census.py` | A new `journal` category holding every writer in the journal and file-lock modules, replacing `put_back`'s rows |
 | `docs/CARRY-TEXT.md`, `docs/CLI.md`, `docs/ARCHITECTURE.md`, `docs/SECURITY.md` | The failure section rewritten; exit 3; the new module; the symlinked-root rule |
 
 ## Tests
