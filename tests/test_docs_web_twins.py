@@ -9,6 +9,7 @@ WEB = DOCS / "web"
 INDEX = DOCS / "INDEX.md"
 MKDOCS = REPO_ROOT / "mkdocs.yml"
 SHORTCUTS = REPO_ROOT / "frontend" / "src" / "keys" / "shortcuts.ts"
+CARD_KEYS = REPO_ROOT / "frontend" / "src" / "cards" / "keys.ts"
 OVERVIEW = WEB / "README.md"
 
 TASK_PAGES = sorted(path for path in WEB.glob("*.md") if path != OVERVIEW)
@@ -133,6 +134,7 @@ def test_every_webapp_page_sits_in_the_nav_section():
 def test_the_overview_lists_every_shortcut_the_webapp_matches():
     rows = _SHORTCUT_ROW.findall(SHORTCUTS.read_text(encoding="utf-8"))
     assert len(rows) >= 15
+    rows += _SHORTCUT_ROW.findall(CARD_KEYS.read_text(encoding="utf-8"))
     overview = OVERVIEW.read_text(encoding="utf-8")
     table = [line for line in overview.split("\n") if line.startswith("| ")]
     for keys, description in rows:

@@ -26,7 +26,18 @@ export async function clickOnCard(page: Page, rule: string, name: string): Promi
   await (found as unknown as ElementHandle<HTMLButtonElement>).click();
 }
 
+export async function openCard(page: Page, rule: string): Promise<void> {
+  const found = await page.waitForFunction(
+    (wanted) => [...document.querySelectorAll("[data-style-card]")].find((each) => each.textContent?.includes(wanted))?.querySelector("[data-row-toggle]"),
+    {},
+    rule,
+  );
+  const toggle = found as unknown as ElementHandle<HTMLButtonElement>;
+  if ((await toggle.evaluate((button) => button.getAttribute("aria-expanded"))) === "false") await toggle.click();
+}
+
 export async function dismissOnCard(page: Page, rule: string, reason: string): Promise<void> {
+  await openCard(page, rule);
   await clickOnCard(page, rule, "Dismiss here");
   await page.waitForSelector("[data-style-card] input");
   await page.type("[data-style-card] input", reason);

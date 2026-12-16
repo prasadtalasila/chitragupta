@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
 import * as client from "@/api/client";
+import { CARD_SHORTCUT } from "@/cards/keys";
 import { keysFor, SHORTCUTS } from "@/keys/shortcuts";
 import AppShell from "@/shell/AppShell.vue";
 import ShortcutDialog from "@/shell/ShortcutDialog.vue";
@@ -45,13 +46,15 @@ beforeEach(() => {
 
 afterEach(unmountAll);
 
+const LISTED = SHORTCUTS.flatMap((row) => (row.action === "mode" ? [row, CARD_SHORTCUT] : [row]));
+
 describe("ShortcutDialog", () => {
   it("lists every row of the table, each available", async () => {
     await mountWithApp(ShortcutDialog);
     useShellStore().shortcutsOpen = true;
     await settle();
     const rows = [...(dialog() as HTMLElement).querySelectorAll("tbody tr")];
-    expect(rows.map((row) => row.querySelector("kbd")?.textContent)).toEqual(SHORTCUTS.map((row) => row.keys));
+    expect(rows.map((row) => row.querySelector("kbd")?.textContent)).toEqual(LISTED.map((row) => row.keys));
     expect(rows.some((row) => row.textContent?.includes("Not yet available"))).toBe(false);
     const passages = rows.find((row) => row.querySelector("kbd")?.textContent === "↑ ↓ Home End Enter");
     expect(passages?.textContent).toContain("Move between the Paper pane's passages, and select the focused one");
@@ -66,7 +69,7 @@ describe("ShortcutDialog", () => {
     useShellStore().shortcutsOpen = true;
     await settle();
     const keys = [...(dialog() as HTMLElement).querySelectorAll("kbd")].map((cell) => cell.textContent);
-    expect(keys).toEqual(SHORTCUTS.map((row) => keysFor(row, "mac")));
+    expect(keys).toEqual(LISTED.map((row) => keysFor(row, "mac")));
     expect(keys).toContain("Cmd+/");
   });
 });
