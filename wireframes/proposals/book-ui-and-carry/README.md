@@ -1,7 +1,7 @@
 # Book UI redesign and carry into book chapters
 
 Wireframes on the current webapp layout, 2026-12-16.
-00 today; 01-03 Chapters designs B1-B3; 04 Outline; 05 Assemble; 06 Read; 07-09 carry into book chapters; 10-12 variants of B1.
+00 today; 01-03 Chapters designs B1-B3; 04 Outline; 05 Assemble; 06 Read; 07-09 carry into book chapters; 10-12 variants of B1; 13-15 B1b refined (parts, links, overlay) and the Read scope menu.
 
 ## 00-book-screen-today.png
 
@@ -54,4 +54,16 @@ Wireframes on the current webapp layout, 2026-12-16.
 ## 12-chapters-B1c-chapter-steps-and-docked-results.png
 
 ![12-chapters-B1c-chapter-steps-and-docked-results.png](12-chapters-B1c-chapter-steps-and-docked-results.png)
+
+## 13-chapters-B1d-parts-links-menu.png
+
+![13-chapters-B1d-parts-links-menu.png](13-chapters-B1d-parts-links-menu.png)
+
+## 14-chapters-B1d-open-overlay.png
+
+![14-chapters-B1d-open-overlay.png](14-chapters-B1d-open-overlay.png)
+
+## 15-read-scope-dropdown.png
+
+![15-read-scope-dropdown.png](15-read-scope-dropdown.png)
 
