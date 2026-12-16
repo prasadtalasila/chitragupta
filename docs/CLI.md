@@ -2472,7 +2472,42 @@ it supported.
 
 **`--json`**: the shared envelope plus `genre`, `genre_source`,
 `standing`, `sentences_total`, `uncited`, `bare`, and one `findings`
-object per uncited sentence (`id`, `line`, `sentence`, `block_cites`).
+object per uncited sentence (`id`, `line`, `section`, `sentence`,
+`span`, `block_cites`). `id` is the agenda's id for the sentence, and
+`span` its line and columns in the draft.
+
+`--line N` also prints the cards of the paragraph that holds line `N`
+(the cards [`review uncited-cards`](#-chitragupta-review-uncited-cards)
+gives), and with `--json` adds them as `cards`. The filed report never
+holds `cards`.
+
+### 🪧 `chitragupta review uncited-cards`
+
+Every uncited sentence's card, as the webapp's Edit and Read views draw
+them. Not an aid: it runs the uncited check on the saved draft in
+process and files nothing.
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `-h`, `--help` | -- | Show help and exit |
+| `<draft>` | required | The draft |
+| `--genre {deep-research,digest,research-paper,survey,textbook-chapter,thesis-chapter,tutorial}` | the genre the filed report was given, else from `scope.md` | Read the draft under this genre |
+| `--json` | off | Print the cards as JSON |
+
+```bash
+chitragupta review uncited-cards content/drafts/survey.md
+chitragupta review uncited-cards content/drafts/survey.md --json
+```
+
+**`--json`**: the shared envelope plus `genre`, `genre_source`,
+`standing`, `note` (why there are no cards in a genre where uncited
+prose is ordinary, else `null`), `report` (`missing`, `current` or
+`stale`: the filed `uncited` report), `fingerprint` (the draft text the
+spans were read from), `latex`, `refile_running` (always `false` from the
+CLI) and `cards`, each with `id`, `line`, `section`, `sentence`, `span`,
+`block_cites`, `state` (`bare`, `in-block` or `accepted`), `search` (the
+`draft retrieve search` command, or `null` when the sentence is too long
+to search) and `accept` (the `review agenda --accept` command).
 
 ### 📖 `chitragupta review quotation`
 

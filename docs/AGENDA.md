@@ -290,6 +290,18 @@ What accepting changes, and what it does not:
   is not yet accepted. The agenda lists the new `claim-support` item
   until it is accepted there too, as it lists every scored citation.
 
+## ✅ Accepting a sentence from its card
+
+The Uncited cards
+([REVIEW.md](REVIEW.md#-the-uncited-sentences-beside-the-text-review-uncited-cards))
+offer **Accept** on a sentence with no citation. It is `review agenda
+--accept` with the sentence's `uncited-claim` id, which the card shows
+unchanged, and **Unaccept** is `--unaccept`. The record is the one the
+Source cards write, so the same rules apply: the draft is not changed,
+and the acceptance lasts while the sentence and its section heading do.
+Accept waits until the filed `uncited` report is current, because the
+agenda resolves ids against that report.
+
 ## 🧾 The JSON sibling
 
 The `.json` serialises exactly what the Markdown prints, never a second

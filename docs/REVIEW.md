@@ -98,7 +98,9 @@ boundary in full, including the one way a clean report can mislead.
 of `coverage`: that asks whether surfaced *candidates* were used; this
 asks which *sentences* are supported by no citation. Like `synthesis`
 and `figure`, it reads no corpus, so it runs before you have parsed
-anything.
+anything. A finding's `id` is the id the agenda gives the same sentence,
+so one id names it in both places
+([the uncited cards](#-the-uncited-sentences-beside-the-text-review-uncited-cards)).
 
 **`review quotation`: is each quoted span in the source it cites?**
 The only aid whose answer is binary. A dossier's `quote:` is verbatim by
@@ -336,6 +338,52 @@ has no finding for, and any whose filed passage the paper no longer
 holds, reuses the rest, and files the report again;
 the webapp runs it after each save. [CLI.md](CLI.md#-chitragupta-review-sources)
 has the flags and the JSON.
+
+## 🪧 The uncited sentences beside the text (`review uncited-cards`)
+
+`review uncited` is a report. `python -m chitragupta.review
+uncited-cards <draft>` gives the same findings as one **Uncited card**
+per sentence, which the webapp draws beside it in Edit and Read view
+([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is)).
+Like `sources` it is not an aid and files nothing. It runs the aid on the
+saved draft, so the cards are as current as the file, and says whether
+the filed `uncited` report is `current`, `stale` or `missing`.
+
+A card holds the sentence, its line and section (or "before the first
+heading"), and one state:
+
+- **bare**: the sentence's paragraph cites nothing;
+- **in a citing block**: the paragraph cites something, but not this
+  sentence;
+- **accepted**: the agenda's acceptance record holds its id.
+
+The id is the agenda's `uncited-claim` id for the sentence
+([AGENDA.md](AGENDA.md#-accepting-a-sentence-from-its-card)). Two
+identical uncited sentences in one section share it, as they do in the
+agenda, so accepting one accepts both.
+
+Each card also carries the command that searches the corpus for the
+sentence (`draft retrieve search`), or says the sentence is too long to
+search. The webapp's **Find a source** runs that search and lists each
+passage with its paper, page and snippet. **Copy citation** copies
+`[@key]`, or `\citep{key}` in a LaTeX draft. Nothing is inserted into
+the draft, since the choice of source is the author's: the draft gains a
+citekey only when the author types or pastes it, and the gate still
+checks it.
+
+In a genre where uncited prose is ordinary (`textbook-chapter`,
+`tutorial`, `research-paper`, `digest`), there are no cards, and the
+payload's `note` says so. An author's `--genre` override survives: the
+webapp's re-file after each save reuses the genre the filed report was
+read under.
+
+```bash
+chitragupta review uncited-cards content/drafts/<slug>.md          # every card, bare blocks first
+chitragupta review uncited content/drafts/<slug>.md --line 42      # the cards of the paragraph holding line 42
+```
+
+[CLI.md](CLI.md#-chitragupta-review-uncited-cards) has the flags and the
+JSON.
 
 ## 📋 What every report looks like
 

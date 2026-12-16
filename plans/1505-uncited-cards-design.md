@@ -1,4 +1,4 @@
-# #1505 Uncited cards: each uncited sentence marked beside it, with a source to find or an acceptance to record
+# #1505 Uncited cards: a source to find or an acceptance to record, beside each
 
 Issue: #1505. Builds on #1479 (card panel, Style) and #1486 (Sources
 cards, `agenda --accept`/`--unaccept` from a card). Design for #1486:
@@ -124,7 +124,8 @@ flagged, so the non-goal holds.
 ### Core: the card read (`chitragupta/core/review/uncited_cards.py`)
 
 `review uncited-cards <draft> [--genre G]` (new policy row 125, tier 1,
-read, like row 124). It runs the aid in-process on the saved draft (88-121 ms) and
+read, like row 124). It runs the aid in-process on the saved draft (88-121 ms)
+and
 returns:
 
 - envelope fields; `genre`, `genre_source`, `standing`;
@@ -167,7 +168,8 @@ the moment a save lands. *(Builder-check call)* Only a sentence edited
 and **not yet saved** is drawn dashed: "edited, re-checks after save";
 its Accept and Find a source are disabled; Edit here still works. After
 a save, only Accept waits ("re-checking…") until the background re-file
-has made the filed report current. The browser follows edits by mapping the core's spans
+has made the filed report current. The browser follows edits by mapping the
+core's spans
 through the editor's changes, never by matching text.
 
 ### Find a source
@@ -233,7 +235,7 @@ are illustrative text from the sample papers, not a recorded run.
 
 ## Parallel work: #1506 (Coverage cards)
 
-#1506 adds a fourth card type at the same time. Expected overlaps, all
+Issue #1506 adds a fourth card type at the same time. Expected overlaps, all
 textual, settled by whichever PR merges second:
 
 - `core/policy/rows.py`: both want row 125. The second takes the next

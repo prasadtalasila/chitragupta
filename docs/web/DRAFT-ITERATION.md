@@ -139,8 +139,27 @@ background while you keep editing, and that it needs the `enrich`
 extra. The run carries on if you leave the page, and the cards update
 when it ends.
 
+A third kind, **Uncited**, has a card for each sentence that carries no
+citation, from `review uncited-cards`. Its filters are Bare, In a citing
+block and Accepted, and Bare and In a citing block can be on together.
+A card quotes the sentence and its section, and offers:
+
+- **Find a source** searches the corpus for the sentence and lists each
+  passage with its paper, page and snippet. **Copy citation** copies
+  `[@key]` (`\citep{key}` in a LaTeX draft). Nothing is inserted: you
+  paste it where it belongs, and the gate still checks it on save.
+- **Accept** records that the sentence stands as it is, with `review
+  agenda --accept`, and **Unaccept** under Accepted takes it back
+  ([the agenda file](../AGENDA.md#-accepting-a-sentence-from-its-card)).
+  It reads "re-checking…" until the uncited report matches the saved file.
+- **Edit here** selects the sentence in the editor.
+
+The uncited report is filed again after each save, and when the file
+changes outside the webapp, as the sources are. In a genre where uncited
+prose is ordinary, the chip reads "Uncited · none" and the header says so.
+
 Read has the same margin, hidden until you open it from its strip. It
-holds the Source cards only; the Style chip reads "Edit view only",
+holds the Source and Uncited cards; the Style chip reads "Edit view only",
 since a finding points at columns of the source that Read does not
 draw. Each card sits beside the paragraph that holds its sentence. Edit
 and Read share one set of cards, so accepting in one shows in the
