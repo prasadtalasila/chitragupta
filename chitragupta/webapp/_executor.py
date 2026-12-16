@@ -17,6 +17,7 @@ from fastapi import FastAPI, Request
 
 from chitragupta.core import config, results
 from chitragupta.core._journal import recover
+from chitragupta.core._journal_steps import CHANGED
 from chitragupta.core.refusals import Conflict
 
 THREAD_NAME = "chitragupta-core"
@@ -99,12 +100,21 @@ def finish_journals() -> None:
                 txid,
                 ", ".join(outcome.overwritten),
             )
-        if outcome.unplaced:
+        changed = [left["path"] for left in outcome.unplaced if left["reason"] == CHANGED]
+        if changed:
+            log.warning(
+                "Carry or Undo %s was finished at start-up, leaving alone %s: changed after "
+                "it was placed.",
+                txid,
+                ", ".join(changed),
+            )
+        unplaced = [left for left in outcome.unplaced if left["reason"] != CHANGED]
+        if unplaced:
             log.warning(
                 "Carry or Undo %s still has files to place: %s. The next carry or Undo on "
                 "these drafts, or the next webapp start, places them.",
                 txid,
-                ", ".join(f"{left['path']} ({left['reason']})" for left in outcome.unplaced),
+                ", ".join(f"{left['path']} ({left['reason']})" for left in unplaced),
             )
 
 

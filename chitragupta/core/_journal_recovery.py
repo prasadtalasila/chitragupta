@@ -98,6 +98,7 @@ def _recorded(txid: str, step: dict) -> _Entry:
         temp=temp,
         sha256=str(step["sha256"]),
         replaces=str(step["replaces"]),
+        done=step.get("done") is True,
     )
 
 
@@ -105,7 +106,7 @@ def _rolled_forward(txid: str, journal: Path) -> Outcome:
     entries = _entries(txid, journal)
     if entries is None:
         return Outcome(unplaced=[Unplaced(path=_relative(journal), reason="unreadable")])
-    outcome = _placed(entries, _no_guard)
+    outcome = _placed(entries, _no_guard, journal, True)
     _finish(entries, journal, outcome)
     return outcome
 

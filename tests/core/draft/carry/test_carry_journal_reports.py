@@ -6,11 +6,20 @@ from chitragupta.core import config
 from chitragupta.core._journal import journal_dir
 from chitragupta.core.draft.carry.command import build_carry
 from chitragupta.core.draft.carry.undo import carry_records, undo_carry
+from chitragupta.core.draft.dossier import _archive
+from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.dossier._rollback import (
+    build_dossier_rollback,
+    rollback,
+    take_cli_snapshot,
+)
 from chitragupta.core.draft.dossier._status import (
     NOT_YET_PRINTED,
     build_dossier_status,
     unfinished_carries,
 )
+from chitragupta.core.draft.dossier._versions import list_versions
+from chitragupta.core.refusals import Conflict
 from tests.core.draft.carry.conftest import abandoned
 from tests.document_schemas import assert_matches_schema
 
@@ -104,3 +113,46 @@ def test_a_move_spelled_through_a_symlink_to_the_project_carries_whole(sample, e
     assert (listed["id"], listed["undoable"]) == (found["carry"], True)
     undo_carry(elsewhere, found["carry"])
     assert FOUR in sample.survey.read_text(encoding="utf-8")
+
+
+def _in_flight_refusal(what, carry):
+    return (
+        f"{what} was refused: an unfinished carry or Undo "
+        f"(content/.journal/{carry}.committed.json) still has files to place here. The next "
+        "carry or Undo on the draft, or the next webapp start, finishes it. Nothing was written."
+    )
+
+
+def test_a_rollback_while_a_carry_is_unfinished_is_refused_and_writes_nothing(sample, monkeypatch):
+    carry = abandoned(sample, monkeypatch, sample.chapter)
+    version = list_versions(sample.chapter)[-1].path.name
+    before = _content()
+    with pytest.raises(Conflict) as raised:
+        rollback(sample.chapter, version)
+    assert str(raised.value) == _in_flight_refusal("The rollback", carry)
+    assert raised.value.http_status == 409
+    with pytest.raises(Conflict):
+        build_dossier_rollback(str(sample.chapter), version, force=True)
+    assert _content() == before
+    assert build_dossier_rollback(str(sample.chapter), version)["performed"] is False
+
+
+def test_a_restore_while_a_carry_is_unfinished_is_refused_and_writes_nothing(
+    sample, monkeypatch, tmp_path
+):
+    bundle, _ = _archive.export([], tmp_path / "bundle.tar.gz")
+    carry = abandoned(sample, monkeypatch, sample.chapter)
+    before = _content()
+    with pytest.raises(Conflict) as raised:
+        _archive.restore(bundle, force=True)
+    assert str(raised.value) == _in_flight_refusal("The restore", carry)
+    assert _content() == before
+    assert not _archive.restore(bundle).performed
+
+
+def test_a_rollback_of_a_draft_no_unfinished_carry_names_goes_ahead(sample, monkeypatch):
+    abandoned(sample, monkeypatch, sample.chapter)
+    version = take_cli_snapshot(sample.tutorial, "test").path.name
+    sample.tutorial.write_text("# Edited\n", encoding="utf-8")
+    assert draft_relpath(sample.tutorial) in rollback(sample.tutorial, version)["restored"]
+    assert sample.tutorial.read_text(encoding="utf-8") != "# Edited\n"

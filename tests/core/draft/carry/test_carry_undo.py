@@ -554,3 +554,31 @@ def test_an_undo_that_cannot_recover_first_is_not_written(sample, monkeypatch):
         "The Undo failed before anything was written: read-only file system. Nothing was changed."
     )
     assert (config.PROJECT_ROOT / applied["record"]).exists()
+
+
+def test_a_file_undo_deleted_and_a_person_recreated_is_left_by_recovery(
+    sample, elsewhere, monkeypatch
+):
+    applied = _carried(sample.survey, elsewhere, TWO)
+    figure = elsewhere.parent / "figures" / "sync-loop.tex"
+    log = sample.dossier(elsewhere) / "revisions.md"
+    real = _journal_steps._place_one
+
+    def failing(entry, guard, placing):
+        if entry["path"] == draft_relpath(log):
+            raise OSError("disk full")
+        real(entry, guard, placing)
+
+    monkeypatch.setattr(_journal_steps, "_place_one", failing)
+    undone = undo_carry(elsewhere, applied["carry"])
+    assert undone["unplaced"] == [{"path": draft_relpath(log), "reason": "disk full"}]
+    assert not figure.exists()
+    monkeypatch.setattr(_journal_steps, "_place_one", real)
+    figure.write_bytes(b"mine")
+    [(_txid, outcome)] = recover()
+    assert outcome.unplaced == [
+        {"path": draft_relpath(figure), "reason": "changed after it was placed"}
+    ]
+    assert figure.read_bytes() == b"mine"
+    assert f"undid carry {applied['carry']} " in log.read_text(encoding="utf-8")
+    assert _left_by_the_journal() == []

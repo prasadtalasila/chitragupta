@@ -91,7 +91,7 @@ def _failing_replace(monkeypatch, target, times):
 def _on_commit(monkeypatch, then):
     def replace(src, dst):
         REAL_REPLACE(src, dst)
-        if str(dst).endswith(".committed.json"):
+        if str(src).endswith(".pending.json") and str(dst).endswith(".committed.json"):
             then()
 
     monkeypatch.setattr(os, "replace", replace)

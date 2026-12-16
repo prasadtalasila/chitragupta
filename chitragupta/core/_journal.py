@@ -39,6 +39,7 @@ from chitragupta.core._journal_steps import (
     _sync_folder,
     _temp,
     _unlinked,
+    _write_file,
     journal_dir,
     paths_in_flight,
 )
@@ -57,13 +58,6 @@ __all__ = [
     "recover",
     "run",
 ]
-
-
-def _write_file(path: Path, data: bytes) -> None:
-    with open(path, "wb") as handle:
-        handle.write(data)
-        handle.flush()
-        os.fsync(handle.fileno())
 
 
 def _refuse_live(txid: str, what: str, names: set[str]) -> None:
@@ -91,6 +85,7 @@ def _entry(step: Step, txid: str) -> _Entry:
             temp=_relative(_temp(step.path, txid)),
             sha256=hashlib.sha256(step.data).hexdigest(),
             replaces=_digest(step.path),
+            done=False,
         )
     return _Entry(
         op="delete",
@@ -98,6 +93,7 @@ def _entry(step: Step, txid: str) -> _Entry:
         temp=None,
         sha256=ABSENT,
         replaces=_digest(step.path),
+        done=False,
     )
 
 
@@ -267,6 +263,6 @@ def run(
             if caught:
                 raise KeyboardInterrupt
             unsynced = transaction.commit()
-        outcome = unsynced or _placed(transaction.entries, guard)
+        outcome = unsynced or _placed(transaction.entries, guard, transaction.committed, False)
         transaction.finish(outcome)
     return outcome

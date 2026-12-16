@@ -133,11 +133,38 @@ def test_a_destination_edited_before_its_temp_is_placed_is_overwritten_and_named
     assert _live() == _placed()
 
 
-def test_a_destination_edited_after_it_was_placed_is_left_alone(journal_files, monkeypatch):
+def test_a_destination_edited_after_it_was_placed_is_left_alone_and_named(
+    journal_files, monkeypatch
+):
     _abandon(journal_files, monkeypatch, "place-1")
     (journal_files / "a.md").write_bytes(b"edited")
-    assert recover() == [("tx", Outcome(overwritten=[], unplaced=[]))]
+    changed = {"path": "content/drafts/t/a.md", "reason": "changed after it was placed"}
+    assert recover() == [("tx", Outcome(overwritten=[], unplaced=[changed]))]
     assert _live() == {**_placed(), "drafts/t/a.md": b"edited"}
+    assert _journals() == []
+
+
+def test_a_file_put_back_to_its_old_bytes_after_it_was_placed_is_left_alone(
+    journal_files, monkeypatch
+):
+    _abandon(journal_files, monkeypatch, "place-1")
+    (journal_files / "a.md").write_bytes(b"old a")
+    assert recover() == [("tx", Outcome(overwritten=[], unplaced=[]))]
+    assert _live() == {**_placed(), "drafts/t/a.md": b"old a"}
+
+
+def test_a_deleted_file_recreated_after_the_delete_is_left_alone_and_named(
+    journal_files, monkeypatch
+):
+    with monkeypatch.context() as patched:
+        patched.setattr(_journal._Transaction, "finish", lambda self, outcome: _crash())
+        with pytest.raises(SystemExit):
+            run("tx", "The carry", _steps(journal_files), guard=_ok, before_commit=_nothing)
+    (journal_files / "gone.md").write_bytes(b"mine")
+    changed = {"path": "content/drafts/t/gone.md", "reason": "changed after it was placed"}
+    assert recover() == [("tx", Outcome(overwritten=[], unplaced=[changed]))]
+    assert _live() == {**_placed(), "drafts/t/gone.md": b"mine"}
+    assert _journals() == []
 
 
 def test_a_live_journal_is_not_touched(journal_files, monkeypatch):

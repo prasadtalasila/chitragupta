@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config, results
-from chitragupta.core._journal_steps import journal_debris
+from chitragupta.core._journal_steps import journal_debris, refuse_in_flight
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import DossierError, _archive_tokens, draft_relpath
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
@@ -225,6 +225,7 @@ def restore(archive: Path, force: bool = False) -> RestorePlan:
             target = config.CONTENT_DIR / member.name
             (plan.overwrite if target.exists() else plan.new).append(target)
         if force:
+            refuse_in_flight("The restore", plan.new + plan.overwrite)
             config.CONTENT_DIR.mkdir(parents=True, exist_ok=True)
             tar.extractall(config.CONTENT_DIR, members=members, filter="data")
             if plan.tokens.add:

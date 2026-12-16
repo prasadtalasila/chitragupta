@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from chitragupta.core import _journal_steps, config
 from chitragupta.core.draft.carry.plan import Request, plan_carry
+from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import draft_text
@@ -434,3 +435,19 @@ def test_webapp_start_survives_a_journal_naming_a_path_no_file_system_takes(
         "The redo journal could not be recovered at start-up: embedded null character in path"
         in caplog.text
     )
+
+
+def test_webapp_start_names_a_file_changed_after_it_was_placed_and_leaves_it(
+    sample, app_dir, sessions, monkeypatch, caplog
+):
+    carry = abandoned(sample, monkeypatch, sample.chapter)
+    record = sample.dossier(sample.chapter) / "carries" / f"{carry}.json"
+    record.write_text("{}\n", encoding="utf-8")
+    _started(app_dir, sessions)
+    assert record.read_text(encoding="utf-8") == "{}\n"
+    assert (
+        f"Carry or Undo {carry} was finished at start-up, leaving alone {draft_relpath(record)}: "
+        "changed after it was placed."
+    ) in caplog.text
+    assert "still has files to place" not in caplog.text
+    assert not (config.CONTENT_DIR / ".journal" / f"{carry}.committed.json").exists()

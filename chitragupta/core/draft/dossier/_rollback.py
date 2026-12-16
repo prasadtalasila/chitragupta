@@ -15,7 +15,7 @@ from typing import TypedDict
 
 from chitragupta.core import config, results
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core._journal_steps import journal_debris
+from chitragupta.core._journal_steps import journal_debris, refuse_in_flight
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import (
     DOSSIER_COPY,
@@ -134,6 +134,7 @@ def _names(paths: list[Path]) -> list[str]:
 
 
 def _apply(draft: Path, plan: RollbackPlan) -> str:
+    refuse_in_flight("The rollback", plan.held)
     label = _label("before-rollback", None, prefix="")
     before = take(draft, trigger=MANUAL, label=label, with_dossier=True)
     _restore(plan.held)

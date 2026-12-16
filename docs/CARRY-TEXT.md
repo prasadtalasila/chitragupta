@@ -237,7 +237,13 @@ next webapp start, places them, and until then the dry run, the
 writing anything. The carry wins over an edit made to a file it has not
 yet placed: that edit is overwritten, and the file is named, in the
 result's `overwritten` list or, when the webapp's start finishes the
-carry, in its log. An edit made after a file was placed is left alone.
+carry, in its log. An edit made after a file was placed is left alone,
+and so is a file re-created after the carry deleted it: each delete is
+recorded in the journal as done. When recovery finishes the carry, it
+names each such file as changed after it was placed. While a carry or
+Undo is unfinished, `dossier rollback --force` and `dossier restore
+--force` refuse to write any file it names, so a rollback cannot be
+half undone by recovery placing the rest.
 
 On Windows, a file held open by another program, such as an editor or a
 sync client, can make a carry refuse with `not_written` and nothing

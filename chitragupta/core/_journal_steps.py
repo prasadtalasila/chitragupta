@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config
-from chitragupta.core.refusals import Refusal
+from chitragupta.core.refusals import Conflict, Refusal
 
 ABSENT = "absent"
 TXID = r"[0-9A-Za-z_-]+"
@@ -57,9 +57,31 @@ class _Entry(TypedDict):
     temp: str | None
     sha256: str
     replaces: str
+    done: bool
+
+
+CHANGED = "changed after it was placed"
+
+
+class _ChangedSincePlaced(Exception):
+    pass
+
+
+@dataclass
+class _Placing:
+    journal: Path
+    recovering: bool
+    overwritten: list[str] = field(default_factory=list)
 
 
 TEMP_SUFFIX = ".jtmp"
+
+
+def _write_file(path: Path, data: bytes) -> None:
+    with open(path, "wb") as handle:
+        handle.write(data)
+        handle.flush()
+        os.fsync(handle.fileno())
 
 
 def journal_dir() -> Path:
@@ -138,6 +160,19 @@ def paths_in_flight(paths: Iterable[Path], under: Iterable[Path] = ()) -> list[s
     return sorted({txid for txid, journal in _journals() if _holds(journal, names, folders)})
 
 
+def refuse_in_flight(what: str, paths: Iterable[Path]) -> None:
+    """A write outside the journal refused while a journal names one of its files,
+    so recovery never places a carry's remainder over it."""
+    names = {_relative(path) for path in paths}
+    held = [_relative(journal) for _, journal in _journals() if _holds(journal, names, ())]
+    if held:
+        raise Conflict(
+            f"{what} was refused: an unfinished carry or Undo ({', '.join(held)}) still has "
+            "files to place here. The next carry or Undo on the draft, or the next webapp "
+            "start, finishes it. Nothing was written."
+        )
+
+
 def _inside(relative: str) -> Path:
     path = Path(os.path.normpath(_absolute(relative)))
     content = Path(os.path.normpath(config.CONTENT_DIR))
@@ -157,48 +192,71 @@ def _unlinked(relative: str) -> Path:
     return path
 
 
-def _place_one(entry: _Entry, guard: Callable[[Path], None], overwritten: list[str]) -> None:
+def _mark_done(entry: _Entry, journal: Path) -> None:
+    body = _body(journal)
+    for step in body["steps"]:
+        if step["path"] == entry["path"]:
+            step["done"] = True
+    staged = _temp(journal, journal.name.split(".", 1)[0])
+    _write_file(staged, json.dumps(body, indent=1).encode("utf-8"))
+    os.replace(staged, journal)
+    _sync_folder(journal.parent)
+    entry["done"] = True
+
+
+def _place_one(entry: _Entry, guard: Callable[[Path], None], placing: _Placing) -> None:
     path = _unlinked(entry["path"])
     guard(path)
     if entry["temp"]:
         temp = _absolute(entry["temp"])
+        changed = _digest(path) not in (entry["replaces"], entry["sha256"])
         if temp.exists():
-            changed = _digest(path) not in (entry["replaces"], entry["sha256"])
             os.replace(temp, path)
             if changed:
-                overwritten.append(entry["path"])
-    elif path.exists():
-        changed = _digest(path) != entry["replaces"]
-        path.unlink()
-        if changed:
-            overwritten.append(entry["path"])
+                placing.overwritten.append(entry["path"])
+        elif changed and placing.recovering:
+            raise _ChangedSincePlaced(CHANGED)
+    elif entry["done"]:
+        if path.exists() and placing.recovering:
+            raise _ChangedSincePlaced(CHANGED)
+    else:
+        if path.exists():
+            changed = _digest(path) != entry["replaces"]
+            path.unlink()
+            if changed:
+                placing.overwritten.append(entry["path"])
+        _mark_done(entry, placing.journal)
 
 
 def place(
-    entries: list[_Entry], guard: Callable[[Path], None]
-) -> tuple[list[str], list[tuple[_Entry, str]]]:
-    """Idempotent: a step already done, or done and edited since, is left alone.
-    A step under a symlinked folder, or outside the content folder, is never placed."""
-    overwritten: list[str] = []
+    entries: list[_Entry], guard: Callable[[Path], None], placing: _Placing
+) -> list[tuple[_Entry, str]]:
+    """Idempotent: a step already done is left alone, and a done delete is
+    recorded as done so a file re-created since is never deleted. A step
+    under a symlinked folder, or outside the content folder, is never placed."""
     failed: list[tuple[_Entry, str]] = []
     for entry in entries:
         try:
-            _place_one(entry, guard, overwritten)
+            _place_one(entry, guard, placing)
         except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
             # After the commit the carry stands: whatever fails is reported, never raised.
             failed.append((entry, str(exc)))
-    return overwritten, failed
+    return failed
 
 
-def _placed(entries: list[_Entry], guard: Callable[[Path], None]) -> Outcome:
-    overwritten, failed = place(entries, guard)
-    again, failed = place([entry for entry, _ in failed], guard)
+def _placed(
+    entries: list[_Entry], guard: Callable[[Path], None], journal: Path, recovering: bool
+) -> Outcome:
+    """Recovery also names a step placed and changed since, as `CHANGED`."""
+    placing = _Placing(journal, recovering)
+    failed = place(entries, guard, placing)
+    failed = place([entry for entry, _ in failed], guard, placing)
     unplaced = [Unplaced(path=entry["path"], reason=reason) for entry, reason in failed]
-    return Outcome(overwritten=overwritten + again, unplaced=unplaced)
+    return Outcome(overwritten=placing.overwritten, unplaced=unplaced)
 
 
 def _finish(entries: list[_Entry], committed: Path, outcome: Outcome) -> None:
-    if outcome.unplaced:
+    if any(left["reason"] != CHANGED for left in outcome.unplaced):
         return
     with contextlib.suppress(OSError):
         for folder in sorted({_absolute(entry["path"]).parent for entry in entries}):
