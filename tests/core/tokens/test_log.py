@@ -94,14 +94,8 @@ class FakeMsvcrt(types.ModuleType):
 
 
 @pytest.fixture
-def windows(monkeypatch):
-    def install(**kwargs):
-        fake = FakeMsvcrt(**kwargs)
-        monkeypatch.setattr(sys, "platform", "win32")
-        monkeypatch.setitem(sys.modules, "msvcrt", fake)
-        return fake
-
-    return install
+def windows(install_msvcrt):
+    return lambda **kwargs: install_msvcrt(FakeMsvcrt(**kwargs))
 
 
 def test_windows_locks_writes_the_whole_line_then_unlocks(tmp_path, windows):

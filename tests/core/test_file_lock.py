@@ -1,11 +1,11 @@
 import errno
 import os
-import subprocess
 import sys
 import types
 
 import pytest
 
+from tests.conftest import run_python
 from chitragupta.core._file_lock import Busy, held, is_held
 
 CHILD_IS_HELD = (
@@ -19,7 +19,7 @@ CHILD_HOLDS = (
 
 
 def _child(code, lock):
-    return subprocess.run([sys.executable, "-c", code, str(lock)], check=False).returncode
+    return run_python("-c", code, str(lock)).returncode
 
 
 def test_a_second_holder_is_told_busy(tmp_path):
@@ -92,14 +92,8 @@ class FakeMsvcrt(types.ModuleType):
 
 
 @pytest.fixture
-def windows(monkeypatch):
-    def install(**kwargs):
-        fake = FakeMsvcrt(**kwargs)
-        monkeypatch.setattr(sys, "platform", "win32")
-        monkeypatch.setitem(sys.modules, "msvcrt", fake)
-        return fake
-
-    return install
+def windows(install_msvcrt):
+    return lambda **kwargs: install_msvcrt(FakeMsvcrt(**kwargs))
 
 
 def test_windows_locks_one_byte_at_offset_zero(tmp_path, windows):
