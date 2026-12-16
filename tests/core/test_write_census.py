@@ -36,7 +36,18 @@ SYNC = (1, 2, 3)
 REPORTS = (61, 64, 68, 70, 72, 74, 76, 78, 80, 81, 82, 84, 85)
 RENDERS = (38, 39, 60, *REPORTS)
 CATEGORIES = frozenset(
-    {"cache", "gate-seen", "temp", "lock", "guard", "read", "person", "security-log", "token-log"}
+    {
+        "cache",
+        "gate-seen",
+        "temp",
+        "lock",
+        "guard",
+        "read",
+        "person",
+        "security-log",
+        "token-log",
+        "journal",
+    }
 )
 
 REGISTER = {
@@ -166,6 +177,8 @@ REGISTER = {
     "review/agenda/_accept.py::write": (83,),
     "review/agenda/_refresh.py::_restore": (82,),
     "review/figure_layout/_probe.py::measure": "temp",
+    "_file_lock.py::_open": "journal",
+    "_file_lock.py::held": "journal",
     "runlock.py::pipeline_lock._record_holder": "lock",
     "runlock.py::pipeline_lock.__enter__": "lock",
     "security_log.py::_rotate": "security-log",
