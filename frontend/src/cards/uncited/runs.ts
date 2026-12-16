@@ -9,6 +9,8 @@ const POLLS = 1200;
 export const WAITED = "Another re-file of this draft's uncited report is still running; Accept waits for the next save.";
 const OFFLINE = "The server is not answering.";
 
+class Waited extends Error {}
+
 // Per draft, so a re-file outlives the view that started it. `finished` moves each time one ends.
 export const useUncitedRuns = defineStore("uncited-runs", {
   state: () => ({
@@ -35,7 +37,7 @@ export const useUncitedRuns = defineStore("uncited-runs", {
           return await refileUncited(draft);
         } catch (error) {
           if (!busy(error)) throw error;
-          if (tries >= TRIES) throw new Error(WAITED, { cause: error });
+          if (tries >= TRIES) throw new Waited(WAITED, { cause: error });
         }
         await later();
       }
@@ -51,7 +53,7 @@ export const useUncitedRuns = defineStore("uncited-runs", {
       try {
         await this.refiled(draft);
       } catch (error) {
-        this.problems[draft] = error instanceof Refusal ? (loadProblem(error, "list") ?? OFFLINE) : WAITED;
+        this.problems[draft] = error instanceof Waited ? WAITED : error instanceof Refusal ? (loadProblem(error, "list") ?? OFFLINE) : OFFLINE;
       } finally {
         this.refiling[draft] = false;
         this.finished[draft] = (this.finished[draft] ?? 0) + 1;

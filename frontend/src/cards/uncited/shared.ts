@@ -3,7 +3,9 @@ import { computed, effectScope, onBeforeUnmount, reactive, watch } from "vue";
 import type { UncitedCard, UncitedCardsPayload } from "@/api/generated/review/uncited-cards";
 import { loadProblem } from "@/api/problems";
 import { acceptSources, unacceptSources } from "@/api/sources";
+import { Refusal } from "@/api/client";
 import { getUncitedCards } from "@/api/uncited";
+import { useOutsideChanges } from "@/cards/sources/outside";
 import type { SourcesSource } from "@/cards/sources/shared";
 import { useConsoleStore } from "@/stores/console";
 
@@ -18,6 +20,7 @@ export interface Accepted {
 }
 
 const OFFLINE = "The server is not answering.";
+export const CHANGED = "This sentence changed since the last check; re-checking…";
 const SHOWN = 5000;
 
 // Two identical sentences in one section share the agenda's id: one row per id and line.
@@ -42,7 +45,7 @@ function createShared(draft: string, enabled: boolean) {
   // `agenda --accept` resolves ids against the filed report, so Accept waits for a current one.
   const ready = computed(() => state.payload?.report === "current" && !state.payload.refile_running && !refiling.value);
 
-  // `fresh`: read after a re-file or a write, which is not re-filed again however it reads.
+  // `fresh`: read after a re-file, which is not re-filed again however it reads.
   async function load(fresh = false): Promise<void> {
     const mine = ++asked;
     loading = true;
@@ -51,7 +54,8 @@ function createShared(draft: string, enabled: boolean) {
       if (mine !== asked) return;
       views.forEach((view) => place(view, found));
       state.payload = found;
-      state.trouble = null;
+      // A refused accept's word stays until the re-file it started has made the report current.
+      state.trouble = state.trouble === CHANGED && found.report !== "current" ? CHANGED : null;
       if (found.refile_running) {
         if (!refiling.value) void runs.following(draft);
       } else if (!fresh) nudge();
@@ -77,6 +81,8 @@ function createShared(draft: string, enabled: boolean) {
     if (found.fingerprint !== view.expect) void load();
   }
 
+  // The core's refusal means the draft or its filed report moved since the cards were read: said plainly, and read
+  // again, which re-files a report that is not current. Any write reads the cards again for the same reason.
   async function write(send: () => Promise<object>): Promise<boolean> {
     state.busy = true;
     state.trouble = null;
@@ -85,7 +91,9 @@ function createShared(draft: string, enabled: boolean) {
       return true;
     } catch (error) {
       useConsoleStore().refused("review agenda", error);
-      state.trouble = loadProblem(error, "list") ?? OFFLINE;
+      const moved = error instanceof Refusal && error.refusal !== null;
+      state.trouble = moved ? CHANGED : (loadProblem(error, "list") ?? OFFLINE);
+      if (moved) void load();
       return false;
     } finally {
       state.busy = false;
@@ -97,11 +105,11 @@ function createShared(draft: string, enabled: boolean) {
     clearTimeout(timer);
     state.accepted = { line: card.line, id: card.id };
     timer = setTimeout(() => (state.accepted = null), SHOWN);
-    await load(true);
+    await load();
   }
 
   async function unaccept(id: string): Promise<void> {
-    if (await write(() => unacceptSources(draft, [id]))) await load(true);
+    if (await write(() => unacceptSources(draft, [id]))) await load();
   }
 
   async function undo(): Promise<void> {
@@ -118,9 +126,11 @@ function createShared(draft: string, enabled: boolean) {
   }
 
   watch(() => runs.finished[draft], () => enabled && void load(true));
+  const quiet = useOutsideChanges({ draft, enabled }, ["uncited"], () => void load());
   function stop(): void {
     asked++;
     clearTimeout(timer);
+    quiet();
   }
   return { state, views, refiling, problem, ready, join, nudge, accept, unaccept, undo, saved, stop };
 }

@@ -26,6 +26,7 @@ const found = computed(() => uncited.found[keyOf(props.card)]);
           <Button size="xs" variant="outline" class="self-start" @click="uncited.copy(hit.citekey)">{{ uncited.copied === hit.citekey ? "Copied" : "Copy citation" }}</Button>
         </li>
       </ol>
+      <p v-if="uncited.copyProblem" role="alert" class="text-destructive">{{ uncited.copyProblem }}</p>
       <p class="bg-muted/60 rounded px-1.5 py-1">
         Nothing is inserted. Copy citation copies <code>{{ uncited.citation(found.hits[0]!.citekey) }}</code>; paste it where you want it.
       </p>

@@ -84,6 +84,25 @@ describe("the uncited report's re-file", () => {
     expect(text(header())).toBe("Uncited report: up to date");
   });
 
+  it("says the server is not answering when a re-file fails without a refusal", async () => {
+    await opened();
+    vi.mocked(refileUncited).mockRejectedValueOnce(new Error("network"));
+    await save();
+    expect(text(header().querySelector("[role=alert]"))).toBe("The server is not answering.");
+  });
+
+  it("reads the cards again when the draft or its report changes without this page, re-filing a stale report", async () => {
+    await opened();
+    expect(getUncitedCards).toHaveBeenCalledTimes(1);
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ report: "stale" }));
+    Object.assign(disk, { modified: "2026-12-16T00:00:00Z", stale: true });
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    await settle();
+    expect(getUncitedCards).toHaveBeenCalledTimes(3);
+    expect(refileUncited).toHaveBeenCalledTimes(1);
+  });
+
   it("gives up waiting after a while and says another re-file is still running", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     await opened();

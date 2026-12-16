@@ -28,7 +28,7 @@ export const disk = { ...FIRST };
 
 function reviewFiles() {
   const report = { kind: "provenance", md: "p.md", json: "p.json", modified: disk.modified, stale: disk.stale };
-  return { draft: DRAFT, folder: "content/review/dt-overview", reports: [report, { kind: "support", md: null, json: null, modified: null, stale: false }] };
+  return { draft: DRAFT, folder: "content/review/dt-overview", reports: [report, { kind: "support", md: null, json: null, modified: null, stale: false }, { ...report, kind: "uncited" }] };
 }
 
 export function server() {

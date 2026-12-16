@@ -28,7 +28,7 @@ const OFFLINE = "The server is not answering.";
 
 export function uncitedContext(source: UncitedSource) {
   const shared = useSharedUncited(source);
-  const own = reactive({ found: {} as Record<string, Found>, copied: null as string | null });
+  const own = reactive({ found: {} as Record<string, Found>, copied: null as string | null, copyProblem: null as string | null });
 
   // Edited since the cards were placed: not yet saved, or saved and not yet read again.
   const edited = (card: UncitedCard) => source.editor!.unsaved(UNCITED_NAME, keyOf(card)) || source.editor!.saved(UNCITED_NAME, keyOf(card));
@@ -51,8 +51,14 @@ export function uncitedContext(source: UncitedSource) {
 
   const citation = (citekey: string) => (shared.state.payload!.latex ? `\\citep{${citekey}}` : `[@${citekey}]`);
   async function copy(citekey: string): Promise<void> {
-    await navigator.clipboard.writeText(citation(citekey));
-    own.copied = citekey;
+    own.copyProblem = null;
+    try {
+      await navigator.clipboard.writeText(citation(citekey));
+      own.copied = citekey;
+    } catch {
+      own.copied = null;
+      own.copyProblem = `The browser would not copy to the clipboard: copy ${citation(citekey)} by hand.`;
+    }
   }
 
   watch(() => source.enabled && source.reads, (reads) => reads && shared.join(source), { immediate: true });

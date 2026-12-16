@@ -180,7 +180,7 @@ function createShared(draft: string, enabled: boolean) {
   }
 
   watch(() => runs.finished[draft], () => enabled && void load(true));
-  const quiet = useOutsideChanges({ draft, enabled }, () => void load());
+  const quiet = useOutsideChanges({ draft, enabled }, ["provenance", "support"], () => void load());
   function stop(): void {
     asked++;
     clearTimeout(timer);

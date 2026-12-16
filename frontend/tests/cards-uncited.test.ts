@@ -144,7 +144,7 @@ describe("the Uncited card type", () => {
     expect(unacceptSources).toHaveBeenCalledWith(DRAFT, [BARE]);
   });
 
-  it("says what a refused accept said, and reads nothing again", async () => {
+  it("says the server is not answering when an accept gets no answer, and reads nothing again", async () => {
     vi.mocked(acceptSources).mockRejectedValueOnce(new client.Refusal("no answer"));
     vi.mocked(unacceptSources).mockRejectedValueOnce(new client.Refusal("no answer"));
     vi.mocked(getUncitedCards).mockResolvedValue(uncited({ cards: by(TRUST, { state: "accepted" }) }));
@@ -155,6 +155,40 @@ describe("the Uncited card type", () => {
     await click(document.querySelector('[aria-label="Uncited"] [data-chip="accepted"]')!);
     await click(button(await openCard(TRUST), "Unaccept"));
     expect(getUncitedCards).toHaveBeenCalledTimes(1);
+  });
+
+  it("says plainly that the sentence changed when the core refuses an accept, and reads the cards again", async () => {
+    vi.mocked(acceptSources).mockRejectedValueOnce(new client.Refusal("usage", "", { reason: "usage", message: "NotAcceptable: unknown id 491fe09dcc87", exit_code: 2 }));
+    await opened();
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ report: "stale" }));
+    await click(button(await openCard(BARE), "Accept"));
+    expect(text(header().querySelector("[role=alert]"))).toBe("This sentence changed since the last check; re-checking…");
+    expect(text(header())).not.toContain("NotAcceptable");
+    expect(getUncitedCards).toHaveBeenCalledTimes(3);
+    expect(refileUncited).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-files after an accept that finds the filed report no longer current", async () => {
+    await opened();
+    vi.mocked(getUncitedCards).mockResolvedValueOnce(uncited({ report: "stale", cards: by(BARE, { state: "accepted" }) }));
+    await click(button(await openCard(BARE), "Accept"));
+    expect(refileUncited).toHaveBeenCalledTimes(1);
+    vi.mocked(getUncitedCards).mockResolvedValueOnce(uncited({ report: "stale" }));
+    await click(button(document.querySelector("[data-uncited-toast]")!, "Undo"));
+    expect(refileUncited).toHaveBeenCalledTimes(2);
+  });
+
+  it("says when the browser will not copy, naming the citation to copy by hand", async () => {
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    vi.mocked(searchPassages).mockImplementation(async (q) => searchAnswer(q, HITS));
+    await opened();
+    await click(button(await openCard(BARE), "Find a source"));
+    const hit = card(BARE).querySelector<HTMLElement>("[data-hit]")!;
+    await click(button(hit, "Copy citation"));
+    expect(text(card(BARE).querySelector("[data-find-source] [role=alert]"))).toBe(`The browser would not copy to the clipboard: copy [@${INTEROP}] by hand.`);
+    expect(buttons(hit)).toEqual(["Copy citation"]);
+    await click(button(hit, "Copy citation"));
+    expect(card(BARE).querySelector("[data-find-source] [role=alert]")).toBeNull();
   });
 
   it("finds a source by the sentence alone and copies a Markdown citation, writing nothing", async () => {
