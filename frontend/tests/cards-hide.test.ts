@@ -64,8 +64,8 @@ describe("the card panel, laid out and hidden", () => {
     expect(document.querySelector("[data-cards]")).toBeNull();
     expect(document.querySelector("[data-cards-head]")).toBeNull();
     expect(document.activeElement).toBe(one("[data-cards-strip]"));
-    expect(one("[data-cards-strip]").getAttribute("aria-label")).toBe("Show the cards: Notes 3, Marks 1");
-    expect([one("[data-cards-strip]").textContent, texts("[data-cards-strip] [data-count]")]).toEqual(["◂Cards · 431", ["3", "1"]]);
+    expect(one("[data-cards-strip]").hasAttribute("aria-label")).toBe(false);
+    expect([one("[data-cards-strip]").textContent, texts("[data-cards-strip] [data-count]")]).toEqual(["◂Cards · 431, show the cards: Notes 3, Marks 1", ["3", "1"]]);
     expect(dots.mock.lastCall![0]).toEqual([
       { at: 1, tone: "blue" },
       { at: 2, tone: "blue" },

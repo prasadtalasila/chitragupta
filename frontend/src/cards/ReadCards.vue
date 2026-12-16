@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from "vue";
 
 import CardPanel from "./CardPanel.vue";
+import SeeSource from "./sources/SeeSource.vue";
 import type { Spans } from "./sources/context";
 import { useSourcesType } from "./sourcesType";
 import { useStyleType } from "./styleType";
@@ -14,9 +15,10 @@ export interface ReadText {
 
 // `expect`: the fingerprint of the text the reader shows, the file on disk; `enabled`: the draft itself is shown.
 const props = defineProps<{ draft: string; expect: string; reader: ReadText | null; enabled: boolean }>();
-const emit = defineEmits<{ rephrase: [id: string] }>();
+const emit = defineEmits<{ rephrase: [id: string]; outdated: [fingerprint: string] }>();
 const revision = ref(0);
 const reads = ref(1);
+const shown = ref(false);
 // Each card's line to place it by: its sentence's first line, or with no span its citation's.
 const lines = shallowRef(new Map<string, { line: number; placed: boolean }>());
 
@@ -30,7 +32,17 @@ const spans: Spans = {
   saved: (id) => !lines.value.get(id)!.placed,
   selectClaim: (id) => emit("rephrase", id),
 };
-const source = reactive({ draft: computed(() => props.draft), editor: spans, revision, saves: 0, reads, enabled: computed(() => props.enabled), expect: computed(() => props.expect) });
+const source = reactive({
+  draft: computed(() => props.draft),
+  editor: spans,
+  revision,
+  saves: 0,
+  reads,
+  enabled: computed(() => props.enabled),
+  expect: computed(() => props.expect),
+  outdated: (fingerprint: string) => emit("outdated", fingerprint),
+  eager: shown,
+});
 // Style's findings point at the source's columns, which rendered text does not have: its chip says where they are.
 const types = [useSourcesType(source), useStyleType({ draft: props.draft, findings: [], editor: null, revision: 0 })] as CardType[];
 watch(() => props.expect, () => reads.value++);
@@ -67,8 +79,9 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-1">
-    <CardPanel view="read" :types="types" :anchor="anchor" :revision="revision" :scroller="scroller">
+    <CardPanel view="read" :types="types" :anchor="anchor" :revision="revision" :scroller="scroller" @hidden="shown = !$event">
       <slot />
     </CardPanel>
+    <SeeSource />
   </div>
 </template>

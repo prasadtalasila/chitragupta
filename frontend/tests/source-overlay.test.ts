@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
 import type { PaperPayload } from "@/api/generated/api/paper";
+import { useConnectionStore } from "@/stores/connection";
 import { usePaperStore } from "@/stores/paper";
 
 import { unmountAll } from "./helpers";
@@ -163,5 +164,43 @@ describe("See source's overlay on the cited paper", () => {
     expect(closed).toHaveBeenCalled();
     expect(usePaperStore(pinia).selected[FACTORY]).toBeUndefined();
     expect(usePaperStore(pinia).scrollTop[FACTORY]).toBeUndefined();
+  });
+
+  it("starts again from the passage alone when a reload finds it elsewhere, never past the paper's ends", async () => {
+    const { pinia } = await overlay();
+    await press("▼ Show the passage after");
+    await press("▼ Show the passage after");
+    expect(passages()).toEqual(["2", "3", "4"]);
+    const shorter: PaperPayload = { ...PAPER, passages: PAPER.passages.slice(2, 4) };
+    usePaperStore(pinia).entries[FACTORY] = { state: "ready", payload: shorter, problem: null };
+    await vi.waitFor(() => expect(passages()).toEqual(["0"]));
+    expect(named("▼ Show the passage after")).toBeDefined();
+  });
+
+  it("keeps a short matched passage in the whole paper after another passage is chosen", async () => {
+    const { pinia } = await overlay(card({ passage: passageAt(5) }), false, () => (useConnectionStore().minPassageChars = 60));
+    usePaperStore(pinia);
+    await press("Open whole paper");
+    expect(passages()).toEqual(["1", "2", "3", "5"]);
+    dialog().querySelector<HTMLElement>('article[data-index="1"]')!.click();
+    await settled();
+    expect(passages()).toContain("5");
+  });
+
+  it("shows none of the Corpus page's selection as current, and keeps its short-passage choice to itself", async () => {
+    const { closed, pinia } = await overlay(card({ passage: null }), false, (store) => {
+      store.select(FACTORY, 3);
+      useConnectionStore().minPassageChars = 60;
+    });
+    const store = usePaperStore(pinia);
+    expect(dialog().querySelector('article[aria-current="true"]')).toBeNull();
+    dialog().querySelector<HTMLButtonElement>('[aria-label="Show short passages"]')!.click();
+    await settled();
+    expect(passages()).toEqual(["0", "1", "2", "3", "4", "5"]);
+    named("Close")!.click();
+    await settled();
+    expect(closed).toHaveBeenCalled();
+    expect(store.showShort[FACTORY]).toBeUndefined();
+    expect(store.selected[FACTORY]).toBe(3);
   });
 });

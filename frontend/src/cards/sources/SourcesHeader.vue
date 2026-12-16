@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, inject } from "vue";
+import { computed, inject } from "vue";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -7,8 +7,6 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { SOURCES } from "./context";
 import { ageOf, took } from "./labels";
 
-// Loaded on the first See source: the paper reader stays out of the draft workspace's own chunk.
-const SourceOverlay = defineAsyncComponent(() => import("@/paper/SourceOverlay.vue"));
 const sources = inject(SOURCES)!;
 const found = computed(() => sources.payload);
 const unchecked = computed(() => !found.value || found.value.provenance_report === "missing");
@@ -33,7 +31,6 @@ const report = computed(() => {
       <button type="button" class="underline underline-offset-2" :disabled="sources.busy" @click="sources.undo()">Undo</button>
     </p>
   </div>
-  <SourceOverlay v-if="sources.seeing" :card="sources.seeing.card" :other="sources.seeing.other" @close="sources.seeing = null" />
   <Dialog :open="sources.asking" @update:open="sources.asking = $event">
     <DialogContent data-run-support>
       <DialogHeader>

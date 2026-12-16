@@ -15,7 +15,7 @@ const other = computed(() => card.value.support!.passage);
 
 <template>
   <div v-if="row.state === 'edited'" class="flex flex-col gap-1.5">
-    <p class="text-muted-foreground">{{ sources.checking && !sources.unsaved(card) ? "changed since the last check · re-checking…" : "edited, re-checks after save" }}</p>
+    <p class="text-muted-foreground">{{ sources.says(card) }}</p>
     <Button size="xs" variant="outline" class="self-start" disabled>See source</Button>
   </div>
   <div v-else class="flex flex-col gap-1.5">

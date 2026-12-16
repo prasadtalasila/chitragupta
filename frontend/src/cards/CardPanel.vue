@@ -16,7 +16,7 @@ const WIDE = 640;
 const INLINE = 1440;
 
 const props = defineProps<{ view: View; types: CardType[]; anchor: (row: CardRow, type: CardType) => Anchor; revision: number; scroller: HTMLElement | null }>();
-const emit = defineEmits<{ dots: [dots: Dot[], reopen: () => void] }>();
+const emit = defineEmits<{ dots: [dots: Dot[], reopen: () => void]; hidden: [hidden: boolean] }>();
 const state = useCardsState(props.view);
 const root = ref<HTMLElement | null>(null);
 const head = ref<HTMLElement | null>(null);
@@ -36,6 +36,7 @@ const counts = computed(() => shown.value.map((type) => `${type.name} ${shownOf(
 const reopen = () => (state.hidden = false);
 
 watch(chosen, layout, { flush: "post" });
+watch(() => state.hidden, (hidden) => emit("hidden", hidden), { immediate: true });
 watch(() => JSON.stringify(dots.value), () => emit("dots", dots.value, reopen));
 // Whatever hid or showed the cards, focus lands on what brings them back or hides them again.
 watch(
@@ -45,11 +46,23 @@ watch(
     (hidden && wide.value ? strip.value : head.value?.querySelector<HTMLElement>("[data-cards-hide]"))?.focus();
   },
 );
+const SIDES = "[data-edit-side], [data-read-side]";
+const displayed = (element: HTMLElement | null): boolean => !element || (element.style.display !== "none" && displayed(element.parentElement));
+// The chord is for the cards in view: Edit's and Read's side by side are told apart by where focus is, Edit's when
+// it is in neither. Never while a dialog is open, which would lose the panel it was opened from.
+function aimed(): boolean {
+  if (document.querySelector('[role="dialog"][data-state="open"]') || !displayed(root.value)) return false;
+  const mine = root.value!.closest<HTMLElement>(SIDES);
+  const focused = document.activeElement?.closest(SIDES);
+  if (!mine || focused) return !mine || focused === mine;
+  const edit = mine.parentElement!.querySelector<HTMLElement>(":scope > [data-edit-side]");
+  return mine === edit || !edit || !displayed(edit);
+}
 useEventListener(
   window,
   "keydown",
   (event: KeyboardEvent) => {
-    if (!any.value || !isCardsKey(event)) return;
+    if (!any.value || !isCardsKey(event) || !aimed()) return;
     event.preventDefault();
     state.hidden = !state.hidden;
   },
@@ -120,7 +133,6 @@ useEventListener(
       ref="strip"
       type="button"
       data-cards-strip
-      :aria-label="`Show the cards: ${counts}`"
       aria-keyshortcuts="Control+Shift+7"
       class="bg-muted/40 flex w-[30px] shrink-0 flex-col items-center gap-2 border-l py-2 text-xs"
       @click="reopen"
@@ -131,6 +143,7 @@ useEventListener(
         <span class="size-2 rounded-full" :style="{ background: type.tone }" />
         <span data-count :title="type.name">{{ shownOf(type).length }}</span>
       </template>
+      <span class="sr-only">, show the cards: {{ counts }}</span>
     </button>
     <div
       v-if="any && !state.hidden"

@@ -38,7 +38,7 @@ const shorts = computed(() => shortCount(payload.value!, connection.minPassageCh
 // Hidden passages keep their indexes: the feed renders these, and selection, Ask agent and marks are unchanged.
 const rows = computed(() => {
   if (props.only) return props.only;
-  const kept = [...(paper.revealed[props.citekey] ?? []), ...(selected.value === null ? [] : [selected.value])];
+  const kept = [...(paper.revealed[props.citekey] ?? []), ...(selected.value === null ? [] : [selected.value]), ...(props.marked ? [props.marked.index] : [])];
   return shownIndexes(payload.value!, floor.value, kept);
 });
 const hidden = computed(() => payload.value!.passages.length - rows.value.length);

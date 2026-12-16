@@ -157,6 +157,20 @@ function rephrase(id: string): void {
   opened.value = true;
 }
 
+// The editor read the file on disk again: Read shows what it read.
+function reread(next: string, fingerprint: string): void {
+  text.value = next;
+  expect.value = fingerprint;
+}
+
+// The cards were read from a newer file than Read shows: it is read again, once for each such file.
+let reloadedFor: string | null = null;
+function outdated(fingerprint: string): void {
+  if (fingerprint === reloadedFor) return;
+  reloadedFor = fingerprint;
+  void load();
+}
+
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === "Escape" && props.mode === "edit" && !dirty.value) emit("mode", "read");
 }
@@ -197,6 +211,7 @@ defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
           :name="name"
           :claim="editShown ? claim : null"
           @claimed="claim = null"
+          @reread="reread"
           @saved="saved"
           @dirty="(dirty = $event), emit('dirty', $event)"
           @scrolled="follow(editor, reader)"
@@ -206,22 +221,23 @@ defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
       <div v-show="readShown" data-read-side class="relative min-h-0 overflow-hidden rounded-md border">
         <p v-if="problem" role="status" class="p-3 text-sm">{{ problem }}</p>
         <p v-else-if="text === null" role="status" class="p-3 text-sm">Loading the text…</p>
-        <ReadCards v-else :draft="draft" :expect="expect" :reader="reader" :enabled="!name" @rephrase="rephrase">
-          <TexRead v-if="tex" ref="reader" class="min-w-0 flex-1" :text="text" :unknown="unknown" :marked="focus?.key" @edit="editAt" @scrolled="follow(reader, editor)" />
-          <MarkdownRead
-            v-else
-            ref="reader"
-            class="min-w-0 flex-1"
-            :draft="draft"
-            :text="text"
-            :unknown="unknown"
-            :marked="focus?.key"
-            :tint="!name && tinted.on ? tinted.ranges : undefined"
-            @edit="editAt"
-            @scrolled="follow(reader, editor)"
-          />
+        <ReadCards v-else :draft="draft" :expect="expect" :reader="reader" :enabled="!name" @rephrase="rephrase" @outdated="outdated">
+          <div class="relative grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-1">
+            <TexRead v-if="tex" ref="reader" :text="text" :unknown="unknown" :marked="focus?.key" @edit="editAt" @scrolled="follow(reader, editor)" />
+            <MarkdownRead
+              v-else
+              ref="reader"
+              :draft="draft"
+              :text="text"
+              :unknown="unknown"
+              :marked="focus?.key"
+              :tint="!name && tinted.on ? tinted.ranges : undefined"
+              @edit="editAt"
+              @scrolled="follow(reader, editor)"
+            />
+            <ReadOverlay v-if="carryable && carry.root.value" :root="carry.root.value" :text="text!" :blocked="carry.blocked.value" :move-blocked="carry.moveBlocked.value" :chip="carry.chipLine.value" :narrow="layout.tier === 'narrow'" @carry="carry.carry" />
+          </div>
         </ReadCards>
-        <ReadOverlay v-if="carryable && carry.root.value" :root="carry.root.value" :text="text!" :blocked="carry.blocked.value" :move-blocked="carry.moveBlocked.value" :chip="carry.chipLine.value" :narrow="layout.tier === 'narrow'" @carry="carry.carry" />
       </div>
       <SelectionBar
         v-if="carryable && text !== null"

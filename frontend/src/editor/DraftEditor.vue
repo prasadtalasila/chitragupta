@@ -9,6 +9,7 @@ import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
 import CardPanel from "@/cards/CardPanel.vue";
 import { useSourcesType } from "@/cards/sourcesType";
+import SeeSource from "@/cards/sources/SeeSource.vue";
 import { useStyleType } from "@/cards/styleType";
 import type { CardRow, CardType } from "@/cards/types";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ const OFFLINE = "The server is not answering.";
 // `name`: one of the dossier's own files, saved through its route with no gate; none is the draft. `claim`: a Source
 // card whose sentence to select once the cards are placed, as Read view's Rephrase asks.
 const props = defineProps<{ draft: string; name?: string | null; claim?: string | null }>();
-const emit = defineEmits<{ saved: [text: string, gate: GatePayload | null, expect: string]; dirty: [dirty: boolean]; scrolled: []; selected: [selected: boolean]; claimed: [] }>();
+const emit = defineEmits<{ saved: [text: string, gate: GatePayload | null, expect: string]; dirty: [dirty: boolean]; scrolled: []; selected: [selected: boolean]; claimed: []; reread: [text: string, expect: string] }>();
 const host = ref<HTMLElement | null>(null);
 const expect = ref("");
 const problem = ref<string | null>(null);
@@ -52,18 +53,8 @@ const titles = useDraftTitlesStore();
 let editor: Editor | null = null;
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
-const source = reactive({
-  draft: computed(() => props.draft),
-  findings: style,
-  editor: view,
-  revision,
-  saves,
-  reads,
-  enabled: computed(() => !props.name),
-  expect,
-  claim: computed(() => props.claim ?? null),
-  claimed: () => emit("claimed"),
-});
+const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect,
+  claim: computed(() => props.claim ?? null), claimed: () => emit("claimed") });
 const dossier = computed(() => Boolean(props.name));
 const types = [useSourcesType(source), useStyleType(source)] as CardType[];
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
@@ -180,6 +171,7 @@ function discard(): void {
   const { text } = theirs.value!;
   expect.value = theirs.value!.expect;
   replaced(text);
+  emit("reread", text, expect.value);
   setDirty(false);
   theirs.value = null;
   problem.value = null;
@@ -193,6 +185,7 @@ async function drop(): Promise<void> {
     const found = await read();
     expect.value = found.expect;
     replaced(found.text);
+    emit("reread", found.text, found.expect);
     setDirty(false);
     await restyle(found.text);
   } catch (error) {
@@ -238,6 +231,7 @@ defineExpose({
     <CardPanel view="edit" :types="types" :anchor="anchor" :revision="revision" :scroller="view?.scroller ?? null" @dots="(dots, reopen) => view!.dots(dots, reopen)">
       <div ref="host" data-editor class="min-h-40 min-w-0 flex-1 overflow-hidden rounded-md border" />
     </CardPanel>
+    <SeeSource />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <div v-if="theirs" data-moved class="flex flex-wrap gap-2">
       <Button variant="outline" size="sm" @click="comparing = !comparing">Compare</Button>

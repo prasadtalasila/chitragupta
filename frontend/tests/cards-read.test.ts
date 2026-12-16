@@ -11,7 +11,7 @@ import { FACTORY, INTEROP, OVERVIEW, SYNC } from "./corpus-data";
 import { mountWithApp, stubResizeObserver } from "./helpers";
 import { settle } from "./landing-dom";
 import { by, DRAFT, OPENED, sources, TEXT } from "./sources-data";
-import { button, buttons, click, open, row, setUp, shown, tearDown, text, view } from "./sources-dom";
+import { button, buttons, click, deferred, disk, open, row, setUp, shown, tearDown, text, view } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({
   getSources: vi.fn(),
@@ -119,7 +119,7 @@ describe("Source cards in Read view", () => {
     await vi.waitFor(() => expect(view().state.sliceDoc(view().state.selection.main.from, view().state.selection.main.to)).toBe(`A twin keeps its state in step with the asset [@${SYNC}].`));
   });
 
-  it("switches to Edit view on Rephrase but selects nothing the editor holds edited or no longer cites", async () => {
+  it("switches to Edit view on Rephrase but selects nothing the editor holds edited", async () => {
     buffers.set(bufferKey(DRAFT, null), { text: TEXT, expect: OPENED });
     const { mode } = await reading();
     await shownCards();
@@ -128,14 +128,22 @@ describe("Source cards in Read view", () => {
     await vi.waitFor(() => expect(document.querySelector(".cm-editor")).not.toBeNull());
     await settle();
     expect(view().state.selection.main.empty).toBe(true);
-    tearDown();
-    setUp();
-    observer = stubResizeObserver();
+  });
+
+  it("selects nothing on Rephrase when the cards read again before Edit view opens no longer cite the sentence", async () => {
     const again = await reading();
     await shownCards();
-    vi.mocked(getSources).mockImplementation(async () => sources({ cards: by(SYNC, { id: "id-gone" }) }));
+    const held = deferred();
+    const served = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((path, init) => (String(path).startsWith("/api/draft/text?") ? held.promise.then(() => served(path, init)) : served(path, init)));
     await click(button(await open(SYNC), "Rephrase"));
     expect(again.mode.value).toBe("edit");
+    vi.mocked(getSources).mockImplementation(async () => sources({ cards: by(SYNC, { id: "id-gone" }) }));
+    Object.assign(disk, { modified: "2026-12-15T00:00:00Z" });
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    await settle();
+    held.done();
     await vi.waitFor(() => expect(document.querySelector(".cm-editor")).not.toBeNull());
     await settle();
     expect(view().state.selection.main.empty).toBe(true);

@@ -31,13 +31,16 @@ const before = ref(0);
 const after = ref(0);
 const payload = computed(() => paper.entries[citekey]?.payload ?? null);
 
-// The Corpus page's reader keeps its own selection and place in this paper.
-const kept = { selected: paper.selected[citekey], top: paper.scrollTop[citekey] };
-paper.remember(citekey, 0);
-function restore(held: Record<string, number>, value: number | undefined): void {
+// What the Corpus page's reader holds for this paper is set aside while the overlay is open, and given back on close.
+const kept = { selected: paper.selected[citekey], top: paper.scrollTop[citekey], short: paper.showShort[citekey], revealed: paper.revealed[citekey] };
+function restore<T>(held: Record<string, T>, value: T | undefined): void {
   if (value === undefined) delete held[citekey];
   else held[citekey] = value;
 }
+restore(paper.selected, undefined);
+restore(paper.showShort, undefined);
+restore(paper.revealed, undefined);
+paper.remember(citekey, 0);
 
 // Only the latest look is kept: a paper loaded again while one is digested replaces its answer.
 let asked = 0;
@@ -49,6 +52,8 @@ watch(
     if (!loaded || wanted === null) return;
     const at = await locate(loaded.passages, wanted, passage.value!.index);
     if (mine !== asked) return;
+    before.value = 0;
+    after.value = 0;
     found.value = at;
     if (at !== null) paper.select(citekey, at);
   },
@@ -58,10 +63,18 @@ onUnmounted(() => {
   asked++;
   restore(paper.selected, kept.selected);
   restore(paper.scrollTop, kept.top);
+  restore(paper.showShort, kept.short);
+  restore(paper.revealed, kept.revealed);
 });
 
 const at = computed(() => (whole.value || found.value === undefined ? null : found.value));
-const only = computed(() => (whole.value ? null : at.value === null ? [] : Array.from({ length: before.value + after.value + 1 }, (_, step) => at.value! - before.value + step)));
+// Clamped to the paper, whatever a reload left of it.
+function around(index: number): number[] {
+  const first = Math.max(0, index - before.value);
+  const last = Math.min(payload.value!.passages.length - 1, index + after.value);
+  return Array.from({ length: last - first + 1 }, (_, step) => first + step);
+}
+const only = computed(() => (whole.value ? null : at.value === null ? [] : around(at.value)));
 const more = computed(() => ({ before: at.value !== null && at.value - before.value > 0, after: at.value !== null && at.value + after.value < payload.value!.passages.length - 1 }));
 const score = (value: number | null) => value!.toFixed(2);
 const header = computed(() => {

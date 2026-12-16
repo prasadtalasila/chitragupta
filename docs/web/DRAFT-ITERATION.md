@@ -98,10 +98,13 @@ hidden. An open finding offers:
 Read has the same margin, hidden until you open it from its strip. It
 holds the Source cards only; the Style chip reads "Edit view only",
 since a finding points at columns of the source that Read does not
-draw. Each card sits beside the paragraph that holds its sentence. When
-the cards were read from another version of the file than Read shows,
-every card reads edited until the next check. **Rephrase** there
-switches to Edit with the sentence selected.
+draw. Each card sits beside the paragraph that holds its sentence. Edit
+and Read share one set of cards, so accepting in one shows in the
+other. When the cards were read from a newer file than Read shows, Read
+loads the file again. Read checks the sources again only while its
+cards are shown. **Rephrase** there switches to Edit with the sentence
+selected. `Ctrl+Shift+7` hides or shows the cards in view; side by
+side, those of the half that has focus, or Edit's.
 
 **See source**, in either view, opens the cited paper over the page, on
 the passage the sentence matched, found by its text's digest. **▲ Show
