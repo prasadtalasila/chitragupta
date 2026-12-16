@@ -480,6 +480,27 @@ def test_an_edit_after_the_check_and_before_the_journal_is_refused(sample, monke
     assert _left_by_the_journal() == []
 
 
+def test_an_append_to_the_log_after_it_is_read_is_refused(sample, monkeypatch):
+    applied = _carried(sample.survey, sample.chapter, FOUR)
+    before = _tree()
+    log = sample.dossier(sample.chapter) / "revisions.md"
+    real = undo.dossier_edits.appended
+
+    def append_after_read(text, block):
+        log.write_bytes(log.read_bytes() + b"\nAppended meanwhile.\n")
+        return real(text, block)
+
+    monkeypatch.setattr(undo.dossier_edits, "appended", append_after_read)
+    with pytest.raises(Conflict, match=f"{draft_relpath(log)} changed during the Undo"):
+        undo_carry(sample.chapter, applied["carry"])
+    assert log.read_bytes().endswith(b"Appended meanwhile.\n")
+    assert (config.PROJECT_ROOT / applied["record"]).exists()
+    assert {p: b for p, b in _tree().items() if p != log and "versions" not in p.parts} == {
+        p: b for p, b in before.items() if p != log and "versions" not in p.parts
+    }
+    assert _left_by_the_journal() == []
+
+
 def _crashing_after_one_placement(monkeypatch):
     real = _journal_steps._place_one
     placed = []

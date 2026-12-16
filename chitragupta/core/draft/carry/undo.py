@@ -27,7 +27,7 @@ from chitragupta.core.draft.carry import (
 )
 from chitragupta.core.draft.carry.apply import carry_roots, snapshot
 from chitragupta.core.draft.carry.assets import anchored, inside
-from chitragupta.core.draft.carry.fingerprints import digest
+from chitragupta.core.draft.carry.fingerprints import digest, digest_of
 from chitragupta.core.draft.carry.plan import CarryPosition, CarrySelection, why_not
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import snapshot_files
@@ -211,17 +211,21 @@ def carry_records(target: Path) -> list[CarryListed]:
     return sorted(found, key=lambda record: record["id"], reverse=True)
 
 
-def _logs(drafts: list[Path], record: dict, done: tuple[list[str], list[str]]) -> list[Write]:
+def _logs(drafts: list[Path], record: dict, done: tuple[list[str], list[str]]) -> dict[Write, str]:
+    """Each draft's `revisions.md` write, with the digest of the bytes it
+    was built from, so an append made since is caught before the commit."""
     what = f"{record['selection']['kind']} {record['selection']['value']!r}"
     restored, deleted = done
     lines = [f"Restored: {', '.join(restored) or 'none'}.", f"Deleted: {', '.join(deleted)}."]
     sides = [f"from {record['source']}", f"to {record['target']}"]
-    steps = []
+    steps = {}
     for draft, side in zip(drafts, sides):
         title = f"undid carry {record['id']} ({record['kind']}) {side}: {what}"
         log, text = dossier_edits.logged(draft, title, lines)
-        whole = dossier_edits.appended(dossier_edits.read(log), text)
-        steps.append(Write(anchored(log), whole.encode("utf-8")))
+        raw = log.read_bytes() if log.is_file() else None
+        whole = dossier_edits.appended("" if raw is None else raw.decode("utf-8"), text)
+        held = "" if raw is None else digest_of(raw)
+        steps[Write(anchored(log), whole.encode("utf-8"))] = held
     return steps
 
 
@@ -248,7 +252,7 @@ def undo_carry(target: Path, carry: str) -> Undone:
     steps: list[Step] = [Write(live, copy.read_bytes()) for live, copy in restore.items()]
     steps += [Delete(anchored(live)) for live in [*created, path]]
     logs = _logs(drafts, record, (restored, deleted))
-    held = {step.path: digest(step.path) for step in logs}
+    held = {step.path: found for step, found in logs.items()}
     done = run(
         f"{stamp}-{secrets.token_hex(2)}",
         "The Undo",
