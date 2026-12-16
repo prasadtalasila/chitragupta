@@ -441,6 +441,13 @@ gate, the open agenda items, and each filed review report marked stale
 when the draft changed after it
 ([CLI.md](CLI.md#-chitragupta-review-activity)).
 
+`review candidates` is not an aid either: it reads the filed `coverage`
+report, the draft's citations and `rejected.md`, and gives one Coverage
+card per section, the uncited papers its own queries found. The webapp
+draws them beside each heading, with See source and Reject; a rejection
+goes to `rejected.md`, and nothing inserts a citation
+([CLI.md](CLI.md#-chitragupta-review-candidates)).
+
 `review sources` is not an aid either: it reads the filed `provenance`
 and `support` reports and the agenda's acceptance record, and gives one
 Source card per citation, the matched passage beside its wording band

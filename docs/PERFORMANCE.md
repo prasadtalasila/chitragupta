@@ -357,7 +357,12 @@ the row where tier 3 cannot run, and 59% beside `verbatim`'s 39% on the
 of **3**, not 23.
 
 Everything else is flat and nearly free. `coverage` holds ~305 ms, a
-corpus query rather than a draft scan. `synthesis`, `uncited` and
+corpus query rather than a draft scan, on a draft with a few queries;
+it grows with the queries it re-runs, and took **29.4 s** on a
+deep-research report with 96 recorded queries (measured twice,
+2026-12-16). That is why the webapp's Coverage cards read the filed
+report (`review candidates`, instant) and only **Run coverage…**
+searches again, in the background. `synthesis`, `uncited` and
 `quotation` sit near the **~86 ms** interpreter-startup floor every
 `python -m` invocation pays. `figure` is ~88 ms without figures and
 486-818 ms with them.
