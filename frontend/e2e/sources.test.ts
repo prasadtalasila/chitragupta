@@ -1,11 +1,10 @@
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { ElementHandle, Page } from "puppeteer-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, launch, pythonPath, SAMPLE } from "./harness";
+import { type App, atWidth, launch } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const ACCEPTED = "content/review/dt-overview/survey.accepted.json";
@@ -30,42 +29,20 @@ async function named(within: ElementHandle<Element>, name: string): Promise<Elem
   return found as ElementHandle<HTMLButtonElement>;
 }
 
-const PROBE = [
-  "import json, os",
-  "from chitragupta.core import config",
-  "from chitragupta.core.corpus import ledger",
-  "out = {'content': str(config.CONTENT_DIR), 'root': str(config.PROJECT_ROOT), 'cwd': os.getcwd()}",
-  "for d in (config.DOCLING_DIR, config.PARSED_DIR):",
-  "    out[str(d)] = sorted(os.listdir(d)) if d.is_dir() else None",
-  "con = ledger.connect()",
-  "out['items'] = [list(r) for r in con.execute('select citekey, status, parsed_path, pdf_path from items')]",
-  "print(json.dumps(out))",
-].join("\n");
-
-function probe(app: App, label: string): string {
-  const root = join(SAMPLE, "..", "..", "..");
-  const done = spawnSync(pythonPath(), ["-c", PROBE], { cwd: app.project, env: { ...process.env, PYTHONPATH: root, CHITRAGUPTA_PROJECT: app.project }, encoding: "utf8" });
-  return `PROBE-${label} ${done.stdout.trim()} ${done.stderr.trim().replaceAll("\n", " | ")}`;
-}
-
 describe("Source cards in Edit, on a copy of the sample project", () => {
   let app: App;
   let page: Page;
-  let started = "";
 
   beforeAll(async () => {
     app = await launch({ sample: true, papers: PAPERS, start: START });
     page = app.page;
     await atWidth(page, 1440, "wide");
-    started = probe(app, "start");
   });
 
   afterAll(() => app?.close());
 
   afterEach(async (context) => {
     if (context.task.result?.state !== "fail") return;
-    console.log(started);
-    console.log(probe(app, "failed"));
     const dump = await page.evaluate(async () => {
       const token = sessionStorage.getItem("chitragupta.token") ?? "";
       const api = async (path: string) => {
