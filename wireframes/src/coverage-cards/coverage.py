@@ -48,6 +48,7 @@ def text(hl=False, dots=False, title=False):
 
 row = lambda tag, label, lv, cls, act, bold=False: f'<div class="row"><span class="tag {dict(STYLE="ts",SOURCE="tc",COVERAGE="tv")[tag]}">{tag}</span><span class="grow">{"<b>" if bold else ""}{label}{"</b>" if bold else ""}</span>{f"<span class=\"lv {cls}\">{lv}</span>" if lv else ""}{act}</div>'
 mini = lambda t: f'<span class="mini">{t}</span>'
+ACT = '<span class="mini">See source</span><span class="mini">Reject…</span>'
 arrow = '<span style="color:#777">▾</span>'
 SEC = '§ Building on a Platform in Practice'
 QA = 'Eclipse Ditto Kafka InfluxDB integration digital twin'
@@ -67,14 +68,14 @@ rob_open = f"""<div class="open opens"><div style="font-weight:600">Composite Di
 def cov(opened=False, after=False, n=None, show=None):
     if after:
         return f'<div class="card" style="padding:8px 10px"><h4><span>{SEC} · 9 to judge</span><span style="font-weight:400;color:#777">fold ▴</span></h4>' + ''.join(
-            row('COVERAGE', f'{k} · rank {r}', '', '', mini('See source')) for k, r in CANDS if k != 'robles_composit_2026')[:99999] + '<div style="font-size:11.5px;color:#777;margin-top:6px">10 already rejected ▸</div></div>'
+            row('COVERAGE', f'{k} · rank {r}', '', '', ACT) for k, r in CANDS if k != 'robles_composit_2026')[:99999] + '<div style="font-size:11.5px;color:#777;margin-top:6px">10 already rejected ▸</div></div>'
     rows = CANDS if show is None else CANDS[:show]
     h = f'<div class="card" style="padding:8px 10px"><h4><span>{SEC} · 10 to judge</span><span style="font-weight:400;color:#777">fold ▴</span></h4>'
     for k, r in rows:
         if k == 'robles_composit_2026' and opened:
             h += row('COVERAGE', f'{k} · rank {r} · 2 queries', '', '', arrow, True) + rob_open
         else:
-            h += row('COVERAGE', f'{k} · rank {r}' + (' · 2 queries' if k in ('bellavista_enta_2024', 'robles_composit_2026') else ''), '', '', mini('See source'))
+            h += row('COVERAGE', f'{k} · rank {r}' + (' · 2 queries' if k in ('bellavista_enta_2024', 'robles_composit_2026') else ''), '', '', ACT)
     if show is not None and show < len(CANDS):
         h += f'<div style="font-size:11.5px;color:#777;margin-top:4px">… {len(CANDS)-show} more below</div>'
     return h + '<div style="font-size:11.5px;color:#777;margin-top:6px">9 already rejected ▸</div></div>'
@@ -100,7 +101,7 @@ F = []
 cov_whole_line = '<div class="card" style="padding:8px 10px"><h4><span>§ Lifecycle: DevOps, Evolution, and Operations · 25 to judge</span><span style="font-weight:400;color:#777">at line 275 ▾</span></h4></div>'
 F.append(page('c01-edit-1440', 1440, 700,
   f'<div class="cols"><div class="text" style="height:660px">{text(hl=True)}</div><div class="margin" style="width:470px">{head(False)}{cov()}{src}{cov_whole_line}</div></div>',
-  'Edit view, 1440 px, on the real dt-platforms draft. A new card type, Coverage, sits beside each ## heading. It lists the papers that the section\'s queries found and the draft cites nowhere, best rank first, with no cap: here 10, plus 9 already in rejected.md (hidden and counted). Filters: To judge (default) and Rejected.'))
+  'Edit view, 1440 px, on the real dt-platforms draft. A new card type, Coverage, sits beside each ## heading. It lists the papers that the section\'s queries found and the draft cites nowhere, best rank first, with no cap: here 10, plus 9 already in rejected.md (hidden and counted). Every row has See source and Reject… side by side, so a paper can be rejected without opening it. Clicking the row itself opens its details.'))
 F.append(page('c02-row-open', 1024, 640,
   f'<div class="cols"><div class="text" style="height:600px">{text(hl=True)}</div><div class="margin" style="width:420px">{head(True, note=False)}{cov(opened=True, show=5)}</div></div>',
   'A row opened: the title, the passage the search matched, and every query that found the paper with its rank, plus how each query was placed at this section. Buttons: See source and Reject…. Nothing inserts a citation.'))
@@ -140,7 +141,7 @@ W = [('noauthor_impa_nodate', 1, 'open source digital twin platform documentatio
      ('lu_framework_2024', 1, 'digital twin case studies subjective evaluation no quantitative benchmark')]
 whole = '<div class="card" style="padding:8px 10px"><h4><span>Whole draft · 39 to judge</span><span style="font-weight:400;color:#777">fold ▴</span></h4><div style="font-size:11px;color:#666;margin-bottom:4px">28 queries that fit no single section, e.g. "digital twin platform architecture"</div>'
 for k, r, q in W:
-    whole += row('COVERAGE', f'{k} · rank {r}', '', '', mini('See source')) + f'<div class="sub2" style="margin-top:-4px">"{q}"</div>'
+    whole += row('COVERAGE', f'{k} · rank {r}', '', '', ACT) + f'<div class="sub2" style="margin-top:-4px">"{q}"</div>'
 whole += '<div style="font-size:11.5px;color:#777;margin-top:4px">… 34 more · 23 already rejected ▸</div></div>'
 F.append(page('c06-whole-draft-group', 1024, 640,
   f'<div class="cols"><div class="text" style="height:600px">{text(title=True)}</div><div class="margin" style="width:420px">{head(True, note=False)}{whole}</div></div>',
@@ -153,15 +154,22 @@ pop = """<div class="pop" style="right:20px;top:110px;width:340px;left:auto"><di
 F.append(page('c07-filters', 1024, 500,
   f'<div class="cols"><div class="text" style="height:460px">{text()}</div><div class="margin" style="width:420px">{head(True, note=False)}<div style="opacity:.3">{cov(show=4)}</div></div></div>',
   'Filters ▾ gains a Coverage row: To judge (default) or Rejected.', extra=pop))
-ov = f"""<div class="overlay"><div class="sheet"><div class="hd"><span><b>robles_composit_2026</b> · Composite Digital Twins: From Formalization to a Scalable, Semantic Graph…</span><span><span class="btn">Open whole paper</span><span class="btn p">✕ Close (Esc)</span></span></div>
-<div style="flex:1;overflow:hidden;padding:14px 18px;background:#fafafa;font:14px/1.6 Georgia,serif">
-<div style="font:12px system-ui;color:#666;margin-bottom:6px">Found for {SEC} by "{QA}", rank 3. Not cited in this draft.</div>
-<span class="more">▲ Show the passage before</span>
-<div class="card" style="outline:2px solid #e3c25a;background:#fff8dc"><div style="font:600 11px system-ui;color:#7a5200;margin-bottom:4px">passage the search matched</div>…an architecture based on open-source microservices, built on an event-driven system and based on the actor pattern, is presented. A. Limitations of the Current Architecture. Currently, the architecture of the OpenTwins platform is based on the open-source Eclipse Ditto…</div>
-<span class="more">▼ Show the passage after</span>
-<div style="text-align:right;margin-top:10px"><span class="btn">Reject…</span></div></div></div></div>"""
-F.append(page('c08-see-source', 1024, 600, '<div class="cols" style="filter:blur(1px)"><div class="text" style="height:560px"></div></div>' + ov,
-  'See source: the paper overlay from Source cards (#1486), opened on the passage the search matched. Reject… is offered here too, so you can decide while reading.'))
+P304 = 'V. A SCALABLE ARCHITECTURE FOR CDTS'
+P305 = 'This section describes the proposed architecture based on the OpenTwins platform to allows the creation and execution of DTs, either atomic or composite, according to the previously defined modeling approach. To do so, we first analyze the limitations of the current OpenTwins platform in relation to these requirements. Subsequently, a scalable architecture based on open-source microservices, built on an event-driven system and based on the actor pattern, is presented.'
+P306 = 'A. Limitations of the Current Architecture'
+P307 = 'Currently, the architecture of the OpenTwins platform is based on the open-source Eclipse Ditto [66] framework, which provides DT management. The Apache Kafka [67] messaging broker is also used to transmit events generated by the DTs, whose information is stored in an InfluxDB [68] time series database via the Telegraf [69] collector. …'
+def ov(inner, foot=''):
+    return f"""<div class="overlay"><div class="sheet" style="width:820px;height:540px"><div class="hd" style="align-items:flex-start"><div><div style="font:600 15px system-ui">robles_composit_2026 · Composite Digital Twins: From Formalization to a Scalable, Semantic Graph… · p. 13</div>
+<div style="font-size:12.5px;color:#666;margin-top:3px">Found for {SEC} by “{QA}”, rank 3 · not cited in this draft</div></div><span class="btn p" style="margin:0">✕</span></div>
+<div style="flex:1;overflow:hidden;padding:12px 18px;background:#fafafa;font:14px/1.6 Georgia,serif">{inner}
+<div style="margin-top:10px;font:12px system-ui"><span class="btn">Open whole paper</span>{foot}</div></div></div></div>"""
+match = f'<div class="card" style="outline:2px solid #e3c25a;background:#fff8dc"><div style="font:600 11px system-ui;color:#7a5200;margin-bottom:4px">p. 13 · matched passage</div>{P305}</div>'
+ctx = lambda t: f'<div class="ctx">{t}</div>'
+REJ = '<span class="btn" style="float:right">Reject…</span>'
+F.append(page('c08-see-source', 1024, 640, '<div class="cols" style="filter:blur(1px)"><div class="text" style="height:600px"></div></div>' + ov('<span class="more">▲ Show the passage before</span>' + match + '<span class="more">▼ Show the passage after</span>', REJ),
+  'See source: the Source cards overlay (SourceOverlay), same conventions. It opens on the passage the coverage search retrieved, found by digest. The line under the title says which query found it, instead of "Cited at line …". ✕ or Esc closes it. Proposed: Reject… in the footer (the Source overlay has no actions).'))
+F.append(page('c08b-see-source-context', 1024, 640, '<div class="cols" style="filter:blur(1px)"><div class="text" style="height:600px"></div></div>' + ov('<span class="more">▲ Show the passage before</span>' + ctx('p. 13 · ' + P304) + match + ctx('p. 13 · ' + P306) + ctx('p. 13 · ' + P307) + '<span class="more">▼ Show the passage after</span>', REJ),
+  'After one "before" and two "after" clicks. The search snippet ran across three passages (this one, the heading and the next paragraph). The overlay marks the one holding most of it, and the rest are a click away.'))
 prose = ('<div class="prose" style="border-right:1px solid #ddd"><div style="font:700 21px Georgia,serif;margin-bottom:10px" class="hl">Building on a Platform in Practice</div>'
   '<div style="font:700 16px Georgia,serif;margin:6px 0">What a platform ships versus what a builder must add</div>OpenTwins illustrates the gap between a platform\'s stated core and the infrastructure required to run it. Its architecture names Eclipse Ditto as its "central piece," but Ditto itself does not ship storage for its own state, historical data retention, or simulation support (Infante et al., 2025). Builders adopting OpenTwins must supply MongoDB …'
   '<div style="font:700 16px Georgia,serif;margin:14px 0 6px">Documentation maturity as a selection filter</div>Before any platform\'s technical merits are weighed, its documentation must clear a bar. …</div>')
