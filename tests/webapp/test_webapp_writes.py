@@ -251,7 +251,7 @@ def test_against_naming_a_file_outside_the_project_is_refused(root, spelling):
         ("/api/review/agenda", {"draft": DRAFT, "formats": ["md"] * 4}, "formats"),
         ("/api/review/agenda/baseline", {"draft": DRAFT}, "baseline"),
         ("/api/review/coverage/write", {"draft": DRAFT, "queries": ["q"], "write": False}, "write"),
-        ("/api/review/coverage/write", {"draft": DRAFT}, "queries"),
+        ("/api/review/coverage/write", {"draft": DRAFT, "queries": [""]}, "queries"),
         ("/api/review/synthesis/write", {"draft": DRAFT, "unit": "chapter"}, "unit"),
         ("/api/review/verbatim/scan/write", {"draft": DRAFT, "gap": -1}, "gap"),
         ("/api/draft/diff/redline", {"draft": DRAFT, "output_format": "md"}, "output_format"),

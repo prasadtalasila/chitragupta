@@ -16,6 +16,7 @@ from chitragupta.core.review.citation_coverage import build_coverage
 from chitragupta.core.review.citation_provenance import build_provenance
 from chitragupta.core.review.citekey_union import build_union
 from chitragupta.core.review.retention import build_retention
+from chitragupta.core.review.candidates import build_candidates
 from chitragupta.core.review.sources import build_sources
 from chitragupta.core.review.claim_support import build_support
 from chitragupta.core.review.figure_layout import NOT_YET_PRINTED as FIGURE_HIDDEN
@@ -37,6 +38,7 @@ from chitragupta.webapp._routes._reads import (
     Draft,
     Query,
     ReadRoute,
+    Many,
     Some,
     Text,
     draft,
@@ -82,7 +84,7 @@ class Locate(Query):
 
 
 class Coverage(Draft):
-    queries: Some
+    queries: Many = ()
     k: Count | None = None
 
 
@@ -96,6 +98,7 @@ def _drafted(path: str, builder) -> ReadRoute:
 
 RECHECK = "/api/review/provenance/recheck"
 SUPPORT_WRITE = "/api/review/support/write"
+COVERAGE_WRITE = "/api/review/coverage/write"
 
 
 # A page that sent one of these from an earlier load must not send it again
@@ -106,6 +109,10 @@ def _running(request: Request, arguments: dict) -> dict[str, bool]:
         "recheck_running": in_flight(request, RECHECK, draft),
         "support_running": in_flight(request, SUPPORT_WRITE, draft),
     }
+
+
+def _coverage_running(request: Request, arguments: dict) -> dict[str, bool]:
+    return {"coverage_running": in_flight(request, COVERAGE_WRITE, arguments["draft"])}
 
 
 ROUTES = (
@@ -122,6 +129,13 @@ ROUTES = (
         build_sources,
         lambda q: {"draft": aid_draft(q)},
         extra=_running,
+    ),
+    ReadRoute(
+        "/api/review/candidates",
+        Draft,
+        build_candidates,
+        lambda q: {"draft": aid_draft(q)},
+        extra=_coverage_running,
     ),
     ReadRoute(
         "/api/review/verbatim/overlap",
@@ -152,7 +166,7 @@ ROUTES = (
         "/api/review/coverage",
         Coverage,
         build_coverage,
-        lambda q: {"draft": aid_draft(q), "queries": list(q.queries), **given(k=q.k)},
+        lambda q: {"draft": aid_draft(q), "queries": list(q.queries or ()), **given(k=q.k)},
     ),
     ReadRoute(
         "/api/review/figure",

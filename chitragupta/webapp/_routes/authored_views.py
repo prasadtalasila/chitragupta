@@ -67,7 +67,7 @@ AUTHORED = (
         "/api/draft/retrieve/search/log",
         "draft retrieve search",
         "Search and log",
-        *("query", "log", "k", "chars", "unit", "collection", "y_prev", "origin"),
+        *("query", "log", "k", "chars", "unit", "collection", "y_prev", "origin", "section"),
     ),
     _asks(
         "/api/draft/retrieve/evidence/log",
@@ -80,6 +80,21 @@ AUTHORED = (
     _asks("/api/review/agenda/accept", "review agenda", "Accept findings", "draft", "accept"),
     _asks(
         "/api/review/agenda/unaccept", "review agenda", "Un-accept findings", "draft", "unaccept"
+    ),
+    _asks(
+        "/api/review/coverage/reject",
+        "review coverage",
+        "Reject the paper",
+        "draft",
+        "reject",
+        "reason",
+    ),
+    _asks(
+        "/api/review/coverage/unreject",
+        "review coverage",
+        "Unreject the paper",
+        "draft",
+        "unreject",
     ),
     _asks("/api/figure/sync/write", "figure sync", "Sync the figures", "paths"),
     _asks("/api/figure/new", "figure new", "Draw the figure", "figures_dir", "name", "layout"),

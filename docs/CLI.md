@@ -589,7 +589,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-112 of the 122 commands and modes have a route in the webapp; 10 do not,
+115 of the 125 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -722,6 +722,9 @@ Book screen).
 | `review retention --write` | a regenerable output | `POST /api/review/retention/write` |
 | `review agenda --unaccept` | authored content, after a confirmation | `POST /api/review/agenda/unaccept` |
 | `review sources` | nothing | `GET /api/review/sources` |
+| `review candidates` | nothing | `GET /api/review/candidates` |
+| `review coverage --reject` | authored content, after a confirmation | `POST /api/review/coverage/reject` |
+| `review coverage --unreject` | authored content, after a confirmation | `POST /api/review/coverage/unreject` |
 
 ## ⌨ Every command and flag
 

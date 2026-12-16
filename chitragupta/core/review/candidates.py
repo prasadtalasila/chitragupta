@@ -68,6 +68,9 @@ class CoverageCardsPayload(review.AidEnvelope, results.Noted):
     queries_total: int
     last_seconds: float | None
     cards: list[CoverageCard]
+    # Whether the webapp is running coverage for this draft: only it can
+    # know, so the CLI prints false.
+    coverage_running: bool
 
 
 def best_query(card: CoverageCard, row: CoverageRow) -> str:
@@ -201,6 +204,7 @@ def build_candidates(draft: Path, *, envelope: Envelope) -> CoverageCardsPayload
         queries_total=len(filed.get("queries", [])) if filed else 0,
         last_seconds=_coverage_run.last_seconds(draft),
         cards=_cards(draft, filed) if filed else [],
+        coverage_running=False,
     )
 
 

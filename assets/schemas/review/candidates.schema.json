@@ -50,6 +50,9 @@
         "$ref": "#/$defs/CoverageCard"
       }
     },
+    "coverage_running": {
+      "type": "boolean"
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -68,6 +71,7 @@
     "queries_total",
     "last_seconds",
     "cards",
+    "coverage_running",
     "notes"
   ],
   "additionalProperties": false,

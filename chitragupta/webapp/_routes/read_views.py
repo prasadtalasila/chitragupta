@@ -140,6 +140,7 @@ VIEWS = (
     ReadView("/api/review/activity", "review activity", _same("since", "draft", "stale", "limit")),
     ReadView("/api/review/provenance", "review provenance", _same("draft")),
     ReadView("/api/review/sources", "review sources", _same("draft")),
+    ReadView("/api/review/candidates", "review candidates", _same("draft")),
     ReadView(
         "/api/review/verbatim/overlap",
         "review verbatim overlap",

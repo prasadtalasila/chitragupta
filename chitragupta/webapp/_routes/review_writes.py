@@ -22,7 +22,7 @@ from chitragupta.core.review.uncited_prose import build_uncited
 from chitragupta.core.review.verbatim_check._scan_cmd import build_verbatim_scan
 from chitragupta.core.review.verbatim_digest import build_digest, build_digest_recheck
 from chitragupta.webapp._paths import confined
-from chitragupta.webapp._routes._reads import Count, Some, Text, given
+from chitragupta.webapp._routes._reads import Count, Many, Text, given
 from chitragupta.webapp._routes._writes import DraftBody, SpareRoute, WriteRoute
 from chitragupta.webapp._routes.review_reads import RECHECK, SUPPORT_WRITE, Gap, Genre, aid_draft
 
@@ -49,7 +49,7 @@ class Scan(Filed):
 
 
 class Coverage(Filed):
-    queries: Some
+    queries: Many = ()
     k: Count | None = None
 
 
@@ -103,7 +103,7 @@ ROUTES = (
         68,
         build_coverage,
         Coverage,
-        lambda b: {"queries": list(b.queries), **given(k=b.k)},
+        lambda b: {"queries": list(b.queries or ()), **given(k=b.k)},
     ),
     _write("synthesis", 70, build_synthesis, Synthesis, lambda b: {"unit": b.unit}),
     _write("figure", 72, build_figure),
