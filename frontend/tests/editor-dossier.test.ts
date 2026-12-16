@@ -54,7 +54,7 @@ describe("the editor on a dossier file", () => {
     await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
     expect(document.querySelector('[aria-label="Editor for scope.md"]')).not.toBeNull();
     click("[data-editor-save]");
-    await vi.waitFor(() => expect(saved).toHaveBeenCalledWith(SCOPE, null));
+    await vi.waitFor(() => expect(saved).toHaveBeenCalledWith(SCOPE, null, "f".repeat(64)));
     const [, init] = fetcher.mock.calls.find(([path]) => path === "/api/draft/dossier/file")! as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({ draft: DRAFT, name: "scope.md", text: SCOPE, expect: "e".repeat(64) });
     expect(fetcher.mock.calls.some(([path]) => String(path).startsWith("/api/draft/style"))).toBe(false);

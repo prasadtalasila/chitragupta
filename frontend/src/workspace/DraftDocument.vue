@@ -23,6 +23,8 @@ import type { Mode } from "./modes";
 const MarkdownRead = defineAsyncComponent(() => import("@/document/MarkdownRead.vue"));
 const TexRead = defineAsyncComponent(() => import("@/document/TexRead.vue"));
 const DraftEditor = defineAsyncComponent(() => import("@/editor/DraftEditor.vue"));
+// The Source cards beside Read view's text load with it, from the editor's chunk.
+const ReadCards = defineAsyncComponent(() => import("@/cards/ReadCards.vue"));
 const CarryDialog = defineAsyncComponent(() => import("@/carry/CarryDialog.vue"));
 // Shown only after a carry: it and its Undo stay out of the initial JS.
 const CarryBanner = defineAsyncComponent(() => import("@/carry/CarryBanner.vue"));
@@ -31,7 +33,13 @@ interface Scrolling {
   topLine(): number;
   scrollToLine(line: number): void;
 }
-type ReaderApi = Scrolling & { citedLines(key: string): number[]; target(line: number | null, key: string, moveFocus?: boolean): void; el?(): HTMLElement };
+type ReaderApi = Scrolling & {
+  citedLines(key: string): number[];
+  target(line: number | null, key: string, moveFocus?: boolean): void;
+  el?(): HTMLElement;
+  topAt(line: number): number;
+  scroller(): HTMLElement;
+};
 type EditorApi = Scrolling & { goto(line: number): void; drop(): Promise<void>; selected(): { first: number; last: number } | null; cursorLine(): number | null };
 
 // `name`: one of the dossier's own files; none is the draft. `readOnly`: a file the pipeline writes, never edited.
@@ -44,6 +52,8 @@ const editor = ref<EditorApi | null>(null);
 const reader = ref<ReaderApi | null>(null);
 const width = ref(Infinity);
 const text = ref<string | null>(null);
+// The fingerprint of the text on disk that Read view shows, which its Source cards must have been read from.
+const expect = ref("");
 const problem = ref<string | null>(null);
 const dirty = ref(false);
 const opened = ref(props.mode !== "read");
@@ -73,7 +83,9 @@ useShellWidth(measured, (found) => (width.value = found));
 async function load(): Promise<void> {
   problem.value = null;
   try {
-    text.value = (props.name ? await getDossierFile(props.draft, props.name) : await getDraftText(props.draft)).text;
+    const found = props.name ? await getDossierFile(props.draft, props.name) : await getDraftText(props.draft);
+    text.value = found.text;
+    expect.value = found.expect;
   } catch (error) {
     problem.value = loadProblem(error, "list") ?? "The server is not answering.";
   }
@@ -112,8 +124,9 @@ watch(
   (mode) => (opened.value ||= mode !== "read"),
 );
 
-function saved(next: string, gate: GatePayload | null): void {
+function saved(next: string, gate: GatePayload | null, fingerprint: string): void {
   text.value = next;
+  expect.value = fingerprint;
   carry.saved();
   if (gate) gates.gated(props.draft, gate);
   emit("saved", gate);
@@ -133,6 +146,15 @@ function editAt(line: number): void {
   tab.value = "edit";
   opened.value = true;
   wanted.value = line;
+}
+
+// Read view's Rephrase: Edit view selects the card's sentence once it is shown and its cards are placed.
+const claim = ref<string | null>(null);
+function rephrase(id: string): void {
+  claim.value = id;
+  if (props.mode === "read") emit("mode", "edit");
+  tab.value = "edit";
+  opened.value = true;
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -169,23 +191,36 @@ defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
     </Tabs>
     <div :class="['relative grid min-h-0 flex-1 gap-2', sideBySide ? 'grid-cols-2' : 'grid-cols-1']" data-document :data-mode="mode">
       <div v-if="opened && !readOnly" v-show="editShown" data-edit-side class="flex min-h-0 flex-col" @keydown="onKeydown">
-        <DraftEditor ref="editor" :draft="draft" :name="name" @saved="saved" @dirty="(dirty = $event), emit('dirty', $event)" @scrolled="follow(editor, reader)" @selected="carry.editLines.value = editor!.selected()" />
+        <DraftEditor
+          ref="editor"
+          :draft="draft"
+          :name="name"
+          :claim="editShown ? claim : null"
+          @claimed="claim = null"
+          @saved="saved"
+          @dirty="(dirty = $event), emit('dirty', $event)"
+          @scrolled="follow(editor, reader)"
+          @selected="carry.editLines.value = editor!.selected()"
+        />
       </div>
       <div v-show="readShown" data-read-side class="relative min-h-0 overflow-hidden rounded-md border">
         <p v-if="problem" role="status" class="p-3 text-sm">{{ problem }}</p>
         <p v-else-if="text === null" role="status" class="p-3 text-sm">Loading the text…</p>
-        <TexRead v-else-if="tex" ref="reader" :text="text" :unknown="unknown" :marked="focus?.key" @edit="editAt" @scrolled="follow(reader, editor)" />
-        <MarkdownRead
-          v-else
-          ref="reader"
-          :draft="draft"
-          :text="text"
-          :unknown="unknown"
-          :marked="focus?.key"
-          :tint="!name && tinted.on ? tinted.ranges : undefined"
-          @edit="editAt"
-          @scrolled="follow(reader, editor)"
-        />
+        <ReadCards v-else :draft="draft" :expect="expect" :reader="reader" :enabled="!name" @rephrase="rephrase">
+          <TexRead v-if="tex" ref="reader" class="min-w-0 flex-1" :text="text" :unknown="unknown" :marked="focus?.key" @edit="editAt" @scrolled="follow(reader, editor)" />
+          <MarkdownRead
+            v-else
+            ref="reader"
+            class="min-w-0 flex-1"
+            :draft="draft"
+            :text="text"
+            :unknown="unknown"
+            :marked="focus?.key"
+            :tint="!name && tinted.on ? tinted.ranges : undefined"
+            @edit="editAt"
+            @scrolled="follow(reader, editor)"
+          />
+        </ReadCards>
         <ReadOverlay v-if="carryable && carry.root.value" :root="carry.root.value" :text="text!" :blocked="carry.blocked.value" :move-blocked="carry.moveBlocked.value" :chip="carry.chipLine.value" :narrow="layout.tier === 'narrow'" @carry="carry.carry" />
       </div>
       <SelectionBar

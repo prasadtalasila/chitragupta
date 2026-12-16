@@ -19,6 +19,16 @@ function recorded(app: App): unknown[] {
   return JSON.parse(readFileSync(join(app.project, ACCEPTED), "utf8")).accepted;
 }
 
+async function opened(card: ElementHandle<HTMLElement>): Promise<void> {
+  const toggle = (await card.$("[data-row-toggle]"))!;
+  if ((await toggle.evaluate((button) => button.getAttribute("aria-expanded"))) === "false") await toggle.click();
+}
+
+async function named(within: ElementHandle<Element>, name: string): Promise<ElementHandle<HTMLButtonElement>> {
+  const found = await within.waitForSelector(`::-p-xpath(.//button[normalize-space(.)="${name}"])`, { timeout: 10_000 });
+  return found as ElementHandle<HTMLButtonElement>;
+}
+
 describe("Source cards in Edit, on a copy of the sample project", () => {
   let app: App;
   let page: Page;
@@ -43,6 +53,44 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
     await page.locator("[data-accepted-toast] button").click();
     await page.waitForFunction((key) => !document.querySelector("[data-accepted-toast]") && document.querySelector(`[data-source-card="${key}"]`), WAIT, id);
     expect(recorded(app)).toEqual([]);
+  });
+
+  it("opens a card's source in the overlay on its passage, shows the passages either side, and Esc closes it", async () => {
+    const card = (await page.waitForFunction(
+      () => [...document.querySelectorAll("[data-edit-side] [data-source-card]")].find((each) => each.getAttribute("data-state") !== "edited" && / · p\. \d+/.test(each.textContent ?? "")),
+      WAIT,
+    )) as unknown as ElementHandle<HTMLElement>;
+    await opened(card);
+    await (await named(card, "See source")).click();
+    await page.waitForSelector("[data-source-overlay] [data-matched]", WAIT);
+    const overlay = (await page.$("[data-source-overlay]"))!;
+    const shown = () => page.$$eval("[data-source-overlay] article[data-passage]", (found) => found.length);
+    expect(await shown()).toBe(1);
+    for (const name of ["▲ Show the passage before", "▼ Show the passage after"]) {
+      const before = await shown();
+      const button = await overlay.$(`::-p-xpath(.//button[normalize-space(.)="${name}"])`);
+      if (!button) continue;
+      await button.click();
+      await page.waitForFunction((count) => document.querySelectorAll("[data-source-overlay] article[data-passage]").length === count + 1, WAIT, before);
+    }
+    expect(await shown()).toBeGreaterThan(1);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("[data-source-overlay]"), WAIT);
+    expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe("See source");
+  });
+
+  it("shows the Source cards beside Read view when asked, and Rephrase there selects the sentence in Edit view", async () => {
+    await page.evaluate(() => (location.hash = "#/drafts/dt-overview/survey?mode=read"));
+    await (await page.waitForSelector("[data-read-side] [data-cards-strip]", WAIT))!.click();
+    const card = (await page.waitForFunction(
+      () => [...document.querySelectorAll("[data-read-side] [data-source-card]")].find((each) => ["weak", "no support", "check"].includes(each.getAttribute("data-state") ?? "")),
+      WAIT,
+    )) as unknown as ElementHandle<HTMLElement>;
+    await opened(card);
+    await (await named(card, "Rephrase")).click();
+    const citekey = await card.$eval("[data-row-toggle] .truncate", (found) => found.textContent!.split(" · ")[0]!.trim());
+    await page.waitForFunction(() => location.hash.includes("mode=edit") && document.activeElement?.closest("[data-edit-side] .cm-content") && String(window.getSelection()).length > 0, WAIT);
+    expect(await page.evaluate(() => String(window.getSelection()))).toContain(citekey);
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

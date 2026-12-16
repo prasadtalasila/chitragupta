@@ -10,7 +10,7 @@ import { useShellStore } from "@/stores/shell";
 import { lineOf } from "./labels";
 import PassageText from "./PassageText.vue";
 
-defineProps<{ passage: PaperPassage; index: number; name: string; whole: boolean; selected: boolean; citekey: string }>();
+defineProps<{ passage: PaperPassage; index: number; name: string; whole: boolean; selected: boolean; citekey: string; header?: string }>();
 defineEmits<{ ask: [] }>();
 const shell = useShellStore();
 const outline = inject(OUTLINE, null);
@@ -23,9 +23,10 @@ const WHOLE = "A whole page is not quotable";
     :aria-label="name"
     :aria-current="selected || undefined"
     class="border-b border-l-4 px-2 py-3"
-    :class="selected ? 'border-l-primary' : 'border-l-transparent'"
+    :class="[selected ? 'border-l-primary' : 'border-l-transparent', header && 'bg-accent']"
   >
-    <p class="text-muted-foreground mb-1 text-xs">
+    <p v-if="header" data-matched class="mb-1 text-xs font-semibold">{{ header }}</p>
+    <p v-else class="text-muted-foreground mb-1 text-xs">
       {{ lineOf(passage) }}<template v-if="whole"> · Whole page; not quotable</template>
     </p>
     <PassageText :text="passage.text" :index="index" />

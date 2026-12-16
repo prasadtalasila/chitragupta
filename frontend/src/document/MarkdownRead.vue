@@ -142,6 +142,15 @@ function scrollToLine(line: number): void {
   root.value!.scrollTop = block ? block.offsetTop : 0;
 }
 
+// The top, in the scrolled content, of the deepest rendered block whose lines start at or before `line`: the block
+// that holds it, as the blocks partition the text.
+function topAt(line: number): number {
+  const block = blocks().findLast((found) => Number(found.dataset.line) <= line);
+  if (!block) return 0;
+  const inner = [...block.querySelectorAll<HTMLElement>("[data-line]")].findLast((found) => Number(found.dataset.line) <= line) ?? block;
+  return inner.getBoundingClientRect().top - root.value!.getBoundingClientRect().top + root.value!.scrollTop;
+}
+
 // A redrawn block is a new element: the target and the filter are put back on it.
 function decorate(): void {
   const kept = keepOnly(root.value!, props.only);
@@ -168,7 +177,7 @@ onMounted(() => {
   void ledger.load();
   draw();
 });
-defineExpose({ topLine, scrollToLine, citedLines: (key: string) => citedLinesIn(root.value!, key), target, el: () => root.value! });
+defineExpose({ topLine, scrollToLine, citedLines: (key: string) => citedLinesIn(root.value!, key), target, el: () => root.value!, topAt, scroller: () => root.value! });
 </script>
 
 <template>

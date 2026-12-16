@@ -1,13 +1,11 @@
-import { computed, type InjectionKey, onBeforeUnmount, reactive, toRefs, watch } from "vue";
-import { useRouter } from "vue-router";
+import { computed, type InjectionKey, nextTick, onBeforeUnmount, reactive, toRefs, watch } from "vue";
 
 import type { SourceCard, SourcesPayload } from "@/api/generated/review/sources";
 import { loadProblem } from "@/api/problems";
 import { acceptSources, getSources, unacceptSources } from "@/api/sources";
 import type { CardRow } from "@/cards/types";
-import type { Editor } from "@/editor/codemirror";
+import type { ClaimSpan } from "@/editor/tracked";
 import { useConsoleStore } from "@/stores/console";
-import { usePaperStore } from "@/stores/paper";
 
 import { useOutsideChanges } from "./outside";
 import { useSourceRuns } from "./runs";
@@ -19,16 +17,32 @@ export interface SourceRow extends CardRow {
   state: SourceState;
 }
 
-// `saves` moves on each save of the draft, `reads` each time the editor holds the file on disk again.
+// Where the cards' sentences are in the text a view shows: the editor's, or Read view's, which hands Rephrase to Edit.
+export interface Spans {
+  track(rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void;
+  unsaved(id: string): boolean;
+  saved(id: string): boolean;
+  selectClaim(id: string): void;
+}
+
+// `saves` moves on each save of the draft, `reads` each time the view holds the file on disk again. `claim`: a card
+// Read view's Rephrase asked Edit view to select, once its cards are placed; `claimed` says it was taken.
 export interface SourcesSource {
   draft: string;
-  editor: Editor | null;
+  editor: Spans | null;
   revision: number;
   saves: number;
   reads: number;
   enabled: boolean;
-  // The fingerprint of the text the editor last read from or saved to disk.
+  // The fingerprint of the text the view last read from or saved to disk.
   expect: string;
+  claim?: string | null;
+  claimed?: () => void;
+}
+
+export interface Seeing {
+  card: SourceCard;
+  other: boolean;
 }
 
 export interface Accepted {
@@ -44,7 +58,6 @@ const SHOWN = 5000;
 export const keyOf = (card: SourceCard) => `${card.id}:${card.line}`;
 
 export function sourcesContext(source: SourcesSource) {
-  const router = useRouter();
   const runs = useSourceRuns();
   const state = reactive({
     payload: null as SourcesPayload | null,
@@ -52,6 +65,7 @@ export function sourcesContext(source: SourcesSource) {
     busy: false,
     trouble: null as string | null,
     accepted: null as Accepted | null,
+    seeing: null as Seeing | null,
   });
   let asked = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -86,9 +100,9 @@ export function sourcesContext(source: SourcesSource) {
     return (state.payload?.cards ?? []).map((card) => ({ card, state: edited(card) ? ("edited" as const) : card.state }));
   };
 
-  function seeSource(card: SourceCard, index = card.passage?.index ?? null): void {
-    if (index !== null) usePaperStore().select(card.citekey, index);
-    void router.push(`/paper/${card.citekey}`);
+  // `other`: the passage support scored, when it is not the one shown.
+  function seeSource(card: SourceCard, other = false): void {
+    state.seeing = { card, other };
   }
 
   async function write(verb: string, send: () => Promise<object>): Promise<boolean> {
@@ -147,6 +161,17 @@ export function sourcesContext(source: SourcesSource) {
   useOutsideChanges(source, () => void load());
 
   const rephrase = (card: SourceCard) => source.editor!.selectClaim(keyOf(card));
+  // Selected once the flush that shows Edit view is done: a hidden editor cannot take focus.
+  watch(
+    () => source.claim && state.payload,
+    (ready) => {
+      if (!ready) return;
+      const card = ready.cards.find((one) => keyOf(one) === source.claim);
+      source.claimed!();
+      if (card && !edited(card)) void nextTick(() => rephrase(card));
+    },
+    { flush: "post" },
+  );
   return reactive({ ...toRefs(state), checking, running, problem, unsaved, rows, seeSource, accept, unaccept, undo, support, rephrase });
 }
 

@@ -27,7 +27,7 @@ const other = computed(() => card.value.support!.passage);
     </div>
     <p v-if="supportSays(card.support)" data-support-says class="bg-muted/60 rounded px-1.5 py-1">
       {{ supportSays(card.support) }}
-      <button v-if="other && other.index !== null" type="button" class="underline underline-offset-2" @click="sources.seeSource(card, other.index)">Open p. {{ other.page }}</button>
+      <button v-if="other?.digest" type="button" class="underline underline-offset-2" @click="sources.seeSource(card, true)">Open p. {{ other.page }}</button>
     </p>
     <p v-if="row.state === 'check'" data-check class="bg-rejected text-rejected-foreground rounded px-1.5 py-1">{{ CHECK }}</p>
     <div class="flex flex-wrap gap-1.5">

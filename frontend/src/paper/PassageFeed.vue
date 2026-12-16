@@ -13,8 +13,13 @@ import { rowOf } from "./short";
 import { keep, step } from "@/lib/roving";
 import { STEP_EVENT, type StepDetail } from "@/search/focus";
 
+export interface Marked {
+  index: number;
+  header: string;
+}
+
 // `rows` are the passages shown, by index into the payload; every index here is a passage's, never a row's.
-const props = defineProps<{ citekey: string; payload: PaperPayload; rows: readonly number[] }>();
+const props = defineProps<{ citekey: string; payload: PaperPayload; rows: readonly number[]; marked?: Marked | null }>();
 const emit = defineEmits<{ ask: [index: number] }>();
 const paper = usePaperStore();
 const scroller = ref<HTMLElement | null>(null);
@@ -140,6 +145,7 @@ defineExpose({ focusPassage, scrollToPassage });
         :name="nameOf(payload.passages[row.passage]!, row.passage, count, payload.source)"
         :whole="payload.source === 'pages'"
         :selected="row.passage === selected"
+        :header="row.passage === marked?.index ? marked.header : undefined"
         :tabindex="row.index === activeRow ? 0 : -1"
         :aria-posinset="row.passage + 1"
         :aria-setsize="count"

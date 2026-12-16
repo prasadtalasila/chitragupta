@@ -18,7 +18,7 @@ export function useSourcesType(source: SourcesSource): CardType<SourceRow> {
   return {
     name: "Sources",
     tone: "var(--primary)",
-    views: ["edit"],
+    views: ["edit", "read"],
     multi: true,
     filters: [
       { key: "all", label: "All", test: (row) => row.state !== "accepted" },

@@ -24,9 +24,10 @@ import { type Finding, gateFindings, modeOf, type StyleFinding, styleFindings } 
 const MOVED = /changed on disk since you opened it/;
 const OFFLINE = "The server is not answering.";
 
-// `name`: one of the dossier's own files, saved through its route with no gate; none is the draft.
-const props = defineProps<{ draft: string; name?: string | null }>();
-const emit = defineEmits<{ saved: [text: string, gate: GatePayload | null]; dirty: [dirty: boolean]; scrolled: []; selected: [selected: boolean] }>();
+// `name`: one of the dossier's own files, saved through its route with no gate; none is the draft. `claim`: a Source
+// card whose sentence to select once the cards are placed, as Read view's Rephrase asks.
+const props = defineProps<{ draft: string; name?: string | null; claim?: string | null }>();
+const emit = defineEmits<{ saved: [text: string, gate: GatePayload | null, expect: string]; dirty: [dirty: boolean]; scrolled: []; selected: [selected: boolean]; claimed: [] }>();
 const host = ref<HTMLElement | null>(null);
 const expect = ref("");
 const problem = ref<string | null>(null);
@@ -51,7 +52,18 @@ const titles = useDraftTitlesStore();
 let editor: Editor | null = null;
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
-const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect });
+const source = reactive({
+  draft: computed(() => props.draft),
+  findings: style,
+  editor: view,
+  revision,
+  saves,
+  reads,
+  enabled: computed(() => !props.name),
+  expect,
+  claim: computed(() => props.claim ?? null),
+  claimed: () => emit("claimed"),
+});
 const dossier = computed(() => Boolean(props.name));
 const types = [useSourcesType(source), useStyleType(source)] as CardType[];
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
@@ -131,12 +143,12 @@ async function save(over?: string): Promise<void> {
       const answered = await saveDossierFile(props.draft, props.name!, text, over ?? expect.value);
       expect.value = answered.expect;
       agentBound.value = answered.agent_bound;
-      emit("saved", text, null);
+      emit("saved", text, null, answered.expect);
     } else {
       saved.value = await saveDraftText(props.draft, text, over ?? expect.value);
       expect.value = saved.value.expect;
       agentBound.value = saved.value.agent_bound;
-      emit("saved", text, saved.value.gate as GatePayload);
+      emit("saved", text, saved.value.gate as GatePayload, saved.value.expect);
     }
     // Typed into while the save was answering: those words are not on disk yet.
     setDirty(editor!.text() !== text);

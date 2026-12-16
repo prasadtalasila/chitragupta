@@ -45,7 +45,14 @@ function target(line: number | null, key: string): void {
   view!.scrollToLine(line ?? citedLines(props.text, key)[0] ?? 1);
 }
 
-defineExpose({ topLine: () => view!.topLine(), scrollToLine: (line: number) => view!.scrollToLine(line), citedLines: (key: string) => citedLines(props.text, key), target });
+defineExpose({
+  topLine: () => view!.topLine(),
+  scrollToLine: (line: number) => view!.scrollToLine(line),
+  citedLines: (key: string) => citedLines(props.text, key),
+  target,
+  topAt: (line: number) => view!.topAt(line),
+  scroller: () => view!.scroller,
+});
 </script>
 
 <template>
