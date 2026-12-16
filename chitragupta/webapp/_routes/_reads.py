@@ -52,6 +52,8 @@ class ReadRoute:
     builder: Callable[..., Mapping[str, Any]]
     arguments: Callable[[Any], dict[str, Any]]
     hidden: tuple[str, ...] = ()
+    # What only the webapp knows, added to the core's answer.
+    extra: Callable[[Request, dict[str, Any]], dict[str, Any]] | None = None
 
     @property
     def slow(self) -> bool:
@@ -112,6 +114,8 @@ def endpoint(route: ReadRoute) -> Callable[[Request], Any]:
             payload = await _spare.call(request, "read", route.builder, **kwargs)
         else:
             payload = await _executor.call(request, route.builder, **kwargs)
+        if route.extra:
+            payload = {**payload, **route.extra(request, arguments)}
         return JSONResponse(printed(payload, route.hidden))
 
     return read

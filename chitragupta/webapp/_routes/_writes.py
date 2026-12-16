@@ -68,6 +68,16 @@ def _key(route: WriteRoute, arguments: Mapping[str, Any]) -> str:
     return route.path + json.dumps(arguments, sort_keys=True, default=str)
 
 
+def in_flight(request: Request, path: str, draft: Any) -> bool:
+    """Whether a write of the route at `path` for `draft` is running, as
+    `written` would refuse an identical one: a page asks before sending."""
+    named = str(draft)
+    return any(
+        key.startswith(path + "{") and json.loads(key[len(path) :]).get("draft") == named
+        for key in request.app.state.writing
+    )
+
+
 # From the core's own future, not the route's `finally`: a client that leaves
 # cancels the route's await while the call runs on, and a reload's click must
 # still meet the 409 until the call ends.

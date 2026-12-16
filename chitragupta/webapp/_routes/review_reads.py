@@ -6,6 +6,7 @@ the read scope the three aids that always file (`provenance`, `agenda`,
 from pathlib import Path
 from typing import Annotated, Literal
 
+from fastapi import Request
 from pydantic import Field
 
 from chitragupta.core.review import _units
@@ -41,6 +42,7 @@ from chitragupta.webapp._routes._reads import (
     draft,
     given,
 )
+from chitragupta.webapp._routes._writes import in_flight
 
 Genre = Literal[tuple(sorted(_units.UNCITED_PROSE))]  # type: ignore[valid-type]
 Gap = Annotated[int, Field(ge=0, le=MAX_COUNT)]
@@ -92,6 +94,20 @@ def _drafted(path: str, builder) -> ReadRoute:
     return ReadRoute(path, Draft, builder, lambda q: {"draft": aid_draft(q)})
 
 
+RECHECK = "/api/review/provenance/recheck"
+SUPPORT_WRITE = "/api/review/support/write"
+
+
+# A page that sent one of these from an earlier load must not send it again
+# while it runs: the write route drops a duplicate with a 503.
+def _running(request: Request, arguments: dict) -> dict[str, bool]:
+    draft = arguments["draft"]
+    return {
+        "recheck_running": in_flight(request, RECHECK, draft),
+        "support_running": in_flight(request, SUPPORT_WRITE, draft),
+    }
+
+
 ROUTES = (
     ReadRoute(
         "/api/review/activity",
@@ -100,7 +116,13 @@ ROUTES = (
         lambda q: {"since": q.since, "draft": q.draft, "stale": q.stale, **given(limit=q.limit)},
     ),
     _drafted("/api/review/provenance", build_provenance),
-    _drafted("/api/review/sources", build_sources),
+    ReadRoute(
+        "/api/review/sources",
+        Draft,
+        build_sources,
+        lambda q: {"draft": aid_draft(q)},
+        extra=_running,
+    ),
     ReadRoute(
         "/api/review/verbatim/overlap",
         Overlap,

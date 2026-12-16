@@ -119,3 +119,10 @@ def project(isolated_config, monkeypatch, tmp_path):
         shutil.copytree(SAMPLE / "content" / name, config.CONTENT_DIR / name)
     write(KEYS)
     return tmp_path
+
+
+@pytest.fixture
+def gates(tmp_path):
+    folder = tmp_path / "gates"
+    folder.mkdir()
+    return folder

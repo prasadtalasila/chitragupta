@@ -94,12 +94,22 @@ function createShared(draft: string, enabled: boolean) {
       state.payload = found;
       state.trouble = null;
       if (found.provenance_report === "current") runs.checkProblems[draft] = null;
-      if (!fresh) nudge();
+      if (found.recheck_running) {
+        if (!checking.value) void follow("checking", (later) => !later.recheck_running, false);
+      } else if (!fresh) nudge();
+      if (found.support_running && !running.value) void follow("running", (later) => !later.support_running, true);
     } catch (error) {
       if (mine === asked) state.trouble = loadProblem(error, "list") ?? OFFLINE;
     } finally {
       if (mine === asked) loading = false;
     }
+  }
+
+  // Once a run an earlier page started has ended, the cards are read again; after a re-check, one is sent only if
+  // the report is still not current.
+  async function follow(flag: "checking" | "running", ended: (found: SourcesPayload) => boolean, fresh: boolean): Promise<void> {
+    await runs.following(draft, flag, ended);
+    await load(fresh);
   }
 
   // A re-check of a report that is not current, unless one is running or no view shown wants one.

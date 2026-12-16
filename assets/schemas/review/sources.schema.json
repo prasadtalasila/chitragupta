@@ -80,6 +80,12 @@
         "$ref": "#/$defs/SourceCard"
       }
     },
+    "recheck_running": {
+      "type": "boolean"
+    },
+    "support_running": {
+      "type": "boolean"
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -103,6 +109,8 @@
     "fingerprint",
     "citations",
     "cards",
+    "recheck_running",
+    "support_running",
     "notes"
   ],
   "additionalProperties": false,
