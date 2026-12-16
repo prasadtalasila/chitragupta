@@ -123,7 +123,12 @@ def render_text(payload: CarryPayload) -> str:
     return "".join(_lines(payload)) + tail
 
 
-def _warned(payload: CarryPayload) -> CarryPayload:
+def _kept(built: list[CarryPayload], payload: CarryPayload) -> CarryPayload:
+    built.append(payload)
+    return payload
+
+
+def _warn(payload: CarryPayload) -> None:
     unplaced = [found["path"] for found in payload["unplaced"]]
     if unplaced:
         count = "1 file is" if len(unplaced) == 1 else f"{len(unplaced)} files are"
@@ -132,7 +137,6 @@ def _warned(payload: CarryPayload) -> CarryPayload:
             "The next carry or Undo on these drafts, or the next webapp start, places them.",
             file=sys.stderr,
         )
-    return payload
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -141,9 +145,11 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     from chitragupta.cli._run import run
 
-    return run(
+    built: list[CarryPayload] = []
+    code = run(
         "draft carry",
-        lambda: _warned(
+        lambda: _kept(
+            built,
             build_carry(
                 args.source,
                 args.target,
@@ -160,9 +166,12 @@ def main(argv: list[str] | None = None) -> int:
                 on_duplicate_figure=args.on_duplicate_figure,
                 on_math_conflict=args.on_math_conflict,
                 refs=args.ref,
-            )
+            ),
         ),
         render_text,
         as_json=args.json,
         refusals=REFUSALS,
     )
+    for payload in built:
+        _warn(payload)
+    return code

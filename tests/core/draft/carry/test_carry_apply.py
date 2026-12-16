@@ -328,12 +328,60 @@ def _linked_topic(side, top):
 @pytest.mark.parametrize("side", ["draft", "dossier"])
 def test_a_symlinked_topic_folder_is_refused_before_any_write(sample, elsewhere, side):
     _linked_topic(side, "other-topic")
+    plan = plan_carry(sample.survey, elsewhere, Request(section=FOUR))
     before, folders = _content(), _dirs()
     with pytest.raises(CarryRefused, match="symlink"):
-        apply_carry(plan_carry(sample.survey, elsewhere, Request(section=FOUR)))
+        apply_carry(plan)
     assert _content() == before
     assert _dirs() == folders
     assert _left_by_the_journal() == []
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_topic_folder_swapped_for_a_symlink_after_the_plan_is_refused_at_apply(sample, elsewhere):
+    plan = plan_carry(sample.survey, elsewhere, Request(section=FOUR))
+    _linked_topic("dossier", "other-topic")
+    before, folders = _content(), _dirs()
+    with pytest.raises(CarryRefused, match="symlink"):
+        apply_carry(plan)
+    assert _content() == before
+    assert _dirs() == folders
+    assert _left_by_the_journal() == []
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_topic_folder_swapped_for_a_symlink_after_staging_leaves_its_files_unplaced(
+    sample, elsewhere, monkeypatch
+):
+    plan = plan_carry(sample.survey, elsewhere, Request(section=FOUR))
+    folder = config.DOSSIERS_DIR / "other-topic"
+    real = _beside(folder)
+    stage = _journal._Transaction.stage
+
+    def swapped(transaction):
+        stage(transaction)
+        _symlinked(folder, real)
+
+    monkeypatch.setattr(_journal._Transaction, "stage", swapped)
+    before = {path: path.read_bytes() for path in folder.rglob("*") if path.is_file()}
+    applied = apply_carry(plan)
+    unplaced = {found["path"] for found in applied["unplaced"]}
+    assert unplaced and all(path.startswith("content/dossiers/other-topic/") for path in unplaced)
+    assert elsewhere.read_bytes() == plan.writes[elsewhere]
+    for path, raw in before.items():
+        assert (real / path.relative_to(folder)).read_bytes() == raw
+    assert not list((real / "notes" / "carries").glob("*.json"))
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_symlinked_topic_folder_is_refused_at_plan_from_relative_paths(
+    sample, elsewhere, monkeypatch
+):
+    _linked_topic("draft", "other-topic")
+    monkeypatch.chdir(config.PROJECT_ROOT)
+    survey, target = (path.relative_to(config.PROJECT_ROOT) for path in (sample.survey, elsewhere))
+    with pytest.raises(CarryRefused, match="symlink"):
+        plan_carry(survey, target, Request(section=TWO))
 
 
 @pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")

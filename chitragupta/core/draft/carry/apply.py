@@ -22,7 +22,7 @@ from chitragupta.core import config
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core._journal import Step, Unplaced, Write, run
 from chitragupta.core.draft.carry import CARRIES_DIR, dossier_edits
-from chitragupta.core.draft.carry.assets import inside
+from chitragupta.core.draft.carry.assets import anchored, inside
 from chitragupta.core.draft.carry.fingerprints import digest
 from chitragupta.core.draft.carry.plan import CarryPlan
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
@@ -117,17 +117,12 @@ def _unmoved(plan: CarryPlan) -> None:
     _refuse_stale(plan)
 
 
-def _anchored(path: Path) -> Path:
-    # As the journal spells a path when it places it, so its guard matches the roots.
-    return config.PROJECT_ROOT / os.path.relpath(path, config.PROJECT_ROOT)
-
-
 def _steps(plan: CarryPlan, record: Path, body: str) -> list[Step]:
-    steps: list[Step] = [Write(_anchored(path), raw) for path, raw in plan.writes.items()]
-    steps.append(Write(_anchored(record), body.encode("utf-8")))
+    steps: list[Step] = [Write(anchored(path), raw) for path, raw in plan.writes.items()]
+    steps.append(Write(anchored(record), body.encode("utf-8")))
     return steps + [
         Write(
-            _anchored(path),
+            anchored(path),
             dossier_edits.appended(dossier_edits.read(path), text).encode("utf-8"),
         )
         for path, text in plan.appends.items()
@@ -136,9 +131,9 @@ def _steps(plan: CarryPlan, record: Path, body: str) -> list[Step]:
 
 def apply_carry(plan: CarryPlan) -> Applied:
     _refuse_stale(plan)
-    roots = carry_roots([_anchored(plan.target), _anchored(plan.source)])
+    roots = carry_roots([anchored(plan.target), anchored(plan.source)])
     for path in [*plan.writes, *plan.appends]:
-        inside(_anchored(path), roots)
+        inside(anchored(path), roots)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     drafts = [plan.target, plan.source] if plan.move else [plan.target]
     snapshots = [snapshot(draft, stamp) for draft in drafts]

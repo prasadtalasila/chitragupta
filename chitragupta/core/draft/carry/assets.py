@@ -6,6 +6,7 @@ and different bytes take the first free `-N`, so no file is overwritten.
 The target-side figure name is built from the id, never the source path.
 """
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Literal, TypedDict
@@ -48,15 +49,21 @@ def _real(path: Path, directory: Path) -> Path:
     return path
 
 
+def anchored(path: Path) -> Path:
+    """`path` absolute and normalised, as the journal spells it when it places it."""
+    return Path(os.path.abspath(path))
+
+
 def confined(path: Path, directory: Path) -> Path:
     """`path` if it lands inside `directory` with no symlink on the way,
     whether or not it exists yet; a carry writes there. Every folder from
     below `content/drafts/` or `content/dossiers/` is checked, so a symlinked
     topic folder is refused; those two folders themselves may be symlinks."""
     parts = path.relative_to(directory).parts if path.is_relative_to(directory) else ("..",)
-    tops = (config.DRAFTS_DIR, config.DOSSIERS_DIR)
-    top = next((found for found in tops if directory.is_relative_to(found)), directory)
-    below = path.relative_to(top).parts if path.is_relative_to(top) else ()
+    here, there = anchored(path), anchored(directory)
+    tops = (anchored(config.DRAFTS_DIR), anchored(config.DOSSIERS_DIR))
+    top = next((found for found in tops if there.is_relative_to(found)), there)
+    below = here.relative_to(top).parts if here.is_relative_to(top) else ()
     steps = [top.joinpath(*below[: end + 1]) for end in range(len(below))]
     linked = ".." in parts or any(step.is_symlink() for step in steps)
     if not linked and config.resolves_inside(path, directory):

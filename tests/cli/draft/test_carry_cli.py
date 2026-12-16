@@ -1,4 +1,6 @@
+import io
 import json
+import sys
 from datetime import date
 
 import pytest
@@ -255,3 +257,22 @@ def test_carry_exits_3_and_warns_when_a_file_is_unplaced(sample, capsys, monkeyp
         ]
     else:
         assert "Carried as " in captured.out
+
+
+def test_the_unplaced_warning_follows_the_result(sample, monkeypatch):
+    real = _journal_steps._place_one
+
+    def failing(entry, guard, overwritten):
+        if entry["path"] == "content/drafts/dt-overview/staleness-chapter.md":
+            raise OSError("disk full")
+        real(entry, guard, overwritten)
+
+    monkeypatch.setattr(_journal_steps, "_place_one", failing)
+    both = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", both)
+    monkeypatch.setattr(sys, "stderr", both)
+    argv = [str(sample.survey), str(sample.chapter), "--section", FOUR, "--apply"]
+    assert carry_cli.main(argv) == 3
+    lines = both.getvalue().splitlines()
+    assert lines[-1].startswith("[warning] Carried, but 1 file is still to be placed")
+    assert lines[-2].startswith("To undo it,")
