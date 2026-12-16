@@ -78,7 +78,7 @@ def _refuse_live(txid: str, what: str, names: set[str]) -> None:
             )
         raise Conflict(
             f"{what} was refused: transaction {other} is unfinished on {shared} and "
-            f"recovery could not finish it. Check those files, then remove "
+            "recovery could not finish it. Check those files, then remove "
             f"{_relative(journal)} to go on. Nothing was changed."
         )
 
@@ -157,10 +157,20 @@ class _Transaction:
                     "Nothing was changed."
                 )
 
-    def commit(self) -> None:
+    def commit(self) -> Outcome | None:
+        """None once the commit is on disk; otherwise every step unplaced,
+        since a placement could outlive a commit the disk never kept."""
         os.replace(self.pending, self.committed)
-        with contextlib.suppress(OSError):
+        try:
             _sync_folder(self.committed.parent)
+        except OSError as exc:
+            reason = (
+                f"the committed journal could not be synced to disk ({exc}); recovery places it"
+            )
+            return Outcome(
+                unplaced=[Unplaced(path=entry["path"], reason=reason) for entry in self.entries]
+            )
+        return None
 
     def roll_back(self) -> None:
         for entry in self.entries:
@@ -255,7 +265,7 @@ def run(
             before_commit()
             life.enter_context(_interrupts_deferred())
             transaction.check()
-            transaction.commit()
-        outcome = _placed(transaction.entries, guard)
+            unsynced = transaction.commit()
+        outcome = unsynced or _placed(transaction.entries, guard)
         transaction.finish(outcome)
     return outcome

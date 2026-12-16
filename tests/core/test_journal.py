@@ -18,6 +18,7 @@ from chitragupta.core._journal import (
     Write,
     journal_dir,
     paths_in_flight,
+    recover,
     run,
 )
 from chitragupta.core.refusals import Conflict, Refusal
@@ -350,7 +351,10 @@ def test_a_folder_is_not_synced_on_windows(tmp_path, monkeypatch):
     _journal._sync_folder(tmp_path)
 
 
-def test_a_failing_fsync_after_the_commit_still_places_everything(journal_files, monkeypatch):
+def test_a_failing_fsync_after_the_commit_places_nothing_and_recovery_places_it(
+    journal_files, monkeypatch
+):
+    before = _live()
     real_sync = _journal._sync_folder
 
     def sync(folder):
@@ -359,7 +363,19 @@ def test_a_failing_fsync_after_the_commit_still_places_everything(journal_files,
         real_sync(folder)
 
     monkeypatch.setattr(_journal, "_sync_folder", sync)
-    assert _carry(journal_files) == Outcome(overwritten=[], unplaced=[])
+    outcome = _carry(journal_files)
+    assert outcome.overwritten == []
+    assert [item["path"] for item in outcome.unplaced] == [
+        "content/drafts/t/a.md",
+        "content/drafts/t/b.md",
+        "content/drafts/t/fresh/deep/c.md",
+        "content/drafts/t/gone.md",
+    ]
+    assert all("fsync failed" in item["reason"] for item in outcome.unplaced)
+    assert (journal_dir() / "tx.committed.json").exists()
+    assert {k: v for k, v in _live().items() if not k.endswith(".jtmp")} == before
+    monkeypatch.setattr(_journal, "_sync_folder", real_sync)
+    recover()
     assert _live() == _placed()
     _clean()
 
