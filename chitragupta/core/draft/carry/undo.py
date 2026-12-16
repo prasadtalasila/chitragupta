@@ -18,6 +18,7 @@ from typing import Literal, TypedDict
 
 from chitragupta.core import config
 from chitragupta.core._journal import Delete, Step, Unplaced, Write, recover, run
+from chitragupta.core._journal_steps import _not_written
 from chitragupta.core.draft.carry import (
     CARRIES_DIR,
     CarryRefused,
@@ -240,7 +241,10 @@ def undo_carry(target: Path, carry: str) -> Undone:
     it created, its record last; refuses, writing nothing, if any of
     those files changed since."""
     target = _live(draft_relpath(target))
-    recover([target, dossier_dir(target) / CARRIES_DIR / f"{carry}.json"])
+    try:
+        recover([target, dossier_dir(target) / CARRIES_DIR / f"{carry}.json"])
+    except OSError as exc:
+        raise _not_written("The Undo", exc) from exc
     path, record = record_checks.load(target, carry)
     drafts, restore, created = _planned(target, record)
     roots = carry_roots(drafts)

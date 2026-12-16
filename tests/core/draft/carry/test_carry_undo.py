@@ -539,3 +539,18 @@ def test_a_crash_mid_undo_is_finished_by_the_next_undo_or_carry_on_those_drafts(
     assert _left_by_the_journal() == []
     log = (sample.dossier(sample.chapter) / "revisions.md").read_text(encoding="utf-8")
     assert log.count(f"undid carry {second['carry']} ") == 1
+
+
+def test_an_undo_that_cannot_recover_first_is_not_written(sample, monkeypatch):
+    applied = _carried(sample.survey, sample.chapter, FOUR)
+
+    def refused(_paths):
+        raise PermissionError("read-only file system")
+
+    monkeypatch.setattr(undo, "recover", refused)
+    with pytest.raises(NotWritten) as raised:
+        undo_carry(sample.chapter, applied["carry"])
+    assert str(raised.value) == (
+        "The Undo failed before anything was written: read-only file system. Nothing was changed."
+    )
+    assert (config.PROJECT_ROOT / applied["record"]).exists()
