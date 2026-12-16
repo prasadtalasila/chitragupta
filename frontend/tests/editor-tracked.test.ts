@@ -2,17 +2,17 @@ import { EditorView } from "@codemirror/view";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { createEditor } from "@/editor/codemirror";
-import { claimsIn } from "@/editor/tracked";
 
-import { FACTORY, SYNC } from "./corpus-data";
-import { TEXT } from "./sources-data";
+import { FACTORY, INTEROP, SYNC } from "./corpus-data";
+import { spanOf, TEXT } from "./sources-data";
 
 const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 
-const FACTORIES = "Factories schedule maintenance with quantum annealers.";
-const STEP = "A twin keeps its state in step with the asset.";
+const FACTORIES = `Factories schedule maintenance\nwith quantum annealers [@${FACTORY}].`;
+const STEP = `A twin keeps its state in step with the asset [@${SYNC}].`;
+const SHIFTS = `Lines run three shifts [@${INTEROP}].`;
 
 function editor(text = TEXT) {
   const parent = document.createElement("div");
@@ -24,44 +24,32 @@ function editor(text = TEXT) {
 
 const selected = (view: EditorView) => view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to);
 const rows = () => [
-  { id: "s", line: 4, claim: STEP },
-  { id: "f", line: 7, claim: FACTORIES },
+  { id: "s", line: 4, span: spanOf(STEP) },
+  { id: "f", line: 7, span: spanOf(FACTORIES) },
+  { id: "i", line: 7, span: spanOf(SHIFTS) },
 ];
 
-describe("a cited sentence's place in the editor", () => {
+describe("a cited sentence's place in the editor, from the span the core sent", () => {
   afterEach(() => {
     document.body.innerHTML = "";
   });
 
-  it("finds a claim's words across a line break and the citations the core took out, to its punctuation", () => {
-    const text = `Strict vocabulary\n[@${SYNC}], marked staleness \\citep[p. 2]{${SYNC}} matter.`;
-    expect(claimsIn(text, "Strict vocabulary, marked staleness matter.")).toEqual([{ from: 0, to: text.length }]);
-    expect(claimsIn("The X. The twin keeps logs.", "The twin keeps logs.")).toEqual([{ from: 7, to: 27 }]);
-    expect(claimsIn("Nothing here.", "Something else.")).toEqual([]);
-    expect(claimsIn("Nothing here.", "--")).toEqual([]);
-  });
-
-  it("never matches a claim inside a longer sentence", () => {
-    expect(claimsIn("Twins drift slowly.", "Twins drift.")).toEqual([]);
-    expect(claimsIn("Twins drifting.", "Twins drift")).toEqual([]);
-    expect(claimsIn("Twins drift, then stop.", "Twins drift")).toEqual([{ from: 0, to: 11 }]);
-  });
-
-  it("fails fast on many bracketed groups that lead nowhere", () => {
-    const started = performance.now();
-    expect(claimsIn(`Twins ${"[ ] ".repeat(28)}drift slowly`, "Twins drift.")).toEqual([]);
-    expect(performance.now() - started).toBeLessThan(200);
-  });
-
-  it("marks a paragraph edited once a change touches it, and only that paragraph", () => {
+  it("marks a sentence edited once a change touches it, and not its neighbour on the same line", () => {
     const { made, view } = editor();
-    made.track([...rows(), { id: "c", line: 99, claim: "Gone." }]);
-    expect([made.unsaved("s"), made.unsaved("f"), made.unsaved("c")]).toEqual([false, false, true]);
-    view.dispatch({ changes: { from: TEXT.indexOf("Factories"), insert: "New " } });
-    expect([made.unsaved("s"), made.unsaved("f")]).toEqual([false, true]);
-    expect(made.placeTracked("f").from).toBe(TEXT.indexOf("with quantum") + 4);
+    made.track(rows());
+    expect([made.unsaved("s"), made.unsaved("f"), made.unsaved("i")]).toEqual([false, false, false]);
+    view.dispatch({ changes: { from: TEXT.indexOf("schedule"), insert: "often " } });
+    expect([made.unsaved("s"), made.unsaved("f"), made.unsaved("i")]).toEqual([false, true, false]);
+    expect(made.placeTracked("i").from).toBe(TEXT.indexOf("with quantum") + 6);
     expect(made.placeTracked("gone")).toEqual({ from: 0, top: 0 });
     expect([made.unsaved("gone"), made.saved("gone")]).toEqual([false, false]);
+  });
+
+  it("dashes a card the core sent no span for", () => {
+    const { made } = editor();
+    made.track([{ id: "e", line: 4, span: null }]);
+    expect(made.unsaved("e")).toBe(true);
+    expect(made.placeTracked("e").from).toBe(TEXT.indexOf("A twin"));
   });
 
   it("keeps an unsaved edit edited however often the cards are read again", () => {
@@ -77,7 +65,8 @@ describe("a cited sentence's place in the editor", () => {
     view.dispatch({ changes: { from: 0, insert: "Intro.\n\nMore intro.\n\n" } });
     made.track(rows());
     expect([made.unsaved("s"), made.unsaved("f")]).toEqual([false, false]);
-    expect(made.placeTracked("f").from).toBe(TEXT.indexOf("with quantum") + 21);
+    made.selectClaim("f");
+    expect(selected(view)).toBe(FACTORIES);
   });
 
   it("turns an unsaved edit into a saved one at a save, until the cards are read against the saved text", () => {
@@ -86,7 +75,7 @@ describe("a cited sentence's place in the editor", () => {
     view.dispatch({ changes: { from: TEXT.indexOf("schedule"), insert: "often " } });
     made.markBase(false);
     expect([made.unsaved("f"), made.saved("f")]).toEqual([false, true]);
-    made.track([{ id: "f", line: 7, claim: "Factories often schedule maintenance with quantum annealers." }]);
+    made.track([{ id: "f", line: 7, span: spanOf(FACTORIES.replace("schedule", "often schedule"), view.state.doc.toString()) }]);
     expect([made.unsaved("f"), made.saved("f")]).toEqual([false, false]);
   });
 
@@ -100,20 +89,28 @@ describe("a cited sentence's place in the editor", () => {
     expect([made.unsaved("s"), made.unsaved("f")]).toEqual([false, false]);
   });
 
-  it("selects the claim's sentence to retype, the occurrence on its own line, or its line when the words are gone", () => {
-    const twice = `Twins drift [@${SYNC}].\nTwins drift [@${FACTORY}].\n`;
-    const { made, view } = editor(twice);
-    made.track([
-      { id: "a", line: 1, claim: "Twins drift." },
-      { id: "b", line: 2, claim: "Twins drift." },
-    ]);
-    made.selectClaim("b", "Twins drift.");
-    expect(view.state.selection.main.from).toBe(twice.indexOf("\n") + 1);
-    made.selectClaim("a", "Twins never sleep.");
-    expect(selected(view)).toBe(`Twins drift [@${SYNC}].`);
-    const other = editor();
-    other.made.track(rows());
-    other.made.selectClaim("f", FACTORIES);
-    expect(selected(other.view)).toBe(`Factories schedule maintenance\nwith quantum annealers [@${FACTORY}].`);
+  it("selects the sentence the core named, counting columns in characters past an emoji", () => {
+    const text = `😀 Twins drift [@${SYNC}]. Twins drift [@${FACTORY}].\n`;
+    const { made, view } = editor(text);
+    made.track([{ id: "b", line: 1, span: { from_line: 1, from_col: 19 + SYNC.length, to_line: 1, to_col: 35 + SYNC.length + FACTORY.length } }]);
+    made.selectClaim("b");
+    expect(selected(view)).toBe(`Twins drift [@${FACTORY}].`);
+  });
+
+  it("holds a span past the end of the text at its end", () => {
+    const { made, view } = editor("One line.");
+    made.track([{ id: "x", line: 9, span: { from_line: 9, from_col: 4, to_line: 12, to_col: 99 } }]);
+    made.selectClaim("x");
+    expect(view.state.selection.main.from).toBe(9);
+  });
+
+  it("tracks 500 cards in well under a frame's worth of time", () => {
+    const lines = Array.from({ length: 500 }, (_, index) => `Sentence ${index} cites a paper [@${SYNC}].`);
+    const { made } = editor(lines.join("\n\n"));
+    const many = lines.map((line, index) => ({ id: `c${index}`, line: index * 2 + 1, span: { from_line: index * 2 + 1, from_col: 0, to_line: index * 2 + 1, to_col: line.length } }));
+    const started = performance.now();
+    made.track(many);
+    expect(performance.now() - started).toBeLessThan(50);
+    expect(made.unsaved("c499")).toBe(false);
   });
 });

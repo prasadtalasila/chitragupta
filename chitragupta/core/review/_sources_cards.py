@@ -14,6 +14,7 @@ from chitragupta.core.draft.dossier._sections import Section
 from chitragupta.core.draft.paper_passages import paper_passages, passage_digest
 from chitragupta.core.refusals import NotFound
 from chitragupta.core.review._citation_provenance_render import finding_id
+from chitragupta.core.review._claim_span import ClaimSpan, span_of
 from chitragupta.core.review.agenda import _accept
 from chitragupta.core.review.agenda._identity import item_id, section_anchor
 
@@ -54,6 +55,8 @@ class SourceCard(TypedDict):
     passage: SourcePassage | None
     support: SourceSupport | None
     note: str | None
+    # The citing sentence in the draft on disk; None while edited.
+    span: ClaimSpan | None
     agenda_ids: list[str]
     accepted_ids: list[str]
 
@@ -115,6 +118,7 @@ class Evidence:
     provenance: dict[str, list[dict]]
     support: dict[str, list[dict]] | None
     accepted: set[str]
+    lines: list[str]
     papers: _Papers = field(default_factory=_Papers)
 
 
@@ -125,6 +129,7 @@ def evidence(draft: Path, text: str, provenance: list[dict]) -> Evidence:
         provenance=by_id(provenance),
         support=None if support is None else by_id(support.get("findings", [])),
         accepted=_accept.accepted_ids(_accept.load(draft)),
+        lines=text.splitlines(),
     )
 
 
@@ -193,6 +198,7 @@ def build(line: int, citekey: str, claim: str, ev: Evidence) -> Built:
         passage=None,
         support=_support(citekey, scored, None, ev),
         note=None,
+        span=None,
         agenda_ids=[],
         accepted_ids=[],
     )
@@ -206,6 +212,7 @@ def build(line: int, citekey: str, claim: str, ev: Evidence) -> Built:
         passage=shown,
         support=_support(citekey, scored, shown, ev),
         note=found.get("note"),
+        span=span_of(ev.lines, line, citekey),
         agenda_ids=[
             *([unsupported] if found.get("band") != "supported" else []),
             *([support_id] if support_id else []),

@@ -1,4 +1,4 @@
-import { computed, type InjectionKey, reactive, toRefs, watch } from "vue";
+import { computed, type InjectionKey, onBeforeUnmount, reactive, toRefs, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import type { SourceCard, SourcesPayload } from "@/api/generated/review/sources";
@@ -63,9 +63,10 @@ export function sourcesContext(source: SourcesSource) {
     const mine = ++asked;
     try {
       const found = await getSources(source.draft);
-      if (mine !== asked) return;
-      source.editor!.track(found.cards.map((card) => ({ id: keyOf(card), line: card.line, claim: card.claim })));
+      if (mine !== asked || !source.editor) return;
+      source.editor.track(found.cards.map((card) => ({ id: keyOf(card), line: card.line, span: card.span })));
       state.payload = found;
+      state.trouble = null;
       if (!fresh && found.provenance_report !== "current" && !checking.value) void runs.recheck(source.draft);
     } catch (error) {
       if (mine === asked) state.trouble = loadProblem(error, "list") ?? OFFLINE;
@@ -122,15 +123,25 @@ export function sourcesContext(source: SourcesSource) {
 
   function support(): void {
     state.asking = false;
-    void runs.support(source.draft, state.payload!.support_modified);
+    const { support_modified, support_formats } = state.payload!;
+    void runs.support(source.draft, support_modified, support_formats);
   }
 
   watch(() => source.enabled && source.reads, (reads) => reads && void load(), { immediate: true });
-  watch(() => source.saves, () => source.enabled && void runs.recheck(source.draft));
+  // A save of the draft (never of a dossier file) moves the text the cards are placed against: an answer asked
+  // for before it is dropped.
+  watch(
+    () => source.saves,
+    () => {
+      asked++;
+      void runs.recheck(source.draft);
+    },
+  );
+  onBeforeUnmount(() => asked++);
   watch(() => runs.finished[source.draft], () => source.enabled && void load(true));
   useOutsideChanges(source, () => void load());
 
-  const rephrase = (card: SourceCard) => source.editor!.selectClaim(keyOf(card), card.claim);
+  const rephrase = (card: SourceCard) => source.editor!.selectClaim(keyOf(card));
   return reactive({ ...toRefs(state), checking, running, problem, unsaved, rows, seeSource, accept, unaccept, undo, support, rephrase });
 }
 

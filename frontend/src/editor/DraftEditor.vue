@@ -138,7 +138,8 @@ async function save(over?: string): Promise<void> {
       agentBound.value = saved.value.agent_bound;
       emit("saved", text, saved.value.gate as GatePayload);
     }
-    setDirty(false);
+    // Typed into while the save was answering: those words are not on disk yet.
+    setDirty(editor!.text() !== text);
     theirs.value = null;
     if (saved.value) await check(text);
   } catch (error) {

@@ -62,6 +62,12 @@
         }
       ]
     },
+    "support_formats": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "citations": {
       "type": "integer"
     },
@@ -90,12 +96,38 @@
     "changed_since_support",
     "support_modified",
     "support_seconds",
+    "support_formats",
     "citations",
     "cards",
     "notes"
   ],
   "additionalProperties": false,
   "$defs": {
+    "ClaimSpan": {
+      "title": "ClaimSpan",
+      "type": "object",
+      "properties": {
+        "from_line": {
+          "type": "integer"
+        },
+        "from_col": {
+          "type": "integer"
+        },
+        "to_line": {
+          "type": "integer"
+        },
+        "to_col": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from_line",
+        "from_col",
+        "to_line",
+        "to_col"
+      ],
+      "additionalProperties": false
+    },
     "SourceCard": {
       "title": "SourceCard",
       "type": "object",
@@ -163,6 +195,16 @@
             }
           ]
         },
+        "span": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClaimSpan"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "agenda_ids": {
           "type": "array",
           "items": {
@@ -186,6 +228,7 @@
         "passage",
         "support",
         "note",
+        "span",
         "agenda_ids",
         "accepted_ids"
       ],

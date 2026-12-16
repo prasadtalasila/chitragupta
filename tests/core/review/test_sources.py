@@ -188,6 +188,18 @@ class TestCards:
         }
         assert card["support"]["score"] is None
 
+    def test_each_card_carries_its_sentence_span_and_an_edited_one_none(self):
+        draft = _draft()
+        _provenance(draft)
+        assert _cards(draft)[FACTORY]["span"] == {
+            "from_line": 10,
+            "from_col": 0,
+            "to_line": 10,
+            "to_col": len(DRAFT.splitlines()[9]),
+        }
+        _edit(draft, "with quantum annealers", "by hand")
+        assert _cards(draft)[FACTORY]["span"] is None
+
     def test_an_edited_sentence_has_no_evidence(self):
         draft = _draft()
         _provenance(draft)
@@ -324,6 +336,13 @@ class TestSupport:
             assert _support_run.last_seconds(draft) is None
         path.write_text('{"seconds": 7}', encoding="utf-8")
         assert _support_run.last_seconds(draft) == 7.0
+
+    def test_the_support_formats_are_those_filed_or_md(self, monkeypatch):
+        draft = _draft()
+        assert sources.build_sources(draft)["support_formats"] == ["md"]
+        _support(draft, monkeypatch)
+        review.report_path(draft, "support", "tex").write_text("x", encoding="utf-8")
+        assert sources.build_sources(draft)["support_formats"] == ["md", "tex"]
 
     def test_a_current_support_report_says_current(self, monkeypatch):
         draft = _draft()

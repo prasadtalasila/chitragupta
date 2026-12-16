@@ -45,6 +45,8 @@ class SourcesPayload(review.AidEnvelope, results.Noted):
     # When the support report was filed, ISO 8601 UTC, and how long its run took.
     support_modified: str | None
     support_seconds: float | None
+    # What Run support files: what is filed already, so no older render stays.
+    support_formats: list[str]
     citations: int
     cards: list[SourceCard]
 
@@ -97,6 +99,7 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
         changed_since_support=changed,
         support_modified=_support_modified(draft, support),
         support_seconds=_support_run.last_seconds(draft),
+        support_formats=review.filed_formats(draft, "support"),
         citations=len(claims),
         cards=found,
     )

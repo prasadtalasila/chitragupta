@@ -11,8 +11,8 @@ export async function recheckSources(draft: string): Promise<void> {
   await postJson("/api/review/provenance/recheck", { draft });
 }
 
-export async function runSupport(draft: string): Promise<void> {
-  await postJson("/api/review/support/write", { draft });
+export async function runSupport(draft: string, formats: readonly string[]): Promise<void> {
+  await postJson("/api/review/support/write", { draft, formats });
 }
 
 // The card's click is the person's confirmation: the server's is asked for and the write posted back to back.

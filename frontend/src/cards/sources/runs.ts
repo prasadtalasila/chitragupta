@@ -7,6 +7,9 @@ import { getSources, recheckSources, runSupport } from "@/api/sources";
 
 export const POLL = 3000;
 const POLLS = 1200;
+// A re-check asked again this many times while one runs elsewhere, about ten minutes.
+export const TRIES = 200;
+export const WAITED = "Another provenance check of this draft is still running; the cards update when you save again.";
 const OFFLINE = "The server is not answering.";
 // The server dropped this request because the same one is still running: it is running, not failed.
 const BUSY = /already (being produced|running)/;
@@ -43,6 +46,18 @@ export const useSourceRuns = defineStore("source-runs", {
       }
       this.finished[draft] = (this.finished[draft] ?? 0) + 1;
     },
+    // The re-check asked again while one runs elsewhere: busy means wait; any other answer means it ran.
+    async rechecked(draft: string): Promise<void> {
+      for (let tries = 0; ; tries++) {
+        try {
+          return await recheckSources(draft);
+        } catch (error) {
+          if (!busy(error)) throw error;
+          if (tries >= TRIES) throw new Error(WAITED, { cause: error });
+        }
+        await later();
+      }
+    },
     // Never awaited by a save; one asked for while one runs follows it.
     async recheck(draft: string): Promise<void> {
       if (this.checking[draft]) {
@@ -50,16 +65,26 @@ export const useSourceRuns = defineStore("source-runs", {
         return;
       }
       this.checking[draft] = true;
-      await this.settle(draft, () => recheckSources(draft), (found) => found.provenance_report === "current");
-      this.checking[draft] = false;
+      this.problems[draft] = null;
+      try {
+        await this.rechecked(draft);
+      } catch (error) {
+        this.problems[draft] = error instanceof Refusal ? (loadProblem(error, "list") ?? OFFLINE) : WAITED;
+      } finally {
+        this.checking[draft] = false;
+        this.finished[draft] = (this.finished[draft] ?? 0) + 1;
+      }
       if (!this.again[draft]) return;
       this.again[draft] = false;
       await this.recheck(draft);
     },
-    async support(draft: string, filed: string | null): Promise<void> {
+    async support(draft: string, filed: string | null, formats: readonly string[]): Promise<void> {
       this.running[draft] = true;
-      await this.settle(draft, () => runSupport(draft), (found) => found.support_modified !== filed);
-      this.running[draft] = false;
+      try {
+        await this.settle(draft, () => runSupport(draft, formats), (found) => found.support_modified !== filed);
+      } finally {
+        this.running[draft] = false;
+      }
     },
   },
 });

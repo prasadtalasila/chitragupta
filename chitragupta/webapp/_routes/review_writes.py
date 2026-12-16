@@ -78,12 +78,6 @@ def _recheck(body: Recheck) -> dict[str, Any]:
     return {**_filed(body), "baseline": confined(body.baseline, "baseline")}
 
 
-# A run the page asks for without formats files again what is already filed:
-# `build_support` resolves None in the core.
-def _refiled(body: Filed) -> dict[str, Any]:
-    return {} if body.formats else {"formats": None}
-
-
 def _write(path: str, row: int, builder, body=Filed, extra=lambda _: {}) -> WriteRoute:
     return WriteRoute(f"/api/review/{path}/write", row, body, builder, _written(extra))
 
@@ -115,7 +109,7 @@ ROUTES = (
     _write("figure", 72, build_figure),
     _write("uncited", 74, build_uncited, Uncited, lambda b: {"genre": b.genre}),
     _write("quotation", 76, build_quotation),
-    _write("support", 78, build_support, Filed, _refiled),
+    _write("support", 78, build_support),
     _write("union", 80, build_union),
     _write("retention", 122, build_retention),
     WriteRoute("/api/review/agenda", 81, Filed, build_agenda, _filed),

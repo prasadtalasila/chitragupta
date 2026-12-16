@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
 import { getSources, recheckSources, runSupport } from "@/api/sources";
-import { POLL } from "@/cards/sources/runs";
+import { POLL, TRIES, WAITED } from "@/cards/sources/runs";
 import { EVERY } from "@/cards/sources/outside";
 import { useAgentStore } from "@/stores/agent";
 
@@ -116,7 +116,7 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
     const pending = deferred();
     vi.mocked(runSupport).mockReturnValueOnce(pending.promise);
     await click(document.querySelector<HTMLElement>("[data-run-support-go]")!);
-    expect(runSupport).toHaveBeenCalledWith(DRAFT);
+    expect(runSupport).toHaveBeenCalledWith(DRAFT, ["md", "tex"]);
     expect(text(header())).toContain("support is running in the background…");
     pending.fail(new client.Refusal("no answer"));
     await settle();
@@ -155,16 +155,41 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
     expect(header().querySelector("[role=alert]")).toBeNull();
   });
 
-  it("waits for a re-check already going elsewhere until the report is current", async () => {
+  it("retries a re-check already going elsewhere, then sends the one a save asked for meanwhile", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    vi.mocked(recheckSources).mockRejectedValueOnce(BUSY);
-    vi.mocked(getSources).mockResolvedValueOnce(sources({ provenance_report: "stale" })).mockResolvedValueOnce(sources({ provenance_report: "current" }));
+    vi.mocked(recheckSources).mockRejectedValueOnce(BUSY).mockRejectedValueOnce(BUSY).mockResolvedValue();
+    vi.mocked(getSources).mockResolvedValueOnce(sources({ provenance_report: "stale" }));
     await opened();
     expect(recheckSources).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(POLL);
-    await settle();
+    await click(document.querySelector("[data-editor-save]")!);
+    for (let polls = 0; polls < 2; polls++) {
+      vi.advanceTimersByTime(POLL);
+      await settle();
+    }
+    expect(recheckSources).toHaveBeenCalledTimes(4);
     expect(header().querySelector("[role=alert]")).toBeNull();
     expect(shown()).toHaveLength(4);
+  });
+
+  it("stops waiting on a re-check that stays busy, and says so", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.mocked(recheckSources).mockRejectedValue(BUSY);
+    vi.mocked(getSources).mockResolvedValueOnce(sources({ provenance_report: "stale" }));
+    await opened();
+    for (let polls = 0; polls < TRIES; polls++) {
+      vi.advanceTimersByTime(POLL);
+      await settle();
+    }
+    expect(recheckSources).toHaveBeenCalledTimes(TRIES + 1);
+    expect(text(header().querySelector("[role=alert]"))).toBe(WAITED);
+    await click(document.querySelector("[data-editor-save]")!);
+    expect(recheckSources).toHaveBeenCalledTimes(TRIES + 2);
+  });
+
+  it("asks support to file the formats the cards name", async () => {
+    await opened();
+    await runSupportNow();
+    expect(runSupport).toHaveBeenCalledWith(DRAFT, ["md", "tex"]);
   });
 
   it("says a run can take several minutes when none was timed, and Cancel runs nothing", async () => {

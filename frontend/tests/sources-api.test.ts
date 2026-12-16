@@ -35,11 +35,11 @@ describe("the Source cards' routes", () => {
     const fetcher = server();
     expect((await getSources(DRAFT)).cards).toHaveLength(5);
     await recheckSources(DRAFT);
-    await runSupport(DRAFT);
+    await runSupport(DRAFT, ["md", "tex"]);
     expect(posted(fetcher)).toEqual([
       [`/api/review/sources?draft=${encodeURIComponent(DRAFT)}`, null],
       ["/api/review/provenance/recheck", { draft: DRAFT }],
-      ["/api/review/support/write", { draft: DRAFT }],
+      ["/api/review/support/write", { draft: DRAFT, formats: ["md", "tex"] }],
     ]);
   });
 

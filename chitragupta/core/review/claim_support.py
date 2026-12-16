@@ -194,15 +194,12 @@ INVOCATION = Invocation(
 def build_support(
     draft: Path,
     *,
-    formats: Sequence[str] | None = review.FORMATS,
+    formats: Sequence[str] = review.FORMATS,
     write: bool = False,
     envelope: Envelope,
     notes: list[str],
 ) -> SupportPayload:
-    """`formats` None: the formats already filed, so no older render is left."""
     draft_path = review.reviewable(draft)
-    if formats is None:
-        formats = review.filed_formats(draft_path, "support")
     started = time.monotonic()
     report = _scored(draft_path)
     found = _render.findings(report)

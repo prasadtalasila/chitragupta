@@ -7,7 +7,7 @@ import { type ChangeDesc, EditorState, RangeSet, StateEffect, StateField } from 
 import { Decoration, EditorView, gutter, GutterMarker, keymap, lineNumbers } from "@codemirror/view";
 
 import type { Choice, Finding, Level, Mode, StyleFinding } from "./findings";
-import { baseField, topOf, trackedApi, trackedField } from "./tracked";
+import { baseField, type ClaimSpan, topOf, trackedApi, trackedField } from "./tracked";
 
 export interface Editor {
   text(): string;
@@ -34,11 +34,11 @@ export interface Editor {
   markBase(unknown: boolean): void;
   // Each cited sentence's paragraph, by id: edited since the base, edited before the last save, where its line is,
   // and its claim selected.
-  track(rows: readonly { id: string; line: number; claim: string }[]): void;
+  track(rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void;
   unsaved(id: string): boolean;
   saved(id: string): boolean;
   placeTracked(id: string): { from: number; top: number };
-  selectClaim(id: string, claim: string): void;
+  selectClaim(id: string): void;
   readonly scroller: HTMLElement;
   destroy(): void;
 }

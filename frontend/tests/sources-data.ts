@@ -16,11 +16,32 @@ export const TEXT = [
   "",
 ].join("\n");
 
+const SENTENCES: Record<string, string> = {
+  [OVERVIEW]: `Digital twins mirror a physical asset [@${OVERVIEW}].`,
+  [SYNC]: `A twin keeps its state in step with the asset [@${SYNC}].`,
+  [FACTORY]: `Factories schedule maintenance\nwith quantum annealers [@${FACTORY}].`,
+  [INTEROP]: `Lines run three shifts [@${INTEROP}].`,
+  [ANOMALY]: `Anomalies are rare [@${ANOMALY}].`,
+};
+
+// The citing sentence's span in TEXT, as the core sends it: lines from 1, columns from 0.
+export function spanOf(sentence: string, text = TEXT) {
+  const at = (offset: number) => {
+    const before = text.slice(0, offset).split("\n");
+    return [before.length, before.at(-1)!.length] as const;
+  };
+  const start = text.indexOf(sentence);
+  const [from_line, from_col] = at(start);
+  const [to_line, to_col] = at(start + sentence.length);
+  return { from_line, from_col, to_line, to_col };
+}
+
 const passage = (page: number, text: string, index: number) => ({ page, text, digest: `d${index}`, index, count: 9 });
 const same = (score: number) => ({ score, same_passage: true, passage: null, passage_known: true, stale: false });
 
 function card(citekey: string, line: number, claim: string, fields: Partial<SourceCard>): SourceCard {
-  return { id: `id-${citekey}`, line, citekey, claim, band: "supported", state: "supported", passage: null, support: null, note: null, agenda_ids: [], accepted_ids: [], ...fields };
+  const sentence = SENTENCES[citekey]!;
+  return { id: `id-${citekey}`, line, citekey, claim, band: "supported", state: "supported", passage: null, support: null, note: null, span: spanOf(sentence), agenda_ids: [], accepted_ids: [], ...fields };
 }
 
 export const CARDS: SourceCard[] = [
@@ -50,6 +71,7 @@ export function sources(fields: Partial<SourcesPayload> = {}): SourcesPayload {
     changed_since_support: 3,
     support_modified: "2026-12-14T00:00:00Z",
     support_seconds: 460,
+    support_formats: ["md", "tex"],
     citations: 5,
     cards: CARDS,
     notes: [],

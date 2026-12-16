@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as client from "@/api/client";
 import { acceptSources, getSources, recheckSources } from "@/api/sources";
 import { bufferKey, buffers } from "@/editor/buffers";
 
-import { FACTORY, SYNC } from "./corpus-data";
+import { ANOMALY, FACTORY, SYNC } from "./corpus-data";
 import { settle } from "./landing-dom";
 import { by, DRAFT, sources, TEXT } from "./sources-data";
 import { button, click, deferred, disk, open, opened, row, setUp, shown, tearDown, text, view } from "./sources-dom";
@@ -101,9 +102,72 @@ describe("a Source card is never shown as current for text it was not checked ag
     expect(state(SYNC)).toBe("weak");
   });
 
-  it("keeps a card dashed when the cards read again do not hold its words where the draft has them", async () => {
-    vi.mocked(getSources).mockResolvedValue(sources({ cards: by(SYNC, { claim: "Twins never sleep." }) }));
+  it("keeps a card dashed when the core sent no span for it", async () => {
+    vi.mocked(getSources).mockResolvedValue(sources({ cards: by(SYNC, { span: null }) }));
     await opened();
     expect(state(SYNC)).toBe("edited");
+  });
+
+  it("drops an answer asked for before a save, even when only a citekey changed", async () => {
+    await opened();
+    const late = deferred();
+    vi.mocked(getSources).mockImplementationOnce(async () => (await late.promise, sources({ cards: by(FACTORY, { state: "weak", band: "weak" }) })));
+    Object.assign(disk, { stale: true });
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    const at = view().state.doc.toString().indexOf(FACTORY);
+    view().dispatch({ changes: { from: at, to: at + FACTORY.length, insert: ANOMALY } });
+    vi.mocked(recheckSources).mockReturnValueOnce(new Promise(() => undefined));
+    await click(document.querySelector("[data-editor-save]")!);
+    late.done();
+    await settle();
+    expect(row(FACTORY).getAttribute("data-state")).toBe("edited");
+  });
+
+  it("drops an answer that arrives before the editor holds the text", async () => {
+    const reading = deferred();
+    const fetcher = vi.mocked(fetch);
+    const answered = fetcher.getMockImplementation()!;
+    fetcher.mockImplementation((async (path: string, init?: RequestInit) => {
+      if (path.startsWith("/api/draft/text?")) await reading.promise;
+      return answered(path, init);
+    }) as typeof fetch);
+    await opened();
+    Object.assign(disk, { stale: true });
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(getSources).toHaveBeenCalledTimes(1);
+    reading.done();
+    await settle();
+    expect(document.querySelector("[data-sources-header] [role=alert]")).toBeNull();
+    expect(shown()).toHaveLength(4);
+  });
+
+  it("clears an alert once a read succeeds", async () => {
+    vi.mocked(getSources).mockRejectedValueOnce(new client.Refusal("no answer"));
+    await opened();
+    Object.assign(disk, { stale: true });
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(document.querySelector("[data-sources-header] [role=alert]")).toBeNull();
+    expect(shown()).toHaveLength(4);
+  });
+
+  it("keeps a save's later typing unsaved, so it is neither shown as saved nor lost", async () => {
+    const saving = deferred();
+    const fetcher = vi.mocked(fetch);
+    const answered = fetcher.getMockImplementation()!;
+    fetcher.mockImplementation((async (path: string, init?: RequestInit) => {
+      if (path === "/api/draft/text" && init?.method === "POST") await saving.promise;
+      return answered(path, init);
+    }) as typeof fetch);
+    await opened();
+    often();
+    document.querySelector<HTMLElement>("[data-editor-save]")!.click();
+    await settle();
+    view().dispatch({ changes: { from: 0, insert: "Late " } });
+    saving.done();
+    await settle();
+    expect(document.body.textContent).toContain("Unsaved changes");
   });
 });
