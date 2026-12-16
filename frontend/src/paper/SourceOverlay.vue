@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onUnmounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch } from "vue";
 
 import type { SourceCard } from "@/api/generated/review/sources";
 import { supportSays } from "@/cards/sources/labels";
@@ -59,7 +59,7 @@ watch(
   },
   { immediate: true },
 );
-onUnmounted(() => {
+onBeforeUnmount(() => {
   asked++;
   restore(paper.selected, kept.selected);
   restore(paper.scrollTop, kept.top);

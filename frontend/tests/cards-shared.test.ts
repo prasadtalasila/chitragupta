@@ -5,14 +5,15 @@ import { acceptSources, getSources, recheckSources } from "@/api/sources";
 import { cardsKey } from "@/cards/state";
 import { getDraftText } from "@/api/draftText";
 import { useLayoutStore } from "@/stores/layout";
+import DraftEditor from "@/editor/DraftEditor.vue";
 import DraftDocument from "@/workspace/DraftDocument.vue";
 import type { Mode } from "@/workspace/modes";
 
 import { SYNC } from "./corpus-data";
 import { mountWithApp, stubResizeObserver } from "./helpers";
 import { settle } from "./landing-dom";
-import { by, DRAFT, sources, spanOf, TEXT } from "./sources-data";
-import { button, click, disk, setUp, tearDown, text } from "./sources-dom";
+import { by, DRAFT, SAVED, sources, spanOf, TEXT } from "./sources-data";
+import { button, click, deferred, disk, setUp, tearDown, text } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({
   getSources: vi.fn(),
@@ -175,5 +176,93 @@ describe("one set of Source cards for a draft shown in Edit and Read", () => {
     expect(recheckSources).not.toHaveBeenCalled();
     await readCards();
     await vi.waitFor(() => expect(recheckSources).toHaveBeenCalledTimes(1));
+  });
+
+  it("keeps Read's text when reloading it fails, and reloads it on the next answer", async () => {
+    await documentAt("read");
+    vi.mocked(getDraftText).mockRejectedValueOnce(new Error("offline"));
+    Object.assign(disk, { modified: "2026-12-15T00:00:00Z", text: REWRITTEN, expect: ELSEWHERE });
+    vi.mocked(getSources).mockImplementation(async () => rewritten());
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    await settle();
+    expect(text(side("read").querySelector("[data-read]"))).toContain("A twin keeps");
+    expect(side("read").querySelector('[role="status"]')).toBeNull();
+    Object.assign(disk, { modified: "2026-12-16T00:00:00Z" });
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(text(side("read").querySelector("[data-read]"))).toContain("Added elsewhere here."));
+  });
+
+  it("asks for no text after a save side by side", async () => {
+    await documentAt("split");
+    const reads = vi.mocked(getDraftText).mock.calls.length;
+    vi.mocked(getSources).mockImplementation(async () => sources({ fingerprint: SAVED }));
+    await click(document.querySelector<HTMLElement>("[data-editor-save]")!);
+    await settle();
+    await settle();
+    expect(vi.mocked(getSources).mock.calls.length).toBeGreaterThan(1);
+    expect(vi.mocked(getDraftText).mock.calls.length).toBe(reads);
+  });
+
+  it("never lets a slow answer to an older text request replace newer text", async () => {
+    await documentAt("read");
+    const held = deferred();
+    vi.mocked(getDraftText).mockImplementationOnce(async () => {
+      await held.promise;
+      return { draft: DRAFT, text: "# Old\n\nStale words.\n", expect: "c".repeat(64) };
+    });
+    Object.assign(disk, { modified: "2026-12-15T00:00:00Z" });
+    vi.mocked(getSources).mockImplementation(async () => sources({ fingerprint: "c".repeat(64) }));
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    Object.assign(disk, { modified: "2026-12-16T00:00:00Z", text: REWRITTEN, expect: ELSEWHERE });
+    vi.mocked(getSources).mockImplementation(async () => rewritten());
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(text(side("read").querySelector("[data-read]"))).toContain("Added elsewhere here."));
+    held.done();
+    await settle();
+    expect(text(side("read").querySelector("[data-read]"))).toContain("Added elsewhere here.");
+  });
+
+  it("never lets a late failure of an older text request take newer text away", async () => {
+    await documentAt("read");
+    const held = deferred();
+    vi.mocked(getDraftText).mockImplementationOnce(async () => {
+      await held.promise;
+      throw new Error("offline");
+    });
+    Object.assign(disk, { modified: "2026-12-15T00:00:00Z" });
+    vi.mocked(getSources).mockImplementation(async () => sources({ fingerprint: "c".repeat(64) }));
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    Object.assign(disk, { modified: "2026-12-16T00:00:00Z", text: REWRITTEN, expect: ELSEWHERE });
+    vi.mocked(getSources).mockImplementation(async () => rewritten());
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(text(side("read").querySelector("[data-read]"))).toContain("Added elsewhere here."));
+    held.done();
+    await settle();
+    expect(text(side("read").querySelector("[data-read]"))).toContain("Added elsewhere here.");
+  });
+
+  it("starts no re-check from Edit once Read is shown in its place with its cards hidden", async () => {
+    const { mode } = await documentAt("edit");
+    mode.value = "read";
+    await settle();
+    vi.mocked(recheckSources).mockClear();
+    Object.assign(disk, { modified: "2026-12-15T00:00:00Z" });
+    vi.mocked(getSources).mockImplementation(async () => sources({ provenance_report: "stale" }));
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    await settle();
+    expect(vi.mocked(getSources).mock.calls.length).toBeGreaterThan(1);
+    expect(recheckSources).not.toHaveBeenCalled();
+  });
+
+  it("leaves no state behind for a dossier file's cards once its editor is gone", async () => {
+    const { wrapper, pinia } = await mountWithApp(DraftEditor, { draft: DRAFT, name: "scope.md" });
+    await settle();
+    expect(Object.keys(pinia.state.value).filter((id) => id.startsWith("source-cards:"))).toHaveLength(1);
+    wrapper.unmount();
+    expect(Object.keys(pinia.state.value).filter((id) => id.startsWith("source-cards:"))).toEqual([]);
   });
 });

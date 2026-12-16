@@ -26,8 +26,9 @@ const MOVED = /changed on disk since you opened it/;
 const OFFLINE = "The server is not answering.";
 
 // `name`: one of the dossier's own files, saved through its route with no gate; none is the draft. `claim`: a Source
-// card whose sentence to select once the cards are placed, as Read view's Rephrase asks.
-const props = defineProps<{ draft: string; name?: string | null; claim?: string | null }>();
+// card whose sentence to select once the cards are placed, as Read view's Rephrase asks. `shown`: Edit view is in
+// view, so it may start a provenance re-check.
+const props = withDefaults(defineProps<{ draft: string; name?: string | null; claim?: string | null; shown?: boolean }>(), { name: null, claim: null, shown: true });
 const emit = defineEmits<{ saved: [text: string, gate: GatePayload | null, expect: string]; dirty: [dirty: boolean]; scrolled: []; selected: [selected: boolean]; claimed: []; reread: [text: string, expect: string] }>();
 const host = ref<HTMLElement | null>(null);
 const expect = ref("");
@@ -54,7 +55,7 @@ let editor: Editor | null = null;
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
 const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect,
-  claim: computed(() => props.claim ?? null), claimed: () => emit("claimed") });
+  claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
 const dossier = computed(() => Boolean(props.name));
 const types = [useSourcesType(source), useStyleType(source)] as CardType[];
 const named = computed(() => props.name ?? titles.titleOf(props.draft));

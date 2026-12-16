@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick } from "vue";
+import { h, nextTick, ref } from "vue";
 
 import type { PaperPayload } from "@/api/generated/api/paper";
+import type { SourceCard } from "@/api/generated/review/sources";
+import SourceOverlay from "@/paper/SourceOverlay.vue";
 import { useConnectionStore } from "@/stores/connection";
 import { usePaperStore } from "@/stores/paper";
 
-import { unmountAll } from "./helpers";
+import { mountWithApp, unmountAll } from "./helpers";
 import { FACTORY, stubPage } from "./paper-dom";
 import { card, dialog, overlay, PAPER, paperServer, passageAt, passages, said, same, named, settled, TEXTS } from "./source-overlay-data";
 
@@ -202,5 +204,21 @@ describe("See source's overlay on the cited paper", () => {
     expect(closed).toHaveBeenCalled();
     expect(store.showShort[FACTORY]).toBeUndefined();
     expect(store.selected[FACTORY]).toBe(3);
+  });
+
+  it("hands the Corpus reader's place on intact when one overlay replaces another", async () => {
+    const shown = ref<SourceCard | null>(null);
+    const { pinia } = await mountWithApp({ setup: () => () => (shown.value ? h(SourceOverlay, { key: shown.value.id, card: shown.value, onClose: () => undefined }) : null) });
+    const store = usePaperStore(pinia);
+    store.select(FACTORY, 5);
+    shown.value = card();
+    await vi.waitFor(() => expect(store.selected[FACTORY]).toBe(2));
+    shown.value = card({ id: "id-other", passage: passageAt(4) });
+    await vi.waitFor(() => expect(passages()).toEqual(["4"]));
+    await settled();
+    expect(store.selected[FACTORY]).toBe(4);
+    shown.value = null;
+    await settled();
+    expect(store.selected[FACTORY]).toBe(5);
   });
 });

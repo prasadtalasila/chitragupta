@@ -80,18 +80,26 @@ const carry = useCarry({ draft: () => props.draft, text, dirty, reader, editor, 
 const measured = computed(() => root.value?.closest<HTMLElement>("[data-pane]") ?? root.value);
 useShellWidth(measured, (found) => (width.value = found));
 
-async function load(): Promise<void> {
-  problem.value = null;
+// Only the latest answer is shown. `again`: Read's text is shown and only being refreshed, so a failure keeps it,
+// and the next cards that say it is out of date ask again.
+let asked = 0;
+let reloadedFor: string | null = null;
+async function load(again = false): Promise<void> {
+  const mine = ++asked;
+  if (!again) problem.value = null;
   try {
     const found = props.name ? await getDossierFile(props.draft, props.name) : await getDraftText(props.draft);
+    if (mine !== asked) return;
     text.value = found.text;
     expect.value = found.expect;
   } catch (error) {
-    problem.value = loadProblem(error, "list") ?? "The server is not answering.";
+    if (mine !== asked) return;
+    if (again) reloadedFor = null;
+    else problem.value = loadProblem(error, "list") ?? "The server is not answering.";
   }
 }
 
-watch(file, load, { immediate: true });
+watch(file, () => load(), { immediate: true });
 
 const cited = ref<number[] | null>(null);
 const at = ref(0);
@@ -164,11 +172,10 @@ function reread(next: string, fingerprint: string): void {
 }
 
 // The cards were read from a newer file than Read shows: it is read again, once for each such file.
-let reloadedFor: string | null = null;
 function outdated(fingerprint: string): void {
   if (fingerprint === reloadedFor) return;
   reloadedFor = fingerprint;
-  void load();
+  void load(true);
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -188,14 +195,14 @@ function follow(from: Scrolling | null, to: Scrolling | null): void {
 }
 onBeforeUnmount(() => clearTimeout(quiet));
 
-defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
+defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.drop() });
 </script>
 
 <template>
   <div ref="root" class="flex h-full min-h-0 flex-col gap-2">
     <slot name="toolbar" :fits="fits" :carry="carryable && text !== null ? carry.here : null" :carry-blocked="carry.blocked.value" />
     <p v-if="carry.note.value" role="status" class="text-muted-foreground text-sm">{{ carry.note.value }}</p>
-    <CarryBanner v-if="carry.result.value && !name" :result="carry.result.value" :blocked="carry.blocked.value" @undone="load" @changes="carry.changes" />
+    <CarryBanner v-if="carry.result.value && !name" :result="carry.result.value" :blocked="carry.blocked.value" @undone="load()" @changes="carry.changes" />
     <CitationSteps v-if="focus && cited" :citekey="focus.key" :lines="cited" :at="at" @step="stepTo" />
     <Tabs v-if="tabbed" v-model="tab" class="shrink-0">
       <TabsList aria-label="Side by side">
@@ -212,6 +219,7 @@ defineExpose({ fits, reload: load, editAt, drop: () => editor.value?.drop() });
           :claim="editShown ? claim : null"
           @claimed="claim = null"
           @reread="reread"
+          :shown="editShown"
           @saved="saved"
           @dirty="(dirty = $event), emit('dirty', $event)"
           @scrolled="follow(editor, reader)"

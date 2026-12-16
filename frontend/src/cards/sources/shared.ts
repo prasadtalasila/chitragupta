@@ -20,8 +20,8 @@ export interface Spans {
 
 // One view of the draft's cards. `saves` moves on each save of the draft, `reads` each time the view holds the file
 // on disk again. `claim`: a card Read view's Rephrase asked Edit view to select, once its cards are placed;
-// `claimed` says it was taken. `outdated`: the cards were read from a newer file than the view shows. `eager`, unless
-// false: the view starts a provenance re-check when the report is not current; one whose cards are hidden only reads.
+// `claimed` says it was taken. `outdated`: the cards were read from a newer file than the view shows. `eager`: the
+// view is in sight and starts a provenance re-check when the report is not current; one out of sight only reads.
 export interface SourcesSource {
   draft: string;
   editor: Spans | null;
@@ -34,7 +34,7 @@ export interface SourcesSource {
   claim?: string | null;
   claimed?: () => void;
   outdated?: (fingerprint: string) => void;
-  eager?: boolean;
+  eager: boolean;
 }
 
 export interface Seeing {
@@ -57,12 +57,12 @@ const SHOWN = 5000;
 export const keyOf = (card: SourceCard) => `${card.id}:${card.line}`;
 
 // Each view places the cards against its own text: spans read from other text are placed nowhere, and every card
-// is edited until they agree.
-function place(view: SourcesSource, found: SourcesPayload): void {
+// is edited until they agree. `answered`: the cards were just read, so a view showing older text is told.
+function place(view: SourcesSource, found: SourcesPayload, answered = false): void {
   if (!view.editor) return;
   const same = found.fingerprint === view.expect;
   view.editor.track(found.cards.map((card) => ({ id: keyOf(card), line: card.line, span: same ? card.span : null })));
-  if (!same) view.outdated?.(found.fingerprint);
+  if (!same && answered) view.outdated?.(found.fingerprint);
 }
 
 function createShared(draft: string, enabled: boolean) {
@@ -90,7 +90,7 @@ function createShared(draft: string, enabled: boolean) {
     try {
       const found = await getSources(draft);
       if (mine !== asked) return;
-      views.forEach((view) => place(view, found));
+      views.forEach((view) => place(view, found, true));
       state.payload = found;
       state.trouble = null;
       if (found.provenance_report === "current") runs.checkProblems[draft] = null;
@@ -104,7 +104,7 @@ function createShared(draft: string, enabled: boolean) {
 
   // A re-check of a report that is not current, unless one is running or no view shown wants one.
   function nudge(): void {
-    const eager = [...views].some((view) => view.eager ?? true);
+    const eager = [...views].some((view) => view.eager);
     if (eager && state.payload!.provenance_report !== "current" && !checking.value) void runs.recheck(draft);
   }
 
@@ -192,7 +192,12 @@ export function useSharedSources(view: SourcesSource): Shared {
       const shared = createShared(view.draft, view.enabled);
       return { shared: () => shared };
     })();
-    entry = { shared: store.shared(), dispose: () => store.$dispose(), users: 0 };
+    // $dispose leaves the store's state behind: a dossier file's set, keyed once, would never be read again.
+    const dispose = () => {
+      store.$dispose();
+      delete store._p.state.value[store.$id];
+    };
+    entry = { shared: store.shared(), dispose, users: 0 };
     held.set(key, entry);
   }
   const found = entry;
