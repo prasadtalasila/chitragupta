@@ -24,7 +24,7 @@ from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.review import _coverage_run, _sources_cards
 from chitragupta.core.review._coverage_passage import CoveragePassage
 from chitragupta.core.review._coverage_place import Heading, Method, place_queries
-from chitragupta.core.review.citation_coverage import (
+from chitragupta.core.review._coverage_findings import (
     UNCITED_CANDIDATES,
     CoverageHit,
     cited_citekeys,
@@ -70,6 +70,16 @@ class CoverageCardsPayload(review.AidEnvelope, results.Noted):
     cards: list[CoverageCard]
 
 
+def best_query(card: CoverageCard, row: CoverageRow) -> str:
+    """The query of `card` that ranked `row`'s paper best: what put it here."""
+    mine = {placed["query"] for placed in card["queries"]}
+    return next(
+        hit["query"]
+        for hit in row["queries"]
+        if hit["query"] in mine and hit["rank"] == row["best_rank"]
+    )
+
+
 def _state(draft: Path, filed: dict | None) -> ReportState:
     if filed is None:
         return "missing"
@@ -80,6 +90,10 @@ def _state(draft: Path, filed: dict | None) -> ReportState:
     old = any("queries" not in finding for finding in findings)
     missing = not set(recorded_queries(dossier_dir(draft))) <= asked
     return "stale" if old or missing or ledger > stamp else "current"
+
+
+def report_state(draft: Path) -> ReportState:
+    return _state(draft, _sources_cards.filed(draft, "coverage"))
 
 
 def _genre(draft: Path) -> str | None:

@@ -195,6 +195,8 @@ ROWS = (
     Row(123, "review agenda", 4, _when(unaccept=True), flags=("--unaccept",), **_HUMAN),
     Row(124, "review sources", 1, **_RD),
     Row(125, "review candidates", 1, **_RD),
+    Row(126, "review coverage", 4, _when(reject=True), flags=("--reject",), **_HUMAN),
+    Row(127, "review coverage", 4, _when(unreject=True), flags=("--unreject",), **_HUMAN),
 )
 
 _FORMATS_ONLY = "agenda digest figure provenance quotation retention support union".split()
@@ -252,7 +254,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "figure look": "output_dir",
         "figure new": "layout",
         **{f"review {leaf}": "formats" for leaf in _FORMATS_ONLY},
-        "review coverage": "queries k formats",
+        "review coverage": "queries k formats section reason",
         "review provenance": "line formats recheck",
         "review synthesis": "unit formats",
         "review uncited": "genre formats",

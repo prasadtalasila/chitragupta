@@ -66,6 +66,27 @@
         "type": "string"
       }
     },
+    "section": {
+      "$ref": "#/$defs/CoverageCard"
+    },
+    "rejected_now": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reasoned_now": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unrejected_now": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -91,6 +112,55 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "CoverageCard": {
+      "title": "CoverageCard",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "heading": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "line": {
+          "type": "integer"
+        },
+        "queries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlacedQuery"
+          }
+        },
+        "to_judge": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CoverageRow"
+          }
+        },
+        "rejected": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RejectedRow"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "heading",
+        "line",
+        "queries",
+        "to_judge",
+        "rejected"
+      ],
+      "additionalProperties": false
+    },
     "CoverageFinding": {
       "title": "CoverageFinding",
       "type": "object",
@@ -174,6 +244,105 @@
         "page",
         "index",
         "digest"
+      ],
+      "additionalProperties": false
+    },
+    "CoverageRow": {
+      "title": "CoverageRow",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "best_rank": {
+          "type": "integer"
+        },
+        "queries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CoverageHit"
+          }
+        },
+        "passage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CoveragePassage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "citekey",
+        "title",
+        "best_rank",
+        "queries",
+        "passage"
+      ],
+      "additionalProperties": false
+    },
+    "PlacedQuery": {
+      "title": "PlacedQuery",
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "exact",
+            "outline",
+            "heading",
+            "text",
+            "none"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "query",
+        "method"
+      ],
+      "additionalProperties": false
+    },
+    "RejectedRow": {
+      "title": "RejectedRow",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "by_card": {
+          "type": "boolean"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "citekey",
+        "reason",
+        "query",
+        "by_card",
+        "date"
       ],
       "additionalProperties": false
     }

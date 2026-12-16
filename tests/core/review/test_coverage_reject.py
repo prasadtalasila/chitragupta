@@ -1,0 +1,199 @@
+from datetime import date
+
+import pytest
+
+from chitragupta.core.draft import dossier
+from chitragupta.core.draft.dossier._citekeys import rejected_row_lines
+from chitragupta.core.refusals import NotFound, UsageRefused
+from chitragupta.core.review import _coverage_reject, citation_coverage
+from chitragupta.core.review.candidates import build_candidates
+from tests.core.review.test_candidates import (
+    ANOMALY,
+    INTEROP,
+    OVERVIEW,
+    SYNC,
+    _corpus,
+    _draft,
+    _filed,
+)
+
+pytestmark = pytest.mark.usefixtures(_corpus.__name__)
+
+TODAY = date(2026, 12, 16)
+DEFAULT = "rejected from coverage card, no reason given"
+
+
+def _rejected(draft):
+    return (dossier.dossier_dir(draft) / "rejected.md").read_text(encoding="utf-8")
+
+
+def _ready():
+    draft = _draft()
+    _filed(draft)
+    return draft
+
+
+def _to_judge(draft):
+    return {r["citekey"] for c in build_candidates(draft)["cards"] for r in c["to_judge"]}
+
+
+class TestReject:
+    def test_a_row_with_the_default_reason_and_the_best_query_is_appended(self):
+        draft = _ready()
+        row = _coverage_reject.reject(draft, ANOMALY, None, today=TODAY)
+        assert row == (
+            f"| `{ANOMALY}` | state stream detectors | {DEFAULT} "
+            "<!-- coverage-card 2026-12-16 --> |"
+        )
+        assert _rejected(draft).endswith(row + "\n")
+        assert ANOMALY not in _to_judge(draft)
+
+    def test_a_typed_reason_replaces_the_default(self):
+        draft = _ready()
+        row = _coverage_reject.reject(draft, INTEROP, "off topic", today=TODAY)
+        assert "| off topic <!-- coverage-card 2026-12-16 --> |" in row
+
+    def test_a_missing_file_is_created_from_the_template(self):
+        draft = _ready()
+        (dossier.dossier_dir(draft) / "rejected.md").unlink(missing_ok=True)
+        _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        text = _rejected(draft)
+        assert text.startswith("# Rejected candidates")
+        assert [key for _, key, _, _ in rejected_row_lines(dossier.dossier_dir(draft))] == [INTEROP]
+
+    def test_a_file_without_a_final_newline_gets_one_first(self):
+        draft = _ready()
+        path = dossier.dossier_dir(draft) / "rejected.md"
+        path.write_text(f"| `{OVERVIEW}` | q | r |", encoding="utf-8")
+        _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        keys = [key for _, key, _, _ in rejected_row_lines(dossier.dossier_dir(draft))]
+        assert keys == [OVERVIEW, INTEROP]
+
+    def test_a_crlf_file_stays_crlf(self):
+        draft = _ready()
+        path = dossier.dossier_dir(draft) / "rejected.md"
+        path.write_bytes(f"# Rejected\r\n| `{OVERVIEW}` | q | r |\r\n".encode())
+        _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        assert path.read_bytes().endswith(b"2026-12-16 --> |\r\n")
+        assert b"\n" not in path.read_bytes().replace(b"\r\n", b"")
+
+    def test_pipes_newlines_and_comment_openers_are_neutralised(self):
+        draft = _ready()
+        row = _coverage_reject.reject(
+            draft, INTEROP, "a | b\nc <!-- coverage-card 2026-01-01 -->", today=TODAY
+        )
+        assert row == (
+            f"| `{INTEROP}` | staleness budget drift | a \\| b c <!- coverage-card 2026-01-01 --> "
+            "<!-- coverage-card 2026-12-16 --> |"
+        )
+        ((_, key, query, reason),) = rejected_row_lines(dossier.dossier_dir(draft))
+        assert (key, reason) == (INTEROP, "a \\| b c <!- coverage-card 2026-01-01 -->")
+
+    def test_a_cited_key_is_refused(self):
+        draft = _ready()
+        with pytest.raises(UsageRefused, match="cites"):
+            _coverage_reject.reject(draft, SYNC, None, today=TODAY)
+
+    def test_a_key_no_query_found_is_refused(self):
+        draft = _ready()
+        with pytest.raises(UsageRefused, match="not a coverage candidate"):
+            _coverage_reject.reject(draft, "sample_dt_missing_2099", None, today=TODAY)
+
+    def test_a_key_rejected_by_hand_is_refused(self):
+        draft = _ready()
+        (dossier.dossier_dir(draft) / "rejected.md").write_text(f"| {INTEROP} | q | off |\n")
+        with pytest.raises(UsageRefused, match="already rejected"):
+            _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+
+    def test_a_second_reject_without_a_reason_is_refused(self):
+        draft = _ready()
+        _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        with pytest.raises(UsageRefused, match="already rejected"):
+            _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+
+    def test_no_filed_report_is_refused(self):
+        draft = _draft()
+        with pytest.raises(NotFound, match="--write"):
+            _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+
+
+class TestAmend:
+    def test_a_reason_added_later_rewrites_the_card_row_and_keeps_its_date(self):
+        draft = _ready()
+        _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        row = _coverage_reject.amend(draft, INTEROP, "kept elsewhere")
+        assert row.endswith("| kept elsewhere <!-- coverage-card 2026-12-16 --> |")
+        assert DEFAULT not in _rejected(draft)
+
+    def test_amending_a_key_the_card_never_rejected_is_refused(self):
+        draft = _ready()
+        with pytest.raises(UsageRefused, match="no row this card wrote"):
+            _coverage_reject.amend(draft, INTEROP, "x")
+
+
+class TestUnreject:
+    def test_only_the_card_rows_are_removed(self):
+        draft = _ready()
+        path = dossier.dossier_dir(draft) / "rejected.md"
+        path.write_text(f"| {OVERVIEW} | q | by hand |\n", encoding="utf-8")
+        _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        removed = _coverage_reject.unreject(draft, INTEROP)
+        assert len(removed) == 1 and INTEROP in removed[0]
+        assert path.read_text(encoding="utf-8") == f"| {OVERVIEW} | q | by hand |\n"
+        assert INTEROP in _to_judge(draft)
+
+    def test_a_hand_only_rejection_is_refused(self):
+        draft = _ready()
+        (dossier.dossier_dir(draft) / "rejected.md").write_text(f"| {OVERVIEW} | q | by hand |\n")
+        with pytest.raises(UsageRefused, match="written by hand"):
+            _coverage_reject.unreject(draft, OVERVIEW)
+
+    def test_a_marker_in_the_query_cell_does_not_count(self):
+        draft = _ready()
+        (dossier.dossier_dir(draft) / "rejected.md").write_text(
+            f"| {OVERVIEW} | <!-- coverage-card 2026-12-16 --> | by hand |\n"
+        )
+        with pytest.raises(UsageRefused, match="written by hand"):
+            _coverage_reject.unreject(draft, OVERVIEW)
+
+
+class TestTheCommandFlags:
+    def test_reject_runs_no_search_and_says_what_it_wrote(self, monkeypatch):
+        draft = _ready()
+        monkeypatch.setattr(citation_coverage, "compute_coverage", pytest.fail)
+        payload = citation_coverage.build_coverage(draft, [], reject=INTEROP)
+        assert payload["rejected_now"] == [INTEROP]
+        assert payload["candidates_total"] == 4
+
+    def test_reject_with_a_reason_on_a_card_row_amends_it(self):
+        draft = _ready()
+        citation_coverage.build_coverage(draft, [], reject=INTEROP)
+        payload = citation_coverage.build_coverage(draft, [], reject=INTEROP, reason="kept")
+        assert payload["reasoned_now"] == [INTEROP]
+
+    def test_unreject_says_what_it_removed(self):
+        draft = _ready()
+        citation_coverage.build_coverage(draft, [], reject=INTEROP)
+        payload = citation_coverage.build_coverage(draft, [], unreject=INTEROP)
+        assert payload["unrejected_now"] == [INTEROP]
+
+    def test_section_returns_that_card(self):
+        draft = _ready()
+        payload = citation_coverage.build_coverage(draft, [], section="Keeping the twin true")
+        assert payload["section"]["line"] == 3
+
+    def test_an_unknown_section_is_refused(self):
+        draft = _ready()
+        with pytest.raises(UsageRefused, match="no section"):
+            citation_coverage.build_coverage(draft, [], section="Nowhere")
+
+    def test_flags_need_a_filed_report(self):
+        draft = _draft()
+        with pytest.raises(NotFound, match="--write"):
+            citation_coverage.build_coverage(draft, [], section="Keeping the twin true")
+
+    def test_a_stale_report_is_noted(self):
+        draft = _ready()
+        dossier.log_retrieval(draft, "search", "new query", 5, 0, 0)
+        payload = citation_coverage.build_coverage(draft, [], section="Keeping the twin true")
+        assert any("stale" in note for note in payload["notes"])

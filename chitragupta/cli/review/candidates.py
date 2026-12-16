@@ -6,6 +6,7 @@ from pathlib import Path
 from chitragupta.cli import _run
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.review.candidates import (
+    best_query,
     CoverageCard,
     CoverageCardsPayload,
     build_candidates,
@@ -49,8 +50,7 @@ def card_lines(card: CoverageCard) -> list[str]:
     where = f" (line {card['line']})" if card["heading"] else ""
     lines = [f"## {title}{where} · {len(card['to_judge'])} to judge"]
     for row in card["to_judge"]:
-        best = min(row["queries"], key=lambda hit: hit["rank"])["query"] if row["queries"] else ""
-        lines.append(f"  {row['best_rank']}  {row['citekey']}  {best}")
+        lines.append(f"  {row['best_rank']}  {row['citekey']}  {best_query(card, row)}")
     lines += [f"  rejected  {row['citekey']}  {row['reason']}" for row in card["rejected"]]
     return lines
 

@@ -26,6 +26,8 @@ EVERY_TIME = {
     120,
     122,
     123,
+    126,
+    127,
 }
 SIGN_OFF = {43, 49}
 UNFILED = {61, 81, 84}
@@ -35,12 +37,12 @@ def _numbers(predicate):
     return {row.number for row in rows.ROWS if predicate(row)}
 
 
-def test_the_table_holds_123_rows_numbered_in_order():
-    assert [row.number for row in rows.ROWS] == [n for n in range(1, 126) if n not in (8, 9)]
+def test_the_table_holds_125_rows_numbered_in_order():
+    assert [row.number for row in rows.ROWS] == [n for n in range(1, 128) if n not in (8, 9)]
 
 
 def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
-    assert Counter(row.tier for row in rows.ROWS) == {1: 53, 2: 26, 3: 4, 4: 36, "X": 4}
+    assert Counter(row.tier for row in rows.ROWS) == {1: 53, 2: 26, 3: 4, 4: 38, "X": 4}
 
 
 def test_53_rows_are_on_the_read_list_and_87_on_the_draft_list():
