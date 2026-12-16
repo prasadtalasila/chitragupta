@@ -16,7 +16,8 @@ from chitragupta.core import config
 from chitragupta.core.refusals import Refusal
 
 ABSENT = "absent"
-_JOURNAL = re.compile(r"(?P<id>.+)\.(?:pending|committed)\.json")
+TXID = r"[0-9A-Za-z_-]+"
+_JOURNAL = re.compile(rf"(?P<id>{TXID})\.(?:pending|committed)\.json")
 _MALFORMED = (OSError, ValueError, KeyError, TypeError, AttributeError)
 
 

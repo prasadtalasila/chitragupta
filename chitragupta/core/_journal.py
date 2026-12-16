@@ -10,6 +10,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import signal
 import threading
 from collections.abc import Callable, Iterator
@@ -19,6 +20,7 @@ from chitragupta.core._file_lock import is_held
 from chitragupta.core._journal_recovery import _owned, _recovered, _taken, recover
 from chitragupta.core._journal_steps import (
     ABSENT,
+    TXID,
     Delete,
     NotWritten,
     Outcome,
@@ -75,7 +77,8 @@ def _refuse_live(txid: str, what: str, names: set[str]) -> None:
             )
         raise Conflict(
             f"{what} was refused: transaction {other} is unfinished on {shared} and "
-            "recovery could not finish it. Nothing was changed."
+            f"recovery could not finish it. Check those files, then remove "
+            f"{_relative(journal)} to go on. Nothing was changed."
         )
 
 
@@ -211,6 +214,11 @@ def _rolled_back_on_failure(transaction: _Transaction) -> Iterator[None]:
         raise
 
 
+def _refuse_bad_id(txid: str) -> None:
+    if not re.fullmatch(TXID, txid):
+        raise ValueError(f"{txid!r} is not a transaction id: use letters, digits, - and _")
+
+
 def _refuse_twice_named(steps: list[Step]) -> None:
     seen: set[Path] = set()
     for step in steps:
@@ -229,6 +237,7 @@ def run(
 ) -> Outcome:
     """Steps run in the order given. Once the pending journal is renamed to
     committed, nothing is rolled back: what cannot be placed is reported."""
+    _refuse_bad_id(txid)
     _refuse_twice_named(steps)
     folder = journal_dir()
     transaction = _Transaction(txid, what, steps)

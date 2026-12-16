@@ -12,6 +12,7 @@ from chitragupta.core import config
 from chitragupta.core._file_lock import Busy, held
 from chitragupta.core._journal_steps import (
     _MALFORMED,
+    TXID,
     NotWritten,
     Outcome,
     Unplaced,
@@ -31,7 +32,7 @@ from chitragupta.core._journal_steps import (
 )
 from chitragupta.core.refusals import Conflict
 
-_LOCK = re.compile(r"(?P<id>.+)\.lock")
+_LOCK = re.compile(rf"(?P<id>{TXID})\.lock")
 
 
 @contextlib.contextmanager
@@ -80,6 +81,8 @@ def _entries(txid: str, journal: Path) -> list[_Entry] | None:
     try:
         steps = _body(journal)["steps"]
         return [_recorded(txid, step) for step in steps]
+    except FileNotFoundError:
+        raise
     except _MALFORMED:
         return None
 
@@ -124,6 +127,8 @@ def _staged_by(txid: str, journal: Path) -> tuple[list[Path], list[str]]:
         body = _body(journal)
         paths = [str(step["path"]) for step in body["steps"]]
         made = [str(folder) for folder in body.get("made", [])]
+    except FileNotFoundError:
+        raise
     except _MALFORMED:
         return _temps_named(txid), []
     temps = [_temp(_unlinked(path), txid) for path in paths]
@@ -142,13 +147,26 @@ def _rolled_back(txid: str, journal: Path) -> Outcome:
     return Outcome()
 
 
-def _recover_one(txid: str, journal: Path, found: list[tuple[str, Outcome]]) -> None:
-    settle = _rolled_back if journal.name.endswith(".pending.json") else _rolled_forward
+def _settled(txid: str) -> Outcome | None:
+    committed = journal_dir() / f"{txid}.committed.json"
+    pending = journal_dir() / f"{txid}.pending.json"
+    if committed.exists():
+        return _rolled_forward(txid, committed)
+    if pending.exists():
+        return _rolled_back(txid, pending)
+    return None
+
+
+def _recover_one(txid: str, found: list[tuple[str, Outcome]]) -> None:
+    # Pending or committed is decided only once the lock is ours: until then a
+    # live owner may still rename the journal or finish it.
     with (
         contextlib.suppress(Conflict, NotWritten, OSError),
         _owned(journal_dir() / f"{txid}.lock", "Recovery"),
     ):
-        found.append((txid, settle(txid, journal)))
+        outcome = _settled(txid)
+        if outcome is not None:
+            found.append((txid, outcome))
 
 
 def _drop_lone_locks() -> None:
@@ -162,9 +180,9 @@ def _drop_lone_locks() -> None:
 
 def _recovered(only: set[str] | None) -> list[tuple[str, Outcome]]:
     found: list[tuple[str, Outcome]] = []
-    for txid, journal in _journals():
-        if only is None or only & _named(journal):
-            _recover_one(txid, journal, found)
+    listed = [txid for txid, journal in _journals() if only is None or only & _named(journal)]
+    for txid in dict.fromkeys(listed):
+        _recover_one(txid, found)
     if only is None:
         _drop_lone_locks()
     return found
