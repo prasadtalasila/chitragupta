@@ -252,7 +252,11 @@ On Windows, a file held open by another program, such as an editor or a
 sync client, can make a carry refuse with `not_written` and nothing
 written, or leave that file to be placed later. Two carries or Undos
 started at the same moment can get a 409 that nothing caused but the
-timing; it is safe to try again.
+timing; it is safe to try again. Windows cannot sync a folder to disk,
+so there the commit survives a crash of the program but not
+necessarily a power cut. The journal's lock is the operating system's
+file lock, which is unreliable on NFS and some WSL mounts: keep
+`content/` on a local disk.
 
 Every path is checked before the journal is written and again before
 each rename or delete: it must lie in the draft's folder or its dossier,
