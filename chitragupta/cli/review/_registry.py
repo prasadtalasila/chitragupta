@@ -10,6 +10,7 @@ from chitragupta.cli.review import (
     activity,
     agenda,
     coverage,
+    candidates,
     digest,
     figure,
     provenance,
@@ -49,6 +50,7 @@ AIDS = {
 VERBS = {
     "activity": (activity, verbs("review")["activity"]),
     "sources": (sources, verbs("review")["sources"]),
+    "candidates": (candidates, verbs("review")["candidates"]),
 }
 
 # A raise, not an assert, which `python -O` strips: this alone stops a

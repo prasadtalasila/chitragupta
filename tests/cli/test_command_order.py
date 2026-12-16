@@ -49,6 +49,7 @@ ORDER = {
         "retention",
         "activity",
         "sources",
+        "candidates",
     ],
     "figure": ["sync", "new", "look", "check"],
 }

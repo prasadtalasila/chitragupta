@@ -113,6 +113,22 @@
         },
         "status": {
           "type": "string"
+        },
+        "queries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CoverageHit"
+          }
+        },
+        "passage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CoveragePassage"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -120,6 +136,44 @@
         "citekey",
         "title",
         "status"
+      ],
+      "additionalProperties": false
+    },
+    "CoverageHit": {
+      "title": "CoverageHit",
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "query",
+        "rank"
+      ],
+      "additionalProperties": false
+    },
+    "CoveragePassage": {
+      "title": "CoveragePassage",
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "integer"
+        },
+        "index": {
+          "type": "integer"
+        },
+        "digest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "page",
+        "index",
+        "digest"
       ],
       "additionalProperties": false
     }

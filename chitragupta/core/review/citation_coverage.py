@@ -14,6 +14,7 @@ Usage:
 """
 
 import hashlib
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -25,10 +26,19 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.draft.retrieval_added import SPELLING, describe
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line
-from chitragupta.core.review import _citation_coverage_render
+from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.dossier._retrieval import recorded_queries
+from chitragupta.core.refusals import NotFound
+from chitragupta.core.review import _citation_coverage_render, _coverage_run
+from chitragupta.core.review._coverage_passage import CoveragePassage, snippet_passage
 
 UNCITED_CANDIDATES = "uncited_candidates"
 CITED_OUTSIDE_CANDIDATES = "cited_outside_candidates"
+
+
+class CoverageHit(TypedDict):
+    query: str
+    rank: int
 
 
 class CoverageFinding(TypedDict):
@@ -36,6 +46,10 @@ class CoverageFinding(TypedDict):
     citekey: str
     title: str | None
     status: str
+    # Uncited candidates only: every query that surfaced the paper, and the
+    # passage its best-ranked snippet came from.
+    queries: NotRequired[list[CoverageHit]]
+    passage: NotRequired[CoveragePassage | None]
 
 
 class CoverageReport(review.AidEnvelope):
@@ -58,6 +72,8 @@ class CoverageResult:
     cited: set[str] = field(default_factory=set)  # every citekey actually cited in the draft
     # query -> the spelling corrections it was ranked with (#1232)
     corrections: dict[str, str] = field(default_factory=dict)
+    # citekey -> (query, rank, snippet) for every query that surfaced it, in query order
+    hits: dict[str, list[tuple[str, int, str]]] = field(default_factory=dict)
 
     @property
     def cited_candidates(self) -> set[str]:
@@ -90,14 +106,19 @@ def cited_citekeys(draft_path: Path) -> set[str]:
 def compute_coverage(draft_path: Path, queries: list[str], k: int = 5) -> CoverageResult:
     candidates: dict[str, str] = {}
     corrections: dict[str, str] = {}
+    hits: dict[str, list[tuple[str, int, str]]] = {}
     for query in queries:
-        for result in retrieval.search(query, k=k):
+        for rank, result in enumerate(retrieval.search(query, k=k), 1):
             candidates[result.citekey] = result.title
+            hits.setdefault(result.citekey, []).append((query, rank, result.snippet))
         corrected = [a for a in retrieval.query_terms(query)[1] if a.source == SPELLING]
         if corrected:
             corrections[query] = describe(corrected)
     return CoverageResult(
-        candidates=candidates, cited=cited_citekeys(draft_path), corrections=corrections
+        candidates=candidates,
+        cited=cited_citekeys(draft_path),
+        corrections=corrections,
+        hits=hits,
     )
 
 
@@ -107,18 +128,23 @@ def finding_id(citekey: str, status: str) -> str:
     return digest.hexdigest()[:12]
 
 
+def _uncited(result: CoverageResult, key: str) -> CoverageFinding:
+    hits = result.hits.get(key, [])
+    best = min(hits, key=lambda hit: hit[1]) if hits else None
+    return CoverageFinding(
+        id=finding_id(key, UNCITED_CANDIDATES),
+        citekey=key,
+        title=result.candidates[key],
+        status=UNCITED_CANDIDATES,
+        queries=[CoverageHit(query=query, rank=rank) for query, rank, _ in hits],
+        passage=snippet_passage(key, best[2], result.candidates[key]) if best else None,
+    )
+
+
 def _findings(result: CoverageResult) -> list[CoverageFinding]:
     """One object per itemised citekey; unconditional, since an empty
     candidate set still leaves cited-outside findings."""
-    findings = [
-        CoverageFinding(
-            id=finding_id(key, UNCITED_CANDIDATES),
-            citekey=key,
-            title=result.candidates[key],
-            status=UNCITED_CANDIDATES,
-        )
-        for key in sorted(result.uncited_candidates)
-    ]
+    findings = [_uncited(result, key) for key in sorted(result.uncited_candidates)]
     findings += [
         CoverageFinding(
             id=finding_id(key, CITED_OUTSIDE_CANDIDATES),
@@ -173,7 +199,13 @@ def build_coverage(
     notes: list[str],
 ) -> CoveragePayload:
     draft_path = review.reviewable(draft)
-    queries = list(queries)
+    queries = list(queries or ()) or recorded_queries(dossier_dir(draft_path))
+    if not queries:
+        raise NotFound(
+            f"{draft_path.name} has no recorded retrieval queries; pass --query, "
+            "since coverage never makes one up."
+        )
+    started = time.monotonic()
     result = compute_coverage(draft_path, queries, k=k)
     command = envelope["command"]
     report = review.placed(envelope, coverage_payload(draft_path, queries, k, result, command))
@@ -186,4 +218,6 @@ def build_coverage(
         filing=write,
         notes=notes,
     )
+    if write:
+        _coverage_run.record(draft_path, time.monotonic() - started)
     return CoveragePayload(**report, written=written)

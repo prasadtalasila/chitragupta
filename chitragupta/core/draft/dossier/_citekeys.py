@@ -47,6 +47,8 @@ _BARE = re.compile(_LOOSE_KEY)
 # Ends the reason cell of a row `review coverage --reject` wrote, so
 # `--unreject` removes that row and no other. Never shown as reason text.
 COVERAGE_MARK = "<!-- coverage-card -->"
+# What a card-written row's reason ends with; group 1 is the date it was written.
+MARK = re.compile(r"\s*<!-- coverage-card(?: (\d{4}-\d{2}-\d{2}))? -->\s*$")
 
 
 def rejected_cell_citekeys(cell: str, known: "set[str] | None") -> list[str]:
@@ -85,7 +87,7 @@ def rejected_row_lines(
         if len(cells) != 3:
             continue
         found.extend(
-            (number, citekey, cells[1], cells[2].replace(COVERAGE_MARK, "").strip())
+            (number, citekey, cells[1], MARK.sub("", cells[2]))
             for citekey in rejected_cell_citekeys(cells[0], known)
         )
     return found

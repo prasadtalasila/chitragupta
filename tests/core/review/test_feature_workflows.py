@@ -827,6 +827,7 @@ class TestOneDraftsReviewArtefactsLandTogether:
         assert sorted(p.name for p in review_dir.iterdir()) == [
             "survey.coverage.json",
             "survey.coverage.md",
+            "survey.coverage.run.json",
             "survey.provenance.md",
             "survey.verbatim.json",
             "survey.verbatim.md",
@@ -852,7 +853,8 @@ class TestOneDraftsReviewArtefactsLandTogether:
         citation_coverage.build_coverage(draft, ["digital twin"], formats=["md"], write=True)
 
         for report in (config.REVIEW_DIR / "dt").iterdir():
-            assert "Review aid, not a gate" in report.read_text(), report.name
+            if not report.name.endswith(".run.json"):
+                assert "Review aid, not a gate" in report.read_text(), report.name
 
     def test_the_bundle_carries_them_and_restores_them(self, isolated_config, tmp_path, capsys):
         from chitragupta.core.review import verbatim_check as vc
