@@ -190,6 +190,9 @@ def _missing(folder: Path) -> list[Path]:
     return found[::-1]
 
 
+_SIGNALS = tuple(getattr(signal, name) for name in ("SIGINT", "SIGBREAK") if hasattr(signal, name))
+
+
 @contextlib.contextmanager
 def _interrupts_deferred() -> Iterator[list[int]]:
     # Caught before the commit, an interrupt is raised there; caught after, it is dropped.
@@ -198,10 +201,8 @@ def _interrupts_deferred() -> Iterator[list[int]]:
         yield caught
         return
     previous = {}
-    for name in ("SIGINT", "SIGBREAK"):
-        number = getattr(signal, name, None)
-        if number is not None:
-            previous[number] = signal.signal(number, lambda signum, _frame: caught.append(signum))
+    for number in _SIGNALS:
+        previous[number] = signal.signal(number, lambda signum, _frame: caught.append(signum))
     try:
         yield caught
     finally:
