@@ -285,7 +285,7 @@ since macOS takes `Cmd+Shift+3` for a screenshot.
 | `Ctrl+Shift+0` | Go to the home screen |
 | ``Ctrl+Shift+` `` | Open or fold the console |
 | `Ctrl+Shift+E` | Switch the draft between Read and Edit |
-| `Ctrl+Shift+7` | Hide or show the cards beside the draft, in Edit |
+| `Ctrl+Shift+7` | Hide or show the cards beside the draft, in Edit or Read |
 | Double-click, or `Enter` on a block | Edit the draft at that line, from Read |
 | `F1` | Open Help |
 | `Ctrl+/` (primary) | Show this list of shortcuts |

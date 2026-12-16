@@ -91,7 +91,9 @@ you want first. **Review › Report** shows it finding by finding:
   --baseline` against it. This re-runs the aids, and reports each
   finding as resolved, persisting, new or accepted.
 - **Accept finding**, on each finding, records it as accepted after a
-  confirmation. Later runs report it as accepted, not new.
+  confirmation. Later runs report it as accepted, not new. A Source
+  card's **Accept** writes the same record
+  ([the agenda file](../AGENDA.md#-accepting-a-citation-from-its-card)).
 
 ![Review › Report: the filed agenda as a list of findings, each with its
 class, section and citekey, and an Accept finding button under
@@ -105,6 +107,9 @@ says. `agenda-reviser` repairs them one at a time and gates after each.
 
 - **Review › Provenance** is `review provenance`: for each citation,
   the passage in the cited source that supports it, and its score.
+- The **Source cards** in Edit and Read put the same passage, and the
+  `review support` score, beside each cited sentence, with See source,
+  Accept and Rephrase ([Iterating on a draft](DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is)).
 - **Review › Verbatim** is the whole `review verbatim` family.
 - **Text overlap**, the guided step, is its `overlap` alone: the
   draft's sentences citing one source, against that source's text.
