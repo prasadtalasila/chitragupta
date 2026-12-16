@@ -371,6 +371,16 @@
     "optional": []
   },
   {
+    "path": "/api/review/candidates",
+    "leaf": "review candidates",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/review/verbatim/overlap",
     "leaf": "review verbatim overlap",
     "fields": {

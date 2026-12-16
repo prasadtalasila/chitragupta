@@ -336,7 +336,7 @@ TOO_LONG = [
     ("/api/draft/retrieve/evidence", {"query": "q", "citekey": "k", "windows": "many"}),
     ("/api/draft/dossier/sections", {"draft": "d", "citekeys": "perhaps"}),
     ("/api/draft/registry/excerpt", {"book": "b"}),
-    ("/api/review/coverage", {"draft": "d"}),
+    ("/api/review/coverage", {"draft": "d", "queries": [""]}),
     ("/api/review/coverage", {"draft": "d", "queries": ["q"] * 65}),
     ("/api/review/coverage", {"draft": "d", "queries": ["q"], "k": "10001"}),
     ("/api/review/verbatim/locate", {"citekey": "k"}),

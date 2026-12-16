@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from "vue";
 
 import CardPanel from "./CardPanel.vue";
+import SeeCoverage from "./coverage/SeeCoverage.vue";
+import { useCoverageType } from "./coverageType";
 import SeeSource from "./sources/SeeSource.vue";
 import type { Spans } from "./sources/context";
 import { useSourcesType } from "./sourcesType";
@@ -44,11 +46,11 @@ const source = reactive({
   eager: shown,
 });
 // Style's findings point at the source's columns, which rendered text does not have: its chip says where they are.
-const types = [useSourcesType(source), useStyleType({ draft: props.draft, findings: [], editor: null, revision: 0 })] as CardType[];
+const types = [useSourcesType(source), useStyleType({ draft: props.draft, findings: [], editor: null, revision: 0 }), useCoverageType(source)] as CardType[];
 watch(() => props.expect, () => reads.value++);
 
-function anchor(row: CardRow) {
-  const { line } = lines.value.get(row.id)!;
+function anchor(row: CardRow, type: CardType) {
+  const { line } = type.name === "Coverage" ? { line: row.line } : lines.value.get(row.id)!;
   return { top: props.reader?.topAt(line) ?? 0, at: line };
 }
 
@@ -83,5 +85,6 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
       <slot />
     </CardPanel>
     <SeeSource />
+    <SeeCoverage />
   </div>
 </template>

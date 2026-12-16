@@ -225,6 +225,20 @@ CASES = (
         *("review", "agenda", SURVEY, "--unaccept", "{finding}"),
         setup="accepted",
     ),
+    _post(
+        126,
+        "review/coverage/reject",
+        {"draft": SURVEY, "reject": "{candidate}", "reason": "off topic"},
+        *("review", "coverage", SURVEY, "--reject", "{candidate}", "--reason", "off topic"),
+        setup="covered",
+    ),
+    _post(
+        127,
+        "review/coverage/unreject",
+        {"draft": SURVEY, "unreject": "{candidate}"},
+        *("review", "coverage", SURVEY, "--unreject", "{candidate}"),
+        setup="card_rejected",
+    ),
     _post(91, "figure/sync/write", {"paths": [STALE]}, "figure", "sync", STALE),
     _post(
         93,

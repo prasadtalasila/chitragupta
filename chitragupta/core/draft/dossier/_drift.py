@@ -187,10 +187,10 @@ def drift(dossier: Path, corpus: "Corpus | None" = None) -> Drift:
     _missing_and_renamed(report, corpus, declared, sections_citing)
 
     # Rejections included, so a declined paper is not re-offered as new.
-    mentioned = cited_citekeys(dossier, known)
+    declined = rejected_reasons(dossier, known)
+    mentioned = cited_citekeys(dossier, known) | set(declined)
     report.unconsidered = len(corpus.citekeys - mentioned)
 
-    declined = rejected_reasons(dossier)
     queries, report.unresolved_collections = corpus.resolve(
         recorded_queries_with_collection(dossier), _scope_collection(dossier)
     )

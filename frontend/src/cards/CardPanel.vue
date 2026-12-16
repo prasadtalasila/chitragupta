@@ -29,10 +29,10 @@ const wide = computed(() => width.value >= WIDE);
 const windowWidth = ref(window.innerWidth);
 useEventListener(window, "resize", () => (windowWidth.value = window.innerWidth));
 const inline = computed(() => windowWidth.value >= INLINE);
-const { available, on, pressed, shownOf, label, any, shown, count, changedFilters, groups, dots, pick, toggleType } = useCardRows(props, state);
+const { available, on, pressed, counted, label, any, shown, count, changedFilters, groups, dots, pick, toggleType } = useCardRows(props, state);
 const { chosen, isOpen, flip, fold } = useOpenRows(groups);
 const { tops, scrollTop, layout } = useCardLayout(groups, list, () => wide.value && !state.hidden, () => props.scroller);
-const counts = computed(() => shown.value.map((type) => `${type.name} ${shownOf(type).length}`).join(", "));
+const counts = computed(() => shown.value.map((type) => `${type.name} ${counted(type)}`).join(", "));
 const reopen = () => (state.hidden = false);
 
 watch(chosen, layout, { flush: "post" });
@@ -74,7 +74,7 @@ useEventListener(
   <div v-if="any && !(state.hidden && wide)" ref="head" data-cards-head class="flex flex-wrap items-center gap-1 text-xs">
     <span class="me-1 font-semibold">Cards · {{ count }}</span>
     <template v-if="state.hidden">
-      <span v-for="type in shown" :key="type.name" data-count :title="type.name" class="rounded px-1 font-medium" :style="{ color: type.tone }">{{ shownOf(type).length }}</span>
+      <span v-for="type in shown" :key="type.name" data-count :title="type.name" class="rounded px-1 font-medium" :style="{ color: type.tone }">{{ counted(type) }}</span>
     </template>
     <template v-else>
       <button
@@ -117,7 +117,7 @@ useEventListener(
         :class="['rounded-full border px-2 py-0.5', pressed(type, filter) && 'bg-accent font-semibold']"
         @click="pick(type, filter)"
       >
-        {{ filter.label }} {{ type.rows().filter((row) => filter.test(row)).length }}
+        {{ filter.label }} {{ type.rows().filter((row) => filter.test(row) && !row.quiet).length }}
       </button>
     </div>
   </div>
@@ -141,7 +141,7 @@ useEventListener(
       <span class="[writing-mode:vertical-rl]">Cards · {{ count }}</span>
       <template v-for="type in shown" :key="type.name">
         <span class="size-2 rounded-full" :style="{ background: type.tone }" />
-        <span data-count :title="type.name">{{ shownOf(type).length }}</span>
+        <span data-count :title="type.name">{{ counted(type) }}</span>
       </template>
       <span class="sr-only">, show the cards: {{ counts }}</span>
     </button>
@@ -161,7 +161,7 @@ useEventListener(
           :class="['bg-background rounded-lg border p-2 text-xs shadow-xs', wide && 'absolute inset-x-2']"
           :style="wide ? { top: `${tops[group.key] ?? 0}px` } : undefined"
         >
-          <div v-if="group.rows.length > 1" class="mb-1 flex items-center font-semibold">
+          <div v-if="group.rows.length > 1 || group.title" class="mb-1 flex items-center font-semibold">
             {{ linesOf(group) }}
             <button v-if="group.rows.some((one) => isOpen(group, one.key))" type="button" class="text-muted-foreground ms-auto font-normal" @click="fold(group)">fold ▴</button>
           </div>

@@ -210,6 +210,7 @@ chitragupta review union content/rendered/<book>/book.tex          # did assembl
 chitragupta review retention content/drafts/<slug>.md            # how much of each agent run's text is still there?
 chitragupta review activity --since 2026-11-01 --stale             # which drafts changed, and which reviews are now stale?
 chitragupta review sources content/drafts/<slug>.md              # the passage and score beside each citation
+chitragupta review candidates content/drafts/<slug>.md           # each section's uncited candidates, from the filed coverage report
 # add --write to any of these to file the report under content/review/,
 # mirroring the draft's path -- printing stays the default
 ```
@@ -589,7 +590,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-112 of the 122 commands and modes have a route in the webapp; 10 do not,
+115 of the 125 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -722,6 +723,9 @@ Book screen).
 | `review retention --write` | a regenerable output | `POST /api/review/retention/write` |
 | `review agenda --unaccept` | authored content, after a confirmation | `POST /api/review/agenda/unaccept` |
 | `review sources` | nothing | `GET /api/review/sources` |
+| `review candidates` | nothing | `GET /api/review/candidates` |
+| `review coverage --reject` | authored content, after a confirmation | `POST /api/review/coverage/reject` |
+| `review coverage --unreject` | authored content, after a confirmation | `POST /api/review/coverage/unreject` |
 
 ## ⌨ Every command and flag
 
@@ -2114,6 +2118,39 @@ the support report was filed and how long its run took, or `null`),
 only the webapp knows whether it is running a re-check or a support
 run), and `cards`, each shaped as `review provenance --line`'s.
 
+### 🧭 `chitragupta review candidates`
+
+Each section's Coverage card, read from the filed `coverage` report, the
+draft's current citations and its dossier's `rejected.md`: the cards the
+webapp's Edit and Read views draw beside each `##` heading. Not an aid:
+it runs no search and files nothing, so it answers at once even where
+`review coverage` takes half a minute. With no coverage report filed it
+prints no cards and says `coverage report: missing`.
+
+Each recorded query is placed at one section: the heading
+`draft retrieve search --section` logged for it, else the `outline.md`
+section declaring it, else a heading equal to it (section numbers set
+aside), else the section whose text it fits best by BM25 when that
+score beats the runner-up by 1.2 times. A query that fits none goes to
+a **Whole draft** card. A paper the draft cites anywhere, or that
+`rejected.md` names in any form (backticked, `@key`, or bare when the
+ledger holds the key), is never "to judge".
+
+```bash
+chitragupta review candidates content/drafts/survey.md          # every card, in line order
+chitragupta review candidates content/drafts/survey.md --json   # the cards as JSON
+```
+
+**`--json`**: the shared envelope, `report` (`missing`, `current` or
+`stale`: stale when the ledger changed after the report was filed, a
+recorded query is not in it, or it predates `queries`),
+`recorded_queries`, `queries_total`, `last_seconds` (how long the last
+filed run took, or `null`), `coverage_running` (always `false` from the
+CLI), and `cards`, each with `id`, `heading` (`null` for Whole draft),
+`line`, `queries` (`{query, method}`), `to_judge` (`citekey`, `title`,
+`best_rank`, `queries`, `passage`) and `rejected` (`citekey`, `reason`,
+`query`, `by_card`, `date`).
+
 ### 🗺 `chitragupta review agenda`
 
 One ranked, deduplicated worklist merged across the other eight aids'
@@ -2218,11 +2255,21 @@ nothing without knowing 62% *of what*.
 | --- | --- | --- |
 | `-h`, `--help` | -- | Show help and exit |
 | `<draft>` | required | The draft to check |
-| `--query QUERY` | required, repeatable | A retrieval query to check coverage against. Give it more than once |
+| `--query QUERY` | the recorded queries, repeatable | A retrieval query to check coverage against. Give it more than once. Without one, the distinct queries the draft's `retrieval.md` recorded; a draft with none is refused, since coverage never makes one up |
 | `--k K` | `5` | Top-k results per query |
 | `--json` | off | Print the findings as JSON; `--write` files the `.json` either way |
 | `--write` | off | Also file the report under `content/review/`, mirroring the draft's path |
 | `--formats FORMATS` | `md,tex,pdf` | With `--write`, extra formats beside the Markdown report, which is always written; `tex` needs `pandoc`, `pdf` also LuaLaTeX |
+| `--section HEADING` | -- | Print one section's Coverage card from the filed report: its uncited candidates (rank, citekey, the query that found it) and what `rejected.md` already turned down there. Runs no search |
+| `--reject CITEKEY` | -- | Record in the dossier's `rejected.md` that this candidate was considered and left out. Runs no search; the draft is not changed. Asks every time |
+| `--reason TEXT` | none | With `--reject`: why. Without it the row reads "rejected from coverage card, no reason given". Given for a key only the cards rejected, it replaces that row's reason |
+| `--unreject CITEKEY` | -- | Remove the `rejected.md` row `--reject` wrote for this key. A row written by hand is left alone. Asks every time |
+
+The three flags read the filed `<stem>.coverage.json` and refuse when
+there is none, or when it was filed before findings kept their queries:
+run `review coverage <draft> --write` first. A rejection row ends with a
+`<!-- coverage-card YYYY-MM-DD -->` marker, which is how `--unreject`
+finds it; every reader of `rejected.md` strips it.
 
 ```bash
 chitragupta review coverage content/drafts/survey.md \
@@ -2236,7 +2283,12 @@ chitragupta review coverage content/drafts/survey.md \
 **`--json`**: the shared envelope plus `queries`, `k`, `coverage_pct`,
 `candidates_total`, `cited_candidates_total`, and one `findings` object
 per itemised citekey (`id`, `citekey`, `title`, `status`:
-`uncited_candidates` or `cited_outside_candidates`). With
+`uncited_candidates` or `cited_outside_candidates`). An uncited
+candidate also carries `queries` (every `{query, rank}` that surfaced
+it) and `passage` (`{page, index, digest}` of the parsed passage its
+best-ranked snippet came from, or `null`). With `--section`, `--reject`
+or `--unreject` the document adds `section` (that card),
+`rejected_now`, `reasoned_now` or `unrejected_now`. With
 `[retrieval].spelling_correction` on, a `corrections` object maps each
 corrected query to what was added; both reports list them too. The key
 is absent when nothing was corrected.

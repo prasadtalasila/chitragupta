@@ -5,6 +5,7 @@ from functools import partial
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
+from chitragupta.core.review.candidates import CoverageCard, best_query
 from chitragupta.core.review.citation_coverage import (
     CITED_OUTSIDE_CANDIDATES,
     UNCITED_CANDIDATES,
@@ -26,9 +27,9 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
     parser.add_argument(
         "--query",
         action="append",
-        required=True,
         dest="queries",
-        help="A retrieval query to check coverage for (repeatable)",
+        help="A retrieval query to check coverage for (repeatable). Without "
+        "one, the queries the draft's retrieval.md recorded",
     )
     parser.add_argument("--k", type=int, default=5, help="Top-k results per query (default: 5)")
     parser.add_argument(
@@ -42,6 +43,29 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
         action="store_true",
         help="Also write the report to content/review/, mirroring the "
         "draft's path. Off by default: printing is the usual use.",
+    )
+    parser.add_argument(
+        "--section",
+        metavar="HEADING",
+        help="Print one section's uncited candidates from the filed report, "
+        "and what rejected.md already turned down there",
+    )
+    parser.add_argument(
+        "--reject",
+        metavar="CITEKEY",
+        help="Record in rejected.md that this candidate was considered and left "
+        "out; the draft is not changed",
+    )
+    parser.add_argument(
+        "--reason",
+        help="With --reject: why. Given for a key already rejected "
+        "from the cards, it replaces that row's reason",
+    )
+    parser.add_argument(
+        "--unreject",
+        metavar="CITEKEY",
+        help="Remove the rejected.md row --reject wrote for this key; a row "
+        "written by hand is left alone",
     )
     _emit.add_formats(parser)
     return parser
@@ -60,6 +84,10 @@ def run(args: argparse.Namespace) -> int:
             k=args.k,
             formats=_emit.formats(args),
             write=args.write,
+            section=args.section,
+            reject=args.reject,
+            reason=args.reason,
+            unreject=args.unreject,
         ),
         render_report,
         as_json=args.json,
@@ -70,7 +98,27 @@ def render_text(payload: CoveragePayload) -> str:
     return render_report(payload) + _emit.written_lines(payload["written"])
 
 
+def _changed(report: CoveragePayload) -> list[str]:
+    lines = [f"Rejected {key} in rejected.md" for key in report.get("rejected_now", [])]
+    lines += [f"Gave {key} a reason in rejected.md" for key in report.get("reasoned_now", [])]
+    lines += [f"Unrejected {key}" for key in report.get("unrejected_now", [])]
+    return lines
+
+
+def _section_lines(card: CoverageCard) -> list[str]:
+    lines = [f"## {card['heading']} (line {card['line']}) · {len(card['to_judge'])} to judge"]
+    for row in card["to_judge"]:
+        lines.append(f"  {row['best_rank']}  {row['citekey']}  {best_query(card, row)}")
+    if card["rejected"]:
+        lines.append("Already rejected:")
+        lines += [f"  {row['citekey']}  {row['reason']}" for row in card["rejected"]]
+    return lines
+
+
 def render_report(report: CoverageReport) -> str:
+    flagged = _changed(report) + (_section_lines(report["section"]) if "section" in report else [])
+    if flagged:
+        return "\n".join(flagged) + "\n"
     lines = [f"Citation coverage for {report['draft']}", f"Queries: {report['queries']}"]
     corrections = report.get("corrections", {})
     if corrections:

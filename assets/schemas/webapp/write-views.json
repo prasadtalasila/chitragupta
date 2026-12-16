@@ -738,7 +738,8 @@
       "unit": "unit",
       "collection": "collection",
       "y_prev": "y_prev",
-      "origin": "origin"
+      "origin": "origin",
+      "section": "section"
     },
     "only": {},
     "single": [],
@@ -824,6 +825,39 @@
     "fields": {
       "draft": "draft",
       "unaccept": "unaccept"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/review/coverage/reject",
+    "leaf": "review coverage",
+    "label": "Reject the paper",
+    "fields": {
+      "draft": "draft",
+      "reject": "reject",
+      "reason": "reason"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/review/coverage/unreject",
+    "leaf": "review coverage",
+    "label": "Unreject the paper",
+    "fields": {
+      "draft": "draft",
+      "unreject": "unreject"
     },
     "only": {},
     "single": [],

@@ -101,10 +101,10 @@ class TestTheExitCodeContractSurvivesTheDispatch:
         result = run_python("-m", "chitragupta.review", "provenance", "content/drafts/nope.md")
         assert result.returncode == 1
 
-    def test_a_missing_required_flag_exits_two(self):
+    def test_coverage_without_a_query_is_not_a_usage_error(self):
         result = run_python("-m", "chitragupta.review", "coverage", "content/drafts/x.md")
-        assert result.returncode == 2
-        assert "--query" in result.stderr
+        assert result.returncode == 1
+        assert "--query" not in result.stderr
 
     def test_an_out_of_range_flag_value_exits_two(self):
         result = run_python(

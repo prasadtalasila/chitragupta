@@ -62,7 +62,12 @@ queries, it reports which surfaced candidates were cited. An uncited
 high-scorer is a source the draft skipped or a query that was too broad,
 and the report deliberately does not decide which. It also shows
 citekeys cited but surfaced by none of your queries, normally *not* a
-gap (the skill ran other queries).
+gap (the skill ran other queries). Without `--query` it re-runs the
+queries the draft's `retrieval.md` recorded. Each uncited candidate keeps
+the queries and ranks that found it, so `review candidates` can show it
+beside the section those queries belong to, and `--reject` records it
+in `rejected.md` as considered and left out. Nothing here ever adds a
+citation.
 
 **`review synthesis`: how many sources is each unit standing on?**
 Prose fusing two or more sources cannot be a transcription of any one,

@@ -1,0 +1,17 @@
+{
+  "leaf": "review candidates",
+  "help": "each section's uncited candidates, from the filed coverage report",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft"
+    }
+  ]
+}

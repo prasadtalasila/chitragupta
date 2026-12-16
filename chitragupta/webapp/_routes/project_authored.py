@@ -18,6 +18,7 @@ from chitragupta.core.policy.scope import DRAFT_SUFFIXES
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.core.review.agenda import build_agenda
 from chitragupta.core.review.agenda._accept import accepted_path
+from chitragupta.core.review.citation_coverage import build_coverage
 from chitragupta.webapp._paths import DRAFTS, confined
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, dossier_files
 from chitragupta.webapp._routes._reads import MAX_ITEMS, Some, Text
@@ -58,6 +59,17 @@ class AgendaAccept(Body):
 class AgendaUnaccept(Body):
     draft: DraftPath
     unaccept: Some
+
+
+class CoverageReject(Body):
+    draft: DraftPath
+    reject: Text
+    reason: Text | None = None
+
+
+class CoverageUnreject(Body):
+    draft: DraftPath
+    unreject: Text
 
 
 class FigureSync(Body):
@@ -124,6 +136,21 @@ def _unaccept(body: AgendaUnaccept) -> dict[str, Any]:
     return {"draft": draft, "unaccept": list(body.unaccept), "formats": list(review.FORMATS)}
 
 
+def _reject(body: CoverageReject) -> dict[str, Any]:
+    draft = Path(confined(body.draft, "draft", DRAFTS))
+    return {"draft": draft, "queries": [], "reject": body.reject, "reason": body.reason}
+
+
+def _unreject(body: CoverageUnreject) -> dict[str, Any]:
+    draft = Path(confined(body.draft, "draft", DRAFTS))
+    return {"draft": draft, "queries": [], "unreject": body.unreject}
+
+
+def _rejected_watch(arguments: dict[str, Any]) -> list[Path]:
+    draft = arguments["draft"]
+    return [*dossier_files(str(draft)), review.report_path(draft, "coverage", "json")]
+
+
 def _agenda_watch(arguments: dict[str, Any]) -> list[Path]:
     draft = arguments["draft"]
     return [
@@ -182,6 +209,32 @@ ROUTES = (
             f"`{arguments['draft']}`, so the agenda raises them again, and files it again.",
         ),
         _agenda_watch,
+    ),
+    AuthoredRoute(
+        "/api/review/coverage/reject",
+        126,
+        CoverageReject,
+        build_coverage,
+        _reject,
+        lambda arguments: Confirmation(
+            "Reject this paper?",
+            f"This records in rejected.md that {arguments['reject']} was considered and left "
+            f"out of `{arguments['draft']}`. The draft is not changed.",
+        ),
+        _rejected_watch,
+    ),
+    AuthoredRoute(
+        "/api/review/coverage/unreject",
+        127,
+        CoverageUnreject,
+        build_coverage,
+        _unreject,
+        lambda arguments: Confirmation(
+            "Unreject this paper?",
+            f"This removes the rejected.md row the cards wrote for {arguments['unreject']} on "
+            f"`{arguments['draft']}`, so it shows as a candidate again.",
+        ),
+        _rejected_watch,
     ),
     AuthoredRoute(
         "/api/figure/sync/write",

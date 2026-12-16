@@ -112,6 +112,12 @@ def build_parser() -> argparse.ArgumentParser:
             "hand edit (reground). Omit for a call outline.md had no say in",
         )
         each.add_argument("--json", action="store_true", help="Machine-readable output")
+    p_search.add_argument(
+        "--section",
+        metavar="HEADING",
+        help="With --log: the draft heading this query was run for, so review "
+        "coverage can show what it found beside that section",
+    )
     return parser
 
 
@@ -159,6 +165,7 @@ def _build(args: argparse.Namespace) -> RetrieveSearchPayload | RetrieveEvidence
         y_prev=args.y_prev,
         log=args.log,
         origin=args.origin,
+        section=args.section,
     )
 
 
