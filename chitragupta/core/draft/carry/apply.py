@@ -6,20 +6,16 @@ each `revisions.md` whole with its entry. A failure or interrupt before the
 commit writes nothing and leaves no record; the snapshots stay. After it the
 carry stands, and a file not yet placed is named in `unplaced` for the next
 carry or Undo on these drafts, or the next webapp start, to place. A file
-the plan creates that exists by the commit is refused, never overwritten.
-`Held` and `append` are Undo's put-back, until Undo writes through the
-journal too."""
+the plan creates that exists by the commit is refused, never overwritten."""
 
 import hashlib
 import json
-import os
 import secrets
 from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config
-from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core._journal import Step, Unplaced, Write, run
 from chitragupta.core.draft.carry import CARRIES_DIR, dossier_edits
 from chitragupta.core.draft.carry.assets import anchored, inside
@@ -87,12 +83,6 @@ def _record(plan: CarryPlan, carry: str, snapshots: list[str]) -> dict:
     }
 
 
-def append(path: Path, text: str) -> None:
-    held = dossier_edits.read(path)
-    with path.open("a", encoding="utf-8", newline="") as handle:
-        handle.write(dossier_edits.appended(held, text)[len(held) :])
-
-
 def carry_roots(drafts: list[Path]) -> list[Path]:
     """The only directories a carry, or its Undo, writes in."""
     return [*(dossier_dir(draft) for draft in drafts), *(draft.parent for draft in drafts)]
@@ -154,39 +144,3 @@ def apply_carry(plan: CarryPlan) -> Applied:
         overwritten=done.overwritten,
         unplaced=done.unplaced,
     )
-
-
-class PutBackFailed(OSError):
-    """A failed Undo whose put-back left some files as they now are."""
-
-
-def _named(path: Path) -> str:
-    # As spelled, never resolved: a symlink must not rename what is reported.
-    return Path(os.path.relpath(path, config.PROJECT_ROOT)).as_posix()
-
-
-class Held:
-    def __init__(self, roots: list[Path]) -> None:
-        self.roots = roots
-        self.files: dict[Path, bytes | None] = {}
-
-    def hold(self, path: Path) -> None:
-        """Keep `path`'s bytes, or that it is absent, before its first write."""
-        self.files.setdefault(path, path.read_bytes() if path.is_file() else None)
-
-    def put_back(self, what: str, snapshots: list[str], error: BaseException) -> None:
-        failed = []
-        for path, raw in reversed(self.files.items()):
-            try:
-                inside(path, self.roots)
-                if raw is None:
-                    path.unlink(missing_ok=True)
-                else:
-                    write_atomically(path, raw)
-            except Exception:  # noqa: BLE001 - every other path is still put back
-                failed.append(_named(path))
-        if failed:
-            raise PutBackFailed(
-                f"{what} failed, and {', '.join(failed)} could not be put back. "
-                f"Recover them from the snapshots {', '.join(snapshots)}."
-            ) from error

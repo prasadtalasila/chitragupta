@@ -6,16 +6,18 @@ drafts' directories with no symlink on the way, at each write and delete.
 The record is trusted no further than a command could have written it:
 its id, target and source must be the ones asked for, and each path it
 names must be one that kind of carry writes. Each draft Undo writes is
-snapshotted first, so an Undo can itself be undone. `revisions.md` is
-only ever appended to. A failure part way puts back everything the Undo
-changed (`Held.put_back`), so the carry stays whole and undoable."""
+snapshotted first, so an Undo can itself be undone. Undo is one redo-journal
+transaction (`core/_journal.py`), as the carry is: before its commit nothing
+is undone and the carry stays undoable; after it a file not yet placed is
+named in `unplaced`. An abandoned journal on the target is finished first."""
 
+import secrets
 from datetime import datetime
 from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import config
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal import Delete, Step, Unplaced, Write, recover, run
 from chitragupta.core.draft.carry import (
     CARRIES_DIR,
     CarryRefused,
@@ -23,8 +25,8 @@ from chitragupta.core.draft.carry import (
     dossier_edits,
     record_checks,
 )
-from chitragupta.core.draft.carry.apply import Held, append, carry_roots, snapshot
-from chitragupta.core.draft.carry.assets import inside
+from chitragupta.core.draft.carry.apply import carry_roots, snapshot
+from chitragupta.core.draft.carry.assets import anchored, inside
 from chitragupta.core.draft.carry.fingerprints import digest
 from chitragupta.core.draft.carry.plan import CarryPosition, CarrySelection, why_not
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
@@ -66,10 +68,12 @@ class Undone(TypedDict):
     deleted: list[str]
     snapshots: list[str]
     warnings: list[str]
+    overwritten: list[str]
+    unplaced: list[Unplaced]
 
 
 def _live(path: str) -> Path:
-    return config.PROJECT_ROOT / path
+    return anchored(config.PROJECT_ROOT / path)
 
 
 def _changed(record: dict) -> str | None:
@@ -77,6 +81,18 @@ def _changed(record: dict) -> str | None:
         if digest(_live(entry["path"])) != entry["sha256"]:
             return entry["path"]
     return None
+
+
+def _refuse_if_changed(record: dict, logs: dict[Path, str]) -> None:
+    changed = _changed(record)
+    if changed is not None:
+        raise Conflict(
+            f"{changed} changed after the carry; Undo would overwrite that edit, "
+            "so nothing was undone."
+        )
+    for log, held in logs.items():
+        if digest(log) != held:
+            raise Conflict(f"{draft_relpath(log)} changed during the Undo; nothing was undone.")
 
 
 def _drafts(target: Path, record: dict) -> list[Path]:
@@ -116,12 +132,7 @@ def _planned(target: Path, record: dict) -> tuple[list[Path], dict[Path, Path], 
     created file; refuses, touching nothing, when Undo cannot be whole."""
     drafts = _drafts(target, record)
     _listed_paths(record, drafts)
-    changed = _changed(record)
-    if changed is not None:
-        raise Conflict(
-            f"{changed} changed after the carry; Undo would overwrite that edit, "
-            "so nothing was undone."
-        )
+    _refuse_if_changed(record, {})
     held: dict[str, Path] = {}
     for draft, name in zip(drafts, record["snapshots"]):
         held.update(
@@ -200,18 +211,18 @@ def carry_records(target: Path) -> list[CarryListed]:
     return sorted(found, key=lambda record: record["id"], reverse=True)
 
 
-def _logged(
-    drafts: list[Path], record: dict, done: tuple[list[str], list[str]], held: Held
-) -> None:
+def _logs(drafts: list[Path], record: dict, done: tuple[list[str], list[str]]) -> list[Write]:
     what = f"{record['selection']['kind']} {record['selection']['value']!r}"
     restored, deleted = done
     lines = [f"Restored: {', '.join(restored) or 'none'}.", f"Deleted: {', '.join(deleted)}."]
     sides = [f"from {record['source']}", f"to {record['target']}"]
+    steps = []
     for draft, side in zip(drafts, sides):
         title = f"undid carry {record['id']} ({record['kind']}) {side}: {what}"
         log, text = dossier_edits.logged(draft, title, lines)
-        held.hold(log)
-        append(log, text)
+        whole = dossier_edits.appended(dossier_edits.read(log), text)
+        steps.append(Write(anchored(log), whole.encode("utf-8")))
+    return steps
 
 
 def undo_drafts(target: Path, carry: str) -> list[str]:
@@ -220,25 +231,12 @@ def undo_drafts(target: Path, carry: str) -> list[str]:
     return [draft_relpath(draft) for draft in _drafts(target, record_checks.load(target, carry)[1])]
 
 
-def _undone(
-    restore: dict[Path, Path], doomed: list[Path], where: tuple[list[Path], list[Path]], held: Held
-) -> list[str]:
-    drafts, roots = where
-    for live, copy in restore.items():
-        held.hold(inside(live, roots))
-        write_atomically(inside(live, roots), copy.read_bytes())
-    warnings = record_checks.used_elsewhere(doomed[:-1], drafts)
-    for live in doomed:
-        held.hold(inside(live, roots))
-        inside(live, roots).unlink(missing_ok=True)
-    return warnings
-
-
 def undo_carry(target: Path, carry: str) -> Undone:
     """Puts back what carry `carry` into `target` changed and deletes what
     it created, its record last; refuses, writing nothing, if any of
     those files changed since."""
     target = _live(draft_relpath(target))
+    recover([target, dossier_dir(target) / CARRIES_DIR / f"{carry}.json"])
     path, record = record_checks.load(target, carry)
     drafts, restore, created = _planned(target, record)
     roots = carry_roots(drafts)
@@ -246,13 +244,18 @@ def undo_carry(target: Path, carry: str) -> Undone:
     snapshots = [snapshot(draft, stamp, UNDO_PREFIX) for draft in drafts]
     restored = [draft_relpath(live) for live in restore]
     deleted = [draft_relpath(live) for live in [*created, path]]
-    held = Held(roots)
-    try:
-        warnings = _undone(restore, [*created, path], (drafts, roots), held)
-        _logged(drafts, record, (restored, deleted), held)
-    except BaseException as error:
-        held.put_back("The Undo", snapshots, error)
-        raise
+    warnings = record_checks.used_elsewhere(created, drafts)
+    steps: list[Step] = [Write(live, copy.read_bytes()) for live, copy in restore.items()]
+    steps += [Delete(anchored(live)) for live in [*created, path]]
+    logs = _logs(drafts, record, (restored, deleted))
+    held = {step.path: digest(step.path) for step in logs}
+    done = run(
+        f"{stamp}-{secrets.token_hex(2)}",
+        "The Undo",
+        [*steps, *logs],
+        guard=lambda found: inside(found, roots),
+        before_commit=lambda: _refuse_if_changed(record, held),
+    )
     return Undone(
         carry=carry,
         kind=record["kind"],
@@ -262,4 +265,6 @@ def undo_carry(target: Path, carry: str) -> Undone:
         deleted=deleted,
         snapshots=snapshots,
         warnings=warnings,
+        overwritten=done.overwritten,
+        unplaced=done.unplaced,
     )

@@ -259,6 +259,7 @@ def test_a_move_then_undo_restores_both_drafts_and_dossiers_and_removes_what_it_
     undone = answer.json()
     assert mismatch(undone, "api/carry-undone") is None
     assert (undone["command"], undone["agent_bound"]) == (UNDO, False)
+    assert (undone["overwritten"], undone["unplaced"]) == ([], [])
     assert undone["deleted"] == [*created, found["record"]]
     assert _tree() == before
     assert _listed(client, NOTES) == []
