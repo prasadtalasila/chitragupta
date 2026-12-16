@@ -8,9 +8,10 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import results
+from chitragupta.core._journal import Unplaced
 from chitragupta.core.draft.carry import ANSWERS, Answers, Choice, markers
 from chitragupta.core.draft.carry.apply import apply_carry
-from chitragupta.core.draft.carry.assets import CarriedFile
+from chitragupta.core.draft.carry.assets import CarriedFile, canonical
 from chitragupta.core.draft.carry.dossier_edits import CarriedKey, Reopened
 from chitragupta.core.draft.carry.plan import (
     CarryPlan,
@@ -21,6 +22,7 @@ from chitragupta.core.draft.carry.plan import (
 )
 from chitragupta.core.draft.carry.fingerprints import plan_digest as digested
 from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.dossier._status import unfinished_carries
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import Conflict, UsageRefused
@@ -75,6 +77,14 @@ class CarryPayload(Envelope, results.Noted):
     carry: str | None
     record: str | None
     snapshots: list[str]
+    unplaced: list[Unplaced]
+    overwritten: list[str]
+    unfinished: list[str]
+
+
+def carry_verdict(payload: CarryPayload) -> int:
+    """3 when the carry stands but a file is still to be placed."""
+    return 3 if payload["unplaced"] else 0
 
 
 def _writes(plan: CarryPlan) -> list[CarryWrite]:
@@ -100,6 +110,10 @@ def _unchanged(plan: CarryPlan, expect: dict[str, str], shown: str | None) -> No
             "The carry as planned now differs from the one shown; nothing was written. "
             "Look at it again."
         )
+
+
+def _unfinished(plan: CarryPlan) -> list[str]:
+    return sorted({*unfinished_carries(plan.source), *unfinished_carries(plan.target)})
 
 
 def _ticks(refs: list[str] | None) -> tuple[tuple[str, str], ...]:
@@ -144,7 +158,7 @@ def build_carry(
     said = INVOCATION.command({**given, "refs": [f"{block}={answer}" for block, answer in ticks]})
     answers = Answers(on_clash, on_ref, on_left_ref, on_duplicate_figure, on_math_conflict, ticks)
     request = Request(section, blocks, after, before, move, answers)
-    plan = plan_carry(Path(source), Path(target), request)
+    plan = plan_carry(canonical(Path(source)), canonical(Path(target)), request)
     if expect is not None:
         _unchanged(plan, expect, plan_digest)
     applied = apply_carry(plan) if apply else None
@@ -174,4 +188,7 @@ def build_carry(
         carry=applied["carry"] if applied else None,
         record=applied["record"] if applied else None,
         snapshots=applied["snapshots"] if applied else [],
+        unplaced=applied["unplaced"] if applied else [],
+        overwritten=applied["overwritten"] if applied else [],
+        unfinished=[] if applied else _unfinished(plan),
     )

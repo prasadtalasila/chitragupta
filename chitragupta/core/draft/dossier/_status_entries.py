@@ -1,10 +1,13 @@
 """What one `dossier status` entry holds, as `--json` prints it."""
 
+from dataclasses import asdict
 from typing import Literal, TypedDict
 
 from chitragupta.core.draft.citation_gate import GateFile
 
+from chitragupta.core.draft.dossier._draft_fingerprint import Staleness
 from chitragupta.core.draft.dossier._drift import DriftEntry
+from chitragupta.core.draft.dossier._outline_drift import OutlineDrift
 from chitragupta.core.draft.dossier._versions import VersionsSummary
 
 
@@ -67,6 +70,7 @@ class DriftStatusEntry(DriftEntry):
     outline: OutlineEntry | None
     fingerprint: FingerprintEntry | None
     picks: PicksEntry | None
+    unfinished_carries: list[str]
 
 
 TaskState = Literal["done", "pending", "not_used", "unrecorded", "unknown"]
@@ -129,3 +133,22 @@ class StepsEntry(TypedDict):
     gate: GateFile | None
     gate_problem: str | None
     agenda: AgendaEntry | None
+
+
+def outline_entry(drift_: OutlineDrift | None) -> OutlineEntry | None:
+    if drift_ is None:
+        return None
+    sections_ = drift_.sections.values()
+    return OutlineEntry(
+        run=[query for section in sections_ for query in section.run],
+        empty=[QueryEntry(heading=s.heading, query=q) for s in sections_ for q in s.run_empty],
+        not_run=[QueryEntry(heading=s.heading, query=q) for s in sections_ for q in s.not_run],
+        extended=list(drift_.extended),
+        regrounded=list(drift_.regrounded),
+    )
+
+
+def fingerprint_entry(fingerprint: Staleness | None) -> FingerprintEntry | None:
+    if fingerprint is None:
+        return None
+    return asdict(fingerprint)

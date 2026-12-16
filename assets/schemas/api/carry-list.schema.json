@@ -12,11 +12,18 @@
       "items": {
         "$ref": "#/$defs/CarryListed"
       }
+    },
+    "unfinished": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   },
   "required": [
     "draft",
-    "carries"
+    "carries",
+    "unfinished"
   ],
   "additionalProperties": false,
   "$defs": {

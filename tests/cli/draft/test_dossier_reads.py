@@ -145,6 +145,7 @@ class TestStdoutIsWhatThePayloadRenders:
             "outline",
             "fingerprint",
             "picks",
+            "unfinished_carries",
         ]
 
     def test_versions_json_holds_the_snapshots_under_dossier_versions(self, filled, capsys):

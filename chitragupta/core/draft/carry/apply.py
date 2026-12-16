@@ -1,12 +1,12 @@
 """Writing a planned carry: refuse if anything it read has moved, snapshot
-each draft it writes, write every file through `write_atomically` in the
-plan's order (the target's files and draft, then a move's source draft
-and its dossier), then the carry record and the `revisions.md` entries.
-A failure at any write or append, an interrupt too, puts back every file
-already written from the bytes held before it, deletes every file created
-and removes every directory made (`put_back`), so a failed carry leaves
-the drafts as they were and no record; the snapshots stay. A file the plan
-creates that exists by the write is refused, never overwritten."""
+each draft it writes, then write every file in one redo-journal transaction
+(`core/_journal.py`): the plan's files in its order (the target's files and
+draft, then a move's source draft and its dossier), the carry record, then
+each `revisions.md` whole with its entry. A failure or interrupt before the
+commit writes nothing and leaves no record; the snapshots stay. After it the
+carry stands, and a file not yet placed is named in `unplaced` for the next
+carry or Undo on these drafts, or the next webapp start, to place. A file
+the plan creates that exists by the commit is refused, never overwritten."""
 
 import hashlib
 import json
@@ -16,11 +16,11 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal import Step, Unplaced, Write, run
 from chitragupta.core.draft.carry import CARRIES_DIR, dossier_edits
+from chitragupta.core.draft.carry.assets import anchored, inside
 from chitragupta.core.draft.carry.fingerprints import digest
 from chitragupta.core.draft.carry.plan import CarryPlan
-from chitragupta.core.draft.carry.put_back import Held, inside
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import MANUAL, take
 from chitragupta.core.refusals import Conflict
@@ -32,6 +32,8 @@ class Applied(TypedDict):
     carry: str
     record: str
     snapshots: list[str]
+    overwritten: list[str]
+    unplaced: list[Unplaced]
 
 
 class _Digested(TypedDict):
@@ -81,59 +83,64 @@ def _record(plan: CarryPlan, carry: str, snapshots: list[str]) -> dict:
     }
 
 
-def append(path: Path, text: str) -> None:
-    held = dossier_edits.read(path)
-    with path.open("a", encoding="utf-8", newline="") as handle:
-        handle.write(dossier_edits.appended(held, text)[len(held) :])
-
-
 def carry_roots(drafts: list[Path]) -> list[Path]:
     """The only directories a carry, or its Undo, writes in."""
     return [*(dossier_dir(draft) for draft in drafts), *(draft.parent for draft in drafts)]
 
 
-def _absent(path: Path) -> None:
-    if path.exists() or path.is_symlink():
-        raise Conflict(
-            f"{draft_relpath(path)} was created since the carry was planned; nothing was "
-            "written. Plan it again."
-        )
-
-
-def _write(plan: CarryPlan, writes: dict[Path, bytes], roots: list[Path], held: Held) -> None:
-    # Each path is checked again at its write: a symlink can appear after the plan.
-    for path, raw in writes.items():
-        inside(path, roots)
-        if path in plan.created:
-            _absent(path)
-        held.hold(path)
-        held.make_parent(path)
-        write_atomically(path, raw)
-    for path, text in plan.appends.items():
-        held.hold(inside(path, roots))
-        append(path, text)
-
-
-def apply_carry(plan: CarryPlan) -> Applied:
+def _refuse_stale(plan: CarryPlan) -> None:
     stale = _stale(plan)
     if stale:
         raise Conflict(
             f"{', '.join(stale)} changed since the carry was planned; nothing was written. "
             "Plan it again."
         )
-    roots = carry_roots([plan.target, plan.source])
+
+
+def _unmoved(plan: CarryPlan) -> None:
+    for path in sorted(plan.created):
+        if path.exists() or path.is_symlink():
+            raise Conflict(
+                f"{draft_relpath(path)} was created since the carry was planned; nothing was "
+                "written. Plan it again."
+            )
+    _refuse_stale(plan)
+
+
+def _steps(plan: CarryPlan, record: Path, body: str) -> list[Step]:
+    steps: list[Step] = [Write(anchored(path), raw) for path, raw in plan.writes.items()]
+    steps.append(Write(anchored(record), body.encode("utf-8")))
+    return steps + [
+        Write(
+            anchored(path),
+            dossier_edits.appended(dossier_edits.read(path), text).encode("utf-8"),
+        )
+        for path, text in plan.appends.items()
+    ]
+
+
+def apply_carry(plan: CarryPlan) -> Applied:
+    _refuse_stale(plan)
+    roots = carry_roots([anchored(plan.target), anchored(plan.source)])
     for path in [*plan.writes, *plan.appends]:
-        inside(path, roots)
+        inside(anchored(path), roots)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     drafts = [plan.target, plan.source] if plan.move else [plan.target]
     snapshots = [snapshot(draft, stamp) for draft in drafts]
     carry = f"{stamp}-{secrets.token_hex(2)}"
     record = dossier_dir(plan.target) / CARRIES_DIR / f"{carry}.json"
     body = json.dumps(_record(plan, carry, snapshots), indent=2, ensure_ascii=False) + "\n"
-    held = Held(roots)
-    try:
-        _write(plan, {**plan.writes, record: body.encode("utf-8")}, roots, held)
-    except BaseException as error:
-        held.put_back("The carry", snapshots, error)
-        raise
-    return Applied(carry=carry, record=draft_relpath(record), snapshots=snapshots)
+    done = run(
+        carry,
+        "The carry",
+        _steps(plan, record, body),
+        guard=lambda path: inside(path, roots),
+        before_commit=lambda: _unmoved(plan),
+    )
+    return Applied(
+        carry=carry,
+        record=draft_relpath(record),
+        snapshots=snapshots,
+        overwritten=done.overwritten,
+        unplaced=done.unplaced,
+    )

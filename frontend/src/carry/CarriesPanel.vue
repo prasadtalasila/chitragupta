@@ -10,12 +10,14 @@ import { useCarryStore } from "@/stores/carry";
 import { useConsoleStore } from "@/stores/console";
 
 import { nameOf, placed, SAVE_FIRST, undoneText, unsaved } from "./labels";
+import { placementNotes } from "./unplaced";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const props = defineProps<{ draft: string }>();
 const emit = defineEmits<{ changed: [] }>();
 const carries = ref<CarryListed[] | null>(null);
+const unfinished = ref<readonly string[]>([]);
 const problem = ref("");
 const refused = ref("");
 const chosen = ref<string | null>(null);
@@ -28,7 +30,7 @@ const selected = computed(() => carries.value?.find((found) => found.id === chos
 
 async function load(): Promise<void> {
   try {
-    carries.value = (await listCarries(props.draft)).carries;
+    ({ carries: carries.value, unfinished: unfinished.value } = await listCarries(props.draft));
     if (!selected.value) chosen.value = carries.value[0]?.id ?? null;
   } catch (error) {
     problem.value = loadProblem(error, "list") ?? "The server is not answering.";
@@ -54,7 +56,7 @@ async function undo(found: CarryListed): Promise<void> {
   warned.value = [];
   try {
     const done = await undoCarry(props.draft, found.id);
-    warned.value = done.warnings;
+    warned.value = [...done.warnings, ...placementNotes("Undone", done)];
     useConsoleStore().webapp("undo carry", undoneText(done));
     useCarryStore().undone(props.draft, found.id);
     emit("changed");
@@ -72,6 +74,7 @@ async function undo(found: CarryListed): Promise<void> {
     <ul v-if="warned.length" data-undo-warnings role="status" class="text-xs">
       <li v-for="item in warned" :key="item">{{ item }}</li>
     </ul>
+    <p v-for="id in unfinished" :key="id" data-carries-unfinished class="text-rejected-foreground text-xs">Unfinished carry or Undo {{ id }}: the next carry or Undo on this draft, or the next webapp start, finishes it.</p>
     <p v-if="problem" role="alert">{{ problem }}</p>
     <p v-else-if="!carries" role="status">Loading the carries…</p>
     <p v-else-if="!carries.length" data-carries-empty>No carry has come into this draft. Copy or move a section from another draft with its ⋯ button or the toolbar's Carry….</p>

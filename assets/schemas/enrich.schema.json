@@ -220,7 +220,8 @@
             "no_ledger",
             "stale_ledger",
             "unreadable_ledger",
-            "write_scope"
+            "write_scope",
+            "not_written"
           ],
           "type": "string"
         },

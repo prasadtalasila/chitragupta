@@ -44,6 +44,18 @@
         "type": "string"
       }
     },
+    "overwritten": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unplaced": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Unplaced"
+      }
+    },
     "command": {
       "type": "string"
     },
@@ -60,8 +72,29 @@
     "deleted",
     "snapshots",
     "warnings",
+    "overwritten",
+    "unplaced",
     "command",
     "agent_bound"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "Unplaced": {
+      "title": "Unplaced",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

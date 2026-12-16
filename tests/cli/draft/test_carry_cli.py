@@ -1,9 +1,13 @@
+import io
+import os
 import json
+import sys
 from datetime import date
 
 import pytest
 
 from chitragupta.cli.draft import carry as carry_cli
+from chitragupta.core import _journal_steps
 from chitragupta.core.draft.carry import dossier_edits
 from chitragupta.core.draft.carry.command import build_carry
 from chitragupta.core.draft.dossier._versions import list_versions
@@ -19,6 +23,7 @@ def test_the_dry_run_text_is_rendered_from_the_printed_document(sample, capsys):
     argv = [str(sample.survey), str(sample.chapter), "--section", FOUR, "--before", "Exercises"]
     document = assert_same_dict("draft carry", argv, capsys)
     assert document["applied"] is False
+    assert (document["unplaced"], document["overwritten"]) == ([], [])
     assert document["reopened"][0]["citekey"] == "sample_std_interop_2021"
 
 
@@ -52,6 +57,7 @@ def test_apply_carries_and_names_the_record_and_snapshot(sample, capsys):
     assert carry_cli.main([*argv, "--apply", "--json"]) == 0
     document = json.loads(capsys.readouterr().out)
     assert document["applied"] is True
+    assert (document["unplaced"], document["overwritten"]) == ([], [])
     assert document["position"]["kind"] == "after"
     [snapshot] = list_versions(sample.chapter)
     assert document["snapshots"] == [snapshot.path.name]
@@ -226,3 +232,68 @@ def test_a_plan_shown_before_midnight_applies_after_it(sample, monkeypatch):
     assert applied["applied"] is True
     log = (sample.dossier(sample.chapter) / "revisions.md").read_text(encoding="utf-8")
     assert "## 2026-12-15 -- " in log
+
+
+@pytest.mark.parametrize("as_json", [True, False])
+def test_carry_exits_3_and_warns_when_a_file_is_unplaced(sample, capsys, monkeypatch, as_json):
+    real = _journal_steps._place_one
+
+    def failing(entry, guard, overwritten):
+        if entry["path"] == "content/drafts/dt-overview/staleness-chapter.md":
+            raise OSError("disk full")
+        real(entry, guard, overwritten)
+
+    monkeypatch.setattr(_journal_steps, "_place_one", failing)
+    argv = [str(sample.survey), str(sample.chapter), "--section", FOUR, "--apply"]
+    assert carry_cli.main([*argv, "--json"] if as_json else argv) == 3
+    captured = capsys.readouterr()
+    assert [line for line in captured.err.splitlines() if line.startswith("[warning] ")] == [
+        "[warning] Carried, but 1 file is still to be placed: "
+        "content/drafts/dt-overview/staleness-chapter.md. The next carry or Undo on these "
+        "drafts, or the next webapp start, places them."
+    ]
+    if as_json:
+        assert json.loads(captured.out)["unplaced"] == [
+            {"path": "content/drafts/dt-overview/staleness-chapter.md", "reason": "disk full"}
+        ]
+    else:
+        assert "Carried as " in captured.out
+
+
+def test_the_unplaced_warning_follows_the_result(sample, monkeypatch):
+    real = _journal_steps._place_one
+
+    def failing(entry, guard, overwritten):
+        if entry["path"] == "content/drafts/dt-overview/staleness-chapter.md":
+            raise OSError("disk full")
+        real(entry, guard, overwritten)
+
+    monkeypatch.setattr(_journal_steps, "_place_one", failing)
+    both = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", both)
+    monkeypatch.setattr(sys, "stderr", both)
+    argv = [str(sample.survey), str(sample.chapter), "--section", FOUR, "--apply"]
+    assert carry_cli.main(argv) == 3
+    lines = both.getvalue().splitlines()
+    assert lines[-1].startswith("[warning] Carried, but 1 file is still to be placed")
+    assert lines[-2].startswith("To undo it,")
+
+
+@pytest.mark.parametrize("as_json", [True, False])
+def test_carry_warns_of_each_file_it_overwrote_after_it_began(sample, capsys, monkeypatch, as_json):
+    real = os.replace
+
+    def edit_on_commit(src, dst):
+        real(src, dst)
+        if str(src).endswith(".pending.json"):
+            sample.chapter.write_text("edited meanwhile\n", encoding="utf-8")
+
+    monkeypatch.setattr(os, "replace", edit_on_commit)
+    argv = [str(sample.survey), str(sample.chapter), "--section", FOUR, "--apply"]
+    assert carry_cli.main([*argv, "--json"] if as_json else argv) == 0
+    captured = capsys.readouterr()
+    assert [line for line in captured.err.splitlines() if line.startswith("[warning] ")] == [
+        "[warning] These files were changed after the carry began and were overwritten by it: "
+        "content/drafts/dt-overview/staleness-chapter.md."
+    ]
+    assert "edited meanwhile" not in sample.chapter.read_text(encoding="utf-8")

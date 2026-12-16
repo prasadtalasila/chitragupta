@@ -1,10 +1,11 @@
 import os
+from pathlib import Path
 
 import pytest
 
 from chitragupta.core.draft.carry import Answers, CarryRefused
 from chitragupta.core.draft.carry.apply import apply_carry
-from chitragupta.core.draft.carry.assets import _dropped, confined
+from chitragupta.core.draft.carry.assets import _dropped, anchored, canonical, confined
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.dossier._versions import list_versions
 from chitragupta.core.draft.carry.markers import unique
@@ -325,3 +326,12 @@ def test_dropping_a_figure_shown_twice_takes_out_every_marker_and_caption():
         "<!-- figure: figures/sync-loop -->\nThe loop again.\n"
     )
     assert _dropped(text, "figures/sync-loop") == "Between.\n"
+
+
+def test_a_path_outside_the_project_keeps_its_spelling(sample):
+    outside = Path(os.sep) / "nowhere" / "notes.md"
+    assert canonical(outside) == anchored(outside)
+
+
+def test_a_path_inside_the_project_is_spelled_from_its_root(sample):
+    assert canonical(sample.survey) == sample.survey

@@ -28,6 +28,11 @@ def dossier_status_lines(payload: DossierStatusPayload) -> Iterator[Line]:
         )
         return
     yield out(f"Dossier: {report['dossier']}\n")
+    for carry in report["unfinished_carries"]:
+        yield out(
+            f"Unfinished carry or Undo {carry}: the next carry or Undo on this draft, "
+            "or the next webapp start, finishes it.\n"
+        )
     yield from _files(report)
     if report["versions"] is not None:
         yield out(f"{_versions(report['versions'])}\n")

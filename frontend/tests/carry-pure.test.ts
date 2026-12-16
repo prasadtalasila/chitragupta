@@ -43,7 +43,7 @@ describe("the carry routes", () => {
       "/api/draft/carry/targets": [{ body: targets() }],
       "/api/draft/carry/plan": [{ body: plan() }],
       "/api/draft/carry/apply": [{ body: carried() }],
-      "/api/draft/carry/list": [{ body: { draft: CHAPTER, carries: [listed()] } }],
+      "/api/draft/carry/list": [{ body: { draft: CHAPTER, carries: [listed()], unfinished: [] } }],
       "/api/draft/carry/undo": [{ body: undone() }],
     });
     expect((await getCarryTargets(SURVEY)).targets).toHaveLength(2);

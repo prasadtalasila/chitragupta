@@ -1,7 +1,6 @@
-import { getPayload } from "@/api/client";
 import type { DossierStatusPayload } from "@/api/generated/draft/dossier/status";
-import validateStatus from "@/api/generated/draft/dossier/status.validate.js";
+import { statusRead } from "@/api/steps";
 
 export function getDrift(): Promise<DossierStatusPayload> {
-  return getPayload("/api/draft/dossier/status?all=true", validateStatus);
+  return statusRead("/api/draft/dossier/status?all=true");
 }
