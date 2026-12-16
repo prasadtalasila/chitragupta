@@ -128,7 +128,9 @@ disk. Name: `.<name>.<id>.jtmp` (hidden, and no reader's glob such as
    and fsync the folder. **This rename is the commit point.**
 6. **Apply.** For each write in order: `os.replace(temp, dest)`. Then
    each delete. Interrupts (SIGINT) are held off during this loop, as
-   `cli/_run.py`'s `_break_interrupts` does for long writers.
+   `cli/_run.py`'s `_break_interrupts` does for long writers, and one
+   caught from the commit rename on is dropped once placement ends: the
+   carry completed and its result is returned.
 7. **Finish.** Delete the journal, release and delete the lock.
 
 A failure or interrupt in steps 1 to 5 deletes the temps and folders it

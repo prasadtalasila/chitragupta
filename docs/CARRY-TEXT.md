@@ -226,7 +226,9 @@ the carry would create that someone else created after the plan is
 refused, not overwritten.
 
 After the commit, the carry stands: it has its id and its record, and
-it is never rolled back. Each temp is then renamed over its file. If
+it is never rolled back. A Ctrl+C from the commit on is ignored: the
+carry finishes and its result is printed. Each temp is then renamed
+over its file. If
 one cannot be placed, the carry still reports its id and snapshots,
 names each file still to be placed and why, and exits 3; the webapp's
 banner says the same. The next carry or Undo on these drafts, or the

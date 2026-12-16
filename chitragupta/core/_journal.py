@@ -195,23 +195,22 @@ def _missing(folder: Path) -> list[Path]:
 
 
 @contextlib.contextmanager
-def _interrupts_deferred() -> Iterator[None]:
-    if threading.current_thread() is not threading.main_thread():
-        yield
-        return
+def _interrupts_deferred() -> Iterator[list[int]]:
+    # Caught before the commit, an interrupt is raised there; caught after, it is dropped.
     caught: list[int] = []
+    if threading.current_thread() is not threading.main_thread():
+        yield caught
+        return
     previous = {}
     for name in ("SIGINT", "SIGBREAK"):
         number = getattr(signal, name, None)
         if number is not None:
             previous[number] = signal.signal(number, lambda signum, _frame: caught.append(signum))
     try:
-        yield
+        yield caught
     finally:
         for number, handler in previous.items():
             signal.signal(number, handler)
-    if caught:
-        raise KeyboardInterrupt
 
 
 @contextlib.contextmanager
@@ -263,8 +262,10 @@ def run(
         with _rolled_back_on_failure(transaction):
             transaction.stage()
             before_commit()
-            life.enter_context(_interrupts_deferred())
+            caught = life.enter_context(_interrupts_deferred())
             transaction.check()
+            if caught:
+                raise KeyboardInterrupt
             unsynced = transaction.commit()
         outcome = unsynced or _placed(transaction.entries, guard)
         transaction.finish(outcome)

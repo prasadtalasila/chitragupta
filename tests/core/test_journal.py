@@ -272,21 +272,36 @@ def test_a_failing_roll_back_keeps_the_pending_journal(journal_files, monkeypatc
     assert (journal_dir() / "tx.pending.json").exists()
 
 
-def test_keyboard_interrupt_while_placing_is_deferred_until_placed(journal_files, monkeypatch):
+def test_keyboard_interrupt_while_placing_is_dropped_once_placed(journal_files, monkeypatch):
     def replace(src, dst):
         if str(src).endswith(".jtmp") and pathlib.Path(src).parent != journal_dir():
             signal.raise_signal(signal.SIGINT)
         REAL_REPLACE(src, dst)
 
     monkeypatch.setattr(os, "replace", replace)
-    with pytest.raises(KeyboardInterrupt):
-        _carry(journal_files)
+    assert _carry(journal_files) == Outcome(overwritten=[], unplaced=[])
     assert _live() == _placed()
     _clean()
 
 
+def test_keyboard_interrupt_while_checking_before_the_commit_rolls_back(journal_files, monkeypatch):
+    before = _live()
+    real = _journal._Transaction.check
+
+    def check(transaction):
+        signal.raise_signal(signal.SIGINT)
+        real(transaction)
+
+    monkeypatch.setattr(_journal._Transaction, "check", check)
+    with pytest.raises(KeyboardInterrupt):
+        _carry(journal_files)
+    assert _live() == before
+    assert not (journal_files / "fresh").exists()
+    _clean()
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="SIGUSR1 stands in for SIGBREAK")
-def test_ctrl_break_while_placing_is_deferred_too(journal_files, monkeypatch):
+def test_ctrl_break_while_placing_is_dropped_too(journal_files, monkeypatch):
     monkeypatch.setattr(signal, "SIGBREAK", signal.SIGUSR1, raising=False)
 
     def replace(src, dst):
@@ -297,8 +312,7 @@ def test_ctrl_break_while_placing_is_deferred_too(journal_files, monkeypatch):
     monkeypatch.setattr(os, "replace", replace)
     ignored = signal.signal(signal.SIGUSR1, signal.SIG_IGN)
     try:
-        with pytest.raises(KeyboardInterrupt):
-            _carry(journal_files)
+        assert _carry(journal_files) == Outcome(overwritten=[], unplaced=[])
     finally:
         signal.signal(signal.SIGUSR1, ignored)
     assert _live() == _placed()
@@ -380,10 +394,9 @@ def test_a_failing_fsync_after_the_commit_places_nothing_and_recovery_places_it(
     _clean()
 
 
-def test_an_interrupt_right_after_the_commit_is_deferred_until_placed(journal_files, monkeypatch):
+def test_an_interrupt_right_after_the_commit_is_dropped_once_placed(journal_files, monkeypatch):
     _on_commit(monkeypatch, lambda: signal.raise_signal(signal.SIGINT))
-    with pytest.raises(KeyboardInterrupt):
-        _carry(journal_files)
+    assert _carry(journal_files) == Outcome(overwritten=[], unplaced=[])
     assert _live() == _placed()
     _clean()
 
