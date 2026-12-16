@@ -2,12 +2,12 @@
 between two Markdown drafts. A dry run unless `--apply`."""
 
 import argparse
-import sys
 from collections.abc import Iterator
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.draft.carry import ANSWERS, Choice
 from chitragupta.core.draft.carry.command import CarryPayload, build_carry
+from chitragupta.core.events import Notice
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import Refusal
 
@@ -134,14 +134,16 @@ def _kept(built: list[CarryPayload], payload: CarryPayload) -> CarryPayload:
 
 
 def _warn(payload: CarryPayload) -> None:
+    from chitragupta.cli._run import render_event
+
     unplaced = [found["path"] for found in payload["unplaced"]]
     if unplaced:
         count = "1 file is" if len(unplaced) == 1 else f"{len(unplaced)} files are"
-        print(
+        text = (
             f"[warning] Carried, but {count} still to be placed: {', '.join(unplaced)}. "
-            "The next carry or Undo on these drafts, or the next webapp start, places them.",
-            file=sys.stderr,
+            "The next carry or Undo on these drafts, or the next webapp start, places them."
         )
+        render_event(Notice(kind="notice", channel="note", text=text))
 
 
 def main(argv: list[str] | None = None) -> int:
