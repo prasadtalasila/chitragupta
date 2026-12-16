@@ -278,10 +278,11 @@ A card holds:
 
 Each card has one state. `supported`, `weak` and `no support` are the
 wording band. **`check`** is a citation whose band is `supported` but
-whose entailment score is among the lowest in the draft (five, by
-default): the same words, perhaps a different claim, the one case only
-entailment catches. The card then says "Same words, different claim:
-read the passage before trusting this citation." **`edited`** is a
+whose entailment score is among the five lowest of the draft's
+well-worded citations (`[review] check_count`): the same words,
+perhaps a different claim, the one case only entailment catches. The
+card then says "Same words, different claim: read the passage before
+trusting this citation." **`edited`** is a
 sentence the filed provenance report does not hold, because it changed
 since; such a card shows no passage until `provenance` runs again.
 **`accepted`** is a citation the agenda's acceptance record holds
@@ -325,12 +326,14 @@ chitragupta draft paper <citekey> --passage <digest> --context 1    # the passag
 ```
 
 `review provenance --line N` runs the report as usual, then prints the
-cards of the citations on line `N`, each ending with the `draft paper
---passage` command that shows its source. `draft paper --passage DIGEST
+cards of every citation in the paragraph (block) that holds line `N`,
+each ending with the `draft paper --passage` command that shows its
+source. `draft paper --passage DIGEST
 --context N` prints that passage and `N` passages either side, the
 matched one marked `*`, and exits 2 when a re-parse removed it.
-`review provenance --recheck` scores only the sentences the filed
-report has no finding for, reuses the rest, and files the report again;
+`review provenance --recheck` scores the sentences the filed report
+has no finding for, and any whose filed passage the paper no longer
+holds, reuses the rest, and files the report again;
 the webapp runs it after each save. [CLI.md](CLI.md#-chitragupta-review-sources)
 has the flags and the JSON.
 

@@ -264,8 +264,9 @@ enforces `weak_score < good_score`.
 The Source cards (`review provenance --line`, and the webapp's) mark a
 citation **check** when its wording band is "supported" and its
 entailment score from `review support` is among the `check_count` lowest
-in the draft: the same words, perhaps a different claim. It is a rank,
-not a cutoff, because support scores are ranked, never banded.
+of the draft's well-worded citations: the same words, perhaps a
+different claim. It is a rank, not a cutoff, because support scores are
+ranked, never banded.
 
 ### 🔎 `[retrieval]` -- BM25's field weights, cap and floor
 
