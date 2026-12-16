@@ -74,7 +74,7 @@ CODES = {
     "chitragupta.core.draft.registry.RegistryProblems": (1, 409),
     "chitragupta.core.draft.draft_diff._command.DiffRefused": (1, 422),
     "chitragupta.core.draft.carry.CarryRefused": (1, 422),
-    "chitragupta.core._journal.NotWritten": (1, 500),
+    "chitragupta.core._journal_steps.NotWritten": (1, 500),
 }
 
 REASONS = {
@@ -104,7 +104,7 @@ REASONS = {
     "chitragupta.core.runlock.AlreadyRunning": "writer_busy",
     "chitragupta.core.refusals.CommandRemoved": "command_removed",
     "chitragupta.core.refusals.WriteScopeRefused": "write_scope",
-    "chitragupta.core._journal.NotWritten": "not_written",
+    "chitragupta.core._journal_steps.NotWritten": "not_written",
     "chitragupta.core.corpus.ledger_refusals.NoLedger": "no_ledger",
     "chitragupta.core.corpus.ledger_refusals.StaleLedger": "stale_ledger",
     "chitragupta.core.corpus.ledger_refusals.UnreadableLedger": "unreadable_ledger",

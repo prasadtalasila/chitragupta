@@ -9,7 +9,7 @@ import types
 
 import pytest
 
-from chitragupta.core import _journal, config
+from chitragupta.core import _journal, _journal_recovery, config
 from chitragupta.core._file_lock import held
 from chitragupta.core._journal import (
     Delete,
@@ -27,19 +27,13 @@ REAL_WRITE = _journal._write_file
 
 
 @pytest.fixture
-def project(isolated_config, monkeypatch):
-    monkeypatch.setattr(config, "PROJECT_ROOT", config.CONTENT_DIR.parent)
-    config.CONTENT_DIR.mkdir()
-    return config.CONTENT_DIR
+def project(journal_project):
+    return journal_project
 
 
 @pytest.fixture
-def files(project):
-    folder = project / "drafts" / "t"
-    folder.mkdir(parents=True)
-    for name, body in (("a.md", b"old a"), ("b.md", b"old b"), ("gone.md", b"doomed")):
-        (folder / name).write_bytes(body)
-    return folder
+def files(journal_files):
+    return journal_files
 
 
 def _steps(folder):
@@ -416,14 +410,14 @@ def test_an_existing_journal_folder_does_not_sync_the_content_folder(files, monk
 
 @pytest.mark.parametrize("lock", [".lock", "tx.lock"])
 def test_an_oserror_taking_a_lock_is_not_written(files, monkeypatch, lock):
-    real_open = _journal.held
+    real_open = _journal_recovery.held
 
     def take(path):
         if path.name == lock:
             raise PermissionError("read-only file system")
         return real_open(path)
 
-    monkeypatch.setattr(_journal, "held", take)
+    monkeypatch.setattr(_journal_recovery, "held", take)
     with pytest.raises(NotWritten, match="read-only file system"):
         _carry(files)
 
@@ -532,7 +526,7 @@ class FakeMsvcrt(types.ModuleType):
 
 
 def _logged_lock(monkeypatch, log):
-    real_held = _journal.held
+    real_held = _journal_recovery.held
     real_unlink = pathlib.Path.unlink
 
     @contextlib.contextmanager
@@ -545,7 +539,7 @@ def _logged_lock(monkeypatch, log):
         log.append(f"unlink {path.name}")
         real_unlink(path, missing_ok=missing_ok)
 
-    monkeypatch.setattr(_journal, "held", logged)
+    monkeypatch.setattr(_journal_recovery, "held", logged)
     monkeypatch.setattr(pathlib.Path, "unlink", unlink)
 
 
