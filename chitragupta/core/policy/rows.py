@@ -233,7 +233,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft render": "output_format documentclass fontsize papersize margin csl output_dir "
         "fragment index_terms omit_solutions collapse_citations",
         "draft retrieve evidence": "citekey chars windows origin",
-        "draft retrieve search": "k chars unit collection y_prev origin",
+        "draft retrieve search": "k chars unit collection y_prev origin section",
         "draft spec init": "title author",
         "draft spec seed": "genre",
         "draft spec show": "unit",

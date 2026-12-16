@@ -137,6 +137,7 @@ SEARCH = Invocation(
     Option("y_prev", "--y-prev"),
     Option("log", "--log", kind="path"),
     Option("origin", "--origin"),
+    Option("section", "--section"),
 )
 
 EVIDENCE = Invocation(
@@ -162,6 +163,7 @@ def build_retrieve_search(
     y_prev: str | None = None,
     log: str | None = None,
     origin: str | None = None,
+    section: str | None = None,
 ) -> RetrieveSearchPayload:
     """Raises `NoLedger`, `UnreadableLedger` (a damaged page too), `YPrevRefused`,
     and `UsageRefused` for a collection naming none or several. Emits the notes,
@@ -194,6 +196,7 @@ def build_retrieve_search(
         "collection": collection,
         "origin": origin,
         "expanded": expanded,
+        "section": section,
     }
     logged, log_error = _logged(log, entry)
     return {**shown, "logged": logged, "log_error": log_error}

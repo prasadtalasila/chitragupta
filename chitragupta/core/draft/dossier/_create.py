@@ -211,11 +211,19 @@ _RETRIEVAL_TEMPLATE = """# Retrieval calls
      Without these, a session that tuned either setting mid-draft leaves
      a log whose rows cannot be compared with each other, and the replay
      `bench/bench_retrieval_live_logs.py` builds its ground truth from
-     silently mixes two rankers. -->
+     silently mixes two rankers.
 
-| date | mode | query | asked | results | chars | collection | origin | expanded | k1 | b |
-|---|---|---|---|---|---|---|---|---|---|---|
+     `section` is the draft heading the call was run for, passed with
+     `--section`, or the `outline.md` section that declares the query.
+     Empty when neither says, and on every row written before the column
+     existed. The Coverage cards place a query by it before falling back
+     to matching the query against the draft's section text. -->
+
 """
+_RETRIEVAL_TEMPLATE += (
+    "| date | mode | query | asked | results | chars | collection | origin | expanded "
+    "| k1 | b | section |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n"
+)
 
 
 _OUTLINE_TEMPLATE = """<!-- Outline. Edited by hand before drafting. Per `##`-or-deeper heading:

@@ -97,7 +97,7 @@ If asked what bears on a thesis chapter, read
 
    If it passes, read `.claude/skills-common/references/genre-steps.md`
    §4, then run each section's declared queries verbatim; a thin
-   section's reformulations are `--origin extended`.
+   section's reformulations are `--origin extended --section "<its heading>"`.
    `python -m chitragupta.review uncited` is the backstop for a `claim:`
    you could not ground.
 

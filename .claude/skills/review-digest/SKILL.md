@@ -138,7 +138,7 @@ argument fields, so those parts of steps 0, 4, 6 and 14 do not apply.
    If it passes, it settles the themes: read
    `.claude/skills-common/references/genre-steps.md` §4, then run each
    section's declared queries verbatim; a thin theme's reformulations
-   are `--origin extended`.
+   are `--origin extended --section "<its heading>"`.
 
    ```bash
    python -m chitragupta.draft retrieve search "<declared query>" --k 15 --origin declared --log content/drafts/<topic>/<name>.md

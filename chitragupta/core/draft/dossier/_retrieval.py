@@ -11,12 +11,14 @@ from pathlib import Path
 
 from chitragupta.core import config, events, results
 from chitragupta.core.draft.dossier import (
+    OUTLINE_MD,
     RETRIEVAL_MD,
     _REVISION_MARKER_MODE,
     dossier_dir,
     draft_relpath,
 )
 from chitragupta.core.draft.dossier._create import _RETRIEVAL_TEMPLATE
+from chitragupta.core.draft.dossier._outline import parse
 from chitragupta.core.draft.dossier._retrieval_queries import _retrieval_rows
 from chitragupta.core.draft.dossier._checkpoints import checkpoint, run_session
 from chitragupta.core.draft.dossier._versions import MARK_REVISION, RunMark, VersionError, take
@@ -34,6 +36,7 @@ def log_retrieval(
     collection: str | None = None,
     origin: str | None = None,
     expanded: str | None = None,
+    section: str | None = None,
 ) -> Path:
     """Append one retrieval call to the dossier's `retrieval.md`.
 
@@ -42,8 +45,10 @@ def log_retrieval(
     acronym expansion (#789) and spelling correction (#1232) added; empty
     on old rows, which is exact. `origin` is `"declared"` or `"extended"`
     (#455); empty on old rows is a third state, not a default (see
-    `recorded_queries_with_origin`). Creates the file or directory if
-    missing, so no measurement is lost before `init`.
+    `recorded_queries_with_origin`). `section` is the draft heading the
+    call was run for; without it, a query `outline.md` declares takes that
+    section's heading. Creates the file or directory if missing, so no
+    measurement is lost before `init`.
 
     The query is flattened onto one line: a pipe or newline would
     silently miscount rows `retrieval_cost_by_revision` reads by position.
@@ -64,19 +69,30 @@ def log_retrieval(
     safe_collection = " ".join((collection or "").split()).replace("|", "\\|")
     safe_origin = " ".join((origin or "").split()).replace("|", "\\|")
     safe_expanded = " ".join((expanded or "").split()).replace("|", "\\|")
+    named = section or _declared_section(target, query)
+    safe_section = " ".join((named or "").split()).replace("|", "\\|")
     # `k1`/`b` come from config, not parameters (#788): they describe the
     # ranker that ran, and a forgotten argument would write a blank cell
     # indistinguishable from an old row. Appended last, so no index moves.
     row = (
         f"| {date.today().isoformat()} | {mode} | {safe_query} | {k} | {results} | "
         f"{chars} | {safe_collection} | {safe_origin} | {safe_expanded} | "
-        f"{config.RETRIEVAL_K1} | {config.RETRIEVAL_B} |\n"
+        f"{config.RETRIEVAL_K1} | {config.RETRIEVAL_B} | {safe_section} |\n"
     )
     with path.open("a", encoding="utf-8") as handle:
         if not handle.tell():
             handle.write(_RETRIEVAL_TEMPLATE)
         handle.write(row)
     return path
+
+
+def _declared_section(target: Path, query: str) -> str | None:
+    outline = target / OUTLINE_MD
+    if not outline.is_file():
+        return None
+    sections = parse(outline.read_text(encoding="utf-8")).sections.values()
+    wanted = " ".join(query.split())
+    return next((s.heading for s in sections if wanted in s.queries), None)
 
 
 def mark_revision(draft: Path, label: str = "") -> Path:
@@ -159,6 +175,7 @@ from chitragupta.core.draft.dossier._retrieval_queries import (  # noqa: F401,E4
     recorded_queries_with_collection,
     recorded_queries_with_evidence,
     recorded_queries_with_origin,
+    recorded_queries_with_section,
 )
 
 # pylint: enable=unused-import,wrong-import-position
