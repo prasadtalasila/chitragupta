@@ -61,7 +61,7 @@ async function open(id: string): Promise<HTMLElement> {
 }
 
 function chips(): string[] {
-  return [...document.querySelectorAll("[data-chip]")].map((found) => found.textContent!.trim().replace(/\s+/g, " "));
+  return [...document.querySelectorAll(`[aria-label="Style"] [data-chip]`)].map((found) => found.textContent!.trim().replace(/\s+/g, " "));
 }
 
 function shown(): string[] {

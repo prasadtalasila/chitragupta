@@ -7,6 +7,7 @@ import { type ChangeDesc, EditorState, RangeSet, StateEffect, StateField } from 
 import { Decoration, EditorView, gutter, GutterMarker, keymap, lineNumbers } from "@codemirror/view";
 
 import type { Choice, Finding, Level, Mode, StyleFinding } from "./findings";
+import { topOf, trackedApi, trackedField } from "./tracked";
 
 export interface Editor {
   text(): string;
@@ -29,6 +30,11 @@ export interface Editor {
   cursorLine(): number;
   // A coloured dot beside the line holding each offset, the first given per line, which `open` answers when clicked.
   dots(dots: readonly { at: number; tone: string }[], open: () => void): void;
+  // Each cited sentence's paragraph, by id: whether it was edited since, where its line is, and its claim selected.
+  track(rows: readonly { id: string; line: number }[]): void;
+  edited(id: string): boolean;
+  placeTracked(id: string): { from: number; top: number };
+  selectClaim(id: string, claim: string): void;
   readonly scroller: HTMLElement;
   destroy(): void;
 }
@@ -147,6 +153,7 @@ export function createEditor(
         }),
         lintGutter(),
         spansField,
+        trackedField,
         underlines,
         ...(nonce ? [EditorView.cspNonce.of(nonce)] : []),
       ],
@@ -192,10 +199,8 @@ export function createEditor(
       view.focus();
     },
     place(id) {
-      const span = spanOf(id)!;
-      const scroller = view.scrollDOM;
-      const offset = view.documentTop - scroller.getBoundingClientRect().top + scroller.scrollTop;
-      return { from: span.from, top: view.lineBlockAt(span.from).top + offset };
+      const { from } = spanOf(id)!;
+      return { from, top: topOf(view, from) };
     },
     goto(line) {
       const at = lineAt(line).from;
@@ -219,6 +224,7 @@ export function createEditor(
     },
     topLine: () => topLineOf(view),
     scrollToLine: (line) => scrollViewTo(view, line),
+    ...trackedApi(view),
     scroller: view.scrollDOM,
     destroy: () => view.destroy(),
   };

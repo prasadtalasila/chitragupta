@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from "vue";
 
 import { Refusal } from "@/api/client";
 import { getDossierFile, saveDossierFile } from "@/api/dossierFile";
@@ -8,6 +8,7 @@ import type { DraftSaved } from "@/api/generated/api/draft-saved";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
 import CardPanel from "@/cards/CardPanel.vue";
+import { useSourcesType } from "@/cards/sourcesType";
 import { useStyleType } from "@/cards/styleType";
 import type { CardRow, CardType } from "@/cards/types";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,8 @@ const saved = ref<DraftSaved | null>(null);
 const findings = ref<Finding[]>([]);
 const style = ref<StyleFinding[]>([]);
 const revision = ref(0);
+const saves = ref(0);
+const reads = ref(0);
 const view = shallowRef<Editor | null>(null);
 const styleProblem = ref<string | null>(null);
 const busy = ref(false);
@@ -48,22 +51,9 @@ const titles = useDraftTitlesStore();
 let editor: Editor | null = null;
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
-const source = {
-  get draft() {
-    return props.draft;
-  },
-  get findings() {
-    return style.value;
-  },
-  get editor() {
-    return view.value;
-  },
-  get revision() {
-    return revision.value;
-  },
-};
-const types = [useStyleType(source)] as CardType[];
+const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name) });
 const dossier = computed(() => Boolean(props.name));
+const types = [useSourcesType(source), useStyleType(source)] as CardType[];
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
 function setDirty(now: boolean): void {
@@ -95,6 +85,7 @@ async function load(): Promise<void> {
     editor.scroller.addEventListener("scroll", () => emit("scrolled"));
     if (kept) setDirty(true);
     if (pending !== null) editor.goto(pending);
+    reads.value++;
     // Only text that is the file on disk: the style run reads the file, and its columns are that text's.
     if (!kept) await restyle(found.text);
   } catch (error) {
@@ -102,8 +93,8 @@ async function load(): Promise<void> {
   }
 }
 
-function anchor(row: CardRow) {
-  const { from, top } = view.value!.place(row.id);
+function anchor(row: CardRow, type: CardType) {
+  const { from, top } = type.name === "Sources" ? view.value!.placeTracked(row.id) : view.value!.place(row.id);
   return { top, at: from };
 }
 
@@ -146,7 +137,10 @@ async function save(over?: string): Promise<void> {
     }
     setDirty(false);
     theirs.value = null;
-    if (saved.value) await check(text);
+    if (saved.value) {
+      saves.value++;
+      await check(text);
+    }
   } catch (error) {
     const said = loadProblem(error, "list") ?? OFFLINE;
     problem.value = said;
@@ -165,6 +159,7 @@ function replaced(text: string): void {
   editor!.replace(text);
   editor!.mark([]);
   style.value = [];
+  reads.value++;
 }
 
 function discard(): void {
