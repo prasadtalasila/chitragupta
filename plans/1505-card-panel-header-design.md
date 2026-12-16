@@ -6,9 +6,9 @@ V1, 2026-12-16), with the column placement from `.../card-panel-height/C/`.
 
 ## Why
 
-With four card types (Sources, Style, Coverage from #1508, Uncited from
-#1505) the panel's header grew to four filter rows and three report lines
-above the editor, about 220 px. At 1440×900 with the console open the
+With four card types (Sources, Style, Coverage from #1508, Uncited
+from #1505) the panel's header grew to four filter rows and three report
+lines above the editor, about 220 px. At 1440×900 with the console open the
 editor fell to its 256 px floor and overflowed its pane by 36 px, clipping
 its last line, and three e2e tests that click the editor failed. Each new
 card type would make it worse.
