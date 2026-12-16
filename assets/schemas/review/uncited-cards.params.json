@@ -1,0 +1,36 @@
+{
+  "leaf": "review uncited-cards",
+  "help": "each uncited sentence, with a source search and an accept command",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft"
+    },
+    {
+      "dest": "genre",
+      "flag": "--genre",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "deep-research",
+        "digest",
+        "research-paper",
+        "survey",
+        "textbook-chapter",
+        "thesis-chapter",
+        "tutorial"
+      ],
+      "default": null,
+      "default_from": null,
+      "help": "Read the draft under this genre instead of the one the filed report was given or its dossier records."
+    }
+  ]
+}

@@ -22,13 +22,13 @@ Usage:
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from chitragupta.core import results, review
 from chitragupta.core.draft import dossier
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
-from chitragupta.core.review import _claim_span, _claims, _uncited_render, _units
+from chitragupta.core.review import _claim_span, _claims, _uncited_cards, _uncited_render, _units
 from chitragupta.core.review.agenda import _identity
 
 ORDINARY = "ordinary"
@@ -55,6 +55,8 @@ class UncitedReport(review.AidEnvelope):
 
 class UncitedPayload(UncitedReport, results.Noted):
     written: dict[str, str]
+    # Only with `--line`: that line's block's cards, never filed.
+    cards: NotRequired[list[_uncited_cards.UncitedCard]]
 
 
 @dataclass
@@ -81,8 +83,12 @@ def resolve(draft: Path, genre: str | None) -> tuple[str, str | None, str]:
     return _units.resolve_standing(draft, genre)
 
 
-def build_report(draft: Path, standing: str, genre: str | None, genre_source: str) -> Report:
-    text = Path(draft).read_text(encoding="utf-8")
+def build_report(
+    draft: Path, standing: str, genre: str | None, genre_source: str, text: str | None = None
+) -> Report:
+    """`text`: the draft as already read, so a caller's spans and fingerprint
+    are of the same words."""
+    text = Path(draft).read_text(encoding="utf-8") if text is None else text
     return Report(Path(draft), genre, genre_source, standing, _claims.claim_sentences(text), text)
 
 
@@ -137,6 +143,7 @@ INVOCATION = Invocation(
     Option("genre", "--genre"),
     Flag("write", "--write"),
     Option("formats", "--formats", kind="csv", default=review.FORMATS),
+    Option("line", "--line", kind="int", recorded=False),
 )
 
 
@@ -147,21 +154,22 @@ def build_uncited(
     genre: str | None = None,
     formats: Sequence[str] = review.FORMATS,
     write: bool = False,
+    line: int | None = None,
     envelope: Envelope,
     notes: list[str],
 ) -> UncitedPayload:
+    """`line`: also the cards of the block holding it, shown but never filed."""
     draft_path = review.reviewable(draft)
     report = build_report(draft_path, *resolve(draft_path, genre))
     found = findings(report)
     command = envelope["command"]
     payload = review.placed(envelope, uncited_payload(report, command))
-    written = review.show_then_file(
-        draft_path,
-        "uncited",
-        payload,
-        lambda: _uncited_render.render_markdown(report, command, found),
-        formats,
-        filing=write,
-        notes=notes,
-    )
-    return UncitedPayload(**payload, written=written)
+    shown = dict(payload)
+    if line is not None:
+        shown["cards"] = _uncited_cards.line_cards(draft_path, report.text, found, line)
+    review.show(shown)
+    written = {}
+    if write:
+        markdown = _uncited_render.render_markdown(report, command, found)
+        written = review.file_report(draft_path, "uncited", payload, markdown, formats, notes)
+    return UncitedPayload(**shown, written=written)

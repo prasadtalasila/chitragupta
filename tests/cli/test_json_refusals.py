@@ -100,6 +100,7 @@ ARGV = {
     "review retention": [DRAFT],
     "review activity": [],
     "review sources": [DRAFT],
+    "review uncited-cards": [DRAFT],
 }
 
 SPECIAL = {

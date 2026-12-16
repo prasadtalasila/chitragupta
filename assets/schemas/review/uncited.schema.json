@@ -60,6 +60,12 @@
         "type": "string"
       }
     },
+    "cards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UncitedCard"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -108,6 +114,70 @@
         "from_col",
         "to_line",
         "to_col"
+      ],
+      "additionalProperties": false
+    },
+    "UncitedCard": {
+      "title": "UncitedCard",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sentence": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/ClaimSpan"
+        },
+        "block_cites": {
+          "type": "boolean"
+        },
+        "state": {
+          "enum": [
+            "bare",
+            "in-block",
+            "accepted"
+          ],
+          "type": "string"
+        },
+        "search": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "accept": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "line",
+        "section",
+        "sentence",
+        "span",
+        "block_cites",
+        "state",
+        "search",
+        "accept"
       ],
       "additionalProperties": false
     },

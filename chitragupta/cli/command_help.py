@@ -54,7 +54,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             ),
             "figures": "one paper's figures to look at while drafting -- never to reproduce",
             "paper": "one paper's parsed passages, each with the index and digest a pick names",
-            "diff": "what changed in a draft since a snapshot: report and redline",
+            "diff": "what changed in a draft since a snapshot: report, redline",
             "tokens": "what a harness session's tokens were spent on, per draft",
             "carry": "copy or move a section or blocks to another draft, evidence and figures too",
         },
@@ -76,6 +76,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "retention": "how much of each agent run's text is still in the draft?",
             "activity": "what changed in each draft, and which reviews are now stale?",
             "sources": "the passage and score beside each citation, from the filed reports",
+            "uncited-cards": "each uncited sentence, with a source search and an accept command",
         },
     ),
     "enrich": (

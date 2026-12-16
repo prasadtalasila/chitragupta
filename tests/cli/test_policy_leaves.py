@@ -2,7 +2,7 @@ import pytest
 
 from chitragupta.core import results
 from chitragupta.core.invocation import Positional
-from chitragupta.core.policy import rows
+from chitragupta.core.policy import display, rows
 from tests.cli._census import _parser, leaves
 
 UNREGISTERED = {"init", "install", "webapp"}
@@ -64,9 +64,9 @@ def test_a_layer_or_group_prefix_is_not_an_entry(found, entry):
 
 def _unclassified(verb):
     named = set().union(*(_named(row) for row in rows.rows_of(verb)))
-    display = rows.DISPLAY.get(verb, frozenset())
+    shown = display.DISPLAY.get(verb, frozenset())
     declared = {argument.name for argument in _options(verb)}
-    return (declared - named - display) | (named & display) | ((named | display) - declared)
+    return (declared - named - shown) | (named & shown) | ((named | shown) - declared)
 
 
 def test_every_option_of_every_registered_verb_is_named_by_a_predicate_or_display(found):
@@ -74,18 +74,21 @@ def test_every_option_of_every_registered_verb_is_named_by_a_predicate_or_displa
 
 
 def test_display_names_only_registered_verbs(found):
-    assert set(rows.DISPLAY) <= set(results.REGISTRY)
+    assert set(display.DISPLAY) <= set(results.REGISTRY)
 
 
 def test_an_unclassified_option_fails_the_classification(found, monkeypatch):
-    display = {**rows.DISPLAY, "review coverage": rows.DISPLAY["review coverage"] - {"k"}}
-    monkeypatch.setattr(rows, "DISPLAY", display)
+    shown = {**display.DISPLAY, "review coverage": display.DISPLAY["review coverage"] - {"k"}}
+    monkeypatch.setattr(display, "DISPLAY", shown)
     assert _unclassified("review coverage") == {"k"}
 
 
 def test_an_option_both_named_and_displayed_or_unknown_fails(found, monkeypatch):
-    display = {**rows.DISPLAY, "review coverage": rows.DISPLAY["review coverage"] | {"write", "x"}}
-    monkeypatch.setattr(rows, "DISPLAY", display)
+    shown = {
+        **display.DISPLAY,
+        "review coverage": display.DISPLAY["review coverage"] | {"write", "x"},
+    }
+    monkeypatch.setattr(display, "DISPLAY", shown)
     assert _unclassified("review coverage") == {"write", "x"}
 
 

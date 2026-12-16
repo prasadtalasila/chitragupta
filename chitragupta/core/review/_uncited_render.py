@@ -109,3 +109,25 @@ def render_markdown(report, command: str, found: list[dict]) -> str:
     lines += _summary(report)
     lines += _findings_section(report, found)
     return "\n".join(lines)
+
+
+ACCEPTED = "  accepted: the agenda no longer flags it until it or its section changes"
+
+
+def card_lines(card) -> list[str]:
+    """How `review uncited-cards` and `review uncited --line` print one card."""
+    section = card["section"] or "(before the first heading)"
+    search = card["search"] or "too long to search; search a shorter phrase of it"
+    lines = [
+        f"line {card['line']} [{card['state']}] § {section}",
+        f"  > {card['sentence']}",
+        f"  find a source: {search}",
+    ]
+    lines.append(ACCEPTED if card["state"] == "accepted" else f"  accept: {card['accept']}")
+    return lines
+
+
+def render_cards(cards: list, line: int) -> str:
+    if not cards:
+        return f"no uncited sentence in the block on line {line}\n"
+    return "\n".join("\n".join(card_lines(card)) for card in cards) + "\n"

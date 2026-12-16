@@ -5,7 +5,7 @@ from functools import partial
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
-from chitragupta.core.review import _units
+from chitragupta.core.review import _uncited_render, _units
 from chitragupta.core.review.uncited_prose import (
     ORDINARY,
     UncitedPayload,
@@ -45,6 +45,14 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
         "draft's path. Off by default: printing is the usual use.",
     )
     _emit.add_formats(parser)
+    parser.add_argument(
+        "--line",
+        type=int,
+        metavar="N",
+        help="Also print the card of each uncited sentence in the block holding line N: "
+        "its state, its section, the `draft retrieve search` command that looks for a "
+        "source, and the `review agenda --accept` command that records it. Never filed.",
+    )
     return parser
 
 
@@ -55,8 +63,14 @@ def main(argv: list[str] | None = None) -> int:
 def run(args: argparse.Namespace) -> int:
     return _emit.run(
         args.draft,
-        partial(build_uncited, genre=args.genre, formats=_emit.formats(args), write=args.write),
-        render_report,
+        partial(
+            build_uncited,
+            genre=args.genre,
+            formats=_emit.formats(args),
+            write=args.write,
+            line=args.line,
+        ),
+        partial(render_report, line=args.line),
         as_json=args.json,
     )
 
@@ -65,7 +79,15 @@ def render_text(payload: UncitedPayload) -> str:
     return render_report(payload) + _emit.written_lines(payload["written"])
 
 
-def render_report(report: UncitedReport) -> str:
+def render_report(report: UncitedReport, line: int | None = None) -> str:
+    text = _report_text(report)
+    if "cards" not in report:
+        return text
+    cards = report["cards"]  # type: ignore[typeddict-item]
+    return text + "\n" + _uncited_render.render_cards(cards, line)
+
+
+def _report_text(report: UncitedReport) -> str:
     lines = [
         f"Uncited prose in {report['draft']}",
         f"Genre: {report['genre'] or 'not recorded'} "
