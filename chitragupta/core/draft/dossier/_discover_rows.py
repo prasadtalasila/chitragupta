@@ -132,7 +132,7 @@ def _judgements(
         )
     found.extend(
         Judgement(name, key, "rejected", "", "", query, reason, listed(key), line)
-        for line, key, query, reason in rejected_row_lines(dossier)
+        for line, key, query, reason in rejected_row_lines(dossier, known)
     )
     return found, gaps
 

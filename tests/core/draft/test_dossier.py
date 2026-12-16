@@ -1958,6 +1958,23 @@ class TestReconsider:
         )
         assert _drift.drift(grounded).reconsider == []
 
+    def test_a_bare_rejected_key_is_offered_back_not_as_new(self, grounded):
+        _seed_corpus(
+            [
+                ("kept_paper_2024", "Kept", "digital twin"),
+                ("sample_dt_sync_2023", "Sync", "digital twin everywhere"),
+            ]
+        )
+        (grounded / "rejected.md").write_text(
+            "# Rejected\n\n| citekey | query | why |\n|---|---|---|\n"
+            "| sample_dt_sync_2023 (dup) | q | general |\n"
+        )
+        report = _drift.drift(grounded)
+        assert report.candidates == []
+        assert [(r.citekey, r.reason) for r in report.reconsider] == [
+            ("sample_dt_sync_2023", "general")
+        ]
+
     def test_it_never_duplicates_a_candidate(self, grounded):
         _seed_corpus(
             [
