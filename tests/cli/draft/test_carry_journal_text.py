@@ -13,7 +13,7 @@ FOUR = "4. Integrating with everything else"
 def test_dossier_status_prints_one_line_per_unfinished_carry(sample, monkeypatch):
     carry = abandoned(sample, monkeypatch, sample.chapter)
     assert (
-        f"Unfinished carry {carry}: the next carry or Undo on this draft, or the next webapp "
+        f"Unfinished carry or Undo {carry}: the next carry or Undo on this draft, or the next webapp "
         "start, finishes it.\n"
     ) in render_status(build_dossier_status(str(sample.chapter)))
 
@@ -25,7 +25,7 @@ def test_dossier_status_of_a_finished_draft_prints_no_unfinished_line(sample):
 def test_a_dry_run_prints_one_line_per_unfinished_carry(sample, monkeypatch):
     carry = abandoned(sample, monkeypatch, sample.chapter)
     assert (
-        f"Unfinished carry {carry}: the next carry or Undo on these drafts, or the next webapp "
+        f"Unfinished carry or Undo {carry}: the next carry or Undo on these drafts, or the next webapp "
         "start, finishes it.\n"
     ) in render_text(build_carry(str(sample.survey), str(sample.chapter), FOUR))
 

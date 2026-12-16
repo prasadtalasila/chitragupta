@@ -233,8 +233,9 @@ one cannot be placed, the carry still reports its id and snapshots,
 names each file still to be placed and why, and exits 3; the webapp's
 banner says the same. The next carry or Undo on these drafts, or the
 next webapp start, places them, and until then the dry run, the
-**Carries** step and `dossier status` name the unfinished carry without
-writing anything. The carry wins over an edit made to a file it has not
+**Carries** step and `dossier status` name it ("Unfinished carry or
+Undo <id>", since an Undo leaves the same journal) without writing
+anything. The carry wins over an edit made to a file it has not
 yet placed: that edit is overwritten, and the file is named, in the
 result's `overwritten` list, in a `[warning]` line the command prints
 and on the webapp's banner ("These files were changed after the carry

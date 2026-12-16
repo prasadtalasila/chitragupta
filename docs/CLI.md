@@ -2076,10 +2076,11 @@ placed over an edit made after its commit; both are empty on a dry run.
 A carry that overwrote a file also prints `[warning] These files were
 changed after the carry began and were overwritten by it:` and their
 paths on stderr, whatever its exit code.
-`unfinished` names, on a dry run only, the carries left unfinished on
-either draft. The text report prints one line for each, saying that the
-next carry or Undo on these drafts, or the next webapp start, finishes
-it; a dry run only reports one and writes nothing.
+`unfinished` names, on a dry run only, the carries and Undos left
+unfinished on either draft. The text report prints one `Unfinished carry
+or Undo <id>` line for each, saying that the next carry or Undo on these
+drafts, or the next webapp start, finishes it; a dry run only reports
+one and writes nothing.
 
 The approval model lets an agent run the dry run and asks a person
 every time for `--apply`, with or without `--move`: a carry writes two

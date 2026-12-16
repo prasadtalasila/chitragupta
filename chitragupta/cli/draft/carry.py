@@ -121,7 +121,7 @@ def render_text(payload: CarryPayload) -> str:
         "add --apply to carry.\n"
     )
     unfinished = "".join(
-        f"Unfinished carry {carry}: the next carry or Undo on these drafts, "
+        f"Unfinished carry or Undo {carry}: the next carry or Undo on these drafts, "
         "or the next webapp start, finishes it.\n"
         for carry in payload["unfinished"]
     )

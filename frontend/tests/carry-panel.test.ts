@@ -153,7 +153,7 @@ describe("the Carries step", () => {
   it("names a carry the journal has not finished, and an Undo that still has files to place", async () => {
     server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed()], unfinished: ["20261214-101500-ab12"] } }], [UNDO]: [{ body: undone({ overwritten: [`${DOSSIER}/evidence.md`], unplaced: [{ path: CHAPTER, reason: "disk full" }] }) }] });
     await panel();
-    expect(text("[data-carries-unfinished]")).toBe("Unfinished carry 20261214-101500-ab12: the next carry or Undo on this draft, or the next webapp start, finishes it.");
+    expect(text("[data-carries-unfinished]")).toBe("Unfinished carry or Undo 20261214-101500-ab12: the next carry or Undo on this draft, or the next webapp start, finishes it.");
     document.querySelector<HTMLButtonElement>("[data-row-undo]")!.click();
     await settle();
     expect([...document.querySelectorAll("[data-undo-warnings] li")].map((found) => found.textContent)).toEqual([

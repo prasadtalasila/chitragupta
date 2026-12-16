@@ -74,7 +74,7 @@ async function undo(found: CarryListed): Promise<void> {
     <ul v-if="warned.length" data-undo-warnings role="status" class="text-xs">
       <li v-for="item in warned" :key="item">{{ item }}</li>
     </ul>
-    <p v-for="id in unfinished" :key="id" data-carries-unfinished class="text-rejected-foreground text-xs">Unfinished carry {{ id }}: the next carry or Undo on this draft, or the next webapp start, finishes it.</p>
+    <p v-for="id in unfinished" :key="id" data-carries-unfinished class="text-rejected-foreground text-xs">Unfinished carry or Undo {{ id }}: the next carry or Undo on this draft, or the next webapp start, finishes it.</p>
     <p v-if="problem" role="alert">{{ problem }}</p>
     <p v-else-if="!carries" role="status">Loading the carries…</p>
     <p v-else-if="!carries.length" data-carries-empty>No carry has come into this draft. Copy or move a section from another draft with its ⋯ button or the toolbar's Carry….</p>
