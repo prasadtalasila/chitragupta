@@ -1,7 +1,7 @@
 # Book UI redesign and carry into book chapters
 
 Wireframes on the current webapp layout, 2026-12-16.
-00 today; 01-03 Chapters designs B1-B3; 04 Outline; 05 Assemble (first sketch); 06 Read; 07-09 carry into book chapters; 10-12 variants of B1; 13-15 B1b refined and the Read scope menu; 16-18 Assemble running the book-assembler skill.
+00 today; 01-03 Chapters designs B1-B3; 04 Outline; 05 Assemble (first sketch); 06 Read; 07-09 carry into book chapters; 10-12 variants of B1; 13-15 B1b refined and the Read scope menu; 16-19 Assemble as a core command run by a job (no agent).
 
 ## 00-book-screen-today.png
 
@@ -71,11 +71,15 @@ Wireframes on the current webapp layout, 2026-12-16.
 
 ![16-assemble-blocked.png](16-assemble-blocked.png)
 
-## 17-assemble-running-the-skill.png
+## 17-assemble-running.png
 
-![17-assemble-running-the-skill.png](17-assemble-running-the-skill.png)
+![17-assemble-running.png](17-assemble-running.png)
 
-## 18-assemble-done-files-and-checks.png
+## 18-assemble-done.png
 
-![18-assemble-done-files-and-checks.png](18-assemble-done-files-and-checks.png)
+![18-assemble-done.png](18-assemble-done.png)
+
+## 19-assemble-start-dialog.png
+
+![19-assemble-start-dialog.png](19-assemble-start-dialog.png)
 
