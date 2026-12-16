@@ -184,6 +184,23 @@
     "confirm": false
   },
   {
+    "path": "/api/review/provenance/recheck",
+    "leaf": "review provenance",
+    "label": "Check the changed sentences",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [],
+    "beside": true,
+    "confirm": false
+  },
+  {
     "path": "/api/review/verbatim/scan/write",
     "leaf": "review verbatim scan",
     "label": "File the report",

@@ -588,7 +588,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-111 of the 121 commands and modes have a route in the webapp; 10 do not,
+112 of the 122 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -657,7 +657,7 @@ Book screen).
 | `draft figures` | nothing | `GET /api/draft/figures` |
 | `draft diff` | a regenerable output | `POST /api/draft/diff` |
 | `draft diff --format` | a regenerable output | `POST /api/draft/diff/redline` |
-| `review provenance` | a regenerable output | `GET /api/review/provenance`, `POST /api/review/provenance` |
+| `review provenance` | a regenerable output | `GET /api/review/provenance`, `POST /api/review/provenance`, `POST /api/review/provenance/recheck` |
 | `review verbatim overlap` | nothing | `GET /api/review/verbatim/overlap` |
 | `review verbatim scan` | nothing | `GET /api/review/verbatim/scan` |
 | `review verbatim scan --write` | a regenerable output | `POST /api/review/verbatim/scan/write` |
@@ -720,6 +720,7 @@ Book screen).
 | `review retention` | nothing | `GET /api/review/retention` |
 | `review retention --write` | a regenerable output | `POST /api/review/retention/write` |
 | `review agenda --unaccept` | authored content, after a confirmation | `POST /api/review/agenda/unaccept` |
+| `review sources` | nothing | `GET /api/review/sources` |
 
 ## ⌨ Every command and flag
 

@@ -182,6 +182,8 @@ REVIEW_CASES = (
         "--unit",
         "section",
     ),
+    _get(124, "/api/review/sources", {"draft": SURVEY}, "review", "sources", SURVEY),
+    _get(124, "/api/review/sources", {"draft": MISSING}, "review", "sources", MISSING),
 )
 
 DOSSIER_CASES = (

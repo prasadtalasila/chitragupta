@@ -116,6 +116,12 @@ def _filed(row, aid, draft, **extra):
 REVIEW_CASES = (
     _review(61, "provenance", {"draft": SURVEY}, "provenance", SURVEY),
     _review(61, "provenance", {"draft": MISSING}, "provenance", MISSING, status=404),
+    _post(
+        61,
+        "/api/review/provenance/recheck",
+        {"draft": SURVEY},
+        *("review", "provenance", SURVEY, "--recheck"),
+    ),
     _review(
         64,
         "verbatim/scan/write",

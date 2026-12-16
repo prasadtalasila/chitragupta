@@ -15,6 +15,7 @@ from chitragupta.cli.review import (
     provenance,
     quotation,
     retention,
+    sources,
     support,
     synthesis,
     uncited,
@@ -45,7 +46,10 @@ AIDS = {
 
 # Verbs beside the aids: they file no report, so they have no suffix in
 # review.AIDS and the drift check below leaves them out.
-VERBS = {"activity": (activity, verbs("review")["activity"])}
+VERBS = {
+    "activity": (activity, verbs("review")["activity"]),
+    "sources": (sources, verbs("review")["sources"]),
+}
 
 # A raise, not an assert, which `python -O` strips: this alone stops a
 # report being filed under a name the layer cannot find.

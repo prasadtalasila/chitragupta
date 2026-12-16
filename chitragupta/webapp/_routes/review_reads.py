@@ -15,6 +15,7 @@ from chitragupta.core.review.citation_coverage import build_coverage
 from chitragupta.core.review.citation_provenance import build_provenance
 from chitragupta.core.review.citekey_union import build_union
 from chitragupta.core.review.retention import build_retention
+from chitragupta.core.review.sources import build_sources
 from chitragupta.core.review.claim_support import build_support
 from chitragupta.core.review.figure_layout import NOT_YET_PRINTED as FIGURE_HIDDEN
 from chitragupta.core.review.figure_layout import build_figure
@@ -99,6 +100,7 @@ ROUTES = (
         lambda q: {"since": q.since, "draft": q.draft, "stale": q.stale, **given(limit=q.limit)},
     ),
     _drafted("/api/review/provenance", build_provenance),
+    _drafted("/api/review/sources", build_sources),
     ReadRoute(
         "/api/review/verbatim/overlap",
         Overlap,

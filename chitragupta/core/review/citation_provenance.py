@@ -23,7 +23,7 @@ from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
 from chitragupta.core import config, events, results, review
 from chitragupta.core.envelope import Envelope, envelope
-from chitragupta.core.invocation import Invocation, Option, Positional
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.policy import guard
 from chitragupta.core.draft.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import (
@@ -169,6 +169,7 @@ INVOCATION = Invocation(
     Positional("draft", kind="path"),
     Option("formats", "--formats", kind="csv", default=review.FORMATS),
     Option("line", "--line", kind="int", recorded=False),
+    Flag("recheck", "--recheck"),
 )
 
 
@@ -198,16 +199,22 @@ def build_provenance(
     *,
     formats: Sequence[str] = review.FORMATS,
     line: int | None = None,
+    recheck: bool = False,
     envelope: Envelope,
     notes: list[str],
 ) -> ProvenancePayload:
+    """`recheck`: score only the sentences the filed report lacks, and file
+    it again in the formats it already has."""
     draft_path = review.reviewable(draft)
-    report = build_report(draft_path)
+    known = _known(_sources_cards.filed(draft_path, "provenance")) if recheck else None
+    report = build_report(draft_path, known)
     payload = review.placed(
         envelope, _citation_provenance_render.provenance_payload(report, envelope["command"])
     )
     written: dict[str, Path] = {}
-    if guard.files():
+    if guard.files() and recheck:
+        written = _refiled(draft_path, report)
+    elif guard.files():
         written = write_report(draft_path, list(formats), report)
         written["json"] = review.write_json(draft_path, "provenance", results.noted(payload, notes))
     if line is not None:
@@ -238,9 +245,10 @@ def _known(filed: dict | None) -> dict[str, dict] | None:
     return {row["id"]: row for row in rows if isinstance(row, dict) and "id" in row}
 
 
-def _refiled(draft_path: Path, report: Report) -> tuple[list[str], list[str]]:
-    """The `.md`, and each render already beside it, filed again; a render
-    that fails is removed by `review.write`, and its note kept."""
+def _refiled(draft_path: Path, report: Report) -> dict[str, Path]:
+    """The `.md`, each render already beside it, and the `.json`, filed
+    again; a render that fails is removed by `review.write`, and its note
+    kept in the `.json`."""
     formats = ["md"]
     formats += [
         f for f in ("tex", "pdf") if review.report_path(draft_path, "provenance", f).exists()
@@ -254,8 +262,14 @@ def _refiled(draft_path: Path, report: Report) -> tuple[list[str], list[str]]:
         outer(event)
 
     with events.sink(collect):
-        write_report(draft_path, formats, report)
-    return formats, notes
+        written = write_report(draft_path, formats, report)
+    command = INVOCATION.command({"draft": draft_path, "formats": formats})
+    payload = review.placed(
+        envelope("review provenance", command),
+        _citation_provenance_render.provenance_payload(report, command),
+    )
+    written["json"] = review.write_json(draft_path, "provenance", results.noted(payload, notes))
+    return written
 
 
 def recheck(draft: Path) -> Report:
@@ -264,11 +278,5 @@ def recheck(draft: Path) -> Report:
     report, so the cards, `--line` and `agenda --accept` read one evidence."""
     draft_path = review.reviewable(draft)
     report = build_report(draft_path, _known(_sources_cards.filed(draft_path, "provenance")))
-    formats, notes = _refiled(draft_path, report)
-    command = INVOCATION.command({"draft": draft_path, "formats": formats})
-    payload = review.placed(
-        envelope("review provenance", command),
-        _citation_provenance_render.provenance_payload(report, command),
-    )
-    review.write_json(draft_path, "provenance", results.noted(payload, notes))
+    _refiled(draft_path, report)
     return report

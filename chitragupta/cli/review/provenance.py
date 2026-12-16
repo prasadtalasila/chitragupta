@@ -38,6 +38,12 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
         "and its page, the wording band, the entailment score from the last `review "
         "support`, and the `draft paper` command that shows the source.",
     )
+    parser.add_argument(
+        "--recheck",
+        action="store_true",
+        help="Score only the sentences the filed report has no finding for, reuse the "
+        "rest, and file the report again in the formats it already has.",
+    )
     return parser
 
 
@@ -50,7 +56,9 @@ def run(args: argparse.Namespace) -> int:
     stderr so `provenance --json > findings.json` stays valid JSON."""
     return _emit.run(
         args.draft,
-        partial(build_provenance, formats=_emit.formats(args), line=args.line),
+        partial(
+            build_provenance, formats=_emit.formats(args), line=args.line, recheck=args.recheck
+        ),
         partial(render_report, line=args.line),
         as_json=args.json,
     )

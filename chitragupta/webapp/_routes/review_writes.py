@@ -84,6 +84,13 @@ def _write(path: str, row: int, builder, body=Filed, extra=lambda _: {}) -> Writ
 
 ROUTES = (
     WriteRoute("/api/review/provenance", 61, Filed, build_provenance, _filed),
+    WriteRoute(
+        "/api/review/provenance/recheck",
+        61,
+        DraftBody,
+        build_provenance,
+        lambda body: {"draft": aid_draft(body), "recheck": True},
+    ),
     _write(
         "verbatim/scan",
         64,
