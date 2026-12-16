@@ -77,6 +77,13 @@ def report_path(draft: Path, aid: str, suffix: str = "md") -> Path:
     return report_dir(draft) / f"{Path(draft).stem}.{aid}.{suffix}"
 
 
+def filed_formats(draft: Path, aid: str) -> list[str]:
+    """`md`, and each render of `aid`'s report already beside it: what
+    filing it again must replace, so no older render is left behind."""
+    renders = [fmt for fmt in FORMATS[1:] if report_path(draft, aid, fmt).exists()]
+    return ["md", *renders]
+
+
 def header(draft: Path, aid: str, command: str) -> list[str]:
     """The Markdown lines every report opens with: title, banner, draft,
     command, version. Deliberately no date (see the module docstring).

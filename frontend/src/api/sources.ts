@@ -12,7 +12,7 @@ export async function recheckSources(draft: string): Promise<void> {
 }
 
 export async function runSupport(draft: string): Promise<void> {
-  await postJson("/api/review/support/write", { draft, formats: ["md"] });
+  await postJson("/api/review/support/write", { draft });
 }
 
 // The card's click is the person's confirmation: the server's is asked for and the write posted back to back.

@@ -1,8 +1,13 @@
 import { EditorView } from "@codemirror/view";
+import { mount } from "@vue/test-utils";
+import type { Pinia } from "pinia";
 import { vi } from "vitest";
+import { h } from "vue";
+import type { Router } from "vue-router";
 
 import * as client from "@/api/client";
 import { getSources, recheckSources, runSupport } from "@/api/sources";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { buffers } from "@/editor/buffers";
 import DraftEditor from "@/editor/DraftEditor.vue";
 
@@ -16,6 +21,14 @@ const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, heigh
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 
+// The draft's provenance report as the review index reports it; a test moves it to stand for a change on disk.
+export const disk = { modified: "2026-12-14T00:00:00Z", stale: false };
+
+function reviewFiles() {
+  const report = { kind: "provenance", md: "p.md", json: "p.json", ...disk };
+  return { draft: DRAFT, folder: "content/review/dt-overview", reports: [report, { kind: "support", md: null, json: null, modified: null, stale: false }] };
+}
+
 export function server() {
   vi.stubGlobal(
     "fetch",
@@ -23,6 +36,7 @@ export function server() {
       if (path.startsWith("/api/draft/text?")) return answer({ draft: DRAFT, text: TEXT, expect: "e".repeat(64) });
       if (path === "/api/draft/text") return answer({ draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: GATE, agent_bound: false });
       if (path.startsWith("/api/draft/style?")) return answer(style([]));
+      if (path.startsWith("/api/review/files?")) return answer(reviewFiles());
       return new Promise(() => undefined);
     }),
   );
@@ -67,6 +81,7 @@ export function view(): EditorView {
 }
 
 export function setUp(): void {
+  Object.assign(disk, { modified: "2026-12-14T00:00:00Z", stale: false });
   sessionStorage.setItem("chitragupta.token", "t");
   vi.stubGlobal("innerWidth", 1440);
   client.adoptToken(window);
@@ -83,4 +98,11 @@ export function tearDown(): void {
   vi.clearAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+}
+
+// The editor closed and opened again in the same page: what the page's stores hold outlives it.
+export async function reopened(pinia: Pinia, router: Router) {
+  const wrapper = mount({ render: () => h(TooltipProvider, () => h(DraftEditor, { draft: DRAFT })) }, { attachTo: document.body, global: { plugins: [pinia, router] } });
+  await settle();
+  return wrapper;
 }

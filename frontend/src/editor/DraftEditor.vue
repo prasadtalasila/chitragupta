@@ -85,6 +85,7 @@ async function load(): Promise<void> {
     editor.scroller.addEventListener("scroll", () => emit("scrolled"));
     if (kept) setDirty(true);
     if (pending !== null) editor.goto(pending);
+    editor.markBase(Boolean(kept));
     reads.value++;
     // Only text that is the file on disk: the style run reads the file, and its columns are that text's.
     if (!kept) await restyle(found.text);
@@ -114,6 +115,8 @@ async function restyle(text: string): Promise<void> {
 }
 
 async function check(text: string): Promise<void> {
+  editor!.markBase(editor!.text() !== text);
+  saves.value++;
   findings.value = gateFindings(saved.value!);
   editor!.show(findings.value);
   await restyle(text);
@@ -137,10 +140,7 @@ async function save(over?: string): Promise<void> {
     }
     setDirty(false);
     theirs.value = null;
-    if (saved.value) {
-      saves.value++;
-      await check(text);
-    }
+    if (saved.value) await check(text);
   } catch (error) {
     const said = loadProblem(error, "list") ?? OFFLINE;
     problem.value = said;
@@ -157,6 +157,7 @@ async function save(over?: string): Promise<void> {
 // The spans shown were the replaced text's; none until the style run over the new text answers.
 function replaced(text: string): void {
   editor!.replace(text);
+  editor!.markBase(false);
   editor!.mark([]);
   style.value = [];
   reads.value++;

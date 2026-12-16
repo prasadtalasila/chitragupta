@@ -71,7 +71,7 @@ describe("Source cards beside the draft", () => {
     vi.mocked(getSources).mockResolvedValue(sources({ cards: by(SYNC, { state: "accepted", accepted_ids: ["u-sync", "s-sync"] }) }));
     await click(button(await open(SYNC), "Accept"));
     expect(acceptSources).toHaveBeenCalledWith(DRAFT, ["u-sync", "s-sync"]);
-    expect(text(document.querySelector("[data-accepted-toast]"))).toBe(`Accepted ${SYNC} · line 4 Undo`);
+    expect(text(document.querySelector("[data-accepted-toast]"))).toBe(`Accepted ${SYNC} · line 4 · Undo`);
     expect(shown()).not.toContain(`${SYNC} · p. 2`);
     vi.mocked(getSources).mockResolvedValue(sources());
     await click(button(document.querySelector("[data-accepted-toast]")!, "Undo"));

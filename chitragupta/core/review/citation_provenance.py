@@ -249,10 +249,7 @@ def _refiled(draft_path: Path, report: Report) -> dict[str, Path]:
     """The `.md`, each render already beside it, and the `.json`, filed
     again; a render that fails is removed by `review.write`, and its note
     kept in the `.json`."""
-    formats = ["md"]
-    formats += [
-        f for f in ("tex", "pdf") if review.report_path(draft_path, "provenance", f).exists()
-    ]
+    formats = review.filed_formats(draft_path, "provenance")
     notes: list[str] = []
     outer = events.current()
 

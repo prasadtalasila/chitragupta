@@ -27,7 +27,7 @@ const report = computed(() => {
     </div>
     <p v-if="sources.problem" role="alert" class="text-destructive">{{ sources.problem }}</p>
     <p v-if="sources.accepted" role="status" data-accepted-toast class="bg-foreground text-background self-end rounded-md px-2 py-1">
-      Accepted {{ sources.accepted.citekey }} · line {{ sources.accepted.line }}
+      Accepted {{ sources.accepted.citekey }} · line {{ sources.accepted.line }} ·
       <button type="button" class="underline underline-offset-2" :disabled="sources.busy" @click="sources.undo()">Undo</button>
     </p>
   </div>

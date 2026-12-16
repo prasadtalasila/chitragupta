@@ -39,7 +39,7 @@ describe("the Source cards' routes", () => {
     expect(posted(fetcher)).toEqual([
       [`/api/review/sources?draft=${encodeURIComponent(DRAFT)}`, null],
       ["/api/review/provenance/recheck", { draft: DRAFT }],
-      ["/api/review/support/write", { draft: DRAFT, formats: ["md"] }],
+      ["/api/review/support/write", { draft: DRAFT }],
     ]);
   });
 

@@ -7,7 +7,7 @@ import { type ChangeDesc, EditorState, RangeSet, StateEffect, StateField } from 
 import { Decoration, EditorView, gutter, GutterMarker, keymap, lineNumbers } from "@codemirror/view";
 
 import type { Choice, Finding, Level, Mode, StyleFinding } from "./findings";
-import { topOf, trackedApi, trackedField } from "./tracked";
+import { baseField, topOf, trackedApi, trackedField } from "./tracked";
 
 export interface Editor {
   text(): string;
@@ -30,9 +30,13 @@ export interface Editor {
   cursorLine(): number;
   // A coloured dot beside the line holding each offset, the first given per line, which `open` answers when clicked.
   dots(dots: readonly { at: number; tone: string }[], open: () => void): void;
-  // Each cited sentence's paragraph, by id: whether it was edited since, where its line is, and its claim selected.
-  track(rows: readonly { id: string; line: number }[]): void;
-  edited(id: string): boolean;
+  // The text now equals the file on disk, or (`unknown`) may not: what the next `track` places cards against.
+  markBase(unknown: boolean): void;
+  // Each cited sentence's paragraph, by id: edited since the base, edited before the last save, where its line is,
+  // and its claim selected.
+  track(rows: readonly { id: string; line: number; claim: string }[]): void;
+  unsaved(id: string): boolean;
+  saved(id: string): boolean;
   placeTracked(id: string): { from: number; top: number };
   selectClaim(id: string, claim: string): void;
   readonly scroller: HTMLElement;
@@ -153,6 +157,7 @@ export function createEditor(
         }),
         lintGutter(),
         spansField,
+        baseField,
         trackedField,
         underlines,
         ...(nonce ? [EditorView.cspNonce.of(nonce)] : []),
