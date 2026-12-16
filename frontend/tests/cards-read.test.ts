@@ -95,6 +95,27 @@ describe("Source cards in Read view", () => {
     expect(text(document.querySelector("[data-source-overlay] h2"))).toContain(OVERVIEW);
   });
 
+  it("rephrases from the overlay's footer: it closes and selects the sentence in Edit view", async () => {
+    const { mode } = await reading();
+    await shownCards();
+    await click(button(await open(SYNC), "See source"));
+    await vi.waitFor(() => expect(document.querySelector("[data-overlay-footer]")).not.toBeNull());
+    await click(button(document.querySelector("[data-overlay-footer]")!, "Rephrase"));
+    expect(document.querySelector("[data-source-overlay]")).toBeNull();
+    expect(mode.value).toBe("edit");
+  });
+
+  it("accepts from the overlay's footer and closes it", async () => {
+    await reading();
+    await shownCards();
+    await click(button(await open(SYNC), "See source"));
+    await vi.waitFor(() => expect(document.querySelector("[data-overlay-footer]")).not.toBeNull());
+    await click(button(document.querySelector("[data-overlay-footer]")!, "Accept"));
+    const { acceptSources } = await import("@/api/sources");
+    await vi.waitFor(() => expect(acceptSources).toHaveBeenCalled());
+    expect(document.querySelector("[data-source-overlay]")).toBeNull();
+  });
+
   it("switches to Edit view on Rephrase with the cited sentence selected", async () => {
     const { mode } = await reading();
     await shownCards();

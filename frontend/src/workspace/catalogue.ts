@@ -96,7 +96,9 @@ export const CATALOGUE: readonly Step[] = [
     "GET /api/review/verbatim/locate",
     "GET /api/review/verbatim/recheck",
   ]),
-  report("coverage", "Coverage", "coverage"),
+  step("coverage", "review", "Coverage", "runs", ["GET /api/review/coverage", "POST /api/review/coverage/write", "GET /api/review/candidates"], {
+    also: ["POST /api/review/coverage/reject", "POST /api/review/coverage/unreject"],
+  }),
   step("provenance", "review", "Provenance", "runs", ["GET /api/review/provenance", "POST /api/review/provenance", "POST /api/review/provenance/recheck", "GET /api/review/sources"]),
   report("quotation", "Quotation", "quotation"),
   report("support", "Support", "support"),

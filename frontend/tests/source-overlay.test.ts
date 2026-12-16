@@ -221,4 +221,24 @@ describe("See source's overlay on the cited paper", () => {
     await settled();
     expect(store.selected[FACTORY]).toBe(5);
   });
+
+  it("puts a flagged citation's Accept and Rephrase in the footer, and hands them to the card", async () => {
+    const accepted = vi.fn();
+    const rephrased = vi.fn();
+    const weak = card({ band: "weak", state: "weak" });
+    await mountWithApp({ setup: () => () => h(SourceOverlay, { card: weak, onClose: () => undefined, onAccept: accepted, onRephrase: rephrased }) });
+    await settled();
+    await vi.waitFor(() => expect(said()).not.toContain("Finding the passage…"));
+    const footer = dialog().querySelector("[data-overlay-footer]")!;
+    expect([...footer.querySelectorAll("button")].map((button) => button.textContent!.trim())).toEqual(["Accept", "Rephrase"]);
+    named("Accept")!.click();
+    named("Rephrase")!.click();
+    expect(accepted).toHaveBeenCalledOnce();
+    expect(rephrased).toHaveBeenCalledOnce();
+  });
+
+  it("gives a supported citation no footer", async () => {
+    await overlay();
+    expect(dialog().querySelector("[data-overlay-footer]")).toBeNull();
+  });
 });
