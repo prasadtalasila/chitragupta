@@ -161,7 +161,7 @@ def _recover_one(txid: str, found: list[tuple[str, Outcome]]) -> None:
     # Pending or committed is decided only once the lock is ours: until then a
     # live owner may still rename the journal or finish it.
     with (
-        contextlib.suppress(Conflict, NotWritten, OSError),
+        contextlib.suppress(Conflict, NotWritten, OSError, ValueError),
         _owned(journal_dir() / f"{txid}.lock", "Recovery"),
     ):
         outcome = _settled(txid)

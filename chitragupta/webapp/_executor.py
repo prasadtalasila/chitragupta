@@ -89,7 +89,7 @@ def finish_journals() -> None:
     """Start-up never fails on the journal: a read-only content folder is logged."""
     try:
         found = recover()
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         log.warning("The redo journal could not be recovered at start-up: %s", exc)
         return
     for txid, outcome in found:

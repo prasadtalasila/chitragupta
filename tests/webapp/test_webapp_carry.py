@@ -420,3 +420,17 @@ def test_webapp_start_survives_a_journal_it_cannot_lock(
     assert (
         "The redo journal could not be recovered at start-up: read-only file system" in caplog.text
     )
+
+
+def test_webapp_start_survives_a_journal_naming_a_path_no_file_system_takes(
+    sample, app_dir, sessions, monkeypatch, caplog
+):
+    def refused(*_args, **_kwargs):
+        raise ValueError("embedded null character in path")
+
+    monkeypatch.setattr(_executor, "recover", refused)
+    _started(app_dir, sessions)
+    assert (
+        "The redo journal could not be recovered at start-up: embedded null character in path"
+        in caplog.text
+    )

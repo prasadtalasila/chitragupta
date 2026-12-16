@@ -1,3 +1,4 @@
+import json
 import os
 import pathlib
 
@@ -361,3 +362,16 @@ def test_a_transaction_id_outside_letters_digits_dash_underscore_is_a_value_erro
     with pytest.raises(ValueError, match="not a transaction id"):
         run(txid, "The carry", _steps(journal_files), guard=_ok, before_commit=_nothing)
     assert not journal_dir().exists()
+
+
+def test_a_pending_journal_naming_a_nul_path_is_kept_and_recovery_goes_on(
+    journal_files, monkeypatch
+):
+    _abandon(
+        journal_files, monkeypatch, "commit", "good", [Write(journal_files / "a.md", b"new a")]
+    )
+    body = {"steps": [{"op": "write", "path": "content/drafts/t/x\u0000.md"}]}
+    (journal_dir() / "bad.pending.json").write_text(json.dumps(body), encoding="utf-8")
+    assert recover() == [("good", Outcome(overwritten=[], unplaced=[]))]
+    assert _journals() == ["bad.pending.json"]
+    assert (journal_files / "a.md").read_bytes() == b"new a"
