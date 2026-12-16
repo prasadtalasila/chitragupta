@@ -37,18 +37,8 @@ function headingNamed(page: Page, title: string) {
   return page.waitForFunction((where, text) => [...document.querySelectorAll(`${where} > h2`)].find((found) => found.textContent === text), {}, READ, title);
 }
 
-// CodeMirror renders only the lines near its viewport, and Firefox may draw them before it measures: scroll until the line is drawn.
 function editLine(page: Page, start: string) {
-  return page.waitForFunction(
-    (text) => {
-      const found = [...document.querySelectorAll("[data-edit-side] .cm-content .cm-line")].find((line) => line.textContent!.startsWith(text));
-      const scroller = document.querySelector("[data-edit-side] .cm-scroller");
-      if (!found && scroller) scroller.scrollTop += scroller.clientHeight / 2;
-      return found;
-    },
-    {},
-    start,
-  );
+  return page.waitForFunction((text) => [...document.querySelectorAll("[data-edit-side] .cm-content .cm-line")].find((found) => found.textContent!.startsWith(text)), {}, start);
 }
 
 describe("carrying a section between drafts, on a copy of the sample project", () => {
