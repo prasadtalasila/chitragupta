@@ -42,6 +42,8 @@
   --color-kept-foreground: var(--kept-foreground);
   --color-rejected: var(--rejected);
   --color-rejected-foreground: var(--rejected-foreground);
+  --color-uncited: var(--uncited);
+  --color-uncited-foreground: var(--uncited-foreground);
 }
 
 @layer base {

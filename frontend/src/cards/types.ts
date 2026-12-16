@@ -18,6 +18,8 @@ export interface CardFilter<R extends CardRow = CardRow> {
 // The panel draws every type the same way; `summary`, `quick` and `detail` each take the row as `row`, and `quick`
 // emits `open` to open its row in place. The first filter is the type's default; `multi` lets several be on at once.
 // `header`, when given, sits under the chips while the type is on; `active` shows the panel for it with no rows.
+// `additive`: a multi-select type whose default is one filter among equals, not all of them: it stays on as others
+// are added. `none`: the type has no rows by design for this draft, which its chip says.
 // `tracked`: its rows follow their sentences through the view's spans, tracked under the type's name.
 export interface CardType<R extends CardRow = CardRow> {
   name: string;
@@ -26,8 +28,10 @@ export interface CardType<R extends CardRow = CardRow> {
   views: readonly View[];
   filters: readonly CardFilter<R>[];
   multi?: boolean;
+  additive?: boolean;
   rows(): R[];
   active?(): boolean;
+  none?(): boolean;
   attrs(row: R): Record<string, unknown>;
   header?: Component;
   summary: Component;

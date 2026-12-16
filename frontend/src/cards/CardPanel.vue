@@ -84,7 +84,7 @@ useEventListener(
         :data-type-chip="type.name"
         :aria-pressed="on(type)"
         :disabled="!available(type)"
-        :class="['rounded-full border px-2 py-0.5', on(type) && 'bg-foreground text-background font-semibold', !available(type) && 'opacity-60']"
+        :class="['rounded-full border px-2 py-0.5', type.none?.() ? 'border-dashed opacity-60' : on(type) && 'bg-foreground text-background font-semibold', !available(type) && 'opacity-60']"
         @click="toggleType(type)"
       >
         {{ label(type) }}

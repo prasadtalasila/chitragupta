@@ -27,7 +27,7 @@ export function useCardRows(props: RowSource, state: CardsState) {
     const tests = chosen(type).length ? chosen(type) : [type.filters[0]!];
     return type.rows().filter((row) => tests.some((filter) => filter.test(row)));
   };
-  const label = (type: CardType) => (available(type) ? `${type.name} ${shownOf(type).length}` : `${type.name} · ${type.views.map((view) => VIEWS[view]).join(" and ")} view only`);
+  const label = (type: CardType) => (available(type) ? `${type.name}${type.none?.() ? " · none" : ` ${shownOf(type).length}`}` : `${type.name} · ${type.views.map((view) => VIEWS[view]).join(" and ")} view only`);
   const any = computed(() => props.types.some((type) => available(type) && (type.rows().length > 0 || Boolean(type.active?.()))));
   const shown = computed(() => props.types.filter(on));
   const count = computed(() => shown.value.reduce((sum, type) => sum + shownOf(type).length, 0));
@@ -39,10 +39,14 @@ export function useCardRows(props: RowSource, state: CardsState) {
   const groups = computed(() => groupRows(placed.value));
   const dots = computed<Dot[]>(() => (state.hidden ? placed.value.filter((one) => one.row.line > 0).map((one) => ({ at: one.anchor.at, tone: one.type.tone })) : []));
 
-  // The default clears the others; in a multi-select type the rest toggle, and none left means the default.
+  // The default clears the others; in a multi-select type the rest toggle, and none left means the default. In an
+  // additive type every filter toggles, the default among them.
   function pick(type: CardType, filter: CardFilter): void {
     const keys = state.filter[type.name] ?? [];
-    if (filter === type.filters[0]) state.filter[type.name] = [];
+    if (type.additive) {
+      const now = keys.length ? keys : [type.filters[0]!.key];
+      state.filter[type.name] = now.includes(filter.key) ? now.filter((key) => key !== filter.key) : [...now, filter.key];
+    } else if (filter === type.filters[0]) state.filter[type.name] = [];
     else if (!type.multi) state.filter[type.name] = [filter.key];
     else state.filter[type.name] = keys.includes(filter.key) ? keys.filter((key) => key !== filter.key) : [...keys, filter.key];
   }

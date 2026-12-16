@@ -12,6 +12,7 @@ import { useSourcesType } from "@/cards/sourcesType";
 import SeeSource from "@/cards/sources/SeeSource.vue";
 import { useStyleType } from "@/cards/styleType";
 import type { CardRow, CardType, Claim } from "@/cards/types";
+import { useUncitedType } from "@/cards/uncitedType";
 import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { cspNonce } from "@/lib/nonce";
@@ -58,7 +59,7 @@ const key = bufferKey(props.draft, props.name);
 const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect,
   claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
 const dossier = computed(() => Boolean(props.name));
-const types = [useSourcesType(source), useStyleType(source)] as CardType[];
+const types = [useSourcesType(source), useStyleType(source), useUncitedType(source)] as CardType[];
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
 function setDirty(now: boolean): void {

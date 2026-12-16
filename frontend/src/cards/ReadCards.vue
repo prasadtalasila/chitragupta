@@ -7,6 +7,7 @@ import SeeSource from "./sources/SeeSource.vue";
 import { useSourcesType } from "./sourcesType";
 import { useStyleType } from "./styleType";
 import type { CardRow, CardType, Claim } from "./types";
+import { useUncitedType } from "./uncitedType";
 
 export interface ReadText {
   topAt(line: number): number;
@@ -31,7 +32,7 @@ const source = reactive({
   eager: shown,
 });
 // Style's findings point at the source's columns, which rendered text does not have: its chip says where they are.
-const types = [useSourcesType(source), useStyleType({ draft: props.draft, findings: [], editor: null, revision: 0 })] as CardType[];
+const types = [useSourcesType(source), useStyleType({ draft: props.draft, findings: [], editor: null, revision: 0 }), useUncitedType(source)] as CardType[];
 watch(() => props.expect, () => reads.value++);
 
 function anchor(row: CardRow, type: CardType) {
