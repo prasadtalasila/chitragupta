@@ -38,6 +38,7 @@ from chitragupta.core._journal_steps import (
     _relative,
     _sync_folder,
     _temp,
+    _unlinked,
     journal_dir,
     paths_in_flight,
 )
@@ -117,6 +118,7 @@ class _Transaction:
 
     def intend(self, guard: Callable[[Path], None]) -> None:
         for step in self.steps:
+            _unlinked(_relative(step.path))
             guard(step.path)
         self.entries = [_entry(step, self.txid) for step in self.steps]
         _write_file(self.pending, self._body())

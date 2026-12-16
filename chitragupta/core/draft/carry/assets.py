@@ -54,6 +54,17 @@ def anchored(path: Path) -> Path:
     return Path(os.path.abspath(path))
 
 
+def canonical(path: Path) -> Path:
+    """`path` spelled from the project root even when the person spelled it
+    through a symlink to the project, so the journal can place it."""
+    here = anchored(path)
+    root = config.PROJECT_ROOT.resolve()
+    for above in here.parents:
+        if above.resolve() == root:
+            return config.PROJECT_ROOT / here.relative_to(above)
+    return here
+
+
 def confined(path: Path, directory: Path) -> Path:
     """`path` if it lands inside `directory` with no symlink on the way,
     whether or not it exists yet; a carry writes there. Every folder from

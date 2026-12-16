@@ -11,7 +11,7 @@ from chitragupta.core import results
 from chitragupta.core._journal import Unplaced
 from chitragupta.core.draft.carry import ANSWERS, Answers, Choice, markers
 from chitragupta.core.draft.carry.apply import apply_carry
-from chitragupta.core.draft.carry.assets import CarriedFile
+from chitragupta.core.draft.carry.assets import CarriedFile, canonical
 from chitragupta.core.draft.carry.dossier_edits import CarriedKey, Reopened
 from chitragupta.core.draft.carry.plan import (
     CarryPlan,
@@ -158,7 +158,7 @@ def build_carry(
     said = INVOCATION.command({**given, "refs": [f"{block}={answer}" for block, answer in ticks]})
     answers = Answers(on_clash, on_ref, on_left_ref, on_duplicate_figure, on_math_conflict, ticks)
     request = Request(section, blocks, after, before, move, answers)
-    plan = plan_carry(Path(source), Path(target), request)
+    plan = plan_carry(canonical(Path(source)), canonical(Path(target)), request)
     if expect is not None:
         _unchanged(plan, expect, plan_digest)
     applied = apply_carry(plan) if apply else None

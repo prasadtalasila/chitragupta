@@ -1,8 +1,11 @@
+import os
+
 import pytest
 
 from chitragupta.core import config
 from chitragupta.core._journal import journal_dir
 from chitragupta.core.draft.carry.command import build_carry
+from chitragupta.core.draft.carry.undo import carry_records, undo_carry
 from chitragupta.core.draft.dossier._status import (
     NOT_YET_PRINTED,
     build_dossier_status,
@@ -82,3 +85,22 @@ def test_an_apply_reports_no_unfinished_journal(sample, monkeypatch):
     abandoned(sample, monkeypatch, sample.chapter)
     found = build_carry(str(sample.survey), str(sample.tutorial), FOUR, apply=True)
     assert found["unfinished"] == []
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_move_spelled_through_a_symlink_to_the_project_carries_whole(sample, elsewhere, tmp_path):
+    link = tmp_path / "project-link"
+    link.symlink_to(config.PROJECT_ROOT, target_is_directory=True)
+
+    def spelled(draft):
+        return str(link / draft.relative_to(config.PROJECT_ROOT))
+
+    found = build_carry(spelled(sample.survey), spelled(elsewhere), FOUR, move=True, apply=True)
+    assert (found["unplaced"], found["overwritten"]) == ([], [])
+    assert FOUR in elsewhere.read_text(encoding="utf-8")
+    assert FOUR not in sample.survey.read_text(encoding="utf-8")
+    assert sorted(path.name for path in journal_dir().iterdir()) == [".lock"]
+    [listed] = carry_records(elsewhere)
+    assert (listed["id"], listed["undoable"]) == (found["carry"], True)
+    undo_carry(elsewhere, found["carry"])
+    assert FOUR in sample.survey.read_text(encoding="utf-8")

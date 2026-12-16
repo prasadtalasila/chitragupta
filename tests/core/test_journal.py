@@ -463,13 +463,39 @@ def test_a_symlinked_content_drafts_folder_is_placed_through(journal_files, tmp_
     assert not (disk / "t" / "gone.md").exists()
 
 
-def test_a_path_outside_the_content_folder_is_never_placed(journal_files):
+def test_a_path_outside_the_content_folder_is_refused_at_intent(journal_files):
+    before = _live()
     outside = config.PROJECT_ROOT / "elsewhere.md"
-    outcome = run("tx", "The carry", [Write(outside, b"x")], guard=_ok, before_commit=_nothing)
-    assert outcome.unplaced == [
-        {"path": "elsewhere.md", "reason": "elsewhere.md is outside the content folder"}
-    ]
+    steps = [Write(journal_files / "a.md", b"new a"), Write(outside, b"x")]
+    with pytest.raises(NotWritten, match="elsewhere.md is outside the content folder"):
+        run("tx", "The carry", steps, guard=_ok, before_commit=_nothing)
     assert not outside.exists()
+    assert _live() == before
+    _clean()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_project_spelled_through_a_symlink_is_refused_at_intent(journal_files, tmp_path):
+    before = _live()
+    link = tmp_path / "project-link"
+    link.symlink_to(config.PROJECT_ROOT, target_is_directory=True)
+    spelled = link / journal_files.relative_to(config.PROJECT_ROOT) / "a.md"
+    with pytest.raises(NotWritten, match="outside the content folder"):
+        run("tx", "The carry", [Write(spelled, b"x")], guard=_ok, before_commit=_nothing)
+    assert _live() == before
+    _clean()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_step_under_a_symlinked_topic_folder_is_refused_at_intent(journal_files, tmp_path):
+    real = tmp_path / "real"
+    journal_files.rename(real)
+    journal_files.symlink_to(real, target_is_directory=True)
+    with pytest.raises(NotWritten, match="content/drafts/t is a symbolic link"):
+        _carry(journal_files)
+    assert (real / "a.md").read_bytes() == b"old a"
+    assert list(real.rglob("*.jtmp")) == []
+    _clean()
 
 
 def test_the_guard_is_asked_again_before_each_placement(journal_files):
