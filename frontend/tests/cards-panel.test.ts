@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { cardsKey } from "@/cards/state";
 
-import { all, click, expanded, Header, kind, marks, notes, one, panel, row, rowIds, texts, unmountEach } from "./cards-data";
+import { all, click, expanded, HEAD, kind, marks, menu, MENU, Messages, notes, one, panel, Report, row, rowIds, texts, unmountEach } from "./cards-data";
 import { settle } from "./landing-dom";
 
 describe("the card panel", () => {
@@ -14,93 +14,158 @@ describe("the card panel", () => {
     localStorage.clear();
   });
 
-  it("puts a chip per type with its count, and hides a type's rows while its chip is off", async () => {
+  it("puts a capsule per type with its name, and hides a type's rows while its capsule is off", async () => {
     panel([kind("Notes", notes()), kind("Marks", marks())]);
     await settle();
-    expect(texts("[data-cards-head] > span")).toEqual(["Cards · 4"]);
-    expect(texts("[data-type-chip]")).toEqual(["Notes 3", "Marks 1"]);
-    await click('[data-type-chip="Notes"]');
-    expect(one('[data-type-chip="Notes"]').getAttribute("aria-pressed")).toBe("false");
+    expect(texts(`${HEAD} > div > span`)).toEqual(["Cards · 4"]);
+    expect(texts(`${HEAD} [data-type-chip]`)).toEqual(["Notes", "Marks"]);
+    await click(`${HEAD} [data-type-chip="Notes"]`);
+    expect(one(`${HEAD} [data-type-chip="Notes"]`).getAttribute("aria-pressed")).toBe("false");
+    expect(one(`${HEAD} [data-type-chip="Notes"]`).className).toContain("line-through");
     expect(rowIds()).toEqual(["m1"]);
     expect(JSON.parse(localStorage.getItem(cardsKey("edit"))!).off).toEqual(["Notes"]);
-    await click('[data-type-chip="Notes"]');
+    await click(`${HEAD} [data-type-chip="Notes"]`);
     expect(rowIds()).toEqual(["n2", "n1", "n3", "m1"]);
   });
 
-  it("names the views a type is offered in on its disabled chip, and shows nothing when no type has rows here", async () => {
-    panel([kind("Notes", notes()), kind("Marks", marks(), ["edit"])], "read");
+  it("greys an off type's section in the menu, and gives its filters back when it is on again", async () => {
+    panel([kind("Notes", notes(), ["edit"], { multi: true, report: Report }), kind("Marks", marks())]);
+    await settle();
+    await menu();
+    await click(`${MENU} [data-chip="bad"]`);
+    await click(`${MENU} [data-chip="mild"]`);
+    await click(`${MENU} [data-type-chip="Notes"]`);
+    const section = one(`${MENU} [data-menu-section="Notes"]`);
+    expect(one(`${HEAD} [data-type-chip="Notes"]`).getAttribute("aria-pressed")).toBe("false");
+    expect(all(`${MENU} [aria-label="Notes"] [data-chip]`).map((chip) => (chip as HTMLButtonElement).disabled)).toEqual([true, true, true]);
+    expect(section.querySelector("[inert]")!.className).toContain("opacity-60");
+    expect(section.querySelector("[inert] [data-type-report]")).not.toBeNull();
+    expect(rowIds()).toEqual(["m1"]);
+    await click(`${MENU} [data-type-chip="Notes"]`);
+    expect(section.querySelector("[inert]")).toBeNull();
+    expect(all(`${MENU} [aria-label="Notes"] [data-chip]`).map((chip) => chip.getAttribute("aria-pressed"))).toEqual(["false", "true", "true"]);
+    expect(rowIds()).toEqual(["n2", "n1", "n3", "m1"]);
+  });
+
+  it("keeps every capsule to ten characters, a count of 100 or more shown as 99+", async () => {
+    const many = Array.from({ length: 150 }, (_, index) => row(`x${index}`, index + 1, 2));
+    panel([kind("Notes", { value: many } as never, ["edit"], { filters: [{ key: "all", label: "All", test: () => true }, { key: "absent", label: "Absent", test: () => true }] })]);
+    await settle();
+    await menu();
+    expect(texts(`${MENU} [data-chip]`)).toEqual(["All 99+", "Absent 99+"]);
+    expect(texts(`${MENU} [data-chip], [data-type-chip]`).every((found) => found.length <= 10)).toBe(true);
+  });
+
+  it("names the views a type is offered in on its disabled capsule, and shows nothing when no type has rows here", async () => {
+    panel([kind("Notes", notes()), kind("Marks", marks(), ["edit"], { note: "Edit view only" })], "read");
     await settle();
     await click("[data-cards-hide]");
-    expect(texts("[data-type-chip]")).toEqual(["Notes 3", "Marks · Edit view only"]);
-    expect((one('[data-type-chip="Marks"]') as HTMLButtonElement).disabled).toBe(true);
+    expect(texts(`${HEAD} [data-type-chip]`)).toEqual(["Notes", "Marks"]);
+    expect((one(`${HEAD} [data-type-chip="Marks"]`) as HTMLButtonElement).disabled).toBe(true);
+    expect(one(`${HEAD} [data-type-chip="Marks"]`).title).toBe("Edit view only");
+    await menu();
+    expect((one(`${MENU} [data-type-chip="Marks"]`) as HTMLButtonElement).disabled).toBe(true);
+    expect(one(`${MENU} [data-menu-section="Marks"]`).textContent).toContain("Edit view only");
     expect(rowIds()).toEqual(["n2", "n1", "n3"]);
     unmountEach();
     panel([kind("Marks", marks(), ["edit"])], "read");
     await settle();
-    expect(document.querySelector("[data-cards-head]")).toBeNull();
+    expect(document.querySelector(HEAD)).toBeNull();
     expect(document.querySelector("[data-text]")).not.toBeNull();
   });
 
   it("starts hidden in Read view and shown in Edit view", async () => {
     panel([kind("Notes", notes())], "read");
     await settle();
-    expect(document.querySelector("[data-cards]")).toBeNull();
+    expect(document.querySelector('[aria-label="Cards"]')).toBeNull();
     unmountEach();
     panel([kind("Notes", notes())]);
     await settle();
-    expect(document.querySelector("[data-cards]")).not.toBeNull();
+    expect(document.querySelector('[aria-label="Cards"]')).not.toBeNull();
   });
 
-  it("lays out each type's filters inline on a wide window, and folds them under Filters below that", async () => {
-    panel([kind("Notes", notes())]);
+  it("keeps the header in the card column, after the text", async () => {
+    panel([kind("Notes", notes(), ["edit"], { messages: Messages })]);
     await settle();
-    expect(document.querySelector("[data-cards-filters-toggle]")).toBeNull();
-    expect(texts("[data-cards-filters] [data-chip]")).toEqual(["All 3", "Bad 1", "Mild 2"]);
-    unmountEach();
-    vi.stubGlobal("innerWidth", 1024);
-    panel([kind("Notes", notes())]);
+    const head = one(HEAD);
+    expect(head.parentElement!.hasAttribute("data-cards")).toBe(true);
+    expect(one("[data-text]").compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(all("[data-cards-head], [data-cards-filters-toggle], [data-type-chip], [data-fake-toast]").every((found) => one("[data-cards]").contains(found))).toBe(true);
+  });
+
+  it("holds every filter in one menu, a section per type in the panel's order, counting the filters changed", async () => {
+    panel([kind("Notes", notes(), ["edit"], { report: Report }), kind("Marks", marks(), ["edit"], { multi: true, additive: true, note: "re-checks after each save" })]);
     await settle();
-    expect(document.querySelector("[data-cards-filters]")).toBeNull();
+    expect(document.querySelector("[data-chip]")).toBeNull();
     expect(texts("[data-cards-filters-toggle]")).toEqual(["Filters ▾"]);
-    await click("[data-cards-filters-toggle]");
-    await click('[data-chip="bad"]');
-    expect(one('[data-chip="bad"]').getAttribute("aria-pressed")).toBe("true");
+    await menu();
+    expect(all(`${MENU} [data-menu-section]`).map((section) => section.dataset.menuSection)).toEqual(["Notes", "Marks"]);
+    expect(texts(`${MENU} [aria-label="Notes"] [data-chip]`)).toEqual(["All 3", "Bad 1", "Mild 2"]);
+    expect(texts(`${MENU} [data-type-report]`)).toEqual(["Report: 2 days old Run…"]);
+    expect(one(`${MENU} [data-menu-section="Marks"]`).textContent).toContain("re-checks after each save");
+    await click(`${MENU} [data-chip="bad"]`);
+    expect(one(`${MENU} [data-chip="bad"]`).getAttribute("aria-pressed")).toBe("true");
     expect(texts("[data-cards-filters-toggle]")).toEqual(["Filters ▾ (1 on)"]);
-    expect(rowIds()).toEqual(["n2"]);
-    await click('[data-chip="mild"]');
-    expect(rowIds()).toEqual(["n1", "n3"]);
-    await click("[data-cards-filters-toggle]");
-    expect(document.querySelector("[data-cards-filters]")).toBeNull();
-    vi.stubGlobal("innerWidth", 1500);
-    window.dispatchEvent(new Event("resize"));
+    expect(rowIds()).toEqual(["n2", "m1"]);
+    await click(`${MENU} [aria-label="Marks"] [data-chip="mild"]`);
+    await click(`${MENU} [aria-label="Marks"] [data-chip="all"]`);
+    expect(texts("[data-cards-filters-toggle]")).toEqual(["Filters ▾ (3 on)"]);
+    await click(`${MENU} [data-fake-run]`);
+    expect(document.querySelector(MENU)).toBeNull();
+  });
+
+  it("opens the menu on a type's section from its status dot, and Esc closes it onto Filters", async () => {
+    const statusOf = (text: string) => () => ({ text, state: "stale" as const });
+    panel([kind("Notes", notes(), ["edit"], { status: statusOf("Notes stale") }), kind("Marks", marks(), ["edit"], { status: () => null }), kind("Other", marks(), ["edit"], { status: statusOf("Other 2 d") })]);
     await settle();
-    expect(document.querySelector("[data-cards-filters-toggle]")).toBeNull();
-    expect(document.querySelector("[data-cards-filters]")).not.toBeNull();
+    expect(texts("[data-cards-status] [data-status-dot]")).toEqual(["Notes stale", "Other 2 d"]);
+    expect(one("[data-cards-status]").textContent!.replace(/\s+/g, "")).toBe("Notesstale·Other2d");
+    await click('[data-status-dot="Other"]');
+    expect(document.activeElement).toBe(one(`${MENU} [data-menu-section="Other"] [data-type-chip]`));
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await settle();
+    expect(document.querySelector(MENU)).toBeNull();
+    expect(document.activeElement).toBe(one("[data-cards-filters-toggle]"));
+    await menu();
+    expect(document.activeElement).not.toBe(one(`${MENU} [data-menu-section="Other"] [data-type-chip]`));
+  });
+
+  it("puts a type's live message once under the status line, where its Undo still works", async () => {
+    panel([kind("Notes", notes(), ["edit"], { messages: Messages, status: () => ({ text: "Notes current", state: "ok" }) }), kind("Marks", marks())]);
+    await settle();
+    expect(texts("[data-fake-toast]")).toEqual(["Accepted n1 · Undo"]);
+    expect(one("[data-cards-status]").compareDocumentPosition(one("[data-fake-toast]")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await click("[data-fake-toast] button");
+    expect(document.querySelector("[data-fake-toast]")).toBeNull();
+    await click(`${HEAD} [data-type-chip="Notes"]`);
+    expect(document.querySelector("[data-cards-status]")).toBeNull();
+  });
+
+  it("reads the hidden, off and filter state stored before the header moved", async () => {
+    localStorage.setItem(cardsKey("edit"), JSON.stringify({ hidden: false, off: ["Marks"], filter: { Notes: ["bad"] } }));
+    panel([kind("Notes", notes()), kind("Marks", marks())]);
+    await settle();
+    expect(rowIds()).toEqual(["n2"]);
+    expect(one(`${HEAD} [data-type-chip="Marks"]`).getAttribute("aria-pressed")).toBe("false");
+    expect(texts("[data-cards-filters-toggle]")).toEqual(["Filters ▾ (1 on)"]);
   });
 
   it("lets a multi-select type keep several filters on, the default clearing them", async () => {
     panel([kind("Notes", notes(), ["edit"], { multi: true })]);
     await settle();
-    await click('[data-chip="bad"]');
-    await click('[data-chip="mild"]');
-    expect(all("[data-chip]").map((chip) => chip.getAttribute("aria-pressed"))).toEqual(["false", "true", "true"]);
+    await menu();
+    await click(`${MENU} [data-chip="bad"]`);
+    await click(`${MENU} [data-chip="mild"]`);
+    expect(all(`${MENU} [data-chip]`).map((chip) => chip.getAttribute("aria-pressed"))).toEqual(["false", "true", "true"]);
     expect(rowIds()).toEqual(["n2", "n1", "n3"]);
     expect(JSON.parse(localStorage.getItem(cardsKey("edit"))!).filter).toEqual({ Notes: ["bad", "mild"] });
-    await click('[data-chip="bad"]');
+    await click(`${MENU} [data-chip="bad"]`);
     expect(rowIds()).toEqual(["n1", "n3"]);
-    await click('[data-chip="mild"]');
-    expect(one('[data-chip="all"]').getAttribute("aria-pressed")).toBe("true");
-    await click('[data-chip="bad"]');
-    await click('[data-chip="all"]');
+    await click(`${MENU} [data-chip="mild"]`);
+    expect(one(`${MENU} [data-chip="all"]`).getAttribute("aria-pressed")).toBe("true");
+    await click(`${MENU} [data-chip="bad"]`);
+    await click(`${MENU} [data-chip="all"]`);
     expect(rowIds()).toEqual(["n2", "n1", "n3"]);
-  });
-
-  it("puts each shown type's header under the chips", async () => {
-    panel([kind("Notes", notes(), ["edit"], { header: Header }), kind("Marks", marks())]);
-    await settle();
-    expect(texts("[data-type-header]")).toEqual(["Report: 2 days old"]);
-    await click('[data-type-chip="Notes"]');
-    expect(document.querySelector("[data-type-header]")).toBeNull();
   });
 
   it("folds rows whose words are near into one card, worst first, each closed with its quick action until opened", async () => {

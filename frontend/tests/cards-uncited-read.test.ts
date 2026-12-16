@@ -12,7 +12,7 @@ import type { Mode } from "@/workspace/modes";
 import { mountWithApp, stubResizeObserver } from "./helpers";
 import { settle } from "./landing-dom";
 import { DRAFT, OPENED } from "./sources-data";
-import { button, click, deferred, tearDown, text, view } from "./sources-dom";
+import { button, chip, click, deferred, tearDown, text, view } from "./sources-dom";
 import { BARE, CARDS, TEXT, uncited } from "./uncited-data";
 import { card, openCard, setUpUncited, shownIds } from "./uncited-dom";
 
@@ -69,8 +69,8 @@ describe("Uncited cards in Read view", () => {
     expect(refileUncited).not.toHaveBeenCalled();
     await shownCards();
     expect(refileUncited).toHaveBeenCalledTimes(1);
-    expect(text(document.querySelector('[data-type-chip="Uncited"]'))).toBe("Uncited 1");
-    await click(document.querySelector('[aria-label="Uncited"] [data-chip="in-block"]')!);
+    expect(text(document.querySelector('[data-type-chip="Uncited"]'))).toBe("Uncited");
+    await chip("in-block", "Uncited");
     expect(shownIds()).toHaveLength(4);
     const groups = [...document.querySelectorAll<HTMLElement>("[data-card-group]")];
     expect(groups.map((group) => [group.getAttribute("aria-label"), group.style.top])).toEqual([

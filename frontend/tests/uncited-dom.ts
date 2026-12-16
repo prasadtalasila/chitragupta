@@ -22,7 +22,8 @@ export function setUpUncited(): void {
 
 export const card = (id: string) => document.querySelector<HTMLElement>(`[data-uncited-card^="${id}:"]`)!;
 export const shownIds = () => [...document.querySelectorAll<HTMLElement>("[data-uncited-card]")].map((found) => found.dataset.uncitedCard!.split(":")[0]);
-export const header = () => document.querySelector("[data-uncited-header]")!;
+export const status = () => text(document.querySelector('[data-status-dot="Uncited"]'));
+export const alert = () => document.querySelector("[data-uncited-messages] [role=alert]");
 export const uncitedChips = () => [...document.querySelectorAll(`[aria-label="Uncited"] [data-chip]`)].map((found) => text(found));
 
 export async function openCard(id: string): Promise<HTMLElement> {

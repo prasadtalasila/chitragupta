@@ -20,7 +20,13 @@ const Detail = defineComponent({
   props: { row: { type: Object as PropType<CardRow>, required: true } },
   setup: (props) => () => h("p", { "data-detail": props.row.id }, `all about ${props.row.id}`),
 });
-export const Header = defineComponent({ setup: () => () => h("p", { "data-type-header": "" }, "Report: 2 days old") });
+export const Report = defineComponent({ setup: () => () => h("p", { "data-type-report": "" }, ["Report: 2 days old ", h("button", { type: "button", "data-run": "", "data-fake-run": "" }, "Run…")]) });
+export const Messages = defineComponent({
+  setup() {
+    const undone = ref(false);
+    return () => (undone.value ? null : h("p", { "data-fake-toast": "" }, ["Accepted n1 · ", h("button", { type: "button", onClick: () => (undone.value = true) }, "Undo")]));
+  },
+});
 
 export function kind(name: string, rows: Ref<CardRow[]>, views: View[] = ["edit", "read"], extra: Partial<CardType> = {}): CardType {
   return {
@@ -63,6 +69,13 @@ export const one = (selector: string) => document.querySelector<HTMLElement>(sel
 export const texts = (selector: string) => all(selector).map((found) => found.textContent!.trim().replace(/\s+/g, " "));
 export const rowIds = () => all("[data-card-row]").map((found) => found.getAttribute("data-fake"));
 export const expanded = (id: string) => one(`[data-fake="${id}"] [data-row-toggle]`).getAttribute("aria-expanded");
+
+export const MENU = "[data-cards-menu]";
+export const HEAD = "[data-cards-head]";
+
+export async function menu(): Promise<void> {
+  if (!document.querySelector(MENU)) await click("[data-cards-filters-toggle]");
+}
 
 export async function click(selector: string): Promise<void> {
   one(selector).click();

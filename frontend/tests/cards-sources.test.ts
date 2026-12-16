@@ -6,7 +6,7 @@ import { usePaperStore } from "@/stores/paper";
 
 import { FACTORY, INTEROP, OVERVIEW, SYNC } from "./corpus-data";
 import { by, DRAFT, sources } from "./sources-data";
-import { button, buttons, chips, click, open, opened, row, setUp, shown, tearDown, text, view } from "./sources-dom";
+import { button, buttons, chip, chips, click, menu, open, opened, row, setUp, shown, tearDown, text, view } from "./sources-dom";
 import { settle } from "./landing-dom";
 
 vi.mock("@/api/sources", () => ({
@@ -25,15 +25,18 @@ describe("Source cards beside the draft", () => {
     await opened();
     expect(getSources).toHaveBeenCalledWith(DRAFT);
     expect(recheckSources).not.toHaveBeenCalled();
-    expect(text(document.querySelector('[data-type-chip="Sources"]'))).toBe("Sources 4");
-    expect(chips()).toEqual(["All 4", "Weak 1", "No support 1", "Check 1", "Edited 0", "Accepted 1"]);
+    expect(text(document.querySelector('[data-type-chip="Sources"]'))).toBe("Sources");
+    expect(text(document.querySelector('[data-status-dot="Sources"]'))).toMatch(/^Support \d+ d$/);
+    await menu();
+    expect(chips()).toEqual(["All 4", "Weak 1", "Absent 1", "Check 1", "Edited 0", "Done 1"]);
     expect(shown()).toEqual([`${SYNC} · p. 2`, `${OVERVIEW} · p. 2`, FACTORY, `${INTEROP} · p. 4`]);
     expect(text(document.querySelector("[data-support-report]"))).toMatch(/^Support report: \d+ days old, 3 sentences changed since$/);
-    await click(document.querySelector('[data-chip="weak"]')!);
-    await click(document.querySelector('[data-chip="no-support"]')!);
+    expect(buttons(document.querySelector("[data-sources-report]")!)).toEqual(["Run support…"]);
+    await chip("weak");
+    await chip("no-support");
     expect(shown()).toEqual([`${SYNC} · p. 2`, FACTORY]);
-    await click(document.querySelector('[data-chip="accepted"]')!);
-    await click(document.querySelector('[data-chip="all"]')!);
+    await chip("accepted");
+    await chip("all");
     expect(shown()).toHaveLength(4);
     await click(button(row(OVERVIEW), "See source"));
     await vi.waitFor(() => expect(text(document.querySelector("[data-source-overlay] h2"))).toBe(`${OVERVIEW} · p. 2`));
@@ -100,9 +103,9 @@ describe("Source cards beside the draft", () => {
 
   it("lists accepted sources under Accepted, each with Un-accept", async () => {
     await opened();
-    await click(document.querySelector('[data-chip="accepted"]')!);
-    await click(document.querySelector('[data-chip="all"]')!);
-    await click(document.querySelector('[data-chip="accepted"]')!);
+    await chip("accepted");
+    await chip("all");
+    await chip("accepted");
     expect(shown()).toEqual(["sample_ml_anomaly_2023 · p. 1"]);
     await click(row("sample_ml_anomaly_2023").querySelector("[data-row-toggle]")!);
     expect(buttons(row("sample_ml_anomaly_2023")).slice(1)).toEqual(["Un-accept"]);
@@ -119,9 +122,9 @@ describe("Source cards beside the draft", () => {
     vi.mocked(unacceptSources).mockRejectedValueOnce(new client.Refusal("no answer"));
     await opened();
     await click(button(await open(FACTORY), "Accept"));
-    expect(text(document.querySelector("[data-sources-header] [role=alert]"))).toBe("The server is not answering.");
+    expect(text(document.querySelector("[data-sources-messages] [role=alert]"))).toBe("The server is not answering.");
     expect(document.querySelector("[data-accepted-toast]")).toBeNull();
-    await click(document.querySelector('[data-chip="accepted"]')!);
+    await chip("accepted");
     await click(button(row("sample_ml_anomaly_2023"), "Un-accept"));
     expect(getSources).toHaveBeenCalledTimes(1);
   });

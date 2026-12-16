@@ -8,6 +8,7 @@ import DraftEditor from "@/editor/DraftEditor.vue";
 import { answer } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
+import { chip } from "./sources-dom";
 import { CONFIRMED, DRAFT, ENVELOPE, ROW, style, TEXT } from "./style-cards-data";
 
 const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
@@ -82,8 +83,7 @@ describe("Style rows in the card panel", () => {
     button(card("d.0001"), "Delete “Obviously”")!.click();
     await settle();
     expect(card("d.0001").textContent).toContain("DefectMarkers says.fixed, save to re-check");
-    (document.querySelector('[data-chip="dismissed"]') as HTMLButtonElement).click();
-    await settle();
+    await chip("dismissed", "Style");
     (card("p.0001").querySelector("[data-row-toggle]") as HTMLButtonElement).click();
     await settle();
     button(card("p.0001"), "Restore")!.click();
@@ -108,30 +108,33 @@ describe("Style rows in the card panel", () => {
     await chord();
     pressGutter();
     await settle();
-    expect(document.querySelector("[data-cards]")).toBeNull();
+    expect(document.querySelector('[aria-label="Cards"]')).toBeNull();
     view().dispatch({ changes: { from: 0, to: TEXT.indexOf("\n") + 1 } });
     await settle();
     pressGutter();
     await settle();
-    expect(document.querySelector("[data-cards]")).not.toBeNull();
+    expect(document.querySelector('[aria-label="Cards"]')).not.toBeNull();
   });
 
   it("puts a dot beside each line with a row once Ctrl+Shift+7 hides the panel, and a click on a dot opens it again", async () => {
     await opened();
     await chord();
-    expect(document.querySelector("[data-cards]")).toBeNull();
+    expect(document.querySelector('[aria-label="Cards"]')).toBeNull();
     expect(document.querySelectorAll(".cm-card-dot")).toHaveLength(2);
     pressGutter();
     await settle();
-    expect(document.querySelector("[data-cards]")).toBeNull();
+    expect(document.querySelector('[aria-label="Cards"]')).toBeNull();
     await chord();
-    (document.querySelector('[data-chip="dismissed"]') as HTMLButtonElement).click();
+    await chip("dismissed", "Style");
+    await chord();
+    expect(document.querySelector('[aria-label="Cards"]')).not.toBeNull();
+    document.querySelector<HTMLElement>("[data-cards-filters-toggle]")!.click();
     await settle();
     await chord();
     expect(document.querySelectorAll(".cm-card-dot")).toHaveLength(1);
     pressGutter();
     await settle();
-    expect(document.querySelector("[data-cards]")).not.toBeNull();
+    expect(document.querySelector('[aria-label="Cards"]')).not.toBeNull();
     expect(document.querySelectorAll(".cm-card-dot")).toHaveLength(0);
   });
 });

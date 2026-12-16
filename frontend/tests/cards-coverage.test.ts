@@ -6,7 +6,7 @@ import { ANOMALY, INTEROP, OVERVIEW } from "./corpus-data";
 import { candidates, heading, Q1 } from "./coverage-data";
 import { settle } from "./landing-dom";
 import { DRAFT } from "./sources-data";
-import { button, buttons, click, opened, setUp, tearDown, text } from "./sources-dom";
+import { button, buttons, chip, click, opened, section, setUp, tearDown, text } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({
   getSources: vi.fn(),
@@ -26,6 +26,8 @@ vi.mock("@/api/coverage", () => ({
 const cards = () => [...document.querySelectorAll<HTMLElement>("[data-coverage-card]")];
 const coverageRow = (citekey: string) => cards().find((found) => found.textContent!.includes(citekey))!;
 const group = (title: string) => [...document.querySelectorAll<HTMLElement>("[data-card-group]")].find((found) => text(found).startsWith(title))!;
+const report = async () => (await section("Coverage")).querySelector<HTMLElement>("[data-coverage-report-line]")!;
+const messages = () => document.querySelector("[data-coverage-messages]");
 const overlay = () => document.querySelector<HTMLElement>("[data-source-overlay]");
 
 describe("Coverage cards beside each section heading", () => {
@@ -38,7 +40,9 @@ describe("Coverage cards beside each section heading", () => {
   it("lists each section's papers to judge, best rank first, with See source and Reject on every row", async () => {
     await opened();
     expect(getCandidates).toHaveBeenCalledWith(DRAFT);
-    expect(text(document.querySelector('[data-type-chip="Coverage"]'))).toBe("Coverage 2");
+    expect(text(document.querySelector('[data-type-chip="Coverage"]'))).toBe("Coverage");
+    expect(text(document.querySelector('[data-status-dot="Coverage"]'))).toBe("Coverage current");
+    expect([...(await section("Coverage")).querySelectorAll("[data-chip]")].map((found) => text(found))).toEqual(["Open 2", "Done 1"]);
     expect(text(group("Twins"))).toContain("Twins · 2 to judge");
     expect(text(coverageRow(ANOMALY))).toContain(`${ANOMALY} · rank 2 · 2 queries`);
     expect(buttons(coverageRow(ANOMALY))).toEqual(expect.arrayContaining(["See source", "Reject"]));
@@ -61,7 +65,7 @@ describe("Coverage cards beside each section heading", () => {
       candidates({ cards: [heading({ rejected: [...heading().rejected, { citekey: OVERVIEW, reason: "dup", query: Q1, by_card: true, date: "2026-12-16" }] })] }),
     );
     await opened();
-    await click(document.querySelector('[data-chip="rejected"]')!);
+    await chip("rejected", "Coverage");
     expect(text(coverageRow(INTEROP))).toContain("off topic · written while drafting");
     expect(buttons(coverageRow(INTEROP))).not.toContain("Unreject");
     expect(text(coverageRow(OVERVIEW))).toContain("dup · from this card, 2026-12-16");
@@ -88,7 +92,9 @@ describe("Coverage cards beside each section heading", () => {
   it("asks before running coverage, giving the query count and the last run's time", async () => {
     vi.mocked(getCandidates).mockImplementation(async () => candidates({ report: "stale" }));
     await opened();
-    await click(button(document.querySelector("[data-coverage-header]")!, "Run coverage…"));
+    expect(text(document.querySelector('[data-status-dot="Coverage"]'))).toBe("Coverage stale");
+    await click(button(await report(), "Run coverage…"));
+    expect(document.querySelector("[data-cards-menu]")).toBeNull();
     const asked = document.querySelector<HTMLElement>("[data-run-coverage]")!;
     expect(text(asked)).toContain("2 recorded queries");
     expect(text(asked)).toContain("29 s");
@@ -99,7 +105,8 @@ describe("Coverage cards beside each section heading", () => {
   it("says a draft with no recorded queries has none to show, and makes none up", async () => {
     vi.mocked(getCandidates).mockImplementation(async () => candidates({ report: "missing", recorded_queries: 0, queries_total: 0, cards: [] }));
     await opened();
-    expect(text(document.querySelector("[data-coverage-header]"))).toContain("no recorded queries");
+    expect(text(await report())).toContain("no recorded queries");
+    expect(document.querySelector('[data-status-dot="Coverage"]')).toBeNull();
   });
 
   it("opens a row on what found it and where its query was placed, with See source and Reject", async () => {
@@ -121,7 +128,7 @@ describe("Coverage cards beside each section heading", () => {
 
   it("says under which query a rejected paper was rejected", async () => {
     await opened();
-    await click(document.querySelector('[data-chip="rejected"]')!);
+    await chip("rejected", "Coverage");
     expect(text(coverageRow(INTEROP))).toContain(`Rejected under “${Q1}”.`);
   });
 
@@ -163,21 +170,23 @@ describe("Coverage cards beside each section heading", () => {
   it("says when coverage is running, and hides Run coverage on a current report", async () => {
     vi.mocked(getCandidates).mockImplementation(async () => candidates({ coverage_running: true, report: "stale" }));
     await opened();
-    expect(text(document.querySelector("[data-coverage-header]"))).toContain("coverage is running in the background…");
-    expect(buttons(document.querySelector("[data-coverage-header]")!)).not.toContain("Run coverage…");
+    expect(text(document.querySelector('[data-status-dot="Coverage"]'))).toBe("Coverage running…");
+    expect(text(await report())).toContain("coverage is running in the background…");
+    expect(buttons(await report())).not.toContain("Run coverage…");
   });
 
   it("warns that a first run can take a minute when no run was timed", async () => {
     vi.mocked(getCandidates).mockImplementation(async () => candidates({ report: "missing", last_seconds: null, cards: [] }));
     await opened();
-    await click(button(document.querySelector("[data-coverage-header]")!, "Run coverage…"));
+    expect(text(document.querySelector('[data-status-dot="Coverage"]'))).toBe("Coverage none");
+    await click(button(await report(), "Run coverage…"));
     expect(text(document.querySelector("[data-run-coverage]"))).toContain("It can take a minute on a large draft.");
   });
 
   it("says why the cards could not be read", async () => {
     vi.mocked(getCandidates).mockRejectedValue(new Error("offline"));
     await opened();
-    expect(text(document.querySelector("[data-coverage-header]"))).toContain("could not load (offline)");
+    expect(text(messages())).toContain("could not load (offline)");
   });
 
   it("keeps the row and says why when a reject is refused", async () => {
@@ -185,7 +194,7 @@ describe("Coverage cards beside each section heading", () => {
     vi.mocked(rejectCandidate).mockRejectedValueOnce(new Error("refused"));
     await click(button(coverageRow(ANOMALY), "Reject"));
     expect(document.querySelector("[data-rejected-toast]")).toBeNull();
-    expect(text(document.querySelector("[data-coverage-header]"))).toContain("could not load (refused)");
+    expect(text(messages())).toContain("could not load (refused)");
   });
 
   it("takes the toast away after a while", async () => {
@@ -214,7 +223,7 @@ describe("Coverage cards beside each section heading", () => {
   it("closes the Run coverage question on Cancel without running", async () => {
     vi.mocked(getCandidates).mockImplementation(async () => candidates({ report: "stale" }));
     await opened();
-    await click(button(document.querySelector("[data-coverage-header]")!, "Run coverage…"));
+    await click(button(await report(), "Run coverage…"));
     await click(button(document.querySelector<HTMLElement>("[data-run-coverage]")!, "Cancel"));
     expect(document.querySelector("[data-run-coverage]")).toBeNull();
     expect(runCoverage).not.toHaveBeenCalled();

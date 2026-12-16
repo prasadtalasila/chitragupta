@@ -263,7 +263,7 @@ offer **Accept** on a citation marked weak, no support or check. It is
 `content/review/`), so the card and the agenda never disagree. A card
 carries up to two agenda ids, its `unsupported-claim` item and, once
 `support` has scored it, its `claim-support` item, and Accept records
-both. **Un-accept**, under the cards' Accepted filter, and the **Undo**
+both. **Un-accept**, under the cards' Done filter, and the **Undo**
 shown for a few seconds after Accept, are `--unaccept`.
 
 Accepting is the author's call, not the agent's. An agent that runs

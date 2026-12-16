@@ -66,6 +66,21 @@ export async function click(target: HTMLElement): Promise<void> {
   await settle();
 }
 
+export const MENU = "[data-cards-menu]";
+
+export async function menu(): Promise<HTMLElement> {
+  if (!document.querySelector(MENU)) await click(document.querySelector<HTMLElement>("[data-cards-filters-toggle]")!);
+  return document.querySelector<HTMLElement>(MENU)!;
+}
+
+export async function section(type: string): Promise<HTMLElement> {
+  return (await menu()).querySelector<HTMLElement>(`[data-menu-section="${type}"]`)!;
+}
+
+export async function chip(key: string, type = "Sources"): Promise<void> {
+  await click((await section(type)).querySelector<HTMLElement>(`[data-chip="${key}"]`)!);
+}
+
 export async function open(citekey: string): Promise<HTMLElement> {
   const toggle = row(citekey).querySelector<HTMLElement>("[data-row-toggle]")!;
   if (toggle.getAttribute("aria-expanded") !== "true") await click(toggle);

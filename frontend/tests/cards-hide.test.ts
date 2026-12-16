@@ -3,9 +3,11 @@ import { ref } from "vue";
 
 import { cardsKey } from "@/cards/state";
 
-import { all, chord, click, kind, marks, notes, one, panel, press, row, rowIds, scroller, texts, unmountEach } from "./cards-data";
+import { all, chord, click, HEAD, kind, marks, menu, MENU, notes, one, panel, press, row, rowIds, scroller, texts, unmountEach } from "./cards-data";
 import { stubResizeObserver } from "./helpers";
 import { settle } from "./landing-dom";
+
+const LIST = '[aria-label="Cards"]';
 
 describe("the card panel, laid out and hidden", () => {
   beforeEach(() => vi.stubGlobal("innerWidth", 1440));
@@ -37,6 +39,18 @@ describe("the card panel, laid out and hidden", () => {
     scroller.dispatchEvent(new Event("scroll"));
     await settle();
     expect(one('[aria-label="Cards"]').style.transform).toBe("translateY(-40px)");
+  });
+
+  it("starts the cards under the column's header, each level with its words below it", async () => {
+    const observer = stubResizeObserver();
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(100);
+    panel([kind("Notes", notes()), kind("Marks", marks())]);
+    await settle();
+    observer.resize(one("[data-text]").parentElement!, 1000);
+    await settle();
+    observer.resize(one(HEAD), 320, 50);
+    await settle();
+    expect(all("[data-card-group]").map((group) => group.style.top)).toEqual(["0px", "150px", "350px"]);
   });
 
   it("lays out nothing once a wide panel has no rows left", async () => {
@@ -88,34 +102,40 @@ describe("the card panel, laid out and hidden", () => {
     await settle();
     expect(chord().defaultPrevented).toBe(true);
     await settle();
-    expect(document.querySelector("[data-cards]")).toBeNull();
+    expect(document.querySelector(LIST)).toBeNull();
     expect(press({ code: "KeyC", key: "ç", altKey: true }).defaultPrevented).toBe(false);
     chord();
     await settle();
-    expect(document.querySelector("[data-cards]")).not.toBeNull();
+    expect(document.querySelector(LIST)).not.toBeNull();
     unmountEach();
     panel([kind("Notes", ref([]))]);
     expect(chord().defaultPrevented).toBe(false);
   });
 
-  it("is a drawer under the text on a narrow panel, which closes to one bar with the counts", async () => {
-    panel([kind("Notes", notes()), kind("Marks", marks())]);
+  it("is a drawer under the text on a narrow panel, headed by the header, which closes to the header's first two rows", async () => {
+    panel([kind("Notes", notes(), ["edit"], { status: () => ({ text: "Notes current", state: "ok" }) }), kind("Marks", marks())]);
     await settle();
     expect(one("[data-cards]").hasAttribute("data-wide")).toBe(false);
+    expect(one("[data-cards]").firstElementChild).toBe(one(HEAD));
+    expect(one("[data-text]").compareDocumentPosition(one("[data-cards]")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(texts("[data-cards-hide]")).toEqual(["▾ Close"]);
     await click("[data-cards-hide]");
-    expect(document.querySelector("[data-cards]")).toBeNull();
+    expect(document.querySelector(LIST)).toBeNull();
+    expect(document.querySelector("[data-cards-status]")).toBeNull();
     expect(document.querySelector("[data-cards-strip]")).toBeNull();
     expect(document.activeElement).toBe(one("[data-cards-hide]"));
-    expect([texts("[data-cards-head] [data-count]"), texts("[data-cards-hide]")]).toEqual([["3", "1"], ["▴ Open"]]);
+    expect([texts(`${HEAD} > div > span`), texts(`${HEAD} [data-type-chip]`), texts("[data-cards-hide]")]).toEqual([["Cards · 4"], ["Notes", "Marks"], ["▴ Open"]]);
+    await menu();
+    expect(document.querySelector(MENU)).not.toBeNull();
     await click("[data-cards-hide]");
-    expect(document.querySelector("[data-cards]")).not.toBeNull();
+    expect(document.querySelector(LIST)).not.toBeNull();
   });
 
   it("remembers the filters and the hidden state per view", async () => {
     panel([kind("Notes", notes())]);
     await settle();
-    await click('[data-chip="bad"]');
+    await menu();
+    await click(`${MENU} [data-chip="bad"]`);
     await click("[data-cards-hide]");
     unmountEach();
     panel([kind("Notes", notes())], "read");
@@ -125,7 +145,7 @@ describe("the card panel, laid out and hidden", () => {
     unmountEach();
     panel([kind("Notes", notes())]);
     await settle();
-    expect(document.querySelector("[data-cards]")).toBeNull();
+    expect(document.querySelector(LIST)).toBeNull();
     await click("[data-cards-hide]");
     expect(rowIds()).toEqual(["n2"]);
   });

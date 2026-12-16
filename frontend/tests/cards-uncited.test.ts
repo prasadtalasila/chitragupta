@@ -11,9 +11,9 @@ import { useUncitedType } from "@/cards/uncitedType";
 import { hitOf, INTEROP, FACTORY, searchAnswer } from "./corpus-data";
 import { mountWithApp } from "./helpers";
 import { DRAFT } from "./sources-data";
-import { button, buttons, click, opened, tearDown, text, view } from "./sources-dom";
+import { button, buttons, chip, click, opened, section, tearDown, text, view } from "./sources-dom";
 import { BARE, by, CARDS, OPENING, SYNCED, TRUST, uncited } from "./uncited-data";
-import { card, header, openCard, setUpUncited, shownIds, uncitedChips, writeText } from "./uncited-dom";
+import { alert, card, openCard, setUpUncited, shownIds, status, uncitedChips, writeText } from "./uncited-dom";
 
 vi.mock("@/api/sources", () => ({
   getSources: vi.fn(),
@@ -41,8 +41,8 @@ describe("the Uncited card type", () => {
     expect([type.name, type.views, type.multi, type.tracked]).toEqual(["Uncited", ["edit", "read"], true, true]);
     expect(type.filters.map((filter) => [filter.key, filter.label])).toEqual([
       ["bare", "Bare"],
-      ["in-block", "In a citing block"],
-      ["accepted", "Accepted"],
+      ["in-block", "Nearby"],
+      ["accepted", "Done"],
     ]);
     expect(type.rows().map((row) => [row.id, row.worst])).toEqual([
       [`${BARE}:16`, 2.4],
@@ -55,19 +55,26 @@ describe("the Uncited card type", () => {
     expect(refileUncited).not.toHaveBeenCalled();
   });
 
-  it("shows Bare alone by default, beside Sources, Style and Coverage, and adds In a citing block and Accepted on request", async () => {
+  it("shows Bare alone by default, beside Sources, Style and Coverage, and adds Nearby and Done on request", async () => {
     vi.mocked(getUncitedCards).mockResolvedValue(uncited({ cards: by(TRUST, { state: "accepted" }) }));
     await opened();
     expect(getUncitedCards).toHaveBeenCalledWith(DRAFT);
-    expect([...document.querySelectorAll("[data-type-chip]")].map((found) => text(found))).toEqual(["Sources 0", "Style 0", "Coverage 0", "Uncited 1"]);
-    expect(uncitedChips()).toEqual(["Bare 1", "In a citing block 2", "Accepted 1"]);
+    expect([...document.querySelectorAll("[data-type-chip]")].map((found) => text(found))).toEqual(["Sources", "Style", "Coverage", "Uncited"]);
+    await section("Uncited");
+    expect(uncitedChips()).toEqual(["Bare 1", "Nearby 2", "Done 1"]);
+    expect([...document.querySelectorAll("[data-cards-menu] [data-menu-section]")].map((found) => found.getAttribute("data-menu-section"))).toEqual(["Sources", "Style", "Coverage", "Uncited"]);
+    expect([...document.querySelectorAll("[data-cards-menu] [data-chip]")].map((found) => text(found))).toEqual(["All 0", "Weak 0", "Absent 0", "Check 0", "Edited 0", "Done 0", "All 0", "Errors 0", "Warns 0", "Hints 0", "Done 0", "Open 0", "Done 0", "Bare 1", "Nearby 2", "Done 1"]);
+    expect([...document.querySelectorAll("[data-type-chip], [data-chip]")].every((found) => text(found).length <= 10)).toBe(true);
+    expect(text(await section("Style"))).toContain("Edit view only");
+    expect(text(await section("Uncited"))).toContain("Re-checks after each save");
+    expect(buttons(await section("Uncited"))).toEqual(["Uncited", "Bare 1", "Nearby 2", "Done 1"]);
     expect(shownIds()).toEqual([BARE]);
-    expect(text(header())).toBe("Uncited report: up to date");
-    await click(document.querySelector('[aria-label="Uncited"] [data-chip="in-block"]')!);
+    expect(status()).toBe("Uncited current");
+    await chip("in-block", "Uncited");
     expect(new Set(shownIds())).toEqual(new Set([BARE, OPENING, SYNCED]));
-    await click(document.querySelector('[aria-label="Uncited"] [data-chip="bare"]')!);
+    await chip("bare", "Uncited");
     expect(new Set(shownIds())).toEqual(new Set([OPENING, SYNCED]));
-    await click(document.querySelector('[aria-label="Uncited"] [data-chip="accepted"]')!);
+    await chip("accepted", "Uncited");
     expect(shownIds()).toHaveLength(3);
     const accepted = card(TRUST);
     expect(buttons(accepted).slice(1)).toEqual(["Unaccept", "Edit here"]);
@@ -120,7 +127,7 @@ describe("the Uncited card type", () => {
     expect(acceptSources).toHaveBeenCalledWith(DRAFT, [BARE]);
     expect(text(document.querySelector("[data-uncited-toast]"))).toBe("Accepted the uncited sentence at line 16 · Undo");
     expect(shownIds()).toEqual([]);
-    await click(document.querySelector('[aria-label="Uncited"] [data-chip="accepted"]')!);
+    await chip("accepted", "Uncited");
     expect(shownIds()).toEqual([BARE]);
     expect(buttons(await openCard(BARE)).slice(1)).toEqual(["Unaccept", "Edit here"]);
     vi.mocked(getUncitedCards).mockResolvedValue(uncited());
@@ -138,7 +145,7 @@ describe("the Uncited card type", () => {
     await click(button(card(BARE), "Accept"));
     vi.advanceTimersByTime(5000);
     await vi.waitFor(() => expect(document.querySelector("[data-uncited-toast]")).toBeNull());
-    await click(document.querySelector('[aria-label="Uncited"] [data-chip="accepted"]')!);
+    await chip("accepted", "Uncited");
     await click(card(BARE).querySelector<HTMLElement>("[data-row-toggle]")!);
     await click(button(card(BARE), "Unaccept"));
     expect(unacceptSources).toHaveBeenCalledWith(DRAFT, [BARE]);
@@ -150,9 +157,9 @@ describe("the Uncited card type", () => {
     vi.mocked(getUncitedCards).mockResolvedValue(uncited({ cards: by(TRUST, { state: "accepted" }) }));
     await opened();
     await click(button(await openCard(BARE), "Accept"));
-    expect(text(header().querySelector("[role=alert]"))).toBe("The server is not answering.");
+    expect(text(alert())).toBe("The server is not answering.");
     expect(document.querySelector("[data-uncited-toast]")).toBeNull();
-    await click(document.querySelector('[aria-label="Uncited"] [data-chip="accepted"]')!);
+    await chip("accepted", "Uncited");
     await click(button(await openCard(TRUST), "Unaccept"));
     expect(getUncitedCards).toHaveBeenCalledTimes(1);
   });
@@ -162,8 +169,8 @@ describe("the Uncited card type", () => {
     await opened();
     vi.mocked(getUncitedCards).mockResolvedValue(uncited({ report: "stale" }));
     await click(button(await openCard(BARE), "Accept"));
-    expect(text(header().querySelector("[role=alert]"))).toBe("This sentence changed since the last check; re-checking…");
-    expect(text(header())).not.toContain("NotAcceptable");
+    expect(text(alert())).toBe("This sentence changed since the last check; re-checking…");
+    expect(text(document.querySelector("[data-cards-head]"))).not.toContain("NotAcceptable");
     expect(getUncitedCards).toHaveBeenCalledTimes(3);
     expect(refileUncited).toHaveBeenCalledTimes(1);
   });
@@ -244,8 +251,10 @@ describe("the Uncited card type", () => {
   it("says why a genre where uncited prose is ordinary has no cards, rather than none found", async () => {
     vi.mocked(getUncitedCards).mockResolvedValue(uncited({ genre: "tutorial", standing: "ordinary", note: ORDINARY, cards: [] }));
     await opened();
-    expect(text(document.querySelector('[data-type-chip="Uncited"]'))).toBe("Uncited · none");
+    expect(text(document.querySelector('[data-type-chip="Uncited"]'))).toBe("Uncited");
+    expect(document.querySelector<HTMLElement>('[data-type-chip="Uncited"]')!.title).toBe("Uncited: none for this draft");
+    expect(document.querySelector('[data-status-dot="Uncited"]')).toBeNull();
     expect(document.querySelector('[data-type-chip="Uncited"]')!.className).toContain("border-dashed");
-    expect(text(header())).toBe(ORDINARY);
+    expect(text((await section("Uncited")).querySelector("[data-uncited-note]"))).toBe(ORDINARY);
   });
 });

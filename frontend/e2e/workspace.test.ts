@@ -5,7 +5,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type App, atWidth, FIREFOX, hasHorizontalScroll, launch, seriousViolations, textOf } from "./harness";
-import { type Hold, holdResponses, logRoutes, routesSeen } from "./page-checks";
+import { editorRoom, filterReads, type Hold, holdResponses, logRoutes, routesSeen } from "./page-checks";
 import { cliJson } from "./reads";
 import { clickOnCard, DISMISSED, dismissOnCard, FIXED, STYLED, withStyleFindings } from "./style-cards";
 
@@ -97,8 +97,8 @@ describe("the draft workspace, on a copy of the sample project", () => {
   it("edits at a double-clicked block's line, saves, and shows the saved text in Read", async () => {
     await page.click(`${READ} h1`, { count: 2 });
     await modeIs(page, "edit");
-    await page.waitForSelector("[data-edit-side] .cm-content");
-    await page.click("[data-edit-side] .cm-line");
+    expect(await editorRoom(page)).toEqual({ height: true, above: true, open: "true" });
+    await page.click("[data-edit-side] .cm-content");
     await page.keyboard.down("Control");
     await page.keyboard.press("End");
     await page.keyboard.up("Control");
@@ -121,7 +121,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
     await page.click("[data-editor-save]");
     await page.waitForFunction(() => document.querySelector('[aria-label="Draft editor"]')?.textContent?.includes("Saved on disk") && !document.querySelector("[data-fixed]"));
     await dismissOnCard(page, "Wordiness", "house usage");
-    await textOf(page, '[data-chip="dismissed"]', "Dismissed 1");
+    await filterReads(page, "[data-edit-side]", "Style", "dismissed", "Done 1");
     expect(readFileSync(join(app.project, SURVEY), "utf8") + readFileSync(join(app.project, DISMISSED), "utf8")).toMatch(new RegExp(`${FIXED}[^]*house usage`));
   });
 
@@ -231,7 +231,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
     await pressModeKey(page);
     await modeIs(page, "edit");
     await page.waitForSelector("[data-edit-side] .cm-content");
-    await page.click("[data-edit-side] .cm-line");
+    await page.click("[data-edit-side] .cm-content");
     await page.keyboard.press("Escape");
     await modeIs(page, "read");
   });
@@ -256,7 +256,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
     const editorText = () => page.$eval("[data-edit-side] .cm-content", (found) => (found as HTMLElement).innerText);
     await page.locator(`${TOOLBAR} [data-mode="edit"]`).click();
     await page.waitForSelector("[data-edit-side] .cm-content");
-    await page.click("[data-edit-side] .cm-line");
+    await page.click("[data-edit-side] .cm-content");
     await page.keyboard.down("Control");
     await page.keyboard.press("Home");
     await page.keyboard.up("Control");

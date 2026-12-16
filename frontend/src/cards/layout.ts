@@ -7,7 +7,8 @@ const GAP = 8;
 
 // Each card level with its words, pushed down below the card above when they would overlap, and moved with the
 // text's scroll. Only on a wide panel that is shown with cards; `list` holds one `[data-group-key]` element per group.
-export function useCardLayout(groups: Ref<Group[]>, list: Ref<HTMLElement | null>, active: () => boolean, scroller: () => HTMLElement | null) {
+// `offset`: how far below the text's top the cards start, under the column's header.
+export function useCardLayout(groups: Ref<Group[]>, list: Ref<HTMLElement | null>, active: () => boolean, scroller: () => HTMLElement | null, offset: () => number) {
   const tops = ref<Record<string, number>>({});
   const scrollTop = ref(0);
   const observed = new Set<HTMLElement>();
@@ -32,13 +33,13 @@ export function useCardLayout(groups: Ref<Group[]>, list: Ref<HTMLElement | null
     let floor = 0;
     const next: Record<string, number> = {};
     for (const group of groups.value) {
-      const top = Math.max(group.top, floor);
+      const top = Math.max(group.top - offset(), floor);
       next[group.key] = top;
       floor = top + cards.get(group.key)!.offsetHeight + GAP;
     }
     tops.value = next;
   }
-  watch([groups, active], layout, { flush: "post" });
+  watch([groups, active, offset], layout, { flush: "post" });
   onBeforeUnmount(() => resized?.disconnect());
   useEventListener(scroller, "scroll", () => (scrollTop.value = scroller()!.scrollTop));
 

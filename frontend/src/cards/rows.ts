@@ -2,7 +2,7 @@ import { computed } from "vue";
 
 import { groupRows, type Placed } from "./groups";
 import type { CardsState } from "./state";
-import type { Anchor, CardFilter, CardRow, CardType, View } from "./types";
+import type { Anchor, CardFilter, CardRow, CardType, Status, View } from "./types";
 
 export interface Dot {
   at: number;
@@ -18,6 +18,9 @@ export interface RowSource {
 
 const VIEWS: Record<View, string> = { edit: "Edit", read: "Read" };
 
+// A capsule holds at most ten characters: a count of 100 or more is "99+".
+export const capped = (count: number) => (count >= 100 ? "99+" : String(count));
+
 export function useCardRows(props: RowSource, state: CardsState) {
   const available = (type: CardType) => type.views.includes(props.view);
   const on = (type: CardType) => available(type) && !state.off.includes(type.name);
@@ -28,11 +31,18 @@ export function useCardRows(props: RowSource, state: CardsState) {
     return type.rows().filter((row) => tests.some((filter) => filter.test(row)));
   };
   const counted = (type: CardType) => shownOf(type).filter((row) => !row.quiet).length;
-  const label = (type: CardType) => (available(type) ? `${type.name}${type.none?.() ? " · none" : ` ${counted(type)}`}` : `${type.name} · ${type.views.map((view) => VIEWS[view]).join(" and ")} view only`);
+  const capsule = (type: CardType, filter: CardFilter) => `${filter.label} ${capped(type.rows().filter((row) => filter.test(row) && !row.quiet).length)}`;
+  const only = (type: CardType) => `${type.views.map((view) => VIEWS[view]).join(" and ")} view only`;
+  // The filters pressed besides the default, and in an additive type the default when it was taken off.
+  const changed = (type: CardType) => {
+    const [first, ...rest] = type.filters;
+    return rest.filter((filter) => pressed(type, filter)).length + Number(Boolean(type.additive) && !pressed(type, first!));
+  };
   const any = computed(() => props.types.some((type) => available(type) && (type.rows().length > 0 || Boolean(type.active?.()))));
   const shown = computed(() => props.types.filter(on));
   const count = computed(() => shown.value.reduce((sum, type) => sum + counted(type), 0));
-  const changedFilters = computed(() => shown.value.filter((type) => chosen(type).length).length);
+  const changedFilters = computed(() => shown.value.reduce((sum, type) => sum + changed(type), 0));
+  const statuses = computed(() => shown.value.flatMap((type) => [type.status?.()].filter((found): found is Status => Boolean(found)).map((status) => ({ type, status }))));
   const placed = computed<Placed[]>(() => {
     void props.revision;
     return shown.value.flatMap((type) => shownOf(type).map((row) => ({ key: `${type.name}:${row.id}`, row, type, anchor: props.anchor(row, type) })));
@@ -56,5 +66,7 @@ export function useCardRows(props: RowSource, state: CardsState) {
     state.off = on(type) ? [...state.off, type.name] : state.off.filter((name) => name !== type.name);
   }
 
-  return { available, on, pressed, shownOf, counted, label, any, shown, count, changedFilters, groups, dots, pick, toggleType };
+  return { available, on, pressed, shownOf, counted, capsule, only, any, shown, count, changedFilters, statuses, groups, dots, pick, toggleType };
 }
+
+export type CardRows = ReturnType<typeof useCardRows>;

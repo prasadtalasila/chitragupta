@@ -9,7 +9,7 @@ import { settle } from "./landing-dom";
 import { DRAFT, SAVED } from "./sources-data";
 import { button, click, deferred, disk, opened, reopened, tearDown, text } from "./sources-dom";
 import { BARE, uncited } from "./uncited-data";
-import { card, header, openCard, setUpUncited } from "./uncited-dom";
+import { alert, card, openCard, setUpUncited, status } from "./uncited-dom";
 
 vi.mock("@/api/sources", () => ({
   getSources: vi.fn(),
@@ -40,14 +40,14 @@ describe("the uncited report's re-file", () => {
     expect(getUncitedCards).toHaveBeenCalledTimes(2);
     expect(text(accept())).toBe("re-checking…");
     expect(accept().disabled).toBe(true);
-    expect(text(header())).toBe("Uncited report: older than the draft · re-checking…");
+    expect(status()).toBe("Uncited checking…");
     vi.mocked(getUncitedCards).mockResolvedValue(uncited({ fingerprint: SAVED }));
     pending.done();
     await settle();
     expect(refileUncited).toHaveBeenCalledTimes(1);
     expect(text(accept())).toBe("Accept");
     expect(accept().disabled).toBe(false);
-    expect(text(header())).toBe("Uncited report: up to date");
+    expect(status()).toBe("Uncited current");
   });
 
   it("re-files on opening a draft whose report is missing, and not again from the answer after it", async () => {
@@ -55,7 +55,7 @@ describe("the uncited report's re-file", () => {
     await opened();
     expect(refileUncited).toHaveBeenCalledTimes(1);
     expect(getUncitedCards).toHaveBeenCalledTimes(2);
-    expect(text(header())).toBe("Uncited report: not filed yet");
+    expect(status()).toBe("Uncited none yet");
   });
 
   it("re-files a second time after the first when a save lands while one runs, and says a refused one", async () => {
@@ -68,7 +68,7 @@ describe("the uncited report's re-file", () => {
     first.done();
     await settle();
     expect(refileUncited).toHaveBeenCalledTimes(2);
-    expect(text(header().querySelector("[role=alert]"))).toBe("The server is not answering.");
+    expect(text(alert())).toBe("The server is not answering.");
   });
 
   it("waits out a re-file another page is running, never showing the refusal", async () => {
@@ -76,19 +76,19 @@ describe("the uncited report's re-file", () => {
     await opened();
     vi.mocked(refileUncited).mockRejectedValueOnce(BUSY);
     await save();
-    expect(text(header())).toContain("re-checking…");
+    expect(status()).toBe("Uncited checking…");
     await vi.advanceTimersByTimeAsync(POLL);
     await settle();
     expect(refileUncited).toHaveBeenCalledTimes(2);
-    expect(header().querySelector("[role=alert]")).toBeNull();
-    expect(text(header())).toBe("Uncited report: up to date");
+    expect(alert()).toBeNull();
+    expect(status()).toBe("Uncited current");
   });
 
   it("says the server is not answering when a re-file fails without a refusal", async () => {
     await opened();
     vi.mocked(refileUncited).mockRejectedValueOnce(new Error("network"));
     await save();
-    expect(text(header().querySelector("[role=alert]"))).toBe("The server is not answering.");
+    expect(text(alert())).toBe("The server is not answering.");
   });
 
   it("reads the cards again when the draft or its report changes without this page, re-filing a stale report", async () => {
@@ -110,7 +110,7 @@ describe("the uncited report's re-file", () => {
     await save();
     await vi.advanceTimersByTimeAsync(POLL * (TRIES + 1));
     await settle();
-    expect(text(header().querySelector("[role=alert]"))).toBe(WAITED);
+    expect(text(alert())).toBe(WAITED);
   });
 
   it("follows a re-file an earlier page started instead of sending another", async () => {
@@ -123,7 +123,7 @@ describe("the uncited report's re-file", () => {
     await opened();
     await openCard(BARE);
     expect(text(accept())).toBe("re-checking…");
-    expect(text(header())).toBe("Uncited report: older than the draft · re-checking…");
+    expect(status()).toBe("Uncited checking…");
     await vi.advanceTimersByTimeAsync(POLL * 3);
     await settle();
     expect(refileUncited).not.toHaveBeenCalled();
@@ -151,7 +151,7 @@ describe("the uncited report's re-file", () => {
     await save();
     late.done();
     await settle();
-    expect(text(header().querySelector("[role=alert]"))).toBe("The server is not answering.");
+    expect(text(alert())).toBe("The server is not answering.");
     expect(document.querySelector("[data-uncited-card]")).toBeNull();
   });
 
@@ -165,7 +165,7 @@ describe("the uncited report's re-file", () => {
     await save();
     late.fail(new Error("late"));
     await settle();
-    expect(header().querySelector("[role=alert]")).toBeNull();
+    expect(alert()).toBeNull();
     expect(card(BARE)).not.toBeNull();
   });
 

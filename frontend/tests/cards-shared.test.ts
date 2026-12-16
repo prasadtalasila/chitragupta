@@ -48,7 +48,7 @@ async function documentAt(start: Mode) {
 }
 
 const side = (name: "edit" | "read") => document.querySelector<HTMLElement>(`[data-${name}-side]`)!;
-const panelShown = (name: "edit" | "read") => side(name).querySelector("[data-cards]") !== null;
+const panelShown = (name: "edit" | "read") => side(name).querySelector('[aria-label="Cards"]') !== null;
 const readHidden = () => JSON.parse(localStorage.getItem(cardsKey("read")) ?? '{"hidden":true}').hidden;
 const cardIn = (name: "edit" | "read", citekey: string) => [...side(name).querySelectorAll<HTMLElement>("[data-source-card]")].find((found) => found.textContent!.includes(citekey))!;
 
@@ -101,7 +101,8 @@ describe("one set of Source cards for a draft shown in Edit and Read", () => {
     vi.mocked(getSources).mockImplementation(async () => sources({ cards: by(SYNC, { state: "accepted", accepted_ids: ["u-sync", "s-sync"] }) }));
     await click(button(await openRow(cardIn("edit", SYNC)), "Accept"));
     expect(acceptSources).toHaveBeenCalledTimes(1);
-    expect(text(side("read").querySelector('[data-chip="accepted"]'))).toBe("Accepted 2");
+    await click(side("read").querySelector<HTMLElement>("[data-cards-filters-toggle]")!);
+    expect(text(document.querySelector('[data-cards-menu] [aria-label="Sources"] [data-chip="accepted"]'))).toBe("Done 2");
     expect(vi.mocked(getSources).mock.calls.length).toBe(asked + 1);
   });
 
