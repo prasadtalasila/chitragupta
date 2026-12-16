@@ -34,6 +34,7 @@ from chitragupta.core.draft.dossier import (
     SECTIONS_MD,
     DossierError,
     dossier_dir,
+    known_citekeys,
 )
 from chitragupta.core.draft.dossier._citekeys import section_citekeys
 from chitragupta.core.draft.dossier._rejected_rows import drop_rejected, kept
@@ -193,13 +194,14 @@ def _swap(
     changed, and the old keys dropped from `rejected.md`. `rejected.md`
     goes last, so its check sees the swapped draft and evidence."""
     rejected = dossier_dir(draft) / REJECTED_MD
+    known = (known_citekeys() or set()) | {old for old, _, _ in plan}
     applied, changed, dropped = [], set(), []
     for old, new, same in plan:
         files = []
         for path in sorted(texts, key=lambda path: path == rejected):
             before = texts[path]
             if path == rejected and kept(texts, draft, new):
-                texts[path] = drop_rejected(before, old)
+                texts[path] = drop_rejected(before, old, known=known)
                 if texts[path] != before:
                     dropped.append(old)
             texts[path] = citekey_pattern(old).sub(lambda _m, new=new: new, texts[path])

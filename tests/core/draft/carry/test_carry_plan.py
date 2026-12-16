@@ -329,3 +329,50 @@ def test_an_at_form_key_that_runs_on_is_not_taken_for_the_carried_one(sample):
 def test_a_row_of_separator_free_at_form_keys_is_kept_whole():
     row = "| @smith2020digital, @jones2021twins | budgets | both off topic |\n"
     assert _dropped(row, "smith2020digital") == row
+
+
+def test_a_bare_multi_key_row_loses_only_the_carried_key(sample):
+    rejected = sample.dossier(sample.chapter) / "rejected.md"
+    row = (
+        "| sample_std_interop_2021, sample_ml_anomaly_2023, sample_dt_overview_2024 (dup) "
+        "| q | off topic |\n"
+    )
+    rejected.write_text(
+        rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8", newline="\n"
+    )
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
+    assert "| sample_ml_anomaly_2023, sample_dt_overview_2024 (dup) | q | off topic |\n" in (
+        _written(plan, rejected)
+    )
+    assert plan.reopened[0]["still_rejected"] == [
+        "sample_dt_overview_2024",
+        "sample_ml_anomaly_2023",
+    ]
+
+
+def test_a_paper_rejected_only_bare_is_reopened(sample):
+    rejected = sample.dossier(sample.chapter) / "rejected.md"
+    row = "| sample_std_interop_2021 (Builder round) | q | off topic |\n"
+    rejected.write_text(
+        rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, row), "utf-8", newline="\n"
+    )
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
+    assert row not in _written(plan, rejected)
+    assert plan.reopened[0]["citekey"] == "sample_std_interop_2021"
+    assert plan.reopened[0]["still_rejected"] == []
+
+
+def test_a_bare_suffixed_key_is_not_taken_for_the_carried_one(sample, monkeypatch):
+    from chitragupta.core.draft.carry import dossier_edits
+
+    known = dossier_edits.known_citekeys() | {"sample_std_interop_2021-1"}
+    monkeypatch.setattr(dossier_edits, "known_citekeys", lambda: known)
+    rejected = sample.dossier(sample.chapter) / "rejected.md"
+    kept_row = "| sample_std_interop_2021-1 (dup) | q | duplicate |\n"
+    rejected.write_text(
+        rejected.read_text(encoding="utf-8").replace(REJECTED_ROW, REJECTED_ROW + kept_row),
+        "utf-8",
+        newline="\n",
+    )
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
+    assert kept_row in _written(plan, rejected)

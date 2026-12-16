@@ -334,6 +334,38 @@ class TestRejectedDuplicate:
         _renames.apply_renames(draft)
         assert _rejected(draft) == "| `dropped_2020` | q | r |\n"
 
+    def test_a_bare_key_sharing_a_row_keeps_the_other_rejection(self, draft):
+        _write(
+            draft,
+            text="As [@new_2023].\n",
+            evidence="# Kept\n",
+            rejected="| new_2023-1 (dup), dropped_2020 | q | r |\n",
+        )
+        _seed(["new_2023", "dropped_2020"], [("new_2023-1", "new_2023", False)])
+        _renames.apply_renames(draft)
+        assert _rejected(draft) == "| dropped_2020 | q | r |\n"
+
+    def test_a_bare_only_row_for_a_kept_duplicate_is_dropped(self, draft):
+        _write(
+            draft,
+            text="As [@new_2023].\n",
+            evidence="# Kept\n",
+            rejected="| new_2023-1 / new_2023-2 | q | r |\n" + KEPT_ROW,
+        )
+        _seed(
+            ["new_2023", "dropped_2020"],
+            [("new_2023-1", "new_2023", False), ("new_2023-2", "new_2023", False)],
+        )
+        _renames.apply_renames(draft)
+        assert _rejected(draft) == KEPT_ROW
+
+    def test_a_card_rejection_keeps_its_marker_through_a_rename(self, draft):
+        row = "| `old_2023` | q | off topic <!-- coverage-card 2026-12-16 --> |\n"
+        _write(draft, text="No citation.\n", evidence="# Kept\n", rejected=row)
+        _seed(["new_2023"], [("old_2023", "new_2023", True)])
+        _renames.apply_renames(draft)
+        assert _rejected(draft) == row.replace("old_2023", "new_2023")
+
     def test_a_canonical_key_that_is_only_rejected_is_renamed(self, draft):
         _write(
             draft,

@@ -81,3 +81,19 @@ def test_row_lines_carry_no_marker(tmp_path):
         f"| `sample_dt_sync_2023` | q | off topic {COVERAGE_MARK} |\n"
     )
     assert rejected_row_lines(tmp_path) == [(1, "sample_dt_sync_2023", "q", "off topic")]
+
+
+def test_dropping_a_bare_key_leaves_its_suffixed_twin():
+    from chitragupta.core.draft.dossier._rejected_rows import drop_rejected
+
+    rows = "| sample_dt_sync_2023-1 | q | dup |\n| sample_dt_sync_2023.v2 | q | v2 |\n"
+    known = KNOWN | {"sample_dt_sync_2023-1", "sample_dt_sync_2023.v2"}
+    assert drop_rejected(rows, "sample_dt_sync_2023", known=known) == rows
+
+
+def test_dropping_a_bare_key_keeps_the_others_in_its_row():
+    from chitragupta.core.draft.dossier._rejected_rows import drop_rejected
+
+    assert drop_rejected(ROWS, "sample_ml_anomaly_2023", known=KNOWN).splitlines()[2] == (
+        "| sample_dt_sync_2023 | q one | general |"
+    )

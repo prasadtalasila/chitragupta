@@ -70,7 +70,7 @@ Plus: discover lists the bare-key rows of a fixture dossier; drift's `declined` 
 
 - [ ] **Step 2: Run** `pytest tests/core/draft/test_dossier_rejected_bare.py -q`. Expected: FAIL (first test reads only the backticked key).
 
-- [ ] **Step 3: Implement.** `rejected_cell_citekeys` = `_citekeys(cell, known)` plus, when `known` is given, each comma-separated piece with a trailing `(…)` annotation stripped, kept if it fullmatches `_pandoc_cites.PANDOC_KEY` and is in `known`; order kept, duplicates dropped. `rejected_row_lines` uses it on `cells[0]`. Discover and drift pass the ledger keys they load once per run (`dossier.known_citekeys()`).
+- [ ] **Step 3: Implement.** `rejected_cell_citekeys` = `_citekeys(cell, known)` plus, when `known` is given, every `PANDOC_KEY` token of the cell (`findall`) that is in `known`; order kept, duplicates dropped. A cell written `a/b` with no spaces reads as one token, so neither key is found (accepted: real rows space the slash). `rejected_row_lines` uses it on `cells[0]`. Discover and drift pass the ledger keys they load once per run (`dossier.known_citekeys()`).
 
 - [ ] **Step 4: Run** the new test file plus `pytest tests/core/draft -q -k "discover or drift or dossier"`. Expected: PASS after updating the expected outputs that grew.
 
@@ -222,7 +222,7 @@ Follows `review agenda --accept/--unaccept` (`chitragupta/core/review/agenda/__i
 
 **Files:**
 - Create: `chitragupta/core/review/_coverage_reject.py`
-- Modify: `chitragupta/core/review/citation_coverage.py` (`INVOCATION`, `build_coverage`, `CoveragePayload`), `chitragupta/cli/review/coverage.py` (`--query` no longer `required`; add `--section`, `--reject`, `--reason`, `--unreject`), `chitragupta/core/draft/dossier/_citekeys.py` (marker becomes a pattern), `chitragupta/core/policy/rows.py` (rows 126 `--reject`, 127 `--unreject`, tier 4, `_HUMAN`, `flags=(…)` like row 123; `DISPLAY["review coverage"]` gains `section reject reason unreject`)
+- Modify: `chitragupta/core/review/citation_coverage.py` (`INVOCATION`, `build_coverage`, `CoveragePayload`), `chitragupta/cli/review/coverage.py` (`--query` no longer `required`; add `--section`, `--reject`, `--reason`, `--unreject`), `chitragupta/core/draft/dossier/_citekeys.py` (marker becomes a pattern), `chitragupta/core/policy/rows.py` (rows 126 `--reject`, 127 `--unreject`, tier 4, `_HUMAN`, `flags=(…)` like row 123; `DISPLAY["review coverage"]` gains only `section reason`: reject and unreject select rows 126 and 127)
 - Test: `tests/core/review/test_coverage_reject.py`, `tests/cli/review/test_coverage_cli.py`, `tests/core/policy/test_rows.py`
 
 **Interfaces:**
@@ -232,7 +232,7 @@ Follows `review agenda --accept/--unaccept` (`chitragupta/core/review/agenda/__i
 ```python
 # dossier/_citekeys.py
 COVERAGE_MARK = "<!-- coverage-card -->"          # kept for Task 1's callers: the dateless form
-MARK = re.compile(r"<!-- coverage-card(?: (\d{4}-\d{2}-\d{2}))? -->")  # what rows carry; group 1 = date
+MARK = re.compile(r"<!-- coverage-card(?: (\d{4}-\d{2}-\d{2}))? -->\s*$")  # only at the end of the reason cell; group 1 = date
 # rejected_row_lines strips MARK (any date), replacing the plain-string strip
 
 # _coverage_reject.py
@@ -250,7 +250,8 @@ def unreject(draft: Path, citekey: str) -> list[str]: ...                       
 
 Rules:
 - **Queries (Fable C2).** `--query` is optional. With none, `build_coverage` uses `recorded_queries(dossier)` as `agenda/_refresh.py:24-37` does, and refuses (`NotFound`) when none are recorded. The webapp's "Run coverage" sends no queries.
-- **No search for the flags.** With `--section`, `--reject` or `--unreject`, `build_coverage` reads the filed report and never calls `compute_coverage`; with no filed report it refuses and names `review coverage <draft> --write`. `--section` on a stale report adds the note "stale: run review coverage <draft> --write".
+- **No search for the flags.** With `--section`, `--reject` or `--unreject`, `build_coverage` reads the filed report and never calls `compute_coverage`; with no filed report, or one filed before this change (no `queries` on its findings), it refuses and names `review coverage <draft> --write`.
+- **Carry Undo after a card reject** refuses as `undo.py:223-241` does for any later change; the test lives here, since it needs `reject`. `--section` on a stale report adds the note "stale: run review coverage <draft> --write".
 - **Writing (Fable C3).** `reject` appends `| <citekey> | <best query> | <reason> <!-- coverage-card YYYY-MM-DD --> |`. `|` is escaped as `\|` in the query and reason cells; newlines in the reason become spaces; a reason containing `<!--` has it replaced by `<!-` so it cannot forge a marker. If the file does not end in a newline, one is added first. The row uses the file's own line ending (CRLF if the file's first line ends CRLF). A missing file is created from `_create.py:_REJECTED_TEMPLATE`. `amend` and `unreject` rewrite the whole file through a temp file and `os.replace`, as `_renames._write_all` does. No lock: dossier appends are lock-free (`_retrieval.py:52-58`).
 - **Amend (Fable I4).** `--reject K --reason R` on a key whose only rejection is a marked row rewrites that row's reason (`reasoned_now`), keeping its date; this is the toast's "Add reason". On a key rejected by a hand-written row, or not a current candidate, or cited, `reject` refuses and names the cause.
 - **Unreject** removes only marked rows for the key, and refuses when only hand-written rows name it.
