@@ -81,7 +81,7 @@ def cov(opened=False, after=False, n=None, show=None):
     return h + '<div style="font-size:11.5px;color:#777;margin-top:6px">9 already rejected ▸</div></div>'
 
 src = ('<div class="card" style="padding:8px 10px"><h4><span>Line 254 · 1</span><span style="font-weight:400;color:#777">fold ▴</span></h4>'
-       + row('SOURCE', 'infante_distributed_2025', 'not checked', 'grey', mini('See source')) + '</div>')
+       + row('SOURCE', 'infante_distributed_2025 · p. 3', 'weak', 'w', mini('See source')) + '</div>')
 
 def head(compact, view='edit', cov='101', src_n='…', note=True):
     h = '<div class="ph"><span>Cards</span><span class="mini">Hide ▸</span></div>'
@@ -167,16 +167,24 @@ F.append(page('c08-see-source', 1024, 640, '<div class="cols" style="filter:blur
   'See source: the Source cards overlay (SourceOverlay), same conventions. It opens on the passage the coverage search retrieved, found by digest. The line under the title says which query found it, instead of "Cited at line …". ✕ or Esc closes it. Proposed: Reject… in the footer (the Source overlay has no actions).'))
 F.append(page('c08b-see-source-context', 1024, 640, '<div class="cols" style="filter:blur(1px)"><div class="text" style="height:600px"></div></div>' + ov('<span class="more">▲ Show the passage before</span>' + ctx('p. 13 · ' + P304) + match + ctx('p. 13 · ' + P306) + ctx('p. 13 · ' + P307) + '<span class="more">▼ Show the passage after</span>', REJ),
   'After one "before" and two "after" clicks. The search snippet ran across three passages (this one, the heading and the next paragraph). The overlay marks the one holding most of it, and the rest are a click away.'))
-dlg = f"""<div class="dlg" style="top:150px;z-index:5"><div style="font:600 15px system-ui;margin-bottom:6px">Reject robles_composit_2026 for this draft?</div>
-<div style="font-size:12.5px;color:#444">It stays out of the draft and is hidden from every Coverage card. The next revision reads it from rejected.md.</div>
-<div style="font:600 12px system-ui;margin-top:10px">Reason <span style="font-weight:400;color:#777">(optional)</span></div>
-<div class="ta">e.g. OpenTwins architecture already covered by infante_distributed_2025</div>
-<div style="font-size:11.5px;color:#555;margin:6px 0 3px">This row is added to rejected.md:</div>
-<div class="code">| robles_composit_2026 | {QA} | rejected from coverage card, no reason given |</div>
-<div style="font-size:11px;color:#777;margin-top:4px">A typed reason replaces the last cell. The query is the one that ranked the paper best.</div>
-<div style="text-align:right;margin-top:8px"><span class="btn">Cancel</span><span class="btn p">Reject</span></div></div>"""
-F.append(page('c03-reject-from-overlay', 1024, 640, '<div class="cols" style="filter:blur(1px)"><div class="text" style="height:600px"></div></div>' + ov('<span class="more">▲ Show the passage before</span>' + match + '<span class="more">▼ Show the passage after</span>', REJ) + '<div class="shade" style="z-index:4"></div>' + dlg,
-  'Reject… in the overlay footer opens the reason box, since you have read the paper by then. The reason is optional; with none typed the fixed text is written. On Reject the overlay closes and the row leaves the card.'))
+inline = f"""<div style="clear:both;margin-top:10px;border:1px solid #bbb;border-radius:8px;background:#fff;padding:10px 12px;font:12.5px system-ui">
+<div style="font-weight:600;margin-bottom:4px">Reject robles_composit_2026 for this draft · reason <span style="font-weight:400;color:#777">(optional)</span></div>
+<div class="ta" style="height:40px">e.g. OpenTwins architecture already covered by infante_distributed_2025</div>
+<div style="font-size:11px;color:#666">Writes to rejected.md: <code>| robles_composit_2026 | {QA} | &lt;reason, or "rejected from coverage card, no reason given"&gt; |</code></div>
+<div style="text-align:right"><span class="btn">Cancel</span><span class="btn p">Reject</span></div></div>"""
+F.append(page('c03-reject-in-overlay', 1024, 680, '<div class="cols" style="filter:blur(1px)"><div class="text" style="height:640px"></div></div>' + ov('<span class="more">▲ Show the passage before</span>' + match + '<span class="more">▼ Show the passage after</span>', inline).replace('<div class="sheet" style="width:820px;height:540px">','<div class="sheet" style="width:820px;height:580px">'),
+  'Reject… in the overlay footer opens the reason box inside the overlay, below the passage, with no second dialog. The reason is optional. On Reject the overlay closes and the row leaves the card; Cancel folds the box away.'))
+S139 = 'Eclipse Ditto: It acts as a central piece that shapes the DT schematic, establishes the connection of data received, etc.'
+S141 = 'MongoDB: Auxiliary DB used to store data relative to Eclipse Ditto components.'
+sov = f"""<div class="overlay"><div class="sheet" style="width:820px;height:540px"><div class="hd" style="align-items:flex-start"><div><div style="font:600 15px system-ui">infante_distributed_2025 · p. 3</div>
+<div style="font-size:12.5px;color:#666;margin-top:3px">Cited at line 254: “Its architecture names Eclipse Ditto as its "central piece," but Ditto itself does not ship storage for its own state, historical data retention, or simulation support.”</div></div><span class="btn p" style="margin:0">✕</span></div>
+<div style="flex:1;overflow:hidden;padding:12px 18px;background:#fafafa;font:14px/1.6 Georgia,serif"><span class="more">▲ Show the passage before</span>
+<div class="card" style="outline:2px solid #e3c25a;background:#fff8dc"><div style="font:600 11px system-ui;color:#7a5200;margin-bottom:4px">p. 3 · matched passage · wording: weak</div>{S139}</div>
+<div class="ctx">p. 3 · {S141}</div>
+<span class="more">▼ Show the passage after</span>
+<div style="margin-top:10px;font:12px system-ui"><span class="btn">Open whole paper</span><span style="float:right"><span class="btn">Accept</span><span class="btn">Rephrase</span></span></div></div></div></div>"""
+F.append(page('c13-sources-overlay-actions', 1024, 600, '<div class="cols" style="filter:blur(1px)"><div class="text" style="height:560px"></div></div>' + sov,
+  'Change to the shipped Sources overlay (#1486): a flagged citation (weak, no support, check) now shows its card’s actions, Accept and Rephrase, in the same footer. Accept closes the overlay with the usual Undo toast; Rephrase closes it and selects the sentence in Edit view. A supported citation has an empty footer. Real finding: line 254, wording weak.'))
 prose = ('<div class="prose" style="border-right:1px solid #ddd"><div style="font:700 21px Georgia,serif;margin-bottom:10px" class="hl">Building on a Platform in Practice</div>'
   '<div style="font:700 16px Georgia,serif;margin:6px 0">What a platform ships versus what a builder must add</div>OpenTwins illustrates the gap between a platform\'s stated core and the infrastructure required to run it. Its architecture names Eclipse Ditto as its "central piece," but Ditto itself does not ship storage for its own state, historical data retention, or simulation support (Infante et al., 2025). Builders adopting OpenTwins must supply MongoDB …'
   '<div style="font:700 16px Georgia,serif;margin:14px 0 6px">Documentation maturity as a selection filter</div>Before any platform\'s technical merits are weighed, its documentation must clear a bar. …</div>')
