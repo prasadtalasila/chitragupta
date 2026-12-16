@@ -215,8 +215,9 @@ twice counts once. Its count is a config key under
   only, like row 83.
 - What the author is told: the draft is not changed; the agenda and the
   cards stop flagging it until the sentence or its section heading
-  changes; `dossier export` does not carry it; carrying a section to
-  another draft (#1497) does not carry its acceptances either.
+  changes; `dossier export` bundles the acceptance record and
+  `dossier restore` brings it back; carrying a section to another
+  draft (#1497) does not carry its acceptances.
 
 ### CLI
 
