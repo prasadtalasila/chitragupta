@@ -1,9 +1,11 @@
+import contextlib
 import json
 import os
 import pathlib
 import signal
 import sys
 import threading
+import types
 
 import pytest
 
@@ -350,3 +352,240 @@ def test_a_folder_is_not_synced_on_windows(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(os, "open", refuse)
     _journal._sync_folder(tmp_path)
+
+
+def test_a_failing_fsync_after_the_commit_still_places_everything(files, monkeypatch):
+    real_sync = _journal._sync_folder
+
+    def sync(folder):
+        if folder == journal_dir() and (journal_dir() / "tx.committed.json").exists():
+            raise OSError("fsync failed")
+        real_sync(folder)
+
+    monkeypatch.setattr(_journal, "_sync_folder", sync)
+    assert _carry(files) == Outcome(overwritten=[], unplaced=[])
+    assert _live() == _placed()
+    _clean()
+
+
+def test_an_interrupt_right_after_the_commit_is_deferred_until_placed(files, monkeypatch):
+    _on_commit(monkeypatch, lambda: signal.raise_signal(signal.SIGINT))
+    with pytest.raises(KeyboardInterrupt):
+        _carry(files)
+    assert _live() == _placed()
+    _clean()
+
+
+def test_a_failing_commit_rename_rolls_back(files, monkeypatch):
+    before = _live()
+
+    def replace(src, dst):
+        if str(dst).endswith(".committed.json"):
+            raise OSError("rename failed")
+        REAL_REPLACE(src, dst)
+
+    monkeypatch.setattr(os, "replace", replace)
+    with pytest.raises(NotWritten, match="rename failed"):
+        _carry(files)
+    assert _live() == before
+    _clean()
+
+
+def test_made_folders_and_a_new_journal_folder_are_synced_before_the_commit(files, monkeypatch):
+    synced = []
+    real_sync = _journal._sync_folder
+
+    def sync(folder):
+        if not (journal_dir() / "tx.committed.json").exists():
+            synced.append(folder)
+        real_sync(folder)
+
+    monkeypatch.setattr(_journal, "_sync_folder", sync)
+    _carry(files)
+    for folder in (config.CONTENT_DIR, files, files / "fresh", files / "fresh" / "deep"):
+        assert folder in synced
+
+
+def test_an_existing_journal_folder_does_not_sync_the_content_folder(files, monkeypatch):
+    journal_dir().mkdir()
+    synced = []
+    monkeypatch.setattr(_journal, "_sync_folder", synced.append)
+    _carry(files)
+    assert config.CONTENT_DIR not in synced
+
+
+@pytest.mark.parametrize("lock", [".lock", "tx.lock"])
+def test_an_oserror_taking_a_lock_is_not_written(files, monkeypatch, lock):
+    real_open = _journal.held
+
+    def take(path):
+        if path.name == lock:
+            raise PermissionError("read-only file system")
+        return real_open(path)
+
+    monkeypatch.setattr(_journal, "held", take)
+    with pytest.raises(NotWritten, match="read-only file system"):
+        _carry(files)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_symlink_swapped_in_after_the_commit_is_not_written_through(files, monkeypatch):
+    real = files.parent / "real"
+
+    def swap():
+        files.rename(real)
+        files.symlink_to(real, target_is_directory=True)
+
+    _on_commit(monkeypatch, swap)
+    outcome = _carry(files)
+    assert [item["path"] for item in outcome.unplaced] == [
+        "content/drafts/t/a.md",
+        "content/drafts/t/b.md",
+        "content/drafts/t/fresh/deep/c.md",
+        "content/drafts/t/gone.md",
+    ]
+    assert all("content/drafts/t is a symbolic link" in item["reason"] for item in outcome.unplaced)
+    assert (real / "a.md").read_bytes() == b"old a"
+    assert (real / "gone.md").exists()
+    assert (journal_dir() / "tx.committed.json").exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_symlinked_content_drafts_folder_is_placed_through(files, tmp_path):
+    disk = tmp_path / "disk"
+    (config.CONTENT_DIR / "drafts").rename(disk)
+    (config.CONTENT_DIR / "drafts").symlink_to(disk, target_is_directory=True)
+    assert _carry(files) == Outcome(overwritten=[], unplaced=[])
+    assert (disk / "t" / "fresh" / "deep" / "c.md").read_bytes() == b"new c"
+    assert not (disk / "t" / "gone.md").exists()
+
+
+def test_a_path_outside_the_content_folder_is_never_placed(files):
+    outside = config.PROJECT_ROOT / "elsewhere.md"
+    outcome = run("tx", "The carry", [Write(outside, b"x")], guard=_ok, before_commit=_nothing)
+    assert outcome.unplaced == [
+        {"path": "elsewhere.md", "reason": "elsewhere.md is outside the content folder"}
+    ]
+    assert not outside.exists()
+
+
+def test_the_guard_is_asked_again_before_each_placement(files):
+    asked = []
+
+    def guard(path):
+        asked.append(path.name)
+        if path.name == "b.md" and asked.count("b.md") > 1:
+            raise Refusal("b.md left the draft")
+
+    outcome = _carry(files, guard=guard)
+    assert asked.count("a.md") == 2 and asked.count("b.md") == 3
+    assert outcome.unplaced == [{"path": "content/drafts/t/b.md", "reason": "b.md left the draft"}]
+
+
+def test_an_edit_overwritten_on_the_retry_is_named_once(files, monkeypatch):
+    left = [1]
+
+    def replace(src, dst):
+        if pathlib.Path(dst) == files / "a.md" and left[0]:
+            left[0] -= 1
+            raise OSError("locked")
+        REAL_REPLACE(src, dst)
+        if str(dst).endswith(".committed.json"):
+            (files / "a.md").write_bytes(b"edited")
+
+    monkeypatch.setattr(os, "replace", replace)
+    assert _carry(files) == Outcome(overwritten=["content/drafts/t/a.md"], unplaced=[])
+    assert _live() == _placed()
+
+
+def test_a_failed_placement_is_not_named_overwritten(files, monkeypatch):
+    def replace(src, dst):
+        if pathlib.Path(dst) == files / "a.md":
+            raise OSError("locked")
+        REAL_REPLACE(src, dst)
+        if str(dst).endswith(".committed.json"):
+            (files / "a.md").write_bytes(b"edited")
+
+    monkeypatch.setattr(os, "replace", replace)
+    assert _carry(files).overwritten == []
+
+
+def test_the_lock_file_is_gone_while_its_owner_still_works(files):
+    seen = []
+
+    def before_commit():
+        seen.append((journal_dir() / "tx.lock").exists())
+
+    _carry(files, before_commit=before_commit)
+    assert seen == [True]
+    assert not (journal_dir() / "tx.lock").exists()
+
+
+class FakeMsvcrt(types.ModuleType):
+    LK_NBLCK = 2
+
+    def __init__(self):
+        super().__init__("msvcrt")
+
+    def locking(self, fd, mode, nbytes):
+        pass
+
+
+def _logged_lock(monkeypatch, log):
+    real_held = _journal.held
+    real_unlink = pathlib.Path.unlink
+
+    @contextlib.contextmanager
+    def logged(path):
+        with real_held(path):
+            yield
+        log.append(f"release {path.name}")
+
+    def unlink(path, missing_ok=False):
+        log.append(f"unlink {path.name}")
+        real_unlink(path, missing_ok=missing_ok)
+
+    monkeypatch.setattr(_journal, "held", logged)
+    monkeypatch.setattr(pathlib.Path, "unlink", unlink)
+
+
+def test_on_windows_the_lock_file_is_deleted_after_release(files, monkeypatch):
+    log = []
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setitem(sys.modules, "msvcrt", FakeMsvcrt())
+    _logged_lock(monkeypatch, log)
+    assert _carry(files) == Outcome(overwritten=[], unplaced=[])
+    locks = [line for line in log if line.endswith("tx.lock")]
+    assert locks == ["release tx.lock", "unlink tx.lock"]
+    assert _live() == _placed()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="an open file cannot be deleted there")
+def test_on_posix_the_lock_file_is_deleted_while_held(files, monkeypatch):
+    log = []
+    _logged_lock(monkeypatch, log)
+    _carry(files)
+    assert [line for line in log if line.endswith("tx.lock")] == [
+        "unlink tx.lock",
+        "release tx.lock",
+    ]
+
+
+def test_a_lock_file_that_cannot_be_deleted_is_left(files, monkeypatch):
+    real_unlink = pathlib.Path.unlink
+
+    def unlink(path, missing_ok=False):
+        if path.name == "tx.lock":
+            raise PermissionError("busy")
+        real_unlink(path, missing_ok=missing_ok)
+
+    monkeypatch.setattr(pathlib.Path, "unlink", unlink)
+    assert _carry(files) == Outcome(overwritten=[], unplaced=[])
+    assert (journal_dir() / "tx.lock").exists()
+
+
+def test_a_path_named_twice_is_a_value_error(files):
+    steps = [Write(files / "a.md", b"1"), Delete(files / "a.md")]
+    with pytest.raises(ValueError, match="drafts/t/a.md"):
+        run("tx", "The carry", steps, guard=_ok, before_commit=_nothing)
+    assert not journal_dir().exists()

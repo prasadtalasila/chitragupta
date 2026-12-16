@@ -132,16 +132,28 @@ def recover(only: Iterable[Path] | None = None) -> list[tuple[str, Outcome]]:
     return []
 
 
+def _not_written(what: str, error: OSError) -> NotWritten:
+    return NotWritten(f"{what} failed before anything was written: {error}. Nothing was changed.")
+
+
 @contextlib.contextmanager
 def _taken(lock: Path, what: str) -> Iterator[None]:
-    try:
-        with held(lock):
-            yield
-    except Busy as exc:
-        raise Conflict(
-            f"{what} was refused: another journal transaction holds {lock.name}. "
-            "Nothing was changed."
-        ) from exc
+    with contextlib.ExitStack() as stack:
+        try:
+            stack.enter_context(held(lock))
+        except Busy as exc:
+            raise Conflict(
+                f"{what} was refused: another journal transaction holds {lock.name}. "
+                "Nothing was changed."
+            ) from exc
+        except OSError as exc:
+            raise _not_written(what, exc) from exc
+        yield
+
+
+def _forget(lock: Path) -> None:
+    with contextlib.suppress(OSError):
+        lock.unlink()
 
 
 @contextlib.contextmanager
@@ -150,10 +162,16 @@ def _owned(lock: Path, what: str) -> Iterator[None]:
     try:
         with _taken(lock, what):
             entered = True
-            yield
+            try:
+                yield
+            finally:
+                if sys.platform != "win32":  # pragma: no cover-windows
+                    _forget(lock)
     finally:
-        if entered:
-            lock.unlink(missing_ok=True)
+        # Deleted while held, so recovery never locks a stale inode while its
+        # owner still works; Windows cannot delete an open file, so only there after release.
+        if entered and sys.platform == "win32":
+            _forget(lock)
 
 
 def _refuse_live(txid: str, what: str, names: set[str]) -> None:
@@ -192,7 +210,8 @@ class _Transaction:
         self.entries: list[_Entry] = []
         self.made: list[str] = []
         self.pending = journal_dir() / f"{txid}.pending.json"
-        self.journal = self.pending
+        self.committed = journal_dir() / f"{txid}.committed.json"
+        self.fresh = not journal_dir().exists()
 
     def _body(self) -> bytes:
         body = {"id": self.txid, "what": self.what, "steps": self.entries, "made": self.made}
@@ -204,6 +223,8 @@ class _Transaction:
         self.entries = [_entry(step, self.txid) for step in self.steps]
         _write_file(self.pending, self._body())
         _sync_folder(self.pending.parent)
+        if self.fresh:
+            _sync_folder(self.pending.parent.parent)
 
     def _record_made(self, folders: list[Path]) -> None:
         self.made += [_relative(folder) for folder in folders]
@@ -213,6 +234,8 @@ class _Transaction:
         _sync_folder(self.pending.parent)
         for folder in folders:
             folder.mkdir(exist_ok=True)
+        for folder in folders:
+            _sync_folder(folder.parent)
 
     def stage(self) -> None:
         folders = set()
@@ -226,16 +249,18 @@ class _Transaction:
         for folder in sorted(folders):
             _sync_folder(folder)
 
-    def commit(self) -> None:
+    def check(self) -> None:
         for entry in self.entries:
             if _digest(_absolute(entry["path"])) != entry["replaces"]:
                 raise Conflict(
                     f"{entry['path']} changed while {self.what} was being prepared. "
                     "Nothing was changed."
                 )
-        self.journal = self.pending.with_name(f"{self.txid}.committed.json")
-        os.replace(self.pending, self.journal)
-        _sync_folder(self.journal.parent)
+
+    def commit(self) -> None:
+        os.replace(self.pending, self.committed)
+        with contextlib.suppress(OSError):
+            _sync_folder(self.committed.parent)
 
     def roll_back(self) -> None:
         for entry in self.entries:
@@ -245,7 +270,7 @@ class _Transaction:
             with contextlib.suppress(OSError):
                 _absolute(folder).rmdir()
         _temp(self.pending, self.txid).unlink(missing_ok=True)
-        self.journal.unlink(missing_ok=True)
+        self.pending.unlink(missing_ok=True)
 
     def finish(self, outcome: Outcome) -> None:
         if outcome.unplaced:
@@ -253,7 +278,7 @@ class _Transaction:
         with contextlib.suppress(OSError):
             for folder in sorted({_absolute(entry["path"]).parent for entry in self.entries}):
                 _sync_folder(folder)
-            self.journal.unlink()
+            self.committed.unlink()
 
 
 def _missing(folder: Path) -> list[Path]:
@@ -264,28 +289,47 @@ def _missing(folder: Path) -> list[Path]:
     return found[::-1]
 
 
-def _place_one(entry: _Entry, overwritten: list[str]) -> None:
-    path = _absolute(entry["path"])
+def _unlinked(entry: _Entry) -> Path:
+    path = Path(os.path.normpath(_absolute(entry["path"])))
+    content = Path(os.path.normpath(config.CONTENT_DIR))
+    if not path.is_relative_to(content) or path == content:
+        raise OSError(f"{entry['path']} is outside the content folder")
+    folder = content
+    for part in path.relative_to(content).parts[:-1]:
+        folder = folder / part
+        if folder.parent != content and folder.is_symlink():  # pragma: no cover-windows
+            raise OSError(f"{_relative(folder)} is a symbolic link")
+    return path
+
+
+def _place_one(entry: _Entry, guard: Callable[[Path], None], overwritten: list[str]) -> None:
+    path = _unlinked(entry)
+    guard(path)
     if entry["temp"]:
         temp = _absolute(entry["temp"])
         if temp.exists():
-            if _digest(path) not in (entry["replaces"], entry["sha256"]):
-                overwritten.append(entry["path"])
+            changed = _digest(path) not in (entry["replaces"], entry["sha256"])
             os.replace(temp, path)
+            if changed:
+                overwritten.append(entry["path"])
     elif path.exists():
-        if _digest(path) != entry["replaces"]:
-            overwritten.append(entry["path"])
+        changed = _digest(path) != entry["replaces"]
         path.unlink()
+        if changed:
+            overwritten.append(entry["path"])
 
 
-def place(entries: list[_Entry]) -> tuple[list[str], list[tuple[_Entry, str]]]:
-    """Idempotent: a step already done, or done and edited since, is left alone."""
+def place(
+    entries: list[_Entry], guard: Callable[[Path], None]
+) -> tuple[list[str], list[tuple[_Entry, str]]]:
+    """Idempotent: a step already done, or done and edited since, is left alone.
+    A step under a symlinked folder, or outside the content folder, is never placed."""
     overwritten: list[str] = []
     failed: list[tuple[_Entry, str]] = []
     for entry in entries:
         try:
-            _place_one(entry, overwritten)
-        except OSError as exc:
+            _place_one(entry, guard, overwritten)
+        except (OSError, Refusal) as exc:
             failed.append((entry, str(exc)))
     return overwritten, failed
 
@@ -318,18 +362,23 @@ def _rolled_back_on_failure(transaction: _Transaction) -> Iterator[None]:
         with contextlib.suppress(OSError):
             transaction.roll_back()
         if isinstance(exc, OSError):
-            raise NotWritten(
-                f"{transaction.what} failed before anything was written: {exc}. "
-                "Nothing was changed."
-            ) from exc
+            raise _not_written(transaction.what, exc) from exc
         raise
 
 
-def _placed(transaction: _Transaction) -> Outcome:
-    overwritten, failed = place(transaction.entries)
-    again, failed = place([entry for entry, _ in failed])
+def _placed(transaction: _Transaction, guard: Callable[[Path], None]) -> Outcome:
+    overwritten, failed = place(transaction.entries, guard)
+    again, failed = place([entry for entry, _ in failed], guard)
     unplaced = [Unplaced(path=entry["path"], reason=reason) for entry, reason in failed]
     return Outcome(overwritten=overwritten + again, unplaced=unplaced)
+
+
+def _refuse_twice_named(steps: list[Step]) -> None:
+    seen: set[Path] = set()
+    for step in steps:
+        if step.path in seen:
+            raise ValueError(f"{_relative(step.path)} is named by two steps")
+        seen.add(step.path)
 
 
 def run(
@@ -340,6 +389,9 @@ def run(
     guard: Callable[[Path], None],
     before_commit: Callable[[], None],
 ) -> Outcome:
+    """Steps run in the order given. Once the pending journal is renamed to
+    committed, nothing is rolled back: what cannot be placed is reported."""
+    _refuse_twice_named(steps)
     folder = journal_dir()
     transaction = _Transaction(txid, what, steps)
     with contextlib.ExitStack() as life:
@@ -352,8 +404,9 @@ def run(
         with _rolled_back_on_failure(transaction):
             transaction.stage()
             before_commit()
+            life.enter_context(_interrupts_deferred())
+            transaction.check()
             transaction.commit()
-        with _interrupts_deferred():
-            outcome = _placed(transaction)
-            transaction.finish(outcome)
+        outcome = _placed(transaction, guard)
+        transaction.finish(outcome)
     return outcome

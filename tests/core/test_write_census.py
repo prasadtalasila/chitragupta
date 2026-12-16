@@ -183,7 +183,7 @@ REGISTER = {
     "_journal.py::_Transaction.commit": "journal",
     "_journal.py::_Transaction.finish": "journal",
     "_journal.py::_Transaction.roll_back": "journal",
-    "_journal.py::_owned": "journal",
+    "_journal.py::_forget": "journal",
     "_journal.py::_place_one": "journal",
     "_journal.py::_sync_folder": "journal",
     "_journal.py::_write_file": "journal",
