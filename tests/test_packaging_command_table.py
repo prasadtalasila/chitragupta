@@ -72,6 +72,7 @@ REVIEW_FLAT_AIDS = {
     "digest",
     "retention",
     "sources",
+    "candidates",
 }
 
 CORPUS_VERBS = {"sync", "ledger", "topics", "discover"}

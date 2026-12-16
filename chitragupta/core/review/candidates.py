@@ -141,15 +141,13 @@ def _group_key(heading: Heading | None) -> str:
     return "whole" if heading is None else f"h{heading.line}"
 
 
-def _cards(draft: Path, filed: dict) -> list[CoverageCard]:
+def _placed(draft: Path, asked: list[str]) -> dict[str, CoverageCard]:
+    """One empty card per section (or Whole draft) a recorded query belongs to."""
     folder = dossier_dir(draft)
-    known = known_citekeys()
-    text = draft.read_text(encoding="utf-8")
     outline_path = folder / OUTLINE_MD
     outline = parse(outline_path.read_text(encoding="utf-8")) if outline_path.is_file() else None
-    asked = list(filed.get("queries", []))
     placed = place_queries(
-        text,
+        draft.read_text(encoding="utf-8"),
         asked,
         genre=_genre(draft),
         outline=outline,
@@ -170,32 +168,42 @@ def _cards(draft: Path, filed: dict) -> list[CoverageCard]:
             ),
         )
         card["queries"].append(PlacedQuery(query=query, method=placed[query].method))
+    return cards
+
+
+def _file(card: CoverageCard, finding: dict, rejected: dict[str, list[RejectedRow]]) -> None:
+    """`finding` onto `card` when one of the card's queries found it."""
+    key, hits = finding["citekey"], finding.get("queries", [])
+    mine = {placed["query"] for placed in card["queries"]}
+    ranks = [hit["rank"] for hit in hits if hit["query"] in mine]
+    if not ranks:
+        return
+    if key in rejected:
+        card["rejected"].append(_merged(rejected[key]))
+        return
+    card["to_judge"].append(
+        CoverageRow(
+            citekey=key,
+            title=finding.get("title") or "",
+            best_rank=min(ranks),
+            queries=hits,
+            passage=finding.get("passage"),
+        )
+    )
+
+
+def _cards(draft: Path, filed: dict) -> list[CoverageCard]:
+    known = known_citekeys()
+    cards = _placed(draft, list(filed.get("queries", [])))
     cited = cited_citekeys(draft)
-    rejected = _rejected(folder, known)
+    rejected = _rejected(dossier_dir(draft), known)
     for finding in filed.get("findings", []):
         key = finding["citekey"]
         if finding.get("status") != UNCITED_CANDIDATES or key in cited:
             continue
-        if known is not None and key not in known:
-            continue
-        hits = finding.get("queries", [])
-        for card in cards.values():
-            mine = {q["query"] for q in card["queries"]}
-            ranks = [hit["rank"] for hit in hits if hit["query"] in mine]
-            if not ranks:
-                continue
-            if key in rejected:
-                card["rejected"].append(_merged(rejected[key]))
-                continue
-            card["to_judge"].append(
-                CoverageRow(
-                    citekey=key,
-                    title=finding.get("title") or "",
-                    best_rank=min(ranks),
-                    queries=hits,
-                    passage=finding.get("passage"),
-                )
-            )
+        if known is None or key in known:
+            for card in cards.values():
+                _file(card, finding, rejected)
     order = {key: index for index, key in enumerate(rejected)}
     for card in cards.values():
         card["to_judge"].sort(key=lambda row: (row["best_rank"], row["citekey"]))
