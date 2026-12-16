@@ -169,7 +169,7 @@ describe("style findings beside the draft", () => {
     expect(useConsoleStore().entries.map((entry) => entry.failed)).toEqual([false]);
     (document.querySelector('[data-chip="dismissed"]') as HTMLButtonElement).click();
     await settle();
-    expect(card("w.0001").textContent).toContain("dismissed 2026-12-14: house usage");
+    expect((await open("w.0001")).textContent).toContain("dismissed 2026-12-14: house usage");
   });
 
   it("restores a dismissed finding the same way, underlining it again", async () => {

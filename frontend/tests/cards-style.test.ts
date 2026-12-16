@@ -1,3 +1,4 @@
+import { EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
@@ -35,9 +36,13 @@ async function opened() {
 const card = (id: string) => document.querySelector(`[data-style-card="${id}"]`) as HTMLElement;
 const button = (within: ParentNode, name: string) => [...within.querySelectorAll<HTMLButtonElement>("button")].find((found) => found.textContent?.trim() === name);
 
-async function altC(): Promise<void> {
-  window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC", key: "c", altKey: true, cancelable: true }));
+async function chord(): Promise<void> {
+  window.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit7", key: "&", ctrlKey: true, shiftKey: true, cancelable: true }));
   await settle();
+}
+
+function view(): EditorView {
+  return EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!;
 }
 
 function pressGutter(): void {
@@ -85,18 +90,44 @@ describe("Style rows in the card panel", () => {
     await vi.waitFor(() => expect(card("p.0001")).toBeNull());
   });
 
-  it("puts a dot beside each line with a row once Alt+C hides the panel, and a click on a dot opens it again", async () => {
+  it("keeps an open reason box open when its row moves to a card of its own", async () => {
     await opened();
-    await altC();
+    button(card("w.0001"), "Dismiss")!.click();
+    await settle();
+    const input = card("w.0001").querySelector("input")!;
+    input.value = "house usage";
+    input.dispatchEvent(new Event("input"));
+    view().dispatch({ changes: { from: TEXT.indexOf("We utilize"), insert: "\n\n\n\n\n\n" } });
+    await settle();
+    expect(document.querySelectorAll("[data-card-group]")).toHaveLength(2);
+    expect((card("w.0001").querySelector("input") as HTMLInputElement).value).toBe("house usage");
+  });
+
+  it("moves a dot with its words when unsaved edits shift the lines", async () => {
+    await opened();
+    await chord();
+    pressGutter();
+    await settle();
+    expect(document.querySelector("[data-cards]")).toBeNull();
+    view().dispatch({ changes: { from: 0, to: TEXT.indexOf("\n") + 1 } });
+    await settle();
+    pressGutter();
+    await settle();
+    expect(document.querySelector("[data-cards]")).not.toBeNull();
+  });
+
+  it("puts a dot beside each line with a row once Ctrl+Shift+7 hides the panel, and a click on a dot opens it again", async () => {
+    await opened();
+    await chord();
     expect(document.querySelector("[data-cards]")).toBeNull();
     expect(document.querySelectorAll(".cm-card-dot")).toHaveLength(2);
     pressGutter();
     await settle();
     expect(document.querySelector("[data-cards]")).toBeNull();
-    await altC();
+    await chord();
     (document.querySelector('[data-chip="dismissed"]') as HTMLButtonElement).click();
     await settle();
-    await altC();
+    await chord();
     expect(document.querySelectorAll(".cm-card-dot")).toHaveLength(1);
     pressGutter();
     await settle();

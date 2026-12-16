@@ -27,8 +27,8 @@ export interface Editor {
   // The lines a non-empty selection touches, the last not counted when the selection stops at its very start.
   selected(): { first: number; last: number } | null;
   cursorLine(): number;
-  // A coloured dot beside each line given, which `open` answers when clicked; none for an empty list.
-  dots(dots: readonly { line: number; tone: string }[], open: () => void): void;
+  // A coloured dot beside the line holding each offset, the first given per line, which `open` answers when clicked.
+  dots(dots: readonly { at: number; tone: string }[], open: () => void): void;
   readonly scroller: HTMLElement;
   destroy(): void;
 }
@@ -212,7 +212,9 @@ export function createEditor(
     cursorLine: () => view.state.doc.lineAt(view.state.selection.main.head).number,
     dots(dots, open) {
       opener = open;
-      const marks = dots.map((dot) => new Dot(dot.tone).range(lineAt(dot.line).from));
+      const doc = view.state.doc;
+      const lines = new Map(dots.map((dot) => [doc.lineAt(dot.at).from, dot.tone] as const).reverse());
+      const marks = [...lines].map(([from, tone]) => new Dot(tone).range(from));
       view.dispatch({ effects: setDots.of(RangeSet.of(marks, true)) });
     },
     topLine: () => topLineOf(view),

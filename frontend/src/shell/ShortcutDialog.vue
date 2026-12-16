@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CARD_SHORTCUT } from "@/cards/keys";
 import { keysFor, platformOf, SHORTCUTS } from "@/keys/shortcuts";
 import { useShellStore } from "@/stores/shell";
 
 const shell = useShellStore();
 const platform = platformOf(navigator);
+// The cards chord is matched by the lazily loaded panel, not by SHORTCUTS; listed beside the mode switch.
+const rows = SHORTCUTS.flatMap((row) => (row.action === "mode" ? [row, CARD_SHORTCUT] : [row]));
 </script>
 
 <template>
@@ -22,7 +25,7 @@ const platform = platformOf(navigator);
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in SHORTCUTS" :key="row.keys + row.description" class="border-t align-top">
+          <tr v-for="row in rows" :key="row.keys + row.description" class="border-t align-top">
             <td class="py-2 pe-4 whitespace-nowrap"><kbd class="font-mono">{{ keysFor(row, platform) }}</kbd></td>
             <td class="py-2">{{ row.description }}</td>
           </tr>

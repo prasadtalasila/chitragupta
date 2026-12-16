@@ -271,8 +271,8 @@ bottom](../images/web/console-narrow.png)
 ## ⌨ Keyboard shortcuts
 
 On macOS, `Ctrl` becomes `Cmd` in the rows marked *primary*. The pane
-keys, the console and the mode switch use `Ctrl` everywhere, since
-macOS takes `Cmd+Shift+3` for a screenshot.
+keys, the console, the mode switch and the cards use `Ctrl` everywhere,
+since macOS takes `Cmd+Shift+3` for a screenshot.
 
 | Keys | What they do |
 | --- | --- |
@@ -285,6 +285,7 @@ macOS takes `Cmd+Shift+3` for a screenshot.
 | `Ctrl+Shift+0` | Go to the home screen |
 | ``Ctrl+Shift+` `` | Open or fold the console |
 | `Ctrl+Shift+E` | Switch the draft between Read and Edit |
+| `Ctrl+Shift+7` | Hide or show the cards beside the draft, in Edit |
 | Double-click, or `Enter` on a block | Edit the draft at that line, from Read |
 | `F1` | Open Help |
 | `Ctrl+/` (primary) | Show this list of shortcuts |

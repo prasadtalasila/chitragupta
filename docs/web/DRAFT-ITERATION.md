@@ -80,9 +80,9 @@ the pane is narrow. Findings on nearby lines share one card, worst
 first, one line each with a single action: the fix when there is
 exactly one, otherwise **Dismiss**. Click a finding to open it in place.
 The chips above filter the cards: All, Errors, Warnings, Suggestions
-and Dismissed. **Hide ▸**, or `Alt+C`, folds the margin to a strip and
-puts a dot beside each line with a card; click the strip or a dot to
-bring it back. Edit remembers the filter and whether the margin is
+and Dismissed. **Hide ▸**, or `Ctrl+Shift+7`, folds the margin to a
+strip and puts a dot beside each line with a card; click the strip or
+a dot to bring it back. Edit remembers the filter and whether the margin is
 hidden. An open finding offers:
 
 - **Delete "…"** or **Replace with "…"**, where `draft style` has a

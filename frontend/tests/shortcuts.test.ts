@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { CARD_KEYS } from "@/cards/keys";
 import { keysFor, match, platformOf, type Shortcut, SHORTCUTS } from "@/keys/shortcuts";
 
 function press(init: Partial<KeyboardEvent>): KeyboardEvent {
@@ -166,12 +165,6 @@ describe("match", () => {
     expect(match(press({ key: "K", ctrlKey: true, shiftKey: true }), "other")).toBeNull();
     expect(match(press({ key: "k", ctrlKey: true, altKey: true }), "other")).toBeNull();
     expect(match(press({ key: "k" }), "other")).toBeNull();
-  });
-
-  it("hides the cards with Alt+C by its code, from the panel's own table and not the page's", () => {
-    expect(match(press({ code: "KeyC", key: "ç", altKey: true }), "mac", CARD_KEYS)).toBe("cards");
-    expect(match(press({ code: "KeyC", key: "c" }), "other", CARD_KEYS)).toBeNull();
-    expect(match(press({ code: "KeyC", key: "c", altKey: true }), "other")).toBeNull();
   });
 
   it("matches nothing for an unbound key, or for a row listed only", () => {

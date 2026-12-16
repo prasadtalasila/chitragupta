@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, toRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 
 import { Refusal } from "@/api/client";
 import { getDossierFile, saveDossierFile } from "@/api/dossierFile";
@@ -48,7 +48,21 @@ const titles = useDraftTitlesStore();
 let editor: Editor | null = null;
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
-const types = [useStyleType(reactive({ draft: toRef(props, "draft"), findings: style, editor: view, revision }))] as CardType[];
+const source = {
+  get draft() {
+    return props.draft;
+  },
+  get findings() {
+    return style.value;
+  },
+  get editor() {
+    return view.value;
+  },
+  get revision() {
+    return revision.value;
+  },
+};
+const types = [useStyleType(source)] as CardType[];
 const dossier = computed(() => Boolean(props.name));
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
