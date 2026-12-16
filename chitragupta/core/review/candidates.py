@@ -63,8 +63,10 @@ class CoverageCard(TypedDict):
     rejected: list[RejectedRow]
 
 
-class CoverageCardsPayload(review.AidEnvelope, results.Noted):
+class CandidatesPayload(review.AidEnvelope, results.Noted):
     report: ReportState
+    # retrieval.md's distinct queries, filed or not: none means nothing to run.
+    recorded_queries: int
     queries_total: int
     last_seconds: float | None
     cards: list[CoverageCard]
@@ -193,14 +195,15 @@ INVOCATION = Invocation("review candidates", Positional("draft", kind="path"))
 
 
 @results.command(INVOCATION)
-def build_candidates(draft: Path, *, envelope: Envelope) -> CoverageCardsPayload:
+def build_candidates(draft: Path, *, envelope: Envelope) -> CandidatesPayload:
     """Every section's card, in line order; none while no report is filed,
     so an unchecked draft never reads as one with nothing to judge."""
     draft = review.reviewable(draft)
     filed = _sources_cards.filed(draft, "coverage")
-    return CoverageCardsPayload(
+    return CandidatesPayload(
         **review.placed(envelope, review.envelope(draft, "coverage", envelope["command"])),
         report=_state(draft, filed),
+        recorded_queries=len(recorded_queries(dossier_dir(draft))),
         queries_total=len(filed.get("queries", [])) if filed else 0,
         last_seconds=_coverage_run.last_seconds(draft),
         cards=_cards(draft, filed) if filed else [],
@@ -210,7 +213,7 @@ def build_candidates(draft: Path, *, envelope: Envelope) -> CoverageCardsPayload
 
 __all__ = [
     "CoverageCard",
-    "CoverageCardsPayload",
+    "CandidatesPayload",
     "CoverageRow",
     "RejectedRow",
     "build_candidates",

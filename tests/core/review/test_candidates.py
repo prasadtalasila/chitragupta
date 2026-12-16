@@ -161,6 +161,7 @@ class TestCards:
     def test_no_filed_report_means_no_cards(self):
         payload = build_candidates(_draft())
         assert (payload["report"], payload["cards"]) == ("missing", [])
+        assert payload["recorded_queries"] == 2
 
     def test_rows_sit_under_the_section_whose_query_found_them(self):
         draft = _draft()

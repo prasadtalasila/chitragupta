@@ -21,6 +21,13 @@ vi.mock("@/api/sources", () => ({
   unacceptSources: vi.fn(async () => ({ verb: "review agenda" })),
 }));
 
+vi.mock("@/api/coverage", () => ({
+  getCandidates: vi.fn(() => new Promise(() => undefined)),
+  runCoverage: vi.fn(),
+  rejectCandidate: vi.fn(),
+  unrejectCandidate: vi.fn(),
+}));
+
 const RECT = { x: 0, y: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
 const LINE = 100;
 let observer: ReturnType<typeof stubResizeObserver>;
@@ -85,6 +92,16 @@ describe("Source cards in Read view", () => {
     await shownCards();
     expect(new Set([...document.querySelectorAll("[data-source-card]")].map((found) => found.getAttribute("data-state")))).toEqual(new Set(["edited"]));
     expect(recheckSources).not.toHaveBeenCalled();
+  });
+
+  it("places each Coverage card at its heading's rendered line in Read view", async () => {
+    const { getCandidates } = await import("@/api/coverage");
+    const { candidates } = await import("./coverage-data");
+    vi.mocked(getCandidates).mockResolvedValue(candidates());
+    await reading();
+    await shownCards();
+    expect(text(document.querySelector('[data-type-chip="Coverage"]'))).toBe("Coverage 2");
+    expect(document.querySelectorAll("[data-coverage-card]").length).toBeGreaterThan(0);
   });
 
   it("opens See source's overlay over Read view", async () => {

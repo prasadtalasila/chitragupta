@@ -8,7 +8,7 @@ from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.review.candidates import (
     best_query,
     CoverageCard,
-    CoverageCardsPayload,
+    CandidatesPayload,
     build_candidates,
 )
 
@@ -55,7 +55,7 @@ def card_lines(card: CoverageCard) -> list[str]:
     return lines
 
 
-def render_text(payload: CoverageCardsPayload) -> str:
+def render_text(payload: CandidatesPayload) -> str:
     head = [f"Coverage for {payload['draft']}", f"coverage report: {payload['report']}"]
     cards = ["\n".join(card_lines(card)) for card in payload["cards"]]
     return "\n\n".join(["\n".join(head), *cards]) + "\n"

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:chitragupta:schema:review/candidates",
-  "title": "CoverageCardsPayload",
+  "title": "CandidatesPayload",
   "type": "object",
   "properties": {
     "notice": {
@@ -30,6 +30,9 @@
         "stale"
       ],
       "type": "string"
+    },
+    "recorded_queries": {
+      "type": "integer"
     },
     "queries_total": {
       "type": "integer"
@@ -68,6 +71,7 @@
     "command",
     "version",
     "report",
+    "recorded_queries",
     "queries_total",
     "last_seconds",
     "cards",

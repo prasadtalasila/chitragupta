@@ -9,6 +9,8 @@ import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
 import CardPanel from "@/cards/CardPanel.vue";
 import { useSourcesType } from "@/cards/sourcesType";
+import SeeCoverage from "@/cards/coverage/SeeCoverage.vue";
+import { useCoverageType } from "@/cards/coverageType";
 import SeeSource from "@/cards/sources/SeeSource.vue";
 import { useStyleType } from "@/cards/styleType";
 import type { CardRow, CardType } from "@/cards/types";
@@ -57,7 +59,7 @@ const key = bufferKey(props.draft, props.name);
 const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect,
   claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
 const dossier = computed(() => Boolean(props.name));
-const types = [useSourcesType(source), useStyleType(source)] as CardType[];
+const types = [useSourcesType(source), useStyleType(source), useCoverageType(source)] as CardType[];
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
 function setDirty(now: boolean): void {
@@ -99,6 +101,10 @@ async function load(): Promise<void> {
 }
 
 function anchor(row: CardRow, type: CardType) {
+  if (type.name === "Coverage") {
+    const { from, top } = view.value!.placeLine(row.line);
+    return { top, at: from };
+  }
   const { from, top } = type.name === "Sources" ? view.value!.placeTracked(row.id) : view.value!.place(row.id);
   return { top, at: from };
 }
@@ -233,6 +239,7 @@ defineExpose({
       <div ref="host" data-editor class="min-h-40 min-w-0 flex-1 overflow-hidden rounded-md border" />
     </CardPanel>
     <SeeSource />
+    <SeeCoverage />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <div v-if="theirs" data-moved class="flex flex-wrap gap-2">
       <Button variant="outline" size="sm" @click="comparing = !comparing">Compare</Button>
