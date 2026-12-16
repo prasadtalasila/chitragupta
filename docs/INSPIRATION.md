@@ -657,22 +657,41 @@ code from either is copied.
 
 - **Chakrabarty, Padmakumar, Brahman and Muresan, "Creativity Support in
   the Age of Large Language Models: An Empirical Study Involving
-  Professional Writers"** (C&C '24, <https://doi.org/10.1145/3635636.3656201>):
-  the co-writing epic ([#1482](https://github.com/prasadtalasila/chitragupta/issues/1482))
-  takes every item from it. **`review retention`** (CW-5) is the first to
-  ship. The study measured how much of the model's text writers kept,
-  first draft and per instruction, with Rouge-L recall (§5.3, Fig. 7),
-  and found writers kept under 35 % of the first draft in half their
-  stories; its participants also felt they went along with the model's
-  narrative rather than reinsert themselves (§6.3). Taken: measuring
-  survival of agent text per run, and showing a writer where the agent's
-  untouched prose still stands.
+  Professional Writers"** (C&C '24,
+  <https://doi.org/10.1145/3635636.3656201>): the co-writing epic
+  ([#1482](https://github.com/prasadtalasila/chitragupta/issues/1482))
+  takes every item from it. **`review retention`** (CW-5) was the first
+  to ship, and the Source cards (CW-4) the second. The study measured
+  how much of the model's text writers kept, first draft and per
+  instruction, with Rouge-L recall (§5.3, Fig. 7), and found writers
+  kept under 35 % of the first draft in half their stories; its
+  participants also felt they went along with the model's narrative
+  rather than reinsert themselves (§6.3). Taken: measuring survival of
+  agent text per run, and showing a writer where the agent's untouched
+  prose still stands.
 
   *Not taken:* Rouge-L itself. It gives one number per run but cannot
   say which words to tint, and it credits a run with words it inherited.
   `review retention` carries an author label for every word through the
   draft's snapshots instead, and counts a word as the agent's only when a
   checkpoint shows the agent wrote it.
+
+  **The Source cards** (CW-4,
+  [#1486](https://github.com/prasadtalasila/chitragupta/issues/1486))
+  come from §6.2: a non-fiction writer could not check a fact the model
+  generated, because nothing showed where it came from. chitragupta
+  already found each citation's passage (`review provenance`) and scored
+  it (`review support`), but in reports read away from the text. Taken:
+  putting that evidence beside the sentence it supports, in Edit and
+  Read view and per line in the CLI, with the cited passage one click
+  away and the author's judgement recorded there.
+
+  *Not taken:* a verdict on the citation. The card helps the writer
+  check the fact and does not check it for them: it shows the wording
+  band and a bare entailment score, never "entailed", and marks the
+  lowest scores for a second look rather than failing those under a
+  threshold, since `support` is ranked, never banded
+  ([REVIEW.md](REVIEW.md#-the-evidence-beside-each-sentence-review-sources)).
 
 ## 🔑 The rule on borrowing
 

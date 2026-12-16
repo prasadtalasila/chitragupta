@@ -242,6 +242,54 @@ Only `claim-support`, `uncited-claim` and `unsupported-claim` may be
 accepted. Any other class exits **2**, so you cannot accept away a
 misquotation or a missing citekey.
 
+`--unaccept <id>` takes an acceptance back, and the agenda raises the
+item again on its next run:
+
+```bash
+chitragupta review agenda content/drafts/dt/survey.md --unaccept 289df3c9be7c
+```
+
+Both flags repeat, and one run may hold both. An id that neither the
+record nor this run's `--accept` holds exits **2**, and nothing is
+written, the run's `--accept` ids included.
+
+## ✅ Accepting a citation from its card
+
+The webapp's Source cards
+([REVIEW.md](REVIEW.md#-the-evidence-beside-each-sentence-review-sources))
+offer **Accept** on a citation marked weak, no support or check. It is
+`review agenda --accept`, writing the same record
+(`<stem>.accepted.json`, beside the draft's reports under
+`content/review/`), so the card and the agenda never disagree. A card
+carries up to two agenda ids, its `unsupported-claim` item and, once
+`support` has scored it, its `claim-support` item, and Accept records
+both. **Un-accept**, under the cards' Accepted filter, and the **Undo**
+shown for a few seconds after Accept, are `--unaccept`.
+
+Accepting is the author's call, not the agent's. An agent that runs
+`--accept` or `--unaccept` is asked about every time, under any scope
+([the approval model](APPROVAL-MODEL.md#the-draft-scopes-rows)), so no
+acceptance is recorded without a person agreeing to it.
+
+What accepting changes, and what it does not:
+
+- **The draft is not changed.** Accept records a judgement; it edits no
+  sentence.
+- **It lasts while the sentence and its section heading do.** An item id
+  hashes the class, the section heading, the citekey and the sentence,
+  so editing any of them gives a new id that is not accepted
+  ([the item line](#-the-item-line)).
+- **It stays with this draft.** The record sits beside the draft's
+  review reports, so `dossier export` bundles it and `dossier restore`
+  brings it back ([MIGRATION.md](MIGRATION.md#what-goes-in-the-bundle)).
+  Carrying the section to another draft with `draft carry` does not
+  take it along: there the sentence starts unaccepted.
+- **A later `support` run does not undo it.** An accepted card stays
+  accepted when `support` scores it later, and comes back only when that
+  score puts it among the `check` citations and its `claim-support` id
+  is not yet accepted. The agenda lists the new `claim-support` item
+  until it is accepted there too, as it lists every scored citation.
+
 ## 🧾 The JSON sibling
 
 The `.json` serialises exactly what the Markdown prints, never a second

@@ -253,6 +253,90 @@ rows, and `--json` prints the payload the webapp's Activity screen
 shows. Nothing is stored and no lock is taken: every row is derived on
 the call.
 
+## 🃏 The evidence beside each sentence (`review sources`)
+
+`provenance` and `support` are reports, read away from the text.
+`python -m chitragupta.review sources <draft>` puts their findings back
+beside the sentences: one **Source card** per citation, which the
+webapp draws in the margin of Edit and Read view
+([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is)).
+Like `activity` it is not an aid: it reads the filed `provenance` and
+`support` reports and the agenda's acceptance record, scores nothing and
+files nothing. With no provenance report filed it shows no cards and
+says `provenance report: missing`, so an unchecked draft never reads as
+one that cites nothing.
+
+A card holds:
+
+- **the passage** `provenance` matched, with its page and its place in
+  the paper (`passage [12] of 80`);
+- **the wording band**, `supported`, `weak` or `no support found`, from
+  `provenance`'s lexical overlap;
+- **the entailment score** from the last `support` run, as a bare
+  number. It is never labelled "entailed", for the reason `support` has
+  no bands ([the twelve aids](#-the-twelve-aids)).
+
+Each card has one state. `supported`, `weak` and `no support` are the
+wording band. **`check`** is a citation whose band is `supported` but
+whose entailment score is among the five lowest of the draft's
+well-worded citations (`[review] check_count`): the same words,
+perhaps a different claim, the one case only entailment catches. The
+card then says "Same words, different claim: read the passage before
+trusting this citation." **`edited`** is a
+sentence the filed provenance report does not hold, because it changed
+since; such a card shows no passage until `provenance` runs again.
+**`accepted`** is a citation the agenda's acceptance record holds
+([AGENDA.md](AGENDA.md#-accepting-a-citation-from-its-card)).
+
+**Check is a rank, not a cutoff.** A fixed threshold such as 0.5 would
+band a score this layer publishes as ranked, never banded, because
+retrieval already chose these passages by similarity. So `check` marks
+the `[review] check_count` lowest scores among well-worded citations,
+default 5 ([CONFIG.md](CONFIG.md#-review----the-source-cards-check-rank)),
+however high they are. Only a score computed for the sentence as it
+now stands is ranked. Accepted citations stay in the rank, so accepting
+one does not promote the next into `check`, and a sentence that cites
+the same key twice counts once.
+
+Two cases keep a score from being shown as the passage's own:
+
+- **A different passage.** `support` picks the premise its model
+  entails best, which need not be the passage `provenance` matched. The
+  card then says so and names its page, "0.88 · p. 6 -- the 0.88 is
+  for a different passage, on p. 6", and the webapp links to it.
+- **Passage not recorded.** A support report filed by an earlier
+  version does not say which passage it scored. The card shows the
+  score with "scored passage not recorded: re-run review support", and
+  the score stays out of the `check` rank until `support` runs again.
+
+A sentence edited since `support` last ran reads "support not run since
+this sentence changed"; nothing re-runs `support` for you, because it
+loads a model and takes minutes. A paper parsed again since `provenance`
+matched it may no longer hold the passage: the card says the passage is
+gone rather than show another one. A source that cannot be read, or
+whose best match is a whole page rather than a passage, says that too,
+with no score.
+
+From the terminal, three commands give the same evidence:
+
+```bash
+chitragupta review sources content/drafts/<slug>.md                 # every card, in line order
+chitragupta review provenance content/drafts/<slug>.md --line 42     # one line's cards
+chitragupta draft paper <citekey> --passage <digest> --context 1    # the passage a card names
+```
+
+`review provenance --line N` runs the report as usual, then prints the
+cards of every citation in the paragraph (block) that holds line `N`,
+each ending with the `draft paper --passage` command that shows its
+source. `draft paper --passage DIGEST
+--context N` prints that passage and `N` passages either side, the
+matched one marked `*`, and exits 2 when a re-parse removed it.
+`review provenance --recheck` scores the sentences the filed report
+has no finding for, and any whose filed passage the paper no longer
+holds, reuses the rest, and files the report again;
+the webapp runs it after each save. [CLI.md](CLI.md#-chitragupta-review-sources)
+has the flags and the JSON.
+
 ## 📋 What every report looks like
 
 One output contract mirrors the draft's path, as `content/rendered/` and

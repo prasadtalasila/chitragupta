@@ -441,6 +441,13 @@ gate, the open agenda items, and each filed review report marked stale
 when the draft changed after it
 ([CLI.md](CLI.md#-chitragupta-review-activity)).
 
+`review sources` is not an aid either: it reads the filed `provenance`
+and `support` reports and the agenda's acceptance record, and gives one
+Source card per citation, the matched passage beside its wording band
+and entailment score. The webapp draws these cards beside each cited
+sentence in Edit and Read view, with See source, Accept and Rephrase
+([REVIEW.md](REVIEW.md#-the-evidence-beside-each-sentence-review-sources)).
+
 ## 🧠 Enrichment layer: optional depth
 
 Nothing above needs it, and a skill never runs it on your behalf,

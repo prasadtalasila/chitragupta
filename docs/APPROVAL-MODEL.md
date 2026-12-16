@@ -422,12 +422,12 @@ draft (for `figure new` and `figure look`, the figures directory or a
 file in it). A row whose draft is a flag's value (`retrieve --log`) is
 left to the guard.
 
-**These ask every time, under any scope:** `review agenda --accept`,
-`draft dossier set-language`, `acronyms-suggest --apply`, `restore
---force`, `export`, `init --style-from` and `pick --apply` (refused
-outright while the draft has no outline: only a person starts one); and
-the book track's `draft spec init` and `seed`, `draft registry build`
-(every mode) and `index`, and `review union --write`.
+**These ask every time, under any scope:** `review agenda --accept` and
+`--unaccept`, `draft dossier set-language`, `acronyms-suggest --apply`,
+`restore --force`, `export`, `init --style-from` and `pick --apply`
+(refused outright while the draft has no outline: only a person starts
+one); and the book track's `draft spec init` and `seed`, `draft registry
+build` (every mode) and `index`, and `review union --write`.
 
 **The bound draft's paths.** `draft:<path>` names one `.md` or `.tex`
 file under `content/drafts/`, outside every `figures/`; anything else

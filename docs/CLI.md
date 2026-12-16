@@ -2095,7 +2095,7 @@ on or after that day. A bad date or `--limit 0` exits 2.
 
 Every citation's Source card, read from the filed `provenance` and
 `support` reports and the agenda's acceptance record: the cards the
-webapp's Edit view draws beside each cited sentence. Not an aid: it
+webapp's Edit and Read views draw beside each cited sentence. Not an aid: it
 runs no aid and files nothing. With no provenance report filed it
 prints no cards and says `provenance report: missing`.
 
@@ -2108,7 +2108,11 @@ chitragupta review sources content/drafts/survey.md --json   # the cards as JSON
 `support_report` (`missing`, `current` or `stale`),
 `changed_since_support`, `support_modified` and `support_seconds` (when
 the support report was filed and how long its run took, or `null`),
-`citations`, and `cards`, each shaped as `review provenance --line`'s.
+`citations`, `fingerprint` (the draft text the spans were read from),
+`support_formats` (the formats the support report is filed in),
+`recheck_running` and `support_running` (always `false` from the CLI:
+only the webapp knows whether it is running a re-check or a support
+run), and `cards`, each shaped as `review provenance --line`'s.
 
 ### 🗺 `chitragupta review agenda`
 
@@ -2251,8 +2255,8 @@ given.
 | `<draft>` | required | The Markdown draft to check |
 | `--formats FORMATS` | `md,tex,pdf` | Extra formats beside the Markdown report, which is always written; `tex` needs `pandoc`, `pdf` also LuaLaTeX |
 | `--json` | off | Print the findings as JSON instead of just the written-files summary. The `.json` sibling is filed either way |
-| `--line N` | unset | After the run, also print the Source card of each citation on line `N`: the matched passage with its page and its place in the paper, the wording band, the entailment score from the last filed `review support` (or why there is none), a check note, and the `draft paper --passage` command that shows the source. `no citation on line N` when it cites nothing |
-| `--recheck` | off | Score only the sentences the filed report has no finding for, reuse the rest, and file the report again in the formats it already has (`--formats` is not read). The webapp runs it after each save |
+| `--line N` | unset | After the run, also print the Source card of each citation in the paragraph (block) that holds line `N`: the matched passage with its page and its place in the paper, the wording band, the entailment score from the last filed `review support` (or why there is none), a check note, and the `draft paper --passage` command that shows the source. `no citation on line N` when it cites nothing |
+| `--recheck` | off | Score the sentences the filed report has no finding for, and any whose filed passage the paper no longer holds, reuse the rest, and file the report again in the formats it already has (`--formats` is not read). The webapp runs it after each save |
 
 ```bash
 chitragupta review provenance content/drafts/survey.md
@@ -2270,7 +2274,9 @@ With `--line`, it adds `cards`, that line's Source cards; the filed
 `.json` never carries them. A card's `state` is `supported`, `weak` or
 `no support` from the wording band, `check` when the band is
 `supported` and its entailment score is among the `[review]
-check_count` lowest in the draft (a rank, not a cutoff), or `accepted`
+check_count` lowest of the draft's well-worded citations (a rank, not a
+cutoff), `edited` when the sentence changed since the report was filed
+(no passage or score is shown), or `accepted`
 when the agenda's acceptance record holds one of its ids (listed in
 `accepted_ids`, which `review agenda --unaccept` takes). A support score
 filed before `review support` recorded the passage it scored has

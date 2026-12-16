@@ -22,8 +22,8 @@ so a reworded claim gets a new id and returns to the worklist.
 
 `TestAcceptableClasses` derives the refused set from `_items.CLASSES`, so
 a new class must decide. The record lives beside `<stem>.agenda.json` in
-`content/review/`, so `dossier export`/`restore` does not carry it; losing
-one costs a re-judgement, never a wrong answer.
+`content/review/`; `dossier export` bundles it and `restore` brings it
+back. Losing one costs a re-judgement, never a wrong answer.
 """
 
 import json

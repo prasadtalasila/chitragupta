@@ -95,6 +95,50 @@ hidden. An open finding offers:
   sentence changes. A dismissed card shows only under Dismissed, with
   **Restore**.
 
+The margin holds a second kind of card, **Sources**: one per citation,
+from `review sources`. A chip per kind (`Sources 4 · Style 5`) picks
+which the margin shows, and each kind has its own filters. Sources' are
+All, Weak, No support, Check, Edited and Accepted, and you can pick
+several at once, Weak and No support together for instance; All leaves
+out the accepted ones. In a window narrower than 1440px the filters fold
+into **Filters ▾**. A group card can mix both kinds. A Source card shows
+the passage the sentence matched and its page, the wording band, and the
+entailment score as a bare number; what each means, and why **Check**
+marks the lowest scores rather than those under a cutoff, is in [the
+review
+layer](../REVIEW.md#-the-evidence-beside-each-sentence-review-sources).
+A card marked weak, no support or check offers three actions; a
+supported one offers See source alone:
+
+- **See source** opens the cited paper on that passage (below).
+- **Accept** keeps the citation as it stands. It is `review agenda
+  --accept`: the draft is not changed, and the card moves to the
+  Accepted filter, with **Undo** for a few seconds. **Un-accept** under
+  Accepted takes it back. [The agenda file](../AGENDA.md#-accepting-a-citation-from-its-card)
+  says how long an acceptance lasts.
+- **Rephrase** selects the sentence in the editor for you to rewrite.
+
+The sources are checked again for you: after each save, when you open a
+draft whose file is newer than its provenance report, and when the file
+changes outside the webapp (the agent, your own editor, `draft carry`).
+The webapp notices that last case when the window regains focus, every
+30 seconds while the page is visible, and when an agent turn ends. Each
+re-check is `review provenance --recheck`: it scores only the sentences
+that changed, in the background, and a save never waits for it. Until it
+has, a card whose sentence you edited is dashed, with no passage, and
+reads "edited, re-checks after save", or "changed since the last check ·
+re-checking…" once the save is made. A draft with no provenance report
+reads "checking sources…" while the first one runs.
+
+`review support` is not re-run for you, because it loads a model and
+can take minutes. The Sources header gives the support report's age and
+how many sentences changed since, and **Run support…** asks first: it
+names how many citations it will score, how long the last run on this
+draft took (or that it can take several minutes), that it runs in the
+background while you keep editing, and that it needs the `enrich`
+extra. The run carries on if you leave the page, and the cards update
+when it ends.
+
 Read has the same margin, hidden until you open it from its strip. It
 holds the Source cards only; the Style chip reads "Edit view only",
 since a finding points at columns of the source that Read does not
