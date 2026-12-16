@@ -68,7 +68,10 @@ def held_app(project, app_dir, sessions, monkeypatch, gates):
         return dataclasses.replace(
             route,
             builder=builders.held,
-            arguments=lambda body: {"gate": str(gates / name), "draft": body.draft},
+            arguments=lambda body: {
+                "gate": str(gates / name),
+                "draft": review_reads.aid_draft(body),
+            },
         )
 
     routes = tuple(holding(r) for r in review_writes.ROUTES if r.path in (REFILE, RECHECK))
