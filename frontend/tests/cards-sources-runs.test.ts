@@ -8,7 +8,7 @@ import { useAgentStore } from "@/stores/agent";
 
 import { answer } from "./corpus-data";
 import { settle } from "./landing-dom";
-import { DRAFT, sources } from "./sources-data";
+import { DRAFT, SAVED, sources } from "./sources-data";
 import { button, click, deferred, disk, opened, reopened, setUp, shown, tearDown, text } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({
@@ -35,6 +35,7 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
     await opened();
     const first = deferred();
     vi.mocked(recheckSources).mockReturnValueOnce(first.promise).mockRejectedValueOnce(new client.Refusal("no answer"));
+    vi.mocked(getSources).mockImplementation(async () => sources({ provenance_report: "stale", fingerprint: SAVED }));
     await click(document.querySelector("[data-editor-save]")!);
     await click(document.querySelector("[data-editor-save]")!);
     expect(recheckSources).toHaveBeenCalledTimes(1);
@@ -158,7 +159,7 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
   it("retries a re-check already going elsewhere, then sends the one a save asked for meanwhile", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     vi.mocked(recheckSources).mockRejectedValueOnce(BUSY).mockRejectedValueOnce(BUSY).mockResolvedValue();
-    vi.mocked(getSources).mockResolvedValueOnce(sources({ provenance_report: "stale" }));
+    vi.mocked(getSources).mockResolvedValueOnce(sources({ provenance_report: "stale" })).mockResolvedValue(sources({ fingerprint: SAVED }));
     await opened();
     expect(recheckSources).toHaveBeenCalledTimes(1);
     await click(document.querySelector("[data-editor-save]")!);
@@ -174,7 +175,7 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
   it("stops waiting on a re-check that stays busy, and says so", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     vi.mocked(recheckSources).mockRejectedValue(BUSY);
-    vi.mocked(getSources).mockResolvedValueOnce(sources({ provenance_report: "stale" }));
+    vi.mocked(getSources).mockResolvedValue(sources({ provenance_report: "stale" }));
     await opened();
     for (let polls = 0; polls < TRIES; polls++) {
       vi.advanceTimersByTime(POLL);
@@ -184,6 +185,23 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
     expect(text(header().querySelector("[role=alert]"))).toBe(WAITED);
     await click(document.querySelector("[data-editor-save]")!);
     expect(recheckSources).toHaveBeenCalledTimes(TRIES + 2);
+  });
+
+  it("lets go of the still-running alert once the report reads current", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.mocked(recheckSources).mockRejectedValue(BUSY);
+    vi.mocked(getSources).mockResolvedValue(sources({ provenance_report: "stale" }));
+    await opened();
+    for (let polls = 0; polls < TRIES; polls++) {
+      vi.advanceTimersByTime(POLL);
+      await settle();
+    }
+    expect(text(header().querySelector("[role=alert]"))).toBe(WAITED);
+    vi.mocked(getSources).mockResolvedValue(sources());
+    Object.assign(disk, { modified: "2026-12-16T00:00:00Z" });
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(header().querySelector("[role=alert]")).toBeNull();
   });
 
   it("asks support to file the formats the cards name", async () => {

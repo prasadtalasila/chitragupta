@@ -51,7 +51,7 @@ const titles = useDraftTitlesStore();
 let editor: Editor | null = null;
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
-const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name) });
+const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect });
 const dossier = computed(() => Boolean(props.name));
 const types = [useSourcesType(source), useStyleType(source)] as CardType[];
 const named = computed(() => props.name ?? titles.titleOf(props.draft));

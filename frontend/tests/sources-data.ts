@@ -3,6 +3,9 @@ import type { SourceCard, SourcesPayload } from "@/api/generated/review/sources"
 import { ANOMALY, FACTORY, INTEROP, OVERVIEW, SYNC } from "./corpus-data";
 
 export const DRAFT = "content/drafts/dt-overview/survey.md";
+// The draft text's fingerprint as the editor opened it, and as a save leaves it.
+export const OPENED = "e".repeat(64);
+export const SAVED = "f".repeat(64);
 export const TEXT = [
   "# Twins",
   "",
@@ -72,6 +75,7 @@ export function sources(fields: Partial<SourcesPayload> = {}): SourcesPayload {
     support_modified: "2026-12-14T00:00:00Z",
     support_seconds: 460,
     support_formats: ["md", "tex"],
+    fingerprint: OPENED,
     citations: 5,
     cards: CARDS,
     notes: [],

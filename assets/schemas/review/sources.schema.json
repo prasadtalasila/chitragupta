@@ -68,6 +68,9 @@
         "type": "string"
       }
     },
+    "fingerprint": {
+      "type": "string"
+    },
     "citations": {
       "type": "integer"
     },
@@ -97,6 +100,7 @@
     "support_modified",
     "support_seconds",
     "support_formats",
+    "fingerprint",
     "citations",
     "cards",
     "notes"

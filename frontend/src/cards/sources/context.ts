@@ -27,6 +27,8 @@ export interface SourcesSource {
   saves: number;
   reads: number;
   enabled: boolean;
+  // The fingerprint of the text the editor last read from or saved to disk.
+  expect: string;
 }
 
 export interface Accepted {
@@ -55,7 +57,7 @@ export function sourcesContext(source: SourcesSource) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const checking = computed(() => Boolean(runs.checking[source.draft]));
   const running = computed(() => Boolean(runs.running[source.draft]));
-  const problem = computed(() => state.trouble ?? runs.problems[source.draft] ?? null);
+  const problem = computed(() => state.trouble ?? runs.checkProblems[source.draft] ?? runs.problems[source.draft] ?? null);
 
   // `fresh`: the answer to a re-check, which is not asked for again however it reads. Only the latest answer is
   // kept, so an earlier one that arrives late never places cards.
@@ -64,9 +66,12 @@ export function sourcesContext(source: SourcesSource) {
     try {
       const found = await getSources(source.draft);
       if (mine !== asked || !source.editor) return;
-      source.editor.track(found.cards.map((card) => ({ id: keyOf(card), line: card.line, span: card.span })));
+      // Spans read from other text than the editor's are placed nowhere: every card is edited until they agree.
+      const same = found.fingerprint === source.expect;
+      source.editor.track(found.cards.map((card) => ({ id: keyOf(card), line: card.line, span: same ? card.span : null })));
       state.payload = found;
       state.trouble = null;
+      if (found.provenance_report === "current") runs.checkProblems[source.draft] = null;
       if (!fresh && found.provenance_report !== "current" && !checking.value) void runs.recheck(source.draft);
     } catch (error) {
       if (mine === asked) state.trouble = loadProblem(error, "list") ?? OFFLINE;

@@ -250,10 +250,16 @@ def settle(built: Built, checked: set[str], accepted: set[str]) -> SourceState:
 
 
 def cards(
-    draft: Path, claims: list[tuple[int, str, str]], provenance: list[dict], count: int
+    draft: Path,
+    claims: list[tuple[int, str, str]],
+    provenance: list[dict],
+    count: int,
+    text: str | None = None,
 ) -> tuple[list[SourceCard], Evidence]:
-    """One card per (line, citekey) of `claims`, in line order."""
-    ev = evidence(draft, draft.read_text(encoding="utf-8"), provenance)
+    """One card per (line, citekey) of `claims`, in line order; `text`, the
+    draft as `claims` read it, so every span is in that one text."""
+    text = draft.read_text(encoding="utf-8") if text is None else text
+    ev = evidence(draft, text, provenance)
     seen: set[tuple[int, str]] = set()
     built = []
     for line, citekey, claim in sorted(claims, key=lambda each: each[0]):

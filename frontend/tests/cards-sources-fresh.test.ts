@@ -6,7 +6,7 @@ import { bufferKey, buffers } from "@/editor/buffers";
 
 import { ANOMALY, FACTORY, SYNC } from "./corpus-data";
 import { settle } from "./landing-dom";
-import { by, DRAFT, sources, TEXT } from "./sources-data";
+import { by, DRAFT, SAVED, sources, TEXT } from "./sources-data";
 import { button, click, deferred, disk, open, opened, row, setUp, shown, tearDown, text, view } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({
@@ -42,7 +42,7 @@ describe("a Source card is never shown as current for text it was not checked ag
     expect(document.body.textContent).toContain("Saved on disk");
     expect(recheckSources).toHaveBeenCalledWith(DRAFT);
     expect(said(FACTORY)).toContain("changed since the last check · re-checking…");
-    vi.mocked(getSources).mockResolvedValue(sources({ cards: by(FACTORY, { claim: OFTEN }) }));
+    vi.mocked(getSources).mockResolvedValue(sources({ cards: by(FACTORY, { claim: OFTEN }), fingerprint: SAVED }));
     pending.done();
     await settle();
     expect(state(FACTORY)).toBe("no support");
@@ -97,6 +97,7 @@ describe("a Source card is never shown as current for text it was not checked ag
     await opened();
     expect(new Set(shown().map((one) => state(one.split(" ")[0]!)))).toEqual(new Set(["edited"]));
     expect(said(SYNC)).not.toContain("p. 2");
+    vi.mocked(getSources).mockResolvedValue(sources({ fingerprint: SAVED }));
     await click(document.querySelector("[data-editor-save]")!);
     await settle();
     expect(state(SYNC)).toBe("weak");

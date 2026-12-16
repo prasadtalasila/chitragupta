@@ -8,6 +8,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.paper_passages import passage_digest
 from chitragupta.core.review import _citation_provenance_render as prov_render
 from chitragupta.core.review import citation_provenance as cp
+from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.mtime import iso_at
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.review import _support_run, claim_support, entailment, sources
@@ -232,6 +233,19 @@ class TestCards:
         assert payload["provenance_report"] == "current"
         assert (payload["verb"], payload["aid"]) == ("review sources", "provenance")
         assert payload["command"] == sources.INVOCATION.command({"draft": draft})
+
+    def test_the_cards_name_the_fingerprint_of_the_text_they_were_built_from(self):
+        draft = _draft()
+        _provenance(draft)
+        payload = sources.build_sources(draft)
+        assert payload["fingerprint"] == fingerprint([draft])
+        _edit_unfiled(draft, "Weather", "Climate")
+        _edit_unfiled(draft, "with quantum", "by quantum")
+        assert (
+            sources.build_sources(draft)["fingerprint"]
+            == fingerprint([draft])
+            != payload["fingerprint"]
+        )
 
     def test_a_draft_outside_content_is_refused(self, tmp_path):
         outside = tmp_path / "loose.md"

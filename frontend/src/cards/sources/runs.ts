@@ -26,6 +26,8 @@ export const useSourceRuns = defineStore("source-runs", {
     again: {} as Record<string, boolean>,
     finished: {} as Record<string, number>,
     problems: {} as Record<string, string | null>,
+    // The re-check's own, which a current report answers.
+    checkProblems: {} as Record<string, string | null>,
   }),
   actions: {
     // Asks again until `moved` holds: another tab's or the CLI's run of the same command is ending on its own.
@@ -65,11 +67,11 @@ export const useSourceRuns = defineStore("source-runs", {
         return;
       }
       this.checking[draft] = true;
-      this.problems[draft] = null;
+      this.checkProblems[draft] = null;
       try {
         await this.rechecked(draft);
       } catch (error) {
-        this.problems[draft] = error instanceof Refusal ? (loadProblem(error, "list") ?? OFFLINE) : WAITED;
+        this.checkProblems[draft] = error instanceof Refusal ? (loadProblem(error, "list") ?? OFFLINE) : WAITED;
       } finally {
         this.checking[draft] = false;
         this.finished[draft] = (this.finished[draft] ?? 0) + 1;

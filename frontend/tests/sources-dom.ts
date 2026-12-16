@@ -14,18 +14,20 @@ import DraftEditor from "@/editor/DraftEditor.vue";
 import { answer } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
-import { DRAFT, sources, TEXT } from "./sources-data";
+import { DRAFT, OPENED, sources, TEXT } from "./sources-data";
 import { GATE, style } from "./style-cards-data";
 
 const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 
-// The draft's provenance report as the review index reports it; a test moves it to stand for a change on disk.
-export const disk = { modified: "2026-12-14T00:00:00Z", stale: false };
+// The draft on disk and its provenance report as the review index reports it; a test moves them to stand for a
+// change made elsewhere.
+const FIRST = { modified: "2026-12-14T00:00:00Z", stale: false, text: TEXT, expect: OPENED };
+export const disk = { ...FIRST };
 
 function reviewFiles() {
-  const report = { kind: "provenance", md: "p.md", json: "p.json", ...disk };
+  const report = { kind: "provenance", md: "p.md", json: "p.json", modified: disk.modified, stale: disk.stale };
   return { draft: DRAFT, folder: "content/review/dt-overview", reports: [report, { kind: "support", md: null, json: null, modified: null, stale: false }] };
 }
 
@@ -33,7 +35,7 @@ export function server() {
   vi.stubGlobal(
     "fetch",
     vi.fn((path: string) => {
-      if (path.startsWith("/api/draft/text?")) return answer({ draft: DRAFT, text: TEXT, expect: "e".repeat(64) });
+      if (path.startsWith("/api/draft/text?")) return answer({ draft: DRAFT, text: disk.text, expect: disk.expect });
       if (path === "/api/draft/text") return answer({ draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: GATE, agent_bound: false });
       if (path.startsWith("/api/draft/style?")) return answer(style([]));
       if (path.startsWith("/api/review/files?")) return answer(reviewFiles());
@@ -81,7 +83,7 @@ export function view(): EditorView {
 }
 
 export function setUp(): void {
-  Object.assign(disk, { modified: "2026-12-14T00:00:00Z", stale: false });
+  Object.assign(disk, FIRST);
   sessionStorage.setItem("chitragupta.token", "t");
   vi.stubGlobal("innerWidth", 1440);
   client.adoptToken(window);

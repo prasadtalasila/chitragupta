@@ -4,7 +4,6 @@ same body, checked again just before the builder, in the same call: on the
 core executor, or for a slow verb in one process of `_spare.py`'s (#1420)."""
 
 import functools
-import hashlib
 import importlib
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -17,6 +16,7 @@ from fastapi.responses import JSONResponse
 from pydantic import StringConstraints, ValidationError, create_model
 
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
+from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.policy.scope import READ, UNRESTRICTED
@@ -26,7 +26,6 @@ from chitragupta.webapp._routes._reads import Text
 from chitragupta.webapp._routes._writes import Body, WriteRoute, typed, written
 
 CHANGED = "This changed after you confirmed it. Look again before you go on."
-ABSENT = b"absent"
 
 Expect = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Drafts = Callable[[dict[str, Any]], tuple[str, ...]]
@@ -72,21 +71,6 @@ class AuthoredResult(TypedDict):
 class ConfirmBody(Body):
     route: Text
     body: dict[str, Any]
-
-
-def fingerprint(paths: Iterable[Path]) -> str:
-    """Over each path and its bytes, or its absence: what the person saw."""
-    found = hashlib.sha256()
-    for path in sorted({Path(path) for path in paths}):
-        found.update(path.as_posix().encode("utf-8") + b"\0")
-        # A directory reads as absent: Windows refuses to open one with PermissionError.
-        if path.is_file():
-            data = path.read_bytes()
-            found.update(str(len(data)).encode("ascii") + b"\0")
-        else:
-            data = ABSENT
-        found.update(data)
-    return found.hexdigest()
 
 
 def dossier_files(draft: str) -> list[Path]:

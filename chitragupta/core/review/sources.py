@@ -14,6 +14,7 @@ from typing import Literal
 from chitragupta.core import config, results, review
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.mtime import iso_at
 from chitragupta.core.review import _sources_cards, _support_run, citation_provenance
@@ -47,6 +48,8 @@ class SourcesPayload(review.AidEnvelope, results.Noted):
     support_seconds: float | None
     # What Run support files: what is filed already, so no older render stays.
     support_formats: list[str]
+    # The draft text the cards' spans were read from, as the draft-text route's `expect` hashes it.
+    fingerprint: str
     citations: int
     cards: list[SourceCard]
 
@@ -83,13 +86,14 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
     filed there are no cards and `provenance_report` says "missing", so an
     unchecked draft never reads as one citing nothing."""
     draft = review.reviewable(draft)
-    text = draft.read_text(encoding="utf-8")
+    data = draft.read_bytes()
+    text = data.decode("utf-8")
     claims = citation_provenance.claims(text, latex=citation_gate.is_latex(draft))
     filed = _sources_cards.filed(draft, "provenance")
     found: list[SourceCard] = []
     if filed is not None:
         found, _ = _sources_cards.cards(
-            draft, claims, filed.get("findings", []), config.REVIEW_CHECK_COUNT
+            draft, claims, filed.get("findings", []), config.REVIEW_CHECK_COUNT, text
         )
     changed, support = _support_state(draft, claims)
     return SourcesPayload(
@@ -100,6 +104,7 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
         support_modified=_support_modified(draft, support),
         support_seconds=_support_run.last_seconds(draft),
         support_formats=review.filed_formats(draft, "support"),
+        fingerprint=fingerprint([draft], {draft: data}),
         citations=len(claims),
         cards=found,
     )
