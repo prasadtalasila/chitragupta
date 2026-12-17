@@ -109,9 +109,11 @@ def test_the_gate_module_form_prints_help_without_a_config(bare):
 
 def test_a_run_without_help_still_needs_the_config(bare):
     folder, env = bare
-    result = run_python("-m", "chitragupta", "doctor", cwd=folder, env={**os.environ, **env})
-    assert result.returncode != 0
-    assert "No config file at" in result.stderr
+    result = run_python(
+        "-m", "chitragupta", "corpus", "ledger", cwd=folder, env={**os.environ, **env}
+    )
+    assert result.returncode == 2
+    assert "cp config.toml.example config.toml" in result.stderr
 
 
 def test_help_needs_none_of_the_optional_extras(bare):

@@ -117,16 +117,22 @@ def main(argv=None) -> int:
         return 0
     # Imported here, past the parse: `--help` loads only what
     # tests/cli/test_help_imports.py lists.
+    from chitragupta.cli.entry import guarded
+
+    return guarded(args.layer, args.rest, lambda: _run_layer(args.layer, args.rest))
+
+
+def _run_layer(layer: str, rest: list[str]) -> int:
     from chitragupta.cli._run import notices
 
-    module = importlib.import_module(CHOICES[args.layer][0])
+    module = importlib.import_module(CHOICES[layer][0])
     with notices():
         # `enrich` reads sys.argv itself, so it gets a rewritten one, restored
         # afterwards so a second main() call does not inherit it.
-        if args.layer == "enrich":
-            saved, sys.argv = sys.argv, [prog_for("enrich"), *args.rest]
+        if layer == "enrich":
+            saved, sys.argv = sys.argv, [prog_for("enrich"), *rest]
             try:
                 return module.main()
             finally:
                 sys.argv = saved
-        return module.main(args.rest)
+        return module.main(rest)

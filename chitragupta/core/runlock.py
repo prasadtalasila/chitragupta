@@ -22,7 +22,6 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from chitragupta.core import config
 from chitragupta.core.refusals import WriterBusy
 
 
@@ -129,7 +128,11 @@ class pipeline_lock:
     """
 
     def __init__(self, path=None) -> None:
-        self._path = Path(path) if path is not None else config.PIPELINE_LOCK_PATH
+        if path is None:
+            from chitragupta.core import config
+
+            path = config.PIPELINE_LOCK_PATH
+        self._path = Path(path)
         self._con = None
 
     def _record_holder(self) -> None:

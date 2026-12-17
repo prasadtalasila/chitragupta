@@ -5,10 +5,10 @@ Path logic only: doctor and the webapp both read it, and no web import may.
 
 from pathlib import Path
 
-from chitragupta.core import config
-
-APP_DIR = config.shipped("assets", "webapp", "app")
-FRONTEND_DIR = config.shipped("frontend")
+# Not `config.shipped`: doctor reports the build in a directory with no project.
+SOURCE_ROOT = Path(__file__).resolve().parents[2]
+APP_DIR = SOURCE_ROOT / "assets" / "webapp" / "app"
+FRONTEND_DIR = SOURCE_ROOT / "frontend"
 BUILD_COMMAND = "npm ci --ignore-scripts && npm run build"
 
 

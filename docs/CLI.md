@@ -243,6 +243,17 @@ checkout copies `config.toml.example` and runs
 `chitragupta init`, `chitragupta install` and `chitragupta doctor`
 ([PACKAGING.md](PACKAGING.md) has the command table).
 
+**Before `chitragupta init`, with no `config.toml`**, only `--help`,
+`--version`, `init`, `install` and `doctor` run. Any other command
+prints one line on stderr, no traceback, and exits **2**; `draft gate`
+exits **3**, because it checked nothing and a hook that runs it must
+block rather than pass. An installed package is told to run
+`chitragupta init` or to set `CHITRAGUPTA_PROJECT` to a project folder;
+a git checkout is told to `cp config.toml.example config.toml`. A
+`CONFIG_PATH` or `CHITRAGUPTA_PROJECT` that names nothing is said as
+what it is. The two installs are told apart by a `pyproject.toml` beside
+the package, which a wheel never carries.
+
 ## 🧱 Structured output (`--json`)
 
 A command that takes `--json` prints one JSON document on stdout,
@@ -779,7 +790,10 @@ config carries, the security log and any hook failure it records,
 OpenCode's skill copies, the PDF fonts, and whether the webapp is built
 (and, in a checkout, older than `frontend/src/`). Takes
 one flag, `--json` ([Structured output](#-structured-output---json)),
-installs nothing and always exits `0`.
+installs nothing and always exits `0`. It runs with no project too:
+every check above reads nothing from one, and the approval-log check is
+replaced by one `[project]` line, `no project yet: run chitragupta init`
+(a checkout is told to copy `config.toml.example` instead).
 
 ### 🔧 `chitragupta install`
 
@@ -1113,7 +1127,8 @@ chitragupta draft gate content/drafts/survey.md
 #             1 = at least one unresolved citekey, or a file outside content/,
 #             2 = no files given, or a path that names no file
 #                 (missing, or a directory),
-#             3 = the ledger could not be read, so nothing was checked.
+#             3 = the ledger could not be read, so nothing was checked
+#                 (also: no project, so no ledger to read).
 ```
 
 A file outside `content/` is a `FAIL` for that document and the rest

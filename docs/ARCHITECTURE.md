@@ -433,8 +433,14 @@ choice list prints as `[a|b|c]` after an option and, once it is too long
 for the column, in the help text instead, and wrapping never splits a
 hyphenated word. `--help` needs no `config.toml`: `config.py` takes
 `-h`/`--help` in `sys.argv` as leave to read the defaults, and every run
-without it still stops at the missing file. `tests/cli/test_help_everywhere.py`
-walks every command.
+without it still stops at the missing file, as a `NoProjectError`, a
+`FileNotFoundError` that `chitragupta/cli/entry.py` prints as one line
+and turns into exit 2 (3 for `draft gate`) at every entry point, the
+`python -m chitragupta.<layer>` shims included, so the import that
+reads the config is inside the guard. `doctor` is the one command that
+runs without a project. `tests/cli/test_help_everywhere.py` walks every
+command's help, and `tests/cli/test_no_project.py` every command's
+refusal.
 
 ## 🪜 Ladders and tiers
 

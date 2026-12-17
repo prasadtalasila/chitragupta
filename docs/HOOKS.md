@@ -445,7 +445,8 @@ blocked. The gate is linear in draft length and well under a second at
 100k lines.
 
 **Tell "could not check" from "checked and failed".** The gate exits 3
-when the ledger is there but cannot be read. `citation_gate_hook.py`
+when the ledger is there but cannot be read, and when there is no
+project, hence no ledger, to read. `citation_gate_hook.py`
 still blocks, because nothing passed, but passes on the gate's
 diagnosis, never "fix the offending citekey(s)". The hook does not
 import `chitragupta`, so it spells the code as `GATE_COULD_NOT_RUN`, and
