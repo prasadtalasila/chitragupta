@@ -87,7 +87,7 @@ month, day), then `mkdir -p "$OUT"`. The private recordings (below) go in
    video (`ffmpeg -ss 30 -i "$OUT/demo-narrow.mp4" -frames:v 1 "$OUT/frames-at30.png"`):
    webapp first, nothing cut off. Then `rm -r "$OUT"/frames-*`.
 8. **Update the docs.** `cp "$OUT/demo-narrow.gif" docs/images/demo.gif`
-   if it is under 6.9 MB; otherwise make a smaller one as
+   if it is under 13.4 MB; otherwise make a smaller one as
    `.claude/skills/demo-recorder/references/outputs.md` says. Run
    `npm run build` in `frontend/` and report its Help line.
    *Done when* `README.txt` lists every recording and the report names
