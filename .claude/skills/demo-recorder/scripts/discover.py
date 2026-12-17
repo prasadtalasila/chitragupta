@@ -98,6 +98,11 @@ def citekey(project, rel):
     return found[1] if found else None
 
 
+def figure(project):
+    found = sorted((Path(project) / "content" / "drafts").rglob("figures/*.tex"))
+    return found[0].relative_to(project).as_posix() if found else None
+
+
 def pick_carry(project, py, repo, sources, targets, tries):
     for target in targets:
         for source in sources:
@@ -140,6 +145,7 @@ def discover(project, py, repo, tries=120):
     sources = [r["path"] for r in ready if r["path"] not in inside]
     return {
         "citekey": citekey(project, focus["path"]) if focus else None,
+        "figure": figure(project),
         "drafts": rows,
         "books": found,
         "focus": focus["path"] if focus else None,
