@@ -28,12 +28,14 @@ cd "$WORK/project" || exit 1
 cp "$SRC/config.toml" . && cp "$SRC/papers/bibliography.bib" papers/
 cp -R "$SRC/content/drafts" "$SRC/content/dossiers" "$SRC/content/specs" content/
 cp "$SRC/content/ledger.sqlite" content/
-export PYTHONPATH="$REPO" CHITRAGUPTA_PROJECT=.
+for f in "$SRC"/content/*.toml "$SRC"/content/topic*.json "$SRC"/content/docling_cache.json; do [[ -f $f ]] && cp "$f" content/; done
+export PYTHONPATH="$REPO" CHITRAGUPTA_PROJECT=. XDG_STATE_HOME="$WORK/state"
 
 get() { "$PY" -c 'import json,sys; v=json.load(open(sys.argv[1])); 
 for k in sys.argv[2].split("."): v=(v or {}).get(k)
 print(v or "")' "$DISCOVERY" "$1"; }
 FOCUS=$(get focus) BOOK=$(get book)
+CITEKEY=$(get citekey)
 CSRC=$(get carry.source) CSECTION=$(get carry.section) CTARGET=$(get carry.target)
 
 pause() { sleep "$(awk -v s="$1" -v k="${PAUSE:-1}" 'BEGIN { print s * k }')"; }
@@ -55,7 +57,7 @@ step() {
   if ((code != 0)); then
     out="nothing in the drafts supports this step"
   else
-    out=$("$PY" -m "chitragupta.$layer" "$@" 2>&1)
+    out=$("$PY" -m "chitragupta.$layer" "$@" 2>&1 | sed -e "s#$REPO#.#g")
     code=$?
   fi
   printf '%s\n' "$out" | head -"${LINES_MAX:-22}"
@@ -74,11 +76,28 @@ pause 1
 step gate 1 "is a draft grounded? the citation gate" 2 draft gate "$FOCUS"
 step uncited 2 "which sentences cite nothing" 2 review uncited "$FOCUS"
 step dossier 3 "what the draft's dossier recorded" 2 draft dossier status "$FOCUS"
-step spec-status 4 "the book: where each stop stands" 2 draft spec status "$BOOK" --pipeline
-step spec-align 5 "does each chapter match the outline" 2 draft spec align "$BOOK"
-step unit-status 6 "every chapter's state" 2 draft unit status "$BOOK"
-step registry 7 "what the registries disagree on" 3 draft registry check "$BOOK"
-LINES_MAX=40 step carry 8 "carry a section into a book chapter, before any write" 4 draft carry "${CSRC:-}" "${CTARGET:-}" --section "${CSECTION:-}"
+step versions 4 "the snapshots a draft can roll back to" 2 draft dossier versions "$FOCUS"
+step check-evidence 5 "the kept evidence against the corpus" 2 draft dossier check-evidence "$FOCUS"
+step spec-status 6 "the book: where each stop stands" 2 draft spec status "$BOOK" --pipeline
+step spec-align 7 "does each chapter match the outline" 2 draft spec align "$BOOK"
+step unit-status 8 "every chapter's state" 2 draft unit status "$BOOK"
+step registry 9 "what the registries disagree on" 3 draft registry check "$BOOK"
+LINES_MAX=14 step candidates 10 "the retrieval record: candidates" 1.5 review candidates "$FOCUS"
+LINES_MAX=14 step sources 11 "the retrieval record: sources" 1.5 review sources "$FOCUS"
+LINES_MAX=14 step retention 12 "the retrieval record: retention" 1.5 review retention "$FOCUS"
+LINES_MAX=14 step union 13 "the retrieval record: union" 1.5 review union "$CTARGET"
+LINES_MAX=14 step uncited-cards 14 "one card per uncited sentence" 2 review uncited-cards "$FOCUS"
+LINES_MAX=24 step discover 15 "which papers each draft uses" 2.5 draft dossier discover
+step activity 16 "what ran on the project, newest first" 2 review activity
+step tokens 17 "what the agent sessions cost" 2 draft tokens show
+LINES_MAX=16 step doctor 18 "is the install healthy" 3 doctor
+step ledger 19 "the corpus ledger" 2 corpus ledger --status parsed
+step topics 20 "the corpus topics" 2 corpus topics
+step paper 21 "one source's record and where it is used" 2 draft paper "$CITEKEY"
+step mark-revision 22 "snapshot the draft" 2 draft dossier mark-revision "$FOCUS" --label demo
+step diff 23 "what changed since the snapshot" 2 draft diff "$FOCUS"
+step style-notes 24 "the notes kept on one source" 1.5 draft style-notes show "$CITEKEY"
+LINES_MAX=40 step carry 25 "carry a section into a book chapter, before any write" 4 draft carry "${CSRC:-}" "${CTARGET:-}" --section "${CSECTION:-}"
 say "the real drafts were not touched: this ran on a copy"
 
 "$PY" - "$STEPS" "$REPORT" <<'PYEOF'

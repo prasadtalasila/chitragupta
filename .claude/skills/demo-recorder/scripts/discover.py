@@ -27,6 +27,7 @@ from pathlib import Path
 SKIP = ("/figures/", "/code/", "/img/")
 HEADING = re.compile(r"^## (.+?)\s*$")
 CITATIONS = re.compile(r"(\d+) citation")
+CITEKEY = re.compile(r"\[@([A-Za-z0-9_:.-]+?)[\];,]")
 
 
 def run(project, py, repo, *argv):
@@ -92,6 +93,11 @@ def carries(project, py, repo, source, target, section):
     return code == 0 and "dry run" in text
 
 
+def citekey(project, rel):
+    found = CITEKEY.search((Path(project) / rel).read_text(encoding="utf-8"))
+    return found[1] if found else None
+
+
 def pick_carry(project, py, repo, sources, targets, tries):
     for target in targets:
         for source in sources:
@@ -133,6 +139,7 @@ def discover(project, py, repo, tries=120):
     targets = [r["path"] for r in ready if book and r["path"] in book["chapters"]]
     sources = [r["path"] for r in ready if r["path"] not in inside]
     return {
+        "citekey": citekey(project, focus["path"]) if focus else None,
         "drafts": rows,
         "books": found,
         "focus": focus["path"] if focus else None,

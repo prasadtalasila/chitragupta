@@ -28,6 +28,17 @@ own drafts. Pass the venv python as `PY`.
 4. **Render and combine** as for the published demo: `cli-`, `webapp-` and
    `demo-<size>`.
 
+## Coverage: what a tour must show
+
+The webapp tours run every screen the webapp lists: Activity, every
+Corpus view (`corpus/views.ts`) and every draft step
+(`workspace/catalogue.ts`), read by `scripts/tour_features.ts`, so a new
+view or step is recorded without a script change. Sync and Enrich are opened
+and not started, since their logs print the project's path. The terminal
+tours run every CLI verb in `core/policy/rows.py` except the ones
+`coverage.toml` excludes with a reason. `tests/test_demo_recorder_coverage.py`
+fails for a verb in neither, and for an excluded verb a tour now runs.
+
 ## `--only-working`
 
 One pass records everything; the cut follows it. `only_working.sh` drops

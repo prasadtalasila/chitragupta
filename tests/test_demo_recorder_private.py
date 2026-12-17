@@ -193,6 +193,13 @@ class TestDiscover:
             is None
         )
 
+    def test_a_citekey_is_the_first_one_a_draft_cites(self, tmp_path):
+        make_project(tmp_path)
+        draft = tmp_path / "content" / "drafts" / "survey" / "s.md"
+        assert discover.citekey(tmp_path, "content/drafts/survey/s.md") is None
+        draft.write_text("A claim [@alpha_2020; @beta_2021].\n")
+        assert discover.citekey(tmp_path, "content/drafts/survey/s.md") == "alpha_2020"
+
     def test_discovery_picks_a_focus_a_book_and_a_carry(self, tmp_path, monkeypatch):
         make_project(tmp_path)
         monkeypatch.setattr(discover, "gated", lambda p, y, r, rel: (True, 7))
@@ -201,6 +208,7 @@ class TestDiscover:
         (tmp_path / "content" / "dossiers" / "books" / "b" / "ch").mkdir(parents=True)
         found = discover.discover(tmp_path, "py", "r")
         assert found["focus"] == "content/drafts/survey/s.md"
+        assert found["citekey"] is None
         assert found["book"] == "content/drafts/books/b"
         assert found["carry"] == {
             "source": "content/drafts/survey/s.md",
@@ -214,6 +222,7 @@ class TestDiscover:
         (tmp_path / "content" / "specs").mkdir()
         found = discover.discover(tmp_path, "py", "r")
         assert (found["focus"], found["book"], found["carry"]) == (None, None, None)
+        assert found["citekey"] is None
 
     def test_an_unparsable_book_is_still_offered_when_it_is_the_only_one(
         self, tmp_path, monkeypatch

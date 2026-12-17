@@ -35,6 +35,11 @@ month, day), then `mkdir -p "$OUT"`. The private recordings (below) go in
 
 ## Steps
 
+0. **Keep the coverage whole.** Every CLI verb is run by `tour.sh` or
+   listed with a reason in `coverage.toml`, and `scripts/tour_features.ts`
+   reads the webapp's Corpus views and draft steps from its own sources, so
+   `tests/test_demo_recorder_coverage.py` fails for a feature a recording
+   would miss. Add the step or the reason when it does.
 1. **Read the tour.** `.claude/skills/demo-recorder/scripts/tour.sh`
    runs each step in a temporary copy of the sample project, because
    `corpus sync` and `enrich` rewrite the project they run in. Each

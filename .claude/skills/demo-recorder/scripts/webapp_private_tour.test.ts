@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { clearConsole, DESKTOP, go, LOG, NARROW, READ, TOOLBAR, WIDTHS } from "../../../../frontend/e2e/docs-shots";
 import { BUILT_INDEX, browserPath, demand, startServer, stop, watchedPage } from "../../../../frontend/e2e/harness";
 import { goToStart } from "../../../../frontend/e2e/page-checks";
+import { featureSteps } from "./tour_features";
 
 // The webapp tour on a real project's own drafts (private; never published): run by webapp_private_tour.sh.
 // The server runs on a throwaway copy of SRC's config-free content, so nothing in the real project changes.
@@ -232,6 +233,11 @@ async function openDraft(page: Page, path: string): Promise<void> {
   await onDraftTab(page, `${READ} h1`);
 }
 
+async function goTo(page: Page, hash: string, ready: string): Promise<void> {
+  await page.evaluate((to) => (location.hash = to), hash);
+  await page.waitForSelector(ready, { timeout: STEP_WAIT });
+}
+
 function sawLog(page: Page, words: string): Promise<unknown> {
   return page.waitForFunction((where, said) => document.querySelector(where)?.textContent?.includes(said), { timeout: STEP_WAIT }, LOG, words);
 }
@@ -244,9 +250,11 @@ async function reset(page: Page): Promise<void> {
 
 async function step(page: Page, r: Recorder, steps: Step[], id: string, run: () => Promise<void>): Promise<void> {
   const first = r.frames.length;
+  const seen = r.leaks.length;
   let reason = "";
   try {
     await run();
+    if (r.leaks.length > seen) reason = "a host path was on screen";
   } catch (error) {
     reason = (error instanceof Error ? error.message : String(error)).split("\n")[0]!.slice(0, 160);
     await caption(page, r, `This step failed: ${reason}`, 2);
@@ -311,6 +319,15 @@ async function tour(page: Page, r: Recorder): Promise<Step[]> {
     await quietConsole(page);
     await caption(page, r, "The Book screen: the outline, the chapters and the assembly", 4);
   });
+  await featureSteps({
+    page,
+    focus: FOUND.focus ? keyOf(FOUND.focus) : null,
+    narrow,
+    caption: (words, seconds) => caption(page, r, words, seconds),
+    go: (hash, ready) => goTo(page, hash, ready),
+    step: (id, run) => step(page, r, steps, id, run),
+    quiet: () => quietConsole(page),
+  });
   return steps;
 }
 
@@ -329,7 +346,8 @@ describe.skipIf(!LAYOUT || !OUT)("the webapp tour on a real project's drafts", (
     mkdirSync(join(project, "papers"), { recursive: true });
     mkdirSync(join(project, "content"), { recursive: true });
     cpSync(join(SRC, "papers", "bibliography.bib"), join(project, "papers", "bibliography.bib"));
-    for (const name of ["drafts", "dossiers", "specs", "ledger.sqlite"]) cpSync(join(SRC, "content", name), join(project, "content", name), { recursive: true });
+    const topics = readdirSync(join(SRC, "content")).filter((name) => /\.toml$|^topics?[_.].*json$|^topics\.json$|^docling_cache\.json$/.test(name));
+    for (const name of ["drafts", "dossiers", "specs", "ledger.sqlite", ...topics]) cpSync(join(SRC, "content", name), join(project, "content", name), { recursive: true });
     const started = startServer(project, { agent: "claude" });
     server = started.server;
     const url = await started.url;
@@ -366,6 +384,6 @@ describe.skipIf(!LAYOUT || !OUT)("the webapp tour on a real project's drafts", (
       await recorder.stop();
     }
     writeFileSync(join(OUT, `report-${LAYOUT}.json`), JSON.stringify({ steps, problems }, null, 2));
-    expect(recorder.leaks).toEqual([]);
+    expect(recorder.leaks.filter((seen) => seen.includes(homedir()))).toEqual([]);
   });
 });

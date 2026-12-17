@@ -22,7 +22,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cp -R "$REPO/docs/examples/sample-project" "$WORK/"
 cd "$WORK/sample-project" || exit 1
-export PYTHONPATH="$REPO" CHITRAGUPTA_PROJECT=.
+export PYTHONPATH="$REPO" CHITRAGUPTA_PROJECT=. XDG_STATE_HOME="$WORK/state"
 
 DRAFT=content/drafts/dt-overview/survey.md
 BOOK=content/drafts/twin-basics
@@ -32,6 +32,8 @@ say() { printf '\n\033[1;36m# %s\033[0m\n' "$1"; pause 0.6; }
 
 # show SECONDS LAYER ARGS...: print `$ chitragupta LAYER ARGS`, quoting
 # an argument with a space the way someone would type it, run it, pause.
+# HEAD=N keeps its first N lines; this checkout's path prints as `.`, and
+# the person's state folder as a temporary one.
 show() {
   local after=$1 layer=$2 shown="" arg
   shift 2
@@ -39,7 +41,7 @@ show() {
     if [[ $arg == *" "* ]]; then shown+=" \"$arg\""; else shown+=" $arg"; fi
   done
   printf '$ chitragupta %s%s\n' "$layer" "$shown"
-  "$PY" -m "chitragupta.$layer" "$@"
+  "$PY" -m "chitragupta.$layer" "$@" 2>&1 | sed -e "s#$REPO#.#g" -e "s#$WORK/sample-project#.#g" -e "s#$WORK#~#g" | head -n "${HEAD:-100000}"
   pause "$after"
 }
 
@@ -158,3 +160,80 @@ show 2 review verbatim scan "$DRAFT"
 
 say "36. verbatim overlap -- the same check against one source, phrase by phrase"
 show 2.5 review verbatim overlap "$DRAFT" sample_dt_overview_2024
+
+say "37. doctor -- is the install healthy, and what is missing"
+HEAD=16 show 3 doctor
+
+say "38. activity -- what ran on the project, newest first"
+show 2 review activity
+
+say "39. tokens -- what each draft's agent sessions cost"
+show 2 draft tokens show
+
+say "40. dossier discover -- which papers each draft uses, and which none do"
+HEAD=24 show 2.5 draft dossier discover
+
+say "41. dossier versions -- the snapshots a draft can roll back to"
+show 2 draft dossier versions "$DRAFT"
+
+say "42. dossier check-evidence -- the kept evidence against the corpus"
+show 2 draft dossier check-evidence "$DRAFT"
+
+say "43. candidates, sources, retention and union -- the retrieval record"
+show 1.5 review candidates "$DRAFT"
+HEAD=12 show 1.5 review sources "$DRAFT"
+show 1.5 review retention "$DRAFT"
+show 2 review union "$DRAFT"
+
+say "44. uncited-cards -- one card per uncited sentence"
+show 2 review uncited-cards "$DRAFT"
+
+say "45. paper -- one source's record and where it is used"
+show 2 draft paper sample_dt_overview_2024
+
+say "46. mark-revision and diff -- snapshot the draft, then see what changed"
+show 2 draft dossier mark-revision "$DRAFT" --label "demo snapshot"
+show 2 draft diff "$DRAFT"
+
+say "47. style-notes -- the notes kept on one source"
+show 1.5 draft style-notes show sample_dt_overview_2024
+
+say "48. dossier brief, outline, skeleton and stamp -- the dossier's own commands"
+HEAD=10 show 1.5 draft dossier brief "$DRAFT" sample_dt_overview_2024
+HEAD=10 show 1.5 draft dossier outline "$DRAFT"
+HEAD=8 show 1.5 draft dossier skeleton "$DRAFT"
+show 1.5 draft dossier stamp "$DRAFT"
+
+say "49. snapshot, rollback and prune -- keep, return to and trim versions"
+show 1.5 draft dossier snapshot "$DRAFT" --label demo
+HEAD=8 show 1.5 draft dossier rollback "$DRAFT" 001
+HEAD=8 show 1.5 draft dossier prune "$DRAFT"
+
+say "50. export -- a dossier as one archive"
+HEAD=6 show 1.5 draft dossier export dt-overview/survey
+
+say "51. language, acronyms and renames"
+show 1.5 draft dossier set-language "$DRAFT" en-GB
+HEAD=10 show 1.5 draft dossier acronyms-suggest "$DRAFT"
+HEAD=8 show 1.5 draft dossier apply-renames "$DRAFT"
+HEAD=10 show 1.5 draft dossier style "$DRAFT" --from sample_dt_overview_2024,sample_dt_sync_2023
+
+say "52. spec show, seed and the unit contract -- the book's own commands"
+HEAD=12 show 1.5 draft spec show "$BOOK"
+HEAD=8 show 1.5 draft spec seed "$BOOK" --genre textbook-chapter --dry-run
+HEAD=12 show 2 draft unit contract "$BOOK" ch-staleness
+HEAD=8 show 2 draft registry build "$BOOK"
+
+say "53. style fix -- apply one finding's one-step fix"
+HEAD=8 show 2 draft style fix "$DRAFT" f135939
+
+say "54. digest -- a verbatim study digest of a topic"
+HEAD=10 show 2 review digest "$DRAFT"
+
+say "55. restore -- read an exported dossier archive back, dry run"
+HEAD=8 show 1.5 draft dossier restore "$(ls drafts-dt-overview-survey-*.tar.gz 2>/dev/null | head -1)"
+
+say "56. init and spec init -- a new draft's dossier and a new book's outline"
+printf '# A new draft\n' >content/drafts/dt-overview/demo.md
+HEAD=8 show 1.5 draft dossier init content/drafts/dt-overview/demo.md --genre survey
+HEAD=8 show 1.5 draft spec init content/drafts/demo-book
