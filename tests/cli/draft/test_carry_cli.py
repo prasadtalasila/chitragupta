@@ -297,3 +297,36 @@ def test_carry_warns_of_each_file_it_overwrote_after_it_began(sample, capsys, mo
         "content/drafts/dt-overview/staleness-chapter.md."
     ]
     assert "edited meanwhile" not in sample.chapter.read_text(encoding="utf-8")
+
+
+@pytest.fixture
+def book_chapter(sample):
+    import shutil
+
+    from chitragupta.core import config
+
+    draft = config.DRAFTS_DIR / "twin-basics" / "ch-staleness.md"
+    shutil.copytree(sample.dossier(sample.chapter), sample.dossier(draft))
+    return draft
+
+
+def test_the_text_report_names_the_book_part_and_how_to_add_to_the_spec(
+    sample, book_chapter, capsys
+):
+    assert carry_cli.main([str(sample.survey), str(book_chapter), "--section", FOUR]) == 0
+    out = capsys.readouterr().out
+    assert "Book content/drafts/twin-basics:\n" in out
+    assert "  ch-staleness (target): accepted -> stale: draft changed since accepted\n" in out
+    assert "  [align] ch-staleness: `" + FOUR + "` is written and not declared" in out
+    assert f"  Sections not in the outline: {FOUR}\n" in out
+    assert "  --add-to-spec declares them" in out
+    assert "  Left for you: Accept ch-staleness again" in out
+
+
+def test_add_to_spec_reports_the_sections_as_declared(sample, book_chapter, capsys):
+    argv = [str(sample.survey), str(book_chapter), "--section", FOUR, "--add-to-spec"]
+    assert carry_cli.main(argv) == 0
+    out = capsys.readouterr().out
+    assert f"  Sections declared in the outline: {FOUR}\n" in out
+    assert "--add-to-spec declares them" not in out
+    assert "  [registry]" not in out

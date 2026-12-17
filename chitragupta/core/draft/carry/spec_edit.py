@@ -3,7 +3,6 @@ it. The outline changes, so the chapter's approval no longer holds: a person
 signs it again, never the carry."""
 
 import re
-from pathlib import Path
 
 from chitragupta.core.draft import spec
 from chitragupta.core.draft.dossier._sections import _prose_lines

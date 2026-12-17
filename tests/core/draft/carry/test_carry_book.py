@@ -79,9 +79,7 @@ def test_the_registries_are_listed_to_build_again_only_when_they_exist(sample, c
     assert [found["text"] for found in plan.books[0]["left"]][1].startswith("Build the registries")
 
 
-def test_a_chapter_that_was_never_accepted_has_nothing_left_for_the_author(
-    sample, chapter, folder
-):
+def test_a_chapter_that_was_never_accepted_has_nothing_left_for_the_author(sample, chapter, folder):
     _unaccept(folder)
     plan = plan_carry(sample.survey, chapter, Request(section=FOUR))
     (found,) = plan.books[0]["chapters"]
@@ -111,7 +109,9 @@ def test_a_book_whose_outline_does_not_parse_refuses_its_drafts(sample, chapter,
 
 def test_the_targets_name_a_chapter_s_book_unit_and_state(sample, chapter, folder):
     found = carry_targets(sample.survey)
-    (listed,) = [t for t in found["targets"] if t["draft"] == "content/drafts/twin-basics/ch-staleness.md"]
+    (listed,) = [
+        t for t in found["targets"] if t["draft"] == "content/drafts/twin-basics/ch-staleness.md"
+    ]
     assert (listed["book"], listed["unit"], listed["state"]) == (
         "content/drafts/twin-basics",
         "ch-staleness",
@@ -140,7 +140,9 @@ def test_adding_to_the_spec_declares_the_section_and_clears_the_finding(sample, 
     assert path == spec.spec_path(folder)
     assert "#### Integrating with everything else {#sec-integrating-with-everything-else}" in new
     assert new.startswith(old.rstrip("\n"))
-    assert plan_digest(plan) != plan_digest(plan_carry(sample.survey, chapter, Request(section=FOUR)))
+    assert plan_digest(plan) != plan_digest(
+        plan_carry(sample.survey, chapter, Request(section=FOUR))
+    )
 
 
 def test_a_chapter_the_outline_does_not_describe_offers_nothing(sample, chapter, folder):
@@ -272,7 +274,10 @@ def test_a_move_out_of_a_chapter_shows_the_sections_the_outline_still_declares(
     panel = plan.books[0]
     assert [c["role"] for c in panel["chapters"]] == ["source"]
     assert panel["align"] == [
-        {"unit": "ch-staleness", "finding": "`Marked reads` is declared in the outline and not written"}
+        {
+            "unit": "ch-staleness",
+            "finding": "`Marked reads` is declared in the outline and not written",
+        }
     ]
     assert panel["spec"] == []
 

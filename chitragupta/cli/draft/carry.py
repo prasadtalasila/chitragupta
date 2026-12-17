@@ -199,6 +199,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.before,
                 end=args.end,
                 move=args.move,
+                add_to_spec=args.add_to_spec,
                 apply=args.apply,
                 on_clash=args.on_clash,
                 on_ref=args.on_ref,

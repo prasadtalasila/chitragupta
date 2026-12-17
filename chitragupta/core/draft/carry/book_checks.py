@@ -48,8 +48,14 @@ def _lines(report: dict) -> list[str]:
     if not report.get("written"):
         return []
     return (
-        [f"`{title}` is declared in the outline and not written" for title in report["not_authored"]]
-        + [f"`{title}` is written and not declared in the outline" for title in report["not_declared"]]
+        [
+            f"`{title}` is declared in the outline and not written"
+            for title in report["not_authored"]
+        ]
+        + [
+            f"`{title}` is written and not declared in the outline"
+            for title in report["not_declared"]
+        ]
         + [f"`{old}` is written as `{new}`" for old, new in report["renamed"]]
         + (["the sections are not in the outline's order"] if report["out_of_order"] else [])
     )
@@ -78,19 +84,31 @@ def _members(plan: "CarryPlan") -> dict[Path, list[Member]]:
 
 def _left(book: Path, chapters_: list[BookChapter], spec_added: bool) -> list[BookLeft]:
     left = [
-        BookLeft(text=f"Accept {c['unit']} again: the carry changed its text.", stage="chapters", unit=c["unit"])
+        BookLeft(
+            text=f"Accept {c['unit']} again: the carry changed its text.",
+            stage="chapters",
+            unit=c["unit"],
+        )
         for c in chapters_
         if c["state"] == books.ACCEPTED
     ]
     if left and registry.registry_dir(book).is_dir():
         left.append(
-            BookLeft(text="Build the registries again: they were built before the carry.", stage="assemble", unit=None)
+            BookLeft(
+                text="Build the registries again: they were built before the carry.",
+                stage="assemble",
+                unit=None,
+            )
         )
     if left:
         left.append(BookLeft(text="Assemble the book again.", stage="assemble", unit=None))
     if spec_added:
         left.append(
-            BookLeft(text="Approve the outline again: the carry declared sections in it.", stage="outline", unit=None)
+            BookLeft(
+                text="Approve the outline again: the carry declared sections in it.",
+                stage="outline",
+                unit=None,
+            )
         )
     return left
 
@@ -144,7 +162,9 @@ def _offered(plan: "CarryPlan", members: list[Member], before: dict, now: dict) 
     return [title for title in now[target]["not_declared"] if title not in already]
 
 
-def _outline(plan, book, members, offered):
+def _outline(
+    plan: "CarryPlan", book: Path, members: list[Member], offered: list[str]
+) -> tuple[Path, str, str] | None:
     chapter = next(unit for _, role, _, unit in members if role == "target")
     path = spec_path(book)
     old = path.read_text(encoding="utf-8")

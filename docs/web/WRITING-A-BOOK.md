@@ -68,6 +68,13 @@ the sign-off is yours and only yours.
 4. **Spec › Align** reports where the chapters and the outline disagree.
 5. On the chapter's row, **Gate** and **Show agenda**, then **Accept
    chapter**, which runs `draft unit accept` after a confirmation.
+6. To move a section into or out of a chapter, open the chapter's draft
+   and use **Carry…**. Chapters appear in the target list under their
+   book, marked with their state. The review step's **Book** panel shows
+   the chapter going from accepted to stale, the new registry and outline
+   findings, an **Add it to the spec** tick (the outline then needs
+   signing again), and **Left for you**, whose buttons open the Chapters,
+   Assemble or Outline stop. See [Carry](../CARRY-TEXT.md#-carrying-into-and-out-of-a-book-chapter).
 
 ## 📖 Step 5: build the registries
 
@@ -77,7 +84,8 @@ The **Assemble** stop's row holds the registry commands:
 - **Build the back matter** runs it and also writes the Glossary, the
   List of Symbols, the index's term table and the
   [solutions](../book/SOLUTIONS.md).
-- **Check** runs `draft registry check`.
+- **Check** runs `draft registry check`, which also reports a label
+  defined in more than one chapter.
 - **Excerpt** prints what the rest of the book settled that one
   chapter's generation should be told.
 

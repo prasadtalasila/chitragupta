@@ -171,7 +171,13 @@ def _fingerprinted(plan: CarryPlan, read: list[Path]) -> None:
     named = [EVIDENCE_MD, SCOPE_MD, OUTLINE_MD, math_rows.MAPPING_FILENAME]
     judged = [folders[1] / REJECTED_MD, folders[1] / report.PROVENANCE_JSON]
     outline = [plan.spec_edit[0]] if plan.spec_edit else []
-    seen = [plan.source, plan.target, *(f / name for f in folders for name in named), *judged, *outline]
+    seen = [
+        plan.source,
+        plan.target,
+        *(f / name for f in folders for name in named),
+        *judged,
+        *outline,
+    ]
     for path in [*seen, *read, *plan.writes, *plan.appends]:
         plan.expect[draft_relpath(path)] = digest(path)
 

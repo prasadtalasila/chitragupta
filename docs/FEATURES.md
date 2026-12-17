@@ -385,6 +385,12 @@ first, gates the result before writing anything, and leaves a carry
 record in the target's dossier; `--move` also takes the text out of the
 source. A carry and its Undo are all or nothing, even across a crash.
 Only a person applies a carry, and the webapp can undo one.
+A book chapter can be either end: the report then shows the chapter's
+state change, the `registry check` and `spec align` findings the carry
+adds, and what is left for you, and `--add-to-spec` declares carried
+sections in the chapter's outline without signing it. A carried label
+the book already defines is renamed (`fig:loop` becomes `fig:loop-2`),
+and `registry check` reports a label defined in two chapters.
 [CARRY-TEXT.md](CARRY-TEXT.md) has what travels and what does not.
 
 ### 🖼 Per-citekey figures
