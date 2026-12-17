@@ -382,8 +382,10 @@ before the refusal. `refusal.reason` is one of `refused`, `not_found`,
 `writer_busy`, `command_removed`, `no_ledger`, `stale_ledger`,
 `unreadable_ledger`, `write_scope`, the scope guard's refusal of a
 write the webapp agent's scope does not cover
-([APPROVAL-MODEL.md](APPROVAL-MODEL.md)), and `not_written`, a
-multi-file write that failed before anything was written. A refusal
+([APPROVAL-MODEL.md](APPROVAL-MODEL.md)), `not_written`, a
+multi-file write that failed before anything was written, and
+`record_unreadable`, a `review agenda --accept` or `--unaccept` that found
+the draft's acceptance record unreadable and would not rewrite it. A refusal
 document is the only document with a `refusal` key, so that key tells
 it from a result. A review aid's
 refusal is this document too, without the aid's `notice`, `aid` and

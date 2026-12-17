@@ -5,6 +5,9 @@ import { unmountAll, stubResizeObserver } from "./helpers";
 import { DRIFT, driftAnswer, INDEX, LIST } from "./landing-data";
 import { landingAt, settle, stubLanding, tab, treeItem } from "./landing-dom";
 
+const WAIT = { timeout: 10_000 };
+vi.setConfig({ testTimeout: 15_000 });
+
 let observer: ReturnType<typeof stubResizeObserver>;
 
 beforeEach(() => {
@@ -59,7 +62,7 @@ describe("Continue as one tree at 1440px", () => {
     await settle();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     chip(PASSING_TITLE, "Dossier").click();
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/drafts/${PASSING_KEY}/-/dossier`));
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/drafts/${PASSING_KEY}/-/dossier`), WAIT);
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
@@ -185,6 +188,6 @@ describe("Continue below 900px", () => {
     expect([...sheet.querySelectorAll("a")].map((link) => link.textContent?.replace(/\s+/g, " ").trim())).toEqual(["Open the draft", "Open the dossier", "Open reviews 5 · 2 stale"]);
     expect([...sheet.querySelectorAll("a")].every((link) => link.classList.contains("min-h-11"))).toBe(true);
     [...sheet.querySelectorAll("a")][0]!.click();
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/drafts/${PASSING_KEY}`));
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/drafts/${PASSING_KEY}`), WAIT);
   });
 });

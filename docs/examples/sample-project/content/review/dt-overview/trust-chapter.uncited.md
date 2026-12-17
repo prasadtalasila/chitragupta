@@ -4,7 +4,7 @@
 
 - Draft: `content/drafts/dt-overview/trust-chapter.tex`
 - Command: `python -m chitragupta.review uncited content/drafts/dt-overview/trust-chapter.tex --write --formats md --json`
-- chitragupta 9.23.0
+- chitragupta 9.26.1
 
 ## How to read this
 
@@ -27,24 +27,14 @@ cover it. The first kind is listed first.
 
 ## Summary
 
-**16** of 21 claim-bearing sentences carry no citation, **9** of them in a block that cites nothing.
+**11** of 16 claim-bearing sentences carry no citation, **4** of them in a block that cites nothing.
 
 ## Findings
 
-- **line 4** (`d4740a26c3ff`, block cites nothing)
-  > \label{ch:trust}
-- **line 7** (`79e394126f5e`, block cites nothing)
-  > \label{sec:trust-rq}
 - **line 9** (`af107d98e386`, block cites nothing)
   > This chapter addresses RQ2: \emph{what limits the operational authority a digital twin is granted -- model accuracy, or something else?} The question matters because deployment decisions are usually argued in accuracy terms, while the corpus examined here suggests the binding constraint lies elsewhere.
-- **line 16** (`f5e4c97f0de3`, block cites nothing)
-  > \label{sec:trust-argument}
 - **line 18** (`60febebc8dca`, block cites nothing)
   > Three strands of evidence converge on the same answer: the limiting resource is \emph{operator trust}, and trust responds to the twin's honesty about its own state rather than to its accuracy in the mean.
-- **line 50** (`4ff94cf6ac24`, block cites nothing)
-  > \label{sec:trust-synthesis}
-- **line 62** (`36ae8634c962`, block cites nothing)
-  > \label{sec:trust-limitations}
 - **line 64** (`04afcf46eb82`, block cites nothing)
   > The corpus is small and synthetic, its trust measures are behavioural proxies (mistrust incidents, override rates) rather than instruments, and no study in it manipulates honesty and accuracy independently.
 - **line 66** (`7feb3cb1fafd`, block cites nothing)

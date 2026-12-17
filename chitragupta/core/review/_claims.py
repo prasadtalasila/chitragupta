@@ -53,11 +53,13 @@ INLINE_REF = re.compile(
 # which explains a citation rather than asserting anything.
 COMMENT = re.compile(r"^\s*(?:<!--|%)")
 
-# Paragraph-declaring markers (`single-source:`, the digest's `own:`) are
-# peeled off a block's edges, not matched as `COMMENT`, which dropped the
-# adjoining paragraph with them (#1172). A `figure:` marker is meant to
-# take its caption out.
-MARKER_LINE = re.compile(r"^\s*(?:<!--\s*(?:single-source|own):.*-->|%\s*single-source:.*)\s*$")
+# Paragraph-declaring markers (`single-source:`, the digest's `own:`) and a
+# line holding only a LaTeX `\label` are peeled off a block's edges, not
+# matched as `COMMENT`, which dropped the adjoining paragraph with them
+# (#1172). A `figure:` marker is meant to take its caption out.
+MARKER_LINE = re.compile(
+    r"^\s*(?:<!--\s*(?:single-source|own):.*-->|%\s*single-source:.*|\\label\{[^{}]*\})\s*$"
+)
 
 # Booktabs' rule above a LaTeX header row, the counterpart of markdown's
 # `|---|` below one. An `\hline` table's header is not detected and is

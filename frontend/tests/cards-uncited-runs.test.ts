@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
+import { acceptSources } from "@/api/sources";
 import { getUncitedCards, refileUncited } from "@/api/uncited";
 import { POLL, TRIES } from "@/cards/sources/runs";
 import { WAITED } from "@/cards/uncited/runs";
 
 import { settle } from "./landing-dom";
 import { DRAFT, SAVED } from "./sources-data";
-import { button, click, deferred, disk, opened, reopened, tearDown, text } from "./sources-dom";
+import { button, click, deferred, disk, opened, reopened, section, tearDown, text } from "./sources-dom";
 import { BARE, uncited } from "./uncited-data";
 import { alert, card, openCard, setUpUncited, status } from "./uncited-dom";
 
@@ -60,6 +61,7 @@ describe("the uncited report's re-file", () => {
 
   it("re-files a second time after the first when a save lands while one runs, and says a refused one", async () => {
     await opened();
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ report: "stale" }));
     const first = deferred();
     vi.mocked(refileUncited).mockReturnValueOnce(first.promise).mockRejectedValueOnce(new client.Refusal("no answer"));
     await save();
@@ -86,9 +88,46 @@ describe("the uncited report's re-file", () => {
 
   it("says the server is not answering when a re-file fails without a refusal", async () => {
     await opened();
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ report: "stale" }));
     vi.mocked(refileUncited).mockRejectedValueOnce(new Error("network"));
     await save();
     expect(text(alert())).toBe("The server is not answering.");
+  });
+
+  it("shows a failed re-file on the header and the button after a refused accept, and Retry re-files", async () => {
+    await opened();
+    vi.mocked(acceptSources).mockRejectedValueOnce(new client.Refusal("usage", "", { reason: "usage", message: "NotAcceptable: unknown id", exit_code: 2 }));
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ report: "stale" }));
+    vi.mocked(refileUncited).mockRejectedValueOnce(new Error("network"));
+    await click(button(await openCard(BARE), "Accept"));
+    await settle();
+    expect(text(alert())).toBe("The server is not answering.");
+    expect(text(await section("Uncited"))).toContain("re-check failed");
+    expect(button(card(BARE), "Accept")).toBeUndefined();
+    expect(refileUncited).toHaveBeenCalledTimes(1);
+    await click(button(card(BARE), "Retry"));
+    await settle();
+    expect(refileUncited).toHaveBeenCalledTimes(2);
+    expect(text(await section("Uncited"))).not.toContain("re-check failed");
+  });
+
+  it("forgets a failed re-file once the report is current, so a later refusal gives its own reason", async () => {
+    await opened();
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ report: "stale" }));
+    vi.mocked(refileUncited).mockRejectedValueOnce(new Error("network"));
+    await save();
+    expect(text(alert())).toBe("The server is not answering.");
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ fingerprint: SAVED }));
+    Object.assign(disk, { modified: "2026-12-16T00:00:00Z", stale: true });
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    await settle();
+    expect(alert()).toBeNull();
+    expect(text(await section("Uncited"))).not.toContain("re-check failed");
+    const refused = "The acceptance record is unreadable (bad JSON), so this run will not rewrite it.";
+    vi.mocked(acceptSources).mockRejectedValueOnce(new client.Refusal("record_unreadable", "", { reason: "record_unreadable", message: refused, exit_code: 2 }));
+    await click(button(await openCard(BARE), "Accept"));
+    expect(text(alert())).toBe(refused);
   });
 
   it("reads the cards again when the draft or its report changes without this page, re-filing a stale report", async () => {
@@ -106,6 +145,7 @@ describe("the uncited report's re-file", () => {
   it("gives up waiting after a while and says another re-file is still running", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     await opened();
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ report: "stale" }));
     vi.mocked(refileUncited).mockRejectedValue(BUSY);
     await save();
     await vi.advanceTimersByTimeAsync(POLL * (TRIES + 1));

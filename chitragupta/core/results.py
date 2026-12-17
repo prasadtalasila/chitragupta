@@ -55,6 +55,7 @@ Reason = Literal[
     "unreadable_ledger",
     "write_scope",
     "not_written",
+    "record_unreadable",
 ]
 
 

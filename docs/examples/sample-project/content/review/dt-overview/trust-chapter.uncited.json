@@ -4,40 +4,14 @@
   "verb": "review uncited",
   "draft": "content/drafts/dt-overview/trust-chapter.tex",
   "command": "python -m chitragupta.review uncited content/drafts/dt-overview/trust-chapter.tex --write --formats md --json",
-  "version": "9.23.0",
+  "version": "9.26.1",
   "genre": "thesis-chapter",
   "genre_source": "scope.md",
   "standing": "exceptional",
-  "sentences_total": 21,
-  "uncited": 16,
-  "bare": 9,
+  "sentences_total": 16,
+  "uncited": 11,
+  "bare": 4,
   "findings": [
-    {
-      "id": "d4740a26c3ff",
-      "section": "Operational Trust as the Limiting Resource of Digital-Twin Deployments",
-      "line": 4,
-      "sentence": "\\label{ch:trust}",
-      "block_cites": false,
-      "span": {
-        "from_line": 4,
-        "from_col": 0,
-        "to_line": 4,
-        "to_col": 16
-      }
-    },
-    {
-      "id": "79e394126f5e",
-      "section": "Research question",
-      "line": 7,
-      "sentence": "\\label{sec:trust-rq}",
-      "block_cites": false,
-      "span": {
-        "from_line": 7,
-        "from_col": 0,
-        "to_line": 7,
-        "to_col": 20
-      }
-    },
     {
       "id": "af107d98e386",
       "section": "Research question",
@@ -52,19 +26,6 @@
       }
     },
     {
-      "id": "f5e4c97f0de3",
-      "section": "The argument",
-      "line": 16,
-      "sentence": "\\label{sec:trust-argument}",
-      "block_cites": false,
-      "span": {
-        "from_line": 16,
-        "from_col": 0,
-        "to_line": 16,
-        "to_col": 26
-      }
-    },
-    {
       "id": "60febebc8dca",
       "section": "The argument",
       "line": 18,
@@ -75,32 +36,6 @@
         "from_col": 0,
         "to_line": 20,
         "to_col": 68
-      }
-    },
-    {
-      "id": "4ff94cf6ac24",
-      "section": "Synthesis",
-      "line": 50,
-      "sentence": "\\label{sec:trust-synthesis}",
-      "block_cites": false,
-      "span": {
-        "from_line": 50,
-        "from_col": 0,
-        "to_line": 50,
-        "to_col": 27
-      }
-    },
-    {
-      "id": "36ae8634c962",
-      "section": "Limitations",
-      "line": 62,
-      "sentence": "\\label{sec:trust-limitations}",
-      "block_cites": false,
-      "span": {
-        "from_line": 62,
-        "from_col": 0,
-        "to_line": 62,
-        "to_col": 29
       }
     },
     {

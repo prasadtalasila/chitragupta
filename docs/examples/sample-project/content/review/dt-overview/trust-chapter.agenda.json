@@ -4,7 +4,7 @@
   "verb": "review agenda",
   "draft": "content/drafts/dt-overview/trust-chapter.tex",
   "command": "python -m chitragupta.review agenda content/drafts/dt-overview/trust-chapter.tex --formats md --json",
-  "version": "9.23.0",
+  "version": "9.26.1",
   "view": "report",
   "sources": {
     "aids": {
@@ -118,40 +118,6 @@
       }
     },
     {
-      "id": "d4740a26c3ff",
-      "class": "uncited-claim",
-      "section": "Operational Trust as the Limiting Resource of Digital-Twin Deployments",
-      "citekey": null,
-      "line": 4,
-      "page": null,
-      "end_page": null,
-      "paragraph": null,
-      "end_paragraph": null,
-      "unattended": false,
-      "summary": "`\\label{ch:trust}`",
-      "detail": {
-        "block_cites": false,
-        "uncited_id": "d4740a26c3ff"
-      }
-    },
-    {
-      "id": "79e394126f5e",
-      "class": "uncited-claim",
-      "section": "Research question",
-      "citekey": null,
-      "line": 7,
-      "page": null,
-      "end_page": null,
-      "paragraph": null,
-      "end_paragraph": null,
-      "unattended": false,
-      "summary": "`\\label{sec:trust-rq}`",
-      "detail": {
-        "block_cites": false,
-        "uncited_id": "79e394126f5e"
-      }
-    },
-    {
       "id": "af107d98e386",
       "class": "uncited-claim",
       "section": "Research question",
@@ -169,23 +135,6 @@
       }
     },
     {
-      "id": "f5e4c97f0de3",
-      "class": "uncited-claim",
-      "section": "The argument",
-      "citekey": null,
-      "line": 16,
-      "page": null,
-      "end_page": null,
-      "paragraph": null,
-      "end_paragraph": null,
-      "unattended": false,
-      "summary": "`\\label{sec:trust-argument}`",
-      "detail": {
-        "block_cites": false,
-        "uncited_id": "f5e4c97f0de3"
-      }
-    },
-    {
       "id": "60febebc8dca",
       "class": "uncited-claim",
       "section": "The argument",
@@ -200,40 +149,6 @@
       "detail": {
         "block_cites": false,
         "uncited_id": "60febebc8dca"
-      }
-    },
-    {
-      "id": "4ff94cf6ac24",
-      "class": "uncited-claim",
-      "section": "Synthesis",
-      "citekey": null,
-      "line": 50,
-      "page": null,
-      "end_page": null,
-      "paragraph": null,
-      "end_paragraph": null,
-      "unattended": false,
-      "summary": "`\\label{sec:trust-synthesis}`",
-      "detail": {
-        "block_cites": false,
-        "uncited_id": "4ff94cf6ac24"
-      }
-    },
-    {
-      "id": "36ae8634c962",
-      "class": "uncited-claim",
-      "section": "Limitations",
-      "citekey": null,
-      "line": 62,
-      "page": null,
-      "end_page": null,
-      "paragraph": null,
-      "end_paragraph": null,
-      "unattended": false,
-      "summary": "`\\label{sec:trust-limitations}`",
-      "detail": {
-        "block_cites": false,
-        "uncited_id": "36ae8634c962"
       }
     },
     {
