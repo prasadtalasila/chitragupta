@@ -41,6 +41,7 @@ describe("Uncited cards on a copy of the sample project's survey", () => {
     app = await launch({ sample: true, papers: PAPERS, start: START });
     page = app.page;
     await atWidth(page, 1440, "wide");
+    await page.waitForFunction(() => (document.querySelector('[data-status-dot="Uncited"]')?.textContent ?? "").includes("current"), WAIT);
   });
 
   afterAll(() => app?.close());
