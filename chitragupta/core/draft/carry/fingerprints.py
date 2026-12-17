@@ -7,7 +7,15 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.carry import math_rows, report
+from chitragupta.core.draft.dossier import (
+    EVIDENCE_MD,
+    OUTLINE_MD,
+    REJECTED_MD,
+    SCOPE_MD,
+    dossier_dir,
+    draft_relpath,
+)
 
 if TYPE_CHECKING:
     from chitragupta.core.draft.carry.plan import CarryPlan
@@ -37,3 +45,13 @@ def plan_digest(plan: "CarryPlan") -> str:
         "spec": digest_of(plan.spec_edit[2].encode("utf-8")) if plan.spec_edit else None,
     }
     return hashlib.sha256(json.dumps(held, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def expected(plan: "CarryPlan", read: list[Path]) -> None:
+    folders = [dossier_dir(plan.source), dossier_dir(plan.target)]
+    named = [EVIDENCE_MD, SCOPE_MD, OUTLINE_MD, math_rows.MAPPING_FILENAME]
+    judged = [folders[1] / REJECTED_MD, folders[1] / report.PROVENANCE_JSON]
+    outline = [plan.spec_edit[0]] if plan.spec_edit else []
+    seen = [plan.source, plan.target, *(f / n for f in folders for n in named), *judged, *outline]
+    for path in [*seen, *read, *plan.writes, *plan.appends]:
+        plan.expect[draft_relpath(path)] = digest(path)

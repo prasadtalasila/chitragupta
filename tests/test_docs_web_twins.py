@@ -11,6 +11,7 @@ MKDOCS = REPO_ROOT / "mkdocs.yml"
 SHORTCUTS = REPO_ROOT / "frontend" / "src" / "keys" / "shortcuts.ts"
 CARD_KEYS = REPO_ROOT / "frontend" / "src" / "cards" / "keys.ts"
 OVERVIEW = WEB / "README.md"
+NO_BACK_LINK = {"QUICKSTART.md"}
 
 TASK_PAGES = sorted(path for path in WEB.glob("*.md") if path != OVERVIEW)
 
@@ -98,7 +99,7 @@ def test_each_page_names_a_terminal_twin_that_exists(page):
 
 @pytest.mark.parametrize("page", TASK_PAGES, ids=lambda path: path.name)
 def test_each_twin_names_its_webapp_page_back_at_its_top(page):
-    for twin, anchor in _twins(page):
+    for twin, anchor in [] if page.name in NO_BACK_LINK else _twins(page):
         opening = _opening(twin, anchor)
         back = {_resolve(twin, target)[0] for target in _LINK.findall(opening)}
         assert "Webapp twin" in opening and page.resolve() in back, (

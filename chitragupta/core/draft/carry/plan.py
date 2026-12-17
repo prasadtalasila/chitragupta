@@ -19,6 +19,7 @@ from chitragupta.core.draft.carry import (
     closure,
     dossier_edits,
     glossary,
+    fingerprints,
     labels,
     markers,
     math_edits,
@@ -30,7 +31,6 @@ from chitragupta.core.draft.carry import (
 from chitragupta.core.draft.carry.assets import CarriedFile
 from chitragupta.core.draft.carry.book import BookPanel
 from chitragupta.core.draft.carry.dossier_edits import CarriedKey, Reopened, unlinked
-from chitragupta.core.draft.carry.fingerprints import digest
 from chitragupta.core.draft.carry.markers import Ref
 from chitragupta.core.draft.carry.selection import (
     Selected,
@@ -40,14 +40,7 @@ from chitragupta.core.draft.carry.selection import (
     lines_of,
     select,
 )
-from chitragupta.core.draft.dossier import (
-    EVIDENCE_MD,
-    OUTLINE_MD,
-    REJECTED_MD,
-    SCOPE_MD,
-    dossier_dir,
-    draft_relpath,
-)
+from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.refusals import NotFound
 
 
@@ -166,22 +159,6 @@ def _draft_side(plan: CarryPlan, draft: Path, texts: tuple[str, str], files: dic
         _write(plan, draft, texts[1])
 
 
-def _fingerprinted(plan: CarryPlan, read: list[Path]) -> None:
-    folders = [dossier_dir(plan.source), dossier_dir(plan.target)]
-    named = [EVIDENCE_MD, SCOPE_MD, OUTLINE_MD, math_rows.MAPPING_FILENAME]
-    judged = [folders[1] / REJECTED_MD, folders[1] / report.PROVENANCE_JSON]
-    outline = [plan.spec_edit[0]] if plan.spec_edit else []
-    seen = [
-        plan.source,
-        plan.target,
-        *(f / name for f in folders for name in named),
-        *judged,
-        *outline,
-    ]
-    for path in [*seen, *read, *plan.writes, *plan.appends]:
-        plan.expect[draft_relpath(path)] = digest(path)
-
-
 def _target_files(plan: CarryPlan, old_target: str) -> dict[Path, str]:
     drafts = (plan.source, plan.target)
     edits = dossier_edits.target_edits(refs.citekeys(plan.target, plan.text), *drafts)
@@ -292,5 +269,5 @@ def plan_carry(source: Path, target: Path, request: Request) -> CarryPlan:
     plan.warnings += undefined
     plan.checklist += undefined
     plan.books = book_checks.panels(plan, request.add_to_spec)
-    _fingerprinted(plan, found.read)
+    fingerprints.expected(plan, found.read)
     return plan

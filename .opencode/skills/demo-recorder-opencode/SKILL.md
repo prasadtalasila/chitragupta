@@ -97,5 +97,5 @@ feature on a real project's own drafts (never published), run
 tries every step, records what failed, and with `--only-working` also
 writes `only-working/` without the failed steps. It works on a copy of the
 project and never edits or signs the real one. Read
-`references/private-mode.md` first. *Done when* `$OUT/private/README.txt`
+`.claude/skills/demo-recorder/references/private-mode.md` first. *Done when* `$OUT/private/README.txt`
 lists every recording and `report-*.json` names each step as ok or failed.

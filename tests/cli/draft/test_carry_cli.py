@@ -330,3 +330,18 @@ def test_add_to_spec_reports_the_sections_as_declared(sample, book_chapter, caps
     assert f"  Sections declared in the outline: {FOUR}\n" in out
     assert "--add-to-spec declares them" not in out
     assert "  [registry]" not in out
+
+
+def test_a_book_chapter_the_outline_does_not_describe_prints_no_outline_lines(
+    sample, book_chapter, capsys
+):
+    from chitragupta.core import config
+    from chitragupta.core.draft import spec
+
+    path = spec.spec_path(config.DRAFTS_DIR / "twin-basics")
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text[: text.index("#### Synchronisation strategies")].rstrip() + "\n")
+    assert carry_cli.main([str(sample.survey), str(book_chapter), "--section", FOUR]) == 0
+    out = capsys.readouterr().out
+    assert "Book content/drafts/twin-basics:" in out
+    assert "Sections not in the outline" not in out
