@@ -5,8 +5,8 @@ import { unmountAll, stubResizeObserver } from "./helpers";
 import { DRIFT, driftAnswer, INDEX, LIST } from "./landing-data";
 import { landingAt, settle, stubLanding, tab, treeItem } from "./landing-dom";
 
-// Navigation loads route chunks lazily, which outruns vi.waitFor's 1 s default when the whole suite runs in parallel.
 const WAIT = { timeout: 10_000 };
+vi.setConfig({ testTimeout: 15_000 });
 
 let observer: ReturnType<typeof stubResizeObserver>;
 

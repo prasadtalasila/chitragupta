@@ -61,6 +61,7 @@ describe("the uncited report's re-file", () => {
 
   it("re-files a second time after the first when a save lands while one runs, and says a refused one", async () => {
     await opened();
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ report: "stale" }));
     const first = deferred();
     vi.mocked(refileUncited).mockReturnValueOnce(first.promise).mockRejectedValueOnce(new client.Refusal("no answer"));
     await save();
@@ -87,6 +88,7 @@ describe("the uncited report's re-file", () => {
 
   it("says the server is not answering when a re-file fails without a refusal", async () => {
     await opened();
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ report: "stale" }));
     vi.mocked(refileUncited).mockRejectedValueOnce(new Error("network"));
     await save();
     expect(text(alert())).toBe("The server is not answering.");
@@ -109,6 +111,25 @@ describe("the uncited report's re-file", () => {
     expect(text(await section("Uncited"))).not.toContain("re-check failed");
   });
 
+  it("forgets a failed re-file once the report is current, so a later refusal gives its own reason", async () => {
+    await opened();
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ report: "stale" }));
+    vi.mocked(refileUncited).mockRejectedValueOnce(new Error("network"));
+    await save();
+    expect(text(alert())).toBe("The server is not answering.");
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ fingerprint: SAVED }));
+    Object.assign(disk, { modified: "2026-12-16T00:00:00Z", stale: true });
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    await settle();
+    expect(alert()).toBeNull();
+    expect(text(await section("Uncited"))).not.toContain("re-check failed");
+    const refused = "The acceptance record is unreadable (bad JSON), so this run will not rewrite it.";
+    vi.mocked(acceptSources).mockRejectedValueOnce(new client.Refusal("record_unreadable", "", { reason: "record_unreadable", message: refused, exit_code: 2 }));
+    await click(button(await openCard(BARE), "Accept"));
+    expect(text(alert())).toBe(refused);
+  });
+
   it("reads the cards again when the draft or its report changes without this page, re-filing a stale report", async () => {
     await opened();
     expect(getUncitedCards).toHaveBeenCalledTimes(1);
@@ -124,6 +145,7 @@ describe("the uncited report's re-file", () => {
   it("gives up waiting after a while and says another re-file is still running", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     await opened();
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ report: "stale" }));
     vi.mocked(refileUncited).mockRejectedValue(BUSY);
     await save();
     await vi.advanceTimersByTimeAsync(POLL * (TRIES + 1));

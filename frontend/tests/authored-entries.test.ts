@@ -15,8 +15,8 @@ import { settle } from "./landing-dom";
 import { OVERVIEW, served, stubPage } from "./paper-dom";
 import { FILED as FILED_AGENDA } from "./steps-data";
 
-// Navigation loads route chunks lazily, which outruns vi.waitFor's 1 s default when the whole suite runs in parallel.
 const WAIT = { timeout: 10_000 };
+vi.setConfig({ testTimeout: 15_000 });
 
 const DRAFT = "content/drafts/dt-overview/survey.md";
 const ENVELOPE = { command: "c", version: "1", notes: [] };

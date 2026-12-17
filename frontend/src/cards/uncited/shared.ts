@@ -41,10 +41,15 @@ function createShared(draft: string, enabled: boolean) {
   let loading = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const refiling = computed(() => Boolean(runs.refiling[draft]));
-  const failed = computed(() => !refiling.value && Boolean(runs.problems[draft]));
-  const problem = computed(() => runs.problems[draft] ?? state.trouble ?? null);
   // `agenda --accept` resolves ids against the filed report, so Accept waits for a current one.
   const ready = computed(() => state.payload?.report === "current" && !state.payload.refile_running && !refiling.value);
+  // A re-file that failed matters only while Accept still waits on it; a refusal's own word outranks it, and "changed" yields to it.
+  const refileProblem = computed(() => (ready.value ? null : (runs.problems[draft] ?? null)));
+  const failed = computed(() => !refiling.value && refileProblem.value !== null);
+  const problem = computed(() => {
+    const said = state.trouble;
+    return (said !== CHANGED ? said : null) ?? refileProblem.value ?? said;
+  });
 
   // `fresh`: read after a re-file, which is not re-filed again however it reads.
   async function load(fresh = false): Promise<void> {
