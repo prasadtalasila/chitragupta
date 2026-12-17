@@ -115,6 +115,7 @@ chitragupta init                      # config.toml, every agent's folder, paper
 chitragupta --help                    # every command, one per line; COMMAND --help for its flags
 chitragupta install os-deps           # TeX Live, Pandoc, poppler, ripgrep. Debian/Ubuntu, needs root
 pip install 'chitragupta-cli[enrich]'   # optional, several GB -- only step 4 uses it
+pip install 'chitragupta-cli[webapp]'   # optional -- only `chitragupta webapp` uses it
 pip install 'chitragupta-cli[images]'   # optional -- only the ai-images skill uses it; its model
                                         # (about 15 GB) downloads into ~/.cache/huggingface
 ```

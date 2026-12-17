@@ -745,7 +745,9 @@ because a cron job or systemd unit has activated nothing.
 
 Run `chitragupta --help` for every layer and verb, and
 `<command> --help` (for example `chitragupta draft gate --help`) for
-every flag.
+every flag. Help works in any directory, with or without a
+`config.toml`; where a default comes from the config, help shows the
+shipped one.
 
 Three commands set a project up rather than work in one: `init`,
 `doctor` and `install`. [PACKAGING.md](PACKAGING.md) has the design

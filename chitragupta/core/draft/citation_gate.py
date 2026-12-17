@@ -262,7 +262,7 @@ def file_result(label: str, result: GateResult) -> GateFile:
 
 INVOCATION = Invocation(
     "draft gate",
-    Positional("paths", kind="path", help="a draft, or any file, whose citekeys to check"),
+    Positional("paths", kind="path", help="A draft, or any file, whose citekeys to check"),
 )
 
 

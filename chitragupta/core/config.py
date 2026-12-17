@@ -88,7 +88,7 @@ def discover_project_root(
 PROJECT_ROOT = discover_project_root() or PACKAGE_ROOT.parent
 CONFIG_PATH = Path(os.environ.get("CONFIG_PATH", str(PROJECT_ROOT / PROJECT_MARKER)))
 # Here, not at config_load's import, so `importlib.reload(config)` re-reads.
-config_load.load(CONFIG_PATH)
+config_load.load(CONFIG_PATH, missing_ok=config_load.help_requested(sys.argv))
 
 # An absolute override survives the join (pathlib), so env vars may be either.
 BIB_FILE_PATH = PROJECT_ROOT / _get("BIB_FILE", "bib", "path", default="papers/bibliography.bib")

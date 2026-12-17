@@ -428,7 +428,13 @@ the spelling that sits in a crontab: it prints
 pin the rule in code and prose.
 
 Every `--help` uses `ClickParser` from `chitragupta/cli/help_format.py`:
-argparse laid out the way click prints it, with no new dependency.
+argparse laid out the way click prints it, with no new dependency. A
+choice list prints as `[a|b|c]` after an option and, once it is too long
+for the column, in the help text instead, and wrapping never splits a
+hyphenated word. `--help` needs no `config.toml`: `config.py` takes
+`-h`/`--help` in `sys.argv` as leave to read the defaults, and every run
+without it still stops at the missing file. `tests/cli/test_help_everywhere.py`
+walks every command.
 
 ## 🪜 Ladders and tiers
 

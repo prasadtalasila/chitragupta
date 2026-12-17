@@ -276,3 +276,134 @@ class TestCapitalisingNeverChangesAValue:
 def test_prose_lines_reflow_into_one_paragraph():
     formatter = help_format.ClickFormatter(prog="discover")
     assert formatter._fill_text("one\ntwo", 80, "") == "  one two"
+
+
+class TestChoices:
+    @staticmethod
+    def _help(parser, monkeypatch, capsys, columns="80") -> str:
+        monkeypatch.setenv("COLUMNS", columns)
+        parser.print_help()
+        return capsys.readouterr().out
+
+    def test_an_option_lists_its_choices_the_way_click_does(self, monkeypatch, capsys):
+        parser = help_format.ClickParser(prog="x")
+        parser.add_argument("--target", choices=["host", "docker"], help="where")
+        out = self._help(parser, monkeypatch, capsys)
+        assert "  --target [host|docker]\n" in out
+        assert "{" not in out
+
+    def test_a_positional_is_headed_by_its_name_and_lists_its_choices_in_the_help(
+        self, monkeypatch, capsys
+    ):
+        parser = help_format.ClickParser(prog="x")
+        parser.add_argument("stage", choices=["os-deps", "gpu-torch"], help="Run a stage")
+        out = self._help(parser, monkeypatch, capsys)
+        assert "  STAGE       Run a stage (one of: os-deps, gpu-torch)\n" in out
+
+    def test_choices_too_long_for_the_column_move_into_the_help(self, monkeypatch, capsys):
+        names = [f"layout-number-{n}" for n in range(6)]
+        parser = help_format.ClickParser(prog="x")
+        parser.add_argument("--layout", choices=names, help="Which one")
+        out = self._help(parser, monkeypatch, capsys)
+        assert "  --layout LAYOUT  Which one (one of: layout-number-0," in out
+        assert "[" not in out.split("Options:")[1]
+        assert all(name in out for name in names)
+
+    def test_an_authored_metavar_is_left_alone(self, monkeypatch, capsys):
+        parser = help_format.ClickParser(prog="x")
+        parser.add_argument("--mode", choices=["a", "b"], metavar="MODE", help="Pick")
+        out = self._help(parser, monkeypatch, capsys)
+        assert "  --mode MODE  Pick (one of: a, b)\n" in out
+
+    def test_a_subcommand_group_does_not_list_its_names_as_choices(self, monkeypatch, capsys):
+        parser = help_format.ClickParser(prog="x")
+        parser.add_subparsers(dest="c").add_parser("go", help="run")
+        out = self._help(parser, monkeypatch, capsys)
+        assert "one of" not in out
+        assert "{" not in out
+
+
+class TestNoHyphenBreaks:
+    def test_help_text_wraps_at_spaces_only(self, monkeypatch, capsys):
+        parser = help_format.ClickParser(prog="x")
+        parser.add_argument("--stages", help="Subset of: " + ", ".join(["extract-keywords"] * 6))
+        monkeypatch.setenv("COLUMNS", "50")
+        parser.print_help()
+        lines = capsys.readouterr().out.splitlines()
+        assert not [line for line in lines if line.endswith("-")]
+        assert any(line.strip().startswith("extract-keywords") for line in lines)
+
+    def test_a_word_longer_than_the_line_stays_whole(self, monkeypatch, capsys):
+        parser = help_format.ClickParser(prog="x", description="see " + "a-" * 40 + "b")
+        monkeypatch.setenv("COLUMNS", "40")
+        parser.print_help()
+        assert "  " + "a-" * 40 + "b\n" in capsys.readouterr().out
+
+
+class TestACommandWithoutADescription:
+    @staticmethod
+    def _help(parser, name, monkeypatch, capsys) -> str:
+        monkeypatch.setenv("COLUMNS", "80")
+        with pytest.raises(SystemExit):
+            parser.parse_args([name, "--help"])
+        return capsys.readouterr().out
+
+    def test_its_help_line_becomes_the_description(self, monkeypatch, capsys):
+        parser = help_format.ClickParser(prog="d")
+        sub = parser.add_subparsers(dest="c")
+        sub.add_parser("a", help="create a skeleton")
+        sub.add_parser("b", help="what is held?")
+        assert "\n  Create a skeleton.\n\n" in self._help(parser, "a", monkeypatch, capsys)
+        assert "\n  What is held?\n\n" in self._help(parser, "b", monkeypatch, capsys)
+
+    def test_the_parser_description_itself_stays_unset(self):
+        sub = help_format.ClickParser(prog="d").add_subparsers(dest="c")
+        assert sub.add_parser("a", help="create").description is None
+
+    def test_an_own_description_wins(self, monkeypatch, capsys):
+        parser = help_format.ClickParser(prog="d")
+        parser.add_subparsers(dest="c").add_parser("a", help="short", description="Long text.")
+        out = self._help(parser, "a", monkeypatch, capsys)
+        assert "  Long text.\n" in out
+        assert "Short" not in out
+
+    def test_a_command_with_no_help_line_has_no_description(self, monkeypatch, capsys):
+        parser = help_format.ClickParser(prog="d")
+        parser.add_subparsers(dest="c").add_parser("a")
+        assert self._help(parser, "a", monkeypatch, capsys).startswith(
+            "Usage: d a [OPTIONS]\n\nOptions:"
+        )
+
+
+class TestCommandsGroupLayout:
+    def test_the_epilog_follows_the_commands_and_a_long_hint_wraps(self, monkeypatch, capsys):
+        parser = help_format.ClickParser(
+            prog="d",
+            description="Group.",
+            epilog="Closing note.",
+            command_hint="Run it with " + "more " * 20 + "words.",
+        )
+        parser.add_subparsers(dest="c").add_parser("go", help="run")
+        monkeypatch.setenv("COLUMNS", "40")
+        parser.print_help()
+        out = capsys.readouterr().out
+        assert out.index("Commands:") < out.index("Run it") < out.index("Closing note.")
+        hint = out[out.index("  Run it") : out.index("\n\n  Closing")].splitlines()
+        assert len(hint) > 1
+        assert all(len(line) <= 40 for line in hint)
+
+    def test_a_leaf_keeps_its_epilog_in_place(self, monkeypatch, capsys):
+        parser = help_format.ClickParser(prog="x", epilog="Note.")
+        parser.add_argument("--a", help="A")
+        monkeypatch.setenv("COLUMNS", "80")
+        parser.print_help()
+        assert capsys.readouterr().out.endswith("       A\n\n  Note.\n")
+
+    def test_a_help_line_opening_with_a_parenthesised_word_is_capitalised(
+        self, monkeypatch, capsys
+    ):
+        parser = help_format.ClickParser(prog="x")
+        parser.add_argument("draft", help="draft(s) under content/")
+        monkeypatch.setenv("COLUMNS", "80")
+        parser.print_help()
+        assert "Draft(s) under content/" in capsys.readouterr().out

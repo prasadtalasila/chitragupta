@@ -16,18 +16,31 @@ from typing import Any
 _toml: dict = {}
 
 
-def load(config_path: Path) -> None:
+def help_requested(argv: list[str]) -> bool:
+    """Whether `argv` asks for `-h`/`--help` before any `--`."""
+    flags = argv[1:]
+    if "--" in flags:
+        flags = flags[: flags.index("--")]
+    return "-h" in flags or "--help" in flags
+
+
+def load(config_path: Path, *, missing_ok: bool = False) -> None:
     """Read `config_path` into `_toml`, the source every getter reads.
 
     A hard failure, not a fallback to config.toml.example: a host quietly
     running settings its owner never chose is worse than one that refuses
-    to start. The message carries the literal fix command.
+    to start. The message carries the literal fix command. `missing_ok`
+    is for `--help` alone, which runs nothing and so chooses nothing: the
+    defaults stand and `_toml` is emptied.
     """
     global _toml
     try:
         with open(config_path, "rb") as handle:
             _toml = tomllib.load(handle)
     except FileNotFoundError as exc:
+        if missing_ok:
+            _toml = {}
+            return
         raise FileNotFoundError(
             f"No config file at {config_path}. This repo tracks "
             "config.toml.example and gitignores config.toml, so a fresh clone "

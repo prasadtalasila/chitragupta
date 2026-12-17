@@ -615,6 +615,19 @@ class TestModuleReloadWithEnvOverrides:
         assert "cp config.toml.example config.toml" in message
         assert str(tmp_path / "config.toml") in message
 
+    def test_help_reads_the_defaults_when_the_config_is_missing(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("CONFIG_PATH", str(tmp_path / "config.toml"))
+        monkeypatch.setattr("sys.argv", ["chitragupta", "doctor", "--help"])
+        importlib.reload(config)
+        assert config_load._toml == {}
+        assert config.CONTENT_DIR == config.PROJECT_ROOT / "content"
+
+    def test_help_is_not_asked_for_after_a_double_dash(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("CONFIG_PATH", str(tmp_path / "config.toml"))
+        monkeypatch.setattr("sys.argv", ["chitragupta", "x", "--", "--help"])
+        with pytest.raises(FileNotFoundError):
+            importlib.reload(config)
+
     def test_custom_config_path(self, monkeypatch, tmp_path):
         custom_toml = tmp_path / "custom.toml"
         custom_toml.write_text(
@@ -838,3 +851,27 @@ class TestShipped:
             config.STYLE_CONFLICTS_PATH,
         ):
             assert path.is_file(), path
+
+
+class TestHelpRequested:
+    @pytest.mark.parametrize(
+        "argv",
+        [["p", "-h"], ["p", "draft", "gate", "--help"], ["p", "a", "-h", "--", "b"]],
+    )
+    def test_a_help_flag_is_seen(self, argv):
+        assert config_load.help_requested(argv)
+
+    @pytest.mark.parametrize(
+        "argv", [["p"], ["-h"], ["p", "draft", "gate", "x.md"], ["p", "--", "--help"]]
+    )
+    def test_anything_else_is_not(self, argv):
+        assert not config_load.help_requested(argv)
+
+    def test_load_without_the_flag_still_fails(self, tmp_path):
+        with pytest.raises(FileNotFoundError):
+            config_load.load(tmp_path / "none.toml")
+
+    def test_load_with_the_flag_empties_the_settings(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(config_load, "_toml", {"a": 1})
+        config_load.load(tmp_path / "none.toml", missing_ok=True)
+        assert config_load._toml == {}
