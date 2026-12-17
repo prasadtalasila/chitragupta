@@ -34,5 +34,6 @@ def plan_digest(plan: "CarryPlan") -> str:
         "created": sorted(draft_relpath(path) for path in plan.created),
         "appends": {draft_relpath(p): _DATED.sub("## ", text) for p, text in plan.appends.items()},
         "choices": plan.choices,
+        "spec": digest_of(plan.spec_edit[2].encode("utf-8")) if plan.spec_edit else None,
     }
     return hashlib.sha256(json.dumps(held, sort_keys=True).encode("utf-8")).hexdigest()

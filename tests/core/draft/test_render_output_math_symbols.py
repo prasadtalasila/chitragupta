@@ -266,6 +266,7 @@ class TestImports:
     def test_stays_inside_the_bare_python_set(self):
         source = Path(_math_symbols.__file__).read_text(encoding="utf-8")
         allowed = {
+            "chitragupta.core.overlay",
             "chitragupta.core.draft.render_output._math",
             "chitragupta.core.draft.render_output._math_findings",
         }

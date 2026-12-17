@@ -239,3 +239,14 @@ def test_a_clash_is_still_one_resolving_anchor(book):
     accept(book, "ch-data", "A {#fig:loop}\n")
     assert xref_findings(book) == []
     assert registry.build(book)["anchors"].count("fig:loop") == 1
+
+
+def test_a_unit_assumed_accepted_is_read_though_it_is_not(book):
+    accept(book, "ch-model", "A figure {#fig:loop}\n")
+    (book / "ch-data.md").write_text("Another {#fig:loop}\n", encoding="utf-8")
+    assert label_findings(book) == []
+    built = registry.build(book, frozenset({"ch-data"}))
+    assert built["accepted"] == ["ch-model", "ch-data"]
+    assert registry.label_findings(built) == [
+        ("label", "`fig:loop` is defined in ch-model and ch-data")
+    ]

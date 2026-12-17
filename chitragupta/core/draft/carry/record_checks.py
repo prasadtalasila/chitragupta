@@ -8,7 +8,7 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
-from chitragupta.core.draft.carry import CARRIES_DIR, CarryRefused, math_rows, refs
+from chitragupta.core.draft.carry import CARRIES_DIR, CarryRefused, book, math_rows, refs
 from chitragupta.core.draft.dossier import (
     EVIDENCE_MD,
     OUTLINE_MD,
@@ -18,6 +18,7 @@ from chitragupta.core.draft.dossier import (
     dossier_dir,
     draft_relpath,
 )
+from chitragupta.core.draft.spec import spec_path
 from chitragupta.core.refusals import NotFound
 
 RECORD_ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
@@ -56,6 +57,7 @@ SHAPE: dict[str, Callable[[object], bool]] = {
     "created": _each({"path": str, "sha256": str}),
     "removed_rejected_rows": _strings,
     "choices": _each(CHOICE),
+    "spec": lambda held: held is None or _fields(held, {"path": str, "sha256": str, "before": str}),
     "citekeys": _strings,
     "glossary": _strings,
     "figures": _strings,
@@ -65,6 +67,22 @@ SHAPE: dict[str, Callable[[object], bool]] = {
 def misshapen(record: dict) -> str | None:
     """The first field of `record` that is missing or of the wrong shape."""
     return next((name for name, shaped in SHAPE.items() if not shaped(record.get(name))), None)
+
+
+def outline(target: Path, record: dict) -> tuple[Path, str] | None:
+    """The outline a carry declared sections in, and its text before; refused
+    unless it is the outline of the book `target` is in."""
+    held = record.get("spec")
+    if held is None:
+        return None
+    where = book.book_of(target)
+    path = spec_path(where) if where else None
+    if path is None or held["path"] != draft_relpath(path):
+        raise CarryRefused(
+            f"The record names {held['path']} as an outline it changed, which is not the "
+            "outline of the book the target is in; nothing was undone."
+        )
+    return path, held["before"]
 
 
 def _record_path(target: Path, carry: str) -> Path:

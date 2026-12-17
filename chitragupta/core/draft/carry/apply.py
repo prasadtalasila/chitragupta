@@ -19,7 +19,7 @@ from chitragupta.core import config
 from chitragupta.core._journal import Step, Unplaced, Write, run
 from chitragupta.core.draft.carry import CARRIES_DIR, dossier_edits
 from chitragupta.core.draft.carry.assets import anchored, inside
-from chitragupta.core.draft.carry.fingerprints import digest
+from chitragupta.core.draft.carry.fingerprints import digest, digest_of
 from chitragupta.core.draft.carry.plan import CarryPlan
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import MANUAL, take
@@ -77,15 +77,28 @@ def _record(plan: CarryPlan, carry: str, snapshots: list[str]) -> dict:
         "created": _digested([path for path in plan.writes if path in plan.created], plan),
         "removed_rejected_rows": [row for paper in plan.reopened for row in paper["rows"]],
         "choices": plan.choices,
+        "spec": _outline(plan),
         "citekeys": [key["citekey"] for key in plan.keys],
         "glossary": plan.glossary,
         "figures": [found["target"] for found in plan.files if found["action"] != "dropped"],
     }
 
 
-def carry_roots(drafts: list[Path]) -> list[Path]:
+def _outline(plan: CarryPlan) -> dict | None:
+    if plan.spec_edit is None:
+        return None
+    path, before, after = plan.spec_edit
+    return {
+        "path": draft_relpath(path),
+        "sha256": digest_of(after.encode("utf-8")),
+        "before": before,
+    }
+
+
+def carry_roots(drafts: list[Path], outline: Path | None = None) -> list[Path]:
     """The only directories a carry, or its Undo, writes in."""
-    return [*(dossier_dir(draft) for draft in drafts), *(draft.parent for draft in drafts)]
+    found = [*(dossier_dir(draft) for draft in drafts), *(draft.parent for draft in drafts)]
+    return found + ([outline.parent] if outline else [])
 
 
 def _refuse_stale(plan: CarryPlan) -> None:
@@ -109,6 +122,8 @@ def _unmoved(plan: CarryPlan) -> None:
 
 def _steps(plan: CarryPlan, record: Path, body: str) -> list[Step]:
     steps: list[Step] = [Write(anchored(path), raw) for path, raw in plan.writes.items()]
+    if plan.spec_edit is not None:
+        steps.append(Write(anchored(plan.spec_edit[0]), plan.spec_edit[2].encode("utf-8")))
     steps.append(Write(anchored(record), body.encode("utf-8")))
     return steps + [
         Write(
@@ -121,8 +136,9 @@ def _steps(plan: CarryPlan, record: Path, body: str) -> list[Step]:
 
 def apply_carry(plan: CarryPlan) -> Applied:
     _refuse_stale(plan)
-    roots = carry_roots([anchored(plan.target), anchored(plan.source)])
-    for path in [*plan.writes, *plan.appends]:
+    outline = plan.spec_edit[0] if plan.spec_edit else None
+    roots = carry_roots([anchored(plan.target), anchored(plan.source)], outline)
+    for path in [*plan.writes, *plan.appends, *([outline] if outline else [])]:
         inside(anchored(path), roots)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     drafts = [plan.target, plan.source] if plan.move else [plan.target]

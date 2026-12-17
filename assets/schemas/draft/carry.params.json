@@ -91,6 +91,17 @@
       "help": "Also remove it from the source"
     },
     {
+      "dest": "add_to_spec",
+      "flag": "--add-to-spec",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Also declare the carried sections in the target chapter's outline (the outline then needs its sign-off again)"
+    },
+    {
       "dest": "apply",
       "flag": "--apply",
       "kind": "bool",

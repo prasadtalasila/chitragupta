@@ -21,6 +21,7 @@ export interface CarryBody {
   before?: string;
   end?: boolean;
   move: boolean;
+  add_to_spec?: boolean;
   answers: Partial<Record<Answer, string>>;
   refs: Record<string, string>;
 }

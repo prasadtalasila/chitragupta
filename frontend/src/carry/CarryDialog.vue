@@ -33,6 +33,7 @@ const target = ref<string | null>(null);
 const position = ref("end");
 const answers = reactive<Partial<Record<Answer, string>>>({});
 const refs = reactive<Record<string, string>>({});
+const addToSpec = ref(false);
 const plan = ref<CarryPayload | null>(null);
 // The body the shown plan was made from: Apply sends exactly this, never answers whose re-plan failed or is pending.
 let shown: CarryBody | null = null;
@@ -70,7 +71,7 @@ function at(): Pick<CarryBody, "before" | "end"> {
 
 function body(): CarryBody {
   const chosen = props.picked.kind === "section" ? { section: props.picked.value } : { blocks: props.picked.value };
-  return { source: props.source, target: target.value!, ...chosen, ...at(), move: move.value, answers: { ...answers }, refs: { ...refs } };
+  return { source: props.source, target: target.value!, ...chosen, ...at(), move: move.value, ...(addToSpec.value ? { add_to_spec: true } : {}), answers: { ...answers }, refs: { ...refs } };
 }
 
 async function figures(found: CarryPayload): Promise<void> {
@@ -109,6 +110,7 @@ async function retried(put: () => void): Promise<void> {
   for (const key of Object.keys(refs)) delete refs[key];
   Object.assign(answers, shown!.answers);
   Object.assign(refs, shown!.refs);
+  addToSpec.value = shown!.add_to_spec ?? false;
   epoch.value++;
 }
 
@@ -116,6 +118,7 @@ async function next(): Promise<void> {
   if (step.value === "where") {
     for (const key of Object.keys(answers) as Answer[]) delete answers[key];
     for (const key of Object.keys(refs)) delete refs[key];
+    addToSpec.value = false;
     if ((await replan()) !== "planned") return;
     step.value = asked.value.length ? "choices" : "review";
   } else step.value = "review";
@@ -132,6 +135,10 @@ async function answer(name: Answer, taken: string): Promise<void> {
 
 async function tick(subject: string, bring: boolean): Promise<void> {
   await retried(() => (refs[subject] = bring ? "bring" : "leave"));
+}
+
+async function spec(add: boolean): Promise<void> {
+  await retried(() => (addToSpec.value = add));
 }
 
 async function apply(): Promise<void> {
@@ -169,7 +176,7 @@ async function apply(): Promise<void> {
           <p v-if="!targets.eligible" role="alert" class="text-sm">{{ targets.reason }}</p>
           <CarryWhere v-else-if="step === 'where'" v-model:move="move" v-model:target="target" v-model:position="position" :source="source" :targets="targets" :move-blocked="moveBlocked" />
           <CarryChoices v-else-if="step === 'choices'" :key="epoch" :choices="asked" :busy="busy" @answer="answer" />
-          <CarryReview v-else :key="epoch" :plan="plan!" :twins="twins" :busy="busy" @tick="tick" />
+          <CarryReview v-else :key="epoch" :plan="plan!" :twins="twins" :busy="busy" @tick="tick" @spec="spec" @go="open = false" />
         </template>
       </div>
       <p v-if="problem" role="alert" data-carry-problem class="text-destructive text-sm">{{ problem }}</p>

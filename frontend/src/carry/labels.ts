@@ -70,6 +70,11 @@ export function nameOf(path: string): string {
   return path.split("/").pop()!;
 }
 
+export function stateOf(state: string): { word: string; why: string } {
+  const [word, ...why] = state.split(": ");
+  return { word: word!, why: why.join(": ") };
+}
+
 export function placed(position: CarryPosition): string {
   if (position.kind === "end") return "at the end";
   return `${position.kind} “${position.heading}”`;

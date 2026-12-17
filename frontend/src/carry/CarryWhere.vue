@@ -2,7 +2,7 @@
 import { computed } from "vue";
 
 import type { CarryTarget, CarryTargets } from "@/api/generated/api/carry-targets";
-import { nameOf, unsaved } from "./labels";
+import { nameOf, stateOf, unsaved } from "./labels";
 
 const props = defineProps<{ source: string; targets: CarryTargets; moveBlocked: string | null }>();
 const move = defineModel<boolean>("move", { required: true });
@@ -16,6 +16,11 @@ function folderOf(path: string): string {
 }
 
 const chosen = computed<CarryTarget | null>(() => props.targets.targets.find((found) => found.draft === target.value) ?? null);
+const groups = computed(() => {
+  const found = new Map<string | null, CarryTarget[]>();
+  for (const each of props.targets.targets) found.set(each.book, [...(found.get(each.book) ?? []), each]);
+  return [...found].sort(([first], [second]) => Number(first !== null) - Number(second !== null)).map(([book, rows]) => ({ book, rows }));
+});
 // A heading the target repeats names no one place to the core, so no gap goes by it.
 const gaps = computed(() => {
   const headings = chosen.value!.headings;
@@ -37,16 +42,22 @@ const gaps = computed(() => {
     <fieldset class="flex flex-col gap-1">
       <legend class="text-muted-foreground mb-1 text-xs font-semibold tracking-wide uppercase">Target draft · Markdown drafts that have a dossier</legend>
       <div class="flex flex-col rounded-md border p-1">
-        <label v-for="found in targets.targets" :key="found.draft" data-target-row :class="['flex flex-wrap items-center gap-2 rounded px-2 py-1.5', target === found.draft && 'bg-muted', unsaved(found.draft) && 'opacity-60']">
-          <input v-model="target" type="radio" name="carry-target" :value="found.draft" :disabled="unsaved(found.draft)" />
-          <span class="font-medium break-all">{{ found.draft.replace(/^content\/drafts\//, "") }}</span> <span v-if="found.genre" class="rounded-full border px-2 text-xs">{{ found.genre }}</span> <span v-if="found.language" class="rounded-full border px-2 text-xs">{{ found.language }}</span> <span v-if="unsaved(found.draft)" class="text-muted-foreground text-xs">{{ UNSAVED }}</span> <span v-else-if="folderOf(found.draft) === folderOf(source)" class="text-muted-foreground text-xs">shares figures/ with {{ nameOf(source) }}</span>
-        </label>
-        <label v-for="found in targets.ineligible" :key="found.draft" data-target-row data-ineligible class="text-muted-foreground flex flex-wrap items-center gap-2 px-2 py-1.5">
-          <input type="radio" name="carry-target" disabled />
-          <span class="break-all">{{ found.draft.replace(/^content\/drafts\//, "") }}</span> <span class="text-xs">— {{ found.reason }}</span>
-        </label>
+        <template v-for="group in groups" :key="group.book ?? ''">
+          <p v-if="group.book" data-book-group class="bg-muted/50 mt-1 rounded px-2 py-1 font-semibold">Book · {{ nameOf(group.book) }} <span class="rounded-full border px-2 text-xs font-normal">{{ group.rows.length }} {{ group.rows.length === 1 ? "chapter" : "chapters" }}</span></p>
+          <label v-for="found in group.rows" :key="found.draft" data-target-row :class="['flex min-h-11 flex-wrap items-center gap-2 rounded px-2 py-1.5', target === found.draft && 'bg-muted', unsaved(found.draft) && 'opacity-60']">
+            <input v-model="target" type="radio" name="carry-target" :value="found.draft" :disabled="unsaved(found.draft)" />
+            <span class="font-medium break-all">{{ found.draft.replace(/^content\/drafts\//, "") }}</span> <span v-if="found.genre" class="rounded-full border px-2 text-xs">{{ found.genre }}</span> <span v-if="found.language" class="rounded-full border px-2 text-xs">{{ found.language }}</span> <span v-if="found.state" data-state class="rounded-full border px-2 text-xs">{{ stateOf(found.state).word }}</span> <span v-if="found.state && stateOf(found.state).why" class="text-muted-foreground text-xs">{{ stateOf(found.state).why }}</span>
+            <span v-if="unsaved(found.draft)" class="text-muted-foreground text-xs">{{ UNSAVED }}</span> <span v-else-if="folderOf(found.draft) === folderOf(source)" class="text-muted-foreground text-xs">shares figures/ with {{ nameOf(source) }}</span>
+          </label>
+        </template>
       </div>
     </fieldset>
+    <details v-if="targets.ineligible.length" data-ineligible-group class="text-muted-foreground rounded-md border px-2">
+      <summary class="flex min-h-11 cursor-pointer items-center"><b>Can't be a target ({{ targets.ineligible.length }})</b></summary>
+      <ul class="flex flex-col gap-1 pb-2">
+        <li v-for="found in targets.ineligible" :key="found.draft" data-ineligible><span class="break-all">{{ found.draft.replace(/^content\/drafts\//, "") }}</span> <span class="text-xs">— {{ found.reason }}</span></li>
+      </ul>
+    </details>
     <fieldset v-if="chosen" class="flex flex-col gap-1">
       <legend class="text-muted-foreground mb-1 text-xs font-semibold tracking-wide uppercase">Position in {{ nameOf(chosen.draft) }}</legend>
       <div class="flex flex-col gap-0.5 rounded-md border p-3">

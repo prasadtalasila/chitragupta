@@ -8,6 +8,7 @@ imports to break the cycle.
 from pathlib import Path
 from typing import NoReturn
 
+from chitragupta.core import overlay
 from chitragupta.core.draft.spec import SpecError, parse, spec_path
 from chitragupta.core.refusals import Conflict
 
@@ -23,11 +24,11 @@ class SpecProblems(Conflict):
 
 def read_spec(book: Path) -> tuple[str, dict]:
     path = spec_path(book)
-    if not path.is_file():
+    if not overlay.is_file(path):
         raise SpecError(
             f"No spec at {path}. Write one with `python -m chitragupta.draft spec init {book}`."
         )
-    text = path.read_text(encoding="utf-8")
+    text = overlay.read(path)
     return text, parse(text)
 
 

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useCarryStore } from "@/stores/carry";
 import { useConsoleStore } from "@/stores/console";
 
+import BookLeft from "./BookLeft.vue";
 import { nameOf, summary, undoneText } from "./labels";
 import { placementNotes } from "./unplaced";
 
@@ -60,5 +61,9 @@ function close(): void {
       <legend class="px-1 font-semibold">Left for you · {{ result.left_for_you.length }} {{ result.left_for_you.length === 1 ? "item" : "items" }}</legend>
       <label v-for="item in result.left_for_you" :key="item" class="flex items-start gap-2"><input type="checkbox" class="mt-1" />{{ item }}</label>
     </fieldset>
+    <section v-for="panel in result.books.filter((found) => found.left.length)" :key="panel.book" data-book-left-for-you class="bg-background rounded-md border p-2">
+      <h3 class="font-semibold">Left for you · Book {{ nameOf(panel.book) }}</h3>
+      <BookLeft :book="panel.book" :left="panel.left" />
+    </section>
   </section>
 </template>

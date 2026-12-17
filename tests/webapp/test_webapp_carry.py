@@ -112,7 +112,7 @@ def test_the_targets_are_the_other_markdown_drafts_with_a_dossier_and_the_rest_s
     assert SURVEY not in {t["draft"] for t in found["targets"]}
     reasons = {entry["draft"]: entry["reason"] for entry in found["ineligible"]}
     assert "not a Markdown draft" in reasons[TRUST]
-    assert "unit of a book" in reasons[UNIT_DRAFT]
+    assert "has no dossier" in reasons[UNIT_DRAFT]
 
 
 def test_a_target_an_agent_is_writing_is_listed_as_ineligible_and_a_tex_source_says_why(

@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
+from chitragupta.core import overlay
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
 from chitragupta.core.draft.dossier._draft_fingerprint import _DRAFT_DIGEST_LINE
@@ -68,9 +69,9 @@ def _section(draft: Path) -> "tuple[int, str] | None":
     counts the same spans.
     """
     scope = dossier_dir(draft) / SCOPE_MD
-    if not scope.is_file():
+    if not overlay.is_file(scope):
         return None
-    return glossary_section(scope.read_text("utf-8"))
+    return glossary_section(overlay.read(scope))
 
 
 def has_glossary(draft: Path) -> bool:

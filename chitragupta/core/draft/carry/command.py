@@ -12,6 +12,7 @@ from chitragupta.core._journal import Unplaced
 from chitragupta.core.draft.carry import ANSWERS, Answers, Choice, markers
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.assets import CarriedFile, canonical
+from chitragupta.core.draft.carry.book import BookPanel
 from chitragupta.core.draft.carry.dossier_edits import CarriedKey, Reopened
 from chitragupta.core.draft.carry.plan import (
     CarryPlan,
@@ -37,6 +38,7 @@ INVOCATION = Invocation(
     Option("before", "--before"),
     Flag("end", "--end"),
     Flag("move", "--move"),
+    Flag("add_to_spec", "--add-to-spec"),
     Flag("apply", "--apply"),
     Option("on_clash", "--on-clash", default="rename"),
     Option("on_ref", "--on-ref", default="bring"),
@@ -71,6 +73,7 @@ class CarryPayload(Envelope, results.Noted):
     choices: list[Choice]
     warnings: list[str]
     left_for_you: list[str]
+    books: list[BookPanel]
     citations: int
     expect: dict[str, str]
     plan_digest: str
@@ -139,6 +142,7 @@ def build_carry(
     *,
     end: bool = False,
     move: bool = False,
+    add_to_spec: bool = False,
     apply: bool = False,
     on_clash: str = "rename",
     on_ref: str = "bring",
@@ -157,7 +161,7 @@ def build_carry(
     # The command reproduces the ticks as read: trimmed, each block once.
     said = INVOCATION.command({**given, "refs": [f"{block}={answer}" for block, answer in ticks]})
     answers = Answers(on_clash, on_ref, on_left_ref, on_duplicate_figure, on_math_conflict, ticks)
-    request = Request(section, blocks, after, before, move, answers)
+    request = Request(section, blocks, after, before, move, add_to_spec, answers)
     plan = plan_carry(canonical(Path(source)), canonical(Path(target)), request)
     if expect is not None:
         _unchanged(plan, expect, plan_digest)
@@ -182,6 +186,7 @@ def build_carry(
         choices=plan.choices,
         warnings=plan.warnings,
         left_for_you=plan.checklist,
+        books=plan.books,
         citations=plan.citations,
         expect=plan.expect,
         plan_digest=digested(plan),

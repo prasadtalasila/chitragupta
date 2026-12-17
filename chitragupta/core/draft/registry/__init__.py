@@ -17,6 +17,7 @@ it, and `check` exits 0 (docs/WRITE-A-BOOK.md).
 import re
 from pathlib import Path
 
+from chitragupta.core import overlay
 from chitragupta.core.draft import spec, unit
 
 # Borrowed private conventions rather than a second regex for the same
@@ -110,7 +111,7 @@ def labels(text: str) -> set[str]:
 
 def _read_unit(book, unit_id: str, built: dict, anchors: dict[str, list[str]]) -> None:
     path = unit.draft_path(book, unit_id)
-    text = path.read_text(encoding="utf-8")
+    text = overlay.read(path)
     _terms.read_unit(unit_id, path, built)
     _symbols.read_unit(unit_id, path, built)
     _apparatus.read_unit(unit_id, path, built)
@@ -122,7 +123,7 @@ def _read_unit(book, unit_id: str, built: dict, anchors: dict[str, list[str]]) -
         anchors.setdefault(label, []).append(unit_id)
 
 
-def build(book) -> dict:
+def build(book, assume_accepted: frozenset[str] = frozenset()) -> dict:
     """The three registries, plus the full anchor set, over the units a
     human has accepted.
 
@@ -164,7 +165,8 @@ def build(book) -> dict:
             built["unnumbered"].append(entry["id"])
         built["titles"][entry["id"]] = entry["title"]
         state = unit.state(book, entry["id"])
-        built["accepted" if state == "accepted" else "skipped"].append(entry["id"])
+        accepted = state == "accepted" or entry["id"] in assume_accepted
+        built["accepted" if accepted else "skipped"].append(entry["id"])
     for unit_id in built["accepted"]:
         _read_unit(book, unit_id, built, anchors)
     for edge in built["xrefs"]:
