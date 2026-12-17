@@ -29,16 +29,6 @@ against it. This does the same to citations.
 >See more</a>.
 </p>
 
-<!-- markdownlint-disable-next-line MD033 -->
-<p align="center">
-<img src="docs/images/demo.gif" alt="Animated recording: the webapp
-opens a draft of the sample project, gates it, works its outline,
-retrieval and review steps, hands it to an agent, browses the corpus and
-its topics, and syncs; then a terminal runs the same pipeline's
-commands, from corpus sync and topic discovery to the citation gate and
-the review aids." width="704">
-</p>
-
 ---
 
 - [What it is](#-what-it-is)
@@ -96,6 +86,16 @@ That sentence is enforced by architecture, not by prompt: the
 bibliography you export is the only way a source gets in, and one
 blocking check, the citation gate, is the only way a draft gets
 out. A gate failure loops back to drafting, not to you.
+
+<!-- markdownlint-disable-next-line MD033 -->
+<p align="center">
+<img src="docs/images/demo.gif" alt="Animated recording: the webapp
+opens a draft of the sample project, gates it, works its outline,
+retrieval and review steps, hands it to an agent, browses the corpus and
+its topics, and syncs; then a terminal runs the same pipeline's
+commands, from corpus sync and topic discovery to the citation gate and
+the review aids." width="704">
+</p>
 
 ## 🚀 Quickstart
 
