@@ -108,7 +108,7 @@ def labels(text: str) -> set[str]:
     return set(_MD_LABEL.findall(text)) | set(_TEX_LABEL.findall(text))
 
 
-def _read_unit(book, unit_id: str, built: dict, anchors: set[str]) -> None:
+def _read_unit(book, unit_id: str, built: dict, anchors: dict[str, list[str]]) -> None:
     path = unit.draft_path(book, unit_id)
     text = path.read_text(encoding="utf-8")
     _terms.read_unit(unit_id, path, built)
@@ -118,7 +118,8 @@ def _read_unit(book, unit_id: str, built: dict, anchors: set[str]) -> None:
         built["claims"].append({"claim": claim, "unit": unit_id, "citekeys": citekeys})
     for target in references(text):
         built["xrefs"].append({"from": unit_id, "target": target})
-    anchors |= labels(text)
+    for label in sorted(labels(text)):
+        anchors.setdefault(label, []).append(unit_id)
 
 
 def build(book) -> dict:
@@ -151,7 +152,9 @@ def build(book) -> dict:
     }
     # Every outline id, so "see Chapter 1" resolves, less the generated
     # pages (#1137), which have no label.
-    anchors = {entry["id"] for entry in outline if entry["id"] not in spec.GENERATED}
+    anchors: dict[str, list[str]] = {
+        entry["id"]: [] for entry in outline if entry["id"] not in spec.GENERATED
+    }
     # Only *accepted* units: since #472 a section may be a heading inside
     # a chapter file, and only files are accepted.
     for entry in unit.acceptance_units(book):
@@ -167,6 +170,7 @@ def build(book) -> dict:
     for edge in built["xrefs"]:
         edge["resolves"] = edge["target"] in anchors
     built["anchors"] = sorted(anchors)
+    built["labels"] = {label: units for label, units in anchors.items() if units}
     # After every unit, since a link may name a term a later unit defines.
     built["unresolved_symbols"] = _symbols.resolve(built)
     return built
@@ -183,12 +187,25 @@ def _repeats(rows: list[dict], key: str) -> dict[str, list[dict]]:
     }
 
 
+def _named(units: list[str]) -> str:
+    return units[0] if len(units) == 1 else f"{', '.join(units[:-1])} and {units[-1]}"
+
+
+def label_findings(built: dict) -> list[tuple[str, str]]:
+    return [
+        ("label", f"`{label}` is defined in {_named(units)}")
+        for label, units in built["labels"].items()
+        if len(units) > 1
+    ]
+
+
 def findings(built: dict) -> list[tuple[str, str]]:
     """`(kind, message)` for everything the three registries disagree on.
 
     Evidence for a human, never a verdict, so the caller exits 0.
     """
     found = _terms.findings(built) + _symbols.findings(built) + _apparatus.findings(built)
+    found += label_findings(built)
     for rows in _repeats(
         [{**row, "key": claim_key(row["claim"])} for row in built["claims"]], "key"
     ).values():
