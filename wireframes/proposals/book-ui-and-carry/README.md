@@ -1,7 +1,7 @@
 # Book UI redesign and carry into book chapters
 
 Wireframes on the current webapp layout, 2026-12-16/17.
-00 today; 01-03 Chapters designs B1-B3; 04 Outline; 05 Assemble (first sketch); 06 Read (first sketch); 07-09 carry into book chapters; 10-12 variants of B1; 13-14 Chapters (parts, links, Open overlay); 15 Read (viewer of the assembly's PDFs, no sign-off); 16-19 Assemble as a core command run by a job; 20-21 bulk accept.
+00 today; 01-03 Chapters designs B1-B3; 04 Outline; 05 Assemble (first sketch); 06 Read (first sketch); 07-09 carry into book chapters; 10-12 variants of B1; 13-14 Chapters (parts, links, Open overlay); 15 Read; 16-19 Assemble as a core command run by a job; 20-21 bulk accept; 22-24 Read with md, tex, pdf and docx (three designs).
 
 ## 00-book-screen-today.png
 
@@ -90,4 +90,16 @@ Wireframes on the current webapp layout, 2026-12-16/17.
 ## 21-bulk-accept-result.png
 
 ![21-bulk-accept-result.png](21-bulk-accept-result.png)
+
+## 22-read-formats-D1-tabs.png
+
+![22-read-formats-D1-tabs.png](22-read-formats-D1-tabs.png)
+
+## 23-read-formats-D2-cards.png
+
+![23-read-formats-D2-cards.png](23-read-formats-D2-cards.png)
+
+## 24-read-formats-D3-matrix.png
+
+![24-read-formats-D3-matrix.png](24-read-formats-D3-matrix.png)
 
