@@ -1,4 +1,5 @@
 import json
+import shlex
 
 import pytest
 
@@ -45,7 +46,7 @@ def test_the_json_lines_are_the_same_run_and_render_to_the_same_text(book, capsy
     )
     assert_stream(lines, "result", AssembleEvent)
     assert lines[-1]["state"] == "done"
-    assert lines[0]["command"].endswith("assemble " + str(book).replace(" ", "\\ ") + " --json")
+    assert lines[0]["command"].endswith(f"assemble {shlex.quote(str(book))} --json")
 
 
 def test_the_options_reach_the_builder_and_the_command_names_them(book, capsys):
@@ -108,7 +109,9 @@ def test_the_help_names_every_option():
 def test_status_says_when_nothing_was_assembled_and_exits_0(signed_book, capsys):
     assert front.main(["draft", "book", "status", str(signed_book)]) == 0
     out = capsys.readouterr().out
-    assert out.startswith("No assembly has run for ") and out.endswith("content/drafts/twins.\n")
+    assert out.startswith("No assembly has run for ") and out.replace("\\", "/").endswith(
+        "content/drafts/twins.\n"
+    )
 
 
 def test_status_prints_the_last_run_by_step_and_by_file_name(book, capsys):

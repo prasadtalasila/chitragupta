@@ -12,8 +12,8 @@ BOOK_SPEC = book_kit.OUTLINE
 def test_a_book_nobody_assembled_has_no_assembly(signed_book):
     payload = build_book_status(str(signed_book))
     assert payload["assembly"] is None
-    assert payload["book"].endswith("content/drafts/twins")
-    assert payload["folder"].endswith("content/rendered/twins")
+    assert payload["book"].replace("\\", "/").endswith("content/drafts/twins")
+    assert payload["folder"].replace("\\", "/").endswith("content/rendered/twins")
 
 
 def test_the_last_assembly_is_the_status_file_whole(signed_book, monkeypatch):

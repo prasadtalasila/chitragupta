@@ -905,7 +905,7 @@ class TestNoProjectError:
     def test_a_checkout_is_told_to_copy_the_example(self):
         error = config_load.NoProjectError(Path("/p/config.toml"), checkout=True)
         assert "cp config.toml.example config.toml" in str(error)
-        assert "/p/config.toml" in str(error)
+        assert str(Path("/p/config.toml")) in str(error)
         assert error.fix == "run `cp config.toml.example config.toml`"
 
     def test_an_installed_package_is_told_to_init(self, tmp_path, monkeypatch):

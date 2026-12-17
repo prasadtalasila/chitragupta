@@ -178,7 +178,7 @@ bibliography. The four passes take about 86 s for a 287-page book.
 `error`.
 The assembly starts every TeX engine with the project's hardening: no
 `\write18`, the read fence, `openin_any=r` and `max_print_line=1000`
-([SECURITY](../SECURITY.md)), so a chapter's raw LaTeX cannot print a file
+([SECURITY](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md)), so a chapter's raw LaTeX cannot print a file
 outside the book.
 
 **Four passes, and the `bibtexu` one is not optional**: the first

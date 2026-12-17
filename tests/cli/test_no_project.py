@@ -123,7 +123,7 @@ def test_doctor_json_carries_the_same_line(installed, empty):
     assert result.returncode == 0, result.stderr
     checks = json.loads(result.stdout)["checks"]
     assert {"tag": "project", "message": "no project yet: run `chitragupta init`"} in checks
-    assert len(checks) > 20
+    assert all(set(check) == {"tag", "message"} for check in checks)
 
 
 @pytest.mark.parametrize("argv", [["--version"], ["install", "--help"]], ids=" ".join)

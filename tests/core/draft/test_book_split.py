@@ -120,6 +120,8 @@ def test_a_chapter_whose_cut_fails_records_no_path_to_a_file_that_is_not_there(c
     def fail(argv, **options):
         raise subprocess.CalledProcessError(1, argv)
 
+    monkeypatch.setattr(_split.programs, "resolve_program", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(_split.programs, "require_program", lambda name: name)
     monkeypatch.setattr(_split, "_run", fail)
     with pytest.raises(subprocess.CalledProcessError):
         _split.split(ctx)
