@@ -3,6 +3,7 @@ import { expect, vi } from "vitest";
 import { nextTick } from "vue";
 
 import * as client from "@/api/client";
+import { statusValidator } from "@/api/steps";
 import AppShell from "@/shell/AppShell.vue";
 
 import { mountWithApp, stubResizeObserver } from "./helpers";
@@ -60,6 +61,7 @@ export function stubLanding(): ReturnType<typeof stubResizeObserver> {
 
 export async function landingAt(observer: ReturnType<typeof stubResizeObserver>, width = 1440, plan: Parameters<typeof landingServer>[0] = {}, at = "/") {
   const fetcher = landingServer(plan);
+  await Promise.all([statusValidator(), import("@/screens/DraftWorkspace.vue")]);
   const mounted = await mountWithApp(AppShell, {}, at);
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
   await settle();

@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.draft.carry import ANSWERS, Choice
 from chitragupta.core.draft.carry.command import CarryPayload, build_carry
+from chitragupta.core.events import Notice
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import Refusal
 
@@ -119,34 +120,74 @@ def render_text(payload: CarryPayload) -> str:
         else "Dry run: nothing written. Each draft written is snapshotted first; "
         "add --apply to carry.\n"
     )
-    return "".join(_lines(payload)) + tail
+    unfinished = "".join(
+        f"Unfinished carry or Undo {carry}: the next carry or Undo on these drafts, "
+        "or the next webapp start, finishes it.\n"
+        for carry in payload["unfinished"]
+    )
+    return "".join(_lines(payload)) + tail + unfinished
+
+
+def _kept(built: list[CarryPayload], payload: CarryPayload) -> CarryPayload:
+    built.append(payload)
+    return payload
+
+
+def _warnings(payload: CarryPayload) -> Iterator[str]:
+    if payload["overwritten"]:
+        yield (
+            "[warning] These files were changed after the carry began and were overwritten "
+            f"by it: {', '.join(payload['overwritten'])}."
+        )
+    unplaced = [found["path"] for found in payload["unplaced"]]
+    if unplaced:
+        count = "1 file is" if len(unplaced) == 1 else f"{len(unplaced)} files are"
+        yield (
+            f"[warning] Carried, but {count} still to be placed: {', '.join(unplaced)}. "
+            "The next carry or Undo on these drafts, or the next webapp start, places them."
+        )
+
+
+def _warn(payload: CarryPayload) -> None:
+    from chitragupta.cli._run import render_event
+
+    for text in _warnings(payload):
+        render_event(Notice(kind="notice", channel="note", text=text))
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Exit 0 when planned or carried, 1 on a refusal, 2 for bad usage."""
+    """Exit 0 when planned or carried, 3 when carried with a file still to
+    be placed, 1 on a refusal, 2 for bad usage."""
     args = build_parser().parse_args(argv)
     from chitragupta.cli._run import run
 
-    return run(
+    built: list[CarryPayload] = []
+    code = run(
         "draft carry",
-        lambda: build_carry(
-            args.source,
-            args.target,
-            args.section,
-            args.blocks,
-            args.after,
-            args.before,
-            end=args.end,
-            move=args.move,
-            apply=args.apply,
-            on_clash=args.on_clash,
-            on_ref=args.on_ref,
-            on_left_ref=args.on_left_ref,
-            on_duplicate_figure=args.on_duplicate_figure,
-            on_math_conflict=args.on_math_conflict,
-            refs=args.ref,
+        lambda: _kept(
+            built,
+            build_carry(
+                args.source,
+                args.target,
+                args.section,
+                args.blocks,
+                args.after,
+                args.before,
+                end=args.end,
+                move=args.move,
+                apply=args.apply,
+                on_clash=args.on_clash,
+                on_ref=args.on_ref,
+                on_left_ref=args.on_left_ref,
+                on_duplicate_figure=args.on_duplicate_figure,
+                on_math_conflict=args.on_math_conflict,
+                refs=args.ref,
+            ),
         ),
         render_text,
         as_json=args.json,
         refusals=REFUSALS,
     )
+    for payload in built:
+        _warn(payload)
+    return code

@@ -8,6 +8,7 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config, results
+from chitragupta.core._journal_steps import journal_debris, refuse_in_flight
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import DossierError, _archive_tokens, draft_relpath
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
@@ -91,7 +92,7 @@ def _root_members(
 ) -> list[tuple[Path, str]]:
     members: dict[Path, str] = {}
     for path in sorted(root.rglob("*")):
-        if not path.is_file():
+        if not path.is_file() or journal_debris(path):
             continue
         if label == "review" and not with_rendered and path.suffix.lower() not in (".md", ".json"):
             continue
@@ -224,6 +225,7 @@ def restore(archive: Path, force: bool = False) -> RestorePlan:
             target = config.CONTENT_DIR / member.name
             (plan.overwrite if target.exists() else plan.new).append(target)
         if force:
+            refuse_in_flight("The restore", plan.new + plan.overwrite)
             config.CONTENT_DIR.mkdir(parents=True, exist_ok=True)
             tar.extractall(config.CONTENT_DIR, members=members, filter="data")
             if plan.tokens.add:

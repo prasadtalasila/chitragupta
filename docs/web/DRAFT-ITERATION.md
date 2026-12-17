@@ -319,7 +319,10 @@ if any of it changed since. Like the carry, it waits with "Save first"
 while the editor has unsaved text, and it warns when a figure it
 deletes is used by another draft in the same folder. **Draft ›
 Carries**, under Advanced, lists every carry into the draft and offers
-Undo while it holds.
+Undo while it holds. If a carry or an Undo stands but a file is still to
+be placed, its banner names the file, and the Carries step names a carry
+left unfinished; the next carry or Undo on that draft, or the next webapp
+start, finishes it.
 [CARRY-TEXT.md](../CARRY-TEXT.md) has what travels, file by file, and
 when a carry is refused.
 

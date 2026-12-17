@@ -5,6 +5,7 @@ a process of its own instead (`_spare.py`)."""
 
 import asyncio
 import hashlib
+import logging
 from collections.abc import AsyncIterator, Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
@@ -15,6 +16,8 @@ from typing import Any, TypeVar
 from fastapi import FastAPI, Request
 
 from chitragupta.core import config, results
+from chitragupta.core._journal import recover
+from chitragupta.core._journal_steps import CHANGED
 from chitragupta.core.refusals import Conflict
 
 THREAD_NAME = "chitragupta-core"
@@ -27,6 +30,8 @@ CONFIG_CHANGED = (
 SLOW = "`{name}` is a slow verb's builder: it runs in `_spare.py`'s lane, never here."
 
 T = TypeVar("T")
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -81,8 +86,43 @@ def new() -> Core:
     return Core()
 
 
+def finish_journals() -> None:
+    """Start-up never fails on the journal: a read-only content folder is logged."""
+    try:
+        found = recover()
+    except (OSError, ValueError) as exc:
+        log.warning("The redo journal could not be recovered at start-up: %s", exc)
+        return
+    for txid, outcome in found:
+        if outcome.overwritten:
+            log.warning(
+                "Carry or Undo %s was finished at start-up over an edit made since to %s.",
+                txid,
+                ", ".join(outcome.overwritten),
+            )
+        changed = [left["path"] for left in outcome.unplaced if left["reason"] == CHANGED]
+        if changed:
+            log.warning(
+                "Carry or Undo %s was finished at start-up, leaving alone %s: changed after "
+                "it was placed.",
+                txid,
+                ", ".join(changed),
+            )
+        unplaced = [left for left in outcome.unplaced if left["reason"] != CHANGED]
+        if unplaced:
+            log.warning(
+                "Carry or Undo %s still has files to place: %s. The next carry or Undo on "
+                "these drafts, or the next webapp start, places them.",
+                txid,
+                ", ".join(f"{left['path']} ({left['reason']})" for left in unplaced),
+            )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    # Before any request, so nothing else runs: not on the core thread, which a
+    # restarted lifespan has shut down, and not refused for a changed config.toml.
+    finish_journals()
     app.state.spares.prime()
     try:
         yield

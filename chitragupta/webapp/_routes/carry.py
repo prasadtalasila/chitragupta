@@ -24,6 +24,7 @@ from chitragupta.core.draft.carry.undo import (
     undo_carry,
     undo_drafts,
 )
+from chitragupta.core.draft.dossier._status import unfinished_carries
 from chitragupta.core.policy.scope import READ, UNRESTRICTED
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor
@@ -54,6 +55,8 @@ class CarryUndone(Undone):
 class CarryList(TypedDict):
     draft: str
     carries: list[CarryListed]
+    # Journals left on the draft or its dossier: reported, never recovered, here.
+    unfinished: list[str]
 
 
 class PlanBody(Body):
@@ -114,6 +117,12 @@ def _undone(draft: str, carry: str, bound: bool) -> CarryUndone:
     return CarryUndone(**undo_carry(Path(draft), carry), command=UNDO, agent_bound=bound)
 
 
+def _list(draft: str, found: str) -> CarryList:
+    return CarryList(
+        draft=draft, carries=carry_records(Path(found)), unfinished=unfinished_carries(Path(found))
+    )
+
+
 def _writing(request: Request, found: CarryTargets) -> CarryTargets:
     sessions = request.app.state.sessions
     busy = [t for t in found["targets"] if any(s.running for s in sessions.bound_to(t["draft"]))]
@@ -158,8 +167,7 @@ async def carries(
     if refusal:
         return refusal
     found = confined(draft, "draft", DRAFTS)
-    listed = await _executor.call(request, carry_records, Path(found))
-    return JSONResponse(CarryList(draft=draft, carries=listed))
+    return JSONResponse(await _executor.call(request, _list, draft, found))
 
 
 def add(app: FastAPI) -> None:

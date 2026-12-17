@@ -36,7 +36,18 @@ SYNC = (1, 2, 3)
 REPORTS = (61, 64, 68, 70, 72, 74, 76, 78, 80, 81, 82, 84, 85)
 RENDERS = (38, 39, 60, *REPORTS)
 CATEGORIES = frozenset(
-    {"cache", "gate-seen", "temp", "lock", "guard", "read", "person", "security-log", "token-log"}
+    {
+        "cache",
+        "gate-seen",
+        "temp",
+        "lock",
+        "guard",
+        "read",
+        "person",
+        "security-log",
+        "token-log",
+        "journal",
+    }
 )
 
 REGISTER = {
@@ -77,10 +88,6 @@ REGISTER = {
     "draft/dossier/_init_create.py::_claim_dossier": (113, 114),
     "draft/dossier/_init_create.py::_claim_draft": (113, 114),
     "draft/dossier/_init_create.py::_note_topic": (113, 114),
-    "draft/carry/apply.py::append": (119, 120),
-    "draft/carry/undo.py::_undone": "person",
-    "draft/carry/put_back.py::Held.put_back": (119, 120),
-    "draft/carry/put_back.py::Held.make_parent": (119, 120),
     "draft/dossier/_init_create.py::_undo": (113, 114),
     "draft/dossier/_init_create.py::create": (113, 114),
     "draft/dossier/_discover_filters.py::_hits": "temp",
@@ -166,6 +173,18 @@ REGISTER = {
     "review/agenda/_accept.py::write": (83,),
     "review/agenda/_refresh.py::_restore": (82,),
     "review/figure_layout/_probe.py::measure": "temp",
+    "_file_lock.py::_open": "journal",
+    "_file_lock.py::held": "journal",
+    "_journal.py::_Transaction._record_made": "journal",
+    "_journal.py::_Transaction.commit": "journal",
+    "_journal.py::_Transaction.roll_back": "journal",
+    "_journal_recovery.py::_forget": "journal",
+    "_journal_recovery.py::_rolled_back": "journal",
+    "_journal_steps.py::_finish": "journal",
+    "_journal_steps.py::_mark_done": "journal",
+    "_journal_steps.py::_place_one": "journal",
+    "_journal_steps.py::_sync_folder": "journal",
+    "_journal_steps.py::_write_file": "journal",
     "runlock.py::pipeline_lock._record_holder": "lock",
     "runlock.py::pipeline_lock.__enter__": "lock",
     "security_log.py::_rotate": "security-log",

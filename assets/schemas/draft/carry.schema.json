@@ -143,6 +143,24 @@
         "type": "string"
       }
     },
+    "unplaced": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Unplaced"
+      }
+    },
+    "overwritten": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unfinished": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -178,6 +196,9 @@
     "carry",
     "record",
     "snapshots",
+    "unplaced",
+    "overwritten",
+    "unfinished",
     "notes"
   ],
   "additionalProperties": false,
@@ -403,6 +424,23 @@
         "rows",
         "reasons",
         "still_rejected"
+      ],
+      "additionalProperties": false
+    },
+    "Unplaced": {
+      "title": "Unplaced",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
       ],
       "additionalProperties": false
     }

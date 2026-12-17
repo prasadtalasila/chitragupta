@@ -3,10 +3,14 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from chitragupta.core import config
+from chitragupta.core import _journal_steps, config
+from chitragupta.core.draft.carry.plan import Request, plan_carry
+from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import draft_text
 from chitragupta.webapp._routes.carry import UNDO
+from tests.core.draft.carry.conftest import abandoned
 from tests.core.draft.carry.conftest import elsewhere, extend, sample  # noqa: F401
 from tests._ledger_items import add_item
 from tests.document_schemas import mismatch
@@ -42,6 +46,7 @@ def _tree():
         if path.is_file()
         and path.suffix != ".sqlite"
         and "versions" not in path.parts
+        and ".journal" not in path.parts
         and path.name != "revisions.md"
     }
 
@@ -258,6 +263,7 @@ def test_a_move_then_undo_restores_both_drafts_and_dossiers_and_removes_what_it_
     undone = answer.json()
     assert mismatch(undone, "api/carry-undone") is None
     assert (undone["command"], undone["agent_bound"]) == (UNDO, False)
+    assert (undone["overwritten"], undone["unplaced"]) == ([], [])
     assert undone["deleted"] == [*created, found["record"]]
     assert _tree() == before
     assert _listed(client, NOTES) == []
@@ -338,3 +344,110 @@ def test_a_tick_for_a_block_the_selection_does_not_cite_is_refused(sample, clien
     )
     assert answer.status_code == 400
     assert "table strategy, which the selection does not cite" in answer.text
+
+
+def _started(app_dir, sessions):
+    fresh = build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
+    with TestClient(fresh, base_url=f"http://127.0.0.1:{PORT}") as again:
+        return _listed(again)
+
+
+def test_the_carry_list_reports_an_unfinished_journal_and_writes_nothing(
+    sample, client, monkeypatch
+):
+    carry = abandoned(sample, monkeypatch, sample.chapter)
+    before = _tree()
+    answer = client.get(LIST, params={"draft": CHAPTER}, headers=HEADERS).json()
+    assert mismatch(answer, "api/carry-list") is None
+    assert answer["unfinished"] == [carry]
+    assert _tree() == before
+    assert (config.CONTENT_DIR / ".journal" / f"{carry}.committed.json").is_file()
+
+
+def test_webapp_start_finishes_an_abandoned_committed_journal(
+    sample, client, app_dir, sessions, monkeypatch, caplog
+):
+    planned = plan_carry(sample.survey, sample.chapter, Request(section=FOUR)).writes
+    carry = abandoned(sample, monkeypatch, sample.chapter)
+    assert sample.chapter.read_bytes() != planned[sample.chapter]
+    _started(app_dir, sessions)
+    assert sample.chapter.read_bytes() == planned[sample.chapter]
+    assert not (config.CONTENT_DIR / ".journal" / f"{carry}.committed.json").exists()
+    assert caplog.text == ""
+    assert client.get(LIST, params={"draft": CHAPTER}, headers=HEADERS).json()["unfinished"] == []
+
+
+def test_webapp_start_names_a_file_placed_over_an_edit(
+    sample, app_dir, sessions, monkeypatch, caplog
+):
+    carry = abandoned(sample, monkeypatch, sample.chapter)
+    sample.chapter.write_text("edited since\n", encoding="utf-8")
+    _started(app_dir, sessions)
+    assert (
+        f"Carry or Undo {carry} was finished at start-up over an edit made since to {CHAPTER}."
+        in caplog.text
+    )
+
+
+def test_webapp_start_names_a_file_it_still_cannot_place(
+    sample, app_dir, sessions, monkeypatch, caplog
+):
+    carry = abandoned(sample, monkeypatch, sample.chapter)
+    real = _journal_steps._place_one
+
+    def refused(entry, guard, overwritten):
+        if entry["path"] == CHAPTER:
+            raise OSError("disk full")
+        real(entry, guard, overwritten)
+
+    monkeypatch.setattr(_journal_steps, "_place_one", refused)
+    _started(app_dir, sessions)
+    assert (
+        f"Carry or Undo {carry} still has files to place: {CHAPTER} (disk full). The next "
+        "carry or Undo on these drafts, or the next webapp start, places them."
+    ) in caplog.text
+
+
+def test_webapp_start_survives_a_journal_it_cannot_lock(
+    sample, app_dir, sessions, monkeypatch, caplog
+):
+    carry = abandoned(sample, monkeypatch, sample.chapter)
+
+    def refused(*_args, **_kwargs):
+        raise PermissionError("read-only file system")
+
+    monkeypatch.setattr(_executor, "recover", refused)
+    assert [found["id"] for found in _started(app_dir, sessions)] == [carry]
+    assert (
+        "The redo journal could not be recovered at start-up: read-only file system" in caplog.text
+    )
+
+
+def test_webapp_start_survives_a_journal_naming_a_path_no_file_system_takes(
+    sample, app_dir, sessions, monkeypatch, caplog
+):
+    def refused(*_args, **_kwargs):
+        raise ValueError("embedded null character in path")
+
+    monkeypatch.setattr(_executor, "recover", refused)
+    _started(app_dir, sessions)
+    assert (
+        "The redo journal could not be recovered at start-up: embedded null character in path"
+        in caplog.text
+    )
+
+
+def test_webapp_start_names_a_file_changed_after_it_was_placed_and_leaves_it(
+    sample, app_dir, sessions, monkeypatch, caplog
+):
+    carry = abandoned(sample, monkeypatch, sample.chapter)
+    record = sample.dossier(sample.chapter) / "carries" / f"{carry}.json"
+    record.write_text("{}\n", encoding="utf-8")
+    _started(app_dir, sessions)
+    assert record.read_text(encoding="utf-8") == "{}\n"
+    assert (
+        f"Carry or Undo {carry} was finished at start-up, leaving alone {draft_relpath(record)}: "
+        "changed after it was placed."
+    ) in caplog.text
+    assert "still has files to place" not in caplog.text
+    assert not (config.CONTENT_DIR / ".journal" / f"{carry}.committed.json").exists()

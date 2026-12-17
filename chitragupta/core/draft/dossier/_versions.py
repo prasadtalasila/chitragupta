@@ -19,6 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
 
+from chitragupta.core._journal_steps import journal_debris
 from chitragupta.core.draft.dossier import RETRIEVAL_MD, dossier_dir
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
 from chitragupta.core.refusals import Refusal
@@ -137,22 +138,30 @@ def _checked_slug(label: str, versions: list[Snapshot]) -> str:
     return slug
 
 
+def dossier_files(folder: Path) -> list[Path]:
+    """The folder's top-level regular files: never `versions/`, never a
+    symlink, which a rollback would write back as the file it points at,
+    and never a carry's staged temp."""
+    return sorted(
+        child
+        for child in folder.iterdir()
+        if child.is_file() and not child.is_symlink() and not journal_debris(child)
+    )
+
+
 def _copy_dossier(draft: Path, staging: Path) -> None:
-    """The dossier's top-level regular files: never `versions/`, and never a
-    symlink, which a rollback would write back as the file it points at."""
     target = staging / DOSSIER_COPY
     target.mkdir()
-    for child in sorted(dossier_dir(draft).iterdir()):
-        if child.is_file() and not child.is_symlink():
-            shutil.copyfile(child, target / child.name)
+    for child in dossier_files(dossier_dir(draft)):
+        shutil.copyfile(child, target / child.name)
 
 
 def _dossier_files(folder: Path) -> dict[str, bytes]:
     # `mark-revision` appends to the retrieval log after each snapshot, so it never matches.
     return {
         child.name: child.read_bytes()
-        for child in folder.iterdir()
-        if child.is_file() and not child.is_symlink() and child.name != RETRIEVAL_MD
+        for child in dossier_files(folder)
+        if child.name != RETRIEVAL_MD
     }
 
 

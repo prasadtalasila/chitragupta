@@ -185,7 +185,9 @@ What a step shows:
   names the command that records it.
 - **Carries**: every carry into this draft, newest first, with Undo
   while each still holds, and the files it wrote, the rows it took out
-  of `rejected.md`, the choices it took and its snapshots
+  of `rejected.md`, the choices it took and its snapshots, and a line
+  for a carry left unfinished, which the next carry or Undo, or the
+  next webapp start, finishes
   ([Carrying a section](DRAFT-ITERATION.md#-carrying-a-section-to-another-draft)).
 
 ## 📚 The Corpus screen

@@ -210,19 +210,63 @@ backup that survives losing the project.
 
 A carry writes the target's dossier files before the target, and a
 move's source before the source's dossier, so a draft never cites an
-evidence block that is not there yet or no longer. If a write, the
-record or a `revisions.md` entry fails part way, or the carry is
-interrupted, it puts back every file it had already written, deletes
-every file it had created and every folder it made that is left empty,
-then reports the failure: the drafts are as they were, and there is no
-record, no entry and nothing to undo, so carrying again is safe. The
-snapshots stay. A file the carry would create that someone else created
-after the plan is refused, not overwritten. Each path is checked again
-before it is put back, as at its write: one now reached through a
-symlink, or lying outside the drafts' folders, is left alone. If a file
-cannot be put back, the carry still tries every other one, and the
-error names each file left as it is and the `carry-before-…` snapshots
-to restore it from.
+evidence block that is not there yet or no longer.
+
+A carry is all or nothing, even across a crash or a kill. It writes
+every new file first as a hidden `.<name>.<id>.jtmp` beside the file it
+replaces, with a journal of what it is about to do in
+`content/.journal/`, and then commits with one rename of that journal.
+Before the commit, nothing in the drafts has changed: if a write, the
+record or a `revisions.md` entry fails, or the carry is interrupted, it
+deletes its temps and each folder it made that is left empty, and
+reports why (`not_written` for a disk or permission failure, a conflict
+for a file changed since the plan). There is no record, no entry and
+nothing to undo, so carrying again is safe. The snapshots stay. A file
+the carry would create that someone else created after the plan is
+refused, not overwritten.
+
+After the commit, the carry stands: it has its id and its record, and
+it is never rolled back. A Ctrl+C from the commit on is ignored: the
+carry finishes and its result is printed. Each temp is then renamed
+over its file. If
+one cannot be placed, the carry still reports its id and snapshots,
+names each file still to be placed and why, and exits 3; the webapp's
+banner says the same. The next carry or Undo on these drafts, or the
+next webapp start, places them, and until then the dry run, the
+**Carries** step and `dossier status` name it ("Unfinished carry or
+Undo <id>", since an Undo leaves the same journal) without writing
+anything. The carry wins over an edit made to a file it has not
+yet placed: that edit is overwritten, and the file is named, in the
+result's `overwritten` list, in a `[warning]` line the command prints
+and on the webapp's banner ("These files were changed after the carry
+began and were overwritten by it: …"; an Undo's says the same of the
+Undo) or, when the webapp's start finishes the carry, in its log. An
+edit made after a file was placed is left alone,
+and so is a file re-created after the carry deleted it: each delete is
+recorded in the journal as done. When recovery finishes the carry, it
+names each such file as changed after it was placed. While a carry or
+Undo is unfinished, `dossier rollback --force` and `dossier restore
+--force` refuse to write any file it names, so a rollback cannot be
+half undone by recovery placing the rest.
+
+On Windows, a file held open by another program, such as an editor or a
+sync client, can make a carry refuse with `not_written` and nothing
+written, or leave that file to be placed later. Two carries or Undos
+started at the same moment can get a 409 that nothing caused but the
+timing; it is safe to try again. Windows cannot sync a folder to disk,
+so there the commit survives a crash of the program but not
+necessarily a power cut. The journal's lock is the operating system's
+file lock, which is unreliable on NFS and some WSL mounts: keep
+`content/` on a local disk.
+
+Every path is checked before the journal is written and again before
+each rename or delete: it must lie in the draft's folder or its dossier,
+with no symlink on the way from `content/drafts/` or `content/dossiers/`.
+A symlinked topic folder is refused; `content/drafts` and
+`content/dossiers` themselves may be symlinks. A draft named through a
+symlink to the project folder is carried as if named from the project
+folder itself. `dossier export` and the
+snapshots leave the journal and its temps out.
 
 **Undo** is in the webapp only, on the result banner and on the
 target's **Carries** step. No command rolls a carry back: the command
@@ -249,10 +293,12 @@ not the whole snapshot:
 - It snapshots each draft it writes first, as `undo-carry-before-…`,
   so an Undo can itself be undone by hand.
 - `revisions.md` keeps the carry's entry and gains one for the Undo.
-- If Undo fails part way, it puts back what it had already changed, as
-  a failed carry does, so the carried state is whole and can still be
-  undone. A file it cannot put back is named in the error, with the
-  `undo-carry-before-…` snapshots.
+- Undo is all or nothing the way a carry is. It first finishes an
+  unfinished carry or Undo on these files. A failure before its commit
+  changes nothing, so the carried state is whole and can still be
+  undone. After the commit the Undo stands, and a file not yet placed
+  is named on the banner; the next carry or Undo on these drafts, or the
+  next webapp start, places it.
 
 Undo survives a server restart: the Carries step lists the records and
 whether each can still be undone.
@@ -366,5 +412,8 @@ A refusal writes nothing.
 | A figure or image path is absolute, uses `..`, a backslash or a drive letter, or a file to read or write is a symlink or lies outside the draft's folder | 1 | 422 |
 | `--on-left-ref refuse` and staying text cites a moved block; every carried block clashes with the target's `math.md`; the target already shows every selected figure | 1 | 422 |
 | A file the carry read changed between the plan and the write | 1 | 409, with **Look at it again** |
+| A topic folder on the way to a file it writes is a symlink | 1 | 422 |
+| Another carry or Undo is still writing one of these files, or left one unfinished that could not be finished | 1 | 409 |
+| Writing failed before the commit (disk full, permission denied): `not_written` | 1 | 500 |
 | The agent bound to a draft the carry would write has a turn running | -- | 409 |
 | Flags that do not combine, `--blocks` that is not a range inside the draft, or a `--ref` for a block the selection does not cite from outside it, with another answer than `bring`, `cut` or `leave`, or answered two ways | 2 | 400 |
