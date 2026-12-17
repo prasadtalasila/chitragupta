@@ -232,7 +232,7 @@ def test_an_empty_ledger_says_why_every_key_fails(sample):
     "target, match",
     [
         ("dt-overview/trust-chapter.tex", "not a Markdown draft"),
-        ("twin-basics/ch-staleness.md", "unit of a book"),
+        ("twin-basics/ch-staleness.md", "has no dossier"),
         ("dt-overview/missing.md", "No such draft"),
         ("dt-overview/survey.md", "same draft"),
     ],

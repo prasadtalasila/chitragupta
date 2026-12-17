@@ -19,6 +19,7 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
+from chitragupta.core import overlay
 from chitragupta.core.draft.render_output._math import (
     MAPPING_FILENAME,
     SYMBOLS_SECTION_RE,
@@ -184,9 +185,9 @@ def glossary_spans(draft: Path) -> "frozenset[str]":
     """Every backticked span in `draft`'s glossary; empty without one."""
     path = mapping_path(draft)
     scope = path.parent / SCOPE_FILENAME if path is not None else None
-    if scope is None or not scope.is_file():
+    if scope is None or not overlay.is_file(scope):
         return frozenset()
-    section = glossary_section(scope.read_text(encoding="utf-8"))
+    section = glossary_section(overlay.read(scope))
     if section is None:
         return frozenset()
     body = _DIGEST_LINE.sub("", section[1])

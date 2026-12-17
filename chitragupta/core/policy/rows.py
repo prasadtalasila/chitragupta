@@ -198,6 +198,15 @@ ROWS = (
     Row(126, "review coverage", 4, _when(reject=True), flags=("--reject",), **_HUMAN),
     Row(127, "review coverage", 4, _when(unreject=True), flags=("--unreject",), **_HUMAN),
     Row(128, "review uncited-cards", 1, **_RD),
+    # `--add-to-spec` also edits the book's outline, which a person alone applies.
+    Row(
+        129,
+        "draft carry",
+        4,
+        _when(apply=True, add_to_spec=True),
+        flags=("--apply", "--add-to-spec"),
+        **_HUMAN,
+    ),
 )
 
 # Rows 8 and 9 (`corpus discover --html` and `--app`) were removed with

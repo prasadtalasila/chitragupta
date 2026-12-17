@@ -282,4 +282,13 @@ towards the exit code, and nothing deletes `units/ch-cost.json` or
 [Changing the outline after sign-off](CHANGING-THE-OUTLINE.md) has the
 rest of that workflow.
 
+**Moving a section between chapters.** A chapter is a draft with a
+dossier, so `draft carry` (or the webapp's Carry dialog) moves or copies
+a section into or out of one. It shows the chapter going from accepted to
+stale, the new `registry check` and `spec align` findings, and the steps
+left for you, before it writes; `--add-to-spec` declares the new section
+in the outline, which then needs signing again.
+[CARRY-TEXT.md](../CARRY-TEXT.md#-carrying-into-and-out-of-a-book-chapter)
+has the rest.
+
 Next: [build the registries](REGISTRIES.md).

@@ -25,8 +25,8 @@ describe("choosing where a carry goes", () => {
     expect(rows).toEqual([
       ["dt-overview/staleness-chapter.md textbook-chapter en-GB shares figures/ with survey.md", false],
       ["other-topic/notes.md", false],
-      [`dt-overview/trust-chapter.tex — ${targets().ineligible[0]!.reason}`, true],
     ]);
+    expect(text("[data-ineligible-group]")).toBe(`Can't be a target (1)dt-overview/trust-chapter.tex — ${targets().ineligible[0]!.reason}`);
     expect(input(`input[value="${CHAPTER}"]`).checked).toBe(true);
     expect([...document.querySelectorAll("[data-gap]")].map((gap) => gap.textContent!.trim())).toEqual([
       "insert here, before “3.1 Motivation”",

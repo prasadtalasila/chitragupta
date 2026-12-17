@@ -17,7 +17,7 @@ import re
 from pathlib import Path
 from typing import Literal, TypedDict
 
-from chitragupta.core import config, results
+from chitragupta.core import config, overlay, results
 from chitragupta.core.draft.dossier._sections import sections as _draft_sections
 from chitragupta.core.draft.spec import GENERATED, SpecError, spec_path
 from chitragupta.core.draft.spec._read import read_parsed
@@ -169,13 +169,13 @@ def align_chapter(book: Path, chapter: dict, declared: list[dict]) -> ChapterAli
     if not section_described(chapter, declared):
         return _clean(chapter, section_described=False, findings=0)
     draft = chapter_draft(book, chapter["id"])
-    if not draft.is_file():
+    if not overlay.is_file(draft):
         return _clean(
             chapter, section_described=True, written=False, draft=draft.as_posix(), findings=1
         )
     authored = [
         section.title
-        for section in _draft_sections(draft.read_text(encoding="utf-8"))
+        for section in _draft_sections(overlay.read(draft))
         if section.level == SECTION_LEVEL
     ]
     report = _compare([entry["title"] for entry in declared], authored)

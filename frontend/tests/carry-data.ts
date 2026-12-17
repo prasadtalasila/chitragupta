@@ -22,8 +22,8 @@ export function targets(fields: Partial<CarryTargets> = {}): CarryTargets {
     eligible: true,
     reason: null,
     targets: [
-      { draft: CHAPTER, genre: "textbook-chapter", language: "en-GB", headings: ["Chapter 3", "3.1 Motivation", "3.2 Definitions"], unwritten: [{ heading: "Coming next", before: "3.2 Definitions" }, { heading: "Last of all", before: null }] },
-      { draft: NOTES, genre: null, language: null, headings: [], unwritten: [] },
+      { draft: CHAPTER, genre: "textbook-chapter", language: "en-GB", headings: ["Chapter 3", "3.1 Motivation", "3.2 Definitions"], unwritten: [{ heading: "Coming next", before: "3.2 Definitions" }, { heading: "Last of all", before: null }], book: null, unit: null, state: null },
+      { draft: NOTES, genre: null, language: null, headings: [], unwritten: [], book: null, unit: null, state: null },
     ],
     ineligible: [{ draft: TRUST, reason: "trust-chapter.tex is not a Markdown draft; a carry moves Markdown only." }],
     ...fields,
@@ -61,6 +61,7 @@ export function plan(fields: Partial<CarryPayload> = {}): CarryPayload {
     choices: [],
     warnings: [],
     left_for_you: [],
+    books: [],
     citations: 6,
     expect: { [CHAPTER]: "a".repeat(64) },
     plan_digest: "d".repeat(64),

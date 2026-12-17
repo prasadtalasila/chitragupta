@@ -1,0 +1,26 @@
+# Every CLI verb in core/policy/rows.py is either run by scripts/tour.sh or
+# scripts/private_tour.sh, or listed here with why not. A verb in neither
+# fails tests/test_demo_recorder_coverage.py, so a new command reaches a tour
+# or gets a reason; a verb a tour now runs must be deleted from this list.
+# The webapp needs no list: scripts/tour_features.ts reads the Corpus views and
+# the draft steps from the sources the webapp is built from.
+
+[excluded]
+"init" = "scaffolds the project every tour starts from"
+"webapp" = "the webapp tours are this command running"
+"install" = "writes agent hook launchers into a person's own settings; step 1 shows the pip install instead"
+"draft spec sign" = "an approval; a tour never approves on a person's behalf"
+"draft unit accept" = "an approval; a tour never approves on a person's behalf"
+"draft tokens mark" = "written by the agent harness's hooks at a session's end, not typed"
+"draft tldr write" = "written by the agent from a parsed paper, not typed"
+"draft style-notes write" = "written by the agent from a paper, not typed"
+"draft dossier pick" = "records a paragraph picked in the Outline step; the webapp's Pick button is its demo"
+"draft style dismiss" = "needs a finding id the style check prints, which differs per draft"
+"draft style restore" = "undoes a dismissal, which the tour does not make"
+"draft registry index" = "needs a compiled book's index files (lualatex)"
+"figure new" = "writes a TikZ figure and compiles it (lualatex)"
+"figure check" = "compiles a figure (lualatex)"
+"figure look" = "renders a figure to an image (lualatex)"
+"figure sync" = "needs a figure with a changed twin"
+"review verbatim locate" = "needs a scan report to locate a passage in"
+"review verbatim recheck" = "needs a scan report to recheck"

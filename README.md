@@ -29,41 +29,11 @@ against it. This does the same to citations.
 >See more</a>.
 </p>
 
-<!-- markdownlint-disable-next-line MD033 -->
-<p align="center">
-<img src="docs/images/demo.gif" alt="Animated recording: the webapp
-opens a draft of the sample project, gates it, works its outline,
-retrieval and review steps, hands it to an agent, browses the corpus and
-its topics, and syncs; then a terminal runs the same pipeline's
-commands, from corpus sync and topic discovery to the citation gate and
-the review aids." width="704">
-</p>
-
 ---
-
-## 🔑 The one rule
-
-Asked to write a literature review, language models fabricate citations
-at rates measured in the double digits, and fabricated placeholder
-references have reached real published papers. Most tools answer this
-with retrieval, which makes fabrication *unlikely*. Unlikely is a
-different property from impossible: in a conventional
-retrieval-augmented pipeline the model is *asked* not to invent a
-reference, and nothing stands between a generated citekey and the
-rendered document. Chitragupta puts something there:
-
-> **A citekey may only be used if it appears in your own `.bib` export
-> *and* was picked up into the ledger by a real parse of a real PDF.**
-
-That sentence is enforced by architecture, not by prompt: the
-bibliography you export is the only way a source gets in, and one
-blocking check, the citation gate, is the only way a draft gets
-out. A gate failure loops back to drafting, not to you.
 
 - [What it is](#-what-it-is)
 - [Quickstart](#-quickstart)
 - [The enrichment layer](#-the-enrichment-layer)
-- [Hardware requirements](#-hardware-requirements)
 - [Documentation](#-documentation)
 - [Acknowledgements](#-acknowledgements)
 
@@ -72,10 +42,11 @@ out. A gate failure loops back to drafting, not to you.
 Chitragupta is a local-first system for **co-authoring scholarly prose
 over a corpus you curated**: a human and a language model write the
 same document by turns, each contributing where it is stronger. You
-curate the library, decide the scope, steer, and edit; the pipeline
-retrieves, drafts grounded sections, verifies every citation
-mechanically, and remembers the judgment behind the draft so that
-changing it months later is an edit, not a re-run.
+curate the library, decide the scope, steer, and edit; Chitragupta
+retrieves sources from your corpus, writes drafts grounded in them,
+verifies every citation mechanically, and remembers the judgment behind
+each draft, so that changing it months later is an edit, not a rewrite
+from scratch.
 
 You contribute in three ways, and each has a mechanical effect rather
 than a rhetorical one:
@@ -98,9 +69,37 @@ catalogued, and *"the corpus does not contain this"* is a frequent and
 deliberate answer. You supply the argument and the corpus supplies the
 warrant; where it cannot, the sentence does not ship.
 
-## 🚀 Quickstart
+### 🔑 The one rule
 
-**Webapp twin:** [Quickstart in the webapp](docs/web/QUICKSTART.md).
+Asked to write a literature review, language models fabricate citations
+at rates measured in the double digits, and fabricated placeholder
+references have reached real published papers. Most authoring software
+answers this with retrieval-augmented generation (RAG), which makes
+fabrication *unlikely* but not impossible: the model is *asked* not to
+invent a reference, and nothing stands between a generated citekey and
+the rendered document. Many such tools also keep no record of why a
+draft says what it says, so a later change starts from a blank page.
+Chitragupta puts something there:
+
+> **A citekey may only be used if it appears in your own `.bib` export
+> *and* was picked up into the ledger by a real parse of a real PDF.**
+
+That sentence is enforced by architecture, not by prompt: the
+bibliography you export is the only way a source gets in, and one
+blocking check, the citation gate, is the only way a draft gets
+out. A gate failure loops back to drafting, not to you.
+
+<!-- markdownlint-disable-next-line MD033 -->
+<p align="center">
+<img src="docs/images/demo.gif" alt="Animated recording: the webapp
+opens a draft of the sample project, gates it, works its outline,
+retrieval and review steps, hands it to an agent, browses the corpus and
+its topics, and syncs; then a terminal runs the same pipeline's
+commands, from corpus sync and topic discovery to the citation gate and
+the review aids." width="704">
+</p>
+
+## 🚀 Quickstart
 
 Two ways to get a project directory, and everything from step 2 onward
 is identical either way. Pick whichever matches what you're doing:
@@ -142,6 +141,9 @@ mkdir -p papers && cp -r /path/to/your/export/. papers/
 #    PDF/CPU/URL/API/HTML every draft already gets. assets/style/README.md.
 # cp assets/style/acronyms.toml.example content/acronyms.toml
 # # then point [style].acronyms in config.toml at it
+
+# start the webapp if you want to work in browser, continue with cli otherwise
+chitragupta webapp --agent claude  # codex,opencode are also supported
 
 # 2. Sync the corpus layer from papers/bibliography.bib. A citekey that
 #    later drops out of the bib file is only *reported*; --remove-stale
@@ -204,39 +206,6 @@ Which stage is worth the cost is [docs/RETRIEVAL.md](docs/RETRIEVAL.md)'s
 question; what the topic stages produce and how to explore it is
 [docs/TOPIC-DISCOVERY.md](docs/TOPIC-DISCOVERY.md)'s.
 
-## 💻 Hardware requirements
-
-What the pipeline needs, not what it was developed on. The split that
-matters is between layers: the **corpus layer** (`sync`, the citation
-gate, keyword retrieval) is light enough for any laptop, and the
-optional **enrichment layer** is what costs real disk and real time.
-
-| Resource | Minimum (corpus layer only) | Recommended (enrichment layer in regular use) |
-| --- | --- | --- |
-| Disk | ~1GB | **10-20GB+**. The full venv alone is **6.0GB** (torch pulled in twice over via sentence-transformers/docling, plus docling's own layout/OCR models); TeX Live adds several GB more |
-| RAM | ~1-2GB | **8GB minimum, 16GB+ better**. At ~3GB free, Docling on a 17-page PDF pushed the process to 3.6GB RSS and the host swapped 6.3GB; it finished, just slowly |
-| CPU | 1-2 cores | **4+ cores**. Without a GPU, Docling's layout inference and BERTopic's UMAP/HDBSCAN are CPU-bound, and more cores directly cut wall-clock time |
-| GPU | none needed | **none required.** If one is present the installer detects it and torch is set up to use it automatically, worth ~4.7x on the parse |
-| Network | once, for the install | also for first-run model downloads (the embedding model, Docling's layout/OCR models) |
-
-For a sense of scale at the top end, this project's own bibliography
-(501 PDFs, 13,400 pages, 1.54GB) parses in **about 4 minutes** on a
-96-core machine with four A40s, against **1h 56m** serially on that same
-host. On ordinary hardware a first full Docling parse is measured in tens
-of minutes. A *second* run over an unchanged corpus costs close to
-nothing either way, because every stage skips what hasn't changed. That
-is what makes it safe to put `sync` on a schedule.
-
-Every measured figure in this project comes from one of two reference
-machines: **the small machine** (4 cores, 9.7GB RAM, no GPU) and **the
-multi-GPU machine** (96 cores, 251GB RAM, 4x NVIDIA A40; the one in the
-paragraph above). **Treat each figure as that machine's, and expect yours
-to differ.** [docs/PERFORMANCE.md](docs/PERFORMANCE.md) has their full
-specifications, what each setting costs, and the two install-time traps
-worth knowing before you start (a CPU-only host pulling several GB of
-unused CUDA packages, and a GPU host where `torch.cuda.is_available()`
-comes back `False`).
-
 ## 📖 Research Citation
 
 When Chitragupta is used in academic work, the following reference may be used:
@@ -255,7 +224,8 @@ publisher = {GitHub}
 
 Everything beyond this overview lives in one document per question.
 [docs/INDEX.md](docs/INDEX.md) lists them all, split by whether you are
-using the pipeline or working on it.
+using the pipeline or working on it, and hardware requirements are in
+[docs/PERFORMANCE.md](docs/PERFORMANCE.md#-hardware-requirements).
 
 ## 🙏 Acknowledgements
 

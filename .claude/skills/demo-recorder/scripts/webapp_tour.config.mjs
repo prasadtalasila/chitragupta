@@ -6,6 +6,6 @@ const FRONTEND = resolve(HERE, "../../../../frontend");
 
 export default {
   root: FRONTEND,
-  resolve: { alias: { "puppeteer-core": resolve(FRONTEND, "node_modules/puppeteer-core") } },
+  resolve: { alias: { "puppeteer-core": resolve(FRONTEND, "node_modules/puppeteer-core"), "@": resolve(FRONTEND, "src") } },
   test: { environment: "node", dir: HERE, include: ["webapp_tour.test.ts"], testTimeout: 600_000, hookTimeout: 240_000 },
 };

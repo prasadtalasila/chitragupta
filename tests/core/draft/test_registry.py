@@ -67,7 +67,7 @@ def test_a_tex_unit_is_read_with_latex_rules(tmp_path):
         "The `digital twin' view \\citep{smith_2024} is `neat'.\n", encoding="utf-8"
     )
     built = {"terms": [], "claims": [], "xrefs": [], "glossary": [], "no_glossary": []}
-    registry._read_unit(tmp_path, "ch-x", built, set())
+    registry._read_unit(tmp_path, "ch-x", built, {})
     assert [claim["citekeys"] for claim in built["claims"]] == [["smith_2024"]]
 
 
@@ -204,3 +204,49 @@ def test_a_cross_reference_to_an_anchor_another_unit_defines_resolves(book):
     accept(book, "ch-model", "See \\cref{fig-one}.\n")
     accept(book, "ch-data", "The figure {#fig-one}\n")
     assert xref_findings(book) == []
+
+
+def label_findings(book):
+    return [text for kind, text in registry.findings(registry.build(book)) if kind == "label"]
+
+
+def test_a_label_defined_in_two_units_is_a_finding_naming_both(book):
+    accept(book, "ch-model", "A figure {#fig:loop}\n")
+    accept(book, "ch-data", "Another figure \\label{fig:loop}\n")
+    assert label_findings(book) == ["`fig:loop` is defined in ch-model and ch-data"]
+
+
+def test_a_label_defined_in_three_units_names_every_one():
+    built = {"labels": {"fig:loop": ["ch-a", "ch-b", "ch-c"], "fig:one": ["ch-a"]}}
+    assert registry.label_findings(built) == [
+        ("label", "`fig:loop` is defined in ch-a, ch-b and ch-c")
+    ]
+
+
+def test_a_label_defined_twice_in_one_unit_is_not_a_finding(book):
+    accept(book, "ch-model", "One {#fig:loop} and again {#fig:loop}\n")
+    assert label_findings(book) == []
+
+
+def test_distinct_labels_in_different_units_are_no_finding(book):
+    accept(book, "ch-model", "A figure {#fig:loop}\n")
+    accept(book, "ch-data", "Another {#fig:other}\n")
+    assert label_findings(book) == []
+
+
+def test_a_clash_is_still_one_resolving_anchor(book):
+    accept(book, "ch-model", "See [it](#fig:loop) and {#fig:loop}\n")
+    accept(book, "ch-data", "A {#fig:loop}\n")
+    assert xref_findings(book) == []
+    assert registry.build(book)["anchors"].count("fig:loop") == 1
+
+
+def test_a_unit_assumed_accepted_is_read_though_it_is_not(book):
+    accept(book, "ch-model", "A figure {#fig:loop}\n")
+    (book / "ch-data.md").write_text("Another {#fig:loop}\n", encoding="utf-8")
+    assert label_findings(book) == []
+    built = registry.build(book, frozenset({"ch-data"}))
+    assert built["accepted"] == ["ch-model", "ch-data"]
+    assert registry.label_findings(built) == [
+        ("label", "`fig:loop` is defined in ch-model and ch-data")
+    ]

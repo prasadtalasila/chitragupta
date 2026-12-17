@@ -18,11 +18,11 @@ export const CITED = { choice: "cited outside the selection", subject: "table st
 export async function dialog(props: { picked?: Picked; move?: boolean; moveBlocked?: string | null } = {}) {
   const open = ref(true);
   const done = vi.fn();
-  await mountWithApp({
+  const { router } = await mountWithApp({
     setup: () => () => h(CarryDialog, { source: SURVEY, picked: SECTION, move: false, moveBlocked: null, ...props, open: open.value, "onUpdate:open": (next: boolean) => (open.value = next), onDone: done }),
   });
   await settle();
-  return { open, done };
+  return { open, done, router };
 }
 
 export function find(selector: string): HTMLElement {

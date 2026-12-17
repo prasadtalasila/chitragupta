@@ -33,8 +33,9 @@ once the combined videos are checked: the masters keep their quality.
 
 `docs/images/demo.gif` is `demo-narrow.gif`. The README embeds it with
 an HTML `<img>`, as does `docs/DEMO.md`; the in-app Help drops raw HTML,
-so the GIF does not count against its 7,500,000-byte cap. A 3.5-minute
-narrow demo comes out about 6.5 MB. If it grows past 8 MB, make it
+so the GIF does not count against its 7,500,000-byte cap. A 7-minute
+narrow demo comes out about 12.9 MB; the limit is that size plus 0.5 MB,
+13.4 MB. If it grows past that, make it
 again from `webapp-narrow.gif` and `cli-narrow.gif` at 6 frames a
 second with `palettegen=max_colors=64`; most of its size is the
 terminal's scrolling, so fewer colours buy little.

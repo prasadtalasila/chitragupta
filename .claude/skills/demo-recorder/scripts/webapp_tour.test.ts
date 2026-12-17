@@ -12,6 +12,7 @@ import {
   PANE, PAPERS, READ, SECOND, SURVEY, TOOLBAR, VIEW, WIDTHS,
 } from "../../../../frontend/e2e/docs-shots";
 import { type App, launch, sendSteps, textOf } from "../../../../frontend/e2e/harness";
+import { featureSteps } from "./tour_features";
 
 // The webapp half of the demo (SKILL.md, "The webapp tour"): run by webapp_tour.sh, never by the e2e suite.
 const LAYOUT = process.env.WEBAPP_TOUR ?? "";
@@ -81,6 +82,7 @@ class Recorder {
     const last = this.frames.at(-1);
     if (last) lines.push(`file '${last.file}'`);
     writeFileSync(join(this.dir, "frames.txt"), `${lines.join("\n")}\n`);
+    writeFileSync(join(this.dir, "frames.json"), JSON.stringify(this.frames.map(({ file, at, speed }) => ({ file, at, speed }))));
     writeFileSync(join(this.dir, "leaks.txt"), [...new Set(this.leaks)].join("\n"));
   }
 }
@@ -588,6 +590,49 @@ async function narrowTour(page: Page, r: Recorder): Promise<void> {
   await caption(page, r, "The Book screen: a row's commands open in a sheet", 3.5);
 }
 
+interface Step {
+  id: string;
+  ok: boolean;
+  reason: string;
+  first: number;
+  last: number;
+}
+
+async function resetPage(page: Page): Promise<void> {
+  for (let again = 0; again < 2; again += 1) await page.keyboard.press("Escape").catch(() => undefined);
+  await page.evaluate(() => (location.hash = "#/")).catch(() => undefined);
+  await hold(0.5);
+}
+
+// Every screen the registries list, each tried on its own: a failing one is reported and the tour goes on.
+async function everyScreen(page: Page, r: Recorder, focus: string): Promise<Step[]> {
+  const steps: Step[] = [];
+  await featureSteps({
+    page,
+    focus,
+    narrow: LAYOUT === "narrow",
+    caption: (words, seconds) => caption(page, r, words, seconds),
+    go: async (hash, ready) => {
+      await page.evaluate((to) => (location.hash = to), hash);
+      await page.waitForSelector(ready, { timeout: 15_000 });
+    },
+    step: async (id, run) => {
+      const first = r.frames.length;
+      let reason = "";
+      try {
+        await run();
+      } catch (error) {
+        reason = (error instanceof Error ? error.message : String(error)).split("\n")[0]!.slice(0, 160);
+        await caption(page, r, `This step failed: ${reason}`, 2);
+        await resetPage(page);
+      }
+      steps.push({ id, ok: reason === "", reason, first, last: r.frames.length });
+    },
+    quiet: () => quietConsole(page),
+  });
+  return steps;
+}
+
 describe.skipIf(!LAYOUT || !OUT)("the webapp tour, recorded on a copy of the sample project", () => {
   let app: App;
   let page: Page;
@@ -626,12 +671,15 @@ describe.skipIf(!LAYOUT || !OUT)("the webapp tour, recorded on a copy of the sam
     const size = { width: viewport.width * viewport.deviceScaleFactor, height: viewport.height * viewport.deviceScaleFactor };
     const recorder = new Recorder(page, join(OUT, `frames-${LAYOUT}`), size);
     await recorder.start([app.project, dirname(app.project), homedir()]);
+    let steps: Step[] = [];
     try {
       if (LAYOUT === "narrow") await narrowTour(page, recorder);
       else await desktopTour(page, recorder);
+      steps = await everyScreen(page, recorder, "dt-overview/survey");
     } finally {
       await recorder.stop();
     }
+    writeFileSync(join(OUT, `report-${LAYOUT}.json`), JSON.stringify({ steps, problems: app.problems }, null, 2));
     expect(recorder.leaks).toEqual([]);
     expect(app.problems).toEqual([]);
   });

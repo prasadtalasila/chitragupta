@@ -78,7 +78,8 @@ def _live(path: str) -> Path:
 
 
 def _changed(record: dict) -> str | None:
-    for entry in record["written"] + record["created"]:
+    held = [record["spec"]] if record.get("spec") else []
+    for entry in record["written"] + record["created"] + held:
         if digest(_live(entry["path"])) != entry["sha256"]:
             return entry["path"]
     return None
@@ -128,11 +129,14 @@ def _listed_paths(record: dict, drafts: list[Path]) -> None:
                 )
 
 
-def _planned(target: Path, record: dict) -> tuple[list[Path], dict[Path, Path], list[Path]]:
+def _planned(
+    target: Path, record: dict
+) -> tuple[list[Path], dict[Path, Path], list[Path], tuple[Path, str] | None]:
     """The drafts, each changed file with its snapshot copy, and each
     created file; refuses, touching nothing, when Undo cannot be whole."""
     drafts = _drafts(target, record)
     _listed_paths(record, drafts)
+    outline = record_checks.outline(target, record)
     _refuse_if_changed(record, {})
     held: dict[str, Path] = {}
     for draft, name in zip(drafts, record["snapshots"]):
@@ -148,7 +152,7 @@ def _planned(target: Path, record: dict) -> tuple[list[Path], dict[Path, Path], 
     written = reversed(record["written"])
     restore = {inside(_live(e["path"]), roots): held[e["path"]] for e in written}
     created = [inside(_live(entry["path"]), roots) for entry in record["created"]]
-    return drafts, restore, created
+    return drafts, restore, created, outline
 
 
 def _listed(target: Path, record: dict) -> CarryListed:
@@ -246,14 +250,15 @@ def undo_carry(target: Path, carry: str) -> Undone:
     except OSError as exc:
         raise _not_written("The Undo", exc) from exc
     path, record = record_checks.load(target, carry)
-    drafts, restore, created = _planned(target, record)
-    roots = carry_roots(drafts)
+    drafts, restore, created, outline = _planned(target, record)
+    roots = carry_roots(drafts, outline[0] if outline else None)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     snapshots = [snapshot(draft, stamp, UNDO_PREFIX) for draft in drafts]
-    restored = [draft_relpath(live) for live in restore]
+    restored = [draft_relpath(live) for live in [*restore, *([outline[0]] if outline else [])]]
     deleted = [draft_relpath(live) for live in [*created, path]]
     warnings = record_checks.used_elsewhere(created, drafts)
-    steps: list[Step] = [Write(live, copy.read_bytes()) for live, copy in restore.items()]
+    steps: list[Step] = [Write(anchored(outline[0]), outline[1].encode("utf-8"))] if outline else []
+    steps += [Write(live, copy.read_bytes()) for live, copy in restore.items()]
     steps += [Delete(anchored(live)) for live in [*created, path]]
     logs = _logs(drafts, record, (restored, deleted))
     held = {step.path: found for step, found in logs.items()}

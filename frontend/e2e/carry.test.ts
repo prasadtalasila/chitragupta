@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { ElementHandle, Page } from "puppeteer-core";
@@ -86,7 +86,7 @@ describe("carrying a section between drafts, on a copy of the sample project", (
     await page.waitForSelector(`${DIALOG} [data-target-row]`);
     const rows = await page.$$eval(`${DIALOG} [data-target-row]`, (found) => found.map((row) => [row.textContent!.replace(/\s+/g, " ").trim(), (row.querySelector("input") as HTMLInputElement).disabled]));
     expect(rows[0]).toEqual([expect.stringMatching(/^dt-overview\/staleness-chapter\.md\s*textbook-chapter/), false]);
-    expect(rows.find(([text]) => String(text).includes("trust-chapter.tex"))).toEqual([expect.stringContaining("is not a Markdown draft"), true]);
+    expect(await page.$eval(`${DIALOG} [data-ineligible-group]`, (found) => [found.hasAttribute("open"), found.textContent])).toEqual([false, expect.stringContaining("is not a Markdown draft")]);
     await page.click(`${DIALOG} input[value="before:3.2 Definitions"]`);
     await page.click(`${DIALOG} [data-carry-next]`);
   });
@@ -155,6 +155,31 @@ describe("carrying a section between drafts, on a copy of the sample project", (
     const text = await page.$eval(`${DIALOG} [data-review="text"] pre`, (found) => found.textContent!);
     expect([text.startsWith("A twin is only"), text.trimEnd().endsWith("[@sample_dt_factory_2022].")]).toEqual([true, true]);
     await page.keyboard.press("Escape");
+    await page.waitForFunction((where) => !document.querySelector(where), {}, DIALOG);
+  });
+
+  it("lists a book's chapters with their state and shows the Book panel on the review step", async () => {
+    cpSync(join(app.project, "content", "dossiers", "dt-overview", "staleness-chapter"), join(app.project, "content", "dossiers", "twin-basics", "ch-staleness"), { recursive: true });
+    await open(page, "dt-overview/survey");
+    const heading = await headingNamed(page, ONE);
+    await heading.asElement()!.evaluate((found) => (found as HTMLElement).focus());
+    await page.waitForSelector("[data-heading-carry] button");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await page.click("[data-heading-menu] [data-carry-copy]");
+    await page.waitForSelector(`${DIALOG} [data-book-group]`);
+    expect(await page.$eval(`${DIALOG} [data-book-group]`, (found) => found.textContent)).toContain("twin-basics");
+    const row = await page.$eval(`${DIALOG} input[value="content/drafts/twin-basics/ch-staleness.md"]`, (found) => found.closest("[data-target-row]")!.textContent!);
+    expect(row).toMatch(/ch-staleness\.md[^]*(accepted|drafted|unwritten|stale)/);
+    await page.click(`${DIALOG} input[value="content/drafts/twin-basics/ch-staleness.md"]`);
+    await page.click(`${DIALOG} [data-carry-next]`);
+    await page.waitForSelector(`${DIALOG}[data-step="review"] [data-review="book"]`);
+    expect(await page.$eval(`${DIALOG} [data-review="book"]`, (found) => found.textContent)).toContain("Chapter state");
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.click(`${DIALOG} [data-add-to-spec]`);
+    await page.waitForFunction((where) => (document.querySelector(`${where} [data-add-to-spec]`) as HTMLInputElement | null)?.checked === true, {}, DIALOG);
+    await page.click(`${DIALOG} [data-book-stage][data-stage="chapters"]`);
+    await page.waitForFunction(() => location.hash.startsWith("#/book/content/drafts/twin-basics?stop=chapters&unit=ch-staleness"));
     await page.waitForFunction((where) => !document.querySelector(where), {}, DIALOG);
   });
 

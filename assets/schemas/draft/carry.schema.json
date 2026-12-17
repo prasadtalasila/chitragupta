@@ -105,6 +105,12 @@
         "type": "string"
       }
     },
+    "books": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/BookPanel"
+      }
+    },
     "citations": {
       "type": "integer"
     },
@@ -190,6 +196,7 @@
     "choices",
     "warnings",
     "left_for_you",
+    "books",
     "citations",
     "expect",
     "plan_digest",
@@ -203,6 +210,169 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "BookAlign": {
+      "title": "BookAlign",
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": "string"
+        },
+        "finding": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit",
+        "finding"
+      ],
+      "additionalProperties": false
+    },
+    "BookChapter": {
+      "title": "BookChapter",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "book": {
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "role": {
+          "enum": [
+            "target",
+            "source"
+          ],
+          "type": "string"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state_after": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "draft",
+        "book",
+        "unit",
+        "role",
+        "state",
+        "state_after"
+      ],
+      "additionalProperties": false
+    },
+    "BookLeft": {
+      "title": "BookLeft",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "stage": {
+          "enum": [
+            "outline",
+            "chapters",
+            "assemble"
+          ],
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "text",
+        "stage",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "BookPanel": {
+      "title": "BookPanel",
+      "type": "object",
+      "properties": {
+        "book": {
+          "type": "string"
+        },
+        "chapters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BookChapter"
+          }
+        },
+        "registry": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "align": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BookAlign"
+          }
+        },
+        "spec": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "spec_added": {
+          "type": "boolean"
+        },
+        "left": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BookLeft"
+          }
+        }
+      },
+      "required": [
+        "book",
+        "chapters",
+        "registry",
+        "align",
+        "spec",
+        "spec_added",
+        "left"
+      ],
+      "additionalProperties": false
+    },
     "CarriedFile": {
       "title": "CarriedFile",
       "type": "object",

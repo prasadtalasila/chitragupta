@@ -6,6 +6,7 @@ from collections.abc import Iterator
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.draft.carry import ANSWERS, Choice
+from chitragupta.core.draft.carry.book import BookPanel
 from chitragupta.core.draft.carry.command import CarryPayload, build_carry
 from chitragupta.core.events import Notice
 from chitragupta.core.progname import prog_for
@@ -42,6 +43,12 @@ def build_parser() -> argparse.ArgumentParser:
     place.add_argument("--before", metavar="HEADING", help="Before this target heading")
     place.add_argument("--end", action="store_true", help="At the end of the target (default)")
     parser.add_argument("--move", action="store_true", help="Also remove it from the source")
+    parser.add_argument(
+        "--add-to-spec",
+        action="store_true",
+        help="Also declare the carried sections in the target chapter's outline "
+        "(the outline then needs its sign-off again)",
+    )
     parser.add_argument("--apply", action="store_true", help="Actually carry; snapshots first")
     for name, help_text in _CHOICES.items():
         answers = ANSWERS[name]
@@ -83,6 +90,21 @@ def _choice(choice: Choice) -> str:
     return f"{said} ({choice['flag']} {choice['taken']})"
 
 
+def _book(panel: BookPanel) -> Iterator[str]:
+    yield f"Book {panel['book']}:\n"
+    for chapter in panel["chapters"]:
+        change = f"{chapter['state']} -> {chapter['state_after']}"
+        yield f"  {chapter['unit']} ({chapter['role']}): {change}\n"
+    yield from (f"  [{kind}] {text}\n" for kind, text in panel["registry"])
+    yield from (f"  [align] {found['unit']}: {found['finding']}\n" for found in panel["align"])
+    if panel["spec"]:
+        said = "declared in the outline" if panel["spec_added"] else "not in the outline"
+        yield f"  Sections {said}: {', '.join(panel['spec'])}\n"
+        if not panel["spec_added"]:
+            yield "  --add-to-spec declares them; the outline then needs its sign-off again.\n"
+    yield from (f"  Left for you: {left['text']}\n" for left in panel["left"])
+
+
 def _lines(payload: CarryPayload) -> Iterator[str]:
     selection = payload["selection"]
     mode = "applied" if payload["applied"] else "dry run"
@@ -108,6 +130,8 @@ def _lines(payload: CarryPayload) -> Iterator[str]:
     yield from _listed("Choices", [_choice(c) for c in payload["choices"]])
     yield from _listed("Warnings", payload["warnings"])
     yield from _listed("Left for you", payload["left_for_you"])
+    for panel in payload["books"]:
+        yield from _book(panel)
     yield f"Gate: passes ({payload['citations']} citations checked)\n"
 
 
@@ -175,6 +199,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.before,
                 end=args.end,
                 move=args.move,
+                add_to_spec=args.add_to_spec,
                 apply=args.apply,
                 on_clash=args.on_clash,
                 on_ref=args.on_ref,

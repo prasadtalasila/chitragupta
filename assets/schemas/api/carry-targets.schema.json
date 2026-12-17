@@ -86,6 +86,36 @@
             }
           ]
         },
+        "book": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "headings": {
           "type": "array",
           "items": {
@@ -103,6 +133,9 @@
         "draft",
         "genre",
         "language",
+        "book",
+        "unit",
+        "state",
         "headings",
         "unwritten"
       ],

@@ -36,7 +36,7 @@ deterministic pass over **accepted units only**:
 | --- | --- | --- |
 | terminology and notation | each unit's `scope.md` `## Glossary` (`- **Term** -- definition`) and its `math.md` `## Symbols` table | a term defined more than once, a symbol naming two things or typeset two ways, a symbol link or `see` pointer that resolves to nothing, a mapped symbol with no meaning, a glossary span that is mathematics with no row, a glossary bullet in another shape, a unit with no glossary |
 | claims | every sentence that cites something | the same claim made in more than one unit |
-| cross-references | `[text](#id)` and `\ref{id}`/`\cref{id}` | a reference no unit or outline entry defines |
+| cross-references | `[text](#id)`, `{#id}`, `\ref{id}`/`\cref{id}` and `\label{id}` | a reference no unit or outline entry defines, and a label (`{#id}` or `\label{id}`) defined in more than one unit, as a `[label]` finding naming every unit that defines it |
 
 Three properties hold for all of them:
 

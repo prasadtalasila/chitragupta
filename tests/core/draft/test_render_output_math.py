@@ -298,6 +298,7 @@ class TestImportBoundary:
             "chitragupta.core.config",
             "chitragupta.core.draft.citation_gate",
             "chitragupta.core.draft.references",
+            "chitragupta.core.overlay",
         }
         source = Path(_math.__file__).read_text(encoding="utf-8")
         self._assert_imports_within(source, allowed, "chitragupta.core.config", "_math.py")

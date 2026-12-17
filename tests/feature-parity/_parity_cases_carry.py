@@ -9,7 +9,7 @@ FIVE = "5. Gaps"
 
 def _carry(row, section, *flags, path=APPLY, refs=None, drafts=(SURVEY, CHAPTER)):
     request = {"source": drafts[0], "target": drafts[1], "section": section}
-    request |= {flag.removeprefix("--"): True for flag in flags}
+    request |= {flag.removeprefix("--").replace("-", "_"): True for flag in flags}
     ticked = [part for item in (refs or {}).items() for part in ("--ref", "=".join(item))]
     request |= {"refs": refs} if refs else {}
     return Case(
@@ -29,5 +29,9 @@ PLANS = (
     _carry(118, FIVE, "--move", path=PLAN),
     _carry(118, "Cites", path=PLAN, refs={"table values": "leave"}, drafts=(TABLED, PAPER)),
 )
-APPLIES = (_carry(119, FOUR), _carry(120, FIVE, "--move"))
+APPLIES = (
+    _carry(119, FOUR),
+    _carry(120, FIVE, "--move"),
+    _carry(129, FOUR, "--add-to-spec"),
+)
 CASES = (*PLANS, *APPLIES)

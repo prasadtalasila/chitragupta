@@ -9,7 +9,7 @@ Markdown drafts under `content/drafts/`, each with a dossier
 ([DOSSIER.md](DOSSIER.md)), and what a hand edit leaves behind
 ([USER-EDITS.md](USER-EDITS.md)). **Not covered here:** merging two
 sections into one, rewriting carried prose to fit its new neighbours,
-and drafts that belong to a book, which a carry refuses.
+and a book chapter written as `.tex`, which a carry cannot read.
 
 `draft carry` and its dialog in the webapp copy or move a whole section
 (with its subsections) or a run of whole blocks from one draft into
@@ -58,6 +58,7 @@ headings, or at its end (the default).
 | A figure the target already shows | A choice: by default the carried marker and caption are dropped and the carried reference uses the target's figure |
 | A Markdown image in the selection | The figure-file rule: shared when the folder is the same, otherwise copied beside the target |
 | A figure, table or equation the selected blocks cite from outside them | **Brought along**: the block is added after the first selected block that cites it. A block reached only through another brought block goes after that one, each block is brought once, and a cycle ends. More than 20 brought blocks refuses the carry |
+| A label (`{#id}` or `\label{id}`) the carried text defines that the target, or any other chapter of the target's book, or the book's outline already defines | Renamed `-2`, `-3`, ... in the carried text, with every reference to it inside the carried text following (`[text](#id)`, `\ref`, `\cref`); the source keeps its own label, and a warning names each rename |
 | A table or equation id the target already uses | Made unique in the carried text, with every reference to it rewritten to match; a warning names each rename |
 | A citekey | `[@key]` is copied as is. Its `evidence.md` block is copied byte for byte when the target has none. When the target has one, the target's stays, and a different `claim:` is a warning. A key the ledger does not hold fails the gate and refuses the carry |
 | A citekey the target rejected | Carried, and the paper is reopened in the target ([below](#-a-paper-the-target-rejected)). No choice is asked |
@@ -197,6 +198,38 @@ terms the source no longer uses, a stale `provenance.json`, an acronym
 to expand, a reference left unresolved. Work it by hand or ask
 `draft-reviser`.
 
+## 📚 Carrying into and out of a book chapter
+
+A chapter of a book is a draft like any other, with a dossier, and can
+be either end of a carry. The carry shows what it does to the book
+before anything is written, and never blocks on it. For each book it
+touches, the report's **Book** part (a panel in the webapp's review
+step) holds:
+
+- **The chapter's state**: an accepted chapter becomes
+  `stale: draft changed since accepted`; any other state stays.
+- **New `registry check` findings** the carried text adds, computed
+  against the plan's files and set against what the book already had,
+  so a finding the chapter had before is not listed. A move gets the
+  same check on the source.
+- **New `spec align` findings** for the touched chapters: a carried
+  section the outline does not declare, or, on a move, a declared
+  section now missing.
+- **Add it to the spec** (`--add-to-spec`, a tick-box in the webapp),
+  offered when the chapter's outline describes it at section level and
+  the carry brings a section the outline lacks: it appends a `####`
+  section for each, after the chapter's last one. The outline's
+  approval of that chapter then no longer holds. The carry never signs;
+  re-approving is `spec sign`. Undo puts the outline's earlier text back
+  while the outline still has the digest the carry left.
+- **Left for you**: accept the chapter again, build the registries again
+  (when they were written), assemble the book again, and approve the
+  outline again when it was edited. In the webapp each is a button to
+  that stage of the Book screen.
+
+A file in a book's folder that the outline does not name as a unit is
+carried like a plain draft, with no Book part.
+
 ## 💾 The backup, and Undo
 
 **Before the first write**, a carry takes a `carry-before-…` snapshot
@@ -305,6 +338,14 @@ whether each can still be undone.
 
 ## 🌐 In the webapp
 
+In the target picker, a book's chapters are grouped under the book and
+marked with their state (accepted, drafted, stale); the drafts that
+cannot be a target fold into one closed group with their reasons. The
+review step adds a **Book** panel per book
+([above](#-carrying-into-and-out-of-a-book-chapter)), and the done step
+repeats **Left for you** with a button to the Chapters, Assemble or
+Outline stage of the Book screen.
+
 A carry starts from the draft you are carrying **from**, in one of three
 ways:
 
@@ -403,7 +444,7 @@ A refusal writes nothing.
 | Refused when | Exit | In the webapp |
 | --- | --- | --- |
 | The source or the target does not exist | 1 | 404 |
-| A draft is not Markdown, is not under `content/drafts/`, belongs to a book, or has no dossier (it names `dossier init`); or source and target are one draft | 1 | 422; the dialog shows the draft disabled with its reason |
+| A draft is not Markdown, is not under `content/drafts/`, belongs to a book whose outline does not parse, or has no dossier (it names `dossier init`); or source and target are one draft | 1 | 422; the dialog shows the draft disabled with its reason |
 | The heading is not in the source, or is there more than once (select by line with `--blocks` instead), or the lines hold only blank lines | 1 | 422 |
 | The composed target, or a move's source, would fail the gate | 1 | 422 |
 | The target rejected a carried paper and the source keeps no evidence block for it | 1 | 422 |

@@ -24,7 +24,7 @@ may not import `chitragupta/core/draft/dossier/`; the location comes from
 import re
 from pathlib import Path
 
-from chitragupta.core import config
+from chitragupta.core import config, overlay
 
 
 MAPPING_FILENAME = "math.md"
@@ -126,9 +126,9 @@ def mapping_text(draft: Path, path: "Path | None" = None) -> str:
     `path` names the file directly, for a copy outside `content/drafts/` (#1194).
     """
     path = mapping_path(draft) if path is None else path
-    if path is None or not path.is_file():
+    if path is None or not overlay.is_file(path):
         return ""
-    return path.read_text(encoding="utf-8")
+    return overlay.read(path)
 
 
 def mapping_rows(text: str) -> "list[tuple[str, str]]":

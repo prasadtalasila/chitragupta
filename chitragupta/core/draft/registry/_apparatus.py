@@ -4,6 +4,7 @@ read against the book's one solutions policy."""
 
 from pathlib import Path
 
+from chitragupta.core import overlay
 from chitragupta.core.draft import apparatus, spec
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line
 
@@ -14,7 +15,7 @@ REQUIRED = (apparatus.OBJECTIVES, apparatus.SUMMARY, apparatus.EXERCISES)
 def read_unit(unit_id: str, draft: Path, built: dict) -> None:
     if not apparatus.is_textbook(draft) or unit_id in built["unnumbered"]:
         return
-    text = draft.read_text(encoding="utf-8")
+    text = overlay.read(draft)
     body = apparatus.solutions_body(text)
     built["apparatus"].append(
         {

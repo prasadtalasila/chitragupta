@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config
+from chitragupta.core.draft.carry import book as books
 from chitragupta.core.draft.carry.plan import why_not
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir, draft_relpath, recorded_genre
 from chitragupta.core.draft.dossier._outline import parse
@@ -24,6 +25,9 @@ class CarryTarget(TypedDict):
     draft: str
     genre: str | None
     language: str | None
+    book: str | None
+    unit: str | None
+    state: str | None
     headings: list[str]
     # Sections the target's outline.md declares that its text has not written.
     unwritten: list[CarryUnwritten]
@@ -53,12 +57,16 @@ def _unwritten(declared: list[str], headings: list[str]) -> list[CarryUnwritten]
 
 def _target(draft: Path) -> CarryTarget:
     headings = [section.title for section in sections(draft.read_text(encoding="utf-8"))]
+    stood = books.standing(draft)
     outline = dossier_dir(draft) / OUTLINE_MD
     declared = parse(outline.read_text(encoding="utf-8")).sections if outline.is_file() else {}
     return CarryTarget(
         draft=draft_relpath(draft),
         genre=recorded_genre(dossier_dir(draft)),
         language=language_of(draft),
+        book=draft_relpath(stood[0]) if stood else None,
+        unit=stood[1] if stood else None,
+        state=stood[2] if stood else None,
         headings=headings,
         unwritten=_unwritten(list(declared), headings),
     )

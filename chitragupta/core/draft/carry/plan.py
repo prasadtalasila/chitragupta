@@ -7,7 +7,6 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Literal, TypedDict
 
-from chitragupta.core import config
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.carry import (
     Answers,
@@ -15,9 +14,13 @@ from chitragupta.core.draft.carry import (
     Choice,
     acronym_use,
     assets,
+    book,
+    book_checks,
     closure,
     dossier_edits,
     glossary,
+    fingerprints,
+    labels,
     markers,
     math_edits,
     math_rows,
@@ -26,8 +29,8 @@ from chitragupta.core.draft.carry import (
     report,
 )
 from chitragupta.core.draft.carry.assets import CarriedFile
+from chitragupta.core.draft.carry.book import BookPanel
 from chitragupta.core.draft.carry.dossier_edits import CarriedKey, Reopened, unlinked
-from chitragupta.core.draft.carry.fingerprints import digest
 from chitragupta.core.draft.carry.markers import Ref
 from chitragupta.core.draft.carry.selection import (
     Selected,
@@ -37,15 +40,7 @@ from chitragupta.core.draft.carry.selection import (
     lines_of,
     select,
 )
-from chitragupta.core.draft.dossier import (
-    EVIDENCE_MD,
-    OUTLINE_MD,
-    REJECTED_MD,
-    SCOPE_MD,
-    dossier_dir,
-    draft_relpath,
-)
-from chitragupta.core.draft.spec import SPEC_MD
+from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.refusals import NotFound
 
 
@@ -70,6 +65,7 @@ class Request:
     after: str | None = None
     before: str | None = None
     move: bool = False
+    add_to_spec: bool = False
     answers: Answers = field(default_factory=Answers)
 
 
@@ -95,16 +91,9 @@ class CarryPlan:
     choices: list[Choice] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     checklist: list[str] = field(default_factory=list)
+    books: list[BookPanel] = field(default_factory=list)
+    spec_edit: tuple[Path, str, str] | None = None
     citations: int = 0
-
-
-def _in_book(draft: Path) -> bool:
-    root, folder = config.DRAFTS_DIR.resolve(), draft.resolve().parent
-    while root in folder.parents:
-        if (config.SPECS_DIR / folder.relative_to(root) / SPEC_MD).is_file():
-            return True
-        folder = folder.parent
-    return False
 
 
 def why_not(draft: Path) -> str | None:
@@ -112,14 +101,12 @@ def why_not(draft: Path) -> str | None:
     if draft.suffix.lower() != ".md":
         return f"{draft.name} is not a Markdown draft; a carry moves Markdown only."
     folder = dossier_dir(draft)
-    if _in_book(draft):
-        return f"{draft.name} is a unit of a book, which a carry does not change."
     if not folder.is_dir():
         return (
             f"{draft.name} has no dossier, which a carry writes and snapshots: run "
             f"`python -m chitragupta.draft dossier init {draft_relpath(draft)}` first."
         )
-    return None
+    return book.refusal(draft)
 
 
 def _checked(draft: Path) -> str:
@@ -170,15 +157,6 @@ def _draft_side(plan: CarryPlan, draft: Path, texts: tuple[str, str], files: dic
         _write(plan, path, text)
     if draft == plan.target:
         _write(plan, draft, texts[1])
-
-
-def _fingerprinted(plan: CarryPlan, read: list[Path]) -> None:
-    folders = [dossier_dir(plan.source), dossier_dir(plan.target)]
-    named = [EVIDENCE_MD, SCOPE_MD, OUTLINE_MD, math_rows.MAPPING_FILENAME]
-    judged = [folders[1] / REJECTED_MD, folders[1] / report.PROVENANCE_JSON]
-    seen = [plan.source, plan.target, *(f / name for f in folders for name in named), *judged]
-    for path in [*seen, *read, *plan.writes, *plan.appends]:
-        plan.expect[draft_relpath(path)] = digest(path)
 
 
 def _target_files(plan: CarryPlan, old_target: str) -> dict[Path, str]:
@@ -243,6 +221,8 @@ def _composed(
     )
     found = assets.plan_assets(text, plan.source, plan.target, old[1], answers)
     plan.text, renames = markers.unique(found.text, old[1])
+    plan.text, named = labels.unique(plan.text, labels.taken(plan.target, old[1]))
+    renames += named
     for path, raw in found.files.items():
         _write(plan, path, raw)
     plan.files, plan.brought = found.carried, carried.brought
@@ -288,5 +268,6 @@ def plan_carry(source: Path, target: Path, request: Request) -> CarryPlan:
     undefined = acronym_use.warnings((source, target), old_source, new_target, span)
     plan.warnings += undefined
     plan.checklist += undefined
-    _fingerprinted(plan, found.read)
+    plan.books = book_checks.panels(plan, request.add_to_spec)
+    fingerprints.expected(plan, found.read)
     return plan

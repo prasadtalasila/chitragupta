@@ -3,10 +3,11 @@ import { computed } from "vue";
 
 import type { CarryPayload } from "@/api/generated/draft/carry";
 
+import CarryBook from "./CarryBook.vue";
 import { blockCount, EVIDENCE, FILE_ACTIONS, nameOf, WRITES } from "./labels";
 
 const props = defineProps<{ plan: CarryPayload; twins: Readonly<Record<string, string>>; busy: boolean }>();
-const emit = defineEmits<{ tick: [subject: string, bring: boolean] }>();
+const emit = defineEmits<{ tick: [subject: string, bring: boolean]; spec: [add: boolean]; go: [] }>();
 
 const brought = computed(() => props.plan.choices.filter((choice) => choice.flag === "--on-ref"));
 const reopened = computed(() => new Map(props.plan.reopened.map((paper) => [paper.citekey, paper])));
@@ -73,6 +74,7 @@ const heading = "text-muted-foreground mb-1 text-xs font-semibold tracking-wide 
           <li v-for="warning in plan.warnings" :key="warning" data-warning class="text-rejected-foreground">! {{ warning }}</li>
         </ul>
       </section>
+      <CarryBook v-for="panel in plan.books" :key="panel.book" :panel="panel" :busy="busy" @spec="(add) => emit('spec', add)" @go="emit('go')" />
     </div>
   </div>
 </template>

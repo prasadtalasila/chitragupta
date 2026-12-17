@@ -594,7 +594,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-116 of the 126 commands and modes have a route in the webapp; 10 do not,
+117 of the 127 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -731,6 +731,7 @@ Book screen).
 | `review coverage --reject` | authored content, after a confirmation | `POST /api/review/coverage/reject` |
 | `review coverage --unreject` | authored content, after a confirmation | `POST /api/review/coverage/unreject` |
 | `review uncited-cards` | nothing | `GET /api/review/uncited-cards` |
+| `draft carry --apply --add-to-spec` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
 
 ## ⌨ Every command and flag
 
@@ -2046,6 +2047,7 @@ chitragupta draft carry <source> <target> --section "Methods" --move --apply --j
 | `--before HEADING` | -- | Before this heading of the target |
 | `--end` | on, when neither of the two above is given | At the end of the target. At most one of `--after`, `--before` and `--end` |
 | `--move` | off | Also take the text out of the source, prune its orphaned evidence blocks and `math.md` rows, and drop its `outline.md` entry |
+| `--add-to-spec` | off | When the target is a book chapter the outline describes by section, also declare the sections the carry brings that the outline lacks. The chapter's approval then no longer holds (the carry never signs), and Undo restores the outline |
 | `--apply` | off | Carry it: refuse if anything the plan read has changed, snapshot each draft written (`carry-before-*`), write, and leave the record in the target's `carries/` |
 | `--on-clash rename\|reuse\|omit` | `rename` | A figure or image file the target already holds with other bytes: copy it as the first free `<name>-N`, use the target's, or leave it out |
 | `--on-ref bring\|cut\|leave` | `bring` | A figure, table or equation the selection cites from outside it: bring the block along, cut the references to it, or leave it behind unresolved (a warning names the target's block of the same id, which the reference then prints) |
@@ -2064,6 +2066,13 @@ choice met with the answer taken and the flag that changes it, the
 warnings, the **Left for you** checklist, and the gate's citation
 count. `--apply` adds the carry's id, its record and its snapshots, and
 says that only the webapp's Undo rolls it back; no command does.
+
+For a draft that belongs to a book the report adds a **Book** part per
+book, and `--json` a `books` list: each chapter's `state` and
+`state_after`, the new `registry check` findings (`registry`) and
+`spec align` findings (`align`), the headings the outline lacks (`spec`,
+and `spec_added`), and what is `left` for the author, each with the
+stage it belongs to.
 
 The `--json` payload carries the same, plus `text` (the carried text
 as it lands), `writes` (each `path` with `write`, `create` or

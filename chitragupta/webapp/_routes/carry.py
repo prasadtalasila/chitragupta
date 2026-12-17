@@ -68,6 +68,7 @@ class PlanBody(Body):
     before: Text | None = None
     end: bool = False
     move: bool = False
+    add_to_spec: bool = False
     on_clash: Literal["rename", "reuse", "omit"] = "rename"
     on_ref: Literal["bring", "cut", "leave"] = "bring"
     on_left_ref: Literal["keep", "cut", "refuse"] = "keep"
@@ -97,6 +98,7 @@ def _carry(body: PlanBody, apply: bool) -> CarryPayload:
         body.before,
         end=body.end,
         move=body.move,
+        add_to_spec=body.add_to_spec,
         apply=apply,
         **body.model_dump(include=set(ANSWERS)),
         refs=[f"{block}={answer}" for block, answer in body.refs.items()] or None,
