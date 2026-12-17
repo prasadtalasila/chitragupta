@@ -121,7 +121,7 @@ VIEWS = (
         _same("query", "citekey", "chars", "windows"),
     ),
     ReadView("/api/draft/style", "draft style", {"drafts": "draft", "language": "language"}),
-    ReadView("/api/draft/spec/show", "draft spec show", _same("book", "unit")),
+    ReadView("/api/draft/spec/show", "draft spec show", _same("book", "unit", "text")),
     ReadView("/api/draft/spec/status", "draft spec status", _same("book", "pipeline", "all")),
     ReadView("/api/draft/spec/align", "draft spec align", _same("book")),
     ReadView(

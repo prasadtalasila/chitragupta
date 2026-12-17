@@ -207,6 +207,8 @@ ROWS = (
         flags=("--apply", "--add-to-spec"),
         **_HUMAN,
     ),
+    # The outline is what a person signs: an agent's rewrite of it is asked about every time.
+    Row(130, "draft spec write", 4, **_HUMAN),
 )
 
 # Rows 8 and 9 (`corpus discover --html` and `--app`) were removed with

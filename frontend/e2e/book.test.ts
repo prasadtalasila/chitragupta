@@ -34,15 +34,6 @@ async function drawn(page: Page): Promise<string[]> {
   return page.$$eval(`${SUBWAY} a`, (links) => links.map((link) => (link.textContent ?? "").replace(/\s+/g, " ").trim().slice(1)));
 }
 
-async function sheetSays(page: Page, button: string): Promise<string> {
-  await page.locator(`[data-pane="stop"] button::-p-text(${button})`).click();
-  await page.waitForSelector('[role="dialog"][data-state="open"] li');
-  const said = await page.$eval('[role="dialog"][data-state="open"]', (dialog) => dialog.textContent ?? "");
-  await page.keyboard.press("Escape");
-  await page.waitForFunction(() => !document.querySelector('[role="dialog"][data-state="open"]'));
-  return said;
-}
-
 describe("the book, on a copy of the sample project", () => {
   let app: App;
   let page: Page;
@@ -69,19 +60,23 @@ describe("the book, on a copy of the sample project", () => {
     expect(await hasHorizontalScroll(page)).toBe(false);
   });
 
-  it("draws each stop and chapter as spec status --pipeline and unit status report them", async () => {
+  it("draws each stage and chapter as spec status --pipeline and unit status report them", async () => {
     await atWidth(page, 1440, "wide");
     const pipeline = cliJson<Pipeline>(app.project, ["chitragupta.draft", "spec", "status", BOOK, "--pipeline"]);
     const units = cliJson<{ chapters: { title: string; state: string }[] }>(app.project, ["chitragupta.draft", "unit", "status", BOOK]);
     expect(units.chapters).toEqual(pipeline.units.chapters);
-    const expected = pipeline.stops.flatMap((stop) => [
-      `${stop.label}, ${WORDS[stop.state]}`,
-      ...(stop.id === "chapters" ? units.chapters.map((chapter, index) => `Chapter ${index + 1}, ${chapter.title}, ${WORDS[chapter.state]}`) : []),
-    ]);
+    const stop = (id: string) => pipeline.stops.find((found) => found.id === id)!;
+    const outline = stop("spec").state === "problems" ? stop("spec") : stop("signoff_1");
+    const expected = [
+      `Outline, ${WORDS[outline.state]}`,
+      `Chapters, ${WORDS[stop("chapters").state]}`,
+      ...units.chapters.map((chapter, index) => `Chapter ${index + 1}, ${chapter.title}, ${WORDS[chapter.state]}`),
+      `Assemble, ${WORDS[stop("assemble").state]}`,
+    ];
     expect(await drawn(page)).toEqual(expected);
     const current = await page.$eval(`${SUBWAY} [aria-current="step"]`, (link) => link.textContent ?? "");
-    expect(current).toContain(pipeline.stops.find((stop) => stop.id === pipeline.current)!.label);
-    expect(await drawn(page)).toContain("Sign-off 2, not recorded");
+    const stage = ["spec", "signoff_1"].includes(pipeline.current) ? "Outline" : pipeline.current === "chapters" ? "Chapters" : "Assemble";
+    expect(current).toContain(stage);
   });
 
   it("draws Gate disabled on Assemble until book.tex exists", async () => {
@@ -104,13 +99,18 @@ describe("the book, on a copy of the sample project", () => {
     expect(await page.$eval('[role="log"]', (log) => log.textContent ?? "")).not.toContain("--book");
   });
 
-  it("answers Spec status and Show outline from the core", async () => {
-    await page.locator(`${SUBWAY} a::-p-text(Sign-off 1)`).click();
-    await page.waitForFunction(() => document.querySelector('[data-pane="stop"] h3')?.textContent?.startsWith("Sign-off 1"));
-    const status = cliJson<{ state: string }>(app.project, ["chitragupta.draft", "spec", "status", BOOK]);
-    expect(await sheetSays(page, "Spec status")).toContain(`State: ${status.state}`);
-    expect(await sheetSays(page, "Show outline")).toContain("[ch-staleness]");
-    expect(await page.$eval('[data-action="sign-outline"]', (button) => button.getAttribute("aria-disabled"))).toBeNull();
+  it("reads spec.md and its diff from the core, and prints an align check in the paper", async () => {
+    await page.locator(`${SUBWAY} a::-p-text(Outline)`).click();
+    await page.waitForSelector('[data-paper] pre');
+    const shown = cliJson<{ text: string; diff: string[] | null }>(app.project, ["chitragupta.draft", "spec", "show", BOOK, "--text"]);
+    expect(await page.$eval("[data-paper] pre", (found) => found.textContent)).toBe(shown.text);
+    expect(await page.$eval('[data-action="sign-outline"]', (button) => button.hasAttribute("disabled"))).toBe(false);
+    await page.locator('[data-paper] [role="tab"]::-p-text(Diff since sign-off)').click();
+    await page.waitForSelector("[data-paper] pre, [data-paper] [role=status]");
+    await page.click('[data-action="align"]');
+    await page.waitForSelector("[data-outline-result]");
+    expect(await page.$eval("[data-outline-result]", (found) => found.textContent ?? "")).toContain("Align check");
+    expect(await page.$('[role="dialog"][data-state="open"]')).toBeNull();
   });
 
   it("opens a stop's panel in a bottom sheet at 375px, with 44px targets", async () => {

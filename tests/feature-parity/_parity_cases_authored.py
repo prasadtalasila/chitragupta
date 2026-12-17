@@ -15,6 +15,7 @@ NEW_DRAFT = "content/drafts/created.md"
 NEW_BOOK = "content/drafts/new-book"
 PAPERS = f"{OVERVIEW},{SYNC}"
 SUMMARY = "Twins are kept in step with the asset by pushed state."
+OUTLINE = "# Twin Basics\n\n- solutions: none\n\n## Part One {#part-one}\n\n### Chapter One {#ch-one}\n\n#### A section {#sec-one}\n"
 NOTE = "Short declarative sentences; one claim each."
 
 
@@ -141,6 +142,16 @@ CASES = (
         UNSIGNED,
         "--by",
         "Ada",
+    ),
+    _post(
+        130,
+        "draft/spec/write",
+        {"book": BOOK, "text": OUTLINE},
+        "draft",
+        "spec",
+        "write",
+        BOOK,
+        stdin=OUTLINE,
     ),
     _post(
         47,

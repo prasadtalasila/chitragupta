@@ -6,6 +6,7 @@ import type { SpecPipelinePayload } from "@/api/generated/draft/spec/status";
 import { step } from "@/lib/roving";
 
 import { CHAPTER_MARKS, STOP_MARKS } from "./marks";
+import { currentStage, stageRows } from "./stages";
 
 defineProps<{ pipeline: SpecPipelinePayload; stop: string; unit: string | null }>();
 const route = useRoute();
@@ -28,11 +29,11 @@ function move(event: KeyboardEvent): void {
 <template>
   <nav aria-label="Book pipeline" class="text-sm">
     <ol ref="list" class="flex flex-col" @keydown="move">
-      <li v-for="found in pipeline.stops" :key="found.id" class="border-s-2 ps-3" :data-stop="found.id">
+      <li v-for="found in stageRows(pipeline)" :key="found.id" class="border-s-2 ps-3" :data-stop="found.id">
         <RouterLink
           :to="to(found.id)"
           replace
-          :aria-current="found.id === pipeline.current ? 'step' : undefined"
+          :aria-current="found.id === currentStage(pipeline) ? 'step' : undefined"
           :data-selected="(found.id === stop && !unit) || undefined"
           class="hover:bg-accent data-[selected]:bg-accent flex min-h-11 items-center gap-2 rounded-md px-2"
         >

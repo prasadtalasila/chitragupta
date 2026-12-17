@@ -37,12 +37,14 @@ async def spec_status(
     return JSONResponse(payload)
 
 
-async def spec_show(request: Request, book: Book, unit: Maybe = None) -> JSONResponse:
-    refusal = refused(request, ("book", "unit"), book=book)
+async def spec_show(
+    request: Request, book: Book, unit: Maybe = None, text: bool = False
+) -> JSONResponse:
+    refusal = refused(request, ("book", "unit", "text"), book=book)
     if refusal:
         return refusal
     payload = await _executor.call(
-        request, build_spec_show, confined(book, "book"), unit=unit, write_scope=READ
+        request, build_spec_show, confined(book, "book"), unit=unit, text=text, write_scope=READ
     )
     return JSONResponse(payload)
 

@@ -1,7 +1,10 @@
 import type { Run } from "@/workspace/catalogue";
 
+// What the Outline stage's own controls read and post, besides the Seed form.
+export const OUTLINE_VIEWS: readonly Run[] = ["GET /api/draft/spec/status", "GET /api/draft/spec/show", "GET /api/draft/spec/align", "POST /api/draft/spec/sign"];
+
 export const BOOK_ROWS: Readonly<Partial<Record<string, readonly Run[]>>> = {
-  spec: ["POST /api/draft/spec/seed", "GET /api/draft/spec/align"],
+  outline: ["POST /api/draft/spec/seed"],
   chapters: ["GET /api/draft/unit/contract", "GET /api/draft/unit/status"],
   assemble: [
     "POST /api/draft/registry/build",

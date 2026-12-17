@@ -48,10 +48,11 @@ LINES = {
     126: f"{PY}.review coverage {{d}} --reject sample_dt_sync_2023",
     127: f"{PY}.review coverage {{d}} --unreject sample_dt_sync_2023",
     129: f"{PY}.draft carry {{d}} {OTHER} --section Intro --apply --add-to-spec",
+    130: f"{PY}.draft spec write {BOOK}",
 }
 BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117}
 LOGGED = {34, 36}
-HUMAN = {25, 27, 32, 41, 47, 83, 112, 119, 120, 123, 126, 127, 129}
+HUMAN = {25, 27, 32, 41, 47, 83, 112, 119, 120, 123, 126, 127, 129, 130}
 SIGN_OFF = {43, 49}
 SKELETON = [
     f"{PY}.draft dossier skeleton {BOUND}",
@@ -76,7 +77,7 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 33
+    assert len(OURS) == 34
     assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98} == OURS
 
 

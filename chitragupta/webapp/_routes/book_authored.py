@@ -13,6 +13,7 @@ from chitragupta.core.draft import citation_gate, spec, unit
 from chitragupta.core.draft.dossier import GENRES, OUTLINE_MD, dossier_dir
 from chitragupta.core.draft.spec._align import chapter_draft, chapters
 from chitragupta.core.draft.spec._commands import build_spec_init, build_spec_sign
+from chitragupta.core.draft.spec._edit import build_spec_write
 from chitragupta.core.draft.spec._read import read_parsed
 from chitragupta.core.draft.spec._seed import build_spec_seed
 from chitragupta.core.draft.unit._commands import build_unit_accept
@@ -24,6 +25,7 @@ from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp.agent._signoff import subject_card
 
 MAX_NAME = 200
+MAX_SPEC = 1_000_000
 
 
 def _a_book(value: str) -> str:
@@ -43,6 +45,12 @@ class Sign(Body):
     by: Annotated[str, StringConstraints(min_length=1, max_length=MAX_NAME)] | None = None
 
 
+class Write(Body):
+    book: BookPath
+    text: Annotated[str, StringConstraints(max_length=MAX_SPEC)]
+    base: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{12}$")] | None = None
+
+
 class Init(Body):
     book: BookPath
     title: Text | None = None
@@ -60,7 +68,7 @@ class Accept(Body):
     sources: Annotated[tuple[Text, ...], Field(max_length=MAX_ITEMS)] = ()
 
 
-def _book(body: Sign | Accept) -> str:
+def _book(body: Sign | Accept | Write) -> str:
     return confined(body.book, "book", DRAFTS)
 
 
@@ -81,6 +89,15 @@ def _book_named(arguments: dict[str, Any]) -> str:
 def _sign_said(arguments: dict[str, Any]) -> Confirmation:
     subject = SignOff("draft spec sign", _book_named(arguments), None, arguments["by"])
     return Confirmation("Sign the outline?", subject_card(subject, config.PROJECT_ROOT))
+
+
+def _write_said(arguments: dict[str, Any]) -> Confirmation:
+    named = _book_named(arguments)
+    return Confirmation(
+        "Save the outline?",
+        f"This replaces `{named}`'s spec.md with your text. It does not sign the outline, "
+        "and a signature already given stays as it is.",
+    )
 
 
 def _cited(arguments: dict[str, Any]) -> tuple[str, ...]:
@@ -118,6 +135,15 @@ ROUTES = (
         build_spec_init,
         lambda b: {"book": _book(b), "title": b.title, "author": b.author},
         _said("Start the book?", "This writes `{book}`'s spec.md, an outline to fill in."),
+        _spec_files,
+    ),
+    AuthoredRoute(
+        "/api/draft/spec/write",
+        130,
+        Write,
+        build_spec_write,
+        lambda b: {"book": _book(b), "text": b.text, **({"base": b.base} if b.base else {})},
+        _write_said,
         _spec_files,
     ),
     AuthoredRoute(

@@ -123,6 +123,53 @@ def test_spec_seed_answers_as_the_core_does(project, client):
         assert answer.json()["payload"]["dry_run"] is False
 
 
+SPEC = "/api/draft/spec/write"
+
+
+def _outline(project):
+    return spec_path(project / BOOK).read_text("utf-8")
+
+
+def test_an_outline_is_saved_after_a_confirmation_that_says_it_does_not_sign(project, client):
+    edited = _outline(project).replace("# ", "# Edited ", 1)
+    body = {"book": BOOK, "text": edited}
+    said = confirm(client, SPEC, body).json()
+    assert said["title"] == "Save the outline?"
+    assert "does not sign" in said["text"] and BOOK in said["text"]
+    assert str(project) not in said["text"]
+    answer = confirmed(client, SPEC, body)
+    assert answer.status_code == 200, answer.text
+    assert _outline(project) == edited
+    assert answer.json()["payload"]["state"] == "changed"
+
+
+def test_an_outline_that_does_not_parse_is_409_and_writes_nothing(project, client):
+    before = _outline(project)
+    answer = confirmed(client, SPEC, {"book": BOOK, "text": "# Book\n\n## Part I\n"})
+    assert answer.status_code == 409 and "[spec]" in answer.text
+    assert _outline(project) == before
+
+
+def test_an_outline_read_at_another_digest_is_409_and_writes_nothing(project, client):
+    before = _outline(project)
+    answer = confirmed(client, SPEC, {"book": BOOK, "text": before + "\n", "base": "0" * 12})
+    assert answer.status_code == 409 and "changed since it was read" in answer.text
+    assert _outline(project) == before
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"book": "content/drafts/../x", "text": "t"},
+        {"book": BOOK, "text": "t", "base": "not-a-digest"},
+        {"book": BOOK, "text": "t" * 1_000_001},
+        {"book": BOOK},
+    ],
+)
+def test_a_malformed_outline_write_is_refused_before_the_core(project, client, body):
+    assert confirm(client, SPEC, body).status_code in (403, 413, 422)
+
+
 def test_a_summary_is_written_for_its_paper(project, client):
     answer = confirmed(
         client, "/api/draft/tldr/write", {"citekey": OVERVIEW, "summary": "Twins close the loop."}

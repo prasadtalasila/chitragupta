@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/spec/write",
+  "title": "SpecWritePayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft spec write",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "digest": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "signed",
+        "unsigned",
+        "changed"
+      ],
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "path",
+    "digest",
+    "state",
+    "notes"
+  ],
+  "additionalProperties": false
+}

@@ -1,4 +1,6 @@
 import { getPayload } from "@/api/client";
+import type { SpecAlignPayload } from "@/api/generated/draft/spec/align";
+import validateAlign from "@/api/generated/draft/spec/align.validate.js";
 import type { SpecShowPayload } from "@/api/generated/draft/spec/show";
 import validateShow from "@/api/generated/draft/spec/show.validate.js";
 import type { SpecStatusDocument } from "@/api/generated/draft/spec/status";
@@ -10,5 +12,9 @@ export function getSpecStatus(query: Record<string, string>): Promise<SpecStatus
 }
 
 export function showSpec(book: string): Promise<SpecShowPayload> {
-  return getPayload(at("/api/draft/spec/show", { book }), validateShow);
+  return getPayload(at("/api/draft/spec/show", { book, text: "true" }), validateShow);
+}
+
+export function alignSpec(book: string): Promise<SpecAlignPayload> {
+  return getPayload(at("/api/draft/spec/align", { book }), validateAlign);
 }

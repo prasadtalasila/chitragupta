@@ -80,7 +80,7 @@ describe("useReads", () => {
   it("shows a refusal's words, or that the server is not answering", async () => {
     const reads = useReads();
     const refusal = new client.Refusal("not_found", "", { reason: "not_found", message: "No outline.md.", exit_code: 1 });
-    await reads.read("spec-status", "Spec status", () => Promise.reject(refusal));
+    await reads.read("status", "Status", () => Promise.reject(refusal));
     expect(reads.result.value?.problem).toBe("No outline.md.");
     await reads.read("gate", "Gate", () => Promise.reject(new client.Refusal("no answer")));
     expect(reads.result.value?.problem).toBe("The server is not answering.");

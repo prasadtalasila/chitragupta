@@ -38,7 +38,7 @@ DRAFT_SUBCOMMANDS = {
         "rollback",
         "style",
     },
-    "spec": {"init", "show", "sign", "status", "align", "seed"},
+    "spec": {"init", "show", "sign", "status", "align", "seed", "write"},
     "unit": {"contract", "accept", "status"},
     "registry": {"build", "check", "excerpt", "index"},
     "tldr": {"write", "show"},

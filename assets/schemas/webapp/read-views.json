@@ -215,7 +215,8 @@
     "leaf": "draft spec show",
     "fields": {
       "book": "book",
-      "unit": "unit"
+      "unit": "unit",
+      "text": "text"
     },
     "only": {},
     "single": [],

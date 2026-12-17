@@ -129,6 +129,7 @@ def _book_cases():
         (SPEC_STATUS, {"book": UNSIGNED}, ["spec", "status", UNSIGNED]),
         (SPEC_STATUS, {"all": "true"}, ["spec", "status", "--all"]),
         (SPEC_SHOW, {"book": BOOK}, ["spec", "show", BOOK]),
+        (SPEC_SHOW, {"book": BOOK, "text": "true"}, ["spec", "show", BOOK, "--text"]),
         (
             SPEC_SHOW,
             {"book": BOOK, "unit": "ch-staleness"},
@@ -149,6 +150,12 @@ SCHEMAS = {
     SPEC_SHOW: "draft/spec/show",
     UNIT_STATUS: "draft/unit/status",
 }
+
+
+def test_the_outline_text_of_one_unit_is_refused(client):
+    response = _get(client, SPEC_SHOW, {"book": BOOK, "text": "true", "unit": "ch-staleness"})
+    assert response.status_code == 400
+    assert "not one unit" in response.text
 
 
 @pytest.mark.parametrize("unit", [None, "section"])

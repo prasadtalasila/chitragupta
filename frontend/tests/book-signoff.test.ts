@@ -36,8 +36,8 @@ function bodies(fetcher: ReturnType<typeof bookServer>, path: string): unknown[]
 describe("the sign-offs", () => {
   it("signs the outline with the card's words and the name asked again when it changes", async () => {
     localStorage.setItem("chitragupta.signoff.by", "Ada");
-    const fetcher = await bookAt("?stop=signoff_1");
-    button("Sign the outline").click();
+    const fetcher = await bookAt("?stop=outline");
+    button("Sign the outline…").click();
     await vi.waitFor(() => expect(dialog()?.textContent).toContain("This records that YOU approved outline."));
     expect(bodies(fetcher, "/api/confirm")).toEqual([{ route: "/api/draft/spec/sign", body: { book: BOOK, by: "Ada" } }]);
     expect((dialog().querySelector("input") as HTMLInputElement).value).toBe("Ada");
@@ -79,8 +79,8 @@ describe("the sign-offs", () => {
   });
 
   it("sends nothing when either dialog is cancelled", async () => {
-    const fetcher = await bookAt("?stop=signoff_1");
-    button("Sign the outline").click();
+    const fetcher = await bookAt("?stop=outline");
+    button("Sign the outline…").click();
     await vi.waitFor(() => expect(dialog()).not.toBeNull());
     (dialog().querySelector("[data-confirm-cancel]") as HTMLButtonElement).click();
     await settle();

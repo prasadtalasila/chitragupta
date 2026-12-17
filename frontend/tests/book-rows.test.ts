@@ -27,13 +27,13 @@ async function bookAt(query: string) {
 
 describe("the book's command rows", () => {
   it("draws each stop's book commands as buttons in words, filling in the book", async () => {
-    const { router, fetcher } = await bookAt("?stop=spec");
+    const { router, fetcher } = await bookAt("?stop=outline");
     const row = () => [...document.querySelectorAll("[data-run]")].map((found) => found.textContent);
-    expect(row()).toEqual(["Seed the chapters", "Align"]);
+    expect(row()).toEqual([]);
+    expect(document.querySelector('[data-run-form][data-for="POST /api/draft/spec/seed"]')).not.toBeNull();
     for (const [stop, said] of [
       ["chapters", ["Contract", "Status"]],
       ["assemble", ["Build", "Build the back matter", "Build the index", "Check", "Excerpt"]],
-      ["signoff_2", []],
     ] as const) {
       await router.replace({ path: `/book/${BOOK}`, query: { stop } });
       await settle();
@@ -47,11 +47,10 @@ describe("the book's command rows", () => {
   });
 
   it("seeds the chapters with the genre the form asks for, through the confirmation, and reads the pipeline again", async () => {
-    const { fetcher } = await bookAt("?stop=spec");
+    const { fetcher } = await bookAt("?stop=outline");
     const before = fetcher.mock.calls.filter(([path]) => String(path).includes("pipeline=true")).length;
-    (document.querySelector('[data-run="POST /api/draft/spec/seed"]') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.activeElement?.id).toBe("command-field-genre"));
-    const genre = document.activeElement as HTMLInputElement;
+    await vi.waitFor(() => expect(document.getElementById("command-field-genre")).not.toBeNull());
+    const genre = document.getElementById("command-field-genre") as HTMLInputElement;
     genre.value = "textbook";
     genre.dispatchEvent(new Event("input"));
     (document.querySelector("[data-run-form] form button[type=submit]") as HTMLButtonElement).click();
@@ -61,5 +60,13 @@ describe("the book's command rows", () => {
     await vi.waitFor(() => expect(fetcher.mock.calls.filter(([path]) => String(path).includes("pipeline=true")).length).toBe(before + 1));
     const [, init] = fetcher.mock.calls.find(([path]) => path === "/api/draft/spec/seed")! as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toMatchObject({ book: BOOK, genre: "textbook" });
+  });
+
+  it("reads the pipeline again after a build on the Assemble stage", async () => {
+    const { fetcher } = await bookAt("?stop=assemble");
+    const before = fetcher.mock.calls.filter(([path]) => String(path).includes("pipeline=true")).length;
+    (document.querySelector('[data-run="POST /api/draft/registry/build"]') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(fetcher.mock.calls.map(([path]) => path)).toContain("/api/draft/registry/build"));
+    await vi.waitFor(() => expect(fetcher.mock.calls.filter(([path]) => String(path).includes("pipeline=true")).length).toBe(before + 1));
   });
 });

@@ -18,7 +18,8 @@ from chitragupta.core.draft.spec import (
     spec_path,
 )
 from chitragupta.core.draft.spec import _scaffold
-from chitragupta.core.draft.spec._read import read_parsed
+from chitragupta.core.draft.spec._edit import changes_since_signed, keep_signed_text, signed_text
+from chitragupta.core.draft.spec._read import read_parsed, read_spec
 from chitragupta.core.draft.spec._status_types import (
     MovedChapters,
     SpecBooksPayload,
@@ -64,6 +65,11 @@ class SpecShowPayload(Envelope, results.Noted):
     units: list[TreeEntry]
     unit: ShownUnit | None
     signed_off: bool | None
+    text: str | None
+    digest: str | None
+    signed: str | None
+    diff: list[str] | None
+    problems: list[str]
 
 
 class SpecSignPayload(Envelope, results.Noted):
@@ -100,21 +106,41 @@ def build_spec_init(
     return SpecInitPayload(path=str(path), book=book, scaffolded=scaffolded)
 
 
-SHOW = Invocation("draft spec show", Positional("book", kind="path"), Option("unit", "--unit"))
+SHOW = Invocation(
+    "draft spec show",
+    Positional("book", kind="path"),
+    Option("unit", "--unit"),
+    Flag("text", "--text"),
+)
 
 
 @results.command(SHOW)
-def build_spec_show(book: str, *, unit: str | None = None) -> SpecShowPayload:
-    text, parsed = read_parsed(book)
+def build_spec_show(book: str, *, unit: str | None = None, text: bool = False) -> SpecShowPayload:
+    if text and unit:
+        raise UsageRefused("--text shows the whole outline, not one unit.")
+    source, parsed = (read_spec if text else read_parsed)(Path(book))
     payload = SpecShowPayload(
         view="unit" if unit else "tree",
-        title=parsed["title"],
+        title=parsed["title"] or "",
         author=parsed["author"],
         solutions=parsed["solutions"],
         units=[],
         unit=None,
         signed_off=None,
+        text=None,
+        digest=None,
+        signed=None,
+        diff=None,
+        problems=parsed["problems"],
     )
+    if text:
+        signed = signed_text(book)
+        payload.update(
+            text=source,
+            digest=digest(source),
+            signed=signed,
+            diff=changes_since_signed(signed, source),
+        )
     if not unit:
         payload["units"] = [
             TreeEntry(id=entry["id"], title=entry["title"], depth=len(entry["ancestors"]) + 1)
@@ -134,7 +160,7 @@ def build_spec_show(book: str, *, unit: str | None = None) -> SpecShowPayload:
         ancestor_titles=found["ancestor_titles"],
         brief=found["brief"],
     )
-    payload["signed_off"] = recorded_digest(book) == digest(text)
+    payload["signed_off"] = recorded_digest(book) == digest(source)
     return payload
 
 
@@ -185,6 +211,7 @@ def build_spec_sign(book: str, *, by: str = "") -> SpecSignPayload:
     text, parsed = read_parsed(book)
     path = signoff_path(book)
     path.write_text(_signoff_text(text, parsed, by), encoding="utf-8")
+    keep_signed_text(Path(book), text)
     signed = {"breakdown": breakdown(parsed), "digest": digest(text), "path": str(path)}
     events.emit({"kind": SIGNED, **signed})
     return SpecSignPayload(**signed, stamped=_scaffold.stamp_year(path.parent))

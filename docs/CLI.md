@@ -594,7 +594,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-117 of the 127 commands and modes have a route in the webapp; 10 do not,
+118 of the 128 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -732,6 +732,7 @@ Book screen).
 | `review coverage --unreject` | authored content, after a confirmation | `POST /api/review/coverage/unreject` |
 | `review uncited-cards` | nothing | `GET /api/review/uncited-cards` |
 | `draft carry --apply --add-to-spec` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
+| `draft spec write` | authored content, after a confirmation | `POST /api/draft/spec/write` |
 
 ## ⌨ Every command and flag
 
@@ -1658,22 +1659,25 @@ The outline a book is generated from, and the human sign-off on it
 chitragupta draft spec init content/drafts/<book> --title "<title>" [--author "<name>"]
 chitragupta draft spec show content/drafts/<book> [--json]
 chitragupta draft spec show content/drafts/<book> --unit sec-1
+chitragupta draft spec show content/drafts/<book> --text [--json]
 chitragupta draft spec sign content/drafts/<book> --by "<name>"
 chitragupta draft spec status content/drafts/<book> [--json]
 chitragupta draft spec status content/drafts/<book> --pipeline [--json]
 chitragupta draft spec status --all [--json]
 chitragupta draft spec align  content/drafts/<book> [--json]
 chitragupta draft spec seed   content/drafts/<book> --genre <genre> [--dry-run]
+chitragupta draft spec write  content/drafts/<book> [--base <digest>] < spec.md
 ```
 
 | Command | Does | Exit |
 | --- | --- | --- |
 | `init` | write an outline skeleton with front and back matter, a preface template (`content/drafts/<book>/preface.md`), a copyright page template (`content/specs/<book>/copyright.tex`) and the index's exceptions (`content/specs/<book>/index.toml`); `--author` writes the outline's `- author:` line. Never overwrites the three templates | 1 if a spec is already there |
-| `show` | the outline as a tree, under its title and `author:` line, or `--unit <id>` for one unit's slice | 1 on an unknown unit or a spec that does not parse |
-| `sign` | record that a human approved this outline, by whole-file digest and one per chapter; and, while `copyright.tex` still holds its `<year>` placeholder, write the current year over it (in practice once, at the first sign-off) | 1 on a spec that does not parse |
+| `show` | the outline as a tree, under its title and `author:` line, or `--unit <id>` for one unit's slice; `--text` prints `spec.md`'s text instead, with its problems when it does not parse and, below it, what changed since the text that was signed | 1 on an unknown unit or a spec that does not parse (`--text` prints one that does not); 2 for `--text` with `--unit` |
+| `sign` | record that a human approved this outline, by whole-file digest and one per chapter, and keep the text it signed as `spec.signed.md` beside `signoff.md` for `show --text`'s diff; and, while `copyright.tex` still holds its `<year>` placeholder, write the current year over it (in practice once, at the first sign-off) | 1 on a spec that does not parse |
 | `status` | what the outline holds, whether it is signed off, and which chapters moved; `--pipeline` the book's five stops instead, `--all` every book a spec describes | 1 when unsigned or changed since sign-off; `--pipeline` and `--all` exit 0 |
 | `align` | whether each authored chapter still matches the sections the outline declares | 1 on any finding, or on a chapter file symlinked out of its book |
 | `seed` | write each chapter's declared sections into its dossier `outline.md`, as bare headings | 1 on an unsigned or unparseable outline, or on a chapter file symlinked out of its book |
+| `write` | replace `spec.md` with the text on stdin; never signs, so a signed outline reads `changed` afterwards, and a signed outline with no kept copy of its text gets one first. `--base` is the digest the text was read at, refused as a conflict when `spec.md` is no longer that | 1 on text that does not parse (nothing is written), on a stale `--base`, or on a book with no spec |
 
 `align --json` prints, keys sorted among the envelope's, `chapters` (one
 report per authored chapter), `findings` (their total), and the text's
@@ -1681,9 +1685,10 @@ header line as two keys: `spec`, the outline's path, and `title`, the
 book's title. `show --json` and `status --json` keep their keys in the
 order the text reads them, since `status`'s `breakdown` is in outline
 order: `show` prints `view` (`tree` or `unit`), `title`, `author`,
-`units`, `unit` and `signed_off`; `status` prints `view` (`status`),
-`spec`, `title`, `breakdown`, `recorded`, `digest`, `chapters` and
-`state` (`signed`, `unsigned` or `changed`).
+`units`, `unit`, `signed_off`, and, set by `--text` and `null` or empty
+otherwise, `text`, `digest`, `signed`, `diff` and `problems`; `status`
+prints `view` (`status`), `spec`, `title`, `breakdown`, `recorded`,
+`digest`, `chapters` and `state` (`signed`, `unsigned` or `changed`).
 
 `status --pipeline` is one document holding the other two whole:
 `spec`, as `spec status --json` prints it, and `units`, as `unit status

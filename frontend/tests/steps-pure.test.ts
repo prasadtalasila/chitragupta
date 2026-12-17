@@ -50,7 +50,7 @@ describe("marks", () => {
 
 describe("actions", () => {
   it("holds every read and write the Book screen and the status bar draw, each write unavailable until it is ready", () => {
-    expect(ACTIONS.filter((found) => found.kind === "write").map((found) => found.label)).toEqual(["Accept finding", "Sign the outline", "Accept chapter", "Assemble", "Sync"]);
+    expect(ACTIONS.filter((found) => found.kind === "write").map((found) => found.label)).toEqual(["Accept finding", "Accept chapter", "Assemble", "Sync"]);
     expect(ACTIONS.filter(unavailable).map((found) => found.id)).toEqual(["assemble"]);
     expect(unavailable(action("status"))).toBe(false);
     expect(unavailable({ ...action("assemble"), ready: true })).toBe(false);
@@ -58,7 +58,8 @@ describe("actions", () => {
 
   it("draws each stop's own actions", () => {
     expect(actionsAt("chapter").map((found) => found.id)).toEqual(["status", "gate", "show-agenda", "accept-chapter"]);
-    expect(actionsAt("signoff_1").map((found) => found.id)).toEqual(["status", "spec-status", "show-outline", "sign-outline"]);
+    expect(actionsAt("chapters").map((found) => found.id)).toEqual(["status"]);
+    expect(actionsAt("signoff_1")).toEqual([]);
   });
 });
 

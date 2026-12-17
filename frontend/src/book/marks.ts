@@ -22,7 +22,7 @@ export const CHAPTER_MARKS: Readonly<Record<ChapterRow["state"], Mark>> = {
   drafted: { icon: "◐", words: "drafted" },
 };
 
-export function stopName(stop: PipelineStop): string {
+export function stopName(stop: { label: string; state: PipelineStop["state"] }): string {
   return `${stop.label}, ${STOP_MARKS[stop.state].words}`;
 }
 

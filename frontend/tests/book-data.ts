@@ -43,7 +43,44 @@ export function pipeline(fields: Partial<SpecPipelinePayload> = {}): SpecPipelin
   };
 }
 
-const SHOW = { ...ENVELOPE, verb: "draft spec show", view: "tree", title: "Digital Twin Basics", author: null, solutions: "none", units: [{ id: "part-what", title: "What a Twin Is", depth: 1 }, { id: "ch-vocabulary", title: "Vocabulary", depth: 2 }], unit: null, signed_off: null };
+export const SPEC_TEXT = "# Digital Twin Basics\n\n## What a Twin Is {#part-what}\n\n### Vocabulary {#ch-vocabulary}\n";
+export const SIGNED_TEXT = "# Digital Twin Basics\n\n## What a Twin Is {#part-what}\n";
+
+export function show(fields: Record<string, unknown> = {}) {
+  return {
+    ...ENVELOPE,
+    verb: "draft spec show",
+    view: "tree",
+    title: "Digital Twin Basics",
+    author: null,
+    solutions: "none",
+    units: [{ id: "part-what", title: "What a Twin Is", depth: 1 }, { id: "ch-vocabulary", title: "Vocabulary", depth: 2 }, { id: "ch-staleness", title: "Staleness", depth: 2 }],
+    unit: null,
+    signed_off: null,
+    text: SPEC_TEXT,
+    digest: "abd123abd123",
+    signed: SIGNED_TEXT,
+    diff: ["--- signed", "+++ now", "@@ -1,3 +1,5 @@", " # Digital Twin Basics", "+### Vocabulary {#ch-vocabulary}", "-## Old {#part-old}"],
+    problems: [],
+    ...fields,
+  };
+}
+
+const WRITTEN = { payload: { ...ENVELOPE, verb: "draft spec write", path: "content/specs/twin-basics/spec.md", digest: "def456def456", state: "changed", notes: [] }, snapshot: null, gate: null };
+const ALIGN = {
+  ...ENVELOPE,
+  verb: "draft spec align",
+  spec: "content/specs/twin-basics/spec.md",
+  title: "Digital Twin Basics",
+  findings: 2,
+  notes: [],
+  chapters: [
+    { id: "ch-vocabulary", title: "Vocabulary", section_described: false, findings: 0 },
+    { id: "ch-staleness", title: "Staleness", section_described: true, written: true, draft: UNIT_DRAFT, findings: 2, not_authored: ["Drift"], not_declared: ["Extra"], renamed: [["Old", "New"]], out_of_order: true },
+    { id: "ch-sync", title: "Sync", section_described: true, written: true, draft: UNIT_DRAFT, findings: 0, not_authored: [], not_declared: [], renamed: [], out_of_order: false },
+    { id: "ch-new", title: "New", section_described: true, written: false, draft: UNIT_DRAFT, findings: 1 },
+  ],
+};
 
 const CONFIRM = { title: "Sign the outline?", text: "This records that YOU approved outline.", details: [], choices: ["sample_dt_sync_2023", "sample_dt_factory_2022"], expect: "e".repeat(64), snapshot: false };
 const GATED = { path: UNIT_DRAFT, ok: true, citations: 2, unknown: [], outside: null };
@@ -54,6 +91,9 @@ export interface BookPlan {
   confirm?: unknown;
   pipeline?: unknown;
   status?: unknown;
+  show?: unknown;
+  write?: unknown;
+  align?: unknown;
 }
 
 export function bookServer(plan: BookPlan = {}) {
@@ -65,7 +105,10 @@ export function bookServer(plan: BookPlan = {}) {
       return answer(plan.pipeline ?? pipeline());
     }
     if (path.startsWith("/api/draft/spec/status")) return answer(plan.status ?? pipeline().spec);
-    if (path.startsWith("/api/draft/spec/show")) return answer(SHOW);
+    if (path.startsWith("/api/draft/spec/show")) return typeof plan.show === "number" ? answer({ detail: "boom" }, plan.show) : answer(plan.show ?? show());
+    if (path.startsWith("/api/draft/spec/align")) return typeof plan.align === "number" ? answer({ detail: "boom" }, plan.align) : answer(plan.align ?? ALIGN);
+    if (path === "/api/draft/registry/build") return answer({ ...ENVELOPE, verb: "draft registry build", written: [], accepted: [], skipped: [], index: null, pages: [], notes: [] });
+    if (path === "/api/draft/spec/write") return typeof plan.write === "number" ? answer({ refusal: { reason: "conflict", message: "[spec] a problem\n1 problem(s) in /abs/spec.md.", exit_code: 1 } }, plan.write) : answer(plan.write ?? WRITTEN);
     if (path.includes("steps=true")) return answer(stepsAnswer(stepsEntry({ draft: UNIT_DRAFT })));
     if (path.startsWith("/api/draft/gate")) return answer(GATE);
     if (path === "/api/draft/dossier/list") return answer(dossierList(["twin-basics/ch-staleness"]));

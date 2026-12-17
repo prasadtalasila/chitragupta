@@ -19,45 +19,64 @@ screen's rows below where those pages name a command.
 
 ## 🔭 The steps, at a glance
 
-`#/book/<book>` draws the book's pipeline as a subway of stops, each
-with its panel. The stops are the terminal twin's steps, grouped:
+`#/book/<book>` draws the book's pipeline as a subway of stages, each
+with its panel. The stages are the terminal twin's steps, grouped:
 
-| Stop | Terminal steps | Actions | Row of commands |
+| Stage | Terminal steps | Actions | Row of commands |
 | --- | --- | --- | --- |
-| Spec | 1, 3 | Status, Spec status, Show outline | Seed the chapters, Align |
-| Sign-off 1 | 2 | Status, Spec status, Show outline, **Sign the outline** | none |
+| Outline | 1, 2, 3 | Read, Edit and Diff since sign-off on `spec.md`; Align check; **Save**; **Sign the outline** | Seed the chapters |
 | Chapters | 3b, 4 | Status; per chapter: Status, Gate, Show agenda, **Accept chapter** | Contract, Status |
 | Assemble | 5, 6, 7 | Status, Gate, Assemble (not yet available) | Build, Build the back matter, Build the index, Check, Excerpt |
-| Sign-off 2 | 8 | Status | none |
 
-Each stop shows its state (done, current, blocked, not recorded), and
-the Chapters stop lists each chapter with its own.
+Each stage shows its state (done, current, blocked, changed since
+sign-off), and the Chapters stage lists each chapter with its own. The
+outline's stage is the spec's, or the spec's problems when it does not
+parse. Reading the assembled book has no stage yet: it is your own
+judgement, and no command records it.
 
-![The Book screen: the Pipeline subway on the left with Spec and
-Sign-off 1 done, Chapters current with one chapter unwritten and one
-accepted, Assemble blocked and Sign-off 2 not recorded; the Chapters
-panel in the middle with its Status action and its Contract and Status
-row](../images/web/book-desktop.png)
+![The Book screen: the Pipeline subway on the left with Outline done,
+Chapters current with one chapter unwritten and one accepted, and
+Assemble blocked; the Chapters panel in the middle with its Status
+action and its Contract and Status row](../images/web/book-desktop.png)
 
 ## 📐 Step 1: plan the outline
 
 On Home, choose the **Book** card. It asks for the book's folder under
 `content/drafts/` and runs `draft spec init` after a confirmation, then
-opens the Book screen. A book that exists already is refused, as in a
-terminal. The webapp has no editor for `spec.md`: write the parts,
-chapters and sections in your own editor or ask the agent, as
-[Plan the outline](../book/OUTLINE.md) describes, and check them with
-the Spec stop's **Show outline** and **Spec status**.
+opens the Book screen at the Outline stage. A book that exists already
+is refused, as in a terminal.
+
+The Outline stage shows `spec.md` beside a tree of its parts, chapters
+and sections, with the chapters that changed since the sign-off marked.
+**Read** shows the text. **Edit** is a plain text box; **Save** runs
+`draft spec write` after a confirmation, replacing `spec.md` with the
+text in the box. Saving never signs the outline, and a signature already
+given stays as it is. An outline that does not parse is refused and its
+problems are listed under the box; the file is not touched. A save is
+also refused when `spec.md` changed since the stage read it, perhaps in
+a terminal; read it again, then edit. You may still write the outline in
+your own editor, or ask the agent, as [Plan the
+outline](../book/OUTLINE.md) describes. The agent may not rewrite it
+without asking you each time.
+
+**Align check** prints where the chapters and the outline disagree, in
+the same panel.
 
 ## ✅ Step 2: sign the outline off
 
-**Sign-off 1 › Sign the outline** runs `draft spec sign` after a
-confirmation worded as the agent's sign-off card is. As in a terminal,
-the sign-off is yours and only yours.
+**Sign the outline…** sits in the bar above the text. It runs `draft
+spec sign` after a confirmation worded as the agent's sign-off card is,
+and is disabled while the box holds an edit you have not saved or
+discarded. As in a terminal, the sign-off is yours and only yours.
+**Diff since sign-off** shows what changed in `spec.md` since the text
+you signed. `sign` keeps a copy of that text beside `signoff.md`
+(`spec.signed.md`); an outline signed before that copy existed gets one
+at its first edit in the webapp, and one edited in a terminal first has
+none, so the diff says so and asks you to sign again.
 
 ## ✏ Steps 3 and 4: write and accept the chapters
 
-1. **Spec › Seed the chapters** runs `draft spec seed`; its confirmation
+1. **Outline › Seed the chapters** runs `draft spec seed`; its confirmation
    shows what the dry run would write.
 2. Fill in each chapter's `outline.md`, from that chapter's draft
    workspace (**Prepare › Outline**, [Outline and
@@ -65,7 +84,8 @@ the sign-off is yours and only yours.
 3. **Chapters › Contract** prints a chapter's contract. Then ask the
    agent for the chapter, as [Write a draft](WRITING-A-DRAFT.md) does
    for any genre.
-4. **Spec › Align** reports where the chapters and the outline disagree.
+4. **Outline › Align check** reports where the chapters and the outline
+   disagree.
 5. On the chapter's row, **Gate** and **Show agenda**, then **Accept
    chapter**, which runs `draft unit accept` after a confirmation.
 6. To move a section into or out of a chapter, open the chapter's draft
@@ -74,11 +94,11 @@ the sign-off is yours and only yours.
    the chapter going from accepted to stale, the new registry and outline
    findings, an **Add it to the spec** tick (the outline then needs
    signing again), and **Left for you**, whose buttons open the Chapters,
-   Assemble or Outline stop. See [Carry](../CARRY-TEXT.md#-carrying-into-and-out-of-a-book-chapter).
+   Assemble or Outline stage. See [Carry](../CARRY-TEXT.md#-carrying-into-and-out-of-a-book-chapter).
 
 ## 📖 Step 5: build the registries
 
-The **Assemble** stop's row holds the registry commands:
+The **Assemble** stage's row holds the registry commands:
 
 - **Build** runs `draft registry build`.
 - **Build the back matter** runs it and also writes the Glossary, the

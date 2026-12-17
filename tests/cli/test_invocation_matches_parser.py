@@ -11,7 +11,11 @@ NOT_ARGUMENTS = frozenset({"envelope", "notes", "on_event", "as_json", "configur
 
 RUN_DIRECTORY = {"doctor": "root"}
 
-READ_FROM_STDIN = {"draft tldr write": "summary", "draft style-notes write": "note"}
+READ_FROM_STDIN = {
+    "draft tldr write": "summary",
+    "draft style-notes write": "note",
+    "draft spec write": "text",
+}
 
 READ_FROM_A_FILE = {"draft dossier init": {"scope", "sections"}}
 
