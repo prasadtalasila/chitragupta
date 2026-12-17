@@ -17,9 +17,11 @@ own drafts. Pass the venv python as `PY`.
    (`source`, `section`, `target`: the first pair a dry run accepts) and a
    row per draft. A choice nothing supports is null.
 2. **The terminal tour** (`private_tour.sh`), recorded by asciinema at 80
-   columns. Every step is tried; one that fails is shown as it failed,
-   and `report-cli.json` lists each step with its heading (`marker`), `ok`
-   and the first line of the failure.
+   columns. It attempts every CLI verb, the ones that write or approve
+   (`spec sign`, `unit accept`) in the copy only, and `install` with `HOME`
+   in the copy. Every step is tried, with a time limit; one that fails is
+   shown as it failed, and `report-cli.json` lists each step with its
+   heading (`marker`), `ok` and the first line of the failure.
 3. **The webapp tour** (`webapp_private_tour.test.ts`) at both sizes.
    Each step (home, read, gate, carry, book) is tried with a short wait,
    the page is reset after a failure, and `report-<size>.json` lists each
@@ -35,9 +37,10 @@ Corpus view (`corpus/views.ts`) and every draft step
 (`workspace/catalogue.ts`), read by `scripts/tour_features.ts`, so a new
 view or step is recorded without a script change. Sync and Enrich are opened
 and not started, since their logs print the project's path. The terminal
-tours run every CLI verb in `core/policy/rows.py` except the ones
-`coverage.toml` excludes with a reason. `tests/test_demo_recorder_coverage.py`
-fails for a verb in neither, and for an excluded verb a tour now runs.
+tours run every CLI verb in `core/policy/rows.py`, the private tour all of
+them, except any `coverage.toml` excludes with a reason (none today).
+`tests/test_demo_recorder_coverage.py` fails for a verb in neither, and
+for an excluded verb a tour now runs.
 
 ## `--only-working`
 

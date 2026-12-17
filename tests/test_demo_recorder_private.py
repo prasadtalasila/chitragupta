@@ -200,6 +200,14 @@ class TestDiscover:
         draft.write_text("A claim [@alpha_2020; @beta_2021].\n")
         assert discover.citekey(tmp_path, "content/drafts/survey/s.md") == "alpha_2020"
 
+    def test_a_figure_is_the_first_tikz_file_under_a_figures_folder(self, tmp_path):
+        make_project(tmp_path)
+        assert discover.figure(tmp_path) is None
+        figures = tmp_path / "content" / "drafts" / "survey" / "figures"
+        figures.mkdir()
+        (figures / "loop.tex").write_text("x")
+        assert discover.figure(tmp_path) == "content/drafts/survey/figures/loop.tex"
+
     def test_discovery_picks_a_focus_a_book_and_a_carry(self, tmp_path, monkeypatch):
         make_project(tmp_path)
         monkeypatch.setattr(discover, "gated", lambda p, y, r, rel: (True, 7))
@@ -209,6 +217,7 @@ class TestDiscover:
         found = discover.discover(tmp_path, "py", "r")
         assert found["focus"] == "content/drafts/survey/s.md"
         assert found["citekey"] is None
+        assert found["figure"] is None
         assert found["book"] == "content/drafts/books/b"
         assert found["carry"] == {
             "source": "content/drafts/survey/s.md",

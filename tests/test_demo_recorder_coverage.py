@@ -17,7 +17,7 @@ VERBS = sorted({row.verb for row in rows.ROWS})
 def run_by_a_tour(verb):
     pattern = r"(?<![\w-])" + re.escape(verb) + r"(?![\w-])"
     if " " not in verb:
-        pattern = r"\d\s+" + re.escape(verb) + r"(?:\s|$)"
+        pattern = r"\d\s+(?:chitragupta\s+)?" + re.escape(verb) + r"(?:\s|$)"
     return re.search(pattern, TOURS) is not None
 
 
