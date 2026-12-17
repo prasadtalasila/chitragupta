@@ -78,9 +78,9 @@ def draft_headings(
     line inside a code block is not a heading."""
     skipped = {fold(t) for t in APPARATUS.get(genre or "", _ALWAYS) | _ALWAYS}
     found: list[tuple[Heading, list[str]]] = []
-    seen = citation_gate._blank_code(text, latex=latex).splitlines()
+    in_code = citation_gate._blank_code(text, latex=latex).splitlines()
     for number, line in enumerate(text.splitlines(), 1):
-        level = _level(seen[number - 1])
+        level = _level(line) if _level(in_code[number - 1]) else None
         if level and level[0] == 2:
             found.append((Heading(level[1], number), [level[1]]))
         elif found and not line.startswith("# "):

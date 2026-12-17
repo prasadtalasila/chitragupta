@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 
+from chitragupta.cli.review.coverage import render_report
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier._citekeys import rejected_row_lines
 from chitragupta.core.refusals import NotFound, UsageRefused
@@ -245,6 +246,9 @@ class TestTheCommandFlags:
         payload = citation_coverage.build_coverage(draft, [], section="Keeping the twin true")
         assert [card["line"] for card in payload["sections"]] == [3, 7]
         assert payload["section"] == payload["sections"][0]
+        printed = render_report(payload)
+        assert "(line 3)" in printed
+        assert "(line 7)" in printed
         assert {row["citekey"] for card in payload["sections"] for row in card["to_judge"]} >= {
             ANOMALY
         }

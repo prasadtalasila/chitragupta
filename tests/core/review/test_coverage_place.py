@@ -189,5 +189,13 @@ def test_a_hash_line_in_a_code_fence_is_not_a_heading():
 
 
 def test_a_latex_draft_is_read_with_latex_rules():
-    tex = "\\section{Install}\nUse `tick` and ``quote''.\n\\section{Use}\nRun.\n"
+    tex = "\\section{Install}\nUse `tick and\n\\section{Use}\nthen` x.\n"
     assert [h.title for h, _ in draft_headings(tex, "tutorial", latex=True)] == ["Install", "Use"]
+    assert [h.title for h, _ in draft_headings(tex, "tutorial")] == ["Install"]
+
+
+def test_inline_code_in_a_heading_stays_in_its_title():
+    md = "## The `--section` flag\n\ntext\n"
+    tex = "\\section{Using \\verb|x|}\ntext\n"
+    assert [h.title for h, _ in draft_headings(md, "tutorial")] == ["The `--section` flag"]
+    assert [h.title for h, _ in draft_headings(tex, "tutorial", latex=True)] == ["Using \\verb|x|"]
