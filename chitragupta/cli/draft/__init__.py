@@ -22,6 +22,7 @@ import argparse
 import sys
 
 from chitragupta.cli.draft import (
+    book,
     carry,
     diff,
     dossier,
@@ -59,6 +60,7 @@ VERBS = {
         "spec": spec,
         "unit": unit,
         "registry": registry,
+        "book": book,
         "tldr": tldr,
         "style-notes": style_notes,
         "figures": figures,

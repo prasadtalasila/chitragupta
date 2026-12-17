@@ -30,6 +30,7 @@ SYNTHESIS = "/api/review/synthesis"
 SPEC_STATUS = "/api/draft/spec/status"
 SPEC_SHOW = "/api/draft/spec/show"
 UNIT_STATUS = "/api/draft/unit/status"
+BOOK_STATUS = "/api/draft/book/status"
 VERSIONS = "/api/draft/dossier/versions"
 SECTIONS = "/api/draft/dossier/sections"
 BRIEF = "/api/draft/dossier/brief"
@@ -153,6 +154,7 @@ BOOK_CASES = (
     ),
     _draft(50, UNIT_STATUS, {"book": BOOK}, "unit", "status", BOOK),
     _draft(50, UNIT_STATUS, {"book": UNSIGNED}, "unit", "status", UNSIGNED),
+    _draft(133, BOOK_STATUS, {"book": BOOK}, "book", "status", BOOK),
 )
 
 REVIEW_CASES = (

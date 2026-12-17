@@ -111,7 +111,7 @@ sees one chapter at a time, decides only *where* a term is; how it
 prints (its casing, sort order and sub-entries) needs the whole book,
 so it is decided once, after typesetting.
 
-The book-assembler skill runs all of it when the outline has
+`draft book assemble` runs all of it when the outline has
 `### Index {#index}`, and none of it when the line is gone.
 
 ### 🔤 Matching

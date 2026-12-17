@@ -267,6 +267,16 @@
     "optional": []
   },
   {
+    "path": "/api/draft/book/status",
+    "leaf": "draft book status",
+    "fields": {
+      "book": "book"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/draft/registry/check",
     "leaf": "draft registry check",
     "fields": {

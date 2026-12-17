@@ -26,7 +26,7 @@ with its panel. The stages are the terminal twin's steps, grouped:
 | --- | --- | --- | --- |
 | Outline | 1, 2, 3 | Read, Edit and Diff since sign-off on `spec.md`; Align check; **Save**; **Sign the outline** | Seed the chapters |
 | Chapters | 3b, 4 | One table of the chapters by part, with **Accept**, **Re-accept**, **Open** or **Write…** on each row, a ⋯ menu, **Gate part**, **Accept ready**, **Gate all**, **Agenda all** and **Accept selected** | none |
-| Assemble | 5, 6, 7 | Status, Gate, Assemble (not yet available) | Build, Build the back matter, Build the index, Check, Excerpt |
+| Assemble | 5, 6, 7 | **Assemble…**, which runs [`draft book assemble`](../CLI.md#-chitragupta-draft-book) as a job, with **Stop**; its steps, what it built and what it found | Build, Build the back matter, Build the index, Check, Excerpt |
 
 Each stage shows its state (done, current, blocked, changed since
 sign-off). The outline's stage is the spec's, or the spec's problems when
@@ -146,27 +146,65 @@ Agenda column; each chapter's name carries them under it.
 
 ## 📖 Step 5: build the registries
 
-The **Assemble** stage's row holds the registry commands:
+The **Assemble** stage's *Single steps* fold holds the registry
+commands, for building one piece alone:
 
 - **Build** runs `draft registry build`.
 - **Build the back matter** runs it and also writes the Glossary, the
   List of Symbols, the index's term table and the
   [solutions](../book/SOLUTIONS.md).
+- **Build the index** runs `draft registry index` once the book has
+  compiled.
 - **Check** runs `draft registry check`, which also reports a label
   defined in more than one chapter.
 - **Excerpt** prints what the rest of the book settled that one
   chapter's generation should be told.
 
 [Build the registries](../book/REGISTRIES.md) says what each holds.
+**Assemble…** runs the check and the build for you, in order.
 
 ## 📦 Steps 6 to 8: assemble, build and sign off
 
-The **Assemble** button is not yet available in the webapp. Ask the
-agent to assemble the book, which runs the `book-assembler` skill, or
-follow [Assemble, build and sign off](../book/ASSEMBLE.md) in a terminal
-for `book.tex`, the LaTeX runs and `review union`. **Build the index**
-runs `draft registry index` once the book has compiled. The second
-sign-off is reading the book, which no screen does for you.
+The **Assemble** stage runs `draft book assemble` for you. Before it, the
+page states what must hold, each with a link to the stage that fixes it:
+the outline is signed (Outline), every chapter is accepted (Chapters),
+and the book has an author. **Assemble…** stays off, with its reason
+beside it, until the first two hold.
+
+**Assemble…** opens one confirmation and your click on it is the
+consent: no agent is involved and no later step asks again. The dialog
+lists the steps, with the PDF, the style check and the verbatim scan
+(each advisory and slow) as options, and an **Author** field filled from
+the outline's `- author:` line. A name typed there is for that build
+only, so the outline is not changed and needs no new sign-off; with no
+name there and none in the outline the button stays off, and nothing is
+invented.
+
+While it runs the page shows the ten steps, each marked *stops on
+failure* or *reports only*, with the step it is on, how long it has
+run, and **Stop**. A reload, or a second window, shows the same run: the
+page asks the server for the job and reads `assemble-status.json`,
+which the run rewrites after every step, once a second. A step that
+stops the run, such as a chapter that is not accepted, a registry page
+that cannot be printed or a citation that did not reach the
+bibliography, ends it with that step marked and a link to the stage
+that fixes it. A tool this machine lacks (TeX Live, pandoc, poppler)
+stops or skips its own step with a plain line.
+
+A finished run lists what it built, by name relative to the book's
+rendered folder with its size and time (the book's PDF and LaTeX, one
+PDF per chapter, appendix and preface, each chapter's Markdown and Word,
+the generated pages and the fragments), and prints what it found in the
+paper: the registry check's findings, the gate's count, the LaTeX
+warnings, any figure alone on a page. **Assemble again** runs it again;
+a chapter whose inputs are those of the last run keeps its Markdown and
+Word. The run writes no prose and changes no chapter. The earlier
+**Status** and **Gate** buttons are gone: the page reads the status on
+its own, and the gate on `book.tex` is step 6.
+
+The second sign-off is reading the book, which no screen does for you.
+[Assemble, build and sign off](../book/ASSEMBLE.md) has the terminal twin,
+and `draft book status` prints what the last run did.
 
 ## 🔧 Starting again
 

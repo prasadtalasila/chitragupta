@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h } from "vue";
 
 import ActionButton from "@/actions/ActionButton.vue";
@@ -103,6 +103,15 @@ describe("an action button", () => {
     expect(wrapper.find("button").attributes("aria-busy")).toBe("true");
     await wrapper.find("button").trigger("click");
     expect(wrapper.emitted("run")).toHaveLength(1);
+  });
+
+  it("does nothing on a click while the action is unavailable, and says why on focus", async () => {
+    const wrapper = mount({ render: () => h(TooltipProvider, () => h(ActionButton, { action: { ...ACTIONS[0]!, ready: false } })) }, { attachTo: document.body });
+    await wrapper.find("button").trigger("click");
+    expect(wrapper.findComponent(ActionButton).emitted("run")).toBeUndefined();
+    await wrapper.find("button").trigger("focus");
+    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toBe("Not yet available in the webapp"));
+    wrapper.unmount();
   });
 });
 

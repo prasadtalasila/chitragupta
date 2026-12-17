@@ -24,12 +24,10 @@ BUDGET = {
     ),
     "ai-images": (6_500, None),
     "book-assembler": (
-        14_500,
-        "#1139: +500 for the solutions page's build flag and the fragments' "
-        "--omit-solutions. "
-        "#1091: deduplicated from 20 KB into book-steps.md and latex-conventions.md; "
-        "the rest is ten steps' commands, the guardrails and their pointers, and the "
-        "target is a guideline (plans/1091-skill-shrink.md, Decision 1)",
+        10_000,
+        "The assembly is code now (`draft book assemble`): the skill runs it, routes "
+        "each stop to its owner and presents the sign-off, and the conventions it "
+        "followed by hand stay in latex-conventions.md for the findings that cite them",
     ),
     "corpus-reviser": (
         12_000,

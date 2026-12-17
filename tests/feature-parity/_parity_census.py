@@ -11,7 +11,14 @@ from chitragupta.cli.param_spec import _parser
 from chitragupta.core.policy import rows
 from chitragupta.core.policy.rows import Row
 from chitragupta.webapp import _jobs
-from chitragupta.webapp._routes.jobs import EnrichBody, SyncBody, enrich_options, sync_options
+from chitragupta.webapp._routes.jobs import (
+    AssembleBody,
+    EnrichBody,
+    SyncBody,
+    assemble_options,
+    enrich_options,
+    sync_options,
+)
 
 ISSUES = {1: "#1269", 2: "#1270", 3: "#1271", 4: "#1272"}
 CASE_MODULES = "tests/feature-parity/_parity_cases_*.py"
@@ -19,6 +26,7 @@ EXCLUSIONS = "tests/feature-parity/_parity_exclusions.py"
 JOBS = {
     "/api/corpus/sync": ("corpus sync", SyncBody, sync_options),
     "/api/enrich": ("enrich", EnrichBody, enrich_options),
+    "/api/draft/book/assemble": ("draft book assemble", AssembleBody, assemble_options),
 }
 Route = tuple[str, str]
 

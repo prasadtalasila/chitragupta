@@ -11,6 +11,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "corpus ledger": "list_all status citekey collection collections find field author sort"
         " desc grouped limit",
         "corpus topics": "topic",
+        "draft book assemble": "author pdf style verbatim",
         "draft carry": "section blocks after before end on_clash on_ref on_left_ref"
         " on_duplicate_figure on_math_conflict refs",
         "draft diff": "against",

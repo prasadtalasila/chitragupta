@@ -67,12 +67,6 @@ describe("the sign-offs", () => {
     expect(bodies(fetcher, "/api/draft/unit/accept")).toEqual([{ book: BOOK, unit: "ch-vocabulary", sources: ["sample_dt_sync_2023"], expect: "e".repeat(64) }]);
   });
 
-  it("keeps Assemble unavailable, with why", async () => {
-    await bookAt("?stop=assemble");
-    (document.querySelector('[data-action="assemble"]') as HTMLButtonElement).focus();
-    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toBe("Not yet available in the webapp"));
-  });
-
   it("accepts a chapter's finding from its agenda and reads the chapter's steps again", async () => {
     const fetcher = await bookAt("?stop=chapters", DRAFTED);
     await settle();

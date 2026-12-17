@@ -30,6 +30,7 @@ EVERY_TIME = {
     127,
     129,
     130,
+    132,
 }
 SIGN_OFF = {43, 49}
 UNFILED = {61, 81, 84}
@@ -39,17 +40,17 @@ def _numbers(predicate):
     return {row.number for row in rows.ROWS if predicate(row)}
 
 
-def test_the_table_holds_129_rows_numbered_in_order():
-    assert [row.number for row in rows.ROWS] == [n for n in range(1, 132) if n not in (8, 9)]
+def test_the_table_holds_131_rows_numbered_in_order():
+    assert [row.number for row in rows.ROWS] == [n for n in range(1, 134) if n not in (8, 9)]
 
 
 def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
-    assert Counter(row.tier for row in rows.ROWS) == {1: 54, 2: 26, 3: 4, 4: 41, "X": 4}
+    assert Counter(row.tier for row in rows.ROWS) == {1: 55, 2: 27, 3: 4, 4: 41, "X": 4}
 
 
-def test_54_rows_are_on_the_read_list_and_88_on_the_draft_list():
-    assert len(_numbers(lambda row: row.read)) == 54
-    assert len(_numbers(lambda row: row.draft)) == 88
+def test_55_rows_are_on_the_read_list_and_89_on_the_draft_list():
+    assert len(_numbers(lambda row: row.read)) == 55
+    assert len(_numbers(lambda row: row.draft)) == 89
 
 
 def test_every_read_row_is_also_a_draft_row():

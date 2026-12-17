@@ -3,7 +3,8 @@ both commands' JSON Lines unions, so a relayed line is never one of them."""
 
 from typing import Literal, TypedDict
 
-Verb = Literal["corpus sync", "enrich"]
+Verb = Literal["corpus sync", "enrich", "draft book assemble"]
+Lane = Literal["sync", "assemble"]
 State = Literal["running", "cancelling", "ended"]
 Outcome = Literal["result", "refusal", "interrupted", "error", "stopped"]
 
@@ -11,6 +12,7 @@ Outcome = Literal["result", "refusal", "interrupted", "error", "stopped"]
 class JobState(TypedDict):
     id: str
     verb: Verb
+    subject: str | None
     command: str | None
     pid: int
     started_at: str

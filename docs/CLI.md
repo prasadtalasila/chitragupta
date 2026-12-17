@@ -258,8 +258,8 @@ the package, which a wheel never carries.
 
 A command that takes `--json` prints one JSON document on stdout,
 `indent=2`, and nothing else; whatever text mode writes to stderr still
-goes to stderr. The two long-running writers, `corpus sync` and
-`enrich`, print [JSON Lines](#-json-lines-corpus-sync-and-enrich)
+goes to stderr. The three long-running writers, `corpus sync`, `enrich` and
+`draft book assemble`, print [JSON Lines](#-json-lines-corpus-sync-and-enrich)
 instead. Every document carries an envelope, the fields that say
 what produced it:
 
@@ -428,8 +428,10 @@ as its text does: under `--json` it prints a `tool_missing` document.
 
 ### 📡 JSON Lines: `corpus sync` and `enrich`
 
-`corpus sync --json` and `enrich --json` run for minutes, so they print
-one JSON object per line on stdout while they work, each written whole
+`corpus sync --json`, `enrich --json` and
+[`draft book assemble --json`](#-chitragupta-draft-book) run for minutes,
+so they print one JSON object per line on stdout while they work, each
+written whole
 and flushed, rather than one document at the end. Every line opens
 with `kind`:
 
@@ -469,7 +471,9 @@ stage's own reports and warnings), `stage` (`name`) as a stage starts,
 `[k/N]` lines, `embed_reached` (`position`, `total`, `citekey`) and
 `embed_done` (`outcome`, `chunks`) for each document `embed` reaches,
 `stage_result` (`name`, `status`, `detail`) as a stage ends, and
-`interrupted` from a worker pool.
+`interrupted` from a worker pool. The events of `draft book assemble`
+are its `notice`s and one `assemble_step` (`step`) each time a step
+starts and each time it ends.
 
 `progress` lines arrive in the order documents finish, which differs
 from run to run under a pool; `parsed` lines follow the pool, in the
@@ -605,7 +609,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-119 of the 129 commands and modes have a route in the webapp; 10 do not,
+121 of the 131 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -745,6 +749,8 @@ Book screen).
 | `draft carry --apply --add-to-spec` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
 | `draft spec write` | authored content, after a confirmation | `POST /api/draft/spec/write` |
 | `draft unit accept-many` | authored content, after a confirmation | `POST /api/draft/unit/accept-many` |
+| `draft book assemble` | a regenerable output | `POST /api/draft/book/assemble` |
+| `draft book status` | nothing | `GET /api/draft/book/status` |
 
 ## ⌨ Every command and flag
 
@@ -1819,6 +1825,77 @@ Every report names the units it skipped. `check --json` prints
 pair; `excerpt --json` prints `book`, `terms`, `symbols` and `anchors`.
 Contradiction between claims is **not** detected, only duplication,
 because a machine can decide that.
+
+### 🏗 `chitragupta draft book`
+
+What is built from a signed outline and its accepted units
+([the assembly tutorial](book/ASSEMBLE.md)).
+
+```bash
+chitragupta draft book assemble content/drafts/<book> [--author NAME] [--no-pdf] [--style] [--verbatim] [--json]
+chitragupta draft book status   content/drafts/<book> [--json]
+```
+
+`assemble` runs ten steps in order and writes under
+`content/rendered/<book>/` and `content/specs/<book>/registries/`. It
+writes no prose, edits no chapter, signs nothing and accepts nothing.
+Each step reports as it ends. A step marked *stops* ends the run when it
+fails; the others report and the run goes on.
+
+| Step | Does | Rule |
+| --- | --- | --- |
+| 1 `units` | the outline is signed, every chapter is accepted and the book has an author (the outline's `- author:` line, or `--author` for this build only) | stops |
+| 2 `registry` | `registry check`, every finding printed | reports |
+| 3 `back_matter` | `registry build` with the glossary, symbols, index terms and solutions pages the outline has | stops |
+| 4 `fragments` | each chapter as a fragment beside `book.tex`; a table, figure or equation id two chapters use stops the run | stops |
+| 5 `compose` | `book.tex` and `book.md` from the outline, and `preamble.tex` and `copyright.tex` copied from the outline's folder when it has them | stops |
+| 6 `gate` | `draft gate` on `book.tex` | stops |
+| 7 `pdf` | `lualatex`, `bibtexu`, `lualatex` twice, then with an index `registry index` and one more pass; a citation that did not reach the bibliography stops the run | stops |
+| 8 `split` | one PDF per chapter, appendix and preface under `pdf/`, cut from `book.pdf` by the pages its markers recorded | reports |
+| 9 `formats` | each chapter's Markdown and Word under `formats/`, by the standalone render with the chapter's own reference list; a chapter whose inputs are those of the last assembly is left as it is | reports |
+| 10 `scans` | with `--style` and `--verbatim`, the style check and the verbatim scan on each chapter | reports |
+
+A step whose tool this machine lacks says so in a plain line: no
+`lualatex` or `bibtexu` skips step 7 (and so step 8) and leaves
+`book.tex` built, `--no-pdf` skips both on purpose, and no `pdfseparate`
+or `pdfunite` skips step 8. A missing `pandoc` stops step 3 or 4, which
+need it. Each chapter's fragment gets `\label{<id>}` and a page marker
+after its `\chapter`, in the `.tex` a chapter was drafted as too;
+a chapter drafted as `.tex` whose `\chapter` spans lines, or that has no
+`\chapter`, is left alone, reported, and has no PDF of its own.
+
+Exit 0 when every step ran to the end (a *reports* step may still have
+reported), 1 when step 1 blocked the run or a *stops* step failed, 130
+after Ctrl+C or Stop. Its policy row (132) asks an agent every time; the
+webapp's Assemble stage starts it as a job behind one confirmation.
+
+After each step the run writes `content/rendered/<book>/assemble-status.json`,
+whole, and prints the same step as a line. The file holds `book`, `folder`
+(the rendered folder), `state` (`running`, `done`, `blocked` for step 1,
+`failed` for a later *stops* step, `interrupted`), `started`, `ended`,
+`options` (`author` for this build or `null`, `pdf`, `style`, `verbatim`),
+`steps` (ten of `id`, `number`, `title`, `rule`, `state`, `summary`,
+`lines`; a step's `state` is `pending`, `running`, `ok`, `warn`, `failed`
+or `skipped`), `stopped_at` (`step`, `message`, and `stage`, the Book
+stage that fixes it: `outline`, `chapters` or `null`), `files` (each
+`path` relative to the folder, its `kind`, its `unit`, `size` and
+`modified`), `chapters` (each `id`, `title`, `matter`, `part`, its
+`first_page` and `last_page` in `book.pdf`, and the `tex`, `pdf`, `md`
+and `docx` files by name) and `pdf` (`path`, `pages`).
+
+`status` reads that file and changes nothing: the last assembly's state,
+each step as it ended, what stopped it and what it built, by name
+relative to the rendered folder. It always exits 0. `status --json`
+prints `book`, `folder` and `assembly`, the file's document or `null`
+when no assembly has run (or the file is not one this version wrote).
+The webapp's Assemble stage reads it once a second while a run goes on.
+
+`--json` prints [JSON Lines](#-json-lines-corpus-sync-and-enrich): the
+`start` line, a notice or an `assemble_step` line each time a step
+starts and ends, and then the `result`, which is the status file's
+document with the envelope and `notes`. The first line of an `assemble`
+refusal (an outline that does not parse, a book with none) is a `refusal`
+line.
 
 ### 🔭 `chitragupta draft tldr`
 

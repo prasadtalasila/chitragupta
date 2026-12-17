@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 
+import type { BookStatusPayload } from "@/api/generated/draft/book/status";
 import type { SpecPipelinePayload } from "@/api/generated/draft/spec/status";
 
 import { answer } from "./corpus-data";
@@ -126,7 +127,80 @@ export function acceptedMany(units: { unit: string; reason?: string }[]) {
   return { payload: { ...ENVELOPE, verb: "draft unit accept-many", units: rows, accepted: rows.filter((row) => row.accepted).length, notes: [] }, snapshot: null, gate: null };
 }
 
+export const JOB_ID = "0123456789abcdef";
+export const STARTED = "2026-12-17T21:41:03+00:00";
+
+export function assembleJob(fields: Record<string, unknown> = {}) {
+  return {
+    id: JOB_ID,
+    verb: "draft book assemble",
+    subject: BOOK,
+    command: `python -m chitragupta.draft book assemble ${BOOK} --json`,
+    pid: 42,
+    started_at: STARTED,
+    ended_at: null,
+    state: "running",
+    outcome: null,
+    exit_code: null,
+    last_id: 0,
+    stderr_tail: null,
+    ...fields,
+  };
+}
+
+type Assembly = NonNullable<BookStatusPayload["assembly"]>;
+
+const STEP_ROWS = [
+  ["units", "Outline signed, every chapter accepted", "stops", "2 of 2 chapters accepted, author A. Author"],
+  ["registry", "Registry check", "reports", "2 finding(s); read 2 accepted unit(s), skipped 0"],
+  ["back_matter", "Registries and back matter", "stops", "glossary.tex, index-terms.json"],
+  ["fragments", "Chapter fragments", "stops", "2 of 2 chapters converted"],
+  ["compose", "Compose book.tex and book.md", "stops", "7 outline entries placed under 3 parts"],
+  ["gate", "Gate on book.tex", "stops", "0 citations, 0 unknown"],
+  ["pdf", "Build the PDF and the index", "stops", "312 pages"],
+  ["split", "Split the PDF for the Read page", "reports", "2 of 2 cut from book.pdf"],
+  ["formats", "Chapter Markdown and Word", "reports", "2 rendered, 0 unchanged since the last assembly, 0 failed"],
+  ["scans", "Style check and verbatim scan", "reports", "not selected"],
+] as const;
+
+export function assembly(fields: Partial<Assembly> = {}, states: Record<string, Assembly["steps"][number]["state"]> = {}, lines: Record<string, string[]> = {}): Assembly {
+  const finished = !fields.state || fields.state === "done";
+  return {
+    book: BOOK,
+    folder: "content/rendered/twin-basics",
+    state: "done",
+    started: STARTED,
+    ended: "2026-12-17T21:47:11+00:00",
+    options: { author: null, pdf: true, style: false, verbatim: false },
+    steps: STEP_ROWS.map(([id, title, rule, summary], index) => ({
+      id,
+      number: index + 1,
+      title,
+      rule,
+      state: states[id] ?? (id === "scans" ? "skipped" : id === "registry" ? "warn" : finished ? "ok" : "pending"),
+      summary,
+      lines: lines[id] ?? (id === "registry" ? ["[term] ch-vocabulary has no ## Glossary in scope.md", "[claim] the same claim is made in two chapters"] : []),
+    })),
+    stopped_at: null,
+    files: [
+      { path: "book.pdf", kind: "book_pdf", unit: null, size: 4_300_000, modified: "2026-12-17T21:47:00Z" },
+      { path: "pdf/01-ch-vocabulary.pdf", kind: "chapter_pdf", unit: "ch-vocabulary", size: 90_000, modified: "2026-12-17T21:47:05Z" },
+      { path: "formats/ch-vocabulary.md", kind: "chapter_md", unit: "ch-vocabulary", size: 900, modified: "2026-12-17T21:47:08Z" },
+      { path: "formats/ch-vocabulary.docx", kind: "chapter_docx", unit: "ch-vocabulary", size: 12_000, modified: "2026-12-17T21:47:09Z" },
+      { path: "book.tex", kind: "book_tex", unit: null, size: 1_200, modified: "2026-12-17T21:44:00Z" },
+      { path: "book.md", kind: "book_md", unit: null, size: 300, modified: "2026-12-17T21:44:00Z" },
+      { path: "ch-vocabulary.tex", kind: "fragment", unit: "ch-vocabulary", size: 5_000, modified: "2026-12-17T21:43:00Z" },
+    ],
+    chapters: [],
+    pdf: { path: "book.pdf", pages: 312 },
+    ...fields,
+  };
+}
+
 export interface BookPlan {
+  assembly?: unknown;
+  job?: unknown;
+  start?: unknown;
   steps?: Record<string, StepsEntry>;
   contract?: unknown;
   many?: unknown;
@@ -145,13 +219,25 @@ function pipelineAnswer(plan: BookPlan) {
   return answer(plan.pipeline ?? pipeline());
 }
 
+function assembleAnswer(path: string, plan: BookPlan) {
+  if (path === "/api/jobs/current") return answer({ job: null });
+  if (path === "/api/jobs/current?lane=assemble") return plan.job === "offline" ? Promise.reject(new TypeError("network")) : answer({ job: plan.job ?? null });
+  if (path.startsWith("/api/draft/book/status")) return answer({ ...ENVELOPE, verb: "draft book status", book: BOOK, folder: "content/rendered/twin-basics", assembly: plan.assembly ?? null, notes: [] });
+  if (path === "/api/draft/book/assemble") {
+    if (typeof plan.start === "number") return answer({ refusal: { reason: "conflict", message: "An assembly is already running in this webapp.", exit_code: 1 } }, plan.start);
+    return answer({ job: plan.start ?? assembleJob() }, 202);
+  }
+  if (path === `/api/jobs/${JOB_ID}/cancel`) return answer({ job: assembleJob({ state: "cancelling" }) }, 202);
+  return null;
+}
+
 function chapterAnswer(path: string, plan: BookPlan) {
   const asked = new URL(path, "http://x").searchParams;
   if (path.includes("steps=true")) return answer(stepsAnswer(plan.steps?.[asked.get("draft")!] ?? stepsEntry({ draft: UNIT_DRAFT })));
   if (path.startsWith("/api/draft/gate")) return answer({ ...GATE, files: [{ ...GATE.files[0]!, path: asked.get("draft") ?? GATE.files[0]!.path }] });
   if (path.startsWith("/api/draft/unit/contract")) return typeof plan.contract === "number" ? answer({ detail: "boom" }, plan.contract) : answer(plan.contract ?? CONTRACT);
   if (path === "/api/draft/unit/accept-many") return answer(plan.many ?? acceptedMany([{ unit: "ch-vocabulary" }]));
-  return null;
+  return assembleAnswer(path, plan);
 }
 
 export function bookServer(plan: BookPlan = {}) {

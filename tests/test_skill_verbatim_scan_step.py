@@ -29,7 +29,7 @@ _NOT_A_CONDITION = "never a condition of presenting"
 _OLD_OFFER = re.compile(r"Offer the verbatim scan", re.I)
 
 _NON_DRAFTING = {"ai-images", "dossier-explorer"}
-_HELPERS = {"figure-drawer", "review-digest"} | _NON_DRAFTING
+_HELPERS = {"figure-drawer", "review-digest", "book-assembler"} | _NON_DRAFTING
 
 
 def _skill_files():

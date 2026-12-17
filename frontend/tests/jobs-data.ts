@@ -12,6 +12,7 @@ export function job(overrides: Partial<JobState> = {}): JobState {
   return {
     id: ID,
     verb: "corpus sync",
+    subject: null,
     command: "python -m chitragupta.corpus sync --json",
     pid: 42,
     started_at: "2026-12-04T10:00:00+00:00",

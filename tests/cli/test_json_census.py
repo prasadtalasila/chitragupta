@@ -13,7 +13,7 @@ from tests.cli._census import _parser, builders, leaves
 
 EXCLUDED = frozenset({"init", "install", "webapp"})
 
-JSON_LINES = frozenset({"corpus sync", "enrich"})
+JSON_LINES = frozenset({"corpus sync", "enrich", "draft book assemble"})
 
 # `review figure`'s text reads `geometry_skipped` and `finding_figure`,
 # which its --json document does not print (#1280's J left them hidden);

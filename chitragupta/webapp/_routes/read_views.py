@@ -130,6 +130,7 @@ VIEWS = (
         {"book": "book", "unit": "unit", "sources": "source"},
     ),
     ReadView("/api/draft/unit/status", "draft unit status", _same("book")),
+    ReadView("/api/draft/book/status", "draft book status", _same("book")),
     ReadView("/api/draft/registry/check", "draft registry check", _same("book")),
     ReadView("/api/draft/registry/excerpt", "draft registry excerpt", _same("book", "unit")),
     ReadView("/api/draft/tldr/show", "draft tldr show", _same("citekey")),

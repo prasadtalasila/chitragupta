@@ -1,7 +1,6 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useReads } from "@/actions/useReads";
 import * as client from "@/api/client";
 import { useLayoutStore } from "@/stores/layout";
 import { useStepsStore } from "@/stores/steps";
@@ -58,29 +57,5 @@ describe("the layout's extra room", () => {
     layout.resize("rail", 100);
     expect(layout.collapsed.rail).toBe(true);
     expect(layout.px.rail).toBe(56);
-  });
-});
-
-describe("useReads", () => {
-  it("runs one read per action at a time and keeps its result", async () => {
-    const reads = useReads();
-    let finish: (lines: string[]) => void = () => undefined;
-    const fetch = vi.fn(() => new Promise<string[]>((done) => (finish = done)));
-    const first = reads.read("gate", "Gate", fetch);
-    expect(reads.read("gate", "Gate", fetch)).toBe(first);
-    expect(reads.busy.gate).toBe(true);
-    finish(["OK"]);
-    await first;
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect([reads.busy.gate, reads.result.value]).toEqual([false, { title: "Gate", lines: ["OK"], problem: null }]);
-  });
-
-  it("shows a refusal's words, or that the server is not answering", async () => {
-    const reads = useReads();
-    const refusal = new client.Refusal("not_found", "", { reason: "not_found", message: "No outline.md.", exit_code: 1 });
-    await reads.read("status", "Status", () => Promise.reject(refusal));
-    expect(reads.result.value?.problem).toBe("No outline.md.");
-    await reads.read("gate", "Gate", () => Promise.reject(new client.Refusal("no answer")));
-    expect(reads.result.value?.problem).toBe("The server is not answering.");
   });
 });

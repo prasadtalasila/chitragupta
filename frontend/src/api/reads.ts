@@ -9,10 +9,6 @@ export function gate(draft: string): Promise<GatePayload> {
   return getPayload(at("/api/draft/gate", { draft }), validateGate);
 }
 
-export function gateBook(book: string): Promise<GatePayload> {
-  return getPayload(at("/api/draft/gate", { book }), validateGate);
-}
-
 export async function retention(draft: string): Promise<RetentionPayload> {
   const { default: validate } = await import("@/api/generated/review/retention.validate.js");
   return getPayload(at("/api/review/retention", { draft }), validate);

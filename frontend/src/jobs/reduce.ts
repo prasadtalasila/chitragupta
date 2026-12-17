@@ -84,7 +84,7 @@ function applyLine(view: JobView, line: CommandLine): void {
 }
 
 function applyRunner(view: JobView, event: RunnerEvent): void {
-  if (event.kind === "job") view.job = event.job;
+  if (event.kind === "job") view.job = event.job as JobState;
   else if (event.kind === "gap") view.missed += event.missed;
   else if (event.kind === "output") view.notices.push(event.text);
   else view.closed = event.why;

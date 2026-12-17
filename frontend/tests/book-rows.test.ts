@@ -36,10 +36,12 @@ describe("the book's command rows", () => {
       ["assemble", ["Build", "Build the back matter", "Build the index", "Check", "Excerpt"]],
     ] as const) {
       await router.replace({ path: `/book/${BOOK}`, query: { stop } });
+      await vi.dynamicImportSettled();
       await settle();
       expect(row()).toEqual(said);
     }
     await router.replace({ path: `/book/${BOOK}`, query: { stop: "assemble" } });
+    await vi.dynamicImportSettled();
     await settle();
     (document.querySelector('[data-run="GET /api/draft/registry/check"]') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(fetcher.mock.calls.some(([path]) => path === `/api/draft/registry/check?book=${encodeURIComponent(BOOK)}`)).toBe(true));

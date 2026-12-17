@@ -431,7 +431,10 @@ left to the guard.
 `restore --force`, `export`, `init --style-from` and `pick --apply`
 (refused outright while the draft has no outline: only a person starts
 one); and the book track's `draft spec init` and `seed`, `draft registry
-build` (every mode) and `index`, and `review union --write`.
+build` (every mode) and `index`, `draft book assemble` (row 132: it
+writes only regenerable outputs, but it runs the TeX toolchain for
+minutes, so the webapp's Assemble stage starts it behind one
+confirmation and an agent is asked each time), and `review union --write`.
 
 **The bound draft's paths.** `draft:<path>` names one `.md` or `.tex`
 file under `content/drafts/`, outside every `figures/`; anything else

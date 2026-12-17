@@ -1,4 +1,4 @@
-import type { CurrentJob, JobState } from "@/api/generated/api/job";
+import type { CurrentJob, JobState as AnyJobState } from "@/api/generated/api/job";
 import validateCurrent from "@/api/generated/api/job.validate.js";
 import type { SyncLine } from "@/api/generated/corpus/sync";
 import validateSync from "@/api/generated/corpus/sync.validate.js";
@@ -10,8 +10,9 @@ import type { SseMessage } from "@/lib/sse";
 
 import { getPayload, openStream, postJson, type Validator } from "./client";
 
-export type { JobState };
-export type Verb = JobState["verb"];
+// The sync lane's jobs: an assembly runs in a lane of its own, which `api/assemble.ts` follows.
+export type Verb = Exclude<AnyJobState["verb"], "draft book assemble">;
+export type JobState = AnyJobState & { verb: Verb };
 export type CommandLine = SyncLine | EnrichLine;
 export const RUNNER_KINDS: readonly string[] = ["job", "gap", "output", "closed"];
 
@@ -46,11 +47,11 @@ export function messageOf(verb: Verb, message: SseMessage): JobMessage {
 }
 
 export async function currentJob(): Promise<JobState | null> {
-  return (await getPayload<CurrentJob>("/api/jobs/current", validateCurrent)).job;
+  return (await getPayload<CurrentJob>("/api/jobs/current", validateCurrent)).job as JobState | null;
 }
 
 async function started(path: string, body: SyncBody | EnrichBody): Promise<JobState> {
-  return (await postJson<CurrentJob>(path, body, validateCurrent))!.job!;
+  return (await postJson<CurrentJob>(path, body, validateCurrent))!.job as JobState;
 }
 
 export function startSync(body: SyncBody): Promise<JobState> {
@@ -62,7 +63,7 @@ export function startEnrich(body: EnrichBody): Promise<JobState> {
 }
 
 export async function cancelJob(id: string): Promise<JobState> {
-  return (await postJson<CurrentJob>(`/api/jobs/${id}/cancel`, {}, validateCurrent))!.job!;
+  return (await postJson<CurrentJob>(`/api/jobs/${id}/cancel`, {}, validateCurrent))!.job as JobState;
 }
 
 export type JobReader = (onMessage: (message: JobMessage) => void) => Promise<void>;

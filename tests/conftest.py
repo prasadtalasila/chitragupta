@@ -854,6 +854,15 @@ def signed_book(book_dir, example_ledger, request):
     return book_dir
 
 
+@pytest.fixture
+def accepted_book(signed_book):
+    from tests.core.draft import book_kit
+
+    book_kit.write_units(signed_book)
+    book_kit.accept_units(signed_book)
+    return signed_book
+
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 

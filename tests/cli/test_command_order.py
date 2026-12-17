@@ -26,6 +26,7 @@ ORDER = {
         "spec",
         "unit",
         "registry",
+        "book",
         "tldr",
         "style-notes",
         "figures",

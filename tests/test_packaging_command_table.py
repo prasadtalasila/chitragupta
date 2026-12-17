@@ -41,6 +41,7 @@ DRAFT_SUBCOMMANDS = {
     "spec": {"init", "show", "sign", "status", "align", "seed", "write"},
     "unit": {"contract", "accept", "accept-many", "status"},
     "registry": {"build", "check", "excerpt", "index"},
+    "book": {"assemble", "status"},
     "tldr": {"write", "show"},
     "style-notes": {"write", "show"},
     "tokens": {"mark", "show"},

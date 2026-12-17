@@ -1,5 +1,6 @@
-"""The tier-3 routes (#1271): start `corpus sync` or `enrich` as a child the
-server owns, find the job again, stream its lines, stop it. Every argument
+"""The tier-3 routes (#1271): start `corpus sync`, `enrich` or `draft book
+assemble` as a child the server owns, find the job again, stream its lines,
+stop it. Every argument
 the child gets is built from a validated body, never from free text, and a
 destructive option needs the page's confirmation."""
 
@@ -14,8 +15,9 @@ from pydantic import Field, model_validator
 from chitragupta.core.corpus.enrich.run import STAGE_ORDER
 from chitragupta.webapp import _jobs
 from chitragupta.webapp._jobs_buffer import Reader
-from chitragupta.webapp._jobs_events import CurrentJob
-from chitragupta.webapp._paths import MAX_PATH, confined
+from chitragupta.webapp._jobs_events import CurrentJob, Lane
+from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined
+from chitragupta.webapp._routes.book_authored import BookPath
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp.agent.routes import KEEPALIVE, KEEPALIVE_COMMENT, EventStream
 
@@ -68,6 +70,33 @@ def enrich_options(body: EnrichBody) -> list[str]:
     return options
 
 
+class AssembleBody(Body):
+    book: BookPath
+    author: (
+        Annotated[str, Field(min_length=1, max_length=200, pattern=r"^[^\x00-\x1f\x7f]+$")] | None
+    ) = None
+    pdf: bool = True
+    style: bool = False
+    verbatim: bool = False
+    # The page's confirmation: a body without it is refused.
+    confirmed: Literal[True]
+
+
+# `=` joins each value to its flag and the book comes last: no value is read as an option.
+def assemble_options(body: AssembleBody) -> list[str]:
+    options = [f"--author={body.author}"] if body.author else []
+    options += [
+        flag
+        for flag, on in (
+            ("--no-pdf", not body.pdf),
+            ("--style", body.style),
+            ("--verbatim", body.verbatim),
+        )
+        if on
+    ]
+    return [*options, confined(body.book, "book", DRAFTS)]
+
+
 def _runner(request: Request) -> _jobs.JobRunner:
     return request.app.state.jobs
 
@@ -90,6 +119,7 @@ async def _stream(reader: Reader, keepalive: float) -> AsyncIterator[bytes]:
 
 
 JobId = Annotated[str, Path(pattern=JOB_ID)]
+Lanes = Annotated[Lane, Query()]
 
 
 def add(app: FastAPI) -> None:
@@ -103,8 +133,14 @@ def add(app: FastAPI) -> None:
         argv = _jobs.command_for("enrich", enrich_options(body))
         return _reply(await _runner(request).start("enrich", argv), 202)
 
-    async def current(request: Request) -> JSONResponse:
-        return _reply(_runner(request).current)
+    async def start_assemble(request: Request, body: AssembleBody) -> JSONResponse:
+        options = assemble_options(body)
+        argv = _jobs.command_for("draft book assemble", options)
+        job = await _runner(request).start("draft book assemble", argv, subject=options[-1])
+        return _reply(job, 202)
+
+    async def current(request: Request, lane: Lanes = "sync") -> JSONResponse:
+        return _reply(_runner(request).slots.get(lane))
 
     async def events(
         request: Request, job_id: JobId, after: Annotated[int, Query(ge=0)] = 0
@@ -122,6 +158,7 @@ def add(app: FastAPI) -> None:
     for path, endpoint, method in (
         ("/api/corpus/sync", start_sync, "POST"),
         ("/api/enrich", start_enrich, "POST"),
+        ("/api/draft/book/assemble", start_assemble, "POST"),
         ("/api/jobs/current", current, "GET"),
         ("/api/jobs/{job_id}/events", events, "GET"),
         ("/api/jobs/{job_id}/cancel", cancel, "POST"),

@@ -69,6 +69,8 @@ ARGV = {
     "draft spec write": [BOOK],
     "draft unit accept": [BOOK, "u"],
     "draft unit accept-many": [BOOK, "u"],
+    "draft book assemble": [BOOK],
+    "draft book status": [BOOK],
     "draft tldr show": ["k"],
     "draft figures": ["k"],
     "draft paper": ["k"],

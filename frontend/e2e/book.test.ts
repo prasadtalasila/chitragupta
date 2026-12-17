@@ -1,3 +1,6 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -127,13 +130,20 @@ describe("the book, on a copy of the sample project", () => {
     await page.click('[data-chapter="ch-vocabulary"] input[type="checkbox"]');
   });
 
-  it("draws Gate disabled on Assemble until book.tex exists", async () => {
+  it("says on Assemble what must hold, links the stage that fixes it, and keeps Assemble off with the reason", async () => {
     await page.locator(`${SUBWAY} a::-p-text(Assemble)`).click();
-    await page.waitForSelector('[data-pane="stop"] [data-action="gate"]');
-    expect(await page.$eval('[data-pane="stop"] [data-action="gate"]', (button) => button.getAttribute("aria-disabled"))).toBe("true");
+    await page.waitForSelector("[data-assemble] [data-check]");
+    const checks = await page.$$eval("[data-check]", (rows) => rows.map((row) => [row.getAttribute("data-check"), row.getAttribute("data-ok")]));
+    expect(checks).toEqual([["outline", "true"], ["chapters", "false"], ["author", "false"]]);
+    const links = await page.$$eval("[data-before] a", (found) => found.map((link) => link.getAttribute("href")));
+    expect(links).toEqual([`#/book/${BOOK}?stop=chapters`]);
+    expect(await page.$eval("[data-assemble-start]", (button) => button.hasAttribute("disabled"))).toBe(true);
+    expect(await page.$eval("[data-why]", (found) => found.textContent)).toBe("Needs: every chapter accepted.");
+    expect(await page.$eval("[data-assemble]", (found) => found.textContent ?? "")).not.toContain("content/rendered");
   });
 
   it("runs Assemble's registry check from its row, filling in the book, and prints it to the console", async () => {
+    await page.click('[data-pane="stop"] details summary');
     expect(await page.$$eval('[data-pane="stop"] [data-run]', (buttons) => buttons.map((button) => button.textContent))).toEqual([
       "Build",
       "Build the back matter",
@@ -172,7 +182,7 @@ describe("the book, on a copy of the sample project", () => {
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
     await page.locator(`${SUBWAY} a::-p-text(Assemble)`).click();
-    await page.waitForSelector('[role="dialog"][data-state="open"] [data-action="assemble"]');
+    await page.waitForSelector('[role="dialog"][data-state="open"] [data-assemble]');
     expect(await seriousViolations(page)).toEqual([]);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
@@ -192,5 +202,82 @@ describe("the book, on a copy of the sample project", () => {
 
   it("wrote nothing in the project", () => {
     expect(projectState(app.project)).toBe(before);
+  });
+});
+
+const VOCABULARY = `# Vocabulary and levels of integration
+
+Model, shadow and twin differ by how data flows between the asset and its representation.
+
+## The three levels
+
+A model takes no data from the asset, a shadow takes it one way, and a twin exchanges it both ways.
+
+## What a twin is for
+
+Monitoring, prediction, optimisation and record-keeping.
+`;
+
+interface Built {
+  assembly: { state: string; options: { author: string | null; pdf: boolean }; steps: { id: string; title: string; state: string }[]; files: { path: string }[] } | null;
+}
+
+describe("assembling the book from the page", () => {
+  let app: App;
+  let page: Page;
+  let outline: string;
+
+  beforeAll(async () => {
+    app = await launch({ sample: true, papers: [], start: `#/book/${BOOK}?stop=assemble` });
+    page = app.page;
+    const drafts = join(app.project, BOOK);
+    writeFileSync(join(drafts, "ch-vocabulary.md"), VOCABULARY);
+    cliJson(app.project, ["chitragupta.draft", "spec", "sign", BOOK]);
+    for (const unit of ["ch-vocabulary", "ch-staleness"]) cliJson(app.project, ["chitragupta.draft", "unit", "accept", BOOK, unit]);
+    outline = readFileSync(join(app.project, "content", "specs", "twin-basics", "spec.md"), "utf8");
+    await page.reload();
+    await page.waitForSelector("[data-assemble] [data-check]");
+  });
+
+  afterAll(() => app?.close());
+
+  it("holds Assemble back for want of nothing but the author, which only the dialog can name", async () => {
+    const checks = await page.$$eval("[data-check]", (rows) => rows.map((row) => [row.getAttribute("data-check"), row.getAttribute("data-ok")]));
+    expect(checks).toEqual([["outline", "true"], ["chapters", "true"], ["author", "false"]]);
+    expect(await page.$eval("[data-assemble-start]", (button) => button.hasAttribute("disabled"))).toBe(false);
+  });
+
+  it("asks once, runs the assembly as a job, and shows what `draft book status` says of it", async () => {
+    await page.click("[data-assemble-start]");
+    await page.waitForSelector("[data-assemble-dialog]");
+    expect(await page.$eval("[data-assemble-confirm]", (button) => button.hasAttribute("disabled"))).toBe(true);
+    await page.type('[data-assemble-dialog] input[name="author"]', "E2E Author");
+    await page.click('[data-assemble-dialog] input[name="pdf"]');
+    await page.click("[data-assemble-confirm]");
+    await page.waitForSelector("[data-running]");
+    await page.waitForSelector("[data-done], [data-stopped]", { timeout: 120_000 });
+    const status = cliJson<Built>(app.project, ["chitragupta.draft", "book", "status", BOOK]).assembly!;
+    expect(status.options).toMatchObject({ author: "E2E Author", pdf: false });
+    expect((await page.$("[data-done]")) !== null).toBe(status.state === "done");
+    const found = await page.$eval("[data-book-result]", (result) => result.textContent ?? "");
+    for (const step of status.steps.filter((each) => each.state !== "pending")) expect(found).toContain(step.title);
+    expect(await page.$eval('[role="log"]', (log) => log.textContent ?? "")).toContain("draft book assemble");
+  });
+
+  it("lists the files it built by name, as the command does, and no path", async () => {
+    const status = cliJson<Built>(app.project, ["chitragupta.draft", "book", "status", BOOK]).assembly!;
+    if (await page.$("[data-done]")) {
+      const listed = await page.$$eval("[data-files] dd span:first-child", (names) => names.map((name) => name.textContent ?? ""));
+      expect(listed.sort()).toEqual(status.files.map((file) => file.path).sort());
+      expect(await page.$eval("[data-files]", (files) => files.textContent ?? "")).not.toContain("content/");
+    } else {
+      const steps = await page.$$eval("[data-step]", (rows) => rows.map((row) => [row.getAttribute("data-step"), row.getAttribute("data-state")]));
+      expect(steps).toEqual(status.steps.map((step) => [step.id, step.state]));
+    }
+  });
+
+  it("changed no outline and signed none: the author was for that build only", () => {
+    expect(readFileSync(join(app.project, "content", "specs", "twin-basics", "spec.md"), "utf8")).toBe(outline);
+    expect(cliJson<{ state: string }>(app.project, ["chitragupta.draft", "spec", "status", BOOK]).state).toBe("signed");
   });
 });
