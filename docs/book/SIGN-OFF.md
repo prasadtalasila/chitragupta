@@ -65,7 +65,9 @@ chitragupta draft spec write content/drafts/twins < spec-edited.md
 `status --pipeline` prints the whole book as five stops: the outline,
 this sign-off, the chapters, assembly, and your final read of the
 assembled book. That last one always reads `unrecorded`: reading the
-book is your own judgement, and no command records it.
+book is your own judgement, and no command records it. The webapp draws
+them as four stages, Outline, Chapters, Assemble and Read, where Read
+stands in for the last stop and records nothing.
 
 ```bash
 chitragupta draft spec status content/drafts/twins --pipeline

@@ -40,9 +40,9 @@ function dialogText(): string {
 }
 
 describe("the book at 1440px", () => {
-  it("draws the three stages as the pipeline says, the current one marked", async () => {
+  it("draws the four stages as the pipeline says, the current one marked", async () => {
     await bookAt();
-    expect(subway()).toEqual(["!Outline, changed since sign-off", "○Chapters, pending", "○Assemble, blocked"]);
+    expect(subway()).toEqual(["!Outline, changed since sign-off", "○Chapters, pending", "○Assemble, blocked", "○Read, pending"]);
     expect(link("Outline").getAttribute("aria-current")).toBe("step");
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Digital Twin Basics · Book");
     expect(text()).toContain("Chapters changed: ch-staleness");
@@ -57,6 +57,7 @@ describe("the book at 1440px", () => {
       ["outline", "2 parts · 2 chapters"],
       ["chapters", "Keeping It Honest"],
       ["assemble", "Waits for a signed outline"],
+      ["read", "This book has not been assembled yet."],
     ] as const) {
       await router.replace({ path: `/book/${BOOK}`, query: { stop } });
       await vi.dynamicImportSettled();
@@ -93,7 +94,7 @@ describe("the book's states and tiers", () => {
     await bookAt(1440, { pipeline: broken });
     expect(text()).toContain("[spec] a problem");
     expect(text()).not.toContain("/abs/spec.md");
-    expect(subway()).toHaveLength(3);
+    expect(subway()).toHaveLength(4);
     expect(subway()[0]).toBe("!Outline, has problems");
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe(`${BOOK} · Book`);
   });
@@ -116,7 +117,7 @@ describe("the book's states and tiers", () => {
     const { router } = await bookAt(1024);
     expect(useLayoutStore().tier).toBe("medium");
     const dots = [...document.querySelectorAll('nav[aria-label="Book pipeline, dots"] button')];
-    expect(dots.map((found) => found.getAttribute("aria-label"))).toEqual(["Outline, changed since sign-off", "Chapters, pending", "Assemble, blocked"]);
+    expect(dots.map((found) => found.getAttribute("aria-label"))).toEqual(["Outline, changed since sign-off", "Chapters, pending", "Assemble, blocked", "Read, pending"]);
     button("Chapters, pending").click();
     await settle();
     expect(router.currentRoute.value.query).toMatchObject({ stop: "chapters" });
@@ -155,7 +156,7 @@ describe("the book's states and tiers", () => {
   it("draws no panel for a stop the pipeline does not hold at 1440px", async () => {
     await bookAt(1440, {}, "?stop=nowhere");
     expect(document.querySelector("[data-outline], [data-chapters]")).toBeNull();
-    expect(subway()).toHaveLength(3);
+    expect(subway()).toHaveLength(4);
   });
 
   it("opens no sheet for a stop the pipeline does not hold at 375px", async () => {

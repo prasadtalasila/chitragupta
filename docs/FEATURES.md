@@ -321,7 +321,11 @@ into a book: an outline you sign off, a per-section generation contract
 with a recorded acceptance, and terminology/claim/cross-reference checks
 over the accepted units; `draft book assemble` then builds the book, its
 PDF cut per chapter and each chapter's Markdown and Word in ten steps.
-Two human sign-offs, not one.
+Two human sign-offs, not one. The webapp's Book screen walks the same
+path in four stages (Outline, Chapters, Assemble and Read), and Read
+shows the built book and each chapter as PDF, LaTeX, Markdown and Word
+without recording anything ([the webapp's book
+guide](web/WRITING-A-BOOK.md)).
 [WRITE-A-BOOK.md](WRITE-A-BOOK.md) has the workflow.
 
 ### 🔭 Per-citekey TL;DR

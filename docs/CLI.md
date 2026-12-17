@@ -1723,7 +1723,8 @@ prints `view` (`status`), `spec`, `title`, `breakdown`, `recorded`,
 the outline is signed and every unit accepted, then `ready`,
 `assembled` or `stale` by `content/rendered/<book>/book.tex`'s age
 against each unit and its acceptance record; `signoff_2` is always
-`unrecorded`, since no command records it. `status --all` lists every
+`unrecorded`, since no command records it; the webapp's Read stage stands
+there and shows what `draft book status` lists. `status --all` lists every
 `spec.md` under `content/specs/` as `books`, each with its `book` path,
 its `title` and its `state`, `problems` for one that does not parse. A
 book path and `--all` together, or neither, is refused.

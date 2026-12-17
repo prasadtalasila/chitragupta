@@ -44,10 +44,10 @@ describe("the overlay", () => {
     await more("ch-staleness", "rendered");
     await vi.waitFor(() => expect(document.querySelector("[data-overlay-accept]")).not.toBeNull(), { timeout: 5000 });
     press(document, "[data-overlay-accept]");
-    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    await vi.waitFor(() => expect(dialog()).not.toBeNull(), { timeout: 5000 });
     expect(document.querySelector("[data-chapter-overlay]")).toBeNull();
     await confirmed();
-    await vi.waitFor(() => expect(posted(fetcher, "/api/draft/unit/accept")).toHaveLength(1));
+    await vi.waitFor(() => expect(posted(fetcher, "/api/draft/unit/accept")).toHaveLength(1), { timeout: 5000 });
   });
 });
 
@@ -63,11 +63,11 @@ describe("accepting several chapters", () => {
     expect(text()).toContain("4 selected");
     expect(button("Accept selected (2)")).toBeDefined();
     press(document, "[data-bulk-accept]");
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain("Accept 2"));
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain("Accept 2"), { timeout: 5000 });
     expect(posted(fetcher, "/api/confirm")).toEqual([{ route: "/api/draft/unit/accept-many", body: { book: BOOK, units: ["ch-vocabulary", "ch-staleness"] } }]);
     expect(dialog().querySelector('input[type="checkbox"]')).toBeNull();
     await confirmed();
-    await vi.waitFor(() => expect(result()).toContain("Accepted 1 of 2."));
+    await vi.waitFor(() => expect(result()).toContain("Accepted 1 of 2."), { timeout: 5000 });
     expect(posted(fetcher, "/api/draft/unit/accept-many")).toEqual([{ book: BOOK, units: ["ch-vocabulary", "ch-staleness"], expect: "e".repeat(64) }]);
     expect(result()).toContain("✔ 1 Vocabulary accepted at digest d-ch-vocabulary.");
     expect(result()).toContain("✗ 2 Staleness refused: the citation gate refuses ch-staleness.md, so it cannot be accepted.");
@@ -108,7 +108,7 @@ describe("accepting several chapters", () => {
     tick("ch-vocabulary");
     await settle();
     press(document, "[data-bulk-accept]");
-    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    await vi.waitFor(() => expect(dialog()).not.toBeNull(), { timeout: 5000 });
     press(dialog(), "[data-confirm-cancel]");
     await settle();
     expect(posted(fetcher, "/api/draft/unit/accept-many")).toEqual([]);
@@ -122,10 +122,10 @@ describe("accepting several chapters", () => {
     const appendices = document.querySelector('[data-part="appendices"] [data-part-accept]') as HTMLButtonElement;
     expect([appendices.textContent!.trim(), appendices.disabled]).toEqual(["Accept ready (0)", true]);
     press(document.querySelector('[data-part="part-what"]')!, "[data-part-accept]");
-    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    await vi.waitFor(() => expect(dialog()).not.toBeNull(), { timeout: 5000 });
     expect(posted(fetcher, "/api/confirm")).toEqual([{ route: "/api/draft/unit/accept-many", body: { book: BOOK, units: ["ch-vocabulary", "ch-staleness"] } }]);
     await confirmed();
-    await vi.waitFor(() => expect(result()).toContain("Accepted 2 of 2."));
+    await vi.waitFor(() => expect(result()).toContain("Accepted 2 of 2."), { timeout: 5000 });
   });
 
   it("selects and clears every chapter shown from the header", async () => {

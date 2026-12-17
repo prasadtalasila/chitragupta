@@ -277,7 +277,10 @@ finished**, and neither does anything else in this pipeline.
 
 No check reads the argument. The checks establish that a book is
 grounded, consistent and complete, not that it is any good; that
-judgement is the second human gate, and it is yours.
+judgement is the second human gate, and it is yours. The webapp's Read
+stage is where to do it: it shows the book and each chapter in PDF,
+LaTeX, Markdown and Word, and records nothing
+([the webapp's Read stage](../web/WRITING-A-BOOK.md#-step-8-read-the-book)).
 
 With `--style` and `--verbatim` the assembly has already run the prose
 check (`draft style`) and the verbatim scan on every unit and reported

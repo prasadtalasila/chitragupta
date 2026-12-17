@@ -27,14 +27,18 @@ with its panel. The stages are the terminal twin's steps, grouped:
 | Outline | 1, 2, 3 | Read, Edit and Diff since sign-off on `spec.md`; Align check; **Save**; **Sign the outline** | Seed the chapters |
 | Chapters | 3b, 4 | One table of the chapters by part, with **Accept**, **Re-accept**, **Open** or **Write…** on each row, a ⋯ menu, **Gate part**, **Accept ready**, **Gate all**, **Agenda all** and **Accept selected** | none |
 | Assemble | 5, 6, 7 | **Assemble…**, which runs [`draft book assemble`](../CLI.md#-chitragupta-draft-book) as a job, with **Stop**; its steps, what it built and what it found | Build, Build the back matter, Build the index, Check, Excerpt |
+| Read | 8 | A **Show** menu (the entire book, the front matter, each part's chapters, the appendices), one tab per format (PDF, LaTeX, Markdown, Word) and the list of the PDFs; nothing is recorded | none |
 
 Each stage shows its state (done, current, blocked, changed since
 sign-off). The outline's stage is the spec's, or the spec's problems when
-it does not parse. Reading the assembled book has no stage yet: it is
-your own judgement, and no command records it.
+it does not parse. The Read stage takes the place the old second sign-off
+had: it marks `assembled` or `stale` as the Assemble stage does, and
+`pending` until a book is built. Reading is your own judgement and no
+command records it, so Read has no button that signs anything; `spec
+status --pipeline` still lists its five stops.
 
 ![The Book screen: the Pipeline subway on the left with Outline done,
-Chapters current and Assemble blocked; the Chapters table in the middle,
+Chapters current, Assemble blocked and Read pending; the Chapters table in the middle,
 grouped by part, with its Next banner, filters and one button on each
 row](../images/web/book-desktop.png)
 
@@ -163,7 +167,7 @@ commands, for building one piece alone:
 [Build the registries](../book/REGISTRIES.md) says what each holds.
 **Assemble…** runs the check and the build for you, in order.
 
-## 📦 Steps 6 to 8: assemble, build and sign off
+## 📦 Steps 6 and 7: assemble and build
 
 The **Assemble** stage runs `draft book assemble` for you. Before it, the
 page states what must hold, each with a link to the stage that fixes it:
@@ -202,9 +206,44 @@ Word. The run writes no prose and changes no chapter. The earlier
 **Status** and **Gate** buttons are gone: the page reads the status on
 its own, and the gate on `book.tex` is step 6.
 
-The second sign-off is reading the book, which no screen does for you.
 [Assemble, build and sign off](../book/ASSEMBLE.md) has the terminal twin,
 and `draft book status` prints what the last run did.
+
+## 📖 Step 8: read the book
+
+The **Read** stage is a viewer for what the assembly built. It records
+nothing and asks for no sign-off: reading the book is the second
+human gate, and it stays your own judgement.
+
+- **Show** picks what to read: **Entire book**, then the front matter
+  (the preface), each part's chapters and the appendices, each with its
+  page range in `book.pdf`. A chapter with no page range has no PDF of
+  its own, and the menu says so.
+- The format buttons beside it are **PDF**, **LaTeX**, **Markdown** and
+  **Word ↓**. The PDF of a chapter is its pages cut from `book.pdf`, so
+  its numbering and citations read as they do in the book. The LaTeX is
+  the chapter's fragment as the book includes it, with citations resolved in
+  the book's one bibliography. **Markdown** and **Word** are the
+  chapter's standalone render, with its own reference list rather than
+  the book's, and the page says so. PDF, LaTeX and Markdown open in the
+  viewer, the same one the draft's Render view uses; **Word** downloads.
+  A format that was not built for a part is greyed with the reason.
+- For the **Entire book** only the formats that exist are offered: the
+  PDF, and `book.tex` to view. A whole-book Markdown or Word file is not
+  built.
+- **Download** saves what is shown, and **Open in a new tab** opens a
+  PDF. The list at the side names each PDF by its path relative to the
+  book's rendered folder, never a full path; pressing a name shows it.
+- A banner links to Assemble when the book is out of date: a chapter or
+  its acceptance changed after the build, the outline or a chapter no
+  longer holds, the outline has a chapter the built book lacks, or the
+  last assembly did not finish. The page keeps showing the last build
+  while it warns. A book never assembled has one message and a link to
+  Assemble.
+
+A link to `#/book/<book>?stop=read&unit=<chapter>` opens Read on one
+chapter. Links written before the stage existed, `stop=signoff_2`,
+`stop=spec` and `stop=signoff_1`, go to Read and Outline.
 
 ## 🔧 Starting again
 

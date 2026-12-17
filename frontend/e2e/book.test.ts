@@ -5,42 +5,12 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
+import { type Built, type Chapter, PRIMARY, type Pipeline, VOCABULARY, WORDS } from "./book-kit";
 import { cliJson, projectState, smallTargets } from "./reads";
 
 const BOOK = "content/drafts/twin-basics";
 const SUBWAY = 'nav[aria-label="Book pipeline"]';
 const SCREENSHOTS = process.env.E2E_SCREENSHOTS;
-
-interface Chapter {
-  id: string;
-  title: string;
-  state: string;
-  part_title: string;
-}
-
-interface Pipeline {
-  current: string;
-  stops: { id: string; label: string; state: string }[];
-  units: { chapters: Chapter[] };
-}
-
-const PRIMARY: Readonly<Record<string, string>> = { accepted: "Open", stale: "Re-accept", drafted: "Accept", unwritten: "Write…" };
-
-const WORDS: Readonly<Record<string, string>> = {
-  done: "done",
-  problems: "has problems",
-  pending: "pending",
-  changed: "changed since sign-off",
-  current: "current",
-  blocked: "blocked",
-  ready: "ready",
-  assembled: "assembled",
-  stale: "stale",
-  unrecorded: "not recorded",
-  accepted: "accepted",
-  unwritten: "unwritten",
-  drafted: "drafted",
-};
 
 async function drawn(page: Page): Promise<string[]> {
   return page.$$eval(`${SUBWAY} a`, (links) => links.map((link) => (link.textContent ?? "").replace(/\s+/g, " ").trim().slice(1)));
@@ -83,10 +53,12 @@ describe("the book, on a copy of the sample project", () => {
       `Outline, ${WORDS[outline.state]}`,
       `Chapters, ${WORDS[stop("chapters").state]}`,
       `Assemble, ${WORDS[stop("assemble").state]}`,
+      `Read, ${WORDS[["assembled", "stale"].includes(stop("assemble").state) ? stop("assemble").state : "pending"]}`,
     ];
+    expect(pipeline.stops.map((found) => found.id)).toEqual(["spec", "signoff_1", "chapters", "assemble", "signoff_2"]);
     expect(await drawn(page)).toEqual(expected);
     const current = await page.$eval(`${SUBWAY} [aria-current="step"]`, (link) => link.textContent ?? "");
-    const stage = ["spec", "signoff_1"].includes(pipeline.current) ? "Outline" : pipeline.current === "chapters" ? "Chapters" : "Assemble";
+    const stage = ["spec", "signoff_1"].includes(pipeline.current) ? "Outline" : pipeline.current === "chapters" ? "Chapters" : pipeline.current === "assemble" ? "Assemble" : "Read";
     expect(current).toContain(stage);
   });
 
@@ -205,23 +177,6 @@ describe("the book, on a copy of the sample project", () => {
   });
 });
 
-const VOCABULARY = `# Vocabulary and levels of integration
-
-Model, shadow and twin differ by how data flows between the asset and its representation.
-
-## The three levels
-
-A model takes no data from the asset, a shadow takes it one way, and a twin exchanges it both ways.
-
-## What a twin is for
-
-Monitoring, prediction, optimisation and record-keeping.
-`;
-
-interface Built {
-  assembly: { state: string; options: { author: string | null; pdf: boolean }; steps: { id: string; title: string; state: string }[]; files: { path: string }[] } | null;
-}
-
 describe("assembling the book from the page", () => {
   let app: App;
   let page: Page;
@@ -276,8 +231,37 @@ describe("assembling the book from the page", () => {
     }
   });
 
+  it("reads what it built on Read: the chapters and formats `draft book status` lists, named without a path, and no sign-off", async () => {
+    const status = cliJson<Built>(app.project, ["chitragupta.draft", "book", "status", BOOK]).assembly!;
+    await page.locator(`${SUBWAY} a::-p-text(Read)`).click();
+    await page.waitForSelector("[data-read] :is([data-show], [data-unfinished], [data-empty])");
+    if (status.chapters.length === 0) {
+      expect(await page.$("[data-unfinished], [data-empty]")).not.toBeNull();
+      return;
+    }
+    const options = await page.$$eval("[data-show] option", (found) => found.map((option) => (option as HTMLOptionElement).value));
+    const book = status.files.some((file) => file.path === "book.pdf" || file.path === "book.tex") ? ["book"] : [];
+    expect(options).toEqual([...book, ...status.chapters.map((chapter) => chapter.id)]);
+    const offered = async () => page.$$eval("[data-format]", (tabs) => tabs.map((tab) => [tab.getAttribute("data-format"), !tab.hasAttribute("aria-disabled")]));
+    expect(await offered()).toEqual(status.files.some((file) => file.path === "book.pdf") ? [["pdf", true], ["tex", true]] : [["tex", true]]);
+    const first = status.chapters[0]!;
+    await page.select("[data-show]", first.id);
+    await page.waitForFunction((id) => (document.querySelector("[data-show]") as HTMLSelectElement).value === id, {}, first.id);
+    expect(await offered()).toEqual([["pdf", first.pdf !== null], ["tex", first.tex !== null], ["md", first.md !== null], ["docx", first.docx !== null]]);
+    if (first.tex) {
+      await page.click('[data-format="tex"]');
+      await page.waitForFunction((name) => document.querySelector("[data-output-viewer]")?.textContent?.includes(name), {}, `${first.id}.tex`);
+    }
+    const shown = await page.$eval("[data-read]", (found) => found.textContent ?? "");
+    expect(shown).not.toContain("content/rendered");
+    expect(shown).not.toMatch(/sign[- ]?off/i);
+    expect(await seriousViolations(page)).toEqual([]);
+    if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/book-read.png` });
+  });
+
   it("changed no outline and signed none: the author was for that build only", () => {
     expect(readFileSync(join(app.project, "content", "specs", "twin-basics", "spec.md"), "utf8")).toBe(outline);
     expect(cliJson<{ state: string }>(app.project, ["chitragupta.draft", "spec", "status", BOOK]).state).toBe("signed");
+    expect(cliJson<Pipeline>(app.project, ["chitragupta.draft", "spec", "status", BOOK, "--pipeline"]).stops).toHaveLength(5);
   });
 });

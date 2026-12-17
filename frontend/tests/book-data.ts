@@ -148,7 +148,7 @@ export function assembleJob(fields: Record<string, unknown> = {}) {
   };
 }
 
-type Assembly = NonNullable<BookStatusPayload["assembly"]>;
+export type Assembly = NonNullable<BookStatusPayload["assembly"]>;
 
 const STEP_ROWS = [
   ["units", "Outline signed, every chapter accepted", "stops", "2 of 2 chapters accepted, author A. Author"],
@@ -216,12 +216,13 @@ function pipelineAnswer(plan: BookPlan) {
   if (plan.pipeline === "never") return new Promise(() => undefined);
   if (plan.pipeline === "offline") return Promise.reject(new TypeError("network"));
   if (typeof plan.pipeline === "number") return answer({ detail: "boom" }, plan.pipeline);
-  return answer(plan.pipeline ?? pipeline());
+  return answer(structuredClone(plan.pipeline ?? pipeline()));
 }
 
 function assembleAnswer(path: string, plan: BookPlan) {
   if (path === "/api/jobs/current") return answer({ job: null });
   if (path === "/api/jobs/current?lane=assemble") return plan.job === "offline" ? Promise.reject(new TypeError("network")) : answer({ job: plan.job ?? null });
+  if (path.startsWith("/api/draft/book/status") && plan.assembly === "offline") return Promise.reject(new TypeError("network"));
   if (path.startsWith("/api/draft/book/status")) return answer({ ...ENVELOPE, verb: "draft book status", book: BOOK, folder: "content/rendered/twin-basics", assembly: plan.assembly ?? null, notes: [] });
   if (path === "/api/draft/book/assemble") {
     if (typeof plan.start === "number") return answer({ refusal: { reason: "conflict", message: "An assembly is already running in this webapp.", exit_code: 1 } }, plan.start);
