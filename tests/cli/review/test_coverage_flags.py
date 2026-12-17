@@ -2,7 +2,14 @@ import pytest
 
 from chitragupta.cli.review import coverage
 from chitragupta.core.draft import dossier
-from tests.core.review.test_candidates import ANOMALY, INTEROP, _corpus, _draft, _filed
+from tests.core.review.test_candidates import (
+    ANOMALY,
+    DRAFT,
+    INTEROP,
+    _corpus,
+    _draft,
+    _filed,
+)
 
 pytestmark = pytest.mark.usefixtures(_corpus.__name__)
 
@@ -15,6 +22,15 @@ def test_section_prints_rank_citekey_and_query_then_the_rejected(isolated_config
     out = capsys.readouterr().out
     assert f"  2  {ANOMALY}  staleness budget drift" in out
     assert f"Already rejected:\n  {INTEROP}  off topic" in out
+
+
+def test_section_prints_every_section_with_that_heading(isolated_config, capsys):
+    draft = _draft(DRAFT.replace("## Using the state stream", "## Keeping the twin true"))
+    _filed(draft)
+    assert coverage.main([str(draft), "--section", "Keeping the twin true"]) == 0
+    out = capsys.readouterr().out
+    assert "## Keeping the twin true (line 3)" in out
+    assert "## Keeping the twin true (line 7)" in out
 
 
 def test_reject_says_what_it_wrote(isolated_config, capsys):

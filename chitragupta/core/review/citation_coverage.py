@@ -71,7 +71,9 @@ class CoveragePayload(CoverageReport, results.Noted):
     written: dict[str, str]
     # With --section, --reject or --unreject, as `review agenda --accept`
     # reports what it changed: the filed report is read, never re-run.
+    # `section` is the first card whose heading matches; `sections` is every one.
     section: NotRequired[CoverageCard]
+    sections: NotRequired[list[CoverageCard]]
     rejected_now: NotRequired[list[str]]
     reasoned_now: NotRequired[list[str]]
     unrejected_now: NotRequired[list[str]]
@@ -208,10 +210,10 @@ def _filed_payload(draft: Path, command: str) -> CoverageReport:
     return payload
 
 
-def _section(draft: Path, heading: str) -> CoverageCard:
+def _section(draft: Path, heading: str) -> list[CoverageCard]:
     cards = candidates.build_candidates(draft)["cards"]
-    found = next((c for c in cards if c["heading"] and fold(c["heading"]) == fold(heading)), None)
-    if found is None:
+    found = [c for c in cards if c["heading"] and fold(c["heading"]) == fold(heading)]
+    if not found:
         raise UsageRefused(f"{draft.name} has no section {heading!r} with recorded queries.")
     return found
 
@@ -229,7 +231,8 @@ def _flagged(draft: Path, flags: dict, envelope: Envelope, notes: list[str]) -> 
         _coverage_reject.unreject(draft, flags["unreject"])
         extra["unrejected_now"] = [flags["unreject"]]
     if flags["section"]:
-        extra["section"] = _section(draft, flags["section"])
+        extra["sections"] = _section(draft, flags["section"])
+        extra["section"] = extra["sections"][0]
     if candidates.report_state(draft) == "stale":
         notes.append(f"stale: run `review coverage {draft} --write` to search again")
     payload = CoveragePayload(**report, written={}, **extra)

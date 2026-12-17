@@ -193,6 +193,12 @@ it, and say why in `revisions.md`. **May not:** re-judge a listed
 candidate as though it were new. **Missing:** the next revision
 re-retrieves and re-reads the same papers to reach the same judgement.
 
+The citekey cell may list several keys and carry a note in brackets. Every
+corpus key named anywhere in the cell counts as rejected, a key inside the
+bracket included: `key_a (dup of key_b)` rejects both, so keep a note that
+names a different paper out of the cell. A `|` in the query or the reason is
+written `\|`, and every reader shows it as `|`.
+
 ### `sections.md`: which citekeys are cited under which heading
 
 Rebuilt from the draft rather than maintained by hand; see

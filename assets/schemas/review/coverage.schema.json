@@ -69,6 +69,12 @@
     "section": {
       "$ref": "#/$defs/CoverageCard"
     },
+    "sections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CoverageCard"
+      }
+    },
     "rejected_now": {
       "type": "array",
       "items": {

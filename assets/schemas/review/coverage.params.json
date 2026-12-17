@@ -55,7 +55,7 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "Print one section's uncited candidates from the filed report, and what rejected.md already turned down there"
+      "help": "Print a section's uncited candidates from the filed report, and what rejected.md already turned down there; every section with that heading is printed"
     },
     {
       "dest": "reject",

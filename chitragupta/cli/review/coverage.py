@@ -47,8 +47,9 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
     parser.add_argument(
         "--section",
         metavar="HEADING",
-        help="Print one section's uncited candidates from the filed report, "
-        "and what rejected.md already turned down there",
+        help="Print a section's uncited candidates from the filed report, "
+        "and what rejected.md already turned down there; every section "
+        "with that heading is printed",
     )
     parser.add_argument(
         "--reject",
@@ -116,7 +117,9 @@ def _section_lines(card: CoverageCard) -> list[str]:
 
 
 def render_report(report: CoverageReport) -> str:
-    flagged = _changed(report) + (_section_lines(report["section"]) if "section" in report else [])
+    flagged = _changed(report) + [
+        line for card in report.get("sections", []) for line in _section_lines(card)
+    ]
     if flagged:
         return "\n".join(flagged) + "\n"
     lines = [f"Citation coverage for {report['draft']}", f"Queries: {report['queries']}"]

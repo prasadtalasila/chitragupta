@@ -163,3 +163,39 @@ def test_a_numbered_heading_matches_its_unnumbered_query():
     )
     assert placed["Gap analysis"] == Placement(Heading("3.2 Gap analysis", 5), "heading")
     assert placed["Concepts that constrain the architecture"].method == "heading"
+
+
+FENCED = """## Install
+
+```sh
+## install the tools
+pip install chitragupta
+```
+
+~~~
+## not a heading either
+~~~
+
+## Use
+
+Run it.
+"""
+
+
+def test_a_hash_line_in_a_code_fence_is_not_a_heading():
+    found = draft_headings(FENCED, "tutorial")
+    assert [h.title for h, _ in found] == ["Install", "Use"]
+    assert "install the tools" in dict(found)[Heading("Install", 1)]
+
+
+def test_a_latex_draft_is_read_with_latex_rules():
+    tex = "\\section{Install}\nUse `tick and\n\\section{Use}\nthen` x.\n"
+    assert [h.title for h, _ in draft_headings(tex, "tutorial", latex=True)] == ["Install", "Use"]
+    assert [h.title for h, _ in draft_headings(tex, "tutorial")] == ["Install"]
+
+
+def test_inline_code_in_a_heading_stays_in_its_title():
+    md = "## The `--section` flag\n\ntext\n"
+    tex = "\\section{Using \\verb|x|}\ntext\n"
+    assert [h.title for h, _ in draft_headings(md, "tutorial")] == ["The `--section` flag"]
+    assert [h.title for h, _ in draft_headings(tex, "tutorial", latex=True)] == ["Using \\verb|x|"]
