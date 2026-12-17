@@ -140,7 +140,7 @@ mkdir -p papers && cp -r /path/to/your/export/. papers/
 # cp assets/style/acronyms.toml.example content/acronyms.toml
 # # then point [style].acronyms in config.toml at it
 
-# start the webapp
+# start the webapp if you want to work in browser, continue with cli otherwise
 chitragupta webapp --agent claude  # codex,opencode are also supported
 
 # 2. Sync the corpus layer from papers/bibliography.bib. A citekey that
