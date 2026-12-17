@@ -77,8 +77,8 @@ export function uncitedContext(source: UncitedSource) {
     },
     { flush: "post" },
   );
-  const { refiling, problem, ready, accept, unaccept, undo } = shared;
-  return reactive({ ...toRefs(shared.state), ...toRefs(own), refiling, problem, ready, rows, find, citation, copy, accept, unaccept, undo, editHere });
+  const { refiling, failed, problem, ready, accept, unaccept, undo, retry } = shared;
+  return reactive({ ...toRefs(shared.state), ...toRefs(own), refiling, failed, problem, ready, retry, rows, find, citation, copy, accept, unaccept, undo, editHere });
 }
 
 export type UncitedContext = ReturnType<typeof uncitedContext>;

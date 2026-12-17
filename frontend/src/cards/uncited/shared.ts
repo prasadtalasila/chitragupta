@@ -41,7 +41,8 @@ function createShared(draft: string, enabled: boolean) {
   let loading = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const refiling = computed(() => Boolean(runs.refiling[draft]));
-  const problem = computed(() => state.trouble ?? runs.problems[draft] ?? null);
+  const failed = computed(() => !refiling.value && Boolean(runs.problems[draft]));
+  const problem = computed(() => runs.problems[draft] ?? state.trouble ?? null);
   // `agenda --accept` resolves ids against the filed report, so Accept waits for a current one.
   const ready = computed(() => state.payload?.report === "current" && !state.payload.refile_running && !refiling.value);
 
@@ -81,8 +82,9 @@ function createShared(draft: string, enabled: boolean) {
     if (found.fingerprint !== view.expect) void load();
   }
 
-  // The core's refusal means the draft or its filed report moved since the cards were read: said plainly, and read
-  // again, which re-files a report that is not current. Any write reads the cards again for the same reason.
+  // A `usage` refusal (an id the filed report does not hold) means the draft or its report moved since the cards were
+  // read: said plainly, and read again, which re-files a report that is not current. Any other refusal says its own
+  // reason, and reads nothing again, which would clear it.
   async function write(send: () => Promise<object>): Promise<boolean> {
     state.busy = true;
     state.trouble = null;
@@ -91,7 +93,7 @@ function createShared(draft: string, enabled: boolean) {
       return true;
     } catch (error) {
       useConsoleStore().refused("review agenda", error);
-      const moved = error instanceof Refusal && error.refusal !== null;
+      const moved = error instanceof Refusal && error.refusal?.reason === "usage";
       state.trouble = moved ? CHANGED : (loadProblem(error, "list") ?? OFFLINE);
       if (moved) void load();
       return false;
@@ -132,7 +134,8 @@ function createShared(draft: string, enabled: boolean) {
     clearTimeout(timer);
     quiet();
   }
-  return { state, views, refiling, problem, ready, join, nudge, accept, unaccept, undo, saved, stop };
+  const retry = () => void runs.refile(draft);
+  return { state, views, refiling, failed, problem, ready, join, nudge, accept, unaccept, undo, saved, retry, stop };
 }
 
 export type Shared = ReturnType<typeof createShared>;

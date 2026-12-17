@@ -31,7 +31,8 @@
             "stale_ledger",
             "unreadable_ledger",
             "write_scope",
-            "not_written"
+            "not_written",
+            "record_unreadable"
           ],
           "type": "string"
         },

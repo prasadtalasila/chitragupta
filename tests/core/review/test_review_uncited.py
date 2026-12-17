@@ -118,6 +118,18 @@ class TestTheExclusions:
         draft = a_draft("\\section{Architecture}\n", name="thesis.tex")
         assert found_text(draft) == []
 
+    def test_a_latex_label_line_is_not_a_claim(self, isolated_config):
+        draft = a_draft("\\label{sec:one}\n", name="thesis.tex")
+        assert found_text(draft) == []
+
+    def test_a_label_directly_before_prose_leaves_the_prose_a_claim(self, isolated_config):
+        draft = a_draft("\\label{sec:one}\nA bare claim.\n\\label{sec:two}\n", name="thesis.tex")
+        assert found_text(draft) == ["A bare claim."]
+
+    def test_a_label_with_other_text_on_its_line_is_not_peeled(self):
+        sentences = _claims.claim_sentences("A claim \\label{x} here.\n")
+        assert [s.text for s in sentences] == ["A claim \\label{x} here."]
+
     def test_captions_are_excluded(self, isolated_config):
         draft = a_draft(
             "![A potted plant and its twin](figures/pot.png)\n\n"

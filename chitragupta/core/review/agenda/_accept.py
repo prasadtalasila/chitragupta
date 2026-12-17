@@ -49,8 +49,15 @@ SUFFIX = "accepted"
 
 
 class NotAcceptable(UsageRefused, ValueError):
-    """An id that cannot be accepted: unknown, of a class that may not be
-    accepted, or held in a record file this run could not read."""
+    """An id that cannot be accepted: unknown, or of a class that may not be
+    accepted."""
+
+
+class RecordUnreadable(NotAcceptable):
+    """The acceptance record is a file this run could not read, so it will
+    not rewrite it."""
+
+    REASON = "record_unreadable"
 
 
 @dataclass
@@ -142,7 +149,7 @@ def _resolve(item_id: str, by_id: dict) -> object:
 def _readable(draft: Path) -> AcceptedSource:
     source = load(draft)
     if source.reason:
-        raise NotAcceptable(
+        raise RecordUnreadable(
             f"The acceptance record is unreadable ({source.reason}), so this "
             "run will not rewrite it. Repair or delete the file; every "
             "accepted item is on the worklist again until you do."

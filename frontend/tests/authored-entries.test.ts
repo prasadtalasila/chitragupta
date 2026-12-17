@@ -15,6 +15,9 @@ import { settle } from "./landing-dom";
 import { OVERVIEW, served, stubPage } from "./paper-dom";
 import { FILED as FILED_AGENDA } from "./steps-data";
 
+// Navigation loads route chunks lazily, which outruns vi.waitFor's 1 s default when the whole suite runs in parallel.
+const WAIT = { timeout: 10_000 };
+
 const DRAFT = "content/drafts/dt-overview/survey.md";
 const ENVELOPE = { command: "c", version: "1", notes: [] };
 const CONFIRMED = { title: "Sure?", text: "It writes.", details: [], choices: null, expect: "e".repeat(64), snapshot: false };
@@ -67,15 +70,15 @@ describe("Accept finding", () => {
     await mountWithApp({ components: { AgendaList, ConfirmWrite }, template: `<AgendaList :agenda="agenda" draft="${DRAFT}" @accepted="accepted" /><ConfirmWrite />`, setup: () => ({ agenda: AGENDA, accepted }) });
     (document.querySelector('[aria-label="Accept finding: A missing citekey"]') as HTMLButtonElement).click();
     await confirmed();
-    await vi.waitFor(() => expect(document.body.textContent).toContain("Accepted."));
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Accepted."), WAIT);
     expect(sentTo(fetcher, "/api/review/agenda/accept")).toEqual([{ draft: DRAFT, accept: ["a1"], expect: "e".repeat(64) }]);
     expect(accepted).toHaveBeenCalledOnce();
     server({ "/api/review/agenda/accept": () => answer({ refusal: { reason: "refused", message: "Not acceptable.", exit_code: 1 } }, 422) });
     (document.querySelector('[aria-label="Accept finding: A missing citekey"]') as HTMLButtonElement).click();
     await confirmed();
-    await vi.waitFor(() => expect(document.body.textContent).toContain("Not acceptable."));
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Not acceptable."), WAIT);
     (document.querySelector('[aria-label="Accept finding: A missing citekey"]') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.querySelector("[data-confirm-cancel]")).not.toBeNull());
+    await vi.waitFor(() => expect(document.querySelector("[data-confirm-cancel]")).not.toBeNull(), WAIT);
     (document.querySelector("[data-confirm-cancel]") as HTMLButtonElement).click();
     await settle();
     expect(accepted).toHaveBeenCalledOnce();
@@ -92,16 +95,16 @@ describe("the Book card", () => {
     const fetcher = server({ "/api/draft/spec/init": () => answer(STARTED) });
     const { router } = await mountWithApp({ components: { GenreCards, ConfirmWrite }, template: "<GenreCards /><ConfirmWrite />" }, {}, "/");
     (document.querySelector('[data-genre="book"]') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect((document.querySelector('[data-confirm-write] input[name="book"]') as HTMLInputElement)?.value).toBe("content/drafts/"));
+    await vi.waitFor(() => expect((document.querySelector('[data-confirm-write] input[name="book"]') as HTMLInputElement)?.value).toBe("content/drafts/"), WAIT);
     await confirmedOnly();
     const input = document.querySelector('[data-confirm-write] input[name="book"]') as HTMLInputElement;
     input.value = "content/drafts/mine";
     input.dispatchEvent(new Event("input"));
     await settle();
     await confirmed();
-    await vi.waitFor(() => expect(useShellStore().said).not.toBe(""));
+    await vi.waitFor(() => expect(useShellStore().said).not.toBe(""), WAIT);
     expect(useShellStore().said).toBe("Started the book.");
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/book/content/drafts/mine"));
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/book/content/drafts/mine"), WAIT);
     expect(sentTo(fetcher, "/api/draft/spec/init")).toEqual([{ book: "content/drafts/mine", expect: "e".repeat(64) }]);
   });
 
@@ -110,10 +113,10 @@ describe("the Book card", () => {
     await mountWithApp({ components: { GenreCards, ConfirmWrite }, template: "<GenreCards /><ConfirmWrite />" }, {}, "/");
     (document.querySelector('[data-genre="book"]') as HTMLButtonElement).click();
     await confirmed();
-    await vi.waitFor(() => expect(useShellStore().said).toBe("spec.md exists."));
+    await vi.waitFor(() => expect(useShellStore().said).toBe("spec.md exists."), WAIT);
     useShellStore().said = "";
     (document.querySelector('[data-genre="book"]') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.querySelector("[data-confirm-cancel]")).not.toBeNull());
+    await vi.waitFor(() => expect(document.querySelector("[data-confirm-cancel]")).not.toBeNull(), WAIT);
     (document.querySelector("[data-confirm-cancel]") as HTMLButtonElement).click();
     await settle();
     expect(useShellStore().said).toBe("");
@@ -124,33 +127,33 @@ describe("Write summary", () => {
   it("sends the person's own words for the paper, from a text area", async () => {
     const fetcher = server({ "/api/draft/tldr/write": () => answer(SUMMED) });
     await mountWithApp({ components: { PaperReader, ConfirmWrite }, template: `<PaperReader citekey="${OVERVIEW}" /><ConfirmWrite />` });
-    await vi.waitFor(() => expect(document.querySelector("[data-write-summary]")).not.toBeNull());
+    await vi.waitFor(() => expect(document.querySelector("[data-write-summary]")).not.toBeNull(), WAIT);
     (document.querySelector("[data-write-summary]") as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.querySelector("[data-confirm-write] textarea")).not.toBeNull());
+    await vi.waitFor(() => expect(document.querySelector("[data-confirm-write] textarea")).not.toBeNull(), WAIT);
     const area = document.querySelector("[data-confirm-write] textarea") as HTMLTextAreaElement;
     area.value = "Twins close the loop.";
     area.dispatchEvent(new Event("input"));
     await settle();
     await confirmed();
-    await vi.waitFor(() => expect(useShellStore().said).toBe(`Summary of ${OVERVIEW} written.`));
+    await vi.waitFor(() => expect(useShellStore().said).toBe(`Summary of ${OVERVIEW} written.`), WAIT);
     expect(sentTo(fetcher, "/api/draft/tldr/write")).toEqual([{ citekey: OVERVIEW, summary: "Twins close the loop.", expect: "e".repeat(64) }]);
   });
 
   it("says a refusal, and nothing when cancelled", async () => {
     server({ "/api/draft/tldr/write": () => answer({ refusal: { reason: "refused", message: "No parsed text.", exit_code: 1 } }, 422) });
     await mountWithApp({ components: { PaperReader, ConfirmWrite }, template: `<PaperReader citekey="${OVERVIEW}" /><ConfirmWrite />` });
-    await vi.waitFor(() => expect(document.querySelector("[data-write-summary]")).not.toBeNull());
+    await vi.waitFor(() => expect(document.querySelector("[data-write-summary]")).not.toBeNull(), WAIT);
     (document.querySelector("[data-write-summary]") as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.querySelector("[data-confirm-write] textarea")).not.toBeNull());
+    await vi.waitFor(() => expect(document.querySelector("[data-confirm-write] textarea")).not.toBeNull(), WAIT);
     const area = document.querySelector("[data-confirm-write] textarea") as HTMLTextAreaElement;
     area.value = "x";
     area.dispatchEvent(new Event("input"));
     await settle();
     await confirmed();
-    await vi.waitFor(() => expect(useShellStore().said).toBe("No parsed text."));
+    await vi.waitFor(() => expect(useShellStore().said).toBe("No parsed text."), WAIT);
     useShellStore().said = "";
     (document.querySelector("[data-write-summary]") as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.querySelector("[data-confirm-cancel]")).not.toBeNull());
+    await vi.waitFor(() => expect(document.querySelector("[data-confirm-cancel]")).not.toBeNull(), WAIT);
     (document.querySelector("[data-confirm-cancel]") as HTMLButtonElement).click();
     await settle();
     expect(useShellStore().said).toBe("");

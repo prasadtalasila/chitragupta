@@ -31,7 +31,8 @@ const where = computed(() => {
       <template v-if="row.state !== 'accepted'">
         <Button v-if="card.search !== null" size="xs" @click="uncited.find(card)">Find a source</Button>
         <span v-else data-too-long class="text-muted-foreground self-center">This sentence is too long to search</span>
-        <Button size="xs" variant="outline" :disabled="uncited.busy || !uncited.ready" @click="uncited.accept(card)">{{ uncited.ready ? "Accept" : "re-checking…" }}</Button>
+        <Button v-if="uncited.failed && !uncited.ready" size="xs" variant="outline" @click="uncited.retry()">Retry</Button>
+        <Button v-else size="xs" variant="outline" :disabled="uncited.busy || !uncited.ready" @click="uncited.accept(card)">{{ uncited.ready ? "Accept" : "re-checking…" }}</Button>
       </template>
       <Button v-else size="xs" variant="outline" :disabled="uncited.busy" @click="uncited.unaccept(card.id)">Unaccept</Button>
       <Button size="xs" variant="outline" @click="uncited.editHere(card)">Edit here</Button>

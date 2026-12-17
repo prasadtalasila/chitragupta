@@ -7,6 +7,9 @@ import { unmountAll, stubResizeObserver } from "./helpers";
 import { BOOKS, driftAnswer } from "./landing-data";
 import { button, expectNoNumberedReference, landingAt, settle, stubLanding, tab, text, treeItem, treeLabels } from "./landing-dom";
 
+// Navigation loads route chunks lazily, which outruns vi.waitFor's 1 s default when the whole suite runs in parallel.
+const WAIT = { timeout: 10_000 };
+
 let observer: ReturnType<typeof stubResizeObserver>;
 
 beforeEach(() => {
@@ -80,11 +83,11 @@ describe("the landing at 1440px", () => {
     box.value = "  twin state ";
     box.dispatchEvent(new Event("input"));
     box.form!.requestSubmit();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus/search?q=twin+state"));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus/search?q=twin+state"), WAIT);
     await router.push("/");
     await settle();
     document.querySelector<HTMLFormElement>('form[aria-label="Find a paper"]')!.requestSubmit();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus/search"));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus/search"), WAIT);
   });
 
   it("opens a draft from Continue, binding it only when the person chooses to", async () => {
@@ -92,7 +95,7 @@ describe("the landing at 1440px", () => {
     treeItem(FAILING_TITLE).click();
     await settle();
     button("Agent").click();
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/drafts/dt-overview/survey"));
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/drafts/dt-overview/survey"), WAIT);
     const posted = (fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope");
     expect(posted).toHaveLength(1);
     expect(JSON.parse((posted[0]![1] as RequestInit).body as string)).toMatchObject({ draft: FAILING });
@@ -107,7 +110,7 @@ describe("the landing at 1440px", () => {
     expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toContain("another tab");
     expect(router.currentRoute.value.path).toBe("/");
     button("Read").click();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/drafts/twin-basics/ch-staleness?mode=read"));
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/drafts/twin-basics/ch-staleness?mode=read"), WAIT);
     expect((fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope")).toHaveLength(1);
   });
 
@@ -116,8 +119,8 @@ describe("the landing at 1440px", () => {
     treeItem(PASSING_TITLE).click();
     await settle();
     button("Edit").click();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/drafts/twin-basics/ch-staleness?mode=edit"));
-    await vi.waitFor(() => expect(document.querySelector("[data-edit-side] [data-editor]")).not.toBeNull());
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/drafts/twin-basics/ch-staleness?mode=edit"), WAIT);
+    await vi.waitFor(() => expect(document.querySelector("[data-edit-side] [data-editor]")).not.toBeNull(), WAIT);
     expect((fetcher.mock.calls as unknown[][]).filter(([path]) => path === "/api/agent/scope")).toHaveLength(0);
   });
 

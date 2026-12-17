@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
+import { acceptSources } from "@/api/sources";
 import { getUncitedCards, refileUncited } from "@/api/uncited";
 import { POLL, TRIES } from "@/cards/sources/runs";
 import { WAITED } from "@/cards/uncited/runs";
 
 import { settle } from "./landing-dom";
 import { DRAFT, SAVED } from "./sources-data";
-import { button, click, deferred, disk, opened, reopened, tearDown, text } from "./sources-dom";
+import { button, click, deferred, disk, opened, reopened, section, tearDown, text } from "./sources-dom";
 import { BARE, uncited } from "./uncited-data";
 import { alert, card, openCard, setUpUncited, status } from "./uncited-dom";
 
@@ -89,6 +90,23 @@ describe("the uncited report's re-file", () => {
     vi.mocked(refileUncited).mockRejectedValueOnce(new Error("network"));
     await save();
     expect(text(alert())).toBe("The server is not answering.");
+  });
+
+  it("shows a failed re-file on the header and the button after a refused accept, and Retry re-files", async () => {
+    await opened();
+    vi.mocked(acceptSources).mockRejectedValueOnce(new client.Refusal("usage", "", { reason: "usage", message: "NotAcceptable: unknown id", exit_code: 2 }));
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ report: "stale" }));
+    vi.mocked(refileUncited).mockRejectedValueOnce(new Error("network"));
+    await click(button(await openCard(BARE), "Accept"));
+    await settle();
+    expect(text(alert())).toBe("The server is not answering.");
+    expect(text(await section("Uncited"))).toContain("re-check failed");
+    expect(button(card(BARE), "Accept")).toBeUndefined();
+    expect(refileUncited).toHaveBeenCalledTimes(1);
+    await click(button(card(BARE), "Retry"));
+    await settle();
+    expect(refileUncited).toHaveBeenCalledTimes(2);
+    expect(text(await section("Uncited"))).not.toContain("re-check failed");
   });
 
   it("reads the cards again when the draft or its report changes without this page, re-filing a stale report", async () => {

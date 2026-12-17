@@ -4,7 +4,7 @@
 
 - Draft: `content/drafts/dt-overview/trust-chapter.tex`
 - Command: `python -m chitragupta.review agenda content/drafts/dt-overview/trust-chapter.tex --formats md --json`
-- chitragupta 9.23.0
+- chitragupta 9.26.1
 
 ## How to read this
 
@@ -32,7 +32,7 @@ person to decide.
 ## Summary
 
 - 2 unsupported-claim
-- 16 uncited-claim
+- 11 uncited-claim
 
 ## Findings
 
@@ -43,13 +43,8 @@ person to decide.
 
 ### uncited-claim
 
-- `d4740a26c3ff` [surfaced] (Operational Trust as the Limiting Resource of Digital-Twin Deployments): `\label{ch:trust}`
-- `79e394126f5e` [surfaced] (Research question): `\label{sec:trust-rq}`
 - `af107d98e386` [surfaced] (Research question): `This chapter addresses RQ2: \emph{what limits the operational authority a digita`
-- `f5e4c97f0de3` [surfaced] (The argument): `\label{sec:trust-argument}`
 - `60febebc8dca` [surfaced] (The argument): `Three strands of evidence converge on the same answer: the limiting resource is `
-- `4ff94cf6ac24` [surfaced] (Synthesis): `\label{sec:trust-synthesis}`
-- `36ae8634c962` [surfaced] (Limitations): `\label{sec:trust-limitations}`
 - `04afcf46eb82` [surfaced] (Limitations): `The corpus is small and synthetic, its trust measures are behavioural proxies (m`
 - `7feb3cb1fafd` [surfaced] (Limitations): `The claim this chapter defends is therefore directional: where the two have been`
 - `82989c627ad8` [surfaced] (The argument): `First, the synchronisation literature separates the two directly.`

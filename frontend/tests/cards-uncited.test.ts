@@ -175,6 +175,19 @@ describe("the Uncited card type", () => {
     expect(refileUncited).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["record_unreadable", "The acceptance record is unreadable (bad JSON), so this run will not rewrite it."],
+    ["writer_busy", "Another command is writing this draft's acceptance record."],
+  ])("gives the core's own reason when it refuses an accept with %s, and does not say the sentence changed", async (reason, message) => {
+    vi.mocked(acceptSources).mockRejectedValueOnce(new client.Refusal(reason, "", { reason: reason as never, message, exit_code: 2 }));
+    await opened();
+    await click(button(await openCard(BARE), "Accept"));
+    expect(text(alert())).toBe(message);
+    expect(getUncitedCards).toHaveBeenCalledTimes(1);
+    expect(refileUncited).not.toHaveBeenCalled();
+    expect(button(card(BARE), "Accept")).toBeDefined();
+  });
+
   it("re-files after an accept that finds the filed report no longer current", async () => {
     await opened();
     vi.mocked(getUncitedCards).mockResolvedValueOnce(uncited({ report: "stale", cards: by(BARE, { state: "accepted" }) }));

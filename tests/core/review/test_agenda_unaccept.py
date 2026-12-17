@@ -62,8 +62,10 @@ def test_an_unreadable_record_is_not_rewritten(draft):
     path = _accept.accepted_path(draft)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("{", encoding="utf-8")
-    with pytest.raises(_accept.NotAcceptable, match="unreadable"):
+    with pytest.raises(_accept.RecordUnreadable, match="unreadable") as raised:
         agenda.build_agenda(draft, unaccept=["deadbeef0000"], formats=["md"])
+    assert raised.value.REASON == "record_unreadable"
+    assert isinstance(raised.value, _accept.NotAcceptable)
     assert path.read_text(encoding="utf-8") == "{"
 
 
