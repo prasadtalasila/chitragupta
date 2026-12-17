@@ -1,6 +1,6 @@
 # Book screen redesign, and carrying sections into book chapters
 
-Status: **design, awaiting approval.** 2026-12-17. Wireframes: `00` to `24` in this folder.
+Status: **approved by the owner**, 2026-12-17. Issues: #1517 (registry label finding), #1518 (carry), #1519 (Book screen), #1516 (full-book Word and Markdown, later). Wireframes: `00` to `24` in this folder.
 
 ## Intent
 
@@ -30,7 +30,7 @@ into a chapter with the book consequences shown first.
 
 - No sign-off after reading the book. Read is a viewer; the CLI's `spec status --pipeline` keeps its five
   stops.
-- No full-book Word or Markdown yet (see "Left open").
+- No full-book Word or Markdown yet (#1516).
 - No `.tex` chapter as a carry target.
 - The assembly writes no prose and edits no chapter. A carry never edits `spec.md` unless the author ticks
   "add to the spec", and never signs it.
@@ -80,7 +80,7 @@ dialog under "Optional". "Write…" opens the Agent pane with a pre-filled reque
 by two units (stops); 5. compose `book.tex` and `book.md` from the outline by the skill's conventions
 table; 6. gate on `book.tex` (stops); 7. PDF build (`lualatex`, `bibtexu`, `lualatex` twice, then index and
 one more pass) with the dropped-citation check (stops); 8. split the PDF per chapter, appendix and preface
-by page range (reports); 9. optional style and verbatim scans (off by default, reports).
+by page range (reports); 9. each chapter's Markdown and Word, by the existing standalone render (reports); 10. optional style and verbatim scans (off by default, reports).
 It writes `assemble-status.json` after each step and emits the same events as JSON Lines.
 
 Step 5 decisions made: the author comes from the outline and is editable in the start dialog for that
@@ -110,11 +110,10 @@ one function.
 
 ## Left open
 
-- Full-book Word and Markdown: needs a pandoc pass over all chapters with one reference list, not yet
-  tried here. Recommended as a later slice; D1 shows those tabs for chapters only until then.
+- Full-book Word and Markdown: filed as #1516. Needs a pandoc pass over all chapters with one reference
+  list, not yet tried. D1 shows those tabs for chapters only until then.
 
 ## Left to the builder
 
 - Exact tag and wording of the new registry finding; the shape of `assemble-status.json`; how the page
-  re-attaches to a running job after a reload; whether per-chapter Markdown and Word are made on demand or
-  by the assembly (on demand recommended, with the Render screen's stale banner).
+  re-attaches to a running job after a reload; how an unchanged chapter's Markdown and Word are skipped on a re-assembly.
