@@ -2280,7 +2280,7 @@ nothing without knowing 62% *of what*.
 | `--json` | off | Print the findings as JSON; `--write` files the `.json` either way |
 | `--write` | off | Also file the report under `content/review/`, mirroring the draft's path |
 | `--formats FORMATS` | `md,tex,pdf` | With `--write`, extra formats beside the Markdown report, which is always written; `tex` needs `pandoc`, `pdf` also LuaLaTeX |
-| `--section HEADING` | -- | Print one section's Coverage card from the filed report: its uncited candidates (rank, citekey, the query that found it) and what `rejected.md` already turned down there. Runs no search |
+| `--section HEADING` | -- | Print a section's Coverage card from the filed report: its uncited candidates (rank, citekey, the query that found it) and what `rejected.md` already turned down there. Two sections with the same heading are all printed, in file order; `--json` keeps `section` as the first and lists every one in `sections`. Runs no search |
 | `--reject CITEKEY` | -- | Record in the dossier's `rejected.md` that this candidate was considered and left out. Runs no search; the draft is not changed. Asks every time |
 | `--reason TEXT` | none | With `--reject`: why. Without it the row reads "rejected from coverage card, no reason given". Given for a key only the cards rejected, it replaces that row's reason |
 | `--unreject CITEKEY` | -- | Remove the `rejected.md` row `--reject` wrote for this key. A row written by hand is left alone. Asks every time |

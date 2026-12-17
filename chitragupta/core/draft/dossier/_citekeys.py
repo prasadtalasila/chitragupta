@@ -51,12 +51,18 @@ COVERAGE_MARK = "<!-- coverage-card -->"
 MARK = re.compile(r"\s*<!-- coverage-card(?: (\d{4}-\d{2}-\d{2}))? -->\s*$")
 
 
+def _unescaped(cell: str) -> str:
+    return cell.replace("\\|", "|")
+
+
 def rejected_cell_citekeys(cell: str, known: "set[str] | None") -> list[str]:
     """The citekeys a `rejected.md` citekey cell names, in order.
 
     Drafting sessions write bare, comma-listed and annotated keys
     (`key_a, key_b (dup)`); a bare token counts only if the ledger holds
-    it, so no key is ever read that the ledger did not supply.
+    it, so no key is ever read that the ledger did not supply. A key named
+    only inside an annotation (`key_a (dup of key_b)`) counts as rejected
+    too: the cell names every paper the row turns down.
     """
     found = _citekeys(cell, known)
     if known is not None:
@@ -87,7 +93,7 @@ def rejected_row_lines(
         if len(cells) != 3:
             continue
         found.extend(
-            (number, citekey, cells[1], MARK.sub("", cells[2]))
+            (number, citekey, _unescaped(cells[1]), _unescaped(MARK.sub("", cells[2])))
             for citekey in rejected_cell_citekeys(cells[0], known)
         )
     return found

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import config, results, review
+from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir, known_citekeys
 from chitragupta.core.draft.dossier._citekeys import MARK, rejected_row_lines
 from chitragupta.core.draft.dossier._outline import parse
@@ -152,6 +153,7 @@ def _placed(draft: Path, asked: list[str]) -> dict[str, CoverageCard]:
         genre=_genre(draft),
         outline=outline,
         logged=recorded_queries_with_section(folder),
+        latex=citation_gate.is_latex(draft),
     )
     cards: dict[str, CoverageCard] = {}
     for query in asked:

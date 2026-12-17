@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from chitragupta.core import config
-from chitragupta.core.draft import _tokens
+from chitragupta.core.draft import _tokens, citation_gate
 from chitragupta.core.draft.dossier._outline import Outline
 
 Method = Literal["exact", "outline", "heading", "text", "none"]
@@ -70,13 +70,17 @@ def _level(line: str) -> tuple[int, str] | None:
     return None
 
 
-def draft_headings(text: str, genre: str | None) -> list[tuple[Heading, str]]:
+def draft_headings(
+    text: str, genre: str | None, *, latex: bool = False
+) -> list[tuple[Heading, str]]:
     """Each level-two heading with its section's text (heading and body up
-    to the next level-two heading), apparatus left out."""
+    to the next level-two heading), apparatus left out. A heading-shaped
+    line inside a code block is not a heading."""
     skipped = {fold(t) for t in APPARATUS.get(genre or "", _ALWAYS) | _ALWAYS}
     found: list[tuple[Heading, list[str]]] = []
+    seen = citation_gate._blank_code(text, latex=latex).splitlines()
     for number, line in enumerate(text.splitlines(), 1):
-        level = _level(line)
+        level = _level(seen[number - 1])
         if level and level[0] == 2:
             found.append((Heading(level[1], number), [level[1]]))
         elif found and not line.startswith("# "):
@@ -123,8 +127,9 @@ def place_queries(
     genre: str | None,
     outline: Outline | None,
     logged: dict[str, str],
+    latex: bool = False,
 ) -> dict[str, Placement]:
-    sections = draft_headings(text, genre)
+    sections = draft_headings(text, genre, latex=latex)
     headings = [heading for heading, _ in sections]
     docs = [Counter(_tokens.words(body, _tokens.INDEX)) for _, body in sections]
     declared = {

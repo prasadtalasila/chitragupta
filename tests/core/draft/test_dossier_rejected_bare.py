@@ -97,3 +97,16 @@ def test_dropping_a_bare_key_keeps_the_others_in_its_row():
     assert drop_rejected(ROWS, "sample_ml_anomaly_2023", known=KNOWN).splitlines()[2] == (
         "| sample_dt_sync_2023 | q one | general |"
     )
+
+
+def test_a_pipe_in_the_query_or_the_reason_is_read_unescaped(tmp_path):
+    (tmp_path / "rejected.md").write_text("| `sample_dt_sync_2023` | a \\| b | c \\| d |\n")
+    assert rejected_rows(tmp_path) == [("sample_dt_sync_2023", "a | b", "c | d")]
+
+
+def test_a_key_named_only_in_an_annotation_is_rejected_too():
+    cell = "sample_dt_sync_2023 (dup of sample_dt_overview_2024)"
+    assert rejected_cell_citekeys(cell, KNOWN | {"sample_dt_overview_2024"}) == [
+        "sample_dt_sync_2023",
+        "sample_dt_overview_2024",
+    ]

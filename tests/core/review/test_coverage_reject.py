@@ -13,6 +13,7 @@ from tests.core.review.test_candidates import (
     OVERVIEW,
     SYNC,
     _corpus,
+    DRAFT,
     _draft,
     _filed,
 )
@@ -87,7 +88,7 @@ class TestReject:
             "<!-- coverage-card 2026-12-16 --> |"
         )
         ((_, key, query, reason),) = rejected_row_lines(dossier.dossier_dir(draft))
-        assert (key, reason) == (INTEROP, "a \\| b c <!- coverage-card 2026-01-01 -->")
+        assert (key, reason) == (INTEROP, "a | b c <!- coverage-card 2026-01-01 -->")
 
     def test_a_cited_key_is_refused(self):
         draft = _ready()
@@ -236,6 +237,22 @@ class TestTheCommandFlags:
         draft = _ready()
         with pytest.raises(UsageRefused, match="no section"):
             citation_coverage.build_coverage(draft, [], section="Nowhere")
+
+    def test_two_sections_with_one_heading_are_all_printed(self):
+        text = DRAFT.replace("## Using the state stream", "## Keeping the twin true")
+        draft = _draft(text)
+        _filed(draft)
+        payload = citation_coverage.build_coverage(draft, [], section="Keeping the twin true")
+        assert [card["line"] for card in payload["sections"]] == [3, 7]
+        assert payload["section"] == payload["sections"][0]
+        assert {row["citekey"] for card in payload["sections"] for row in card["to_judge"]} >= {
+            ANOMALY
+        }
+
+    def test_one_matching_section_is_listed_once(self):
+        draft = _ready()
+        payload = citation_coverage.build_coverage(draft, [], section="Keeping the twin true")
+        assert payload["sections"] == [payload["section"]]
 
     def test_flags_need_a_filed_report(self):
         draft = _draft()
