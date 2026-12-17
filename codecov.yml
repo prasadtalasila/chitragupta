@@ -1,4 +1,4 @@
-# Must equal ci.yml's `os:` matrix size (test-pinned), or one upload reads as a regression.
+# Must equal the number of Codecov upload steps in ci.yml, one per OS (test-pinned), or one upload reads as a regression.
 codecov:
   notify:
     after_n_builds: 2

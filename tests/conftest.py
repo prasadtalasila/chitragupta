@@ -21,7 +21,7 @@ from tests._ledger_items import add_item as add_item
 from tests._ledger_items import parsed_file
 from tests._ledger_items import plant_sidecar as plant_sidecar
 
-pytest_plugins = ["tests.document_schemas"]
+pytest_plugins = ["tests.document_schemas", "tests.heavy", "tests.shard"]
 
 
 @pytest.hookimpl(tryfirst=True, optionalhook=True)

@@ -17,11 +17,20 @@ permissions:
   contents: read
 
 jobs:
+  # Ubuntu runs the whole suite on one runner. Windows, twice as slow, runs it in slices (tests/shard.py)
+  # that `test-windows` below joins; its check is still named `test (windows-latest)`.
   test:
+    name: ${{ matrix.of == 1 && format('test ({0})', matrix.os) || format('test shard ({0} {1}/{2})', matrix.os, matrix.shard, matrix.of) }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-26.04, windows-latest]
+        include:
+          - {os: ubuntu-26.04, shard: 1, of: 1}
+          - {os: windows-latest, shard: 1, of: 5}
+          - {os: windows-latest, shard: 2, of: 5}
+          - {os: windows-latest, shard: 3, of: 5}
+          - {os: windows-latest, shard: 4, of: 5}
+          - {os: windows-latest, shard: 5, of: 5}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -77,7 +86,7 @@ jobs:
           fi
 
       - name: Save the .venv-full cache (main only, on a miss)
-        if: github.ref == 'refs/heads/main' && steps.venv-cache.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.venv-cache.outputs.cache-hit != 'true' && matrix.shard == 1
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .venv-full
@@ -99,15 +108,36 @@ jobs:
       # on Linux it fails with its stack; on Windows tests/conftest.py skips it, or, if it
       # cannot be interrupted, the plugin dumps stacks and ends the worker, which xdist
       # reports by test name. `-rfs` lists those skips' reasons for the step below.
+      # `--dist loadgroup`: tests/test_wheel_contents.py builds a wheel per worker; its xdist_group keeps them on one.
+      # `-n logical`: `-n auto` counts physical cores, so half a hosted runner's vCPUs sat idle (`created: 2/2 workers`).
+      # `heavy` (tests/heavy.py): the ten slowest tests, a fifth of the suite's time; a pull request skips them,
+      # a push to main runs them, and the 100% floor holds without them.
       - name: Run test suite with coverage
+        if: matrix.of == 1
         shell: bash
         env:
           HF_HUB_OFFLINE: "1"
+          MARKERS: ${{ github.event_name == 'pull_request' && 'not slow and not heavy' || 'not slow' }}
         run: |
           export VIRTUAL_ENV="$PWD/.venv-full"
           set -o pipefail
-          uv run --active --no-sync python -m pytest -n auto -m "not slow" --cov --cov-report=term-missing \
+          uv run --active --no-sync python -m pytest -n logical --dist loadgroup -m "$MARKERS" --cov --cov-report=term-missing \
             --cov-report=xml --cov-fail-under=100 --cov-config=coveragerc-windows.toml -rfs -v \
+            | tee pytest-output.txt
+
+      # A slice alone cannot hold the 100% floor; `test-windows` joins the slices' coverage and holds it.
+      - name: Run this slice of the test suite with coverage
+        if: matrix.of != 1
+        shell: bash
+        env:
+          HF_HUB_OFFLINE: "1"
+          MARKERS: ${{ github.event_name == 'pull_request' && 'not slow and not heavy' || 'not slow' }}
+          CHITRAGUPTA_TEST_SHARD: ${{ matrix.shard }}/${{ matrix.of }}
+        run: |
+          export VIRTUAL_ENV="$PWD/.venv-full"
+          set -o pipefail
+          uv run --active --no-sync python -m pytest -n logical --dist loadgroup -m "$MARKERS" --cov --cov-report= \
+            --cov-fail-under=0 --cov-config=coveragerc-windows.toml -rfs -v \
             | tee pytest-output.txt
 
       - name: Report which tests failed
@@ -144,7 +174,7 @@ jobs:
           fi
 
       - name: Upload coverage.xml for the SonarQube job
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        if: ${{ !cancelled() && matrix.of == 1 && runner.os == 'Linux' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-xml
@@ -153,7 +183,7 @@ jobs:
 
       # `fail_ci_if_error: false`: coverage is decided locally; an upload error is not about the code.
       - name: Upload coverage to Codecov
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.of == 1 }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: ./coverage.xml
@@ -163,9 +193,85 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
 
+      - name: Keep this slice's coverage data for the join
+        if: ${{ success() && matrix.of != 1 }}
+        shell: bash
+        run: |
+          mkdir coverage-data
+          mv .coverage "coverage-data/.coverage.${{ matrix.os }}.${{ matrix.shard }}"
+
+      - name: Upload this slice's coverage data
+        if: ${{ success() && matrix.of != 1 }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-${{ matrix.os }}-${{ matrix.shard }}
+          path: coverage-data
+          include-hidden-files: true
+          retention-days: 1
+
       - name: uv lock --check
+        if: matrix.shard == 1
         shell: bash
         run: uv lock --check
+
+  # Named like the check the Windows leg always had. Runs on Windows because coverage data holds that OS's
+  # absolute paths. A slice that failed or did not run fails this job; it is never skipped.
+  test-windows:
+    name: test (windows-latest)
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      # Keep equal to the Windows entries of `test`'s matrix; a mismatch fails the count below.
+      SLICES: "5"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      # The version `uv.lock` pins for the slices' coverage.
+      - name: Install coverage
+        shell: bash
+        run: pip install --only-binary ':all:' coverage==7.17.4
+
+      - name: Download every slice's coverage data
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: coverage-windows-latest-*
+          path: coverage-data
+          merge-multiple: true
+
+      - name: Every slice reported coverage
+        shell: bash
+        run: |
+          found=$(find coverage-data -maxdepth 1 -type f -name '.coverage.*' 2>/dev/null | wc -l)
+          if [ "$found" -ne "$SLICES" ]; then
+            echo "::error::${found} of ${SLICES} Windows slices reported coverage; a slice failed or did not run."
+            exit 1
+          fi
+
+      - name: Join the slices' coverage and hold it at 100%
+        shell: bash
+        run: |
+          python -m coverage combine --rcfile=coveragerc-windows.toml coverage-data
+          python -m coverage xml --rcfile=coveragerc-windows.toml -o coverage.xml
+          python -m coverage report --rcfile=coveragerc-windows.toml --show-missing --fail-under=100
+
+      # `fail_ci_if_error: false`: coverage is decided locally; an upload error is not about the code.
+      - name: Upload coverage to Codecov
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: ./coverage.xml
+          disable_search: true
+          flags: windows-latest
+          name: windows-latest
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
 
   launchers:
     strategy:

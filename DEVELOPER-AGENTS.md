@@ -597,6 +597,23 @@ Before saying so, run, in this repo:
   distinguishable. `tests/test_coverage_configs_agree.py` pins
   the two configs to one floor, and this sentence to it.
 
+  **CI's Windows leg runs the suite in slices.** It splits by sorted
+  test id over five runners (`CHITRAGUPTA_TEST_SHARD=INDEX/COUNT`, read
+  by `tests/shard.py`; the counts are in `ci.yml`'s `test` matrix), and
+  the `test (windows-latest)` job joins their coverage and holds the
+  100% floor, so the floor is judged on the whole suite and a slice that
+  failed or did not run fails that job instead of skipping it. Ubuntu
+  runs the whole suite on one runner. To run one slice locally, set the
+  variable and drop `--cov-fail-under`, since a slice alone falls short.
+
+  **A pull request's CI run skips the ten slowest tests**, the ones
+  `tests/heavy.py` lists, which carry the `heavy` marker: about a fifth
+  of the suite's time, and the 100% floor holds without them. A push to
+  `main` and your local run keep them, so a break they would catch
+  surfaces on `main` and not in the PR. When a test enters or leaves the
+  ten, edit that file; a name that no longer matches only stops being
+  skipped.
+
   **This local run is the only one that compiles TeX.** CI's Linux leg
   runs `-m "not slow"`, leaving out every test marked
   `@pytest.mark.slow` (a real `lualatex`/`pdflatex` compile, 85% of the
