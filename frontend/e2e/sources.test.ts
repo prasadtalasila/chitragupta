@@ -37,6 +37,7 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
     app = await launch({ sample: true, papers: PAPERS, start: START, refiled: true });
     page = app.page;
     await atWidth(page, 1440, "wide");
+    await page.waitForFunction(() => [...document.querySelectorAll("[data-edit-side] [data-source-card]")].some((each) => (each.textContent ?? "").includes("“")), WAIT);
   });
 
   afterAll(() => app?.close());

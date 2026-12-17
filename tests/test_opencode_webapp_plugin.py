@@ -76,7 +76,7 @@ def _drive(session, tool, args):
         env=env,
         cwd=base / "sample",
         stdin=subprocess.DEVNULL,
-        timeout=120,
+        timeout=240,
         check=False,
     )
     assert done.returncode == 0, done.stderr

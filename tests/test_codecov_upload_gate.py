@@ -7,12 +7,6 @@ CI = WORKFLOWS / "ci.yml"
 CODECOV = REPO_ROOT / "codecov.yml"
 
 
-def matrix_legs() -> list[str]:
-    listed = re.search(r"^\s*os:\s*\[([^\]]+)\]", CI.read_text(encoding="utf-8"), re.M)
-    assert listed, "ci.yml no longer declares its matrix as `os: [...]` on one line"
-    return [leg.strip() for leg in listed.group(1).split(",") if leg.strip()]
-
-
 def after_n_builds() -> int:
     assert CODECOV.exists(), (
         "codecov.yml is missing: without it Codecov scores a commit on whichever "
@@ -36,11 +30,11 @@ def upload_steps() -> list[Path]:
 
 
 def test_the_gate_matches_the_number_of_uploads_a_run_makes():
-    assert after_n_builds() == len(matrix_legs())
+    assert after_n_builds() == len(upload_steps())
 
 
-def test_ci_yml_holds_the_only_codecov_upload_in_the_repository():
-    assert upload_steps() == [CI]
+def test_ci_yml_holds_the_only_codecov_uploads_in_the_repository():
+    assert set(upload_steps()) == {CI}
 
 
 def test_both_legs_upload_rather_than_one_being_skipped():

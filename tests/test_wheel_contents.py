@@ -7,6 +7,8 @@ import pytest
 
 from tests.conftest import REPO_ROOT
 
+pytestmark = [pytest.mark.xdist_group("wheel"), pytest.mark.timeout(300)]
+
 STUBS = {
     "assets/webapp/app/index.html": "<!doctype html>",
     "assets/webapp/app/assets/x.js": "export {};",

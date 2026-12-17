@@ -17,13 +17,23 @@ permissions:
   contents: read
 
 jobs:
+  # Ubuntu runs the whole suite on one runner and holds the 100% coverage floor. Windows, twice as slow, runs
+  # it in slices (tests/shard.py) without coverage, and without the platform-neutral tests on a pull request;
+  # `test-windows` below gates on the slices under the check name `test (windows-latest)`.
   test:
+    name: ${{ matrix.of == 1 && format('test ({0})', matrix.os) || format('test shard ({0} {1}/{2})', matrix.os, matrix.shard, matrix.of) }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-26.04, windows-latest]
+        include:
+          - {os: ubuntu-26.04, shard: 1, of: 1}
+          - {os: windows-latest, shard: 1, of: 4}
+          - {os: windows-latest, shard: 2, of: 4}
+          - {os: windows-latest, shard: 3, of: 4}
+          - {os: windows-latest, shard: 4, of: 4}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # A hung slice has cost 45 minutes; a Windows slice takes about 10.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 20 || 30 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -77,7 +87,7 @@ jobs:
           fi
 
       - name: Save the .venv-full cache (main only, on a miss)
-        if: github.ref == 'refs/heads/main' && steps.venv-cache.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.venv-cache.outputs.cache-hit != 'true' && matrix.shard == 1
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .venv-full
@@ -99,15 +109,38 @@ jobs:
       # on Linux it fails with its stack; on Windows tests/conftest.py skips it, or, if it
       # cannot be interrupted, the plugin dumps stacks and ends the worker, which xdist
       # reports by test name. `-rfs` lists those skips' reasons for the step below.
+      # `--dist loadgroup`: tests/test_wheel_contents.py builds a wheel per worker; its xdist_group keeps them on one.
+      # `-n logical`: `-n auto` counts physical cores, so half a hosted runner's vCPUs sat idle (`created: 2/2 workers`).
+      # `heavy` (tests/heavy.py): the ten slowest tests, a fifth of the suite's time; a pull request skips them,
+      # a push to main runs them, and the 100% floor holds without them.
       - name: Run test suite with coverage
+        if: matrix.of == 1
         shell: bash
         env:
           HF_HUB_OFFLINE: "1"
+          MARKERS: ${{ github.event_name == 'pull_request' && 'not slow and not heavy' || 'not slow' }}
         run: |
           export VIRTUAL_ENV="$PWD/.venv-full"
           set -o pipefail
-          uv run --active --no-sync python -m pytest -n auto -m "not slow" --cov --cov-report=term-missing \
+          uv run --active --no-sync python -m pytest -n logical --dist loadgroup -m "$MARKERS" --cov --cov-report=term-missing \
             --cov-report=xml --cov-fail-under=100 --cov-config=coveragerc-windows.toml -rfs -v \
+            | tee pytest-output.txt
+
+      # `--timeout=240`: a Windows runner under four workers runs a few process-spawning tests past the 60 s
+      # default; the Windows timer then skips them, or ends the worker and the run hangs (tests/timeouts.py).
+      # Windows measures no coverage: Ubuntu's run reaches 100% by itself, and a slice cannot. A pull request
+      # leaves out `heavy` and `windows_redundant` (tests/windows_redundant.py); a push to main runs them all.
+      - name: Run this slice of the test suite
+        if: matrix.of != 1
+        shell: bash
+        env:
+          HF_HUB_OFFLINE: "1"
+          MARKERS: ${{ github.event_name == 'pull_request' && 'not slow and not heavy and not windows_redundant' || 'not slow' }}
+          CHITRAGUPTA_TEST_SHARD: ${{ matrix.shard }}/${{ matrix.of }}
+        run: |
+          export VIRTUAL_ENV="$PWD/.venv-full"
+          set -o pipefail
+          uv run --active --no-sync python -m pytest -n logical --dist loadgroup --timeout=240 -m "$MARKERS" -rfs -v \
             | tee pytest-output.txt
 
       - name: Report which tests failed
@@ -144,7 +177,7 @@ jobs:
           fi
 
       - name: Upload coverage.xml for the SonarQube job
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        if: ${{ !cancelled() && matrix.of == 1 && runner.os == 'Linux' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-xml
@@ -153,7 +186,7 @@ jobs:
 
       # `fail_ci_if_error: false`: coverage is decided locally; an upload error is not about the code.
       - name: Upload coverage to Codecov
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.of == 1 }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: ./coverage.xml
@@ -164,8 +197,34 @@ jobs:
           fail_ci_if_error: false
 
       - name: uv lock --check
+        if: matrix.shard == 1
         shell: bash
         run: uv lock --check
+
+  # Named like the check the Windows leg always had. Passes only when every Windows slice did, so a slice
+  # that failed or did not run fails it; a skipped job would count as passing.
+  test-windows:
+    name: test (windows-latest)
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # Keep equal to the Windows entries of `test`'s matrix; a mismatch fails the count below.
+      SLICES: "4"
+    steps:
+      - name: Every Windows slice passed
+        shell: bash
+        run: |
+          passed=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?filter=latest&per_page=100" \
+            --jq '[.jobs[] | select(.name | startswith("test shard (windows-latest")) | select(.conclusion == "success")] | length')
+          if [ "$passed" -ne "$SLICES" ]; then
+            echo "::error::${passed} of ${SLICES} Windows slices passed."
+            exit 1
+          fi
 
   launchers:
     strategy:

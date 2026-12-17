@@ -133,6 +133,7 @@ describe("carrying a section between drafts, on a copy of the sample project", (
   });
 
   it("carries the whole blocks an Edit-mode selection touches, leaving the selection as it was", async () => {
+    await page.setViewport({ width: 1440, height: 1800 });
     await open(page, "dt-overview/survey", "?mode=edit");
     const first = await editLine(page, "A twin is only");
     await (first.asElement() as ElementHandle<Element>).click();
@@ -156,6 +157,7 @@ describe("carrying a section between drafts, on a copy of the sample project", (
     expect([text.startsWith("A twin is only"), text.trimEnd().endsWith("[@sample_dt_factory_2022].")]).toEqual([true, true]);
     await page.keyboard.press("Escape");
     await page.waitForFunction((where) => !document.querySelector(where), {}, DIALOG);
+    await page.setViewport({ width: 1440, height: 900 });
   });
 
   it("lists a book's chapters with their state and shows the Book panel on the review step", async () => {

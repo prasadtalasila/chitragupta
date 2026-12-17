@@ -588,14 +588,35 @@ Before saying so, run, in this repo:
   so the run exits non-zero on a drop. It assumes the full toolchain:
   without pandoc/TeX Live/poppler the render tests self-skip and the
   total falls short for a missing binary rather than a missing test, so
-  pass `--cov-fail-under=0` on such a host. CI exempts neither leg, and
-  both legs hold 100. The Windows leg installs no `os-deps`, so its
-  render and pdf tests self-skip; rather than budget for that under a
-  lower number, it reads `coveragerc-windows.toml`, which excludes
-  exactly the lines that leg cannot reach (`pragma: no cover-windows`),
-  so a self-skipped render test and Windows code nothing reaches stay
-  distinguishable. `tests/test_coverage_configs_agree.py` pins
+  pass `--cov-fail-under=0` on such a host. CI's Linux leg holds 100;
+  the Windows leg measures no coverage. Linux reads
+  `coveragerc-windows.toml`, which excludes exactly the lines the
+  Windows leg cannot reach (`pragma: no cover-windows`: it installs no
+  `os-deps`, so its render and pdf tests self-skip, and some code is
+  Windows-only or POSIX-only), so a self-skipped render test and code
+  nothing reaches stay distinguishable. `tests/test_coverage_configs_agree.py` pins
   the two configs to one floor, and this sentence to it.
+
+  **CI's Windows leg runs the suite in slices, without coverage.** It
+  splits by sorted test id over four runners
+  (`CHITRAGUPTA_TEST_SHARD=INDEX/COUNT`, read by `tests/shard.py`; the
+  counts are in `ci.yml`'s `test` matrix), and the `test (windows-latest)`
+  job passes only when every slice did, so a slice that failed or did not
+  run fails it instead of skipping it. A pull request's Windows run also
+  leaves out the `windows_redundant` tests (`tests/windows_redundant.py`:
+  the feature-parity suites and the wheel build, a third of its time,
+  which compare in-process logic and built files that Ubuntu already
+  checks); a push to `main` runs them. Ubuntu runs the whole suite on one
+  runner. To run one slice locally, set the variable and drop
+  `--cov-fail-under`, since a slice alone falls short.
+
+  **A pull request's CI run skips the ten slowest tests**, the ones
+  `tests/heavy.py` lists, which carry the `heavy` marker: about a fifth
+  of the suite's time, and the 100% floor holds without them. A push to
+  `main` and your local run keep them, so a break they would catch
+  surfaces on `main` and not in the PR. When a test enters or leaves the
+  ten, edit that file; a name that no longer matches only stops being
+  skipped.
 
   **This local run is the only one that compiles TeX.** CI's Linux leg
   runs `-m "not slow"`, leaving out every test marked
