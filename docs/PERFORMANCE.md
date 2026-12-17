@@ -20,7 +20,7 @@ which is in the repository but not in a downloaded release.
 **Every figure below is one machine's, and yours will differ.** Use them
 for ratios and orders of magnitude ("OCR roughly halves throughput"),
 not as absolute times to plan against. Two reference machines are used;
-[README.md](../README.md#-hardware-requirements) has the sizing guidance
+[Hardware requirements](#-hardware-requirements) has the sizing guidance
 that follows from them.
 
 | Name used below | What it is |
@@ -502,3 +502,36 @@ of magnitude ("about one document in a hundred, more with more GPUs").
 Showing that a rate has moved needs several pairs per arm on both sides
 of the change; `bench/RESULTS.md`'s "Power, stated plainly" section
 carries the rule.
+
+## 💻 Hardware requirements
+
+What the pipeline needs, not what it was developed on. The split that
+matters is between layers: the **corpus layer** (`sync`, the citation
+gate, keyword retrieval) is light enough for any laptop, and the
+optional **enrichment layer** is what costs real disk and real time.
+
+| Resource | Minimum (corpus layer only) | Recommended (enrichment layer in regular use) |
+| --- | --- | --- |
+| Disk | ~1GB | **10-20GB+**. The full venv alone is **6.0GB** (torch pulled in twice over via sentence-transformers/docling, plus docling's own layout/OCR models); TeX Live adds several GB more |
+| RAM | ~1-2GB | **8GB minimum, 16GB+ better**. At ~3GB free, Docling on a 17-page PDF pushed the process to 3.6GB RSS and the host swapped 6.3GB; it finished, just slowly |
+| CPU | 1-2 cores | **4+ cores**. Without a GPU, Docling's layout inference and BERTopic's UMAP/HDBSCAN are CPU-bound, and more cores directly cut wall-clock time |
+| GPU | none needed | **none required.** If one is present the installer detects it and torch is set up to use it automatically, worth ~4.7x on the parse |
+| Network | once, for the install | also for first-run model downloads (the embedding model, Docling's layout/OCR models) |
+
+For a sense of scale at the top end, this project's own bibliography
+(501 PDFs, 13,400 pages, 1.54GB) parses in **about 4 minutes** on a
+96-core machine with four A40s, against **1h 56m** serially on that same
+host. On ordinary hardware a first full Docling parse is measured in tens
+of minutes. A *second* run over an unchanged corpus costs close to
+nothing either way, because every stage skips what hasn't changed. That
+is what makes it safe to put `sync` on a schedule.
+
+Every measured figure in this project comes from one of two reference
+machines: **the small machine** (4 cores, 9.7GB RAM, no GPU) and **the
+multi-GPU machine** (96 cores, 251GB RAM, 4x NVIDIA A40; the one in the
+paragraph above). **Treat each figure as that machine's, and expect yours
+to differ.** [The reference machines](#-read-the-numbers-with-the-machine-in-mind)
+have their full specifications, and the rest of this page says what each
+setting costs, and the two install-time traps worth knowing before you
+start (a CPU-only host pulling several GB of unused CUDA packages, and a
+GPU host where `torch.cuda.is_available()` comes back `False`).

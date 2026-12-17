@@ -49,19 +49,15 @@ say "2. which draft sentences cite nothing"
 show 2 review uncited "$SURVEY"
 say "3. the dossier of a draft: what it recorded"
 show 2 draft dossier status "$SURVEY"
-say "4. a book: its outline predates the solutions policy, so say none"
-printf '$ sed -i "s/^- reader:/- solutions: none\\n- reader:/" %s/spec.md\n' "${BOOK/drafts/specs}"
-sed -i 's/^- reader:/- solutions: none\n- reader:/' "${BOOK/drafts/specs}/spec.md"
-pause 1.5
-say "5. the book: where each stop stands"
+say "4. the book: where each stop stands"
 show 2 draft spec status "$BOOK" --pipeline
-say "6. does each chapter still match the outline"
+say "5. does each chapter still match the outline"
 show 2 draft spec align "$BOOK"
-say "7. every chapter's state"
+say "6. every chapter's state"
 show 2 draft unit status "$BOOK"
-say "8. what the registries disagree on, labels included"
+say "7. what the registries disagree on, labels included"
 show 3 draft registry check "$BOOK"
-say "9. carry a section into a book chapter: the Book part, before any write"
+say "8. carry a section into a book chapter: the Book part, before any write"
 SECTION=$("$PY" - "$SURVEY" <<'PYEOF'
 import re, sys
 heads = [m.group(1) for line in open(sys.argv[1], encoding="utf-8") if (m := re.match(r"^## (.+)$", line.rstrip()))]
