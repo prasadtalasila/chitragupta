@@ -1,4 +1,4 @@
-# Must equal the number of Codecov upload steps in ci.yml, one per OS (test-pinned), or one upload reads as a regression.
+# Must equal the number of Codecov upload steps in ci.yml (test-pinned), or one upload reads as a regression. Only Ubuntu measures coverage.
 codecov:
   notify:
-    after_n_builds: 2
+    after_n_builds: 1
