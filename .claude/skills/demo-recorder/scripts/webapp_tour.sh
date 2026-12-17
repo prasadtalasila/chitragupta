@@ -18,11 +18,7 @@ OUT=$(mkdir -p "${2:?the recordings folder}" && cd "$2" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE" && git rev-parse --show-toplevel)
 FRAMES="$OUT/frames-$LAYOUT"
-NAME="webapp-$LAYOUT"
 
 (cd "$REPO/frontend" && WEBAPP_TOUR=$LAYOUT TOUR_OUT=$OUT npx vitest run --config "$HERE/webapp_tour.config.mjs")
 
-ffmpeg -loglevel error -y -f concat -safe 0 -i "$FRAMES/frames.txt" \
-  -vf "fps=25,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p" \
-  -c:v libx264 -crf 18 -preset slow -movflags +faststart "$OUT/$NAME.master.mp4"
-bash "$HERE/encode.sh" "$OUT/$NAME" "$FRAMES/frames.txt"
+bash "$HERE/encode_webapp.sh" "$LAYOUT" "$OUT"

@@ -1,6 +1,6 @@
 ---
 name: demo-recorder
-description: Records chitragupta's feature demo for this repository's developers -- a scripted webapp tour in headless Chrome and a numbered CLI tour against a throwaway copy of docs/examples/sample-project (asciinema, retimed), each at a desktop and a narrow size, rendered to GIF, MP4 and WebM (and SVG for the terminal), then joined webapp first into one demo per size, the narrow one becoming docs/images/demo.gif. Triggers when a developer asks to record, re-record or refresh the demo, screencast or feature tour, or to add a command to it. Writes no draft and cites nothing. Developer-only -- no wheel, release zip or `chitragupta init` project carries it.
+description: Records chitragupta's feature demo for this repository's developers -- a scripted webapp tour in headless Chrome and a numbered CLI tour against a throwaway copy of docs/examples/sample-project (asciinema, retimed), each at a desktop and a narrow size, rendered to GIF, MP4 and WebM (and SVG for the terminal), then joined webapp first into one demo per size, the narrow one becoming docs/images/demo.gif. Also records a private tour of a real project's own drafts (discovery, per-step report, `--only-working`). Triggers when a developer asks to record, re-record or refresh the demo, screencast or feature tour, or to add a command to it. Writes no draft and cites nothing. Developer-only -- no wheel, release zip or `chitragupta init` project carries it.
 tags: [developer, demo, recording]
 metadata:
   audience: developer
@@ -27,9 +27,10 @@ them with apt and sudo. The webapp tour also needs what
 `.claude/skills/demo-recorder/references/outputs.md` for the sizes, the
 files and why each is made the way it is.
 
-Everything goes into one folder under the repository root, which git
-ignores: `OUT=content/$(date +%Y%m%d-%H%M)_demo-recordings`, then
-`mkdir -p "$OUT"`. Recordings never go into git, except
+Everything goes into one folder per day under the repository root,
+which git ignores: `OUT=content/demo-recordings/$(date +%Y%m%d)` (year,
+month, day), then `mkdir -p "$OUT"`. The private recordings (below) go in
+`$OUT/private`. Recordings never go into git, except
 `docs/images/demo.gif` in step 8.
 
 ## Steps
@@ -81,8 +82,20 @@ ignores: `OUT=content/$(date +%Y%m%d-%H%M)_demo-recordings`, then
    video (`ffmpeg -ss 30 -i "$OUT/demo-narrow.mp4" -frames:v 1 "$OUT/frames-at30.png"`):
    webapp first, nothing cut off. Then `rm -r "$OUT"/frames-*`.
 8. **Update the docs.** `cp "$OUT/demo-narrow.gif" docs/images/demo.gif`
-   if it is under 8 MB; otherwise make a smaller one as
+   if it is under 6.9 MB; otherwise make a smaller one as
    `.claude/skills/demo-recorder/references/outputs.md` says. Run
    `npm run build` in `frontend/` and report its Help line.
    *Done when* `README.txt` lists every recording and the report names
    each file's length and size.
+
+## Private recordings
+
+The published demo uses the sample project. To record the same kinds of
+feature on a real project's own drafts (never published), run
+`PY=<venv python> bash .claude/skills/demo-recorder/scripts/private_run.sh
+"$OUT/private" [--only-working]`. It discovers what the drafts support,
+tries every step, records what failed, and with `--only-working` also
+writes `only-working/` without the failed steps. It works on a copy of the
+project and never edits or signs the real one. Read
+`references/private-mode.md` first. *Done when* `$OUT/private/README.txt`
+lists every recording and `report-*.json` names each step as ok or failed.
