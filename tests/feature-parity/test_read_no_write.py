@@ -47,7 +47,7 @@ def test_no_view_changes_a_file_under_the_project_but_the_named_caches(
     (answer,) = _every_view_twice(project, recorder, tmp_path, [case])
     assert _state(project) == before
     assert not (project / "content" / "chroma").exists()
-    assert answer.status_code < 500
+    assert answer.status_code == 200 or "refusal" in answer.json()
 
 
 def test_the_views_answer_with_data_and_not_only_refusals(project, recorder, tmp_path):
