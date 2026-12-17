@@ -163,3 +163,21 @@ export async function holdResponses(page: Page, urlPattern: string): Promise<Hol
     },
   };
 }
+
+// Edit view's editor at its height beside the cards: tall enough, and clear of the open console below it.
+export async function editorRoom(page: Page): Promise<{ height: boolean; above: boolean; open: string | null }> {
+  await Promise.all([page.waitForSelector("[data-edit-side] .cm-content"), page.waitForSelector("[data-edit-side] [data-cards-head]")]);
+  return page.evaluate(() => {
+    const editor = document.querySelector("[data-edit-side] [data-editor]")!.getBoundingClientRect();
+    const open = document.querySelector("[data-console-toggle]")!.getAttribute("aria-expanded");
+    return { height: editor.height >= 400, above: editor.bottom <= document.querySelector("[data-console]")!.getBoundingClientRect().top, open };
+  });
+}
+
+// Waits for a filter's capsule in the cards' Filters menu to read `want`, then closes the menu with Esc onto Filters.
+export async function filterReads(page: Page, side: string, type: string, key: string, want: string): Promise<void> {
+  await page.click(`${side} [data-cards-filters-toggle]`);
+  await page.waitForFunction((at, text) => document.querySelector(at)?.textContent?.trim() === text, {}, `[data-cards-menu] [aria-label="${type}"] [data-chip="${key}"]`, want);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector("[data-cards-menu]") && document.activeElement?.hasAttribute("data-cards-filters-toggle"));
+}

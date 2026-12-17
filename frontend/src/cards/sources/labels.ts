@@ -55,6 +55,11 @@ export function ageOf(modified: string, now: number): string {
   return days === 1 ? "1 day old" : `${days} days old`;
 }
 
+// The age in a status dot: "2 d", "3 h", "5 min".
+export function shortAge(modified: string, now: number): string {
+  return ageOf(modified, now).replace(/ old$/, "").replace(/ days?$/, " d");
+}
+
 export function took(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   const rest = Math.round(seconds - minutes * 60);

@@ -5,7 +5,7 @@ import typing
 import pytest
 from fastapi.routing import APIRoute
 
-from chitragupta.core import results
+from chitragupta.core import config, results
 from chitragupta.core.policy import rows
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp._app import build_app
@@ -81,7 +81,9 @@ def test_each_route_calls_the_builder_of_its_rows_verb(route):
 
 @pytest.mark.parametrize("full", [False, True], ids=["least", "every-field"])
 @pytest.mark.parametrize("route", ROUTES, ids=lambda route: route.path)
-def test_each_route_selects_exactly_its_own_row_besides_the_base(root, route, full):
+def test_each_route_selects_exactly_its_own_row_besides_the_base(root, monkeypatch, route, full):
+    monkeypatch.setattr(config, "CONTENT_DIR", root / "content")
+    monkeypatch.setattr(config, "DRAFTS_DIR", root / "content" / "drafts")
     row = _row(route)
     selected = {
         found.number for found in rows.matching(row.verb, _bound(route, _model(route, full=full)))

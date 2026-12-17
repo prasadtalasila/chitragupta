@@ -14,8 +14,8 @@ const OFFLINE = "The server is not answering.";
 // The server dropped this request because the same one is still running: it is running, not failed.
 const BUSY = /already (being produced|running)/;
 
-const busy = (error: unknown) => error instanceof Refusal && BUSY.test(error.refusal?.message ?? "");
-const later = () => new Promise((done) => setTimeout(done, POLL));
+export const busy = (error: unknown) => error instanceof Refusal && BUSY.test(error.refusal?.message ?? "");
+export const later = () => new Promise((done) => setTimeout(done, POLL));
 
 // Per draft, so a re-check or a support run outlives the editor that started it, and a page that comes back finds
 // it still running. `finished` moves each time one ends, for the cards to read again.

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { ElementHandle, Page } from "puppeteer-core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, launch } from "./harness";
 
@@ -41,6 +41,29 @@ describe.skipIf(Boolean(process.env.CI))("Source cards in Edit, on a copy of the
   });
 
   afterAll(() => app?.close());
+
+  afterEach(async (context) => {
+    if (context.task.result?.state !== "fail") return;
+    const seen = await page.evaluate(() => ({
+      hash: location.hash,
+      focus: document.activeElement?.outerHTML.slice(0, 160),
+      stored: Object.fromEntries(Object.keys(localStorage).filter((key) => key.startsWith("chitragupta.cards")).map((key) => [key, localStorage.getItem(key)])),
+      sides: [...document.querySelectorAll("[data-edit-side], [data-read-side]")].map((side) => ({
+        side: side.hasAttribute("data-edit-side") ? "edit" : "read",
+        shown: (side as HTMLElement).checkVisibility(),
+        capsules: [...side.querySelectorAll("[data-cards-head] [data-type-chip]")].map((chip) => `${chip.getAttribute("data-type-chip")}=${chip.getAttribute("aria-pressed")}`),
+        strip: Boolean(side.querySelector("[data-cards-strip]")),
+        cards: [...side.querySelectorAll("[data-source-card]")].map((card) => `${card.getAttribute("data-state")}:${card.textContent!.replace(/\s+/g, " ").slice(0, 60)}`),
+        head: side.querySelector("[data-cards-head]")?.textContent?.replace(/\s+/g, " "),
+        width: Math.round(side.getBoundingClientRect().width),
+      })),
+      menu: Boolean(document.querySelector("[data-cards-menu]")),
+      overlay: document.querySelector("[data-source-overlay]")?.textContent?.replace(/\s+/g, " ").slice(0, 300) ?? null,
+      dialogs: [...document.querySelectorAll('[role="dialog"]')].map((dialog) => dialog.getAttribute("data-state")),
+      problems: app.problems,
+    }));
+    console.log(`SOURCES-DIAGNOSTIC ${context.task.name}: ${JSON.stringify(seen)}`);
+  });
 
   it("opens a flagged source, accepts it in one click, and Undo takes the acceptance back", async () => {
     const card = (await flagged(page)) as unknown as ElementHandle<HTMLElement>;

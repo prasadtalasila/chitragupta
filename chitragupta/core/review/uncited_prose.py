@@ -12,32 +12,35 @@ reported instead.
 
 Surfaced, never repaired unattended: the fix for an uncited claim is
 evidence, and rewording would make it look supported without being so.
-A review aid, never a gate, no write lock; reads only the draft.
+A review aid, never a gate, no write lock; reads the draft and its sections (the agenda's identity).
 
 Usage:
     python -m chitragupta.review uncited <draft.md>
     python -m chitragupta.review uncited <draft.md> --genre survey --write
 """
 
-import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from chitragupta.core import results, review
+from chitragupta.core.draft import dossier
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
-from chitragupta.core.review import _claims, _uncited_render, _units
+from chitragupta.core.review import _claim_span, _claims, _uncited_cards, _uncited_render, _units
+from chitragupta.core.review.agenda import _identity
 
 ORDINARY = "ordinary"
 
 
 class UncitedFinding(TypedDict):
     id: str
+    section: str | None
     line: int
     sentence: str
     block_cites: bool
+    span: _claim_span.ClaimSpan
 
 
 class UncitedReport(review.AidEnvelope):
@@ -52,6 +55,8 @@ class UncitedReport(review.AidEnvelope):
 
 class UncitedPayload(UncitedReport, results.Noted):
     written: dict[str, str]
+    # Only with `--line`: that line's block's cards, never filed.
+    cards: NotRequired[list[_uncited_cards.UncitedCard]]
 
 
 @dataclass
@@ -61,6 +66,7 @@ class Report:
     genre_source: str
     standing: str
     sentences: list[_claims.Sentence]
+    text: str = ""
 
     @property
     def uncited(self) -> list[_claims.Sentence]:
@@ -77,19 +83,18 @@ def resolve(draft: Path, genre: str | None) -> tuple[str, str | None, str]:
     return _units.resolve_standing(draft, genre)
 
 
-def build_report(draft: Path, standing: str, genre: str | None, genre_source: str) -> Report:
-    text = Path(draft).read_text(encoding="utf-8")
-    return Report(Path(draft), genre, genre_source, standing, _claims.claim_sentences(text))
+def build_report(
+    draft: Path, standing: str, genre: str | None, genre_source: str, text: str | None = None
+) -> Report:
+    """`text`: the draft as already read, so a caller's spans and fingerprint
+    are of the same words."""
+    text = Path(draft).read_text(encoding="utf-8") if text is None else text
+    return Report(Path(draft), genre, genre_source, standing, _claims.claim_sentences(text), text)
 
 
-def finding_id(sentence: str) -> str:
-    """A finding's name, stable across runs and position-free.
-
-    Keyed on the sentence alone: unrelated edits rename nothing, citing it
-    removes the finding (R2), and a citation elsewhere in the block only
-    flips `block_cites`.
-    """
-    return hashlib.sha256(sentence.encode()).hexdigest()[:12]
+def finding_id(section: str | None, sentence: str) -> str:
+    """The agenda's own item id, so a card and its agenda item are one."""
+    return _identity.item_id("uncited", "uncited-claim", section, None, sentence)
 
 
 def findings(report: Report) -> list[UncitedFinding]:
@@ -98,12 +103,20 @@ def findings(report: Report) -> list[UncitedFinding]:
     """
     if report.standing == ORDINARY:
         return []
-    found = [
-        UncitedFinding(
-            id=finding_id(s.text), line=s.line, sentence=s.text, block_cites=s.block_cites
+    sections = dossier.sections(report.text)
+    found = []
+    for s in report.uncited:
+        section = _identity.section_anchor(sections, s.line)
+        found.append(
+            UncitedFinding(
+                id=finding_id(section, s.text),
+                section=section,
+                line=s.line,
+                sentence=s.text,
+                block_cites=s.block_cites,
+                span=s.span,
+            )
         )
-        for s in report.uncited
-    ]
     return sorted(found, key=lambda f: (f["block_cites"], f["line"]))
 
 
@@ -130,6 +143,7 @@ INVOCATION = Invocation(
     Option("genre", "--genre"),
     Flag("write", "--write"),
     Option("formats", "--formats", kind="csv", default=review.FORMATS),
+    Option("line", "--line", kind="int", recorded=False),
 )
 
 
@@ -140,21 +154,22 @@ def build_uncited(
     genre: str | None = None,
     formats: Sequence[str] = review.FORMATS,
     write: bool = False,
+    line: int | None = None,
     envelope: Envelope,
     notes: list[str],
 ) -> UncitedPayload:
+    """`line`: also the cards of the block holding it, shown but never filed."""
     draft_path = review.reviewable(draft)
     report = build_report(draft_path, *resolve(draft_path, genre))
     found = findings(report)
     command = envelope["command"]
     payload = review.placed(envelope, uncited_payload(report, command))
-    written = review.show_then_file(
-        draft_path,
-        "uncited",
-        payload,
-        lambda: _uncited_render.render_markdown(report, command, found),
-        formats,
-        filing=write,
-        notes=notes,
-    )
-    return UncitedPayload(**payload, written=written)
+    shown = dict(payload)
+    if line is not None:
+        shown["cards"] = _uncited_cards.line_cards(draft_path, report.text, found, line)
+    review.show(shown)
+    written = {}
+    if write:
+        markdown = _uncited_render.render_markdown(report, command, found)
+        written = review.file_report(draft_path, "uncited", payload, markdown, formats, notes)
+    return UncitedPayload(**shown, written=written)

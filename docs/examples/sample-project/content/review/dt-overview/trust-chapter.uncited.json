@@ -1,9 +1,10 @@
 {
   "notice": "Review aid, not a gate. This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's \"Layer 4: the review layer\".",
   "aid": "uncited",
+  "verb": "review uncited",
   "draft": "content/drafts/dt-overview/trust-chapter.tex",
-  "command": "python -m chitragupta.review uncited content/drafts/dt-overview/trust-chapter.tex --write",
-  "version": "6.166.1",
+  "command": "python -m chitragupta.review uncited content/drafts/dt-overview/trust-chapter.tex --write --formats md --json",
+  "version": "9.23.0",
   "genre": "thesis-chapter",
   "genre_source": "scope.md",
   "standing": "exceptional",
@@ -12,100 +13,213 @@
   "bare": 9,
   "findings": [
     {
-      "id": "1bd9a671d309",
+      "id": "d4740a26c3ff",
+      "section": "Operational Trust as the Limiting Resource of Digital-Twin Deployments",
       "line": 4,
       "sentence": "\\label{ch:trust}",
-      "block_cites": false
+      "block_cites": false,
+      "span": {
+        "from_line": 4,
+        "from_col": 0,
+        "to_line": 4,
+        "to_col": 16
+      }
     },
     {
-      "id": "38b4f646e700",
+      "id": "79e394126f5e",
+      "section": "Research question",
       "line": 7,
       "sentence": "\\label{sec:trust-rq}",
-      "block_cites": false
+      "block_cites": false,
+      "span": {
+        "from_line": 7,
+        "from_col": 0,
+        "to_line": 7,
+        "to_col": 20
+      }
     },
     {
-      "id": "7ecf34614eeb",
+      "id": "af107d98e386",
+      "section": "Research question",
       "line": 9,
       "sentence": "This chapter addresses RQ2: \\emph{what limits the operational authority a digital twin is granted -- model accuracy, or something else?} The question matters because deployment decisions are usually argued in accuracy terms, while the corpus examined here suggests the binding constraint lies elsewhere.",
-      "block_cites": false
+      "block_cites": false,
+      "span": {
+        "from_line": 9,
+        "from_col": 0,
+        "to_line": 13,
+        "to_col": 26
+      }
     },
     {
-      "id": "7a8f2a2c0026",
+      "id": "f5e4c97f0de3",
+      "section": "The argument",
       "line": 16,
       "sentence": "\\label{sec:trust-argument}",
-      "block_cites": false
+      "block_cites": false,
+      "span": {
+        "from_line": 16,
+        "from_col": 0,
+        "to_line": 16,
+        "to_col": 26
+      }
     },
     {
-      "id": "f988e6a59cc2",
+      "id": "60febebc8dca",
+      "section": "The argument",
       "line": 18,
       "sentence": "Three strands of evidence converge on the same answer: the limiting resource is \\emph{operator trust}, and trust responds to the twin's honesty about its own state rather than to its accuracy in the mean.",
-      "block_cites": false
+      "block_cites": false,
+      "span": {
+        "from_line": 18,
+        "from_col": 0,
+        "to_line": 20,
+        "to_col": 68
+      }
     },
     {
-      "id": "a072943f6005",
+      "id": "4ff94cf6ac24",
+      "section": "Synthesis",
       "line": 50,
       "sentence": "\\label{sec:trust-synthesis}",
-      "block_cites": false
+      "block_cites": false,
+      "span": {
+        "from_line": 50,
+        "from_col": 0,
+        "to_line": 50,
+        "to_col": 27
+      }
     },
     {
-      "id": "99544f7d9ead",
+      "id": "36ae8634c962",
+      "section": "Limitations",
       "line": 62,
       "sentence": "\\label{sec:trust-limitations}",
-      "block_cites": false
+      "block_cites": false,
+      "span": {
+        "from_line": 62,
+        "from_col": 0,
+        "to_line": 62,
+        "to_col": 29
+      }
     },
     {
-      "id": "0f4700a7622a",
+      "id": "04afcf46eb82",
+      "section": "Limitations",
       "line": 64,
       "sentence": "The corpus is small and synthetic, its trust measures are behavioural proxies (mistrust incidents, override rates) rather than instruments, and no study in it manipulates honesty and accuracy independently.",
-      "block_cites": false
+      "block_cites": false,
+      "span": {
+        "from_line": 64,
+        "from_col": 0,
+        "to_line": 66,
+        "to_col": 66
+      }
     },
     {
-      "id": "dd959254e9f8",
+      "id": "7feb3cb1fafd",
+      "section": "Limitations",
       "line": 66,
       "sentence": "The claim this chapter defends is therefore directional: where the two have been separated at all, honesty dominated.",
-      "block_cites": false
+      "block_cites": false,
+      "span": {
+        "from_line": 66,
+        "from_col": 67,
+        "to_line": 68,
+        "to_col": 41
+      }
     },
     {
-      "id": "8c7d8312f926",
+      "id": "82989c627ad8",
+      "section": "The argument",
       "line": 22,
       "sentence": "First, the synchronisation literature separates the two directly.",
-      "block_cites": true
+      "block_cites": true,
+      "span": {
+        "from_line": 22,
+        "from_col": 0,
+        "to_line": 22,
+        "to_col": 65
+      }
     },
     {
-      "id": "e10b7482cd7e",
+      "id": "03a10e02f0d6",
+      "section": "The argument",
       "line": 26,
       "sentence": "Accuracy was held constant; honesty moved; trust followed the honesty.",
-      "block_cites": true
+      "block_cites": true,
+      "span": {
+        "from_line": 26,
+        "from_col": 46,
+        "to_line": 27,
+        "to_col": 52
+      }
     },
     {
-      "id": "b08c41c6c202",
+      "id": "9b3b3a830cf2",
+      "section": "The argument",
       "line": 29,
       "sentence": "Second, the longest observational record in the corpus shows authority following audited agreement rather than claimed accuracy.",
-      "block_cites": true
+      "block_cites": true,
+      "span": {
+        "from_line": 29,
+        "from_col": 0,
+        "to_line": 30,
+        "to_col": 57
+      }
     },
     {
-      "id": "7884b5a69100",
+      "id": "c607c0693426",
+      "section": "The argument",
       "line": 40,
       "sentence": "Third, the same asymmetry appears at the analytics layer.",
-      "block_cites": true
+      "block_cites": true,
+      "span": {
+        "from_line": 40,
+        "from_col": 0,
+        "to_line": 40,
+        "to_col": 57
+      }
     },
     {
-      "id": "99a871315851",
+      "id": "902e6461ea7c",
+      "section": "The argument",
       "line": 45,
       "sentence": "The recommended layered configuration buys accuracy where it is cheap but anchors trust to the component whose errors are legible.",
-      "block_cites": true
+      "block_cites": true,
+      "span": {
+        "from_line": 45,
+        "from_col": 32,
+        "to_line": 47,
+        "to_col": 25
+      }
     },
     {
-      "id": "5782654d3d89",
+      "id": "2b4fb22c185b",
+      "section": "Synthesis",
       "line": 52,
       "sentence": "Across all three strands, the mechanism that converts a working twin into a trusted one is the same: make its uncertainty visible at the point of use, and let humans audit the record on their own schedule.",
-      "block_cites": true
+      "block_cites": true,
+      "span": {
+        "from_line": 52,
+        "from_col": 0,
+        "to_line": 54,
+        "to_col": 68
+      }
     },
     {
-      "id": "2e22445b63a8",
+      "id": "47496afd7b7d",
+      "section": "Synthesis",
       "line": 58,
       "sentence": "Authority, in other words, is granted against the override log, not against the validation report.",
-      "block_cites": true
+      "block_cites": true,
+      "span": {
+        "from_line": 58,
+        "from_col": 20,
+        "to_line": 59,
+        "to_col": 48
+      }
     }
-  ]
+  ],
+  "notes": []
 }

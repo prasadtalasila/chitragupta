@@ -201,6 +201,23 @@
     "confirm": false
   },
   {
+    "path": "/api/review/uncited/refile",
+    "leaf": "review uncited",
+    "label": "Re-file the uncited report",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [],
+    "beside": true,
+    "confirm": false
+  },
+  {
     "path": "/api/review/verbatim/scan/write",
     "leaf": "review verbatim scan",
     "label": "File the report",

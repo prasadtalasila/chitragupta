@@ -3,8 +3,8 @@
   "aid": "agenda",
   "verb": "review agenda",
   "draft": "content/drafts/dt-overview/trust-chapter.tex",
-  "command": "python -m chitragupta.review agenda content/drafts/dt-overview/trust-chapter.tex --json",
-  "version": "7.6.1",
+  "command": "python -m chitragupta.review agenda content/drafts/dt-overview/trust-chapter.tex --formats md --json",
+  "version": "9.23.0",
   "view": "report",
   "sources": {
     "aids": {
@@ -63,7 +63,7 @@
     },
     "drift": {
       "available": true,
-      "corpus_available": true
+      "corpus_available": false
     },
     "accepted": {
       "available": false,
@@ -84,7 +84,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "`[@sample_dt_sync_2023]` scores weak: In comparative trials, explicit staleness marking -- returning every value with ",
+      "summary": "`[@sample_dt_sync_2023]` scores weak: `In comparative trials, explicit staleness marking -- returning every value with `",
       "detail": {
         "band": "weak",
         "score": 0.4583333333333333,
@@ -109,7 +109,7 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "`[@sample_dt_overview_2024]` scores weak: The vocabulary of [...] sharpens the claim: what distinguishes a twin from a sha",
+      "summary": "`[@sample_dt_overview_2024]` scores weak: `The vocabulary of [...] sharpens the claim: what distinguishes a twin from a sha`",
       "detail": {
         "band": "weak",
         "score": 0.42105263157894735,
@@ -128,10 +128,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "\\label{ch:trust}",
+      "summary": "`\\label{ch:trust}`",
       "detail": {
         "block_cites": false,
-        "uncited_id": "1bd9a671d309"
+        "uncited_id": "d4740a26c3ff"
       }
     },
     {
@@ -145,10 +145,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "\\label{sec:trust-rq}",
+      "summary": "`\\label{sec:trust-rq}`",
       "detail": {
         "block_cites": false,
-        "uncited_id": "38b4f646e700"
+        "uncited_id": "79e394126f5e"
       }
     },
     {
@@ -162,10 +162,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "This chapter addresses RQ2: \\emph{what limits the operational authority a digita",
+      "summary": "`This chapter addresses RQ2: \\emph{what limits the operational authority a digita`",
       "detail": {
         "block_cites": false,
-        "uncited_id": "7ecf34614eeb"
+        "uncited_id": "af107d98e386"
       }
     },
     {
@@ -179,10 +179,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "\\label{sec:trust-argument}",
+      "summary": "`\\label{sec:trust-argument}`",
       "detail": {
         "block_cites": false,
-        "uncited_id": "7a8f2a2c0026"
+        "uncited_id": "f5e4c97f0de3"
       }
     },
     {
@@ -196,10 +196,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "Three strands of evidence converge on the same answer: the limiting resource is ",
+      "summary": "`Three strands of evidence converge on the same answer: the limiting resource is `",
       "detail": {
         "block_cites": false,
-        "uncited_id": "f988e6a59cc2"
+        "uncited_id": "60febebc8dca"
       }
     },
     {
@@ -213,10 +213,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "\\label{sec:trust-synthesis}",
+      "summary": "`\\label{sec:trust-synthesis}`",
       "detail": {
         "block_cites": false,
-        "uncited_id": "a072943f6005"
+        "uncited_id": "4ff94cf6ac24"
       }
     },
     {
@@ -230,10 +230,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "\\label{sec:trust-limitations}",
+      "summary": "`\\label{sec:trust-limitations}`",
       "detail": {
         "block_cites": false,
-        "uncited_id": "99544f7d9ead"
+        "uncited_id": "36ae8634c962"
       }
     },
     {
@@ -247,10 +247,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "The corpus is small and synthetic, its trust measures are behavioural proxies (m",
+      "summary": "`The corpus is small and synthetic, its trust measures are behavioural proxies (m`",
       "detail": {
         "block_cites": false,
-        "uncited_id": "0f4700a7622a"
+        "uncited_id": "04afcf46eb82"
       }
     },
     {
@@ -264,10 +264,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "The claim this chapter defends is therefore directional: where the two have been",
+      "summary": "`The claim this chapter defends is therefore directional: where the two have been`",
       "detail": {
         "block_cites": false,
-        "uncited_id": "dd959254e9f8"
+        "uncited_id": "7feb3cb1fafd"
       }
     },
     {
@@ -281,10 +281,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "First, the synchronisation literature separates the two directly.",
+      "summary": "`First, the synchronisation literature separates the two directly.`",
       "detail": {
         "block_cites": true,
-        "uncited_id": "8c7d8312f926"
+        "uncited_id": "82989c627ad8"
       }
     },
     {
@@ -298,10 +298,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "Accuracy was held constant; honesty moved; trust followed the honesty.",
+      "summary": "`Accuracy was held constant; honesty moved; trust followed the honesty.`",
       "detail": {
         "block_cites": true,
-        "uncited_id": "e10b7482cd7e",
+        "uncited_id": "03a10e02f0d6",
         "also_flagged": [
           {
             "id": "d61be667af63",
@@ -321,10 +321,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "Second, the longest observational record in the corpus shows authority following",
+      "summary": "`Second, the longest observational record in the corpus shows authority following`",
       "detail": {
         "block_cites": true,
-        "uncited_id": "b08c41c6c202"
+        "uncited_id": "9b3b3a830cf2"
       }
     },
     {
@@ -338,10 +338,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "Third, the same asymmetry appears at the analytics layer.",
+      "summary": "`Third, the same asymmetry appears at the analytics layer.`",
       "detail": {
         "block_cites": true,
-        "uncited_id": "7884b5a69100"
+        "uncited_id": "c607c0693426"
       }
     },
     {
@@ -355,10 +355,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "The recommended layered configuration buys accuracy where it is cheap but anchor",
+      "summary": "`The recommended layered configuration buys accuracy where it is cheap but anchor`",
       "detail": {
         "block_cites": true,
-        "uncited_id": "99a871315851"
+        "uncited_id": "902e6461ea7c"
       }
     },
     {
@@ -372,10 +372,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "Across all three strands, the mechanism that converts a working twin into a trus",
+      "summary": "`Across all three strands, the mechanism that converts a working twin into a trus`",
       "detail": {
         "block_cites": true,
-        "uncited_id": "5782654d3d89"
+        "uncited_id": "2b4fb22c185b"
       }
     },
     {
@@ -389,10 +389,10 @@
       "paragraph": null,
       "end_paragraph": null,
       "unattended": false,
-      "summary": "Authority, in other words, is granted against the override log, not against the ",
+      "summary": "`Authority, in other words, is granted against the override log, not against the `",
       "detail": {
         "block_cites": true,
-        "uncited_id": "2e22445b63a8"
+        "uncited_id": "47496afd7b7d"
       }
     }
   ],

@@ -11,6 +11,7 @@ import { useConsoleStore } from "@/stores/console";
 import { answer } from "./corpus-data";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
+import { chip, menu } from "./sources-dom";
 import { CONFIRMED, DRAFT, ENVELOPE, GATE, ROW, style, TEXT } from "./style-cards-data";
 
 const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
@@ -89,26 +90,24 @@ describe("style findings beside the draft", () => {
     expect(document.querySelector(".cm-style-warning")?.textContent).toBe("Obviously");
     expect(document.querySelector(".cm-style-error")?.textContent).toBe("twin");
     expect(document.querySelector(".cm-style-suggestion")?.textContent).toBe("utilize");
-    expect(chips()).toEqual(["All 4", "Errors 1", "Warnings 2", "Suggestions 1", "Dismissed 2"]);
+    await menu();
+    expect(chips()).toEqual(["All 4", "Errors 1", "Warns 2", "Hints 1", "Done 2"]);
     expect(shown()).toEqual(["s.0001", "d.0001", "c.0001", "w.0001"]);
     expect(card("d.0001").textContent).toContain("warningDefectMarkersline 2");
     expect((await open("s.0001")).textContent).toContain("Spelling says.");
     button(card("s.0001"), "Edit here")!.click();
     expect(view().state.sliceDoc(view().state.selection.main.from, view().state.selection.main.to)).toBe("twin");
-    (document.querySelector('[data-chip="error"]') as HTMLButtonElement).click();
-    await settle();
+    await chip("error", "Style");
     expect(shown()).toEqual(["s.0001"]);
-    (document.querySelector('[data-chip="suggestion"]') as HTMLButtonElement).click();
-    await settle();
+    await chip("suggestion", "Style");
     expect(shown()).toEqual(["w.0001"]);
-    (document.querySelector('[data-chip="dismissed"]') as HTMLButtonElement).click();
-    await settle();
+    await chip("dismissed", "Style");
     expect(shown()).toEqual(["p.0001", "z.0001"]);
     expect(card("z.0001").textContent).toContain("whole draft");
     await open("p.0001");
     expect(card("p.0001").textContent).toContain("dismissed 2026-12-01");
     expect(button(card("p.0001"), "Restore")).toBeDefined();
-    expect(document.querySelector('[data-chip="dismissed"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector('[data-cards-menu] [data-chip="dismissed"]')?.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("splices the core's edit into the buffer, greys the card until the save's style run, and maps the others through it", async () => {
@@ -165,21 +164,21 @@ describe("style findings beside the draft", () => {
     expect(sent(fetcher, "/api/confirm")).toEqual([{ route: "/api/draft/style/dismiss", body: { draft: DRAFT, id: "w.0001", reason: "house usage" } }]);
     expect(sent(fetcher, "/api/draft/style/dismiss")).toEqual([{ draft: DRAFT, id: "w.0001", reason: "house usage", expect: "e".repeat(64) }]);
     expect(document.querySelector(".cm-style-suggestion")).toBeNull();
-    expect(chips()).toEqual(["All 3", "Errors 1", "Warnings 2", "Suggestions 0", "Dismissed 3"]);
+    await menu();
+    expect(chips()).toEqual(["All 3", "Errors 1", "Warns 2", "Hints 0", "Done 3"]);
     expect(useConsoleStore().entries.map((entry) => entry.failed)).toEqual([false]);
-    (document.querySelector('[data-chip="dismissed"]') as HTMLButtonElement).click();
-    await settle();
+    await chip("dismissed", "Style");
     expect((await open("w.0001")).textContent).toContain("dismissed 2026-12-14: house usage");
   });
 
   it("restores a dismissed finding the same way, underlining it again", async () => {
     const fetcher = server();
     await opened();
-    (document.querySelector('[data-chip="dismissed"]') as HTMLButtonElement).click();
-    await settle();
+    await chip("dismissed", "Style");
     button(card("p.0001"), "Restore")!.click();
     await vi.waitFor(() => expect(card("p.0001")).toBeNull());
     expect(sent(fetcher, "/api/draft/style/restore")).toEqual([{ draft: DRAFT, id: "p.0001", expect: "e".repeat(64) }]);
+    await menu();
     expect(chips()[0]).toBe("All 5");
     expect(document.querySelectorAll(".cm-style-suggestion")).toHaveLength(2);
   });
@@ -197,8 +196,7 @@ describe("style findings beside the draft", () => {
     unmountAll();
     server({ "/api/confirm": () => Promise.reject(new TypeError("network")) });
     await opened();
-    (document.querySelector('[data-chip="dismissed"]') as HTMLButtonElement).click();
-    await settle();
+    await chip("dismissed", "Style");
     button(card("p.0001"), "Restore")!.click();
     await vi.waitFor(() => expect(card("p.0001").querySelector('[role="alert"]')?.textContent).toBe("The server is not answering."));
   });

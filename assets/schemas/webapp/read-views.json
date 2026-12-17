@@ -381,6 +381,17 @@
     "optional": []
   },
   {
+    "path": "/api/review/uncited-cards",
+    "leaf": "review uncited-cards",
+    "fields": {
+      "draft": "draft",
+      "genre": "genre"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/review/verbatim/overlap",
     "leaf": "review verbatim overlap",
     "fields": {

@@ -9,7 +9,7 @@ import { useAgentStore } from "@/stores/agent";
 import { answer } from "./corpus-data";
 import { settle } from "./landing-dom";
 import { DRAFT, SAVED, sources } from "./sources-data";
-import { button, click, deferred, disk, opened, reopened, setUp, shown, tearDown, text } from "./sources-dom";
+import { button, click, deferred, disk, opened, reopened, section, setUp, shown, tearDown, text } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({
   getSources: vi.fn(),
@@ -19,11 +19,12 @@ vi.mock("@/api/sources", () => ({
   unacceptSources: vi.fn(async () => ({ verb: "review agenda" })),
 }));
 
-const header = () => document.querySelector("[data-sources-header]")!;
+const report = async () => (await section("Sources")).querySelector<HTMLElement>("[data-sources-report]")!;
+const alert = () => document.querySelector("[data-sources-messages] [role=alert]");
 const BUSY = new client.Refusal("conflict", "", { reason: "conflict", message: "This output is already being produced, so this request was dropped.", exit_code: 1 });
 
 async function runSupportNow(): Promise<void> {
-  await click(button(header(), "Run support…"));
+  await click(button(await report(), "Run support…"));
   await click(document.querySelector<HTMLElement>("[data-run-support-go]")!);
 }
 
@@ -42,7 +43,7 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
     first.done();
     await settle();
     expect(recheckSources).toHaveBeenCalledTimes(2);
-    expect(text(header().querySelector("[role=alert]"))).toBe("The server is not answering.");
+    expect(text(alert())).toBe("The server is not answering.");
   });
 
   it("checks sources once on opening a draft with no provenance report, saying so rather than showing nothing", async () => {
@@ -50,8 +51,8 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
     vi.mocked(getSources).mockResolvedValueOnce(sources({ provenance_report: "missing", cards: [] }));
     vi.mocked(recheckSources).mockReturnValueOnce(pending.promise);
     await opened();
-    expect(text(header())).toBe("checking sources…");
-    expect(text(document.querySelector('[data-type-chip="Sources"]'))).toBe("Sources 0");
+    expect(text(await report())).toBe("checking sources…");
+    expect(text(document.querySelector('[data-status-dot="Sources"]'))).toBe("Support checking…");
     pending.done();
     await settle();
     expect(recheckSources).toHaveBeenCalledTimes(1);
@@ -80,7 +81,7 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
     await settle();
     failing.fail(new client.Refusal("no answer"));
     await settle();
-    expect(header().querySelector("[role=alert]")).toBeNull();
+    expect(alert()).toBeNull();
   });
 
   it("looks for a change on disk every 30 s while shown and at each agent turn's end", async () => {
@@ -107,7 +108,7 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
 
   it("asks before running support, says what to expect, and reloads the cards when it finishes", async () => {
     await opened();
-    await click(button(header(), "Run support…"));
+    await click(button(await report(), "Run support…"));
     const dialog = document.querySelector("[data-run-support]")!;
     expect(text(dialog)).toContain("Run the support check?");
     expect(text(dialog)).toContain("It scores all 5 citations in this draft with an entailment model.");
@@ -118,11 +119,11 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
     vi.mocked(runSupport).mockReturnValueOnce(pending.promise);
     await click(document.querySelector<HTMLElement>("[data-run-support-go]")!);
     expect(runSupport).toHaveBeenCalledWith(DRAFT, ["md", "tex"]);
-    expect(text(header())).toContain("support is running in the background…");
+    expect(text(await report())).toContain("support is running in the background…");
     pending.fail(new client.Refusal("no answer"));
     await settle();
     expect(getSources).toHaveBeenCalledTimes(2);
-    expect(text(header().querySelector("[role=alert]"))).toBe("The server is not answering.");
+    expect(text(alert())).toBe("The server is not answering.");
   });
 
   it("keeps a support run going when the editor closes, and shows it running when it opens again", async () => {
@@ -132,10 +133,10 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
     await runSupportNow();
     wrapper.unmount();
     const again = await reopened(pinia, router);
-    expect(text(header())).toContain("support is running in the background…");
+    expect(text(await report())).toContain("support is running in the background…");
     pending.done();
     await settle();
-    expect(text(header())).not.toContain("running");
+    expect(text(await report())).not.toContain("running");
     expect(getSources).toHaveBeenCalledTimes(3);
     again.unmount();
   });
@@ -145,15 +146,15 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
     vi.mocked(runSupport).mockRejectedValueOnce(BUSY);
     await opened();
     await runSupportNow();
-    expect(text(header())).toContain("support is running in the background…");
-    expect(header().querySelector("[role=alert]")).toBeNull();
+    expect(text(await report())).toContain("support is running in the background…");
+    expect(alert()).toBeNull();
     vi.mocked(getSources).mockRejectedValueOnce(new client.Refusal("no answer")).mockResolvedValueOnce(sources()).mockResolvedValue(sources({ support_modified: "2026-12-16T00:00:00Z" }));
     for (let polls = 0; polls < 3; polls++) {
       vi.advanceTimersByTime(POLL);
       await settle();
     }
-    expect(text(header())).not.toContain("running");
-    expect(header().querySelector("[role=alert]")).toBeNull();
+    expect(text(await report())).not.toContain("running");
+    expect(alert()).toBeNull();
   });
 
   it("retries a re-check already going elsewhere, then sends the one a save asked for meanwhile", async () => {
@@ -168,7 +169,7 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
       await settle();
     }
     expect(recheckSources).toHaveBeenCalledTimes(4);
-    expect(header().querySelector("[role=alert]")).toBeNull();
+    expect(alert()).toBeNull();
     expect(shown()).toHaveLength(4);
   });
 
@@ -182,7 +183,7 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
       await settle();
     }
     expect(recheckSources).toHaveBeenCalledTimes(TRIES + 1);
-    expect(text(header().querySelector("[role=alert]"))).toBe(WAITED);
+    expect(text(alert())).toBe(WAITED);
     await click(document.querySelector("[data-editor-save]")!);
     expect(recheckSources).toHaveBeenCalledTimes(TRIES + 2);
   });
@@ -196,28 +197,32 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
       vi.advanceTimersByTime(POLL);
       await settle();
     }
-    expect(text(header().querySelector("[role=alert]"))).toBe(WAITED);
+    expect(text(alert())).toBe(WAITED);
     vi.mocked(getSources).mockResolvedValue(sources());
     Object.assign(disk, { modified: "2026-12-16T00:00:00Z" });
     window.dispatchEvent(new Event("focus"));
     await settle();
-    expect(header().querySelector("[role=alert]")).toBeNull();
+    expect(alert()).toBeNull();
   });
 
   it("asks support to file the formats the cards name", async () => {
     await opened();
     await runSupportNow();
     expect(runSupport).toHaveBeenCalledWith(DRAFT, ["md", "tex"]);
+    expect(document.activeElement).toBe(document.querySelector("[data-cards-filters-toggle]"));
   });
 
   it("says a run can take several minutes when none was timed, and Cancel runs nothing", async () => {
     vi.mocked(getSources).mockResolvedValue(sources({ support_seconds: null, support_modified: null }));
     await opened();
-    expect(text(document.querySelector("[data-support-report]"))).toBe("Support report: none yet");
-    await click(button(header(), "Run support…"));
+    expect(text(document.querySelector('[data-status-dot="Sources"]'))).toBe("Support none");
+    expect(document.querySelector('[data-status-dot="Sources"]')!.getAttribute("data-state")).toBe("none");
+    expect(text((await report()).querySelector("[data-support-report]"))).toBe("Support report: none yet");
+    await click(button(await report(), "Run support…"));
     expect(text(document.querySelector("[data-run-support]"))).toContain("It can take several minutes.");
     await click(button(document.querySelector("[data-run-support]")!, "Cancel"));
     expect(document.querySelector("[data-run-support]")).toBeNull();
+    expect(document.activeElement).toBe(document.querySelector("[data-cards-filters-toggle]"));
     expect(runSupport).not.toHaveBeenCalled();
   });
 

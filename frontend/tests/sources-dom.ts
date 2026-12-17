@@ -28,7 +28,7 @@ export const disk = { ...FIRST };
 
 function reviewFiles() {
   const report = { kind: "provenance", md: "p.md", json: "p.json", modified: disk.modified, stale: disk.stale };
-  return { draft: DRAFT, folder: "content/review/dt-overview", reports: [report, { kind: "support", md: null, json: null, modified: null, stale: false }] };
+  return { draft: DRAFT, folder: "content/review/dt-overview", reports: [report, { kind: "support", md: null, json: null, modified: null, stale: false }, { ...report, kind: "uncited" }] };
 }
 
 export function server() {
@@ -64,6 +64,21 @@ export const chips = () => [...document.querySelectorAll(`[aria-label="Sources"]
 export async function click(target: HTMLElement): Promise<void> {
   target.click();
   await settle();
+}
+
+export const MENU = "[data-cards-menu]";
+
+export async function menu(): Promise<HTMLElement> {
+  if (!document.querySelector(MENU)) await click(document.querySelector<HTMLElement>("[data-cards-filters-toggle]")!);
+  return document.querySelector<HTMLElement>(MENU)!;
+}
+
+export async function section(type: string): Promise<HTMLElement> {
+  return (await menu()).querySelector<HTMLElement>(`[data-menu-section="${type}"]`)!;
+}
+
+export async function chip(key: string, type = "Sources"): Promise<void> {
+  await click((await section(type)).querySelector<HTMLElement>(`[data-chip="${key}"]`)!);
 }
 
 export async function open(citekey: string): Promise<HTMLElement> {

@@ -140,7 +140,7 @@ describe("a Source card is never shown as current for text it was not checked ag
     expect(getSources).toHaveBeenCalledTimes(1);
     reading.done();
     await settle();
-    expect(document.querySelector("[data-sources-header] [role=alert]")).toBeNull();
+    expect(document.querySelector("[data-sources-messages] [role=alert]")).toBeNull();
     expect(shown()).toHaveLength(4);
   });
 
@@ -150,7 +150,7 @@ describe("a Source card is never shown as current for text it was not checked ag
     Object.assign(disk, { stale: true });
     window.dispatchEvent(new Event("focus"));
     await settle();
-    expect(document.querySelector("[data-sources-header] [role=alert]")).toBeNull();
+    expect(document.querySelector("[data-sources-messages] [role=alert]")).toBeNull();
     expect(shown()).toHaveLength(4);
   });
 

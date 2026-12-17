@@ -60,6 +60,12 @@
         "type": "string"
       }
     },
+    "cards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UncitedCard"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -86,12 +92,111 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "ClaimSpan": {
+      "title": "ClaimSpan",
+      "type": "object",
+      "properties": {
+        "from_line": {
+          "type": "integer"
+        },
+        "from_col": {
+          "type": "integer"
+        },
+        "to_line": {
+          "type": "integer"
+        },
+        "to_col": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from_line",
+        "from_col",
+        "to_line",
+        "to_col"
+      ],
+      "additionalProperties": false
+    },
+    "UncitedCard": {
+      "title": "UncitedCard",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sentence": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/ClaimSpan"
+        },
+        "block_cites": {
+          "type": "boolean"
+        },
+        "state": {
+          "enum": [
+            "bare",
+            "in-block",
+            "accepted"
+          ],
+          "type": "string"
+        },
+        "search": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "accept": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "line",
+        "section",
+        "sentence",
+        "span",
+        "block_cites",
+        "state",
+        "search",
+        "accept"
+      ],
+      "additionalProperties": false
+    },
     "UncitedFinding": {
       "title": "UncitedFinding",
       "type": "object",
       "properties": {
         "id": {
           "type": "string"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "line": {
           "type": "integer"
@@ -101,13 +206,18 @@
         },
         "block_cites": {
           "type": "boolean"
+        },
+        "span": {
+          "$ref": "#/$defs/ClaimSpan"
         }
       },
       "required": [
         "id",
+        "section",
         "line",
         "sentence",
-        "block_cites"
+        "block_cites",
+        "span"
       ],
       "additionalProperties": false
     }

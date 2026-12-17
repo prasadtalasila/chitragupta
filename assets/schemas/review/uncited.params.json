@@ -53,6 +53,17 @@
       "default": "md,tex,pdf",
       "default_from": null,
       "help": "Additional formats to render beside the Markdown report (default: md,tex,pdf). The .md is always written -- it is the report; tex and pdf are renders of it: tex needs pandoc, and pdf needs pandoc and LuaLaTeX with the fonts `chitragupta install os-deps` installs."
+    },
+    {
+      "dest": "line",
+      "flag": "--line",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Also print the card of each uncited sentence in the block holding line N: its state, its section, the `draft retrieve search` command that looks for a source, and the `review agenda --accept` command that records it. Never filed."
     }
   ]
 }

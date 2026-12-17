@@ -86,22 +86,25 @@ export function topOf(view: EditorView, at: number): number {
   return view.lineBlockAt(at).top + view.documentTop - scroller.getBoundingClientRect().top + scroller.scrollTop;
 }
 
+// Each card type tracks its own sentences: its rows are keyed `${owner}:${id}`, and tracking them again replaces
+// only that owner's.
 export function trackedApi(view: EditorView) {
-  const of = (id: string) => view.state.field(trackedField).get(id);
+  const of = (owner: string, id: string) => view.state.field(trackedField).get(`${owner}:${id}`);
   return {
     markBase: (unknown: boolean) => view.dispatch({ effects: setBase.of(unknown) }),
-    track(rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void {
+    track(owner: string, rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void {
       const base = view.state.field(baseField);
-      view.dispatch({ effects: setTracked.of(new Map(rows.map((row) => [row.id, placed(base, row)]))) });
+      const kept = [...view.state.field(trackedField)].filter(([key]) => !key.startsWith(`${owner}:`));
+      view.dispatch({ effects: setTracked.of(new Map([...kept, ...rows.map((row) => [`${owner}:${row.id}`, placed(base, row)] as const)])) });
     },
-    unsaved: (id: string) => of(id)?.unsaved ?? false,
-    saved: (id: string) => of(id)?.saved ?? false,
-    placeTracked(id: string): { from: number; top: number } {
-      const at = of(id)?.at ?? 0;
+    unsaved: (owner: string, id: string) => of(owner, id)?.unsaved ?? false,
+    saved: (owner: string, id: string) => of(owner, id)?.saved ?? false,
+    placeTracked(owner: string, id: string): { from: number; top: number } {
+      const at = of(owner, id)?.at ?? 0;
       return { from: at, top: topOf(view, at) };
     },
-    selectClaim(id: string): void {
-      const one = of(id)!;
+    selectClaim(owner: string, id: string): void {
+      const one = of(owner, id)!;
       view.dispatch({ selection: { anchor: one.from, head: one.to }, scrollIntoView: true });
       view.focus();
     },

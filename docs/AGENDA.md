@@ -263,7 +263,7 @@ offer **Accept** on a citation marked weak, no support or check. It is
 `content/review/`), so the card and the agenda never disagree. A card
 carries up to two agenda ids, its `unsupported-claim` item and, once
 `support` has scored it, its `claim-support` item, and Accept records
-both. **Un-accept**, under the cards' Accepted filter, and the **Undo**
+both. **Un-accept**, under the cards' Done filter, and the **Undo**
 shown for a few seconds after Accept, are `--unaccept`.
 
 Accepting is the author's call, not the agent's. An agent that runs
@@ -289,6 +289,18 @@ What accepting changes, and what it does not:
   score puts it among the `check` citations and its `claim-support` id
   is not yet accepted. The agenda lists the new `claim-support` item
   until it is accepted there too, as it lists every scored citation.
+
+## ✅ Accepting a sentence from its card
+
+The Uncited cards
+([REVIEW.md](REVIEW.md#-the-uncited-sentences-beside-the-text-review-uncited-cards))
+offer **Accept** on a sentence with no citation. It is `review agenda
+--accept` with the sentence's `uncited-claim` id, which the card shows
+unchanged, and **Unaccept** is `--unaccept`. The record is the one the
+Source cards write, so the same rules apply: the draft is not changed,
+and the acceptance lasts while the sentence and its section heading do.
+Accept waits until the filed `uncited` report is current, because the
+agenda resolves ids against that report.
 
 ## 🧾 The JSON sibling
 

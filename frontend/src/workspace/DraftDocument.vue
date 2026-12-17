@@ -5,6 +5,7 @@ import { getDossierFile } from "@/api/dossierFile";
 import { getDraftText } from "@/api/draftText";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
+import type { Claim } from "@/cards/types";
 import ReadOverlay from "@/carry/ReadOverlay.vue";
 import SelectionBar from "@/carry/SelectionBar.vue";
 import { useCarry } from "@/carry/useCarry";
@@ -157,9 +158,9 @@ function editAt(line: number): void {
 }
 
 // Read view's Rephrase: Edit view selects the card's sentence once it is shown and its cards are placed.
-const claim = ref<string | null>(null);
-function rephrase(id: string): void {
-  claim.value = id;
+const claim = ref<Claim | null>(null);
+function rephrase(asked: Claim): void {
+  claim.value = asked;
   if (props.mode === "read") emit("mode", "edit");
   tab.value = "edit";
   opened.value = true;

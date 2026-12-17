@@ -592,7 +592,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-115 of the 125 commands and modes have a route in the webapp; 10 do not,
+116 of the 126 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -674,7 +674,7 @@ Book screen).
 | `review figure` | nothing | `GET /api/review/figure` |
 | `review figure --write` | a regenerable output | `POST /api/review/figure/write` |
 | `review uncited` | nothing | `GET /api/review/uncited` |
-| `review uncited --write` | a regenerable output | `POST /api/review/uncited/write` |
+| `review uncited --write` | a regenerable output | `POST /api/review/uncited/write`, `POST /api/review/uncited/refile` |
 | `review quotation` | nothing | `GET /api/review/quotation` |
 | `review quotation --write` | a regenerable output | `POST /api/review/quotation/write` |
 | `review support` | nothing | `GET /api/review/support` |
@@ -728,6 +728,7 @@ Book screen).
 | `review candidates` | nothing | `GET /api/review/candidates` |
 | `review coverage --reject` | authored content, after a confirmation | `POST /api/review/coverage/reject` |
 | `review coverage --unreject` | authored content, after a confirmation | `POST /api/review/coverage/unreject` |
+| `review uncited-cards` | nothing | `GET /api/review/uncited-cards` |
 
 ## ⌨ Every command and flag
 
@@ -2542,7 +2543,42 @@ it supported.
 
 **`--json`**: the shared envelope plus `genre`, `genre_source`,
 `standing`, `sentences_total`, `uncited`, `bare`, and one `findings`
-object per uncited sentence (`id`, `line`, `sentence`, `block_cites`).
+object per uncited sentence (`id`, `line`, `section`, `sentence`,
+`span`, `block_cites`). `id` is the agenda's id for the sentence, and
+`span` its line and columns in the draft.
+
+`--line N` also prints the cards of the paragraph that holds line `N`
+(the cards [`review uncited-cards`](#-chitragupta-review-uncited-cards)
+gives), and with `--json` adds them as `cards`. The filed report never
+holds `cards`.
+
+### 🪧 `chitragupta review uncited-cards`
+
+Every uncited sentence's card, as the webapp's Edit and Read views draw
+them. Not an aid: it runs the uncited check on the saved draft in
+process and files nothing.
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `-h`, `--help` | -- | Show help and exit |
+| `<draft>` | required | The draft |
+| `--genre {deep-research,digest,research-paper,survey,textbook-chapter,thesis-chapter,tutorial}` | the genre the filed report was given, else from `scope.md` | Read the draft under this genre |
+| `--json` | off | Print the cards as JSON |
+
+```bash
+chitragupta review uncited-cards content/drafts/survey.md
+chitragupta review uncited-cards content/drafts/survey.md --json
+```
+
+**`--json`**: the shared envelope plus `genre`, `genre_source`,
+`standing`, `note` (why there are no cards in a genre where uncited
+prose is ordinary, else `null`), `report` (`missing`, `current` or
+`stale`: the filed `uncited` report), `fingerprint` (the draft text the
+spans were read from), `latex`, `refile_running` (always `false` from the
+CLI) and `cards`, each with `id`, `line`, `section`, `sentence`, `span`,
+`block_cites`, `state` (`bare`, `in-block` or `accepted`), `search` (the
+`draft retrieve search` command, or `null` when the sentence is too long
+to search) and `accept` (the `review agenda --accept` command).
 
 ### 📖 `chitragupta review quotation`
 

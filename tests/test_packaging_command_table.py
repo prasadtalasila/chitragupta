@@ -73,6 +73,7 @@ REVIEW_FLAT_AIDS = {
     "retention",
     "sources",
     "candidates",
+    "uncited-cards",
 }
 
 CORPUS_VERBS = {"sync", "ledger", "topics", "discover"}

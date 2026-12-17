@@ -48,7 +48,7 @@ async function documentAt(start: Mode) {
 }
 
 const side = (name: "edit" | "read") => document.querySelector<HTMLElement>(`[data-${name}-side]`)!;
-const panelShown = (name: "edit" | "read") => side(name).querySelector("[data-cards]") !== null;
+const panelShown = (name: "edit" | "read") => side(name).querySelector('[aria-label="Cards"]') !== null;
 const readHidden = () => JSON.parse(localStorage.getItem(cardsKey("read")) ?? '{"hidden":true}').hidden;
 const cardIn = (name: "edit" | "read", citekey: string) => [...side(name).querySelectorAll<HTMLElement>("[data-source-card]")].find((found) => found.textContent!.includes(citekey))!;
 
@@ -63,9 +63,7 @@ async function openRow(found: HTMLElement): Promise<HTMLElement> {
   return found;
 }
 
-async function readCards(): Promise<void> {
-  await click(side("read").querySelector<HTMLElement>("[data-cards-hide]")!);
-}
+const readCards = () => click(side("read").querySelector<HTMLElement>("[data-cards-hide]")!);
 
 describe("one set of Source cards for a draft shown in Edit and Read", () => {
   beforeEach(() => {
@@ -101,8 +99,18 @@ describe("one set of Source cards for a draft shown in Edit and Read", () => {
     vi.mocked(getSources).mockImplementation(async () => sources({ cards: by(SYNC, { state: "accepted", accepted_ids: ["u-sync", "s-sync"] }) }));
     await click(button(await openRow(cardIn("edit", SYNC)), "Accept"));
     expect(acceptSources).toHaveBeenCalledTimes(1);
-    expect(text(side("read").querySelector('[data-chip="accepted"]'))).toBe("Accepted 2");
+    await click(side("read").querySelector<HTMLElement>("[data-cards-filters-toggle]")!);
+    expect(text(document.querySelector('[data-cards-menu] [aria-label="Sources"] [data-chip="accepted"]'))).toBe("Done 2");
     expect(vi.mocked(getSources).mock.calls.length).toBe(asked + 1);
+  });
+
+  it("opens Read's own menu from its status dot side by side, and gives focus back to Read's Filters when Run's question closes", async () => {
+    await documentAt("split");
+    await readCards();
+    await click(side("read").querySelector<HTMLElement>('[data-status-dot="Sources"]')!);
+    expect(document.activeElement).toBe(document.querySelector('[data-cards-menu] [data-menu-section="Sources"] [data-type-chip]'));
+    for (const [at, name] of [["[data-cards-menu] [data-sources-report]", "Run support…"], ["[data-run-support]", "Cancel"]]) await click(button(document.querySelector<HTMLElement>(at!)!, name!));
+    expect(document.activeElement).toBe(side("read").querySelector("[data-cards-filters-toggle]"));
   });
 
   it("reloads Read's text when the cards were read from a newer file, and then places them on it", async () => {

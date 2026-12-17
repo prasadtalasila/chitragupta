@@ -18,13 +18,21 @@ from chitragupta.core.review.claim_support import build_support
 from chitragupta.core.review.figure_layout import build_figure
 from chitragupta.core.review.quotation import build_quotation
 from chitragupta.core.review.synthesis import build_synthesis
+from chitragupta.core.review.uncited_cards import filed_genre
 from chitragupta.core.review.uncited_prose import build_uncited
 from chitragupta.core.review.verbatim_check._scan_cmd import build_verbatim_scan
 from chitragupta.core.review.verbatim_digest import build_digest, build_digest_recheck
 from chitragupta.webapp._paths import confined
 from chitragupta.webapp._routes._reads import Count, Many, Text, given
 from chitragupta.webapp._routes._writes import DraftBody, SpareRoute, WriteRoute
-from chitragupta.webapp._routes.review_reads import RECHECK, SUPPORT_WRITE, Gap, Genre, aid_draft
+from chitragupta.webapp._routes.review_reads import (
+    REFILE,
+    RECHECK,
+    SUPPORT_WRITE,
+    Gap,
+    Genre,
+    aid_draft,
+)
 
 Format = Literal[review.FORMATS]  # type: ignore[valid-type]
 # A list, or `--formats`' own comma-separated text, read as the CLI reads it.
@@ -108,6 +116,18 @@ ROUTES = (
     _write("synthesis", 70, build_synthesis, Synthesis, lambda b: {"unit": b.unit}),
     _write("figure", 72, build_figure),
     _write("uncited", 74, build_uncited, Uncited, lambda b: {"genre": b.genre}),
+    SpareRoute(
+        REFILE,
+        74,
+        DraftBody,
+        build_uncited,
+        lambda body: {
+            "draft": aid_draft(body),
+            "write": True,
+            "genre": filed_genre(aid_draft(body)),
+            "formats": review.filed_formats(aid_draft(body), "uncited"),
+        },
+    ),
     _write("quotation", 76, build_quotation),
     WriteRoute(SUPPORT_WRITE, 78, Filed, build_support, _written()),
     _write("union", 80, build_union),

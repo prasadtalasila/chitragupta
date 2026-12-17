@@ -9,6 +9,7 @@ from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
 from tests.conftest import filed_then
 from tests.core.review.test_review_units import a_draft, draft_at
+from tests.core.review.test_uncited_cards import placed
 
 
 class TestRegistration:
@@ -137,3 +138,42 @@ class TestTextAndJsonAreOneDict:
         argv = [str(draft), "--write", "--formats", "md"]
         document = assert_same_dict("review uncited", argv, capsys)
         assert document["verb"] == "review uncited"
+
+
+class TestLine:
+    def test_it_prints_the_cards_of_the_block_holding_the_line(self, isolated_config, capsys):
+        draft = placed("survey.md")
+        assert uncited.main([str(draft), "--line", "17"]) == 0
+        out = capsys.readouterr().out
+        assert "line 16 [bare] § 1. Introduction" in out
+        assert "  find a source: python -m chitragupta.draft retrieve search" in out
+        assert "  accept: python -m chitragupta.review agenda" in out
+        assert not review.report_path(draft, "uncited", "json").exists()
+
+    def test_a_line_with_no_uncited_sentence_says_so(self, isolated_config, capsys):
+        draft = placed("survey.md")
+        assert uncited.main([str(draft), "--line", "15"]) == 0
+        assert capsys.readouterr().out.endswith("no uncited sentence in that block\n")
+
+    def test_write_prints_the_card_and_files_none(self, isolated_config, capsys):
+        draft = placed("survey.md")
+        assert uncited.main([str(draft), "--line", "17", "--write", "--formats", "md"]) == 0
+        assert "line 16 [bare] § 1. Introduction" in capsys.readouterr().out
+        filed = json.loads(review.report_path(draft, "uncited", "json").read_text("utf-8"))
+        assert "cards" not in filed
+        assert "--line" not in filed["command"]
+
+    def test_json_carries_the_cards(self, isolated_config, capsys):
+        draft = placed("survey.md")
+        assert uncited.main([str(draft), "--line", "17", "--json"]) == 0
+        document = json.loads(capsys.readouterr().out)
+        assert [card["line"] for card in document["cards"]] == [16]
+
+    def test_the_text_renders_from_the_printed_document(self, isolated_config, capsys):
+        draft = placed("survey.md")
+        assert_same_dict("review uncited", [str(draft), "--line", "17"], capsys)
+
+    def test_an_empty_block_renders_from_the_printed_document(self, isolated_config, capsys):
+        draft = placed("survey.md")
+        document = assert_same_dict("review uncited", [str(draft), "--line", "15"], capsys)
+        assert document["cards"] == []

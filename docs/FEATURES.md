@@ -456,6 +456,12 @@ and entailment score. The webapp draws these cards beside each cited
 sentence in Edit and Read view, with See source, Accept and Rephrase
 ([REVIEW.md](REVIEW.md#-the-evidence-beside-each-sentence-review-sources)).
 
+`review uncited-cards` is the same kind of read for `uncited`: one card
+per sentence with no citation, with the command that searches the corpus
+for it and the agenda's Accept. The webapp draws these beside each
+sentence too, with Find a source and Copy citation
+([REVIEW.md](REVIEW.md#-the-uncited-sentences-beside-the-text-review-uncited-cards)).
+
 ## 🧠 Enrichment layer: optional depth
 
 Nothing above needs it, and a skill never runs it on your behalf,

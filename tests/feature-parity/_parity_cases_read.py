@@ -186,6 +186,16 @@ REVIEW_CASES = (
     _get(124, "/api/review/sources", {"draft": MISSING}, "review", "sources", MISSING),
     _get(125, "/api/review/candidates", {"draft": SURVEY}, "review", "candidates", SURVEY),
     _get(125, "/api/review/candidates", {"draft": MISSING}, "review", "candidates", MISSING),
+    *(
+        _get(128, "/api/review/uncited-cards", {"draft": d}, "review", "uncited-cards", d)
+        for d in (SURVEY, MISSING)
+    ),
+    _get(
+        128,
+        "/api/review/uncited-cards",
+        {"draft": SURVEY, "genre": "tutorial"},
+        *("review", "uncited-cards", SURVEY, "--genre", "tutorial"),
+    ),
 )
 
 DOSSIER_CASES = (

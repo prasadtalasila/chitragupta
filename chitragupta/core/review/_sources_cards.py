@@ -18,6 +18,8 @@ from chitragupta.core.review._claim_span import ClaimSpan, span_of
 from chitragupta.core.review.agenda import _accept
 from chitragupta.core.review.agenda._identity import item_id, section_anchor
 
+ReportState = Literal["missing", "current", "stale"]
+
 SourceState = Literal["supported", "weak", "no support", "check", "edited", "accepted"]
 
 BANDS: dict[str, SourceState] = {
@@ -69,6 +71,15 @@ def filed(draft: Path, aid: str) -> dict | None:
     except (OSError, json.JSONDecodeError):
         return None
     return data if isinstance(data, dict) else None
+
+
+def report_state(draft: Path, aid: str, filed_report: dict | None) -> ReportState:
+    """`aid`'s filed report against the draft's mtime: `filed_report` is
+    what `filed(draft, aid)` read, so the state and its content agree."""
+    if filed_report is None:
+        return "missing"
+    path = review.report_path(draft, aid, "json")
+    return "stale" if path.stat().st_mtime < draft.stat().st_mtime else "current"
 
 
 def by_id(findings: list[dict]) -> dict[str, list[dict]]:

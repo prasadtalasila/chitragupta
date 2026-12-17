@@ -8,6 +8,7 @@ paragraph, where `text_of` joins lines with one space; anywhere else the
 whole block, which still holds the sentence.
 """
 
+from collections.abc import Callable
 from typing import TypedDict
 
 from chitragupta.core import sentences
@@ -64,3 +65,27 @@ def span_of(lines: list[str], line: int, citekey: str) -> ClaimSpan:
             (from_line, from_col), (to_line, to_col) = _at(start, raw, first), _at(start, raw, last)
             return ClaimSpan(from_line=from_line, from_col=from_col, to_line=to_line, to_col=to_col)
     return _block(start, end, lines)
+
+
+def sentence_span(
+    start: int,
+    raw: list[str],
+    lines: list[str],
+    first: int,
+    last: int,
+    column: Callable[[str, int, bool], int],
+) -> ClaimSpan:
+    """Offsets `first`..`last` of `text_of(raw)`, `raw` being the processed
+    lines from `start`; `column` maps a processed column back to the
+    draft's own line `lines[n]`, which differs where a marker was replaced.
+    """
+    end = start + len(raw) - 1
+    if not _blocks._is_plain_paragraph(raw):  # pylint: disable=protected-access
+        return _block(start, end, lines)
+    (from_line, from_col), (to_line, to_col) = _at(start, raw, first), _at(start, raw, last)
+    return ClaimSpan(
+        from_line=from_line,
+        from_col=column(lines[from_line - 1], from_col, False),
+        to_line=to_line,
+        to_col=column(lines[to_line - 1], to_col, True),
+    )

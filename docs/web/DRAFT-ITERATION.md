@@ -79,11 +79,25 @@ sits in a margin beside its line, or in a list below the editor when
 the pane is narrow. Findings on nearby lines share one card, worst
 first, one line each with a single action: the fix when there is
 exactly one, otherwise **Dismiss**. Click a finding to open it in place.
-The chips above filter the cards: All, Errors, Warnings, Suggestions
-and Dismissed. **Hide ▸**, or `Ctrl+Shift+7`, folds the margin to a
-strip and puts a dot beside each line with a card; click the strip or
-a dot to bring it back. Edit remembers the filter and whether the margin is
-hidden. An open finding offers:
+The margin's header sits at the top of the card column, above the
+cards, so the editor starts right under Save. It holds **Cards · N**,
+**Filters ▾** and **Hide ▸**; a capsule per kind of card, which turns
+that kind on or off (off, it is struck through and its cards are
+hidden); a line of status dots, one per kind with a report, green when
+the report is current and amber while it is stale or running, such as
+"Support 2 d", "Support: 3 changed" (sentences changed since support
+last ran) or "Coverage stale"; and any message that needs you, such
+as an **Undo**. **Filters ▾** opens one menu with a section per kind:
+its capsule, its filters with their counts, and its report with its
+**Run…** button. A kind that is off has its section greyed. Click a
+status dot to open the menu at that kind; `Esc` closes it. Style's
+filters are All, Errors, Warns, Hints and Done. **Hide ▸**, or
+`Ctrl+Shift+7`, folds the margin to a strip and puts a dot beside each
+line with a card; click the strip or a dot to bring it back. When the
+pane is narrow, the same header heads the list below the editor, and
+**▾ Close** folds it to the header's first two rows. Edit remembers the
+filters, the kinds turned off and whether the margin is hidden. An open
+finding offers:
 
 - **Delete "…"** or **Replace with "…"**, where `draft style` has a
   fix. It changes the text in the editor only, so you can fix several
@@ -92,16 +106,15 @@ hidden. An open finding offers:
 - **Edit here** selects the words in the editor.
 - **Dismiss here** takes an optional reason and records the dismissal
   in the dossier, as `draft style dismiss` does. It comes back if that
-  sentence changes. A dismissed card shows only under Dismissed, with
+  sentence changes. A dismissed card shows only under Done, with
   **Restore**.
 
 The margin holds a second kind of card, **Sources**: one per citation,
-from `review sources`. A chip per kind (`Sources 4 · Style 5`) picks
-which the margin shows, and each kind has its own filters. Sources' are
-All, Weak, No support, Check, Edited and Accepted, and you can pick
-several at once, Weak and No support together for instance; All leaves
-out the accepted ones. In a window narrower than 1440px the filters fold
-into **Filters ▾**. A group card can mix both kinds. A Source card shows
+from `review sources`. Its filters are All, Weak, Absent (no support),
+Check, Edited and Done, and you can pick several at once, Weak and
+Absent together for instance; All leaves out the accepted ones. Done,
+in every kind, holds what you accepted, dismissed or rejected. A group
+card can mix kinds. A Source card shows
 the passage the sentence matched and its page, the wording band, and the
 entailment score as a bare number; what each means, and why **Check**
 marks the lowest scores rather than those under a cutoff, is in [the
@@ -113,8 +126,8 @@ supported one offers See source alone:
 - **See source** opens the cited paper on that passage (below).
 - **Accept** keeps the citation as it stands. It is `review agenda
   --accept`: the draft is not changed, and the card moves to the
-  Accepted filter, with **Undo** for a few seconds. **Un-accept** under
-  Accepted takes it back. [The agenda file](../AGENDA.md#-accepting-a-citation-from-its-card)
+  Done filter, with **Undo** for a few seconds under the status dots.
+  **Un-accept** under Done takes it back. [The agenda file](../AGENDA.md#-accepting-a-citation-from-its-card)
   says how long an acceptance lasts.
 - **Rephrase** selects the sentence in the editor for you to rewrite.
 
@@ -131,16 +144,38 @@ re-checking…" once the save is made. A draft with no provenance report
 reads "checking sources…" while the first one runs.
 
 `review support` is not re-run for you, because it loads a model and
-can take minutes. The Sources header gives the support report's age and
-how many sentences changed since, and **Run support…** asks first: it
+can take minutes. The Sources section of **Filters ▾** gives the support
+report's age and how many sentences changed since, and **Run support…**
+asks first: it
 names how many citations it will score, how long the last run on this
 draft took (or that it can take several minutes), that it runs in the
 background while you keep editing, and that it needs the `enrich`
 extra. The run carries on if you leave the page, and the cards update
 when it ends.
 
+A third kind, **Uncited**, has a card for each sentence that carries no
+citation, from `review uncited-cards`. Its filters are Bare, Nearby (in
+a block that cites) and Done, and Bare and Nearby can be on together.
+A card quotes the sentence and its section, and offers:
+
+- **Find a source** searches the corpus for the sentence and lists each
+  passage with its paper, page and snippet. **Copy citation** copies
+  `[@key]` (`\citep{key}` in a LaTeX draft). Nothing is inserted: you
+  paste it where it belongs, and the gate still checks it on save.
+- **Accept** records that the sentence stands as it is, with `review
+  agenda --accept`, and **Unaccept** under Done takes it back
+  ([the agenda file](../AGENDA.md#-accepting-a-sentence-from-its-card)).
+  It reads "re-checking…" until the uncited report matches the saved file.
+- **Edit here** selects the sentence in the editor.
+
+The uncited report is filed again after each save, and when the file
+changes outside the webapp, as the sources are; its section of the menu
+says "Re-checks after each save". In a genre where uncited prose is
+ordinary, its capsule is dashed and its section says why.
+
 Read has the same margin, hidden until you open it from its strip. It
-holds the Source cards only; the Style chip reads "Edit view only",
+holds the Source, Uncited and Coverage cards; the Style capsule is
+disabled and its section says "Edit view only",
 since a finding points at columns of the source that Read does not
 draw. Each card sits beside the paragraph that holds its sentence. Edit
 and Read share one set of cards, so accepting in one shows in the
@@ -162,7 +197,8 @@ A third kind, **Coverage**, sits beside each section heading, in Edit
 and Read alike. It lists the corpus papers that the section's own
 recorded queries found and the draft cites nowhere, best rank first,
 from `review candidates`; a paper already in the dossier's
-`rejected.md` is left out and counted under the **Rejected** filter. A
+`rejected.md` is left out and counted under the **Done** filter, beside
+**Open**. A
 section with nothing left reads "✓ … nothing to judge"; queries that
 fit no one section go on a **Whole draft** card. Every row offers:
 
@@ -174,10 +210,11 @@ fit no one section go on a **Whole draft** card. Every row offers:
   coverage card, no reason given". **Undo** and **Add reason** show
   for a few seconds after.
 
-Nothing on a Coverage card inserts a citation. Under **Rejected**, a row
+Nothing on a Coverage card inserts a citation. Under **Done**, a row
 the cards wrote offers **Unreject**; one written while drafting does
-not, so the cards never remove your own reasoning. The header says
-whether the coverage report is current; **Run coverage…** asks first,
+not, so the cards never remove your own reasoning. Its status dot and
+its section of the menu say whether the coverage report is current;
+**Run coverage…** asks first,
 with the number of recorded queries and how long the last run took,
 and runs in the background. A draft with no recorded queries says so,
 and no query is made up.

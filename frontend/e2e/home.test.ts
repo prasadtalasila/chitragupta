@@ -103,7 +103,7 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
       if (tier === "wide") {
         expect(await page.$eval('[data-places] [aria-current="page"]', (found) => found.getAttribute("data-place"))).toBe(place);
       } else {
-        expect(await page.$eval("[data-place-trigger]", (found) => found.getAttribute("data-place"))).toBe(place);
+        expect(await (await page.waitForSelector("[data-place-trigger]"))!.evaluate((found) => found.getAttribute("data-place"))).toBe(place);
       }
       if (tier === "narrow") expect({ hash, overlaps: await topBarOverlaps(page) }).toEqual({ hash, overlaps: [] });
     }

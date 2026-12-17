@@ -11,7 +11,7 @@ import { FACTORY, INTEROP, OVERVIEW, SYNC } from "./corpus-data";
 import { mountWithApp, stubResizeObserver } from "./helpers";
 import { settle } from "./landing-dom";
 import { by, DRAFT, OPENED, sources, TEXT } from "./sources-data";
-import { button, buttons, click, deferred, disk, open, row, setUp, shown, tearDown, text, view } from "./sources-dom";
+import { button, buttons, click, deferred, disk, open, row, section, setUp, shown, tearDown, text, view } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({
   getSources: vi.fn(),
@@ -66,13 +66,12 @@ describe("Source cards in Read view", () => {
   it("starts hidden, offers Sources only, and names Style as Edit view only", async () => {
     await reading();
     expect(getSources).toHaveBeenCalledWith(DRAFT);
-    expect(document.querySelector("[data-read-side] [data-cards]")).toBeNull();
+    expect(document.querySelector('[data-read-side] [aria-label="Cards"]')).toBeNull();
     expect(text(document.querySelector("[data-cards-head]"))).toContain("Cards · 4");
     await shownCards();
-    expect(text(document.querySelector('[data-type-chip="Sources"]'))).toBe("Sources 4");
+    expect(text(document.querySelector('[data-type-chip="Sources"]'))).toBe("Sources");
     const style = document.querySelector<HTMLButtonElement>('[data-type-chip="Style"]')!;
-    expect(text(style)).toBe("Style · Edit view only");
-    expect(style.disabled).toBe(true);
+    expect([text(style), style.title, style.disabled]).toEqual(["Style", "Edit view only", true]);
     expect(shown()).toEqual([`${SYNC} · p. 2`, `${OVERVIEW} · p. 2`, FACTORY, `${INTEROP} · p. 4`]);
   });
 
@@ -100,7 +99,8 @@ describe("Source cards in Read view", () => {
     vi.mocked(getCandidates).mockResolvedValue(candidates());
     await reading();
     await shownCards();
-    expect(text(document.querySelector('[data-type-chip="Coverage"]'))).toBe("Coverage 2");
+    expect(text(document.querySelector('[data-status-dot="Coverage"]'))).toBe("Coverage current");
+    expect([...(await section("Coverage")).querySelectorAll("[data-chip]")].map((found) => text(found))).toEqual(["Open 2", "Done 1"]);
     expect(document.querySelectorAll("[data-coverage-card]").length).toBeGreaterThan(0);
   });
 

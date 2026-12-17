@@ -13,12 +13,14 @@ import SeeCoverage from "@/cards/coverage/SeeCoverage.vue";
 import { useCoverageType } from "@/cards/coverageType";
 import SeeSource from "@/cards/sources/SeeSource.vue";
 import { useStyleType } from "@/cards/styleType";
-import type { CardRow, CardType } from "@/cards/types";
+import type { CardRow, CardType, Claim } from "@/cards/types";
+import { useUncitedType } from "@/cards/uncitedType";
 import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { cspNonce } from "@/lib/nonce";
 import { useDraftTitlesStore } from "@/stores/draftTitles";
 
+import { editAnchor } from "./anchor";
 import { bufferKey, buffers } from "./buffers";
 import type { Editor } from "./codemirror";
 import DiscardButton from "./DiscardButton.vue";
@@ -27,10 +29,10 @@ import { type Finding, gateFindings, modeOf, type StyleFinding, styleFindings } 
 const MOVED = /changed on disk since you opened it/;
 const OFFLINE = "The server is not answering.";
 
-// `name`: one of the dossier's own files, saved through its route with no gate; none is the draft. `claim`: a Source
-// card whose sentence to select once the cards are placed, as Read view's Rephrase asks. `shown`: Edit view is in
+// `name`: one of the dossier's own files, saved through its route with no gate; none is the draft. `claim`: a card, of
+// its type, whose sentence to select once the cards are placed, as Read view's Rephrase asks. `shown`: Edit view is in
 // view, so it may start a provenance re-check.
-const props = withDefaults(defineProps<{ draft: string; name?: string | null; claim?: string | null; shown?: boolean }>(), { name: null, claim: null, shown: true });
+const props = withDefaults(defineProps<{ draft: string; name?: string | null; claim?: Claim | null; shown?: boolean }>(), { name: null, claim: null, shown: true });
 const emit = defineEmits<{ saved: [text: string, gate: GatePayload | null, expect: string]; dirty: [dirty: boolean]; scrolled: []; selected: [selected: boolean]; claimed: []; reread: [text: string, expect: string] }>();
 const host = ref<HTMLElement | null>(null);
 const expect = ref("");
@@ -59,7 +61,7 @@ const key = bufferKey(props.draft, props.name);
 const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect,
   claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
 const dossier = computed(() => Boolean(props.name));
-const types = [useSourcesType(source), useStyleType(source), useCoverageType(source)] as CardType[];
+const types = [useSourcesType(source), useStyleType(source), useCoverageType(source), useUncitedType(source)] as CardType[];
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
 function setDirty(now: boolean): void {
@@ -100,14 +102,7 @@ async function load(): Promise<void> {
   }
 }
 
-function anchor(row: CardRow, type: CardType) {
-  if (type.name === "Coverage") {
-    const { from, top } = view.value!.placeLine(row.line);
-    return { top, at: from };
-  }
-  const { from, top } = type.name === "Sources" ? view.value!.placeTracked(row.id) : view.value!.place(row.id);
-  return { top, at: from };
-}
+const anchor = (row: CardRow, type: CardType) => editAnchor(view.value!, row, type);
 
 // `text`: what the style run reads. Typed over before it answers, the spans already shown are kept instead.
 async function restyle(text: string): Promise<void> {

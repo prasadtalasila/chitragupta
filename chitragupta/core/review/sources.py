@@ -9,7 +9,6 @@ computed for other words.
 """
 
 from pathlib import Path
-from typing import Literal
 
 from chitragupta.core import config, results, review
 from chitragupta.core.draft import citation_gate
@@ -19,6 +18,7 @@ from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.mtime import iso_at
 from chitragupta.core.review import _sources_cards, _support_run, citation_provenance
 from chitragupta.core.review._sources_cards import (
+    ReportState,
     SourceCard,
     SourcePassage,
     SourceState,
@@ -35,8 +35,6 @@ __all__ = [
     "build_sources",
     "check_ids",
 ]
-
-ReportState = Literal["missing", "current", "stale"]
 
 
 class SourcesPayload(review.AidEnvelope, results.Noted):
@@ -56,13 +54,6 @@ class SourcesPayload(review.AidEnvelope, results.Noted):
     # this draft: only it can know, so the CLI prints false.
     recheck_running: bool
     support_running: bool
-
-
-def _provenance_state(draft: Path, filed: dict | None) -> ReportState:
-    if filed is None:
-        return "missing"
-    path = review.report_path(draft, "provenance", "json")
-    return "stale" if path.stat().st_mtime < draft.stat().st_mtime else "current"
 
 
 def _support_state(draft: Path, claims: list) -> tuple[int, ReportState]:
@@ -102,7 +93,7 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
     changed, support = _support_state(draft, claims)
     return SourcesPayload(
         **review.placed(envelope, review.envelope(draft, "provenance", envelope["command"])),
-        provenance_report=_provenance_state(draft, filed),
+        provenance_report=_sources_cards.report_state(draft, "provenance", filed),
         support_report=support,
         changed_since_support=changed,
         support_modified=_support_modified(draft, support),
