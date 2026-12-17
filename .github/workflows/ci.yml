@@ -32,7 +32,8 @@ jobs:
           - {os: windows-latest, shard: 3, of: 4}
           - {os: windows-latest, shard: 4, of: 4}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # A hung slice has cost 45 minutes; a Windows slice takes about 10.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 20 || 30 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -125,6 +126,8 @@ jobs:
             --cov-report=xml --cov-fail-under=100 --cov-config=coveragerc-windows.toml -rfs -v \
             | tee pytest-output.txt
 
+      # `--timeout=240`: a Windows runner under four workers runs a few process-spawning tests past the 60 s
+      # default; the Windows timer then skips them, or ends the worker and the run hangs (tests/timeouts.py).
       # Windows measures no coverage: Ubuntu's run reaches 100% by itself, and a slice cannot. A pull request
       # leaves out `heavy` and `windows_redundant` (tests/windows_redundant.py); a push to main runs them all.
       - name: Run this slice of the test suite
@@ -137,7 +140,7 @@ jobs:
         run: |
           export VIRTUAL_ENV="$PWD/.venv-full"
           set -o pipefail
-          uv run --active --no-sync python -m pytest -n logical --dist loadgroup -m "$MARKERS" -rfs -v \
+          uv run --active --no-sync python -m pytest -n logical --dist loadgroup --timeout=240 -m "$MARKERS" -rfs -v \
             | tee pytest-output.txt
 
       - name: Report which tests failed

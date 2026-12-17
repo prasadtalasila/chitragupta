@@ -7,5 +7,9 @@ def is_windows_redundant(path: str) -> bool:
 
 def pytest_collection_modifyitems(config, items):
     for item in items:
-        if is_windows_redundant(item.path.relative_to(config.rootpath).as_posix()):
+        try:
+            relative = item.path.relative_to(config.rootpath).as_posix()
+        except ValueError:
+            continue
+        if is_windows_redundant(relative):
             item.add_marker(pytest.mark.windows_redundant)

@@ -28,6 +28,13 @@ def test_everything_else_is_not():
         assert not windows_redundant.is_windows_redundant(name)
 
 
+def test_a_test_outside_the_root_is_left_alone():
+    outside = _item("tests/feature-parity/test_parity_write.py")
+    outside.path = Path("/elsewhere/tests/feature-parity/test_parity_write.py")
+    windows_redundant.pytest_collection_modifyitems(SimpleNamespace(rootpath=ROOT), [outside])
+    assert outside.marks == []
+
+
 def test_the_hook_marks_only_those_tests():
     parity = _item("tests/feature-parity/test_parity_write.py")
     other = _item("tests/core/test_file_lock.py")
