@@ -42,10 +42,11 @@ against it. This does the same to citations.
 Chitragupta is a local-first system for **co-authoring scholarly prose
 over a corpus you curated**: a human and a language model write the
 same document by turns, each contributing where it is stronger. You
-curate the library, decide the scope, steer, and edit; the pipeline
-retrieves, drafts grounded sections, verifies every citation
-mechanically, and remembers the judgment behind the draft so that
-changing it months later is an edit, not a re-run.
+curate the library, decide the scope, steer, and edit; Chitragupta
+retrieves sources from your corpus, writes drafts grounded in them,
+verifies every citation mechanically, and remembers the judgment behind
+each draft, so that changing it months later is an edit, not a rewrite
+from scratch.
 
 You contribute in three ways, and each has a mechanical effect rather
 than a rhetorical one:
@@ -72,12 +73,13 @@ warrant; where it cannot, the sentence does not ship.
 
 Asked to write a literature review, language models fabricate citations
 at rates measured in the double digits, and fabricated placeholder
-references have reached real published papers. Most tools answer this
-with retrieval, which makes fabrication *unlikely*. Unlikely is a
-different property from impossible: in a conventional
-retrieval-augmented pipeline the model is *asked* not to invent a
-reference, and nothing stands between a generated citekey and the
-rendered document. Chitragupta puts something there:
+references have reached real published papers. Most authoring software
+answers this with retrieval-augmented generation (RAG), which makes
+fabrication *unlikely* but not impossible: the model is *asked* not to
+invent a reference, and nothing stands between a generated citekey and
+the rendered document. Many such tools also keep no record of why a
+draft says what it says, so a later change starts from a blank page.
+Chitragupta puts something there:
 
 > **A citekey may only be used if it appears in your own `.bib` export
 > *and* was picked up into the ledger by a real parse of a real PDF.**
