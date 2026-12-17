@@ -17,10 +17,18 @@ _toml: dict = {}
 
 
 def help_requested(argv: list[str]) -> bool:
-    """Whether `argv` asks for `-h`/`--help` before any `--`."""
+    """Whether `argv` asks for `-h`/`--help` before any `--`.
+
+    `gate` parses its own arguments and reads only its first one as help,
+    so a later `--help` is a file name there: with no config.toml that gate
+    must fail closed, never print OK on default settings.
+    """
     flags = argv[1:]
     if "--" in flags:
         flags = flags[: flags.index("--")]
+    verb = flags[1:] if flags[:1] == ["draft"] else flags
+    if verb[:1] == ["gate"]:
+        return [arg for arg in verb[1:] if arg != "--json"][:1] in (["-h"], ["--help"])
     return "-h" in flags or "--help" in flags
 
 

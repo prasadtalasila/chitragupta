@@ -51,8 +51,16 @@ class Status:
     """The document and the file it is kept in; every change is flushed and
     announced as an event."""
 
-    def __init__(self, book: str, folder: Path, relative: str, options: AssembleOptions) -> None:
+    def __init__(
+        self,
+        book: str,
+        folder: Path,
+        relative: str,
+        options: AssembleOptions,
+        previous: AssembleStatus | None = None,
+    ) -> None:
         self.folder = folder
+        kept = previous or {}
         self.doc = AssembleStatus(
             book=book,
             folder=relative,
@@ -62,9 +70,9 @@ class Status:
             options=options,
             steps=_pending(),
             stopped_at=None,
-            files=[],
-            chapters=[],
-            pdf=None,
+            files=kept.get("files", []),
+            chapters=kept.get("chapters", []),
+            pdf=kept.get("pdf"),
         )
 
     def step(self, step_id: StepId) -> AssembleStep:

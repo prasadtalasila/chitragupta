@@ -107,6 +107,17 @@ def test_the_gate_module_form_prints_help_without_a_config(bare):
     assert result.stdout.startswith("Usage: python -m chitragupta.draft gate")
 
 
+def test_a_gate_whose_later_argument_is_named_help_still_fails_closed_without_a_config(bare):
+    folder, env = bare
+    (folder / "x.md").write_text("Text.\n", encoding="utf-8")
+    result = run_python(
+        "-m", "chitragupta.draft", "gate", "x.md", "--help", cwd=folder, env={**os.environ, **env}
+    )
+    assert result.returncode == 3
+    assert "cp config.toml.example config.toml" in result.stderr
+    assert "OK" not in result.stdout
+
+
 def test_a_run_without_help_still_needs_the_config(bare):
     folder, env = bare
     result = run_python(

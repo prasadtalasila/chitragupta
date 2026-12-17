@@ -10,6 +10,7 @@ from chitragupta.core import events
 from chitragupta.core.draft import unit as units
 from chitragupta.core.draft.book import _labels
 from chitragupta.core.draft.book._context import Context, Outcome, Stop
+from chitragupta.core.draft.book._files import clear_pdfs
 from chitragupta.core.draft.book._formats import inputs_digest
 from chitragupta.core.draft.book._plan import Entry
 from chitragupta.core.draft.book._registries import INDEX_TERMS
@@ -76,7 +77,7 @@ def _labelled(entry: Entry, target: Path, source: Path) -> str | None:
     return left
 
 
-def _chapter(entry: Entry, source: Path) -> BuiltChapter:
+def _chapter(entry: Entry, source: Path, rendered: str | None = None) -> BuiltChapter:
     return BuiltChapter(
         id=entry.unit,
         title=entry.title,
@@ -89,7 +90,15 @@ def _chapter(entry: Entry, source: Path) -> BuiltChapter:
         md=None,
         docx=None,
         inputs=inputs_digest(source),
+        rendered=rendered,
     )
+
+
+def _rendered(ctx: Context, unit: str) -> str | None:
+    before = next(
+        (each for each in (ctx.previous or {}).get("chapters", []) if each["id"] == unit), None
+    )
+    return before.get("rendered") if before else None
 
 
 def convert_all(ctx: Context) -> Outcome:
@@ -97,12 +106,14 @@ def convert_all(ctx: Context) -> Outcome:
     if clash:
         raise Stop(f"{len(clash)} id(s) used by two units.", "chapters", clash)
     ctx.folder.mkdir(parents=True, exist_ok=True)
+    clear_pdfs(ctx.folder)
+    ctx.status.doc["pdf"] = None
     notes = []
     for entry in ctx.plan.units:
         source = units.draft_path(ctx.book, entry.unit)
         target = _convert(ctx, entry, source)
         ctx.fragments[entry.unit] = target
-        ctx.chapters[entry.unit] = _chapter(entry, source)
+        ctx.chapters[entry.unit] = _chapter(entry, source, _rendered(ctx, entry.unit))
         left = _labelled(entry, target, source)
         if left:
             notes.append(

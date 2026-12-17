@@ -88,10 +88,10 @@ def split(ctx: Context) -> Outcome:
         if found is None:
             left.append(f"{entry.unit}: its page range is unknown, so it has no PDF of its own.")
             continue
-        _record(ctx.chapters[entry.unit], entry, number, found)
         _cut(
             ctx.folder / built["path"], *found, ctx.folder / FOLDER / file_name(number, entry.unit)
         )
+        _record(ctx.chapters[entry.unit], entry, number, found)
     cut = len(ctx.plan.units) - len(left)
     return Outcome(
         "warn" if left else "ok", f"{cut} of {len(ctx.plan.units)} cut from book.pdf", left

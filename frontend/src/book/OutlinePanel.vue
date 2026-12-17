@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onBeforeRouteLeave, onBeforeRouteUpdate, type RouteLocationNormalized } from "vue-router";
 
 import { alignSpec, showSpec } from "@/api/book";
 import type { SpecPipelinePayload } from "@/api/generated/draft/spec/status";
@@ -15,6 +16,7 @@ import { logged } from "@/stores/console";
 import { alignLines } from "./alignLines";
 import { STOP_MARKS } from "./marks";
 import { BOOK_ROWS } from "./rows";
+import { stageOfStop } from "./stages";
 import { specProblems } from "./specProblems";
 
 type View = "read" | "edit" | "diff";
@@ -24,6 +26,8 @@ const books = useBookStore();
 const shown = ref<SpecShowPayload | null>(null);
 const view = ref<View>("read");
 const draft = ref("");
+// The text and digest the edit was started from: a refresh moves `shown`, never this, so a save is checked against what the person saw.
+const origin = ref<{ text: string; digest: string } | null>(null);
 const problems = ref<string[]>([]);
 const result = ref<{ title: string; lines: readonly string[] } | null>(null);
 const busy = ref(false);
@@ -31,7 +35,8 @@ const failure = ref<string | null>(null);
 
 const spec = computed(() => props.pipeline.spec);
 const signoff = computed(() => props.pipeline.stops.find((found) => found.id === "signoff_1")!);
-const dirty = computed(() => shown.value !== null && draft.value !== shown.value.text);
+const dirty = computed(() => origin.value !== null && draft.value !== origin.value.text);
+const changed = computed(() => dirty.value && shown.value!.digest !== origin.value!.digest);
 const counts = computed(() => Object.entries(spec.value?.breakdown ?? {}).map(([kind, count]) => `${count} ${kind}${count === 1 ? "" : "s"}`).join(" · "));
 const moved = computed(() => new Set(spec.value?.chapters?.moved ?? []));
 const specStop = computed(() => props.pipeline.stops.find((found) => found.id === "spec")!);
@@ -40,7 +45,10 @@ const parseProblems = computed(() => (specStop.value.state === "problems" ? spec
 async function load(): Promise<void> {
   try {
     const found = await logged("draft spec show", showSpec(props.book));
-    if (!dirty.value) draft.value = found.text!;
+    if (!dirty.value) {
+      draft.value = found.text!;
+      origin.value = { text: found.text!, digest: found.digest! };
+    }
     shown.value = found;
     failure.value = null;
   } catch (error) {
@@ -54,9 +62,10 @@ async function save(): Promise<void> {
   busy.value = true;
   problems.value = [];
   try {
-    const body = { book: props.book, text: draft.value, base: shown.value!.digest! };
+    const body = { book: props.book, text: draft.value, base: origin.value!.digest };
     const saved = await confirmThen("/api/draft/spec/write", body, { action: "Save the outline" });
     if (saved === null) return;
+    origin.value = { ...origin.value!, text: draft.value };
     result.value = { title: "Saved", lines: [saved.payload.state === "signed" ? "The text is the one that was signed." : "Saved. The outline is not signed: sign it to approve this text."] };
     await Promise.all([load(), books.refresh(props.book)]);
   } catch (error) {
@@ -86,8 +95,28 @@ async function sign(): Promise<void> {
 
 function discard(): void {
   draft.value = shown.value!.text!;
+  origin.value = { text: draft.value, digest: shown.value!.digest! };
   problems.value = [];
 }
+
+const LOSS = "Your unsaved edit to spec.md will be lost. Leave anyway?";
+
+function staying(to: RouteLocationNormalized, from: RouteLocationNormalized): boolean {
+  return to.params.book === from.params.book && stageOfStop(String(to.query.stop ?? "outline")) === "outline";
+}
+
+function leave(to: RouteLocationNormalized, from: RouteLocationNormalized): boolean {
+  return !dirty.value || staying(to, from) || window.confirm(LOSS);
+}
+
+function unload(event: BeforeUnloadEvent): void {
+  if (dirty.value) event.preventDefault();
+}
+
+onBeforeRouteUpdate(leave);
+onBeforeRouteLeave(leave);
+onMounted(() => window.addEventListener("beforeunload", unload));
+onBeforeUnmount(() => window.removeEventListener("beforeunload", unload));
 
 function mark(line: string): string {
   return line.startsWith("+") && !line.startsWith("+++") ? "text-green-700 dark:text-green-400" : line.startsWith("-") && !line.startsWith("---") ? "text-destructive" : "";
@@ -144,11 +173,15 @@ const diffNote = computed(() => {
         <pre v-if="view === 'read'" class="max-h-[60vh] overflow-auto rounded-md border p-3 text-xs whitespace-pre-wrap" tabindex="0">{{ shown.text }}</pre>
         <template v-else-if="view === 'edit'">
           <textarea v-model="draft" aria-label="spec.md text" spellcheck="false" class="border-input bg-background min-h-[40vh] rounded-md border p-3 font-mono text-xs" />
+          <div v-if="changed" role="alert" data-outline-changed class="text-destructive flex flex-wrap items-center gap-2 text-xs">
+            <p>spec.md changed on disk since you began editing, so saving your text is refused. Keep editing to copy it out, or reload and lose it.</p>
+            <Button size="sm" variant="outline" data-action="reload-outline" @click="discard">Reload from disk</Button>
+          </div>
           <ul v-if="problems.length" role="alert" class="text-destructive text-xs">
             <li v-for="found in problems" :key="found">{{ found }}</li>
           </ul>
           <div class="flex gap-2">
-            <Button size="sm" data-action="save-outline" :disabled="!dirty || busy" @click="save">Save</Button>
+            <Button size="sm" data-action="save-outline" :disabled="!dirty || busy || changed" @click="save">Save</Button>
             <Button size="sm" variant="outline" data-action="discard-outline" :disabled="!dirty || busy" @click="discard">Discard changes</Button>
           </div>
         </template>

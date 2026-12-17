@@ -79,6 +79,13 @@ def confined(value: str, field: str, within: Area = PROJECT) -> str:
         return joined
 
 
+# A job's subject is what the page knows the book by, so it is read from the
+# project root and not from the directory the server happens to run in.
+def project_relative(value: str) -> str:
+    joined = os.path.normpath(config.PROJECT_ROOT / value)
+    return Path(os.path.relpath(joined, config.PROJECT_ROOT)).as_posix()
+
+
 # Only the parts below the root are looked at, so a project whose root sits
 # behind a symlink still works; `value` is as `confined` returns it.
 def unlinked(value: str, field: str) -> None:

@@ -82,6 +82,7 @@ REGISTER = {
     "draft/_passage_sidecar.py::clear_sidecar": SYNC,
     "draft/book/_compose.py::_copied": (132,),
     "draft/book/_compose.py::compose": (132,),
+    "draft/book/_files.py::clear_pdfs": (132,),
     "draft/book/_formats.py::formats": (132,),
     "draft/book/_fragments.py::_convert": (132,),
     "draft/book/_fragments.py::_labelled": (132,),

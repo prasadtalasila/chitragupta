@@ -4,10 +4,10 @@ log read before the PDF is believed."""
 import re
 
 # `_run` is the one patch point for launches, faked by tests here only.
-from subprocess import run as _run
+from subprocess import CompletedProcess, run as _run
 from pathlib import Path
 
-from chitragupta.core import install, programs
+from chitragupta.core import install, programs, tex_engine
 from chitragupta.core.draft.book._context import Context, Outcome, Stop
 from chitragupta.core.draft.book._types import BuiltPdf
 from chitragupta.core.draft.registry import RegistryProblems
@@ -35,13 +35,22 @@ def _read(folder: Path, suffix: str) -> str:
     return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
 
 
-def _lualatex(ctx: Context) -> None:
-    done = _run(
-        [programs.require_program("lualatex"), "-interaction=nonstopmode", f"{NAME}.tex"],
+def _launch(ctx: Context, program: str, *args: str) -> CompletedProcess[bytes]:
+    # A chapter is someone else's text (#823): every TeX start behind the
+    # project's read fence and environment, `max_print_line` included (#496).
+    return _run(
+        [programs.require_program(program), *args],
         cwd=ctx.folder,
         capture_output=True,
         check=False,
         timeout=TIMEOUT,
+        env=tex_engine.engine_env(),
+    )
+
+
+def _lualatex(ctx: Context) -> None:
+    done = _launch(
+        ctx, "lualatex", *tex_engine.engine_opts(), "-interaction=nonstopmode", f"{NAME}.tex"
     )
     if done.returncode:
         log = _read(ctx.folder, ".log").splitlines()
@@ -51,13 +60,7 @@ def _lualatex(ctx: Context) -> None:
 
 
 def _bibtexu(ctx: Context) -> None:
-    _run(
-        [programs.require_program("bibtexu"), NAME],
-        cwd=ctx.folder,
-        capture_output=True,
-        check=False,
-        timeout=TIMEOUT,
-    )
+    _launch(ctx, "bibtexu", NAME)
     blg = _read(ctx.folder, ".blg")
     failed = _BIBTEX_ERRORS.search(blg)
     if not blg or failed:

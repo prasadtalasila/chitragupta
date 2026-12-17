@@ -453,3 +453,20 @@ def test_a_running_assembly_is_stopped_by_its_own_id_and_its_lane_is_free_after(
 def test_assemble_options_put_the_book_last_and_never_read_a_value_as_an_option():
     body = AssembleBody(book=BOOK, confirmed=True, author="-x", style=True)
     assert assemble_options(body) == ["--author=-x", "--style", BOOK]
+
+
+def test_a_server_started_below_the_project_root_still_names_the_book_from_the_root(
+    app, commands, project, monkeypatch
+):
+    below = project / "content"
+    below.mkdir(exist_ok=True)
+    monkeypatch.chdir(below)
+
+    async def work(client):
+        started = await client.post(ASSEMBLE, json={"book": BOOK, "confirmed": True})
+        await _events(client, started.json()["job"]["id"])
+        return started
+
+    started = _run(app, work)
+    assert commands[0] == [("draft book assemble", ["drafts/twin-basics"])]
+    assert started.json()["job"]["subject"] == BOOK

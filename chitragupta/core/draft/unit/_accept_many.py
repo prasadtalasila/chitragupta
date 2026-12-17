@@ -1,7 +1,8 @@
 """`unit accept-many`: several units accepted in one call, each on its own
 record. A unit that is already accepted keeps the grounding recorded with it;
 a first acceptance records none. A unit the gate or the contract refuses is
-reported and the rest go on."""
+reported and the rest go on. A refusal that stops the call (no ledger) after
+some units were recorded still returns those rows, the rest marked with it."""
 
 from typing import TypedDict
 
@@ -10,6 +11,7 @@ from chitragupta.core.draft.unit import UnitError, recorded_sources
 from chitragupta.core.draft.unit._commands import accept_unit
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
+from chitragupta.core.refusals import Refusal
 
 
 class UnitAcceptedRow(TypedDict):
@@ -45,7 +47,26 @@ def _one(book: str, unit: str) -> UnitAcceptedRow:
 
 @results.command(ACCEPT_MANY)
 def build_unit_accept_many(book: str, units: list[str]) -> UnitAcceptManyPayload:
-    rows = [_one(book, unit) for unit in dict.fromkeys(units)]
+    wanted = list(dict.fromkeys(units))
+    rows: list[UnitAcceptedRow] = []
+    for unit in wanted:
+        try:
+            rows.append(_one(book, unit))
+        except Refusal as refusal:
+            if not rows:
+                raise
+            reason = f"not accepted, the call stopped: {str(refusal).splitlines()[0]}"
+            rows += [
+                UnitAcceptedRow(
+                    unit=left,
+                    accepted=False,
+                    input_digest=None,
+                    sources=recorded_sources(book, left),
+                    reason=reason,
+                )
+                for left in wanted[len(rows) :]
+            ]
+            break
     return UnitAcceptManyPayload(units=rows, accepted=sum(row["accepted"] for row in rows))
 
 

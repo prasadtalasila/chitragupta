@@ -4,6 +4,7 @@ book a spec describes, each stop's state the core's to decide."""
 from pathlib import Path
 
 from chitragupta.core import config
+from chitragupta.core.draft.book._status import read_status
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.spec import SPEC_MD, spec_path
 from chitragupta.core.draft.spec._commands import build_spec_status
@@ -64,6 +65,9 @@ def _assemble(book: Path, units: UnitStatusPayload, signed: bool) -> PipelineSto
     newer = [path for path in inputs if path.stat().st_mtime > tex.stat().st_mtime]
     if newer:
         return _stop("assemble", "stale", f"{name} is older than {draft_relpath(newer[0])}.")
+    last = read_status(tex.parent)
+    if last is not None and last["state"] != "done":
+        return _stop("assemble", "ready", f"The last assembly {last['state']}; run it again.")
     return _stop("assemble", "assembled", f"{name} is newer than every unit.")
 
 

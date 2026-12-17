@@ -112,3 +112,16 @@ def test_a_last_page_nobody_recorded_is_the_books_own_when_the_count_is_known():
     marks = {"cg-start-u": 5}
     assert _split._range(marks, "u", 9) == (5, 9)
     assert _split._range(marks, "u", None) is None
+
+
+def test_a_chapter_whose_cut_fails_records_no_path_to_a_file_that_is_not_there(ctx, monkeypatch):
+    import subprocess
+
+    def fail(argv, **options):
+        raise subprocess.CalledProcessError(1, argv)
+
+    monkeypatch.setattr(_split, "_run", fail)
+    with pytest.raises(subprocess.CalledProcessError):
+        _split.split(ctx)
+    first = ctx.chapters["preface"]
+    assert (first["pdf"], first["first_page"], first["last_page"]) == (None, None, None)

@@ -38,10 +38,12 @@ export const useAssembleStore = defineStore("assemble", {
   },
   actions: {
     async attach(book: string): Promise<void> {
+      const was = this.running || this.entry !== null;
       this.$patch({ book, assembly: null });
       this.cancelTimer();
       if (!(await this.look())) return;
       if (this.running) this.schedule();
+      else if (was) this.ended();
     },
     // The lane's job and the book's status file, asked together; false when the server did not answer.
     async look(): Promise<boolean> {

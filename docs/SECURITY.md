@@ -208,7 +208,8 @@ fails on one whose program is not resolved this way, and fails on any
 a string literal.
 
 Every TeX engine this codebase starts (LuaLaTeX, for a `pdf` render
-through Pandoc and for the figure-layout aid's probe) runs with
+through Pandoc, for the figure-layout aid's probe and for `draft book
+assemble`'s four passes, whose `bibtexu` gets the environment alone) runs with
 `-no-shell-escape` and behind a read fence, both set in one place,
 `chitragupta/core/tex_engine.py`. The first turns off `\write18` entirely,
 including TeX Live's default restricted allow-list. The second is a

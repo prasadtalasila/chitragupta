@@ -240,3 +240,196 @@ def test_the_files_the_assembly_left_are_listed_by_name_with_their_unit(accepted
     assert listed["formats/ch-cost.docx"]["kind"] == "chapter_docx"
     assert listed["formats/ch-cost.md"]["unit"] == "ch-cost"
     assert not any(file["path"].startswith("/") for file in payload["files"])
+
+
+def _stub_formats(monkeypatch):
+    from pathlib import Path
+
+    from chitragupta.core.draft.book import _formats
+
+    rendered = []
+    real = _formats.render_draft
+
+    def record(path, output_format, output_dir):
+        rendered.append((Path(path).stem, output_format))
+        return real(path, output_format, output_dir=output_dir)
+
+    monkeypatch.setattr(_formats, "render_draft", record)
+    return rendered
+
+
+def test_a_chapter_edited_before_a_run_that_stopped_early_is_rendered_by_the_next_run(
+    accepted_book, monkeypatch
+):
+    book_kit.stub_toolchain(monkeypatch)
+    _run.build_book_assemble(str(accepted_book))
+    book_kit.draft(accepted_book, "ch-cost").write_text(
+        "# c\n\nCites @smith_example_2024 again.\n", encoding="utf-8"
+    )
+    book_kit.accept_units(accepted_book, ["ch-cost"])
+
+    def stop(ctx):
+        raise Stop("pdf stopped")
+
+    real = _run._STEPS["pdf"]
+    monkeypatch.setitem(_run._STEPS, "pdf", stop)
+    assert _run.build_book_assemble(str(accepted_book))["state"] == "failed"
+    monkeypatch.setitem(_run._STEPS, "pdf", real)
+    rendered = _stub_formats(monkeypatch)
+    again = _run.build_book_assemble(str(accepted_book))
+    assert rendered == [("ch-cost", "md"), ("ch-cost", "docx")]
+    assert "1 rendered, 4 unchanged" in again["steps"][8]["summary"]
+
+
+def test_a_chapter_whose_word_file_was_refused_is_rendered_again_though_its_inputs_are_the_same(
+    accepted_book, monkeypatch
+):
+    from chitragupta.core.draft.book import _formats
+
+    book_kit.stub_toolchain(monkeypatch)
+    real = _formats.render_draft
+
+    def refuse_word(path, output_format, output_dir):
+        if output_format == "docx":
+            raise Conflict("no word")
+        return real(path, output_format, output_dir=output_dir)
+
+    monkeypatch.setattr(_formats, "render_draft", refuse_word)
+    first = _run.build_book_assemble(str(accepted_book))
+    assert "5 failed" in first["steps"][8]["summary"]
+    monkeypatch.setattr(_formats, "render_draft", real)
+    rendered = _stub_formats(monkeypatch)
+    _run.build_book_assemble(str(accepted_book))
+    assert len(rendered) == 10
+
+
+def test_a_run_without_a_pdf_leaves_no_pdf_from_an_earlier_run_presented_as_current(
+    accepted_book, monkeypatch
+):
+    book_kit.stub_toolchain(monkeypatch)
+    first = _run.build_book_assemble(str(accepted_book))
+    assert {"book_pdf", "chapter_pdf"} <= {file["kind"] for file in first["files"]}
+    again = _run.build_book_assemble(str(accepted_book), pdf=False)
+    kinds = {file["kind"] for file in again["files"]}
+    assert not {"book_pdf", "chapter_pdf"} & kinds and again["pdf"] is None
+    assert not (_folder(accepted_book) / "book.pdf").exists()
+    assert list((_folder(accepted_book) / "pdf").glob("*.pdf")) == []
+    assert all(chapter["pdf"] is None for chapter in again["chapters"])
+
+
+def test_a_run_that_fails_at_the_gate_leaves_the_old_pdf_out_of_the_listing(
+    accepted_book, monkeypatch
+):
+    book_kit.stub_toolchain(monkeypatch)
+    _run.build_book_assemble(str(accepted_book))
+
+    def refuse(ctx):
+        raise Stop("book.tex cites a key")
+
+    monkeypatch.setitem(_run._STEPS, "gate", refuse)
+    again = _run.build_book_assemble(str(accepted_book))
+    assert "book_pdf" not in {file["kind"] for file in again["files"]}
+    assert not (_folder(accepted_book) / "book.pdf").exists()
+
+
+def test_a_blocked_run_keeps_the_chapters_the_files_and_the_pdf_of_the_last_build(
+    accepted_book, monkeypatch
+):
+    book_kit.stub_toolchain(monkeypatch)
+    built = _run.build_book_assemble(str(accepted_book))
+    spec_path(accepted_book).write_text(book_kit.OUTLINE + "\nChanged.\n", encoding="utf-8")
+    blocked = _run.build_book_assemble(str(accepted_book))
+    assert blocked["state"] == "blocked"
+    assert blocked["chapters"] == built["chapters"] and len(blocked["chapters"]) == 5
+    assert blocked["files"] == built["files"] and blocked["pdf"] == built["pdf"]
+    assert read_status(_folder(accepted_book))["chapters"] == built["chapters"]
+
+
+def test_a_second_run_on_the_same_book_is_refused_while_one_holds_the_book(
+    accepted_book, monkeypatch
+):
+    from chitragupta.core import _file_lock
+    from chitragupta.core.refusals import WriterBusy
+
+    book_kit.stub_toolchain(monkeypatch)
+    folder = _folder(accepted_book)
+    folder.mkdir(parents=True, exist_ok=True)
+    with _file_lock.held(folder / _run.LOCK):
+        with pytest.raises(WriterBusy, match="another assembly of this book is running"):
+            _run.build_book_assemble(str(accepted_book))
+    assert read_status(folder) is None
+    assert _run.build_book_assemble(str(accepted_book))["state"] == "done"
+
+
+def test_a_chapter_that_is_not_text_ends_the_run_failed_with_a_reason_not_a_traceback(
+    accepted_book, monkeypatch
+):
+    book_kit.stub_toolchain(monkeypatch)
+    monkeypatch.setitem(_run._STEPS, "units", lambda ctx: _run.Outcome())
+    book_kit.draft(accepted_book, "ch-cost").write_bytes(b"\xff\xfe\x00bad")
+    payload = _run.build_book_assemble(str(accepted_book))
+    assert payload["state"] == "failed"
+    assert payload["stopped_at"]["message"].startswith("UnicodeDecodeError: 'utf-8' codec")
+    stored = read_status(_folder(accepted_book))
+    assert (stored["state"], bool(stored["ended"])) == ("failed", True)
+    assert _run.book_assemble_verdict(payload) == 1
+
+
+def test_an_error_no_step_expected_ends_that_step_failed_and_the_run_failed(
+    accepted_book, monkeypatch
+):
+    book_kit.stub_toolchain(monkeypatch)
+
+    def broken(ctx):
+        raise UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
+
+    monkeypatch.setitem(_run._STEPS, "fragments", broken)
+    payload = _run.build_book_assemble(str(accepted_book))
+    assert payload["state"] == "failed"
+    assert payload["stopped_at"]["message"].startswith("UnicodeDecodeError: 'utf-8' codec")
+    assert read_status(_folder(accepted_book))["state"] == "failed"
+
+
+def test_an_error_outside_every_step_still_ends_the_status_failed(accepted_book, monkeypatch):
+    book_kit.stub_toolchain(monkeypatch)
+
+    def broken(ctx):
+        raise RuntimeError("listing failed")
+
+    monkeypatch.setattr(_run, "built_files", broken)
+    with pytest.raises(RuntimeError):
+        _run.build_book_assemble(str(accepted_book))
+    assert read_status(_folder(accepted_book))["state"] != "running"
+
+
+def test_a_terminate_signal_ends_the_status_interrupted_and_restores_the_handler(
+    accepted_book, monkeypatch
+):
+    import signal
+
+    book_kit.stub_toolchain(monkeypatch)
+    before = signal.getsignal(signal.SIGTERM)
+
+    def terminate(ctx):
+        signal.raise_signal(signal.SIGTERM)
+
+    monkeypatch.setitem(_run._STEPS, "pdf", terminate)
+    with pytest.raises(KeyboardInterrupt):
+        _run.build_book_assemble(str(accepted_book))
+    assert read_status(_folder(accepted_book))["state"] == "interrupted"
+    assert signal.getsignal(signal.SIGTERM) is before
+
+
+def test_a_run_off_the_main_thread_leaves_the_signal_handler_alone(accepted_book, monkeypatch):
+    import signal
+    import threading
+
+    book_kit.stub_toolchain(monkeypatch)
+    before = signal.getsignal(signal.SIGTERM)
+    seen = []
+    worker = threading.Thread(
+        target=lambda: seen.append(_run.build_book_assemble(str(accepted_book))["state"])
+    )
+    worker.start()
+    worker.join()
+    assert seen == ["done"] and signal.getsignal(signal.SIGTERM) is before

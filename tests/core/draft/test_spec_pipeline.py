@@ -167,6 +167,24 @@ class TestPipeline:
         assert stops(payload)["assemble"] == "ready"
         assert payload["current"] == "assemble"
 
+    def test_a_book_whose_last_assembly_did_not_finish_is_not_assembled(self, signed_book):
+        from tests.core.draft import book_kit
+
+        accept_both(signed_book)
+        tex = book_tex(signed_book)
+        for path in [*signed_book.glob("*.md"), *(spec.spec_dir(signed_book) / "units").glob("*")]:
+            touch(path, 1_000_000)
+        touch(tex, 2_000_000)
+        book_kit.context(signed_book).status.end("failed")
+        payload = spec_commands.build_spec_status(str(signed_book), pipeline=True)
+        assert stops(payload)["assemble"] == "ready"
+        assert detail(payload, "assemble") == "The last assembly failed; run it again."
+        book_kit.context(signed_book).status.end("done")
+        assert (
+            stops(spec_commands.build_spec_status(str(signed_book), pipeline=True))["assemble"]
+            == "assembled"
+        )
+
     def test_an_assembled_book_leaves_only_the_second_sign_off(self, signed_book):
         accept_both(signed_book)
         tex = book_tex(signed_book)

@@ -92,3 +92,31 @@ def test_a_missing_ledger_stops_the_whole_call(book_dir, isolated_config):
     _write(book_dir, name, "Prose.")
     with pytest.raises(NoLedger):
         build_unit_accept_many(str(book_dir), [name])
+
+
+def test_a_ledger_that_goes_missing_part_way_keeps_the_units_already_recorded(
+    signed_book, monkeypatch
+):
+    first, second = _ids(signed_book)[:2]
+    third = "never-reached"
+    for name in (first, second):
+        _write(signed_book, name, "Prose.")
+    from chitragupta.core.draft.unit import _accept_many
+
+    real = _accept_many.accept_unit
+
+    def lose_the_ledger(book, name, sources, **options):
+        if name == second:
+            raise NoLedger("the ledger is gone\nsecond line")
+        return real(book, name, sources, **options)
+
+    monkeypatch.setattr(_accept_many, "accept_unit", lose_the_ledger)
+    payload = build_unit_accept_many(str(signed_book), [first, second, third])
+    assert [(row["unit"], row["accepted"]) for row in payload["units"]] == [
+        (first, True),
+        (second, False),
+        (third, False),
+    ]
+    assert payload["units"][1]["reason"] == "not accepted, the call stopped: the ledger is gone"
+    assert unit.state(signed_book, first) == "accepted"
+    assert (payload["accepted"], unit_accept_many_verdict(payload)) == (1, 1)

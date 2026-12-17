@@ -14,6 +14,7 @@ GOOD_LOG = "Output written on book.pdf (12 pages, 4000 bytes).\n"
 class Toolchain:
     def __init__(self, monkeypatch, *, log=GOOD_LOG, blg="Done.\n"):
         self.calls, self.log, self.blg = [], log, blg
+        self.launches = []
         self.codes = {}
         monkeypatch.setattr(_pdf.programs, "resolve_program", lambda name: f"/bin/{name}")
         monkeypatch.setattr(_pdf.programs, "require_program", lambda name: name)
@@ -22,6 +23,7 @@ class Toolchain:
     def __call__(self, argv, cwd, **options):
         name = argv[0]
         self.calls.append(name)
+        self.launches.append((argv, options.get("env")))
         if name == "lualatex":
             (cwd / "book.log").write_text(self.log, encoding="utf-8")
             (cwd / "book.pdf").write_bytes(b"%PDF-1.5")
@@ -172,3 +174,47 @@ def test_a_figure_alone_on_a_page_and_the_latex_warnings_are_reported_not_fatal(
 
 def test_a_missing_log_reads_as_empty(ctx):
     assert _pdf._read(ctx.folder, ".log") == ""
+
+
+def test_every_tex_launch_runs_behind_the_projects_flags_read_fence_and_environment(
+    ctx, monkeypatch
+):
+    toolchain = Toolchain(monkeypatch)
+    _pdf.build(ctx)
+    assert [argv[0] for argv, _ in toolchain.launches] == [
+        "lualatex",
+        "bibtexu",
+        "lualatex",
+        "lualatex",
+    ]
+    for argv, env in toolchain.launches:
+        if argv[0] == "lualatex":
+            assert argv[1:] == [
+                *_pdf.tex_engine.engine_opts(),
+                "-interaction=nonstopmode",
+                "book.tex",
+            ]
+            assert "-no-shell-escape" in argv
+            assert any(each.startswith("--lua=") for each in argv)
+        else:
+            assert argv == ["bibtexu", "book"]
+        assert (env["openin_any"], env["max_print_line"]) == ("r", "1000")
+
+
+def test_the_host_cannot_loosen_the_read_rules_of_a_launch(ctx, monkeypatch):
+    monkeypatch.setenv("openin_any", "a")
+    monkeypatch.setenv("max_print_line", "79")
+    toolchain = Toolchain(monkeypatch)
+    _pdf.build(ctx)
+    assert {(env["openin_any"], env["max_print_line"]) for _, env in toolchain.launches} == {
+        ("r", "1000")
+    }
+
+
+def test_a_long_undefined_key_on_one_unwrapped_log_line_is_still_found(ctx, monkeypatch):
+    key = "x" * 45
+    log = f"Package natbib Warning: Citation `{key}' on page 3 undefined on input line 9.\n"
+    Toolchain(monkeypatch, log=log + GOOD_LOG)
+    with pytest.raises(Stop) as stopped:
+        _pdf.build(ctx)
+    assert stopped.value.lines == [f"Citation not in the bibliography: {key}"]

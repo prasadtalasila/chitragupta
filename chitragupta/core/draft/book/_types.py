@@ -100,6 +100,7 @@ class BuiltChapter(TypedDict):
     md: str | None
     docx: str | None
     inputs: str
+    rendered: str | None
 
 
 class BuiltPdf(TypedDict):

@@ -37,7 +37,7 @@ def _current(ctx: Context, entry: Entry, digest: str) -> bool:
     )
     return (
         before is not None
-        and before["inputs"] == digest
+        and before.get("rendered") == digest
         and all((ctx.folder / FOLDER / f"{entry.unit}.{fmt}").is_file() for fmt in FORMATS)
     )
 
@@ -51,6 +51,8 @@ def _render(ctx: Context, entry: Entry) -> list[str]:
             ctx.chapters[entry.unit][fmt] = f"{FOLDER}/{entry.unit}.{fmt}"
         except Refusal as exc:
             problems.append(f"{entry.unit}.{fmt}: {str(exc).splitlines()[0]}")
+    if not problems:
+        ctx.chapters[entry.unit]["rendered"] = ctx.chapters[entry.unit]["inputs"]
     return problems
 
 

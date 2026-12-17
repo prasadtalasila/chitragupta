@@ -29,8 +29,18 @@ def _file(folder: Path, name: str, kind: FileKind, unit: str | None = None) -> B
     )
 
 
+def clear_pdfs(folder: Path) -> None:
+    (folder / "book.pdf").unlink(missing_ok=True)
+    for old in (folder / "pdf").glob("*.pdf"):
+        old.unlink()
+
+
 def built_files(ctx: Context) -> list[BuiltFile]:
-    wanted: list[tuple[str, FileKind, str | None]] = [(name, kind, None) for name, kind in NAMED]
+    wanted: list[tuple[str, FileKind, str | None]] = [
+        (name, kind, None)
+        for name, kind in NAMED
+        if kind != "book_pdf" or ctx.status.doc["pdf"] is not None
+    ]
     for unit, chapter in ctx.chapters.items():
         wanted.append((f"{unit}.tex", "fragment", unit))
         wanted += [

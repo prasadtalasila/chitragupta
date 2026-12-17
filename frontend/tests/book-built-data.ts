@@ -5,7 +5,7 @@ type Built = Assembly["chapters"][number];
 const SPAN = { first_page: 5, last_page: 12 };
 
 function built(id: string, title: string, matter: Built["matter"], part: string, fields: Partial<Built> = {}): Built {
-  return { id, title, matter, part, tex: `${id}.tex`, ...SPAN, pdf: `pdf/${id}.pdf`, md: `formats/${id}.md`, docx: `formats/${id}.docx`, inputs: "0123456789abcdef", ...fields };
+  return { id, title, matter, part, tex: `${id}.tex`, ...SPAN, pdf: `pdf/${id}.pdf`, md: `formats/${id}.md`, docx: `formats/${id}.docx`, inputs: "0123456789abcdef", rendered: "0123456789abcdef", ...fields };
 }
 
 export function builtChapters(): Built[] {

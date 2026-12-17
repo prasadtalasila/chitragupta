@@ -16,7 +16,7 @@ from chitragupta.core.corpus.enrich.run import STAGE_ORDER
 from chitragupta.webapp import _jobs
 from chitragupta.webapp._jobs_buffer import Reader
 from chitragupta.webapp._jobs_events import CurrentJob, Lane
-from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined
+from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, project_relative
 from chitragupta.webapp._routes.book_authored import BookPath
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp.agent.routes import KEEPALIVE, KEEPALIVE_COMMENT, EventStream
@@ -136,7 +136,9 @@ def add(app: FastAPI) -> None:
     async def start_assemble(request: Request, body: AssembleBody) -> JSONResponse:
         options = assemble_options(body)
         argv = _jobs.command_for("draft book assemble", options)
-        job = await _runner(request).start("draft book assemble", argv, subject=options[-1])
+        job = await _runner(request).start(
+            "draft book assemble", argv, subject=project_relative(body.book)
+        )
         return _reply(job, 202)
 
     async def current(request: Request, lane: Lanes = "sync") -> JSONResponse:

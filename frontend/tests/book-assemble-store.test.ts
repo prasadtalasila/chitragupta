@@ -56,6 +56,23 @@ describe("finding the assembly again", () => {
     expect(asked(fetcher, "book/status")).toBe(3);
   });
 
+  it("closes the console entry and reads the pipeline when a run ended while the page was away", async () => {
+    const plan: BookPlan = {};
+    const fetcher = bookServer(plan);
+    const store = useAssembleStore();
+    await store.start(BOOK, OPTIONS);
+    plan.job = assembleJob();
+    await vi.advanceTimersByTimeAsync(POLL);
+    store.detach();
+    plan.job = assembleJob(ENDED);
+    await vi.advanceTimersByTimeAsync(POLL * 3);
+    expect([useConsoleStore().entries[0]!.running, asked(fetcher, "pipeline=true")]).toEqual([true, 0]);
+    await store.attach(BOOK);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(useConsoleStore().entries[0]).toMatchObject({ running: false, failed: false, ended: "Assembly finished." });
+    expect(asked(fetcher, "pipeline=true")).toBe(1);
+  });
+
   it("keeps a finished job of the lane, which the page reads as the last run's", async () => {
     bookServer({ job: assembleJob(ENDED) });
     const store = useAssembleStore();

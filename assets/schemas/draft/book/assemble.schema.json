@@ -207,6 +207,16 @@
         },
         "inputs": {
           "type": "string"
+        },
+        "rendered": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -220,7 +230,8 @@
         "pdf",
         "md",
         "docx",
-        "inputs"
+        "inputs",
+        "rendered"
       ],
       "additionalProperties": false
     },

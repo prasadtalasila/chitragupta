@@ -856,13 +856,27 @@ class TestShipped:
 class TestHelpRequested:
     @pytest.mark.parametrize(
         "argv",
-        [["p", "-h"], ["p", "draft", "gate", "--help"], ["p", "a", "-h", "--", "b"]],
+        [
+            ["p", "-h"],
+            ["p", "draft", "gate", "--help"],
+            ["p", "a", "-h", "--", "b"],
+            ["p", "gate", "--json", "-h"],
+            ["p", "draft", "style", "x.md", "--help"],
+        ],
     )
     def test_a_help_flag_is_seen(self, argv):
         assert config_load.help_requested(argv)
 
     @pytest.mark.parametrize(
-        "argv", [["p"], ["-h"], ["p", "draft", "gate", "x.md"], ["p", "--", "--help"]]
+        "argv",
+        [
+            ["p"],
+            ["-h"],
+            ["p", "draft", "gate", "x.md"],
+            ["p", "--", "--help"],
+            ["p", "gate", "x.md", "--help"],
+            ["p", "draft", "gate", "--json", "x.md", "-h"],
+        ],
     )
     def test_anything_else_is_not(self, argv):
         assert not config_load.help_requested(argv)

@@ -31,7 +31,21 @@ book status`, says what the last run did
 ([the command](../CLI.md#-chitragupta-draft-book)). The webapp's Assemble
 stage runs the same command as a job. Everything it assembles has already
 passed every gate per unit, so assembly is deterministic composition plus
-a human sign-off, and it writes no prose and edits no chapter.
+a human sign-off, and it writes no prose and edits no chapter. The
+book-level gate sees only `book.tex`, which `\input`s the chapters instead
+of containing them, so it finds no citations to check: the real citation
+checks are each chapter's own gate at accept time and the dropped-citation
+check on the built PDF (step 7).
+
+A PDF is listed as the current build only when this run built it: every
+run that rebuilds the book deletes `book.pdf` and the per-chapter cuts in
+`pdf/` before it starts, so a run with `--no-pdf`, without the TeX tools, or
+that stops before the PDF leaves none, and never an old one. A run that is
+blocked at step 1 changes nothing and keeps the last build's files and
+chapters. Two runs on one book cannot overlap: the second is refused. A
+chapter's Markdown and Word are rendered again whenever the chapter's inputs
+are not the ones both files were last rendered from, even after a run that
+stopped before step 9.
 
 Ask the agent to assemble the book and `.claude/skills/book-assembler/`
 checks what the command needs, asks you to run it (or runs it once you
@@ -162,6 +176,10 @@ a first name by character, so an initial such as `Ö.` survives into the
 bibliography. The four passes take about 86 s for a 287-page book.
 `bibtexu` exits 1 when the `.bib` has only warnings; read `book.blg` for an
 `error`.
+The assembly starts every TeX engine with the project's hardening: no
+`\write18`, the read fence, `openin_any=r` and `max_print_line=1000`
+([SECURITY](../SECURITY.md)), so a chapter's raw LaTeX cannot print a file
+outside the book.
 
 **Four passes, and the `bibtexu` one is not optional**: the first
 `lualatex` records which keys the document cites, `bibtexu` turns those
