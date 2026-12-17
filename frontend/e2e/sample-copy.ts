@@ -1,0 +1,15 @@
+import { cpSync, readdirSync, utimesSync } from "node:fs";
+import { join } from "node:path";
+
+function aged(folder: string, when: Date): void {
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    const path = join(folder, entry.name);
+    if (entry.isDirectory()) aged(path, when);
+    else utimesSync(path, when, when);
+  }
+}
+
+export function copySample(from: string, project: string, refiled: boolean | undefined): void {
+  cpSync(from, project, { recursive: true });
+  if (refiled) aged(join(project, "content", "review"), new Date(Date.now() - 60_000));
+}
