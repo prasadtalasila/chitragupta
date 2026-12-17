@@ -29,13 +29,12 @@ async function named(within: ElementHandle<Element>, name: string): Promise<Elem
   return found as ElementHandle<HTMLButtonElement>;
 }
 
-// Skipped in CI until #1512: it times out there intermittently and passes locally.
-describe.skipIf(Boolean(process.env.CI))("Source cards in Edit, on a copy of the sample project", () => {
+describe("Source cards in Edit, on a copy of the sample project", () => {
   let app: App;
   let page: Page;
 
   beforeAll(async () => {
-    app = await launch({ sample: true, papers: PAPERS, start: START });
+    app = await launch({ sample: true, papers: PAPERS, start: START, refiled: true });
     page = app.page;
     await atWidth(page, 1440, "wide");
   });
