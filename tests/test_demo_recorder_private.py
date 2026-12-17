@@ -3,7 +3,9 @@ import json
 import subprocess
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parent.parent / ".claude" / "skills" / "demo-recorder" / "scripts"
+SCRIPTS = (
+    Path(__file__).resolve().parent.parent / ".claude" / "skills" / "demo-recorder" / "scripts"
+)
 
 
 def load(name):
@@ -36,7 +38,13 @@ class TestTrimCast:
     def test_a_failed_step_is_cut_and_later_events_move_back(self):
         steps = [step("# 1.", True), step("# 2.", False), step("# 3.", True)]
         out = trim_cast.trim(EVENTS, steps)
-        assert [e[2] for e in out] == ["intro", "\r\n# 1. one\r\n", "fine", "\r\n# 3. three\r\n", "fine again"]
+        assert [e[2] for e in out] == [
+            "intro",
+            "\r\n# 1. one\r\n",
+            "fine",
+            "\r\n# 3. three\r\n",
+            "fine again",
+        ]
         assert [e[0] for e in out] == [0.5, 1.0, 2.0, 3.0, 4.0]
 
     def test_a_failed_last_step_runs_to_the_end_of_the_cast(self):
@@ -54,7 +62,9 @@ class TestTrimCast:
 
     def test_files_round_trip(self, tmp_path):
         source, target, report = tmp_path / "a.cast", tmp_path / "b.cast", tmp_path / "r.json"
-        source.write_text(json.dumps({"version": 2}) + "\n" + "\n".join(json.dumps(e) for e in EVENTS) + "\n")
+        source.write_text(
+            json.dumps({"version": 2}) + "\n" + "\n".join(json.dumps(e) for e in EVENTS) + "\n"
+        )
         report.write_text(json.dumps({"steps": [step("# 2.", False), step("# 3.", True)]}))
         assert trim_cast.main([str(source), str(target), str(report)]) == 0
         lines = target.read_text().splitlines()
@@ -165,16 +175,23 @@ class TestDiscover:
         assert discover.parses(".", "py", "r", "b") is False
         assert discover.carries(".", "py", "r", "s", "t", "h") is False
 
-    def test_a_carry_is_the_first_pair_a_dry_run_accepts_within_the_tries(self, tmp_path, monkeypatch):
+    def test_a_carry_is_the_first_pair_a_dry_run_accepts_within_the_tries(
+        self, tmp_path, monkeypatch
+    ):
         make_project(tmp_path)
         monkeypatch.setattr(discover, "carries", lambda p, y, r, s, t, h: h == "Two")
-        found = discover.pick_carry(tmp_path, "py", "r", ["content/drafts/survey/s.md"], ["t.md"], 9)
+        found = discover.pick_carry(
+            tmp_path, "py", "r", ["content/drafts/survey/s.md"], ["t.md"], 9
+        )
         assert found == {"source": "content/drafts/survey/s.md", "section": "Two", "target": "t.md"}
         none = discover.pick_carry(tmp_path, "py", "r", ["content/drafts/survey/s.md"], ["t.md"], 1)
         assert none is None
         assert discover.pick_carry(tmp_path, "py", "r", [], ["t.md"], 9) is None
         monkeypatch.setattr(discover, "carries", lambda p, y, r, s, t, h: False)
-        assert discover.pick_carry(tmp_path, "py", "r", ["content/drafts/survey/s.md"], ["t.md"], 9) is None
+        assert (
+            discover.pick_carry(tmp_path, "py", "r", ["content/drafts/survey/s.md"], ["t.md"], 9)
+            is None
+        )
 
     def test_discovery_picks_a_focus_a_book_and_a_carry(self, tmp_path, monkeypatch):
         make_project(tmp_path)
@@ -198,7 +215,9 @@ class TestDiscover:
         found = discover.discover(tmp_path, "py", "r")
         assert (found["focus"], found["book"], found["carry"]) == (None, None, None)
 
-    def test_an_unparsable_book_is_still_offered_when_it_is_the_only_one(self, tmp_path, monkeypatch):
+    def test_an_unparsable_book_is_still_offered_when_it_is_the_only_one(
+        self, tmp_path, monkeypatch
+    ):
         make_project(tmp_path)
         monkeypatch.setattr(discover, "gated", lambda p, y, r, rel: (False, 0))
         monkeypatch.setattr(discover, "parses", lambda p, y, r, b: False)
@@ -207,7 +226,11 @@ class TestDiscover:
     def test_the_copy_holds_only_what_the_tours_read(self, tmp_path):
         make_project(tmp_path / "real")
         discover.copy_of(tmp_path / "real", tmp_path / "copy")
-        assert sorted(p.name for p in (tmp_path / "copy").iterdir()) == ["config.toml", "content", "papers"]
+        assert sorted(p.name for p in (tmp_path / "copy").iterdir()) == [
+            "config.toml",
+            "content",
+            "papers",
+        ]
         assert (tmp_path / "copy" / "content" / "ledger.sqlite").is_file()
 
     def test_main_writes_the_json_to_a_file_or_prints_it(self, tmp_path, monkeypatch, capsys):

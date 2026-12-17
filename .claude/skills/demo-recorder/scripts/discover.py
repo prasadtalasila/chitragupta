@@ -69,7 +69,9 @@ def gated(project, py, repo, rel):
 
 def books(project):
     specs = Path(project) / "content" / "specs"
-    found = ("content/drafts/" + p.parent.relative_to(specs).as_posix() for p in specs.rglob("spec.md"))
+    found = (
+        "content/drafts/" + p.parent.relative_to(specs).as_posix() for p in specs.rglob("spec.md")
+    )
     return sorted(book for book in found if (Path(project) / book).is_dir())
 
 
@@ -124,7 +126,9 @@ def discover(project, py, repo, tries=120):
         )
     inside = {c for b in found for c in b["chapters"]}
     ready = [r for r in rows if r["gate"] and r["dossier"] and r["path"].endswith(".md")]
-    focus = max((r for r in ready if r["path"] not in inside), key=lambda r: r["citations"], default=None)
+    focus = max(
+        (r for r in ready if r["path"] not in inside), key=lambda r: r["citations"], default=None
+    )
     book = next((b for b in found if b["parses"]), found[0] if found else None)
     targets = [r["path"] for r in ready if book and r["path"] in book["chapters"]]
     sources = [r["path"] for r in ready if r["path"] not in inside]

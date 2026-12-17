@@ -17,9 +17,7 @@ HOLD = 1.0
 
 
 def kept(frames, steps):
-    dropped = {
-        at for step in steps if not step["ok"] for at in range(step["first"], step["last"])
-    }
+    dropped = {at for step in steps if not step["ok"] for at in range(step["first"], step["last"])}
     return [at for at in range(len(frames)) if at not in dropped]
 
 
