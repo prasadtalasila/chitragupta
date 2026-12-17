@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { action, ACTIONS, actionsAt, unavailable } from "@/actions/actions";
+import { action, ACTIONS, unavailable } from "@/actions/actions";
 import { gateLines } from "@/actions/lines";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { foldedWidth, ICON, STRIP } from "@/layout/sizes";
@@ -49,16 +49,11 @@ describe("marks", () => {
 });
 
 describe("actions", () => {
-  it("holds every read and write the Book screen and the status bar draw, each write unavailable until it is ready", () => {
-    expect(ACTIONS.filter((found) => found.kind === "write").map((found) => found.label)).toEqual(["Accept finding", "Sign the outline", "Accept chapter", "Assemble", "Sync"]);
-    expect(ACTIONS.filter(unavailable).map((found) => found.id)).toEqual(["assemble"]);
-    expect(unavailable(action("status"))).toBe(false);
-    expect(unavailable({ ...action("assemble"), ready: true })).toBe(false);
-  });
-
-  it("draws each stop's own actions", () => {
-    expect(actionsAt("chapter").map((found) => found.id)).toEqual(["status", "gate", "show-agenda", "accept-chapter"]);
-    expect(actionsAt("signoff_1").map((found) => found.id)).toEqual(["status", "spec-status", "show-outline", "sign-outline"]);
+  it("holds the writes the status bar and the agenda draw, each unavailable until it is ready", () => {
+    expect(ACTIONS.map((found) => found.label)).toEqual(["Accept finding", "Sync"]);
+    expect(ACTIONS.filter(unavailable)).toEqual([]);
+    expect(unavailable({ ...action("sync"), ready: false })).toBe(true);
+    expect(unavailable({ ...action("accept-finding"), kind: "read", ready: false })).toBe(false);
   });
 });
 

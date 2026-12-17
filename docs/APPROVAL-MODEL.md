@@ -111,9 +111,12 @@ fabricated citekey fails in plain sight.
 `draft spec sign` and `draft unit accept` record that a *person*
 approved an outline or accepted a chapter. Either:
 
-- **you click** **Sign the outline** or **Accept chapter** in the book
-  screen. Its confirmation shows the card's words, made by the same
-  function, and records nothing until you confirm; or
+- **you click** **Sign the outline**, or **Accept** or **Re-accept** on a
+  chapter, in the book screen. Its confirmation shows the card's words,
+  made by the same function, and records nothing until you confirm.
+  **Accept selected** and **Accept ready** accept several units in one
+  confirmation (`draft unit accept-many`): that row is denied to the
+  agent, which accepts one unit at a time; or
 - **the agent runs it after a card**, which always asks, in its own
   words: "This records that YOU approved outline `<slug>` at digest
   `<d>`, signed as `<name>`. Approve only if you have read it." No grant
@@ -428,7 +431,10 @@ left to the guard.
 `restore --force`, `export`, `init --style-from` and `pick --apply`
 (refused outright while the draft has no outline: only a person starts
 one); and the book track's `draft spec init` and `seed`, `draft registry
-build` (every mode) and `index`, and `review union --write`.
+build` (every mode) and `index`, `draft book assemble` (row 132: it
+writes only regenerable outputs, but it runs the TeX toolchain for
+minutes, so the webapp's Assemble stage starts it behind one
+confirmation and an agent is asked each time), and `review union --write`.
 
 **The bound draft's paths.** `draft:<path>` names one `.md` or `.tex`
 file under `content/drafts/`, outside every `figures/`; anything else

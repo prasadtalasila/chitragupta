@@ -147,11 +147,12 @@ Once every chapter is accepted:
 | Step | Command | Who runs it |
 | --- | --- | --- |
 | 5 | `registry build`, `registry check` | you or the assembler |
-| 6 | the `book-assembler` skill composes `book.tex` and runs `draft gate` on it | skill |
+| 6 | `draft book assemble` composes `book.tex` and runs `draft gate` on it | you, the webapp, or the skill |
 | 7 | `lualatex`, `bibtexu`, `lualatex` x2; with an index, `registry index` and one more `lualatex` | you or the assembler |
 | 7b | `review union` | you |
 | 8 | read it | **you, and only you** |
 
-Steps 5 to 7 are what the `book-assembler` skill does in one run. Step 8
+Steps 5 to 7 are what `draft book assemble` does in one run, which the
+`book-assembler` skill runs and triages. Step 8
 is the track's second human sign-off. [WRITE-A-BOOK.md](WRITE-A-BOOK.md)
 says what `registry check`'s exit code does and does not promise.

@@ -25,7 +25,7 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "Comma-separated subset of: docling,embed,bertopic,extract-keywords,seed-topics,converge,topic-graph (default: all seven, or docling alone with --for-draft)"
+      "help": "Comma-separated subset of: docling, embed, bertopic, extract-keywords, seed-topics, converge, topic-graph (default: all seven, or docling alone with --for-draft)"
     },
     {
       "dest": "for_draft",

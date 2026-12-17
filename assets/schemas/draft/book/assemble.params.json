@@ -1,0 +1,61 @@
+{
+  "leaf": "draft book assemble",
+  "help": "Compose, gate and build the book, and cut it per chapter, in ten steps",
+  "parameters": [
+    {
+      "dest": "book",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's directory under content/drafts/"
+    },
+    {
+      "dest": "author",
+      "flag": "--author",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The author for this build only; the outline's `- author:` line is not changed"
+    },
+    {
+      "dest": "pdf",
+      "flag": "--no-pdf",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": true,
+      "default_from": null,
+      "help": "Stop after book.tex: no PDF, no split"
+    },
+    {
+      "dest": "style",
+      "flag": "--style",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Also run the style check on every chapter (advisory)"
+    },
+    {
+      "dest": "verbatim",
+      "flag": "--verbatim",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Also run the verbatim scan on every chapter (advisory, slow)"
+    }
+  ]
+}

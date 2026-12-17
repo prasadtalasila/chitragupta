@@ -171,6 +171,10 @@ LINES_MAX=10 step figure-sync 84 "sync a figure's twin" 2 figure sync "$FIGURE"
 LINES_MAX=8 step init 85 "scaffold a project" 1.5 init "$WORK/new-project"
 HOME="$WORK/home" LINES_MAX=8 step install 86 "install stages a pip install cannot do" 1.5 install python-deps
 OK_CODE=124 STEP_TIMEOUT=6 LINES_MAX=6 step webapp 87 "start the webapp" 2 chitragupta webapp --no-browser --agent claude
+LINES_MAX=8 step spec-write 88 "replace the outline's text (in the copy)" 1.5 draft spec write "$BOOK"
+LINES_MAX=10 step unit-accept-many 89 "accept several units at once (in the copy)" 1.5 draft unit accept-many "$BOOK" "$UNIT"
+LINES_MAX=10 step book-assemble 90 "assemble the book (in the copy)" 2 draft book assemble "$BOOK" --no-pdf
+LINES_MAX=10 step book-status 91 "what the last assembly built" 1.5 draft book status "$BOOK"
 
 say "the real drafts were not touched: this ran on a copy"
 

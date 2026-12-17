@@ -11,6 +11,7 @@ from tests.webapp.authored import BOOK, HEADERS, UNIT_DRAFT, confirm, confirmed
 
 SIGN = "/api/draft/spec/sign"
 ACCEPT = "/api/draft/unit/accept"
+MANY = "/api/draft/unit/accept-many"
 UNIT = "ch-staleness"
 PY = "python -m chitragupta.draft"
 
@@ -90,6 +91,42 @@ def test_a_draft_edited_after_the_accept_dialog_opened_is_409(project, client):
     (project / UNIT_DRAFT).write_text("# Changed\n", encoding="utf-8")
     body = {"book": BOOK, "unit": UNIT, "expect": expect}
     assert client.post(ACCEPT, json=body, headers=HEADERS).status_code == 409
+
+
+def test_the_bulk_dialog_names_each_unit_and_what_it_will_ground_it_in(project, client):
+    confirmed(client, ACCEPT, {"book": BOOK, "unit": UNIT, "sources": [SYNC]})
+    found = confirm(client, MANY, {"book": BOOK, "units": [UNIT, "ch-vocabulary"]}).json()
+    assert found["title"] == "Accept 2 units?"
+    assert "each on its own record" in found["text"]
+    assert found["choices"] is None
+    assert found["details"][:2] == [
+        f"`{UNIT}`: accepted again with the grounding recorded before ({SYNC}).",
+        "`ch-vocabulary`: accepted with no grounding papers.",
+    ]
+
+
+def test_a_confirmed_bulk_accept_records_each_unit_and_reports_a_refusal_per_unit(project, client):
+    answer = confirmed(client, MANY, {"book": BOOK, "units": [UNIT, "ch-vocabulary"]})
+    assert answer.status_code == 200, answer.text
+    rows = answer.json()["payload"]["units"]
+    assert [(row["unit"], row["accepted"]) for row in rows] == [
+        (UNIT, True),
+        ("ch-vocabulary", False),
+    ]
+    assert unit.record_path(project / BOOK, UNIT).is_file()
+    assert not unit.record_path(project / BOOK, "ch-vocabulary").exists()
+    assert unit.state(project / BOOK, UNIT) == "accepted"
+
+
+def test_a_draft_edited_after_the_bulk_dialog_opened_is_409(project, client):
+    expect = confirm(client, MANY, {"book": BOOK, "units": [UNIT]}).json()["expect"]
+    (project / UNIT_DRAFT).write_text("# Changed\n", encoding="utf-8")
+    body = {"book": BOOK, "units": [UNIT], "expect": expect}
+    assert client.post(MANY, json=body, headers=HEADERS).status_code == 409
+
+
+def test_a_bulk_accept_with_no_unit_is_422(project, client):
+    assert confirm(client, MANY, {"book": BOOK, "units": []}).status_code == 422
 
 
 @pytest.mark.parametrize("book", ["papers/x", "content/drafts", "content/drafts/../x"])

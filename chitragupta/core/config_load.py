@@ -16,26 +16,78 @@ from typing import Any
 _toml: dict = {}
 
 
-def load(config_path: Path) -> None:
+def help_requested(argv: list[str]) -> bool:
+    """Whether `argv` asks for `-h`/`--help` before any `--`.
+
+    `gate` parses its own arguments and reads only its first one as help,
+    so a later `--help` is a file name there: with no config.toml that gate
+    must fail closed, never print OK on default settings.
+    """
+    flags = argv[1:]
+    if "--" in flags:
+        flags = flags[: flags.index("--")]
+    verb = flags[1:] if flags[:1] == ["draft"] else flags
+    if verb[:1] == ["gate"]:
+        return [arg for arg in verb[1:] if arg != "--json"][:1] in (["-h"], ["--help"])
+    return "-h" in flags or "--help" in flags
+
+
+def is_checkout() -> bool:
+    """A git checkout or editable install, as against an installed wheel,
+    which ships `config.toml.example` but never `pyproject.toml`."""
+    return (Path(__file__).resolve().parents[2] / "pyproject.toml").is_file()
+
+
+class NoProjectError(FileNotFoundError):
+    """No `config.toml` to read. `fix` is the clause the advice ends with,
+    so a caller can name the same fix on its own line."""
+
+    def __init__(self, config_path: Path, *, checkout: bool | None = None) -> None:
+        checkout = is_checkout() if checkout is None else checkout
+        if checkout:
+            self.fix = "run `cp config.toml.example config.toml`"
+            super().__init__(
+                f"No config file at {config_path}. This repo tracks "
+                "config.toml.example and gitignores config.toml, so a fresh clone "
+                "has to make its own:\n"
+                "    cp config.toml.example config.toml\n"
+                "then edit it (parser backend, paths, worker count) to suit this "
+                "host. Set the CONFIG_PATH env var to use a file somewhere else."
+            )
+            return
+        self.fix = "run `chitragupta init`"
+        super().__init__(
+            f"No chitragupta project here ({_where(config_path)}). Run `chitragupta init` "
+            "in your project folder first, or set CHITRAGUPTA_PROJECT to a project folder "
+            "(CONFIG_PATH names a config file kept elsewhere)."
+        )
+
+
+def _where(config_path: Path) -> str:
+    if os.environ.get("CONFIG_PATH"):
+        return f"CONFIG_PATH names {config_path}, which does not exist"
+    if os.environ.get("CHITRAGUPTA_PROJECT"):
+        return f"CHITRAGUPTA_PROJECT names {config_path.parent}, which holds no config.toml"
+    return f"no config.toml found from {Path.cwd()} upward"
+
+
+def load(config_path: Path, *, missing_ok: bool = False) -> None:
     """Read `config_path` into `_toml`, the source every getter reads.
 
     A hard failure, not a fallback to config.toml.example: a host quietly
     running settings its owner never chose is worse than one that refuses
-    to start. The message carries the literal fix command.
+    to start. `missing_ok` is for `--help` alone, which runs nothing and so
+    chooses nothing: the defaults stand and `_toml` is emptied.
     """
     global _toml
     try:
         with open(config_path, "rb") as handle:
             _toml = tomllib.load(handle)
     except FileNotFoundError as exc:
-        raise FileNotFoundError(
-            f"No config file at {config_path}. This repo tracks "
-            "config.toml.example and gitignores config.toml, so a fresh clone "
-            "has to make its own:\n"
-            "    cp config.toml.example config.toml\n"
-            "then edit it (parser backend, paths, worker count) to suit this "
-            "host. Set the CONFIG_PATH env var to use a file somewhere else."
-        ) from exc
+        if missing_ok:
+            _toml = {}
+            return
+        raise NoProjectError(config_path) from exc
 
 
 def _get(env_var: str, *toml_path: str, default: str = "") -> str:

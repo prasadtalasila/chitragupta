@@ -10,7 +10,6 @@ _MARKDOWN_SKILLS = (
     "tutorial-writer",
     "deep-research",
     "draft-reviser",
-    "book-assembler",
 )
 
 _MARKER = re.compile(r"<!--\s*table:")
@@ -28,8 +27,7 @@ def test_every_markdown_skill_names_the_table_marker():
 
 
 def test_every_drafting_skill_names_the_reference_marker():
-    drafting = [name for name in _MARKDOWN_SKILLS if name != "book-assembler"]
-    missing = [name for name in drafting if not _REFERENCE.search(_text(name))]
+    missing = [name for name in _MARKDOWN_SKILLS if not _REFERENCE.search(_text(name))]
     assert not missing, f"§13's `<!-- tableref: -->` marker missing from: {missing}"
 
 

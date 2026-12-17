@@ -1,0 +1,656 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/book/assemble",
+  "title": "BookAssembleLine",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/StartLine"
+    },
+    {
+      "$ref": "#/$defs/Notice"
+    },
+    {
+      "$ref": "#/$defs/StepEvent"
+    },
+    {
+      "$ref": "#/$defs/Interrupted"
+    },
+    {
+      "$ref": "#/$defs/ResultLine"
+    },
+    {
+      "$ref": "#/$defs/RefusalLine"
+    },
+    {
+      "$ref": "#/$defs/ErrorLine"
+    }
+  ],
+  "$defs": {
+    "AssembleOptions": {
+      "title": "AssembleOptions",
+      "type": "object",
+      "properties": {
+        "author": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pdf": {
+          "type": "boolean"
+        },
+        "style": {
+          "type": "boolean"
+        },
+        "verbatim": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "author",
+        "pdf",
+        "style",
+        "verbatim"
+      ],
+      "additionalProperties": false
+    },
+    "AssembleStep": {
+      "title": "AssembleStep",
+      "type": "object",
+      "properties": {
+        "id": {
+          "enum": [
+            "units",
+            "registry",
+            "back_matter",
+            "fragments",
+            "compose",
+            "gate",
+            "pdf",
+            "split",
+            "formats",
+            "scans"
+          ],
+          "type": "string"
+        },
+        "number": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "rule": {
+          "enum": [
+            "stops",
+            "reports"
+          ],
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "running",
+            "ok",
+            "warn",
+            "failed",
+            "skipped"
+          ],
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Lines for a person, not data: the wording may change in any release."
+          }
+        }
+      },
+      "required": [
+        "id",
+        "number",
+        "title",
+        "rule",
+        "state",
+        "summary",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "BuiltChapter": {
+      "title": "BuiltChapter",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "matter": {
+          "enum": [
+            "front",
+            "main",
+            "appendices",
+            "back"
+          ],
+          "type": "string"
+        },
+        "part": {
+          "type": "string"
+        },
+        "tex": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "first_page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pdf": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "md": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "docx": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inputs": {
+          "type": "string"
+        },
+        "rendered": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "matter",
+        "part",
+        "tex",
+        "first_page",
+        "last_page",
+        "pdf",
+        "md",
+        "docx",
+        "inputs",
+        "rendered"
+      ],
+      "additionalProperties": false
+    },
+    "BuiltFile": {
+      "title": "BuiltFile",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "book_pdf",
+            "book_tex",
+            "book_md",
+            "bibliography",
+            "preamble",
+            "copyright",
+            "glossary",
+            "notation",
+            "solutions",
+            "index",
+            "fragment",
+            "chapter_pdf",
+            "chapter_md",
+            "chapter_docx"
+          ],
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "size": {
+          "type": "integer"
+        },
+        "modified": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "kind",
+        "unit",
+        "size",
+        "modified"
+      ],
+      "additionalProperties": false
+    },
+    "BuiltPdf": {
+      "title": "BuiltPdf",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "pages": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "pages"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorLine": {
+      "title": "ErrorLine",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "error",
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "Interrupted": {
+      "title": "Interrupted",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "interrupted",
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    "Notice": {
+      "title": "Notice",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "notice",
+          "type": "string"
+        },
+        "channel": {
+          "enum": [
+            "report",
+            "note"
+          ],
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "channel",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "RefusalBody": {
+      "title": "RefusalBody",
+      "type": "object",
+      "properties": {
+        "reason": {
+          "enum": [
+            "refused",
+            "not_found",
+            "outside_project",
+            "usage",
+            "conflict",
+            "tool_missing",
+            "writer_busy",
+            "command_removed",
+            "no_ledger",
+            "stale_ledger",
+            "unreadable_ledger",
+            "write_scope",
+            "not_written",
+            "record_unreadable"
+          ],
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "exit_code": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reason",
+        "message",
+        "exit_code"
+      ],
+      "additionalProperties": false
+    },
+    "RefusalLine": {
+      "title": "RefusalLine",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "refusal",
+          "type": "string"
+        },
+        "verb": {
+          "const": "draft book assemble",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "refusal": {
+          "$ref": "#/$defs/RefusalBody"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "verb",
+        "command",
+        "version",
+        "refusal",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "ResultLine": {
+      "title": "ResultLine",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "result",
+          "type": "string"
+        },
+        "verb": {
+          "const": "draft book assemble",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "book": {
+          "type": "string"
+        },
+        "folder": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "running",
+            "done",
+            "blocked",
+            "failed",
+            "interrupted"
+          ],
+          "type": "string"
+        },
+        "started": {
+          "type": "string"
+        },
+        "ended": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "options": {
+          "$ref": "#/$defs/AssembleOptions"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AssembleStep"
+          }
+        },
+        "stopped_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StoppedAt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BuiltFile"
+          }
+        },
+        "chapters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BuiltChapter"
+          }
+        },
+        "pdf": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BuiltPdf"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "verb",
+        "command",
+        "version",
+        "book",
+        "folder",
+        "state",
+        "started",
+        "ended",
+        "options",
+        "steps",
+        "stopped_at",
+        "files",
+        "chapters",
+        "pdf",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "StartLine": {
+      "title": "StartLine",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "start",
+          "type": "string"
+        },
+        "verb": {
+          "const": "draft book assemble",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "verb",
+        "command",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "StepEvent": {
+      "title": "StepEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "assemble_step",
+          "type": "string"
+        },
+        "step": {
+          "$ref": "#/$defs/AssembleStep"
+        }
+      },
+      "required": [
+        "kind",
+        "step"
+      ],
+      "additionalProperties": false
+    },
+    "StoppedAt": {
+      "title": "StoppedAt",
+      "type": "object",
+      "properties": {
+        "step": {
+          "enum": [
+            "units",
+            "registry",
+            "back_matter",
+            "fragments",
+            "compose",
+            "gate",
+            "pdf",
+            "split",
+            "formats",
+            "scans"
+          ],
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "enum": [
+                "outline",
+                "chapters"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "step",
+        "message",
+        "stage"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

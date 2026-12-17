@@ -19,6 +19,7 @@ from chitragupta.core.draft.spec._commands import build_spec_sign
 from tests.cli._authored import Written, assert_refusal_twin
 from tests.cli._same_dict import assert_same_dict
 from tests.conftest import (
+    SPEC_TWO_CHAPTERS,
     UNIT_SPEC,
     add_item,
     prune_fixture,
@@ -422,7 +423,21 @@ class TestBook:
         _keys(document, "breakdown", "digest", "path", "stamped")
         assert list(document["breakdown"]) == ["part", "chapter", "section"]
         assert document["command"].endswith(f"sign {_q(book)} --by 'A. Reviewer' --json")
-        assert [name.rsplit("/", 1)[-1] for name in changed] == ["signoff.md"]
+        assert [name.rsplit("/", 1)[-1] for name in changed] == ["signoff.md", "spec.signed.md"]
+
+    def test_write_prints_the_state_it_left_the_outline_in_and_writes_the_same_text(
+        self, signed, capsys, written, monkeypatch
+    ):
+        def feed():
+            monkeypatch.setattr(sys, "stdin", io.StringIO(SPEC_TWO_CHAPTERS))
+
+        feed()
+        record = _record(capsys, written, feed)
+        document = assert_same_dict(
+            "draft spec write", [str(signed)], capsys, between=record.between
+        )
+        _keys(document, "path", "digest", "state")
+        assert document["command"] == f"python -m chitragupta.draft spec write {_q(signed)} --json"
 
     @pytest.mark.parametrize("dry_run", [["--dry-run"], []])
     def test_seed_reports_each_chapter_and_seeds_the_same_dossiers(
@@ -453,6 +468,24 @@ class TestBook:
         )
         assert [name.rsplit("/", 1)[-1] for name in changed] == ["ch-model.json"]
         assert document["gate"]["ok"] is True
+
+    def test_unit_accept_many_prints_each_unit_and_records_the_same_acceptances(
+        self, signed, capsys, written
+    ):
+        write_unit_draft(signed, "ch-model")
+        argv = [str(signed), "ch-model", "ch-missing"]
+        record = _record(capsys, written)
+        document = assert_same_dict("draft unit accept-many", argv, capsys, between=record.between)
+        changed = record.changed()
+        _keys(document, "units", "accepted")
+        assert document["command"] == (
+            f"python -m chitragupta.draft unit accept-many {_q(signed)} ch-model ch-missing --json"
+        )
+        assert [(row["unit"], row["accepted"]) for row in document["units"]] == [
+            ("ch-model", True),
+            ("ch-missing", False),
+        ]
+        assert [name.rsplit("/", 1)[-1] for name in changed] == ["ch-model.json"]
 
     def test_unit_accepts_gate_lines_go_to_stderr_under_json(self, signed, capsys):
         write_unit_draft(signed, "ch-model")

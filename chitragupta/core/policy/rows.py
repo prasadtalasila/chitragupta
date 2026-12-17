@@ -207,6 +207,13 @@ ROWS = (
         flags=("--apply", "--add-to-spec"),
         **_HUMAN,
     ),
+    # The outline is what a person signs: an agent's rewrite of it is asked about every time.
+    Row(130, "draft spec write", 4, **_HUMAN),
+    # A person's one click accepts several units; an agent accepts one at a time, with its own card.
+    Row(131, "draft unit accept-many", 4, refused=True),
+    # Regenerable outputs only, but minutes of toolchain: a click starts it, an agent is asked.
+    Row(132, "draft book assemble", 2, **_HUMAN),
+    Row(133, "draft book status", 1, **_RD),
 )
 
 # Rows 8 and 9 (`corpus discover --html` and `--app`) were removed with

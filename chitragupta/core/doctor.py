@@ -24,6 +24,9 @@ status word and a detail per line; only a `PATH` probe can say
 9. Does each harness's settings file carry the terminal policy, can its
    recorded interpreter import `chitragupta`, and has Codex trusted the
    hooks? (#1332)
+
+With no project (no `config.toml`), the log check is one `[project]` line
+saying so; nothing else here reads a project.
 """
 
 import importlib.metadata
@@ -37,8 +40,8 @@ from chitragupta.core import (
     launcher_configs,
     pdf_fonts,
     programs,
+    project_check,
     results,
-    security_log,
     terminal_policy_check,
     webapp_build,
 )
@@ -285,7 +288,7 @@ def build_doctor(root: Path) -> DoctorPayload:
         _check_competing_distribution(),
         *_check_launchers(root),
         *terminal_policy_check.check(root),
-        security_log.doctor_line(root),
+        *project_check.check(root),
         *_check_opencode_skills(root),
         *_check_pdf_fonts(),
         _check_webapp_build(),

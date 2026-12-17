@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 import chitragupta.core.doctor as doctor
+from chitragupta.core import project_check
 from tests.conftest import REPO_ROOT, codex_launcher, webapp_build_project
 
 
@@ -347,7 +348,7 @@ def _stub_checks(monkeypatch, single, listed):
         "_check_pdf_fonts",
     ):
         monkeypatch.setattr(doctor, name, lambda *a: listed)
-    monkeypatch.setattr(doctor.security_log, "doctor_line", lambda root: single)
+    monkeypatch.setattr(project_check.security_log, "doctor_line", lambda root: single)
 
 
 @pytest.fixture

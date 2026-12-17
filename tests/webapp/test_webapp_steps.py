@@ -24,6 +24,7 @@ SYNTHESIS = "/api/review/synthesis"
 SPEC_STATUS = "/api/draft/spec/status"
 SPEC_SHOW = "/api/draft/spec/show"
 UNIT_STATUS = "/api/draft/unit/status"
+BOOK_STATUS = "/api/draft/book/status"
 
 SURVEY = "content/drafts/dt-overview/survey.md"
 TUTORIAL = "content/drafts/dt-overview/staleness-tutorial.md"
@@ -129,6 +130,7 @@ def _book_cases():
         (SPEC_STATUS, {"book": UNSIGNED}, ["spec", "status", UNSIGNED]),
         (SPEC_STATUS, {"all": "true"}, ["spec", "status", "--all"]),
         (SPEC_SHOW, {"book": BOOK}, ["spec", "show", BOOK]),
+        (SPEC_SHOW, {"book": BOOK, "text": "true"}, ["spec", "show", BOOK, "--text"]),
         (
             SPEC_SHOW,
             {"book": BOOK, "unit": "ch-staleness"},
@@ -137,6 +139,7 @@ def _book_cases():
         (SPEC_SHOW, {"book": BOOK, "unit": "no-such"}, ["spec", "show", BOOK, "--unit", "no-such"]),
         (UNIT_STATUS, {"book": BOOK}, ["unit", "status", BOOK]),
         (UNIT_STATUS, {"book": UNSIGNED}, ["unit", "status", UNSIGNED]),
+        (BOOK_STATUS, {"book": BOOK}, ["book", "status", BOOK]),
     ]
 
 
@@ -148,7 +151,14 @@ SCHEMAS = {
     SPEC_STATUS: "draft/spec/status",
     SPEC_SHOW: "draft/spec/show",
     UNIT_STATUS: "draft/unit/status",
+    BOOK_STATUS: "draft/book/status",
 }
+
+
+def test_the_outline_text_of_one_unit_is_refused(client):
+    response = _get(client, SPEC_SHOW, {"book": BOOK, "text": "true", "unit": "ch-staleness"})
+    assert response.status_code == 400
+    assert "not one unit" in response.text
 
 
 @pytest.mark.parametrize("unit", [None, "section"])
@@ -227,6 +237,9 @@ def test_the_steps_with_no_ledger_mark_the_gate_unknown(client, project):
         (SPEC_SHOW, {}),
         (UNIT_STATUS, {"book": "content\\drafts\\twin-basics"}),
         (UNIT_STATUS, {"book": ""}),
+        (BOOK_STATUS, {"book": BOOK, "write": "true"}),
+        (BOOK_STATUS, {"book": "content\\drafts\\twin-basics"}),
+        (BOOK_STATUS, {}),
     ],
 )
 def test_a_parameter_out_of_bounds_is_422_before_the_core(client, monkeypatch, path, params):
@@ -237,6 +250,7 @@ def test_a_parameter_out_of_bounds_is_422_before_the_core(client, monkeypatch, p
         (book, "build_spec_status"),
         (book, "build_spec_show"),
         (book, "build_unit_status"),
+        (book, "build_book_status"),
     ):
         monkeypatch.setattr(module, name, lambda *a, **kw: pytest.fail(str(kw)))
     assert _get(client, path, params).status_code == 422

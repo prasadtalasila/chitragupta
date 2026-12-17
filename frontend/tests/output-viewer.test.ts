@@ -74,6 +74,19 @@ describe("the viewer on rendered Markdown", () => {
   });
 });
 
+describe("the viewer on a file with no draft behind it", () => {
+  it("reads the Markdown file itself, and has no Close button when it is fixed", async () => {
+    const wrapper = mount(OutputViewer, { props: { draft: null, folder: FOLDER, file: renderedFile("md"), fixed: true }, attachTo: document.body, global: { plugins: [createPinia()] } });
+    mounted.push(wrapper);
+    await vi.dynamicImportSettled();
+    await flushPromises();
+    expect(renderedApi.getRenderedMarkdown).not.toHaveBeenCalled();
+    expect(outputs.getOutput).toHaveBeenCalledWith(`${FOLDER}/survey.md`);
+    expect(wrapper.findComponent(MarkdownRead).exists()).toBe(true);
+    expect(wrapper.find('[aria-label="Close the viewer"]').exists()).toBe(false);
+  });
+});
+
 describe("the viewer on rendered LaTeX", () => {
   it("shows the file with its maths rendered", async () => {
     const wrapper = await shown("tex");

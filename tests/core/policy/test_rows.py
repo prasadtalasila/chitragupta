@@ -4,7 +4,7 @@ import pytest
 
 from chitragupta.core.policy import display, rows
 
-ALWAYS_DENIED = {1, 2, 3, 86, 87, 88, 90, 97, 98}
+ALWAYS_DENIED = {1, 2, 3, 86, 87, 88, 90, 97, 98, 131}
 EVERY_TIME = {
     25,
     27,
@@ -29,6 +29,8 @@ EVERY_TIME = {
     126,
     127,
     129,
+    130,
+    132,
 }
 SIGN_OFF = {43, 49}
 UNFILED = {61, 81, 84}
@@ -38,17 +40,17 @@ def _numbers(predicate):
     return {row.number for row in rows.ROWS if predicate(row)}
 
 
-def test_the_table_holds_127_rows_numbered_in_order():
-    assert [row.number for row in rows.ROWS] == [n for n in range(1, 130) if n not in (8, 9)]
+def test_the_table_holds_131_rows_numbered_in_order():
+    assert [row.number for row in rows.ROWS] == [n for n in range(1, 134) if n not in (8, 9)]
 
 
 def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
-    assert Counter(row.tier for row in rows.ROWS) == {1: 54, 2: 26, 3: 4, 4: 39, "X": 4}
+    assert Counter(row.tier for row in rows.ROWS) == {1: 55, 2: 27, 3: 4, 4: 41, "X": 4}
 
 
-def test_54_rows_are_on_the_read_list_and_88_on_the_draft_list():
-    assert len(_numbers(lambda row: row.read)) == 54
-    assert len(_numbers(lambda row: row.draft)) == 88
+def test_55_rows_are_on_the_read_list_and_89_on_the_draft_list():
+    assert len(_numbers(lambda row: row.read)) == 55
+    assert len(_numbers(lambda row: row.draft)) == 89
 
 
 def test_every_read_row_is_also_a_draft_row():
@@ -63,7 +65,7 @@ def test_a_read_row_is_tier_1_or_one_of_the_three_always_filing_aids():
 def test_the_always_denied_rows_are_tier_3_the_excluded_ones_and_the_outline_generator():
     assert _numbers(lambda row: row.always_denied) == ALWAYS_DENIED
     assert all(rows.BY_NUMBER[n].entry is None for n in ALWAYS_DENIED)
-    assert _numbers(lambda row: row.refused) == {98}
+    assert _numbers(lambda row: row.refused) == {98, 131}
     assert rows.BY_NUMBER[98].tier == 4
 
 

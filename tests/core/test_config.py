@@ -615,6 +615,19 @@ class TestModuleReloadWithEnvOverrides:
         assert "cp config.toml.example config.toml" in message
         assert str(tmp_path / "config.toml") in message
 
+    def test_help_reads_the_defaults_when_the_config_is_missing(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("CONFIG_PATH", str(tmp_path / "config.toml"))
+        monkeypatch.setattr("sys.argv", ["chitragupta", "doctor", "--help"])
+        importlib.reload(config)
+        assert config_load._toml == {}
+        assert config.CONTENT_DIR == config.PROJECT_ROOT / "content"
+
+    def test_help_is_not_asked_for_after_a_double_dash(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("CONFIG_PATH", str(tmp_path / "config.toml"))
+        monkeypatch.setattr("sys.argv", ["chitragupta", "x", "--", "--help"])
+        with pytest.raises(FileNotFoundError):
+            importlib.reload(config)
+
     def test_custom_config_path(self, monkeypatch, tmp_path):
         custom_toml = tmp_path / "custom.toml"
         custom_toml.write_text(
@@ -838,3 +851,87 @@ class TestShipped:
             config.STYLE_CONFLICTS_PATH,
         ):
             assert path.is_file(), path
+
+
+class TestHelpRequested:
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["p", "-h"],
+            ["p", "draft", "gate", "--help"],
+            ["p", "a", "-h", "--", "b"],
+            ["p", "gate", "--json", "-h"],
+            ["p", "draft", "style", "x.md", "--help"],
+        ],
+    )
+    def test_a_help_flag_is_seen(self, argv):
+        assert config_load.help_requested(argv)
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["p"],
+            ["-h"],
+            ["p", "draft", "gate", "x.md"],
+            ["p", "--", "--help"],
+            ["p", "gate", "x.md", "--help"],
+            ["p", "draft", "gate", "--json", "x.md", "-h"],
+        ],
+    )
+    def test_anything_else_is_not(self, argv):
+        assert not config_load.help_requested(argv)
+
+    def test_load_without_the_flag_still_fails(self, tmp_path):
+        with pytest.raises(FileNotFoundError):
+            config_load.load(tmp_path / "none.toml")
+
+    def test_load_with_the_flag_empties_the_settings(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(config_load, "_toml", {"a": 1})
+        config_load.load(tmp_path / "none.toml", missing_ok=True)
+        assert config_load._toml == {}
+
+
+class TestNoProjectError:
+    @pytest.fixture(autouse=True)
+    def _no_overrides(self, monkeypatch):
+        monkeypatch.delenv("CONFIG_PATH", raising=False)
+        monkeypatch.delenv("CHITRAGUPTA_PROJECT", raising=False)
+
+    def test_it_is_a_file_not_found_error(self):
+        with pytest.raises(FileNotFoundError) as excinfo:
+            config_load.load(Path("none.toml"))
+        assert isinstance(excinfo.value, config_load.NoProjectError)
+
+    def test_a_checkout_is_told_to_copy_the_example(self):
+        error = config_load.NoProjectError(Path("/p/config.toml"), checkout=True)
+        assert "cp config.toml.example config.toml" in str(error)
+        assert str(Path("/p/config.toml")) in str(error)
+        assert error.fix == "run `cp config.toml.example config.toml`"
+
+    def test_an_installed_package_is_told_to_init(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        error = config_load.NoProjectError(Path("/site/config.toml"), checkout=False)
+        text = str(error)
+        assert "\n" not in text
+        assert f"no config.toml found from {Path.cwd()} upward" in text
+        assert "`chitragupta init`" in text
+        assert "CHITRAGUPTA_PROJECT" in text
+        assert "example" not in text
+        assert error.fix == "run `chitragupta init`"
+
+    def test_a_named_project_folder_without_a_config_is_said_so(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("CHITRAGUPTA_PROJECT", str(tmp_path))
+        text = str(config_load.NoProjectError(tmp_path / "config.toml", checkout=False))
+        assert f"CHITRAGUPTA_PROJECT names {tmp_path}, which holds no config.toml" in text
+
+    def test_a_named_config_file_that_is_absent_is_said_so(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("CONFIG_PATH", str(tmp_path / "mine.toml"))
+        text = str(config_load.NoProjectError(tmp_path / "mine.toml", checkout=False))
+        assert f"CONFIG_PATH names {tmp_path / 'mine.toml'}, which does not exist" in text
+
+    def test_the_kind_is_read_from_a_pyproject_beside_the_package(self, tmp_path, monkeypatch):
+        (tmp_path / "chitragupta" / "core").mkdir(parents=True)
+        monkeypatch.setattr(config_load, "__file__", str(tmp_path / "chitragupta/core/x.py"))
+        assert not config_load.is_checkout()
+        (tmp_path / "pyproject.toml").write_text("")
+        assert config_load.is_checkout()

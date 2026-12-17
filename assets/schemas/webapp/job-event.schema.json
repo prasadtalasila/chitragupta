@@ -85,9 +85,20 @@
         "verb": {
           "enum": [
             "corpus sync",
-            "enrich"
+            "enrich",
+            "draft book assemble"
           ],
           "type": "string"
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "command": {
           "anyOf": [
@@ -167,6 +178,7 @@
       "required": [
         "id",
         "verb",
+        "subject",
         "command",
         "pid",
         "started_at",

@@ -243,12 +243,23 @@ checkout copies `config.toml.example` and runs
 `chitragupta init`, `chitragupta install` and `chitragupta doctor`
 ([PACKAGING.md](PACKAGING.md) has the command table).
 
+**Before `chitragupta init`, with no `config.toml`**, only `--help`,
+`--version`, `init`, `install` and `doctor` run. Any other command
+prints one line on stderr, no traceback, and exits **2**; `draft gate`
+exits **3**, because it checked nothing and a hook that runs it must
+block rather than pass. An installed package is told to run
+`chitragupta init` or to set `CHITRAGUPTA_PROJECT` to a project folder;
+a git checkout is told to `cp config.toml.example config.toml`. A
+`CONFIG_PATH` or `CHITRAGUPTA_PROJECT` that names nothing is said as
+what it is. The two installs are told apart by a `pyproject.toml` beside
+the package, which a wheel never carries.
+
 ## 🧱 Structured output (`--json`)
 
 A command that takes `--json` prints one JSON document on stdout,
 `indent=2`, and nothing else; whatever text mode writes to stderr still
-goes to stderr. The two long-running writers, `corpus sync` and
-`enrich`, print [JSON Lines](#-json-lines-corpus-sync-and-enrich)
+goes to stderr. The three long-running writers, `corpus sync`, `enrich` and
+`draft book assemble`, print [JSON Lines](#-json-lines-corpus-sync-and-enrich)
 instead. Every document carries an envelope, the fields that say
 what produced it:
 
@@ -417,8 +428,10 @@ as its text does: under `--json` it prints a `tool_missing` document.
 
 ### 📡 JSON Lines: `corpus sync` and `enrich`
 
-`corpus sync --json` and `enrich --json` run for minutes, so they print
-one JSON object per line on stdout while they work, each written whole
+`corpus sync --json`, `enrich --json` and
+[`draft book assemble --json`](#-chitragupta-draft-book) run for minutes,
+so they print one JSON object per line on stdout while they work, each
+written whole
 and flushed, rather than one document at the end. Every line opens
 with `kind`:
 
@@ -458,7 +471,9 @@ stage's own reports and warnings), `stage` (`name`) as a stage starts,
 `[k/N]` lines, `embed_reached` (`position`, `total`, `citekey`) and
 `embed_done` (`outcome`, `chunks`) for each document `embed` reaches,
 `stage_result` (`name`, `status`, `detail`) as a stage ends, and
-`interrupted` from a worker pool.
+`interrupted` from a worker pool. The events of `draft book assemble`
+are its `notice`s and one `assemble_step` (`step`) each time a step
+starts and each time it ends.
 
 `progress` lines arrive in the order documents finish, which differs
 from run to run under a pool; `parsed` lines follow the pool, in the
@@ -594,7 +609,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-117 of the 127 commands and modes have a route in the webapp; 10 do not,
+121 of the 131 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -732,6 +747,10 @@ Book screen).
 | `review coverage --unreject` | authored content, after a confirmation | `POST /api/review/coverage/unreject` |
 | `review uncited-cards` | nothing | `GET /api/review/uncited-cards` |
 | `draft carry --apply --add-to-spec` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
+| `draft spec write` | authored content, after a confirmation | `POST /api/draft/spec/write` |
+| `draft unit accept-many` | authored content, after a confirmation | `POST /api/draft/unit/accept-many` |
+| `draft book assemble` | a regenerable output | `POST /api/draft/book/assemble` |
+| `draft book status` | nothing | `GET /api/draft/book/status` |
 
 ## ⌨ Every command and flag
 
@@ -743,7 +762,9 @@ because a cron job or systemd unit has activated nothing.
 
 Run `chitragupta --help` for every layer and verb, and
 `<command> --help` (for example `chitragupta draft gate --help`) for
-every flag.
+every flag. Help works in any directory, with or without a
+`config.toml`; where a default comes from the config, help shows the
+shipped one.
 
 Three commands set a project up rather than work in one: `init`,
 `doctor` and `install`. [PACKAGING.md](PACKAGING.md) has the design
@@ -775,7 +796,10 @@ config carries, the security log and any hook failure it records,
 OpenCode's skill copies, the PDF fonts, and whether the webapp is built
 (and, in a checkout, older than `frontend/src/`). Takes
 one flag, `--json` ([Structured output](#-structured-output---json)),
-installs nothing and always exits `0`.
+installs nothing and always exits `0`. It runs with no project too:
+every check above reads nothing from one, and the approval-log check is
+replaced by one `[project]` line, `no project yet: run chitragupta init`
+(a checkout is told to copy `config.toml.example` instead).
 
 ### 🔧 `chitragupta install`
 
@@ -1109,7 +1133,8 @@ chitragupta draft gate content/drafts/survey.md
 #             1 = at least one unresolved citekey, or a file outside content/,
 #             2 = no files given, or a path that names no file
 #                 (missing, or a directory),
-#             3 = the ledger could not be read, so nothing was checked.
+#             3 = the ledger could not be read, so nothing was checked
+#                 (also: no project, so no ledger to read).
 ```
 
 A file outside `content/` is a `FAIL` for that document and the rest
@@ -1658,22 +1683,25 @@ The outline a book is generated from, and the human sign-off on it
 chitragupta draft spec init content/drafts/<book> --title "<title>" [--author "<name>"]
 chitragupta draft spec show content/drafts/<book> [--json]
 chitragupta draft spec show content/drafts/<book> --unit sec-1
+chitragupta draft spec show content/drafts/<book> --text [--json]
 chitragupta draft spec sign content/drafts/<book> --by "<name>"
 chitragupta draft spec status content/drafts/<book> [--json]
 chitragupta draft spec status content/drafts/<book> --pipeline [--json]
 chitragupta draft spec status --all [--json]
 chitragupta draft spec align  content/drafts/<book> [--json]
 chitragupta draft spec seed   content/drafts/<book> --genre <genre> [--dry-run]
+chitragupta draft spec write  content/drafts/<book> [--base <digest>] < spec.md
 ```
 
 | Command | Does | Exit |
 | --- | --- | --- |
 | `init` | write an outline skeleton with front and back matter, a preface template (`content/drafts/<book>/preface.md`), a copyright page template (`content/specs/<book>/copyright.tex`) and the index's exceptions (`content/specs/<book>/index.toml`); `--author` writes the outline's `- author:` line. Never overwrites the three templates | 1 if a spec is already there |
-| `show` | the outline as a tree, under its title and `author:` line, or `--unit <id>` for one unit's slice | 1 on an unknown unit or a spec that does not parse |
-| `sign` | record that a human approved this outline, by whole-file digest and one per chapter; and, while `copyright.tex` still holds its `<year>` placeholder, write the current year over it (in practice once, at the first sign-off) | 1 on a spec that does not parse |
+| `show` | the outline as a tree, under its title and `author:` line, or `--unit <id>` for one unit's slice; `--text` prints `spec.md`'s text instead, with its problems when it does not parse and, below it, what changed since the text that was signed | 1 on an unknown unit or a spec that does not parse (`--text` prints one that does not); 2 for `--text` with `--unit` |
+| `sign` | record that a human approved this outline, by whole-file digest and one per chapter, and keep the text it signed as `spec.signed.md` beside `signoff.md` for `show --text`'s diff; and, while `copyright.tex` still holds its `<year>` placeholder, write the current year over it (in practice once, at the first sign-off) | 1 on a spec that does not parse |
 | `status` | what the outline holds, whether it is signed off, and which chapters moved; `--pipeline` the book's five stops instead, `--all` every book a spec describes | 1 when unsigned or changed since sign-off; `--pipeline` and `--all` exit 0 |
 | `align` | whether each authored chapter still matches the sections the outline declares | 1 on any finding, or on a chapter file symlinked out of its book |
 | `seed` | write each chapter's declared sections into its dossier `outline.md`, as bare headings | 1 on an unsigned or unparseable outline, or on a chapter file symlinked out of its book |
+| `write` | replace `spec.md` with the text on stdin; never signs, so a signed outline reads `changed` afterwards, and a signed outline with no kept copy of its text gets one first. `--base` is the digest the text was read at, refused as a conflict when `spec.md` is no longer that | 1 on text that does not parse (nothing is written), on a stale `--base`, or on a book with no spec |
 
 `align --json` prints, keys sorted among the envelope's, `chapters` (one
 report per authored chapter), `findings` (their total), and the text's
@@ -1681,9 +1709,10 @@ header line as two keys: `spec`, the outline's path, and `title`, the
 book's title. `show --json` and `status --json` keep their keys in the
 order the text reads them, since `status`'s `breakdown` is in outline
 order: `show` prints `view` (`tree` or `unit`), `title`, `author`,
-`units`, `unit` and `signed_off`; `status` prints `view` (`status`),
-`spec`, `title`, `breakdown`, `recorded`, `digest`, `chapters` and
-`state` (`signed`, `unsigned` or `changed`).
+`units`, `unit`, `signed_off`, and, set by `--text` and `null` or empty
+otherwise, `text`, `digest`, `signed`, `diff` and `problems`; `status`
+prints `view` (`status`), `spec`, `title`, `breakdown`, `recorded`,
+`digest`, `chapters` and `state` (`signed`, `unsigned` or `changed`).
 
 `status --pipeline` is one document holding the other two whole:
 `spec`, as `spec status --json` prints it, and `units`, as `unit status
@@ -1694,7 +1723,8 @@ order: `show` prints `view` (`tree` or `unit`), `title`, `author`,
 the outline is signed and every unit accepted, then `ready`,
 `assembled` or `stale` by `content/rendered/<book>/book.tex`'s age
 against each unit and its acceptance record; `signoff_2` is always
-`unrecorded`, since no command records it. `status --all` lists every
+`unrecorded`, since no command records it; the webapp's Read stage stands
+there and shows what `draft book status` lists. `status --all` lists every
 `spec.md` under `content/specs/` as `books`, each with its `book` path,
 its `title` and its `state`, `problems` for one that does not parse. A
 book path and `--all` together, or neither, is refused.
@@ -1730,6 +1760,7 @@ writes only `content/specs/<book>/units/<id>.json`.
 chitragupta draft unit contract content/drafts/<book> <unit-id> [--source CITEKEY]...
 chitragupta draft unit contract content/drafts/<book> <unit-id> --json
 chitragupta draft unit accept   content/drafts/<book> <unit-id> [--source CITEKEY]... [--json]
+chitragupta draft unit accept-many content/drafts/<book> <unit-id>... [--json]
 chitragupta draft unit status   content/drafts/<book>
 ```
 
@@ -1737,6 +1768,7 @@ chitragupta draft unit status   content/drafts/<book>
 | --- | --- | --- |
 | `contract` | the inputs one unit is generated from, and their digest | 1 on an unknown unit, a part/chapter, or a spec that does not parse |
 | `accept` | record a generated unit, once the citation gate passes on it | 1 if the unit's own chapter is unsigned or misaligned, the draft is missing, a `--source` is not in the ledger, or the gate refuses it |
+| `accept-many` | `accept` for each unit named, on its own record and digest: a unit that has a record keeps the sources recorded with it, and one that has none records none. The gate runs on each unit first, and one it or the contract refuses is reported and left as it was while the others go on | 1 when any unit was refused; the missing-ledger and unreadable-ledger refusals stop the whole call |
 | `status` | where every unit stands, and what its dossier says about the same prose (`--json`); then any acceptance record whose unit has left the outline, as `accepted, but no longer in the outline: <ids>` (`"orphaned"` in `--json`), deleting nothing | 1 while any unit is not accepted and current; orphaned records do not count |
 
 `--source` is repeatable and part of the input digest, which covers the
@@ -1746,9 +1778,16 @@ gate, it does not replace it**: nothing here is a second gate.
 record) and `gate`, the gate's report on the unit (`path`, `ok`,
 `citations`, `unknown`, `outside`); the gate's lines, which text mode
 prints first, go to stderr, and the record is the same, byte for byte.
+`accept-many` is a person's: its policy row (131) is denied to an agent,
+which accepts one unit at a time through `accept` and its own card, and
+the webapp posts it from the Chapters table behind one confirmation.
+`accept-many --json` prints `units`, one `{unit, accepted,
+input_digest, sources, reason}` per unit named, and `accepted`, how many
+were.
 `status --json` gives each unit its `title`, its `chapter` and the
 `draft` path its prose lives at, and adds `chapters`, one per chapter
-in outline order with its `title`, its `units` and its `state`:
+in outline order with its `title`, its `units`, its `part` and
+`part_title` (the part the outline puts it under) and its `state`:
 `accepted` when every unit is, `stale` when any is, `unwritten` when
 every unit is, `drafted` otherwise.
 
@@ -1787,6 +1826,77 @@ Every report names the units it skipped. `check --json` prints
 pair; `excerpt --json` prints `book`, `terms`, `symbols` and `anchors`.
 Contradiction between claims is **not** detected, only duplication,
 because a machine can decide that.
+
+### 🏗 `chitragupta draft book`
+
+What is built from a signed outline and its accepted units
+([the assembly tutorial](book/ASSEMBLE.md)).
+
+```bash
+chitragupta draft book assemble content/drafts/<book> [--author NAME] [--no-pdf] [--style] [--verbatim] [--json]
+chitragupta draft book status   content/drafts/<book> [--json]
+```
+
+`assemble` runs ten steps in order and writes under
+`content/rendered/<book>/` and `content/specs/<book>/registries/`. It
+writes no prose, edits no chapter, signs nothing and accepts nothing.
+Each step reports as it ends. A step marked *stops* ends the run when it
+fails; the others report and the run goes on.
+
+| Step | Does | Rule |
+| --- | --- | --- |
+| 1 `units` | the outline is signed, every chapter is accepted and the book has an author (the outline's `- author:` line, or `--author` for this build only) | stops |
+| 2 `registry` | `registry check`, every finding printed | reports |
+| 3 `back_matter` | `registry build` with the glossary, symbols, index terms and solutions pages the outline has | stops |
+| 4 `fragments` | each chapter as a fragment beside `book.tex`; a table, figure or equation id two chapters use stops the run | stops |
+| 5 `compose` | `book.tex` and `book.md` from the outline, and `preamble.tex` and `copyright.tex` copied from the outline's folder when it has them | stops |
+| 6 `gate` | `draft gate` on `book.tex` | stops |
+| 7 `pdf` | `lualatex`, `bibtexu`, `lualatex` twice, then with an index `registry index` and one more pass; a citation that did not reach the bibliography stops the run | stops |
+| 8 `split` | one PDF per chapter, appendix and preface under `pdf/`, cut from `book.pdf` by the pages its markers recorded | reports |
+| 9 `formats` | each chapter's Markdown and Word under `formats/`, by the standalone render with the chapter's own reference list; a chapter whose inputs are those of the last assembly is left as it is | reports |
+| 10 `scans` | with `--style` and `--verbatim`, the style check and the verbatim scan on each chapter | reports |
+
+A step whose tool this machine lacks says so in a plain line: no
+`lualatex` or `bibtexu` skips step 7 (and so step 8) and leaves
+`book.tex` built, `--no-pdf` skips both on purpose, and no `pdfseparate`
+or `pdfunite` skips step 8. A missing `pandoc` stops step 3 or 4, which
+need it. Each chapter's fragment gets `\label{<id>}` and a page marker
+after its `\chapter`, in the `.tex` a chapter was drafted as too;
+a chapter drafted as `.tex` whose `\chapter` spans lines, or that has no
+`\chapter`, is left alone, reported, and has no PDF of its own.
+
+Exit 0 when every step ran to the end (a *reports* step may still have
+reported), 1 when step 1 blocked the run or a *stops* step failed, 130
+after Ctrl+C or Stop. Its policy row (132) asks an agent every time; the
+webapp's Assemble stage starts it as a job behind one confirmation.
+
+After each step the run writes `content/rendered/<book>/assemble-status.json`,
+whole, and prints the same step as a line. The file holds `book`, `folder`
+(the rendered folder), `state` (`running`, `done`, `blocked` for step 1,
+`failed` for a later *stops* step, `interrupted`), `started`, `ended`,
+`options` (`author` for this build or `null`, `pdf`, `style`, `verbatim`),
+`steps` (ten of `id`, `number`, `title`, `rule`, `state`, `summary`,
+`lines`; a step's `state` is `pending`, `running`, `ok`, `warn`, `failed`
+or `skipped`), `stopped_at` (`step`, `message`, and `stage`, the Book
+stage that fixes it: `outline`, `chapters` or `null`), `files` (each
+`path` relative to the folder, its `kind`, its `unit`, `size` and
+`modified`), `chapters` (each `id`, `title`, `matter`, `part`, its
+`first_page` and `last_page` in `book.pdf`, and the `tex`, `pdf`, `md`
+and `docx` files by name) and `pdf` (`path`, `pages`).
+
+`status` reads that file and changes nothing: the last assembly's state,
+each step as it ended, what stopped it and what it built, by name
+relative to the rendered folder. It always exits 0. `status --json`
+prints `book`, `folder` and `assembly`, the file's document or `null`
+when no assembly has run (or the file is not one this version wrote).
+The webapp's Assemble stage reads it once a second while a run goes on.
+
+`--json` prints [JSON Lines](#-json-lines-corpus-sync-and-enrich): the
+`start` line, a notice or an `assemble_step` line each time a step
+starts and ends, and then the `result`, which is the status file's
+document with the envelope and `notes`. The first line of an `assemble`
+refusal (an outline that does not parse, a book with none) is a `refusal`
+line.
 
 ### 🔭 `chitragupta draft tldr`
 

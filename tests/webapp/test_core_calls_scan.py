@@ -64,6 +64,7 @@ REGISTER = {
     ("_routes/book_authored.py", "chitragupta.core.draft.spec.spec_path"): AUTHORED,
     ("_routes/book_authored.py", "chitragupta.core.draft.spec.signoff_path"): AUTHORED,
     ("_routes/book_authored.py", "chitragupta.core.draft.unit.record_path"): AUTHORED,
+    ("_routes/book_authored.py", "chitragupta.core.draft.unit.recorded_sources"): AUTHORED,
     ("_routes/book_authored.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): AUTHORED,
     ("_routes/book_authored.py", "chitragupta.core.draft.spec._read.read_parsed"): AUTHORED,
     ("_routes/book_authored.py", "chitragupta.core.draft.spec._align.chapter_draft"): AUTHORED,

@@ -1,11 +1,5 @@
 import type { GatePayload } from "@/api/generated/draft/gate";
 
-export interface Result {
-  title: string;
-  lines: readonly string[];
-  problem: string | null;
-}
-
 export interface Shown {
   lines: readonly string[];
 }

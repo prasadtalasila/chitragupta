@@ -14,6 +14,7 @@ VERDICTS: dict[str, str] = {
     "corpus ledger": "chitragupta.core.corpus.ledger_view:ledger_verdict",
     "corpus sync": "chitragupta.core.corpus.sync:sync_verdict",
     "corpus topics": "chitragupta.core.corpus.seed_topics:topics_verdict",
+    "draft book assemble": "chitragupta.core.draft.book._run:book_assemble_verdict",
     "draft carry": "chitragupta.core.draft.carry.command:carry_verdict",
     "draft dossier apply-renames": (
         "chitragupta.core.draft.dossier._renames:dossier_apply_renames_verdict"
@@ -26,6 +27,7 @@ VERDICTS: dict[str, str] = {
     "draft registry build": "chitragupta.core.draft.registry._commands:registry_build_verdict",
     "draft spec align": "chitragupta.core.draft.spec._align:spec_align_verdict",
     "draft spec status": "chitragupta.core.draft.spec._commands:spec_status_verdict",
+    "draft unit accept-many": "chitragupta.core.draft.unit._accept_many:unit_accept_many_verdict",
     "draft unit status": "chitragupta.core.draft.unit._commands:unit_status_verdict",
     "enrich": "chitragupta.core.corpus.enrich.run:enrich_verdict",
     "install": "chitragupta.core.install:install_verdict",

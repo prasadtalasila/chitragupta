@@ -215,7 +215,8 @@
     "leaf": "draft spec show",
     "fields": {
       "book": "book",
-      "unit": "unit"
+      "unit": "unit",
+      "text": "text"
     },
     "only": {},
     "single": [],
@@ -258,6 +259,16 @@
   {
     "path": "/api/draft/unit/status",
     "leaf": "draft unit status",
+    "fields": {
+      "book": "book"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/book/status",
+    "leaf": "draft book status",
     "fields": {
       "book": "book"
     },

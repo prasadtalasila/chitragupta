@@ -29,7 +29,7 @@ def test_a_changed_cell_is_caught():
 
 
 def test_the_section_opens_with_the_pinned_counts():
-    assert "117 of the 127 commands and modes have a route in the webapp; 10 do not" in " ".join(
+    assert "121 of the 131 commands and modes have a route in the webapp; 10 do not" in " ".join(
         _rendered().split()
     )
 

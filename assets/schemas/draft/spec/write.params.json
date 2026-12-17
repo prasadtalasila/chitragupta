@@ -1,0 +1,28 @@
+{
+  "leaf": "draft spec write",
+  "help": "Replace spec.md with the text on stdin; it never signs the outline",
+  "parameters": [
+    {
+      "dest": "book",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's directory under content/drafts/ (it need not exist yet)"
+    },
+    {
+      "dest": "base",
+      "flag": "--base",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Refuse unless spec.md's digest is this one (`spec status` shows it)"
+    }
+  ]
+}

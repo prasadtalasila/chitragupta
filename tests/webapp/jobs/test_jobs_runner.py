@@ -10,7 +10,7 @@ import pytest
 import chitragupta
 from chitragupta.core import runlock
 from chitragupta.core.refusals import Conflict, NotFound
-from chitragupta.webapp import _jobs, _jobs_buffer, _jobs_process
+from chitragupta.webapp import _jobs, _jobs_buffer, _jobs_job, _jobs_process
 from chitragupta.webapp._jobs import Job, JobRunner
 from tests.document_schemas import mismatch
 from tests.webapp.jobs import kit
@@ -89,9 +89,9 @@ async def _attached(job):
 
 def test_output_is_cut_to_its_limit():
     job = _job()
-    job.take(b"x" * (_jobs.OUTPUT_CHARS + 50))
+    job.take(b"x" * (_jobs_job.OUTPUT_CHARS + 50))
     (held,) = job.buffer.after(0)[1]
-    assert len(json.loads(held.text)["text"]) == _jobs.OUTPUT_CHARS
+    assert len(json.loads(held.text)["text"]) == _jobs_job.OUTPUT_CHARS
 
 
 def test_a_mebibyte_line_arrives_whole(project, tmp_path):
@@ -212,7 +212,7 @@ def test_a_reader_attaching_late_or_part_way_gets_what_it_missed(project, tmp_pa
 
 def test_a_reader_behind_what_is_held_is_told_how_many_it_missed():
     job = _job()
-    job.buffer = _jobs.Buffer(lines=1)
+    job.buffer = _jobs_buffer.Buffer(lines=1)
     for text in ("a", "b", "c"):
         job.take(json.dumps({**NOTICE, "text": text}).encode())
     found = run(_first(job.attach(0), 3))
@@ -420,3 +420,82 @@ def test_pipes_a_leftover_process_holds_are_let_go_after_the_drain(project, tmp_
 
     job = run(go())
     assert (job.outcome, job.exit_code) == ("stopped", 0)
+
+
+def test_a_sync_and_an_assembly_run_at_once_each_in_its_own_lane(project, tmp_path):
+    gate = tmp_path / "go"
+    wait = [{"wait": str(gate)}]
+
+    async def go():
+        runner = JobRunner()
+        sync = await runner.start("corpus sync", argv(tmp_path, wait))
+        assembly = await runner.start(
+            "draft book assemble", argv(tmp_path, wait), subject="content/drafts/b"
+        )
+        refused = []
+        for verb, expected in (
+            ("draft book assemble", "An assembly is already running"),
+            ("enrich", "A sync or enrich is already running"),
+        ):
+            with pytest.raises(Conflict, match=expected) as raised:
+                await runner.start(verb, argv(tmp_path, []))
+            refused.append(str(raised.value))
+        found = (
+            runner.current,
+            runner.slots["assemble"],
+            runner.job(assembly.id),
+            runner.job(sync.id),
+        )
+        gate.touch()
+        await asyncio.gather(sync.ended.wait(), assembly.ended.wait())
+        return sync, assembly, found, refused
+
+    sync, assembly, found, refused = run(go())
+    assert found == (sync, assembly, assembly, sync)
+    assert refused == [_jobs.BUSY["assemble"], _jobs.BUSY["sync"]]
+    assert (sync.snapshot()["subject"], assembly.snapshot()["subject"]) == (
+        None,
+        "content/drafts/b",
+    )
+
+
+def test_a_finished_assembly_frees_its_lane_and_leaves_the_sync_lane_alone(project, tmp_path):
+    async def go():
+        runner = JobRunner()
+        first, _ = await _whole_in(runner, "draft book assemble", tmp_path)
+        second, _ = await _whole_in(runner, "draft book assemble", tmp_path)
+        return runner, first, second
+
+    runner, first, second = run(go())
+    assert first is not second and runner.current is None
+    with pytest.raises(NotFound):
+        runner.job(first.id)
+
+
+async def _whole_in(runner, verb, directory):
+    job = await runner.start(verb, argv(directory, []))
+    return job, await drained(runner.attach(job, 0))
+
+
+def test_stopping_the_server_stops_the_job_of_every_lane_and_kill_all_kills_them(project, tmp_path):
+    async def go():
+        runner = JobRunner(graces=FAST)
+        sync = await runner.start("corpus sync", argv(tmp_path, [{"spin": 60}]))
+        assembly = await runner.start("draft book assemble", argv(tmp_path, [{"spin": 60}]))
+        await runner.stop_all()
+        return sync, assembly
+
+    sync, assembly = run(go())
+    assert (sync.state, assembly.state) == ("ended", "ended")
+    assert {sync.outcome, assembly.outcome} <= {"interrupted", "stopped"}
+
+
+def test_kill_all_reaches_the_assembly_too(project, tmp_path):
+    async def go():
+        runner = JobRunner()
+        assembly = await runner.start("draft book assemble", argv(tmp_path, [{"spin": 60}]))
+        runner.kill_all()
+        await assembly.ended.wait()
+        return assembly
+
+    assert run(go()).outcome == "stopped"

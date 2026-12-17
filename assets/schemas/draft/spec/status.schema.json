@@ -72,13 +72,21 @@
           "items": {
             "type": "string"
           }
+        },
+        "part": {
+          "type": "string"
+        },
+        "part_title": {
+          "type": "string"
         }
       },
       "required": [
         "id",
         "title",
         "state",
-        "units"
+        "units",
+        "part",
+        "part_title"
       ],
       "additionalProperties": false
     },

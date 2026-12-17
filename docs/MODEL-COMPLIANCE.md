@@ -107,8 +107,8 @@ model reads next:
 | Build the reference list | `draft references` | 3 |
 
 The rest are one skill's own required step: the book's `registry`,
-`spec` and `unit` checks in book-assembler, `review digest` and
-`review synthesis` in review-digest, `review agenda` in agenda-reviser,
+`spec` and `unit` checks in book-assembler (through `draft book assemble`),
+`review digest` and `review synthesis` in review-digest, `review agenda` in agenda-reviser,
 `draft diff` in draft-reviser, and `figure check` and `figure look` when
 figure-drawer is the skill asked for.
 

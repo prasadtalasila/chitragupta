@@ -52,7 +52,7 @@ function bookTargets() {
 
 describe("the book helper and labels", () => {
   it("names each stage's stop on the Book screen, with the chapter when there is one", () => {
-    expect(bookStageUrl("outline", BOOK)).toBe(`/book/${BOOK}?stop=spec`);
+    expect(bookStageUrl("outline", BOOK)).toBe(`/book/${BOOK}?stop=outline`);
     expect(bookStageUrl("chapters", BOOK, "ch-staleness")).toBe(`/book/${BOOK}?stop=chapters&unit=ch-staleness`);
     expect(bookStageUrl("assemble", BOOK, null)).toBe(`/book/${BOOK}?stop=assemble`);
   });

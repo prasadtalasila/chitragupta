@@ -53,10 +53,21 @@ three states apart:
 That non-zero exit is not a new gate
 ([what it is](DESIGN-NOTES.md#-what-statuss-exit-code-is-and-is-not)).
 
+`sign` also keeps the text it signed, as `spec.signed.md` beside
+`signoff.md`. `spec show --text` prints `spec.md` and, below it, what
+changed since that text; the webapp's Outline stage draws the same
+diff. `spec write` replaces `spec.md` from stdin without signing it:
+
+```bash
+chitragupta draft spec write content/drafts/twins < spec-edited.md
+```
+
 `status --pipeline` prints the whole book as five stops: the outline,
 this sign-off, the chapters, assembly, and your final read of the
 assembled book. That last one always reads `unrecorded`: reading the
-book is your own judgement, and no command records it.
+book is your own judgement, and no command records it. The webapp draws
+them as four stages, Outline, Chapters, Assemble and Read, where Read
+stands in for the last stop and records nothing.
 
 ```bash
 chitragupta draft spec status content/drafts/twins --pipeline

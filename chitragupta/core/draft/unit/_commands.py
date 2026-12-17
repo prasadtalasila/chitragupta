@@ -67,6 +67,8 @@ class ChapterRow(TypedDict):
     title: str
     state: ChapterState
     units: list[str]
+    part: str
+    part_title: str
 
 
 class UnitStatusPayload(Envelope, results.Noted):
@@ -162,6 +164,12 @@ def _refuse_unknown_sources(built: dict, known: "set[str]", unparsed: "dict[str,
 
 @results.command(ACCEPT)
 def build_unit_accept(book: str, unit: str, *, sources: list[str]) -> UnitAcceptPayload:
+    return accept_unit(book, unit, sources)
+
+
+def accept_unit(
+    book: str, unit: str, sources: list[str], *, announce: bool = True
+) -> UnitAcceptPayload:
     built = contract(book, unit, sources)
     draft = Path(built["draft"])
     _refuse_before_the_ledger(book, unit, built, draft)
@@ -173,7 +181,8 @@ def build_unit_accept(book: str, unit: str, *, sources: list[str]) -> UnitAccept
     text = draft.read_text(encoding="utf-8")
     result = citation_gate.check_text(draft, text, known, unparsed)
     checked = citation_gate.file_result(str(draft), result)
-    events.emit(GateChecked(kind=CHECKED, file=checked))
+    if announce:
+        events.emit(GateChecked(kind=CHECKED, file=checked))
     if not result.ok:
         raise UnitError(
             f"the citation gate refuses {draft}, so it cannot be "
@@ -229,16 +238,18 @@ def chapter_state(states: list[str]) -> ChapterState:
     return "drafted"
 
 
-def _chapters(rows: list[UnitRow], titles: dict[str, str]) -> list[ChapterRow]:
+def _chapters(rows: list[UnitRow], entries: dict[str, dict]) -> list[ChapterRow]:
     grouped: dict[str, list[UnitRow]] = {}
     for row in rows:
         grouped.setdefault(row["chapter"], []).append(row)
     return [
         ChapterRow(
             id=chapter,
-            title=titles[chapter],
+            title=entries[chapter]["title"],
             state=chapter_state([row["state"] for row in held]),
             units=[row["id"] for row in held],
+            part=entries[chapter]["ancestors"][-1],
+            part_title=entries[chapter]["ancestor_titles"][-1],
         )
         for chapter, held in grouped.items()
     ]
@@ -248,7 +259,7 @@ def _chapters(rows: list[UnitRow], titles: dict[str, str]) -> list[ChapterRow]:
 def build_unit_status(book: str) -> UnitStatusPayload:
     found = acceptance_units(book)
     orphaned = _orphaned(book, found)
-    titles = {entry["id"]: entry["title"] for entry in outline(book)}
+    entries = {entry["id"]: entry for entry in outline(book)}
     rows = [
         UnitRow(
             id=entry["id"],
@@ -262,7 +273,7 @@ def build_unit_status(book: str) -> UnitStatusPayload:
     ]
     accepted = sum(1 for row in rows if row["state"] == "accepted")
     return UnitStatusPayload(
-        units=rows, accepted=accepted, orphaned=orphaned, chapters=_chapters(rows, titles)
+        units=rows, accepted=accepted, orphaned=orphaned, chapters=_chapters(rows, entries)
     )
 
 

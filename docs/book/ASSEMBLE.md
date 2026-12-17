@@ -12,11 +12,45 @@ and back matter, which is the outline's call
 
 ## ▶ Step 6: assemble the book
 
-Ask for the book and `.claude/skills/book-assembler/` runs steps 5 to 7:
-it confirms both `status` commands, prints every registry finding, and
-only then composes. Everything it assembles has already passed every gate
-per unit, so assembly is deterministic composition plus a human
-sign-off; there is no enforcement machinery here to write.
+One command assembles the book:
+
+```bash
+chitragupta draft book assemble content/drafts/twins
+```
+
+It runs ten steps and reports each as it ends: it confirms the outline is
+signed and every unit accepted, prints every registry finding, builds the
+registries and the back matter, converts each unit to a fragment,
+composes `book.tex` and `book.md` from the table below, gates `book.tex`,
+builds the PDF (step 7 below), cuts it into one PDF per chapter, and
+renders each chapter's Markdown and Word. `--author` names the author for
+that build only, `--no-pdf` stops after `book.tex`, and `--style` and
+`--verbatim` add the two slow review aids. Its output is under
+`content/rendered/twins/`, and `assemble-status.json` there, or `draft
+book status`, says what the last run did
+([the command](../CLI.md#-chitragupta-draft-book)). The webapp's Assemble
+stage runs the same command as a job. Everything it assembles has already
+passed every gate per unit, so assembly is deterministic composition plus
+a human sign-off, and it writes no prose and edits no chapter. The
+book-level gate sees only `book.tex`, which `\input`s the chapters instead
+of containing them, so it finds no citations to check: the real citation
+checks are each chapter's own gate at accept time and the dropped-citation
+check on the built PDF (step 7).
+
+A PDF is listed as the current build only when this run built it: every
+run that rebuilds the book deletes `book.pdf` and the per-chapter cuts in
+`pdf/` before it starts, so a run with `--no-pdf`, without the TeX tools, or
+that stops before the PDF leaves none, and never an old one. A run that is
+blocked at step 1 changes nothing and keeps the last build's files and
+chapters. Two runs on one book cannot overlap: the second is refused. A
+chapter's Markdown and Word are rendered again whenever the chapter's inputs
+are not the ones both files were last rendered from, even after a run that
+stopped before step 9.
+
+Ask the agent to assemble the book and `.claude/skills/book-assembler/`
+checks what the command needs, asks you to run it (or runs it once you
+approve), and then triages what it found: which finding is a chapter's to
+fix, which the outline's, and which a missing tool.
 
 **The whole composition is one table**, and the ids carry through
 unchanged:
@@ -124,8 +158,9 @@ that, so a hand edit dropping either half fails the suite.
 
 ## ▶ Step 7: build the PDF
 
-A book is built directly, from its own directory, because the `\input`
-paths are relative to it:
+`draft book assemble` runs these passes as its step 7. To run them by
+hand, do it from the book's own directory, because the `\input` paths
+are relative to it:
 
 ```bash
 cd content/rendered/twins
@@ -141,6 +176,10 @@ a first name by character, so an initial such as `Ö.` survives into the
 bibliography. The four passes take about 86 s for a 287-page book.
 `bibtexu` exits 1 when the `.bib` has only warnings; read `book.blg` for an
 `error`.
+The assembly starts every TeX engine with the project's hardening: no
+`\write18`, the read fence, `openin_any=r` and `max_print_line=1000`
+([SECURITY](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md)),
+so a chapter's raw LaTeX cannot print a file outside the book.
 
 **Four passes, and the `bibtexu` one is not optional**: the first
 `lualatex` records which keys the document cites, `bibtexu` turns those
@@ -176,7 +215,7 @@ nothing is worse than no check.
 
 **`content/specs/<book>/preamble.tex` is the supported way to override
 anything the assembled `book.tex` sets.** It is optional and most books
-have none; if it exists, `book-assembler` copies it beside `book.tex` and
+have none; if it exists, `draft book assemble` copies it beside `book.tex` and
 `\input`s it as the last line of the generated preamble, so it wins over
 the defaults above it. **Do not hand-edit `book.tex` to do this.** That
 file is regenerated every time the book is assembled, so an edit to it is
@@ -249,17 +288,21 @@ Its findings are the chapter author's, in the same `[unattended]` /
 
 ## ▶ Step 8: the second sign-off
 
-The assembler presents what it composed (the unit count, what the
+The assembly reports what it composed (the unit count, what the
 registries could not read, every finding, and what the gate and the two
 review aids said) and stops there. **It does not say the book is
 finished**, and neither does anything else in this pipeline.
 
 No check reads the argument. The checks establish that a book is
 grounded, consistent and complete, not that it is any good; that
-judgement is the second human gate, and it is yours.
+judgement is the second human gate, and it is yours. The webapp's Read
+stage is where to do it: it shows the book and each chapter in PDF,
+LaTeX, Markdown and Word, and records nothing
+([the webapp's Read stage](../web/WRITING-A-BOOK.md#-step-8-read-the-book)).
 
-The assembler has already run the prose check (`draft style`) and the
-verbatim scan on every unit and reported both. If you change a unit after
+With `--style` and `--verbatim` the assembly has already run the prose
+check (`draft style`) and the verbatim scan on every unit and reported
+both. If you change a unit after
 assembly, run them again on that unit, not on `book.tex`, which holds no
 prose. Both are review aids that exit 0 whatever they find. The scan sees
 verbatim and near-verbatim reuse only; real restatement is only detected

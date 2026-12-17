@@ -5,7 +5,7 @@ from tests.conftest import run_python
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PACKAGING_TEXT = (REPO_ROOT / "docs" / "PACKAGING.md").read_text(encoding="utf-8")
 
-CHOICES_RE = re.compile(r"\{([a-z0-9,_-]+)\}")
+CHOICES_RE = re.compile(r"\(one of: ([a-z0-9, _-]+)\)")
 
 TOP_LEVEL = {"corpus", "draft", "review", "enrich", "init", "doctor", "install", "figure", "webapp"}
 
@@ -38,9 +38,10 @@ DRAFT_SUBCOMMANDS = {
         "rollback",
         "style",
     },
-    "spec": {"init", "show", "sign", "status", "align", "seed"},
-    "unit": {"contract", "accept", "status"},
+    "spec": {"init", "show", "sign", "status", "align", "seed", "write"},
+    "unit": {"contract", "accept", "accept-many", "status"},
     "registry": {"build", "check", "excerpt", "index"},
+    "book": {"assemble", "status"},
     "tldr": {"write", "show"},
     "style-notes": {"write", "show"},
     "tokens": {"mark", "show"},
@@ -125,8 +126,8 @@ def _choices(help_text: str) -> set:
     if found:
         rows = rest.split("\n\n", 1)[0].splitlines()
         return {row.split()[0] for row in rows if row[2] != " "}
-    match = CHOICES_RE.search(help_text)
-    return set(match.group(1).split(",")) if match else set()
+    match = CHOICES_RE.search(" ".join(help_text.split()))
+    return set(match.group(1).split(", ")) if match else set()
 
 
 def _documented(*names: str) -> None:

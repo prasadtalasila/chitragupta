@@ -230,6 +230,16 @@ sources, what it cites, and a digest of the prose itself. It carries
 byte-identical files and a diff of `content/specs/` is a diff of what was
 accepted.
 
+To accept several units at once, as the webapp's **Accept selected** does,
+`chitragupta draft unit accept-many content/drafts/twins ch-what ch-cost`
+runs `accept` for each unit named, on its own record. A unit that already
+has a record keeps the sources recorded with it, and one that has none
+records none, so give `accept` the `--source` papers for a first
+acceptance that should name some. A unit the gate or the contract refuses
+is reported and left as it was, and the others go on; the exit status is
+1 when any was refused. Only a person runs it: an agent is denied it and
+accepts one unit at a time.
+
 Repeat steps 3b and 4 per unit. `unit status` is the board, and it names
 what the *dossier* says about the same prose beside what this layer
 recorded:

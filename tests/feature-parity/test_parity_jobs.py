@@ -6,12 +6,15 @@ import pytest
 
 from chitragupta.cli import enrich as enrich_cli
 from chitragupta.cli.corpus import sync as sync_cli
+from chitragupta.cli.draft import book as book_cli
 from chitragupta.core import config
 from chitragupta.webapp import _jobs
 from chitragupta.webapp._routes.jobs import (
     FLAGS,
+    AssembleBody,
     EnrichBody,
     SyncBody,
+    assemble_options,
     enrich_options,
     sync_options,
 )
@@ -77,3 +80,39 @@ def test_the_enrich_command_parses_with_the_clis_own_parser_to_the_body(
 
 def test_every_enrich_option_the_cli_has_is_one_the_body_can_send():
     assert set(_spec_flags("enrich")) == set(EnrichBody.model_fields)
+
+
+ASSEMBLE_BODIES = [
+    AssembleBody(book="content/drafts/b", confirmed=True),
+    AssembleBody(book="content/drafts/b", confirmed=True, author="A. Guest", pdf=False),
+    AssembleBody(book="content/drafts/b", confirmed=True, style=True, verbatim=True),
+]
+
+
+@pytest.mark.parametrize("body", ASSEMBLE_BODIES, ids=repr)
+def test_the_assemble_command_parses_with_the_clis_own_parser_to_the_body(body):
+    options = assemble_options(body)
+    argv = _jobs.command_for("draft book assemble", options)
+    assert argv[:7] == [
+        sys.executable,
+        "-P",
+        "-m",
+        "chitragupta.draft",
+        "book",
+        "assemble",
+        "--json",
+    ]
+    parsed = book_cli.build_parser().parse_args(argv[5:])
+    assert parsed.json is True and parsed.book == body.book
+    assert (parsed.author, parsed.pdf, parsed.style, parsed.verbatim) == (
+        body.author,
+        body.pdf,
+        body.style,
+        body.verbatim,
+    )
+
+
+def test_every_assemble_option_the_cli_has_is_one_the_body_can_send():
+    flags = _spec_flags("draft book assemble")
+    assert set(flags) - {"json", "book"} == set(AssembleBody.model_fields) - {"book", "confirmed"}
+    assert flags["pdf"] == "--no-pdf"

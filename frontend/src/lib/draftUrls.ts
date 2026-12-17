@@ -33,10 +33,10 @@ export function notADraft(name: string): string {
 }
 
 // Where a draft's path leads: its key's address, or Home with a notice when no dossier names it.
-export async function draftLocation(path: string, query: LocationQueryRaw = {}): Promise<RouteLocationRaw> {
+export async function draftLocation(path: string, query: LocationQueryRaw = {}, view?: DraftView): Promise<RouteLocationRaw> {
   const landing = useLandingStore();
   const key = await landing.lookup((entries) => keyOf(path, entries));
-  if (key) return { path: draftUrl(key), query };
+  if (key) return { path: draftUrl(key, view), query };
   if (landing.listed === "ready") useShellStore().landingNotice = notADraft(path);
   return { path: "/", query: {} };
 }

@@ -106,6 +106,7 @@ AUTHORED = (
         {"book": "book", "unit": "unit", "sources": "source"},
         confirm=True,
     ),
+    _asks("/api/draft/unit/accept-many", "draft unit accept-many", "Accept units", "book", "units"),
     _asks(
         "/api/draft/dossier/style/from",
         "draft dossier style",

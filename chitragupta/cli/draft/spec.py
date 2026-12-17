@@ -1,4 +1,4 @@
-"""`python -m chitragupta.draft spec`'s six commands and their argparse tree.
+"""`python -m chitragupta.draft spec`'s seven commands and their argparse tree.
 
 The builders are in `chitragupta/core/draft/spec/`. No `__main__.py`:
 `python -m chitragupta.draft spec` is this layer's one front door
@@ -6,11 +6,13 @@ The builders are in `chitragupta/core/draft/spec/`. No `__main__.py`:
 """
 
 import argparse
+import sys
 
 from chitragupta.cli.draft import _spec_lines as lines
 from chitragupta.cli.draft._book_run import Mode, run
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.draft.spec import SpecError
+from chitragupta.core.draft.spec._edit import build_spec_write
 from chitragupta.core.draft.spec._align import build_spec_align
 from chitragupta.core.draft.spec._commands import (
     SIGNED,
@@ -35,6 +37,7 @@ BUILDS = {  # pylint: disable=invalid-name
     "status": build_spec_status,
     "align": build_spec_align,
     "seed": build_spec_seed,
+    "write": build_spec_write,
 }
 
 RENDERS = {  # pylint: disable=invalid-name
@@ -44,6 +47,7 @@ RENDERS = {  # pylint: disable=invalid-name
     "status": lines.render_status_view,
     "align": lines.render_align,
     "seed": lines.render_seed,
+    "write": lines.render_write,
 }
 
 # Parse problems print bare: each line of the message carries its `[spec]`.
@@ -58,9 +62,9 @@ MODES = {
         progress={WRITTEN: lines.wrote_spec},
     ),
     "show": Mode(
-        build=lambda a: build_spec_show(a.book, unit=a.unit),
+        build=lambda a: build_spec_show(a.book, unit=a.unit, text=a.text),
         lines=lines.show_lines,
-        refusals={**_PROBLEMS, NotFound: _ERROR},
+        refusals={**_PROBLEMS, NotFound: _ERROR, UsageRefused: _ERROR},
     ),
     "sign": Mode(
         build=lambda a: build_spec_sign(a.book, by=a.by),
@@ -84,6 +88,11 @@ MODES = {
         lines=lines.seed_lines,
         refusals={**_PROBLEMS, Conflict: _ERROR},
     ),
+    "write": Mode(
+        build=lambda a: build_spec_write(a.book, text=sys.stdin.read(), base=a.base),
+        lines=lines.written_lines,
+        refusals={**_PROBLEMS, Conflict: _ERROR},
+    ),
 }
 
 
@@ -103,10 +112,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--author", help="The name on the title and copyright pages")
     p_init.add_argument("--json", action="store_true", help=_JSON_HELP)
 
-    p_show = sub.add_parser("show", help="The outline as a tree, or one unit's slice")
-    p_show.add_argument("book", help=_BOOK_HELP)
-    p_show.add_argument("--unit", help="Print this unit's slice instead of the whole tree")
-    p_show.add_argument("--json", action="store_true", help=_JSON_HELP)
+    _add_show_parser(sub)
 
     p_sign = sub.add_parser("sign", help="Record that a human approved this outline")
     p_sign.add_argument("book", help=_BOOK_HELP)
@@ -130,7 +136,31 @@ def build_parser() -> argparse.ArgumentParser:
     p_align.add_argument("--json", action="store_true", help=_JSON_HELP)
 
     _add_seed_parser(sub)
+    _add_write_parser(sub)
     return parser
+
+
+def _add_show_parser(sub) -> None:
+    p_show = sub.add_parser("show", help="The outline as a tree, or one unit's slice")
+    p_show.add_argument("book", help=_BOOK_HELP)
+    p_show.add_argument("--unit", help="Print this unit's slice instead of the whole tree")
+    p_show.add_argument(
+        "--text",
+        action="store_true",
+        help="Add spec.md's text, and what changed since it was signed",
+    )
+    p_show.add_argument("--json", action="store_true", help=_JSON_HELP)
+
+
+def _add_write_parser(sub) -> None:
+    p_write = sub.add_parser(
+        "write", help="Replace spec.md with the text on stdin; it never signs the outline"
+    )
+    p_write.add_argument("book", help=_BOOK_HELP)
+    p_write.add_argument(
+        "--base", help="Refuse unless spec.md's digest is this one (`spec status` shows it)"
+    )
+    p_write.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
 def _add_seed_parser(sub) -> None:

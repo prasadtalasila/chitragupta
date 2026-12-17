@@ -23,6 +23,17 @@
       "default": null,
       "default_from": null,
       "help": "Print this unit's slice instead of the whole tree"
+    },
+    {
+      "dest": "text",
+      "flag": "--text",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Add spec.md's text, and what changed since it was signed"
     }
   ]
 }

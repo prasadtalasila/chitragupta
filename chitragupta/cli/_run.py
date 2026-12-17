@@ -128,6 +128,10 @@ def with_dispatched(table: Mapping[type, Style], as_json: bool) -> dict[type, St
     return {_left_to_dispatcher(): DISPATCHED_STYLE, **guarded} if as_json else guarded
 
 
+def print_no_project(exc: BaseException) -> None:
+    print(exc, file=sys.stderr)
+
+
 def print_document(payload: Mapping[str, Any], **options: Any) -> None:
     print(json.dumps(payload, indent=2, **options))
 

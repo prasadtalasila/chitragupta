@@ -43,7 +43,7 @@ describe("the specs", () => {
   });
 
   it("names a generated spec for every read view", () => {
-    expect(READ_VIEWS).toHaveLength(50);
+    expect(READ_VIEWS).toHaveLength(51);
     for (const view of READ_VIEWS) expect(LEAVES).toContain(view.leaf);
   });
 

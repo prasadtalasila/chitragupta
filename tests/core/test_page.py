@@ -6,10 +6,10 @@ import pytest
 
 from chitragupta.core import page, tex_engine
 from chitragupta.core.draft import spec
+from chitragupta.core.draft.book._plan import Plan
+from chitragupta.core.draft.book._tex import Found, preamble
 from tests.conftest import needs_tikz, run_python
 from tests.conftest import REPO_ROOT
-
-SKELETON = REPO_ROOT / ".claude" / "skills" / "book-assembler" / "assets" / "book-skeleton.tex"
 
 
 @pytest.mark.slow
@@ -40,10 +40,11 @@ def test_the_article_preamble_is_the_one_its_fields_describe():
     )
 
 
-def test_the_book_skeleton_sets_the_book_page():
-    skeleton = SKELETON.read_text(encoding="utf-8").splitlines()
+def test_the_generated_book_preamble_sets_the_book_page():
+    plan = Plan(title="T", author="A", solutions="none", parts=(), outline_digest="d")
+    generated = preamble(plan, "A", "built", Found())
     for line in page.BOOK.preamble.splitlines():
-        assert any(row.rstrip() == line or row.startswith(line + " ") for row in skeleton), line
+        assert line in generated
 
 
 def test_the_spec_file_name_is_the_spec_modules():

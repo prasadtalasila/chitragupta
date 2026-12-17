@@ -44,6 +44,10 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
                 "terminology, claims and cross-references over a book's "
                 "accepted units -- a review aid, never a gate"
             ),
+            "book": (
+                "assemble a signed outline and its accepted units into a book, "
+                "and read what was built"
+            ),
             "tldr": (
                 "a one-paragraph summary per citekey, cached beside a "
                 "fingerprint of its parsed text"

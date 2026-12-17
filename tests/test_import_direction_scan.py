@@ -206,11 +206,24 @@ def _main_guard(stmt):
     )
 
 
+def _launcher_assignment(stmt):
+    value = stmt.value if isinstance(stmt, ast.Assign) else None
+    return (
+        isinstance(value, ast.Call)
+        and getattr(value.func, "id", None) == "launcher"
+        and [ast.unparse(target) for target in stmt.targets] == ["main"]
+        and all(isinstance(arg, ast.Constant) for arg in value.args)
+        and not value.keywords
+    )
+
+
 def _delegates_only(tree):
     body = tree.body
     if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
         body = body[1:]
     rest = [stmt for stmt in body if not isinstance(stmt, (ast.Import, ast.ImportFrom))]
+    if rest and _launcher_assignment(rest[0]):
+        rest = rest[1:]
     return not rest or (len(rest) == 1 and (_delegating_call(rest[0]) or _main_guard(rest[0])))
 
 
@@ -678,6 +691,21 @@ def test_a_shim_forwarding_a_constant_keyword_only_delegates(as_shim):
     ):
         source = '"""Shim."""\nfrom chitragupta.cli.corpus import main\n' + body
         assert as_shim(source) == set(), body
+
+
+def test_a_shim_may_bind_main_to_a_launcher_of_constants(as_shim):
+    head = '"""Shim."""\nfrom chitragupta.cli.entry import launcher\n'
+    guard = "if __name__ == '__main__':\n    raise SystemExit(main())\n"
+    assert as_shim(head + "main = launcher('chitragupta.cli.corpus', 'corpus')\n" + guard) == set()
+    for line in (
+        "main = launcher(name)\n",
+        "main = launcher('a', flag=True)\n",
+        "main = other('a')\n",
+        "other = launcher('a')\n",
+    ):
+        assert as_shim(head + line + guard) == {"shim does more than delegate"}, line
+    twice = "main = launcher('a')\n" * 2
+    assert as_shim(head + twice + guard) == {"shim does more than delegate"}
 
 
 def test_a_shim_that_only_delegates_is_not_a_violation(as_shim):

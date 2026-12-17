@@ -11,7 +11,7 @@ OTHER = "content/drafts/agents/chapter.md"
 SCOPES = [READ, Scope(BOUND)]
 TIER_2 = {row.number for row in rows.ROWS if row.tier == 2}
 UNFILED = {61, 81, 84}
-EVERY_TIME = {30, 51, 52, 53, 80, 122}
+EVERY_TIME = {30, 51, 52, 53, 80, 122, 132}
 DISCOVER = {7}
 FIGURES = {94, 95}
 DRAFT_ROWS = TIER_2 - UNFILED - EVERY_TIME - DISCOVER - FIGURES
@@ -44,6 +44,7 @@ LINES = {
     94: f"{PY}.figure look {{f}}/flow.tex",
     95: f"{PY}.figure look {{f}}/flow.tex --draft {{d}}",
     122: f"{PY}.review retention {{d}} --write",
+    132: f"{PY}.draft book assemble content/drafts/book",
 }
 
 
@@ -60,7 +61,7 @@ def _shape(decision):
 
 def test_every_tier_2_row_has_a_sample_line_and_its_line_selects_it():
     assert set(LINES) == TIER_2
-    assert len(TIER_2) == 26
+    assert len(TIER_2) == 27
     assert len(DRAFT_ROWS | FIGURES | UNFILED) == 19
 
 

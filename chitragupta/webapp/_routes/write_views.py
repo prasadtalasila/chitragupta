@@ -164,9 +164,11 @@ MODULES = (
     style_authored,
     init_draft_authored,
 )
-# The CLI reads a summary or a style note from stdin, so its leaf's spec has no
+# The CLI reads a summary, a style note or an outline from stdin, so its leaf's spec has no
 # field for it: the Commands screen lists no form.
-NO_FORM = frozenset({"/api/draft/tldr/write", "/api/draft/style-notes/write"})
+NO_FORM = frozenset(
+    {"/api/draft/tldr/write", "/api/draft/style-notes/write", "/api/draft/spec/write"}
+)
 
 
 def documents() -> list[dict]:

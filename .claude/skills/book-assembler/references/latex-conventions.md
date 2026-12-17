@@ -1,12 +1,15 @@
 # The book's LaTeX conventions
 
-Read a section of this file when the step that sent you here cites it;
-each section opens with when it applies, and follow what it says
-exactly. Paths here are from the project root.
+`python -m chitragupta.draft book assemble` does what this file
+describes, in code (`chitragupta/core/draft/book/`): a section is read
+when the skill's first read says so or a finding sends you to it, to say
+what the command did and who owns the fix, never to repeat it by hand.
+Paths here are from the project root.
 
 ## 1. The composition table and the skeleton
 
-Read this before composing `book.tex`, on every run.
+Read this before the first run: the command composes `book.tex` by this
+table.
 
 The whole of the composition is this table. The outline
 (`content/specs/<book>/spec.md`) is planned top-down; the book is emitted
@@ -48,14 +51,10 @@ resolves without copying anything. pandoc labels a heading with no
 goes immediately after its `\chapter`, where it binds to the chapter
 counter rather than to whatever sectioning command follows.
 
-The document skeleton is
-`.claude/skills/book-assembler/assets/book-skeleton.tex`. Copy it into
-`book.tex` rather than retyping it: replace each `<...>` placeholder
-(the outline's own title; its `- author:` line, or an author you ask
-the user for and never invent; the build line), keep the
-`\input{preamble}` line only if the book has one (§4), and put each
-outline entry where §3 says. Each line's comment names the section
-below that explains it, by its title.
+The document skeleton is written by the command, from the outline's own
+title and author, what the units' renders printed (sections 4 and 6) and
+the outline's entries in the places section 3 gives. Each section below
+explains the lines it governs.
 
 ### Margins
 
@@ -69,7 +68,7 @@ and is the number to keep unless someone measures a better one. It
 leaves a text block of 437.5pt by 685pt, narrower than a survey's 453pt,
 and `figure check` measures every figure under the book's drafts
 directory against it. `chitragupta/core/page.py` records that page, and a test
-fails if these two skeleton lines and that record part, so change both
+fails if the generated preamble and that record part, so change both
 together.
 
 ### Two files, not one
@@ -152,8 +151,8 @@ which SKILL.md's step 5 checks for before composing.
 
 ## 3. Front matter, appendices and back matter
 
-Read this before composing `book.tex`, on every run: it places every
-outline entry that is not an ordinary chapter, and the bibliography.
+The command places every outline entry that is not an ordinary chapter,
+and the bibliography, by this section.
 
 Three part ids are reserved, and `spec` refuses an outline that
 puts one out of place: `{#front}` is the first part, `{#appendices}`
@@ -193,16 +192,17 @@ bibliography, and no list of figures or tables.
 
 ## 4. The title page, the copyright page and an authored preamble
 
-Read this before filling the skeleton's title macros, on every run, and
-again when `content/specs/<book>/copyright.tex` or
-`content/specs/<book>/preamble.tex` exists.
+The title macros, the copyright page and an authored preamble, which the
+command writes and copies; read this when `content/specs/<book>/copyright.tex`
+or `content/specs/<book>/preamble.tex` exists.
 
 **The copyright page is the author's file**, `content/specs/<book>/copyright.tex`,
 which `spec init` copies from `assets/book/copyright.tex`. If it
-exists, copy it beside `book.tex` as you copy `preamble.tex`, and
-`\input{copyright}` right after `\maketitle`; if it does not, write no
-`\input` and say nothing. Never edit it: its wording, licence and year
-are the author's. It uses three macros the skeleton defines:
+exists, the command copies it beside `book.tex` as it copies
+`preamble.tex`, and `\input{copyright}` follows `\maketitle`; if it does
+not, there is no `\input` and nothing is said. It is never edited: its
+wording, licence and year are the author's. It uses three macros the
+skeleton defines:
 
 - `\BookTitle`: the outline's `#` heading, which `\title` uses too;
 - `\BookAuthor`: the outline's `- author:` line (`spec show` prints it),
@@ -214,15 +214,15 @@ are the author's. It uses three macros the skeleton defines:
   outline and the tool that built it; it is not a copyright date.
 
 **An authored preamble, if the book has one.** If
-`content/specs/<book>/preamble.tex` exists, copy it beside `book.tex`
-(copy, never `\input` across directories: every `\input` path in
+`content/specs/<book>/preamble.tex` exists, the command copies it beside
+`book.tex` (copy, never `\input` across directories: every `\input` path in
 `book.tex` is relative to the book's own directory, and one that reached
 out of it would break the moment the book was built anywhere else) and
-`\input` it as the **last line of the preamble**, immediately before
+`\input`s it as the **last line of the preamble**, immediately before
 `\begin{document}`, so it overrides every default the skeleton sets. It has to
 land there rather than later in the document: a `\setcounter` after
 `\begin{document}` is read too late to change how the body was set. If it does not
-exist, emit no `\input` at all and say nothing -- its absence is the
+exist, there is no `\input` at all and nothing is said -- its absence is the
 ordinary case, not a finding. That file is where a book that does number
 its own headings puts `\setcounter{secnumdepth}{-2}` (§2), and where
 anything else this skeleton gets wrong for one book gets corrected
@@ -290,9 +290,8 @@ line and the file when you re-assemble.
 
 ## 6. What a fragment's missing preamble leaves to the book
 
-Read this after converting the units and before writing the skeleton's
-preamble, on every run: what the renders printed decides which of the
-skeleton's lines stay.
+What the units' renders printed decides which of the generated preamble's
+lines stay; the command reads those lines, as this section describes.
 
 A unit converted `--fragment` emits no preamble, so whatever
 `draft render` would load in a standalone draft's preamble, the book

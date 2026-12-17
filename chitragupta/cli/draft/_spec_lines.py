@@ -10,6 +10,7 @@ from chitragupta.core.draft.spec._commands import (
     SpecShowPayload,
     SpecSignPayload,
 )
+from chitragupta.core.draft.spec._edit import SpecWritePayload
 from chitragupta.core.draft.spec._seed import SpecSeedPayload
 from chitragupta.core.draft.spec._status_types import (
     SpecBooksPayload,
@@ -45,7 +46,22 @@ def render_init(payload: SpecInitPayload) -> str:
     return stdout_of([*wrote_spec(payload), *scaffolded_lines(payload)])
 
 
+def _text_lines(payload: SpecShowPayload) -> Iterator[Line]:
+    yield out(payload["text"] or "")
+    if payload["problems"]:
+        yield out("\nProblems:\n")
+        for problem in payload["problems"]:
+            yield out(f"[spec] {problem}\n")
+    if payload["diff"]:
+        yield out("\nChanged since it was signed:\n")
+        for line in payload["diff"]:
+            yield out(f"{line}\n")
+
+
 def show_lines(payload: SpecShowPayload) -> Iterator[Line]:
+    if payload["text"] is not None:
+        yield from _text_lines(payload)
+        return
     unit = payload["unit"]
     if unit is None:
         yield out(f"{payload['title']}\n")
@@ -183,3 +199,13 @@ def seed_lines(payload: SpecSeedPayload) -> Iterator[Line]:
 
 def render_seed(payload: SpecSeedPayload) -> str:
     return stdout_of(seed_lines(payload))
+
+
+def written_lines(payload: SpecWritePayload) -> Iterator[Line]:
+    yield out(f"Wrote {payload['path']}: {payload['state']}, digest {payload['digest']}.\n")
+    if payload["state"] != "signed":
+        yield out("It is not signed off: approve it with `spec sign`.\n")
+
+
+def render_write(payload: SpecWritePayload) -> str:
+    return stdout_of(written_lines(payload))

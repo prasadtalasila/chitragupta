@@ -35,6 +35,7 @@ SAMPLES = {
     "label": "a label",
     "book": "content/drafts/b",
     "language": "en-GB",
+    "base": "0123456789ab",
     "archive": "drafts-a.tar.gz",
     "paths": ("content/drafts/f/figures/flow.tex",),
     "figures_dir": "content/drafts/f/figures",

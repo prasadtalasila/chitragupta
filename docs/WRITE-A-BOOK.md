@@ -84,13 +84,14 @@ sign-offs is mechanical.
 | 3b | `unit contract`, then a genre skill writes the chapter (you write the preface) | you, then skill | [chapters](book/CHAPTERS.md) |
 | 4 | `spec align`, then `unit accept` | you, per unit | [chapters](book/CHAPTERS.md) |
 | 5 | `registry build`, `registry check` | you or the assembler | [registries](book/REGISTRIES.md) |
-| 6 | the `book-assembler` skill composes `book.tex` | skill | [assemble](book/ASSEMBLE.md) |
-| 7 | `lualatex`, `bibtexu`, `lualatex` x2; with an index, `registry index` and one more `lualatex` | you or the assembler | [assemble](book/ASSEMBLE.md) |
+| 6 | `draft book assemble` composes `book.tex` and gates it | you, the webapp, or the skill | [assemble](book/ASSEMBLE.md) |
+| 7 | `lualatex`, `bibtexu`, `lualatex` x2; with an index, `registry index` and one more `lualatex` (`draft book assemble` runs them) | you or the assembler | [assemble](book/ASSEMBLE.md) |
 | 7b | `review union` | you | [assemble](book/ASSEMBLE.md) |
 | 8 | read it | **you, and only you** | [assemble](book/ASSEMBLE.md) |
 
 Steps 3b and 4 repeat per chapter. Steps 5 to 7 are what
-`.claude/skills/book-assembler/` does in one run.
+`draft book assemble` does in one run, which the webapp's Assemble stage
+starts and `.claude/skills/book-assembler/` runs and triages.
 
 A real spec partway through this ladder is committed: the sample project
 holds a signed two-chapter outline

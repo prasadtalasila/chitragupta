@@ -5,10 +5,17 @@ import json
 import httpx
 import pytest
 
+from chitragupta.core import config
 from chitragupta.core.policy import rows
 from chitragupta.webapp import _jobs
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp._routes.jobs import FLAGS, SyncBody, sync_options
+from chitragupta.webapp._routes.jobs import (
+    FLAGS,
+    AssembleBody,
+    SyncBody,
+    assemble_options,
+    sync_options,
+)
 from tests.document_schemas import mismatch
 from tests.webapp.agent.streaming import StreamingTransport
 from tests.webapp.conftest import AUTH, PORT, idle_sessions, make_app_dir
@@ -164,7 +171,7 @@ def test_a_second_start_while_one_runs_is_a_conflict(app, commands, tmp_path):
 
     second = _run(app, work)
     assert second.status_code == 409
-    assert second.json()["refusal"]["message"] == _jobs.BUSY
+    assert second.json()["refusal"]["message"] == _jobs.BUSY["sync"]
     assert commands[1]["spawned"] == 1
 
 
@@ -318,3 +325,148 @@ def test_an_enrich_stopped_inside_a_stage_ends_interrupted(app, commands):
     found = _run(app, work)
     assert kinds(found)[-3:] == ["job", "interrupted", "job"]
     assert found[-1]["data"]["job"]["exit_code"] == 130
+
+
+BOOK = "content/drafts/twin-basics"
+ASSEMBLE = "/api/draft/book/assemble"
+
+
+@pytest.fixture(autouse=True)
+def _drafts_of_the_project(project, monkeypatch):
+    monkeypatch.setattr(config, "DRAFTS_DIR", project / "content" / "drafts")
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"book": BOOK},
+        {"book": BOOK, "confirmed": False},
+        {"book": "content/drafts", "confirmed": True},
+        {"book": "papers/x", "confirmed": True},
+        {"book": "content/drafts/../x", "confirmed": True},
+        {"book": BOOK, "confirmed": True, "author": ""},
+        {"book": BOOK, "confirmed": True, "author": "A\nB"},
+        {"book": BOOK, "confirmed": True, "write": True},
+        {"confirmed": True},
+    ],
+)
+def test_an_unconfirmed_or_malformed_assembly_is_refused_and_starts_nothing(app, commands, body):
+    refused = _run(app, lambda client: client.post(ASSEMBLE, json=body))
+    assert refused.status_code == 422
+    assert commands[0] == [] and "spawned" not in commands[1]
+
+
+@pytest.mark.parametrize(
+    "extra, options",
+    [
+        ({}, []),
+        ({"author": "A. Guest"}, ["--author=A. Guest"]),
+        ({"author": "--evil"}, ["--author=--evil"]),
+        ({"pdf": False}, ["--no-pdf"]),
+        ({"style": True, "verbatim": True}, ["--style", "--verbatim"]),
+        (
+            {"author": "G", "pdf": False, "style": True, "verbatim": True},
+            ["--author=G", "--no-pdf", "--style", "--verbatim"],
+        ),
+    ],
+)
+def test_a_confirmed_assembly_starts_one_job_for_its_book_with_its_options(
+    app, commands, extra, options
+):
+    async def work(client):
+        started = await client.post(ASSEMBLE, json={"book": BOOK, "confirmed": True, **extra})
+        found = await _events(client, started.json()["job"]["id"])
+        return started, found, await client.get("/api/jobs/current", params={"lane": "assemble"})
+
+    started, found, current = _run(app, work)
+    assert started.status_code == 202
+    assert commands[0] == [("draft book assemble", [*options, BOOK])]
+    assert mismatch(started.json(), "api job") is None
+    job = started.json()["job"]
+    assert (job["verb"], job["subject"], job["state"]) == ("draft book assemble", BOOK, "running")
+    assert current.json()["job"]["id"] == job["id"] and current.json()["job"]["outcome"] == "result"
+    assert kinds(found) == ["job", "start", "result", "job"]
+
+
+def test_an_assembly_and_a_sync_run_side_by_side_and_each_lane_has_its_own_conflict(
+    app, commands, tmp_path
+):
+    gate = tmp_path / "go"
+    commands[1]["steps"] = [{"wait": str(gate)}]
+    body = {"book": BOOK, "confirmed": True}
+
+    async def work(client):
+        first = await client.post(ASSEMBLE, json=body)
+        sync = await client.post("/api/corpus/sync", json={})
+        again = await client.post(ASSEMBLE, json=body)
+        sync_again = await client.post("/api/corpus/sync", json={})
+        lanes = [
+            (await client.get("/api/jobs/current", params={"lane": lane})).json()["job"]
+            for lane in ("sync", "assemble")
+        ]
+        default = (await client.get("/api/jobs/current")).json()["job"]
+        gate.touch()
+        for job in lanes:
+            await _events(client, job["id"])
+        return first, sync, again, sync_again, lanes, default
+
+    first, sync, again, sync_again, lanes, default = _run(app, work)
+    assert [first.status_code, sync.status_code] == [202, 202]
+    assert again.status_code == 409 and sync_again.status_code == 409
+    assert again.json()["refusal"]["message"] == _jobs.BUSY["assemble"]
+    assert sync_again.json()["refusal"]["message"] == _jobs.BUSY["sync"]
+    assert [job["verb"] for job in lanes] == ["corpus sync", "draft book assemble"]
+    assert default["id"] == lanes[0]["id"]
+
+
+def test_a_lane_that_is_not_one_is_refused(app, commands):
+    refused = _run(app, lambda client: client.get("/api/jobs/current", params={"lane": "other"}))
+    assert refused.status_code == 422
+
+
+def test_no_assembly_yet_is_no_job(app, commands):
+    answer = _run(app, lambda client: client.get("/api/jobs/current", params={"lane": "assemble"}))
+    assert answer.json() == {"job": None}
+
+
+def test_a_running_assembly_is_stopped_by_its_own_id_and_its_lane_is_free_after(
+    app, commands, tmp_path
+):
+    commands[1]["steps"] = [{"wait": str(tmp_path / "never")}]
+    body = {"book": BOOK, "confirmed": True}
+
+    async def work(client):
+        started = (await client.post(ASSEMBLE, json=body)).json()["job"]
+        stopped = await client.post(f"/api/jobs/{started['id']}/cancel")
+        found = await _events(client, started["id"])
+        commands[1]["steps"] = []
+        again = await client.post(ASSEMBLE, json=body)
+        await _events(client, again.json()["job"]["id"])
+        return stopped, found, again
+
+    stopped, found, again = _run(app, work)
+    assert stopped.status_code == 202 and stopped.json()["job"]["verb"] == "draft book assemble"
+    assert found[-1]["data"]["job"]["outcome"] in ("stopped", "interrupted")
+    assert again.status_code == 202
+
+
+def test_assemble_options_put_the_book_last_and_never_read_a_value_as_an_option():
+    body = AssembleBody(book=BOOK, confirmed=True, author="-x", style=True)
+    assert assemble_options(body) == ["--author=-x", "--style", BOOK]
+
+
+def test_a_server_started_below_the_project_root_still_names_the_book_from_the_root(
+    app, commands, project, monkeypatch
+):
+    below = project / "content"
+    below.mkdir(exist_ok=True)
+    monkeypatch.chdir(below)
+
+    async def work(client):
+        started = await client.post(ASSEMBLE, json={"book": BOOK, "confirmed": True})
+        await _events(client, started.json()["job"]["id"])
+        return started
+
+    started = _run(app, work)
+    assert commands[0] == [("draft book assemble", ["drafts/twin-basics"])]
+    assert started.json()["job"]["subject"] == BOOK

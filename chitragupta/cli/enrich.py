@@ -74,7 +74,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--stages",
         default=None,
-        help=f"Comma-separated subset of: {','.join(STAGE_ORDER)} "
+        help=f"Comma-separated subset of: {', '.join(STAGE_ORDER)} "
         "(default: all seven, or docling alone with --for-draft)",
     )
     parser.add_argument(

@@ -14,7 +14,7 @@ export async function askConfirm(route: string, body: Body): Promise<ConfirmPayl
 }
 
 // A route with no write view of its own, by the leaf whose schema its payload follows.
-const UNLISTED: Record<string, string> = { "/api/draft/tldr/write": "draft tldr write" };
+const UNLISTED: Record<string, string> = { "/api/draft/tldr/write": "draft tldr write", "/api/draft/spec/write": "draft spec write" };
 
 // The wrapper is checked by its own schema, the payload inside it by its leaf's.
 export async function postAuthored(route: string, body: Body, expect: string): Promise<AuthoredResult> {

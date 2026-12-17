@@ -122,4 +122,7 @@ JOB_CASES = (
     JobCase(2, "/api/corpus/sync", {"reparse": True, "confirmed": ["reparse"]}),
     JobCase(3, "/api/corpus/sync", {"remove_stale": True, "confirmed": ["remove_stale"]}),
     JobCase(86, "/api/enrich", {}),
+    JobCase(
+        132, "/api/draft/book/assemble", {"book": "content/drafts/twin-basics", "confirmed": True}
+    ),
 )
