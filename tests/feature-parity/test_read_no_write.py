@@ -38,13 +38,22 @@ def _every_view_twice(root, recorder, tmp_path, cases):
     return answers
 
 
-def test_no_view_changes_a_file_under_the_project_but_the_named_caches(project, recorder, tmp_path):
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case.label)
+def test_no_view_changes_a_file_under_the_project_but_the_named_caches(
+    case, project, recorder, tmp_path
+):
     before = _frozen(project)
     assert not (project / "content" / "chroma").exists()
-    answers = _every_view_twice(project, recorder, tmp_path, CASES)
+    (answer,) = _every_view_twice(project, recorder, tmp_path, [case])
     assert _state(project) == before
     assert not (project / "content" / "chroma").exists()
-    assert 200 in {answer.status_code for answer in answers}
+    assert answer.status_code < 500
+
+
+def test_the_views_answer_with_data_and_not_only_refusals(project, recorder, tmp_path):
+    case = next(case for case in CASES if case.status == 200)
+    (answer,) = _every_view_twice(project, recorder, tmp_path, [case])
+    assert answer.status_code == 200
 
 
 def test_no_command_the_views_answer_for_changes_a_file_but_the_named_caches(project):
