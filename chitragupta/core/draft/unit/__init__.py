@@ -207,6 +207,11 @@ def _record(book: Path, unit_id: str) -> dict | None:
         return None
 
 
+def recorded_sources(book: Path, unit_id: str) -> list[str]:
+    record = _record(book, unit_id)
+    return [] if record is None else list(record.get("sources", []))
+
+
 def state(book: Path, unit_id: str) -> str:
     """Where one unit stands: what `status` prints and a harness branches on.
 

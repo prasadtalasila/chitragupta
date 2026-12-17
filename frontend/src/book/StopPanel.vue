@@ -21,9 +21,6 @@ const off = computed<ActionId[]>(() => (props.stop.id === "assemble" && !["assem
   <div class="flex flex-col gap-3 text-sm">
     <h3 class="font-semibold">{{ stop.label }} <span class="text-muted-foreground text-xs">({{ STOP_MARKS[stop.state].words }})</span></h3>
     <p v-if="stop.detail" data-detail class="whitespace-pre-line">{{ stop.detail }}</p>
-    <ul v-if="stop.id === 'chapters' && pipeline.units" class="flex flex-col gap-1">
-      <li v-for="row in pipeline.units.units" :key="row.id">{{ row.title }}: {{ row.state }} · {{ row.fingerprint }}</li>
-    </ul>
     <ActionsBar :where="stop.id" :busy="busy" :off="off" @run="(id) => emit('run', id)" />
     <RunsView v-if="BOOK_ROWS[stop.id]" :key="stop.id" :runs="BOOK_ROWS[stop.id]!" :fixed="{ book: pipeline.book }" :title="stop.label" @wrote="books.refresh(pipeline.book)" />
   </div>

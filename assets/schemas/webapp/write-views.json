@@ -950,6 +950,22 @@
     "confirm": true
   },
   {
+    "path": "/api/draft/unit/accept-many",
+    "leaf": "draft unit accept-many",
+    "label": "Accept units",
+    "fields": {
+      "book": "book",
+      "units": "units"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
     "path": "/api/draft/dossier/style/from",
     "leaf": "draft dossier style",
     "label": "Measure the style",

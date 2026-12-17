@@ -143,7 +143,7 @@ REGISTER = {
     "draft/spec/_seed.py::_append": (47,),
     "draft/style_notes.py::write": (101,),
     "draft/tldr.py::write": (56,),
-    "draft/unit/_commands.py::build_unit_accept": (49,),
+    "draft/unit/_commands.py::accept_unit": (49, 131),
     "evidence_appendix.py::write": (38,),
     "figure/_look.py::_failed": (94, 95),
     "figure/_look.py::_build": (94, 95),

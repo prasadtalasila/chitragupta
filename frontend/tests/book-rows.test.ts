@@ -32,7 +32,7 @@ describe("the book's command rows", () => {
     expect(row()).toEqual([]);
     expect(document.querySelector('[data-run-form][data-for="POST /api/draft/spec/seed"]')).not.toBeNull();
     for (const [stop, said] of [
-      ["chapters", ["Contract", "Status"]],
+      ["chapters", []],
       ["assemble", ["Build", "Build the back matter", "Build the index", "Check", "Excerpt"]],
     ] as const) {
       await router.replace({ path: `/book/${BOOK}`, query: { stop } });

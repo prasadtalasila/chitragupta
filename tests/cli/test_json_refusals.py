@@ -68,6 +68,7 @@ ARGV = {
     "draft spec seed": [BOOK, "--genre", "survey"],
     "draft spec write": [BOOK],
     "draft unit accept": [BOOK, "u"],
+    "draft unit accept-many": [BOOK, "u"],
     "draft tldr show": ["k"],
     "draft figures": ["k"],
     "draft paper": ["k"],

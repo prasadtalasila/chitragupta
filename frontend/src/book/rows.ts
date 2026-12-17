@@ -5,7 +5,6 @@ export const OUTLINE_VIEWS: readonly Run[] = ["GET /api/draft/spec/status", "GET
 
 export const BOOK_ROWS: Readonly<Partial<Record<string, readonly Run[]>>> = {
   outline: ["POST /api/draft/spec/seed"],
-  chapters: ["GET /api/draft/unit/contract", "GET /api/draft/unit/status"],
   assemble: [
     "POST /api/draft/registry/build",
     "POST /api/draft/registry/build/back-matter",

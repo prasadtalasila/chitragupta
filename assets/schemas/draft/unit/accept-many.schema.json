@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/unit/accept-many",
+  "title": "UnitAcceptManyPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft unit accept-many",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnitAcceptedRow"
+      }
+    },
+    "accepted": {
+      "type": "integer"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "units",
+    "accepted",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "UnitAcceptedRow": {
+      "title": "UnitAcceptedRow",
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": "string"
+        },
+        "accepted": {
+          "type": "boolean"
+        },
+        "input_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "unit",
+        "accepted",
+        "input_digest",
+        "sources",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

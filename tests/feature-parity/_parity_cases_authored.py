@@ -166,6 +166,12 @@ CASES = (
         *("draft", "unit", "accept", BOOK, "ch-staleness", "--source", SYNC),
     ),
     _post(
+        131,
+        "draft/unit/accept-many",
+        {"book": BOOK, "units": ["ch-staleness"]},
+        *("draft", "unit", "accept-many", BOOK, "ch-staleness"),
+    ),
+    _post(
         34,
         "draft/retrieve/search/log",
         {"query": "drift", "log": SURVEY},

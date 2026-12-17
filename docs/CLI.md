@@ -594,7 +594,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-118 of the 128 commands and modes have a route in the webapp; 10 do not,
+119 of the 129 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -733,6 +733,7 @@ Book screen).
 | `review uncited-cards` | nothing | `GET /api/review/uncited-cards` |
 | `draft carry --apply --add-to-spec` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
 | `draft spec write` | authored content, after a confirmation | `POST /api/draft/spec/write` |
+| `draft unit accept-many` | authored content, after a confirmation | `POST /api/draft/unit/accept-many` |
 
 ## ⌨ Every command and flag
 
@@ -1735,6 +1736,7 @@ writes only `content/specs/<book>/units/<id>.json`.
 chitragupta draft unit contract content/drafts/<book> <unit-id> [--source CITEKEY]...
 chitragupta draft unit contract content/drafts/<book> <unit-id> --json
 chitragupta draft unit accept   content/drafts/<book> <unit-id> [--source CITEKEY]... [--json]
+chitragupta draft unit accept-many content/drafts/<book> <unit-id>... [--json]
 chitragupta draft unit status   content/drafts/<book>
 ```
 
@@ -1742,6 +1744,7 @@ chitragupta draft unit status   content/drafts/<book>
 | --- | --- | --- |
 | `contract` | the inputs one unit is generated from, and their digest | 1 on an unknown unit, a part/chapter, or a spec that does not parse |
 | `accept` | record a generated unit, once the citation gate passes on it | 1 if the unit's own chapter is unsigned or misaligned, the draft is missing, a `--source` is not in the ledger, or the gate refuses it |
+| `accept-many` | `accept` for each unit named, on its own record and digest: a unit that has a record keeps the sources recorded with it, and one that has none records none. The gate runs on each unit first, and one it or the contract refuses is reported and left as it was while the others go on | 1 when any unit was refused; the missing-ledger and unreadable-ledger refusals stop the whole call |
 | `status` | where every unit stands, and what its dossier says about the same prose (`--json`); then any acceptance record whose unit has left the outline, as `accepted, but no longer in the outline: <ids>` (`"orphaned"` in `--json`), deleting nothing | 1 while any unit is not accepted and current; orphaned records do not count |
 
 `--source` is repeatable and part of the input digest, which covers the
@@ -1751,9 +1754,16 @@ gate, it does not replace it**: nothing here is a second gate.
 record) and `gate`, the gate's report on the unit (`path`, `ok`,
 `citations`, `unknown`, `outside`); the gate's lines, which text mode
 prints first, go to stderr, and the record is the same, byte for byte.
+`accept-many` is a person's: its policy row (131) is denied to an agent,
+which accepts one unit at a time through `accept` and its own card, and
+the webapp posts it from the Chapters table behind one confirmation.
+`accept-many --json` prints `units`, one `{unit, accepted,
+input_digest, sources, reason}` per unit named, and `accepted`, how many
+were.
 `status --json` gives each unit its `title`, its `chapter` and the
 `draft` path its prose lives at, and adds `chapters`, one per chapter
-in outline order with its `title`, its `units` and its `state`:
+in outline order with its `title`, its `units`, its `part` and
+`part_title` (the part the outline puts it under) and its `state`:
 `accepted` when every unit is, `stale` when any is, `unwritten` when
 every unit is, `drafted` otherwise.
 

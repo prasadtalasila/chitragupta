@@ -39,7 +39,7 @@ DRAFT_SUBCOMMANDS = {
         "style",
     },
     "spec": {"init", "show", "sign", "status", "align", "seed", "write"},
-    "unit": {"contract", "accept", "status"},
+    "unit": {"contract", "accept", "accept-many", "status"},
     "registry": {"build", "check", "excerpt", "index"},
     "tldr": {"write", "show"},
     "style-notes": {"write", "show"},

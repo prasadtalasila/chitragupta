@@ -469,6 +469,24 @@ class TestBook:
         assert [name.rsplit("/", 1)[-1] for name in changed] == ["ch-model.json"]
         assert document["gate"]["ok"] is True
 
+    def test_unit_accept_many_prints_each_unit_and_records_the_same_acceptances(
+        self, signed, capsys, written
+    ):
+        write_unit_draft(signed, "ch-model")
+        argv = [str(signed), "ch-model", "ch-missing"]
+        record = _record(capsys, written)
+        document = assert_same_dict("draft unit accept-many", argv, capsys, between=record.between)
+        changed = record.changed()
+        _keys(document, "units", "accepted")
+        assert document["command"] == (
+            f"python -m chitragupta.draft unit accept-many {_q(signed)} ch-model ch-missing --json"
+        )
+        assert [(row["unit"], row["accepted"]) for row in document["units"]] == [
+            ("ch-model", True),
+            ("ch-missing", False),
+        ]
+        assert [name.rsplit("/", 1)[-1] for name in changed] == ["ch-model.json"]
+
     def test_unit_accepts_gate_lines_go_to_stderr_under_json(self, signed, capsys):
         write_unit_draft(signed, "ch-model")
         argv = ["accept", str(signed), "ch-model"]

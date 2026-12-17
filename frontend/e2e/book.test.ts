@@ -8,11 +8,20 @@ const BOOK = "content/drafts/twin-basics";
 const SUBWAY = 'nav[aria-label="Book pipeline"]';
 const SCREENSHOTS = process.env.E2E_SCREENSHOTS;
 
+interface Chapter {
+  id: string;
+  title: string;
+  state: string;
+  part_title: string;
+}
+
 interface Pipeline {
   current: string;
   stops: { id: string; label: string; state: string }[];
-  units: { chapters: { title: string; state: string }[] };
+  units: { chapters: Chapter[] };
 }
+
+const PRIMARY: Readonly<Record<string, string>> = { accepted: "Open", stale: "Re-accept", drafted: "Accept", unwritten: "Write…" };
 
 const WORDS: Readonly<Record<string, string>> = {
   done: "done",
@@ -60,23 +69,62 @@ describe("the book, on a copy of the sample project", () => {
     expect(await hasHorizontalScroll(page)).toBe(false);
   });
 
-  it("draws each stage and chapter as spec status --pipeline and unit status report them", async () => {
+  it("draws each stage as spec status --pipeline reports it, and the chapters as unit status does", async () => {
     await atWidth(page, 1440, "wide");
     const pipeline = cliJson<Pipeline>(app.project, ["chitragupta.draft", "spec", "status", BOOK, "--pipeline"]);
-    const units = cliJson<{ chapters: { title: string; state: string }[] }>(app.project, ["chitragupta.draft", "unit", "status", BOOK]);
+    const units = cliJson<{ chapters: Chapter[] }>(app.project, ["chitragupta.draft", "unit", "status", BOOK]);
     expect(units.chapters).toEqual(pipeline.units.chapters);
     const stop = (id: string) => pipeline.stops.find((found) => found.id === id)!;
     const outline = stop("spec").state === "problems" ? stop("spec") : stop("signoff_1");
     const expected = [
       `Outline, ${WORDS[outline.state]}`,
       `Chapters, ${WORDS[stop("chapters").state]}`,
-      ...units.chapters.map((chapter, index) => `Chapter ${index + 1}, ${chapter.title}, ${WORDS[chapter.state]}`),
       `Assemble, ${WORDS[stop("assemble").state]}`,
     ];
     expect(await drawn(page)).toEqual(expected);
     const current = await page.$eval(`${SUBWAY} [aria-current="step"]`, (link) => link.textContent ?? "");
     const stage = ["spec", "signoff_1"].includes(pipeline.current) ? "Outline" : pipeline.current === "chapters" ? "Chapters" : "Assemble";
     expect(current).toContain(stage);
+  });
+
+  it("draws the chapters by part as unit status reports them, one button each, and no path", async () => {
+    await page.locator(`${SUBWAY} a::-p-text(Chapters)`).click();
+    await page.waitForSelector("[data-chapters] [data-chapter]");
+    const units = cliJson<{ chapters: Chapter[] }>(app.project, ["chitragupta.draft", "unit", "status", BOOK]);
+    const drawn = await page.$$eval("[data-chapter]", (rows) => rows.map((found) => ({ id: found.getAttribute("data-chapter"), primary: found.querySelector("[data-primary]")?.textContent?.trim(), part: found.closest("[data-part]")?.querySelector("th")?.textContent ?? "" })));
+    expect(drawn.map(({ id, primary }) => ({ id, primary }))).toEqual(units.chapters.map((chapter) => ({ id: chapter.id, primary: PRIMARY[chapter.state] })));
+    for (const [index, chapter] of units.chapters.entries()) expect(drawn[index]!.part).toContain(chapter.part_title);
+    expect(await page.$eval("[data-chapters]", (found) => found.textContent ?? "")).not.toContain("content/drafts");
+    expect(await page.$('[role="dialog"][data-state="open"]')).toBeNull();
+  });
+
+  it("gates every chapter and prints the lines in the paper, relative to the book", async () => {
+    await page.click("[data-book-gate]");
+    await page.waitForSelector("[data-book-result]");
+    expect(await page.$eval("[data-book-result]", (found) => found.textContent ?? "")).toContain("Gate: all chapters");
+    expect(await page.$('[role="dialog"][data-state="open"]')).toBeNull();
+    await page.waitForFunction(() => document.querySelector('[role="log"]')?.textContent?.includes("draft gate"));
+  });
+
+  it("opens an accepted chapter's rendered file in an overlay that Esc closes, with no serious axe violation", async () => {
+    const accepted = (await page.$$eval("[data-chapter]", (rows) => rows.filter((found) => found.querySelector("[data-primary]")?.textContent?.trim() === "Open").map((found) => found.getAttribute("data-chapter"))))[0];
+    await page.click(`[data-chapter="${accepted}"] [data-primary]`);
+    await page.waitForSelector("[data-chapter-overlay] [data-render-view]");
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("[data-chapter-overlay]"));
+  });
+
+  it("fills the agent's prompt from the unit contract when Write… is pressed, and sends nothing", async () => {
+    await page.click('[data-chapter="ch-vocabulary"] [data-primary]');
+    await page.waitForFunction(() => (document.querySelector("#agent-prompt") as HTMLTextAreaElement | null)?.value.includes("Write “Vocabulary and levels of integration” (unit ch-vocabulary)"));
+  });
+
+  it("offers Accept selected only for chapters that can be accepted, and asks before it writes", async () => {
+    await page.click('[data-chapter="ch-vocabulary"] input[type="checkbox"]');
+    await page.waitForSelector("[data-bulk]");
+    expect(await page.$eval("[data-bulk-accept]", (button) => button.hasAttribute("disabled"))).toBe(true);
+    await page.click('[data-chapter="ch-vocabulary"] input[type="checkbox"]');
   });
 
   it("draws Gate disabled on Assemble until book.tex exists", async () => {
@@ -116,6 +164,13 @@ describe("the book, on a copy of the sample project", () => {
   it("opens a stop's panel in a bottom sheet at 375px, with 44px targets", async () => {
     await atWidth(page, 375, "narrow");
     expect(await smallTargets(page)).toEqual([]);
+    await page.locator(`${SUBWAY} a::-p-text(Chapters)`).click();
+    await page.waitForSelector('[role="dialog"][data-state="open"] [data-chapter]');
+    expect(await smallTargets(page)).toEqual([]);
+    expect(await seriousViolations(page)).toEqual([]);
+    expect(await hasHorizontalScroll(page)).toBe(false);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
     await page.locator(`${SUBWAY} a::-p-text(Assemble)`).click();
     await page.waitForSelector('[role="dialog"][data-state="open"] [data-action="assemble"]');
     expect(await seriousViolations(page)).toEqual([]);

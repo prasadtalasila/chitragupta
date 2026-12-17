@@ -209,6 +209,8 @@ ROWS = (
     ),
     # The outline is what a person signs: an agent's rewrite of it is asked about every time.
     Row(130, "draft spec write", 4, **_HUMAN),
+    # A person's one click accepts several units; an agent accepts one at a time, with its own card.
+    Row(131, "draft unit accept-many", 4, refused=True),
 )
 
 # Rows 8 and 9 (`corpus discover --html` and `--app`) were removed with

@@ -16,6 +16,10 @@ from chitragupta.core.draft.citation_gate import CHECKED
 from chitragupta.core.draft.citation_gate_report import format_file
 from chitragupta.core.draft.spec import SpecError
 from chitragupta.core.draft.unit import UnitError
+from chitragupta.core.draft.unit._accept_many import (
+    UnitAcceptManyPayload,
+    build_unit_accept_many,
+)
 from chitragupta.core.draft.unit._commands import (
     UnitAcceptPayload,
     UnitContractPayload,
@@ -64,6 +68,15 @@ def render_accept(payload: UnitAcceptPayload) -> str:
     return format_file(payload["gate"]) + stdout_of(accepted_lines(payload))
 
 
+def accepted_many_lines(payload: UnitAcceptManyPayload) -> Iterator[Line]:
+    for row in payload["units"]:
+        if row["accepted"]:
+            yield out(f"Accepted {row['unit']} at input digest {row['input_digest']}.\n")
+        else:
+            yield out(f"Refused {row['unit']}: {row['reason']}\n")
+    yield out(f"\n  {payload['accepted']} of {len(payload['units'])} unit(s) accepted.\n")
+
+
 def status_lines(payload: UnitStatusPayload) -> Iterator[Line]:
     for row in payload["units"]:
         yield out(f"  {row['id']:<24} {row['state']:<38} dossier: {row['fingerprint']}\n")
@@ -77,6 +90,10 @@ def status_lines(payload: UnitStatusPayload) -> Iterator[Line]:
         )
 
 
+def render_accept_many(payload: UnitAcceptManyPayload) -> str:
+    return stdout_of(accepted_many_lines(payload))
+
+
 def render_status(payload: UnitStatusPayload) -> str:
     return stdout_of(status_lines(payload))
 
@@ -84,12 +101,14 @@ def render_status(payload: UnitStatusPayload) -> str:
 BUILDS = {  # pylint: disable=invalid-name
     "contract": build_unit_contract,
     "accept": build_unit_accept,
+    "accept-many": build_unit_accept_many,
     "status": build_unit_status,
 }
 
 RENDERS = {  # pylint: disable=invalid-name
     "contract": render_contract,
     "accept": render_accept,
+    "accept-many": render_accept_many,
     "status": render_status,
 }
 
@@ -108,6 +127,11 @@ MODES = {
         lines=accepted_lines,
         refusals=_REFUSALS,
         progress={CHECKED: _gated},
+    ),
+    "accept-many": Mode(
+        build=lambda a: build_unit_accept_many(a.book, a.units),
+        lines=accepted_many_lines,
+        refusals=_REFUSALS,
     ),
     "status": Mode(
         build=lambda a: build_unit_status(a.book),
@@ -145,6 +169,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_accept.add_argument(
         "--json", action="store_true", help="Machine-readable, for a skill to read"
     )
+
+    p_many = sub.add_parser(
+        "accept-many",
+        help="Accept several units, each on its own record, with the grounding recorded before",
+    )
+    p_many.add_argument("book", help=_BOOK_HELP)
+    p_many.add_argument("units", nargs="+", help="The sections' `{#id}`s from the outline")
+    p_many.add_argument("--json", action="store_true", help="Machine-readable, for a skill to read")
 
     p_status = sub.add_parser("status", help="Where every unit in the book stands")
     p_status.add_argument("book", help=_BOOK_HELP)

@@ -5,15 +5,15 @@ import { RouterLink, useRoute } from "vue-router";
 import type { SpecPipelinePayload } from "@/api/generated/draft/spec/status";
 import { step } from "@/lib/roving";
 
-import { CHAPTER_MARKS, STOP_MARKS } from "./marks";
+import { STOP_MARKS } from "./marks";
 import { currentStage, stageRows } from "./stages";
 
-defineProps<{ pipeline: SpecPipelinePayload; stop: string; unit: string | null }>();
+defineProps<{ pipeline: SpecPipelinePayload; stop: string }>();
 const route = useRoute();
 const list = ref<HTMLOListElement | null>(null);
 
-function to(stop: string, unit?: string) {
-  return { path: route.path, query: { ...route.query, stop, unit } };
+function to(stop: string) {
+  return { path: route.path, query: { ...route.query, stop, unit: undefined } };
 }
 
 function move(event: KeyboardEvent): void {
@@ -34,27 +34,13 @@ function move(event: KeyboardEvent): void {
           :to="to(found.id)"
           replace
           :aria-current="found.id === currentStage(pipeline) ? 'step' : undefined"
-          :data-selected="(found.id === stop && !unit) || undefined"
+          :data-selected="found.id === stop || undefined"
           class="hover:bg-accent data-[selected]:bg-accent flex min-h-11 items-center gap-2 rounded-md px-2"
         >
           <span aria-hidden="true" class="w-4 text-center">{{ STOP_MARKS[found.state].icon }}</span>
           <span>{{ found.label }}<span class="sr-only">, </span></span>
           <span class="ms-auto text-xs">{{ STOP_MARKS[found.state].words }}</span>
         </RouterLink>
-        <ol v-if="found.id === 'chapters' && pipeline.units" class="ms-4 flex flex-col">
-          <li v-for="(chapter, index) in pipeline.units.chapters" :key="chapter.id" class="border-s ps-3">
-            <RouterLink
-              :to="to('chapters', chapter.id)"
-              replace
-              :data-selected="chapter.id === unit || undefined"
-              class="hover:bg-accent data-[selected]:bg-accent flex min-h-11 items-center gap-2 rounded-md px-2"
-            >
-              <span aria-hidden="true" class="w-4 text-center">{{ CHAPTER_MARKS[chapter.state].icon }}</span>
-              <span>Chapter {{ index + 1 }}, {{ chapter.title }}<span class="sr-only">, </span></span>
-              <span class="ms-auto text-xs">{{ CHAPTER_MARKS[chapter.state].words }}</span>
-            </RouterLink>
-          </li>
-        </ol>
       </li>
     </ol>
   </nav>

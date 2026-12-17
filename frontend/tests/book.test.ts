@@ -1,14 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import * as steps from "@/api/steps";
 import AppShell from "@/shell/AppShell.vue";
 import { useConsoleStore } from "@/stores/console";
 import { useLayoutStore } from "@/stores/layout";
 
-import { BOOK, bookServer, type BookPlan, pipeline, UNIT_DRAFT } from "./book-data";
+import { BOOK, bookServer, type BookPlan, pipeline } from "./book-data";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { button, expectNoNumberedReference, settle, stubLanding, tab, text } from "./landing-dom";
-import { stepsAnswer, stepsEntry } from "./steps-data";
 
 let observer: ReturnType<typeof stubResizeObserver>;
 
@@ -42,15 +40,9 @@ function dialogText(): string {
 }
 
 describe("the book at 1440px", () => {
-  it("draws the three stages and each chapter as the pipeline says, the current one marked", async () => {
+  it("draws the three stages as the pipeline says, the current one marked", async () => {
     await bookAt();
-    expect(subway()).toEqual([
-      "!Outline, changed since sign-off",
-      "○Chapters, pending",
-      "○Chapter 1, Vocabulary, unwritten",
-      "●Chapter 2, Staleness, accepted",
-      "○Assemble, blocked",
-    ]);
+    expect(subway()).toEqual(["!Outline, changed since sign-off", "○Chapters, pending", "○Assemble, blocked"]);
     expect(link("Outline").getAttribute("aria-current")).toBe("step");
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Digital Twin Basics · Book");
     expect(text()).toContain("Chapters changed: ch-staleness");
@@ -63,7 +55,7 @@ describe("the book at 1440px", () => {
     const { router } = await bookAt();
     for (const [stop, said] of [
       ["outline", "2 parts · 2 chapters"],
-      ["chapters", "Staleness: accepted · agrees"],
+      ["chapters", "Keeping It Honest"],
       ["assemble", "Waits for a signed outline"],
     ] as const) {
       await router.replace({ path: `/book/${BOOK}`, query: { stop } });
@@ -77,39 +69,14 @@ describe("the book at 1440px", () => {
     expect(document.activeElement).toBe(link("Chapters"));
   });
 
-  it("shows a chapter's checks from its draft's steps, and opens it through the bind dialog", async () => {
-    const { fetcher, router } = await bookAt(1440, {}, "?stop=chapters&unit=ch-staleness");
-    expect(text()).not.toContain(UNIT_DRAFT);
-    expect(text()).toContain("Gate: FAIL");
-    expect(text()).toContain("Agenda: 2 open");
-    expect(text()).toContain("Draft: current");
-    expect(button("Accept chapter").getAttribute("aria-disabled")).toBeNull();
-    await import("@/screens/DraftWorkspace.vue");
-    button("Open chapter ▸").click();
-    await settle();
-    button("Read").click();
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/drafts/twin-basics/ch-staleness"));
-    expect(fetcher.mock.calls.filter(([path]) => path === "/api/agent/scope")).toHaveLength(0);
-  });
-
-  it("runs the book's reads and shows what the core answered", async () => {
-    const { fetcher, router } = await bookAt(1440, {}, "?stop=chapters");
+  it("runs the book's reads from the Assemble stop and prints what the core answered in the paper", async () => {
+    const stops = pipeline().stops.map((found) => (found.id === "assemble" ? { ...found, state: "ready" as const } : found));
+    const { fetcher } = await bookAt(1440, { pipeline: pipeline({ stops }) }, "?stop=assemble");
     const before = fetcher.mock.calls.filter(([path]) => String(path).includes("pipeline=true")).length;
     button("Status").click();
     await settle();
     expect(fetcher.mock.calls.filter(([path]) => String(path).includes("pipeline=true")).length).toBe(before + 1);
-    await router.replace({ path: `/book/${BOOK}`, query: { stop: "chapters", unit: "ch-staleness" } });
-    await settle();
-    button("Gate").click();
-    await settle();
-    expect(dialogText()).toContain("OK, 4 citations.");
-    button("Status").click();
-    await settle();
-    expect(fetcher.mock.calls.filter(([path]) => String(path).includes("steps=true")).length).toBe(2);
-    button("Show agenda").click();
-    await settle();
-    expect(dialogText()).toContain("A missing citekey");
-    expect(useConsoleStore().entries.map((entry) => entry.failed)).toEqual([false, false, false, false]);
+    expect(useConsoleStore().entries.map((entry) => entry.failed)).toEqual([false]);
   });
 
   it.each(["assembled", "stale"] as const)("gates the book's book.tex from an Assemble stop that is %s", async (state) => {
@@ -118,7 +85,8 @@ describe("the book at 1440px", () => {
     expect(button("Gate").getAttribute("aria-disabled")).toBeNull();
     button("Gate").click();
     await settle();
-    expect(dialogText()).toContain("OK, 4 citations.");
+    expect(document.querySelector("[data-book-result]")?.textContent).toContain("OK, 4 citations.");
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(fetcher).toHaveBeenCalledWith(`/api/draft/gate?${new URLSearchParams({ book: BOOK })}`, expect.anything());
   });
 
@@ -132,22 +100,6 @@ describe("the book at 1440px", () => {
     expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/gate"))).toHaveLength(0);
     expectNoNumberedReference();
   });
-
-  it("says a filled-in stage that has not run is filled in, not pending", async () => {
-    const filled = stepsEntry({ stages: stepsEntry().stages.map((found) => (found.id === "outline" ? { ...found, state: "pending" as const, filled: true } : found)) });
-    vi.spyOn(steps, "getSteps").mockResolvedValue(stepsAnswer(filled));
-    await bookAt(1440, {}, "?stop=chapters&unit=ch-vocabulary");
-    expect(text()).toContain("Outline: filled in, not run yet");
-  });
-
-  it("says why a chapter's steps are not known, and an unknown gate", async () => {
-    const unknown = stepsEntry({ known: false, reason: "No dossier for this draft.", stages: [], current: null, gate: null, gate_problem: "No ledger.", agenda: null });
-    vi.spyOn(steps, "getSteps").mockResolvedValue(stepsAnswer(unknown));
-    await bookAt(1440, {}, "?stop=chapters&unit=ch-vocabulary");
-    expect(text()).toContain("Vocabulary (unwritten)");
-    expect(text()).toContain("No dossier for this draft.");
-    expect(text()).toContain("Gate: unknown");
-  });
 });
 
 describe("the book's states and tiers", () => {
@@ -160,7 +112,7 @@ describe("the book's states and tiers", () => {
   });
 
   it("keeps the pipeline loaded earlier while the server is not answering", async () => {
-    const { fetcher } = await bookAt(1440, {}, "?stop=chapters");
+    const { fetcher } = await bookAt(1440, {}, "?stop=assemble");
     fetcher.mockImplementation(() => Promise.reject(new TypeError("network")));
     button("Status").click();
     await settle();
@@ -177,25 +129,21 @@ describe("the book's states and tiers", () => {
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe(`${BOOK} · Book`);
   });
 
-  it("draws no chapter dots for an outline that does not parse at 1024px", async () => {
-    await bookAt(1024, { pipeline: pipeline({ title: null, spec: null, units: null }) });
-    expect(document.querySelectorAll('nav[aria-label="Book pipeline, dots"] button')).toHaveLength(3);
+  it("draws the stop's own words for the Chapters stage of an outline that does not parse", async () => {
+    await bookAt(1440, { pipeline: pipeline({ title: null, spec: null, units: null }) }, "?stop=chapters");
+    expect(document.querySelector("[data-chapters]")).toBeNull();
+    expect(text()).toContain("1 / 2");
   });
 
-  it("draws the stages and a dot per chapter at 1024px, each named in full", async () => {
+  it("draws one dot per stage at 1024px, each named in full, and no dot per chapter", async () => {
     const { router } = await bookAt(1024);
     expect(useLayoutStore().tier).toBe("medium");
     const dots = [...document.querySelectorAll('nav[aria-label="Book pipeline, dots"] button')];
-    expect(dots.map((found) => found.getAttribute("aria-label"))).toEqual([
-      "Outline, changed since sign-off",
-      "Chapters, pending",
-      "Chapter 1, Vocabulary, unwritten",
-      "Chapter 2, Staleness, accepted",
-      "Assemble, blocked",
-    ]);
-    button("Chapter 2, Staleness, accepted").click();
+    expect(dots.map((found) => found.getAttribute("aria-label"))).toEqual(["Outline, changed since sign-off", "Chapters, pending", "Assemble, blocked"]);
+    button("Chapters, pending").click();
     await settle();
-    expect(router.currentRoute.value.query).toMatchObject({ stop: "chapters", unit: "ch-staleness" });
+    expect(router.currentRoute.value.query).toMatchObject({ stop: "chapters" });
+    expect(document.querySelector("[data-chapters]")).not.toBeNull();
     button("Assemble, blocked").click();
     await settle();
     expect(router.currentRoute.value.query.stop).toBe("assemble");
@@ -211,45 +159,58 @@ describe("the book's states and tiers", () => {
     document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await settle();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
-    link("Chapter 2").click();
+    link("Chapters").click();
     await settle();
-    expect(dialogText()).toContain("Open chapter");
+    expect(dialogText()).toContain("Chapters by part");
+    expect(document.querySelector('[role="dialog"] th[scope="col"]')).not.toBeNull();
+    expect([...document.querySelectorAll('[role="dialog"] thead th')].map((found) => found.textContent?.trim())).not.toContain("Gate");
+  });
+
+  it("prints a read's result in the bottom sheet at 375px, and not on another stage", async () => {
+    const stops = pipeline().stops.map((found) => (found.id === "assemble" ? { ...found, state: "assembled" as const } : found));
+    const { router } = await bookAt(375, { pipeline: pipeline({ stops }) });
+    link("Assemble").click();
+    await settle();
     button("Gate").click();
     await settle();
-    expect(text()).toContain("OK, 4 citations.");
+    expect(dialogText()).toContain("OK, 4 citations.");
+    await router.replace({ path: `/book/${BOOK}`, query: { stop: "chapters" } });
+    await settle();
+    expect(dialogText()).not.toContain("OK, 4 citations.");
+  });
+
+  it("keeps a read's result to the Assemble stage at 1440px", async () => {
+    const stops = pipeline().stops.map((found) => (found.id === "assemble" ? { ...found, state: "assembled" as const } : found));
+    const { router } = await bookAt(1440, { pipeline: pipeline({ stops }) }, "?stop=assemble");
+    button("Gate").click();
+    await settle();
+    expect(document.querySelector("[data-book-result]")).not.toBeNull();
+    await router.replace({ path: `/book/${BOOK}`, query: { stop: "outline" } });
+    await settle();
+    expect(document.querySelector("[data-book-result]")).toBeNull();
   });
 
   it("runs a stop's read from its bottom sheet at 375px", async () => {
     const { fetcher } = await bookAt(375);
-    link("Chapters").click();
+    link("Assemble").click();
     await settle();
     button("Status").click();
     await settle();
     expect(fetcher.mock.calls.filter(([path]) => String(path).includes("pipeline=true"))).toHaveLength(2);
-  });
-
-  it("says a passing gate, and closes the agenda and a read's sheet on Esc", async () => {
-    const passing = stepsEntry({ gate: { path: UNIT_DRAFT, ok: true, citations: 1, unknown: [], outside: null } });
-    vi.spyOn(steps, "getSteps").mockResolvedValue(stepsAnswer(passing));
-    await bookAt(1440, {}, "?stop=chapters&unit=ch-staleness");
-    expect(text()).toContain("Gate: OK");
-    for (const name of ["Show agenda", "Gate"]) {
-      button(name).click();
-      await settle();
-      document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      await settle();
-      document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      await settle();
-      expect(document.querySelector('[role="dialog"]')).toBeNull();
-    }
   });
 
   it("asks the pipeline once while a read is in flight", async () => {
-    const { fetcher } = await bookAt(1440, {}, "?stop=chapters");
+    const { fetcher } = await bookAt(1440, {}, "?stop=assemble");
     button("Status").click();
     button("Status").click();
     await settle();
     expect(fetcher.mock.calls.filter(([path]) => String(path).includes("pipeline=true"))).toHaveLength(2);
+  });
+
+  it("draws no panel for a stop the pipeline does not hold at 1440px", async () => {
+    await bookAt(1440, {}, "?stop=nowhere");
+    expect(document.querySelector("[data-outline], [data-chapters]")).toBeNull();
+    expect(subway()).toHaveLength(3);
   });
 
   it("opens no sheet for a stop the pipeline does not hold at 375px", async () => {
@@ -257,13 +218,5 @@ describe("the book's states and tiers", () => {
     await router.replace({ path: `/book/${BOOK}`, query: { stop: "nowhere" } });
     await settle();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
-  });
-
-  it("shows no agenda while a chapter's steps load", async () => {
-    vi.spyOn(steps, "getSteps").mockReturnValue(new Promise(() => undefined));
-    await bookAt(1440, {}, "?stop=chapters&unit=ch-staleness");
-    button("Show agenda").click();
-    await settle();
-    expect(dialogText()).toContain("No agenda filed for this draft.");
   });
 });

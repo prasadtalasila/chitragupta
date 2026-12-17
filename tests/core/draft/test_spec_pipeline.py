@@ -83,6 +83,15 @@ class TestUnitKeys:
             "title": "What a twin costs",
             "state": "unwritten",
             "units": ["ch-cost-only"],
+            "part": "part-1",
+            "part_title": "Part I: Foundations",
+        }
+
+    def test_a_chapter_names_the_part_the_outline_puts_it_under(self, signed_book):
+        payload = unit_commands.build_unit_status(str(signed_book))
+        assert {(c["id"], c["part"], c["part_title"]) for c in payload["chapters"]} == {
+            ("ch-model", "part-foundations", "Part I: Foundations"),
+            ("ch-data", "part-foundations", "Part I: Foundations"),
         }
 
     def test_the_chapters_follow_their_units(self, signed_book):

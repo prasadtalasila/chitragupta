@@ -16,7 +16,9 @@ from chitragupta.core.draft.spec._commands import build_spec_init, build_spec_si
 from chitragupta.core.draft.spec._edit import build_spec_write
 from chitragupta.core.draft.spec._read import read_parsed
 from chitragupta.core.draft.spec._seed import build_spec_seed
+from chitragupta.core.draft.unit._accept_many import build_unit_accept_many
 from chitragupta.core.draft.unit._commands import build_unit_accept
+from chitragupta.core.draft.unit import recorded_sources
 from chitragupta.core.policy.cards import SignOff
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, book_problem, confined
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation
@@ -68,7 +70,12 @@ class Accept(Body):
     sources: Annotated[tuple[Text, ...], Field(max_length=MAX_ITEMS)] = ()
 
 
-def _book(body: Sign | Accept | Write) -> str:
+class AcceptMany(Body):
+    book: BookPath
+    units: Annotated[tuple[Text, ...], Field(min_length=1, max_length=MAX_ITEMS)]
+
+
+def _book(body: Sign | Accept | AcceptMany | Write) -> str:
     return confined(body.book, "book", DRAFTS)
 
 
@@ -114,6 +121,38 @@ def _accept_said(arguments: dict[str, Any]) -> Confirmation:
     sources = arguments["sources"]
     named = f"Its sources: {', '.join(sources)}." if sources else "No source is ticked."
     return Confirmation("Accept this unit?", text, (named,), _cited(arguments))
+
+
+def _many_files(arguments: dict[str, Any]) -> list[Path]:
+    return [
+        *_spec_files(arguments),
+        *(
+            path
+            for name in arguments["units"]
+            for path in _unit_files({"book": arguments["book"], "unit": name})[2:]
+        ),
+    ]
+
+
+def _many_said(arguments: dict[str, Any]) -> Confirmation:
+    book, units = Path(arguments["book"]), arguments["units"]
+    details = tuple(
+        f"`{name}`: "
+        + (
+            f"accepted again with the grounding recorded before ({', '.join(known)})."
+            if (known := recorded_sources(book, name))
+            else "accepted with no grounding papers."
+        )
+        for name in units
+    )
+    named = _book_named(arguments)
+    return Confirmation(
+        f"Accept {len(units)} units?",
+        f"This records that YOU accepted these units of `{named}`, each on its own record "
+        "and digest. The citation gate runs on each first; a unit it refuses is left as it was "
+        "and the others go on.",
+        details,
+    )
 
 
 def _seeded_files(arguments: dict[str, Any]) -> list[Path]:
@@ -176,5 +215,14 @@ ROUTES = (
         lambda b: {"book": _book(b), "unit": b.unit, "sources": list(b.sources)},
         _accept_said,
         _unit_files,
+    ),
+    AuthoredRoute(
+        "/api/draft/unit/accept-many",
+        131,
+        AcceptMany,
+        build_unit_accept_many,
+        lambda b: {"book": _book(b), "units": list(b.units)},
+        _many_said,
+        _many_files,
     ),
 )

@@ -1,0 +1,28 @@
+{
+  "leaf": "draft unit accept-many",
+  "help": "Accept several units, each on its own record, with the grounding recorded before",
+  "parameters": [
+    {
+      "dest": "book",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The book's directory under content/drafts/"
+    },
+    {
+      "dest": "units",
+      "flag": null,
+      "kind": "str",
+      "many": true,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The sections' `{#id}`s from the outline"
+    }
+  ]
+}

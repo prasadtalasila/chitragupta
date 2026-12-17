@@ -49,6 +49,7 @@ LINES = {
     127: f"{PY}.review coverage {{d}} --unreject sample_dt_sync_2023",
     129: f"{PY}.draft carry {{d}} {OTHER} --section Intro --apply --add-to-spec",
     130: f"{PY}.draft spec write {BOOK}",
+    131: f"{PY}.draft unit accept-many {BOOK} ch-one ch-two",
 }
 BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117}
 LOGGED = {34, 36}
@@ -77,11 +78,11 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 34
-    assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98} == OURS
+    assert len(OURS) == 35
+    assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98, 131} == OURS
 
 
-@pytest.mark.parametrize("number", sorted(OURS - {91, 98}))
+@pytest.mark.parametrize("number", sorted(OURS - {91, 98, 131}))
 def test_every_tier_4_row_but_the_generator_asks_under_read(layout, number):
     assert _decided(layout, number, READ).verdict == "ask"
 
@@ -133,6 +134,23 @@ def test_the_outline_generator_is_denied_in_every_spelling_and_scope(layout, sco
     decision = decide(Command(line), scope, layout)
     assert (decision.verdict, decision.reason) == ("deny", "always_denied")
     assert decision.card is None and decision.grant is None and decision.bind is None
+
+
+@pytest.mark.parametrize("scope", [READ, Scope(BOUND), TERMINAL], ids=["read", "draft", "terminal"])
+def test_bulk_accept_is_denied_to_an_agent_in_every_scope(layout, scope):
+    decision = _decided(layout, 131, scope)
+    assert (decision.verdict, decision.reason) == ("deny", "always_denied")
+    assert decision.card is None and decision.grant is None
+
+
+def test_row_131_is_tier_4_and_always_denied_and_runs_no_entry():
+    row = rows.BY_NUMBER[131]
+    assert (row.verb, row.tier, row.always_denied, row.entry) == (
+        "draft unit accept-many",
+        4,
+        True,
+        None,
+    )
 
 
 def test_row_98_is_tier_4_and_always_denied_and_runs_no_entry():

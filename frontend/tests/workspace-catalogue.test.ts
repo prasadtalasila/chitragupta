@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ACTION_VIEWS } from "@/actions/actions";
+import { CHAPTER_VIEWS } from "@/book/chapters";
 import { BOOK_ROWS, OUTLINE_VIEWS } from "@/book/rows";
 import { CORPUS_VIEWS } from "@/corpus/views";
 import { READ_VIEWS, WRITE_VIEWS } from "@/runs/specs";
@@ -35,7 +35,7 @@ function homes(): Map<string, string[]> {
   for (const step of CATALOGUE) for (const run of [...step.runs, ...(step.also ?? [])]) add(run, `step ${step.id}`);
   for (const [stop, runs] of Object.entries(BOOK_ROWS)) for (const run of runs!) add(run, `book ${stop}`);
   for (const run of OUTLINE_VIEWS) add(run, "book outline");
-  for (const [id, run] of Object.entries(ACTION_VIEWS)) add(run, `action ${id}`);
+  for (const run of CHAPTER_VIEWS) add(run, "book chapters");
   for (const run of TOOLBAR) add(run, "toolbar");
   for (const view of CORPUS_VIEWS) for (const run of view.runs) add(run, `corpus ${view.id}`);
   for (const run of NEW_DRAFT) add(run, "new draft");
