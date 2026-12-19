@@ -18,12 +18,14 @@ from chitragupta.core.draft import dossier
 @dataclass
 class Scope:
     """Everything the tier needs: the dossier's section -> citekeys
-    mapping, the chroma collection, and the ledger connection."""
+    mapping, the chroma collection, the ledger connection, and the source
+    vectors fetched so far, which live for one scan (#1529)."""
 
     citekeys_by_section: dict[str, list[str]]
     collection: object
     connection: Any
     embedder: overlap_chroma.Embedder = field(default_factory=overlap_chroma.Embedder)
+    source_vectors: dict[str, Any] = field(default_factory=dict)
 
     # Every caller of `open_scope` owns what it opened; `unavailable_reason`
     # once leaked a connection per draft per report (#516/m-79).

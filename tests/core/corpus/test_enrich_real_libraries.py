@@ -140,6 +140,47 @@ class TestShortlistAgainstRealChromadb:
         )
         assert found == ["a2024", "b2024", "c2024"]
 
+    def test_the_local_rank_matches_chromas_own_filtered_query(self, tmp_path):
+        import chromadb
+
+        rng = numpy.random.default_rng(1529)
+        collection = chromadb.PersistentClient(path=str(tmp_path)).create_collection("parity")
+        keys = ["a2024", "b2024", "c2024", "d2024", "e2024"]
+        rows = [(key, i) for key in keys for i in range(int(rng.integers(1, 7)))]
+        vectors = rng.normal(size=(len(rows), 8))
+        vectors /= numpy.linalg.norm(vectors, axis=1)[:, None]
+        collection.add(
+            ids=[f"{key}::{i}" for key, i in rows],
+            embeddings=vectors.tolist(),
+            metadatas=[{"citekey": key} for key, _ in rows],
+        )
+        cited = [*keys, "ghost2024"]
+
+        class SectionEmbedder:
+            def __init__(self, section):
+                self.section = section
+
+            def encode_lists(self, texts):
+                return self.section
+
+        for _ in range(20):
+            section = rng.normal(size=(3, 8))
+            section /= numpy.linalg.norm(section, axis=1)[:, None]
+            nearest = {}
+            for key in keys:
+                raw = collection.query(
+                    query_embeddings=section.tolist(),
+                    n_results=1,
+                    where={"citekey": key},
+                    include=["distances"],
+                )
+                nearest[key] = min(d for row in raw["distances"] for d in row)
+            expected = [*sorted(keys, key=nearest.__getitem__), "ghost2024"]
+            found = overlap_chroma.shortlist(
+                collection, SectionEmbedder(section.tolist()), cited, "One sentence.", 6
+            )
+            assert found == expected
+
 
 @pytest.mark.skipif(
     not (chromadb_available and sentence_transformers_available and bertopic_available),

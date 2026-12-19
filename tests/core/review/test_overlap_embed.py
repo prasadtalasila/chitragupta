@@ -604,6 +604,25 @@ class TestAlignDraft:
         assert (found.word_start, found.word_end) == (0, 5)
         assert found.source_text == "the source claim."
 
+    def test_each_cited_source_is_fetched_once_however_many_sections_cite_it(
+        self, isolated_config, ledger_con, source
+    ):
+        keys = ("a_2024", "b_2024", "c_2024")
+        for key in keys:
+            source(key, [{"text": "x.", "label": "text", "page": 1}])
+        chunks = {key: [float(i)] for i, key in enumerate(keys)}
+
+        def fetches(sections):
+            collection = ChunkCollection(chunks)
+            scope = overlap_embed.Scope({}, collection, ledger_con, FakeEmbedder())
+            overlap_embed.align_draft(scope, sections)
+            return len(collection.gets)
+
+        one = fetches([self.section("One", keys)])
+        both = fetches([self.section("One", keys), self.section("Two", keys, ("another claim",))])
+        assert one > 0
+        assert both == one
+
     def test_an_unrelated_pair_produces_nothing(self, isolated_config, ledger_con, source):
         source("smith_2024", [{"text": "something else.", "label": "text", "page": 1}])
         scope = overlap_embed.Scope({}, FakeCollection(), ledger_con, FakeEmbedder())
