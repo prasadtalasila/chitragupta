@@ -112,34 +112,71 @@ class Embedder:
         return (left @ right.T).tolist()
 
 
-def shortlist(collection, embedder, citekeys: list[str], text: str, limit: int) -> list[str]:
+def source_vectors(collection, citekey: str) -> Any:
+    """Every chunk vector `collection` holds for `citekey`, as an
+    `(n_chunks, dim)` float64 array; `(0, 0)` when it holds none.
+
+    Paged, and ended by an empty page rather than a short one (#583).
+    """
+    import numpy as np
+
+    rows: list = []
+    offset = 0
+    while True:
+        page = collection.get(
+            where={"citekey": citekey},
+            include=["embeddings"],
+            limit=chroma_paging.PAGE_SIZE,
+            offset=offset,
+        )
+        if not len(page["ids"]):
+            break
+        rows += [np.asarray(vector, dtype=np.float64) for vector in page["embeddings"]]
+        offset += len(page["ids"])
+    return np.stack(rows) if rows else np.empty((0, 0))
+
+
+def shortlist(
+    collection,
+    embedder,
+    citekeys: list[str],
+    text: str,
+    limit: int,
+    vectors: dict[str, Any] | None = None,
+) -> list[str]:
     """`citekeys`, ranked by how close the collection's own chunks put
     them to `text`, capped at `limit`.
 
-    The section is chunked and encoded once. Then one query per citekey,
-    not one `$in` query (#954): Chroma ranks chunks, so one long source
-    could take every slot and over-fetching only moves the threshold.
-    ~5.5 ms a query on chromadb 1.5.9. Only distances are read: chunks
-    carry no page, so ranking documents is all this can honestly answer.
+    The section is chunked and encoded once. Each source's chunk vectors
+    are fetched once into `vectors` (the caller keeps it for one scan) and
+    ranked here by squared L2, Chroma's own space for this collection, so
+    the order is the one a filtered query gave (#1529). Each source is
+    ranked on its own nearest chunk, so one long source cannot take every
+    slot (#954). Only distances are used: chunks carry no page, so ranking
+    documents is all this can honestly answer.
     """
+    import numpy as np
+
     from chitragupta.core.corpus.enrich import embed_index
 
     if len(citekeys) <= 1:
         # Nothing to rank.
         return list(citekeys)
-    embeddings = embedder.encode_lists(embed_index.chunk_text(text))
+    chunks = embed_index.chunk_text(text)
+    if not chunks:
+        return list(citekeys)[:limit]
+    if vectors is None:
+        vectors = {}
+    section = np.asarray(embedder.encode_lists(chunks), dtype=np.float64)
+    section_norms = (section**2).sum(axis=1)[:, None]
     best: dict[str, float] = {}
     for citekey in citekeys:
-        raw = collection.query(
-            query_embeddings=embeddings,
-            n_results=1,
-            where={"citekey": citekey},
-            include=["distances"],
-        )
-        # A source's distance is its nearest across the section's chunks.
-        distances = [distance for row in raw["distances"] for distance in row]
-        if distances:
-            best[citekey] = min(distances)
+        if citekey not in vectors:
+            vectors[citekey] = source_vectors(collection, citekey)
+        source = vectors[citekey]
+        if len(source):
+            squared = section_norms + (source**2).sum(axis=1)[None, :] - 2.0 * section @ source.T
+            best[citekey] = float(squared.min())
     ranked = sorted(best, key=best.__getitem__)
     # A citekey with no chunk (PDF never parsed) ranks last rather than
     # vanishing, so it only takes a slot no embedded source wanted.

@@ -1671,10 +1671,9 @@ class FakeScopeEmbedder:
 def tier3(monkeypatch, ledger_con):
     def install(scores, sections=None, missing=frozenset()):
         class FakeCollection:
-            def query(self, query_embeddings, n_results, where, include=None):
-                return {"metadatas": [[]], "distances": [[]]}
-
             def get(self, where, include=None, limit=None, offset=None):
+                if include == ["embeddings"]:
+                    return {"ids": [], "embeddings": []}
                 wanted = where["citekey"]["$in"]
                 rows = [{"citekey": k} for k in wanted if k not in missing][offset or 0 :]
                 return {"ids": [f"row{i}" for i in range(len(rows))], "metadatas": rows}
