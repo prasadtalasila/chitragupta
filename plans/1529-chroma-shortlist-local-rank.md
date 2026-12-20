@@ -145,8 +145,8 @@ thread-safety), and support's speed-up (not filed).
   reference) for 20 random section vectors, and assert equal lists. Add
   `"embeddings"` handling is unnecessary: `get` is already in the
   `TestTheFakesStillMatchTheRealApi` parametrisation, with `limit`/`offset`.
-- [ ] **Step 5: run** `pytest tests/core/review/test_overlap_embed.py tests/core/corpus/test_enrich_real_libraries.py -q`
-  with the `.venv-full` interpreter. Expected: PASS.
+- [ ] **Step 5: run** both test files with the `.venv-full` interpreter.
+  Expected: PASS.
 - [ ] **Step 6: commit** `Keep each source's vectors for the whole scan (#1529)`.
 
 ### Task 3: docs, version, gate

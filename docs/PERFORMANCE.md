@@ -350,6 +350,22 @@ each source once, so its cost tracks *distinct citekeys*, roughly
 `provenance`'s. **Estimate them from the citekey count, not the word
 count.**
 
+Until v9.28.1 the shortlist added a Chroma query per source per section
+that grew faster than that: 74-155 s of a 194-331 s scan. It now fetches each
+source's vectors once and ranks them in NumPy (#1529). Measured 2026-12-20
+on an NVIDIA A40, chromadb 1.5.9, a 57,560-chunk collection, one run after
+another, two runs each:
+
+| draft | cited sources | shortlist before | shortlist after | whole scan before | whole scan after | peak RSS before | peak RSS after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 31 headings, 255 citations | 111 | 74-95 s | 4.0-4.2 s | 194 s | 101-102 s | 2356-2363 MB | 2403-2410 MB |
+| 56 headings | 174 | 115-155 s | 5.4-5.7 s | 289-331 s | 173-182 s | 3059-3069 MB | 3145-3147 MB |
+
+The shortlists were identical in every call (70 of 70). The memory cost is
+the cached vectors, about 0.5 MB per cited source (53 and 88 MB here), and
+it is held for one scan. The whole scan is back to about 1 s per distinct
+cited source, which is what the estimate above says.
+
 **`support` has no off switch.** It always loads the model and scores
 every citation, costing **21.2-62.3 s on every draft measured**: ~95% of
 the row where tier 3 cannot run, and 59% beside `verbatim`'s 39% on the
