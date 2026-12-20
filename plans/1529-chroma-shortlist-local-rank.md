@@ -71,6 +71,7 @@ thread-safety), and support's speed-up (not filed).
 ### Task 1: `source_vectors` and the local-rank `shortlist`
 
 **Interfaces:**
+
 - Produces: `source_vectors(collection, citekey: str) -> Any`, an
   `(n_chunks, dim)` float64 NumPy array, shape `(0, 0)` when the source has
   no chunks. `shortlist(collection, embedder, citekeys: list[str],
@@ -101,7 +102,8 @@ thread-safety), and support's speed-up (not filed).
   - `test_equal_distances_keep_input_order` (review 5).
   - Keep the 300-case random test, the cap test, the dominance test and
     the single-citekey test unchanged in intent.
-- [ ] **Step 3: run** `pytest tests/core/review/test_overlap_embed.py -k Shortlist -q`.
+- [ ] **Step 3: run** the `Shortlist` tests in
+  `tests/core/review/test_overlap_embed.py`.
   Expected: FAIL (`vectors` argument and `get` use missing).
 - [ ] **Step 4: implement** `source_vectors` in `overlap_chroma.py`: loop
   `collection.get(where={"citekey": citekey}, include=["embeddings"],
@@ -119,11 +121,13 @@ thread-safety), and support's speed-up (not filed).
 - [ ] **Step 5: run** the same command. Expected: PASS.
 - [ ] **Step 6: run** `pytest tests/core/review -q -n 4` and
   `ruff check chitragupta tests`. Expected: PASS and clean.
-- [ ] **Step 7: commit** `Rank the tier-3 shortlist from vectors fetched once, not one query per source (#1529)`.
+- [ ] **Step 7: commit** with the message "Rank the tier-3 shortlist
+  from vectors fetched once, not one query per source (#1529)".
 
 ### Task 2: one cache per scan, and the real-library parity test
 
 **Interfaces:**
+
 - Consumes: Task 1's `shortlist(..., vectors=...)`.
 - Produces: `Scope.source_vectors: dict[str, Any]`, default empty.
 
