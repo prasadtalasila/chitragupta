@@ -1,6 +1,6 @@
 # #1529: rank tier 3's shortlist locally, from vectors fetched once per scan
 
-Status: **approved 2026-12-19, not built.** Closing PR: _fill in when merged._
+Status: **built.** Closed by PR #1531 (9.28.1). Two changes on the way: paging ends on an empty page (#583), so a source with rows costs two `get`s; the "about 1 s per cited source" doc line was kept.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use
 > superpowers:subagent-driven-development (recommended) or
