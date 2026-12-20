@@ -84,8 +84,9 @@ class Embedder:
     Lazy: a scan with no dossier must not pay hundreds of MB to find it has
     nothing to do. Encoding and comparing are separate calls so each source
     is encoded once per draft, not once per citing section; they are also
-    the seams a test replaces. This module never imports numpy, so a fake
-    may return plain lists.
+    the seams a test replaces. This module imports numpy only inside
+    functions and converts what it is given, so a fake may return plain
+    lists.
     """
 
     def __init__(self, model=None) -> None:
@@ -150,10 +151,10 @@ def shortlist(
     The section is chunked and encoded once. Each source's chunk vectors
     are fetched once into `vectors` (the caller keeps it for one scan) and
     ranked here by squared L2, Chroma's own space for this collection, so
-    the order is the one a filtered query gave (#1529). Each source is
-    ranked on its own nearest chunk, so one long source cannot take every
-    slot (#954). Only distances are used: chunks carry no page, so ranking
-    documents is all this can honestly answer.
+    the order is the one a filtered query gives, computed exactly (#1529).
+    Each source is ranked on its own nearest chunk, so one long source
+    cannot take every slot (#954). Only distances are used: chunks carry no
+    page, so ranking documents is all this can honestly answer.
     """
     import numpy as np
 

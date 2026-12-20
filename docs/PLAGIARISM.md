@@ -168,7 +168,7 @@ The 18,061-word chapter scans faster than the 10,003-word one, because
 it cites twelve fewer sources. Tier 3 embeds each cited source once per
 scanned draft, so the cost is roughly 1.0--1.5 s per distinct citekey.
 
-A scan with tier 3 peaks at about 1.5 GB of RAM (2.4-3.1 GB on the
+A scan with tier 3 peaks at about 1.5 GB of RAM (2.4--3.1 GB on the
 2026-12-20 runs in [PERFORMANCE.md](PERFORMANCE.md#-what-a-review-pass-costs),
 which used a 57,560-chunk corpus and a GPU embedder; each cited source's
 cached vectors add about 0.5 MB), against 23--73 MB for
