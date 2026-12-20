@@ -129,7 +129,7 @@ def source_vectors(collection, citekey: str) -> Any:
             limit=chroma_paging.PAGE_SIZE,
             offset=offset,
         )
-        if not len(page["ids"]):
+        if not page["ids"]:
             break
         rows += [np.asarray(vector, dtype=np.float64) for vector in page["embeddings"]]
         offset += len(page["ids"])
