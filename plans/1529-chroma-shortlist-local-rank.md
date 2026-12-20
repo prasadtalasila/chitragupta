@@ -1,6 +1,8 @@
 # #1529: rank tier 3's shortlist locally, from vectors fetched once per scan
 
-Status: **built.** Closed by PR #1531 (9.28.1). Two changes on the way: paging ends on an empty page (#583), so a source with rows costs two `get`s; the "about 1 s per cited source" doc line was kept.
+Status: **built.** Closed by PR #1531 (9.28.1). Two changes on the way:
+paging ends on an empty page (#583), so a source with rows costs two
+`get`s, and the "about 1 s per cited source" doc line was kept.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use
 > superpowers:subagent-driven-development (recommended) or
