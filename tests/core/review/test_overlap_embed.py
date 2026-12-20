@@ -260,61 +260,58 @@ class TestEmbedder:
 class ChunkCollection:
     def __init__(self, chunks):
         self.chunks = chunks
+        self.gets = []
         self.queries = []
 
-    def query(self, query_embeddings, n_results, where, include=None):
-        self.queries.append(
-            {
-                "n": len(query_embeddings),
-                "n_results": n_results,
-                "where": where,
-                "include": include,
-            }
-        )
-        wanted = where["citekey"]
-        admitted = set(wanted["$in"]) if isinstance(wanted, dict) else {wanted}
-        hits = sorted(
-            (distance, citekey)
-            for citekey, distances in self.chunks.items()
-            if citekey in admitted
-            for distance in distances
-        )[:n_results]
+    def get(self, where, include=None, limit=None, offset=0):
+        self.gets.append({"where": where, "include": include, "limit": limit, "offset": offset})
+        rows = [[position] for position in self.chunks.get(where["citekey"], [])]
+        page = rows[offset : offset + limit]
         return {
-            "metadatas": [[{"citekey": c} for _, c in hits] for _ in query_embeddings],
-            "distances": [[d for d, _ in hits] for _ in query_embeddings],
+            "ids": [f"{where['citekey']}::{offset + i}" for i in range(len(page))],
+            "embeddings": page,
         }
+
+    def query(self, **kwargs):
+        self.queries.append(kwargs)
+        raise AssertionError("shortlist must rank locally, not query per source")
+
+
+class OriginEmbedder:
+    def encode_lists(self, texts):
+        return [[0.0] for _ in texts]
 
 
 class TestShortlist:
-    def test_a_single_citekey_is_returned_without_a_query(self):
+    def test_a_single_citekey_is_returned_without_a_fetch(self):
         collection = ChunkCollection({})
-        assert overlap_chroma.shortlist(collection, FakeEmbedder(), ["only_2024"], "prose", 5) == [
-            "only_2024"
-        ]
-        assert collection.queries == []
+        assert overlap_chroma.shortlist(
+            collection, OriginEmbedder(), ["only_2024"], "prose", 5
+        ) == ["only_2024"]
+        assert collection.gets == []
 
     def test_citekeys_come_back_nearest_first(self):
         collection = ChunkCollection({"far_2024": [0.9], "near_2024": [0.1]})
         assert overlap_chroma.shortlist(
-            collection, FakeEmbedder(), ["far_2024", "near_2024"], "prose", 5
+            collection, OriginEmbedder(), ["far_2024", "near_2024"], "prose", 5
         ) == ["near_2024", "far_2024"]
 
     def test_a_citekey_takes_its_best_distance_across_every_chunk(self):
         collection = ChunkCollection({"a_2024": [0.9, 0.05], "b_2024": [0.5]})
         assert overlap_chroma.shortlist(
-            collection, FakeEmbedder(), ["b_2024", "a_2024"], "prose", 5
+            collection, OriginEmbedder(), ["b_2024", "a_2024"], "prose", 5
         ) == ["a_2024", "b_2024"]
 
     def test_a_citekey_the_collection_never_embedded_ranks_last_not_nowhere(self):
         collection = ChunkCollection({"indexed_2024": [0.2]})
         assert overlap_chroma.shortlist(
-            collection, FakeEmbedder(), ["missing_2024", "indexed_2024"], "prose", 5
+            collection, OriginEmbedder(), ["missing_2024", "indexed_2024"], "prose", 5
         ) == ["indexed_2024", "missing_2024"]
 
     def test_the_cap_is_applied(self):
         collection = ChunkCollection({f"k{i}_2024": [0.1 * (i + 1)] for i in range(4)})
         found = overlap_chroma.shortlist(
-            collection, FakeEmbedder(), [f"k{i}_2024" for i in range(4)], "prose", 2
+            collection, OriginEmbedder(), [f"k{i}_2024" for i in range(4)], "prose", 2
         )
         assert found == ["k0_2024", "k1_2024"]
 
@@ -330,7 +327,7 @@ class TestShortlist:
             }
         )
         cited = ["e_2024", "d_2024", "c_2024", "g_2024", "f_2024", "b_2024", "a_2024"]
-        assert overlap_chroma.shortlist(collection, FakeEmbedder(), cited, "prose", 5) == [
+        assert overlap_chroma.shortlist(collection, OriginEmbedder(), cited, "prose", 5) == [
             "a_2024",
             "b_2024",
             "c_2024",
@@ -350,23 +347,87 @@ class TestShortlist:
             embedded = sorted((k for k in cited if chunks[k]), key=lambda k: min(chunks[k]))
             expected = (embedded + [k for k in cited if not chunks[k]])[:limit]
             found = overlap_chroma.shortlist(
-                ChunkCollection(chunks), FakeEmbedder(), cited, "prose", limit
+                ChunkCollection(chunks), OriginEmbedder(), cited, "prose", limit
             )
             assert found == expected, (chunks, cited, limit)
 
     def test_the_section_is_encoded_once_however_many_sources_it_cites(self):
         collection = ChunkCollection({})
-        embedder = FakeEmbedder()
+        embedder = OriginEmbedder()
         calls = []
         embedder.encode_lists = lambda texts: calls.append(texts) or [[1.0] for _ in texts]
         overlap_chroma.shortlist(collection, embedder, ["a_2024", "b_2024", "c_2024"], "prose", 5)
         assert len(calls) == 1
-        assert [q["where"] for q in collection.queries] == [
+        assert collection.queries == []
+        assert [g["where"] for g in collection.gets] == [
             {"citekey": "a_2024"},
             {"citekey": "b_2024"},
             {"citekey": "c_2024"},
         ]
-        assert {q["n_results"] for q in collection.queries} == {1}
+        assert {tuple(g["include"]) for g in collection.gets} == {("embeddings",)}
+
+    def test_each_source_is_fetched_once_across_sections(self):
+        collection = ChunkCollection({"a_2024": [0.3], "b_2024": [0.1], "c_2024": [0.2]})
+        vectors = {}
+        cited = ["a_2024", "b_2024", "c_2024"]
+        first = overlap_chroma.shortlist(collection, OriginEmbedder(), cited, "prose", 5, vectors)
+        fetched = len(collection.gets)
+        second = overlap_chroma.shortlist(collection, OriginEmbedder(), cited, "other", 5, vectors)
+        assert first == second == ["b_2024", "c_2024", "a_2024"]
+        assert fetched > 0
+        assert len(collection.gets) == fetched
+
+    def test_an_empty_section_ranks_nothing_and_fetches_nothing(self):
+        collection = ChunkCollection({"a_2024": [0.9], "b_2024": [0.1]})
+        found = overlap_chroma.shortlist(
+            collection, OriginEmbedder(), ["a_2024", "b_2024", "c_2024"], "   ", 2
+        )
+        assert found == ["a_2024", "b_2024"]
+        assert collection.gets == []
+
+    def test_a_source_with_no_chunks_is_cached_as_empty(self):
+        collection = ChunkCollection({"indexed_2024": [0.2]})
+        vectors = {}
+        cited = ["missing_2024", "indexed_2024"]
+        found = overlap_chroma.shortlist(collection, OriginEmbedder(), cited, "prose", 5, vectors)
+        fetched = len(collection.gets)
+        again = overlap_chroma.shortlist(collection, OriginEmbedder(), cited, "other", 5, vectors)
+        assert found == again == ["indexed_2024", "missing_2024"]
+        assert len(collection.gets) == fetched
+
+    def test_every_page_of_a_large_source_is_read(self, monkeypatch):
+        monkeypatch.setattr(chroma_paging, "PAGE_SIZE", 2)
+        collection = ChunkCollection({"big_2024": [0.9, 0.8, 0.7, 0.6, 0.05], "small_2024": [0.3]})
+        found = overlap_chroma.shortlist(
+            collection, OriginEmbedder(), ["small_2024", "big_2024"], "prose", 5
+        )
+        assert found == ["big_2024", "small_2024"]
+        assert [g["offset"] for g in collection.gets if g["where"] == {"citekey": "big_2024"}] == [
+            0,
+            2,
+            4,
+            5,
+        ]
+
+    def test_equal_distances_keep_input_order(self):
+        collection = ChunkCollection({"a_2024": [0.5], "b_2024": [0.5]})
+        for cited in (["a_2024", "b_2024"], ["b_2024", "a_2024"]):
+            assert (
+                overlap_chroma.shortlist(collection, OriginEmbedder(), cited, "prose", 5) == cited
+            )
+
+    def test_embeddings_returned_as_a_numpy_array_rank_the_same(self):
+        import numpy as np
+
+        class ArrayCollection(ChunkCollection):
+            def get(self, **kwargs):
+                got = super().get(**kwargs)
+                return {**got, "embeddings": np.asarray(got["embeddings"], dtype=np.float32)}
+
+        collection = ArrayCollection({"far_2024": [0.9], "near_2024": [0.1]})
+        assert overlap_chroma.shortlist(
+            collection, OriginEmbedder(), ["far_2024", "near_2024"], "prose", 5
+        ) == ["near_2024", "far_2024"]
 
 
 class TestAbsentCitekeys:
@@ -542,6 +603,25 @@ class TestAlignDraft:
         assert (found.page, found.end_page) == (7, 7)
         assert (found.word_start, found.word_end) == (0, 5)
         assert found.source_text == "the source claim."
+
+    def test_each_cited_source_is_fetched_once_however_many_sections_cite_it(
+        self, isolated_config, ledger_con, source
+    ):
+        keys = ("a_2024", "b_2024", "c_2024")
+        for key in keys:
+            source(key, [{"text": "x.", "label": "text", "page": 1}])
+        chunks = {key: [float(i)] for i, key in enumerate(keys)}
+
+        def fetches(sections):
+            collection = ChunkCollection(chunks)
+            scope = overlap_embed.Scope({}, collection, ledger_con, FakeEmbedder())
+            overlap_embed.align_draft(scope, sections)
+            return len(collection.gets)
+
+        one = fetches([self.section("One", keys)])
+        both = fetches([self.section("One", keys), self.section("Two", keys, ("another claim",))])
+        assert one > 0
+        assert both == one
 
     def test_an_unrelated_pair_produces_nothing(self, isolated_config, ledger_con, source):
         source("smith_2024", [{"text": "something else.", "label": "text", "page": 1}])

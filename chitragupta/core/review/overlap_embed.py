@@ -87,6 +87,7 @@ def align_draft(
             section.citekeys,
             " ".join(s.text for s in section.sentences),
             SHORTLIST_SOURCES,
+            scope.source_vectors,
         ):
             if citekey not in sources:
                 sources[citekey] = _encoded_source(scope, citekey)
