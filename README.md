@@ -103,8 +103,7 @@ the review aids." width="704">
 
 A coding agent that runs shell commands (Claude Code, Codex, OpenCode)
 can do the pip install below for you and ask which optional features
-you want: give it [the install prompt](docs/install-prompt.txt), as
-[INSTALL-WITH-AN-AGENT.md](docs/INSTALL-WITH-AN-AGENT.md) says.
+you want: give it [the install prompt](docs/install-prompt.txt).
 
 Two ways to get a project directory, and everything from step 2 onward
 is identical either way. Pick whichever matches what you're doing:

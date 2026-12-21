@@ -7,7 +7,8 @@ runs every install step before `init`, hands the person the
 `chitragupta webapp` command, and offers to start it in the background.
 The GPU step is skipped on Windows, where `bash` is often WSL's
 launcher. The new page is published but not in the mkdocs nav, at the
-owner's request.
+owner's request. Shipped as PATCH 9.28.2, not the planned MINOR, and
+merged without a release, at the owner's request.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use
 superpowers:subagent-driven-development (recommended) or
