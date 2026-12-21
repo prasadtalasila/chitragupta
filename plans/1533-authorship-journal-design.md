@@ -121,7 +121,8 @@ As the page specifies, under the dossier's `authorship/`:
 
 `_retention_words.py` moves to `core/draft/authorship/` and becomes the
 unit splitter. Words are found by today's rules, plus inline mathematics,
-which the page counts as one word. Added to them: displayed equations, fenced code blocks (in LaTeX, the listing
+which the page counts as one word. Added to them: displayed equations,
+fenced code blocks (in LaTeX, the listing
 environments `blank_latex_verbatim` blanks) and figures the draft's
 markers name.
 
@@ -211,5 +212,5 @@ agents      12          0     0        0       15    12    48%
 
 ## Left to the builder
 
-Module split, lock helper, id format, schema type names, docs wording. Docs that name `review retention` are
-swept in this PR.
+Module split, lock helper, id format, schema type names, docs wording.
+Docs that name `review retention` are swept in this PR.
