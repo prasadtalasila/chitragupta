@@ -67,9 +67,28 @@ content/dossiers/<draft path minus suffix>/authorship/
     head.<md|tex>             the text the sidecar describes
 ```
 
-The directory is `authorship/`, not `provenance/`, because the dossier
-already holds `provenance.json` for citation provenance
-([DOSSIER.md](DOSSIER.md)).
+Two names are chosen to keep clear of things that exist:
+
+- The directory is `authorship/`, not `provenance/`, because the dossier
+  already holds `provenance.json` for citation provenance
+  ([DOSSIER.md](DOSSIER.md)).
+- "The journal" on this page is the **authorship journal**. `draft carry`
+  has a redo journal of its own (`core/_journal.py`), which makes a
+  multi-file write land whole across a crash. The two meet in one place:
+  [a carry](#-text-carried-between-drafts).
+
+### 🏷 What a label means
+
+A label says **who put the word into the draft**: the person who typed
+or pasted it, or the agent run that wrote it. It does not say who
+composed it. A sentence quoted from a cited paper is its authors'
+wording, and it carries the label of whoever placed the quotation.
+
+No label for "a source's words" is stored. Which spans are quotations or
+close restatements is already computed from the current text by `review
+quotation` and `review verbatim scan`, and a stored copy would go stale
+with the next edit. A report that wants "of which, quoted from sources"
+overlays those findings on the labels when it runs.
 
 ## 👥 Authors: people and agents
 
@@ -110,7 +129,8 @@ author. Entries are JSON objects, one per line.
 | `ops` | The change, as operations over word positions (below) |
 | `removed` | How many words of each earlier author this step deleted |
 | `declared_by` | Only on a declared step: the person who stated who wrote it |
-| `edit` | Only on a step replayed from an accepted agent edit: that edit's id |
+| `suggestion`, `accepted_by` | Only on a step replayed from an accepted suggestion: its id, and the person who accepted it |
+| `carried_from` | Only on a step a carry wrote: the other draft |
 
 `ops` is a list that walks the old text's words from first to last:
 
@@ -119,6 +139,7 @@ author. Entries are JSON objects, one per line.
 | `["k", n]` | Keep the next `n` words. Their labels carry over |
 | `["d", n]` | Delete the next `n` words |
 | `["i", "text"]` | Insert these words, labelled with the entry's author |
+| `["c", "text", runs]` | Insert these words with the labels they had in the draft they were carried from |
 
 A word is what `review retention` counts today: citekeys, mathematics,
 code and comments are not words (`_retention_words.py`).
@@ -173,7 +194,9 @@ entry, and moves `head` and the sidecar forward.
 | A skill or an agent turn starts | One, if the draft differs from `head` | The person at this machine |
 | A skill or an agent turn ends | One, if the draft changed | That run |
 | Save in the webapp | One | The person at this machine |
-| Save that carries accepted agent edits | Two: the edits replayed, then the remainder | The run that built the edits, then the person |
+| Save that carries accepted suggestions | One for each suggestion replayed, then one for the remainder | The run that wrote each suggestion, then the person |
+| A suggestion accepted from the CLI, which writes the file | One | The run that wrote the suggestion |
+| A carry | One in each draft it changes | Nobody new: see [a carry](#-text-carried-between-drafts) |
 | A snapshot is taken | One first, if the draft differs from `head` | The person at this machine |
 | A rollback | A `restore` | The person at this machine |
 | A report finds the draft differs from `head` | One | The person at this machine |
@@ -193,14 +216,27 @@ two cases:
 - *The agent wrote the file during a turn.* The turn's end already wrote
   the agent's entry, so the later Save diffs against the text the agent
   left and sees only the person's changes.
-- *The agent's edit was applied to the unsaved text.* The core built
-  that edit, so the Save names the accepted edits by id. The core
-  replays them on `head` and journals that as the run's step, then diffs
-  the result against the saved text and journals the remainder as the
-  person's. An accepted edit that no longer applies, because the person
+- *The agent's suggestion was applied to the unsaved text.* The core
+  holds that suggestion, so the Save names the accepted ones by id. The
+  core replays each on `head` and journals it as its run's step, then
+  diffs the result against the saved text and journals the remainder as
+  the person's. A suggestion that no longer applies, because the person
   had changed that region first, counts as the person's.
 
 No text is compared in the browser in either case.
+
+**A suggestion's author is the run that wrote it, whenever it is
+accepted.** A suggested rewrite may be accepted days later, in another
+session, from the webapp or the CLI. So whatever stores a suggestion
+must store the run that produced it. Text a person changes before
+accepting is the person's: the suggestion is replayed as written, and
+the rest is the remainder. A suggestion that is rejected or dismissed
+never reaches the draft and leaves no entry.
+
+**A fix the core builds without a model is the person's.** A `draft
+style` fix, or putting a flagged run in quotation marks, is a
+deterministic edit a person chose. No agent wrote it. The entry still
+names the finding in `suggestion`, so a report can separate these later.
 
 **Unknown origin is the person's.** A change made outside any skill and
 outside the webapp appears as a difference from `head` at the next
@@ -232,7 +268,7 @@ agent's and `ben`'s words. The diff is against `f2`, so it sees only
 > from the asset. The twin can send commands back.
 
 **`e4` and `e5`: one Save by `ana`.** In the unsaved text she accepts
-edit `E1` from run `r8` ("mirrors" becomes "is a live model of") and
+suggestion `E1` from run `r8` ("mirrors" becomes "is a live model of") and
 also changes "commands" to "set-points".
 
 > A digital twin **is a live model of** a physical asset. It is fed
@@ -291,7 +327,7 @@ Each entry is one line in the file; they are wrapped here to be read.
  "at": "2026-12-21T11:30:40Z", "from": "f3", "to": "f4",
  "by": {"agent": "r8", "skill": "draft-reviser",
         "harness": "claude-code", "session": "s-44", "for": "ana"},
- "edit": "E1",
+ "suggestion": "E1", "accepted_by": "ana",
  "ops": [["k", 3], ["d", 1], ["i", "is a live model of"], ["k", 17]],
  "removed": {"ana": 1}}
 
@@ -331,6 +367,53 @@ Each entry is one line in the file; they are wrapped here to be read.
    "r7": {"skill": "draft-reviser", "harness": "claude-code", "for": "ana"},
    "r8": {"skill": "draft-reviser", "harness": "claude-code", "for": "ana"}}}
 ```
+
+## 📦 Text carried between drafts
+
+`draft carry` moves or copies a section from one draft to another, and
+the book workflow does it routinely ([CARRY-TEXT.md](CARRY-TEXT.md)).
+Seen from the target draft alone, carried text is an insertion by
+whoever ran the carry, so an agent-written section would become that
+person's on arrival. That is the moved-block problem across two files.
+
+A carry therefore writes an entry in each draft it changes:
+
+- **In the target**, the carried words arrive with a `["c", ...]`
+  operation holding the label runs they had in the source, and the entry
+  names the source in `carried_from`. An author who appears only through
+  carried words gets a `written` count for them in the target, so kept
+  never exceeds written there.
+- **In the source**, a move is a deletion with nothing in `removed`: the
+  words were not cut, they went elsewhere. A copy changes nothing.
+- **Text the carry itself rewrites**, such as a renamed label, is not a
+  word and has no label.
+
+The authorship files a carry changes are placed by the carry's own redo
+journal, with the drafts. They then land together or not at all, and
+recovery after a crash finishes them with the rest. An Undo of a carry
+writes a `restore` in each draft.
+
+## 🧭 How the open co-writing issues meet this design
+
+Read against the issues open on 21 December 2026, from the co-writing
+epic onwards.
+
+| Issue | What it needs from this design | What this design needs from it |
+| --- | --- | --- |
+| [#1482](https://github.com/prasadtalasila/chitragupta/issues/1482), the epic | "Measures of what is kept" stay `review retention`'s; only how the labels are found changes | Nothing |
+| [#1483](https://github.com/prasadtalasila/chitragupta/issues/1483), feedback as margin comments | An accepted suggested rewrite is credited to the run that wrote it, from the webapp and from the CLI's apply verb | Each comment stores the run that produced it, and its id goes in `suggestion` |
+| [#1484](https://github.com/prasadtalasila/chitragupta/issues/1484), rewrite a selection in a thread | The same, for each accepted reply. Retention can then be reported per action (Tighten, Clarify, Ground it, own instruction) by following `suggestion` to the thread | Each reply stores its run. The action stays in the thread's record and is not copied into the entry |
+| [#1485](https://github.com/prasadtalasila/chitragupta/issues/1485), paragraph findings | Nothing. A `cut-candidate` a person acts on is a deletion, counted in `removed` | Nothing |
+| [#1489](https://github.com/prasadtalasila/chitragupta/issues/1489), learnt preferences | A signal it lacks: whether an accepted suggestion's words were still there later. An accepted rewrite the person then rewrote is weak evidence of a preference | Its decision record uses the same suggestion ids. Dismissals stay in that record; they never reach this one |
+| [#1490](https://github.com/prasadtalasila/chitragupta/issues/1490), a reader's read-through | Nothing: it changes no text. A finding turned into an accepted rewrite is #1483's case | Nothing |
+| [#1491](https://github.com/prasadtalasila/chitragupta/issues/1491), a lighter first draft | Its gate is first-draft retention: kept over written for the run whose entry follows the empty draft. No draft of the owner's project has an `agent-run` checkpoint (#1530), so that number cannot be measured today | A declared first entry for each existing draft (#1530) |
+| [#1513](https://github.com/prasadtalasila/chitragupta/issues/1513), the carry journal | Nothing | A carry's authorship files are steps of the redo journal, so its item 2 (report what recovery finished) covers them too |
+| [#1528](https://github.com/prasadtalasila/chitragupta/issues/1528), verbatim cards | "Quote it" is a core-built fix: the person's. The card's spans, bound to a fingerprint, are what a report overlays to show quoted words apart from an author's own | The scan's payload carries a fingerprint, as that issue already proposes |
+
+One possible reuse is left open: an entry's operations map every word
+position of the old text to the new one, so a comment or thread anchored
+to a span could be carried through an edit by them, where today an
+anchor is found again from the text.
 
 ## 🔗 How the journal meets versions
 
@@ -497,7 +580,12 @@ can be replayed from the first entry.
   before it is built.
 - **Which webapp actions change the unsaved text** and which write the
   file has not been listed; it decides how much the replay of accepted
-  edits must cover.
+  suggestions must cover.
+- **An assembled book** is composed from its chapters. Whether it reads
+  its chapters' labels or has none of its own is not decided.
+- **Whether a core-built fix is the person's** is a choice made on this
+  page, not a measured one. The alternative is a third kind of author
+  for tools.
 - **Existing drafts** have snapshots and no journal. The first entry for
   such a draft can be computed from its snapshots by today's rules, so
   reports do not change until a person declares otherwise.
