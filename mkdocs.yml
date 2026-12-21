@@ -112,6 +112,7 @@ exclude_docs: |
   /docs/RAG.md
   /docs/INSPIRATION.md
   /docs/MODEL-COMPLIANCE.md
+  /docs/PROVENANCE.md
   /plans/
   docs/examples/sample-project/content/ledger.sqlite
   docs/examples/sample-project/content/parsed/
