@@ -7,6 +7,7 @@ import sys
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core import events
 from chitragupta.core.install import (
+    EXTRAS,
     REFUSED,
     STAGES,
     InstallPayload,
@@ -17,7 +18,7 @@ from chitragupta.core.progname import prog_for
 
 BUILD = build_install  # pylint: disable=invalid-name
 
-DESCRIPTION = "Run the install_full_pipeline.sh stage a pip install cannot do itself."
+DESCRIPTION = "Install an optional feature: OS packages, the enrich stack, or image generation."
 
 # Shows which stages run and which refuse (#369): `choices=` alone did not.
 _STAGE_HELP = (
@@ -36,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
 def _about_to_run(stage: str, command: list[str]) -> str | None:
     if stage == "os-deps":
         return f"About to run (needs root): {' '.join(command)}"
-    if stage == "enrich":
+    if stage in EXTRAS:
         return f"About to run: {shlex.join(command)}"
     return None
 

@@ -10,7 +10,7 @@ status word and a detail per line; only a `PATH` probe can say
 2. Is every module of the `enrich` extra importable, without importing
    `chitragupta.enrich`?
 3. Does torch see this host's GPU? `pip install` on CUDA lands a CPU
-   wheel silently (#265); `chitragupta install gpu-torch` fixes it.
+   wheel silently (#265); `chitragupta install enrich` fixes it.
 4. Does another distribution provide `chitragupta`/`cg`? (#269, an
    unrelated PyPI package)
 5. Can each harness's hook launcher start? (#812,
@@ -145,7 +145,7 @@ def _check_gpu_torch() -> str:
         return "[ok] torch sees the GPU"
     return (
         "[gpu-mismatch] nvidia-smi reports a GPU but torch cannot see it -- "
-        "run: chitragupta install gpu-torch"
+        "run: chitragupta install enrich"
     )
 
 
