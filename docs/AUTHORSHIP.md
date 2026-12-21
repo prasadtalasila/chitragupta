@@ -235,8 +235,9 @@ writes to the dossier; `review` commands only read.
 
 Two examples, each one line of `journal/ana.jsonl`. In the first, `ana`
 declares, with `declare-author --author agents`, that a survey's text
-as it stands was written by a skill before any record existed. It is the first entry for
-that draft, so `prev` is empty and `from` is the empty draft:
+as it stands was written by a skill before any record existed. It is the
+first entry for that draft, so `prev` is empty and `from` is the empty
+draft:
 
 ```json
 {"v": 1, "id": "d1", "prev": [], "kind": "edit", "at": "2026-12-21T08:00:00Z", "from": "f0", "to": "f7", "by": {"agent": "declared", "for": "ana"}, "declared_by": "ana", "ops": [["i", "...the whole text of the draft..."]], "removed": {}}
