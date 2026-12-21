@@ -27,9 +27,18 @@ def every_program(monkeypatch):
     monkeypatch.setattr(install.programs, "resolve_program", lambda b: f"/usr/bin/{b}")
 
 
-class TestPlanInstall:
-    def test_os_deps_runs_the_shipped_script(self, every_program):
-        assert install.plan_install("os-deps") == [["/usr/bin/bash", str(install.SCRIPT), "os-deps"]]
+def _planned(monkeypatch, stage):
+    recorded = RecordedRun()
+    monkeypatch.setattr(install.subprocess, "run", recorded)
+    install.build_install(stage)
+    return [command for command, _kwargs in recorded.calls]
+
+
+class TestTheSteps:
+    def test_os_deps_runs_the_shipped_script(self, monkeypatch, every_program):
+        assert _planned(monkeypatch, "os-deps") == [
+            ["/usr/bin/bash", str(install.SCRIPT), "os-deps"]
+        ]
 
     @pytest.mark.parametrize("extra", ["enrich", "images"])
     def test_an_extra_pins_the_running_version_then_matches_torch_to_the_driver(
@@ -37,7 +46,7 @@ class TestPlanInstall:
     ):
         monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
         monkeypatch.setattr(install.sys, "executable", "/venv/bin/python")
-        assert install.plan_install(extra) == [
+        assert _planned(monkeypatch, extra) == [
             ["/venv/bin/python", "-m", "pip", "install", f"chitragupta-cli[{extra}]==6.75.1"],
             ["/usr/bin/bash", str(install.SCRIPT), "gpu-torch"],
         ]
@@ -46,29 +55,29 @@ class TestPlanInstall:
         monkeypatch.setattr(install.programs, "resolve_program", lambda b: None)
         monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
         monkeypatch.setattr(install.sys, "executable", "/venv/bin/python")
-        seen = []
-        with install.events.sink(seen.append):
-            steps = install.plan_install("images")
-        assert steps == [
+        recorded, seen = RecordedRun(), []
+        monkeypatch.setattr(install.subprocess, "run", recorded)
+        install.build_install("images", on_event=seen.append)
+        assert [command for command, _kwargs in recorded.calls] == [
             ["/venv/bin/python", "-m", "pip", "install", "chitragupta-cli[images]==6.75.1"]
         ]
-        (notice,) = seen
+        notice, _starting = seen
         assert notice["kind"] == "notice"
         assert "https://pytorch.org/get-started/locally/" in notice["text"]
 
-    def test_gpu_torch_is_refused_naming_enrich(self):
+    def test_gpu_torch_is_refused_naming_enrich(self, monkeypatch):
         with pytest.raises(install.InstallRefused, match="chitragupta install enrich"):
-            install.plan_install("gpu-torch")
+            _planned(monkeypatch, "gpu-torch")
 
     @pytest.mark.parametrize("stage", ["python-deps", "dev-deps", "all"])
-    def test_a_repo_shaped_stage_is_refused(self, stage):
+    def test_a_repo_shaped_stage_is_refused(self, monkeypatch, stage):
         with pytest.raises(install.InstallRefused, match=stage):
-            install.plan_install(stage)
+            _planned(monkeypatch, stage)
 
     def test_no_bash_refuses_os_deps(self, monkeypatch):
         monkeypatch.setattr(install.programs, "resolve_program", lambda b: None)
         with pytest.raises(install.InstallRefused, match="bash"):
-            install.plan_install("os-deps")
+            _planned(monkeypatch, "os-deps")
 
     def test_a_checkout_refuses_enrich(self, monkeypatch):
         def not_installed(_dist):
@@ -76,7 +85,7 @@ class TestPlanInstall:
 
         monkeypatch.setattr(install.importlib.metadata, "version", not_installed)
         with pytest.raises(install.InstallRefused, match="python-deps") as raised:
-            install.plan_install("enrich")
+            _planned(monkeypatch, "enrich")
         assert raised.value.__suppress_context__
 
     def test_a_checkout_refuses_images_naming_uv_sync(self, monkeypatch):
@@ -85,7 +94,7 @@ class TestPlanInstall:
 
         monkeypatch.setattr(install.importlib.metadata, "version", not_installed)
         with pytest.raises(install.InstallRefused, match="uv sync --inexact --extra images"):
-            install.plan_install("images")
+            _planned(monkeypatch, "images")
 
 
 class TestTheChild:

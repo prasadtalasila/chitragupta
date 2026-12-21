@@ -124,20 +124,9 @@ def _extra_command(extra: str) -> list[str]:
     return [sys.executable, "-m", "pip", "install", f"chitragupta-cli[{extra}]=={version}"]
 
 
-def _gpu_steps() -> list[list[str]]:
-    bash = programs.resolve_program("bash")
-    if not bash:
-        events.note(
-            "Skipped matching torch to the GPU driver: that step needs bash. "
-            f"If torch cannot see your GPU, reinstall it from {PYTORCH_URL}"
-        )
-        return []
-    return [[bash, str(SCRIPT), "gpu-torch"]]
-
-
-def plan_install(stage: str) -> list[list[str]]:
-    """Each step's argv, in order. Raises `InstallRefused` before any
-    child starts."""
+def _first_step(stage: str) -> list[str]:
+    """The stage's own command. Raises `InstallRefused` before any child
+    starts."""
     if stage == "gpu-torch":
         raise InstallRefused(
             f"'gpu-torch' is now part of {REFUSED[stage]} (and chitragupta install images)"
@@ -148,35 +137,34 @@ def plan_install(stage: str) -> list[list[str]]:
             f"the pip equivalent is: {REFUSED[stage]}"
         )
     if stage == "os-deps":
-        return [_os_deps_command()]
-    return [_extra_command(stage), *_gpu_steps()]
+        return _os_deps_command()
+    return _extra_command(stage)
 
 
 def build_install(stage: str, *, on_event: OnEvent = ignore) -> InstallPayload:
-    """Each step's `install_starting` is emitted before it starts, and the
-    first step to fail ends the run. A child inherits this process's
-    streams: its output is never captured."""
+    """Each step's `install_starting` is emitted before it starts. An
+    extra's GPU step runs only after pip succeeded. A child inherits this
+    process's streams: its output is never captured."""
     guard.refuse_always("install")
-    commands: list[list[str]] = []
-    returncode = 0
     with events.sink(on_event):
-        steps = plan_install(stage)
-        for command in steps:
-            step = "gpu-torch" if command[-1] == "gpu-torch" else stage
-            events.emit(InstallStarting(kind="install_starting", stage=step, command=command))
-            commands.append(command)
-            returncode = _run(step, command)
-            if returncode:
-                break
+        command = _first_step(stage)
+        bash = programs.resolve_program("bash")
+        if stage in EXTRAS and not bash:
+            events.note(
+                "Skipped matching torch to the GPU driver: that step needs bash. "
+                f"If torch cannot see your GPU, reinstall it from {PYTORCH_URL}"
+            )
+        events.emit(InstallStarting(kind="install_starting", stage=stage, command=command))
+        returncode = subprocess.run(command, check=False).returncode
+        commands = [command]
+        if stage in EXTRAS and bash and not returncode:
+            gpu = [bash, str(SCRIPT), "gpu-torch"]
+            events.emit(InstallStarting(kind="install_starting", stage="gpu-torch", command=gpu))
+            # Not .resolve(): a venv's bin/python is a symlink out of the venv (#369).
+            env = {**os.environ, "CHITRAGUPTA_PYTHON": sys.executable}
+            returncode = subprocess.run(gpu, check=False, env=env).returncode
+            commands.append(gpu)
     return InstallPayload(stage=stage, commands=commands, returncode=returncode)
-
-
-def _run(step: str, command: list[str]) -> int:
-    if step != "gpu-torch":
-        return subprocess.run(command, check=False).returncode
-    # Not .resolve(): a venv's bin/python is a symlink out of the venv (#369).
-    env = {**os.environ, "CHITRAGUPTA_PYTHON": sys.executable}
-    return subprocess.run(command, check=False, env=env).returncode
 
 
 def install_verdict(payload: InstallPayload) -> int:
