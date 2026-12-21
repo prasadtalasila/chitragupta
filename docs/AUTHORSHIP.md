@@ -218,19 +218,35 @@ A declaration is person-only and denied to an agent, as #1530 asks. A
 report names declared steps as declared, so they are never mistaken for
 observed ones.
 
+The command, with a webapp twin:
+
+```text
+chitragupta draft dossier declare-author <draft> --author agents
+chitragupta draft dossier declare-author <draft> --author <person>
+```
+
+It gives everything in the draft as it stands (prose, equations, code
+blocks and figures) to that one author, as the draft's first entry. It
+is the baseline for a draft that arrives with no record: one a skill
+wrote under an earlier release, or one imported from elsewhere. It is
+refused when the draft already has entries, so it cannot relabel text
+recorded as somebody else's. It sits under `draft dossier` because it
+writes to the dossier; `review` commands only read.
+
 Two examples, each one line of `journal/ana.jsonl`. In the first, `ana`
-declares that a survey's text, as it stood at an old snapshot, was
-written by a skill before any record existed. It is the first entry for
+declares, with `declare-author --author agents`, that a survey's text
+as it stands was written by a skill before any record existed. It is the first entry for
 that draft, so `prev` is empty and `from` is the empty draft:
 
 ```json
-{"v": 1, "id": "d1", "prev": [], "kind": "edit", "at": "2026-12-21T08:00:00Z", "from": "f0", "to": "f7", "by": {"agent": "declared", "skill": "survey-writer", "for": "ana"}, "declared_by": "ana", "ops": [["i", "...the whole text of that snapshot..."]], "removed": {}}
+{"v": 1, "id": "d1", "prev": [], "kind": "edit", "at": "2026-12-21T08:00:00Z", "from": "f0", "to": "f7", "by": {"agent": "declared", "for": "ana"}, "declared_by": "ana", "ops": [["i", "...the whole text of the draft..."]], "removed": {}}
 ```
 
-In the second, `ben` emailed the worked example's paragraph with one
-word added, "live" before "sensor data", and `ana` pasted it in.
-Undeclared, the step would be `ana`'s, since her machine saw it arrive.
-She declares it `ben`'s:
+The second is a later step, which `declare-author` does not cover; the
+command for it is an open question. `ben` emailed the worked example's
+paragraph with one word added, "live" before "sensor data", and `ana`
+pasted it in. Undeclared, the step would be `ana`'s, since her machine
+saw it arrive. Declared `ben`'s, the entry would be:
 
 ```json
 {"v": 1, "id": "d2", "prev": ["e5"], "kind": "edit", "at": "2026-12-21T13:10:00Z", "from": "f5", "to": "f8", "by": {"person": "ben"}, "declared_by": "ana", "ops": [["k", 14], ["i", "live"], ["k", 11]], "removed": {}}
@@ -615,8 +631,9 @@ it changes:
 - Words become units, and the report leads with a share of the draft.
   "Kept of written", which is what retention means, stays as a column.
 
-The command is renamed `review authorship`, and ships in a MINOR
-version: both are the owner's decisions.
+The command is `review authorship`. `review retention` is removed, with
+no alias left behind, and the change ships in a MINOR version: all three
+are the owner's decisions.
 
 | Today | With the journal |
 | --- | --- |
@@ -698,6 +715,8 @@ can be replayed from the first entry.
 - **The person's id** is a self-declared config value. Nothing verifies
   it, which is acceptable for a private record and wrong for any claim
   made to a third party.
+- **Declaring a later step**, such as a co-author's emailed text, has an
+  entry format and no command. `declare-author` sets a baseline only.
 - **The merge rule** is stated, not worked through. Texts merged by hand
   with changes on both sides of one sentence need a worked example
   before it is built.
@@ -721,7 +740,7 @@ can be replayed from the first entry.
   check finds them, as `review quotation` finds quoted prose.
 - **Existing equations, code blocks and figures** have no recorded
   creator, exactly like existing prose. A declared first entry gives
-  everything in the draft at that snapshot to one author, who may be an
+  everything in the draft as it stands to one author, who may be an
   agent; there is no declaring them one at a time.
 - **Every existing `review retention` number changes**, because
   equations and code blocks are counted and were not before.
