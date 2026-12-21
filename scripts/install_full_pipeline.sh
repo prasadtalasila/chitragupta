@@ -53,8 +53,8 @@
 #                `dev-deps`: the Python test suite needs no Node.
 #   gpu-torch    -- calls ensure_gpu_torch (below) directly, pointed at
 #                CHITRAGUPTA_PYTHON rather than this script's own venv --
-#                what `chitragupta install gpu-torch` (#265) reaches, for
-#                someone who pip-installed rather than cloned. Not part
+#                what `chitragupta install enrich|images` (#265, #1534) run
+#                last, for someone who pip-installed rather than cloned. Not part
 #                of `all` or `python-deps`, which already call
 #                ensure_gpu_torch themselves against their own venv.
 #   all          -- os-deps + python-deps.
@@ -956,7 +956,7 @@ ensure_gpu_torch() {
     echo "visible. Restoring the default wheel ..." >&2
     # `uv sync --extra enrich` only makes sense from a checkout --
     # REPO_ROOT is site-packages when this runs via `chitragupta install
-    # gpu-torch` (#265), which has no pyproject.toml and no uv.lock to
+    # enrich|images` (#265, #1534), which has no pyproject.toml and no uv.lock to
     # pin against. Fall back to reinstalling with pip directly there --
     # PyPI's current default wheel, not a lockfile-pinned one, so it's a
     # restore to *a* CPU-only state, not necessarily the one that was
@@ -1135,7 +1135,7 @@ for stage in "${STAGES[@]}"; do
         ripgrep) install_ripgrep ;;
         # Never part of dev-deps: the Python test job installs no Node.
         frontend-deps) install_frontend_deps ;;
-        # `chitragupta install gpu-torch` (#265) reaches ensure_gpu_torch
+        # `chitragupta install enrich|images` (#265, #1534) reach ensure_gpu_torch
         # the same way vale above reaches install_vale -- a stage of its
         # own, for the same reason the comment above vale gives: sourcing
         # this script to call the function directly would also run the

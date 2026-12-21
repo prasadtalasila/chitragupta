@@ -19,7 +19,7 @@
       ],
       "default": null,
       "default_from": null,
-      "help": "enrich/images/os-deps run a stage; all/dev-deps/gpu-torch/python-deps refuse by name and print the pip command that reaches them instead"
+      "help": "enrich/images/os-deps run a stage; all/dev-deps/gpu-torch/python-deps refuse by name and print the command that reaches them instead"
     }
   ]
 }

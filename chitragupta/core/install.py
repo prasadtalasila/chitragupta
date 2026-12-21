@@ -51,7 +51,7 @@ STAGES = ("os-deps", *EXTRAS, *REFUSED)
 CHECKOUT_ENRICH = "bash scripts/install_full_pipeline.sh python-deps"
 CHECKOUT_EXTRA = {
     "enrich": CHECKOUT_ENRICH,
-    "images": "uv sync --inexact --extra images",
+    "images": 'VIRTUAL_ENV="$PWD/.venv-full" uv sync --active --inexact --locked --extra images',
 }
 
 PYTORCH_URL = "https://pytorch.org/get-started/locally/"
@@ -148,16 +148,19 @@ def build_install(stage: str, *, on_event: OnEvent = ignore) -> InstallPayload:
     guard.refuse_always("install")
     with events.sink(on_event):
         command = _first_step(stage)
-        bash = programs.resolve_program("bash")
-        if stage in EXTRAS and not bash:
-            events.note(
-                "Skipped matching torch to the GPU driver: that step needs bash. "
-                f"If torch cannot see your GPU, reinstall it from {PYTORCH_URL}"
-            )
         events.emit(InstallStarting(kind="install_starting", stage=stage, command=command))
         returncode = subprocess.run(command, check=False).returncode
         commands = [command]
-        if stage in EXTRAS and bash and not returncode:
+        # On Windows, bash is often WSL's launcher, which cannot open this
+        # script's Windows path; native Windows torch is CPU-only anyway.
+        bash = programs.resolve_program("bash")
+        gpu_step = stage in EXTRAS and bool(bash) and sys.platform != "win32"
+        if stage in EXTRAS and not returncode and not gpu_step:
+            events.note(
+                "Skipped matching torch to the GPU driver: that step needs bash on "
+                f"Linux or macOS. If torch cannot see your GPU, reinstall it from {PYTORCH_URL}"
+            )
+        if gpu_step and not returncode:
             gpu = [bash, str(SCRIPT), "gpu-torch"]
             events.emit(InstallStarting(kind="install_starting", stage="gpu-torch", command=gpu))
             # Not .resolve(): a venv's bin/python is a symlink out of the venv (#369).

@@ -330,12 +330,11 @@ doors** onto it: `install_full_pipeline.sh` for those three, and
 `chitragupta install os-deps|enrich|images` for someone who pip-installed,
 reaching the *same script's* `os-deps` stage and the *same*
 `ensure_gpu_torch` function rather than a reimplementation of either.
-`chitragupta install python-deps|dev-deps|all|gpu-torch` refuse by name instead,
-each naming the `pip install 'chitragupta-cli[...]'` extra that already
-replaces it (below). Accepting them would run something with a
-different meaning than the argument implies, which is worse than
-refusing. Two front doors, one source of truth, still no second place to
-write a version down.
+`chitragupta install python-deps|dev-deps|all|gpu-torch` refuse by
+name instead, each naming the command that already replaces it (below).
+Accepting them would run something with a different meaning than the
+argument implies, which is worse than refusing. Two front doors, one
+source of truth, still no second place to write a version down.
 
 **The four extras are the one declaration of each optional stack**, in
 `pyproject.toml`'s `[project.optional-dependencies]`: `pip install

@@ -3,9 +3,11 @@
 Outcome: built on branch `1534-install-and-agent-prompt`. Task 3 was
 dropped: the terminal policy refuses an agent's `chitragupta install`
 inside a project, so the ai-images skill keeps its pip line. The prompt
-runs every install step before `init` and hands the person the
-`chitragupta webapp` command instead of starting it. The new page is
-published but not in the mkdocs nav, at the owner's request.
+runs every install step before `init`, hands the person the
+`chitragupta webapp` command, and offers to start it in the background.
+The GPU step is skipped on Windows, where `bash` is often WSL's
+launcher. The new page is published but not in the mkdocs nav, at the
+owner's request.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use
 superpowers:subagent-driven-development (recommended) or

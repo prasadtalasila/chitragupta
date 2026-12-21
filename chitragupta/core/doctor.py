@@ -145,7 +145,7 @@ def _check_gpu_torch() -> str:
         return "[ok] torch sees the GPU"
     return (
         "[gpu-mismatch] nvidia-smi reports a GPU but torch cannot see it -- "
-        "run: chitragupta install enrich"
+        "run: chitragupta install enrich (or images, whichever you installed)"
     )
 
 

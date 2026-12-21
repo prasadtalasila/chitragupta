@@ -13,19 +13,19 @@ Rules
   that is an unrelated package.
 - Install into a venv named .venv-full inside the project folder, never
   into the system Python and never with --break-system-packages.
-- Run `chitragupta install ...` steps before `chitragupta init`. Once
-  init has run, the project's agent policy reserves `install`, `init`
-  and `webapp` for me, and refuses them when you run them.
-- Never run `chitragupta webapp` yourself. Step 8 gives me the command.
+- Run `chitragupta install ...` steps before `chitragupta init`.
+- Start `chitragupta webapp` only if I say yes in step 8.
 - If a command needs sudo and sudo asks for a password, do not try to
   get around it: give me the exact command to run in my own terminal,
   wait until I say it is done, then continue.
 
 Step 1. Check the machine
-Report, in one short list: the OS and version; whether `python3
---version` is 3.12 or newer; whether `apt-get` exists (Debian or
-Ubuntu); whether `sudo -n true` succeeds; whether `nvidia-smi` exists
-and the GPU it names; free disk space in the folder from step 2.
+Report, in one short list: the OS and version; whether Python is 3.12
+or newer (`python3 --version`; on Windows try `py -3 --version`, then
+`python --version`, since `python3` there is often missing or a Store
+stub); whether `apt-get` exists (Debian or
+Ubuntu); whether `sudo -n true` succeeds; whether `nvidia-smi` exists,
+the GPU it names and its memory; free disk space in the folder from step 2.
 If Python is older than 3.12, stop and tell me to install Python 3.12
 or newer first.
 
@@ -51,12 +51,14 @@ can be added later with the command shown.
     and models); much faster with an NVIDIA GPU. It also matches torch
     to the GPU driver.
   images -- `chitragupta install images`
-    Image generation for the ai-images skill. Needs an NVIDIA GPU; the
-    model it downloads on first use is about 15 GB, into
-    ~/.cache/huggingface. It also matches torch to the GPU driver.
+    Image generation for the ai-images skill. Needs about 18 GB of free
+    GPU memory on an NVIDIA GPU, or Apple silicon; the model it downloads
+    on first use is about 15 GB, into ~/.cache/huggingface. It also
+    matches torch to the GPU driver.
 
 If I pick a feature this machine cannot run (os-deps without apt-get,
-images without a GPU), say so and ask once more before you skip it.
+images without enough GPU memory), say so and ask once more before you
+skip it.
 
 Step 4. Create the venv and install
 In the project folder:
@@ -64,8 +66,11 @@ In the project folder:
   .venv-full/bin/python -m pip install --upgrade pip
   .venv-full/bin/python -m pip install chitragupta-cli
   .venv-full/bin/chitragupta --version
-On Windows the venv's programs are under .venv-full\Scripts\ instead of
-.venv-full/bin/. If `python3 -m venv` fails on Debian/Ubuntu because
+The version must be 9.29.0 or newer; an older one has no `chitragupta
+install images` and no webapp in the base install, so stop and tell me.
+On Windows, use the Python launcher from step 1 in place of `python3`,
+and the venv's programs are under .venv-full\Scripts\ instead of
+.venv-full/bin/, here and in every later step. If `python3 -m venv` fails on Debian/Ubuntu because
 ensurepip is missing, the fix is `sudo apt-get install python3-venv`
 (see the sudo rule).
 
@@ -74,9 +79,11 @@ Run each one I picked, in this order, from the project folder:
   .venv-full/bin/chitragupta install os-deps
   .venv-full/bin/chitragupta install enrich
   .venv-full/bin/chitragupta install images
-os-deps runs apt-get as root; enrich and images run pip, then a step
-that matches torch to the GPU driver. Each prints "About to run" before
-it starts. They can take many minutes; let them finish.
+os-deps runs apt-get as root: if `sudo -n true` failed in step 1, give
+me that command to run myself (see the sudo rule) instead of running
+it. enrich and images run pip, then a step that matches torch to the
+GPU driver; on Windows that step is skipped with a note. They can take
+many minutes; let them finish.
 
 Step 6. Make the project
   .venv-full/bin/chitragupta init
@@ -94,10 +101,15 @@ Tell me, in this order:
 2. The command that opens the webapp, for me to run in my own terminal,
    with the agent harness you are (claude, codex or opencode):
      cd <project folder>
-     source .venv-full/bin/activate
+     source .venv-full/bin/activate        (Windows: .venv-full\Scripts\activate)
      chitragupta webapp --agent <harness>
    It serves on 127.0.0.1 only and opens my browser at a link with a
-   one-run token.
+   one-run token. Ctrl-C in that terminal stops it.
 3. That the next step is putting my Zotero library export in papers/
    and running a sync, which the webapp's Corpus screen does.
 4. The command for any feature I skipped, from step 3.
+Then ask whether I want you to start the webapp now. If I say yes, run
+`.venv-full/bin/chitragupta webapp --agent <harness>` in the background
+from the project folder, send its output to webapp.log, wait until the
+log shows the link, and give me the link. Tell me it stops when your
+session ends, and that the command in point 2 starts it again.

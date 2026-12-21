@@ -41,23 +41,22 @@ the folder when it asks.
 5. Runs `chitragupta install <feature>` for each one you picked.
 6. Runs `chitragupta init`, then `chitragupta doctor`, and explains what
    `doctor` found.
-7. Gives you the command that opens the webapp.
+7. Gives you the command that opens the webapp, and offers to start it
+   for you.
 
 It stops at the first failed command and shows you the output instead of
 working around it. A step that needs `sudo` with a password comes back to
 you as a command to run in your own terminal.
 
-## 🌐 Why you start the webapp yourself
+## 🌐 Starting the webapp
 
-Once `chitragupta init` has run, the project's terminal policy reserves
-`chitragupta install`, `init` and `webapp` for a person and refuses them
-to an agent ([LLM-AGENTS.md](LLM-AGENTS.md)). That is why the agent runs
-every `chitragupta install` step before `init`, and why its last step is
-a command for you:
+The webapp is a server that keeps running until you stop it. Started by
+the agent, it lives only as long as the agent's session. Started by you,
+it lives as long as your terminal:
 
 ```bash
 cd <project folder>
-source .venv-full/bin/activate
+source .venv-full/bin/activate      # Windows: .venv-full\Scripts\activate
 chitragupta webapp --agent claude   # or codex, opencode
 ```
 

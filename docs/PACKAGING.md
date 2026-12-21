@@ -36,9 +36,10 @@ pip install chitragupta-cli
 
 A coding agent that runs shell commands (Claude Code, Codex, OpenCode)
 can do the whole install for you: it creates the venv, installs
-chitragupta, asks which optional features you want, and starts the
-webapp. [Download the install prompt](install-prompt.txt) and paste it
-into the agent, or tell the agent to read
+chitragupta, asks which optional features you want, and gives you
+the command that opens the webapp, offering to start it.
+[Download the install prompt](install-prompt.txt) and paste it into the
+agent, or tell the agent to read
 `https://prasad.talasila.in/chitragupta/docs/install-prompt.txt` and
 follow it; [INSTALL-WITH-AN-AGENT.md](INSTALL-WITH-AN-AGENT.md) has
 more.

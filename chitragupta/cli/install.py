@@ -24,7 +24,7 @@ DESCRIPTION = "Install an optional feature: OS packages, the enrich stack, or im
 _STAGE_HELP = (
     f"{'/'.join(sorted(s for s in STAGES if s not in REFUSED))} run a "
     f"stage; {'/'.join(sorted(REFUSED))} refuse by name and print the "
-    "pip command that reaches them instead"
+    "command that reaches them instead"
 )
 
 

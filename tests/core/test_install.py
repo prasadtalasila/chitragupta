@@ -61,9 +61,26 @@ class TestTheSteps:
         assert [command for command, _kwargs in recorded.calls] == [
             ["/venv/bin/python", "-m", "pip", "install", "chitragupta-cli[images]==6.75.1"]
         ]
-        notice, _starting = seen
+        _starting, notice = seen
         assert notice["kind"] == "notice"
         assert "https://pytorch.org/get-started/locally/" in notice["text"]
+
+    def test_on_windows_the_gpu_step_is_skipped_even_with_a_bash(self, monkeypatch, every_program):
+        monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
+        monkeypatch.setattr(install.sys, "platform", "win32")
+        recorded, seen = RecordedRun(), []
+        monkeypatch.setattr(install.subprocess, "run", recorded)
+        install.build_install("enrich", on_event=seen.append)
+        assert len(recorded.calls) == 1
+        assert any("pytorch.org" in str(event.get("text")) for event in seen)
+
+    def test_the_skip_note_waits_for_pip_to_succeed(self, monkeypatch):
+        monkeypatch.setattr(install.programs, "resolve_program", lambda b: None)
+        monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
+        monkeypatch.setattr(install.subprocess, "run", RecordedRun(returncode=2))
+        seen = []
+        install.build_install("images", on_event=seen.append)
+        assert [event["kind"] for event in seen] == ["install_starting"]
 
     def test_gpu_torch_is_refused_naming_enrich(self, monkeypatch):
         with pytest.raises(install.InstallRefused, match="chitragupta install enrich"):
@@ -93,7 +110,9 @@ class TestTheSteps:
             raise install.importlib.metadata.PackageNotFoundError
 
         monkeypatch.setattr(install.importlib.metadata, "version", not_installed)
-        with pytest.raises(install.InstallRefused, match="uv sync --inexact --extra images"):
+        with pytest.raises(
+            install.InstallRefused, match="uv sync --active --inexact --locked --extra images"
+        ):
             _planned(monkeypatch, "images")
 
 
