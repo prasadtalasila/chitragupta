@@ -174,8 +174,9 @@ that draft, so `prev` is empty and `from` is the empty draft:
 ```
 
 In the second, `ben` emailed the worked example's paragraph with one
-word added, "live" before "sensor data", and `ana` pasted it in. Undeclared, the step would be `ana`'s, since her machine saw it
-arrive. She declares it `ben`'s:
+word added, "live" before "sensor data", and `ana` pasted it in.
+Undeclared, the step would be `ana`'s, since her machine saw it arrive.
+She declares it `ben`'s:
 
 ```json
 {"v": 1, "id": "d2", "prev": ["e5"], "kind": "edit", "at": "2026-12-21T13:10:00Z", "from": "f5", "to": "f8", "by": {"person": "ben"}, "declared_by": "ana", "ops": [["k", 14], ["i", "live"], ["k", 11]], "removed": {}}
