@@ -604,9 +604,20 @@ draft has more than seven snapshots. The simulated entry had no `id` or
 Nothing has been changed in the code yet. This is what building the
 design would replace and remove.
 
-**Replaced: how `review retention` finds its labels.** The command, its
-report, its payload and the Read view's tint stay. What goes is the
-re-diff of every snapshot on every call.
+**Replaced: `review retention`, in how it finds its labels and in what
+it reports.** A report on who wrote the draft is still needed, with its
+CLI command, its webapp twin and the Read view's tint. Everything under
+it changes:
+
+- The re-diff of every snapshot on every call goes.
+- The table of agent runs, each with its skill, goes: agents are one
+  row, and people are named.
+- Words become units, and the report leads with a share of the draft.
+  "Kept of written", which is what retention means, stays as a column.
+
+Whether the command keeps the name `review retention` or becomes
+`review authorship` is open. A rename changes a CLI's argument shape and
+a payload, so it is a MAJOR change.
 
 | Today | With the journal |
 | --- | --- |
