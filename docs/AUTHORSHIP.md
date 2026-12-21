@@ -100,17 +100,16 @@ for a person.
 | A person | A short id, such as `ana` | A new optional config key naming the person at this machine. Without it, the id is `person`, which is today's single "yours" |
 | An agent run | A run id, with its skill, harness and session | What an `agent-run` checkpoint already records (`RunMark` in `core/draft/dossier/_versions.py`), plus `for`: the person at the machine that ran it |
 
-Each agent run is its own author, as it is in `review retention` today,
-so a report can still say which skill wrote a passage. The `for` field
-lets the same report add an agent's words to the person who directed it,
-when that is the question.
+**The journal logs each run; a report shows one row for all agents.**
+An entry names the run that wrote it, with its skill and the person it
+ran `for`, because that is known when the entry is written and cannot be
+recovered later. A report does not show runs. It has one row for each
+person and one row, "agents", for every run together.
 
-A report can therefore show three views from one set of labels:
-
-- **Per author**: every person and every run on its own row.
-- **People and agents**: all runs together against all people.
-- **Per person, with their agents**: each person's own words, and the
-  words of the runs they started.
+**Every skill's words are an agent's.** That includes `draft-reviser`
+and `corpus-reviser`. `corpus-reviser` takes no start checkpoint today,
+so `review retention` counts its words as yours; here it writes a start
+and an end entry like any other skill.
 
 ## 📜 The journal
 
@@ -164,6 +163,27 @@ with the declared author in `by` and the declaring person in
 A declaration is person-only and denied to an agent, as #1530 asks. A
 report names declared steps as declared, so they are never mistaken for
 observed ones.
+
+Two examples, each one line of `journal/ana.jsonl`. In the first, `ana`
+declares that a survey's text, as it stood at an old snapshot, was
+written by a skill before any record existed. It is the first entry for
+that draft, so `prev` is empty and `from` is the empty draft:
+
+```json
+{"v": 1, "id": "d1", "prev": [], "kind": "edit", "at": "2026-12-21T08:00:00Z", "from": "f0", "to": "f7", "by": {"agent": "declared", "skill": "survey-writer", "for": "ana"}, "declared_by": "ana", "ops": [["i", "...the whole text of that snapshot..."]], "removed": {}}
+```
+
+In the second, `ben` emailed the worked example's paragraph with one
+word added, "live" before "sensor data", and `ana` pasted it in. Undeclared, the step would be `ana`'s, since her machine saw it
+arrive. She declares it `ben`'s:
+
+```json
+{"v": 1, "id": "d2", "prev": ["e5"], "kind": "edit", "at": "2026-12-21T13:10:00Z", "from": "f5", "to": "f8", "by": {"person": "ben"}, "declared_by": "ana", "ops": [["k", 14], ["i", "live"], ["k", 11]], "removed": {}}
+```
+
+`by` is who the words are credited to, and `declared_by` is who says so.
+An entry without `declared_by` was observed: the core saw that author's
+step begin and end.
 
 ## 🗂 The sidecar
 
@@ -291,13 +311,12 @@ The totals after `e5`, for a draft of 25 words:
 | --- | --- | --- | --- |
 | `ana` | 15 | 13 | 52% |
 | `ben` | 1 | 1 | 4% |
-| `r7` (for `ana`) | 10 | 6 | 24% |
-| `r8` (for `ana`) | 5 | 5 | 20% |
+| agents | 15 | 11 | 44% |
 
-Each author's written count, less the words others removed, is the kept
-count: `ana` 15 − 2 = 13, and `r7` 10 − 4 = 6. Read as people and
-agents, the draft is 56% people's words and 44% agents'. Read per
-person with their agents, 96% came from `ana` and the runs she started.
+Each row's written count, less the words others removed, is the kept
+count: `ana` 15 − 2 = 13, and agents 15 − 4 = 11. The journal still
+holds the two runs apart (`r7` wrote 10 and kept 6, `r8` wrote 5 and
+kept 5); the report adds them.
 
 After `e6` the kept counts are those after `e3` (`ana` 13, `ben` 1, `r7`
 7, `r8` 0) and the written counts are unchanged: a rollback removes
@@ -305,7 +324,9 @@ words from the draft, and does not undo that they were written.
 
 ### 📄 The journal for this example
 
-Each entry is one line in the file; they are wrapped here to be read.
+The files are JSON Lines: each entry is exactly one line. The entries
+below are wrapped to be read; the two under
+[Declared steps](#-declared-steps) are shown as they are stored.
 `ana`'s machine wrote five of the six:
 
 ```json
