@@ -90,6 +90,56 @@ quotation` and `review verbatim scan`, and a stored copy would go stale
 with the next edit. A report that wants "of which, quoted from sources"
 overlays those findings on the labels when it runs.
 
+## 🧮 What is counted: words, equations, code blocks and figures
+
+The draft is read as a sequence of units, in the order they appear.
+
+| Unit | What counts as one | Whose it is |
+| --- | --- | --- |
+| Word | A word of prose. Inline mathematics inside a sentence is a word | Whoever inserted it |
+| Equation | One displayed equation, whole | Whoever created it |
+| Code block | One fenced code block, whole, however many lines | Whoever created it |
+| Figure | One figure the draft's markers name, whole: its `.tex` and its `.txt` twin together | Whoever created it |
+
+Citekeys and comments are not units, as today.
+
+**The creator keeps an equation, a code block and a figure.** A later
+change to one, by anybody, changes neither its owner nor any count. The
+journal does not record such a change at all: the unit is simply kept.
+
+An edited unit is the same unit when it can be recognised as such: a
+figure by its name, an equation by its label, and an equation or code
+block without a label by its place (one removed and one inserted at the
+same spot in one step). A unit moved unchanged within a step is also the
+same unit.
+
+These outcomes follow, and are accepted:
+
+- A full rewrite stays the creator's. An agent that rewrites every line
+  of a person's code block, or regenerates a person's figure under the
+  same name, leaves it the person's. A person who replaces an agent's
+  equation at the same spot leaves it the agents'.
+- The same act can come out two ways. A person who discards an agent's
+  figure and draws another keeps it the agents' under the old name, and
+  makes it their own under a new name.
+- An unlabelled equation edited and moved in one step counts as new, so
+  whoever did it is its creator. Splitting a code block gives the second
+  part to whoever split it.
+- A formatter, or any tool that rewrites a block or redraws a figure,
+  creates nothing and owns nothing.
+
+**The report says one percentage of the draft: units owned over all
+units.** Every unit counts one, so a 200-line code block and a figure
+each weigh what one word weighs. In a 20,000-word chapter with 40
+equations, 15 code blocks and 10 figures, those 65 units are 0.32% of
+the draft. The report therefore gives the count of each kind per author
+beside the percentage.
+
+A tutorial's `code/` directory and solution folders are not part of the
+draft and are not counted. A generated image is counted like any figure
+once a draft has a way to name one; today a draft's figure markers name
+only drawn figures.
+
 ## 👥 Authors: people and agents
 
 An agent is one of the co-authors, with one difference: it always runs
@@ -138,10 +188,14 @@ author. Entries are JSON objects, one per line.
 | `["k", n]` | Keep the next `n` words. Their labels carry over |
 | `["d", n]` | Delete the next `n` words |
 | `["i", "text"]` | Insert these words, labelled with the entry's author |
+| `["u", kind, "content"]` | Insert one whole unit, created by the entry's author. `kind` is `equation`, `code` or `figure`; the content is the equation, the block, or the figure's name |
 | `["c", "text", runs]` | Insert these words with the labels they had in the draft they were carried from |
 
-A word is what `review retention` counts today: citekeys, mathematics,
-code and comments are not words (`_retention_words.py`).
+Positions count units ([What is counted](#-what-is-counted-words-equations-code-blocks-and-figures)).
+An equation, code block or figure whose content changed and whose
+identity did not is covered by a keep, like an untouched one. There is
+no operation for "modified", because nothing about the unit's label or
+any count changes.
 
 The three kinds:
 
@@ -195,10 +249,11 @@ file and diffs nothing.
 | --- | --- |
 | `entry`, `fingerprint` | The journal entry and the text this file describes |
 | `origins` | The authors, in order of first appearance |
-| `runs` | The labels, as `[origin index, word count]` pairs in text order |
-| `written` | Words each author has ever inserted. It never decreases |
-| `kept` | Words of each author in the text now |
-| `removed` | `[who removed, whose words, how many]` |
+| `units`, `kinds` | How many units the text has, and how many of each kind |
+| `runs` | The labels, as `[origin index, unit count]` pairs in text order |
+| `written` | Units each author has ever inserted or created. It never decreases |
+| `kept` | Units of each author in the text now, in all and by kind |
+| `removed` | `[who removed, whose units, how many]` |
 | `agents` | Skill, harness and `for` of each run id |
 
 Authorship comes in long runs, so `runs` is short: a 25,000-word draft
@@ -323,6 +378,37 @@ After `e6` the kept counts are those after `e3` (`ana` 13, `ben` 1, `r7`
 7, `r8` 0) and the written counts are unchanged: a rollback removes
 words from the draft, and does not undo that they were written.
 
+### 🧮 The same rules with an equation, a code block and a figure
+
+A second, shorter history, to show the units that are not words.
+
+1. `ana` writes 14 words and one displayed equation.
+2. An agent run adds 6 words, one code block of 3 lines and one figure.
+3. `ben` fixes a sign in the equation, rewrites two lines of the code
+   block, and adds 2 words.
+
+| Step | By | Operations | Units after it |
+| --- | --- | --- | --- |
+| 1 | `ana` | insert 14 words, create 1 equation | 15 |
+| 2 | agent | keep 15, insert 6 words, create 1 code block, create 1 figure | 23 |
+| 3 | `ben` | keep 23, insert 2 words | 25 |
+
+`ben`'s work on the equation and the code block is inside the keep of
+step 3: both are the same units as before, so the journal shows only his
+two words.
+
+| Author | Words | Equations | Code blocks | Figures | Units | Share of the draft |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ana` | 14 | 1 | 0 | 0 | 15 | 60% |
+| `ben` | 2 | 0 | 0 | 0 | 2 | 8% |
+| agents | 6 | 0 | 1 | 1 | 8 | 32% |
+
+Step 2 as stored:
+
+```json
+{"v": 1, "id": "u2", "prev": ["u1"], "kind": "edit", "at": "2026-12-21T14:02:00Z", "from": "g1", "to": "g2", "by": {"agent": "r9", "skill": "tutorial-writer", "harness": "claude-code", "session": "s-50", "for": "ana"}, "ops": [["k", 15], ["i", "The listing and the figure show this."], ["u", "code", "x = 0.0\nfor k in range(10):\n    x = a * x + b"], ["u", "figure", "figures/step-response"]], "removed": {}}
+```
+
 ### 📄 The journal for this example
 
 The files are JSON Lines: each entry is exactly one line. The entries
@@ -377,7 +463,8 @@ below are wrapped to be read; the two under
 ### 📄 The sidecar after `e5`
 
 ```json
-{"v": 1, "entry": "e5", "fingerprint": "f5", "words": 25,
+{"v": 1, "entry": "e5", "fingerprint": "f5", "units": 25,
+ "kinds": {"word": 25},
  "origins": ["ana", "r7", "ben", "r8"],
  "runs": [[0, 3], [3, 5], [0, 4], [1, 1], [2, 1], [0, 5], [1, 4],
           [0, 1], [1, 1]],
@@ -484,7 +571,9 @@ An estimate, from a simulation and not from anything built. It ran 100
 steps on the real text of the five longest drafts of a private project
 (17,268 to 25,655 words), alternating an agent run and one of three
 people. Each step rewrote the stated share of the words in clustered
-spans averaging 30 words. Sizes are uncompressed JSON.
+spans averaging 30 words. Sizes are uncompressed JSON. It counted words
+only; equations, code blocks and figure names add their own text once,
+when created.
 
 | Draft, by words | Journal, 0.5% a step | Journal, 2% | Journal, 10% | Sidecar, 2% | 100 full copies |
 | --- | --- | --- | --- | --- | --- |
@@ -526,9 +615,11 @@ re-diff of every snapshot on every call.
 | The `seen` table in `attribute` recognises a rollback by fingerprint | A `restore` entry |
 | One author for people: `PERSON = None` | A named person on every entry |
 
-`_retention_words.py` (what a word is) and `_retention_render.py` are
-kept. `attribute` is kept for one job, computing the first entries of a
-draft that has snapshots and no journal, and can go once that is done.
+`_retention_words.py` (what a word is) becomes the unit splitter, since
+it skips mathematics and code today, and `_retention_render.py` gains
+the count of each kind. `attribute` is kept for one job, computing the
+first entries of a draft that has snapshots and no journal, and can go
+once that is done.
 
 **Removable: `agent-run` snapshots.** Their purpose was to mark the
 start and end of a run for retention. Entries do that.
@@ -580,7 +671,7 @@ can be replayed from the first entry.
 
 ## 🚧 Limits and open questions
 
-- **A moved block is still a delete plus an insert.** In `review
+- **A moved block of prose is still a delete plus an insert.** In `review
   retention` today, an agent run that wrote two paragraphs of 20 words,
   followed by a person's step that only swapped them, is left with 12
   words. The journal as described inherits this. The fix belongs in the
@@ -614,4 +705,13 @@ can be replayed from the first entry.
 - **Verbatim digests** are skipped, as decided on #1530: their copied
   runs are the cited authors' words.
 - **Files outside the draft** (a tutorial's `code/`, a book's `img/`)
-  are outside this record, as they are outside a snapshot.
+  are outside this record, as they are outside a snapshot. Figures the
+  draft's markers name are inside it.
+- **Copied code and equations** are credited to whoever pasted them. No
+  check finds them, as `review quotation` finds quoted prose.
+- **Existing equations, code blocks and figures** have no recorded
+  creator, exactly like existing prose. A declared first entry gives
+  everything in the draft at that snapshot to one author, who may be an
+  agent; there is no declaring them one at a time.
+- **Every existing `review retention` number changes**, because
+  equations and code blocks are counted and were not before.
