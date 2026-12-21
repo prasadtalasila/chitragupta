@@ -26,7 +26,7 @@ def missing_build_message(app_dir: Path) -> str | None:
         )
     return (
         f"this installed package has no built webapp: {app_dir} has no index.html. "
-        "Reinstall it from PyPI with pip install 'chitragupta-cli[webapp]'; "
+        "Reinstall it from PyPI with pip install --force-reinstall chitragupta-cli; "
         "a build from a git URL carries no built app"
     )
 

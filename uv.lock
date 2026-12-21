@@ -549,6 +549,8 @@ version = "9.28.1"
 source = { editable = "." }
 dependencies = [
     { name = "bibtexparser" },
+    { name = "fastapi" },
+    { name = "uvicorn" },
 ]
 
 [package.optional-dependencies]
@@ -583,10 +585,6 @@ images = [
     { name = "torch" },
     { name = "transformers" },
 ]
-webapp = [
-    { name = "fastapi" },
-    { name = "uvicorn" },
-]
 
 [package.metadata]
 requires-dist = [
@@ -597,7 +595,7 @@ requires-dist = [
     { name = "chromadb", marker = "extra == 'enrich'", specifier = ">=1.5,<2.0" },
     { name = "diffusers", marker = "extra == 'images'", specifier = ">=0.37,<0.44" },
     { name = "docling", marker = "extra == 'enrich'", specifier = ">=2.125,<3.0" },
-    { name = "fastapi", marker = "extra == 'webapp'", specifier = ">=0.165,<0.166" },
+    { name = "fastapi", specifier = ">=0.165,<0.166" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.28,<0.29" },
     { name = "jsonschema", marker = "extra == 'dev'", specifier = ">=4.26,<5.0" },
     { name = "mkdocs-material", marker = "extra == 'docs'", specifier = ">=9.7,<10.0" },
@@ -615,7 +613,7 @@ requires-dist = [
     { name = "torch", marker = "extra == 'images'", specifier = ">=2.14,<2.15" },
     { name = "torchvision", marker = "extra == 'enrich'", specifier = ">=0.29,<1.0" },
     { name = "transformers", marker = "extra == 'images'", specifier = ">=4.57.6,<4.58" },
-    { name = "uvicorn", marker = "extra == 'webapp'", specifier = ">=0.54,<0.55" },
+    { name = "uvicorn", specifier = ">=0.54,<0.55" },
 ]
 provides-extras = ["enrich", "images", "webapp", "dev", "docs"]
 

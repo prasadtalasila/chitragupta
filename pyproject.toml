@@ -21,6 +21,8 @@ dependencies = [
     # 2.x only splits blocks; bib_parse/bib_latex restate 1.x's output.
     # Before lifting the cap, rerun tests/core/corpus/test_bib_parse.py and test_bib_latex.py.
     "bibtexparser>=2.1,<3.0",
+    "fastapi>=0.165,<0.166",
+    "uvicorn>=0.54,<0.55",
 ]
 
 [project.optional-dependencies]
@@ -49,10 +51,9 @@ images = [
     "transformers>=4.57.6,<4.58",
     "accelerate>=1.16,<2.0",
 ]
-webapp = [
-    "fastapi>=0.165,<0.166",
-    "uvicorn>=0.54,<0.55",
-]
+# Empty: the webapp's dependencies are in the base install. Kept so an
+# old `pip install 'chitragupta-cli[webapp]'` installs without a warning.
+webapp = []
 dev = [
     "pytest>=9.0,<10.0",
     # 7.x does not measure subprocesses: cover `main()` with an in-process test.

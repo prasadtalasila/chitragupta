@@ -36,7 +36,7 @@ def test_missing_extra_refuses(monkeypatch, capsys):
     )
     assert serve.missing_extra() == ["fastapi"]
     assert serve.serve(port=0, open_browser=False) == serve.EXIT_REFUSED
-    assert "pip install 'chitragupta-cli[webapp]'" in capsys.readouterr().err
+    assert "pip install --force-reinstall chitragupta-cli" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("checkout, expected", [(True, "npm run build"), (False, "PyPI")])

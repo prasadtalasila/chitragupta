@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 EXIT_REFUSED = 2
 REQUIRED_MODULES = ("fastapi", "uvicorn")
-INSTALL_HINT = "pip install 'chitragupta-cli[webapp]'"
+INSTALL_HINT = "pip install --force-reinstall chitragupta-cli"
 
 
 @dataclass(frozen=True)
@@ -55,7 +55,7 @@ def serve(*, port: int, open_browser: bool, agent: str | None = None) -> int:
         return _already_running(webapp_runtime.folder(root))
     missing = missing_extra()
     if missing:
-        return _refuse(f"the webapp extra is not installed ({', '.join(missing)}); {INSTALL_HINT}")
+        return _refuse(f"this install is missing {', '.join(missing)}; {INSTALL_HINT}")
     app_dir = webapp_build.APP_DIR
     problem = webapp_build.missing_build_message(app_dir)
     if problem:

@@ -366,11 +366,11 @@ jobs:
         with:
           python-version: "3.13"
 
-      # The webapp extra only, from the lock: no enrich extra, no torch.
+      # The base install from the lock, which carries the webapp: no enrich extra, no torch.
       - name: Install the webapp's Python dependencies
         run: |
           pip install --only-binary ':all:' uv==0.13.9
-          uv sync --locked --no-build --no-install-project --extra webapp
+          uv sync --locked --no-build --no-install-project
 
       - name: Create config.toml from the tracked example
         run: cp config.toml.example config.toml
