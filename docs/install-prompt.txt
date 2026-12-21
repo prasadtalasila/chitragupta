@@ -1,0 +1,115 @@
+Install chitragupta for me
+
+You are a coding agent with a shell. Install chitragupta, a citation-safe
+writing pipeline published on PyPI as chitragupta-cli, into a new
+project folder, and leave me one command that opens its webapp. Follow
+the steps in order. Run each command yourself, read its output, and stop
+at the first failure: show me the command, the last lines of its output,
+and what you think went wrong. Do not work around a failure by installing
+anything this prompt does not name.
+
+Rules
+- The PyPI name is chitragupta-cli. Never run `pip install chitragupta`:
+  that is an unrelated package.
+- Install into a venv named .venv-full inside the project folder, never
+  into the system Python and never with --break-system-packages.
+- Run `chitragupta install ...` steps before `chitragupta init`.
+- Start `chitragupta webapp` only if I say yes in step 8.
+- If a command needs sudo and sudo asks for a password, do not try to
+  get around it: give me the exact command to run in my own terminal,
+  wait until I say it is done, then continue.
+
+Step 1. Check the machine
+Report, in one short list: the OS and version; whether Python is 3.12
+or newer (`python3 --version`; on Windows try `py -3 --version`, then
+`python --version`, since `python3` there is often missing or a Store
+stub); whether `apt-get` exists (Debian or
+Ubuntu); whether `sudo -n true` succeeds; whether `nvidia-smi` exists,
+the GPU it names and its memory; free disk space in the folder from step 2.
+If Python is older than 3.12, stop and tell me to install Python 3.12
+or newer first.
+
+Step 2. Pick the project folder
+If I named a folder, use it. Otherwise propose `./chitragupta-project`
+and use it unless I object. Create it if it does not exist. Refuse a
+folder that already holds a config.toml: that is an existing project,
+and this prompt does not touch one.
+
+Step 3. Ask which optional features I want
+Ask me once, in one message, with what you found in step 1 next to each
+feature. If I do not answer, or tell you to go ahead, choose none of
+them: the base install already has the webapp, and every feature below
+can be added later with the command shown.
+
+  os-deps -- `chitragupta install os-deps`
+    TeX Live, Pandoc, poppler and ripgrep, which rendering drafts to PDF
+    and the OpenCode agent need. Debian/Ubuntu only, needs root, about
+    1-2 GB. On any other OS, `chitragupta doctor` lists what to install
+    by hand.
+  enrich -- `chitragupta install enrich`
+    Topic discovery, embeddings and passage support. Several GB (torch
+    and models); much faster with an NVIDIA GPU. It also matches torch
+    to the GPU driver.
+  images -- `chitragupta install images`
+    Image generation for the ai-images skill. Needs about 18 GB of free
+    GPU memory on an NVIDIA GPU, or Apple silicon; the model it downloads
+    on first use is about 15 GB, into ~/.cache/huggingface. It also
+    matches torch to the GPU driver.
+
+If I pick a feature this machine cannot run (os-deps without apt-get,
+images without enough GPU memory), say so and ask once more before you
+skip it.
+
+Step 4. Create the venv and install
+In the project folder:
+  python3 -m venv .venv-full
+  .venv-full/bin/python -m pip install --upgrade pip
+  .venv-full/bin/python -m pip install chitragupta-cli
+  .venv-full/bin/chitragupta --version
+The version must be 9.28.2 or newer; an older one has no `chitragupta
+install images` and no webapp in the base install, so stop and tell me.
+On Windows, use the Python launcher from step 1 in place of `python3`,
+and the venv's programs are under .venv-full\Scripts\ instead of
+.venv-full/bin/, here and in every later step. If `python3 -m venv` fails on Debian/Ubuntu because
+ensurepip is missing, the fix is `sudo apt-get install python3-venv`
+(see the sudo rule).
+
+Step 5. Install the features I picked
+Run each one I picked, in this order, from the project folder:
+  .venv-full/bin/chitragupta install os-deps
+  .venv-full/bin/chitragupta install enrich
+  .venv-full/bin/chitragupta install images
+os-deps runs apt-get as root: if `sudo -n true` failed in step 1, give
+me that command to run myself (see the sudo rule) instead of running
+it. enrich and images run pip, then a step that matches torch to the
+GPU driver; on Windows that step is skipped with a note. They can take
+many minutes; let them finish.
+
+Step 6. Make the project
+  .venv-full/bin/chitragupta init
+This writes config.toml, papers/, content/, and every agent's folder
+with its hooks and skills.
+
+Step 7. Check the result
+  .venv-full/bin/chitragupta doctor
+Summarise its findings for me in plain words. A `[missing]` line for a
+feature I did not pick is expected; say so rather than fixing it.
+
+Step 8. Hand over
+Tell me, in this order:
+1. What is installed, and which optional features are not.
+2. The command that opens the webapp, for me to run in my own terminal,
+   with the agent harness you are (claude, codex or opencode):
+     cd <project folder>
+     source .venv-full/bin/activate        (Windows: .venv-full\Scripts\activate)
+     chitragupta webapp --agent <harness>
+   It serves on 127.0.0.1 only and opens my browser at a link with a
+   one-run token. Ctrl-C in that terminal stops it.
+3. That the next step is putting my Zotero library export in papers/
+   and running a sync, which the webapp's Corpus screen does.
+4. The command for any feature I skipped, from step 3.
+Then ask whether I want you to start the webapp now. If I say yes, run
+`.venv-full/bin/chitragupta webapp --agent <harness>` in the background
+from the project folder, send its output to webapp.log, wait until the
+log shows the link, and give me the link. Tell me it stops when your
+session ends, and that the command in point 2 starts it again.

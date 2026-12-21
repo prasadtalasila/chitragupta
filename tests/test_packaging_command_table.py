@@ -180,16 +180,16 @@ class TestReview:
 
 
 class TestInstall:
-    def test_the_two_working_stages_are_documented(self):
-        _documented("os-deps", "gpu-torch")
+    def test_the_working_stages_are_documented(self):
+        _documented("os-deps", "enrich", "images")
 
     def test_the_refused_stages_are_real_choices_not_invented(self):
         import chitragupta.core.install as install
 
         assert _choices(_help("install")) == {
             "os-deps",
-            "gpu-torch",
             "enrich",
+            "images",
             *install.REFUSED,
         }
 

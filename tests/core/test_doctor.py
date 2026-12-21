@@ -200,7 +200,7 @@ class TestCheckGpuTorch:
         monkeypatch.setattr("builtins.__import__", fake_import)
         result = doctor._check_gpu_torch()
         assert "[gpu-mismatch]" in result
-        assert "chitragupta install gpu-torch" in result
+        assert "chitragupta install enrich" in result
 
 
 class TestCompetingDistribution:

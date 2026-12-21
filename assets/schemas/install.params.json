@@ -1,6 +1,6 @@
 {
   "leaf": "install",
-  "help": "Run the install_full_pipeline.sh stage a pip install cannot do itself.",
+  "help": "Install an optional feature: OS packages, the enrich stack, or image generation.",
   "parameters": [
     {
       "dest": "stage",
@@ -13,12 +13,13 @@
         "dev-deps",
         "enrich",
         "gpu-torch",
+        "images",
         "os-deps",
         "python-deps"
       ],
       "default": null,
       "default_from": null,
-      "help": "enrich/gpu-torch/os-deps run a stage; all/dev-deps/python-deps refuse by name and print the pip command that reaches them instead"
+      "help": "enrich/images/os-deps run a stage; all/dev-deps/gpu-torch/python-deps refuse by name and print the command that reaches them instead"
     }
   ]
 }

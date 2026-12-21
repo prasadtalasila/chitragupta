@@ -55,7 +55,7 @@ def test_an_installed_package_without_a_build_names_pypi(tmp_path, monkeypatch):
     monkeypatch.setattr(webapp_build, "FRONTEND_DIR", tmp_path / "frontend")
     message = webapp_build.missing_build_message(tmp_path / "app")
     assert str(tmp_path / "app") in message
-    assert "pip install 'chitragupta-cli[webapp]'" in message
+    assert "pip install --force-reinstall chitragupta-cli" in message
     assert "PyPI" in message
     assert "git URL" in message
     assert "npm" not in message

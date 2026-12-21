@@ -313,7 +313,7 @@ the model and package source before enabling that layer. See
 
 ### Local webapp
 
-`chitragupta webapp` (#1262, from the optional `webapp` extra) serves the
+`chitragupta webapp` (#1262, in the base install since #1534) serves the
 webapp, a page built from `frontend/` into `assets/webapp/app/`, and
 runs the project's coding agent, one Claude Code process, one
 `codex app-server` or one `opencode serve` per browser tab
