@@ -60,6 +60,7 @@ class TestOsDeps:
 def installed(monkeypatch):
     monkeypatch.setattr(core_install.importlib.metadata, "version", lambda _dist: "6.75.1")
     monkeypatch.setattr(core_install.programs, "resolve_program", lambda b: "/usr/bin/bash")
+    monkeypatch.setattr(core_install.sys, "platform", "linux")
 
 
 @pytest.mark.parametrize("extra", ["enrich", "images"])
@@ -201,6 +202,7 @@ class TestAboutToRun:
         assert result.returncode == returncode
 
     def test_the_gpu_step_prints_nothing_of_its_own(self, monkeypatch, capsys):
+        monkeypatch.setattr(core_install.sys, "platform", "linux")
         monkeypatch.setattr(core_install.importlib.metadata, "version", lambda _dist: "6.75.1")
         monkeypatch.setattr(core_install.programs, "resolve_program", lambda b: "/usr/bin/bash")
         monkeypatch.setattr(core_install.subprocess, "run", RecordedRun())

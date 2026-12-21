@@ -25,6 +25,7 @@ class TestEnrichRemedy:
 @pytest.fixture
 def every_program(monkeypatch):
     monkeypatch.setattr(install.programs, "resolve_program", lambda b: f"/usr/bin/{b}")
+    monkeypatch.setattr(install.sys, "platform", "linux")
 
 
 def _planned(monkeypatch, stage):
