@@ -101,6 +101,11 @@ the review aids." width="704">
 
 ## 🚀 Quickstart
 
+A coding agent that runs shell commands (Claude Code, Codex, OpenCode)
+can do the pip install below for you and ask which optional features
+you want: give it [the install prompt](docs/install-prompt.txt), as
+[INSTALL-WITH-AN-AGENT.md](docs/INSTALL-WITH-AN-AGENT.md) says.
+
 Two ways to get a project directory, and everything from step 2 onward
 is identical either way. Pick whichever matches what you're doing:
 
@@ -114,10 +119,9 @@ pip install chitragupta-cli
 chitragupta init                      # config.toml, every agent's folder, papers/, content/, docs
 chitragupta --help                    # every command, one per line; COMMAND --help for its flags
 chitragupta install os-deps           # TeX Live, Pandoc, poppler, ripgrep. Debian/Ubuntu, needs root
-pip install 'chitragupta-cli[enrich]'   # optional, several GB -- only step 4 uses it
-pip install 'chitragupta-cli[webapp]'   # optional -- only `chitragupta webapp` uses it
-pip install 'chitragupta-cli[images]'   # optional -- only the ai-images skill uses it; its model
-                                        # (about 15 GB) downloads into ~/.cache/huggingface
+chitragupta install enrich            # optional, several GB -- only step 4 uses it
+chitragupta install images            # optional -- only the ai-images skill uses it; its model
+                                      # (about 15 GB) downloads into ~/.cache/huggingface
 ```
 
 ```bash

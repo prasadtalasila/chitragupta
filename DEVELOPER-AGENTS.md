@@ -327,10 +327,10 @@ mechanism: the goal is **one place a dependency fact can be written**, so
 a fix lands once and every target picks it up. The single script is the
 mechanism for a checkout, Docker and CI; **there are two front
 doors** onto it: `install_full_pipeline.sh` for those three, and
-`chitragupta install os-deps|gpu-torch` for someone who pip-installed,
+`chitragupta install os-deps|enrich|images` for someone who pip-installed,
 reaching the *same script's* `os-deps` stage and the *same*
 `ensure_gpu_torch` function rather than a reimplementation of either.
-`chitragupta install python-deps|dev-deps|all` refuse by name instead,
+`chitragupta install python-deps|dev-deps|all|gpu-torch` refuse by name instead,
 each naming the `pip install 'chitragupta-cli[...]'` extra that already
 replaces it (below). Accepting them would run something with a
 different meaning than the argument implies, which is worse than
@@ -346,10 +346,11 @@ equal; both went with the move to uv.) The one thing pip cannot do that
 the install script does is match torch to this host's GPU driver
 (`ensure_gpu_torch`, above): `pip install 'chitragupta-cli[enrich]'` on
 a CUDA host still lands a CPU-only wheel, silently, exactly as a bare
-`pip install torch` would. `chitragupta doctor` detects that mismatch
-and names `chitragupta install gpu-torch` as the fix; nothing makes it
-automatic, because pip has no post-install hook this project would be
-willing to use.
+`pip install torch` would. `chitragupta install enrich` and
+`chitragupta install images` therefore run `ensure_gpu_torch` after pip,
+and `chitragupta doctor` names `chitragupta install enrich` when the
+mismatch remains; a bare `pip install` gets no such step, because pip
+has no post-install hook this project would be willing to use.
 
 `cpu-torch` is deliberately **not** part of `all`, and is not something
 the script infers. It asserts that a GPU is absent *for good*: true of

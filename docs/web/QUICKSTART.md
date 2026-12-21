@@ -7,8 +7,8 @@ Status: **how-to.**
 **Written for** someone with a project directory who would rather click
 than type once chitragupta is installed. **Assumed:** `chitragupta
 init` has made the project, as the terminal twin's first block does.
-The webapp needs the `webapp` extra (`pip install
-'chitragupta-cli[webapp]'`) or, in a git checkout, a build
+The webapp comes with `pip install chitragupta-cli`; a git checkout
+needs a build
 ([PACKAGING.md](../PACKAGING.md#-what-carries-the-webapp)).
 **Not covered here:** installing, and exporting the library from
 Zotero. The terminal twin and [ZOTERO.md](../ZOTERO.md) cover both; the

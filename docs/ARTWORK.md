@@ -168,7 +168,7 @@ beside the picture.
 
 | You see | Cause | Fix |
 | --- | --- | --- |
-| `No module named 'diffusers'` | the `images` extra is not installed | `VIRTUAL_ENV="$PWD/.venv-full" uv sync --active --inexact --locked --extra images` in a git checkout, or `.venv-full/bin/python -m pip install 'chitragupta-cli[images]'` in a project made by `chitragupta init` |
+| `No module named 'diffusers'` | the `images` extra is not installed | `VIRTUAL_ENV="$PWD/.venv-full" uv sync --active --inexact --locked --extra images` in a git checkout, or `chitragupta install images` in a project made by `chitragupta init` |
 | `no CUDA or Metal device` | no usable GPU | run it on a machine with one |
 | `records no generation settings` | `--from` was given a PNG this script did not write, or one made before it recorded settings | rerun from the prompt, seed and size you noted, with `--out` |
 | `reference ... has changed since the recorded run` | a reference file was edited | restore it, or give `--ref` to use the new one on purpose |

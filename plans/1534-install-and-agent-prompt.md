@@ -1,8 +1,11 @@
-# #1534: webapp in the base install, one install command per feature, agent install prompt
+# #1534: webapp in the base install, install commands, agent prompt
 
-Status: **design, approved by the owner 2026-12-21.**
+Status: **design, approved by the owner 2026-12-21.** Built with three
+changes, recorded at the top of
+[the task plan](1534-install-and-agent-prompt-tasks.md).
 
-**Written for** whoever builds #1534. **Assumed:** [docs/PACKAGING.md](../docs/PACKAGING.md)
+**Written for** whoever builds #1534. **Assumed:**
+[docs/PACKAGING.md](../docs/PACKAGING.md)
 and `chitragupta/core/install.py` as they stand at 9.28.1. **Not covered
 here:** `uvx`, a first-run setup screen in the webapp, and a
 `curl | sh` bootstrap. Each was considered and left out (below).
@@ -108,7 +111,8 @@ The Quickstart's pip-install block becomes the base install, `init`,
 ## Release
 
 One issue, one branch, one PR, one MINOR bump: `install images` is new
-functionality and the base dependencies change. `assets/schemas/install.params.json`
+functionality and the base dependencies change.
+`assets/schemas/install.params.json`
 gains `images`; it is listed under "Schema changes" in the PR.
 
 ## Left to the builder

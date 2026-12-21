@@ -545,7 +545,7 @@ wheels = [
 
 [[package]]
 name = "chitragupta-cli"
-version = "9.28.1"
+version = "9.29.0"
 source = { editable = "." }
 dependencies = [
     { name = "bibtexparser" },

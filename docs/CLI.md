@@ -50,8 +50,9 @@ prose docs), with every harness's folders and its terminal policy
 
 The base `pip install chitragupta-cli` covers tiers 1 and 2
 ([Which interpreter](#-which-interpreter)), everything except the
-enrichment layer. `chitragupta install <stage>` refuses three stage
-names by pointing at the pip command that reaches them:
+enrichment layer. `chitragupta install <stage>` adds each optional
+feature, and refuses four stage names by pointing at the command that
+reaches them:
 
 ```bash
 # chitragupta install python-deps refuses, naming `chitragupta install enrich`,
@@ -63,8 +64,12 @@ pip install 'chitragupta-cli[enrich]'   # tier 3 -- chitragupta enrich (docling,
 pip install 'chitragupta-cli[dev]'
 
 # The enrich extra, pinned to the chitragupta already running, so asking
-# for an extra cannot upgrade the tool underneath the command that asked.
+# for an extra cannot upgrade the tool underneath the command that asked;
+# then torch is matched to the GPU driver. gpu-torch refuses, naming this.
 chitragupta install enrich
+
+# The images extra for the ai-images skill, the same two steps.
+chitragupta install images
 
 # chitragupta install all refuses, naming `chitragupta install enrich`
 # plus this (Debian/Ubuntu + root; `chitragupta doctor` reports what is
@@ -803,23 +808,26 @@ replaced by one `[project]` line, `no project yet: run chitragupta init`
 
 ### 🔧 `chitragupta install`
 
-Runs the stage of `scripts/install_full_pipeline.sh` that a pip install
-cannot do itself. Takes one stage name.
+Installs one optional feature. Takes one stage name, and exits with the
+first failing step's code.
 
 | Stage | What it does |
 | --- | --- |
 | `os-deps` | Runs the script's `os-deps` stage (needs root) |
-| `gpu-torch` | Reinstalls torch from a wheel index matching the GPU driver, when the default wheel would run CPU-only |
-| `enrich` | Installs the `enrich` extra, pinned to the running version |
-| `all`, `dev-deps`, `python-deps` | Refused by name; prints the pip command that reaches them instead (exit `1`) |
+| `enrich` | Installs the `enrich` extra, pinned to the running version, then reinstalls torch from a wheel index matching the GPU driver when the default wheel would run CPU-only. Without bash the GPU step is skipped with a note |
+| `images` | The same two steps for the `images` extra |
+| `all`, `dev-deps`, `python-deps`, `gpu-torch` | Refused by name; prints the command that reaches them instead (exit `1`) |
+
+`install`, like `init` and `webapp`, is a person's to run: an agent in a
+project's terminal policy is refused it ([LLM-AGENTS.md](LLM-AGENTS.md)).
 
 ### 🌐 `chitragupta webapp`
 
 Serves the webapp on `127.0.0.1` only and opens your browser at a URL
 that carries a one-run token. There is no way to bind another address:
 from another machine, use an SSH tunnel
-(`ssh -L PORT:127.0.0.1:PORT HOST`). It needs the `webapp` extra or, in
-a checkout, a build ([PACKAGING.md](PACKAGING.md#-what-carries-the-webapp));
+(`ssh -L PORT:127.0.0.1:PORT HOST`). It needs nothing beyond the base
+install or, in a checkout, a build ([PACKAGING.md](PACKAGING.md#-what-carries-the-webapp));
 [web/QUICKSTART.md](web/QUICKSTART.md) walks through a first session.
 
 | Flag | Default | What it does |
@@ -3111,7 +3119,7 @@ One install path for both a bare machine and the Docker image. Takes
 | `os-deps` | `apt-get` the system packages (TeX Live with LuaLaTeX, `upmendex` and `imakeidx` for a book's index, the render's fonts, Pandoc, `latexdiff` for `draft diff --format pdf`, poppler-utils, ripgrep (which `chitragupta webapp --agent opencode` needs), git/curl/unzip, OpenCV's runtime libraries ([PDF-PARSER.md](PDF-PARSER.md#-docling-fails-every-document-with-an-opencv-recursion-error)), and `python-is-python3`, which puts the hooks' `python` on `PATH`), plus STIX Two. Needs root; auto-sudo's. Opt-in. Also `chitragupta install os-deps` |
 | `dev-deps` | The `dev` extra into the same venv, plus the pinned `actionlint` and `core.hooksPath` pointed at `git-hooks/`. For running the tests and committing; run `python-deps` first. Pip equivalent: `pip install 'chitragupta-cli[dev]'` |
 | `cpu-torch` | Swaps torch to the CPU-only wheel and removes the CUDA runtime. Never part of `all`: it asserts a GPU is absent *for good*, which the script cannot infer |
-| `gpu-torch` | Runs `ensure_gpu_torch` (below) against `CHITRAGUPTA_PYTHON` rather than the script's venv; what `chitragupta install gpu-torch` reaches |
+| `gpu-torch` | Runs `ensure_gpu_torch` (below) against `CHITRAGUPTA_PYTHON` rather than the script's venv; what `chitragupta install enrich` and `chitragupta install images` run as their last step |
 | `actionlint` | Installs the pinned workflow linter alone, without the venv `dev-deps` also builds |
 | `vale` | Installs Vale alone, without the rest of `os-deps` |
 | `stix-two` | Installs the pinned STIX Two font alone, for a host whose TeX Live and Noto fonts came from somewhere else |
