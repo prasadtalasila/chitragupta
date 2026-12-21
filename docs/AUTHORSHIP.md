@@ -615,9 +615,8 @@ it changes:
 - Words become units, and the report leads with a share of the draft.
   "Kept of written", which is what retention means, stays as a column.
 
-Whether the command keeps the name `review retention` or becomes
-`review authorship` is open. A rename changes a CLI's argument shape and
-a payload, so it is a MAJOR change.
+The command is renamed `review authorship`, and ships in a MINOR
+version: both are the owner's decisions.
 
 | Today | With the journal |
 | --- | --- |
@@ -641,7 +640,7 @@ start and end of a run for retention. Entries do that.
 | The callers: `dossier init` (`_init_style.py`), `mark-revision` (`_retrieval.py`), `draft tokens mark` (`core/tokens/_mark.py`) | Call the journal instead |
 | `webapp/agent/_turn_checkpoints.py` | Keeps its ordering of start and end; writes entries, not snapshots |
 | `AGENT_RUN`, `PHASES` and `RunMark.phase` in `_versions.py` | Removed for new snapshots; still read for snapshots already on disk |
-| `dossier versions --all` and its "checkpoints hidden" count (`_versions_commands.py`, `cli/draft/_dossier_versions.py`, the webapp's Versions view) | Nothing is left to hide once old checkpoints are migrated. Removing the flag changes a CLI's argument shape, so it is a MAJOR change and can wait |
+| `dossier versions --all` and its "checkpoints hidden" count (`_versions_commands.py`, `cli/draft/_dossier_versions.py`, the webapp's Versions view) | Nothing is left to hide once old checkpoints are migrated. It goes with the rename, in the same MINOR version |
 
 **Gaps that close without their own fix:**
 
