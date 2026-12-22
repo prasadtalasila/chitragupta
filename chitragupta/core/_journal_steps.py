@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config
+from chitragupta.core._file_lock import is_held
 from chitragupta.core.refusals import Conflict, Refusal
 
 ABSENT = "absent"
@@ -163,17 +164,37 @@ def paths_in_flight(paths: Iterable[Path], under: Iterable[Path] = ()) -> list[s
     return sorted({txid for txid, journal in _journals() if _holds(journal, names, folders)})
 
 
+_FINISHER = "The next carry or Undo on the draft, or the next webapp start,"
+_IN_FLIGHT = {
+    "writing": "a carry or Undo ({}) is writing these files. Try again in a moment.",
+    "committed": "an unfinished carry or Undo ({}) still has files to place here. "
+    f"{_FINISHER} finishes it.",
+    "pending": "an abandoned carry or Undo ({}) left temporary files here. "
+    f"{_FINISHER} removes them.",
+}
+
+
+def _doing(txid: str, journal: Path) -> str:
+    if is_held(journal_dir() / f"{txid}.lock"):
+        return "writing"
+    return "committed" if journal.name.endswith(".committed.json") else "pending"
+
+
 def refuse_in_flight(what: str, paths: Iterable[Path]) -> None:
     """A write outside the journal refused while a journal names one of its files,
     so recovery never places a carry's remainder over it."""
     names = {_relative(path) for path in paths}
-    held = [_relative(journal) for _, journal in _journals() if _holds(journal, names, ())]
-    if held:
-        raise Conflict(
-            f"{what} was refused: an unfinished carry or Undo ({', '.join(held)}) still has "
-            "files to place here. The next carry or Undo on the draft, or the next webapp "
-            "start, finishes it. Nothing was written."
+    found: dict[str, list[str]] = {}
+    for txid, journal in _journals():
+        if _holds(journal, names, ()):
+            found.setdefault(_doing(txid, journal), []).append(_relative(journal))
+    if found:
+        said = " Also, ".join(
+            _IN_FLIGHT[doing].format(", ".join(found[doing]))
+            for doing in _IN_FLIGHT
+            if doing in found
         )
+        raise Conflict(f"{what} was refused: {said} Nothing was written.")
 
 
 def _inside(relative: str) -> Path:
@@ -212,12 +233,12 @@ def _place_one(entry: _Entry, guard: Callable[[Path], None], placing: _Placing) 
     guard(path)
     if entry["temp"]:
         temp = _absolute(entry["temp"])
-        changed = _digest(path) not in (entry["replaces"], entry["sha256"])
+        held = _digest(path)
         if temp.exists():
             os.replace(temp, path)
-            if changed:
+            if held not in (entry["replaces"], entry["sha256"]):
                 placing.overwritten.append(entry["path"])
-        elif changed and placing.recovering:
+        elif held != entry["sha256"] and placing.recovering:
             raise _ChangedSincePlaced(CHANGED)
     elif entry["done"]:
         if path.exists() and placing.recovering:

@@ -10,8 +10,9 @@ from chitragupta.core import _journal, _journal_steps, config
 from chitragupta.core._journal import NotWritten, recover
 from chitragupta.core.draft.carry import CarryRefused, undo
 from chitragupta.core.draft.carry.apply import apply_carry
+from chitragupta.core.draft.carry.listing import carry_records
 from chitragupta.core.draft.carry.plan import Request, plan_carry
-from chitragupta.core.draft.carry.undo import carry_records, undo_carry, undo_drafts
+from chitragupta.core.draft.carry.undo import undo_carry, undo_drafts
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier._rollback import snapshot_files
 from chitragupta.core.draft.dossier._versions import list_versions
@@ -584,3 +585,43 @@ def test_a_file_undo_deleted_and_a_person_recreated_is_left_by_recovery(
     assert figure.read_bytes() == b"mine"
     assert f"undid carry {applied['carry']} " in log.read_text(encoding="utf-8")
     assert _left_by_the_journal() == []
+
+
+def _left_half_undone(sample, elsewhere, monkeypatch):
+    first = _carried(sample.survey, elsewhere, TWO)
+    second = _carried(sample.survey, elsewhere, FOUR)
+    log = sample.dossier(elsewhere) / "revisions.md"
+    real = _journal_steps._place_one
+
+    def failing(entry, guard, placing):
+        if entry["path"] == draft_relpath(log):
+            raise OSError("disk full")
+        real(entry, guard, placing)
+
+    monkeypatch.setattr(_journal_steps, "_place_one", failing)
+    undo_carry(elsewhere, second["carry"])
+    monkeypatch.setattr(_journal_steps, "_place_one", real)
+    log.write_text("mine\n", encoding="utf-8")
+    return first["carry"], draft_relpath(log)
+
+
+def test_an_undo_names_what_recovery_found_first(sample, elsewhere, monkeypatch):
+    first, log = _left_half_undone(sample, elsewhere, monkeypatch)
+    [note] = undo_carry(elsewhere, first)["notes"]
+    assert note.startswith("[warning] Carry or Undo ")
+    assert note.endswith(f" was finished over an edit made since to {log}.")
+
+
+def test_a_refused_undo_names_what_recovery_found_first(sample, elsewhere, monkeypatch):
+    first, log = _left_half_undone(sample, elsewhere, monkeypatch)
+    (sample.dossier(elsewhere) / "sections.md").write_text("mine\n", encoding="utf-8")
+    with pytest.raises(Conflict) as raised:
+        undo_carry(elsewhere, first)
+    assert "so nothing was undone. Carry or Undo " in str(raised.value)
+    assert f" was finished over an edit made since to {log}." in str(raised.value)
+    assert "sections.md: changed after it was placed." in str(raised.value)
+
+
+def test_an_undo_with_nothing_to_recover_has_no_notes(sample):
+    applied = _carried(sample.survey, sample.chapter, FOUR)
+    assert undo_carry(sample.chapter, applied["carry"])["notes"] == []
