@@ -252,6 +252,23 @@ jumps and Dismiss; the rule-written trim and the model step both in this PR;
 word overlap and no embeddings; two paragraphs; `cut-candidate`,
 `RepeatedOpener` and `FlatRhythm` not built; approach A.
 
+## Decision: three of the issue's four findings are not built
+
+Decided by the owner on 2026-12-22, after reading the benchmark. The issue
+proposed four findings; `LaboredPoint` is the only one built.
+
+| Finding | Evidence on 2,161 paragraphs | Why it is skipped |
+| --- | --- | --- |
+| `cut-candidate` | the 24 strongest hits, none a real cut | they were worked-example steps and lead-in lines, which share words with their neighbours by design |
+| `repeated-opener` | 5 hits: 3 false matches, 2 deliberate parallels | nothing an author would change |
+| `flat-rhythm` | 3 hits: 1 deliberate list, 2 arguably flat | too rare to earn a rule, and a continuous measure, so R3 keeps it from ever being repaired unattended |
+
+The hits were judged by one reader, on one author's drafts, most of them
+already revised. A corpus of unrevised drafts, or drafts by other authors, could
+give different numbers and would be the reason to look again. The scripts to
+repeat the measurement are `others.py`, `fair.py` and `flat.py` in the
+benchmark folder named above.
+
 ## Calls made here, open to correction
 
 1. Digests are exempt, when `scope.md` records the genre.
