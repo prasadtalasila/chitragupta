@@ -28,6 +28,19 @@ _PAIRS = {"}": "{", "]": "[", ")": "("}
 _JOINED_BEFORE = re.compile(r"(?:\w|\w['’-]|\d[.,]|\\)$")
 _JOINED_AFTER = re.compile(r"\w|['’-]\w|[.,]\d")
 
+_EN, _EM = "\N{EN DASH}", "\N{EM DASH}"
+_SPELLINGS = str.maketrans({"\N{RIGHT SINGLE QUOTATION MARK}": "'", "\N{HYPHEN}": "-"})
+_LONG_DASH = re.compile(r"(?<!-)-{2,3}(?!-)")
+_ESCAPED = re.compile(r"\\([%&#_])")
+_IGNORED = frozenset(".,;:!?()[]{}'\"‘‚‛“”„‟«»‹›" + _EN + _EM)
+_PIECE = re.compile(r"[^\W_]+|[^\w\s]|_")
+_IN_WORD = re.compile(r"[^\W_]['\"‘‚‛“”„‟«»‹›][^\W_]")
+_SKIPPED = re.escape("".join(sorted(_IGNORED)))
+# Up to two characters outside the run and its own first or last one: a
+# symbol that counts, an apostrophe inside a word, or a mark inside a number.
+_CUT_BEFORE = re.compile(rf"[^\s{_SKIPPED}].$|[^\W_]'\w$|\d[{_SKIPPED}]\d$", re.DOTALL)
+_CUT_AFTER = re.compile(rf".[^\s{_SKIPPED}]|\w'[^\W_]|\d[{_SKIPPED}]\d", re.DOTALL)
+
 
 def _balanced(match: str) -> bool:
     if any(count % 2 for count in Counter(_MARKERS.findall(match)).values()):
@@ -59,19 +72,50 @@ def _stands_alone(text: str, start: int, end: int) -> bool:
     return len(_blocks.spans(lines)) == 1
 
 
-def _pieces(text: str) -> str:
-    """Every Unicode word and symbol of `text`, a space around each;
-    punctuation and white space go."""
-    text = unicodedata.normalize("NFKC", text).casefold()
-    pieces = re.findall(r"[^\W_]+|[^\w\s]", text)
-    return f" {' '.join(p for p in pieces if unicodedata.category(p[0])[0] != 'P')} "
+def _plain(text: str) -> str:
+    """One spelling of what the two sides may write differently."""
+    text = unicodedata.normalize("NFKC", text).casefold().translate(_SPELLINGS)
+    return _LONG_DASH.sub(lambda dash: _EN if len(dash[0]) == 2 else _EM, text)
+
+
+def _pieces(text: str) -> list[tuple[str, int, int]]:
+    """`(piece, start, end)` for each word and symbol of `text` that must
+    match, every one but white space and the `_IGNORED` marks, which count
+    too inside a word and between two digits."""
+    kept: list[tuple[str, int, int]] = []
+    passed: list[tuple[str, int, int]] = []
+    for found in _PIECE.finditer(text):
+        piece = (found[0], found.start(), found.end())
+        if found[0] in _IGNORED and not _IN_WORD.match(text, max(0, found.start() - 1)):
+            passed.append(piece)
+            continue
+        if kept and kept[-1][0][-1].isdigit() and found[0][0].isdigit():
+            kept += passed
+        kept.append(piece)
+        passed = []
+    return kept
 
 
 def _reads_the_same(match: str, source: str, latex: bool) -> bool:
     """Whether the source has these words and symbols in this order and no
-    other among them: the scan compares ASCII words only, so it cannot see
-    a symbol the draft left out."""
-    return _pieces(match.replace("~", " ") if latex else match) in _pieces(source)
+    other among them, and they are not cut out of a longer term there: the
+    scan compares ASCII words only, so it sees no symbol."""
+    if latex:
+        # An unescaped `%` starts a comment.
+        if re.search(r"(?<!\\)%", match):
+            return False
+        match = match.replace("~", " ")
+    wanted = [piece for piece, _, _ in _pieces(_plain(_ESCAPED.sub(r"\1", match)))]
+    text = _plain(source)
+    pieces = _pieces(text)
+    for first in range(len(pieces) - len(wanted) + 1):
+        run = pieces[first : first + len(wanted)]
+        if [piece for piece, _, _ in run] == wanted:
+            start, end = run[0][1], run[-1][2]
+            before, after = text[max(0, start - 2) : start + 1], text[end - 1 : end + 2]
+            if not _CUT_BEFORE.search(before) and not _CUT_AFTER.match(after):
+                return True
+    return False
 
 
 def quote_edit(
