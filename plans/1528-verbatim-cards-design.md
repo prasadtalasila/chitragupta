@@ -1,4 +1,4 @@
-# #1528 Verbatim cards: each reused or restated passage beside it, with the source's wording
+# #1528 Verbatim cards: the source's wording beside each flagged passage
 
 Issue: #1528. Builds on #1479 (card panel), #1486 (Sources cards, paper
 overlay, `agenda --accept`), #1505 and #1506 (the latest card types).
@@ -49,13 +49,15 @@ digests excluded, and on a fresh 9.28.3 scan of one LaTeX chapter.
 
 ## Non-goals
 
-- Changing what any tier detects, its thresholds, or finding ids.
+- Changing how any tier matches, its thresholds, or how an id is made.
 - Caching tier 3's source vectors on disk.
 - "Add to allowlist" on the card: the allowlist applies to every draft on
   the host.
 - Adding a citation for the author.
-- Anything in `docs/AUTHORSHIP.md`: Quote it is an ordinary edit a person
-  chose, and quotation marks are not words.
+- Naming the finding on an authorship entry when Quote it is saved.
+  `docs/AUTHORSHIP.md` wants that, but #1533 defers accepted suggestions
+  to #1483 and #1484, so there is nothing to pass it to yet. Quote it
+  changes no word, so no word changes author meanwhile.
 
 ## Anti-goals
 
@@ -99,12 +101,18 @@ takes width from the draft for everyone.
 
 ### Two scan fixes, first
 
-- **LaTeX quotation marks.** `_quote_char_spans` also recognises
-  ` ``...'' ` when the draft is LaTeX, with `quote_spans.double_quoted`'s
-  guards: a span never crosses a blank line. *(Claude's call)* It is a
+- **LaTeX quotation marks.** Two faults. `_quote_char_spans` knows only
+  `"..."`; it also recognises ` ``...'' ` when the draft is LaTeX, never
+  across a blank line. And `_mask_for_scan` calls `_blank_code` without
+  `latex=True`, so Markdown's inline-code rule blanks everything between
+  two LaTeX opening quotes, first quotation and `\citep` included. It
+  passes the flag, the remedy that function's docstring already gives.
+  *(Claude's call)* The matching rules do not change, but a LaTeX draft
+  has more words scanned (9,461 against 9,306 in the chapter measured), so
+  some findings there appear, merge differently or change
+  `cites_source`. Markdown drafts are unaffected. The new quote rule is a
   separate function used only by the scan, so the prose checks sharing
-  `quote_spans` do not change. More runs then fall in the `quoted` bucket,
-  and so leave the agenda; ids do not change.
+  `quote_spans` do not change.
 - **Repeated source text.** `_source_windows` cuts a long sentence into
   overlapping windows and `_align_section` joins them with spaces.
   `SourceSentence` gains its word range within its sentence, and the join
@@ -119,12 +127,14 @@ The sample project's `*.verbatim.{json,md}` are regenerated.
 runs tier 3. It returns the envelope and:
 
 - `fingerprint` of the text the spans were read from; `latex`;
-- `report`: `missing` / `current` / `stale`, as `review uncited-cards`;
+- `note`: set, with no cards, for a review digest, which is copied source
+  text by design *(Claude's call; as `review uncited-cards` does for a
+  genre where uncited prose is ordinary)*;
 - `restatements`: when tier 3 last ran, how long it took, and how many of
   its findings no longer match the draft; plus the filed
   `tiers_not_run` reasons, so "none found" never reads as "checked" when
   the tier did not run;
-- `scan_running`, `refile_running`: false from the CLI;
+- `scan_running`: false from the CLI;
 - `cards`, in draft order.
 
 Each card:
@@ -147,9 +157,12 @@ Each card:
 a function that returns runs, and `annotate` renders those, so the report
 and the card cannot disagree.
 
+The live tiers use the filed report's `min_run` and `gap`, or the defaults
+with no report, and never its `limit`.
+
 **One card per passage.** Lexical findings whose spans contain one
-another merge; the longest is shown, ties by score then citekey, and the
-rest go in `also`. Overlap without containment stays two cards. Accept
+another merge. The longest is shown; among equals, a paper the paragraph
+cites comes first, then citekey order. The rest go in `also`. Overlap without containment stays two cards. Accept
 records every id on the card. A card is `accepted` only when all its ids
 are recorded, so a new paper matching an accepted passage brings it back.
 
@@ -159,6 +172,14 @@ nearest its filed position; otherwise it is dropped and counted in
 `restatements`. This is the agenda's own rule (`_stale.py`): never
 relocated by similarity. One that a live lexical finding for the same
 paper now overlaps is dropped, as the scan does.
+
+Their `quoted` and `cites_source` are worked out again on the current
+draft, so adding the missing citation moves the card out of Open without
+a new tier 3 run. The scan counts a passage as cited when its paragraph
+cites any paper aligned there, so each embedding finding gains
+`aligned_citekeys`, the papers aligned at its position. An older report
+without it falls back to the filed value, or true if the paragraph cites
+the shown paper.
 
 **See source.** The core finds, among the paper's passages on the
 finding's pages, the one holding the most of the source words, and sends
@@ -173,7 +194,8 @@ tiers.)* Offered only when all of these hold:
 - the finding is `copied`, and every word matched
   (`matched_words == span_words`): a near copy has words the source does
   not, and quoting it would misquote;
-- the paragraph cites the source;
+- the paragraph cites the paper the card shows, not merely another paper
+  with the same words;
 - no word of it is already quoted;
 - it stays in one paragraph and holds no citation marker, no double
   quotation mark and no unbalanced markup.
@@ -194,19 +216,26 @@ nothing for a near copy.
   it. That is the point: a person has judged it.
 - The agenda's id hashes section, citekey and words, so changing the words
   or the section heading brings the finding back.
-- `--accept` resolves ids against the filed `verbatim.json`, so Accept
-  waits ("re-checking...") until that report is current.
+- `--accept` resolves ids against the filed `verbatim.json`. When that
+  report lacks any of the card's ids, Accept first re-files its lexical
+  half: `review verbatim scan <draft> --write --lexical`. That re-runs
+  tiers 1 and 2 and keeps the filed embedding findings whose words are
+  still in the draft. `tiers_not_run` then carries a `partial` entry
+  saying the restatements are from the earlier run, or that tier 3 did
+  not run, so the report never claims it ran on this text.
+- Nothing re-files on a save. `critique.md` and `verbatim recheck` use the
+  filed report as their "before", and replacing it at every save would
+  hide what a repair changed.
+- `verbatim-run` is also the one class refused as stale, and
+  `collect_agenda` says stale and acceptable classes never overlap. The
+  order stays, stale first and then accepted; the comment and
+  `TestStaleAndAcceptedDoNotOverlap` change.
 
 ### Freshness
 
-- **After each save**, and when a draft opens with a report that is not
-  current, the webapp re-files the report's lexical half on the
-  background lane: `review verbatim scan <draft> --write --lexical`. It
-  re-runs tiers 1 and 2, and keeps the filed embedding findings whose
-  words are still in the draft. `tiers_not_run` then carries a `partial`
-  entry saying the restatements are from the earlier run, so the report
-  never claims tier 3 ran on this text. With no earlier report it says
-  tier 3 did not run.
+- **After each save** the cards are read again. The read runs tiers 1 and
+  2 on the saved text, on the background lane, so copied passages are
+  current without touching the filed report.
 - **Run verbatim...** in the Filters menu runs the full scan after a
   dialog that quotes the last run's time (101-182 s on a large draft with
   a GPU). The time is kept beside the report, as `_support_run.py` does.
@@ -240,13 +269,16 @@ nothing for a near copy.
   command.
 - `review verbatim scan <draft> --line N`: the cards for the block holding
   line N, after the normal output, as `review provenance --line N`.
-- `review verbatim scan <draft> --write --lexical`: the re-file above.
+- `review verbatim scan <draft> --write --lexical`: the re-file above; the
+  accept command printed for a card says to run it first when needed.
 
 ### Documentation
 
 `docs/PLAGIARISM.md`, `docs/CLI.md`, `docs/REVIEW.md`, `docs/AGENDA.md`
 (what can be accepted), `docs/web/REVIEW.md`, and the skill reference for
 repairing a verbatim run if its wording on acceptance changes.
+`docs/AUTHORSHIP.md`'s row for this issue says the fingerprint is on the
+card read, not the scan.
 
 ## Constraints
 
