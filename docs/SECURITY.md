@@ -162,7 +162,7 @@ bring back half a carry.
 `chitragupta.core.draft.dossier` exports and restores draft records as `tar.gz`
 bundles. Restore is a dry run unless the operator supplies `--force`.
 
-Before extraction, `chitragupta/core/draft/dossier/_archive.py` refuses the entire
+Before extraction, `chitragupta/core/draft/dossier/_archive_checks.py` refuses the entire
 archive if a member is not a regular file or directory, is absolute,
 contains `..`, or is outside the allowlisted top-level roots:
 `drafts/`, `dossiers/`, `rendered/`, and `review/`. Extraction also uses
