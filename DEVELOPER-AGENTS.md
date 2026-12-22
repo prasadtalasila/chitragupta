@@ -350,24 +350,24 @@ afterwards.
 ## 🧠 The enrichment layer (`chitragupta/core/corpus/enrich/`, `chitragupta/cli/enrich.py`)
 
 The layer implements seven stages (Docling -> sentence-transformers/Chroma
--> BERTopic -> declared keywords -> seeded topics -> converged topic set
--> topic graph) in one script for both host and Docker. Each stage probes
-its own prerequisites (docling importable, an upstream artefact present)
-and reports what it found (`ok`/`partial`/`skipped`/`error`) rather than
-assuming the target implies availability. Without the `enrich` extra, `docling` reports
-that it was skipped, and the stages that need Chroma or BERTopic report
-`error`, so the run exits 1. Don't "fix" a skip by hardcoding
-target-specific behaviour; fix the probe if it's wrong. Which of the four
-words changes the run's exit code is
-[docs/LADDERS.md](docs/LADDERS.md)'s to state, not this file's.
-`--target host|docker` is **informational only** for exactly that reason:
-the probes decide, not the flag, so nothing branches on it.
+-> BERTopic -> declared keywords -> seeded topics -> converged topic set ->
+topic graph) in one script for both host and Docker. Each stage probes its
+own prerequisites (docling importable, an upstream artefact present) and
+reports what it found (`ok`/`partial`/`skipped`/`error`) rather than
+assuming the target implies availability. Without the `enrich` extra,
+`docling` reports that it was skipped, and the stages that need Chroma or
+BERTopic report `error`, so the run exits 1. Don't "fix" a skip by
+hardcoding target-specific behaviour; fix the probe if it's wrong. Which of
+the four words changes the run's exit code is
+[docs/LADDERS.md](docs/LADDERS.md)'s to state, not this file's. `--target
+host|docker` is **informational only** for exactly that reason: the probes
+decide, not the flag, so nothing branches on it.
 
-`embed_index.py` and `docling_parse.py` are incremental: a doc whose text hasn't changed since the last run isn't
-re-embedded, and a PDF whose `(size, mtime_ns)` hasn't changed since the
-last run (`config.DOCLING_CACHE_PATH`) isn't re-parsed by Docling.
-`topic_model.py` reuses the cached embeddings and clusters afresh every
-run.
+`embed_index.py` and `docling_parse.py` are incremental: a doc whose text
+hasn't changed since the last run isn't re-embedded, and a PDF whose `(size,
+mtime_ns)` hasn't changed since the last run (`config.DOCLING_CACHE_PATH`)
+isn't re-parsed by Docling. `topic_model.py` reuses the cached embeddings
+and clusters afresh every run.
 
 That per-document incrementality is what `--for-draft` rests on, so
 don't trade it away. The flag narrows the corpus to the citekeys one

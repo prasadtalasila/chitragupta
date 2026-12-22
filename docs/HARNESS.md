@@ -163,13 +163,13 @@ OpenCode), so a model reads a complete instruction where it acts.
 | Codex | `.agents/skills/*` | the only project skills folder it reads (measured) |
 | OpenCode | `.opencode/skills/*-opencode` | it also scans `.claude/skills/` and `.agents/skills/`, but `.opencode/opencode.json` denies those names (measured, 3 of 3 runs) |
 
-OpenCode's copies carry a suffix because OpenCode keys skills by name and
-loads every folder it scans (`.opencode/skills/`, and `.claude/skills/`
-and `.agents/skills/` for compatibility) concurrently, so among same-named copies the
-winner is in practice random. The `skill` permission in
-`.opencode/opencode.json`, which filters the list the model is shown,
-denies every unsuffixed name. The OpenCode copies refer to one another by
-the suffixed names.
+OpenCode's copies carry a suffix because OpenCode keys skills by name
+and loads every folder it scans (`.opencode/skills/`, and
+`.claude/skills/` and `.agents/skills/` for compatibility) concurrently,
+so among same-named copies the winner is in practice random. The `skill`
+permission in `.opencode/opencode.json`, which filters the list the
+model is shown, denies every unsuffixed name. The OpenCode copies refer
+to one another by the suffixed names.
 
 `chitragupta init` writes all four folders. `.claude/` is needed whatever
 the harness: it holds the hook scripts and every shared skill file.
