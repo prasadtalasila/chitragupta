@@ -35,6 +35,9 @@ _ESCAPED = re.compile(r"\\([%&#_])")
 _IGNORED = frozenset(".,;:!?()[]{}'\"‘‚‛“”„‟«»‹›" + _EN + _EM)
 _PIECE = re.compile(r"[^\W_]+|[^\w\s]|_")
 _IN_WORD = re.compile(r"[^\W_]['\"‘‚‛“”„‟«»‹›][^\W_]")
+# White space between two digits, marks beside it or not: "5 .5" is not "5.5".
+_BETWEEN_DIGITS = re.compile(r"(?<=\d)\W+(?=\d)")
+_SPACE = "\N{OPEN BOX}"
 _SKIPPED = re.escape("".join(sorted(_IGNORED)))
 # Up to two characters outside the run and its own first or last one: a
 # symbol that counts, an apostrophe inside a word, or a mark inside a number.
@@ -75,13 +78,19 @@ def _stands_alone(text: str, start: int, end: int) -> bool:
 def _plain(text: str) -> str:
     """One spelling of what the two sides may write differently."""
     text = unicodedata.normalize("NFKC", text).casefold().translate(_SPELLINGS)
+    text = _BETWEEN_DIGITS.sub(lambda gap: re.sub(r"\s+", _SPACE, gap[0]), text)
     return _LONG_DASH.sub(lambda dash: _EN if len(dash[0]) == 2 else _EM, text)
+
+
+def _in_number(char: str) -> bool:
+    return char.isdigit() or char == _SPACE
 
 
 def _pieces(text: str) -> list[tuple[str, int, int]]:
     """`(piece, start, end)` for each word and symbol of `text` that must
-    match, every one but white space and the `_IGNORED` marks, which count
-    too inside a word and between two digits."""
+    match, every one but white space, which `_plain` has marked where it
+    counts, and the `_IGNORED` marks, which count too inside a word and
+    between two digits."""
     kept: list[tuple[str, int, int]] = []
     passed: list[tuple[str, int, int]] = []
     for found in _PIECE.finditer(text):
@@ -89,7 +98,7 @@ def _pieces(text: str) -> list[tuple[str, int, int]]:
         if found[0] in _IGNORED and not _IN_WORD.match(text, max(0, found.start() - 1)):
             passed.append(piece)
             continue
-        if kept and kept[-1][0][-1].isdigit() and found[0][0].isdigit():
+        if kept and _in_number(kept[-1][0][-1]) and _in_number(found[0][0]):
             kept += passed
         kept.append(piece)
         passed = []

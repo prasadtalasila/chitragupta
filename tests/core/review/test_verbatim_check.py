@@ -479,6 +479,18 @@ class TestTokenizeDraft:
         words, _ = vc._tokenize_draft("``open one\n\ntwo'' three", latex=True)
         assert not any(w.quoted for w in words)
 
+    @pytest.mark.parametrize("maths", ["$f''(x)$", "$$f''(x)$$", "\\(f''(x)\\)", "$a \\$ f''(x)$"])
+    def test_a_prime_in_latex_maths_closes_no_quotation(self, maths):
+        words, _ = vc._tokenize_draft(f"``open one {maths} two three", latex=True)
+        assert not any(w.quoted for w in words)
+        words, _ = vc._tokenize_draft(f"``open {maths} two'' three", latex=True)
+        assert [w.text for w in words if not w.quoted] == ["three"]
+
+    @pytest.mark.parametrize("before", ["It cost \\$5, a", "Take $x$ and $$y$$ as", "One $ sign"])
+    def test_a_dollar_sign_outside_the_quotation_leaves_it_quoted(self, before):
+        words, _ = vc._tokenize_draft(f"{before} ``quoted'' word", latex=True)
+        assert [w.text for w in words if w.quoted] == ["quoted"]
+
     def test_latex_quotes_are_not_read_in_markdown(self):
         assert vc._quote_char_spans("``one two''") == []
 

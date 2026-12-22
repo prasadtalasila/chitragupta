@@ -194,6 +194,12 @@ def offered_between(ledger_con, tmp_path, draft, source, latex=False):
         ("5 6 parts", "5), (6 parts"),
         ("well known fact", "well-known fact"),
         ("don t say", "don't say"),
+        ("about 5 .5 more", "about 5.5 more"),
+        ("about 5. 5 more", "about 5.5 more"),
+        ("about 5.5 more", "about 5 .5 more"),
+        ("values 3, 4 more", "values 3,4 more"),
+        ("range 5 - 3 more", "range 5-3 more"),
+        ("range 5 -3 more", "range 5-3 more"),
         ("a *b* c", "a b c"),
         ("a _b_ c", "a b c"),
     ],
@@ -215,6 +221,8 @@ def test_a_difference_that_carries_meaning_offers_nothing(ledger_con, tmp_path, 
         ("one two", "one, two"),
         ("one two", "one. Two"),
         ("one two", "(one) [two]"),
+        ("about 5\n6 more", "about 5  6 more"),
+        ("values 3,\n4 more", "values 3, 4 more"),
         ("one two", "one\N{HORIZONTAL ELLIPSIS} two"),
         ("one two", f"{CURLY}one{CURLY} two"),
         ("I don't say", f"I don{CURLY}t say"),
@@ -253,7 +261,7 @@ def test_a_run_beside_ignorable_punctuation_is_offered(papers, source):
     assert offered(f"Some say {RUN}. [@{OVERVIEW}]\n", source=source) is not None
 
 
-@pytest.mark.parametrize("source", ["3.{}", "{}.7", "2\N{EN DASH}{}"])
+@pytest.mark.parametrize("source", ["3.{}", "3 {}", "{}.7", "2\N{EN DASH}{}"])
 def test_a_run_cut_out_of_a_number_offers_nothing(ledger_con, tmp_path, source):
     run = f"5 {RUN} 6"
     add_parsed_item(ledger_con, tmp_path, OVERVIEW, run)

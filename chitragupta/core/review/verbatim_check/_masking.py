@@ -15,12 +15,15 @@ from chitragupta.core.review.verbatim_check._corpus import WORD
 
 
 _LATEX_QUOTED = re.compile(r"``(?:(?!\n[ \t]*\n).)*?''", re.DOTALL)
+# A prime in it, `f''(x)`, is no closing quotation mark.
+_LATEX_MATHS = re.compile(r"(?<!\\)(\$\$?)(?:\\.|[^$\\])+\1|\\\(.*?\\\)", re.DOTALL)
 
 
 def _quote_char_spans(text: str, *, latex: bool = False) -> list[tuple[int, int]]:
     spans = quote_spans.double_quoted(text)
     if latex:
-        spans += [(m.start(), m.end()) for m in _LATEX_QUOTED.finditer(text)]
+        prose = _LATEX_MATHS.sub(_blank_span, text)
+        spans += [(m.start(), m.end()) for m in _LATEX_QUOTED.finditer(prose)]
     pos = 0
     for line in text.splitlines(keepends=True):
         if line.lstrip().startswith(">"):
