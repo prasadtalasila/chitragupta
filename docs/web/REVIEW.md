@@ -46,6 +46,14 @@ agent run wrote that no one has changed since, and the equations, code
 blocks and figures it created, from the same report; hover one for the
 skill that wrote it. It works on a Markdown draft only.
 
+When the report names a person ([`[author].id`](../DOSSIER.md#-sharing-a-draft-with-a-co-author)),
+the button becomes **Authors** after its first press and opens a row with
+one toggle for each author, in the report's order. Agents are on at
+first. Each person has a colour, and hovering a tinted word names who
+wrote it. After six people the colours repeat.
+
+![Read view with two people's words and an agent's tinted apart](../images/web/authorship-authors-desktop.png)
+
 ![Read view with the agent's untouched words tinted](../images/web/authorship-tint-desktop.png)
 
 Each step runs the same command as a terminal, so the terminal twin's

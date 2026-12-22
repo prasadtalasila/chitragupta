@@ -1,9 +1,8 @@
 # 🧾 Authorship provenance: who wrote each word of a draft
 
 Status: **partly built.** #1533 built the journal, the sidecar and
-`review authorship`, for one person and the agents, and #1545 the
-labels on carried text. Named co-authors
-(#1537), declared authors (#1530, #1541), accepted suggestions (#1483
+`review authorship`, #1545 the labels on carried text, and #1537 named
+co-authors and the merge of their work. Declared authors (#1530, #1541), accepted suggestions (#1483
 and #1484) and the removal of `agent-run`
 snapshots (#1539) are designed here and not built. The design was
 discussed on
@@ -159,7 +158,7 @@ for a person.
 
 | Author | Identity | Where it comes from |
 | --- | --- | --- |
-| A person | A short id, such as `ana` | A new optional config key naming the person at this machine. Without it, the id is `person`, which is today's single "yours" |
+| A person | A short id, such as `ana` | The config key `[author].id`, naming the person at this machine: lowercase letters, digits and hyphens, at most 32. Without it, the id is `person` |
 | An agent run | A run id, with its skill, harness and session | What an `agent-run` checkpoint already records (`RunMark` in `core/draft/dossier/_versions.py`), plus `for`: the person at the machine that ran it |
 
 **The journal logs each run; a report shows one row for all agents.**
@@ -173,6 +172,19 @@ and `corpus-reviser`, which writes a start and an end entry like any other
 skill. It does not yet: until its skill marks a start, its words count as
 the person's.
 
+**Changing the id starts a new author.** Words recorded earlier keep the
+name they were recorded under, `person` included.
+
+**Text that was never recorded is `person`'s, whatever the id.** That is
+an old draft's text and history, worked out when something is first
+recorded for it. A co-author who only opens an old draft would otherwise
+be credited with all of it. In a draft that has a record, a change found
+unrecorded is the configured person's.
+
+**A name must be one a person can have.** A journal may come from a
+co-author, and its names are printed in reports, so a journal that names
+anyone else is refused as damaged.
+
 ## 📜 The journal
 
 One entry is one step: the change from one text to the next, by one
@@ -181,8 +193,8 @@ author. Entries are JSON objects, one per line.
 | Field | Meaning |
 | --- | --- |
 | `v` | Format version, and so the word-splitting rules the positions assume |
-| `id` | The entry's own id |
-| `prev` | The ids of the entries this one follows: one, or two for a merge, or none for the first |
+| `id` | The entry's own id: random, except on an `inferred` entry, where it is computed from `prev`, `from`, `to` and `by`. Two co-authors who open the same old draft then write the same entries, and a reader drops an entry whose id it already has |
+| `prev` | The ids of the entries this one follows: one, or several for a merge, or none for the first |
 | `kind` | `edit`, `restore` or `merge` |
 | `at` | When it was written, UTC. Information only: order comes from `prev` |
 | `from`, `to` | Fingerprints of the draft text before and after the step |
@@ -221,8 +233,9 @@ The three kinds:
   rollback, a carry's Undo or an editor. It has no `ops`. The labels
   become the ones that held after the entry named in `labels_of`, the
   latest that ended at that text.
-- **`merge`**: two lines of work joined
-  ([Sharing](#-sharing-a-draft-between-co-authors)).
+- **`merge`**: several lines of work joined
+  ([The merge](#-the-merge)). Its `ops` are the change from the first
+  entry in `prev`, and `c` and `cu` bring in what only another one holds.
 
 ### 📣 Declared steps
 
@@ -629,23 +642,77 @@ does the journal.
 - **One journal file per person.** Each machine appends only to its own
   person's file, so two people's entries never collide in a merge of the
   repository.
-- **Order comes from `prev`.** All the files together form one history.
-  In the example, `e3` in `ben.jsonl` follows `e2` in `ana.jsonl`.
-- **The sidecar and `head` are not shared.** The sidecar is rebuilt from
-  the journal when the entry it names is no longer the last one. `head`
-  is written again from the draft while the draft still reads as the last
-  entry left it, and the journal's unit list stands in for it otherwise.
-- **Two people editing at once** leave two entries with the same `prev`.
-  When the texts are merged, the next step writes a `merge` entry whose
-  `prev` names both. A word of the merged text takes its label from
-  whichever side it came from, and a word in neither side is the
-  merging person's.
+- **Order comes from `prev`**, never from a file, a line or a clock. All
+  the files together form one history. In the example, `e3` in
+  `ben.jsonl` follows `e2` in `ana.jsonl`.
+- **The sidecar, `head` and `open.json` are this machine's own.** The
+  sidecar is rebuilt from the journal when the entry it names is no
+  longer the last one. `head` is written again from the draft while the
+  draft still reads as the last entry left it, and the journal's unit
+  list stands in for it otherwise.
+- **Git needs no setup.** Recording writes a `.gitignore` into
+  `authorship/` for those files, and a `.gitattributes` that gives the
+  journal git's built-in union merge, which keeps both sides' lines. Two
+  machines of one person, or two people who set no id, write one file,
+  and it still merges.
+- **`dossier export` records first**, and `dossier restore` adds the lines
+  a journal here lacks and drops none.
+- **A waiting Save names its person**, so another machine that records it
+  credits them.
 - **A file that arrives with no journal** is a difference from `head`
   like any other. It is labelled the receiving person's unless they
   declare its author ([Declared steps](#-declared-steps)).
 
-This section is the least settled part of the design; see the open
-questions.
+What a co-author does is in
+[DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author).
+
+### 🔀 The merge
+
+Two people working apart leave several entries that no other follows: the
+journal's **heads**. The next recorded step writes one `merge` entry
+whose `prev` names them all, sorted by `at`, then `id`. A report before
+that step works out the same labels in memory and writes nothing.
+
+The merged text is diffed against each head's, and each unit is labelled:
+
+| Found in | Label |
+| --- | --- |
+| One head | That head's label |
+| Several heads, same label | That label |
+| Several heads, different labels | The head where the unit stands in the longest unchanged run; on a tie, the first in `prev` |
+| No head | The merging step's author |
+
+The third row was tried on 150 simulated merges of 40 sentences from
+`docs/`, 89,495 words of known authors: 19 wrong labels, against 656 when
+the first head always wins. Real drafts were not tried.
+
+An agent run `r7` wrote the sentence, `ana` and `ben` each changed it
+apart, and `ana` merged the two by hand, adding "directly":
+
+| Entry | Text |
+| --- | --- |
+| `m1`, `r7` | The twin receives sensor data from the asset. |
+| `m2`, `ana` | The twin **streams** sensor data from the asset. |
+| `m3`, `ben` | The twin receives **live** sensor data from the **physical** asset. |
+| `m4`, merge by `ana` | The twin **streams live** sensor data **directly** from the **physical** asset. |
+
+```json
+{"v": 1, "id": "m4", "prev": ["m2", "m3"], "kind": "merge", "at": "2026-12-22T10:00:00Z", "from": "h2", "to": "h4", "by": {"person": "ana"}, "ops": [["k", 3], ["c", "live", [["ben", 1]]], ["k", 2], ["i", "directly"], ["k", 2], ["c", "physical", [["ben", 1]]], ["k", 1]], "removed": {}}
+```
+
+`ana` and `ben` each hold 2 of the 11 words, and agents 7.
+
+- **`written` counts each entry once.** What a merge carries in was
+  counted where it was written. `removed` stays empty: words dropped while
+  merging are not counted.
+- **Two people who record the same merge** leave two heads with one text.
+  Nothing is written until the text next changes; that step first joins
+  the two heads, then writes its own entry. Joining them at once would let
+  two machines answer each other for ever.
+- **A rollback, a carry or an Undo** records the text on disk before its
+  own step, and that record is the merge.
+- **Conflict markers** left in a recorded draft need nothing special: both
+  copies keep their authors, and removing one is a deletion.
 
 ## 📏 How much it stores
 
@@ -780,9 +847,15 @@ can be replayed from the first entry.
   made to a third party.
 - **Declaring a later step**, such as a co-author's emailed text, has an
   entry format and no command. `declare-author` sets a baseline only.
-- **The merge rule** is stated, not worked through. Texts merged by hand
-  with changes on both sides of one sentence need a worked example
-  before it is built.
+- **Text shared before it was recorded** is the receiver's. Text typed in
+  an editor outside the webapp is recorded at the next snapshot, agent
+  run, rollback, carry or export.
+- **A journal shared without the draft it describes** is merged against
+  the wrong text, and the words that arrive later count as the
+  receiver's.
+- **Releases from 9.30.0 to 9.32.1** gave `inferred` entries random ids.
+  Two co-authors who both opened one old draft in them get its `written`
+  counts doubled; who wrote each word, and `kept`, are right.
 - **Which webapp actions change the unsaved text** and which write the
   file has not been listed; it decides how much the replay of accepted
   suggestions must cover.

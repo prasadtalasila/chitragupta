@@ -233,6 +233,10 @@
   border-radius: 2px;
 }
 
+[aria-pressed="false"] > .author-swatch {
+  background: transparent;
+}
+
 [data-hue="1"] {
   --author: var(--author-1);
 }
