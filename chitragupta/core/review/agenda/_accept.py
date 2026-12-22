@@ -185,8 +185,9 @@ def apply(draft: Path, agenda, ids: Sequence[str]) -> list[str]:
     `Agenda`, so this module stays a leaf.
     """
     # Resolved against `items + suppressed`, so a re-accepted id says
-    # "already accepted"; stale-refused items are excluded (no refusable
-    # class is acceptable).
+    # "already accepted". Stale items are excluded: `verbatim-run` is both
+    # refusable and acceptable, and a run whose words changed is not the
+    # one a person judged.
     ids = list(ids)
     return accept(draft, agenda.items + agenda.suppressed, ids, accept_command(draft, ids))
 

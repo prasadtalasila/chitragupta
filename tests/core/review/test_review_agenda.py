@@ -2690,6 +2690,40 @@ class TestPartition:
 
 
 class TestStaleBeforeAccepted:
+    def _every_class_with_a_span(self) -> set[str]:
+        finding = {
+            "id": "f1",
+            "line": 3,
+            "citekey": "a2024",
+            "claim": "a claim",
+            "sentence": "a sentence",
+            "quote": "a quote",
+            "score": 0.1,
+            "note": None,
+            "band": "no support found",
+            "severity": "short",
+            "tier": "exact",
+            "matched_words": 4,
+            "rule": "chitragupta.Weasel",
+            "message": "weasel",
+            "draft_text": "a borrowed run",
+            "match": "clearly",
+        }
+        payload = {"findings": [finding]}
+        sources = _sources_stub(
+            aids={
+                aid: _sources.AidSource(available=True, data=payload) for aid in _sources.AID_NAMES
+            },
+            style=_sources.StyleSource(available=True, data={"findings": [finding]}),
+        )
+        sections = dossier.sections("# Intro\n\na sentence\n")
+        items = _items.all_items(sources, sections)
+        assert {item.cls for item in items} >= set(_accept.ACCEPTABLE)
+        return {item.cls for item in items if item.span is not None}
+
+    def test_only_verbatim_run_and_prose_carry_a_refusable_span(self):
+        assert self._every_class_with_a_span() == {"verbatim-run", "prose"}
+
     def test_a_stale_accepted_run_is_stale_not_suppressed(self, isolated_config, monkeypatch):
         draft = content_draft(isolated_config, "drafts/t/survey.md")
         draft.write_text("# Survey\n\nThe author has since rewritten this.\n")
