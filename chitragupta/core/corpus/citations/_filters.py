@@ -31,6 +31,11 @@ class Filter:
     def expression(self) -> str:
         return f"{self.name}:{self.value}"
 
+    @property
+    def key(self) -> tuple[str, str]:
+        """What it asks: a value's case does not count, a name's does."""
+        return self.name, self.value.casefold()
+
 
 def parse(expression: str, fields: Mapping[str, Field]) -> Filter:
     name = max((n for n in fields if expression.startswith(f"{n}:")), key=len, default=None)

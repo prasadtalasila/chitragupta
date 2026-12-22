@@ -12,10 +12,15 @@ BIB = (ROOT / "docs/examples/sample-project/papers/bibliography.bib").read_bytes
 SPACE = "{http://www.gexf.net/1.2draft}"
 
 
+def importer_hash():
+    text = config.BIB_FILE_PATH.read_text(encoding="utf-8")
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def plant_network(text=SOURCE):
     text = text.replace(
         "9fd980e99523532deed6e0b612f421f186851b69e841cb76b943b30bf43165b5",
-        hashlib.sha256(BIB).hexdigest(),
+        importer_hash(),
     )
     config.CITATION_NETWORK_PATH.write_text(text, encoding="utf-8")
 

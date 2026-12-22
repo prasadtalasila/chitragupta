@@ -49,9 +49,9 @@ def chosen(name: PresetName, fields: Collection[str]) -> Preset:
 
 def refuse_contradiction(preset: Preset, filters: Collection[Filter]) -> None:
     """Repeating a name means OR, so a filter on a preset's own name would widen it."""
-    fixed = {_name(expression) for expression in preset["filters"]}
+    fixed = dict(expression.split(":", 1) for expression in preset["filters"])
     for each in filters:
-        if each.name in fixed and each.expression not in preset["filters"]:
+        if each.name in fixed and each.key != (each.name, fixed[each.name]):
             raise UsageRefused(
                 f"--{preset['name']} already sets {each.name}: leave out {each.expression!r}."
             )

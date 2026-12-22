@@ -71,6 +71,14 @@ def test_a_ledger_row_with_no_fields_leaves_the_values_unknown(citations_corpus)
     assert not {"title", "authors", "venue"} & paper["values"].keys()
 
 
+@pytest.mark.parametrize("fields", ["{broken", "[]"])
+def test_unreadable_ledger_fields_are_no_fields(citations_corpus, fields):
+    set_row(OVERVIEW, "bib_fields", fields)
+    paper = paper_of(OVERVIEW)
+    assert paper["title"] == "Digital Twins: Definitions, Distinctions, and a Short Taxonomy"
+    assert (paper["in_ledger"], paper["authors"], paper["venue"]) == (True, [], None)
+
+
 def test_the_ledger_fills_only_attributes_the_file_declares(citations_corpus):
     without_attribute("venue")
     paper = paper_of(OVERVIEW)

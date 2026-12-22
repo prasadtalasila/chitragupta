@@ -4,7 +4,7 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.citations import CitationNetworkError, build_citations
 from chitragupta.core.refusals import NotFound, UsageRefused
-from tests.citations_project import ids, plant_network, without_attribute
+from tests.citations_project import SOURCE, ids, plant_network, without_attribute
 
 OVERVIEW = "sample_dt_overview_2024"
 MESSAGE = """\
@@ -130,7 +130,7 @@ def test_presets_adapt_to_the_file(citations_corpus):
 
 
 def test_a_preset_can_be_narrowed_but_not_contradicted(citations_corpus):
-    payload = build_citations(missing=True, filters=["year:2020..", "kind:external"])
+    payload = build_citations(missing=True, filters=["year:2020..", "kind:External"])
     assert ids(payload) == ["W1000000004", "W1000000005"]
     assert payload["filters"] == ["kind:external", "maybe_corpus:unknown", "year:2020.."]
     with pytest.raises(UsageRefused, match="--missing"):
@@ -150,6 +150,26 @@ def test_stale_when_the_bibliography_changed(citations_corpus):
     with open(config.BIB_FILE_PATH, "ab") as handle:
         handle.write(b"\n")
     assert build_citations()["stale"] is True
+
+
+def test_a_bibliography_with_windows_line_ends_is_not_stale(citations_corpus):
+    lines = config.BIB_FILE_PATH.read_bytes().splitlines()
+    config.BIB_FILE_PATH.write_bytes(b"\r\n".join(lines) + b"\r\n")
+    plant_network()
+    assert build_citations()["stale"] is False
+
+
+def test_stale_when_the_bibliography_is_not_utf8(citations_corpus):
+    config.BIB_FILE_PATH.write_bytes(b"% H\xf6lm")
+    assert build_citations()["stale"] is True
+
+
+def test_a_link_listed_twice_is_drawn_once(citations_corpus):
+    link = '<edge source="W1000000004" target="sample_dt_overview_2024" id="1" />'
+    assert link in SOURCE
+    before = build_citations()["edges"]
+    plant_network(SOURCE.replace(link, link + link.replace('"1"', '"99"')))
+    assert build_citations()["edges"] == before
 
 
 def test_stale_when_the_bibliography_is_gone(citations_corpus):

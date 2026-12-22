@@ -104,7 +104,9 @@ def _query(
         default = (found["sort"], found["desc"])
     if sort is not None and sort != _filters.NAME and sort not in declared:
         raise _filters.no_attribute(sort, [_filters.NAME, *declared])
-    once = {each.expression: each for each in asked}
+    once: dict[tuple[str, str], _filters.Filter] = {}
+    for each in asked:
+        once.setdefault(each.key, each)
     return _Query(tuple(once.values()), *(default if sort is None else (sort, desc)))
 
 
@@ -122,7 +124,7 @@ def _network(
         "papers": _filters.ordered(passed, query.sort, query.desc),
         "edges": [
             {"citing": citing, "cited": cited}
-            for citing, cited in network.edges
+            for citing, cited in dict.fromkeys(network.edges)
             if citing in shown and cited in shown
         ],
         "total": len(papers),
@@ -173,8 +175,10 @@ def _shown(path: Path) -> str:
 
 
 def _stale(network: Network) -> bool:
+    # The importer hashes the text it read, so line ends must be normalised here too.
     try:
-        now = hashlib.sha256(config.BIB_FILE_PATH.read_bytes()).hexdigest()
-    except OSError:
+        text = config.BIB_FILE_PATH.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
         return True
+    now = hashlib.sha256(text.encode("utf-8")).hexdigest()
     return network.record.get("bibliography_sha256") != now

@@ -2,7 +2,7 @@
 
 import json
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Literal, TypedDict
 
 from chitragupta.core.corpus import bib_names, ledger
@@ -32,7 +32,10 @@ def items(value: Scalar | list[str]) -> list[str]:
 def papers_of(network: Network) -> dict[str, Paper]:
     known = _ledger_text()
     counts = _counts(network)
-    return {name: _paper(network, name, counts[name], known.get(name)) for name in network.nodes}
+    texts = {name for name, declared in network.attributes.items() if declared not in TYPED}
+    return {
+        name: _paper(network, name, counts[name], known.get(name), texts) for name in network.nodes
+    }
 
 
 def _split(text: str) -> list[str]:
@@ -67,7 +70,15 @@ def _ledger_text() -> dict[str, dict[str, str]]:
         raise
     except ledger.NoLedger:
         return {}
-    return {citekey: _text(title, json.loads(fields or "{}")) for citekey, title, fields in rows}
+    return {citekey: _text(title, _fields(fields)) for citekey, title, fields in rows}
+
+
+def _fields(raw: str | None) -> dict[str, str]:
+    try:
+        found = json.loads(raw or "{}")
+    except (TypeError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
 
 
 def _text(title: str | None, fields: Mapping[str, str]) -> dict[str, str]:
@@ -81,7 +92,11 @@ def _text(title: str | None, fields: Mapping[str, str]) -> dict[str, str]:
 
 
 def _paper(
-    network: Network, name: str, counts: Mapping[str, int], known: Mapping[str, str] | None
+    network: Network,
+    name: str,
+    counts: Mapping[str, int],
+    known: Mapping[str, str] | None,
+    texts: Collection[str],
 ) -> Paper:
     node = network.nodes[name]
     if node["kind"] != "corpus":
@@ -96,18 +111,17 @@ def _paper(
         "title": None if title is None else str(title),
         "authors": _split(str(shown.get("authors", ""))),
         "venue": None if venue is None else str(venue),
-        "values": _values(network, node, known or {}, counts),
+        "values": _values(node, known or {}, counts, texts),
     }
 
 
 def _values(
-    network: Network,
     node: Mapping[str, Value],
     known: Mapping[str, str],
     counts: Mapping[str, int],
+    texts: Collection[str],
 ) -> dict[str, Scalar | list[str]]:
     # Text in an attribute the file types as a number would break its range.
-    texts = {name for name, declared in network.attributes.items() if declared not in TYPED}
     filled = {**node, **{name: value for name, value in known.items() if name in texts}}
     values = {
         name: _split(value) if isinstance(value, str) and SEPARATOR in value else value
