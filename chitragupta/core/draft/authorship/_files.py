@@ -10,6 +10,7 @@ from typing import Any
 from chitragupta.core import _file_lock, config
 from chitragupta.core._journal_steps import paths_in_flight
 from chitragupta.core.config_author import is_author_id
+from chitragupta.core.draft.authorship._declared import DECLARE, plain
 from chitragupta.core.draft.authorship._diff import (
     CARRIED,
     CARRIED_UNIT,
@@ -32,7 +33,12 @@ AUTHORSHIP_DIR = "authorship"
 WAIT_SECONDS = 60.0
 NEWER = "was written by a newer version of chitragupta."
 _OPS = {KEEP, MOVE, DELETE, INSERT, UNIT, CARRIED, CARRIED_UNIT}
-_FIELDS = {EDIT: ("ops", "removed"), RESTORE: ("labels_of",), MERGE: ("ops", "removed")}
+_FIELDS = {
+    EDIT: ("ops", "removed"),
+    RESTORE: ("labels_of",),
+    MERGE: ("ops", "removed"),
+    DECLARE: ("covers", "declared_by"),
+}
 
 
 class JournalRefused(Refusal, ValueError):
@@ -102,7 +108,8 @@ def _known(entry: Any) -> bool:
 def impossible(credited: set, runs: set) -> bool:
     """Whether a name is neither a run nor one a person can have. A journal may
     be a co-author's, and its names are printed in reports."""
-    return any(not is_author_id(name) for name in credited - runs)
+    names = credited - runs
+    return any(not isinstance(name, str) or not is_author_id(plain(name)) for name in names)
 
 
 def _checked(draft: Path, entries: list[Any]) -> list[dict[str, Any]]:

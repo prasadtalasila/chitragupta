@@ -100,10 +100,10 @@ class _Recorder:
         self.step(after, by)
 
     def step(self, text: str, by: dict[str, Any]) -> None:
-        inferred = self.fresh and "person" in by
-        if inferred:
-            by = {"person": PERSON}
-        self.state, _ = step(self.state, text, is_latex(self.draft), by, inferred=inferred)
+        told = None
+        if self.fresh and "person" in by:
+            by, told = {"person": PERSON}, {"inferred": True}
+        self.state, _ = step(self.state, text, is_latex(self.draft), by, told)
         self.text = text
 
     def commit(self) -> None:

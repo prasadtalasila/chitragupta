@@ -63,5 +63,5 @@ def _steps(draft: Path, notes: list[str]) -> Iterator[tuple[str, dict[str, Any]]
 
 def from_snapshots(draft: Path, state: State, notes: list[str]) -> State:
     for text, by in _steps(draft, notes):
-        state, _ = step(state, text, is_latex(draft), by, inferred=True)
+        state, _ = step(state, text, is_latex(draft), by, {"inferred": True})
     return state
