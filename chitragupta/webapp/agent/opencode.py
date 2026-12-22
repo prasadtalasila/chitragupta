@@ -139,8 +139,7 @@ class OpenCodeAdapter:
         self._reader.session_id = opened
 
     async def models(self) -> list[ModelOption]:
-        if self._starting is not None:
-            await asyncio.shield(self._starting)
+        await asyncio.shield(self._starting)
         if self._refused is not None:
             return []
         return it.options(await self._call("GET", "/config/providers"))

@@ -665,3 +665,15 @@ def test_a_claude_that_cannot_start_offers_nothing(tmp_path, state):
         return await asyncio.wait_for(adapter.models(), WAIT)
 
     assert asyncio.run(body()) == []
+
+
+def test_a_choice_before_the_first_start_is_on_its_command_line(tmp_path, state):
+    async def body():
+        adapter = _adapter(tmp_path)
+        await adapter.choose(A_HIGH)
+        await adapter.start()
+        await adapter.stop()
+        return adapter
+
+    adapter = asyncio.run(body())
+    assert adapter.command()[-4:] == ["--model", "model-a", "--effort", "high"]

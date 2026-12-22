@@ -402,3 +402,13 @@ def test_a_conversation_that_could_not_be_resumed_can_still_choose(made):
         return [e for e in _events(subscriber) if e and e["kind"] == "session"][-1]["resumed"]
 
     assert asyncio.run(body()) is False
+
+
+def test_before_any_agent_started_every_choice_is_refused_and_ending_is_safe():
+    async def body():
+        found = _model_choice.ModelChoice(lambda: None)
+        found.end()
+        with pytest.raises(NotListed):
+            await found.settle(Listing(), A_HIGH, started=False)
+
+    asyncio.run(body())

@@ -247,14 +247,16 @@ def test_codex_skips_rows_without_a_payload_object_or_a_total(tmp_path):
     assert _codex.reading(path).usage["output"] == 5
 
 
-def test_opencode_model_that_is_not_json_is_none(tmp_path):
+@pytest.mark.parametrize("model", ["qwen", "[1]"])
+def test_opencode_model_that_is_not_a_json_object_is_none(tmp_path, model):
     db = tmp_path / "opencode.db"
     _db(db)
     con = sqlite3.connect(db)
-    con.execute("UPDATE session SET model = 'qwen' WHERE id = 'root'")
+    con.execute("UPDATE session SET model = ? WHERE id = 'root'", (model,))
     con.commit()
     con.close()
-    assert _opencode.reading(db, "root").model is None
+    got = _opencode.reading(db, "root")
+    assert (got.model, got.effort) == (None, None)
 
 
 def test_claude_reports_the_last_main_reply_effort(tmp_path):
