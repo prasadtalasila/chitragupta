@@ -1,0 +1,31 @@
+--- a/tests/webapp/agent/fake_claude.py
++++ b/tests/webapp/agent/fake_claude.py
+@@ -12,12 +12,23 @@
+ STATE = os.environ.get("FAKE_CLAUDE_STATE")
+ MODELS = [
+     {
+-        "value": "model-a",
+-        "displayName": "Model A",
+-        "resolvedModel": "model-a-1",
+-        "supportedEffortLevels": ["low", "high"],
++        "value": "default",
++        "displayName": "Default",
++        "supportsEffort": True,
++        "supportedEffortLevels": ["low", "medium", "high"],
++    },
++    {
++        "value": "opus",
++        "displayName": "Opus",
++        "supportsEffort": True,
++        "supportedEffortLevels": ["low", "medium", "high"],
++    },
++    {
++        "value": "sonnet",
++        "displayName": "Sonnet",
++        "supportsEffort": True,
++        "supportedEffortLevels": ["low", "medium", "high"],
+     },
+-    {"value": "model-b", "displayName": "Model B"},
+ ]
+ INTERRUPT_REPLY = "The user doesn't want to proceed with this tool use."
+ 

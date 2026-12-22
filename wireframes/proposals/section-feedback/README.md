@@ -1,6 +1,6 @@
 # Feedback on one section (#1483)
 
-The real webapp at 9.34.0 on the sample project, with a mock Feedback card type added. The comments and the agent's turn are made up; the other card types are the sample's own. Sources: `wireframes/src/section-feedback/`.
+The real webapp at 9.34.0 on the sample project, with a mock Feedback card type added. The comments and the agent's turn are made up; the other card types are the sample's own. The model and effort control sits beside Send: a button until the first prompt is sent, then plain text, because a conversation's model is fixed once it starts. Sources: `wireframes/src/section-feedback/`.
 
 | Picture | What it shows |
 | --- | --- |

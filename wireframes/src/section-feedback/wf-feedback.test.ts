@@ -40,6 +40,9 @@ async function open(line = 27): Promise<void> {
   await page.locator(`${TOOLBAR} [data-mode="edit"]`).click();
   await page.waitForSelector("[data-edit-side] .cm-content");
   await page.waitForSelector("[data-feedback]");
+  // The person's own choice, on the control beside Send.
+  await page.waitForFunction(() => (window as any).__agent?.models);
+  await page.evaluate(() => (window as any).__agent.pick({ model: "opus", effort: "high" }));
   await new Promise((done) => setTimeout(done, 1500));
   // The cursor in section 2, as a person reading it has it.
   await foldConsole(page);
@@ -64,11 +67,14 @@ const answered = () => page.evaluate((comments, asked, draft) => {
   say({ kind: "command", call: "b", tool: "Bash", subject: `python -m chitragupta.review feedback ${draft} --json` });
   say({ kind: "result", call: "b", ok: true, output: "", truncated: false });
   say({ kind: "text", delta: "4 comments on “2. Keeping the twin true” are beside the text: 1 question, 1 note and 2 rewrites.\n\nI left out 1 rewrite: it cited a paper this section does not cite." });
+  // Once a conversation has begun, its model and effort are fixed.
+  say({ ...agent.models, seq: seq++, fixed: true, choice: { model: "opus", effort: "high" }, running: null });
   say({ kind: "turn_end", stop: "done", session_id: null, resume: null });
   (window as any).__feedback(comments);
 }, COMMENTS, ASKED, SURVEY);
 
 beforeAll(async () => {
+  process.env.FAKE_CLAUDE_MODELS = "1";
   app = await launch({ sample: true, papers: PAPERS, start: "" });
   page = app.page;
   page.on("dialog", (dialog) => void dialog.accept());
