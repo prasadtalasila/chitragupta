@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 
 import { linesOf } from "./groups";
 import { CHORD, isCardsKey } from "./chord";
+import CardsHandle from "./CardsHandle.vue";
 import CardsMenu from "./CardsMenu.vue";
 import { BACK_TO_FILTERS } from "./focus";
 import { useCardLayout } from "./layout";
@@ -14,6 +15,7 @@ import { type Dot, useCardRows } from "./rows";
 import { useCardsState } from "./state";
 import TypeCapsule from "./TypeCapsule.vue";
 import type { Anchor, CardRow, CardType, Status, View } from "./types";
+import { fittedWidth } from "./width";
 
 const WIDE = 640;
 const DOTS: Record<Status["state"], string> = { ok: "bg-status-ok", stale: "bg-status-warn", busy: "bg-status-warn", none: "bg-muted-foreground" };
@@ -29,6 +31,7 @@ const menu = ref<InstanceType<typeof CardsMenu> | null>(null);
 const { width } = useElementSize(root, undefined, { box: "border-box" });
 const { height: headHeight } = useElementSize(head, undefined, { box: "border-box" });
 const wide = computed(() => width.value >= WIDE);
+const shownWidth = computed(() => fittedWidth(state.width, width.value));
 const rows = useCardRows(props, state);
 const { counted, any, shown, count, statuses, groups, dots } = rows;
 const { chosen, isOpen, flip, fold } = useOpenRows(groups);
@@ -95,11 +98,13 @@ useEventListener(
       </template>
       <span class="sr-only">, show the cards: {{ counts }}</span>
     </button>
+    <CardsHandle v-if="any && wide && !state.hidden" :view="view" :shown="shownWidth" :total="width" @resize="state.width = $event" @hide="state.hidden = true" />
     <div
       v-if="any && !(state.hidden && wide)"
       data-cards
       :data-wide="wide || undefined"
-      :class="['bg-muted/40 flex min-h-0 flex-col', wide ? 'w-80 shrink-0 border-l' : 'rounded-md border']"
+      :class="['bg-muted/40 flex min-h-0 flex-col', wide ? 'shrink-0 border-l' : 'rounded-md border']"
+      :style="wide ? { width: `${shownWidth}px` } : undefined"
     >
       <div ref="head" data-cards-head class="flex flex-col gap-1.5 border-b p-2 text-xs">
         <div class="flex items-center gap-1">
@@ -134,7 +139,7 @@ useEventListener(
           </template>
         </template>
       </div>
-      <div v-if="!state.hidden" :class="wide ? 'relative min-h-0 flex-1 overflow-hidden' : 'max-h-48 min-h-0 overflow-y-auto p-2'">
+      <div v-if="!state.hidden" :class="wide ? 'relative min-h-0 flex-1 overflow-hidden' : 'max-h-[50vh] min-h-0 overflow-y-auto p-2'">
         <ul ref="list" aria-label="Cards" :class="wide ? 'absolute inset-x-0 top-0' : 'flex flex-col gap-2'" :style="wide ? { transform: `translateY(${-scrollTop}px)` } : undefined">
           <li
             v-for="group in groups"

@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { ElementHandle, Page } from "puppeteer-core";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { type App, atWidth, launch } from "./harness";
+import { type App, atWidth, launch, widthOf } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const ACCEPTED = "content/review/dt-overview/survey.accepted.json";
@@ -27,6 +27,45 @@ async function opened(card: ElementHandle<HTMLElement>): Promise<void> {
 async function named(within: ElementHandle<Element>, name: string): Promise<ElementHandle<HTMLButtonElement>> {
   const found = await within.waitForSelector(`::-p-xpath(.//button[normalize-space(.)="${name}"])`, { timeout: 10_000 });
   return found as ElementHandle<HTMLButtonElement>;
+}
+
+// Each card of the lines drawn now: its distance from its line, none for a card the one above pushed down.
+function offLines(page: Page, side: string): Promise<number[]> {
+  return page.evaluate((where) => {
+    const root = document.querySelector(where)!;
+    const drawn = [...root.querySelectorAll<HTMLElement>(".cm-lineNumbers .cm-gutterElement, [data-read] [data-line]")].filter((each) => each.style.visibility !== "hidden");
+    const tops = new Map(drawn.map((each) => [Number(each.dataset.line ?? each.textContent), each.getBoundingClientRect().top]));
+    let floor = root.querySelector("[data-cards-head]")!.getBoundingClientRect().bottom;
+    const off: number[] = [];
+    for (const card of root.querySelectorAll<HTMLElement>("[data-card-group]")) {
+      const { top, bottom } = card.getBoundingClientRect();
+      const line = tops.get(Number(/^Lines? (\d+)/.exec(card.getAttribute("aria-label")!)?.[1]));
+      if (line !== undefined && Math.abs(top - floor) > 2) off.push(Math.round(Math.abs(top - line)));
+      floor = bottom + 8;
+    }
+    return off;
+  }, side);
+}
+
+async function dragHandle(page: Page, side: string, by: number): Promise<number> {
+  const at = await page.$eval(`${side} [data-cards-handle]`, (handle) => {
+    const box = handle.getBoundingClientRect();
+    return { x: box.x + 4, y: box.y + box.height / 4 };
+  });
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + by, at.y, { steps: 8 });
+  await page.mouse.up();
+  return Math.round(await widthOf(page, `${side} [data-cards]`));
+}
+
+// Placed again a frame or two after the text rewraps.
+async function level(page: Page, side: string): Promise<void> {
+  await vi.waitFor(async () => {
+    const off = await offLines(page, side);
+    expect(off.length).toBeGreaterThan(0);
+    expect(Math.max(...off)).toBeLessThanOrEqual(2);
+  }, 10_000);
 }
 
 describe("Source cards in Edit, on a copy of the sample project", () => {
@@ -115,6 +154,32 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
     const citekey = await card.$eval("[data-row-toggle] .truncate", (found) => found.textContent!.split(" · ")[0]!.trim());
     await page.waitForFunction(() => location.hash.includes("mode=edit") && document.activeElement?.closest("[data-edit-side] .cm-content") && String(window.getSelection()).length > 0, WAIT);
     expect(await page.evaluate(() => String(window.getSelection()))).toContain(citekey);
+  });
+
+  it("widens the cards by their handle in each view, each card staying level with its line, and keeps the width over a narrow window and a reload", async () => {
+    await page.setViewport({ width: 1800, height: 900 });
+    await page.reload();
+    for (const [mode, by] of [["edit", -200], ["read", -120]] as const) {
+      const side = `[data-${mode}-side]`;
+      await page.evaluate((name) => (location.hash = `#/drafts/dt-overview/survey?mode=${name}`), mode);
+      await page.waitForFunction((where) => document.querySelector(`${where} [data-cards-handle]`)?.checkVisibility(), WAIT, side);
+      if (mode === "edit") await page.click(`${side} .cm-scroller`);
+      expect(await dragHandle(page, side, by)).toBe(320 - by);
+      await level(page, side);
+      if (mode === "edit") expect(await page.evaluate(() => Boolean(document.activeElement?.closest(".cm-content")))).toBe(true);
+    }
+    await page.setViewport({ width: 800, height: 900 });
+    await page.locator('::-p-xpath(//button[@role="tab"][normalize-space(.)="Draft"])').click();
+    await page.waitForFunction(() => document.querySelector("[data-read-side] [data-cards][data-wide]")?.checkVisibility(), WAIT);
+    expect(await widthOf(page, "[data-read-side] [data-cards-handle]")).toBe(1);
+    expect(await widthOf(page, "[data-read-side] [data-read]")).toBeGreaterThanOrEqual(320);
+    await page.setViewport({ width: 600, height: 900 });
+    await page.waitForFunction(() => document.querySelector("[data-read-side] [data-cards]:not([data-wide])")?.checkVisibility(), WAIT);
+    expect(await page.$eval("[data-read-side] [data-read]", (text) => text.clientHeight)).toBeGreaterThanOrEqual(150);
+    await page.setViewport({ width: 1800, height: 900 });
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector("[data-read-side] [data-cards][data-wide]")?.checkVisibility(), WAIT);
+    expect(Math.round(await widthOf(page, "[data-read-side] [data-cards]"))).toBe(440);
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {
