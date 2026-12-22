@@ -7,4 +7,5 @@
 # the draft steps from the sources the webapp is built from.
 
 [excluded]
+"draft dossier declare-author" = "a person says who wrote unrecorded text; the tour project has none"
 "review verbatim-cards" = "no tour shows the Verbatim cards yet; tests and the webapp run it"

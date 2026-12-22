@@ -1,0 +1,50 @@
+{
+  "leaf": "draft dossier declare-author",
+  "help": "Say who wrote the text of a draft that nothing recorded",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "author",
+      "flag": "--author",
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "`agents`, or the id of the person who wrote it"
+    },
+    {
+      "dest": "at",
+      "flag": "--at",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Only up to this snapshot: its number, label or folder name"
+    },
+    {
+      "dest": "unrecorded",
+      "flag": "--unrecorded",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Only the change the journal does not hold yet"
+    }
+  ]
+}

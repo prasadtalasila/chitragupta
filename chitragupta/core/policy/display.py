@@ -18,6 +18,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft diff": "against",
         "draft dossier brief": "section check",
         "draft dossier check-evidence": "score",
+        "draft dossier declare-author": "author at unrecorded",
         "review activity": "since draft stale limit",
         "draft dossier discover": "paper title draft contested topic topics verdict group_by limit",
         "draft dossier export": "out with_rendered",

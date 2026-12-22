@@ -12,6 +12,7 @@ from chitragupta.cli.draft._dossier_outline_parsers import (
     DRAFT_PATH_HELP as _DRAFT_PATH_HELP,
     JSON_HELP as _JSON_HELP,
     add_brief_parser,
+    add_declare_author_parser,
     add_outline_parser,
     add_skeleton_parser,
 )
@@ -235,9 +236,13 @@ def build_parser() -> argparse.ArgumentParser:
     _add_stamp_parser(sub)
     _add_sections_parser(sub)
     _add_prune_parser(sub)
-    add_outline_parser(sub)
-    add_brief_parser(sub)
-    add_skeleton_parser(sub)
+    for add_parser in (
+        add_outline_parser,
+        add_brief_parser,
+        add_skeleton_parser,
+        add_declare_author_parser,
+    ):
+        add_parser(sub)
     add_pick_parser(sub)
     _add_set_language_parser(sub)
     _add_acronyms_suggest_parser(sub)

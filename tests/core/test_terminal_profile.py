@@ -204,6 +204,7 @@ def test_deny_rules_come_from_the_data(monkeypatch):
         "Bash(curl *)",
         "Bash(git push *)",
         "Bash(chitragupta draft dossier skeleton *)",
+        "Bash(chitragupta draft dossier declare-author *)",
         "Edit(**/*.bib)",
         "Edit(papers/**)",
         "Edit(content/ledger.sqlite-wal)",

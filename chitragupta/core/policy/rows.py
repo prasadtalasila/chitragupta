@@ -216,6 +216,8 @@ ROWS = (
     Row(133, "draft book status", 1, **_RD),
     Row(134, "corpus citations", 1, **_RD),
     Row(135, "review verbatim-cards", 1, **_RD),
+    # Who wrote the text is a claim only a person can make.
+    Row(136, "draft dossier declare-author", 4, refused=True),
 )
 
 # Rows 8 and 9 (`corpus discover --html` and `--app`) were removed with

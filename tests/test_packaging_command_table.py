@@ -21,6 +21,7 @@ DRAFT_SUBCOMMANDS = {
         "apply-renames",
         "snapshot",
         "skeleton",
+        "declare-author",
         "pick",
         "versions",
         "stamp",

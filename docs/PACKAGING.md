@@ -107,7 +107,7 @@ door and redesigns nothing.
 | `chitragupta draft render <file>` | `--format`, `--documentclass`, `--fontsize`, `--papersize`, `--margin`, `--csl`, `--output-dir`, `--fragment`, `--index-terms`, `--omit-solutions`, `--no-collapse-citations`, `--json` |
 | `chitragupta draft style <draft>...` | `--language`, `--json` |
 | `chitragupta draft retrieve` | `search`, `evidence` |
-| `chitragupta draft dossier` | `init`, `status`, `mark-revision`, `apply-renames`, `snapshot`, `versions`, `stamp`, `sections`, `prune`, `outline`, `brief`, `skeleton`, `set-language`, `acronyms-suggest`, `check-evidence`, `discover`, `list`, `export`, `restore`, `rollback`, `style`, `pick` |
+| `chitragupta draft dossier` | `init`, `status`, `mark-revision`, `apply-renames`, `snapshot`, `versions`, `stamp`, `sections`, `prune`, `outline`, `brief`, `skeleton`, `declare-author`, `set-language`, `acronyms-suggest`, `check-evidence`, `discover`, `list`, `export`, `restore`, `rollback`, `style`, `pick` |
 | `chitragupta draft spec` | `init`, `show`, `sign`, `status`, `align`, `seed` |
 | `chitragupta draft unit` | `contract`, `accept`, `accept-many`, `status` |
 | `chitragupta draft registry` | `build`, `check`, `excerpt`, `index` |
@@ -149,8 +149,8 @@ door and redesigns nothing.
 | `chitragupta enrich` | `--stages docling,embed,bertopic,extract-keywords,seed-topics,converge,topic-graph`, `--for-draft PATH`, `--target host\|docker` (informational only; the probes decide), `--json` |
 
 That is 4 layers and 41 verbs and aids (5 + 18 + 17 + 1), plus 4
-package-level commands, giving **89 invocable leaf commands**: 7 + 5 +
-(9 + 47) + (16 + 4) + 1. A test pins these counts by walking the live
+package-level commands, giving **90 invocable leaf commands**: 7 + 5 +
+(9 + 48) + (16 + 4) + 1. A test pins these counts by walking the live
 parsers, so a verb added without a row here fails the suite.
 
 `chitragupta/sync.py` carries a `__main__` block that looks like a fifth

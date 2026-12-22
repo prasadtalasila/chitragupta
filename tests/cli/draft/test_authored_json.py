@@ -13,7 +13,7 @@ from chitragupta.cli.draft import tldr as tldr_cli
 from chitragupta.cli.draft import unit as unit_cli
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import dossier, style_profile
+from chitragupta.core.draft import authorship, dossier, style_profile
 from chitragupta.core.draft.authorship import _store
 from chitragupta.core.draft.dossier import _rollback, _style, _versions
 from chitragupta.core.draft.spec._commands import build_spec_sign
@@ -193,6 +193,26 @@ class TestDossier:
         changed = record.changed()
         _keys(document, "draft", "outline", "title", "sections")
         assert [name.rsplit("/", 1)[-1] for name in changed] == ["outline.md"]
+
+    def test_declare_author_prints_what_it_declared_and_writes_the_journal_only(
+        self, dossier_draft, capsys, written, frozen
+    ):
+        dossier.init(dossier_draft, "survey")
+        dossier_draft.write_text("one two three four\n", encoding="utf-8")
+        authorship.person_step(dossier_draft)
+        argv = [str(dossier_draft), "--author", "agents"]
+        record = _record(capsys, written)
+        document = assert_same_dict(
+            "draft dossier declare-author", argv, capsys, between=record.between
+        )
+        changed = record.changed()
+        _keys(document, "draft", "author", "snapshot", "units", "steps")
+        assert document["command"] == (
+            f"python -m chitragupta.draft dossier declare-author {_q(dossier_draft)} "
+            "--author agents --json"
+        )
+        assert (document["units"], document["steps"]) == (4, 1)
+        assert changed and all("/authorship/" in name for name in changed)
 
     @pytest.mark.parametrize(
         "flags", [[], ["--apply"], ["--citekey", "cut_2023", "--citekey", "kept_2024", "--apply"]]

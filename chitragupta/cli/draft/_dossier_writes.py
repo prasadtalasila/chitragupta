@@ -31,10 +31,15 @@ from chitragupta.cli.draft._dossier_scope import (
     set_language_lines,
     stamp_lines,
 )
+from chitragupta.cli.draft._dossier_declare_author import (
+    declare_author_lines,
+    render_declare_author,
+)
 from chitragupta.cli.draft._dossier_style import render_style, style_lines
 from chitragupta.cli.draft._dossier_skeleton import render_skeleton, skeleton_lines
 from chitragupta.core.draft.dossier import DossierError, build_dossier_list
 from chitragupta.core.draft.dossier._archive import build_dossier_export, build_dossier_restore
+from chitragupta.core.draft.dossier._declare_author import build_dossier_declare_author
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._draft_fingerprint import build_dossier_stamp
 from chitragupta.core.draft.dossier._language import build_dossier_set_language
@@ -62,6 +67,7 @@ BUILDS = {  # pylint: disable=invalid-name
     "rollback": build_dossier_rollback,
     "style": build_dossier_style,
     "skeleton": build_dossier_skeleton,
+    "declare-author": build_dossier_declare_author,
 }
 
 RENDERS = {  # pylint: disable=invalid-name
@@ -77,6 +83,7 @@ RENDERS = {  # pylint: disable=invalid-name
     "rollback": render_rollback,
     "style": render_style,
     "skeleton": render_skeleton,
+    "declare-author": render_declare_author,
 }
 
 LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
@@ -92,6 +99,7 @@ LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
     "rollback": rollback_lines,
     "style": style_lines,
     "skeleton": skeleton_lines,
+    "declare-author": declare_author_lines,
 }
 
 
@@ -122,6 +130,9 @@ ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
     "rollback": lambda a: build_dossier_rollback(a.draft, a.version, force=a.force),
     "style": lambda a: build_dossier_style(a.draft, from_spec=a.from_spec, check=a.check),
     "skeleton": lambda a: build_dossier_skeleton(a.draft),
+    "declare-author": lambda a: build_dossier_declare_author(
+        a.draft, a.author, at=a.at, unrecorded=a.unrecorded
+    ),
 }
 
 NOT_YET_PRINTED = {"apply-renames": RENAMES_NOT_YET_PRINTED}
@@ -142,4 +153,5 @@ REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
     "rollback": {Refusal: _ERROR},
     "style": {DossierError: _ERROR},
     "skeleton": {NotFound: _ERROR, Conflict: _ERROR, DossierError: _ERROR},
+    "declare-author": {Refusal: _ERROR},
 }
