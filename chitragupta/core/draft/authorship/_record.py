@@ -16,6 +16,7 @@ from typing import Any
 
 from chitragupta.core import _file_lock, config, events
 from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core.config_author import is_author_id
 from chitragupta.core.draft.authorship._backfill import from_snapshots
 from chitragupta.core.draft.authorship._shared import write_git_files
 from chitragupta.core.draft.authorship._files import PERSON, folder, locked, me, reading, text_of
@@ -93,7 +94,7 @@ class _Recorder:
         # Its entry is written already: a crash kept the file.
         if digest(after) == self.state.fingerprint:
             return
-        by = {"person": who} if isinstance(who, str) else me()
+        by = {"person": who} if is_author_id(who) else me()
         self.step(before, by)
         self.fresh = False
         self.step(after, by)

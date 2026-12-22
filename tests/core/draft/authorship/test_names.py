@@ -137,8 +137,8 @@ def test_a_waiting_save_keeps_its_person(isolated_config):
     assert [entry["by"]["person"] for entry in journal(draft, "ben")] == ["ana", "ana"]
 
 
-@pytest.mark.parametrize("held", [None, 7])
-def test_a_waiting_save_with_no_name_is_the_configured_persons(isolated_config, held):
+@pytest.mark.parametrize("held", [None, 7, "agents", "r0123456789ab", "../x", "```\n#"])
+def test_a_waiting_save_with_no_usable_name_is_the_configured_persons(isolated_config, held):
     draft = make_draft()
     with writing_as("ana"):
         _save(draft, "one two\n")
