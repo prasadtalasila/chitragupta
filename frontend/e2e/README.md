@@ -116,15 +116,15 @@ for a request the old page sent. An abort the page makes itself is
 still a failure, and `app.test.ts` checks both cases.
 
 `docs-screenshots.test.ts`, `docs-new-draft-screenshots.test.ts`,
-`docs-authorship-screenshots.test.ts` and `docs-topics-screenshots.test.ts`
-retake the documentation's
+`docs-authorship-screenshots.test.ts`, `docs-topics-screenshots.test.ts`
+and `docs-citations-screenshots.test.ts` retake the documentation's
 screenshots, `docs/images/web/` and `docs/images/discovery/`, on copies
-of the sample project. All four are skipped unless `E2E_DOCS_SHOTS` is set:
+of the sample project. All five are skipped unless `E2E_DOCS_SHOTS` is set:
 
 ```sh
 E2E_DOCS_SHOTS=1 CHITRAGUPTA_PYTHON=../.venv-full/bin/python \
   npx vitest run --config vitest.e2e.config.ts e2e/docs-screenshots.test.ts e2e/docs-new-draft-screenshots.test.ts \
-  e2e/docs-authorship-screenshots.test.ts e2e/docs-topics-screenshots.test.ts
+  e2e/docs-authorship-screenshots.test.ts e2e/docs-topics-screenshots.test.ts e2e/docs-citations-screenshots.test.ts
 ```
 
 They compress each picture with `pngquant` when that is on `PATH`.

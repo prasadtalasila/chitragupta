@@ -13,8 +13,8 @@ Two backends ship: `pdftotext` (the default) and `docling`. Two more were
 evaluated on this corpus and removed: `markitdown`, which fuses adjacent
 words ([why](#-why-markitdown-was-removed)), and `grobid`, whose header
 metadata the bib file already supplies
-([why](#-why-grobid-was-removed)). A proposal to bring GROBID back beside
-docling, for a citation graph, is in
+([why](#-why-grobid-was-removed)). A superseded proposal to bring GROBID
+back beside docling, for a citation graph, is in
 [GROBID-CITATION-GRAPH.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/GROBID-CITATION-GRAPH.md).
 Four newer parsers were surveyed and none adopted
 ([analysis](#-four-newer-backends-evaluated-and-not-adopted)).

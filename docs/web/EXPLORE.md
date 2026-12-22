@@ -5,10 +5,14 @@
 Status: **how-to.**
 
 **Written for** whoever is deciding where the next draft starts. This
-page covers the webapp's Topics views, under **Corpus › Topics**. Each
-view below names the command that answers the same question in a
-terminal. **Not covered here:** how each number is computed, which is
-[TOPIC-DISCOVERY.md](../TOPIC-DISCOVERY.md)'s.
+page covers two groups of the Corpus menu: **Topics**, how your papers
+group by subject, and [**Citations**](#-citations-what-your-corpus-cites-and-what-cites-it),
+which papers they cite and which papers cite them. Each view below names
+the command that answers the same question in a terminal. **Not covered
+here:** how each topic number is computed, which is
+[TOPIC-DISCOVERY.md](../TOPIC-DISCOVERY.md)'s, and how the citation
+network is built, which is
+[ZOTERO.md](../ZOTERO.md#-building-the-citation-network-optional)'s.
 
 The screenshots come from the five-paper
 [sample project](../examples/README.md) this repository commits, so a
@@ -327,24 +331,192 @@ overlap|semantic` prints the same walk's rings over one family.
 `--path A B --family F` walks a chain over one family, and `--clusters`
 reports the two partitions separately.
 
+## 📑 Citations: what your corpus cites and what cites it
+
+The **Citations** group answers two questions about your library:
+
+- **What am I missing?** Papers outside your corpus that many of your
+  papers cite, or that cite many of your papers.
+- **What can I lean on?** The papers in your corpus that the literature
+  cites most.
+
+It reads one optional file, `papers/citation-network.gexf`, which
+`chitragupta-importer` builds from OpenAlex
+([ZOTERO.md](../ZOTERO.md#-building-the-citation-network-optional)). The
+webapp only reads that file: it never contacts OpenAlex and never
+changes it.
+
+| View | Address | What it shows |
+| --- | --- | --- |
+| **Table** | `#/corpus/citations/table` | every paper in the network, sortable by any column |
+| **Graph** | `#/corpus/citations/graph` | the same papers on a canvas, with an arrow from each paper to every paper it cites |
+
+As in Topics, both views share one state. The filters, the sort, the
+text you typed and the chosen paper are in the address, so a reload or a
+shared link opens the same state.
+
+**Terminal:** `chitragupta corpus citations`
+([CLI.md](../CLI.md#-chitragupta-corpus-citations)).
+
+### 🚪 With no network file
+
+![Citations · Table in a project without the file: No citation network
+yet, the file it looks for, the command that builds it and a Check again
+button](../images/discovery/citations-no-file.png)
+
+*Sample project, which has no network file.* The group is in the menu
+whether or not the file exists. Without it, both views show this page
+and nothing else in the webapp changes. Run the command in a terminal,
+come back and press **Check again**.
+
+**Terminal:** `chitragupta corpus citations` prints the same message and
+exits 0.
+
+### 🧾 The table and the graph
+
+![Citations · Table: eleven papers with their corpus links, the outside
+paper Holm 2017 chosen, and its values, what it cites and what cites it
+in Details](../images/discovery/citations-table.png)
+
+*Sample project with made-up outside papers, Holm 2017 chosen.* A green
+circle marks a paper in your corpus and a blue square one outside it.
+**Corpus links** counts a paper's links to corpus papers, in both
+directions, over the whole network, so no filter changes it. **Corpus
+cites** and **Corpus cited by** are its two parts. The other columns are
+the attributes the file declares. Text attributes, such as the title and
+the DOI, are in Details instead. A retracted paper carries a red mark. A
+corpus paper that OpenAlex did not recognise says "no OpenAlex match".
+Click a column's name to sort by it, and again to reverse the order.
+
+![Citations · Graph with Krogh 2026 chosen: its four links to corpus
+papers drawn dark, the other papers faded, a legend below and Details
+beside the canvas](../images/discovery/citations-graph.png)
+
+*Sample project with made-up outside papers, Krogh 2026 chosen.* An
+arrow points from the citing paper to the cited one, a bigger mark has
+more citations, and a dashed border means the number is unknown. Hover a
+paper to see its links, click it to keep them and fill Details, and
+press Esc to let go. Double-click a corpus paper to open it in the
+reader. The places are worked out once for the whole network: a filter
+hides papers and moves none.
+
+**Terminal:** `chitragupta corpus citations --sort year --desc` prints
+the table in that order. The terminal has no graph.
+
+### 🎚 Filters, which come from the file
+
+![The Filters panel open over Citations · Table: tick lists for Kind,
+Work type, Subfield and more, each with its counts, while a chip reads
+Cited by count at least
+10](../images/discovery/citations-filters.png)
+
+*Sample project with made-up outside papers, cited at least ten times.*
+**Filter papers…** keeps the papers that hold every word you type in
+their name, their title or any other text. **Filters** narrows by
+attribute.
+
+The filters are not a fixed list. Chitragupta's core deduces them from
+the attributes of the papers in the network, and gives them to the
+webapp and the terminal along with the network. When a new version of
+the importer writes a new attribute, it gets a filter and a column with
+no change to chitragupta. The type and the values of an attribute decide
+its control:
+
+| The attribute holds | The control |
+| --- | --- |
+| numbers | from and to, both ends included |
+| yes or no | any, yes, no or unknown |
+| text with few different values | a tick list with counts |
+| any other text | contains |
+
+Ticks in one list mean *or*. Different attributes mean *and*. Each
+filter shows as a chip; ✕ removes one, and **Clear filters** removes all
+of them.
+
+**Unknown values.** OpenAlex does not have every value for every paper.
+A missing value is unknown, shown as —, and never counts as zero. The
+panel gives, under each name, how many papers have a value. A filter
+hides the papers whose value is unknown, and the line above the table
+counts them, as in "1 hidden: Cited by count unknown".
+Every filter can ask for **unknown** too, to bring those papers back or
+to list them alone.
+
+**Terminal:** `chitragupta corpus citations --filter cited_by_count:10..`
+and `--find TEXT`. `--fields` lists every filter the network offers. The
+console shows the command for each filter you set.
+
+### 🎯 The two presets
+
+Two buttons beside **Show** set the filters and the sort for the two
+questions above. Press one again to clear it. Below 900px they are
+in the Filters panel.
+
+- **Missing from my corpus** lists outside papers, most corpus links
+  first. It leaves out an outside paper that may be one of your own
+  under another record.
+- **Influential in my corpus** lists corpus papers, most cited first,
+  by citations from all the literature.
+
+A preset shows only when the network has the attributes it needs.
+
+**Terminal:** `chitragupta corpus citations --missing` and
+`--influential`.
+
+### 🔎 Details, and what an outside paper is
+
+Details shows every value the network has for the chosen paper, then the
+papers it cites and the papers that cite it, with how many of each are
+in your corpus. Click one to choose it. The lists hold only papers in
+the network, which keeps the outside papers with the most links to your
+corpus.
+
+An **outside paper** is one OpenAlex knows and your bibliography does
+not hold. It has an OpenAlex ID and no citekey, so **a draft cannot cite
+it**. To use it, add it to your reference manager, import, then sync.
+Its details link to OpenAlex and to its DOI. A corpus paper that is in
+the ledger links to the reader.
+
+Details also says what to do about a corpus paper with no OpenAlex
+match, and names the corpus paper an outside one may be.
+
+**Terminal:** `chitragupta corpus citations --paper W1000000001`, with an
+OpenAlex ID or a citekey.
+
+### 🕰 When your bibliography is newer than the network
+
+After you import new papers, the network does not hold them until you
+build it again. Both views then say when the file was built, that later
+papers are not in it, and which command rebuilds it. The network still
+shows. A rebuilt file is read the next time you open Citations or
+reload the page.
+
+A file that cannot be read, such as one cut short, shows the reason in
+place of the views, with **Try again**.
+
+**Terminal:** `chitragupta corpus citations` prints the same note first,
+and exits 1 with the reason for a file it cannot read.
+
 ## 📷 How the screenshots were made
 
-`frontend/e2e/docs-topics-screenshots.test.ts` takes them, and
+`frontend/e2e/docs-topics-screenshots.test.ts` takes the Topics ones,
+`frontend/e2e/docs-citations-screenshots.test.ts` the Citations ones, and
 `frontend/e2e/docs-screenshots.test.ts` the webapp's other screenshots
-under `docs/images/web/`. It starts
+under `docs/images/web/`. Each starts
 `chitragupta webapp` on a copy of the
 [sample project](../examples/README.md) with its five papers seeded, as
 the end-to-end tests do, opens each view in headless Chrome at 1200x760
 (the phone at 390x800) and 1.5 times the pixel density, with the Agent
 pane and the console folded, by loading the address that carries the
 state shown (`#/corpus/topics/graph?pin=...&ask=path-semantic`, for
-instance) and, for the two pickers, clicking the picker open. From
-`frontend/`, after `npm run build`:
+instance) and, for the pickers and the Filters panel, clicking it open.
+The Citations ones first copy the tests' small network, whose outside
+papers are made up, into `papers/`. From `frontend/`, after
+`npm run build`:
 
 ```console
-E2E_DOCS_SHOTS=1 npx vitest run --config vitest.e2e.config.ts e2e/docs-topics-screenshots.test.ts
+E2E_DOCS_SHOTS=1 npx vitest run --config vitest.e2e.config.ts e2e/docs-topics-screenshots.test.ts e2e/docs-citations-screenshots.test.ts
 ```
 
-The normal end-to-end run skips both files. No screenshot was edited
+The normal end-to-end run skips these files. No screenshot was edited
 beyond `pngquant` compression, which the script applies when `pngquant`
 is on `PATH`.
