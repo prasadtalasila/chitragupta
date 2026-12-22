@@ -61,7 +61,7 @@ measure, so R3 forbids optimising it in any case.
 
 | Rule | Fires when | `match` |
 | --- | --- | --- |
-| `chitragupta.LaboredPoint` | two or more paragraphs of a level-2 section each hold a sentence citing the same key, and the sentences' stemmed content words overlap by Jaccard 0.2 or more | the shared citekeys, sorted, joined by `, ` |
+| `chitragupta.LaboredPoint` | two or more paragraphs of a level-2 section each hold a sentence citing the same key, and the sentences' stemmed content words overlap by Jaccard 0.2 or more | the shared citekeys, sorted, joined by commas |
 | `chitragupta.RepeatedOpener` | three or more paragraphs under one heading, and at least half of them, open with the same two words | the two words |
 | `chitragupta.FlatRhythm` | five consecutive sentences of one paragraph each within 15 % of their mean length in words | the first sentence's opening words |
 
@@ -193,8 +193,8 @@ Agent's rewrite of line 125: "…"      [Copy]
   form is accepted under Claude Code, Codex and OpenCode. A citation, slash or
   LaTeX command inside the text must not be read as a path.
 - **Webapp:** the style card's detail, `findings.ts`, and the repeat of the
-  style run at a turn's end in `DraftEditor.vue`. The `suggest` verb is the agent's, so it
-  takes an AGENT parity entry and no button of its own.
+  style run at a turn's end in `DraftEditor.vue`. The `suggest` verb is the
+  agent's, so it takes an AGENT parity entry and no button of its own.
 - **Registered (R10):** every place a `draft style` rule is named: CLI.md,
   `assets/vale/README.md`, WRITING-STANDARDS.md, the generated schemas.
 - **Docs:** the roadmap row moves out, INSPIRATION.md credits the paper, and
