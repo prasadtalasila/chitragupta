@@ -687,6 +687,34 @@ or a sibling for the pictures, `pyproject.toml`, `uv.lock`, this plan's Status.
 - [ ] **Step 5:** Bump the version, open the PR with "Closes #1540", and list
   the measurements and anything skipped.
 
+### Task 9: Links and Open for corpus papers in Details
+
+The owner's addition of 2026-12-22, with wireframes 07 to 10 on the page
+above. **Files:** `_papers.py` (the ledger's DOI), `CitationCard.vue`,
+`values.ts`, their tests, `docs/web/EXPLORE.md`, `docs/CLI.md`, the pictures.
+
+- A corpus paper's `doi` is filled from the ledger when the file declares that
+  attribute, as Ruling 14 does for title, authors and venue. The `doi` filter
+  then covers the corpus as well.
+- Under the heading, for both kinds: `OpenAlex <id>` and `DOI <doi>`, each a
+  link, each only when known. A corpus paper's ID is its `openalex` value, an
+  outside paper's is its own ID. The two no longer repeat in the field rows.
+  Ruling 15 gains `openalex`, for its link.
+- **Open** at the top right, for a corpus paper in the ledger: the paper in the
+  existing `PaperOverlay`, whole, from its start. Closing returns the focus to
+  Open and leaves the view, the filters and the canvas as they were. An outside
+  paper has no Open: its text is not in the corpus.
+
+- [ ] **Step 1: Failing tests**, core: the ledger's DOI fills `doi`; a file
+  that does not declare `doi` gains none; the file's own value for an outside
+  paper stays; the field's `known` count and `doi:known` cover both kinds.
+- [ ] **Step 2: Failing tests**, webapp: both links for both kinds; none for a
+  missing or odd ID; an encoded DOI; Open only when `in_ledger`; the overlay
+  opens the paper and gives focus back; choosing another paper closes it.
+  E2E: open and close over the graph, no node or view moved.
+- [ ] **Step 3:** Implement, update the docs and the pictures, run the checks
+  of Task 8 Step 4. Commit.
+
 ## Out of scope
 
 Running the importer from chitragupta, calling OpenAlex, adding outside papers
