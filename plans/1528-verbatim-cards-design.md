@@ -146,7 +146,7 @@ Each card:
 | `cites_source`, `quoted` | as the finding |
 | `state` | `open`, `cited`, `accepted` |
 | `citekey`, `page`, `end_page`, `score` | the shown paper |
-| `draft`, `source` | runs of `{text, mark}`, `mark` being `none`, `changed` or `dropped`, from `passage_diff`; `source` is null on `copied` |
+| `draft`, `source` | runs of `{text, mark}` from `passage_diff` (below) |
 | `matched_words` | as the finding |
 | `passage` | digest, index and count for See source, or null |
 | `also` | the other papers and pages with the same passage |
@@ -154,17 +154,18 @@ Each card:
 | `agenda_ids`, `accepted_ids` | every finding the card stands for |
 
 A run's `mark` is `none`, `changed` or `dropped`; `source` is null on a
-`copied` card. `passage_diff.annotate` returns Markdown today. Its comparison moves into
-a function that returns runs, and `annotate` renders those, so the report
-and the card cannot disagree.
+`copied` card. `passage_diff.annotate` returns Markdown today. Its
+comparison moves into a function that returns runs, and `annotate`
+renders those, so the report and the card cannot disagree.
 
 The live tiers use the filed report's `min_run` and `gap`, or the defaults
 with no report, and never its `limit`.
 
 **One card per passage.** Lexical findings whose spans contain one
 another merge. The longest is shown; among equals, a paper the paragraph
-| `draft`, `source` | runs of `{text, mark}` from `passage_diff` (below) |
-records every id on the card. A card is `accepted` only when all its ids
+cites comes first, then citekey order. The rest go in `also`. Overlap
+without containment stays two cards. Accept records
+every id on the card. A card is `accepted` only when all its ids
 are recorded, so a new paper matching an accepted passage brings it back.
 
 **Embedding findings** come from the filed report. One is shown only
