@@ -415,6 +415,11 @@ def probe(message):
         emit({"id": rpc, "result": {}})
 
 
+def models(at):
+    pages = SETUP.get("models", [[]])
+    return {"data": pages[at], "nextCursor": str(at + 1) if at + 1 < len(pages) else None}
+
+
 def answer(message, thread):
     method, rpc, params = message.get("method"), message.get("id"), message.get("params") or {}
     if probing(message):
@@ -430,10 +435,7 @@ def answer(message, thread):
     elif method == "config/read":
         emit({"id": rpc, "result": {"config": config(), "origins": origins()}})
     elif method == "model/list":
-        pages = SETUP.get("models", [[]])
-        at = int(params.get("cursor") or 0)
-        after = str(at + 1) if at + 1 < len(pages) else None
-        emit({"id": rpc, "result": {"data": pages[at], "nextCursor": after}})
+        emit({"id": rpc, "result": models(int(params.get("cursor") or 0))})
     elif method == "hooks/list":
         emit({"id": rpc, "result": hooks(params.get("cwds", [""])[0])})
     elif method in ("thread/start", "thread/resume"):

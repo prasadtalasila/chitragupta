@@ -17,6 +17,7 @@ NO_TOOL = "OpenCode asked about a call it did not name, so the webapp refused it
 NO_INPUT = "OpenCode asked about a call whose input never arrived, so the webapp refused it."
 QUESTION = "The webapp cannot answer the agent's questions; reply in the conversation."
 UNASKED_TOOLS = frozenset({"invalid"})
+TRIPPED = "A tool ran without asking: `{tool}`. The turn was stopped."
 
 
 @dataclass(frozen=True)
@@ -103,3 +104,21 @@ def chosen(choice: Choice) -> dict:
     provider, _, model = choice["model"].partition("/")
     body: dict = {"model": {"providerID": provider, "modelID": model}}
     return body | ({"variant": choice["effort"]} if choice["effort"] else {})
+
+
+_PARTS = ("message.updated", "message.part.delta", "message.part.updated")
+_SESSIONS = ("session.created", "session.error", "session.idle")
+HANDLED = frozenset((*_PARTS, *_SESSIONS, "permission.asked", "question.asked"))
+
+
+def call_key(props: Mapping) -> tuple[str, str]:
+    call = mapping(props.get("tool")).get("callID")
+    return as_text(props.get("sessionID")), as_text(call)
+
+
+def ran(info: Mapping) -> str | None:
+    """The model an assistant message ran on, named as `options` names it."""
+    # A summary is written by OpenCode's compaction, which may use another model.
+    if info.get("summary") or not info.get("modelID"):
+        return None
+    return f"{as_text(info.get('providerID'))}/{as_text(info.get('modelID'))}"

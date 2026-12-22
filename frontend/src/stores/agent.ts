@@ -94,7 +94,9 @@ export const useAgentStore = defineStore("agent", {
       if (!applyEvent(this.$state as Conversation, event)) return;
       this.revision += 1;
       if (event.kind === "models" && event.fixed && event.choice.model) this.pick(event.choice);
-      if (this.session?.session_id) saveSession(window, this.session.session_id);
+      // Codex and OpenCode name a conversation before its first prompt; an empty one is not worth resuming.
+      const begun = this.items.some((item) => item.kind === "prompt");
+      if (begun && this.session?.session_id) saveSession(window, this.session.session_id);
     },
     lost(controller: AbortController, error: unknown): void {
       // A stream this store replaced or let go of ends quietly.

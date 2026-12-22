@@ -10,17 +10,15 @@ from chitragupta.webapp.agent import _codex_shell as shell
 from chitragupta.webapp.agent._approval import shown
 from chitragupta.webapp.agent._codex_calls import Calls, Key
 from chitragupta.webapp.agent._codex_children import Children
+from chitragupta.webapp.agent._codex_values import as_text, changed_paths, clipped
 from chitragupta.webapp.agent.adapter import (
     ApprovalRequest,
     Item,
     Reported,
     Withdrawn,
     event,
-    mapping,
 )
-from chitragupta.webapp.agent.events import ModelOption
 
-OUTPUT_LIMIT = 16 * 1024
 # Items that run nothing. Every other type that is not a call below ran
 # without an approval request, and trips the tripwire.
 QUIET = frozenset({"userMessage", "hookPrompt", "agentMessage", "reasoning", "plan"})
@@ -62,10 +60,6 @@ class Tripped:
     turn: str | None
 
 
-def as_text(value: object) -> str:
-    return value if isinstance(value, str) else "" if value is None else str(value)
-
-
 def _error(message: str, agent: str | None = None) -> dict:
     return event("error", agent, message=message, fatal=False)
 
@@ -78,36 +72,8 @@ def answer(rpc: object, allow: bool) -> dict:
     return reply(rpc, {"decision": "accept" if allow else "decline"})
 
 
-def option(model: Mapping) -> ModelOption:
-    efforts = model.get("supportedReasoningEfforts")
-    named = [as_text(mapping(each).get("reasoningEffort")) for each in efforts or []]
-    name = as_text(model.get("model"))
-    return {
-        "id": name,
-        "name": as_text(model.get("displayName")) or name,
-        "resolved": None,
-        "efforts": [each for each in named if each],
-    }
-
-
-def clipped(text: str) -> tuple[str, bool]:
-    data = text.encode("utf-8", "surrogatepass")
-    if len(data) <= OUTPUT_LIMIT:
-        return text, False
-    return data[:OUTPUT_LIMIT].decode("utf-8", "ignore"), True
-
-
 def _key(params: Mapping, call: object) -> Key:
     return as_text(params.get("threadId")), as_text(call)
-
-
-def _paths(changes: list) -> list[str]:
-    found: list[str] = []
-    for change in changes:
-        kind = change.get("kind") or {}
-        found += [as_text(change.get("path"))]
-        found += [as_text(kind["move_path"])] if kind.get("move_path") else []
-    return found
 
 
 @dataclass
@@ -224,7 +190,7 @@ class Reader:
             return [event("command", agent, call=call, tool="shell", subject=subject)]
         if kind == "fileChange":
             self.changes[call] = list(item.get("changes") or [])
-            subject = ", ".join(shown(p, self.root) for p in _paths(self.changes[call]))
+            subject = ", ".join(shown(p, self.root) for p in changed_paths(self.changes[call]))
             return [event("command", agent, call=call, tool="apply_patch", subject=subject)]
         if kind == "collabAgentToolCall":
             tool = as_text(item.get("tool"))
@@ -254,7 +220,7 @@ class Reader:
             failed = {"call": call, "ok": False, "output": said, "truncated": False}
             return [] if said is None else [event("result", agent, **failed)]
         ok = status == "completed" and (kind != "commandExecution" or item.get("exitCode") == 0)
-        paths = "\n".join(shown(p, self.root) for p in _paths(changes))
+        paths = "\n".join(shown(p, self.root) for p in changed_paths(changes))
         output, cut = clipped(as_text(item.get("aggregatedOutput")) if not changes else paths)
         return [event("result", agent, call=call, ok=ok, output=output, truncated=cut)]
 
@@ -293,7 +259,7 @@ class Reader:
 
     def _patch(self, key: str, rpc: object, params: Mapping) -> list[Item | Reply]:
         item = as_text(params.get("itemId"))
-        paths = _paths(self.changes.get(item, []))
+        paths = changed_paths(self.changes.get(item, []))
         why = None if paths else "a patch it had not announced, or with no changes"
         why = "a patch asking to widen the sandbox" if params.get("grantRoot") else why
         if why is not None:

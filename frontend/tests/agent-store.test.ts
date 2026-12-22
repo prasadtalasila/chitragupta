@@ -46,6 +46,16 @@ describe("attaching", () => {
     expect(fake.bodies["/api/agent/session"]?.at(-1)).toEqual({ tab: agent.tab, resume: "s-1" });
   });
 
+  it("does not keep the id of a conversation nobody has written in", async () => {
+    const { fake } = await attached();
+    fake.latest().push({ ...SESSION, seq: 2, session_id: "s-1", harness: "opencode" });
+    await settle();
+    expect(sessionStorage.getItem(SESSION_KEY)).toBeNull();
+    fake.latest().push({ kind: "prompt", seq: 3, agent: null, text: "hi", turn: 1 });
+    await settle();
+    expect(sessionStorage.getItem(SESSION_KEY)).toBe("s-1");
+  });
+
   it("notes that earlier turns are not shown when it joins a conversation already under way", async () => {
     const fake = server();
     const agent = useAgentStore();

@@ -321,7 +321,7 @@ def test_a_resume_that_is_not_found_starts_a_new_conversation(tmp_path, root, st
         return adapter, items
 
     adapter, items = _run(body)
-    assert items[0]["message"] == opencode.NOT_RESUMED.format(id="ses_gone")
+    assert items[0]["message"] == server_.NOT_RESUMED.format(id="ses_gone")
     assert adapter.session_id != "ses_gone"
 
 
@@ -534,7 +534,7 @@ def test_a_tool_that_ran_without_asking_stops_the_turn(tmp_path, root, state, st
     items = _run(body)
     tool = step.get("unknown") or step.get("unasked")
     errors = [i["message"] for i in items if isinstance(i, dict) and i["kind"] == "error"]
-    assert errors == [opencode.TRIPPED.format(tool=tool)]
+    assert errors == [_opencode_items.TRIPPED.format(tool=tool)]
     assert items[-1]["stop"] == "interrupted"
     assert _sent(state, "post", "/session/")[-1]["path"].endswith("/abort")
 

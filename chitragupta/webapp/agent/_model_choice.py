@@ -5,7 +5,7 @@ import asyncio
 import logging
 from collections.abc import Callable
 
-from chitragupta.webapp.agent._session_kit import ChoiceFixed, NotListed
+from chitragupta.webapp.agent._session_kit import Busy, ChoiceFixed, NotListed
 from chitragupta.webapp.agent.adapter import Adapter
 from chitragupta.webapp.agent.events import NO_CHOICE, Choice, ModelOption
 
@@ -39,6 +39,11 @@ class ModelChoice:
             log.warning("listing the agent's models failed (%s)", type(exc).__name__)
         self._listed()
 
+    def retry(self, adapter: Adapter) -> None:
+        """Lists again when the agent gave no list, as after a crash at its start."""
+        if not self.options and self._listing is not None and self._listing.done():
+            self._listing = asyncio.create_task(self._list(adapter))
+
     def end(self) -> None:
         if self._listing is not None:
             self._listing.cancel()
@@ -50,8 +55,12 @@ class ModelChoice:
             return
         if started:
             raise ChoiceFixed
-        if self._listing is not None:
-            await asyncio.wait({self._listing}, timeout=LIST_WAIT)
+        # Kept here: a new conversation meanwhile replaces it.
+        listing = self._listing
+        if listing is not None:
+            await asyncio.wait({listing}, timeout=LIST_WAIT)
+            if listing.cancelled():
+                raise Busy
         if not _offered(self.options, choice):
             raise NotListed
         self.running = None

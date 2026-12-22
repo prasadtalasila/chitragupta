@@ -21,8 +21,8 @@ them. The token log records the model after the fact and never the effort.
   the last choice selected.
 - Once the agent reports its model, the control shows that. If it differs
   from the chosen model, the conversation says so.
-- If the agent gives no list, the control shows "Agent's own setting" and
-  offers no choice. Prompts still work.
+- If the agent gives no list, there is no control, and the agent uses its own
+  setting. Prompts still work.
 - The token log records the effort the agent's own log reports. The Tokens
   panel and `draft tokens show` gain an Effort column; a session without one,
   including every earlier one, reads "not recorded".

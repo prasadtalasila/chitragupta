@@ -593,6 +593,18 @@ def test_a_recorded_transcript_reports_a_model():
 
 def test_models_that_are_not_objects_or_have_no_id_are_left_out():
     models = ["x", {}, {"value": "a", "supportedEffortLevels": None}]
-    reply = {"type": "control_response", "response": {"response": {"models": models}}}
+    answer = {"request_id": "initialize_1", "response": {"models": models}}
+    reply = {"type": "control_response", "response": answer}
     option = {"id": "a", "name": "a", "resolved": None, "efforts": []}
     assert cm.Reader().read(reply) == [cm.Listed([option])]
+
+
+def test_an_initialize_reply_with_no_models_lists_none():
+    answer = {"request_id": "initialize_1", "response": {"commands": []}}
+    reply = {"type": "control_response", "response": answer}
+    assert cm.Reader().read(reply) == [cm.Listed([])]
+
+
+def test_an_interrupts_reply_lists_nothing():
+    answer = {"request_id": "interrupt_2", "response": {"still_queued": []}}
+    assert cm.Reader().read({"type": "control_response", "response": answer}) == []

@@ -18,6 +18,7 @@ from chitragupta.core.policy.scope import VARIABLE
 from chitragupta.core.terminal_profile import quoted
 from chitragupta.webapp.agent import _claude_messages as cm
 from chitragupta.webapp.agent import _pipes, _resume
+from chitragupta.webapp.agent._errors import error, exited
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
 from chitragupta.webapp.agent.events import NO_CHOICE, Choice, ModelOption
 
@@ -59,19 +60,6 @@ def write_settings(directory: Path) -> Path:
     return path
 
 
-def _error(message: str, *, fatal: bool = False) -> dict:
-    return {"kind": "error", "seq": 0, "agent": None, "message": message, "fatal": fatal}
-
-
-def _exited(code: int | None, stderr: bytes) -> dict:
-    said = stderr.decode("utf-8", "replace").strip()
-    return _error(
-        f"Claude Code exited unexpectedly (exit code {code})."
-        + (f" It said: {said}" if said else "")
-        + " The next prompt resumes the conversation."
-    )
-
-
 class ClaudeAdapter:
     harness = "claude"
     note = None
@@ -87,6 +75,7 @@ class ClaudeAdapter:
         self._process: Process | None = None
         self._pumping: asyncio.Task | None = None
         self._stopping = False
+        self._ended = False
         self._choice: Choice = NO_CHOICE
         self._listed = asyncio.Event()
         self._options: list[ModelOption] = []
@@ -119,16 +108,21 @@ class ClaudeAdapter:
         return self._options
 
     async def choose(self, choice: Choice) -> None:
-        """Ends the process, which takes both only as flags; the prompt that
-        follows starts it again."""
+        """Restarts the process, which takes both only as flags, so an
+        interrupt of the first prompt finds it alive."""
         self._choice = choice
         if self._process is not None:
             self._stopping = True
             await self._end(self._process)
             await self._finished()
+            await self.start(self._reader.session_id)
 
     async def start(self, resume: str | None = None) -> None:
+        if self._ended:
+            return
         self._stopping = False
+        if not self._options:
+            self._listed.clear()
         self._reader.session_id = resume or self._reader.session_id
         try:
             process = await asyncio.create_subprocess_exec(
@@ -141,9 +135,15 @@ class ClaudeAdapter:
                 limit=LINE_LIMIT,
             )
         except OSError as exc:
-            self._queue.put_nowait(_error(f"Claude Code could not start: {exc}", fatal=True))
+            self._queue.put_nowait(error(f"Claude Code could not start: {exc}", fatal=True))
+            self._listed.set()
             return
         self._process = process
+        # `stop` ran while the process started, and found only the old one.
+        if self._ended:
+            self._listed.set()
+            await self._end(process)
+            return
         self._pumping = asyncio.create_task(
             self._pump(process, asyncio.create_task(_pipes.tail(process.stderr)))
         )
@@ -171,7 +171,7 @@ class ClaudeAdapter:
         await self._write(cm.control(f"interrupt_{next(self._ids)}", "interrupt"))
 
     async def stop(self) -> None:
-        self._stopping = True
+        self._stopping = self._ended = True
         if self._process is not None:
             await self._end(self._process)
             await self._finished()
@@ -201,7 +201,7 @@ class ClaudeAdapter:
                 line = await process.stdout.readline()
             except ValueError:
                 self._queue.put_nowait(
-                    _error("Claude Code wrote a line too long to read; it was skipped.")
+                    error("Claude Code wrote a line too long to read; it was skipped.")
                 )
                 continue
             if not line:
@@ -210,7 +210,7 @@ class ClaudeAdapter:
         said, code = await stderr, await process.wait()
         self._listed.set()
         lost = self._reader.lost("interrupted" if self._stopping else "error")
-        crash = [] if self._stopping else [_exited(code, said)]
+        crash = [] if self._stopping else [exited("Claude Code", code, said)]
         for item in [
             *(i for i in lost if isinstance(i, Withdrawn)),
             *crash,
@@ -223,7 +223,7 @@ class ClaudeAdapter:
             message = json.loads(line)
         except ValueError:
             self._queue.put_nowait(
-                _error("Claude Code wrote a line that is not JSON; it was skipped.")
+                error("Claude Code wrote a line that is not JSON; it was skipped.")
             )
             return
         if not isinstance(message, dict):
@@ -233,7 +233,7 @@ class ClaudeAdapter:
         # The protocol is not a stable API: a shape the reader does not
         # expect must not end the pump, which would hang the stream.
         except Exception as exc:  # noqa: BLE001
-            self._queue.put_nowait(_error(f"Claude Code sent a message it could not read ({exc})."))
+            self._queue.put_nowait(error(f"Claude Code sent a message it could not read ({exc})."))
             return
         for item in items:
             if isinstance(item, cm.Reply):

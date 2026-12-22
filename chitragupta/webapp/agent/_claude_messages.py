@@ -89,11 +89,10 @@ def _option(model: Mapping) -> ModelOption:
     }
 
 
-def _listed(models: object) -> list[Listed]:
-    if not isinstance(models, list):
-        return []
-    options = [_option(model) for model in models if isinstance(model, dict)]
-    return [Listed([option for option in options if option["id"]])]
+def _listed(models: object) -> Listed:
+    listed = models if isinstance(models, list) else []
+    options = [_option(model) for model in listed if isinstance(model, dict)]
+    return Listed([option for option in options if option["id"]])
 
 
 @dataclass
@@ -218,7 +217,9 @@ class Reader:
     def _control_response(self, message: Mapping) -> list[Item | Reply | Listed]:
         response = message.get("response") or {}
         if response.get("subtype") != "error":
-            return _listed(mapping(response.get("response")).get("models"))
+            if not _text(response.get("request_id")).startswith("initialize"):
+                return []
+            return [_listed(mapping(response.get("response")).get("models"))]
         why = _text(response.get("error")) or "no reason given"
         return [_event("error", None, message=f"Claude Code refused a request: {why}", fatal=False)]
 

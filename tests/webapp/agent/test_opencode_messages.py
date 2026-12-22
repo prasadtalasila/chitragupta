@@ -6,7 +6,7 @@ import pytest
 from chitragupta.core.policy.actions import Command, Layout, ReadFile, Search, Tool, WriteFile
 from chitragupta.core.policy import opencode_calls as oa
 from chitragupta.webapp.agent import _opencode_items as oi
-from chitragupta.webapp.agent._codex_messages import OUTPUT_LIMIT
+from chitragupta.webapp.agent._codex_values import OUTPUT_LIMIT
 from chitragupta.webapp.agent import _opencode_messages as om
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 

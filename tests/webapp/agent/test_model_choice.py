@@ -312,3 +312,93 @@ def test_the_prompt_route_takes_a_choice_and_refuses_an_unlisted_one(
         422,
         "the first message fixed the model and effort; start a new conversation to change them",
     )
+
+
+def test_a_page_that_attached_during_a_refused_prompt_hears_that_no_turn_runs(made):
+    async def body():
+        adapter = Listing()
+        adapter.gate.clear()
+        session = made(adapter)
+        await session.start()
+        sending = asyncio.create_task(session.prompt("one", {"model": "z", "effort": None}))
+        await asyncio.sleep(0.02)
+        subscriber = session.attach()
+        adapter.gate.set()
+        with pytest.raises(NotListed):
+            await sending
+        states = [e["state"] for e in _events(subscriber) if e["kind"] == "session"]
+        await session.close()
+        return states
+
+    assert asyncio.run(body()) == ["running", "idle"]
+
+
+def test_a_new_conversation_during_the_wait_refuses_the_prompt_as_busy(made):
+    async def body():
+        first, second = Listing(), Listing()
+        first.gate.clear()
+        session = made(first, second)
+        await session.start()
+        sending = asyncio.create_task(session.prompt("one", A_HIGH))
+        await asyncio.sleep(0.02)
+        await session.renew()
+        with pytest.raises(Busy):
+            await sending
+        assert await session.prompt("two", A_HIGH) == 1
+        await session.close()
+        return first, second
+
+    first, second = asyncio.run(body())
+    assert (first.did, second.did) == ([], [("choose", A_HIGH), ("send", "two")])
+
+
+def test_a_session_closed_during_the_checkpoint_sends_nothing(made, monkeypatch):
+    async def body():
+        adapter = Listing()
+        session = made(adapter)
+        bound = {"draft": "content/drafts/a.md", "new": False, "snapshot": None, "gate": "pass"}
+
+        async def closing(*_args):
+            await session.close()
+
+        monkeypatch.setattr(session.binder, "state", lambda: bound)
+        monkeypatch.setattr(session._checkpoints, "start", closing)
+        await session.start()
+        with pytest.raises(Busy):
+            await session.prompt("one")
+        return adapter
+
+    assert asyncio.run(body()).did == []
+
+
+def test_an_agent_that_listed_nothing_is_asked_again_after_a_turn(made):
+    async def body():
+        adapter = Listing(options=())
+        session = made(adapter)
+        subscriber = session.attach()
+        await session.start()
+        await session.prompt("one")
+        adapter.options = [A]
+        await _turn_over(session, adapter)
+        await eventually(lambda: session.models.options)
+        found = _models(subscriber)
+        await session.close()
+        return found
+
+    assert [event["fixed"] for event in asyncio.run(body())] == [True]
+
+
+def test_a_conversation_that_could_not_be_resumed_can_still_choose(made):
+    async def body():
+        adapter = Listing()
+        session = made(adapter)
+        subscriber = session.attach()
+        await session.start("gone")
+        adapter.session_id = "fresh"
+        adapter.queue.put_nowait({"kind": "session", "seq": 0, "agent": None})
+        await eventually(lambda: not session.resumed)
+        session.attach()
+        await session.close()
+        return [e for e in _events(subscriber) if e and e["kind"] == "session"][-1]["resumed"]
+
+    assert asyncio.run(body()) is False
