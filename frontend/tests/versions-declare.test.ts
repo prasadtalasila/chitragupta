@@ -37,10 +37,14 @@ function press(selector: string): void {
   document.querySelector<HTMLButtonElement>(selector)!.click();
 }
 
+async function typeAuthor(name: string): Promise<void> {
+  await formShown();
+  box("author").value = name;
+  box("author").dispatchEvent(new Event("input"));
+}
+
 async function declareAgents(): Promise<void> {
   await formShown();
-  box("author").value = "agents";
-  box("author").dispatchEvent(new Event("input"));
   press("[data-run-form] form button[type=submit]");
   await vi.waitFor(() => expect(document.querySelector("[data-confirm-go]:not([disabled])")).not.toBeNull(), { timeout: 2000 });
 }
@@ -79,7 +83,7 @@ describe("Declare author… on the Versions screen", () => {
     await formShown();
     expect(router.currentRoute.value.query.step).toBe("declare-author");
     expect("at" in router.currentRoute.value.query).toBe(false);
-    expect([box("author").value, box("at").value, box("unrecorded").checked]).toEqual(["", "", false]);
+    expect([box("author").value, box("at").value, box("unrecorded").checked]).toEqual(["agents", "", false]);
     expect(box("draft")).toBeNull();
   });
 
@@ -106,6 +110,17 @@ describe("Declare author… on the Versions screen", () => {
 describe("the Declare author step", () => {
   it("is a backup step in words, outside the guided ones", () => {
     expect(stepOf("declare-author")).toMatchObject({ group: "backup", label: "Declare author", view: "runs", runs: [`POST ${DECLARE}`], guided: false });
+  });
+
+  it("asks with the name typed over the agents it opens with", async () => {
+    const { fetcher } = await stepsAt(observer, 1440, { versions: versions() }, "?step=declare-author");
+    await formShown();
+    expect(box("author").value).toBe("agents");
+    await typeAuthor("ben");
+    press("[data-run-form] form button[type=submit]");
+    await vi.waitFor(() => expect(calls(fetcher, "/api/confirm")).toBe(1));
+    const [, asked] = fetcher.mock.calls.find(([path]) => String(path).includes("/api/confirm")) as [string, RequestInit];
+    expect(JSON.parse(String(asked.body))).toMatchObject({ route: DECLARE, body: { author: "ben" } });
   });
 
   it("lists the snapshots in its At field as Against does, agent runs under the draft's setting", async () => {

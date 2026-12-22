@@ -22,7 +22,7 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "`agents`, or the id of the person who wrote it"
+      "help": "`agents`, or the name of the person who wrote it, such as `ana`: lowercase letters, digits and hyphens"
     },
     {
       "dest": "at",

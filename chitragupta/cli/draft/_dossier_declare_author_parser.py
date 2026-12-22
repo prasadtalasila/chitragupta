@@ -10,7 +10,10 @@ def add_declare_author_parser(sub) -> None:
     )
     p_declare.add_argument("draft", help=DRAFT_PATH_HELP)
     p_declare.add_argument(
-        "--author", required=True, help="`agents`, or the id of the person who wrote it"
+        "--author",
+        required=True,
+        help="`agents`, or the name of the person who wrote it, such as `ana`: "
+        "lowercase letters, digits and hyphens",
     )
     p_declare.add_argument(
         "--at", help="Only up to this snapshot: its number, label or folder name"

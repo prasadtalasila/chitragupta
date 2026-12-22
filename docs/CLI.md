@@ -1427,7 +1427,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--out FILE` | `export` | Archive path (default `drafts-<name>-<date>.tar.gz`) |
 | `--with-rendered` | `export` | Include `content/rendered/` and the non-Markdown review renders (large) |
 | `--json` | `export` | Emit JSON: the archive written, its file count and size ([Structured output](#-structured-output---json)) |
-| `--author WHO` | `declare-author` | Required: `agents`, or the id of the person who wrote it |
+| `--author WHO` | `declare-author` | Required: `agents`, or the name of the person who wrote it, such as `ana`: lowercase letters, digits and hyphens |
 | `--at SNAPSHOT` | `declare-author` | Only up to this snapshot: its number, label or folder name. Not with `--unrecorded` |
 | `--unrecorded` | `declare-author` | Only the change that is not recorded yet |
 | `--force` | `restore`, `rollback` | Actually write, overwriting what is there |
