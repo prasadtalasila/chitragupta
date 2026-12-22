@@ -321,6 +321,7 @@ chitragupta/              the package: the public entry points at the top level,
       ledger_view.py            `corpus ledger`'s five views of the ledger, as data; read-only, no lock
       pdf_text/                 PDF text extraction, dispatched to pdftotext/docling by config.PARSER; also the parse-quality guard
       dedup.py                  advisory near-duplicate citekey detection (shared DOI/title), called from sync
+      doi.py                    a DOI without its URL or `doi:` prefix; standard library only, for citations/
       reranker.py               the cross-encoder loader, cached per model id; shared by enrich's search rerank
                           and discover's ladder, so neither imports the other's privates
       discover/                 `corpus discover`: the topic-graph walks, and the joined graph the webapp draws

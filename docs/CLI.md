@@ -1166,13 +1166,15 @@ That is the sample project with a small network of made-up outside
 papers. Each line gives a paper's ID, name, kind and number of links to
 corpus papers, then the value it is sorted by when that is something
 else. A paper of kind `external` is outside your corpus: it has an
-OpenAlex ID and no citekey, so a draft cannot cite it.
+OpenAlex ID and no citekey, so a draft cannot cite it. A corpus paper
+marked `not in ledger` cannot be cited either, until a sync records it.
 
 **The filters are not a fixed list.** The core deduces them from the
 attributes of the papers in the network, and gives them along with the
 network. An attribute that a later importer adds is a filter at once.
-`--fields` prints the names and values yours has. Some of its lines for
-the same network:
+`--fields` prints the names and values yours has, with at most the eight
+most frequent values of each; `--json` lists them all. Some of its lines
+for the same network:
 
 ```console
 $ chitragupta corpus citations --fields

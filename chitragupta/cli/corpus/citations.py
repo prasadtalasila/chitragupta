@@ -5,7 +5,7 @@ from collections.abc import Sequence
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.corpus.citations import CitationsPayload, build_citations
-from chitragupta.core.corpus.citations._fields import Field
+from chitragupta.core.corpus.citations._fields import Choice, Field
 from chitragupta.core.corpus.citations._gexf import UNPRINTABLE
 from chitragupta.core.corpus.citations._papers import SEPARATOR, Paper, Scalar, items
 from chitragupta.core.corpus.citations._payload import (
@@ -36,6 +36,8 @@ BUILD = build_citations  # pylint: disable=invalid-name
 
 # Each has its own column in every row.
 ALWAYS_SHOWN = ("name", "kind", "corpus_links")
+
+MOST_CHOICES = 8
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -133,7 +135,14 @@ def _cells(paper: Paper, sort: str | None) -> list[str]:
     cells = [_text(paper["id"]), _text(paper["name"]), paper["kind"], _text(values["corpus_links"])]
     if sort is not None and sort not in ALWAYS_SHOWN:
         cells.append(_text(values.get(sort)))
-    return [*cells, "retracted" if values.get("retracted") is True else ""]
+    return [*cells, ", ".join(_marks(paper))]
+
+
+def _marks(paper: Paper) -> list[str]:
+    marks = ["retracted"] if paper["values"].get("retracted") is True else []
+    if paper["kind"] == "corpus" and not paper["in_ledger"]:
+        marks.append("not in ledger")
+    return marks
 
 
 def _network(payload: CitationsNetwork) -> list[str]:
@@ -170,8 +179,14 @@ def _field(field: Field, total: int) -> str:
     if field["min"] is not None:
         cells.append(f"{field['min']}..{field['max']}")
     if field["choices"]:
-        cells.append(", ".join(f"{_text(c['value'])} {c['count']}" for c in field["choices"]))
+        cells.append(_choices(field["choices"]))
     return "  ".join([*cells, f"({field['known']} of {total} papers)"])
+
+
+def _choices(choices: Sequence[Choice]) -> str:
+    shown = [f"{_text(c['value'])} {c['count']}" for c in choices[:MOST_CHOICES]]
+    more = len(choices) - len(shown)
+    return ", ".join([*shown, *([f"and {more} more (--json lists all)"] if more else [])])
 
 
 def _paper(payload: CitationsPaper) -> list[str]:

@@ -1,4 +1,6 @@
+import os
 import re
+import shutil
 
 import pytest
 
@@ -111,6 +113,32 @@ class TestLedgerKeepsItsBarePythonTier:
             "print('bibtexparser' in sys.modules, 'chitragupta.cli.corpus.sync' in sys.modules)\n",
         )
         assert result.returncode == 0, result.stderr
+        assert result.stdout.strip().endswith("False False")
+
+    @pytest.mark.parametrize(
+        "argv, said",
+        [
+            (["--help"], "NAME:VALUE"),
+            ([], "11 of 11 papers."),
+            (["--paper", "sample_dt_sync_2023"], "Synthetic Sample Papers"),
+        ],
+    )
+    def test_citations_needs_no_third_party_package(self, citations_corpus, tmp_path, argv, said):
+        shutil.copy(REPO_ROOT / "docs/examples/sample-project/config.toml", tmp_path)
+        result = run_python(
+            "-c",
+            "import sys\n"
+            "from chitragupta import corpus\n"
+            "try:\n"
+            f"    corpus.main(['citations', *{argv!r}])\n"
+            "except SystemExit:\n"
+            "    pass\n"
+            "print('bibtexparser' in sys.modules, 'networkx' in sys.modules)\n",
+            env={**os.environ, "CHITRAGUPTA_PROJECT": str(tmp_path)},
+        )
+        assert result.returncode == 0, result.stderr
+        assert said in result.stdout
+        assert "not in ledger" not in result.stdout
         assert result.stdout.strip().endswith("False False")
 
 

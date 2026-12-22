@@ -8,7 +8,7 @@ import type { CitationsAbsent, CitationsNetwork, CitationsPaper, Paper } from "@
 import AppShell from "@/shell/AppShell.vue";
 import { useCitationsStore } from "@/stores/citations";
 
-import data from "./citations-data.json";
+import data from "./citations-data.json"; // written by tests/fixtures/citations/make_web_data.py
 import { mountWithApp, stubResizeObserver } from "./helpers";
 
 type Ask = Parameters<typeof citationsApi.getCitations>[0];

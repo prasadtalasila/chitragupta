@@ -4,6 +4,7 @@ import pytest
 
 from chitragupta.cli.corpus import citations
 from chitragupta.core import config
+from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.citations import _gexf, build_citations
 from tests.citations_project import SOURCE, plant_network, with_attribute, without_attribute
 from tests.cli._purity import assert_renders_from_its_payload
@@ -24,6 +25,7 @@ OPENALEX_API_KEY. A first build takes about 25 minutes for 600 papers.
 """
 BUILD = "chitragupta-importer network --out papers"
 UNMATCHED = "sample_ml_anomaly_2023"
+RETRACTED = '<attvalue for="5" value="true" />'
 
 
 @pytest.fixture
@@ -102,6 +104,17 @@ def test_fields_lists_an_attribute_no_paper_has(citations_corpus, capsys):
     assert lines(capsys, "--fields")[-1] == "score  range  (0 of 11 papers)"
 
 
+@pytest.mark.parametrize("extra, tail", [(0, ""), (12, ", and 12 more (--json lists all)")])
+def test_fields_names_at_most_the_eight_most_frequent_choices(citations_corpus, extra, tail):
+    payload = build_citations(fields=True)
+    (field,) = [each for each in payload["fields"] if each["name"] == "work_type"]
+    field["choices"] = [{"value": f"t{n}", "count": 30 - n} for n in range(8 + extra)]
+    assert (
+        "work_type  choice  t0 30, t1 29, t2 28, t3 27, t4 26, t5 25, t6 24, t7 23"
+        f"{tail}  (10 of 11 papers)"
+    ) in citations.render_text(payload).splitlines()
+
+
 def test_help_works_without_a_file_or_config(tmp_path):
     result = run_python("-m", "chitragupta.corpus", "citations", "--help", cwd=tmp_path)
     assert result.returncode == 0, result.stderr
@@ -137,6 +150,32 @@ def test_retracted_is_marked(citations_corpus, capsys):
 def test_nothing_is_marked_when_the_file_does_not_say(citations_corpus, capsys):
     without_attribute("retracted")
     assert "retracted" not in shown(capsys)
+
+
+def forget(citekey):
+    with ledger.connection() as con:
+        con.execute("DELETE FROM items WHERE citekey = ?", (citekey,))
+        con.commit()
+
+
+def test_a_corpus_paper_the_ledger_lacks_is_marked_in_every_list(citations_corpus, capsys):
+    assert "not in ledger" not in shown(capsys)
+    forget("sample_dt_sync_2023")
+    marked = [line for line in lines(capsys) if line.endswith("  2  not in ledger")]
+    assert [line.split()[0] for line in marked] == ["sample_dt_sync_2023"]
+    cites = shown(capsys, "--paper", "W1000000004").partition("\n\nCited by ")[0]
+    assert cites.endswith("  sample_dt_sync_2023      corpus  2  not in ledger")
+    cited_by = shown(capsys, "--paper", "sample_std_interop_2021").partition("\n\nCited by ")[2]
+    assert "  sample_dt_sync_2023      corpus    2  not in ledger\n" in cited_by
+
+
+def test_without_a_ledger_every_corpus_paper_is_marked(citations_unsynced, capsys):
+    plant_network(SOURCE.replace('<attvalue for="5" value="false" />', RETRACTED))
+    rows = lines(capsys)[:-2]
+    assert {line.split()[0] for line in rows if line.endswith("not in ledger")} == {
+        line.split()[0] for line in rows if " corpus " in line
+    }
+    assert any(line.endswith("  retracted, not in ledger") for line in rows)
 
 
 def test_stale_note_goes_first(citations_corpus, capsys):

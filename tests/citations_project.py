@@ -31,8 +31,8 @@ def plant_ledger():
             ledger.upsert_reference(con, reference)
 
 
-def with_attribute(name, kind, values):
-    root = ElementTree.fromstring(SOURCE)
+def with_attribute(name, kind, values, source=SOURCE):
+    root = ElementTree.fromstring(source)
     declared = root.find(f"{SPACE}graph/{SPACE}attributes")
     ElementTree.SubElement(
         declared, f"{SPACE}attribute", {"id": "new", "title": name, "type": kind}

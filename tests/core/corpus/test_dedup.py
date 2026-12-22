@@ -1,5 +1,3 @@
-import pytest
-
 from chitragupta.core.corpus import dedup
 
 from tests.conftest import make_reference
@@ -29,22 +27,6 @@ class TestNormalizeDoi:
     def test_lowercases_and_strips_whitespace(self):
         assert dedup._normalize_doi("  10.1000/XYZ123  ") == "10.1000/xyz123"
 
-    @pytest.mark.parametrize(
-        "written",
-        [
-            "10.1000/XYZ123",
-            " doi:10.1000/XYZ123 ",
-            "DOI: 10.1000/XYZ123",
-            "https://doi.org/10.1000/XYZ123",
-            "HTTP://DX.DOI.ORG/10.1000/XYZ123",
-        ],
-    )
-    def test_a_bare_doi_loses_its_prefix_and_keeps_its_case(self, written):
-        assert dedup.bare_doi(written) == "10.1000/XYZ123"
-
-    def test_text_that_is_no_doi_stays_as_it_is(self):
-        assert dedup.bare_doi("see https://doi.org/10.1/x") == "see https://doi.org/10.1/x"
-
 
 class TestFindDuplicates:
     def test_no_duplicates_among_distinct_references(self):
@@ -64,6 +46,14 @@ class TestFindDuplicates:
         groups = dedup.find_duplicates(refs)
         assert len(groups) == 1
         assert {r.citekey for r in groups[0]} == {"a2024", "b2024"}
+
+    def test_the_old_and_new_doi_resolver_are_one_doi(self):
+        refs = [
+            make_reference(citekey="a2024", title="Title A", doi="http://dx.doi.org/10.1000/xyz"),
+            make_reference(citekey="b2024", title="Title B", doi="https://doi.org/10.1000/xyz"),
+        ]
+        (group,) = dedup.find_duplicates(refs)
+        assert {r.citekey for r in group} == {"a2024", "b2024"}
 
     def test_shared_title_different_case_and_braces_is_flagged(self):
         refs = [

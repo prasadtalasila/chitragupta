@@ -39,11 +39,14 @@ def _unmatched(paper: Paper, lock: str, build: str) -> str:
             "If they are one paper, keep one of them in your reference manager and import "
             f"again. Then rebuild the network: {build}"
         )
+    candidates = ", ".join(items(paper["values"].get("candidates", [])))
     reason, missing = _known(paper, "unmatched_reason"), _known(paper, "missing_fields")
     return (
         "Not matched to an OpenAlex paper. "
         + (f"Reason: {reason}. " if reason else "")
         + (f"Missing fields: {missing}. " if missing else "")
         + "To fix it, add the DOI in your reference manager and import again, or pin its "
-        f"OpenAlex ID in {lock}. Then rebuild the network: {build}"
+        f"OpenAlex ID in {lock}"
+        + (f"; the candidates are {candidates}" if candidates else "")
+        + f". Then rebuild the network: {build}"
     )

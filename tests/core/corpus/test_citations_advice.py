@@ -74,6 +74,21 @@ def test_an_unmatched_paper_gets_what_the_file_gives_and_the_fix(citations_corpu
     assert advice(UNMATCHED) == [f"Not matched to an OpenAlex paper.{given} {FIX}"]
 
 
+def test_an_ambiguous_paper_names_the_candidates_to_pin(citations_corpus):
+    plant_network(SOURCE.replace('value="no-match"', 'value="ambiguous"'))
+    assert advice(UNMATCHED) == [
+        f"Not matched to an OpenAlex paper. Reason: ambiguous. Missing fields: doi. {FIX}"
+    ]
+    source = SOURCE.replace('value="no-match"', 'value="ambiguous"')
+    with_attribute("candidates", "string", {UNMATCHED: "W1000000007; W1000000008"}, source)
+    assert advice(UNMATCHED) == [
+        "Not matched to an OpenAlex paper. Reason: ambiguous. Missing fields: doi. "
+        "To fix it, add the DOI in your reference manager and import again, or pin its "
+        "OpenAlex ID in papers/openalex.lock; the candidates are W1000000007, W1000000008. "
+        f"Then rebuild the network: {BUILD}"
+    ]
+
+
 def test_a_paper_not_in_the_ledger_comes_last(citations_unsynced):
     assert advice("sample_dt_sync_2023") == [NOT_IN_LEDGER]
     assert [each.split(".")[0] for each in advice(UNMATCHED)] == [

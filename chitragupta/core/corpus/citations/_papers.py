@@ -7,7 +7,7 @@ from typing import Literal, TypedDict
 
 from chitragupta.core.corpus import bib_names, ledger
 from chitragupta.core.corpus.citations._gexf import TYPED, Network, Value
-from chitragupta.core.corpus.dedup import bare_doi
+from chitragupta.core.corpus.doi import bare_doi
 
 Scalar = str | int | float | bool
 

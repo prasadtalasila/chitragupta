@@ -385,8 +385,9 @@ directions, over the whole network, so no filter changes it. **Corpus
 cites** and **Corpus cited by** are its two parts. The other columns are
 the attributes the file declares. Text attributes, such as the title and
 the DOI, are in Details instead. A retracted paper carries a red mark. A
-corpus paper that OpenAlex did not recognise says "no OpenAlex match".
-Click a column's name to sort by it, and again to reverse the order.
+corpus paper that OpenAlex did not recognise says "no OpenAlex match",
+and one that the ledger lacks says "not in ledger". Click a column's name to
+sort by it, and again to reverse the order.
 
 ![Citations · Graph with Krogh 2026 chosen: its four links to corpus
 papers drawn dark, the other papers faded, a legend below and Details
@@ -438,8 +439,10 @@ A missing value is unknown, shown as —, and never counts as zero. The
 panel gives, under each name, how many papers have a value. A filter
 hides the papers whose value is unknown, and the line above the table
 counts them, as in "1 hidden: Cited by count unknown".
-Every filter can ask for **unknown** too, to bring those papers back or
-to list them alone.
+Every filter can ask for **unknown** too. From and to, and a tick list,
+take it beside your other choices, which brings those papers back. The
+other two controls take one answer, so **unknown** there lists those
+papers alone.
 
 **Terminal:** `chitragupta corpus citations --filter cited_by_count:10..`
 and `--find TEXT`. `--fields` lists every filter the network offers. The

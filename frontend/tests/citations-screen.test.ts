@@ -70,6 +70,19 @@ describe("the citations table", () => {
     expect(cell(OVERVIEW, "Paper").textContent!.trim()).toBe(OVERVIEW);
   });
 
+  it("says in words that the ledger lacks a corpus paper, and never says it of an outside one", async () => {
+    const papers = DATA.whole.papers.map((paper) => (paper.id === ANOMALY ? { ...paper, in_ledger: false } : paper));
+    serve(() => Promise.resolve({ ...DATA.whole, papers }));
+    await citationsAt();
+    expect(papers.filter((paper) => row(paper.id).textContent!.includes("not in ledger")).map((paper) => paper.id)).toEqual([ANOMALY]);
+    const marks = [...cell(ANOMALY, "Paper").querySelectorAll("button ~ span")];
+    expect(marks.map((mark) => mark.textContent)).toEqual(["no OpenAlex match", "not in ledger"]);
+    expect(marks[1]!.className).toBe(marks[0]!.className);
+    expect(marks[1]!.classList).toContain("text-muted-foreground");
+    await click(cell(ANOMALY, "Paper").querySelector("button")!);
+    expect(cell(ANOMALY, "Paper").querySelector("button ~ span:last-child")!.classList).not.toContain("text-muted-foreground");
+  });
+
   it("asks the core for a header's sort: highest first for a number, A to Z for the rest, reversed by a second click", async () => {
     const server = serve();
     const { router } = await citationsAt();

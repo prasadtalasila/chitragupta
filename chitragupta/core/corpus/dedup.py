@@ -10,6 +10,7 @@ import re
 from collections import defaultdict
 
 from chitragupta.core.corpus.bib_reader import Reference
+from chitragupta.core.corpus.doi import bare_doi
 
 
 def _normalize_title(title: str) -> str:
@@ -19,13 +20,6 @@ def _normalize_title(title: str) -> str:
     # "Untitled" is bib_reader's placeholder; treated as empty, or every
     # untitled entry would be flagged as a duplicate of every other.
     return "" if normalized == "untitled" else normalized
-
-
-def bare_doi(doi: str) -> str:
-    """The DOI without its `doi:` or doi.org URL prefix, its case kept.
-    Nothing is fetched."""
-    prefix = r"^(?:https?://(?:dx\.)?doi\.org/)?(?:doi:\s*)?"
-    return re.sub(prefix, "", doi.strip(), count=1, flags=re.IGNORECASE)
 
 
 def _normalize_doi(doi: str) -> str:

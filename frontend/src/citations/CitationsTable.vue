@@ -49,6 +49,7 @@ const rows = computed(() =>
               </button>
               <span v-if="paper.values.retracted === true" class="border-destructive text-destructive bg-background rounded border px-1 text-xs"><span aria-hidden="true">✕ </span>retracted</span>
               <span v-if="paper.values.matched === false" :class="['text-xs', citations.settings.sel === paper.id ? '' : 'text-muted-foreground']">no OpenAlex match</span>
+              <span v-if="paper.kind === 'corpus' && !paper.in_ledger" :class="['text-xs', citations.settings.sel === paper.id ? '' : 'text-muted-foreground']">not in ledger</span>
             </span>
           </td>
           <td v-for="cell in cells" :key="cell.name" :title="cell.numeric ? undefined : (cell.text ?? undefined)" :class="cell.numeric ? 'text-end tabular-nums' : 'max-w-64 truncate'">
