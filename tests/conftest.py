@@ -646,6 +646,14 @@ def cited_draft(tmp_path):
     return path
 
 
+def accept_agenda_ids(draft, ids):
+    from chitragupta.core.review.agenda import _accept
+
+    path = _accept.accepted_path(draft)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"accepted": [{"id": i} for i in ids]}), encoding="utf-8")
+
+
 def agenda_item_dict(id_, cls="prose", unattended=True, summary="a finding") -> dict:
     return {
         "id": id_,

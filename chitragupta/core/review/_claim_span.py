@@ -24,6 +24,17 @@ class ClaimSpan(TypedDict):
     to_col: int
 
 
+def span_at(text: str, start: int, end: int) -> ClaimSpan:
+    """The characters `text[start:end]`, whose lines end at `\\n` only, as
+    the verbatim scan's do."""
+    return ClaimSpan(
+        from_line=text.count("\n", 0, start) + 1,
+        from_col=start - (text.rfind("\n", 0, start) + 1),
+        to_line=text.count("\n", 0, end) + 1,
+        to_col=end - (text.rfind("\n", 0, end) + 1),
+    )
+
+
 def _content(raw: str) -> tuple[int, str]:
     """Where a line's words start, and the words, as `text_of` joins them."""
     unquoted = _blocks._QUOTE_MARKER.sub("", raw)  # pylint: disable=protected-access
