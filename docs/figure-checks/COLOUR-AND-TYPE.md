@@ -4,7 +4,7 @@ Status: **reference.**
 
 The rules about how a figure is coloured and set. [README.md](README.md)
 explains how to read a report and record an exception. The figures are
-files in [examples/](examples/); listings show the picture only.
+files in [examples/][examples]; listings show the picture only.
 
 ## 🖌️ The house palette
 
@@ -206,3 +206,5 @@ Fixed: the override goes, and `cgalt` fills with `cgAlt!9`.
 
 **Fix.** Fill a card with a tint from 6 to 12 (`fill=cgFlow!8`), never
 the hue or its shade.
+
+[examples]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/figure-checks/examples

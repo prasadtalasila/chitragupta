@@ -7,7 +7,7 @@ pictograph in a label is a finding. The three house conventions for
 names, tags and glosses are advisory reports: they print under their
 own heading, never count as findings and cannot be allowed.
 [README.md](README.md) explains how to read a report and record an
-exception. The figures are files in [examples/](examples/); listings show
+exception. The figures are files in [examples/][examples]; listings show
 the picture only.
 
 ## 🧭 Rules on this page
@@ -146,3 +146,5 @@ Fixed: two words, and the prose says the rest.
 | ![Gate with a three-line gloss](examples/w3-gloss/faulty.png) | ![Gate with the gloss check citekeys](examples/w3-gloss/fixed.png) |
 
 **Fix.** Advisory. Cut the `\cglab` gloss to six words or fewer.
+
+[examples]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/figure-checks/examples

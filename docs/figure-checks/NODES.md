@@ -4,7 +4,7 @@ Status: **reference.**
 
 The rules about the boxes themselves. [README.md](README.md) explains
 how to read a report and record an exception. The figures are files in
-[examples/](examples/); listings show the picture only.
+[examples/][examples]; listings show the picture only.
 
 ## 🧭 Rules on this page
 
@@ -182,3 +182,5 @@ The pictures look alike, but the check can now measure the icon.
 
 **Fix.** Draw the pic into a named well: `\node[cgwell, above=2.5mm of
 a] (ia) {};` then `\pic at (ia) {cgstore};`.
+
+[examples]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/figure-checks/examples

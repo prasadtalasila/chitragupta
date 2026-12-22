@@ -4,7 +4,7 @@ Status: **reference.**
 
 The rules about whether a figure can be measured at all.
 [README.md](README.md) explains how to read a report and record an
-exception. The figures are files in [examples/](examples/); listings show
+exception. The figures are files in [examples/][examples]; listings show
 the picture only, unless the defect is outside it. They look the same
 faulty and fixed, or do not render, so there are no pictures.
 
@@ -108,3 +108,5 @@ Fixed: the guard is gone, and the house library line stays.
 
 **Fix.** Delete the internal macro; keep the plain `\usetikzlibrary`
 line.
+
+[examples]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/figure-checks/examples

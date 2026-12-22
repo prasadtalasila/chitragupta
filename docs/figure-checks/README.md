@@ -207,7 +207,7 @@ draft, then `figure check` on what it flags.
 ## 🖼 The example figures
 
 Every faulty and fixed figure on these pages is a real file under
-[examples/](examples/): `examples/<rule-id>/faulty.tex` and
+[examples/][examples]: `examples/<rule-id>/faulty.tex` and
 `fixed.tex`, each with its ASCII twin. `tests/core/figure/test_figure_check_examples.py`
 compiles them all and fails unless each faulty figure breaks its own
 rule and no other, and each fixed one breaks nothing and leaves nothing
@@ -223,3 +223,5 @@ cp content/scratch/faulty.look.png docs/figure-checks/examples/node-overlap/faul
 
 After a change to the house style block, refresh every example's copy
 with `chitragupta figure sync docs/figure-checks/examples`.
+
+[examples]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/figure-checks/examples

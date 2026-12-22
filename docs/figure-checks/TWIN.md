@@ -18,7 +18,7 @@ spell `\hat{x}`), as is any word with a letter outside ASCII (`µs`). A
 gloss is never compared: the twin may reword it to fit. Whether the
 arrows join the same boxes is yours to check by eye.
 
-The figures are files in [examples/](examples/); TikZ listings show the
+The figures are files in [examples/][examples]; TikZ listings show the
 picture only. A pair's renders look the same, so this page shows the
 twins instead of images.
 
@@ -191,3 +191,5 @@ Fixed: the twin's last line.
 ```
 
 **Fix.** Letter the twin's panels as the TikZ's: the same `(a)`, `(b)`.
+
+[examples]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/figure-checks/examples

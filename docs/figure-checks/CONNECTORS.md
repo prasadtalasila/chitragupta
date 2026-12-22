@@ -4,7 +4,7 @@ Status: **reference.**
 
 The rules about the lines between boxes. [README.md](README.md)
 explains how to read a report and record a deliberate exception. The
-figures are files in [examples/](examples/); listings show the picture
+figures are files in [examples/][examples]; listings show the picture
 only, and every file also carries the house style block.
 
 ## 📏 What a connector is
@@ -320,3 +320,5 @@ Fixed: `index` sits under `parse`, and the arrow ends on it.
 
 **Fix.** End the arrow on the node it points to (`(b)`, `(b.north)`),
 not on a computed point beside it.
+
+[examples]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/figure-checks/examples

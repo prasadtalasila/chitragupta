@@ -4,7 +4,7 @@ Status: **reference.**
 
 The rules about how much room a figure takes, then the advisory size
 reports. [README.md](README.md) explains how to read a report and
-record an exception. The figures are files in [examples/](examples/);
+record an exception. The figures are files in [examples/][examples];
 listings show the picture only, unless the defect is outside it.
 
 ## 🧭 Rules on this page
@@ -207,3 +207,5 @@ body and a `child` are not read, and a bent path counts once per leg.
 
 **Fix.** Advisory. As `budget-nodes`, for the edges the source parser
 reads (not a `\foreach` body or a `child`).
+
+[examples]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/figure-checks/examples
