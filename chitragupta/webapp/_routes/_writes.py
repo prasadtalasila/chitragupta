@@ -41,7 +41,7 @@ class WriteRoute:
     body: type[Body]
     builder: Callable[..., Mapping[str, Any]]
     arguments: Callable[[Any], dict[str, Any]]
-    # Routes that must not run on one draft while this one does, nor this while they do.
+    # A run of one of these routes on the same draft refuses this one; both sides must list each other.
     excludes: tuple[str, ...] = field(default=(), kw_only=True)
     mode = "write"
 

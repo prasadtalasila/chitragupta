@@ -132,12 +132,15 @@ def test_scan_running_while_a_full_run_is_in_flight(held_app, gates):
     [(SCAN_WRITE, REFILE), (REFILE, SCAN_WRITE)],
     ids=["full-first", "refile-first"],
 )
-def test_a_refile_and_a_full_run_of_one_draft_never_run_together(held_app, gates, first, second):
+@pytest.mark.parametrize("spelled", [SURVEY, "./" + SURVEY.replace("/drafts", "//drafts")])
+def test_a_refile_and_a_full_run_of_one_draft_never_run_together(
+    held_app, gates, first, second, spelled
+):
     async def run():
         async with posting_client(held_app) as client:
             held = asyncio.create_task(client.post(first, json={"draft": SURVEY}))
             await _in_flight(held_app.app, first)
-            refused = await client.post(second, json={"draft": SURVEY})
+            refused = await client.post(second, json={"draft": spelled})
             apart = asyncio.create_task(client.post(second, json={"draft": OTHER}))
             await _in_flight(held_app.app, second)
             (gates / "verbatim").write_text("go", encoding="utf-8")
@@ -182,7 +185,7 @@ def test_a_refile_keeps_the_formats_already_filed_and_the_restatements_still_tru
     done = client.post(REFILE, json={"draft": COPIED}, headers=_headers())
     assert done.status_code == 200, done.text
     written = done.json()["written"]
-    assert {"json", "md"} <= set(written)
+    assert set(written) == {"json", "md"}
     refiled = json.loads(path.read_text(encoding="utf-8"))
     assert {f["tier"] == "embedding" for f in refiled["findings"]} == {True, False}
 
