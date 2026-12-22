@@ -263,10 +263,9 @@ proposed four findings; `LaboredPoint` is the only one built.
 | `repeated-opener` | 5 hits: 3 false matches, 2 deliberate parallels | nothing an author would change |
 | `flat-rhythm` | 3 hits: 1 deliberate list, 2 arguably flat | too rare to earn a rule, and a continuous measure, so R3 keeps it from ever being repaired unattended |
 
-The hits were judged by one reader, on one author's drafts, most of them
-already revised. A corpus of unrevised drafts, or drafts by other authors, could
-give different numbers and would be the reason to look again. The scripts to
-repeat the measurement are `others.py`, `fair.py` and `flat.py` in the
+The hits were judged by one reader, on one project's drafts. Drafts from other
+projects could give different numbers, and would be the reason to look again.
+The scripts to repeat the measurement are `others.py`, `fair.py` and `flat.py` in the
 benchmark folder named above.
 
 ## Calls made here, open to correction
