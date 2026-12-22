@@ -1,0 +1,32 @@
+import type { Field, Paper } from "@/api/generated/corpus/citations";
+
+export type Value = Paper["values"][string];
+
+// The core's word for sorting by the papers' names.
+export const NAME = "name";
+
+export const MARKS: Readonly<Record<Paper["kind"], string>> = { corpus: "rounded-full bg-topic-seed", external: "rounded-[2px] bg-topic-keyword" };
+
+// An attribute may be called `constructor`, so only the paper's own keys count.
+export function valueOf(paper: Paper, name: string): Value | undefined {
+  return Object.hasOwn(paper.values, name) ? paper.values[name] : undefined;
+}
+
+function isYears({ min, max }: Field): boolean {
+  return min !== null && max !== null && min >= 1000 && max <= 2100;
+}
+
+// One text per item; a list is the core's.
+export function textsOf(field: Field, value: Value): string[] {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "boolean") return [value ? "yes" : "no"];
+  if (typeof value === "string") return [value];
+  // 20 digits: the default of three would draw a small number as 0.
+  return [isYears(field) ? String(value) : value.toLocaleString("en", { maximumFractionDigits: 20 })];
+}
+
+// Only http and https are ever links; the file's text may hold any other scheme.
+export function linkOf(name: string, text: string): string | null {
+  if (/^https?:\/\//i.test(text)) return URL.canParse(text) ? text : null;
+  return name === "doi" ? `https://doi.org/${text.split("/").map(encodeURIComponent).join("/")}` : null;
+}

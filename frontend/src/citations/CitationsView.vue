@@ -1,0 +1,92 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+
+import { Button } from "@/components/ui/button";
+import { type CitationsView, corpusView } from "@/corpus/views";
+import SplitPane from "@/outline/SplitPane.vue";
+import { useCitationsStore } from "@/stores/citations";
+import { OFFLINE } from "@/stores/console";
+import { dayOf } from "@/versions/format";
+
+import CitationDetails from "./CitationDetails.vue";
+import CitationsTable from "./CitationsTable.vue";
+import NoNetwork from "./NoNetwork.vue";
+import { parseSettings, sameQuery, toSettingsQuery } from "./query";
+
+defineProps<{ view: CitationsView }>();
+const route = useRoute();
+const router = useRouter();
+const citations = useCitationsStore();
+const split = ref<InstanceType<typeof SplitPane> | null>(null);
+const network = computed(() => (citations.whole.value?.view === "network" ? citations.whole.value : null));
+
+// The URL and the store hold one state: a link or a reload sets the store, and a change in any view sets the URL.
+// The next screen's query arrives here before this one goes, and `sort` and `sel` are its keys too.
+watch(
+  () => route.query,
+  (query) => {
+    if (corpusView(route.meta.view).citations && !sameQuery(toSettingsQuery(citations.settings), query)) citations.adopt(parseSettings(query));
+  },
+  { immediate: true },
+);
+watch(
+  () => toSettingsQuery(citations.settings),
+  (query) => {
+    if (!sameQuery(query, route.query)) void router.replace({ path: route.path, query });
+  },
+  { deep: true },
+);
+citations.enter();
+onBeforeUnmount(() => {
+  if (!corpusView(route.meta.view).citations) citations.leave();
+});
+
+// Where the view and the details are tabs, a choice shows its details.
+watch(
+  () => citations.settings.sel,
+  (sel) => {
+    if (sel !== null && split.value?.tabbed) split.value.show("second");
+  },
+);
+</script>
+
+<template>
+  <div class="flex h-full min-h-0 flex-col" :data-citations-view="view">
+    <div role="status" class="shrink-0 empty:hidden">
+      <p v-if="citations.whole.state === 'loading' && !citations.whole.value">Loading the citation network…</p>
+      <p v-else-if="citations.whole.state === 'error'">{{ citations.whole.problem }}</p>
+      <p v-else-if="citations.whole.state === 'offline'">{{ OFFLINE }}</p>
+    </div>
+    <Button v-if="citations.whole.state === 'error' || citations.whole.state === 'offline'" variant="outline" size="sm" class="mt-2 self-start" @click="citations.checkAgain()">Try again</Button>
+    <NoNetwork v-if="citations.whole.value?.view === 'no_network'" :payload="citations.whole.value" />
+    <SplitPane v-else-if="network" ref="split" :labels="[view === 'table' ? 'Table' : 'Graph', 'Details']">
+      <template #first>
+        <div class="flex min-h-0 flex-1 flex-col">
+          <p v-if="network.stale" data-stale class="bg-muted mb-2 shrink-0 rounded-md p-3 text-xs">
+            Built {{ network.built ? `${dayOf(network.built)} ` : "" }}from an older bibliography. Papers added since are not here. To rebuild:
+            <code class="block font-mono">{{ network.build }}</code>
+          </p>
+          <div v-if="citations.shown.state === 'error'" class="mb-2 flex shrink-0 flex-col items-start gap-2">
+            <p role="status">{{ citations.shown.problem }}</p>
+            <Button variant="outline" size="sm" @click="citations.clearFilters()">Clear filters</Button>
+          </div>
+          <div v-else-if="citations.shown.state === 'offline'" class="mb-2 flex shrink-0 flex-col items-start gap-2">
+            <p role="status">{{ OFFLINE }}</p>
+            <Button variant="outline" size="sm" @click="citations.shown.retry()">Try again</Button>
+          </div>
+          <template v-if="citations.shown.value">
+            <div v-if="network.total && !citations.shown.value.papers.length" class="flex flex-col items-start gap-2">
+              <p role="status">No paper matches these filters.</p>
+              <Button v-if="citations.shown.state !== 'error'" variant="outline" size="sm" @click="citations.clearFilters()">Clear filters</Button>
+            </div>
+            <CitationsTable v-else-if="view === 'table'" :network="citations.shown.value" />
+          </template>
+        </div>
+      </template>
+      <template #second>
+        <section aria-label="Details" class="min-h-0 overflow-y-auto"><CitationDetails /></section>
+      </template>
+    </SplitPane>
+  </div>
+</template>

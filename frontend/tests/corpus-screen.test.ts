@@ -77,6 +77,7 @@ describe("the corpus menu", () => {
     expect(groups).toEqual([
       ["Papers", ["Ledger", "Search", "Usage"]],
       ["Topics", ["Table", "Graph", "Path", "Disagreements"]],
+      ["Citations", ["Table", "Graph"]],
       ["Cost", ["Tokens"]],
       ["Maintain", ["Sync", "Enrich", "Discover"]],
       ["Health", ["Doctor"]],
@@ -94,7 +95,7 @@ describe("the corpus menu", () => {
       await rested();
       expect(router.currentRoute.value.path).toBe(view.path);
       expect(current()).toEqual([view.id]);
-      expect(heading()).toBe(view.group === "topics" ? `Topics · ${view.label}` : view.label);
+      expect(heading()).toBe(({ topics: `Topics · ${view.label}`, citations: `Citations · ${view.label}` } as Record<string, string>)[view.group] ?? view.label);
     }
   });
 
@@ -106,6 +107,11 @@ describe("the corpus menu", () => {
     expect(keptQuery(table, graph, query)).toEqual({ q: "twin", pin: "x" });
     expect(keptQuery(search, table, query)).toEqual({});
     expect(keptQuery(sync, sync, query)).toEqual({});
+    const settings = { filter: ["a:b", "c:d"], find: "twin", sort: "year", desc: "1", sel: "W1000000001" };
+    const [cited, drawn] = [corpusView("citations-table"), corpusView("citations-graph")];
+    expect(keptQuery(cited, drawn, { ...settings, q: "x", pane: "agent" })).toEqual(settings);
+    expect(keptQuery(drawn, ledger, settings)).toEqual({});
+    expect(keptQuery(ledger, cited, settings)).toEqual({});
     expect(corpusView("nothing").id).toBe("search");
   });
 
@@ -113,7 +119,7 @@ describe("the corpus menu", () => {
     explorerServer();
     const { router } = await corpusAt("/corpus/search", 1024);
     const icons = document.querySelector('nav[aria-label="Corpus, icons"]') as HTMLElement;
-    expect([...icons.querySelectorAll("[data-group-icon]")].map((found) => found.getAttribute("aria-label"))).toEqual(["Papers", "Topics", "Cost", "Maintain", "Health"]);
+    expect([...icons.querySelectorAll("[data-group-icon]")].map((found) => found.getAttribute("aria-label"))).toEqual(["Papers", "Topics", "Citations", "Cost", "Maintain", "Health"]);
     expect(icons.querySelector('[aria-current="true"]')?.getAttribute("data-group-icon")).toBe("papers");
     (icons.querySelector('[data-group-icon="health"]') as HTMLElement).click();
     await settle();

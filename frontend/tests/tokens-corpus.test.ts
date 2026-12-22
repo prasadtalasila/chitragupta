@@ -44,15 +44,15 @@ function chooser(): HTMLSelectElement {
 const QUERY = (by: string, draft = "") => `/api/draft/tokens/show?${new URLSearchParams(draft ? { draft, by } : { by })}`;
 
 describe("the corpus's Cost › Tokens", () => {
-  it("puts a Cost group after Topics with Tokens and the corpus total", async () => {
+  it("puts a Cost group after Citations with Tokens and the corpus total", async () => {
     tokensServer({ draft: BY_DRAFT });
     await tokensAt("/corpus/ledger");
     const groups = [...document.querySelectorAll("[data-corpus-menu] section")].map((section) => [
       section.querySelector("h3")?.textContent,
       [...section.querySelectorAll("a")].map((link) => link.textContent!.replace(/\s+/g, " ").trim()),
     ]);
-    expect(groups.map(([label]) => label)).toEqual(["Papers", "Topics", "Cost", "Maintain", "Health"]);
-    expect(groups[2]![1]).toEqual(["Tokens, ≥ 9.40M"]);
+    expect(groups.map(([label]) => label)).toEqual(["Papers", "Topics", "Citations", "Cost", "Maintain", "Health"]);
+    expect(groups[3]![1]).toEqual(["Tokens, ≥ 9.40M"]);
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Papers▸Ledger");
   });
 
