@@ -289,6 +289,9 @@
         },
         "earlier": {
           "type": "boolean"
+        },
+        "changed": {
+          "type": "integer"
         }
       },
       "required": [
@@ -328,6 +331,9 @@
           "type": "string"
         },
         "cites_source": {
+          "type": "boolean"
+        },
+        "cites_shown": {
           "type": "boolean"
         },
         "quoted": {
@@ -423,6 +429,7 @@
         "kind",
         "state",
         "cites_source",
+        "cites_shown",
         "quoted",
         "citekey",
         "page",

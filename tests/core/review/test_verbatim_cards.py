@@ -230,6 +230,17 @@ class TestState:
         assert card["quote"] is None
         assert "".join(run["text"] for run in card["source"]) == restated(text)["source_text"]
 
+    @pytest.mark.parametrize(
+        ("cite", "source", "shown"),
+        [("", False, False), (f" [@{OVERVIEW}]", True, True), (f" [@{SYNC}]", True, False)],
+    )
+    def test_whether_the_shown_paper_is_the_one_cited(self, paper, cite, source, shown):
+        paper(OVERVIEW, words(1, 14))
+        paper(SYNC, RUN)
+        [card] = cards_of(written(f"Some say {words(1, 14)}{cite}.\n"))
+        assert card["citekey"] == OVERVIEW
+        assert (card["cites_source"], card["cites_shown"]) == (source, shown)
+
     def test_copied_and_cited_is_open(self, paper):
         paper(OVERVIEW, RUN)
         [card] = cards_of(written(f"Some say {RUN} [@{OVERVIEW}].\n"))
@@ -364,6 +375,25 @@ class TestRestatements:
             "changed": 1,
             "not_run": [partial],
         }
+
+    def test_what_changed_outlives_a_lexical_refile(self, paper):
+        paper(OVERVIEW, RUN)
+        second = " ".join(reversed(RESTATED.split()))
+        text = f"Then {RESTATED}.\n\nAnd {second}.\n"
+        draft = written(text)
+        file_report(draft, [restated(text), restated(text, second, id="bbbbbbbbbbbb")])
+        _verbatim_run.record(draft, 101.4)
+
+        def changed():
+            return verbatim_cards.build_verbatim_cards(draft)["restatements"]["changed"]
+
+        assert changed() == 0
+        draft.write_text(text.replace("Then quartz", "Then topaz"), encoding="utf-8")
+        assert changed() == 1
+        verbatim_check.build_verbatim_scan(draft, write=True, lexical=True)
+        assert changed() == 1
+        draft.write_text("Neither is left.\n", encoding="utf-8")
+        assert changed() == 2
 
     @pytest.mark.parametrize("filed", [False, True])
     def test_a_report_without_restatements_has_no_run_date(self, paper, filed):

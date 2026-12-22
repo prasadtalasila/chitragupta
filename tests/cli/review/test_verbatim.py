@@ -1102,6 +1102,20 @@ class TestMainInProcess:
         assert verbatim_cli.main(["scan", str(draft), "--lexical"]) == 2
         assert "--lexical needs --write" in capsys.readouterr().err
 
+    @pytest.mark.parametrize(
+        ("flag", "value"),
+        [("--min-run", "8"), ("--gap", "1"), ("--limit", "5"), ("--formats", "md,tex,pdf")],
+    )
+    def test_lexical_refuses_a_flag_it_takes_from_the_report(
+        self, isolated_config, tmp_path, capsys, flag, value
+    ):
+        draft = _content_draft(tmp_path, "Anything.\n")
+
+        argv = ["scan", str(draft), "--write", "--lexical", flag, value]
+        assert verbatim_cli.main(argv) == 2
+        assert f"--lexical takes no {flag}:" in capsys.readouterr().err
+        assert not review.report_path(draft, "verbatim", "json").exists()
+
     def test_lexical_with_write_refiles_the_report(self, isolated_config, tmp_path, capsys):
         draft = _content_draft(tmp_path, "Anything.\n")
 
@@ -1405,3 +1419,12 @@ def test_a_lexical_refile_says_tier_three_did_not_run_on_this_text(
         assert "from an earlier run" in shown
     assert "ran and the findings below are real" not in markdown
     assert "kept only where their words are unchanged" in " ".join(markdown.split())
+    assert "restatements left out" not in terminal + markdown
+
+    draft.write_text(text.replace("quartz", "topaz"), encoding="utf-8")
+    verbatim_cli.main(["scan", str(draft), "--write", "--lexical"])
+
+    terminal = capsys.readouterr().out
+    markdown = review.report_path(draft, "verbatim", "md").read_text(encoding="utf-8")
+    for shown in (terminal, markdown):
+        assert "restatements left out, their words changed since that run: 1" in shown

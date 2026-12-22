@@ -17,7 +17,7 @@ def test_formats_help_names_the_engine_a_pdf_render_runs(aid):
         parser = modes.choices["scan"]
     action = next(a for a in parser._actions if "--formats" in a.option_strings)
     assert action.help == _emit.FORMATS_HELP
-    assert action.default == "md,tex,pdf"
+    assert action.default == (None if aid == "verbatim" else "md,tex,pdf")
 
 
 def test_the_shared_help_says_lualatex_and_how_to_install_it():

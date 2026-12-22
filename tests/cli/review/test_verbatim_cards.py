@@ -8,15 +8,18 @@ from chitragupta.cli.review import _verbatim_render
 from chitragupta.cli.review import verbatim as verbatim_cli
 from chitragupta.cli.review import verbatim_cards as cards_cli
 from chitragupta.core import config, review
-from chitragupta.core.review import verbatim_cards, verbatim_check
+from chitragupta.core.draft import dossier
+from chitragupta.core.review import _units, _verbatim_cards, verbatim_cards, verbatim_check
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
+from tests.conftest import accept_agenda_ids
 from tests.core.review.test_verbatim_cards import (
     FACTORY,
     OVERVIEW,
     RESTATED,
     RUN,
     SYNC,
+    WORDS,
     restated,
     written,
 )
@@ -77,6 +80,7 @@ class TestTheVerb:
             "page": 2,
             "end_page": 3,
             "cites_source": True,
+            "cites_shown": True,
             "draft": [{"text": "one ", "mark": "none"}, {"text": "two", "mark": "changed"}],
             "source": [{"text": "one ", "mark": "none"}, {"text": "TWO", "mark": "changed"}],
             "also": [{"citekey": SYNC, "page": 5, "end_page": 5}],
@@ -97,6 +101,7 @@ class TestTheVerb:
             "page": 1,
             "end_page": 1,
             "cites_source": True,
+            "cites_shown": True,
             "draft": [{"text": "words", "mark": "none"}],
             "source": None,
             "also": [],
@@ -113,9 +118,52 @@ class TestTheVerb:
 
     def test_a_digest_says_why_it_has_no_cards(self, isolated_config, capsys, monkeypatch):
         draft = written("# Twins\n\nCopied by design.\n")
-        monkeypatch.setattr(verbatim_cards._units, "resolve_standing", lambda _d: (None, "digest"))
+        monkeypatch.setattr(_units, "resolve_standing", lambda _d: (None, "digest"))
         assert cards_cli.main([str(draft)]) == 0
-        assert verbatim_cards.DIGEST_NOTE in capsys.readouterr().out
+        assert _verbatim_cards.DIGEST_NOTE in capsys.readouterr().out
+
+    @pytest.mark.parametrize(
+        ("passage", "cite", "where", "quote"),
+        [
+            (RUN, f" [@{OVERVIEW}]", "cites it", f'"{RUN}"'),
+            (RUN.replace(" zenith", "\nzenith"), f" [@{OVERVIEW}]", "cites it", f'"{RUN}"'),
+            (RUN, "", "does not cite it", "add the citation first"),
+            (
+                RUN,
+                f" [@{SYNC}]",
+                "cites another paper with the same words",
+                "add the citation first",
+            ),
+            (f'"{RUN}"', "", "does not cite it", "already in quotation marks"),
+            (RUN.replace(" zenith", " * zenith"), f" [@{OVERVIEW}]", "cites it", None),
+        ],
+    )
+    def test_a_copied_card_prints_its_quotation_or_why_not(
+        self, isolated_config, paper, capsys, passage, cite, where, quote
+    ):
+        paper(OVERVIEW, f"{RUN} longer")
+        paper(SYNC, RUN[RUN.index("bexo") :])
+        assert cards_cli.main([str(written(f"Some say {passage}{cite}.\n"))]) == 0
+        lines = capsys.readouterr().out.splitlines()
+        assert f"line 1 [open] copied: {OVERVIEW} p.1 (the paragraph {where})" in lines
+        said = [line for line in lines if line.startswith("  quote it: ")]
+        assert said == ([] if quote is None else [f"  quote it: {quote}"])
+
+    def test_an_accepted_card_offers_no_quotation(self, isolated_config, paper, capsys):
+        paper(OVERVIEW, RUN)
+        draft = written(f"Some say {RUN} [@{OVERVIEW}].\n")
+        [card] = verbatim_cards.build_verbatim_cards(draft)["cards"]
+        accept_agenda_ids(draft, card["agenda_ids"])
+        assert cards_cli.main([str(draft)]) == 0
+        assert "quote it" not in capsys.readouterr().out
+
+    def test_a_near_copy_with_no_source_text_says_how_many_words_match(
+        self, isolated_config, paper, capsys
+    ):
+        paper(OVERVIEW, " ".join(WORDS))
+        changed = " ".join(WORDS).replace("iotara", "other")
+        assert cards_cli.main([str(written(f"Some say {changed}.\n"))]) == 0
+        assert "  source: 19 words match the source, in order\n" in capsys.readouterr().out
 
     def test_the_restatement_notes_and_changed_count_print(self, isolated_config, paper, capsys):
         paper(OVERVIEW, RUN)
@@ -221,6 +269,16 @@ class TestLine:
         assert verbatim_cli.main(["scan", str(draft), "--line", "1"]) == 0
         assert capsys.readouterr().out.endswith("No verbatim finding on line 1.\n")
 
+    def test_a_digest_prints_its_note_and_no_card(self, isolated_config, paper, capsys):
+        draft = two_runs(paper)
+        dossier.init(draft, "digest")
+        document = assert_same_dict("review verbatim scan", [str(draft), "--line", "3"], capsys)
+        assert (document["cards"], document["note"]) == ([], _verbatim_cards.DIGEST_NOTE)
+        assert verbatim_cli.main(["scan", str(draft), "--line", "3"]) == 0
+        out = capsys.readouterr().out
+        assert out.endswith(f"{_verbatim_cards.DIGEST_NOTE}\n")
+        assert "line 3 [" not in out
+
     def test_a_line_past_the_end_says_so(self, isolated_config, paper, capsys):
         draft = two_runs(paper)
         assert verbatim_cli.main(["scan", str(draft), "--line", "40"]) == 0
@@ -254,7 +312,7 @@ class TestLine:
 
     def test_line_works_with_the_lexical_re_file(self, isolated_config, paper, capsys):
         draft = two_runs(paper)
-        argv = ["scan", str(draft), "--write", "--lexical", "--formats", "md", "--line", "3"]
+        argv = ["scan", str(draft), "--write", "--lexical", "--line", "3"]
         assert verbatim_cli.main(argv) == 0
         assert f"line 3 [open] copied: {OVERVIEW}" in capsys.readouterr().out
 

@@ -2,8 +2,9 @@ import json
 
 import pytest
 
-from chitragupta.core import config
+from chitragupta.core import config, overlap_index
 from chitragupta.core import review
+from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _verbatim_run
 from chitragupta.core.review import verbatim_check as vc
 from chitragupta.core.review.verbatim_check import _lexical, _scan
@@ -237,6 +238,43 @@ class TestLexicalRefile:
         assert "from an earlier run" in entries[1]["reason"]
         assert entries[1]["earlier"] is True and entries[1]["partial"] is True
 
+    def test_the_dropped_restatements_add_up_until_a_full_scan(self, source, monkeypatch):
+        second = "ferry gravel hinge ivory jacket kettle ladder marble needle oyster parcel quiver"
+        text = f"Intro.\n\n{RESTATED} tail.\n\n{second} tail.\n"
+        draft = content_draft(config, "drafts/c.md")
+        draft.write_text(text, encoding="utf-8")
+        found = [
+            published_dict(filed(text, RESTATED)),
+            published_dict(filed(text, second, id="bbbbbbbbbbbb")),
+        ]
+        embedding(monkeypatch, found)
+        vc.build_verbatim_scan(draft, write=True)
+        assert _lexical.filed_changed({"tiers_not_run": refile(draft)["tiers_not_run"]}) == 0
+
+        draft.write_text(text.replace("quartz", "topaz"), encoding="utf-8")
+        [entry] = refile(draft)["tiers_not_run"]
+        assert entry["changed"] == 1
+        [entry] = refile(draft)["tiers_not_run"]
+        assert entry["changed"] == 1
+
+        draft.write_text("Nothing is left of either.\n", encoding="utf-8")
+        [entry] = refile(draft)["tiers_not_run"]
+        assert entry["changed"] == 2
+
+        embedding(monkeypatch, [])
+        assert vc.build_verbatim_scan(draft, write=True)["tiers_not_run"] == []
+
+    def test_an_earlier_entry_worded_otherwise_is_replaced_not_repeated(self, source):
+        draft = content_draft(config, "drafts/e.md")
+        draft.write_text("Plain words only.\n", encoding="utf-8")
+        old = {"tier": "embedding", "reason": "older words", "partial": True, "earlier": True}
+        review.write_json(draft, "verbatim", {"tiers_not_run": [old], "findings": []})
+
+        [entry] = refile(draft)["tiers_not_run"]
+
+        assert "from an earlier run" in entry["reason"]
+        assert entry["changed"] == 0
+
     def test_a_reason_filed_without_partial_is_filed_again_with_it(self, source):
         draft = content_draft(config, "drafts/p.md")
         draft.write_text("Plain words only.\n", encoding="utf-8")
@@ -284,7 +322,7 @@ class TestLexicalRefile:
             review, "write", lambda _d, _a, _b, formats: asked.append(formats) or {}
         )
 
-        refile(written_draft, formats=["md"])
+        refile(written_draft)
 
         assert asked == [["md", "tex"]]
 
@@ -298,14 +336,40 @@ class TestLexicalRefile:
 
         assert entry["partial"] is False
 
-    def test_a_filed_report_without_a_floor_falls_back_to_the_request(self, source):
+    def test_a_filed_report_without_a_floor_takes_the_defaults(self, source):
         draft = content_draft(config, "drafts/x.md")
         draft.write_text("Plain words only.\n", encoding="utf-8")
         review.write_json(draft, "verbatim", {"findings": []})
 
-        payload = refile(draft, min_run=9, gap=2)
+        payload = refile(draft)
 
-        assert (payload["min_run"], payload["gap"]) == (9, 2)
+        assert (payload["min_run"], payload["gap"]) == (overlap_index.DEFAULT_N, 1)
+
+    @pytest.mark.parametrize(
+        ("option", "flag"),
+        [
+            ({"min_run": 8}, "--min-run"),
+            ({"gap": 1}, "--gap"),
+            ({"limit": 5}, "--limit"),
+            ({"formats": ["md"]}, "--formats"),
+        ],
+    )
+    def test_an_option_the_refile_takes_from_the_report_is_refused(self, source, option, flag):
+        draft = content_draft(config, "drafts/y.md")
+        draft.write_text("Plain words only.\n", encoding="utf-8")
+
+        with pytest.raises(UsageRefused, match=f"--lexical takes no {flag}:"):
+            refile(draft, **option)
+
+        assert not review.report_path(draft, "verbatim", "json").exists()
+
+    def test_every_refused_option_is_named_and_line_is_not(self, source):
+        draft = content_draft(config, "drafts/z.md")
+        draft.write_text("Plain words only.\n", encoding="utf-8")
+
+        with pytest.raises(UsageRefused, match="--lexical takes no --min-run, --gap:"):
+            refile(draft, min_run=9, gap=2, line=1)
+        assert refile(draft, line=1)["line"] == 1
 
 
 class TestRunTime:

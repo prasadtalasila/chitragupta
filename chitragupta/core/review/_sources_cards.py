@@ -68,7 +68,7 @@ def filed(draft: Path, aid: str) -> dict | None:
     path = review.report_path(draft, aid, "json")
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
 

@@ -16,14 +16,13 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review import _sources_cards, _units, _verbatim_cards, _verbatim_run
+from chitragupta.core.review import _sources_cards, _verbatim_cards, _verbatim_run
 from chitragupta.core.review._verbatim_cards import VerbatimCard
 from chitragupta.core.review.verbatim_check import _lexical
 from chitragupta.core.review.verbatim_check._scan import TierNotRun, published
 
 __all__ = ["Restatements", "VerbatimCard", "VerbatimCardsPayload", "build_verbatim_cards"]
 
-DIGEST_NOTE = "A review digest is copied source text by design: no cards."
 NEVER_RUN: TierNotRun = {
     "tier": "embedding",
     "reason": (
@@ -38,7 +37,8 @@ class Restatements(TypedDict):
     # None unless the filed report's restatements come from a timed run.
     run_at: str | None
     seconds: float | None
-    # Filed restatements whose words are no longer in the draft.
+    # Restatements of that run whose words are no longer in the draft, those
+    # a lexical re-file has since dropped from the report included.
     changed: int
     not_run: list[TierNotRun]
 
@@ -60,7 +60,7 @@ class VerbatimCardsPayload(review.AidEnvelope, results.Noted):
 
 def _built(draft: Path, text: str, filed: dict | None) -> tuple[list[VerbatimCard], int]:
     """The cards, at the filed report's floor and never its limit, and how
-    many filed restatements no longer match the draft."""
+    many of the last full run's restatements no longer match the draft."""
     min_run = _lexical.filed_int(filed, "min_run", overlap_index.DEFAULT_N)
     try:
         scanned = _lexical.scan(draft, min_run, _lexical.filed_int(filed, "gap", 1), text)
@@ -69,12 +69,14 @@ def _built(draft: Path, text: str, filed: dict | None) -> tuple[list[VerbatimCar
     before = (filed or {}).get("findings")
     kept, changed = _lexical.kept_embedding(before if isinstance(before, list) else [], scanned)
     findings = [published(finding) for finding in scanned.findings + kept]
-    return _verbatim_cards.cards(draft, scanned, findings, filed), changed
+    return _verbatim_cards.cards(draft, scanned, findings, filed), _lexical.filed_changed(
+        filed
+    ) + changed
 
 
 def _restatements(draft: Path, filed: dict | None, changed: int) -> Restatements:
-    # The "earlier run" entry a lexical re-file adds says what `run_at` and
-    # `changed` already do.
+    # The "earlier run" entry a lexical re-file adds is left out: `run_at`
+    # dates that run and `changed` counts what its entry says was dropped.
     not_run = [NEVER_RUN]
     if filed is not None:
         not_run = [e for e in _lexical.filed_not_run(filed) if not e.get("earlier")]
@@ -94,11 +96,11 @@ def build_verbatim_cards(draft: Path, *, envelope: Envelope) -> VerbatimCardsPay
     # CRLF draft would never be found in it again.
     text = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8").read()
     filed = _sources_cards.filed(draft, "verbatim")
-    digest = _units.resolve_standing(draft)[1] == "digest"
-    cards, changed = ([], 0) if digest else _built(draft, text, filed)
+    note = _verbatim_cards.standing_note(draft)
+    cards, changed = ([], 0) if note else _built(draft, text, filed)
     return VerbatimCardsPayload(
         **review.placed(envelope, review.envelope(draft, "verbatim", envelope["command"])),
-        note=DIGEST_NOTE if digest else None,
+        note=note,
         fingerprint=fingerprint([draft], {draft: data}),
         latex=citation_gate.is_latex(draft),
         formats=review.filed_formats(draft, "verbatim"),

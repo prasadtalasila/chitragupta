@@ -3,6 +3,7 @@
 import shlex
 
 from chitragupta.cli.review import _emit
+from chitragupta.core.review.passage_diff import one_line
 from chitragupta.core.review.verbatim_check import (
     VerbatimLocatePayload,
     VerbatimOverlapPayload,
@@ -72,16 +73,34 @@ def _command(verb: str, draft: str, *flags: str) -> str:
 
 def _where(card: dict) -> str:
     last = f"-{card['end_page']}" if card["end_page"] != card["page"] else ""
-    cites = "cites it" if card["cites_source"] else "does not cite it"
+    cites = "does not cite it"
+    if card["cites_shown"]:
+        cites = "cites it"
+    elif card["cites_source"]:
+        cites = "cites another paper with the same words"
     return f"{card['citekey']} p.{card['page']}{last} (the paragraph {cites})"
 
 
 def _source_line(card: dict) -> str:
     if card["kind"] == "copied":
         return "  source: the same words"
-    if card["source"] is None:
-        return "  source: its words are not known"
-    return f"  source: {_marked_text(card['source'])}"
+    if card["source"] is not None:
+        return f"  source: {_marked_text(card['source'])}"
+    if card["kind"] == "near copy":
+        return f"  source: {card['matched_words']} words match the source, in order"
+    return "  source: its words are not known"
+
+
+def _quote_line(card: dict) -> list[str]:
+    """What the webapp's card says of Quote it, which has nothing to say of
+    some copies it cannot offer it on."""
+    if card["kind"] != "copied" or card["state"] == "accepted":
+        return []
+    if card["quote"]:
+        return [f"  quote it: {one_line(card['quote']['text'])}"]
+    if card["quoted"]:
+        return ["  quote it: already in quotation marks"]
+    return [] if card["cites_shown"] else ["  quote it: add the citation first"]
 
 
 def _commands(card: dict, draft: str) -> list[str]:
@@ -104,13 +123,16 @@ def card_lines(card: dict, draft: str) -> list[str]:
         f"line {card['line']} [{card['state']}] {card['kind']}: {_where(card)}",
         f"  draft:  {_marked_text(card['draft'])}",
         _source_line(card),
+        *_quote_line(card),
     ]
     lines += [f"  also: {each['citekey']} p.{each['page']}" for each in card["also"]]
     return lines + _commands(card, draft)
 
 
-def render_cards(cards: list, draft: str, line: int) -> str:
+def render_cards(cards: list, draft: str, line: int, note: str | None = None) -> str:
     """From the payload alone, so `--json` rendered is the text printed."""
+    if note:
+        return f"{note}\n"
     if not cards:
         return f"No verbatim finding on line {line}.\n"
     return "\n".join("\n".join(card_lines(card, draft)) for card in cards) + "\n"
@@ -131,7 +153,8 @@ def render_scan_report(report: VerbatimScanShown) -> str:
         text += f"\n\n{line}"
     text += "\n"
     if "cards" in report:
-        text += "\n" + render_cards(report["cards"], report["draft"], report["line"])
+        cards, draft, line = report["cards"], report["draft"], report["line"]
+        text += "\n" + render_cards(cards, draft, line, report.get("note"))
     return text
 
 

@@ -95,6 +95,12 @@ def filed_not_run(filed: dict) -> list[dict]:
     return [{"partial": False, **entry} for entry in filed.get("tiers_not_run") or []]
 
 
+def filed_changed(filed: dict | None) -> int:
+    """The restatements earlier re-files dropped since the last full scan."""
+    entries = filed_not_run(filed or {})
+    return sum(filed_int(entry, "changed", 0) for entry in entries if entry.get("earlier"))
+
+
 def _occurrences(
     text: str, scanned: Scanned, firsts: dict[int, int], lasts: dict[int, int]
 ) -> list[int]:

@@ -1,6 +1,5 @@
 """`scan`'s builder, and the JSON payload it records."""
 
-import json
 import time
 from collections.abc import Sequence
 from pathlib import Path
@@ -37,6 +36,8 @@ class VerbatimScanShown(VerbatimScanReport):
     allowlist: str
     # Only with `--line`: that line's block's cards, never filed.
     cards: NotRequired[list[_verbatim_cards.VerbatimCard]]
+    # Why that line has no card when the draft is copied text by design.
+    note: NotRequired[str]
     line: NotRequired[int]
 
 
@@ -96,12 +97,12 @@ INVOCATION = Invocation(
     "review verbatim scan",
     Positional("draft", kind="path"),
     Option("min_run", "--min-run", kind="int", default=overlap_index.DEFAULT_N, resolved=True),
-    Option("gap", "--gap", kind="int", default=1),
+    Option("gap", "--gap", kind="int", default=1, resolved=True),
     Option("limit", "--limit", kind="int"),
     Flag("write", "--write"),
     Flag("lexical", "--lexical"),
     Option("line", "--line", kind="int", recorded=False),
-    Option("formats", "--formats", kind="csv", default=review.FORMATS),
+    Option("formats", "--formats", kind="csv", default=review.FORMATS, resolved=True),
     slow=True,
 )
 
@@ -125,52 +126,70 @@ _NEVER = {
 }
 
 
-def _filed_report(draft: Path) -> dict | None:
-    try:
-        filed = json.loads(review.report_path(draft, "verbatim", "json").read_text("utf-8"))
-    except (OSError, ValueError):
-        return None
-    return filed if isinstance(filed, dict) else None
+def _check_lexical(write: bool, **given: object) -> None:
+    if not write:
+        raise UsageRefused("--lexical needs --write: it re-files the filed report")
+    named = [f"--{name.replace('_', '-')}" for name, value in given.items() if value is not None]
+    if named:
+        raise UsageRefused(
+            f"--lexical takes no {', '.join(named)}: it re-files the filed report with "
+            "that report's own floor and formats, and every finding"
+        )
 
 
-def _not_run(filed: dict | None) -> list[dict]:
+def _not_run(filed: dict | None, changed: int) -> list[dict]:
     """What the re-filed report says did not run: the filed reasons, kept,
-    and, where tier 3 ran, a single entry that its findings are older."""
+    and, where tier 3 ran, a single entry that its findings are older, with
+    how many every re-file since, this one's `changed` included, dropped."""
     if filed is None:
         return [_NEVER]
-    entries = [e for e in _lexical.filed_not_run(filed) if e != _EARLIER]
-    return entries if any(not e["partial"] for e in entries) else entries + [_EARLIER]
+    entries = [e for e in _lexical.filed_not_run(filed) if not e.get("earlier")]
+    if any(not e["partial"] for e in entries):
+        return entries
+    return entries + [_EARLIER | {"changed": _lexical.filed_changed(filed) + changed}]
 
 
-def _refiled(
-    path: str, min_run: int | None, gap: int
-) -> tuple[list[dict], int, int, int, list[dict]]:
+# Findings, `min_run`, `gap`, suppressed, `not_run` and formats.
+_Ran = tuple[list[dict], int, int, int, list[dict], Sequence[str]]
+
+
+def _full(path: str, min_run: int | None, gap: int | None, formats: Sequence[str] | None) -> _Ran:
+    gap = 1 if gap is None else gap
+    findings, min_run, suppressed, not_run = scan_findings(path, min_run, gap)
+    formats = review.FORMATS if formats is None else formats
+    return findings, min_run, gap, suppressed, not_run, formats
+
+
+def _refiled(path: str) -> _Ran:
     """The quick tiers run again, with the filed report's floor, and the
     filed embedding findings still true of the draft; never loads the
     embedder."""
-    filed = _filed_report(Path(path))
-    min_run = _lexical.filed_int(
-        filed, "min_run", overlap_index.DEFAULT_N if min_run is None else min_run
-    )
-    gap = _lexical.filed_int(filed, "gap", gap)
+    filed = _sources_cards.filed(Path(path), "verbatim")
+    min_run = _lexical.filed_int(filed, "min_run", overlap_index.DEFAULT_N)
+    gap = _lexical.filed_int(filed, "gap", 1)
     scanned = _lexical.scan(Path(path), min_run, gap)
     before = (filed or {}).get("findings")
-    kept, _ = _lexical.kept_embedding(before if isinstance(before, list) else [], scanned)
+    kept, changed = _lexical.kept_embedding(before if isinstance(before, list) else [], scanned)
     findings = scanned.findings + kept
     findings.sort(key=lambda f: (-f["span_words"], f["citekey"], f["start"]))
-    return findings, min_run, gap, scanned.suppressed, _not_run(filed)
+    formats = review.filed_formats(Path(path), "verbatim")
+    return findings, min_run, gap, scanned.suppressed, _not_run(filed, changed), formats
 
 
-def _cards_at(
+def _shown_at(
     path: str, findings: list[dict], floor: tuple[int, int], line: int, filing: dict | None
-) -> list[_verbatim_cards.VerbatimCard]:
-    """The scan's own findings against a second read of tiers 1 and 2, for
-    the positions the cards need. `agenda --accept` reads the report this
-    run is filing, else the one already filed."""
+) -> dict:
+    """`line`'s cards: the scan's own findings against a second read of
+    tiers 1 and 2, for the positions the cards need. `agenda --accept`
+    reads the report this run is filing, else the one already filed."""
+    note = _verbatim_cards.standing_note(Path(path))
+    if note is not None:
+        return {"note": note, "cards": [], "line": line}
     filed = filing or _sources_cards.filed(Path(path), "verbatim")
     scanned = _lexical.scan(Path(path), *floor)
     shown = [published(finding) for finding in findings]
-    return _verbatim_cards.line_cards(Path(path), scanned, shown, filed, line)
+    cards = _verbatim_cards.line_cards(Path(path), scanned, shown, filed, line)
+    return {"cards": cards, "line": line}
 
 
 @results.command(INVOCATION)
@@ -178,9 +197,9 @@ def build_verbatim_scan(
     draft: Path,
     *,
     min_run: int | None = None,
-    gap: int = 1,
+    gap: int | None = None,
     limit: int | None = None,
-    formats: Sequence[str] = review.FORMATS,
+    formats: Sequence[str] | None = None,
     write: bool = False,
     lexical: bool = False,
     line: int | None = None,
@@ -193,27 +212,24 @@ def build_verbatim_scan(
     over the filed report, in the formats already filed. `line`: also the
     cards of the block holding it, shown but never filed."""
     path = str(review.reviewable(draft))
-    if lexical and not write:
-        raise UsageRefused("--lexical needs --write: it re-files the filed report")
+    if lexical:
+        _check_lexical(write, min_run=min_run, gap=gap, limit=limit, formats=formats)
     started = time.monotonic()
     try:
-        if lexical:
-            every, min_run, gap, suppressed, not_run = _refiled(path, min_run, gap)
-            limit, formats = None, review.filed_formats(Path(path), "verbatim")
-        else:
-            every, min_run, suppressed, not_run = scan_findings(path, min_run, gap)
+        ran = _refiled(path) if lexical else _full(path, min_run, gap, formats)
     except ValueError as exc:
         # Unscannable as asked (`--min-run` below the index's n-gram size,
         # a malformed allowlist): a usage error, not a finding.
         raise UsageRefused(str(exc)) from exc
+    every, min_run, gap, suppressed, not_run, formats = ran
     findings, command = every[:limit], envelope["command"]
     report = review.placed(
         envelope, scan_payload(path, findings, min_run, gap, limit, suppressed, command, not_run)
     )
     shown = VerbatimScanShown(**report, allowlist=config.VERBATIM_ALLOWLIST_PATH.name)
     if line is not None:
-        shown["line"] = line
-        shown["cards"] = _cards_at(path, every, (min_run, gap), line, report if write else None)
+        at_line = _shown_at(path, every, (min_run, gap), line, report if write else None)
+        shown = VerbatimScanShown(**{**shown, **at_line})
     review.show(shown)
     written = {}
     if write:

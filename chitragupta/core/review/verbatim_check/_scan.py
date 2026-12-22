@@ -157,6 +157,9 @@ class TierNotRun(TypedDict):
     reason: str
     partial: bool
     earlier: NotRequired[bool]
+    # On the `earlier` entry: that run's restatements dropped by every
+    # re-file since, which no later read can count again.
+    changed: NotRequired[int]
 
 
 def published(finding: dict) -> VerbatimFinding:

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Literal, TypedDict
 
 from chitragupta.core.draft import citation_gate, dossier
 from chitragupta.core.draft.dossier._sections import Section
-from chitragupta.core.review import _blocks
+from chitragupta.core.review import _blocks, _units
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
 from chitragupta.core.review._sources_cards import SourcePassage
 from chitragupta.core.review._verbatim_passage import Passages
@@ -22,6 +22,8 @@ from chitragupta.core.review.passage_diff import Marked, marked
 
 if TYPE_CHECKING:
     from chitragupta.core.review.verbatim_check._lexical import Scanned
+
+DIGEST_NOTE = "A review digest is copied source text by design: no cards."
 
 VerbatimKind = Literal["copied", "near copy", "restated"]
 VerbatimState = Literal["open", "cited", "accepted"]
@@ -39,7 +41,10 @@ class VerbatimCard(TypedDict):
     span: ClaimSpan
     kind: VerbatimKind
     state: VerbatimState
+    # Whether the paragraph cites any paper aligned here, and whether it
+    # cites `citekey`, the one shown.
     cites_source: bool
+    cites_shown: bool
     quoted: bool
     citekey: str
     page: int
@@ -59,13 +64,21 @@ class VerbatimCard(TypedDict):
     needs_refile: bool
 
 
+def standing_note(draft: Path) -> str | None:
+    return DIGEST_NOTE if _units.resolve_standing(draft)[1] == "digest" else None
+
+
 def _end(finding: dict) -> int:
     return finding["start"] + finding["span_words"]
 
 
-def _shown_first(finding: dict, scanned: "Scanned") -> tuple:
+def _cites_shown(finding: dict, scanned: "Scanned") -> bool:
     paragraphs = scanned.paragraph_citekeys[finding["paragraph"] - 1 : finding["end_paragraph"]]
-    cited = any(finding["citekey"] in keys for keys in paragraphs)
+    return any(finding["citekey"] in keys for keys in paragraphs)
+
+
+def _shown_first(finding: dict, scanned: "Scanned") -> tuple:
+    cited = _cites_shown(finding, scanned)
     return -finding["span_words"], not cited, finding["citekey"], finding["page"]
 
 
@@ -166,6 +179,7 @@ def cards(
                 kind=_kind(shown),
                 state=_state(shown, accepted_ids == ids),
                 cites_source=shown["cites_source"],
+                cites_shown=_cites_shown(shown, scanned),
                 quoted=shown["quoted"],
                 citekey=shown["citekey"],
                 page=shown["page"],
