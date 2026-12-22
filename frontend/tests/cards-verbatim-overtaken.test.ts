@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { VerbatimCard, VerbatimCardsPayload } from "@/api/generated/review/verbatim-cards";
+import type { VerbatimCardsPayload } from "@/api/generated/review/verbatim-cards";
 import { acceptSources, unacceptSources } from "@/api/sources";
 import { getVerbatimCards, refileVerbatim, runVerbatim } from "@/api/verbatim";
 import { POLL } from "@/cards/sources/runs";
@@ -10,7 +10,7 @@ import { CHANGED } from "@/cards/verbatim/shared";
 import { settle } from "./landing-dom";
 import { DRAFT, SAVED } from "./sources-data";
 import { button, click, deferred, disk, opened, tearDown, text } from "./sources-dom";
-import { accepted, by, CARDS, verbatim } from "./verbatim-data";
+import { accepted, by, verbatim } from "./verbatim-data";
 import { alert, BUSY, card, fold, GONE, OFFLINE, openCard, save, setUpVerbatim, toast } from "./verbatim-dom";
 
 vi.mock("@/api/sources", () => ({
@@ -60,28 +60,16 @@ describe("an accept whose read is overtaken by a later one", () => {
   }
 
   it("looks for the passage in the newest read when the re-file is noticed as a change made elsewhere", async () => {
-    await acceptedAfter(() => changedElsewhere(), { cards: by("bare", { agenda_ids: ["newest"] }) });
-    expect(acceptSources).toHaveBeenCalledExactlyOnceWith(DRAFT, ["newest"]);
+    await acceptedAfter(() => changedElsewhere(), { cards: by("bare", { agenda_ids: ["a-bare", "newest"] }) });
+    expect(acceptSources).toHaveBeenCalledExactlyOnceWith(DRAFT, ["a-bare", "newest"]);
     expect(alert()).toBeNull();
     expect(text(toast())).toContain("Accepted the passage at line 16");
   });
 
   it("accepts the passage where an unrelated save has moved it to", async () => {
-    await acceptedAfter(save, { fingerprint: SAVED, cards: by("bare", { line: 18, agenda_ids: ["moved"], draft: [{ text: "the sample corpus\ninto three themes", mark: "none" }] }) });
-    expect(acceptSources).toHaveBeenCalledExactlyOnceWith(DRAFT, ["moved"]);
+    await acceptedAfter(save, { fingerprint: SAVED, cards: by("bare", { line: 18, draft: [{ text: "the sample corpus\ninto three themes", mark: "none" }] }) });
+    expect(acceptSources).toHaveBeenCalledExactlyOnceWith(DRAFT, ["a-bare"]);
     expect(text(toast())).toContain("Accepted the passage at line 18");
-  });
-
-  it("accepts either of two that moved when one acceptance covers both, and neither when it would not", async () => {
-    const twins = (second: string): VerbatimCard[] => [17, 19].map((line) => ({ ...CARDS[1]!, line, agenda_ids: [line === 17 ? "one" : second] }));
-    await acceptedAfter(save, { fingerprint: SAVED, cards: twins("two") });
-    expect(acceptSources).not.toHaveBeenCalled();
-    expect(text(alert())).toBe(CHANGED);
-    always({ fingerprint: SAVED, cards: lacking() });
-    await save();
-    await changedElsewhere("2026-12-17T00:00:00Z");
-    await acceptedAfter(() => changedElsewhere("2026-12-18T00:00:00Z"), { fingerprint: SAVED, cards: twins("one") });
-    expect(acceptSources).toHaveBeenCalledExactlyOnceWith(DRAFT, ["one"]);
   });
 
   it("accepts nothing, and says the passage changed, when the save changed its words", async () => {

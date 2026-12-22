@@ -15,7 +15,7 @@ import { settle } from "./landing-dom";
 import { DRAFT } from "./sources-data";
 import { button, buttons, chip, click, deferred, opened, tearDown, text, view } from "./sources-dom";
 import { accepted, CARDS, COPIED, verbatim } from "./verbatim-data";
-import { alert, card, fold, openCard, setUpVerbatim, shownIds } from "./verbatim-dom";
+import { alert, card, fold, GONE, OFFLINE, openCard, save, setUpVerbatim, shownIds } from "./verbatim-dom";
 
 vi.mock("@/api/sources", () => ({
   getSources: vi.fn(),
@@ -103,7 +103,7 @@ describe("Verbatim cards in Read view", () => {
     await settle();
     expect(view().state.selection.main.empty).toBe(true);
     expect(wrapper.findComponent(DraftEditor).props("claim")).toBeNull();
-    expect(text(alert())).toBe("The passage changed; there is nothing to rephrase.");
+    expect(text(alert())).toBe("The passage is no longer at that line; find it in the cards.");
   });
 
   it("selects nothing for a claim whose passage was read from other text", async () => {
@@ -156,6 +156,38 @@ describe("the Verbatim cards' See source", () => {
     await click(button(await sees("copied"), "Rephrase"));
     expect(overlay()).toBeNull();
     await vi.waitFor(() => expect(selected()).toBe(COPIED));
+  });
+
+  it("rephrases a passage that only moved while the overlay was open, not the other section's copy now at its line", async () => {
+    await opened();
+    const seen = await sees("copied");
+    const elsewhere = { ...CARDS[0]!, agenda_ids: ["a-elsewhere"], span: CARDS[1]!.span };
+    vi.mocked(getVerbatimCards).mockResolvedValue(verbatim({ cards: [elsewhere, { ...CARDS[0]!, line: 9 }] }));
+    useVerbatimRuns().finished[DRAFT] = 1;
+    await settle();
+    await click(button(seen, "Rephrase"));
+    await vi.waitFor(() => expect(selected()).toBe(COPIED));
+    expect(alert()).toBeNull();
+  });
+
+  it("rephrases the passage it holds when a failed read left no cards, not saying it changed", async () => {
+    await opened();
+    const seen = await sees("copied");
+    vi.mocked(getVerbatimCards).mockRejectedValue(GONE);
+    await save();
+    expect(shownIds()).toEqual([]);
+    await click(button(seen, "Rephrase"));
+    await vi.waitFor(() => expect(selected()).toBe(COPIED));
+    expect(text(alert())).toBe(OFFLINE);
+  });
+
+  it("rephrases the very copy chosen of two in one section", async () => {
+    vi.mocked(getVerbatimCards).mockResolvedValue(verbatim({ cards: [{ ...CARDS[0]!, line: 16, span: CARDS[1]!.span }, CARDS[0]!] }));
+    await opened();
+    const chosen = document.querySelector<HTMLElement>('[data-verbatim-card="copied:7"]')!;
+    if (!button(chosen, "Rephrase")) await click(chosen.querySelector<HTMLElement>("[data-row-toggle]")!);
+    await click(button(chosen, "Rephrase"));
+    expect(selected()).toBe(COPIED);
   });
 
   it("says there is nothing to rephrase when the passage went while the overlay was open, and selects nothing", async () => {

@@ -3,7 +3,7 @@ import { type InjectionKey, nextTick, reactive, toRefs, watch } from "vue";
 import type { VerbatimCard } from "@/api/generated/review/verbatim-cards";
 import type { CardRow } from "@/cards/types";
 
-import { keyOf, useSharedVerbatim, VERBATIM_NAME, type VerbatimSource } from "./shared";
+import { keyOf, sameAs, useSharedVerbatim, VERBATIM_NAME, type VerbatimSource } from "./shared";
 
 export { keyOf, VERBATIM_NAME, type VerbatimSource } from "./shared";
 
@@ -14,6 +14,8 @@ export interface VerbatimRow extends CardRow {
 
 export const MOVED = "The passage no longer reads as it did; nothing was changed.";
 
+// All a claim Read view handed on says of its passage is its key.
+export const ELSEWHERE = "The passage is no longer at that line; find it in the cards.";
 export const GONE = "The passage changed; there is nothing to rephrase.";
 
 export function verbatimContext(source: VerbatimSource) {
@@ -48,9 +50,13 @@ export function verbatimContext(source: VerbatimSource) {
   watch(() => source.enabled && source.reads, (reads) => reads && shared.join(source), { immediate: true });
   watch(() => source.saves, () => shared.saved(source.expect));
 
-  const missing = () => void (shared.state.trouble = GONE);
+  // The very card while it is among the ones shown, or a failed read left none; one an overlay held through a later
+  // read, wherever it is by then.
   function rephrase(card: VerbatimCard): void {
-    if (source.editor!.selectClaim(VERBATIM_NAME, keyOf(card)) === false) missing();
+    const cards = shared.state.payload?.cards ?? [card];
+    const now = cards.includes(card) ? card : sameAs(card, cards);
+    if (now) source.editor!.selectClaim(VERBATIM_NAME, keyOf(now));
+    else shared.state.trouble = GONE;
   }
   // Read view's Rephrase, taken once the editor holds the file and is shown; another type's claim is its own.
   watch(
@@ -59,7 +65,7 @@ export function verbatimContext(source: VerbatimSource) {
       if (!ready) return;
       const card = ready.cards.find((one) => keyOf(one) === source.claim!.id);
       source.claimed!();
-      if (!card) missing();
+      if (!card) shared.state.trouble = ELSEWHERE;
       else if (!edited(card)) void nextTick(() => rephrase(card));
     },
     { flush: "post" },

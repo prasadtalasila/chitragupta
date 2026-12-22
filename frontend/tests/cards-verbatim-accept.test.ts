@@ -4,7 +4,7 @@ import * as client from "@/api/client";
 import type { VerbatimCardsPayload } from "@/api/generated/review/verbatim-cards";
 import { acceptSources, unacceptSources } from "@/api/sources";
 import { getVerbatimCards, refileVerbatim } from "@/api/verbatim";
-import { CHANGED } from "@/cards/verbatim/shared";
+import { BEHIND, CHANGED } from "@/cards/verbatim/shared";
 import { useConsoleStore } from "@/stores/console";
 
 import { settle } from "./landing-dom";
@@ -80,7 +80,7 @@ describe("accepting a passage", () => {
     await opened();
     const pending = deferred();
     vi.mocked(refileVerbatim).mockReturnValueOnce(pending.promise);
-    always({ cards: by("bare", { agenda_ids: ["fresh"] }) });
+    always({ cards: by("bare", { agenda_ids: ["a-bare", "fresh"] }) });
     await accept("bare");
     expect(refileVerbatim).toHaveBeenCalledWith(DRAFT);
     expect(acceptSources).not.toHaveBeenCalled();
@@ -88,7 +88,7 @@ describe("accepting a passage", () => {
     expect(button(await openCard("copied"), "Accept").disabled).toBe(true);
     pending.done();
     await settle();
-    expect(acceptSources).toHaveBeenCalledWith(DRAFT, ["fresh"]);
+    expect(acceptSources).toHaveBeenCalledWith(DRAFT, ["a-bare", "fresh"]);
     expect(text(toast())).toContain("Accepted the passage at line 16");
   });
 
@@ -123,13 +123,51 @@ describe("accepting a passage", () => {
     expect(text(alert())).toBe("Another command is writing this report.");
   });
 
-  it("says the passage changed when the core does not know an id, and reads the cards again", async () => {
+  const UNKNOWN = "NotAcceptable: unknown id";
+
+  it("reads the cards again when the core does not know an id, and says the passage changed only where they lack it", async () => {
     await opened();
-    vi.mocked(acceptSources).mockRejectedValueOnce(refused("usage", "NotAcceptable: unknown id"));
+    always({ cards: CARDS.slice(1) });
+    vi.mocked(acceptSources).mockRejectedValueOnce(refused("usage", UNKNOWN));
     await accept("copied");
     expect(text(alert())).toBe(CHANGED);
     expect(getVerbatimCards).toHaveBeenCalledTimes(2);
     expect(useConsoleStore().last!.title).toContain("review agenda");
+  });
+
+  it("says the filed report is behind when the core does not know an id of a passage still there", async () => {
+    await opened();
+    vi.mocked(acceptSources).mockRejectedValueOnce(refused("usage", UNKNOWN));
+    await accept("copied");
+    expect(text(alert())).toBe(BEHIND);
+    expect(BEHIND).toBe("The filed report is behind the draft; nothing was accepted. Accept again.");
+    vi.mocked(acceptSources).mockRejectedValueOnce(refused("usage", UNKNOWN));
+    vi.mocked(getVerbatimCards).mockRejectedValue(GONE);
+    await accept("copied");
+    expect(text(alert())).toBe(OFFLINE);
+  });
+
+  it("gives the core's own reason when it refuses an un-accept, and reads the cards again", async () => {
+    always({ cards: accepted("near") });
+    await opened();
+    await chip("accepted", "Verbatim");
+    vi.mocked(unacceptSources).mockRejectedValueOnce(refused("usage", "Not accepted: a-near"));
+    await click(button(await openCard("near"), "Unaccept"));
+    expect(text(alert())).toBe("Not accepted: a-near");
+    expect(getVerbatimCards).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets the Accepted message go when its passage is un-accepted from the card, and not for another's", async () => {
+    always({ cards: accepted("near") });
+    await opened();
+    await chip("accepted", "Verbatim");
+    always({ cards: accepted("near").map((one) => (one.id === "copied" ? { ...one, state: "accepted" as const, accepted_ids: one.agenda_ids } : one)) });
+    await accept("copied");
+    await click(button(await openCard("near"), "Unaccept"));
+    expect(toast()).not.toBeNull();
+    await click(button(await openCard("copied"), "Unaccept"));
+    expect(unacceptSources).toHaveBeenLastCalledWith(DRAFT, ["a-copied"]);
+    expect(toast()).toBeNull();
   });
 
   it("gives the core's own reason for any other refusal, and reads nothing again", async () => {

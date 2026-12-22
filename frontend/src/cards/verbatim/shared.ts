@@ -21,18 +21,19 @@ export interface Accepted {
 }
 
 export const CHANGED = "The passage changed; nothing was accepted.";
+export const BEHIND = "The filed report is behind the draft; nothing was accepted. Accept again.";
 const ENDED = "Another check of this draft has just ended; accept again.";
 const SHOWN = 5000;
+// How often one accept re-files the report.
+const FILES = 3;
 
+const usage = (error: unknown) => error instanceof Refusal && error.refusal?.reason === "usage";
 const wordsOf = (card: VerbatimCard) => card.draft.map((run) => run.text).join("").replace(/\s+/g, " ");
 
-// The same passage in a later read: at its line, or where an edit elsewhere moved it. Several that moved are told
-// apart only when it matters which is accepted.
-function sameAs(card: VerbatimCard, cards: readonly VerbatimCard[]): VerbatimCard | null {
-  const found = cards.filter((one) => one.id === card.id && wordsOf(one) === wordsOf(card));
-  const there = found.find((one) => one.line === card.line);
-  const alike = new Set(found.map((one) => one.agenda_ids.join())).size === 1;
-  return there ?? (alike ? found[0]! : null);
+// The same passage in a later read, wherever it is now. Its agenda ids say which: they hash its section with its words,
+// where `id` is alike for the same words in two sections, each accepted apart. Copies in one section share them.
+export function sameAs(card: VerbatimCard, cards: readonly VerbatimCard[]): VerbatimCard | null {
+  return cards.find((one) => card.agenda_ids.every((id) => one.agenda_ids.includes(id)) && wordsOf(one) === wordsOf(card)) ?? null;
 }
 
 function createShared(draft: string, enabled: boolean) {
@@ -53,18 +54,25 @@ function createShared(draft: string, enabled: boolean) {
   const running = computed(() => Boolean(runs.running[draft]));
   const problem = computed(() => state.trouble ?? state.unread ?? runs.problems[draft] ?? null);
 
-  // A `usage` refusal is an id the filed report does not hold: the draft or the report moved since the cards were read.
-  async function write(send: () => Promise<object>): Promise<boolean> {
+  // The refusal, or null once written.
+  async function write(send: () => Promise<object>): Promise<unknown> {
     try {
       useConsoleStore().payload(await send());
-      return true;
+      return null;
     } catch (error) {
       useConsoleStore().refused("review agenda", error);
-      const moved = error instanceof Refusal && error.refusal?.reason === "usage";
-      state.trouble = moved ? CHANGED : writeProblem(error);
-      if (moved) void load();
-      return false;
+      state.trouble = writeProblem(error);
+      return error;
     }
+  }
+
+  // The passage in the newest completed read, or null with the reason said.
+  async function again(card: VerbatimCard): Promise<VerbatimCard | null> {
+    void load();
+    const found = await newest();
+    const now = found && sameAs(card, found.cards);
+    if (found && !now) state.trouble = CHANGED;
+    return now;
   }
 
   // Told by reads of its own whether a full run is going: one is followed, and the word goes when it ends.
@@ -76,23 +84,35 @@ function createShared(draft: string, enabled: boolean) {
     state.held = found && { key: word.key, says: ENDED };
   }
 
-  // The agenda accepts only ids the filed report holds: where it lacks one it is re-filed, and the passage found
-  // again, since the re-file may give it other ids.
+  // The agenda accepts only ids the filed report holds: where it lacks one it is re-filed and the passage found again,
+  // and once more when a save meanwhile left the new report behind too.
   async function current(card: VerbatimCard): Promise<VerbatimCard | null> {
-    if (!card.needs_refile) return card;
-    try {
-      await refileVerbatim(draft);
-    } catch (error) {
-      if (busy(error)) await refused(card);
-      else state.trouble = writeProblem(error);
-      return null;
+    let now: VerbatimCard | null = card;
+    for (let files = 0; now?.needs_refile; files++) {
+      if (files === FILES) {
+        state.trouble = BEHIND;
+        return null;
+      }
+      try {
+        await refileVerbatim(draft);
+      } catch (error) {
+        if (busy(error)) await refused(now);
+        else state.trouble = writeProblem(error);
+        return null;
+      }
+      now = await again(card);
     }
-    void load();
-    const found = await newest();
-    if (!found) return null;
-    const again = sameAs(card, found.cards);
-    if (!again) state.trouble = CHANGED;
-    return again;
+    return now;
+  }
+
+  // A `usage` refusal is an id the filed report does not hold: only a read says whether the passage changed.
+  async function record(card: VerbatimCard): Promise<boolean> {
+    const refusal = await write(() => acceptSources(draft, card.agenda_ids));
+    if (!refusal) return true;
+    if (!usage(refusal)) return false;
+    state.trouble = null;
+    if (await again(card)) state.trouble = BEHIND;
+    return false;
   }
 
   // The message stays until its Undo has been usable for SHOWN: a write, which disables it, starts the time again.
@@ -114,7 +134,7 @@ function createShared(draft: string, enabled: boolean) {
     const done = await during(async () => {
       state.accepting = { key: keyOf(card), line: card.line };
       const now = await current(card);
-      if (!now || !(await write(() => acceptSources(draft, now.agenda_ids)))) return false;
+      if (!now || !(await record(now))) return false;
       state.accepted = { line: now.line, ids: now.agenda_ids.filter((id) => !now.accepted_ids.includes(id)) };
       return true;
     });
@@ -122,7 +142,12 @@ function createShared(draft: string, enabled: boolean) {
   }
 
   async function unaccept(ids: readonly string[]): Promise<void> {
-    if (await during(() => write(() => unacceptSources(draft, ids)))) await load();
+    const refusal = await during(async () => {
+      const refusal = await write(() => unacceptSources(draft, ids));
+      if (!refusal && state.accepted?.ids.every((id) => ids.includes(id))) state.accepted = null;
+      return refusal;
+    });
+    if (!refusal || usage(refusal)) await load();
   }
 
   async function undo(): Promise<void> {
