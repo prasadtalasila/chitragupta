@@ -315,7 +315,7 @@ deterministic Python with no model call. The ninth, `support`, scores
 every citation with an NLI entailment model ([CONFIG.md](CONFIG.md)); it
 uses no LLM, so **the token cost of every figure here is zero**, but it
 has a real wall-clock and memory floor. `digest` reads a digest, not a
-draft, and `retention` came after these timings; neither is timed.
+draft, and `authorship` came after these timings; neither is timed.
 **`union` is not in any figure below**: it reads an assembled book
 rather than a draft, so it has no place in a per-draft pass, and it has
 not been measured. It parses one document and one small JSON per unit

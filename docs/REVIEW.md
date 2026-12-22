@@ -154,7 +154,7 @@ quotations after the dossier's.
 **`review agenda`: one ranked, deduplicated worklist across the eight it
 reads.** It reads eight of the other eleven aids (not `union`, which
 reads a book, nor `digest`, whose classes mean nothing outside a digest,
-nor `retention`, which only a person reads), plus the prose check, the
+nor `authorship`, which only a person reads), plus the prose check, the
 dossier's drift report and its recorded-but-uncited citekeys, and merges
 them into one ordered list a person or the `agenda-reviser` skill can
 work down. An aid that never ran is named as absent, not treated as
@@ -204,22 +204,31 @@ that unit may record the citekey after all. It also names every
 non-unit file it read and every include it could not find, so a report
 cannot be misread as covering prose it never opened.
 
-**`review retention`: how much of each agent run's text is still in
-the draft?** The only aid about authorship rather than evidence, and a
+**`review authorship`: who wrote the words, equations, code and
+figures?** The only aid about authorship rather than evidence, and a
 **continuous** one: a person reads it, and no agenda, baseline or loop
-acts on it. It reads the draft's snapshots in order (`dossier versions
---all` lists them) and diffs each against the next word by word,
-carrying a label for every word: an agent run's, or yours. A step counts
-as an agent run's only when it ends at that run's `agent-run` end
-checkpoint and starts at its start, so text of unknown origin, such as
-an agent edit made outside any skill, counts as yours; a `corpus-reviser`
-run takes no start checkpoint and counts as yours too. Its table gives,
-per section and run, the agent's words, how many are still there, and
-the skill that wrote them; a later agent rewrite counts as not kept for
-the earlier run. Citekeys, mathematics, code and comments are not words.
-The webapp's Read view can tint the untouched agent words from the same
-report ([web/REVIEW.md](web/REVIEW.md)). Its inspiration and caveats are
-in [INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md).
+acts on it. It gives one row for the person and one for all agents: how
+many words, displayed equations, code blocks and figures of each are in
+the draft, how many each ever wrote, and the share of the draft each
+holds. Every one of those counts as one. An equation, a code block and a
+figure stay with whoever created them, whatever is changed in them later;
+an agent's rewrite of your sentence is the agent's words.
+
+It reads the record kept in the dossier's `authorship/` folder, which
+grows by one entry when an agent run starts or ends, at a Save in the
+webapp, a snapshot, a rollback or a carry. A change is an agent's only
+when its run's start and end were both recorded, so text of unknown
+origin, such as an agent edit made outside any skill, counts as yours; a
+`corpus-reviser` run marks no start and counts as yours too. The
+opposite error has one case: what you type in another editor while a run
+is open counts as that run's. An older draft's record is worked out from
+its snapshots the first time something is recorded. The report itself
+writes nothing there. Citekeys, comments and inline code are not counted.
+The webapp's Read view can tint what the agent wrote from the same report
+([web/REVIEW.md](web/REVIEW.md)). The rules and the file formats are in
+[AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md),
+and the inspiration and caveats in
+[INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md).
 
 **`review digest`: how much of a verbatim digest is not the sources'
 own words?** A digest ([VERBATIM-DIGEST.md](VERBATIM-DIGEST.md)) is
@@ -407,7 +416,7 @@ content/drafts/<topic>/survey.md
      content/review/<topic>/survey.agenda.md       (+ .tex/.pdf, .json)
      content/review/<topic>/survey.support.md      (+ .tex/.pdf, .json)
      content/review/<topic>/survey.digest.md       (+ .tex/.pdf, .json)
-     content/review/<topic>/survey.retention.md    (+ .tex/.pdf, .json)
+     content/review/<topic>/survey.authorship.md   (+ .tex/.pdf, .json)
 ```
 
 `union` reads a book, so its report mirrors the book's path:

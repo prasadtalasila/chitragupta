@@ -9,11 +9,11 @@ from typing import Annotated, Any, Literal
 from pydantic import BeforeValidator, Field
 
 from chitragupta.core import review
+from chitragupta.core.review.authorship import build_authorship
 from chitragupta.core.review.agenda import build_agenda, build_agenda_recheck
 from chitragupta.core.review.citation_coverage import build_coverage
 from chitragupta.core.review.citation_provenance import build_provenance
 from chitragupta.core.review.citekey_union import build_union
-from chitragupta.core.review.retention import build_retention
 from chitragupta.core.review.claim_support import build_support
 from chitragupta.core.review.figure_layout import build_figure
 from chitragupta.core.review.quotation import build_quotation
@@ -131,7 +131,7 @@ ROUTES = (
     _write("quotation", 76, build_quotation),
     WriteRoute(SUPPORT_WRITE, 78, Filed, build_support, _written()),
     _write("union", 80, build_union),
-    _write("retention", 122, build_retention),
+    _write("authorship", 122, build_authorship),
     WriteRoute("/api/review/agenda", 81, Filed, build_agenda, _filed),
     WriteRoute("/api/review/agenda/baseline", 82, Recheck, build_agenda_recheck, _recheck),
     WriteRoute("/api/review/digest", 84, Filed, build_digest, _filed),

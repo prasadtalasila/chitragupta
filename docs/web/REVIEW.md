@@ -34,7 +34,7 @@ guided steps; the rest are under Advanced, **+ Add a step**.
 | Provenance | `review provenance`, to read or to file |
 | Figure, Coverage, Quotation, Support, Synthesis, Uncited, Union | the `review` aid of that name, to read or to file (**File the report**) |
 | Digest | `review digest`, to read, to file, or to recheck against a baseline |
-| Retention | `review retention`, to read or to file: how much of each agent run's text is still in the draft, per section |
+| Authorship | `review authorship`, to read or to file: who wrote the words, equations, code blocks and figures, and each one's share of the draft |
 
 A read prints its answer to the console. **File the report** writes
 what a terminal's `--write` writes under `content/review/`: the report
@@ -42,11 +42,11 @@ and its JSON sibling. The report then opens read-only below the
 buttons, with **Download**.
 
 **Agent text**, in the draft's toolbar outside Edit, tints the words an
-agent run wrote that no one has changed since, from the same report;
-hover one for the skill that wrote it. It works on a Markdown draft
-only.
+agent run wrote that no one has changed since, and the equations, code
+blocks and figures it created, from the same report; hover one for the
+skill that wrote it. It works on a Markdown draft only.
 
-![Read view with the agent's untouched words tinted](../images/web/retention-tint-desktop.png)
+![Read view with the agent's untouched words tinted](../images/web/authorship-tint-desktop.png)
 
 Each step runs the same command as a terminal, so the terminal twin's
 [What every report looks like](../REVIEW.md#-what-every-report-looks-like)

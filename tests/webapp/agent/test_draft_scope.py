@@ -5,6 +5,7 @@ import time
 import pytest
 
 from chitragupta.core import config
+from chitragupta.core.draft.authorship import _store
 from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.webapp.agent import draft_binding
 from tests.document_schemas import mismatch
@@ -42,6 +43,7 @@ def agent(isolated_config, tmp_path, app_dir, monkeypatch):
 
 
 VERSIONS = "dossiers/twin-basics/ch-staleness/versions"
+AUTHORSHIP = "dossiers/twin-basics/ch-staleness/authorship"
 
 
 def _versions(draft):
@@ -208,7 +210,9 @@ def test_an_edit_outside_the_bound_draft_asks_and_a_deny_writes_nothing(agent):
             await stream.next()
             await choose(client, PASSING)
             await stream.kind("gate")
-            before = tree_state(agent.root / "content", exclude=(VERSIONS,), parent_of=(VERSIONS,))
+            before = tree_state(
+                agent.root / "content", exclude=(VERSIONS, AUTHORSHIP), parent_of=(VERSIONS,)
+            )
             await prompt(client, steps(edit(FAILING, "# ", "# x")))
             asked = await stream.kind("approval")
             await answer(client, asked["request"], "deny")
@@ -216,7 +220,9 @@ def test_an_edit_outside_the_bound_draft_asks_and_a_deny_writes_nothing(agent):
         return (
             asked,
             before,
-            tree_state(agent.root / "content", exclude=(VERSIONS,), parent_of=(VERSIONS,)),
+            tree_state(
+                agent.root / "content", exclude=(VERSIONS, AUTHORSHIP), parent_of=(VERSIONS,)
+            ),
         )
 
     asked, before, after = asyncio.run(body())
@@ -317,3 +323,21 @@ def test_a_failed_snapshot_answers_its_refusal_and_binds_nothing(agent, monkeypa
     assert failed.json()["refusal"]["message"] == "the snapshot could not be taken"
     assert (free.status_code, kept.status_code) == (200, 409)
     assert text == f"draft:{FAILING}\n" and state["draft"] == FAILING
+
+
+def test_first_turn_of_a_new_conversation_is_the_agents(agent):
+    async def body():
+        async with served(agent) as client, opened(client) as stream:
+            await stream.next()
+            await choose(client, PASSING)
+            await prompt(client, steps(edit(new="# Agent heading here")))
+            await stream.until(turn_end)
+            await agent.sessions.session(TAB)._checkpoints.settled()
+
+    asyncio.run(body())
+
+    state = _store.load(agent.root / PASSING)
+    (run,) = state.labels.agents
+    assert state.labels.agents[run]["session"]
+    assert state.labels.written[run] == 3
+    assert state.entries[-1]["by"]["agent"] == run

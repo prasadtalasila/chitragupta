@@ -2,6 +2,7 @@ import asyncio
 
 import pytest
 
+from chitragupta.core.draft.authorship import joined
 from chitragupta.core.draft.dossier._checkpoints import checkpoint
 from chitragupta.webapp.agent._session_kit import Busy, Working
 from chitragupta.webapp.agent._turn_checkpoints import TurnCheckpoints
@@ -12,11 +13,15 @@ from tests.webapp.agent.test_session_tokens import DRAFT, END, FATAL, _made
 class Taken:
     def __init__(self, fails=False):
         self.calls = []
+        self.turns = []
         self.fails = fails
 
     async def __call__(self, fn, *args):
+        if fn is joined:
+            self.calls.append((args[0].name, "joined", args[1:]))
         if fn is not checkpoint:
             return None
+        self.turns.append(args[4])
         self.calls.append((args[0].name, args[1], args[3]))
         if self.fails:
             raise OSError("disk full")
@@ -51,6 +56,40 @@ def test_two_turns_keep_start_end_order(tmp_path):
     _turns(found, adapter, [END, END], run)
 
     assert [phase for _name, phase, _where in run.calls] == ["start", "end", "start", "end"]
+
+
+def test_each_turn_has_one_id_of_its_own(tmp_path):
+    run = Taken()
+    found, adapter, _ = _made(tmp_path, run=run)
+
+    _turns(found, adapter, [END, END], run)
+
+    first, ended, second, ended_again = run.turns
+    assert first == ended != second == ended_again
+
+
+def test_a_session_named_mid_turn_joins_it_once(tmp_path):
+    run = Taken()
+    found, adapter, _ = _made(tmp_path, run=run, session_id=None)
+
+    async def body():
+        await found.start()
+        await found.prompt("go")
+        for text in ("a", "b"):
+            adapter.queue.put_nowait({"kind": "text", "seq": 0, "agent": None, "delta": text})
+            await _drained(adapter)
+            adapter.session_id = "s9"
+        adapter.queue.put_nowait(END)
+        await _drained(adapter)
+        await found.close()
+
+    asyncio.run(body())
+
+    assert run.calls == [
+        ("a.md", "start", ("codex", "")),
+        ("a.md", "joined", (run.turns[0], "s9")),
+        ("a.md", "end", ("codex", "s9")),
+    ]
 
 
 def test_a_fatal_error_checkpoints_the_end(tmp_path):
@@ -93,7 +132,7 @@ def test_the_start_waits_for_the_previous_end():
     order = []
     gate = asyncio.Event()
 
-    async def run(fn, draft, phase, skill, where):
+    async def run(fn, draft, phase, skill, where, turn):
         if phase == "end":
             await gate.wait()
         order.append(phase)

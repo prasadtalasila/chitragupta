@@ -660,21 +660,21 @@ code from either is copied.
   Professional Writers"** (C&C '24,
   <https://doi.org/10.1145/3635636.3656201>): the co-writing epic
   ([#1482](https://github.com/prasadtalasila/chitragupta/issues/1482))
-  takes every item from it. **`review retention`** (CW-5) was the first
-  to ship, and the Source cards (CW-4) the second. The study measured
-  how much of the model's text writers kept, first draft and per
-  instruction, with Rouge-L recall (§5.3, Fig. 7), and found writers
-  kept under 35 % of the first draft in half their stories; its
-  participants also felt they went along with the model's narrative
-  rather than reinsert themselves (§6.3). Taken: measuring survival of
-  agent text per run, and showing a writer where the agent's untouched
-  prose still stands.
+  takes every item from it. **`review retention`** (CW-5, now `review
+  authorship`) was the first to ship, and the Source cards (CW-4) the
+  second. The study measured how much of the model's text writers kept,
+  first draft and per instruction, with Rouge-L recall (§5.3, Fig. 7),
+  and found writers kept under 35 % of the first draft in half their
+  stories; its participants also felt they went along with the model's
+  narrative rather than reinsert themselves (§6.3). Taken: measuring
+  survival of agent text per run, and showing a writer where the agent's
+  untouched prose still stands.
 
   *Not taken:* Rouge-L itself. It gives one number per run but cannot
   say which words to tint, and it credits a run with words it inherited.
-  `review retention` carries an author label for every word through the
-  draft's snapshots instead, and counts a word as the agent's only when a
-  checkpoint shows the agent wrote it.
+  `review authorship` records an author for every word as each step
+  happens instead, and counts a word as the agent's only when the record
+  shows the agent wrote it.
 
   **The Source cards** (CW-4,
   [#1486](https://github.com/prasadtalasila/chitragupta/issues/1486))

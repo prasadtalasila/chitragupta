@@ -168,7 +168,7 @@ onUpdated(roving);
         variant="outline"
         :aria-pressed="tint.on"
         :aria-disabled="tex || undefined"
-        :title="tex ? 'Markdown drafts only' : 'Tint the agent\'s words no one has changed since'"
+        :title="tex ? 'Markdown drafts only' : 'Tint the agent\'s words no one has changed since, and the equations, code and figures it made'"
         :class="tex && 'opacity-50'"
         @click="tex || toggleTint(draft)"
       >Agent text</Button>

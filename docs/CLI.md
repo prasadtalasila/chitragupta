@@ -212,7 +212,7 @@ chitragupta review quotation content/drafts/<slug>.md            # is each quote
 chitragupta review agenda content/drafts/<slug>.md               # merges the eight draft-level aids into one worklist
 chitragupta review support content/drafts/<slug>.md              # does the cited source actually entail this claim?
 chitragupta review union content/rendered/<book>/book.tex          # did assembling the book lose a unit's citekey?
-chitragupta review retention content/drafts/<slug>.md            # how much of each agent run's text is still there?
+chitragupta review authorship content/drafts/<slug>.md           # who wrote the words, equations, code and figures?
 chitragupta review activity --since 2026-11-01 --stale             # which drafts changed, and which reviews are now stale?
 chitragupta review sources content/drafts/<slug>.md              # the passage and score beside each citation
 chitragupta review candidates content/drafts/<slug>.md           # each section's uncited candidates, from the filed coverage report
@@ -743,8 +743,8 @@ Book screen).
 | `draft carry` | nothing | `POST /api/draft/carry/plan` |
 | `draft carry --apply` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
 | `draft carry --apply --move` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
-| `review retention` | nothing | `GET /api/review/retention` |
-| `review retention --write` | a regenerable output | `POST /api/review/retention/write` |
+| `review authorship` | nothing | `GET /api/review/authorship` |
+| `review authorship --write` | a regenerable output | `POST /api/review/authorship/write` |
 | `review agenda --unaccept` | authored content, after a confirmation | `POST /api/review/agenda/unaccept` |
 | `review sources` | nothing | `GET /api/review/sources` |
 | `review candidates` | nothing | `GET /api/review/candidates` |
@@ -1267,7 +1267,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `mark-revision <draft>` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and keep a numbered snapshot of the draft, its figures and its dossier's top-level files under `versions/` (skipped when neither the draft nor the dossier's files, `retrieval.md` aside, changed since a latest snapshot that holds the dossier) |
 | `apply-renames <draft>` | Swap every citekey sync recorded as renamed for its replacement, in the draft, `evidence.md`, `sections.md` and `rejected.md`, and log it in `revisions.md`. A renamed key whose new key the draft cites or `evidence.md` heads leaves `rejected.md` instead of being swapped there (its row goes when it named nothing else), and is logged and printed (`dropped` in `--json`): it rejected a duplicate that no longer exists, and swapping it would list a cited paper as rejected. A paper rejected for one query and kept for another, with no rename, is left alone. Refuses, changing nothing for it, a key whose recorded renames form a cycle or whose replacement is not citable (a parsed row sync did not find stale), swaps the rest, and **exits 1** naming each refused key. Writes every file or none: a failed write (a full disk, say) changes nothing and logs nothing. **Exits 1** too, changing nothing, for a draft path that does not exist, a draft with no dossier (run `dossier init` first), or a file that is not UTF-8 text. Names the `review quotation` re-check when a renamed paper's PDF changed |
 | `snapshot <draft> --label TEXT` | Keep the draft, its figures and its dossier's top-level files as a named version (`002-sent-to-supervisor`) for `draft diff --against` and `rollback`. Always taken |
-| `versions <draft> [--all]` | Every snapshot, newest first: number, date and time to the minute, who took it (`mark-revision`, `manual`, `webapp-bind`, `webapp-edit`, `before-rollback`, `agent-run`), its label, and `(no dossier)` for one that holds no copy of the dossier and so cannot be rolled back to. `agent-run` checkpoints, which `review retention` reads, are hidden and counted unless `--all` |
+| `versions <draft> [--all]` | Every snapshot, newest first: number, date and time to the minute, who took it (`mark-revision`, `manual`, `webapp-bind`, `webapp-edit`, `before-rollback`, `agent-run`), its label, and `(no dossier)` for one that holds no copy of the dossier and so cannot be rolled back to. `agent-run` checkpoints, taken at each agent run's start and end, are hidden and counted unless `--all` |
 | `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before |
 | `set-language <draft> <language>` | Record the draft's dialect (a BCP-47 tag: `en-GB`, `en-US`, `en-IN`) in `scope.md` for `draft style` |
 | `acronyms-suggest <draft>` | Acronyms this draft defines that aren't in `[style].acronyms` yet. Prints only |
@@ -2105,8 +2105,8 @@ lines that name the exported drafts, and `dossier restore` appends those
 the log does not already hold, so a restored project keeps their token
 history.
 
-`mark` also takes the run's `agent-run` end checkpoint, inside a harness
-session, for `review retention`
+`mark` also records the end of the run for `review authorship`, inside a
+harness session, and takes its `agent-run` checkpoint
 ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-reviewing-a-revision)).
 
 **How `show` attributes a session.** It groups the lines by session and
@@ -2553,18 +2553,18 @@ or edited since acceptance, that direction is withheld and the field is
 `false`. `includes_unresolved` lists includes that could not be opened,
 so a report with entries there covers less than it appears to.
 
-### 🖋 `chitragupta review retention`
+### 🖋 `chitragupta review authorship`
 
-How much of each agent run's text is still in the draft, per section,
-and which skill wrote it. **Continuous and advisory, exits 0 whatever it
-finds**: a person reads it, and no agenda, baseline or loop acts on it.
-Stdlib-only: it walks the draft's snapshots in order, `agent-run`
-checkpoints included, and carries an author label for every prose word
-through a word-level diff. A step is an agent run's only when it ends
-at that run's end checkpoint and starts at its start; every other
-change, unknown origin included, counts as yours. A later agent rewrite
-counts as not kept for the earlier run. Citekeys, mathematics, code and
-comments are not words.
+Who wrote the words, displayed equations, code blocks and figures of a
+draft: one row for the person, one for all agents. **Continuous and
+advisory, exits 0 whatever it finds**: a person reads it, and no agenda,
+baseline or loop acts on it. Stdlib-only: it reads the record in the
+dossier's `authorship/` folder and writes nothing there. A change is an
+agent's only when its run's start and end were both recorded; every other
+change, unknown origin included, counts as the person's. Citekeys,
+comments and inline code are not counted; mathematics between `$` signs
+is one word. [AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)
+has the rules.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
@@ -2575,20 +2575,26 @@ comments are not words.
 | `--formats FORMATS` | `md,tex,pdf` | With `--write`, extra formats beside the Markdown report; `tex` needs `pandoc`, `pdf` also LuaLaTeX |
 
 ```text
-$ chitragupta review retention content/drafts/dt-overview/survey.md
-Retention for content/drafts/dt-overview/survey.md
-section                           run agent words   kept kept %  written by
-2. Keeping the twin true          003         173    165    95%  draft-reviser
-total                                         173    165    95%
-Words count as an agent run's only when a checkpoint shows that run wrote them; ...
+$ chitragupta review authorship content/drafts/dt-overview/survey.md
+Authorship for content/drafts/dt-overview/survey.md
+author   words  equations  code  figures  written  kept  share
+person     734          0     0        0      734   734    98%
+agents      16          0     1        0       17    17     2%
+Units written and kept, not contribution: a word, a displayed equation, ...
 ```
 
-`run` is the number of the run's end checkpoint in `dossier versions
---all`. **`--json`**: the shared envelope plus `rows` (`section`, `run`,
-`skill`, `written`, `kept`, `percent`), `total`, `runs`, `tint` (`line`,
-`start`, `end`, `run`, `text`: the untouched agent words the webapp's
-Read view tints) and `counted`. A draft with no checkpoints yet has no
-rows and a note saying how they come to exist.
+`written` is how many units each ever wrote, `kept` how many are in the
+draft now, and `share` is `kept` over every unit in the draft. While an
+agent run is open, a note says that what changed since it started counts
+as the person's until it ends. **`--json`**: the shared envelope plus
+`rows` (`author`, `words`, `equations`, `code`, `figures`, `written`,
+`kept`, `share`), `units` (in the whole draft), `tint` (`line`, `start`,
+`end`, `kind`, `skill`, `text`: what the webapp's Read view tints) and
+`counted`. A journal written by a newer version, or a damaged one, is
+refused and exits 1.
+
+`review retention`, which this replaced in 9.30.0, is gone. Its reports
+already filed as `<stem>.retention.*` stay where they are.
 
 ### 🧩 `chitragupta review synthesis`
 

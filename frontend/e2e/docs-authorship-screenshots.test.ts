@@ -10,16 +10,18 @@ import { type App, launch, pythonPath, textOf } from "./harness";
 const HISTORY = `
 import sys
 from pathlib import Path
-from chitragupta.core.draft.dossier._versions import AGENT_RUN, MANUAL, MARK_REVISION, RunMark, take
+from chitragupta.core.draft.dossier._checkpoints import checkpoint
+from chitragupta.core.draft.dossier._versions import MANUAL, MARK_REVISION, take
+AGENT = ("claude-code", "docs")
 draft, heading = Path(sys.argv[1]), sys.argv[2]
 full = draft.read_text(encoding="utf-8")
 start = full.index("## " + heading)
 end = full.index("\\n## ", start) + 1
 take(draft, trigger=MARK_REVISION, revision_label="re-ground after the sync", with_dossier=True)
 draft.write_text(full[:start] + full[end:], encoding="utf-8")
-take(draft, trigger=AGENT_RUN, with_dossier=True, run=RunMark(phase="start", harness="claude-code", session="docs"))
+checkpoint(draft, "start", None, AGENT)
 draft.write_text(full, encoding="utf-8")
-take(draft, trigger=AGENT_RUN, with_dossier=True, run=RunMark(phase="end", skill="draft-reviser", harness="claude-code", session="docs"))
+checkpoint(draft, "end", "draft-reviser", AGENT)
 take(draft, trigger=MANUAL, label="sent to supervisor", with_dossier=True)
 body = full.index("\\n\\n", start) + 2
 sentence = full.index(". ", body) + 2
@@ -59,6 +61,6 @@ describe.skipIf(!SHOTS)("the docs' Versions and agent-text screenshots, on a cop
     await page.locator(`${TOOLBAR} [data-tint]`).click();
     await page.waitForSelector(`${READ} mark.agent-tint`);
     await page.evaluate((read) => document.querySelector(`${read} mark.agent-tint`)!.scrollIntoView({ block: "start" }), READ);
-    await shot(page, WEB, "retention-tint-desktop");
+    await shot(page, WEB, "authorship-tint-desktop");
   });
 });

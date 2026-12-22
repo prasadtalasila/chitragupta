@@ -24,8 +24,8 @@ own, which **Versions** lists beside yours: one when you hand a draft to
 the agent, one before a rollback, and one before a Save over a file
 someone else changed. Each holds the draft, its figures and its
 dossier's top-level files. Agent runs also leave **agent-run
-checkpoints**, at each turn's start and end and at each skill's; they
-are what `review retention` reads, and Versions hides them until you ask.
+checkpoints**, at each turn's start and end and at each skill's, and
+Versions hides them until you ask.
 
 Snapshots, Mark revision and Export are three different things: the
 first two are points inside the project that Redline compares against,

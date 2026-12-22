@@ -71,7 +71,7 @@ REVIEW_FLAT_AIDS = {
     "support",
     "union",
     "digest",
-    "retention",
+    "authorship",
     "sources",
     "candidates",
     "uncited-cards",

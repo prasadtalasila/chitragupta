@@ -98,6 +98,7 @@ REGISTER = {
         "chitragupta.core.draft.dossier._rollback.take_webapp_snapshot",
     ): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.citation_gate.build_gate"): SAVED,
+    ("_routes/draft_text.py", "chitragupta.core.draft.authorship.saved"): SAVED,
     ("_routes/dossier_file.py", "chitragupta.core._atomic_write.write_atomically"): DOSSIER_SAVED,
     (
         "_routes/dossier_file.py",

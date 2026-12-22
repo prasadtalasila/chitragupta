@@ -140,7 +140,7 @@ def _content():
         for path in sorted(config.CONTENT_DIR.rglob("*"))
         if path.is_file()
         and path.suffix != ".sqlite"
-        and "versions" not in path.parts
+        and not {"versions", "authorship"} & set(path.parts)
         and ".journal" not in path.parts
     }
 
@@ -202,7 +202,9 @@ def test_an_interrupt_while_staging_writes_nothing(sample, elsewhere, monkeypatc
     assert _content() == before
     assert _left_by_the_journal() == []
     assert not (elsewhere.parent / "figures").exists()
-    assert {path for path in _dirs() - folders if "versions" not in path.parts} == set()
+    assert {
+        path for path in _dirs() - folders if not {"versions", "authorship"} & set(path.parts)
+    } == set()
 
 
 def _only_in(real, folder, error):

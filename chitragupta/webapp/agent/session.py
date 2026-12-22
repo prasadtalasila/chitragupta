@@ -247,6 +247,8 @@ class Session(TurnMarks, Approvals):
             await adapter.stop()
 
     async def _item(self, item: Item) -> None:
+        if self.running:
+            self._checkpoints.joined(self.adapter.session_id)
         if isinstance(item, ApprovalRequest):
             await self._judge(item)
         elif isinstance(item, Withdrawn):

@@ -162,7 +162,7 @@ VIEWS = (
     ReadView("/api/review/quotation", "review quotation", _same("draft")),
     ReadView("/api/review/support", "review support", _same("draft")),
     ReadView("/api/review/union", "review union", _same("draft")),
-    ReadView("/api/review/retention", "review retention", _same("draft")),
+    ReadView("/api/review/authorship", "review authorship", _same("draft")),
     ReadView("/api/review/agenda", "review agenda", _same("draft")),
     ReadView("/api/review/digest", "review digest", _same("draft")),
     ReadView("/api/doctor", "doctor", {}),
