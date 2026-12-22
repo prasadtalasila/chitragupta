@@ -62,7 +62,9 @@ export async function toggleTint(draft: string): Promise<void> {
     const payload = await authorship(draft);
     state.authors = payload.rows.map((row) => row.author);
     state.shown = [AGENTS];
-    state.ranges = payload.tint.map(({ line, kind, text, skill, author }) => ({
+    // With nobody named only the agents are ever shown, so theirs are the only ranges.
+    const ranges = namesPeople(state) ? payload.tint : payload.tint.filter((range) => range.author === AGENTS);
+    state.ranges = ranges.map(({ line, kind, text, skill, author }) => ({
       line,
       kind: kind as Tinted["kind"],
       text,
@@ -106,17 +108,31 @@ interface Place {
   offset: number;
 }
 
-// `range` is absent for a word that is only walked past.
-function wrapWord(nodes: Text[], from: Place, word: string, range?: Tinted): void {
+// The words a hidden author's word may stand among. One not found there is not shown on the page (a link's address),
+// and looking further would pass over words that are to be marked.
+const NEAR = 3;
+
+function passWord(nodes: Text[], from: Place, word: string): void {
+  let seen = 0;
+  for (let index = from.node; index < nodes.length; index++) {
+    const finder = new RegExp(WORD.source, "gu");
+    finder.lastIndex = index === from.node ? from.offset : 0;
+    for (let found = finder.exec(nodes[index]!.data); found; found = finder.exec(nodes[index]!.data)) {
+      if (found[0] === word) {
+        from.node = index;
+        from.offset = finder.lastIndex;
+        return;
+      }
+      if (++seen === NEAR) return;
+    }
+  }
+}
+
+function wrapWord(nodes: Text[], from: Place, word: string, range: Tinted): void {
   for (let index = from.node; index < nodes.length; index++) {
     const node = nodes[index]!;
     const at = wordAt(node.data, word, index === from.node ? from.offset : 0);
     if (at === -1) continue;
-    if (!range) {
-      from.node = index;
-      from.offset = at + word.length;
-      return;
-    }
     const rest = node.splitText(at);
     const after = rest.splitText(word.length);
     const mark = document.createElement("mark");
@@ -182,7 +198,8 @@ export function applyTint(root: HTMLElement, ranges: readonly Tinted[], shown: r
       const marked = shown.includes(range.author) ? range : undefined;
       for (const word of range.text.match(WORD_OR_MATHS) ?? []) {
         if (word.startsWith("$")) markMaths(maths, word.slice(1, -1), marked);
-        else wrapWord(nodes, from, word, marked);
+        else if (marked) wrapWord(nodes, from, word, marked);
+        else passWord(nodes, from, word);
       }
     }
   });

@@ -68,6 +68,26 @@ describe("applyTint with several authors", () => {
     ]);
   });
 
+  it("stays where it is for a hidden word the page does not show", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<p data-line="1">see <a href="https://twin.example">the page</a> agent words about the twin here</p>';
+    const range = { line: 1, kind: "word" as const, title: "t" };
+    const ranges = [
+      { ...range, text: "see [the page](https://twin.example)", author: "ana", hue: 1 },
+      { ...range, text: "agent words about the twin", author: "agents", hue: 0 },
+    ];
+    applyTint(root, ranges, ["agents"]);
+    expect([...root.querySelectorAll("mark")].map((mark) => mark.textContent)).toEqual(["agent", "words", "about", "the", "twin"]);
+  });
+
+  it("walks past a hidden word a little further on, across elements", () => {
+    const root = document.createElement("div");
+    root.innerHTML = '<p data-line="1">1 extra <em>the</em> twin the twin</p>';
+    const range = { line: 1, kind: "word" as const, title: "t", text: "the twin" };
+    applyTint(root, [{ ...range, author: "ana", hue: 1 }, { ...range, author: "agents", hue: 0 }], ["agents"]);
+    expect(root.querySelector("p")!.innerHTML).toBe('1 extra <em>the</em> twin <mark class="agent-tint" title="t">the</mark> <mark class="agent-tint" title="t">twin</mark>');
+  });
+
   it("colours a whole unit by its author, passes hidden maths, and clears both", () => {
     const root = document.createElement("div");
     const maths = '<span class="katex"><annotation>x</annotation></span>';
@@ -113,6 +133,7 @@ describe("the Authors toggles", () => {
     expect(toggles()).toEqual([]);
     expect(marks().map((mark) => [mark.textContent, mark.dataset.hue])).toEqual([["agentsword", undefined]]);
     expect(namesPeople(tintOf(DRAFT))).toBe(false);
+    expect(tintOf(DRAFT).ranges.map((range) => range.author)).toEqual(["agents"]);
   });
 
   it("take the button's place once the report names a person, agents alone pressed", async () => {
