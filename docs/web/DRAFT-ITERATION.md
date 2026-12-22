@@ -200,11 +200,11 @@ section says why.
 
 A card names the paper and pages, and its badge says **copied**, **near
 copy**, **restated**, or **restated, cited** where the paragraph cites
-the paper. Where the wording differs, the card shows the draft's words
-and the source's, with the words that differ marked. One passage that
-several papers match is one card, which lists the others. A passage
-already in quotation marks and cited has no card, and neither has a
-review digest.
+the paper. A near copy or a restatement shows the draft's words and the
+source's, with the words that differ marked, unless the scan kept no
+source text for it. One passage that several papers match is one card,
+which lists the others. A passage already in quotation marks and cited
+has no card, and neither has a review digest.
 
 ![Edit with only the Verbatim cards on: beside line 22 a copied passage
 with Quote it, See source, Accept and Rephrase, and below it a near copy
@@ -228,9 +228,10 @@ restatements that cite their paper, and **Done**.
 Copied and near-copied passages are read again after each save.
 Restatements come from the last full run, so the status line gives its
 age: "Verbatim 2 d". "Verbatim: 1 changed" counts restatements that no
-longer match the draft, and "Verbatim none" means the full run has never
-been made. **Run verbatim…** asks first and runs it in the background.
-It needs the `enrich` extra and an enriched corpus.
+longer match the draft, "Verbatim: age unknown" that the run was not
+timed, and "Verbatim none" that the full run has never been made. **Run
+verbatim…** asks first and runs it in the background. It needs the
+`enrich` extra and an enriched corpus.
 
 Accept and **Run verbatim…** can replace the filed verbatim report, so
 copy it first if it is your `recheck` baseline

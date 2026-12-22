@@ -25,7 +25,7 @@ guided steps; the rest are under Advanced, **+ Add a step**.
 | Step | What its buttons run |
 | --- | --- |
 | Style (guided) | `draft style`, its `fix`, `dismiss` and `restore` |
-| Text overlap (guided) | `review verbatim overlap`: the draft's sentences citing one source, against that source's text |
+| Text overlap (guided) | `review verbatim overlap`: the draft's paragraphs citing one source, against that source's text |
 | Report (guided) | `review agenda`: show, file, recheck against a baseline, accept a finding |
 | Style notes | `draft style-notes show` |
 | Verbatim | the whole `review verbatim` family |
