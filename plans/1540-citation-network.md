@@ -328,8 +328,8 @@ def build_citations(*, filters: Sequence[str] = (), find: str | None = None,
 | --- | --- |
 | `no_network` | `path`, `build` (the importer command) and `message` (the text above) |
 | `network` | `papers: list[Paper]` in sort order, `edges: list[Edge]`, each `{citing, cited}` (both ends kept), `total: int`, `hidden_unknown: list[{name, count}]`, `hidden_unknown_total: int`, `fields: list[Field]` over the whole file, `filters: list[str]` and `find` as resolved, `sort`, `desc`, `presets: list[Preset]`, `built`, `stale: bool`, `build` |
-| `fields` | `fields`, `presets` |
-| `paper` | `paper: Paper`, `cites: list[Paper]`, `cited_by: list[Paper]` (all neighbours), `fields` |
+| `fields` | `fields`, `presets`, `total` |
+| `paper` | `paper: Paper`, `cites: list[Paper]`, `cited_by: list[Paper]` (all neighbours), `fields`, `advice: list[str]` (what an outside, unmatched or unsynced paper means and how to fix it; both surfaces draw it) |
 
 Presets, offered only when every name but one asked to be `unknown` is a
 field (a file with no `maybe_corpus` at all declares no such attribute, and
@@ -573,8 +573,8 @@ order:    answers for A then B arriving as B, A leave B shown
 loading:  the old rows stay while a new answer is on its way
 details:  a row for each field the paper has a value for, in the payload's order, by label;
           http(s) values and the DOI are links, "javascript:" and markup are plain text;
-          corpus paper links to /paper/<citekey> only when in_ledger; outside paper has the cannot-cite note;
-          unmatched paper names the reason, the missing fields and the fix;
+          corpus paper links to /paper/<citekey> only when in_ledger;
+          the payload's `advice` is drawn as it is, one note per entry, and the page has no advice text of its own;
           "Cited by · 3 (0 in corpus)"; a neighbour is selectable; links open with rel="noopener noreferrer"
 gone:     a selected paper the network no longer holds says so
 url:      settings survive Table to Graph, a reload and a shared link; leaving Citations drops them
