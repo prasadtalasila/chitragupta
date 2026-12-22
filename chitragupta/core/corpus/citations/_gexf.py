@@ -192,6 +192,7 @@ _PARSERS: "dict[str, Callable[[str], Value]]" = {
     "double": _finite,
     "boolean": _boolean,
 }
+TYPED = frozenset(_PARSERS)  # every other GEXF type is text
 
 
 def _typed(attribute: _Attribute, raw: str) -> Value:

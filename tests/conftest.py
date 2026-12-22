@@ -300,6 +300,28 @@ def ledger_corpus(isolated_config, ledger_con, tmp_path):
 
 
 @pytest.fixture
+def citations_unsynced(isolated_config, monkeypatch, tmp_path):
+    from tests import citations_project
+
+    papers = tmp_path / "papers"
+    papers.mkdir()
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(config, "BIB_FILE_PATH", papers / "bibliography.bib")
+    monkeypatch.setattr(config, "CITATION_NETWORK_PATH", papers / "citation-network.gexf")
+    config.BIB_FILE_PATH.write_bytes(citations_project.BIB)
+    citations_project.plant_network()
+    return isolated_config
+
+
+@pytest.fixture
+def citations_corpus(citations_unsynced):
+    from tests import citations_project
+
+    citations_project.plant_ledger()
+    return citations_unsynced
+
+
+@pytest.fixture
 def emitted():
     found = []
     with events.sink(found.append):
