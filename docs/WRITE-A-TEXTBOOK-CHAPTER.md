@@ -124,8 +124,9 @@ chapter is produced.
 
 ### What goes in `scope.md`
 
-`init` writes it with every heading present and empty. Five things are
-yours:
+`init` writes it with every heading present and empty. Five things
+are yours; the empty lines from `problem.condition:` to `objections:` are
+optional ([DOSSIER.md](DOSSIER.md#scopemd-the-boundary)):
 
 | Field | What goes in it | Why it is asked for |
 | --- | --- | --- |
@@ -133,7 +134,7 @@ yours:
 | `## Reader` | the student, concretely, including the courses they have had | decides what is assumed, what is recapped, and how fast the worked examples move |
 | `## Covers` | the chapter's content **and its learning objectives** | this genre has no other home for the objectives, and they are the chapter's contract |
 | `## Does not cover` | what is deferred to a later chapter or a lab | students who see a term with no treatment assume they missed it |
-| `## Glossary` | each recurring term with one definition, and its symbol in backticks after the bold if it has one | a term that drifts between sections is a student's lost afternoon; in a book, these bullets are the Glossary and the List of Symbols |
+| `## Glossary` | each recurring term with one definition; its symbol, if it has one, goes in the dossier's `math.md` under `## Symbols` | a term that drifts between sections is a student's lost afternoon; in a book, these bullets are the Glossary, and those symbols the List of Symbols |
 
 Set the dialect with the command, so the format is right:
 
@@ -190,7 +191,7 @@ build one are pointed at the lab, which is a tutorial.
 - **Estimate** -- our current best guess of the state, always paired
   with its variance. A number without its variance is never called an
   estimate in this chapter.
-- **Gain** (`K`) -- the weight given to a new measurement against the
+- **Gain** -- the weight given to a new measurement against the
   current estimate, between 0 and 1.
 ```
 

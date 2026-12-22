@@ -93,9 +93,9 @@ chitragupta corpus sync
 chitragupta corpus ledger          # a summary: how many entries, how many parsed
 ```
 
-If nothing is `parsed`, your export has no usable PDF paths. Fix that
-first, because a chapter cannot be grounded in a corpus with no text in
-it.
+If nothing is `parsed`, either your export has no usable PDF paths or
+`pdftotext` is not installed; `corpus sync` says which. Fix that first,
+because a chapter cannot be grounded in a corpus with no text in it.
 
 > Every command here also works as `python -m chitragupta.<layer> ...`.
 
@@ -137,8 +137,9 @@ chapter is produced.
 
 ### What goes in `scope.md`
 
-`init` writes it with every heading present and empty. Five things are
-yours:
+`init` writes it with every heading present and empty. Five things
+are yours; the empty lines from `problem.condition:` to `objections:` are
+optional ([DOSSIER.md](DOSSIER.md#scopemd-the-boundary)):
 
 | Field | What goes in it | Why it is asked for |
 | --- | --- | --- |
@@ -463,24 +464,24 @@ this (the fixed "How to read this" paragraph is left out):
 ### unsupported-claim
 
 - `b7c2109af441` [surfaced] (4.3 Why the existing bounds do not
-  transfer): `\citep{benner_survey_2015}` scores weak: The available
+  transfer): `[@benner_survey_2015]` scores weak: The available
   a-priori bounds assume a linearity the water-network model does not
 - `1c9e77d0a2b8` [surfaced] (4.2 Methods that bound the error):
-  `\citep{rozza_reduced_2008}` scores no support found: and the bound
+  `[@rozza_reduced_2008]` scores no support found: and the bound
   degrades gracefully outside the training envelope
 
 ### verbatim-run
 
 - `3e716e1cee1c` [unattended] (4.1 What "faithful enough" has meant):
-  17-word verbatim run citing `benner_survey_2015`, 8 matched
+  17-word skip-gram match citing `benner_survey_2015`, 8 matched
 - `dc32161a46ac` [unattended] (4.2 Methods that bound the error):
   13-word verbatim run citing `rozza_reduced_2008`
 
 ### misquoted
 
-- `9f04b1e7c3a2` [surfaced] (4.1 What "faithful enough" has meant): the
-  quoted span differs from the source at 3 words -- "error bound" for
-  "error estimate"
+- `9f04b1e7c3a2` [surfaced] (4.1 What "faithful enough" has meant):
+  `[@benner_survey_2015]`'s quoted span was not found in its source: a
+  computable error bound
 
 ### uncited-claim
 
