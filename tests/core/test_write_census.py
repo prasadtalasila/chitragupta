@@ -100,7 +100,7 @@ REGISTER = {
     "draft/authorship/_store.py::write_open": "authorship",
     "draft/dossier/_acronyms.py::apply_suggestions": (27,),
     "draft/dossier/_archive.py::export": (30,),
-    "draft/dossier/_archive.py::restore": (32,),
+    "draft/dossier/_archive_authorship.py::unpack": (32,),
     "draft/dossier/_create.py::init": (11, 12),
     "draft/dossier/_init_create.py::_claim": (113, 114),
     "draft/dossier/_init_create.py::_claim_dossier": (113, 114),

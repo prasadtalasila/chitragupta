@@ -29,7 +29,7 @@ describe("a range with no word in it", () => {
   it("wraps nothing", () => {
     const root = document.createElement("div");
     root.innerHTML = '<p data-line="1">a * b</p>';
-    applyTint(root, [{ kind: "word", line: 1, text: "* --", title: "t" }]);
+    applyTint(root, [{ kind: "word", line: 1, text: "* --", title: "t", author: "agents", hue: 0 }], ["agents"]);
     expect(root.querySelector("mark")).toBeNull();
   });
 });

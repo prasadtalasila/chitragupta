@@ -3,11 +3,11 @@ import json
 import pytest
 
 from chitragupta.core import review
-from chitragupta.core.draft.authorship import Run, _diff, _store, finish, person_step, start
+from chitragupta.core.draft.authorship import Run, _diff, _files, finish, person_step, start
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _authorship_render, authorship
 from chitragupta.core.review.agenda._sources import AID_NAMES
-from tests.core.draft.authorship.helpers import make_draft, old_checkpoint, write
+from tests.core.draft.authorship.helpers import make_draft, old_checkpoint, write, writing_as
 
 SESSION = Run("codex", "s1")
 SKILL = Run("codex", "s1", skill="survey-writer")
@@ -116,7 +116,7 @@ def test_an_old_draft_reports_from_its_snapshots(isolated_config):
     _, agents = _report(draft)["rows"]
 
     assert (agents["written"], agents["kept"], agents["share"]) == (3, 2, 100)
-    assert not _store.folder(draft).exists()
+    assert not _files.folder(draft).exists()
 
 
 def test_no_word_diff_on_recorded_text(isolated_config, monkeypatch):
@@ -135,8 +135,14 @@ def test_tint_names_the_skill_and_marks_whole_units(isolated_config):
     marked = "<!-- equation: e -->\n<!-- math -->\n```\nx = 1\n```\n"
     _run(draft, f"mine\n\nthe *twin* here\nand $a + b$\n\n{marked}\n{CODE}\n{FIGURE}")
 
-    tint = _report(draft)["tint"]
+    everyone = _report(draft)["tint"]
+    tint = [found for found in everyone if found["author"] == "agents"]
 
+    assert (everyone[0]["author"], everyone[0]["skill"], everyone[0]["text"]) == (
+        "person",
+        "",
+        "mine",
+    )
     assert [(found["line"], found["kind"], found["text"]) for found in tint] == [
         (3, "word", "the *twin* here"),
         (4, "word", "and $a + b$"),
@@ -154,7 +160,11 @@ def test_tint_breaks_at_the_persons_words_and_names_a_turn(isolated_config):
 
     tint = _report(draft)["tint"]
 
-    assert [found["text"] for found in tint] == ["agent", "words"]
+    assert [(found["author"], found["text"]) for found in tint] == [
+        ("agents", "agent"),
+        ("person", "mine"),
+        ("agents", "words"),
+    ]
     assert tint[0]["skill"] == "webapp turn (codex)"
 
 
@@ -190,9 +200,9 @@ def test_a_live_draft_that_is_not_utf8_is_refused(isolated_config):
 def test_a_newer_journal_is_refused(isolated_config):
     draft = make_draft("one\n")
     person_step(draft)
-    _store.journal_path(draft).write_text('{"v": 2, "kind": "edit"}\n', encoding="utf-8")
+    _files.journal_path(draft).write_text('{"v": 2, "kind": "edit"}\n', encoding="utf-8")
 
-    with pytest.raises(_store.JournalRefused):
+    with pytest.raises(_files.JournalRefused):
         _report(draft)
 
 
@@ -202,3 +212,111 @@ def test_authorship_not_in_agenda_sources():
 
 def test_retention_is_gone():
     assert "retention" not in review.AIDS
+
+
+def _by_several():
+    draft = make_draft()
+    with writing_as("ana"):
+        start(draft, SESSION)
+        write(draft, "one two three four\n")
+        finish(draft, SKILL)
+        write(draft, "one two three four mine\n")
+        person_step(draft)
+    with writing_as("ben"):
+        start(draft, SESSION)
+        write(draft, "one two three four mine again\n")
+        finish(draft, SKILL)
+        write(draft, f"one two three four mine again\n\n{EQUATION}")
+        person_step(draft)
+    return draft
+
+
+@pytest.mark.parametrize(("name", "other"), [("ana", "ben"), ("ben", "ana")])
+def test_one_row_for_each_person_and_one_for_agents(isolated_config, name, other):
+    draft = _by_several()
+    with writing_as(name):
+        rows = {row["author"]: row for row in _report(draft)["rows"]}
+
+    assert list(rows) == [name, other, "agents"]
+    assert (rows["ana"]["words"], rows["ben"]["equations"]) == (1, 1)
+    assert [row["kept"] for row in rows.values()] == [1, 1, 5]
+
+
+def test_words_from_before_the_name_have_their_own_row(isolated_config):
+    draft = make_draft("one\n")
+    person_step(draft)
+    with writing_as("ana"):
+        write(draft, "one two\n")
+        person_step(draft)
+        assert [row["author"] for row in _report(draft)["rows"]] == ["ana", "person", "agents"]
+    assert [row["author"] for row in _report(draft)["rows"]] == ["person", "ana", "agents"]
+
+
+def test_only_the_configured_person_has_a_row_at_zero(isolated_config):
+    draft = make_draft()
+    _run(draft, "one\n")
+    with writing_as("ana"):
+        rows = _report(draft)["rows"]
+
+    assert [(row["author"], row["written"]) for row in rows] == [("ana", 0), ("agents", 1)]
+
+
+def test_someone_whose_words_are_all_gone_still_has_a_row(isolated_config):
+    draft = _by_several()
+    write(draft, "new\n")
+    person_step(draft)
+
+    rows = {row["author"]: (row["written"], row["kept"]) for row in _report(draft)["rows"]}
+    assert (rows["ana"], rows["ben"]) == ((1, 0), (1, 0))
+
+
+def test_with_no_name_the_markdown_is_unchanged(isolated_config):
+    report = _report(_second_example())
+
+    assert _authorship_render.render_markdown(report, "the command").split("```text\n")[1] == (
+        "author   words  equations  code  figures  written  kept  share\n"
+        "person      16          1     0        0       17    17    68%\n"
+        "agents       6          0     1        1        8     8    32%\n"
+        "```\n"
+        "\n"
+        "Units written and kept, not contribution: a word, a displayed equation, a code block "
+        "and a figure each count as one, and an equation, code block or figure stays with "
+        "whoever created it. A change is an agent's only when its run's start and end were "
+        "both recorded; everything else counts as the person's, including agent edits made "
+        "outside a skill and corpus-reviser runs, which mark no start. Text typed in another "
+        "editor while a run is open counts as that run's.\n"
+    )
+
+
+def test_with_a_name_the_text_says_which_person(isolated_config):
+    draft = make_draft("one\n")
+    start(draft, SESSION)
+    write(draft, "one two\n")
+    with writing_as("ana"):
+        report = _report(draft)
+
+    here = "counts as written by the person at this machine"
+    assert f"everything else {here}, including" in report["counted"]
+    assert f"since it started {here} until it ends." in report["notes"][-1]
+
+
+def test_every_author_has_ranges(isolated_config):
+    tint = _report(_by_several())["tint"]
+
+    assert [(found["author"], found["skill"], found["kind"], found["text"]) for found in tint] == [
+        ("agents", "survey-writer", "word", "one two three four"),
+        ("ana", "", "word", "mine"),
+        ("agents", "survey-writer", "word", "again"),
+        ("ben", "", "equation", ""),
+    ]
+
+
+def test_a_long_name_keeps_the_table_aligned():
+    counts = {"words": 1, "equations": 0, "code": 0, "figures": 0}
+    counts |= {"written": 1, "kept": 1, "share": 50}
+    names = ["a" * 32, "agents"]
+    rows = [_authorship_render.AuthorRow(author=name, **counts) for name in names]
+
+    heading, *lines = _authorship_render.table(rows)
+    assert {len(line) for line in lines} == {len(heading)}
+    assert heading.index("words") + len("words") == lines[0].index("1") + 1

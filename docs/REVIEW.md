@@ -207,7 +207,7 @@ cannot be misread as covering prose it never opened.
 **`review authorship`: who wrote the words, equations, code and
 figures?** The only aid about authorship rather than evidence, and a
 **continuous** one: a person reads it, and no agenda, baseline or loop
-acts on it. It gives one row for the person and one for all agents: how
+acts on it. It gives one row for each person and one for all agents: how
 many words, displayed equations, code blocks and figures of each are in
 the draft, how many each ever wrote, and the share of the draft each
 holds. Every one of those counts as one. An equation, a code block and a
@@ -224,7 +224,11 @@ opposite error has one case: what you type in another editor while a run
 is open counts as that run's. An older draft's record is worked out from
 its snapshots the first time something is recorded. The report itself
 writes nothing there. Citekeys, comments and inline code are not counted.
-The webapp's Read view can tint what the agent wrote from the same report
+Several people are told apart once each has set `[author].id` in their
+own `config.toml`; words recorded with no name set stay in a row named
+`person`
+([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)).
+The webapp's Read view can tint each author's text from the same report
 ([web/REVIEW.md](web/REVIEW.md)). The rules and the file formats are in
 [AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md),
 and the inspiration and caveats in

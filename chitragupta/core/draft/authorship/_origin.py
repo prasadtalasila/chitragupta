@@ -6,15 +6,8 @@ from pathlib import Path
 from chitragupta.core import events
 from chitragupta.core.draft.authorship._backfill import RUN_PREFIX, from_snapshots
 from chitragupta.core.draft.authorship._labels import Run, inferred
-from chitragupta.core.draft.authorship._store import (
-    PERSON,
-    State,
-    load,
-    read_open,
-    reading,
-    step,
-    text_of,
-)
+from chitragupta.core.draft.authorship._files import PERSON, me, reading, text_of
+from chitragupta.core.draft.authorship._store import State, load, read_open, step
 from chitragupta.core.draft.authorship._units import Unit, units
 from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier import draft_relpath
@@ -37,7 +30,7 @@ def _known(source: Path) -> State:
         # An open run may have written what no entry holds yet: a guess, not an observation.
         guessed = fresh or read_open(source) is not None
         text, tex = text_of(source), is_latex(source)
-        return step(state, text, tex, {"person": PERSON}, inferred=guessed)[0]
+        return step(state, text, tex, {"person": PERSON} if fresh else me(), inferred=guessed)[0]
 
 
 def _named(who: str, source: Path) -> str:

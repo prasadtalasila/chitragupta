@@ -22,9 +22,9 @@ describe("applyTint", () => {
     const root = document.createElement("div");
     root.innerHTML = block(1, "the twin and the twin") + block(3, 'kept <em>words</em> <span class="draft-cite">kept</span> <span class="katex">x</span> here');
     applyTint(root, [
-      { line: 1, text: "twin and the twin", kind: "word", title: "Untouched since survey-writer wrote it" },
-      { line: 3, text: "kept *words* here", kind: "word", title: "t" },
-    ]);
+      { line: 1, text: "twin and the twin", kind: "word", title: "Untouched since survey-writer wrote it", author: "agents", hue: 0 },
+      { line: 3, text: "kept *words* here", kind: "word", title: "t", author: "agents", hue: 0 },
+    ], ["agents"]);
     expect(marks(root)).toEqual(["twin", "and", "the", "twin", "kept", "words", "here"]);
     expect(root.querySelector("[data-line='1'] mark")?.getAttribute("title")).toBe("Untouched since survey-writer wrote it");
     expect(root.querySelector(".draft-cite mark, .katex mark")).toBeNull();
@@ -33,7 +33,7 @@ describe("applyTint", () => {
   it("tints whole words only, never the letters inside a longer one", () => {
     const root = document.createElement("div");
     root.innerHTML = block(1, "The data a model gave");
-    applyTint(root, [{ line: 1, text: "a model", kind: "word", title: "t" }]);
+    applyTint(root, [{ line: 1, text: "a model", kind: "word", title: "t", author: "agents", hue: 0 }], ["agents"]);
     expect(marks(root)).toEqual(["a", "model"]);
     expect(root.querySelector("p")!.textContent).toBe("The data a model gave");
     expect(root.querySelector("p")!.innerHTML.startsWith("The data <mark")).toBe(true);
@@ -42,14 +42,14 @@ describe("applyTint", () => {
   it("skips a word the block no longer holds", () => {
     const root = document.createElement("div");
     root.innerHTML = block(1, "alpha beta");
-    applyTint(root, [{ line: 1, text: "gamma beta", kind: "word", title: "t" }]);
+    applyTint(root, [{ line: 1, text: "gamma beta", kind: "word", title: "t", author: "agents", hue: 0 }], ["agents"]);
     expect(marks(root)).toEqual(["beta"]);
   });
 
   it("clears every wrapper and puts the text back as it was", () => {
     const root = document.createElement("div");
     root.innerHTML = block(1, "alpha beta") + block(4, "gamma");
-    applyTint(root, [{ line: 1, text: "alpha", kind: "word", title: "t" }, { line: 4, text: "gamma", kind: "word", title: "t" }]);
+    applyTint(root, [{ line: 1, text: "alpha", kind: "word", title: "t", author: "agents", hue: 0 }, { line: 4, text: "gamma", kind: "word", title: "t", author: "agents", hue: 0 }], ["agents"]);
     clearTint(root);
     expect(marks(root)).toEqual([]);
     expect(root.innerHTML).toBe(block(1, "alpha beta") + block(4, "gamma"));
@@ -63,7 +63,7 @@ describe("applyTint on whole units", () => {
   it("tints the maths a range holds, never the person's beside it", () => {
     const root = document.createElement("div");
     root.innerHTML = block(1, `mine ${tex("x")} then ${tex("a + b")} holds`);
-    applyTint(root, [{ line: 1, kind: "word", text: "then $a + b$ holds", title: "t" }]);
+    applyTint(root, [{ line: 1, kind: "word", text: "then $a + b$ holds", title: "t", author: "agents", hue: 0 }], ["agents"]);
     expect(marks(root)).toEqual(["then", "holds"]);
     const [mine, agents] = [...root.querySelectorAll(".katex")];
     expect(mine!.className).toBe("katex");
@@ -76,7 +76,7 @@ describe("applyTint on whole units", () => {
   it("skips maths the block no longer holds", () => {
     const root = document.createElement("div");
     root.innerHTML = block(1, `then ${tex("x")} holds`);
-    applyTint(root, [{ line: 1, kind: "word", text: "then $y$ holds", title: "t" }]);
+    applyTint(root, [{ line: 1, kind: "word", text: "then $y$ holds", title: "t", author: "agents", hue: 0 }], ["agents"]);
     expect(marks(root)).toEqual(["then", "holds"]);
     expect(root.querySelector(".agent-tint-block")).toBeNull();
   });
@@ -88,11 +88,11 @@ describe("applyTint on whole units", () => {
       '<pre data-line="3"><code>E</code></pre><blockquote data-line="6"><pre data-line="6"><code>x</code></pre></blockquote><figure data-line="9"></figure>';
     const before = root.innerHTML;
     applyTint(root, [
-      { line: 3, kind: "equation", text: "", title: "Created by survey-writer" },
-      { line: 6, kind: "code", text: "", title: "Created by survey-writer" },
-      { line: 9, kind: "figure", text: "", title: "Created by survey-writer" },
-      { line: 40, kind: "code", text: "", title: "Created by survey-writer" },
-    ]);
+      { line: 3, kind: "equation", text: "", title: "Created by survey-writer", author: "agents", hue: 0 },
+      { line: 6, kind: "code", text: "", title: "Created by survey-writer", author: "agents", hue: 0 },
+      { line: 9, kind: "figure", text: "", title: "Created by survey-writer", author: "agents", hue: 0 },
+      { line: 40, kind: "code", text: "", title: "Created by survey-writer", author: "agents", hue: 0 },
+    ], ["agents"]);
     const whole = [...root.querySelectorAll(".agent-tint-block")];
     expect(whole.map((found) => found.tagName)).toEqual(["PRE", "PRE", "FIGURE"]);
     expect(new Set(whole.map((found) => found.getAttribute("title")))).toEqual(new Set(["Created by survey-writer"]));
@@ -115,7 +115,7 @@ const REPORT = {
     { author: "agents", words: 1, equations: 0, code: 0, figures: 0, written: 2, kept: 1, share: 50 },
   ],
   units: 2,
-  tint: [{ line: 1, start: 2, end: 7, kind: "word", skill: "survey-writer", text: "Twins" }],
+  tint: [{ line: 1, start: 2, end: 7, kind: "word", skill: "survey-writer", text: "Twins", author: "agents" }],
   counted: "c",
   written: {},
   notes: [],
@@ -149,7 +149,7 @@ describe("the Agent text toggle", () => {
   });
 
   it("says who created a whole unit, not that it is untouched", async () => {
-    const tint = [{ line: 1, start: 0, end: 7, kind: "code", skill: "survey-writer", text: "" }];
+    const tint = [{ line: 1, start: 0, end: 7, kind: "code", skill: "survey-writer", text: "", author: "agents" }];
     await stepsAt(observer, 1440, { authorship: { ...REPORT, tint } }, "?step=content&mode=read");
     document.querySelector<HTMLButtonElement>("[data-tint]")!.click();
     await vi.dynamicImportSettled();

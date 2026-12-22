@@ -18,6 +18,7 @@ const props = defineProps<{
   only?: string;
   figure?: (path: string) => Promise<Blob>;
   tint?: readonly Tinted[];
+  shown?: readonly string[];
 }>();
 const emit = defineEmits<{ edit: [line: number]; scrolled: []; matched: [count: number] }>();
 const ledger = useLedgerTitlesStore();
@@ -156,11 +157,11 @@ function decorate(): void {
   const kept = keepOnly(root.value!, props.only);
   if (props.only !== undefined) emit("matched", kept);
   if (aimed.value) targetIn(root.value!, aimed.value.line, aimed.value.key);
-  if (props.tint) applyTint(root.value!, props.tint);
+  if (props.tint) applyTint(root.value!, props.tint, props.shown!);
   else clearTint(root.value!);
 }
 watch(() => props.only, decorate, { flush: "post" });
-watch(() => props.tint, decorate, { flush: "post" });
+watch(() => [props.tint, props.shown], decorate, { flush: "post" });
 
 function target(line: number | null, key: string, moveFocus = true): void {
   aimed.value = { line, key };

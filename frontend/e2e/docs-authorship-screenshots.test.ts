@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, it } from "vitest";
 
+import { writeAsAnaAndBen } from "./authors-kit";
 import { DESKTOP, go, OVERVIEW, PANE, PAPERS, READ, ROOT, SECOND, shot, SHOTS, size, SLOW, SURVEY, TOOLBAR, WEB, WIDTHS } from "./docs-shots";
 import { type App, launch, pythonPath, textOf } from "./harness";
 
@@ -62,5 +63,32 @@ describe.skipIf(!SHOTS)("the docs' Versions and agent-text screenshots, on a cop
     await page.waitForSelector(`${READ} mark.agent-tint`);
     await page.evaluate((read) => document.querySelector(`${read} mark.agent-tint`)!.scrollIntoView({ block: "start" }), READ);
     await shot(page, WEB, "authorship-tint-desktop");
+  });
+});
+
+describe.skipIf(!SHOTS)("the docs' authors screenshot, on a copy of the sample project", () => {
+  let app: App;
+
+  beforeAll(async () => {
+    app = await launch({ sample: true, papers: ["--paragraphs", OVERVIEW, ...PAPERS], start: "" });
+    writeAsAnaAndBen(app);
+    await app.page.evaluate((widths) => {
+      for (const [key, px] of Object.entries(widths)) localStorage.setItem(key, px);
+    }, WIDTHS);
+    await size(app.page, DESKTOP, "wide");
+    await app.page.reload();
+    await textOf(app.page, PANE, "asks you before");
+  }, SLOW);
+
+  afterAll(() => app?.close());
+
+  it("Read view with each author's words tinted apart", { timeout: SLOW }, async () => {
+    const { page } = app;
+    await go(page, "#/drafts/dt-overview/survey?step=content", `${READ} h1`);
+    await page.locator(`${TOOLBAR} [data-tint]`).click();
+    for (const name of ["ana", "ben"]) await page.locator(`[data-author="${name}"]`).click();
+    await page.waitForSelector(`${READ} mark[title="Written by ben"]`);
+    await page.evaluate((read) => document.querySelector(`${read} mark[title="Written by ben"]`)!.scrollIntoView({ block: "center" }), READ);
+    await shot(page, WEB, "authorship-authors-desktop");
   });
 });

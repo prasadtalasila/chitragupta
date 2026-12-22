@@ -305,6 +305,7 @@ class TestBuildDossierRestore:
             "performed": False,
             "new": [],
             "overwrite": [dossier.draft_relpath(draft)],
+            "joined": [],
             "tokens_add": 0,
             "tokens_present": 0,
             "notes": [],

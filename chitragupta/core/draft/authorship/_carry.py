@@ -25,21 +25,19 @@ from chitragupta.core.draft.authorship._diff import (
     operations,
     pairs,
 )
-from chitragupta.core.draft.authorship._labels import EDIT, Run, applied, entry_of
+from chitragupta.core.draft.authorship._labels import EDIT, Run, applied, entry_of, joined_runs
 from chitragupta.core.draft.authorship._origin import Origin, origin_of
-from chitragupta.core.draft.authorship._record import _BY_PERSON, _guarded, _Recorder
-from chitragupta.core.draft.authorship._store import (
-    State,
+from chitragupta.core.draft.authorship._record import _guarded, _Recorder
+from chitragupta.core.draft.authorship._files import (
     appended,
-    caches,
     folder,
     journal_path,
     locked,
-    opened,
+    me,
     reading,
-    step,
     text_of,
 )
+from chitragupta.core.draft.authorship._store import State, caches, opened, settled, step
 from chitragupta.core.draft.authorship._units import EQUATION, FIGURE, Unit, units
 from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier import draft_relpath
@@ -93,11 +91,6 @@ def _owners(carry: Carried, origin: Origin, brought: list[Unit]) -> dict[int, Ru
     return {there: origin.runs[held[here]] for there, here in pairs(old, now).items()}
 
 
-def _merged(runs: list[Run]) -> list[Run]:
-    grouped = groupby(runs, key=lambda run: (run[0], run[2:]))
-    return [[who, len(list(same)), *mark] for (who, mark), same in grouped]
-
-
 def _words(words: list[str], at: int, owners: dict[int, Run]) -> list[Op]:
     ops: list[Op] = []
     grouped = groupby(enumerate(words, at), key=lambda found: found[0] in owners)
@@ -105,7 +98,7 @@ def _words(words: list[str], at: int, owners: dict[int, Run]) -> list[Op]:
         held = list(group)
         text = " ".join(word for _, word in held)
         if carried:
-            ops.append([CARRIED, text, _merged([owners[index] for index, _ in held])])
+            ops.append([CARRIED, text, joined_runs([owners[index] for index, _ in held])])
         else:
             ops.append([INSERT, text])
     return ops
@@ -156,6 +149,7 @@ def _into(carry: Carried) -> Change:
     origin = origin_of(carry.source)
 
     def change(state: State) -> tuple[State, Entry | None]:
+        state = settled(state, me())
         after = units(carry.after, is_latex(carry.target))
         start, end = carry.span
         first = sum(unit.start < start for unit in after)
@@ -174,7 +168,7 @@ def _into(carry: Carried) -> Change:
             "carried_from": draft_relpath(carry.source),
             "agents": {who: run for who, run in origin.agents.items() if who in used},
         }
-        return _edited(state, carry.after, after, _attributed(ops, runs), _BY_PERSON, told)
+        return _edited(state, carry.after, after, _attributed(ops, runs), me(), told)
 
     return change
 
@@ -199,6 +193,7 @@ def _out_of(carry: Carried, left: str) -> Change:
     first, last = _stayed(source, left, carry.chosen, after, (head, len(now) - behind))
 
     def change(state: State) -> tuple[State, Entry | None]:
+        state = settled(state, me())
         ops = [
             *_within(state.units[:head], after[:first], 0),
             *_within(state.units[head:behind], after[first:last], head),
@@ -206,7 +201,7 @@ def _out_of(carry: Carried, left: str) -> Change:
         ]
         # Nothing was cut: the words went to the other draft.
         told = {"carried_to": draft_relpath(carry.target), "removed": {}}
-        return _edited(state, left, after, ops, _BY_PERSON, told)
+        return _edited(state, left, after, ops, me(), told)
 
     return change
 
@@ -241,12 +236,13 @@ def _placing(changes: dict[Path, tuple[str, Change]]) -> Iterator[dict[Path, byt
                 with reading(draft):
                     # Written before the carry: a waiting Save must not outlive its entry.
                     recorder = _Recorder(draft)
-                    recorder.step(recorder.disk, _BY_PERSON)
+                    recorder.step(recorder.disk, me())
                     recorder.commit()
                     state, entry = change(recorder.state)
                     if entry is not None:
                         _refuse_unplaceable(draft)
-                        found.update(_files(draft, state, [entry], text))
+                        made = state.entries[len(recorder.state.entries) :]
+                        found.update(_files(draft, state, made, text))
 
             _guarded(draft, work)
         yield found
@@ -268,7 +264,7 @@ def undoing(restored: dict[Path, str]) -> Iterator[dict[Path, bytes]]:
     """As `carrying`, for each draft an Undo puts back to a text it had."""
 
     def back(draft: Path, text: str) -> Change:
-        return lambda state: step(state, text, is_latex(draft), _BY_PERSON)
+        return lambda state: step(state, text, is_latex(draft), me())
 
     changes = {draft: (text, back(draft, text)) for draft, text in restored.items()}
     with _placing(changes) as found:

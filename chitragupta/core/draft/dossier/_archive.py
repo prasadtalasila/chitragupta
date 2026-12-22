@@ -10,18 +10,18 @@ from pathlib import Path, PurePosixPath
 from chitragupta.core import config, results
 from chitragupta.core._journal_steps import journal_debris, refuse_in_flight
 from chitragupta.core import review
-from chitragupta.core.draft.dossier import DossierError, _archive_tokens, draft_relpath
+from chitragupta.core.draft.dossier import (
+    DossierError,
+    _archive_authorship,
+    _archive_tokens,
+    draft_relpath,
+)
+from chitragupta.core.draft.dossier._archive_checks import checked_members
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
-from chitragupta.core.policy.scope import DRAFT_SUFFIXES
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound
 from chitragupta.core.tokens import _log
-
-# The only top-level directories `restore` unpacks: a whitelist, so a
-# hostile tarball cannot write elsewhere. Every root `bundle_members`
-# emits must be here, or the whole archive is refused on restore.
-ARCHIVE_ROOTS = ("drafts", "dossiers", "rendered", "review")
 
 
 def _matches(relative: PurePosixPath, names: list[str]) -> bool:
@@ -92,21 +92,17 @@ def _root_members(
 ) -> list[tuple[Path, str]]:
     members: dict[Path, str] = {}
     for path in sorted(root.rglob("*")):
-        if not path.is_file() or journal_debris(path):
+        if not path.is_file() or journal_debris(path) or _archive_authorship.of_this_machine(path):
             continue
         if label == "review" and not with_rendered and path.suffix.lower() not in (".md", ".json"):
             continue
         relative = PurePosixPath(path.relative_to(root).as_posix())
         if _matches(_match_target(label, relative), names):
             members[path] = f"{label}/{relative.as_posix()}"
-            if label == "drafts" and names and _a_draft(relative):
+            if label == "drafts" and names and _archive_authorship.a_draft(relative):
                 for figure in _figures_of(path):
                     members[figure] = f"{label}/{figure.relative_to(root).as_posix()}"
     return sorted(members.items(), key=lambda member: member[1])
-
-
-def _a_draft(relative: PurePosixPath) -> bool:
-    return relative.suffix in DRAFT_SUFFIXES and "figures" not in relative.parts
 
 
 def _figures_of(draft: Path) -> list[Path]:
@@ -138,6 +134,7 @@ def _match_target(label: str, relative: PurePosixPath) -> PurePosixPath:
 def export(names: list[str], out: Path, with_rendered: bool = False) -> tuple[Path, int]:
     """Write a gzipped tar of the named drafts, their dossiers and their
     review reports (`.md`; the renders need `--with-rendered`)."""
+    _archive_authorship.record_authors(bundle_members(names, False))
     members = bundle_members(names, with_rendered)
     if not members:
         raise DossierError(
@@ -161,42 +158,12 @@ def export(names: list[str], out: Path, with_rendered: bool = False) -> tuple[Pa
     return out, len(members) + bool(carried)
 
 
-def _checked_members(archive: tarfile.TarFile) -> list[tarfile.TarInfo]:
-    """Every member, having refused the whole archive if any is unsafe.
-
-    Wholesale: a partially extracted backup looks like it worked.
-    `extractall(filter="data")` repeats the traversal checks; this layer
-    names *which* member was wrong and limits writes to our directories.
-    """
-    checked: list[tarfile.TarInfo] = []
-    for member in archive.getmembers():
-        if not (member.isfile() or member.isdir()):
-            raise DossierError(
-                f"{member.name!r} is not a regular file or directory "
-                "(a link or device node). Refusing the whole archive."
-            )
-        name = PurePosixPath(member.name)
-        if member.name == _archive_tokens.MEMBER and member.isfile():
-            checked.append(member)
-            continue
-        if name.is_absolute() or ".." in name.parts:
-            raise DossierError(
-                f"{member.name!r} escapes the extraction directory. Refusing the whole archive."
-            )
-        if not name.parts or name.parts[0] not in ARCHIVE_ROOTS:
-            raise DossierError(
-                f"{member.name!r} is not under {'/, '.join(ARCHIVE_ROOTS)}/. "
-                "Refusing the whole archive."
-            )
-        checked.append(member)
-    return checked
-
-
 @dataclass
 class RestorePlan:
     archive: Path
     new: list[Path] = field(default_factory=list)
     overwrite: list[Path] = field(default_factory=list)
+    joined: list[Path] = field(default_factory=list)
     performed: bool = False
     tokens: _archive_tokens.TokenPlan = field(default_factory=_archive_tokens.TokenPlan)
 
@@ -209,7 +176,7 @@ def restore(archive: Path, force: bool = False) -> RestorePlan:
     """
     plan = RestorePlan(archive=archive)
     with tarfile.open(archive, "r:gz") as tar:
-        checked = _checked_members(tar)
+        checked = checked_members(tar)
         logs = [member for member in checked if member.name == _archive_tokens.MEMBER]
         if len(logs) > 1:
             raise DossierError(
@@ -223,11 +190,11 @@ def restore(archive: Path, force: bool = False) -> RestorePlan:
             if not member.isfile():
                 continue
             target = config.CONTENT_DIR / member.name
-            (plan.overwrite if target.exists() else plan.new).append(target)
+            held = plan.joined if _archive_authorship.is_journal(member.name) else plan.overwrite
+            (held if target.exists() else plan.new).append(target)
         if force:
-            refuse_in_flight("The restore", plan.new + plan.overwrite)
-            config.CONTENT_DIR.mkdir(parents=True, exist_ok=True)
-            tar.extractall(config.CONTENT_DIR, members=members, filter="data")
+            refuse_in_flight("The restore", plan.new + plan.overwrite + plan.joined)
+            _archive_authorship.unpack(tar, members, plan.joined)
             if plan.tokens.add:
                 _log.append_rows(plan.tokens.add)
             plan.performed = True
@@ -273,6 +240,7 @@ class DossierRestorePayload(Envelope, results.Noted):
     performed: bool
     new: list[str]
     overwrite: list[str]
+    joined: list[str]
     tokens_add: int
     tokens_present: int
 
@@ -297,6 +265,7 @@ def build_dossier_restore(archive: str, *, force: bool = False) -> DossierRestor
         performed=plan.performed,
         new=[draft_relpath(target) for target in plan.new],
         overwrite=[draft_relpath(target) for target in plan.overwrite],
+        joined=[draft_relpath(target) for target in plan.joined],
         tokens_add=len(plan.tokens.add),
         tokens_present=plan.tokens.present,
     )

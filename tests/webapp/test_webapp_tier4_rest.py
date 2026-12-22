@@ -1,6 +1,7 @@
 import pytest
 
 from chitragupta.core import config
+from chitragupta.core.draft.authorship import journal_files, person_step
 from chitragupta.core.draft.dossier import _versions, dossier_dir
 from chitragupta.core.draft.dossier._archive import build_dossier_export
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
@@ -51,6 +52,19 @@ def test_restore_lists_what_it_overwrites_snapshots_each_draft_and_gates_it(proj
     assert [file["path"] for file in found["gate"]["files"]][0].endswith("survey.md")
     assert (project / SURVEY).read_text("utf-8") != "# Changed since the export\n"
     assert _versions.list_versions(project / SURVEY)[-1].label == found["snapshot"]
+
+
+def test_restore_says_an_authorship_journal_loses_no_line(project, client):
+    person_step(project / SURVEY)
+    archive = build_dossier_export(["dt-overview/survey"])["archive"].rsplit("/", 1)[-1]
+    (journal,) = journal_files(project / SURVEY)
+    held = journal.read_bytes()
+    said = confirm(client, "/api/draft/dossier/restore/force", {"archive": archive}).json()
+    assert "Authorship journals keep every line they have here." in str(said)
+    assert not any("journal" in detail for detail in said["details"])
+    answer = confirmed(client, "/api/draft/dossier/restore/force", {"archive": archive})
+    assert len(answer.json()["payload"]["joined"]) == 1
+    assert journal.read_bytes().startswith(held)
 
 
 def test_rollback_says_what_it_writes_takes_its_own_safety_snapshot_and_gates(project, client):

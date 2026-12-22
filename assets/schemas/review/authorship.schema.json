@@ -115,6 +115,9 @@
       "title": "TintRange",
       "type": "object",
       "properties": {
+        "author": {
+          "type": "string"
+        },
         "line": {
           "type": "integer"
         },
@@ -135,6 +138,7 @@
         }
       },
       "required": [
+        "author",
         "line",
         "start",
         "end",

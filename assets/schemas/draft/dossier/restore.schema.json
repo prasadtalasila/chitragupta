@@ -35,6 +35,12 @@
         "type": "string"
       }
     },
+    "joined": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "tokens_add": {
       "type": "integer"
     },
@@ -57,6 +63,7 @@
     "performed",
     "new",
     "overwrite",
+    "joined",
     "tokens_add",
     "tokens_present",
     "notes"

@@ -32,7 +32,8 @@ def _history(steps, is_tex=False):
     for number, (text, author) in enumerate(steps):
         after = units(text, is_tex)
         entry = entry_of(labels, operations(before, after), author)
-        entry |= {"id": f"e{number + 1}", "kind": "edit"}
+        entry |= {"id": f"e{number + 1}", "kind": "edit", "to": f"f{number + 1}"}
+        entry["prev"] = [f"e{number}"] if number else []
         labels, before = applied(labels, entry), after
         entries.append(entry)
     return entries, labels
@@ -311,7 +312,8 @@ def test_replaying_gives_the_same_labels_and_units(seed):
 
 def test_a_restore_takes_labels_back_and_keeps_the_totals():
     entries, labels = _history([(E1, ANA), (E2, _agent("r7")), (E3, BEN)])
-    restore = {"id": "e4", "kind": "restore", "by": ANA, "labels_of": "e2"}
+    restore = {"id": "e4", "prev": ["e3"], "kind": "restore", "to": "f2", "by": ANA}
+    restore["labels_of"] = "e2"
 
     after, found = replayed([*entries, restore])
 

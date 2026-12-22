@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 import chitragupta
-from chitragupta.core import config_load
+from chitragupta.core import config_author, config_load
 
 from chitragupta.core.config_load import (
     _get,
@@ -97,6 +97,9 @@ CITATION_NETWORK_PATH = BIB_FILE_PATH.parent / "citation-network.gexf"
 # Ignored since 7.0.0 (collections come from `cg-collections`); kept so
 # sync can say so once.
 LEGACY_COLLECTIONS_FIELD = bool(_get("BIB_COLLECTIONS_FIELD", "bib", "collections_field"))
+
+# The person at this machine, as the authorship journal names them.
+AUTHOR_ID = config_author.get_author_id("AUTHOR_ID", "author", "id", default="person")
 
 CONTENT_DIR = PROJECT_ROOT / _get("CONTENT_DIR", "content", "dir", default="content")
 PARSED_DIR = CONTENT_DIR / "parsed"
