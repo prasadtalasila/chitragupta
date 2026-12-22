@@ -1,7 +1,9 @@
+import { type Choice, NO_CHOICE } from "@/agent/modelChoice";
 import { readItem, removeItem, storageOf, writeItem } from "@/lib/storage";
 
 export const TAB_KEY = "chitragupta.agent.tab";
 export const SESSION_KEY = "chitragupta.agent.session";
+export const CHOICE_KEY = "chitragupta.agent.choice";
 
 // The server's rule for a tab key.
 const TAB = /^[A-Za-z0-9-]{1,64}$/;
@@ -32,4 +34,22 @@ export function saveSession(win: Window, id: string): void {
 
 export function forgetSession(win: Window): void {
   removeItem(tabStorage(win), SESSION_KEY);
+}
+
+function textOf(value: unknown): string | null {
+  return typeof value === "string" && value ? value : null;
+}
+
+export function savedChoice(win: Window): Choice {
+  try {
+    const saved = JSON.parse(readItem(tabStorage(win), CHOICE_KEY) ?? "null");
+    const model = textOf(saved?.model);
+    return { model, effort: model && textOf(saved?.effort) };
+  } catch {
+    return { ...NO_CHOICE };
+  }
+}
+
+export function saveChoice(win: Window, choice: Choice): void {
+  writeItem(tabStorage(win), CHOICE_KEY, JSON.stringify(choice));
 }

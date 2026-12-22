@@ -78,7 +78,7 @@ describe("openSession", () => {
 describe("the agent's other routes", () => {
   it("sends a prompt and returns its turn", async () => {
     const fetcher = accepted({ turn: 3 });
-    await expect(sendPrompt("t", "hello")).resolves.toEqual({ turn: 3 });
+    await expect(sendPrompt("t", "hello", { model: null, effort: null })).resolves.toEqual({ turn: 3 });
     expect(sentBody(fetcher)).toEqual(["/api/agent/prompt", { tab: "t", text: "hello" }]);
   });
 

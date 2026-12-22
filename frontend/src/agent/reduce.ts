@@ -4,6 +4,7 @@ import type {
   ApprovalEvent,
   ClosedEvent,
   GateEvent,
+  ModelsEvent,
   RefusalEvent,
   RollbackEvent,
   SessionEvent,
@@ -39,6 +40,8 @@ export type Item = Base &
 
 export interface Conversation {
   session: SessionEvent | null;
+  // What the agent offers; null until it says, and for good when it offers nothing.
+  models: ModelsEvent | null;
   items: Item[];
   // Approval events in arrival order; the card shows the first.
   pending: ApprovalEvent[];
@@ -54,7 +57,7 @@ type Of<K extends AgentEvent["kind"]> = Extract<AgentEvent, { kind: K }>;
 type Handlers = { [K in AgentEvent["kind"]]: (state: Conversation, event: Of<K>) => void };
 
 export function emptyConversation(): Conversation {
-  return { session: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null };
+  return { session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null };
 }
 
 function base(event: AgentEvent): Base {
@@ -117,6 +120,9 @@ const HANDLERS: Handlers = {
     state.session = event;
     state.running = event.state === "running";
     state.closed = null;
+  },
+  models(state, event) {
+    state.models = event;
   },
   prompt(state, event) {
     state.running = true;

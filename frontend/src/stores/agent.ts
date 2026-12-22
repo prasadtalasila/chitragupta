@@ -1,9 +1,10 @@
 import { defineStore } from "pinia";
 import { markRaw } from "vue";
 
+import { type Choice, NO_CHOICE } from "@/agent/modelChoice";
 import { noticeOf, problemOf, retryDelay } from "@/agent/problems";
 import { type Answer, applyEvent, type Conversation, emptyConversation } from "@/agent/reduce";
-import { forgetSession, newTab, saveSession, savedSession, tabOf } from "@/agent/tab";
+import { forgetSession, newTab, saveChoice, savedChoice, saveSession, savedSession, tabOf } from "@/agent/tab";
 import { answerApproval, chooseScope, type EventReader, interrupt, openSession, rollBack, sendPrompt, startNew } from "@/api/agent";
 import { Refusal } from "@/api/client";
 import type { AgentEvent } from "@/api/generated/webapp/agent-event";
@@ -25,6 +26,8 @@ export const useAgentStore = defineStore("agent", {
     ...emptyConversation(),
     tab: tabOf(window),
     draftText: "",
+    // Sent with every prompt; the first one fixes it.
+    choice: savedChoice(window),
     history: [] as string[],
     notice: null as string | null,
     // Why the last answer to this card was refused, shown beside its buttons.
@@ -90,6 +93,7 @@ export const useAgentStore = defineStore("agent", {
       if (event.kind === "session" && this.session === null) this.earlier = event.session_id !== null;
       if (!applyEvent(this.$state as Conversation, event)) return;
       this.revision += 1;
+      if (event.kind === "models" && event.fixed && event.choice.model) this.pick(event.choice);
       if (this.session?.session_id) saveSession(window, this.session.session_id);
     },
     lost(controller: AbortController, error: unknown): void {
@@ -111,6 +115,10 @@ export const useAgentStore = defineStore("agent", {
       useConnectionStore().link = "connecting";
       await this.attach();
     },
+    pick(choice: Choice): void {
+      this.choice = { ...choice };
+      saveChoice(window, this.choice);
+    },
     async send(): Promise<void> {
       if (!this.canSend) return;
       const text = this.draftText;
@@ -122,13 +130,18 @@ export const useAgentStore = defineStore("agent", {
         if (this.draftText === text) this.draftText = "";
       } catch (error) {
         this.notice = noticeOf(error);
+        // A saved choice the agent no longer offers would refuse every prompt.
+        if (this.choice.model && error instanceof Refusal && error.code === "422") {
+          this.pick(NO_CHOICE);
+          this.notice += ". Send again to use the agent's own setting.";
+        }
       } finally {
         this.sending = false;
       }
     },
     async post(text: string, again: boolean): Promise<void> {
       try {
-        await sendPrompt(this.tab, text);
+        await sendPrompt(this.tab, text, this.choice);
       } catch (error) {
         // The server let the tab's session go: attach afresh, then send once more.
         if (!again || !(error instanceof Refusal) || error.code !== "404") throw error;
