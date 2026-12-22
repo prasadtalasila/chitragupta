@@ -294,8 +294,9 @@ The same moments record who wrote what, in the dossier's `authorship/`
 folder, and so do every other snapshot, a Save, a rollback and a carry.
 `review authorship` reads that record ([REVIEW.md](REVIEW.md)). A
 snapshot you take while a run is open ends it: what the run writes after
-that counts as yours. `corpus-reviser` marks no start, so its words count
-as yours too. A rollback gives each word back to whoever wrote it.
+that counts as yours. A rollback gives each word back to whoever wrote it.
+For a draft older than this record, or a text you pasted in, say who wrote
+it with `dossier declare-author` ([CLI.md](CLI.md#-declaring-an-author)).
 
 The report ties each changed section to the `revisions.md` entries that
 explain it, and lists under `## Needs a log entry` any section none

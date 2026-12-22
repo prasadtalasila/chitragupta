@@ -1379,6 +1379,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `skeleton <draft>` | Write `outline.md` from the draft's title and headings, with no brief, claim or query. Never replaces an existing `outline.md` |
 | `mark-revision <draft>` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and keep a numbered snapshot of the draft, its figures and its dossier's top-level files under `versions/` (skipped when neither the draft nor the dossier's files, `retrieval.md` aside, changed since a latest snapshot that holds the dossier) |
 | `apply-renames <draft>` | Swap every citekey sync recorded as renamed for its replacement, in the draft, `evidence.md`, `sections.md` and `rejected.md`, and log it in `revisions.md`. A renamed key whose new key the draft cites or `evidence.md` heads leaves `rejected.md` instead of being swapped there (its row goes when it named nothing else), and is logged and printed (`dropped` in `--json`): it rejected a duplicate that no longer exists, and swapping it would list a cited paper as rejected. A paper rejected for one query and kept for another, with no rename, is left alone. Refuses, changing nothing for it, a key whose recorded renames form a cycle or whose replacement is not citable (a parsed row sync did not find stale), swaps the rest, and **exits 1** naming each refused key. Writes every file or none: a failed write (a full disk, say) changes nothing and logs nothing. **Exits 1** too, changing nothing, for a draft path that does not exist, a draft with no dossier (run `dossier init` first), or a file that is not UTF-8 text. Names the `review quotation` re-check when a renamed paper's PDF changed |
+| `declare-author <draft> --author WHO` | Say who wrote the text that nothing recorded: `agents`, or a person's id. Writes to the dossier's `authorship/` folder and never to the draft. Only a person can run it ([Declaring an author](#-declaring-an-author)) |
 | `snapshot <draft> --label TEXT` | Keep the draft, its figures and its dossier's top-level files as a named version (`002-sent-to-supervisor`) for `draft diff --against` and `rollback`. Always taken |
 | `versions <draft> [--all]` | Every snapshot, newest first: number, date and time to the minute, who took it (`mark-revision`, `manual`, `webapp-bind`, `webapp-edit`, `before-rollback`, `agent-run`), its label, and `(no dossier)` for one that holds no copy of the dossier and so cannot be rolled back to. `agent-run` checkpoints, taken at each agent run's start and end, are hidden and counted unless `--all` |
 | `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before |
@@ -1415,7 +1416,7 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--json` | `status`, `versions`, `apply-renames`, `sections`, `outline`, `brief`, `acronyms-suggest`, `check-evidence`, `discover`, `list` | Emit JSON, for `draft-reviser` rather than a terminal ([Structured output](#-structured-output---json)) |
 | `--from SPEC` | `style` | The example papers: `collection "<name>"` or a comma-separated citekey list |
 | `--check` | `style` | Scan instead of measure; mutually exclusive with `--from` |
-| `--json` | `init`, `mark-revision`, `snapshot`, `stamp`, `prune`, `set-language`, `restore`, `rollback`, `style`, `skeleton` | Print what the command wrote as JSON; it writes the same files either way |
+| `--json` | `init`, `mark-revision`, `snapshot`, `stamp`, `prune`, `set-language`, `restore`, `rollback`, `style`, `skeleton`, `declare-author` | Print what the command wrote as JSON; it writes the same files either way |
 | `--label TEXT` | `mark-revision` | Optional name for this revision; unlabelled markers are numbered (`revision 1`, ...) |
 | `--label TEXT` | `snapshot` | Required: the milestone's name. Not all digits, unique within the draft, with at least one ASCII letter or digit |
 | `--citekeys` | `sections` | Print the derived `sections.md` table. A citekey cited above the first heading is reported on stderr |
@@ -1426,6 +1427,9 @@ a gate: it takes no lock and opens the ledger read-only.
 | `--out FILE` | `export` | Archive path (default `drafts-<name>-<date>.tar.gz`) |
 | `--with-rendered` | `export` | Include `content/rendered/` and the non-Markdown review renders (large) |
 | `--json` | `export` | Emit JSON: the archive written, its file count and size ([Structured output](#-structured-output---json)) |
+| `--author WHO` | `declare-author` | Required: `agents`, or the id of the person who wrote it |
+| `--at SNAPSHOT` | `declare-author` | Only up to this snapshot: its number, label or folder name. Not with `--unrecorded` |
+| `--unrecorded` | `declare-author` | Only the change that is not recorded yet |
 | `--force` | `restore`, `rollback` | Actually write, overwriting what is there |
 | `--heading H`, `--citekey K`, `--passage N`, `--digest D` | `pick` | The outline section, the paper, the passage's index and its digest (at least the first 8 hex digits). All four or none |
 | `--apply` | `pick` | Actually add the pick; needs the draft and all four options |
@@ -1443,6 +1447,50 @@ chitragupta draft dossier export digital-twins-for-software-engineers --with-ren
 chitragupta draft dossier restore drafts-all-2026-08-06.tar.gz --force
 chitragupta draft dossier rollback content/drafts/survey.md "sent to supervisor" --force
 ```
+
+#### 📣 Declaring an author
+
+`declare-author` is for text whose author chitragupta did not see: a draft a
+skill wrote before 9.30.0, or a co-author's paragraph you pasted in.
+
+| Command | What it gives to the named author |
+| --- | --- |
+| `declare-author <draft> --author agents` | Every word whose author was not recorded |
+| `declare-author <draft> --author agents --at 003` | The same, in that snapshot and earlier ones |
+| `declare-author <draft> --author ben --unrecorded` | Only the change that is not recorded yet |
+
+```text
+$ chitragupta draft dossier declare-author content/drafts/dt/survey.md --author agents
+Declared agents the author of 734 units of content/drafts/dt/survey.md.
+```
+
+A unit is a word, an equation, a code block or a figure. Text recorded as
+somebody's own never changes author. To correct a declaration, run the same
+form again with another author. With `--unrecorded` this works only until
+the draft changes again.
+
+**Use `--unrecorded` before anything else records the change**: a Save, a
+snapshot or an agent run records it, and it can then not be declared.
+
+It refuses, and writes nothing, when:
+
+- nothing is left to declare, or the text already has that author;
+- the draft has a record and also a change nothing has recorded, unless you
+  give `--unrecorded`. Declare that change first, or take a snapshot to
+  record it as yours;
+- an agent run is open and has changed the draft, unless you give
+  `--unrecorded`;
+- another command is recording the draft, or an unfinished carry or Undo
+  still has its record to place;
+- the draft has no dossier, or the snapshot is not one of its versions;
+- the author is not a valid id, or `--at` and `--unrecorded` are given
+  together. These two **exit 2**, every other refusal **1**.
+
+**Only a person can run it.** An agent is refused, in the webapp and in a
+terminal session with the policy's hooks
+([APPROVAL-MODEL.md](APPROVAL-MODEL.md#the-always-denied-list)).
+[AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md#-declared-steps)
+has the rules and the limits.
 
 `export` first records any change to a draft that already has an
 authorship journal, as a snapshot does, so its author is known where the
@@ -1506,8 +1554,10 @@ The writes print, between the envelope and `notes`: `init` `dossier`,
 `draft`, `apply` and `results` (each citekey's outcome);
 `set-language` `language` and `scope`; `style` `path`, `source`,
 `papers`, `rows`, `edited`, `check`, `copied` and `note_states`; `restore` `archive`,
-`content_dir`, `performed`, `new` and `overwrite`. Each writes the same
-files, byte for byte, with or without `--json`. `stamp` and `prune`
+`content_dir`, `performed`, `new` and `overwrite`; `declare-author`
+`draft`, `author`, `snapshot` (`null` without `--at`), `units` (how many
+change author) and `steps` (how many entries it speaks for). Each writes
+the same files, byte for byte, with or without `--json`. `stamp` and `prune`
 print a missing draft or dossier on stdout in text mode; under `--json`
 that sentence goes to stderr, as every refusal's does, and, as for
 `sections`, `outline` and `brief`, nothing else does. A
@@ -2680,7 +2730,8 @@ advisory, exits 0 whatever it finds**: a person reads it, and no agenda,
 baseline or loop acts on it. Stdlib-only: it reads the record in the
 dossier's `authorship/` folder and writes nothing there. A change is an
 agent's only when its run's start and end were both recorded; every other
-change, unknown origin included, counts as the person's. Citekeys,
+change, unknown origin included, counts as the person's until its author is
+[declared](#-declaring-an-author). Citekeys,
 comments and inline code are not counted; mathematics between `$` signs
 is one word. [AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)
 has the rules.
@@ -2703,16 +2754,19 @@ Units written and kept, not contribution: a word, a displayed equation, ...
 ```
 
 Each person who set `[author].id` has a row, yours first; words recorded
-with no name set are in a row named `person`.
+with no name set are in a row named `person`. Declared units count in their
+author's row, and one line under the table says how many there are:
+`Declared, not recorded: 40 of ben's units, 1200 of agents'.`
 
 `written` is how many units each ever wrote, `kept` how many are in the draft
 now, and `share` is `kept` over every unit in the draft. While an agent run is
 open, a note says that what changed since it started counts as the person's
 until it ends. **`--json`**: the shared envelope plus `rows` (`author`,
-`words`, `equations`, `code`, `figures`, `written`, `kept`, `share`), `units`
-(in the whole draft), `tint` (`line`, `start`, `end`, `kind`, `author`,
-`skill`, `text`: what the webapp's Read view tints; `skill` is empty on a
-person's range) and `counted`. A journal written by a newer version, or a
+`words`, `equations`, `code`, `figures`, `written`, `kept`, `share`,
+`declared`), `units` (in the whole draft), `tint` (`line`, `start`, `end`,
+`kind`, `author`, `skill`, `text`, `declared`: what the webapp's Read view
+tints; `skill` is empty on a person's range and on a declared one) and
+`counted`. A journal written by a newer version, or a
 damaged one, is refused and exits 1.
 
 `review retention`, which this replaced in 9.30.0, is gone. Its reports

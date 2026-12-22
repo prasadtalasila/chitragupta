@@ -186,7 +186,7 @@ The steps beyond the guided ones, by group:
 | Prepare | Sections, Retrieval, Skeleton, Language |
 | Draft | Carries, Evidence sidecar, Figures, Redline, TL;DR |
 | Review | Style notes, Figure, Verbatim, Coverage, Provenance, Quotation, Support, Synthesis, Uncited, Union, Authorship, Digest |
-| Backup | Mark revision, Export |
+| Backup | Declare author, Mark revision, Export |
 
 Each step's mark comes from `draft dossier status --steps`: ✓ done,
 ▸ current, ○ pending, ◐ filled in but not run yet (Scope, Outline and

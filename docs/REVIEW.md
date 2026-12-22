@@ -220,8 +220,11 @@ It reads the record kept in the dossier's `authorship/` folder, which
 grows by one entry when an agent run starts or ends, at a Save in the
 webapp, a snapshot, a rollback or a carry. A change is an agent's only
 when its run's start and end were both recorded, so text of unknown
-origin, such as an agent edit made outside any skill, counts as yours; a
-`corpus-reviser` run marks no start and counts as yours too. The
+origin, such as an agent edit made outside any skill, counts as yours. If
+you know who wrote it, say so with `draft dossier declare-author`
+([CLI.md](CLI.md#-declaring-an-author)). A line under the table then says
+how much was declared and not recorded:
+`Declared, not recorded: 40 of ben's units, 1200 of agents'.` The
 opposite error has one case: what you type in another editor while a run
 is open counts as that run's. An older draft's record is worked out from
 its snapshots the first time something is recorded. The report itself

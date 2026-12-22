@@ -52,6 +52,10 @@ one toggle for each author, in the report's order. Agents are on at
 first. Each person has a colour, and hovering a tinted word names who
 wrote it. After six people the colours repeat.
 
+For text whose author a person [declared](BACKUP.md#-compare-two-versions),
+the hover text ends in "(declared)", as in "Written by ben (declared)" or
+"Written by an agent (declared)".
+
 ![Read view with two people's words and an agent's tinted apart](../images/web/authorship-authors-desktop.png)
 
 ![Read view with the agent's untouched words tinted](../images/web/authorship-tint-desktop.png)

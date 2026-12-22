@@ -53,7 +53,8 @@ For you, that means:
   webapp shows a card in the Agent pane; a terminal shows the
   harness's own prompt.
 - **It is refused, whatever you click:** `corpus sync`, `enrich`,
-  `init`, `install`, `webapp`, `draft dossier skeleton`, the network,
+  `init`, `install`, `webapp`, `draft dossier skeleton`,
+  `draft dossier declare-author`, `draft unit accept-many`, the network,
   writes to the bibliography, `papers/`, the ledger and the agent's own
   configuration, and anything reaching a private directory
   ([the always-denied list](#the-always-denied-list)). You run these
@@ -475,8 +476,10 @@ folder. Paths are compared resolved and case-folded, through `..`,
 links, `~`, `$HOME` and the expanded home.
 
 - **Commands:** `corpus sync`, `enrich`, `init`, `install`, `webapp`,
-  and the `outline.md` generator `draft dossier skeleton` (row 98),
-  spelled with `python -P -m` too.
+  the `outline.md` generator `draft dossier skeleton` (row 98),
+  `draft unit accept-many` (row 131) and `draft dossier declare-author`
+  (row 136), which says who gets the credit for a text. Spelled with
+  `python -P -m` too.
 - **The network**, from the agent's shell.
 - **Writes** to a `.bib` file, `papers/`, the ledger and its `-wal`,
   `-shm` and `-journal` files, the scope file, `.claude/`, `.codex/`,
