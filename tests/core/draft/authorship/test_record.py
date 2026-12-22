@@ -266,6 +266,24 @@ def test_drain_records_every_waiting_save_in_order(isolated_config):
     assert [entry.get("inferred") for entry in entries] == [True, None, None]
 
 
+def test_a_save_that_arrives_while_recording_is_kept(isolated_config, monkeypatch):
+    draft = make_draft("one\n")
+    real = _record.commit
+
+    def slow(*args):
+        real(*args)
+        monkeypatch.setattr(_record, "commit", real)
+        saved(draft, "", "one two three\n")
+
+    monkeypatch.setattr(_record, "commit", slow)
+    saved(draft, "one\n", "one two\n")
+
+    drain(str(draft))
+    drain(str(draft))
+
+    assert len(_entries(draft)) == 3
+
+
 def test_drain_with_nothing_waiting_writes_nothing(isolated_config):
     draft = make_draft("one\n")
 

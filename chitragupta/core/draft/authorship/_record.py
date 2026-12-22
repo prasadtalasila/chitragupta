@@ -61,16 +61,15 @@ class _Recorder:
         self.text = ""
         if self.fresh:
             self.state = from_snapshots(draft, self.state, [])
-        for waiting in self.waiting():
+        # Listed once: a Save that arrives meanwhile is the next recording's.
+        folder_of = _pending(draft)
+        self.saves = sorted(folder_of.glob("*.json")) if folder_of.is_dir() else []
+        for waiting in self.saves:
             save = json.loads(waiting.read_text(encoding="utf-8"))
             if self.fresh:
                 self.step(save["before"], _BY_PERSON)
                 self.fresh = False
             self.step(save["after"], _BY_PERSON)
-
-    def waiting(self) -> list[Path]:
-        folder_of = _pending(self.draft)
-        return sorted(folder_of.glob("*.json")) if folder_of.is_dir() else []
 
     def step(self, text: str, by: dict[str, Any]) -> None:
         inferred = self.fresh and "person" in by
@@ -78,11 +77,10 @@ class _Recorder:
         self.text = text
 
     def commit(self) -> None:
-        saves = self.waiting()
         made = self.state.entries[self.held :]
         if made:
             commit(self.draft, self.state, made, self.text)
-        for save in saves:
+        for save in self.saves:
             save.unlink()
 
 
@@ -212,7 +210,7 @@ def drain(draft: str) -> None:
             return
         with locked(path):
             recorder = _Recorder(path)
-            if recorder.waiting():
+            if recorder.saves:
                 recorder.commit()
 
     _guarded(path, work)
