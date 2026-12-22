@@ -1,6 +1,6 @@
 # Named co-authors in `review authorship`
 
-Status: **draft, awaiting the owner's approval.** For issue #1537, one PR
+Status: **approved by the owner 2026-12-22.** For issue #1537, one PR
 and one MINOR version. Rechecked against `main` at 9.32.1.
 
 **Written for** whoever plans and builds #1537. **Assumed:**
@@ -248,7 +248,9 @@ a throwaway script. The entry and its replay are not built.
 
 With only `person` and `agents` in `rows`, the toolbar keeps today's
 **Agent text** button and behaviour. With any other person, **Authors**
-takes its place and opens a row under the toolbar:
+takes its place and opens a row under the toolbar. The button keeps its old
+label until the report has loaded once, on the first click, because only the
+report knows who is named:
 
 ```text
 [ Authors v ]
