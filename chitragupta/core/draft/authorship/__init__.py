@@ -5,6 +5,7 @@ written into the draft, and nothing here decides or gates anything.
 """
 
 from chitragupta.core.draft.authorship._carry import Carried, carrying, undoing
+from chitragupta.core.draft.authorship._declare import Claim, Declared, declare, planned
 from chitragupta.core.draft.authorship._read import Labelled, labelled
 from chitragupta.core.draft.authorship._record import (
     Run,
@@ -26,15 +27,19 @@ __all__ = [
     "join_lines",
     "PERSON",
     "Carried",
+    "Claim",
+    "Declared",
     "Labelled",
     "Run",
     "at_snapshot",
     "carrying",
+    "declare",
     "drain",
     "finish",
     "joined",
     "labelled",
     "person_step",
+    "planned",
     "saved",
     "start",
     "undoing",

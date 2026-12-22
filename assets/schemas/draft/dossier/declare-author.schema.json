@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/declare-author",
+  "title": "DossierDeclareAuthorPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier declare-author",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string"
+    },
+    "snapshot": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "units": {
+      "type": "integer"
+    },
+    "steps": {
+      "type": "integer"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "draft",
+    "author",
+    "snapshot",
+    "units",
+    "steps",
+    "notes"
+  ],
+  "additionalProperties": false
+}

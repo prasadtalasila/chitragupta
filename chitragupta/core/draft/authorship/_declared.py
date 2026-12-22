@@ -33,11 +33,18 @@ def runs_in(entry: Entry) -> set[str]:
     return own | set(entry.get("agents", {}))
 
 
+def _unnamed(run: list[Any], runs: set[str]) -> bool:
+    # Some run ids are also valid person ids.
+    return len(run) > 2 and is_author_id(run[0]) and run[0] not in runs
+
+
+def _guessed(entry: Entry) -> bool:
+    return bool(entry.get("inferred")) and "person" in entry["by"]
+
+
 def _renamed(op: Op, who: str, runs: set[str]) -> Op:
     def read(run: list[Any]) -> list[Any]:
-        # Some run ids are also valid person ids.
-        unnamed = len(run) > 2 and is_author_id(run[0]) and run[0] not in runs
-        return [who, *run[1:]] if unnamed else run
+        return [who, *run[1:]] if _unnamed(run, runs) else run
 
     if op[0] == CARRIED:
         return [*op[:2], [read(run) for run in op[2]]]
@@ -49,10 +56,30 @@ def _covered(entry: Entry, claim: Entry, runs: set[str]) -> Entry:
     # Correcting one step says nothing about what it brought in from another line of work.
     if "declared_by" in entry:
         return entry | named
-    found = entry | (named if entry.get("inferred") and "person" in entry["by"] else {})
+    found = entry | (named if _guessed(entry) else {})
     if "ops" in entry:
         found["ops"] = [_renamed(op, credited(claim), runs) for op in entry["ops"]]
     return found
+
+
+def in_question(entries: list[Entry]) -> set[str]:
+    """The entries a baseline declaration may cover: those that credit a person
+    nobody observed, and never one a person declared as it was recorded."""
+    runs = set().union(*(runs_in(entry) for entry in entries))
+
+    def carries(entry: Entry) -> bool:
+        ops = entry.get("ops", [])
+        found = [run for op in ops if op[0] == CARRIED for run in op[2]]
+        found += [op[3] for op in ops if op[0] == CARRIED_UNIT]
+        return any(_unnamed(run, runs) for run in found)
+
+    return {
+        entry["id"]
+        for entry in entries
+        if "declared_by" not in entry
+        # A return to an older text credits no one.
+        and ((_guessed(entry) and "ops" in entry) or carries(entry))
+    }
 
 
 def overlaid(entries: list[Entry]) -> list[Entry]:

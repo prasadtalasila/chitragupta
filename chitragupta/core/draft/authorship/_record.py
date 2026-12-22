@@ -99,9 +99,8 @@ class _Recorder:
         self.fresh = False
         self.step(after, by)
 
-    def step(self, text: str, by: dict[str, Any]) -> None:
-        told = None
-        if self.fresh and "person" in by:
+    def step(self, text: str, by: dict[str, Any], told: dict[str, Any] | None = None) -> None:
+        if told is None and self.fresh and "person" in by:
             by, told = {"person": PERSON}, {"inferred": True}
         self.state, _ = step(self.state, text, is_latex(self.draft), by, told)
         self.text = text

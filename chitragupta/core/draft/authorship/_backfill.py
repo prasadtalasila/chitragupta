@@ -48,13 +48,18 @@ def _author(versions: list[Snapshot], index: int) -> dict[str, Any]:
     }
 
 
+def copy_in(snap: Snapshot) -> str | None:
+    """The draft text `snap` holds, or None when it has no readable copy."""
+    try:
+        return text_of(snap.source) if snap.source.is_file() else None
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
 def _steps(draft: Path, notes: list[str]) -> Iterator[tuple[str, dict[str, Any]]]:
     versions = list_versions(draft)
     for index, snap in enumerate(versions):
-        try:
-            text = text_of(snap.source) if snap.source.is_file() else None
-        except (OSError, UnicodeDecodeError):
-            text = None
+        text = copy_in(snap)
         if text is None:
             notes.append(f"Snapshot {snap.path.name} has no readable draft copy; it was skipped.")
         else:
