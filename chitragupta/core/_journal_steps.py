@@ -190,8 +190,8 @@ def refuse_in_flight(what: str, paths: Iterable[Path]) -> None:
             found.setdefault(_doing(txid, journal), []).append(_relative(journal))
     if found:
         said = " Also, ".join(
-            _IN_FLIGHT[doing].format(", ".join(found[doing]))
-            for doing in _IN_FLIGHT
+            text.format(", ".join(found[doing]))
+            for doing, text in _IN_FLIGHT.items()
             if doing in found
         )
         raise Conflict(f"{what} was refused: {said} Nothing was written.")
