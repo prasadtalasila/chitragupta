@@ -16,6 +16,7 @@ from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
 from tests.conftest import add_parsed_item, content_draft, filed_then
 from tests.core.review.test_verbatim_check import _content_draft, _rendered_finding
+from tests.core.review.test_verbatim_lexical import RESTATED, embedding, filed, published_dict
 
 
 def cmd_scan(
@@ -1383,3 +1384,24 @@ class TestTextAndJsonAreOneDict:
         assert document["command"] == (
             "python -m chitragupta.review verbatim locate smith_2024 'digital twin' platform --json"
         )
+
+
+def test_a_lexical_refile_says_tier_three_did_not_run_on_this_text(
+    isolated_config, monkeypatch, capsys
+):
+    text = f"Intro.\n\n{RESTATED} tail.\n"
+    draft = content_draft(config, "drafts/w.md")
+    draft.write_text(text, encoding="utf-8")
+    embedding(monkeypatch, [published_dict(filed(text, RESTATED))])
+    vc.build_verbatim_scan(draft, write=True)
+    capsys.readouterr()
+
+    verbatim_cli.main(["scan", str(draft), "--write", "--lexical"])
+
+    terminal = capsys.readouterr().out
+    markdown = review.report_path(draft, "verbatim", "md").read_text(encoding="utf-8")
+    for shown in (terminal, markdown):
+        assert "did not run on this text" in shown
+        assert "from an earlier run" in shown
+    assert "ran and the findings below are real" not in markdown
+    assert "kept only where their words are unchanged" in " ".join(markdown.split())

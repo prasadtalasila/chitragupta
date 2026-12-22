@@ -45,9 +45,7 @@ def _citekeys_at_positions(groups: dict[tuple[str, int], dict[int, int]]) -> dic
     return at_position
 
 
-def _aligned_citekeys(
-    start: int, end: int, citekeys_at_position: dict[int, set[str]]
-) -> list[str]:
+def _aligned_citekeys(start: int, end: int, citekeys_at_position: dict[int, set[str]]) -> list[str]:
     """Every citekey with a posting anywhere in `[start, end)`, sorted."""
     span_citekeys = set()
     for j in range(start, end):

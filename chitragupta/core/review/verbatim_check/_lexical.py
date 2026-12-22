@@ -84,7 +84,9 @@ def scan(draft: Path, min_run: int | None, gap: int, text: str | None = None) ->
     )
 
 
-def _occurrences(text: str, scanned: Scanned, firsts: dict[int, int], lasts: dict[int, int]):
+def _occurrences(
+    text: str, scanned: Scanned, firsts: dict[int, int], lasts: dict[int, int]
+) -> list[int]:
     """Where `text` stands in the draft starting and ending on a word."""
     found = []
     at = scanned.text.find(text)
@@ -123,7 +125,9 @@ def _assignment(starts: list[int], positions: list[int]) -> list[int | None]:
     return chosen
 
 
-def _places(olds: list[dict], scanned: Scanned, firsts: dict[int, int], lasts: dict[int, int]):
+def _places(
+    olds: list[dict], scanned: Scanned, firsts: dict[int, int], lasts: dict[int, int]
+) -> list[tuple[int, int, int] | None]:
     """Each filed finding's `(first word, last word + 1, offset)`, or
     `None`. Findings sharing an id and words take distinct occurrences."""
     groups: dict[tuple[str, str], list[int]] = {}

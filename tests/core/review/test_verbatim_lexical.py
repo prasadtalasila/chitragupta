@@ -5,7 +5,6 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import _verbatim_run
-from chitragupta.cli.review import verbatim as verbatim_cli
 from chitragupta.core.review import verbatim_check as vc
 from chitragupta.core.review.verbatim_check import _lexical, _scan
 from tests.conftest import add_parsed_item, content_draft
@@ -247,22 +246,6 @@ class TestLexicalRefile:
 
         assert refile(draft)["tiers_not_run"] == [never]
 
-    def test_the_report_says_tier_three_did_not_run_on_this_text(
-        self, written_draft, monkeypatch, capsys
-    ):
-        vc.build_verbatim_scan(written_draft, write=True)
-        capsys.readouterr()
-
-        verbatim_cli.main(["scan", str(written_draft), "--write", "--lexical"])
-
-        terminal = capsys.readouterr().out
-        markdown = review.report_path(written_draft, "verbatim", "md").read_text(encoding="utf-8")
-        for text in (terminal, markdown):
-            assert "did not run on this text" in text
-            assert "from an earlier run" in text
-        assert "ran and the findings below are real" not in markdown
-        assert "kept only where their words are unchanged" in " ".join(markdown.split())
-
     def test_with_no_filed_report_refiling_twice_says_it_once(self, source):
         draft = content_draft(config, "drafts/t.md")
         draft.write_text("Plain words only.\n", encoding="utf-8")
@@ -287,7 +270,9 @@ class TestLexicalRefile:
     def test_the_filed_formats_are_kept(self, written_draft, monkeypatch):
         asked = []
         monkeypatch.setattr(review, "filed_formats", lambda *_args: ["md", "tex"])
-        monkeypatch.setattr(review, "write", lambda _d, _a, _b, formats: asked.append(formats) or {})
+        monkeypatch.setattr(
+            review, "write", lambda _d, _a, _b, formats: asked.append(formats) or {}
+        )
 
         refile(written_draft, formats=["md"])
 
