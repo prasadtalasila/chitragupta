@@ -2977,7 +2977,8 @@ punctuation included and a trailing period excluded, so `draft_text`
 can be used as an `Edit` `old_string`. `id` is a digest of
 `(citekey, page, fragment)`, not of position, so it survives the repair
 of another finding. `aligned_citekeys` lists the papers whose text aligns
-at the finding's position; a report filed before it existed has none. `--write` files the same document, without
+at the finding's position; a report filed before it existed has none.
+`--write` files the same document, without
 [`written`](#-chitragupta-review-agenda), as
 `content/review/<topic>/<stem>.verbatim.json`, with no timestamp; with
 both flags, the written-files summary goes to stderr.

@@ -239,8 +239,8 @@ chitragupta review agenda content/drafts/dt/survey.md --accept 289df3c9be7c
 ```
 
 Only `claim-support`, `uncited-claim`, `unsupported-claim` and
-`verbatim-run` may be accepted. Any other class exits **2**, so you cannot accept away a
-misquotation or a missing citekey.
+`verbatim-run` may be accepted. Any other class exits **2**, so you
+cannot accept away a misquotation or a missing citekey.
 
 `--unaccept <id>` takes an acceptance back, and the agenda raises the
 item again on its next run:

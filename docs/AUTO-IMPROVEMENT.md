@@ -165,9 +165,9 @@ recomputes from the aids**; acceptance is a filter on a fresh list, and
 a durable queue with mutable item state was rejected.
 
 **Four classes may be accepted:** `claim-support`, `uncited-claim`,
-`unsupported-claim` and `verbatim-run`. Every other class is refused in code, with exit
-code 2. **`misquoted` is deliberately excluded**, for three reasons,
-any one sufficient:
+`unsupported-claim` and `verbatim-run`. Every other class is refused in
+code, with exit code 2. **`misquoted` is deliberately excluded**, for
+three reasons, any one sufficient:
 
 1. It is surfaced for a write-set reason, not a judgement one.
 2. `chitragupta/core/review/_quotation_match.py`'s residual `absent` findings
