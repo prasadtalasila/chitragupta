@@ -61,10 +61,10 @@ A new item goes here as one row once it has been proposed and costed.
 | **CW-1**: critique of one selected section as sentence-anchored questions, notes and suggested rewrites, applied only when accepted ([#1483](https://github.com/prasadtalasila/chitragupta/issues/1483)) | Co-writing | One PR | #1479, for the cards and anchors |
 | **CW-2**: actions on a selection (Tighten, Clarify for the reader, Ground it, or the author's own instruction), editable and saveable, refined in a thread anchored to the span; no Elaborate action ([#1484](https://github.com/prasadtalasila/chitragupta/issues/1484)) | Co-writing | One PR | #1479 |
 | **CW-3**: `draft style` findings that compare paragraphs: a repeated paragraph opener, a laboured point, a cut candidate (binary), and a flat sentence rhythm (continuous) ([#1485](https://github.com/prasadtalasila/chitragupta/issues/1485)) | Co-writing | One PR | None; shows in #1479's cards once that ships |
-| **CW-6**: each agent session labelled planning, rewriting or reviewing from the commands and skills it ran, shown as a sequence and mix per draft ([#1488](https://github.com/prasadtalasila/chitragupta/issues/1488)) | Co-writing | One PR | None; retention by kind reads `review retention` (CW-5, [#1487](https://github.com/prasadtalasila/chitragupta/issues/1487), shipped) |
+| **CW-6**: each agent session labelled planning, rewriting or reviewing from the commands and skills it ran, shown as a sequence and mix per draft ([#1488](https://github.com/prasadtalasila/chitragupta/issues/1488)) | Co-writing | One PR | None; retention by kind reads `review authorship`'s record (CW-5, [#1487](https://github.com/prasadtalasila/chitragupta/issues/1487), shipped) |
 | **CW-7**: standing preferences proposed from the author's repeated accept and dismiss decisions, applied only when the author accepts; the writing standards win ([#1489](https://github.com/prasadtalasila/chitragupta/issues/1489)) | Co-writing | One PR | #1479, and CW-1 or CW-2 for evidence |
 | **CW-8**: a read-through of a finished draft by a model of the dossier's reader, optionally with the `peer-reviewer` roles, for any genre ([#1490](https://github.com/prasadtalasila/chitragupta/issues/1490)) | Co-writing | One PR | None |
-| **CW-9**: a structured first pass (claim, citekey, one sentence per paragraph) instead of polished prose ([#1491](https://github.com/prasadtalasila/chitragupta/issues/1491)) | Co-writing | One PR, or closed with the numbers | First-draft numbers from `review retention` (CW-5, shipped) on this project's drafts |
+| **CW-9**: a structured first pass (claim, citekey, one sentence per paragraph) instead of polished prose ([#1491](https://github.com/prasadtalasila/chitragupta/issues/1491)) | Co-writing | One PR, or closed with the numbers | First-draft numbers from the authorship journal (CW-5, shipped) on this project's drafts |
 | A `carry:` field in `outline.md`, declaring that a section comes from another draft. Today's parser reports a lone `carry:` line as unrecognised and folds one after `brief:` or `claim:` into that text | Carry | One PR: the parser, `--check`, `dossier status`, every genre skill that drafts from `outline.md`, and the help bundle | `draft carry` ([#1470](https://github.com/prasadtalasila/chitragupta/issues/1470), shipped) |
 | Untick a glossary term one by one on the carry dialog's review step, as a brought block is; today every used term is listed and carried | Carry | One PR | `draft carry` (shipped) |
 | A count of the carries into a draft beside its **Draft › Carries** step, as the Tokens step shows a total; the step model has marks, not counts | Carry | One PR | `draft carry` (shipped) |
@@ -93,11 +93,11 @@ it rewrote a passage the writer selected or critiqued the draft, and
 least as a source of ideas. Writers kept little of its first drafts, and
 they asked for feedback on one section rather than the whole. The
 suggested order is #1479, then CW-6, which measures and needs no model
-(CW-5 shipped as `review retention`, and CW-4 as the Source cards and
-`review sources`), then CW-3, CW-1 and CW-2, CW-7 and CW-8, and CW-9
-only if `review retention`'s numbers call for it. Each ships in the
-webapp and the CLI over one core, and each new check is a review aid,
-never a gate.
+(CW-5 shipped as `review retention`, now `review authorship`, and CW-4
+as the Source cards and `review sources`), then CW-3, CW-1 and CW-2,
+CW-7 and CW-8, and CW-9 only if the authorship journal's numbers call
+for it. Each ships in the webapp and the CLI over one core, and each new
+check is a review aid, never a gate.
 
 Check a new proposal against two rules before costing it. An item that
 makes something run without a person asking needs the amendment in

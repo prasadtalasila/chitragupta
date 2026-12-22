@@ -179,10 +179,10 @@ show 2 draft dossier versions "$DRAFT"
 say "42. dossier check-evidence -- the kept evidence against the corpus"
 show 2 draft dossier check-evidence "$DRAFT"
 
-say "43. candidates, sources, retention and union -- the retrieval record"
+say "43. candidates, sources, authorship and union -- the retrieval record"
 show 1.5 review candidates "$DRAFT"
 HEAD=12 show 1.5 review sources "$DRAFT"
-show 1.5 review retention "$DRAFT"
+show 1.5 review authorship "$DRAFT"
 show 2 review union "$DRAFT"
 
 say "44. uncited-cards -- one card per uncited sentence"

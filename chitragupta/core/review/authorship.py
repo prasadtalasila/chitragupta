@@ -12,7 +12,7 @@ Usage:
 from collections.abc import Sequence
 from pathlib import Path
 
-from chitragupta.core import results, review
+from chitragupta.core import events, results, review
 from chitragupta.core.draft.authorship import Labelled, labelled
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
@@ -40,7 +40,8 @@ INVOCATION = Invocation(
 )
 
 
-def _found(draft: Path, notes: list[str]) -> Labelled:
+def _found(draft: Path) -> Labelled:
+    notes: list[str] = []
     try:
         found = labelled(draft, notes)
     except UnicodeDecodeError as error:
@@ -51,6 +52,8 @@ def _found(draft: Path, notes: list[str]) -> Labelled:
         notes.append(_authorship_render.NO_RUNS)
     if found.unrecorded and found.run_open:
         notes.append(_authorship_render.RUN_OPEN)
+    for note in notes:
+        events.note(note)
     return found
 
 
@@ -64,7 +67,7 @@ def build_authorship(
     notes: list[str],
 ) -> AuthorshipPayload:
     path = review.reviewable(draft)
-    found = _found(path, notes)
+    found = _found(path)
     command = envelope["command"]
     report = _authorship_render.payload(path, command, found)
     payload = review.placed(envelope, report)

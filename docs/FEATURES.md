@@ -245,7 +245,7 @@ flowchart TB
 
   DO --- N["<b>seven dossier files</b><br/>scope · evidence · rejected<br/>sections · steering · revisions · retrieval"]
   RE --- M["<b>plus the evidence sidecar</b><br/>survey.evidence.{md,tex,pdf}<br/><small>never committed</small>"]
-  RV --- P["<b>ten review reports</b><br/>provenance · verbatim · coverage<br/>synthesis · figure · uncited · quotation · agenda · support · retention<br/><small>each + .tex/.pdf, some + .json; union and digest report on a book and a digest</small>"]
+  RV --- P["<b>ten review reports</b><br/>provenance · verbatim · coverage<br/>synthesis · figure · uncited · quotation · agenda · support · authorship<br/><small>each + .tex/.pdf, some + .json; union and digest report on a book and a digest</small>"]
 
   class DO flow
   class RE flow
@@ -445,14 +445,14 @@ produces evidence for a human judgement and exits 0 whatever it finds.
 | `review support` | does the cited source actually entail this claim, scored by a real NLI entailment model |
 | `review union` | does an assembled book still cite every citekey its accepted units stand on? The one aid that reads a book rather than a draft |
 | `review digest` | how much of a verbatim digest is not the sources' own words, and what each such sentence is. The one aid over a genre of its own, and the one the agenda never reads |
-| `review retention` | how much of each agent run's text is still in the draft, per section, and which skill wrote it. The one aid about authorship rather than evidence; the webapp's Read view can tint the untouched agent words |
+| `review authorship` | who wrote the words, equations, code blocks and figures: one row for you, one for all agents, with each one's share of the draft. The one aid about authorship rather than evidence; the webapp's Read view can tint what the agent wrote |
 
 The gate answers a question with one correct answer, so it can be
 absolute. Eight of the twelve aids answer questions of judgement.
 `quotation` is binary but measures against the parse rather than the
 ledger ([ARCHITECTURE.md](ARCHITECTURE.md)); `union` is set arithmetic
 that decides nothing about whether dropping a source was right;
-`retention` counts words and judges nothing about them; `agenda`
+`authorship` counts words and other units and judges nothing about them; `agenda`
 inherits its items' answers. [REVIEW.md](REVIEW.md) explains each aid
 and the two limits to know before you trust a report.
 

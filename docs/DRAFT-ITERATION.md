@@ -281,17 +281,21 @@ The webapp takes snapshots of its own, `webapp-bind-*` among them, and
 every rollback takes a `before-rollback-*` one; `versions` lists them
 like any other, and the next section says what they are for.
 
-Agent runs leave **`agent-run` checkpoints**, which `review retention`
-reads to tell an agent's words from yours ([REVIEW.md](REVIEW.md)). A
-skill takes one when it opens (`dossier init`, or `mark-revision` when
-nothing changed since the latest snapshot) and one when it closes
-(`draft tokens mark`); the webapp takes one when each agent turn starts
-and ends. Each is taken only inside a harness session, so the same
-command run by hand starts no run; an end with nothing changed is
-skipped. `versions` hides them and counts them; `--all` lists them, and
-`--json` always does. They are snapshots like any other, so `diff
---against` and a rollback take them too. `corpus-reviser` opens with
-none of these commands, so `review retention` counts its words as yours.
+Agent runs leave **`agent-run` checkpoints**. A skill takes one when it
+opens (`dossier init`, or `mark-revision` when nothing changed since the
+latest snapshot) and one when it closes (`draft tokens mark`); the webapp
+takes one when each agent turn starts and ends. Each is taken only inside
+a harness session, so the same command run by hand starts no run; an end
+with nothing changed is skipped. `versions` hides them and counts them;
+`--all` lists them, and `--json` always does. They are snapshots like any
+other, so `diff --against` and a rollback take them too.
+
+The same moments record who wrote what, in the dossier's `authorship/`
+folder, and so do every other snapshot, a Save, a rollback and a carry.
+`review authorship` reads that record ([REVIEW.md](REVIEW.md)). A
+snapshot you take while a run is open ends it: what the run writes after
+that counts as yours. `corpus-reviser` marks no start, so its words count
+as yours too. A rollback gives each word back to whoever wrote it.
 
 The report ties each changed section to the `revisions.md` entries that
 explain it, and lists under `## Needs a log entry` any section none

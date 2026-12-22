@@ -35,6 +35,16 @@ def test_text_shows_both_rows(isolated_config, capsys):
     assert lines[4].startswith("Units written and kept")
 
 
+def test_text_says_when_a_run_is_open(isolated_config, capsys):
+    draft = _history()
+    start(draft, Run("codex", "s1"))
+    write(draft, "mine alpha beta gamma delta\n")
+
+    assert authorship_cli.main([str(draft)]) == 0
+
+    assert "An agent run is open" in capsys.readouterr().err
+
+
 def test_json_matches_text(isolated_config, capsys):
     document = assert_same_dict("review authorship", [str(_history())], capsys)
 

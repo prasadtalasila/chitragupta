@@ -69,6 +69,8 @@ describe("applyTint on whole units", () => {
     expect(mine!.className).toBe("katex");
     expect(agents!.className).toBe("katex agent-tint-block");
     expect(agents!.getAttribute("title")).toBe("t");
+    clearTint(root);
+    expect(agents!.outerHTML).toBe(tex("a + b"));
   });
 
   it("skips maths the block no longer holds", () => {
