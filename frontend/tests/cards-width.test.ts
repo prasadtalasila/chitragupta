@@ -1,5 +1,8 @@
+import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { h } from "vue";
 
+import CardPanel from "@/cards/CardPanel.vue";
 import { cardsKey, readCards } from "@/cards/state";
 import type { View } from "@/cards/types";
 import { fittedWidth } from "@/cards/width";
@@ -46,7 +49,7 @@ describe("the cards panel's width", () => {
     await settle();
     return event;
   }
-  const pointer = (type: string, clientX: number, init: PointerEventInit = {}) => fire(new PointerEvent(type, { clientX, pointerId: 7, bubbles: true, ...init }));
+  const pointer = (type: string, clientX: number, init: PointerEventInit = {}) => fire(new PointerEvent(type, { clientX, pointerId: 7, buttons: 1, bubbles: true, ...init }));
   const key = (name: string, init: KeyboardEventInit = {}) => fire(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init }));
 
   async function drag(from: number, to: number): Promise<void> {
@@ -98,6 +101,43 @@ describe("the cards panel's width", () => {
     await pointer("pointercancel", 550);
     await pointer("pointermove", 500);
     expect(shownWidth()).toBe("370px");
+  });
+
+  it.each(["mouse", "touch", "pen"])("ends a %s drag whose release never arrived: at a move with nothing pressed, or a lost capture", async (pointerType) => {
+    await opened();
+    await pointer("pointerdown", 600, { pointerType });
+    await pointer("pointermove", 560, { pointerType });
+    expect(shownWidth()).toBe("360px");
+    await pointer("pointermove", 500, { pointerType, buttons: 0 });
+    await pointer("pointermove", 480, { pointerType });
+    expect(shownWidth()).toBe("360px");
+    await pointer("pointerdown", 600, { pointerType });
+    await pointer("lostpointercapture", 600, { pointerType });
+    await pointer("pointermove", 500, { pointerType });
+    expect(shownWidth()).toBe("360px");
+  });
+
+  it("goes on only while the main button is down", async () => {
+    await opened();
+    await pointer("pointerdown", 600);
+    await pointer("pointermove", 500, { buttons: 2 });
+    expect(shownWidth()).toBe("320px");
+    await pointer("pointerdown", 600);
+    await pointer("pointermove", 500, { buttons: 3 });
+    expect(shownWidth()).toBe("420px");
+  });
+
+  it("points each view's handle at its own cards column", async () => {
+    const Both = { render: () => (["edit", "read"] as const).map((view) => h("section", { [`data-${view}-side`]: "" }, h(CardPanel, { view, types: [kind("Notes", notes())], anchor: () => ({ top: 0, at: 0 }), revision: 0, scroller: null }))) };
+    localStorage.setItem(cardsKey("read"), JSON.stringify({ hidden: false }));
+    const both = mount(Both, { attachTo: document.body });
+    await settle();
+    for (const side of ["edit", "read"]) observer.resize(one(`[data-${side}-side]`).firstElementChild!, 1000);
+    await settle();
+    const targets = ["edit", "read"].map((side) => [document.getElementById(one(`[data-${side}-side] ${HANDLE}`).getAttribute("aria-controls")!), one(`[data-${side}-side] [data-cards]`)]);
+    both.unmount();
+    for (const [found, column] of targets) expect(found).toBe(column);
+    expect(targets[0]![1]).not.toBe(targets[1]![1]);
   });
 
   it("shows less in a narrowed window without forgetting the chosen width", async () => {

@@ -29,13 +29,12 @@ async function named(within: ElementHandle<Element>, name: string): Promise<Elem
   return found as ElementHandle<HTMLButtonElement>;
 }
 
-// Each card of the lines drawn now: its distance from its line, none for a card the one above pushed down.
-function offLines(page: Page, side: string): Promise<number[]> {
+function unpushedCardsDistancesFromTheirLines(page: Page, side: string): Promise<number[]> {
   return page.evaluate((where) => {
     const root = document.querySelector(where)!;
     const drawn = [...root.querySelectorAll<HTMLElement>(".cm-lineNumbers .cm-gutterElement, [data-read] [data-line]")].filter((each) => each.style.visibility !== "hidden");
     const tops = new Map(drawn.map((each) => [Number(each.dataset.line ?? each.textContent), each.getBoundingClientRect().top]));
-    let floor = root.querySelector("[data-cards-head]")!.getBoundingClientRect().bottom;
+    let floor = root.querySelector('[aria-label="Cards"]')!.getBoundingClientRect().top;
     const off: number[] = [];
     for (const card of root.querySelectorAll<HTMLElement>("[data-card-group]")) {
       const { top, bottom } = card.getBoundingClientRect();
@@ -59,13 +58,22 @@ async function dragHandle(page: Page, side: string, by: number): Promise<number>
   return Math.round(await widthOf(page, `${side} [data-cards]`));
 }
 
-// Placed again a frame or two after the text rewraps.
-async function level(page: Page, side: string): Promise<void> {
+async function waitUntilUnpushedCardsAreLevel(page: Page, side: string): Promise<void> {
   await vi.waitFor(async () => {
-    const off = await offLines(page, side);
+    const off = await unpushedCardsDistancesFromTheirLines(page, side);
     expect(off.length).toBeGreaterThan(0);
     expect(Math.max(...off)).toBeLessThanOrEqual(2);
   }, 10_000);
+}
+
+function focusedControlInCards(page: Page, side: string) {
+  return page.evaluate((where) => {
+    const root = document.querySelector(where)!;
+    const box = root.querySelector('[aria-label="Cards"]')!.parentElement!;
+    const outer = box.getBoundingClientRect();
+    const inner = document.activeElement!.getBoundingClientRect();
+    return { inCards: box.contains(document.activeElement), whole: inner.top >= outer.top && inner.bottom <= outer.bottom, boxScroll: box.scrollTop, textScroll: root.querySelector(".cm-scroller, [data-read]")!.scrollTop };
+  }, side);
 }
 
 describe("Source cards in Edit, on a copy of the sample project", () => {
@@ -165,7 +173,7 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
       await page.waitForFunction((where) => document.querySelector(`${where} [data-cards-handle]`)?.checkVisibility(), WAIT, side);
       if (mode === "edit") await page.click(`${side} .cm-scroller`);
       expect(await dragHandle(page, side, by)).toBe(320 - by);
-      await level(page, side);
+      await waitUntilUnpushedCardsAreLevel(page, side);
       if (mode === "edit") expect(await page.evaluate(() => Boolean(document.activeElement?.closest(".cm-content")))).toBe(true);
     }
     await page.setViewport({ width: 800, height: 900 });
@@ -180,6 +188,22 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
     await page.reload();
     await page.waitForFunction(() => document.querySelector("[data-read-side] [data-cards][data-wide]")?.checkVisibility(), WAIT);
     expect(Math.round(await widthOf(page, "[data-read-side] [data-cards]"))).toBe(440);
+  });
+
+  it.each(["edit", "read"])("brings a card tabbed to out of view into view in %s, by scrolling the text, every card staying level with its line", async (mode) => {
+    const side = `[data-${mode}-side]`;
+    await page.evaluate((name) => (location.hash = `#/drafts/dt-overview/survey?mode=${name}`), mode);
+    await page.waitForFunction((where) => document.querySelector(`${where} [data-cards-handle]`)?.checkVisibility(), WAIT, side);
+    await page.focus(`${side} [data-row-toggle]`);
+    let scrolled = 0;
+    for (let tab = 0; tab < 40 && scrolled < 300; tab++) {
+      await page.keyboard.press("Tab");
+      await vi.waitFor(async () => expect(await focusedControlInCards(page, side)).toMatchObject({ inCards: true, whole: true, boxScroll: 0 }), 5_000);
+      scrolled = (await focusedControlInCards(page, side)).textScroll;
+    }
+    expect(scrolled).toBeGreaterThanOrEqual(300);
+    await waitUntilUnpushedCardsAreLevel(page, side);
+    expect(await focusedControlInCards(page, side)).toMatchObject({ inCards: true, whole: true, boxScroll: 0 });
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

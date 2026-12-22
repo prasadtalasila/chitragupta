@@ -25,7 +25,9 @@ function start(event: PointerEvent): void {
   drag = { x: event.clientX, width: props.shown };
 }
 
+// The release may never arrive, as when a press opens the context menu.
 function move(event: PointerEvent): void {
+  if (!(event.buttons & 1)) drag = null;
   if (drag) to(drag.width + drag.x - event.clientX);
 }
 
@@ -63,6 +65,7 @@ function onKeydown(event: KeyboardEvent): void {
     @pointermove="move"
     @pointerup="drag = null"
     @pointercancel="drag = null"
+    @lostpointercapture="drag = null"
     @dblclick="emit('resize', CARDS_MIN)"
     @keydown="onKeydown"
   >

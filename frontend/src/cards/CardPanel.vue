@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useElementSize, useEventListener } from "@vueuse/core";
-import { computed, nextTick, provide, ref, watch } from "vue";
+import { computed, nextTick, provide, ref, useId, watch } from "vue";
 
 import { Button } from "@/components/ui/button";
 
@@ -23,6 +23,7 @@ const DOTS: Record<Status["state"], string> = { ok: "bg-status-ok", stale: "bg-s
 const props = defineProps<{ view: View; types: CardType[]; anchor: (row: CardRow, type: CardType) => Anchor; revision: number; scroller: HTMLElement | null }>();
 const emit = defineEmits<{ dots: [dots: Dot[], reopen: () => void]; hidden: [hidden: boolean] }>();
 const state = useCardsState(props.view);
+const column = useId();
 const root = ref<HTMLElement | null>(null);
 const head = ref<HTMLElement | null>(null);
 const strip = ref<HTMLElement | null>(null);
@@ -35,7 +36,7 @@ const shownWidth = computed(() => fittedWidth(state.width, width.value));
 const rows = useCardRows(props, state);
 const { counted, any, shown, count, statuses, groups, dots } = rows;
 const { chosen, isOpen, flip, fold } = useOpenRows(groups);
-const { tops, scrollTop, layout } = useCardLayout(groups, list, () => wide.value && !state.hidden, () => props.scroller, () => headHeight.value);
+const { tops, shift, layout } = useCardLayout(groups, list, () => wide.value && !state.hidden, () => props.scroller, () => headHeight.value);
 const counts = computed(() => shown.value.map((type) => `${type.name} ${counted(type)}`).join(", "));
 const reopen = () => (state.hidden = false);
 provide(BACK_TO_FILTERS, (event: Event) => {
@@ -98,9 +99,10 @@ useEventListener(
       </template>
       <span class="sr-only">, show the cards: {{ counts }}</span>
     </button>
-    <CardsHandle v-if="any && wide && !state.hidden" :view="view" :shown="shownWidth" :total="width" @resize="state.width = $event" @hide="state.hidden = true" />
+    <CardsHandle v-if="any && wide && !state.hidden" :aria-controls="column" :view="view" :shown="shownWidth" :total="width" @resize="state.width = $event" @hide="state.hidden = true" />
     <div
       v-if="any && !(state.hidden && wide)"
+      :id="column"
       data-cards
       :data-wide="wide || undefined"
       :class="['bg-muted/40 flex min-h-0 flex-col', wide ? 'shrink-0 border-l' : 'rounded-md border']"
@@ -140,7 +142,7 @@ useEventListener(
         </template>
       </div>
       <div v-if="!state.hidden" :class="wide ? 'relative min-h-0 flex-1 overflow-hidden' : 'max-h-[50vh] min-h-0 overflow-y-auto p-2'">
-        <ul ref="list" aria-label="Cards" :class="wide ? 'absolute inset-x-0 top-0' : 'flex flex-col gap-2'" :style="wide ? { transform: `translateY(${-scrollTop}px)` } : undefined">
+        <ul ref="list" aria-label="Cards" :class="wide ? 'absolute inset-x-0 top-0' : 'flex flex-col gap-2'" :style="wide ? { transform: `translateY(${-shift}px)` } : undefined">
           <li
             v-for="group in groups"
             :key="group.key"
