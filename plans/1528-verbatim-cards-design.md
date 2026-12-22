@@ -153,7 +153,8 @@ Each card:
 | `quote` | Quote it's edit, or null |
 | `agenda_ids`, `accepted_ids` | every finding the card stands for |
 
-`passage_diff.annotate` returns Markdown today. Its comparison moves into
+A run's `mark` is `none`, `changed` or `dropped`; `source` is null on a
+`copied` card. `passage_diff.annotate` returns Markdown today. Its comparison moves into
 a function that returns runs, and `annotate` renders those, so the report
 and the card cannot disagree.
 
@@ -162,7 +163,7 @@ with no report, and never its `limit`.
 
 **One card per passage.** Lexical findings whose spans contain one
 another merge. The longest is shown; among equals, a paper the paragraph
-cites comes first, then citekey order. The rest go in `also`. Overlap without containment stays two cards. Accept
+| `draft`, `source` | runs of `{text, mark}` from `passage_diff` (below) |
 records every id on the card. A card is `accepted` only when all its ids
 are recorded, so a new paper matching an accepted passage brings it back.
 
