@@ -200,6 +200,7 @@ def isolated_config(tmp_path, monkeypatch):
         monkeypatch.setattr(config, name, content_dir / relative if relative else content_dir)
 
     monkeypatch.setattr(config, "BIB_FILE_PATH", tmp_path / "bibliography.bib")
+    monkeypatch.setattr(config, "CITATION_NETWORK_PATH", tmp_path / "citation-network.gexf")
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
     for name, value in {
         "DOCLING_IMAGES": False,
