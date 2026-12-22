@@ -1,7 +1,7 @@
 # Named co-authors in `review authorship`
 
 Status: **draft, awaiting the owner's approval.** For issue #1537, one PR
-and one MINOR version, after #1547.
+and one MINOR version. Rechecked against `main` at 9.32.1.
 
 **Written for** whoever plans and builds #1537. **Assumed:**
 [docs/AUTHORSHIP.md](../docs/AUTHORSHIP.md), which owns the entry and
@@ -71,9 +71,9 @@ reads every file in the folder.
 Consequences the user docs must state:
 
 - Co-authors set their ids before sharing. Two people who set none are one
-  author, `person`, writing one file, which git may report as a conflict.
-- One person on two machines also shares one file. On a conflict, keep the
-  lines of both sides; order never depends on line order.
+  author, `person`, writing one file.
+- One person on two machines, or on two git branches, also shares one file.
+  Git keeps both sides' lines ([Sharing the files](#sharing-the-files)).
 - Changing an id starts a new author. Earlier words keep the earlier id.
 
 ### Text whose author was never recorded
@@ -85,8 +85,9 @@ otherwise a co-author who first opens an old draft would be credited with
 all of it. A declaration (#1530, #1541) is how a person claims it. Text in
 a Save made in the webapp is observed, so it takes the configured id.
 
-These entries get an id computed from `prev`, `from`, `to`, `by` and the
-operations, not a random one. Two co-authors who each open the same old
+These entries get an id computed from `prev`, `from`, `to` and `by`, not a
+random one. The operations are left out: they change when the diff does, as
+in #1536, and two co-authors may run different releases. Two co-authors who each open the same old
 draft then write the same entries, and the reader drops an entry whose id
 it already has. With random ids, every old word would count as written
 twice.
@@ -99,6 +100,15 @@ editor and shared before any of these are credited to the co-author who
 records next. So:
 
 - The docs tell co-authors to take a snapshot before sharing.
+- Recording writes two small files into `authorship/` when they are missing,
+  so a shared git repository needs no setup:
+  - `.gitattributes` with `journal/*.jsonl merge=union`. Git then keeps both
+    sides' lines without a conflict. The union merge is built into git.
+    Order never depends on line order.
+  - `.gitignore` with `labels.json`, `head.*`, `open.json` and `.lock`.
+    These are this machine's own and are worked out again. Committed, the
+    first two would conflict at every merge. In a repository that already
+    tracks them, the docs give the one `git rm --cached` command.
 - `dossier export` records the draft's text as the person's step before it
   bundles, for each draft that already has a journal. It leaves out
   `open.json`, which describes a run on this machine.
@@ -154,8 +164,17 @@ diff every step uses. For each unit of the merged text:
 | Several heads, different labels | The head where the unit sits in the longest unchanged run; on a tie, the first in `prev` |
 | No head | The entry's author |
 
+The third row is worth its extra code. In 150 simulated merges of
+40-sentence texts, where the true author of all 89,495 words was known, it
+gave 19 wrong labels. Letting the first head win every disagreement gave
+656. The texts were sentences from `docs/`, not real drafts.
+
+A draft recorded while git's conflict markers are still in it needs no
+special case: both copies keep their authors, and removing one is an
+ordinary deletion.
+
 **How it is stored.** As the change from the first head, using operations
-that exist. Units found only in another head, or taking their label from
+that exist, `m` for moved prose included. Units found only in another head, or taking their label from
 one, are `c` and `cu` with their runs, as in a carry. A run keeps its
 `true` mark when its author was worked out.
 
@@ -257,28 +276,31 @@ takes its place and opens a row under the toolbar:
   and a carry on a journal with two heads.
 - An archive restored over a newer journal loses no line.
 - A missing co-author entry names the likely cause.
-- One person's file holding a git conflict with both sides kept.
+- Two lines of work in one person's file, joined by git's union merge.
+- A real `git merge` of two clones conflicts in no `authorship/` file.
+- A draft recorded with conflict markers in it, then resolved.
 - The Read view highlights each author apart, and hovering names them.
 
 Line and branch coverage stays at 100%.
 
 ## Limits kept on purpose
 
-- A block one side moved is still a delete and an insert (#1536).
+- Fewer than five words moved by one side count as retyped, as in any step.
 - A journal shared without the draft text it describes is merged against
   the wrong text, and the words arriving later count as the receiver's.
   Share the draft and its dossier together.
 - Co-authors need the same version. A release before this one, given only
   a journal it does not know by name, starts a second one.
 - Text typed outside the webapp and shared unrecorded is the receiver's.
-- v9.30.0 and v9.31.0 gave worked-out entries random ids. Two co-authors who
-  both opened the same old draft in one of them get its `written` counts
+- Releases from 9.30.0 to 9.32.1 gave worked-out entries random ids. Two co-authors who
+  both opened the same old draft in them get its `written` counts
   doubled. Who wrote each word, and `kept`, are unaffected.
 - An assembled book still has no labels taken from its chapters.
 
 ## Not in this PR
 
-- Declaring an author (#1530, #1541), and moved prose (#1536).
+- Declaring an author (#1530, #1541). It should follow soon: until then
+  words recorded as `person` cannot be claimed.
 - Removing `agent-run` snapshots (#1539).
 - Accepted suggestions (#1483, #1484).
 
