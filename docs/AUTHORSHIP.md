@@ -199,8 +199,8 @@ author. Entries are JSON objects, one per line.
 | --- | --- |
 | `["k", n]` | Keep the next `n` words. Their labels carry over |
 | `["d", n]` | Delete the next `n` words |
-| `["i", "text"]` | Insert these words, labelled with the entry's author |
-| `["u", kind, "content"]` | Insert one whole unit, created by the entry's author. `kind` is `equation`, `code` or `figure`; the content is the equation, the block, or the figure's name |
+| `["i", "text"]` | Insert these words, labelled with the entry's author. Words are joined by single spaces, without the punctuation between them |
+| `["u", kind, "content"]` | Insert one whole unit, created by the entry's author. `kind` is `equation`, `code` or `figure`; the content is the equation or the block as the draft spells it, markers and fences included, or the figure's name |
 | `["m", i]` | The unit at old position `i`, moved here with its label. The walk still deletes it at its old place, and `removed` does not count it. Used for an equation, code block or figure that changed order, never for a word |
 | `["c", "text", runs]` | Insert these words with the labels they had in the draft they were carried from |
 
@@ -461,7 +461,7 @@ two words.
 Step 2 as stored:
 
 ```json
-{"v": 1, "id": "u2", "prev": ["u1"], "kind": "edit", "at": "2026-12-21T14:02:00Z", "from": "g1", "to": "g2", "by": {"agent": "r9", "skill": "tutorial-writer", "harness": "claude-code", "session": "s-50", "for": "ana"}, "ops": [["k", 15], ["i", "The listing and the figure show this."], ["u", "code", "x = 0.0\nfor k in range(10):\n    x = a * x + b"], ["u", "figure", "figures/step-response"]], "removed": {}}
+{"v": 1, "id": "u2", "prev": ["u1"], "kind": "edit", "at": "2026-12-21T14:02:00Z", "from": "g1", "to": "g2", "by": {"agent": "r9", "skill": "tutorial-writer", "harness": "claude-code", "session": "s-50", "for": "ana"}, "ops": [["k", 15], ["i", "The listing and figure show this"], ["u", "code", "```\nx = 0.0\nfor k in range(10):\n    x = a * x + b\n```"], ["u", "figure", "figures/step-response"]], "removed": {}}
 ```
 
 ### 📄 The journal for this example
@@ -475,7 +475,7 @@ below are wrapped to be read; the two under
 {"v": 1, "id": "e1", "prev": [], "kind": "edit",
  "at": "2026-12-21T09:02:11Z", "from": "f0", "to": "f1",
  "by": {"person": "ana"},
- "ops": [["i", "A digital twin mirrors a physical asset. It receives sensor data from the asset."]],
+ "ops": [["i", "A digital twin mirrors a physical asset It receives sensor data from the asset"]],
  "removed": {}}
 
 {"v": 1, "id": "e2", "prev": ["e1"], "kind": "edit",
@@ -483,7 +483,7 @@ below are wrapped to be read; the two under
  "by": {"agent": "r7", "skill": "draft-reviser",
         "harness": "claude-code", "session": "s-41", "for": "ana"},
  "ops": [["k", 8], ["d", 1], ["i", "is updated with"], ["k", 5],
-         ["i", "The twin can also send commands back."]],
+         ["i", "The twin can also send commands back"]],
  "removed": {"ana": 1}}
 
 {"v": 1, "id": "e4", "prev": ["e3"], "kind": "edit",
