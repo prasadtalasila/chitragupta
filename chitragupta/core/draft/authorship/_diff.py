@@ -8,6 +8,7 @@ from bisect import bisect_left
 from collections import defaultdict
 from collections.abc import Callable
 from difflib import SequenceMatcher
+from itertools import groupby
 from typing import Any
 
 from chitragupta.core.draft.authorship._units import CODE, EQUATION, WORD, Unit
@@ -18,19 +19,85 @@ Pair = tuple[int, int]
 KEEP, MOVE, DELETE, INSERT, UNIT = "k", "m", "d", "i", "u"
 # What a carry brought, with the labels it had in the other draft.
 CARRIED, CARRIED_UNIT = "c", "cu"
+# Fewer words in a row than this are too common to say that they moved.
+MOVED_WORDS = 5
 
 
-def _word_pairs(old: list[Unit], new: list[Unit]) -> list[Pair]:
+def _kept_words(old: list[str], new: list[str]) -> tuple[list[Pair], list[Pair]]:
+    """The word pairs in order: those in a run long enough to have moved, and the rest."""
+    long: list[Pair] = []
+    short: list[Pair] = []
+    for a, b, size in SequenceMatcher(None, old, new, autojunk=False).get_matching_blocks():
+        (long if size >= MOVED_WORDS else short).extend((a + at, b + at) for at in range(size))
+    return long, short
+
+
+def _same_runs(old: list[str], new: list[str], held: list[Pair]) -> list[list[Pair]]:
+    """Every run of at least `MOVED_WORDS` the texts share outside `held`, longest first."""
+
+    def starts(words: list[str], taken: set[int]) -> dict[int, tuple[str, ...]]:
+        found = {}
+        since = 0
+        for at in range(len(words)):
+            since = 0 if at in taken else since + 1
+            if since >= MOVED_WORDS:
+                first = at + 1 - MOVED_WORDS
+                found[first] = tuple(words[first : at + 1])
+        return found
+
+    places = defaultdict(list)
+    for i, gram in starts(old, {i for i, _ in held}).items():
+        places[gram].append(i)
+    same = {
+        (i, j)
+        for j, gram in starts(new, {j for _, j in held}).items()
+        for i in places.get(gram, [])
+    }
+    runs = []
+    for i, j in same:
+        if (i - 1, j - 1) not in same:
+            size = MOVED_WORDS
+            while (i + size + 1 - MOVED_WORDS, j + size + 1 - MOVED_WORDS) in same:
+                size += 1
+            runs.append([(i + at, j + at) for at in range(size)])
+    return sorted(runs, key=lambda run: (-len(run), run[0]))
+
+
+def _moved_words(old: list[str], new: list[str], held: list[Pair]) -> list[Pair]:
+    used_old: set[int] = set()
+    used_new: set[int] = set()
+    moved: list[Pair] = []
+
+    def free(pair: Pair) -> bool:
+        return pair[0] not in used_old and pair[1] not in used_new
+
+    for run in _same_runs(old, new, held):
+        for is_free, group in groupby(run, key=free):
+            part = list(group)
+            if is_free and len(part) >= MOVED_WORDS:
+                moved += part
+                used_old.update(i for i, _ in part)
+                used_new.update(j for _, j in part)
+    return moved
+
+
+def _word_pairs(old: list[Unit], new: list[Unit]) -> tuple[list[Pair], list[Pair]]:
+    """The words that stayed in order, and those that moved."""
     here = [i for i, unit in enumerate(old) if unit.kind == WORD]
     there = [j for j, unit in enumerate(new) if unit.kind == WORD]
-    matcher = SequenceMatcher(
-        None, [old[i].text for i in here], [new[j].text for j in there], autojunk=False
+    before, after = [old[i].text for i in here], [new[j].text for j in there]
+    long, short = _kept_words(before, after)
+    moved = _moved_words(before, after, long)
+    gone, placed = {i for i, _ in moved}, {j for _, j in moved}
+    # A stray word matched in order gives way to the longer run it would break.
+    kept = sorted(
+        [*long, *(pair for pair in short if pair[0] not in gone and pair[1] not in placed)]
     )
-    return [
-        (here[block.a + at], there[block.b + at])
-        for block in matcher.get_matching_blocks()
-        for at in range(block.size)
-    ]
+
+    def at_units(found: list[Pair]) -> list[Pair]:
+        return [(here[i], there[j]) for i, j in found]
+
+    return at_units(kept), at_units(moved)
 
 
 def _paired(groups_old: dict, groups_new: dict) -> list[Pair]:
@@ -108,8 +175,8 @@ def _inserted(found: list[tuple[int, Unit]], moved: dict[int, int]) -> list[Op]:
 
 def pairs(old: list[Unit], new: list[Unit]) -> dict[int, int]:
     """For each unit of `new` that is one of `old`'s, which."""
-    words = _word_pairs(old, new)
-    return {j: i for i, j in [*words, *_block_pairs(old, new, words)]}
+    words, moved = _word_pairs(old, new)
+    return {j: i for i, j in [*words, *moved, *_block_pairs(old, new, words)]}
 
 
 def inserted(found: list[Unit]) -> list[Op]:
@@ -117,10 +184,10 @@ def inserted(found: list[Unit]) -> list[Op]:
 
 
 def operations(old: list[Unit], new: list[Unit]) -> list[Op]:
-    words = _word_pairs(old, new)
+    words, moved_words = _word_pairs(old, new)
     blocks = _block_pairs(old, new, words)
     still = _in_order(blocks, words)
-    moved = {j: i for i, j in set(blocks) - set(still)}
+    moved = {j: i for i, j in [*moved_words, *(set(blocks) - set(still))]}
     ops: list[Op] = []
     at_old = at_new = 0
     for i, j in [*sorted([*words, *still]), (len(old), len(new))]:

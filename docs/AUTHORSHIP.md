@@ -123,7 +123,7 @@ An edited unit is the same unit when it can be recognised as such: a
 figure by its name, an equation by its label, and an equation or code
 block without a label by its place (one removed and one inserted at the
 same spot in one step). A unit moved unchanged within a step is also the
-same unit.
+same unit, and so are five or more words in a row that one step moved.
 
 These outcomes follow, and are accepted:
 
@@ -204,7 +204,7 @@ author. Entries are JSON objects, one per line.
 | `["d", n]` | Delete the next `n` words |
 | `["i", "text"]` | Insert these words, labelled with the entry's author. Words are joined by single spaces, without the punctuation between them |
 | `["u", kind, "content"]` | Insert one whole unit, created by the entry's author. `kind` is `equation`, `code` or `figure`; the content is the equation or the block as the draft spells it, markers and fences included, or the figure's name |
-| `["m", i]` | The unit at old position `i`, moved here with its label. The walk still deletes it at its old place, and `removed` does not count it. Used for an equation, code block or figure that changed order, never for a word |
+| `["m", i]` | The unit at old position `i`, moved here with its label. The walk still deletes it at its old place, and `removed` does not count it. Used for an equation, code block or figure that changed order, and for each word of a moved run of at least five. Entries written before 9.32.1 never use it for a word |
 | `["c", "text", runs]` | Insert these words with the labels they had in the draft they were carried from. Each run is `[author, n]`, or `[author, n, true]` when the author was worked out and not observed |
 | `["cu", kind, "content", run]` | Insert one whole unit, as `u` does, with the label it had in the draft it was carried from |
 
@@ -762,13 +762,12 @@ can be replayed from the first entry.
 
 ## 🚧 Limits and open questions
 
-- **A moved block of prose is still a delete plus an insert.** In `review
-  authorship`, an agent run that wrote two paragraphs of 20 words,
-  followed by a person's step that only swapped them, is left with 12
-  words. The journal as described inherits this. The fix belongs in the
-  step's diff: match each deleted run of words to an identical inserted
-  run in the same step and carry its labels. #1533 proposes sentence
-  hashes for the same purpose.
+- **A short move is still a delete plus an insert.** Moved prose keeps its
+  author only in runs of at least five unchanged words. Fewer, such as a
+  heading moved alone, become the mover's, because a few common words
+  deleted in one place and typed in another are no evidence of a move.
+  Text a person retypes word for word in one step also counts as moved.
+  Entries written before 9.32.1 are not corrected.
 - **Word share is not contribution.** A brief, an outline, picks,
   queries and accept or reject decisions shape a draft and never appear
   as words. A paraphrase keeps an idea and discards every word. Reports
