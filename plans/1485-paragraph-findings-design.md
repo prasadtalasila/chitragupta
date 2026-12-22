@@ -96,9 +96,9 @@ The rule goes in a new `chitragupta/core/draft/style_paragraphs.py`, added to
 Each finding is **one occurrence**, so one dismissal covers both paragraphs.
 Today an occurrence id hashes the sentence around it. A finding may now carry
 `basis`, the two compared sentences in draft order with citations removed, and
-the id hashes that instead. An edit to a compared sentence therefore changes the id and lapses the dismissal; an edit
-elsewhere, a new paragraph or a renamed citekey does not. `basis` is internal
-and never reaches the payload.
+the id hashes that instead. An edit to a compared sentence therefore changes
+the id and lapses the dismissal; an edit elsewhere, a new paragraph or a
+renamed citekey does not. `basis` is internal and never reaches the payload.
 
 The paragraphs are listed on the occurrence as `places: [{line, text}]`, the
 first being the occurrence's own `line`. A place is named by the **line** its
