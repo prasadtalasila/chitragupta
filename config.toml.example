@@ -42,6 +42,13 @@ path = "papers/bibliography.bib"
 dir = "content"
 
 
+[author]
+# Your short name in `review authorship`, when several people write one
+# draft. Set it before you share a draft: words recorded earlier keep the
+# name they were recorded under. Lowercase letters, digits and hyphens.
+#                                                       Default: person
+id = "person"
+
 [render]
 # How `python -m chitragupta.draft render` formats citations. Used by
 # nothing else: not by sync, not by the citation gate.

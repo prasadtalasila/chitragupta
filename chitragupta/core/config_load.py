@@ -9,6 +9,7 @@ import, so `importlib.reload(config)` still re-reads the file.
 
 import math
 import os
+import re
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -288,4 +289,22 @@ def _get_choice(env_var: str, *toml_path: str, default: str, choices: tuple[str,
             return choice
     raise ValueError(
         f"{'/'.join(toml_path)} (or {env_var}) must be one of {', '.join(choices)}, not {raw!r}."
+    )
+
+
+_AUTHOR_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
+# Row names of the authorship report, the shapes of a run's id, and names
+# Windows keeps: an id is a file name and shares its journal with run ids.
+_NOT_AN_AUTHOR = re.compile(
+    r"agents|declared|r[0-9a-f]{12}|snapshot-.*|con|prn|aux|nul|(com|lpt)[0-9]"
+)
+
+
+def _get_author_id(env_var: str, *toml_path: str, default: str) -> str:
+    raw = _get(env_var, *toml_path, default=default)
+    if _AUTHOR_ID.fullmatch(raw) and not _NOT_AN_AUTHOR.fullmatch(raw):
+        return raw
+    raise ValueError(
+        f"{'/'.join(toml_path)} (or {env_var}) must be lowercase letters, digits and "
+        f"hyphens, at most 32, and not a reserved name; not {raw!r}."
     )

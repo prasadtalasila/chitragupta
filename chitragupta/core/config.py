@@ -21,6 +21,7 @@ from chitragupta.core import config_load
 
 from chitragupta.core.config_load import (
     _get,
+    _get_author_id,
     _get_bool,
     _get_choice,
     _get_float,
@@ -97,6 +98,9 @@ CITATION_NETWORK_PATH = BIB_FILE_PATH.parent / "citation-network.gexf"
 # Ignored since 7.0.0 (collections come from `cg-collections`); kept so
 # sync can say so once.
 LEGACY_COLLECTIONS_FIELD = bool(_get("BIB_COLLECTIONS_FIELD", "bib", "collections_field"))
+
+# The person at this machine, as the authorship journal names them.
+AUTHOR_ID = _get_author_id("AUTHOR_ID", "author", "id", default="person")
 
 CONTENT_DIR = PROJECT_ROOT / _get("CONTENT_DIR", "content", "dir", default="content")
 PARSED_DIR = CONTENT_DIR / "parsed"

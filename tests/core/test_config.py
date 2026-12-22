@@ -935,3 +935,50 @@ class TestNoProjectError:
         assert not config_load.is_checkout()
         (tmp_path / "pyproject.toml").write_text("")
         assert config_load.is_checkout()
+
+
+class TestAuthorId:
+    @staticmethod
+    def _read(monkeypatch, toml):
+        monkeypatch.setattr(config_load, "_toml", toml)
+        monkeypatch.delenv("AUTHOR_ID", raising=False)
+        return config_load._get_author_id("AUTHOR_ID", "author", "id", default="person")
+
+    @pytest.mark.parametrize("name", ["ana", "ana-b2", "9lives", "a" * 32, "person"])
+    def test_author_id_is_read(self, monkeypatch, name):
+        assert self._read(monkeypatch, {"author": {"id": name}}) == name
+
+    def test_author_id_defaults_to_person(self, monkeypatch):
+        assert self._read(monkeypatch, {}) == "person"
+
+    def test_the_setting_reaches_config(self, tmp_path):
+        found = run_python(
+            "-c",
+            "from chitragupta.core import config; print(config.AUTHOR_ID)",
+            env={**os.environ, "AUTHOR_ID": "ana"},
+        )
+        assert found.stdout.strip() == "ana"
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "",
+            "Ana",
+            "ana b",
+            "ana\n",
+            "-ana",
+            "ana.b",
+            "../ana",
+            "a" * 33,
+            "agents",
+            "declared",
+            "r0123456789ab",
+            "snapshot-003",
+            "con",
+            "lpt1",
+        ],
+    )
+    def test_a_bad_author_id_is_refused(self, monkeypatch, name):
+        with pytest.raises(ValueError, match="author/id") as refused:
+            self._read(monkeypatch, {"author": {"id": name}})
+        assert repr(name) in str(refused.value)
