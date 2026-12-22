@@ -1,0 +1,28 @@
+--- a/frontend/src/editor/DraftEditor.vue
++++ b/frontend/src/editor/DraftEditor.vue
+@@ -13,6 +13,8 @@
+ import { useCoverageType } from "@/cards/coverageType";
+ import SeeSource from "@/cards/sources/SeeSource.vue";
+ import { useStyleType } from "@/cards/styleType";
++import { useFeedbackType } from "@/cards/feedbackType";
++import FeedbackAsk from "@/cards/feedback/Ask.vue";
+ import type { CardRow, CardType, Claim } from "@/cards/types";
+ import { useUncitedType } from "@/cards/uncitedType";
+ import SeeVerbatim from "@/cards/verbatim/SeeVerbatim.vue";
+@@ -63,7 +65,7 @@
+ const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect,
+   claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
+ const dossier = computed(() => Boolean(props.name));
+-const types = [useSourcesType(source), useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
++const types = [useFeedbackType(source), useSourcesType(source), useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
+ const named = computed(() => props.name ?? titles.titleOf(props.draft));
+ 
+ function setDirty(now: boolean): void {
+@@ -231,6 +233,7 @@
+       <Button size="sm" data-editor-save :disabled="busy" @click="save()">Save</Button>
+       <DiscardButton v-if="dirty && !theirs" :what="named" @discard="drop" />
+       <span class="text-muted-foreground text-xs">{{ dirty ? "Unsaved changes" : "Saved on disk" }}</span>
++      <FeedbackAsk v-if="!name && view" :draft="draft" :dirty="dirty" :editor="view" />
+     </div>
+     <CardPanel view="edit" :types="types" :anchor="anchor" :revision="revision" :scroller="view?.scroller ?? null" @dots="(dots, reopen) => view!.dots(dots, reopen)">
+       <div ref="host" data-editor class="min-h-40 min-w-0 flex-1 overflow-hidden rounded-md border" />
