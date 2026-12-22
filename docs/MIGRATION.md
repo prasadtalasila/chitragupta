@@ -4,9 +4,8 @@
 
 Status: **how-to.**
 
-For keeping a copy of your drafts safe, getting last month's draft
-back, or moving a working project ([CLI.md](CLI.md#-installing)) to a
-new directory, computer or container.
+Keep a copy of your drafts safe, get last month's draft back, or move a
+working project to a new directory, computer or container.
 
 ## ⚡ The short answer
 
@@ -14,22 +13,20 @@ new directory, computer or container.
   drafts, their dossiers and review reports;
   `chitragupta draft dossier restore <archive> --force` puts them back.
 - To move a project, copy the whole directory keeping file modification
-  times (`rsync -a`, `cp -a` or `tar`), then run `chitragupta corpus
-  sync` there. It re-parses nothing.
-- On a new computer, install chitragupta, run `chitragupta doctor`, and
-  check absolute paths in `config.toml` and absolute PDF paths in
-  `bibliography.bib`.
+  times (`rsync -a`, `cp -a` or `tar`), then make a new `.venv-full`, run
+  `chitragupta init` again and `chitragupta corpus sync`. It re-parses
+  nothing.
+- On a new computer, also run `chitragupta doctor`, and check absolute
+  paths in `config.toml` and absolute PDF paths in `bibliography.bib`.
 
 ## 📦 What a project holds
 
 A project is the directory that holds `config.toml`, and everything
 chitragupta reads or writes is under it unless `config.toml` points
 elsewhere. `content/` here means whatever `[content].dir` (or the
-`CONTENT_DIR` environment variable) names, `content` by default. The
-ledger stores parsed-text paths relative to `parsed/` and PDF paths
-relative to the bib file's directory, so a moved project finds every
-file without re-parsing. The table sorts the contents by what losing
-them costs.
+`CONTENT_DIR` environment variable) names. The ledger stores relative
+paths, so a moved project finds every file without re-parsing. The table
+sorts the contents by what losing them costs.
 
 | Path | What it is | If you lose it |
 | --- | --- | --- |
@@ -40,7 +37,7 @@ them costs.
 | `content/dossiers/` | Each draft's scope, kept evidence, rejected candidates and revision log | Lost. A reviser no longer knows how the draft was made |
 | `content/specs/` | A book's outline and sign-off record | Lost; not in a dossier bundle |
 | `content/review/` | Review reports and accepted agenda items | Rerun the review aids; accepted items come back open |
-| `content/acronyms.toml`, `content/seed_topics.toml`, `content/verbatim_allowlist.toml`, `content/tldr/`, `content/style-notes/` | Files you wrote or approved by hand | Lost; not in a dossier bundle |
+| `content/acronyms.toml`, `content/seed_topics.toml`, `content/verbatim_allowlist.toml`, `content/style_exceptions.toml`, `content/tldr/`, `content/style-notes/` | Files you wrote or approved by hand | Lost; not in a dossier bundle |
 | `content/tokens.jsonl` | Each session's token total per draft ([TOKENS.md](TOKENS.md)) | A dossier bundle carries the lines that name its drafts, and `dossier restore` appends those the project's log lacks. Lines naming no draft are lost |
 | `content/rendered/` | PDFs and `.tex` built from your drafts | Run `chitragupta draft render` again |
 | `content/ledger.sqlite` | What `sync` knows about each paper | Run `chitragupta corpus sync` |
@@ -48,13 +45,13 @@ them costs.
 | `content/docling/`, `content/docling_cache.json`, `content/chroma/`, topic files | The `enrich` layer's outputs | Run `chitragupta enrich` again (slow) |
 | `content/retrieval_index.json`, `content/retrieval_passage_index.json`, `content/overlap/` | Search and overlap caches | Nothing; they rebuild when needed |
 | `content/pipeline.lock.db` and its `.holder` file | The lock that stops two writers at once | Nothing; the lock lives in the process, so a copy is useless but harmless |
+| `.claude/`, `.codex/`, `.agents/`, `.opencode/`, `assets/`, `docs/` | What `chitragupta init` wrote | Run `chitragupta init` again; edits of your own are lost |
 | `logs/`, `.venv-full/` | This machine's logs and Python environment | Do not copy; make a new venv |
 
 ## 💾 Backing up drafts: dossier export and restore
 
-`content/` is deliberately not in version control: dossiers quote
-copyrighted papers, and a draft is yours to keep where you choose. The
-bundle commands give you a backup instead.
+A bundle is how to back drafts up: `content/` is not in version control,
+because dossiers quote copyrighted papers.
 
 ```bash
 # Everything: every draft, its dossier and its review reports
@@ -75,19 +72,18 @@ chitragupta draft dossier restore drafts-all-2026-10-05.tar.gz --force
 
 `drafts/`, `dossiers/` and the `.md` and `.json` files of `review/`
 (each draft's `<stem>.accepted.json` included). `--with-rendered` adds
-`rendered/` and the rest of `review/`, which are large. Paths are
+`rendered/` and the reports' `.tex` and `.pdf`, which are large. Paths are
 relative to `content/`, so a bundle restores into a project whose
 `[content].dir` has another name. The default name is
 `drafts-<names>-<date>.tar.gz`, or `drafts-all-<date>.tar.gz`, in the
 current directory.
 
-Naming a topic, or nothing, bundles every file under it, figures
-included. Naming one draft bundles that draft's file, the figures its
-markers name, its dossier and its review reports, `<stem>.accepted.json`
-included. A symlinked file is refused at export, since `restore` refuses
-an archive with a link in it. How this differs from a
-snapshot, and from `mark-revision`, is in [Snapshot, mark-revision and
-export compared](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared).
+Naming a topic, or nothing, bundles every file under it. Naming one
+draft bundles that draft's file, the figures its markers name, its
+dossier and its review reports. A symlinked file is refused, since
+`restore` refuses an archive with a link in it. How this differs from a
+snapshot is in [Snapshot, mark-revision and export
+compared](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared).
 
 ### What stays out of the bundle
 
@@ -96,25 +92,21 @@ export compared](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared)
 - `papers/bibliography.bib` and the PDFs, which belong with your
   reference manager's backup.
 - `content/specs/`, `content/acronyms.toml`, `content/seed_topics.toml`,
-  `content/verbatim_allowlist.toml`, `content/tldr/`,
-  `content/style-notes/`, the lines of `content/tokens.jsonl` that name
-  no bundled draft, and `config.toml`.
+  `content/verbatim_allowlist.toml`, `content/style_exceptions.toml`,
+  `content/tldr/`, `content/style-notes/`, the lines of
+  `content/tokens.jsonl` that name no bundled draft, and `config.toml`.
   Keep these with a [full backup](#-a-full-backup).
-
-On a machine that has never run `sync`, a restored draft is readable,
-but the citation gate cannot confirm any citekey until `sync` has built
-the ledger.
 
 ### How restore protects you
 
 - Without `--force` it only lists the new files and the files it would
-  overwrite. Read it first: overwriting is how a restore loses a newer
-  draft.
+  overwrite. Read the list first: a restore can overwrite a newer draft.
 - If any entry is a link or device file, has an absolute path, climbs
   out with `..`, or lies outside `drafts/`, `dossiers/`, `rendered/` and
   `review/`, it refuses the whole archive and writes nothing.
 - It sets no limit on an archive's size or file count, so restore only
-  archives you made or trust ([SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md#archive-restore-denial-of-service-limits)).
+  archives you made or trust
+  ([SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md#archive-restore-denial-of-service-limits)).
 
 ## 🗄 A full backup
 
@@ -141,14 +133,23 @@ On the same computer:
 1. Let any running `sync`, `enrich` or `render` finish.
 2. Move or copy the directory keeping modification times:
    `mv thesis ~/work/thesis` or `rsync -a thesis/ ~/work/thesis/`.
-3. In the new `config.toml`, check `[bib].path`, `[content].dir`,
+3. If `.venv-full` is inside the project, delete it and make a new one,
+   as in [CLI.md](CLI.md#-installing): a venv records its own path and
+   breaks when moved.
+4. Run `chitragupta init` in the new directory, and answer `y` where it
+   asks to add the terminal policy. It leaves every other file as it is.
+   The policy in each agent's config records the project's path and
+   Python, and an agent whose recorded Python is gone has its tool calls
+   refused.
+5. In the new `config.toml`, check `[bib].path`, `[content].dir`,
    `[render].csl`, `[style].vale_config`, `[style].acronyms` and
    `[enrich].keywords_path`. A relative value (the default) moves with
    the project; an absolute one into the old directory must be edited.
-4. Update `CHITRAGUPTA_PROJECT`, `BIB_FILE` or `CONTENT_DIR` if you set
+6. Update `CHITRAGUPTA_PROJECT`, `BIB_FILE` or `CONTENT_DIR` if you set
    them in a shell profile or launcher; they win over `config.toml`.
-5. Run `chitragupta corpus sync` inside the new directory. Expect
-   `0 parsed` and every document `unchanged`.
+7. Run `chitragupta corpus sync`. Expect `0 parsed` and every document
+   `unchanged`. Then `chitragupta doctor` says whether anything still
+   names the old place.
 
 If the copy lost modification times, `sync` hashes every PDF (SHA-256)
 before deciding nothing changed: slower, but no re-parse. The `enrich`
@@ -164,9 +165,7 @@ run `sync`.
 Follow [CLI.md](CLI.md#-installing): make a fresh `.venv-full` and
 `pip install chitragupta-cli` (with the `[enrich]` extra if you use it),
 at the old computer's version or newer. On Windows, read
-[WINDOWS.md](WINDOWS.md) first; WSL2 is easier, with the project on the
-WSL2 filesystem, not under `/mnt/c/`. Do not copy `.venv-full`: a venv
-records its Python's absolute path and breaks when moved.
+[WINDOWS.md](WINDOWS.md) first.
 
 ### 2. Copy the project
 
@@ -181,10 +180,13 @@ rsync -a --exclude .venv-full --exclude logs \
 Or unpack a [full backup](#-a-full-backup) with `tar -xzf`, which keeps
 the stored times.
 
+Then run `chitragupta init` in it, for the reason in
+[Moving to another directory](#-moving-to-another-directory).
+
 To bring only your writing and rebuild the corpus, run `chitragupta
-init`, copy `config.toml`, `papers/` and `content/specs/` across,
-restore a dossier bundle with `--force`, and run `sync`. Parsing and
-`enrich` then start from scratch.
+init` in an empty directory, copy `config.toml`, `papers/` and
+`content/specs/` across, restore a dossier bundle with `--force`, and
+run `sync`. Parsing and `enrich` then start from scratch.
 
 ### 3. Check the paths the copy cannot fix
 
@@ -200,11 +202,10 @@ such as `/home/ana/Zotero/storage/ABCD1234/smith2024.pdf` is refused
 unopened, `sync` reports the entry as having no PDF, and the run exits
 with code 3.
 
-The clean fix is to export again on the new computer with the PDFs
-beside the bib file; [ZOTERO.md](ZOTERO.md) shows the settings that
-write relative paths, and why the companion folder must keep its name.
-[CLI.md](CLI.md) has the other two options: point `[bib].path` at the
-PDFs' real directory, or remove the `file` field.
+The clean fix is to import or export again on the new computer
+([ZOTERO.md](ZOTERO.md)), with the PDFs beside the bib file. Or point
+`[bib].path` at the PDFs' real directory, or remove the `file` field
+([CLI.md](CLI.md#-why-an-attachment-has-to-live-beside-the-bib-file)).
 
 ### 4. Check the machine
 
@@ -213,11 +214,10 @@ cd ~/thesis
 chitragupta doctor
 ```
 
-`doctor` reports missing programs (pdftotext, pdftoppm, pdfinfo,
-pandoc, LuaLaTeX, Vale), a missing `enrich` extra, a PyTorch build that
-does not match the GPU, and agent hooks that cannot start. `sync` with
-the default parser needs pdftotext, `render` needs pandoc and LuaLaTeX,
-and `figure look` needs pdftoppm (and pdfinfo with a draft).
+`doctor` reports missing programs and fonts, a missing `enrich` extra, a
+PyTorch build that does not match the GPU, and agent hooks that cannot
+start. `sync` with the default parser needs pdftotext, `render` needs
+pandoc and, for a PDF, LuaLaTeX.
 
 ### 5. Sync and look at the result
 
@@ -225,21 +225,21 @@ and `figure look` needs pdftoppm (and pdfinfo with a draft).
 chitragupta corpus sync
 ```
 
-Expect `0 parsed`. Then try something that reads the parsed text, such
-as `chitragupta draft retrieve search "a phrase from your field"`, and
-run `chitragupta draft dossier status --all` to see whether any draft's
-evidence moved. With the `docling` backend a re-parsed PDF's text can
-differ slightly, so the review aids may place a kept quote elsewhere;
-copying `content/parsed/` across avoids this.
+Expect `0 parsed`. Then run `chitragupta draft dossier status --all` to
+see whether any draft's evidence moved. With the `docling` backend a
+re-parsed PDF's text can differ slightly, so the review aids may place a
+kept quote elsewhere; copying `content/parsed/` across avoids this.
 
 ## 🐳 Sharing a project between a container and the host
 
 [DOCKER.md](../DOCKER.md) mounts your project at `/workspace` in the
 container. The ledger stores nothing that depends on the mount point, so
 a `sync` on the host and a `search` in the container (or the reverse)
-find the same text and parse nothing again. The compose file mounts
-`papers/` read-only at `/workspace/papers`, so `[bib].path` must stay
-inside the project, as it does by default.
+find the same text and parse nothing again. The agents' terminal policy
+does depend on it, since it records a path and a Python: run
+`chitragupta init` again on the side where you next run an agent. The
+compose file mounts `papers/` read-only at `/workspace/papers`, so
+`[bib].path` must stay inside the project, as it does by default.
 
 ## 🩺 When something looks wrong after a move
 
@@ -247,7 +247,7 @@ inside the project, as it does by default.
 | --- | --- | --- |
 | Every document is re-parsed after a move | A machine sharing the ledger runs an older chitragupta | Install the same release everywhere, then `sync` |
 | Entries reported as having no PDF, `pdf_outside_papers`, exit code 3 | The bib file's `file` fields hold absolute paths from the old machine | Export the bib file again with relative paths (see [step 3](#3-check-the-paths-the-copy-cannot-fix)) |
-| `sync` is slow but parses nothing | The copy lost modification times | Nothing; the next `sync` is fast |
 | `enrich` runs Docling on every PDF again | The copy lost the PDFs' modification times | Let it run, or copy again with `rsync -a` |
-| `No config file` on import | The command ran outside the project | `cd` into the project, or set `CHITRAGUPTA_PROJECT` |
+| `No chitragupta project here` (in a checkout, `No config file`) | The command ran outside the project | `cd` into the project, or set `CHITRAGUPTA_PROJECT` |
+| The agent's tool calls are all refused, or `doctor` says the policy names another project's root | The policy still names the old directory or Python | Run `chitragupta init` again and answer `y` |
 | The citation gate cannot confirm citekeys after a restore | `sync` has not built the ledger on this machine yet | Run `chitragupta corpus sync` |

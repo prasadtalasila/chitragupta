@@ -2,30 +2,24 @@
 
 Status: **reference.**
 
-**Written for** anyone setting this pipeline up on their own machine.
-**Assumed:** [CLI.md](CLI.md) for the commands these settings change.
-**Not covered here:** what each setting *costs*, which is measured in
-[PERFORMANCE.md](PERFORMANCE.md), and why the defaults are what they are,
-which is [DESIGN.md](DESIGN.md)'s job.
-
 Every setting, what values it accepts, and what it defaults to.
+[PERFORMANCE.md](PERFORMANCE.md) measures what each one *costs*, and
+[DESIGN.md](DESIGN.md) says why the defaults are what they are.
 
 ## 📥 How configuration is loaded
 
-`config.toml` is not in the repository. `chitragupta init` writes it
-for an installed project; in a git checkout you create it, once:
+`chitragupta init` writes `config.toml` for an installed project; in a
+git checkout, where it is not in the repository, you create it once:
 
 ```bash
 cp config.toml.example config.toml
 ```
 
-`chitragupta/core/config.py` reads it at import time and **fails with
-that exact command** if it is missing, instead of silently falling back
-to the example: a machine running settings its owner never chose is a
-worse failure than one that refuses to start.
+A command that finds no `config.toml` refuses and names the fix, rather
+than run on settings its owner never chose.
 
 - The file is read **once, at import**, into module-level constants.
-  Editing `config.toml` mid-run changes nothing until the next run.
+  An edit takes effect on the next run; restart the webapp for one.
 - Every setting can be overridden per run by the **environment variable**
   named beside it in the tables below:
   `BIB_FILE=/path/to/other.bib python -m chitragupta.corpus sync`. The
@@ -42,16 +36,12 @@ worse failure than one that refuses to start.
   with the code (the CSL style, the Vale rules, the default acronym list)
   resolve from the installation; [PACKAGING.md](PACKAGING.md) says why.
 - **Every key is optional.** An absent key takes the default below.
-
-`config.toml.example` is the tracked template, with longer commentary;
-this page is the authoritative list of accepted values.
+  `config.toml.example` is the template, with longer commentary.
 
 ## 📝 A minimal config.toml
 
-The smallest valid file is an **empty file**: the whole pipeline runs on
-defaults, expecting your bibliography at `papers/bibliography.bib`. A
-realistic small config opts into the higher-fidelity parser and some
-parallelism:
+The smallest valid file is an **empty file**. A realistic small config
+opts into the higher-fidelity parser and some parallelism:
 
 ```toml
 [bib]
@@ -74,42 +64,41 @@ Paths resolve **relative to the project directory** (the one holding
 | `[bib] path` | `BIB_FILE` | path | `papers/bibliography.bib` |
 | `[content] dir` | `CONTENT_DIR` | path | `content` |
 
-- **`[bib] path`**: the BibTeX export `chitragupta/core/corpus/bib_reader.py` parses.
-  The only source of citekeys; nothing in the pipeline invents or renames
-  one. Gitignored per-host data.
+- **`[bib] path`**: the BibTeX export, and the only source of citekeys.
   Collections are read from the `cg-collections` field chitragupta-importer
-  writes ([ZOTERO.md](ZOTERO.md#-keeping-your-collections-optional)).
-  The `[bib] collections_field` key (`BIB_COLLECTIONS_FIELD`) was removed
-  in 7.0.0; one still set is ignored, and sync says so once.
+  writes ([ZOTERO.md](ZOTERO.md#-keeping-your-collections-optional)). An
+  old `[bib] collections_field` key is ignored, and sync says so once.
 - **`[content] dir`**: everything every layer writes (`ledger.sqlite`,
-  `parsed/`, `drafts/`, `dossiers/`, `rendered/`, `review/`, and the
-  enrichment stages' `docling/`, `chroma/` and `topics.json`), plus two
-  hand-edited files at fixed paths: the per-host
-  `verbatim_allowlist.toml`
+  `parsed/`, `drafts/`, `dossiers/`, `specs/`, `rendered/`, `review/`,
+  and the enrichment stages' `docling/`, `chroma/` and `topics.json`).
+  Every command that takes a draft's path refuses one outside this
+  directory, so a copy of it is the complete record of the work. Four
+  hand-edited files live in it too: `acronyms.toml`
+  ([below](#-style----prose-conformance-and-the-acronym-vocabulary)),
+  `seed_topics.toml`
+  ([below](#-seed-topics-organising-the-corpus-by-phrases-you-wrote)),
+  the per-host `verbatim_allowlist.toml`
   ([PLAGIARISM.md](PLAGIARISM.md#-the-boilerplate-allowlist)) and
-  `style_exceptions.toml`, project data listing terms no prose rule
-  reports
-  ([WRITING-STANDARDS.md](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)),
-  which `chitragupta init` does not create. Every tier-1 command that
-  takes a path, including all eleven `chitragupta.review` aids, refuses
-  one outside this directory, so a copy of it is the complete record of
-  the work.
+  `style_exceptions.toml`, terms no prose rule reports
+  ([WRITING-STANDARDS.md](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)).
+  `chitragupta init` creates only the first.
 
-The enrichment layer's artefacts (`content/docling/`, `content/chroma/`,
-`content/topics.json`) and every `DOCLING_*` environment variable keep
-those names and are not derived from the `[enrich]` table's name:
-renaming them would invalidate work already on disk.
+### 👤 `[author]` -- your name in the authorship report
 
-There is no key for "extra PDFs to enrich": the enrichment layer indexes
-the bibliography and nothing else, so everything it can retrieve is
-something a draft may cite. To add a paper, catalogue it in your
-reference manager, re-export, and re-run `sync`; see
-[ZOTERO.md](ZOTERO.md).
+| Key | Env var | Accepts | Default |
+| --- | --- | --- | --- |
+| `id` | `AUTHOR_ID` | 1 to 32 lowercase letters, digits and hyphens, not starting with a hyphen | `person` |
+
+Your short name in `review authorship`, when several people write one
+draft. Set it before you share a draft
+([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)): words
+recorded earlier keep the name they were recorded under. A few names are
+reserved, such as `agents` and those Windows keeps, and are rejected at
+load.
 
 ### 📐 `[render]` -- citation style
 
-Used only by `chitragupta/core/draft/render_output/`, never by `sync` or the
-citation gate.
+Used only by `draft render`.
 
 | Key | Env var | Accepts | Default |
 | --- | --- | --- | --- |
@@ -117,58 +106,48 @@ citation gate.
 | `collapse_citations` | `RENDER_COLLAPSE_CITATIONS` | boolean | `true` |
 
 - **`csl`**: the CSL style pandoc's `--citeproc` formats citations and
-  the bibliography with. The IEEE style is vendored, not fetched:
-  rendering has to work with no network, and a style that changed
-  underneath a draft would renumber one already reviewed. Point it at any
-  other `.csl` file to use a different style;
+  the bibliography with; the default ships with the package. Point it at
+  any other `.csl` file to use a different style;
   [the CSL project](https://github.com/citation-style-language/styles)
-  publishes several thousand. `render_output`'s `--csl` flag also
-  accepts a path relative to the current directory.
+  publishes several thousand. `draft render --csl` sets it for one run.
 - **`collapse_citations`**: whether a run of consecutive numbers
   collapses: `[3]–[6]` instead of `[3], [4], [5], [6]`. The IEEE
   Reference Guide uses the collapsed form but upstream `ieee.csl` does
-  not produce it, so `render_output` injects `collapse="citation-number"`
-  into a temp copy of the style. Set `false` to render the style on disk
-  unmodified. A style that sets `collapse` itself is never overridden.
-  See `assets/csl/README.md`.
+  not produce it, so the render adds it to a temporary copy. Set `false`
+  to render the style on disk unmodified. A style that sets `collapse`
+  itself is never overridden.
 
 ### 🏷 `[style]` -- prose conformance and the acronym vocabulary
 
-`vale_config` and `language` are used only by `python -m chitragupta.draft
-style`, a **review aid** that exits 0 whatever it finds. `acronyms` is
-also read by the genre-writing skills (`docs/GENRE.md`) and by
-`[retrieval].acronym_expansion`.
+`vale_config` and `language` are used only by `draft style`, a **review
+aid** that exits 0 whatever it finds. `acronyms` is also read by the
+genre-writing skills and by `[retrieval].acronym_expansion`.
 
 | Key | Env var | Accepts | Default |
 | --- | --- | --- | --- |
 | `vale_config` | `VALE_CONFIG` | path | `assets/vale/vale.ini` |
 | `language` | `STYLE_LANGUAGE` | BCP-47 tag | unset |
-| `acronyms` | `ACRONYMS` | path | `assets/style/acronyms.toml` |
+| `acronyms` | `ACRONYMS` | path | the vendored `assets/style/acronyms.toml`; `config.toml.example` sets `content/acronyms.toml` |
 
 - **`vale_config`**: the Vale configuration and rule package a draft's
-  prose is checked against, vendored for the same reasons as `csl`;
-  `assets/vale/README.md` documents each rule. The `vale` binary is
-  looked up on `PATH` (`chitragupta install os-deps` installs it), and
-  without it only this command is affected.
+  prose is checked against; `assets/vale/README.md` documents each rule.
+  The `vale` binary is looked up on `PATH` (`chitragupta install os-deps`
+  installs it), and without it only this command is affected.
 - **`language`**: a fallback dialect for a draft whose dossier records
   none. **A fallback, never an override**: the `language:` line in a
-  draft's own `scope.md` wins, because a thesis at an Indian university
-  and an IEEE submission legitimately differ. The order is `--language`,
-  then `scope.md`, then this key. With none set, the command **proposes**
-  a `dossier set-language` command and never writes one itself.
-- **`acronyms`**: the acronym vocabulary. `assets/style/acronyms.toml` is
-  the vendored floor (`PDF`, `CPU`, `URL`, `API`, `HTML`) and always
-  loads; point this key at your own file to merge your field's vocabulary
-  over it, your definition winning on a clash. Copy
-  `assets/style/acronyms.toml.example` to `content/acronyms.toml`
-  (gitignored, per-host) and point this key there, never at the vendored
-  floor itself. `assets/style/README.md` has the file's shape.
+  draft's own `scope.md` wins. The order is `--language`, then
+  `scope.md`, then this key. With none set, the command **proposes** a
+  `dossier set-language` command and never writes one itself.
+- **`acronyms`**: your field's acronym vocabulary, merged over the
+  vendored floor (`PDF`, `CPU`, `URL`, `API`, `HTML`), your definition
+  winning on a clash. `chitragupta init` writes `content/acronyms.toml`
+  from `assets/style/acronyms.toml.example`; in a git checkout, copy it
+  there yourself. Never point this key at the vendored floor.
+  `assets/style/README.md` has the file's shape.
 
-  `python -m chitragupta.draft dossier acronyms-suggest <draft>` proposes
-  entries from a draft's glossary and prose; `--apply` merges them into
-  your file and refuses if this key is unset. `draft style` reports when
-  a glossary has drifted from the vocabulary
-  (`docs/WRITING-STANDARDS.md` §9).
+  `chitragupta draft dossier acronyms-suggest <draft>` proposes entries
+  from a draft's glossary and prose; `--apply` merges them into your file
+  and refuses if this key is unset.
 
 ### 📄 `[parser]` -- PDF text extraction
 
@@ -181,16 +160,13 @@ also read by the genre-writing skills (`docs/GENRE.md`) and by
 | `start_method` | `PARSER_START_METHOD` | `"auto"` \| `"forkserver"` \| `"spawn"` | `"auto"` |
 | `document_timeout` | `PARSER_DOCUMENT_TIMEOUT` | positive number of seconds, or `"off"` | `"off"` |
 | `stall_timeout` | `PARSER_STALL_TIMEOUT` | positive number of seconds, or `"off"` | `1800` |
-| `long_word_chars` | `PARSE_LONG_WORD_CHARS` | number, used as an integer | `20` |
+| `long_word_chars` | `PARSE_LONG_WORD_CHARS` | whole number | `20` |
 | `long_word_ratio` | `PARSE_LONG_WORD_RATIO` | number, a fraction 0.0-1.0 | `0.01` |
-| `min_tokens` | `PARSE_MIN_TOKENS` | number, used as an integer | `200` |
-
-The values in full:
+| `min_tokens` | `PARSE_MIN_TOKENS` | whole number | `200` |
 
 - **`backend`**: `"pdftotext"` needs the `pdftotext` binary on `PATH`
-  and no Python package; `"docling"` needs the `enrich` dependency group.
-  Case-insensitive; any other value is rejected at load, naming the
-  valid ones. See [notes](#-backend-pdftotext-or-docling).
+  and no Python package; `"docling"` needs the `enrich` extra.
+  Case-insensitive. See [notes](#-backend-pdftotext-or-docling).
 - **`ocr`**: only `docling` has an OCR stage; `pdftotext` ignores this.
   [PERFORMANCE.md](PERFORMANCE.md#-parserocr----the-largest-single-lever-and-a-trade)
   has what it costs and buys.
@@ -199,24 +175,20 @@ The values in full:
   [notes](#-formulas-and-why-it-is-not-the-enrich-key).
 - **`workers`**: `1` is strictly serial, with no pool. An integer above
   1, or `"auto"`, opts into a worker pool whose size is **clamped**; see
-  [notes](#-workers-and-how-it-is-clamped). `0`, negative numbers, and
-  `true`/`false` are rejected at load.
+  [notes](#-workers-and-how-it-is-clamped).
 - **`start_method`**: consulted only when `workers > 1` **and**
   `backend = "docling"`. `"forkserver"` forks every worker from one
   helper process that has imported torch and docling; `"spawn"` starts a
   fresh interpreter per worker; `"auto"` picks `forkserver` where the
   platform has it (Linux, macOS) and `spawn` elsewhere. `"fork"` is
   **not** accepted; see [notes](#-why-fork-is-not-an-option).
-- **`document_timeout`** / **`stall_timeout`**: a positive number of
-  seconds, or one of `"off"`, `"none"`, `"false"`, or an empty string,
-  all meaning "no limit". Floats work. `0` and negative numbers are
-  **rejected**, since "zero seconds" is the opposite of "off". See
-  [notes](#-the-two-timeouts-are-not-the-same-guard).
-- **`long_word_chars`** / **`min_tokens`**: any number; the fractional
-  part is truncated. See [notes](#-the-parse-quality-guard).
-- **`long_word_ratio`**: a fraction between 0.0 and 1.0. The range is
-  not enforced, so a value above 1.0 loads fine and disables the
-  warning, since no document can exceed it.
+- **`document_timeout`** / **`stall_timeout`**: `"off"`, `"none"`,
+  `"false"` and an empty string all mean "no limit". `0` and negative
+  numbers are **rejected**, since "zero seconds" is the opposite of
+  "off". See [notes](#-the-two-timeouts-are-not-the-same-guard).
+- **`long_word_chars`** / **`long_word_ratio`** / **`min_tokens`**: see
+  [notes](#-the-parse-quality-guard). The ratio's range is not enforced,
+  so a value above 1.0 loads fine and disables the warning.
 
 ### 🪵 `[logging]` -- the pipeline log file
 
@@ -224,21 +196,15 @@ The values in full:
 | --- | --- | --- | --- |
 | `level` | `LOGGING_LEVEL` | `"DEBUG"`, `"INFO"`, `"WARNING"`, `"ERROR"`, `"CRITICAL"` | `"INFO"` |
 
-- **`level`**: how much the pipeline writes to `logs/pipeline.log`
-  (rotated at 5 MB, 5 backups kept). Case-insensitive; any other value is
-  rejected. Terminal output is unaffected. See
-  [CLI.md's "Running sync on a schedule"](CLI.md#-running-sync-on-a-schedule).
+How much `corpus sync` and `enrich` write to `logs/pipeline.log` (rotated
+at 5 MB, 5 backups kept). Case-insensitive. Terminal output is
+unaffected, and the `draft` commands are not logged. Each line names its
+source, so `grep 'chitragupta\.sync' logs/pipeline.log` recovers one
+command's view; [CLI.md](CLI.md#-running-sync-on-a-schedule) has running
+sync on a schedule.
 
-  `python -m chitragupta.corpus sync` and `chitragupta/cli/enrich.py`
-  share the file, and each line names its source (`chitragupta.sync`,
-  `chitragupta.enrich`, `chitragupta.enrich.docling_parse`), so
-  `grep 'chitragupta\.sync' logs/pipeline.log` recovers a per-command
-  view. One file is safe because these two already exclude each other
-  through the pipeline write lock. The `chitragupta.draft` CLIs write to
-  stdout only and are not logged.
-
-The log directory, `logs/` beside the repo root, has no `config.toml`
-key but honours a `LOGS_DIR` environment variable.
+The log directory, `logs/` in the project, has no key but honours a
+`LOGS_DIR` environment variable.
 
 ### 📖 `[provenance]` -- citation-support bands
 
@@ -247,13 +213,13 @@ key but honours a `LOGS_DIR` environment variable.
 | `weak_score` | `PROVENANCE_WEAK_SCORE` | number, a fraction 0.0-1.0 | `0.20` |
 | `good_score` | `PROVENANCE_GOOD_SCORE` | number, a fraction 0.0-1.0 | `0.50` |
 
-`chitragupta/core/review/citation_provenance.py` bands the share of a citing
-sentence's distinctive words found in the best-matching source passage. Below
-`weak_score` a finding reads "no support found", which means *go look at this
-one first*, never "this citation is wrong". At or above `good_score` it is
-banded "supported". The defaults are round on purpose: the report sets a reading
-order for a human, not a pass/fail line. Neither is range-checked, and nothing
-enforces `weak_score < good_score`.
+`review provenance` bands the share of a citing sentence's distinctive
+words found in the best-matching source passage. Below `weak_score` a
+finding reads "no support found", which means *go look at this one
+first*, never "this citation is wrong". At or above `good_score` it is
+banded "supported". The defaults are round on purpose: the report sets a
+reading order for a human, not a pass/fail line. Neither is
+range-checked, and nothing enforces `weak_score < good_score`.
 
 ### 🃏 `[review]` -- the Source cards' check rank
 
@@ -286,18 +252,13 @@ Tier 1: stdlib only, no venv and no model, which is why these are not
 
 - **`weight_title`** / **`weight_abstract`**: how much a query term
   counts when it appears in a paper's title or abstract instead of its
-  body. The weight is a delta on the ordinary frequency, so **1.0 leaves
-  the ranking exactly as it is**. A negative or infinite value is
-  rejected at load. `weight_abstract` needs a structural passage sidecar,
-  so on the shipped `[parser].backend = "pdftotext"` it is silently
-  inert. Both apply to the *document* unit only and are inert on the
-  passage unit, which carries no field counts: a title is a property of
-  the paper, and the passage unit exists to stop a paragraph being scored
-  on its paper's behalf.
+  body. **1.0 leaves the ranking exactly as it is.** `weight_abstract`
+  needs a structural passage sidecar, so on the shipped
+  `[parser].backend = "pdftotext"` it is silently inert. Both apply to
+  the *document* unit only.
 - **`k1`** / **`b`**: Okapi BM25's own parameters, how fast a term's
   frequency saturates and how strongly length normalises a score. They
-  apply to both units. `b` past 1 flips the sign of BM25's denominator
-  for a short document, so it is rejected at load.
+  apply to both units.
 - **`acronym_expansion`**: adds an acronym's expansion to a query (`DT`
   also searching for "digital twin"), counting as much as a typed term.
   The vocabulary is the `[style].acronyms` one and nothing else. On the
@@ -317,21 +278,18 @@ Tier 1: stdlib only, no venv and no model, which is why these are not
 - **`min_passage_tokens`**: passage unit only. Keeps short passages out
   of the index, because BM25's length normalisation *rewards* a short
   match and a one-line bibliography entry would otherwise outrank real
-  paragraphs. Excluding `section_header` and `title` passages is the
-  structural half of that and is not configurable.
+  paragraphs. `section_header` and `title` passages are always excluded.
 
 [RETRIEVAL.md](RETRIEVAL.md) has the sweeps behind every default,
-including [k1 and b](RETRIEVAL.md#-k1-and-b-are-settings-and-the-defaults-were-swept),
-and [the passage unit](RETRIEVAL.md#-the-passage-unit).
-
-**There is deliberately no over-fetch multiplier here**, unlike
-`[enrich].embed_overfetch_multiplier`: BM25 scores every passage in
-memory, so the cap already walks the fully ranked list.
+including [k1 and
+b](RETRIEVAL.md#-k1-and-b-are-settings-and-the-defaults-were-swept), and
+[the passage unit](RETRIEVAL.md#-the-passage-unit).
 
 ### 🧠 `[enrich]` -- the optional enrichment layer
 
-Used only by `chitragupta/core/corpus/enrich/*` (the `enrich` dependency group),
-never by `sync` or the citation gate.
+Used by the enrichment stages, the semantic search and `review support`,
+all of which need the `enrich` extra; never by `sync` or the citation
+gate.
 
 | Key | Env var | Accepts | Default in code | In `config.toml.example` |
 | --- | --- | --- | --- | --- |
@@ -347,33 +305,31 @@ never by `sync` or the citation gate.
 | `docling_image_scale` | `DOCLING_IMAGE_SCALE` | number | `2.0` | `2.0` |
 | `docling_formulas` | `DOCLING_FORMULAS` | boolean | `false` | `false` |
 | `keywords_path` | `KEYWORDS_PATH` | a path, resolved under `content/` unless absolute | `keywords.toml` | `keywords.toml` |
-| `keyword_top_n` | `KEYWORD_TOP_N` | integer | `40` | `40` |
-| `keyword_min_df` | `KEYWORD_MIN_DF` | integer | `2` | `2` |
-| `seed_topic_max_papers` | `SEED_TOPIC_MAX_PAPERS` | integer | `25` | `25` |
+| `keyword_top_n` | `KEYWORD_TOP_N` | whole number | `40` | `40` |
+| `keyword_min_df` | `KEYWORD_MIN_DF` | whole number | `2` | `2` |
+| `seed_topic_max_papers` | `SEED_TOPIC_MAX_PAPERS` | whole number | `25` | `25` |
 | `seed_topic_min_similarity` | `SEED_TOPIC_MIN_SIMILARITY` | number, cosine similarity | `0.15` | `0.15` |
 | `topic_distribution` | `TOPIC_DISTRIBUTION` | boolean | `true` | `true` |
 | `topic_converge_similarity` | `TOPIC_CONVERGE_SIMILARITY` | number, cosine similarity | `0.45` | `0.45` |
 | `topic_exclude_author_names` | `TOPIC_EXCLUDE_AUTHOR_NAMES` | boolean | `true` | `true` |
-| `topic_graph_neighbors` | `TOPIC_GRAPH_NEIGHBORS` | integer | `5` | `5` |
+| `topic_graph_neighbors` | `TOPIC_GRAPH_NEIGHBORS` | whole number | `5` | `5` |
 | `topic_graph_p_value` | `TOPIC_GRAPH_P_VALUE` | number, significance level | `0.01` | `0.01` |
-| `topic_min_cluster_size` | `TOPIC_MIN_CLUSTER_SIZE` | integer | `3` | `3` |
-| `topic_min_samples` | `TOPIC_MIN_SAMPLES` | integer | `2` | `2` |
-| `topic_neighbors` | `TOPIC_NEIGHBORS` | integer | `5` | `5` |
+| `topic_min_cluster_size` | `TOPIC_MIN_CLUSTER_SIZE` | whole number | `3` | `3` |
+| `topic_min_samples` | `TOPIC_MIN_SAMPLES` | whole number | `2` | `2` |
+| `topic_neighbors` | `TOPIC_NEIGHBORS` | whole number | `5` | `5` |
 | `topic_membership_ratio` | `TOPIC_MEMBERSHIP_RATIO` | number, 0-1 | `0.5` | `0.5` |
-| `topic_membership_max` | `TOPIC_MEMBERSHIP_MAX` | integer | `8` | `8` |
+| `topic_membership_max` | `TOPIC_MEMBERSHIP_MAX` | whole number | `8` | `8` |
 
-**The two `embedding_model` and `entailment_model` columns differ on
-purpose.** The code's fallback is the smaller, faster model, which is
-what you get if the key is absent; the shipped example sets the larger,
-more accurate one, so anyone who copied `config.toml.example` runs that.
-Check your own file. See
+**`embedding_model` and `entailment_model` differ in the two columns on
+purpose.** The code's fallback is the smaller, faster model; the shipped
+example sets the larger, more accurate one, so that is what a project
+`init` made runs. See
 [Choosing an embedding model](#-choosing-an-embedding-model) and
 [Choosing an entailment model](#-choosing-an-entailment-model).
 
-**`docling_formulas` is not the only formula switch, and probably not the
-one you want first.** It configures the *enrichment* parse, which writes
-`content/docling/`. The corpus parse, the one `chitragupta/core/draft/retrieval.py`
-indexes and a drafting skill reads, has its own
+**`docling_formulas` is probably not the formula switch you want first.**
+It configures the *enrichment* parse, `content/docling/`. The corpus
+parse, the one a drafting skill reads, has its own
 [`[parser].formulas`](#-formulas-and-why-it-is-not-the-enrich-key).
 
 **`keywords_path` names a generated artefact, not a file you write.**
@@ -385,8 +341,8 @@ a phrase worth keeping into `content/seed_topics.toml`
 ### 🔭 The three that size a search
 
 `embed_top_k`, `embed_max_passages_per_source` and
-`embed_overfetch_multiplier` are the stages of
-`chitragupta.core.corpus.enrich.embed_index.search()`, in order:
+`embed_overfetch_multiplier` are the stages of a semantic search, in
+order:
 
 ```text
 over-fetch (k x multiplier)  ->  [rerank]  ->  cap per citekey  ->  keep k
@@ -395,8 +351,7 @@ over-fetch (k x multiplier)  ->  [rerank]  ->  cap per citekey  ->  keep k
 [CORPUS-SEARCH.md](CORPUS-SEARCH.md) draws that and explains the order.
 
 - **`embed_top_k`**: how many passages come back when a caller does not
-  say. A **default, not a ceiling**: the CLI's `--k` and a skill's own
-  `k` win.
+  say. A **default, not a ceiling**.
 - **`embed_max_passages_per_source`**: how many chunks of one citekey
   may appear among those `k`. **This, not reranking, is the lever for
   source diversity**: lower it to `1` for maximal diversity, or raise it
@@ -407,17 +362,13 @@ over-fetch (k x multiplier)  ->  [rerank]  ->  cap per citekey  ->  keep k
   when the right paper never comes back at all. It is the expensive knob
   when `rerank` is on, since the reranker scores the whole pool.
 
-**All three are validated at load**: a value below 1 raises, because
-`embed_top_k = 0` would otherwise read like an empty corpus.
-
 **`rerank`** turns on a cross-encoder that reorders the over-fetched
 passages **before** the cap. Off by default because it leaves recall@5
 and diversity unchanged at 2.5x a search call's cost on a GPU (5.75x on
 a CPU); recall@3 rises from 129 to 139 of 256, so turn it on if you read
-only the top three hits. It rebuilds nothing. It also gates
-`python -m chitragupta.corpus discover`'s precision tier: off, that tier
-is skipped and the model is never loaded; on, but with a model that will
-not load, the fused order stands with a note.
+only the top three hits. It rebuilds nothing. It also gates `corpus
+discover`'s precision tier: off, that tier is skipped; on, but with a
+model that will not load, the fused order stands with a note.
 
 **`rerank_model`** names that cross-encoder, and is read only when
 `rerank` is on. The `bge-*` / `e5-*` prefix warning under the embedding
@@ -438,11 +389,11 @@ passage for only **56.5% of citations at k = 128** (14.6% at k = 8), and
 claims scoring 0.995 uncapped came back at 0.138, the draft's worst
 finding (`bench/RESULTS.md`, 2026-09-09). There is no recommended value;
 `bench/bench_support_topk.py` compares a capped run with the uncapped
-one on your drafts, which is not the same as being right (issue #757).
+one on your drafts.
 
 ### 🧭 `[discover]` -- from a phrase to a topic
 
-Read by `python -m chitragupta.corpus discover`'s resolution ladder.
+Read by `corpus discover`.
 
 | Key | Env var | Accepts | Default in code | In `config.toml.example` |
 | --- | --- | --- | --- | --- |
@@ -458,40 +409,31 @@ the gold set meant to tune it.
 
 ### 🖥 `[webapp]` -- what the webapp shows
 
-Read by `chitragupta webapp` and nothing else: the parse, the ledger
-and retrieval never see it.
-
 | Key | Env var | Accepts | Default |
 | --- | --- | --- | --- |
 | `min_passage_chars` | `WEBAPP_MIN_PASSAGE_CHARS` | whole number >= 0 | `60` |
 
 The Paper pane hides a passage shorter than this many characters: in a
 Docling parse that is mostly author lists, affiliations and page
-furniture such as a "Check for updates" badge. Headings are never
-hidden, however short. The pane says how many passages it hid and has a
-control to show them all, and a search match inside a hidden passage
-still counts and shows that passage. `0` shows every passage. The value
-reaches the page through `/api/status`, so the page never guesses it.
+furniture. Headings are never hidden. The pane says how many passages it
+hid and has a control to show them all, and a search match inside a
+hidden passage still counts and shows that passage. `0` shows every
+passage. Nothing but the webapp reads it.
 
 ## 🔤 How values are parsed
 
-**Booleans from the environment.** In TOML, write `true` / `false`. From
-an environment variable, `1`, `true`, `yes` and `on` mean true, and `0`,
-`false`, `no`, `off` and an empty value mean false (case-insensitive).
-**Any other word raises**, naming the setting, so `PARSER_OCR=ture` is
-reported rather than read as false. The words are parsed, not cast,
-because `bool("false")` is `True` in Python.
+A value a setting does not accept raises when the command starts, naming
+the key, the environment variable and what was expected.
 
-**A wrong TOML type raises, once a value is present.** A missing key
-takes its default, but `ocr = "true"` (a string), `path = 123`, or
-`timeout = "9.5"` and `timeout = true` raise, naming the key, the
-environment variable and what was expected. Quote strings; don't quote
-booleans or plain numbers.
-
-**Whole-number settings reject a fractional value but tolerate a quoted
-whole number.** `topic_min_cluster_size = 3.9` raises instead of
-truncating; `topic_min_cluster_size = "3"` works, the same as `workers`
-and the three search-sizing settings.
+- **Booleans.** In TOML, write `true` or `false`, unquoted. From an
+  environment variable, `1`, `true`, `yes` and `on` mean true, and `0`,
+  `false`, `no`, `off` and an empty value mean false (case-insensitive).
+  Any other word raises, so `PARSER_OCR=ture` is reported rather than
+  read as false.
+- **Numbers** are written unquoted: `weak_score = "0.2"` raises. The two
+  timeouts and whole-number settings tolerate a quoted number.
+- **Whole-number settings** reject a fraction: `topic_min_cluster_size =
+  3.9` raises instead of truncating.
 
 ## 🗒 Notes on individual settings
 
@@ -502,26 +444,21 @@ and the three search-sizing settings.
 | `pdftotext` (default) | `poppler-utils` on `PATH` | **Yes**: form feeds between pages | No: reading order is lost | Fastest |
 | `docling` | `docling`, `enrich` group | **Yes**: form feeds between pages | **Yes**: writes a passage sidecar | ~42x slower; see [PERFORMANCE.md](PERFORMANCE.md#-parserbackend----pdftotext-or-docling) |
 
-Both keep page boundaries, which `chitragupta/core/review/verbatim_check/`
-splits on to report a verbatim run's page. What separates them is
-quoting: `pdftotext -layout` loses reading order, so an excerpt can
-splice two columns and the passage ladder refuses to quote from it.
-`docling` keeps reading order in `content/parsed/<citekey>.passages.json`,
-so this setting alone buys quotable passages
-([CITATION-PROVENANCE.md](CITATION-PROVENANCE.md#-what-the-corpus-layer-keeps-when-it-uses-docling),
-[LADDERS.md](LADDERS.md#-ladder-1-evidence-passages));
+`pdftotext -layout` loses reading order, so an excerpt can splice two
+columns and the pipeline refuses to quote from it. `docling` keeps
+reading order in `content/parsed/<citekey>.passages.json`, so this
+setting alone buys quotable passages
+([LADDERS.md](LADDERS.md#-ladder-1-evidence-passages));
 [PDF-PARSER.md](PDF-PARSER.md) has the full comparison.
 
 **`backend = "docling"` does not fold docling into the enrichment
-layer.** The corpus layer (`chitragupta/core/corpus/pdf_text/`, on `sync`) writes
-`content/parsed/` for BM25; the opt-in
-`chitragupta/core/corpus/enrich/docling_parse.py` writes structured Markdown into
-`content/docling/`, **always** with docling, over the same ledger
-documents. With this setting on `docling`, the enrichment stage adopts
-the corpus layer's output, a file copy in place of 6.65s per document,
-and parses for real only when the corpus layer wrote no text, when
-`[enrich].docling_images` is on, or when the PDF is newer than the
-artefacts.
+layer.** `sync` writes `content/parsed/` for BM25; the opt-in `docling`
+stage writes structured Markdown into `content/docling/`, **always** with
+docling, over the same documents. With this setting on `docling`, the
+stage adopts the corpus layer's output, a file copy in place of 6.65s
+per document, and parses for real only when the corpus layer wrote no
+text, when `[enrich].docling_images` is on, or when the PDF is newer than
+the artefacts.
 
 ### 👷 `workers`, and how it is clamped
 
@@ -535,25 +472,19 @@ may run on**, and for `docling` divides it by 4:
 | `workers = "auto"` resolves to | 1 | 2 | 4 | 12 |
 
 **That divisor of 4 is measurably too conservative**: 32 workers run
-**1.41x faster** than the 12 it allows on 48 CPUs, and 48 are no worse.
-The data supports "much smaller than 4", not a specific value, so it has
-not been changed; see
-[PERFORMANCE.md](PERFORMANCE.md#-parserworkers----document-level-parallelism).
+**1.41x faster** than the 12 it allows on 48 CPUs, and 48 are no worse
+([PERFORMANCE.md](PERFORMANCE.md#-parserworkers----document-level-parallelism)).
 
 Asking for more than the machine allows is **clamped and said out loud
-on stderr**, never silently obeyed or ignored. docling's internal thread
-count is divided down to match. **The clamp cannot see** a cgroup CPU
-*quota* (`docker --cpus=2`) or RAM; set an explicit number for either.
-
-`docling` gets processes and `pdftotext` threads. Ledger writes stay on
-the main process, and results print in bibliography order.
+on stderr**. docling's internal thread count is divided down to match.
+**The clamp cannot see** a cgroup CPU *quota* (`docker --cpus=2`) or RAM;
+set an explicit number for either.
 
 ### 🖥 Using more than one GPU
 
 There is nothing to configure. With `docling` and more than one worker,
-each worker claims one CUDA device round-robin; without this, docling's
-`AcceleratorDevice.AUTO` would put every worker on `cuda:0`. Restrict
-the cards with `CUDA_VISIBLE_DEVICES`. Figures in
+each worker claims one CUDA device round-robin. Restrict the cards with
+`CUDA_VISIBLE_DEVICES`. Figures in
 [PERFORMANCE.md](PERFORMANCE.md#-multi-gpu----nothing-to-configure).
 
 **A card with under 2.5 GiB free is skipped** (a worker's ~1.7 GiB of
@@ -564,18 +495,15 @@ models plus its CUDA context), and the run says so on stderr:
   not enough for a docling worker. Parsing on cuda:1,2,3.
 ```
 
-Without the check, workers that cannot get device memory fail documents
-in seconds and so take most of the corpus. If every card is busy the run
-parses on the CPU, as does a worker that runs out of device memory
-mid-run.
+If every card is busy the run parses on the CPU, as does a worker that
+runs out of device memory mid-run.
 
 ### 🚫 Why `fork` is not an option
 
 By the time the pool is built the process holds two live sqlite
 connections (the run lock and the ledger), and SQLite's documentation
 says not to carry an open connection across `fork()`. `forkserver`
-starts its server as a fresh interpreter and measured **no slower** than
-`fork`, so nothing is given up.
+measured **no slower** than `fork`, so nothing is given up.
 
 Both available start methods re-import the calling program's `__main__`
 in each worker, so a script of your own driving `sync` or `parse_corpus`
@@ -583,21 +511,17 @@ must guard its top level with `if __name__ == "__main__":`.
 
 ### ⏱ The two timeouts are not the same guard
 
-- **`document_timeout`** bounds one document. For `pdftotext`, here and
-  in its runs outside `sync`, it is a real subprocess kill. For
-  `docling` it is the library's own check *between* pipeline stages: it
-  bounds a slow document but cannot interrupt a hang inside one stage.
-  A casualty is named in `sync`'s summary (`WARNING: 2 document(s) hit the 120.0s
-  [parser].document_timeout and were not parsed: <citekeys>`) and **not**
-  retried, since the same setting would reach the same answer. Raise it
-  and re-run with `--reparse`.
-- **`stall_timeout`** bounds a *parallel run* by asking whether **any**
-  document has completed recently, which separates a hung worker from a
-  slow document far better than a per-document number. It applies only
-  when `workers > 1`. It is on by default because the failure it catches
-  (a run that never finishes) is one a user hit, and a false positive is
-  cheap: a warning prints at half the budget, and casualties are recorded
-  as transient failures and **retried** next run.
+- **`document_timeout`** bounds one document. For `pdftotext` it is a
+  real subprocess kill. For `docling` it is the library's own check
+  *between* pipeline stages: it bounds a slow document but cannot
+  interrupt a hang inside one stage. A casualty is named in `sync`'s
+  summary and **not** retried, since the same setting would reach the
+  same answer. Raise it and re-run with `--reparse`.
+- **`stall_timeout`** bounds a *parallel run*, and applies only when
+  `workers > 1`: it asks whether **any** document has completed recently,
+  which separates a hung worker from a slow document. A warning prints
+  at half the budget, and casualties are recorded as transient failures
+  and **retried** next run, so a false positive is cheap.
 
 Either way a timed-out document is reported as a failure, never silently
 truncated. Choosing a safe value means knowing your slowest legitimate
@@ -606,44 +530,28 @@ document; see
 
 ### ⚠ The parse-quality guard
 
-`sync` warns when an implausible share of a freshly extracted document's
-words are unusually long, the signature of a backend that lost the
-spaces between words. `chitragupta/core/draft/retrieval.py` tokenises on runs of
-`[a-z0-9]`, so two run-together words become one token that matches
-neither. `long_word_chars`, `long_word_ratio` and `min_tokens` are its
-thresholds. It is **a warning, never a failure**, and it will not catch a
-bad `ocr` choice: it finds run-together words, not content that never
+`sync` warns when more than `long_word_ratio` of a freshly extracted
+document's words are longer than `long_word_chars`, the signature of a
+backend that lost the spaces between words: two run-together words match
+a query for neither. Documents shorter than `min_tokens` words are not
+judged. It is **a warning, never a failure**, and it will not catch a bad
+`ocr` choice: it finds run-together words, not content that never
 arrived.
 
 ### 🧮 `formulas`, and why it is not the `[enrich]` key
 
 Docling drops an equation's content unless its formula-recognition model
-runs, leaving the literal `<!-- formula-not-decoded -->` where the
-mathematics was:
-
-```text
-…we define the Network Overhead (NO) metric as… More formally:
-
-<!-- formula-not-decoded -->
-
-We clarify that the NO(tk) metric above quantifies…
-```
-
+runs, leaving the literal `<!-- formula-not-decoded -->` in its place.
 On a 497-document corpus with this key off, 148 documents carried the
-marker. `chitragupta/core/draft/retrieval.py` indexes `content/parsed/*.txt` and
-**nothing else**
+marker. Retrieval indexes `content/parsed/*.txt` and **nothing else**
 ([RETRIEVAL.md](RETRIEVAL.md#-a-papers-own-bibliography-is-not-indexed)),
 so with this off an equation is absent from the only artefact a drafting
 skill reads. On, it is LaTeX, which the index already handles.
 
 **Why this is not `[enrich].docling_formulas`.** The two keys set the
 same docling option on **two different parses**: this one writes
-`content/parsed/`, the `[enrich]` one `content/docling/`. They are
-deliberately separate: the corpus parse matters to someone who never
-installs the enrichment group, and `chitragupta/core/corpus/pdf_text/` reading an
-`[enrich]` setting would cross the layer boundary
-[ARCHITECTURE.md](ARCHITECTURE.md) draws. Set both for decoded formulae
-in both places.
+`content/parsed/`, the `[enrich]` one `content/docling/`. Set both for
+decoded formulae in both places.
 
 Off by default for the same economics as `ocr`: an extra model download
 and an extra pass per page. Run
@@ -666,15 +574,11 @@ independent of the render scale; a crop's pixel size is that box times
 **It indexes figures, not every picture.** A picture both caption-less
 and under 33 points (about 12mm) on either side gets no record and no
 PNG: publisher logos, ORCID icons and badges, **38.5% of the 8,769
-crops** across 497 papers. Both tests apply together because neither
-alone discriminates, and the floor is in page points, so changing the
-scale does not reclassify the corpus.
+crops** across 497 papers.
 
 The images are a **reading aid** for checking a draft against its
 sources. They are never inserted into a draft: having a paper in your
-library grants no right to reproduce its figures, and a figure's
-copyright is not the paper's citekey to grant. See `DEVELOPER.md`'s
-"Figures and copyright" (git checkout only).
+library grants no right to reproduce its figures.
 
 Changing this invalidates the whole docling cache, so the next run
 re-parses the corpus. Costs in
@@ -684,16 +588,11 @@ re-parses the corpus. Costs in
 
 Documents are cleaned before they are chunked: the reference list, which
 makes two papers similar for citing the same work, is dropped along with
-bare emails, URLs, DOIs, copyright lines and page numbers. Nothing else
-is removed: stop-word removal and lowercasing destroy multiword domain
-terms. A document with no detectable `References` heading (9% here)
-keeps its whole text.
+bare emails, URLs, DOIs, copyright lines and page numbers. A document
+with no detectable `References` heading (9% here) keeps its whole text.
 
-`chitragupta/core/corpus/enrich/embed_index.py` calls
-`SentenceTransformer(config.EMBEDDING_MODEL).encode(...)`
-**symmetrically**: the same call embeds a 200-word chunk (40-word
-overlap) and a query, with no prefix on either side. That decides which
-models are drop-in.
+The same call embeds a 200-word chunk (40-word overlap) and a query, with
+no prefix on either side. That decides which models are drop-in.
 
 ### ✅ Drop-in
 
@@ -703,19 +602,15 @@ models are drop-in.
 | `sentence-transformers/all-mpnet-base-v2` (example default) | 768 | ~109M params, ~4-5x MiniLM; slower on CPU | Better general-purpose semantic quality |
 | `sentence-transformers/multi-qa-mpnet-base-dot-v1` | 768 | Same as `all-mpnet-base-v2` | Short query against long passage, the closest match to `search()`; slightly weaker on generic similarity |
 
-All three are trained for prefix-free use, which is what the symmetric
-call needs. The 768-dimension models double per-chunk storage in Chroma.
+The 768-dimension models double per-chunk storage in Chroma.
 
 ### 🚫 Not without a code change first
 
 - **`allenai/specter` / `specter2`**: built for whole-paper similarity
-  from title `[SEP]` abstract, not for 200-word body chunks. Using it
-  well means feeding it titles and abstracts, and it then answers "which
-  papers are alike", not "which chunk answers this query".
+  from title `[SEP]` abstract, not for 200-word body chunks.
 - **BAAI `bge-*` and `intfloat e5-*` families**: they expect literal
   `"query: "` / `"passage: "` prefixes, which nothing here adds. As-is
-  they **will not error; they will silently underperform**, the worst
-  failure of the set. Adopting one needs prefix-handling code.
+  they **will not error; they will silently underperform**.
 
 ### 🔄 Switching
 
@@ -731,26 +626,20 @@ collection is **not** re-embedded automatically.
 
 ## 🧠 Choosing an entailment model
 
-`chitragupta/core/review/entailment.py` scores `(premise, hypothesis)` pairs with
-`CrossEncoder(config.ENTAILMENT_MODEL).predict(pairs)`: a citing
-sentence's claim against a passage of the cited source (never a
-`section_header`, which asserts nothing). It reads the probability by
-looking up `"entailment"`, case-insensitively, in the model's own
-`id2label`, not by column index, which makes every candidate below a
-drop-in.
+`review support` scores a citing sentence's claim against passages of the
+cited source with a `CrossEncoder`, and reads the probability by looking
+up `"entailment"`, case-insensitively, in the model's own `id2label`,
+which makes every candidate below a drop-in.
 
 **A checkpoint that names no entailment label is refused, not guessed
 at.** `LABEL_0`/`LABEL_1`/`LABEL_2`, or a non-NLI cross-encoder such as
-a reranker, raises `entailment.EntailmentLabelError` naming this
-setting, the model and its labels. Which column is entailment is not
-recoverable from `LABEL_2`, and guessing would decide on a coin flip
-whether a claim reads as supported.
+a reranker, raises an error naming this setting, the model and its
+labels.
 
 ### ✅ Drop-in cross-encoders
 
-All three were loaded via `sentence_transformers.CrossEncoder` (no extra
-install beyond the `enrich` group) and timed on a batch of 8 pairs;
-accuracy is the published MNLI-mismatched figure.
+All three were loaded with no install beyond the `enrich` extra and timed
+on a batch of 8 pairs; accuracy is the published MNLI-mismatched figure.
 
 | Model | Parameters | Batch of 8 | MNLI-mm |
 | --- | --- | --- | --- |
@@ -760,32 +649,25 @@ accuracy is the published MNLI-mismatched figure.
 
 At this batch size fixed overhead dominates, so `-base` costs memory and
 download, not latency, for +2.49 points. MiniLM2 suits a CPU-constrained
-machine but is not the default: the accuracy it gives up is real on a
-citation-integrity aid. `cross-encoder/nli-deberta-v3-xsmall` publishes
-87.77 but was not measured, so it stays an open question.
+machine.
 
 ### 🚫 Not without a code change first, for entailment
 
 **`facebook/bart-large-mnli` and the `MoritzLaurer/*` zero-shot-MNLI
-models** are `transformers.pipeline("zero-shot-classification")` models
-(per their model-card metadata), not `CrossEncoder`-wrapped ones. Using
-one would mean a second ML code path beside the `CrossEncoder` path
-`chitragupta/core/review/entailment.py` and
-`chitragupta/core/overlap_chroma.py` share.
-This is an API-shape rejection; no claim is made about their accuracy.
+models** are `transformers.pipeline("zero-shot-classification")` models,
+not `CrossEncoder` ones. This is an API-shape rejection; no claim is made
+about their accuracy.
 
 ### 🔄 Switching entailment models
 
 Edit `[enrich].entailment_model`, or set `ENTAILMENT_MODEL=...` for one
-run. There is no index to rebuild: the model loads lazily and nothing it
-produces is cached, so a switch takes effect on the next claim-support
-check. It downloads on first use, like an embedding model.
+run. There is no index to rebuild; a switch takes effect on the next
+`review support`. It downloads on first use.
 
 ## 🌱 Seed topics: organising the corpus by phrases you wrote
 
 `content/seed_topics.toml` is an optional list of topic phrases in your
-own words. Without it, the `bertopic` stage clusters unsteered and the
-`seed-topics` stage reports itself skipped.
+own words, which the `seed-topics` stage matches against your papers.
 
 ```toml
 # content/seed_topics.toml -- start from assets/style/topics.toml.example
@@ -796,29 +678,23 @@ topics = [
 ```
 
 **A phrase is one topic and is never split into words**: it is embedded
-whole and compared against each document, unlike BERTopic's
-`seed_topic_list`, where "monitoring" alone would match every paper with
-a monitoring section.
+whole and compared against each document.
 
-**You write them.** Your collection names
-(`chitragupta corpus ledger --collections`, with a bib from
-chitragupta-importer) are a good start, minus
-shelves such as "To read": nothing can tell those apart mechanically,
-which is why the file is hand-written.
+**You write them.** Your collection names (`chitragupta corpus ledger
+--collections`, with a bib from chitragupta-importer) are a good start,
+minus shelves such as "To read".
 
 **Two files feed the matching.** The `seed-topics` and `converge` stages
 read the union of `content/seed_topics.toml` (yours, never overwritten)
 and `content/keywords.toml` (the `extract-keywords` stage's output,
 regenerated on every run), deduplicated case-insensitively with your
-spelling winning. On this project's 497 documents your list alone
-reached 69.4% coverage and the union 98.6% (`bench/RESULTS.md`,
-2026-09-03c). With neither file the stage reports itself skipped.
+spelling winning. With neither file the stage reports itself skipped. On
+this project's 497 documents your list alone reached 69.4% coverage and
+the union 98.6% (`bench/RESULTS.md`, 2026-09-03c).
 
 **There is no limit** to the number of phrases, and they cost one cosine
 per document each. Seeds are matched *after* clustering, never fed into
-it, so naming a topic does not consume an emergent one. Feeding them in
-through BERTopic's `zeroshot_topic_list` was measured and rejected: nine
-phrases took the corpus from 81 emergent topics to 53.
+it, so naming a topic does not consume an emergent one.
 
 ### ▶ Running it, and reading the result
 
@@ -834,14 +710,12 @@ assigns one id. The report also lists every document that matched **no**
 topic: the part of your corpus your list does not yet describe.
 
 `[enrich].seed_topic_max_papers` (`25`) is the selection rule: each
-phrase is ranked against **its own** scores and the best N kept.
-`seed_topic_min_similarity` (`0.15`) is only a noise floor. A single
-absolute cutoff was rejected because every phrase has its own score
-scale: at `0.35`, `Standards` (a real 25-paper collection, max 0.295)
-returned nothing while `Digital Twin` (median 0.338) returned half the
-corpus. The report prints how many papers were *considered* ("25 of 340
-papers"). The floor drops labels with no semantic content but not a
-shelf label that also describes papers, such as `Reviews and Surveys`.
+phrase is ranked against **its own** scores and the best N kept, because
+every phrase has its own score scale and no single cutoff serves them
+all. The report prints how many papers were *considered* ("25 of 340
+papers"). `seed_topic_min_similarity` (`0.15`) is only a noise floor: it
+drops labels with no semantic content but not a shelf label that also
+describes papers, such as `Reviews and Surveys`.
 
 ### 🔗 One topic set, from your phrases and the corpus's own
 
@@ -857,24 +731,21 @@ phrases and the emergent topics into one shape:
 `[enrich].topic_converge_similarity` of one of your phrases is renamed by
 it. When several phrases match one topic the closest wins (ties broken
 on the phrase text); when several topics match one phrase each keeps its
-own row, since merging would discard granularity the clustering found.
-A phrase matching no topic still appears with `"topic_id": null`, and
-`uncovered` names papers no topic reached. The stage re-runs no
-clustering; run it after `bertopic` and `seed-topics`.
+own row. A phrase matching no topic still appears with `"topic_id":
+null`, and `uncovered` names papers no topic reached. The stage re-runs
+no clustering; run it after `bertopic` and `seed-topics`.
 
 ### 🕸 The topic graph
 
 The `topic-graph` stage writes `content/topic_graph.json` after
-`converge`; only display reads it. [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md)
-has the reasoning behind its two settings:
+`converge`. [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) has the reasoning
+behind its two settings:
 
 - `[enrich].topic_graph_p_value`: how surprising a shared-member count
   must be (hypergeometric tail against the corpus size) before two
-  topics get an overlap edge. A significance level, so it needs no
-  re-tuning as the corpus grows.
+  topics get an overlap edge.
 - `[enrich].topic_graph_neighbors`: semantic edges survive only between
-  mutual top-k neighbours, because a global floor floods the dense region
-  of the topic space or starves the sparse one.
+  mutual top-k neighbours.
 
 ### 🏷 What a topic is called
 
@@ -888,11 +759,9 @@ together:
 
 Without them the top-ranked topic was named
 `werner kritzinger, fraunhofer austria`, a name in the prose of papers
-discussing his work, which dropping the reference list cannot fix. The
-cost: 5 of 1,277 surnames are ordinary words (`black`, `brown`, `can`,
-`park`, `wood`). A cited author not in your library (`drath`,
-`kockmann`) can still name a topic, since widening the list would mean
-guessing names from reference prose.
+discussing his work. The cost: 5 of 1,277 surnames are ordinary words
+(`black`, `brown`, `can`, `park`, `wood`). A cited author not in your
+library can still name a topic.
 
 ### 🔬 How many topics, and how deep
 
@@ -924,15 +793,9 @@ HDBSCAN decided); `memberships` is **what the paper is about**
 assigned topic is always present in a document's memberships**.
 
 The strengths are cosine to each topic's descriptor (its members'
-centroid, on mean-centred embeddings, since raw cosines bunch together
-in a one-subject corpus), recorded as `membership_mechanism`. Three
-alternatives were measured and rejected: HDBSCAN's own soft clustering
-answers the density question nearly binarily for a core point (1.64
-topics per paper, 25% of papers plural, on a library where 637 of 642
-papers carry hand-made labels across 95 collections); BERTopic's
-`approximate_distribution` separated almost nothing (top-share 0.03);
-and a Gaussian mixture returned near-certain single assignments
-(`bench/RESULTS.md` has the table).
+centroid, on mean-centred embeddings), recorded as
+`membership_mechanism`. `bench/RESULTS.md` has the alternatives measured
+and rejected.
 
 `topic_membership_ratio` (`0.5`) is how strong a topic must be relative
 to the document's strongest, and `topic_membership_max` (`8`) caps the
