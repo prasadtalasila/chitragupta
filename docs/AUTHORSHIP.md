@@ -578,7 +578,8 @@ Undo of a carry writes a `restore` in each draft, the same way.
 
 A record that cannot be read never stops a carry. If it is the source's,
 the carried words count as the person's, marked worked out; if it is the
-target's, or its folder cannot be written, nothing is recorded there. Either way a warning says so.
+target's, or its folder cannot be written, nothing is recorded there.
+Either way a warning says so.
 
 ## 🧭 How the open co-writing issues meet this design
 
