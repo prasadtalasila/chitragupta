@@ -112,14 +112,26 @@ def impossible(credited: set, runs: set) -> bool:
     return any(not isinstance(name, str) or not is_author_id(plain(name)) for name in names)
 
 
+def _by_someone(entry: dict[str, Any]) -> bool:
+    """Whether the people `entry` itself names are ones a person can be: only
+    a carried run may hold a declared label."""
+    names = [entry["declared_by"]] if "declared_by" in entry else []
+    if entry["kind"] != RESTORE and "agent" not in entry["by"]:
+        names.append(entry["by"]["person"])
+    return all(is_author_id(name) for name in names)
+
+
 def _checked(draft: Path, entries: list[Any]) -> list[dict[str, Any]]:
     named = f"The authorship journal of {draft_relpath(draft)}"
     if not all(_known(entry) for entry in entries):
         raise JournalRefused(f"{named} {NEWER}")
+    nobody = f"{named} is damaged: it names an author no one can be."
+    if not all(_by_someone(entry) for entry in entries):
+        raise JournalRefused(nobody)
     told = [names_in(entry) for entry in entries]
     credited = set().union(*(names for names, _ in told))
     if impossible(credited, set().union(*(runs for _, runs in told))):
-        raise JournalRefused(f"{named} is damaged: it names an author no one can be.")
+        raise JournalRefused(nobody)
     try:
         found = ordered(entries)
     except Broken as broken:

@@ -45,9 +45,11 @@ def _renamed(op: Op, who: str, runs: set[str]) -> Op:
 
 
 def _covered(entry: Entry, claim: Entry, runs: set[str]) -> Entry:
-    found = {**entry}
-    if "declared_by" in entry or (entry.get("inferred") and "person" in entry["by"]):
-        found |= {"by": claim["by"], "declared_by": claim["declared_by"]}
+    named = {"by": claim["by"], "declared_by": claim["declared_by"]}
+    # Correcting one step says nothing about what it brought in from another line of work.
+    if "declared_by" in entry:
+        return entry | named
+    found = entry | (named if entry.get("inferred") and "person" in entry["by"] else {})
     if "ops" in entry:
         found["ops"] = [_renamed(op, credited(claim), runs) for op in entry["ops"]]
     return found

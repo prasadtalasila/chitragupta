@@ -411,3 +411,49 @@ def test_what_is_read_never_changes_what_is_recorded():
     assert entries[0] == _guess()
     assert overlaid(entries[:1]) == entries[:1]
     assert credited({"by": agent("r1")}) == "r1"
+
+
+def test_correcting_a_declared_merge_leaves_what_it_brought_in(isolated_config):
+    longer, whole = "one two three guessed words here\n", "one two three guessed words here live\n"
+    draft = make_draft(longer)
+    add_lines(draft, "ana", [_guess("one two three\n")])
+    add_lines(draft, "ben", [_guess(longer) | {"id": "e2"}])
+    entry = _stepped(draft, whole, BEN, {"declared_by": "ana"})
+    before = labelled(draft, []).labels
+    claim = _claim("d9", [entry["id"]], whole, [entry["id"]], {"person": "cara"})
+    add_lines(draft, "ana", [claim])
+
+    assert entry["kind"] == "merge"
+    assert Counter(before.authors) == {"person": 6, "declared:ben": 1}
+    found = labelled(draft, []).labels
+    assert Counter(found.authors) == {"person": 6, "declared:cara": 1}
+    assert before.written == {"person": 9, "declared:ben": 1}
+    assert found.written == {"person": 9, "declared:cara": 1}
+
+
+@pytest.mark.parametrize("kind", ["edit", "declare"])
+def test_a_person_recorded_under_a_declared_label_is_damage(isolated_config, kind):
+    draft = make_draft(FOUR)
+    by = {"person": "declared:ben"}
+    lines = [_guess(), _claim("d2", ["e1"], FOUR, ["e1"], by)]
+    add_lines(draft, "ana", lines if kind == "declare" else [_guess() | {"by": by}])
+    with pytest.raises(JournalRefused, match="no one can be"):
+        labelled(draft, [])
+
+
+@pytest.mark.parametrize("bad", ["NO", "declared:ana", "agents", None, 5])
+@pytest.mark.parametrize("kind", ["edit", "declare"])
+def test_a_declaration_by_no_one_is_damage(isolated_config, kind, bad):
+    draft = make_draft(FOUR)
+    claim = _claim("d2", ["e1"], FOUR, ["e1"], BEN) | {"declared_by": bad}
+    step = _guess() | {"declared_by": bad}
+    add_lines(draft, "ana", [_guess(), claim] if kind == "declare" else [step])
+    with pytest.raises(JournalRefused, match="no one can be"):
+        labelled(draft, [])
+
+
+def test_an_unknown_covered_entry_is_ignored(isolated_config):
+    draft = make_draft(FOUR)
+    add_lines(draft, "ana", [_guess(), _claim("d2", ["e1"], FOUR, ["e1", "gone"], BEN)])
+
+    assert by_author(labelled(draft, [])) == {"declared:ben": 4}
