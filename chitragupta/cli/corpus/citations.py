@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.corpus.citations import CitationsPayload, build_citations
 from chitragupta.core.corpus.citations._fields import Field
+from chitragupta.core.corpus.citations._gexf import UNPRINTABLE
 from chitragupta.core.corpus.citations._papers import SEPARATOR, Paper, Scalar, items
 from chitragupta.core.corpus.citations._payload import (
     CitationsNetwork,
@@ -116,8 +117,7 @@ def _text(value: Scalar | list[str] | None) -> str:
         return "-"
     if isinstance(value, bool):
         return str(value).lower()
-    # A value may hold a line end, and each paper has one line.
-    return " ".join(SEPARATOR.join(items(value)).split())
+    return " ".join(UNPRINTABLE.sub(" ", SEPARATOR.join(items(value))).split())
 
 
 def _rows(papers: Sequence[Paper], sort: str | None = None) -> list[str]:
@@ -147,7 +147,7 @@ def _network(payload: CitationsNetwork) -> list[str]:
 
 
 def _stale(payload: CitationsNetwork) -> list[str]:
-    built = f"Built {payload['built']}" if payload["built"] else "Built"
+    built = f"Built {_text(payload['built'])}" if payload["built"] else "Built"
     return [
         f"{built} from an older bibliography. Papers added since are not here. "
         f"To rebuild: {payload['build']}",
@@ -190,7 +190,7 @@ def _paper(payload: CitationsPaper) -> list[str]:
         *_linked("Cites", payload["cites"]),
         "",
         *_linked("Cited by", payload["cited_by"]),
-        *_notes(payload),
+        *(line for advice in payload["advice"] for line in ("", _text(advice))),
     ]
 
 
@@ -200,38 +200,4 @@ def _linked(heading: str, papers: Sequence[Paper]) -> list[str]:
     return [
         f"{heading} {len(papers)} ({inside} in corpus){colon}",
         *(f"  {row}" for row in _rows(papers)),
-    ]
-
-
-def _notes(payload: CitationsPaper) -> list[str]:
-    paper = payload["paper"]
-    if paper["kind"] == "external":
-        return [
-            "",
-            "Not in your corpus, so a draft cannot cite it. To use it, add it to your "
-            "reference manager, import, then sync.",
-        ]
-    notes = _unmatched(payload) if paper["values"].get("matched") is False else []
-    if not paper["in_ledger"]:
-        notes += ["", f"Not in the ledger. `{prog_for('corpus')} sync` records it."]
-    return notes
-
-
-def _unmatched(payload: CitationsPaper) -> list[str]:
-    values = payload["paper"]["values"]
-    known = [
-        f" {label}: {_text(values[name])}."
-        for label, name in (
-            ("Reason", "unmatched_reason"),
-            ("Missing fields", "missing_fields"),
-            ("Same work as", "same_work_as"),
-        )
-        if name in values
-    ]
-    return [
-        "",
-        f"Not matched to an OpenAlex paper.{''.join(known)}",
-        "To fix it, add the DOI in your reference manager and import again, or pin its "
-        f"OpenAlex ID in {payload['lock']}. Then rebuild the network.",
-        f"    {payload['build']}",
     ]

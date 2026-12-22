@@ -1,6 +1,7 @@
 import importlib.util
 import os
 import sys
+import unicodedata
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -81,6 +82,18 @@ def test_a_node_without_a_label_is_labelled_by_its_id(tmp_path):
     assert labels["W1000000002"] == "Iversen 2019"
 
 
+def test_unprintable_is_the_controls_and_the_bidirectional_ones():
+    found = {code for code in range(0x110000) if _gexf.UNPRINTABLE.match(chr(code))}
+    controls = {code for code in range(0x110000) if unicodedata.category(chr(code)) == "Cc"}
+    marks = {0x061C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A)}
+    assert found == controls | marks
+
+
+def test_a_title_may_hold_a_zero_width_joiner(tmp_path):
+    path = write(tmp_path, SOURCE.replace('title="year"', 'title="ye&#x200d;ar"'))
+    assert "ye\u200dar" in read_network(path).attributes
+
+
 def test_no_file_is_none(tmp_path):
     assert read_network(tmp_path / "none.gexf") is None
 
@@ -120,6 +133,13 @@ def test_attributes_resolve_by_title_not_position(tmp_path):
         (swapped(KIND, KIND + KIND), "gives W1000000001 one attribute twice"),
         (swapped(KIND, KIND.replace("external", "preprint")), "has a paper of kind preprint"),
         (swapped('title="year" ', ""), "declares an attribute with no title"),
+        *(
+            (
+                swapped('title="year"', f'title="ye&#x{code:x};ar"'),
+                "declares an attribute with an unprintable title",
+            )
+            for code in (0x0A, 0x9B, 0x061C, 0x200E, 0x200F, 0x202A, 0x202E, 0x2066, 0x2069)
+        ),
         (swapped(YEAR, ""), "has a value for an attribute it does not declare"),
         (swapped('<node id="W1000000001"', "<node"), "has a paper with no ID"),
         (swapped('<node id="W1000000002"', '<node id="W1000000001"'), "lists W1000000001 twice"),

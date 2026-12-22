@@ -202,8 +202,7 @@ def test_paper_view_lists_every_neighbour(citations_corpus):
         "W1000000005",
     ]
     assert payload["fields"] == build_citations(fields=True)["fields"]
-    assert payload["lock"] == "papers/openalex.lock"
-    assert payload["build"] == "chitragupta-importer network --out papers"
+    assert payload["advice"] == []
 
 
 def test_unknown_paper_is_not_found(citations_corpus):

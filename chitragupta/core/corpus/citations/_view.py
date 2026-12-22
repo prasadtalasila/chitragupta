@@ -9,6 +9,7 @@ from pathlib import Path
 
 from chitragupta.core import config, results
 from chitragupta.core.corpus.citations import _filters, _presets
+from chitragupta.core.corpus.citations._advice import advice_for
 from chitragupta.core.corpus.citations._fields import Field, fields_of
 from chitragupta.core.corpus.citations._gexf import Network, read_network
 from chitragupta.core.corpus.citations._papers import Paper, papers_of
@@ -150,14 +151,14 @@ def _paper(
         raise NotFound(f"{name} is not in the citation network.")
     cites = {cited for citing, cited in network.edges if citing == name}
     cited_by = {citing for citing, cited in network.edges if cited == name}
+    lock = _shown(config.CITATION_NETWORK_PATH.with_name("openalex.lock"))
     return {
         "view": "paper",
         "paper": papers[name],
         "cites": _filters.ordered([papers[each] for each in cites], DEFAULT_SORT, True),
         "cited_by": _filters.ordered([papers[each] for each in cited_by], DEFAULT_SORT, True),
         "fields": list(declared.values()),
-        "lock": _shown(config.CITATION_NETWORK_PATH.with_name("openalex.lock")),
-        "build": _build(),
+        "advice": advice_for(papers[name], lock, _build()),
     }
 
 

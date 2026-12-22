@@ -293,11 +293,12 @@
             "$ref": "#/$defs/Field"
           }
         },
-        "lock": {
-          "type": "string"
-        },
-        "build": {
-          "type": "string"
+        "advice": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Lines for a person, not data: the wording may change in any release."
+          }
         },
         "notes": {
           "type": "array",
@@ -315,8 +316,7 @@
         "cites",
         "cited_by",
         "fields",
-        "lock",
-        "build",
+        "advice",
         "notes"
       ],
       "additionalProperties": false

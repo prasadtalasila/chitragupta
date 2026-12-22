@@ -1,6 +1,6 @@
 """The four views of `corpus citations`, as `--json` and the webapp carry them."""
 
-from typing import Literal, TypedDict
+from typing import Annotated, Literal, TypedDict
 
 from chitragupta.core import results
 from chitragupta.core.corpus.citations._fields import Field
@@ -53,8 +53,7 @@ class CitationsPaper(Envelope, results.Noted):
     cites: list[Paper]
     cited_by: list[Paper]
     fields: list[Field]
-    lock: str  # the importer's own file, where a person pins an OpenAlex ID
-    build: str
+    advice: list[Annotated[str, results.PRE_RENDERED]]
 
 
 CitationsPayload = CitationsAbsent | CitationsNetwork | CitationsFields | CitationsPaper

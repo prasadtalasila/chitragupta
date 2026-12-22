@@ -1,6 +1,7 @@
 """`citation-network.gexf` to a checked `Network`."""
 
 import math
+import re
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -14,6 +15,10 @@ FORMAT = "cg-citation-network"
 VERSION = "1"
 MAX_MB = 64
 KINDS = ("corpus", "external")
+
+# Unicode category Cc and the bidirectional controls: they can rewrite a terminal
+# line. Zero-width joiners are left out, since some scripts need them.
+UNPRINTABLE = re.compile(r"[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 
 Value = str | int | float | bool
 
@@ -128,6 +133,8 @@ def _attributes(root: ElementTree.Element) -> dict[str, _Attribute]:
         number, title = element.get("id"), element.get("title")
         if not title:
             raise _Unusable("declares an attribute with no title")
+        if UNPRINTABLE.search(title):
+            raise _Unusable("declares an attribute with an unprintable title")
         if not number:
             raise _Unusable(f"declares {title} with no ID")
         if title in titles:

@@ -4,7 +4,7 @@ import pytest
 
 from chitragupta.cli.corpus import citations
 from chitragupta.core import config
-from chitragupta.core.corpus.citations import build_citations
+from chitragupta.core.corpus.citations import _gexf, build_citations
 from tests.citations_project import SOURCE, plant_network, with_attribute, without_attribute
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._refusal import refusal_in
@@ -194,32 +194,45 @@ def test_paper_text_counts_the_corpus_papers_among_its_links(citations_corpus, c
 
 def test_unmatched_paper_text_gives_the_fix(citations_corpus, capsys):
     assert shown(capsys, "--paper", UNMATCHED).endswith(
+        "\n\nCited by 0 (0 in corpus)\n"
         "\n"
-        "Not matched to an OpenAlex paper. Reason: no-match. Missing fields: doi.\n"
+        "Not matched to an OpenAlex paper. Reason: no-match. Missing fields: doi. "
         "To fix it, add the DOI in your reference manager and import again, or pin its "
-        "OpenAlex ID in papers/openalex.lock. Then rebuild the network.\n"
-        f"    {BUILD}\n"
+        f"OpenAlex ID in papers/openalex.lock. Then rebuild the network: {BUILD}\n"
     )
 
 
-def test_unmatched_paper_text_names_the_paper_it_repeats(citations_corpus, capsys):
-    with_attribute("same_work_as", "string", {UNMATCHED: "sample_dt_sync_2023"})
-    assert "Missing fields: doi. Same work as: sample_dt_sync_2023.\n" in shown(
-        capsys, "--paper", UNMATCHED
-    )
+def test_paper_text_gives_each_piece_of_advice_its_own_paragraph(citations_unsynced, capsys):
+    *_, unmatched, ledger = shown(capsys, "--paper", UNMATCHED).split("\n\n")
+    assert unmatched.startswith("Not matched to an OpenAlex paper. ")
+    assert ledger.startswith("Not in the ledger. ")
 
 
-def test_unmatched_paper_text_without_a_reason(citations_corpus, capsys):
-    text = SOURCE.replace('<attvalue for="16" value="no-match" />', "")
-    plant_network(text.replace('<attvalue for="17" value="doi" />', ""))
-    found = lines(capsys, "--paper", UNMATCHED)
-    assert "Not matched to an OpenAlex paper." in found
+HOSTILE = "a&#x9b;31m&#x85;b&#x202e;c&#x2066;d&#x200f;e&#x61c;f"
 
 
-def test_a_corpus_paper_not_in_the_ledger_says_sync_records_it(citations_unsynced, capsys):
-    assert shown(capsys, "--paper", "sample_dt_sync_2023").endswith(
-        "\nNot in the ledger. `python -m chitragupta.corpus sync` records it.\n"
-    )
+def test_control_characters_never_reach_the_terminal(citations_corpus, capsys):
+    text = SOURCE.replace("Krogh 2026", HOSTILE).replace("Made-up Surveys", HOSTILE)
+    text = text.replace('value="review"', f'value="{HOSTILE}"')
+    text = text.replace('value="sample_ml_anomaly_2023"', f'value="{HOSTILE}"')
+    text = text.replace('lastmodifieddate="2026-12-22"', f'lastmodifieddate="{HOSTILE}"')
+    plant_network(text)
+    config.BIB_FILE_PATH.write_text("changed", encoding="utf-8")
+    clean = "a 31m b c d e f"
+    network = shown(capsys, "--sort", "venue")
+    fields = shown(capsys, "--fields")
+    paper = shown(capsys, "--paper", "W1000000004") + shown(capsys, "--paper", "W1000000006")
+    assert not _gexf.UNPRINTABLE.search("".join([network, fields, paper]).replace("\n", ""))
+    assert network.startswith(f"Built {clean} from an older bibliography.")
+    assert f"W1000000004              {clean} " in network
+    assert f"work_type  choice  article 8, {clean} 2" in fields
+    assert f"\nVenue: {clean}\n" in paper
+    assert f"This may be your own {clean}, which" in paper
+
+
+def test_a_zero_width_joiner_is_kept(citations_corpus, capsys):
+    plant_network(SOURCE.replace("Krogh 2026", "Kro&#x200d;gh 2026"))
+    assert shown(capsys, "--paper", "W1000000004").startswith("Kro\u200dgh 2026\n")
 
 
 @pytest.mark.parametrize("flags", [[], ["--fields"], ["--paper", "W1000000004"]])
