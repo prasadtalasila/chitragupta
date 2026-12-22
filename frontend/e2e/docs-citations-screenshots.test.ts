@@ -4,8 +4,8 @@ import { join } from "node:path";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { DISCOVERY, foldConsole, PAPERS, ROOT, shot, SHOTS, size, SLOW, TOPICS } from "./docs-shots";
-import { type App, launch } from "./harness";
+import { DISCOVERY, foldConsole, launchSample, PAPERS, ROOT, shot, SHOTS, size, SLOW, TOPICS } from "./docs-shots";
+import type { App } from "./harness";
 
 const NETWORK = join(ROOT, "tests", "fixtures", "citations", "network.gexf");
 const CARD = "[data-citation-details] h3";
@@ -15,7 +15,7 @@ describe.skipIf(!SHOTS)("the docs' Citations screenshots, on a copy of the sampl
   let page: Page;
 
   beforeAll(async () => {
-    app = await launch({ sample: true, papers: PAPERS, start: "" });
+    app = await launchSample({ papers: PAPERS });
     page = app.page;
   }, SLOW);
 

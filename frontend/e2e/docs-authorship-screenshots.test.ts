@@ -4,8 +4,8 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, it } from "vitest";
 
 import { writeAsAnaAndBen } from "./authors-kit";
-import { DESKTOP, go, OVERVIEW, PANE, PAPERS, READ, ROOT, SECOND, shot, SHOTS, size, SLOW, SURVEY, TOOLBAR, WEB, WIDTHS } from "./docs-shots";
-import { type App, launch, pythonPath, textOf } from "./harness";
+import { go, launchSample, openWide, OVERVIEW, PAPERS, READ, ROOT, SECOND, shot, SHOTS, SLOW, SURVEY, TOOLBAR, WEB } from "./docs-shots";
+import { type App, pythonPath } from "./harness";
 
 // A person's mark-revision, an agent run that wrote section 2, a milestone, then a person's edit in that section.
 const HISTORY = `
@@ -34,7 +34,7 @@ describe.skipIf(!SHOTS)("the docs' Versions and agent-text screenshots, on a cop
   let page: Page;
 
   beforeAll(async () => {
-    app = await launch({ sample: true, papers: ["--paragraphs", OVERVIEW, ...PAPERS], start: "" });
+    app = await launchSample({ papers: ["--paragraphs", OVERVIEW, ...PAPERS] });
     page = app.page;
     const seeded = spawnSync(pythonPath(), ["-c", HISTORY, SURVEY, SECOND], {
       cwd: app.project,
@@ -42,12 +42,7 @@ describe.skipIf(!SHOTS)("the docs' Versions and agent-text screenshots, on a cop
       stdio: ["ignore", "inherit", "inherit"],
     });
     if (seeded.status !== 0) throw new Error(`seeding the history failed (${seeded.status ?? seeded.signal})`);
-    await page.evaluate((widths) => {
-      for (const [key, px] of Object.entries(widths)) localStorage.setItem(key, px);
-    }, WIDTHS);
-    await size(page, DESKTOP, "wide");
-    await page.reload();
-    await textOf(page, PANE, "asks you before");
+    await openWide(app);
   }, SLOW);
 
   afterAll(() => app?.close());
@@ -70,14 +65,9 @@ describe.skipIf(!SHOTS)("the docs' authors screenshot, on a copy of the sample p
   let app: App;
 
   beforeAll(async () => {
-    app = await launch({ sample: true, papers: ["--paragraphs", OVERVIEW, ...PAPERS], start: "" });
+    app = await launchSample({ papers: ["--paragraphs", OVERVIEW, ...PAPERS] });
     writeAsAnaAndBen(app);
-    await app.page.evaluate((widths) => {
-      for (const [key, px] of Object.entries(widths)) localStorage.setItem(key, px);
-    }, WIDTHS);
-    await size(app.page, DESKTOP, "wide");
-    await app.page.reload();
-    await textOf(app.page, PANE, "asks you before");
+    await openWide(app);
   }, SLOW);
 
   afterAll(() => app?.close());

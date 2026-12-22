@@ -1,15 +1,15 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, it } from "vitest";
 
-import { confirmWrite, DESKTOP, go, NARROW, shot, SHOTS, size, SLOW, WEB } from "./docs-shots";
-import { type App, launch } from "./harness";
+import { confirmWrite, DESKTOP, go, launchSample, NARROW, shot, SHOTS, size, SLOW, WEB } from "./docs-shots";
+import type { App } from "./harness";
 
 describe.skipIf(!SHOTS)("the docs' new-draft screenshots, on a copy of the sample project", () => {
   let app: App;
   let page: Page;
 
   beforeAll(async () => {
-    app = await launch({ sample: true, papers: ["sample_dt_overview_2024"], start: "" });
+    app = await launchSample({ papers: ["sample_dt_overview_2024"] });
     page = app.page;
     await size(page, DESKTOP, "wide");
   }, SLOW);

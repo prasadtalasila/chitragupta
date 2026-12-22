@@ -1,15 +1,15 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, it } from "vitest";
 
-import { clickText, CORPUS_VIEW, DESKTOP, DISCOVERY, foldConsole, go, PAPERS, PHONE, shot, SHOTS, size, SLOW, TOPICS, WEB } from "./docs-shots";
-import { type App, launch } from "./harness";
+import { clickText, CORPUS_VIEW, DESKTOP, DISCOVERY, foldConsole, go, launchSample, PAPERS, PHONE, shot, SHOTS, size, SLOW, TOPICS, WEB } from "./docs-shots";
+import type { App } from "./harness";
 
 describe.skipIf(!SHOTS)("the docs' Topics screenshots, on a copy of the sample project", () => {
   let app: App;
   let page: Page;
 
   beforeAll(async () => {
-    app = await launch({ sample: true, papers: PAPERS, start: "" });
+    app = await launchSample({ papers: PAPERS });
     page = app.page;
   }, SLOW);
 
@@ -50,9 +50,10 @@ describe.skipIf(!SHOTS)("the docs' sync screenshot, on a copy of the sample proj
 
   beforeAll(async () => {
     process.env.PARSER_WORKERS = "2";
-    app = await launch({ sample: true, papers: PAPERS, start: "#/corpus/sync", slow: 8 });
+    app = await launchSample({ papers: PAPERS, start: "#/corpus/sync", slow: 8 });
     page = app.page;
     await size(page, DESKTOP, "wide");
+    await page.reload();
   }, SLOW);
 
   afterAll(async () => {
