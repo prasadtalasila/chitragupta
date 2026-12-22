@@ -4,15 +4,14 @@ import * as client from "@/api/client";
 import type { VerbatimCardsPayload } from "@/api/generated/review/verbatim-cards";
 import { acceptSources, unacceptSources } from "@/api/sources";
 import { getVerbatimCards, refileVerbatim } from "@/api/verbatim";
-import { HELD } from "@/cards/verbatim/runs";
 import { CHANGED } from "@/cards/verbatim/shared";
 import { useConsoleStore } from "@/stores/console";
 
 import { settle } from "./landing-dom";
-import { DRAFT, SAVED } from "./sources-data";
+import { DRAFT } from "./sources-data";
 import { button, chip, click, deferred, opened, tearDown, text } from "./sources-dom";
 import { accepted, by, CARDS, verbatim } from "./verbatim-data";
-import { alert, BUSY, card, fold, GONE, OFFLINE, openCard, report, save, setUpVerbatim, shownIds, toast } from "./verbatim-dom";
+import { alert, card, fold, GONE, OFFLINE, openCard, setUpVerbatim, shownIds, toast } from "./verbatim-dom";
 
 vi.mock("@/api/sources", () => ({
   getSources: vi.fn(),
@@ -27,10 +26,6 @@ const always = (fields: Partial<VerbatimCardsPayload> = {}) => vi.mocked(getVerb
 const refused = (reason: "usage" | "writer_busy", message: string) => new client.Refusal(reason, "", { reason, message, exit_code: 2 });
 const accept = async (id: string) => click(button(await openCard(id), "Accept"));
 const fake = () => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-async function run(): Promise<void> {
-  await click(button(await report(), "Run verbatim…"));
-  await click(document.querySelector<HTMLElement>("[data-run-verbatim-go]")!);
-}
 
 describe("accepting a passage", () => {
   beforeEach(setUpVerbatim);
@@ -117,38 +112,6 @@ describe("accepting a passage", () => {
     await accept("bare");
     expect(acceptSources).not.toHaveBeenCalled();
     expect(text(alert())).toBe(OFFLINE);
-  });
-
-  it("accepts nothing when a save overtakes the read after the re-file", async () => {
-    always({ cards: by("bare", { needs_refile: true }) });
-    await opened();
-    const late = deferred();
-    vi.mocked(getVerbatimCards).mockImplementationOnce(async () => (await late.promise, verbatim()));
-    await accept("bare");
-    always({ fingerprint: SAVED });
-    await save();
-    late.done();
-    await settle();
-    expect(acceptSources).not.toHaveBeenCalled();
-    expect(text(alert())).toBe(CHANGED);
-  });
-
-  it("says on the card, open or closed, that a full run holds the report, until that run is over or the draft is saved", async () => {
-    always({ cards: by("bare", { needs_refile: true }) });
-    await opened();
-    vi.mocked(refileVerbatim).mockRejectedValue(BUSY);
-    await accept("bare");
-    expect(acceptSources).not.toHaveBeenCalled();
-    expect(text(card("bare").querySelector("[role=alert]"))).toBe("A full verbatim run is in progress; accept again when it ends.");
-    expect(HELD).toBe("A full verbatim run is in progress; accept again when it ends.");
-    expect(card("copied").querySelector("[role=alert]")).toBeNull();
-    expect(text((await fold("bare")).querySelector("[role=alert]"))).toBe(HELD);
-    await run();
-    expect(card("bare").querySelector("[role=alert]")).toBeNull();
-    await accept("bare");
-    expect(card("bare").querySelector("[role=alert]")).not.toBeNull();
-    await save();
-    expect(card("bare").querySelector("[role=alert]")).toBeNull();
   });
 
   it("gives the reason of a re-file that failed otherwise, and accepts nothing", async () => {

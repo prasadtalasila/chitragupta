@@ -7,15 +7,13 @@ import { acceptSources, unacceptSources } from "@/api/sources";
 import { refileVerbatim } from "@/api/verbatim";
 import { perDraft } from "@/cards/perDraft";
 import { useOutsideChanges } from "@/cards/sources/outside";
-import { busy, later, TRIES } from "@/cards/sources/runs";
-import type { SourcesSource } from "@/cards/sources/shared";
+import { busy } from "@/cards/sources/runs";
 import { useConsoleStore } from "@/stores/console";
 
-import { useVerbatimRuns, WAITED } from "./runs";
+import { keyOf, verbatimReads, type VerbatimSource } from "./reads";
+import { HELD, useVerbatimRuns } from "./runs";
 
-// One view of the draft's Verbatim cards, as Sources has them; `outdated` is Sources' to tell, and nothing here is
-// started by a view coming into sight.
-export type VerbatimSource = Omit<SourcesSource, "outdated" | "eager">;
+export { keyOf, VERBATIM_NAME, type VerbatimSource } from "./reads";
 
 export interface Accepted {
   line: number;
@@ -23,17 +21,18 @@ export interface Accepted {
 }
 
 export const CHANGED = "The passage changed; nothing was accepted.";
+const ENDED = "Another check of this draft has just ended; accept again.";
 const SHOWN = 5000;
 
-// The same words twice in one section share an id: one row per id and line.
-export const keyOf = (card: VerbatimCard) => `${card.id}:${card.line}`;
-export const VERBATIM_NAME = "Verbatim";
-const wordsOf = (card: VerbatimCard) => card.draft.map((run) => run.text).join("");
+const wordsOf = (card: VerbatimCard) => card.draft.map((run) => run.text).join("").replace(/\s+/g, " ");
 
-function place(view: VerbatimSource, found: VerbatimCardsPayload): void {
-  if (!view.editor) return;
-  const same = found.fingerprint === view.expect;
-  view.editor.track(VERBATIM_NAME, found.cards.map((card) => ({ id: keyOf(card), line: card.line, span: same ? card.span : null })));
+// The same passage in a later read: at its line, or where an edit elsewhere moved it. Several that moved are told
+// apart only when it matters which is accepted.
+function sameAs(card: VerbatimCard, cards: readonly VerbatimCard[]): VerbatimCard | null {
+  const found = cards.filter((one) => one.id === card.id && wordsOf(one) === wordsOf(card));
+  const there = found.find((one) => one.line === card.line);
+  const alike = new Set(found.map((one) => one.agenda_ids.join())).size === 1;
+  return there ?? (alike ? found[0]! : null);
 }
 
 function createShared(draft: string, enabled: boolean) {
@@ -42,73 +41,17 @@ function createShared(draft: string, enabled: boolean) {
   const state = reactive({
     payload: null as VerbatimCardsPayload | null,
     busy: false,
-    // The card being accepted, and one whose re-file a full run refused, by key.
-    accepting: null as string | null,
-    held: null as string | null,
+    // The card being accepted, and one whose re-file another check refused, with what to say of it.
+    accepting: null as { key: string; line: number } | null,
+    held: null as { key: string; says: string } | null,
     unread: null as string | null,
     trouble: null as string | null,
     accepted: null as Accepted | null,
   });
-  let asked = 0;
-  // The text the running read is of, by fingerprint; empty for a read of whatever the file holds, null for none.
-  let reading: string | null = null;
+  const { load, newest, join, reread, end } = verbatimReads(draft, views, state);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const running = computed(() => Boolean(runs.running[draft]));
   const problem = computed(() => state.trouble ?? state.unread ?? runs.problems[draft] ?? null);
-
-  // Another page's read of the same draft, or this one's from before a reload, is refused beside: asked again until
-  // it answers.
-  async function read(mine: number): Promise<VerbatimCardsPayload | null> {
-    for (let tries = 0; mine === asked; tries++) {
-      try {
-        return await runs.read(draft, () => mine === asked);
-      } catch (error) {
-        if (!busy(error)) throw error;
-        if (tries >= TRIES) throw new Refusal("conflict", "", { reason: "conflict", message: WAITED, exit_code: 1 });
-      }
-      await later();
-    }
-    return null;
-  }
-
-  // Null when the read failed, which `unread` says, or a later one overtook it.
-  async function load(text = ""): Promise<VerbatimCardsPayload | null> {
-    const mine = ++asked;
-    reading = text;
-    state.unread = null;
-    try {
-      const found = await read(mine);
-      if (!found || mine !== asked) return null;
-      views.forEach((view) => place(view, found));
-      state.payload = found;
-      if (found.scan_running && !running.value) void runs.following(draft);
-      return found;
-    } catch (error) {
-      if (mine === asked) {
-        state.unread = writeProblem(error);
-        // Cards of text a view no longer shows are not kept.
-        if ([...views].some((view) => view.expect !== state.payload?.fingerprint)) state.payload = null;
-      }
-      return null;
-    } finally {
-      if (mine === asked) reading = null;
-    }
-  }
-
-  function join(view: VerbatimSource): void {
-    const found = state.payload;
-    if (!found) {
-      if (reading === null) void load(view.expect);
-      return;
-    }
-    place(view, found);
-    if (found.fingerprint !== view.expect) reread(view.expect);
-  }
-
-  // A save is told by the view that made it and by the one that shows it: one read serves both.
-  function reread(text: string): void {
-    if (reading !== text) void load(text);
-  }
 
   // A `usage` refusal is an id the filed report does not hold: the draft or the report moved since the cards were read.
   async function write(send: () => Promise<object>): Promise<boolean> {
@@ -124,54 +67,66 @@ function createShared(draft: string, enabled: boolean) {
     }
   }
 
-  // The agenda accepts only ids the filed report holds: where it lacks one it is re-filed, and the card found again
-  // by its key, since the re-file may give it other ids.
+  // Told by reads of its own whether a full run is going: one is followed, and the word goes when it ends.
+  async function refused(card: VerbatimCard): Promise<void> {
+    const word = (state.held = { key: keyOf(card), says: HELD });
+    void load();
+    const found = await newest();
+    if (state.held?.key !== word.key || found?.scan_running) return;
+    state.held = found && { key: word.key, says: ENDED };
+  }
+
+  // The agenda accepts only ids the filed report holds: where it lacks one it is re-filed, and the passage found
+  // again, since the re-file may give it other ids.
   async function current(card: VerbatimCard): Promise<VerbatimCard | null> {
     if (!card.needs_refile) return card;
     try {
       await refileVerbatim(draft);
     } catch (error) {
-      if (busy(error)) state.held = keyOf(card);
+      if (busy(error)) await refused(card);
       else state.trouble = writeProblem(error);
       return null;
     }
-    const found = await load();
-    const again = found?.cards.find((one) => keyOf(one) === keyOf(card) && wordsOf(one) === wordsOf(card));
-    if (!again && !state.unread) state.trouble = CHANGED;
-    return again ?? null;
+    void load();
+    const found = await newest();
+    if (!found) return null;
+    const again = sameAs(card, found.cards);
+    if (!again) state.trouble = CHANGED;
+    return again;
   }
 
-  async function during(work: () => Promise<void>): Promise<void> {
+  // The message stays until its Undo has been usable for SHOWN: a write, which disables it, starts the time again.
+  async function during<T>(work: () => Promise<T>): Promise<T> {
+    clearTimeout(timer);
     state.busy = true;
     state.trouble = null;
     state.held = null;
     try {
-      await work();
+      return await work();
     } finally {
       state.busy = false;
       state.accepting = null;
+      if (state.accepted) timer = setTimeout(() => (state.accepted = null), SHOWN);
     }
   }
 
-  const accept = (card: VerbatimCard) =>
-    during(async () => {
-      state.accepting = keyOf(card);
+  async function accept(card: VerbatimCard): Promise<void> {
+    const done = await during(async () => {
+      state.accepting = { key: keyOf(card), line: card.line };
       const now = await current(card);
-      if (!now || !(await write(() => acceptSources(draft, now.agenda_ids)))) return;
-      clearTimeout(timer);
+      if (!now || !(await write(() => acceptSources(draft, now.agenda_ids)))) return false;
       state.accepted = { line: now.line, ids: now.agenda_ids.filter((id) => !now.accepted_ids.includes(id)) };
-      timer = setTimeout(() => (state.accepted = null), SHOWN);
-      await load();
+      return true;
     });
+    if (done) await load();
+  }
 
-  const unaccept = (ids: readonly string[]) =>
-    during(async () => {
-      if (await write(() => unacceptSources(draft, ids))) await load();
-    });
+  async function unaccept(ids: readonly string[]): Promise<void> {
+    if (await during(() => write(() => unacceptSources(draft, ids)))) await load();
+  }
 
   async function undo(): Promise<void> {
     const { ids } = state.accepted!;
-    clearTimeout(timer);
     state.accepted = null;
     await unaccept(ids);
   }
@@ -196,7 +151,7 @@ function createShared(draft: string, enabled: boolean) {
   );
   const quiet = useOutsideChanges({ draft, enabled }, ["verbatim"], () => void load());
   function stop(): void {
-    asked++;
+    end();
     clearTimeout(timer);
     quiet();
   }

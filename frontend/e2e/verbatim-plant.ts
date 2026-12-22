@@ -6,8 +6,7 @@ const OVERVIEW = "sample_dt_overview_2024";
 const SYNC = "sample_dt_sync_2023";
 const REVIEW = "content/review/dt-overview/survey";
 
-// What the two papers say on their first pages, which the survey copies.
-const PAPERS: Record<string, string[]> = {
+const SENTENCES_THE_SURVEY_COPIES: Record<string, string[]> = {
   [OVERVIEW]: [
     "A digital twin is a virtual representation of a physical system that is kept consistent with that system for the length of its operating life.",
     "We distinguish three levels of integration between a physical object and its virtual counterpart. A digital model exchanges data with its physical counterpart only through manual steps: an engineer updates the model when the plant changes, and nothing flows back automatically.",
@@ -21,13 +20,14 @@ const PAPERS: Record<string, string[]> = {
 
 const RESTATED = "holding worst-case staleness under two seconds";
 
-// In the seeded copy only: the stand-in papers given the words above, and the filed report one restatement the
-// embedding tier would find, with the time its run took two days ago.
-export function plantVerbatim(project: string): void {
+function markPdfAsHashedSoTheOverlapIndexTakesIt(ledger: DatabaseSync, citekey: string): void {
+  ledger.prepare("UPDATE items SET pdf_hash = ? WHERE citekey = ?").run(`planted-${citekey}`, citekey);
+}
+
+export function plantCopiedSentencesAndAFiledRestatement(project: string): void {
   const ledger = new DatabaseSync(join(project, "content", "ledger.sqlite"));
-  for (const [citekey, passages] of Object.entries(PAPERS)) {
-    // The overlap index takes only papers whose PDF was hashed, which the seeded ones are not.
-    ledger.prepare("UPDATE items SET pdf_hash = ? WHERE citekey = ?").run(`planted-${citekey}`, citekey);
+  for (const [citekey, passages] of Object.entries(SENTENCES_THE_SURVEY_COPIES)) {
+    markPdfAsHashedSoTheOverlapIndexTakesIt(ledger, citekey);
     writeFileSync(join(project, "content", "parsed", `${citekey}.txt`), passages.join("\n\n"));
     const sidecar = citekey === OVERVIEW ? "docling" : "parsed";
     writeFileSync(join(project, "content", sidecar, `${citekey}.passages.json`), JSON.stringify(passages.map((text) => ({ text, label: "text", page: 1 }))));

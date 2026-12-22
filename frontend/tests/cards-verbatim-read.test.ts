@@ -15,7 +15,7 @@ import { settle } from "./landing-dom";
 import { DRAFT } from "./sources-data";
 import { button, buttons, chip, click, deferred, opened, tearDown, text, view } from "./sources-dom";
 import { accepted, CARDS, COPIED, verbatim } from "./verbatim-data";
-import { card, fold, openCard, setUpVerbatim, shownIds } from "./verbatim-dom";
+import { alert, card, fold, openCard, setUpVerbatim, shownIds } from "./verbatim-dom";
 
 vi.mock("@/api/sources", () => ({
   getSources: vi.fn(),
@@ -89,7 +89,7 @@ describe("Verbatim cards in Read view", () => {
     expect(wrapper.findComponent(DraftEditor).props("claim")).toBeNull();
   });
 
-  it("clears a claim for a passage no longer flagged, or edited since, selecting nothing", async () => {
+  it("clears a claim for a passage no longer flagged, selecting nothing and saying so", async () => {
     const { wrapper } = await reading();
     const held = deferred();
     const served = vi.mocked(fetch).getMockImplementation()!;
@@ -103,6 +103,7 @@ describe("Verbatim cards in Read view", () => {
     await settle();
     expect(view().state.selection.main.empty).toBe(true);
     expect(wrapper.findComponent(DraftEditor).props("claim")).toBeNull();
+    expect(text(alert())).toBe("The passage changed; there is nothing to rephrase.");
   });
 
   it("selects nothing for a claim whose passage was read from other text", async () => {
@@ -155,6 +156,18 @@ describe("the Verbatim cards' See source", () => {
     await click(button(await sees("copied"), "Rephrase"));
     expect(overlay()).toBeNull();
     await vi.waitFor(() => expect(selected()).toBe(COPIED));
+  });
+
+  it("says there is nothing to rephrase when the passage went while the overlay was open, and selects nothing", async () => {
+    await opened();
+    const seen = await sees("copied");
+    vi.mocked(getVerbatimCards).mockResolvedValue(verbatim({ cards: CARDS.slice(1) }));
+    useVerbatimRuns().finished[DRAFT] = 1;
+    await settle();
+    await click(button(seen, "Rephrase"));
+    expect(overlay()).toBeNull();
+    expect(text(alert())).toBe("The passage changed; there is nothing to rephrase.");
+    expect(view().state.selection.main.empty).toBe(true);
   });
 
   it("offers nothing to judge on a passage already accepted", async () => {

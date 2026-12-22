@@ -40,8 +40,7 @@ export async function waitUntilUnpushedCardsAreLevel(page: Page, side: string): 
   }, 10_000);
 }
 
-// The text drawn, every type's cards read and none still being checked: until then cards arrive and regroup.
-export async function cardsSettled(page: Page, side: string): Promise<void> {
+export async function waitUntilTheTextIsDrawnAndNoCheckIsRunning(page: Page, side: string): Promise<void> {
   await page.waitForFunction(
     (where) => {
       const root = document.querySelector(where);

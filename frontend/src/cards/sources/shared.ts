@@ -17,7 +17,8 @@ export interface Spans {
   track(owner: string, rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void;
   unsaved(owner: string, id: string): boolean;
   saved(owner: string, id: string): boolean;
-  selectClaim(owner: string, id: string): void;
+  // False when the view no longer holds the sentence; Read view, which hands it on, cannot tell.
+  selectClaim(owner: string, id: string): boolean | void;
   // Absent in Read view, which has no buffer to change.
   replaceClaim?(owner: string, id: string, match: string, text: string): boolean;
 }

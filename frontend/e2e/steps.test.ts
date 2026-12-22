@@ -53,6 +53,10 @@ async function tick(page: Page, id: string): Promise<void> {
   await page.click(`${PALETTE} [data-tick="${id}"]`);
 }
 
+function buildTheOverlapIndexBeforeTheOpenedPageDoes(project: string): void {
+  cliJson(project, ["chitragupta.review", "verbatim-cards", SURVEY]);
+}
+
 describe("the draft's steps, on a copy of the sample project", () => {
   let app: App;
   let page: Page;
@@ -63,8 +67,7 @@ describe("the draft's steps, on a copy of the sample project", () => {
     page = app.page;
     const earlier = new Date(Date.now() - 86_400_000);
     utimesSync(join(app.project, SURVEY), earlier, earlier);
-    // Builds the overlap index, a cache the draft's own Verbatim card read would otherwise write once the page opens.
-    cliJson(app.project, ["chitragupta.review", "verbatim-cards", SURVEY]);
+    buildTheOverlapIndexBeforeTheOpenedPageDoes(app.project);
     await goToStart(page, "#/drafts/dt-overview/survey");
     await page.reload();
     await page.waitForSelector(`${MENU} [data-step-id]`);

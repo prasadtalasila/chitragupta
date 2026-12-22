@@ -145,6 +145,16 @@ describe("the Verbatim card type", () => {
     expect(text(card("copied").querySelector("[role=alert]"))).toBe("The passage no longer reads as it did; nothing was changed.");
   });
 
+  it("lets the word about a passage it could not quote go once the cards are read again", async () => {
+    vi.mocked(getVerbatimCards).mockImplementation(async () => verbatim({ cards: by("copied", { quote: { match: "other words", text: '"other words"' } }) }));
+    await opened();
+    await click(button(await openCard("copied"), "Quote it"));
+    expect(card("copied").querySelector("[role=alert]")).not.toBeNull();
+    useVerbatimRuns().finished[DRAFT] = 1;
+    await settle();
+    expect(card("copied").querySelector("[role=alert]")).toBeNull();
+  });
+
   it("offers a closed row its first action, and none once it is edited", async () => {
     vi.mocked(getVerbatimCards).mockResolvedValue(verbatim({ cards: accepted("restated") }));
     await opened();

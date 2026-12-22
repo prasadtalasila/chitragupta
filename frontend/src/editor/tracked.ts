@@ -103,10 +103,12 @@ export function trackedApi(view: EditorView) {
       const at = of(owner, id)?.at ?? 0;
       return { from: at, top: topOf(view, at) };
     },
-    selectClaim(owner: string, id: string): void {
-      const one = of(owner, id)!;
+    selectClaim(owner: string, id: string): boolean {
+      const one = of(owner, id);
+      if (!one) return false;
       view.dispatch({ selection: { anchor: one.from, head: one.to }, scrollIntoView: true });
       view.focus();
+      return true;
     },
     replaceClaim(owner: string, id: string, match: string, text: string): boolean {
       const one = of(owner, id);

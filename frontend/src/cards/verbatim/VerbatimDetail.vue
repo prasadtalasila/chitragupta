@@ -38,7 +38,7 @@ const also = computed(() => card.value.also.map((one) => `${one.citekey}, ${page
       <Button v-if="quotable" size="xs" :disabled="row.edited" @click="verbatim.quote(card)">Quote it</Button>
       <Button size="xs" :variant="quotable ? 'outline' : 'default'" :disabled="row.edited" @click="verbatim.seeing = card">See source</Button>
       <Button v-if="card.state === 'accepted'" size="xs" variant="outline" :disabled="verbatim.busy || row.edited" @click="verbatim.unaccept(card.accepted_ids)">Unaccept</Button>
-      <Button v-else size="xs" variant="outline" :disabled="verbatim.busy || row.edited" @click="verbatim.accept(card)">{{ verbatim.accepting === keyOf(card) ? "Accepting…" : "Accept" }}</Button>
+      <Button v-else size="xs" variant="outline" :disabled="verbatim.busy || row.edited" @click="verbatim.accept(card)">{{ verbatim.accepting?.key === keyOf(card) ? "Accepting…" : "Accept" }}</Button>
       <Button v-if="card.state !== 'accepted' || row.edited" size="xs" variant="outline" @click="verbatim.rephrase(card)">Rephrase</Button>
     </div>
     <p v-if="why && !row.edited && card.state !== 'accepted'" data-no-quote class="text-muted-foreground">{{ why }}</p>

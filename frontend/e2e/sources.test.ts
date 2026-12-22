@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { ElementHandle, Page } from "puppeteer-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { cardsSettled, dragHandle, waitUntilUnpushedCardsAreLevel } from "./cards-level";
+import { waitUntilTheTextIsDrawnAndNoCheckIsRunning, dragHandle, waitUntilUnpushedCardsAreLevel } from "./cards-level";
 import { type App, atWidth, launch, widthOf } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
@@ -135,7 +135,7 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
       const side = `[data-${mode}-side]`;
       await page.evaluate((name) => (location.hash = `#/drafts/dt-overview/survey?mode=${name}`), mode);
       await page.waitForFunction((where) => document.querySelector(`${where} [data-cards-handle]`)?.checkVisibility(), WAIT, side);
-      await cardsSettled(page, side);
+      await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, side);
       if (mode === "edit") await page.click(`${side} .cm-scroller`);
       expect(await dragHandle(page, side, by)).toBe(320 - by);
       await waitUntilUnpushedCardsAreLevel(page, side);
@@ -159,7 +159,7 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
     const side = `[data-${mode}-side]`;
     await page.evaluate((name) => (location.hash = `#/drafts/dt-overview/survey?mode=${name}`), mode);
     await page.waitForFunction((where) => document.querySelector(`${where} [data-cards-handle]`)?.checkVisibility(), WAIT, side);
-    await cardsSettled(page, side);
+    await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, side);
     await page.focus(`${side} [data-row-toggle]`);
     let scrolled = 0;
     for (let tab = 0; tab < 40 && scrolled < 300; tab++) {

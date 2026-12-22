@@ -135,4 +135,14 @@ describe("a cited sentence's place in the editor, from the span the core sent", 
     expect(made.replaceClaim("Verbatim", "p", STEP, `"${STEP}"`)).toBe(false);
     expect(made.text()).toBe(now);
   });
+
+  it("selects nothing, and says so, for a passage it no longer tracks", () => {
+    const { made, view } = editor();
+    made.track("Verbatim", [{ id: "p", line: 4, span: spanOf(STEP) }]);
+    expect(made.selectClaim("Verbatim", "p")).toBe(true);
+    view.dispatch({ selection: { anchor: 0 } });
+    made.track("Verbatim", []);
+    expect(made.selectClaim("Verbatim", "p")).toBe(false);
+    expect(view.state.selection.main.empty).toBe(true);
+  });
 });

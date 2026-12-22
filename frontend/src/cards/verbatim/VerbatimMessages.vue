@@ -14,8 +14,9 @@ const seconds = computed(() => verbatim.payload?.restatements.seconds ?? null);
 </script>
 
 <template>
-  <div v-if="verbatim.problem || verbatim.accepted" data-verbatim-messages class="flex flex-col gap-1">
+  <div v-if="verbatim.problem || verbatim.accepting || verbatim.accepted" data-verbatim-messages class="flex flex-col gap-1">
     <p v-if="verbatim.problem" role="alert" class="text-destructive">{{ verbatim.problem }}</p>
+    <p v-if="verbatim.accepting" role="status" data-verbatim-accepting class="text-muted-foreground">Accepting the passage at line {{ verbatim.accepting.line }}…</p>
     <p v-if="verbatim.accepted" role="status" data-verbatim-toast class="bg-accent rounded px-2 py-1">
       Accepted the passage at line {{ verbatim.accepted.line }} ·
       <button type="button" class="underline underline-offset-2" :disabled="verbatim.busy" @click="verbatim.undo()">Undo</button>

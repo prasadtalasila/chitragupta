@@ -4,9 +4,9 @@ import { join } from "node:path";
 import type { ElementHandle, Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { cardsSettled, dragHandle, waitUntilUnpushedCardsAreLevel } from "./cards-level";
+import { waitUntilTheTextIsDrawnAndNoCheckIsRunning, dragHandle, waitUntilUnpushedCardsAreLevel } from "./cards-level";
 import { type App, atWidth, launch, seriousViolations } from "./harness";
-import { plantVerbatim } from "./verbatim-plant";
+import { plantCopiedSentencesAndAFiledRestatement } from "./verbatim-plant";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const DRAFT = "content/drafts/dt-overview/survey.md";
@@ -48,7 +48,7 @@ describe("Verbatim cards on a copy of the sample project's survey", () => {
 
   beforeAll(async () => {
     app = await launch({ sample: true, papers: PAPERS, start: "", refiled: true });
-    plantVerbatim(app.project);
+    plantCopiedSentencesAndAFiledRestatement(app.project);
     page = app.page;
     await atWidth(page, 1440, "wide");
     await page.evaluate(() => (location.hash = "#/drafts/dt-overview/survey?mode=edit"));
@@ -72,6 +72,19 @@ describe("Verbatim cards on a copy of the sample project's survey", () => {
   it("opens the paper on the copied words, and Esc gives focus back", async () => {
     await press(await cardAt(page, EDIT, 7), "See source");
     await page.waitForFunction(() => document.querySelector("[data-source-overlay] [data-matched]")?.closest("article")?.textContent?.includes("only through manual steps"), WAIT);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("[data-source-overlay]"), WAIT);
+    expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe("See source");
+  });
+
+  it("starts the overlay's focus off its Accept, so Enter pressed twice accepts nothing", async () => {
+    await press(await cardAt(page, EDIT, 7), "See source");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("[data-source-overlay] [data-matched]", WAIT);
+    expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("H2");
+    await page.keyboard.press("Enter");
+    expect(await page.$("[data-source-overlay]")).not.toBeNull();
+    expect(await page.$("[data-verbatim-accepting], [data-verbatim-toast]")).toBeNull();
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("[data-source-overlay]"), WAIT);
     expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe("See source");
@@ -120,7 +133,7 @@ describe("Verbatim cards on a copy of the sample project's survey", () => {
   it("offers no Quote it in Read view, and Rephrase there selects the passage in Edit view", async () => {
     await page.evaluate(() => (location.hash = "#/drafts/dt-overview/survey?mode=read"));
     await (await page.waitForSelector("[data-read-side] [data-cards-strip]", WAIT))!.click();
-    await cardsSettled(page, "[data-read-side]");
+    await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, "[data-read-side]");
     const card = await cardAt(page, "[data-read-side]", 22);
     await named(card, "Accept");
     expect(await card.$$eval("button", (found) => found.map((each) => each.textContent!.trim()).slice(1))).toEqual(["See source", "Accept", "Rephrase"]);

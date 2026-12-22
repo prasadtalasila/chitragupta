@@ -3,7 +3,6 @@ import { type InjectionKey, nextTick, reactive, toRefs, watch } from "vue";
 import type { VerbatimCard } from "@/api/generated/review/verbatim-cards";
 import type { CardRow } from "@/cards/types";
 
-import { HELD } from "./runs";
 import { keyOf, useSharedVerbatim, VERBATIM_NAME, type VerbatimSource } from "./shared";
 
 export { keyOf, VERBATIM_NAME, type VerbatimSource } from "./shared";
@@ -14,6 +13,8 @@ export interface VerbatimRow extends CardRow {
 }
 
 export const MOVED = "The passage no longer reads as it did; nothing was changed.";
+
+export const GONE = "The passage changed; there is nothing to rephrase.";
 
 export function verbatimContext(source: VerbatimSource) {
   const shared = useSharedVerbatim(source);
@@ -35,7 +36,7 @@ export function verbatimContext(source: VerbatimSource) {
     own.unquoted = source.editor!.replaceClaim!(VERBATIM_NAME, keyOf(card), match, text) ? null : keyOf(card);
   }
   function says(card: VerbatimCard): string | null {
-    if (shared.state.held === keyOf(card)) return HELD;
+    if (shared.state.held?.key === keyOf(card)) return shared.state.held.says;
     return own.unquoted === keyOf(card) ? MOVED : null;
   }
   function run(): void {
@@ -43,10 +44,14 @@ export function verbatimContext(source: VerbatimSource) {
     shared.run();
   }
 
+  watch(() => shared.state.payload, () => (own.unquoted = null));
   watch(() => source.enabled && source.reads, (reads) => reads && shared.join(source), { immediate: true });
   watch(() => source.saves, () => shared.saved(source.expect));
 
-  const rephrase = (card: VerbatimCard) => source.editor!.selectClaim(VERBATIM_NAME, keyOf(card));
+  const missing = () => void (shared.state.trouble = GONE);
+  function rephrase(card: VerbatimCard): void {
+    if (source.editor!.selectClaim(VERBATIM_NAME, keyOf(card)) === false) missing();
+  }
   // Read view's Rephrase, taken once the editor holds the file and is shown; another type's claim is its own.
   watch(
     () => source.claim?.type === VERBATIM_NAME && source.reads && shared.state.payload,
@@ -54,7 +59,8 @@ export function verbatimContext(source: VerbatimSource) {
       if (!ready) return;
       const card = ready.cards.find((one) => keyOf(one) === source.claim!.id);
       source.claimed!();
-      if (card && !edited(card)) void nextTick(() => rephrase(card));
+      if (!card) missing();
+      else if (!edited(card)) void nextTick(() => rephrase(card));
     },
     { flush: "post" },
   );
