@@ -198,22 +198,22 @@ def build_verbatim_scan(
     started = time.monotonic()
     try:
         if lexical:
-            findings, min_run, gap, suppressed, not_run = _refiled(path, min_run, gap)
+            every, min_run, gap, suppressed, not_run = _refiled(path, min_run, gap)
             limit, formats = None, review.filed_formats(Path(path), "verbatim")
         else:
-            findings, min_run, suppressed, not_run = scan_findings(path, min_run, gap, limit)
+            every, min_run, suppressed, not_run = scan_findings(path, min_run, gap)
     except ValueError as exc:
         # Unscannable as asked (`--min-run` below the index's n-gram size,
         # a malformed allowlist): a usage error, not a finding.
         raise UsageRefused(str(exc)) from exc
-    command = envelope["command"]
+    findings, command = every[:limit], envelope["command"]
     report = review.placed(
         envelope, scan_payload(path, findings, min_run, gap, limit, suppressed, command, not_run)
     )
     shown = VerbatimScanShown(**report, allowlist=config.VERBATIM_ALLOWLIST_PATH.name)
     if line is not None:
         shown["line"] = line
-        shown["cards"] = _cards_at(path, findings, (min_run, gap), line, report if write else None)
+        shown["cards"] = _cards_at(path, every, (min_run, gap), line, report if write else None)
     review.show(shown)
     written = {}
     if write:

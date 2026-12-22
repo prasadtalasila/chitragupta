@@ -294,3 +294,61 @@ class TestLine:
         with pytest.raises(SystemExit) as stopped:
             verbatim_cli.main(["scan", str(draft), "--line", "0"])
         assert stopped.value.code == 2
+
+
+class TestLineBeyondTheLimit:
+    def test_a_line_the_limit_dropped_still_prints_its_card(self, isolated_config, paper, capsys):
+        draft = two_runs(paper)
+        argv = ["scan", str(draft), "--limit", "1", "--line", "3", "--json"]
+        assert verbatim_cli.main(argv) == 0
+        document = json.loads(capsys.readouterr().out)
+        assert [card["line"] for card in document["cards"]] == [3]
+        assert document["limit"] == 1
+        assert [finding["line"] for finding in document["findings"]] == [5]
+
+    def test_the_text_does_not_claim_the_line_is_clean(self, isolated_config, paper, capsys):
+        draft = two_runs(paper)
+        assert verbatim_cli.main(["scan", str(draft), "--limit", "1", "--line", "3"]) == 0
+        out = capsys.readouterr().out
+        assert "No verbatim finding" not in out
+        assert f"line 3 [open] copied: {OVERVIEW}" in out
+
+    def test_under_write_the_filed_report_lacks_it_so_the_lexical_command_comes_first(
+        self, isolated_config, paper, capsys
+    ):
+        draft = two_runs(paper)
+        argv = ["scan", str(draft), "--write", "--formats", "md", "--limit", "1", "--line", "3"]
+        assert verbatim_cli.main(argv) == 0
+        out = capsys.readouterr().out
+        assert "  first: python -m chitragupta.review verbatim scan" in out
+        filed = json.loads(review.report_path(draft, "verbatim", "json").read_text("utf-8"))
+        assert [finding["line"] for finding in filed["findings"]] == [5]
+        assert filed["limit"] == 1
+        assert "cards" not in filed
+
+
+class TestLineEdges:
+    def test_a_blank_line_says_so(self, isolated_config, paper, capsys):
+        draft = two_runs(paper)
+        assert verbatim_cli.main(["scan", str(draft), "--line", "2"]) == 0
+        assert capsys.readouterr().out.endswith("No verbatim finding on line 2.\n")
+
+    def test_the_same_words_twice_in_a_section_are_two_cards_one_accept(
+        self, isolated_config, paper, capsys
+    ):
+        paper(OVERVIEW, RUN)
+        draft = written(f"# Twins\n\nSome say {RUN}.\n\nOthers say {RUN}.\n")
+        verbatim_check.build_verbatim_scan(draft, write=True, lexical=True)
+        first, second = verbatim_cards.build_verbatim_cards(draft)["cards"]
+        assert first["agenda_ids"] == second["agenda_ids"]
+        for line, other in ((3, 5), (5, 3)):
+            assert verbatim_cli.main(["scan", str(draft), "--line", str(line)]) == 0
+            out = capsys.readouterr().out
+            assert out.count("\nline ") + out.startswith("line ") == 1
+            assert f"line {line} [open]" in out and f"line {other} [" not in out
+        agenda_cli = review_main.AIDS["agenda"][0]
+        agenda_cli.main([str(draft), "--accept", first["agenda_ids"][0]])
+        capsys.readouterr()
+        assert cards_cli.main([str(draft)]) == 0
+        out = capsys.readouterr().out
+        assert "line 3 [accepted]" in out and "line 5 [accepted]" in out
