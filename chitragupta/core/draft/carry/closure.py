@@ -28,7 +28,8 @@ class Carried:
     warnings: list[str] = field(default_factory=list)
     checklist: list[str] = field(default_factory=list)
     brought: list[Ref] = field(default_factory=list)
-    taken: list[Span] = field(default_factory=list)
+    # Every stretch of the source in `text`, in the order `text` has them.
+    pieces: list[Span] = field(default_factory=list)
 
 
 @dataclass
@@ -142,6 +143,15 @@ def _citable(
     return found
 
 
+def _placements(walk: _Walk, selected: list[Span]) -> list[tuple[Span, list[str]]]:
+    placements = []
+    for block in selected:
+        begun = len(walk.taken)
+        placements.append((block, _brought(walk, _text(walk.lines, block))))
+        walk.found.pieces += [block, *walk.taken[begun:]]
+    return placements
+
+
 def carried(source: str, chosen: Selected, answers: Answers, target: str = "") -> Carried:
     lines = lines_of(source)
     selected = inside(lines, chosen.span)
@@ -156,7 +166,7 @@ def carried(source: str, chosen: Selected, answers: Answers, target: str = "") -
     found = Carried("")
     visited, theirs = set(markers.declared("".join(chunk))), set(markers.declared(target))
     walk = _Walk(lines, outside, answers, found, visited, theirs)
-    placements = [(block, _brought(walk, _text(lines, block))) for block in selected]
+    placements = _placements(walk, selected)
     for block, answer in answers.refs:
         if block not in walk.asked:
             found.warnings.append(
@@ -169,7 +179,7 @@ def carried(source: str, chosen: Selected, answers: Answers, target: str = "") -
     text = "".join(chunk)
     for ref in walk.cut:
         text = markers.without_refs(text, ref)
-    found.text, found.taken = text, list(walk.taken)
+    found.text = text
     return found
 
 

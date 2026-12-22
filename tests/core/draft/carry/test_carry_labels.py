@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 
@@ -6,6 +7,7 @@ from chitragupta.core import _journal, config, events
 from chitragupta.core._file_lock import is_held
 from chitragupta.core._journal import NotWritten, recover
 from chitragupta.core.draft.authorship import Run, _store, finish, labelled, start
+from chitragupta.core.draft.authorship import _carry as _carry_labels
 from chitragupta.core.draft.authorship._labels import inferred
 from chitragupta.core.draft.carry import Answers, apply
 from chitragupta.core.draft.carry.apply import apply_carry
@@ -241,6 +243,79 @@ def test_a_block_brought_along_keeps_its_own_author(sample, target):
         if unit.kind == "equation"
     ]
     assert creator == "draft-reviser"
+
+
+def test_a_caption_brought_into_the_middle_swaps_no_words_with_the_text_around_it(sample, target):
+    source = _draft("source", "# Source\n")
+    _figure(source, "one\n")
+    cites = "# Source\n\n## Twins\n\nSee <!-- figureref: loop --> here.\n\nThe plant runs.\n"
+    _write(source, cites, A)
+    _write(source, f"{cites}\n## Other\n\n<!-- figure: figures/loop -->\nThe loop is shown.\n", B)
+    _carry(source, target)
+    a, b = "survey-writer", "draft-reviser"
+    assert _who(target)[4:] == [
+        ("Twins", a),
+        ("See", a),
+        ("here", a),
+        ("figures/loop", b),
+        *[(word, b) for word in ("The", "loop", "is", "shown")],
+        *[(word, a) for word in ("The", "plant", "runs")],
+    ]
+
+
+@pytest.mark.parametrize("cut", [False, True])
+def test_words_that_stay_in_the_source_keep_their_authors_after_a_move(sample, target, cut):
+    source = _draft("source", "# Source\n")
+    refers = " See <!-- equationref: lag -->." if cut else ""
+    equation = "<!-- equation: lag -->\n<!-- math -->\n```\ns = r - w\n```\n\n" if cut else ""
+    mine = f"# Source\n\nIntro words here.\n\n@The model runs.{refers}\n"
+    _write(source, mine.replace("@", ""))
+    _write(source, mine.replace("@", f"{equation}The twin updates.\n\n"), A)
+    lines = "5-11" if cut else "5-5"
+    answers = Answers(on_left_ref="cut")
+    before, went = _who(source), 4 if cut else 3
+    apply_carry(plan_carry(source, target, Request(blocks=lines, move=True, answers=answers)))
+    assert "twin" not in source.read_text(encoding="utf-8")
+    assert _who(source) == before[:4] + before[4 + went :]
+    assert ("twin", "survey-writer") in _who(target)
+
+
+def test_a_figure_shown_again_leaves_the_words_after_it_their_authors(sample):
+    source, target = _draft("source", "# Source\n"), _draft("target", "# Target\n")
+    _figure(source, "one\n")
+    _write(source, BLOCKS, A)
+    _write(target, "# Target\n\n## Twins\n\n<!-- figure: figures/loop -->\nThe loop.\n", B)
+    _carry(source, target, before="Twins", answers=Answers(on_duplicate_figure="keep"))
+    assert _who(target)[-3:] == [(word, "draft-reviser") for word in ("Twins", "The", "loop")]
+
+
+@pytest.mark.parametrize("act", ["carry", "undo"])
+def test_a_record_that_cannot_be_written_warns_and_never_refuses(source, target, monkeypatch, act):
+    applied = _carry(source, target) if act == "undo" else None
+
+    def full(**_kwargs):
+        raise PermissionError("read-only folder")
+
+    monkeypatch.setattr(_carry_labels.tempfile, "TemporaryFile", full)
+    before = _store.journal_path(target).read_bytes() if applied else None
+    if applied:
+        notes = undo_carry(target, applied["carry"])["notes"]
+        assert _store.journal_path(target).read_bytes().startswith(before)
+    else:
+        notes = build_carry(str(source), str(target), "Twins", apply=True)["notes"]
+    assert ("## Twins" in target.read_text(encoding="utf-8")) == (act == "carry")
+    assert notes == ["[warning] authorship of target.md was not recorded: read-only folder"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_a_record_behind_a_symlink_warns_and_the_carry_goes_ahead(source, target, tmp_path):
+    (tmp_path / "far").mkdir()
+    _store.folder(target).symlink_to(tmp_path / "far", target_is_directory=True)
+    found = build_carry(str(source), str(target), "Twins", apply=True)
+    assert "## Twins" in target.read_text(encoding="utf-8")
+    assert found["notes"] == [
+        "[warning] authorship of target.md was not recorded: authorship/ is a symbolic link"
+    ]
 
 
 def test_a_figure_the_target_first_shows_after_the_carried_text_is_still_labelled(sample):

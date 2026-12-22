@@ -145,6 +145,7 @@ def _authored(plan: CarryPlan) -> Carried:
         after=lf(plan.writes[plan.target].decode("utf-8")),
         span=plan.placed,
         pieces=plan.pieces,
+        chosen=plan.chosen,
         left=lf(plan.writes[plan.source].decode("utf-8")) if plan.move else None,
         figures={found["ref"]: found["target"] for found in plan.files},
     )

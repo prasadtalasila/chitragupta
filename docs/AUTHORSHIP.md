@@ -1,9 +1,10 @@
 # 🧾 Authorship provenance: who wrote each word of a draft
 
 Status: **partly built.** #1533 built the journal, the sidecar and
-`review authorship`, for one person and the agents. Named co-authors
+`review authorship`, for one person and the agents, and #1545 the
+labels on carried text. Named co-authors
 (#1537), declared authors (#1530, #1541), accepted suggestions (#1483
-and #1484), labels on carried text and the removal of `agent-run`
+and #1484) and the removal of `agent-run`
 snapshots (#1539) are designed here and not built. The design was
 discussed on
 [#1530](https://github.com/prasadtalasila/chitragupta/issues/1530),
@@ -314,7 +315,7 @@ entry, and moves `head` and the sidecar forward.
 | Save in the webapp | One, just after the Save returns | The person at this machine |
 | Save that carries accepted suggestions | One for each suggestion replayed, then one for the remainder | The run that wrote each suggestion, then the person |
 | A suggestion accepted from the CLI, which writes the file | One | The run that wrote the suggestion |
-| A carry | One in each draft it changes | Nobody new: see [a carry](#-text-carried-between-drafts). Until that is built, the person |
+| A carry | One in each draft it changes | Nobody new: see [a carry](#-text-carried-between-drafts). |
 | A snapshot is taken by the open run's own session | One first, if the draft differs from `head` | That run |
 | Any other snapshot is taken | One first, if the draft differs from `head` | The person at this machine |
 | A rollback, or a carry's Undo | A `restore`, or an `edit` when the journal never saw the text | The person at this machine |
@@ -566,8 +567,8 @@ A carry therefore writes an entry in each draft it changes:
   its name when its words are carried (`snapshot-002@content/drafts/…`).
 - **In the source**, a move is a deletion with nothing in `removed`: the
   words were not cut, they went elsewhere. A copy changes nothing.
-- **Text the carry itself rewrites**, such as a renamed label, is not a
-  word and has no label.
+- **Text the carry itself rewrites**, such as a renamed label, gets
+  the person's label where it holds a word.
 
 The authorship files a carry changes are placed by the carry's own redo
 journal, with the drafts. They then land together or not at all, and
@@ -577,7 +578,7 @@ Undo of a carry writes a `restore` in each draft, the same way.
 
 A record that cannot be read never stops a carry. If it is the source's,
 the carried words count as the person's, marked worked out; if it is the
-target's, nothing is recorded there. Either way a warning says so.
+target's, or its folder cannot be written, nothing is recorded there. Either way a warning says so.
 
 ## 🧭 How the open co-writing issues meet this design
 

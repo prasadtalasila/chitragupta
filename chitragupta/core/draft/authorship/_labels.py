@@ -128,6 +128,7 @@ def replayed(entries: list[dict], upto: str | None = None) -> tuple[Labels, list
 
 def inferred(entries: list[dict]) -> list[bool]:
     """For each unit after the last entry, whether its author was worked out."""
+    wanted = {entry["labels_of"] for entry in entries if entry["kind"] == RESTORE}
     past: dict[str, list[bool]] = {}
     marks: list[bool] = []
     for entry in entries:
@@ -142,5 +143,6 @@ def inferred(entries: list[dict]) -> list[bool]:
             marks = past[entry["labels_of"]]
         else:
             marks = _walked(entry["ops"], marks, made)
-        past[entry["id"]] = marks
+        if entry["id"] in wanted:
+            past[entry["id"]] = marks
     return marks

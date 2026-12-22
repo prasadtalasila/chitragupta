@@ -6,14 +6,13 @@ other recording lands between reading a journal here and replacing it.
 
 import contextlib
 import re
+import tempfile
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from itertools import groupby
 from pathlib import Path
 from typing import Any
 
-from chitragupta.core import events
-from chitragupta.core.draft.authorship._backfill import RUN_PREFIX, from_snapshots
 from chitragupta.core.draft.authorship._diff import (
     CARRIED,
     CARRIED_UNIT,
@@ -26,18 +25,17 @@ from chitragupta.core.draft.authorship._diff import (
     operations,
     pairs,
 )
-from chitragupta.core.draft.authorship._labels import EDIT, Run, applied, entry_of, inferred
+from chitragupta.core.draft.authorship._labels import EDIT, Run, applied, entry_of
+from chitragupta.core.draft.authorship._origin import Origin, origin_of
 from chitragupta.core.draft.authorship._record import _BY_PERSON, _guarded, _Recorder
 from chitragupta.core.draft.authorship._store import (
-    PERSON,
     State,
     appended,
     caches,
+    folder,
     journal_path,
-    load,
     locked,
     opened,
-    read_open,
     reading,
     step,
     text_of,
@@ -56,64 +54,18 @@ _MARKER = re.compile(r"[ \t>]*<!--[ \t]*equation:[^\n]*\n")
 
 @dataclass(frozen=True)
 class Carried:
-    """`pieces` are the source's selection, then each block brought along;
-    `span` is the carried text in `after`. All offsets are into LF text."""
+    """`pieces` are the parts of the source in the order the carried text has
+    them; `span` is that text in `after`, and `chosen` the selection in the
+    source. All offsets are into LF text."""
 
     source: Path
     target: Path
     after: str
     span: Span
     pieces: list[Span]
+    chosen: Span
     left: str | None = None
     figures: dict[str, str] = field(default_factory=dict)
-
-
-@dataclass(frozen=True)
-class _Origin:
-    units: list[Unit]
-    runs: list[Run]
-    agents: dict[str, dict]
-
-
-def _known(source: Path) -> State:
-    """The source's labels as a report reads them. Writes nothing."""
-    with reading(source):
-        state = load(source)
-        fresh = not state.entries
-        if fresh:
-            state = from_snapshots(source, state, [])
-        # An open run may have written what no entry holds yet: a guess, not an observation.
-        guessed = fresh or read_open(source) is not None
-        text, tex = text_of(source), is_latex(source)
-        return step(state, text, tex, _BY_PERSON, inferred=guessed)[0]
-
-
-def _named(who: str, source: Path) -> str:
-    """A run worked out from a snapshot is named by its number, which another
-    draft's snapshots share."""
-    if who.startswith(RUN_PREFIX) and "@" not in who:
-        return f"{who}@{draft_relpath(source)}"
-    return who
-
-
-def _origin(source: Path) -> _Origin:
-    try:
-        state = _known(source)
-    except Exception as error:  # noqa: BLE001  # pylint: disable=broad-exception-caught
-        # A damaged record never blocks a carry.
-        events.note(
-            f"[warning] who wrote the text in {source.name} could not be read, so the "
-            f"carried words count as the person's: {error}"
-        )
-        found = units(text_of(source), is_latex(source))
-        return _Origin(found, [[PERSON, 1, True] for _ in found], {})
-    marks = inferred(state.entries)
-    runs = [
-        [_named(who, source), 1, *([True] if mark else [])]
-        for who, mark in zip(state.labels.authors, marks, strict=True)
-    ]
-    agents = {_named(who, source): told for who, told in state.labels.agents.items()}
-    return _Origin(state.units, runs, agents)
 
 
 def _comparable(unit: Unit, figures: dict[str, str]) -> Unit:
@@ -125,23 +77,20 @@ def _comparable(unit: Unit, figures: dict[str, str]) -> Unit:
     return unit
 
 
-def _owners(carry: Carried, origin: _Origin, brought: list[Unit]) -> dict[int, Run]:
+def _owners(carry: Carried, origin: Origin, brought: list[Unit]) -> dict[int, Run]:
     """The source's run for each carried unit it can be found in; the carry
     itself wrote the rest."""
+    held = [
+        at
+        for start, end in carry.pieces
+        for at, unit in enumerate(origin.units)
+        if start <= unit.start < end
+    ]
+    # A figure is a unit only where a draft first shows it, which may be elsewhere.
+    held += [at for at, unit in enumerate(origin.units) if unit.kind == FIGURE and at not in held]
+    old = [_comparable(origin.units[at], carry.figures) for at in held]
     now = [_comparable(unit, {}) for unit in brought]
-    left, found = list(range(len(now))), {}
-    for start, end in carry.pieces:
-        # A figure is a unit only where a draft first shows it, which may be elsewhere.
-        held = [
-            at
-            for at, unit in enumerate(origin.units)
-            if start <= unit.start < end or unit.kind == FIGURE
-        ]
-        old = [_comparable(origin.units[at], carry.figures) for at in held]
-        for there, here in pairs(old, [now[at] for at in left]).items():
-            found[left[there]] = origin.runs[held[here]]
-        left = [at for at in left if at not in found]
-    return found
+    return {there: origin.runs[held[here]] for there, here in pairs(old, now).items()}
 
 
 def _merged(runs: list[Run]) -> list[Run]:
@@ -180,8 +129,11 @@ def _attributed(ops: list[Op], owners: dict[int, Run]) -> list[Op]:
     return out
 
 
-def _same(old: list[Unit], new: list[Unit]) -> bool:
-    return [(unit.kind, unit.text) for unit in old] == [(unit.kind, unit.text) for unit in new]
+def _within(old: list[Unit], new: list[Unit], at: int) -> list[Op]:
+    """The operations of one stretch, which begins at unit `at` of the old text."""
+    if [(unit.kind, unit.text) for unit in old] == [(unit.kind, unit.text) for unit in new]:
+        return [[KEEP, len(old)]] if old else []
+    return [[MOVE, op[1] + at] if op[0] == MOVE else op for op in operations(old, new)]
 
 
 def _edited(
@@ -201,7 +153,7 @@ def _edited(
 
 
 def _into(carry: Carried) -> Change:
-    origin = _origin(carry.source)
+    origin = origin_of(carry.source)
 
     def change(state: State) -> tuple[State, Entry | None]:
         after = units(carry.after, is_latex(carry.target))
@@ -209,12 +161,12 @@ def _into(carry: Carried) -> Change:
         first = sum(unit.start < start for unit in after)
         last = sum(unit.start < end for unit in after)
         brought = after[first:last]
-        if _same(state.units, after[:first] + after[last:]):
-            # Where it went in is known; a word diff could only guess at repeated words.
-            ops = [[KEEP, first], *inserted(brought), [KEEP, len(after) - last]]
-            ops = [op for op in ops if op != [KEEP, 0]]
-        else:
-            ops = operations(state.units, after)
+        # Where it went in is known; a word diff could only guess at repeated words.
+        ops = [
+            *_within(state.units[:first], after[:first], 0),
+            *inserted(brought),
+            *_within(state.units[first:], after[last:], first),
+        ]
         found = _owners(carry, origin, brought)
         runs = {first + at: run for at, run in found.items()}
         used = {run[0] for run in runs.values()}
@@ -227,14 +179,46 @@ def _into(carry: Carried) -> Change:
     return change
 
 
+def _stayed(source: str, left: str, chosen: Span, after: list[Unit], sides: Span) -> Span:
+    """Where in `after` the text before the selection ends and the text behind
+    it begins; `sides` is how many units each had."""
+    before, behind = source[: chosen[0]].rstrip(), source[chosen[1] :].lstrip()
+    if left.startswith(before) and left.endswith(behind):
+        ends = len(before), len(left) - len(behind)
+        first, last = (sum(unit.start < end for unit in after) for end in ends)
+        return first, max(first, last)
+    # References were cut from the text that stayed, which changes no unit.
+    return sides[0], max(sides[0], len(after) - sides[1])
+
+
 def _out_of(carry: Carried, left: str) -> Change:
+    source, tex = text_of(carry.source), is_latex(carry.source)
+    now, after = units(source, tex), units(left, tex)
+    head = sum(unit.start < carry.chosen[0] for unit in now)
+    behind = sum(unit.start < carry.chosen[1] for unit in now)
+    first, last = _stayed(source, left, carry.chosen, after, (head, len(now) - behind))
+
     def change(state: State) -> tuple[State, Entry | None]:
-        after = units(left, is_latex(carry.source))
+        ops = [
+            *_within(state.units[:head], after[:first], 0),
+            *_within(state.units[head:behind], after[first:last], head),
+            *_within(state.units[behind:], after[last:], behind),
+        ]
         # Nothing was cut: the words went to the other draft.
         told = {"carried_to": draft_relpath(carry.target), "removed": {}}
-        return _edited(state, left, after, operations(state.units, after), _BY_PERSON, told)
+        return _edited(state, left, after, ops, _BY_PERSON, told)
 
     return change
+
+
+def _refuse_unplaceable(draft: Path) -> None:
+    """A folder the redo journal could not write in, found before it is a step:
+    there it would refuse the whole carry."""
+    for place in (folder(draft), journal_path(draft).parent):
+        if place.is_symlink():
+            raise OSError(f"{place.name}/ is a symbolic link")
+        with tempfile.TemporaryFile(dir=place):
+            pass
 
 
 def _files(draft: Path, state: State, made: list[dict[str, Any]], text: str) -> dict[Path, bytes]:
@@ -261,6 +245,7 @@ def _placing(changes: dict[Path, tuple[str, Change]]) -> Iterator[dict[Path, byt
                     recorder.commit()
                     state, entry = change(recorder.state)
                     if entry is not None:
+                        _refuse_unplaceable(draft)
                         found.update(_files(draft, state, [entry], text))
 
             _guarded(draft, work)
