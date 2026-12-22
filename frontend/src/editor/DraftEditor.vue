@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 
 
 import { Refusal } from "@/api/client";
 import { getDossierFile, saveDossierFile } from "@/api/dossierFile";
-import { getDraftText, getStyle, saveDraftText } from "@/api/draftText";
+import { getDraftText, getStyle } from "@/api/draftText";
 import type { DraftSaved } from "@/api/generated/api/draft-saved";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
@@ -13,7 +13,7 @@ import SeeCoverage from "@/cards/coverage/SeeCoverage.vue";
 import { useCoverageType } from "@/cards/coverageType";
 import SeeSource from "@/cards/sources/SeeSource.vue";
 import FeedbackAsk from "@/cards/feedback/FeedbackAsk.vue";
-import { acceptedOf } from "@/cards/feedback/held";
+import { saveCrediting } from "@/cards/feedback/save";
 import { useFeedbackType } from "@/cards/feedbackType";
 import { useStyleType } from "@/cards/styleType";
 import type { CardRow, CardType, Claim } from "@/cards/types";
@@ -143,7 +143,7 @@ async function save(over?: string): Promise<void> {
       agentBound.value = answered.agent_bound;
       emit("saved", text, null, answered.expect);
     } else {
-      saved.value = await saveDraftText(props.draft, text, over ?? expect.value, acceptedOf(props.draft));
+      saved.value = await saveCrediting(editor!, props.draft, text, over ?? expect.value);
       expect.value = saved.value.expect;
       agentBound.value = saved.value.agent_bound;
       emit("saved", text, saved.value.gate as GatePayload, saved.value.expect);

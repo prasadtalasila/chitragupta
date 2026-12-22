@@ -76,11 +76,18 @@ class FeedbackRelay:
 
     _run: Run
     _marks: set[asyncio.Task]
+    _feedback_calls: set[str]
 
     # Its task is one of the marks, which the session's end waits for.
-    def _relay(self, result: dict) -> None:
-        if result["ok"] and VERB in result["output"]:
-            task = asyncio.create_task(self._tell(result["output"]))
+    def _relay(self, event: dict) -> None:
+        """Hears each command and its result: only the command's own output is taken."""
+        if event["kind"] == "command" and VERB in event["subject"]:
+            self._feedback_calls.add(event["call"])
+        elif event["kind"] == "result" and event["call"] in self._feedback_calls:
+            self._feedback_calls.discard(event["call"])
+            if not event["ok"]:
+                return
+            task = asyncio.create_task(self._tell(event["output"]))
             self._marks.add(task)
             task.add_done_callback(self._marks.discard)
 

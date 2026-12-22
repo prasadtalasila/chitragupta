@@ -3124,13 +3124,13 @@ two headings share a title, `line` gives the one meant. `kind` is
 the quote's place. At most 20 comments, each quote and text at most 2,000
 characters, and 12,000 bytes printed.
 
-A comment is left out, with the reason, when its quote is not in the
-draft exactly once, is outside the section, or is not words of one
-paragraph or list item; and when it names a citekey that is not a parsed
-paper in the ledger. A rewrite is also left out when it cites a paper the
-section does not cite, changes nothing, or would start a heading, list,
-table or code block. A rewrite that drops a citation or adds a number is
-printed with a warning.
+A comment is left out, with the reason, when its quote is not in the draft
+exactly once, is outside the section, or is not words of one paragraph or list
+item; and when it names a citekey that is not a parsed paper in the ledger. A
+rewrite is also left out when it cites a paper the section does not cite,
+changes nothing, holds LaTeX structure, or would start a heading, list, table
+or code block. A rewrite that drops a citation or adds a number is printed
+with a warning.
 
 **`--json`**: the shared envelope plus `section`, `section_line`,
 `fingerprint` (the draft text the comments were checked against),

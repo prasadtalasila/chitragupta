@@ -9,4 +9,4 @@ defineProps<{ row: FeedbackRow }>();
 const feedback = inject(FEEDBACK)!;
 </script>
 
-<template><Button v-if="!row.comment.accepted" size="xs" variant="outline" @click="feedback.discard(row.id)">Discard</Button></template>
+<template><Button v-if="!row.accepted" size="xs" variant="outline" @click="feedback.discard(row.id)">Discard</Button></template>

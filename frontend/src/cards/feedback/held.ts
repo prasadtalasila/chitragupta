@@ -5,7 +5,7 @@ import { useAgentStore } from "@/stores/agent";
 
 type Told = FeedbackEvent["comments"][number];
 
-// `accepted`: its rewrite is in the editor's text and not on disk yet.
+// `accepted`: its rewrite was put in the editor's text, and no Save has taken it. Undo may have taken it out again.
 export interface Comment extends Told {
   run: FeedbackEvent["run"];
   accepted: boolean;
@@ -35,18 +35,24 @@ export function take(draft: string): boolean {
   for (const { comments: told, run } of mine) {
     for (const one of told) if (!comments.some((other) => other.id === one.id)) comments.push({ ...one, run, accepted: false });
   }
-  keep(draft, comments.slice(-MOST));
+  // One accepted is never crowded out: its Save still has to name who wrote it.
+  const accepted = comments.filter((one) => one.accepted);
+  keep(draft, [...accepted, ...comments.filter((one) => !one.accepted).slice(accepted.length - MOST)]);
   return true;
 }
 
-// An accepted rewrite stays until its Save, which names the run that wrote it.
-export function discard(draft: string, id: string | null): void {
-  keep(draft, commentsOf(draft).filter((one) => one.accepted || (id !== null && one.id !== id)));
+export function drop(draft: string, ids: readonly string[]): void {
+  keep(draft, commentsOf(draft).filter((one) => !ids.includes(one.id)));
 }
 
-export function acceptedOf(draft: string) {
+// `reads`: whether a comment's sentence is what it was when the agent quoted it, as it is again after an Undo.
+export function inText(one: Comment, reads: (id: string, quote: string) => boolean): boolean {
+  return one.accepted && !reads(one.id, one.quote);
+}
+
+export function acceptedOf(draft: string, reads: (id: string, quote: string) => boolean) {
   return commentsOf(draft)
-    .filter((one) => one.accepted)
+    .filter((one) => inText(one, reads))
     .map(({ id, quote, text, run }) => ({ id, quote, text, run }));
 }
 

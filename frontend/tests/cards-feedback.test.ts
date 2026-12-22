@@ -1,3 +1,4 @@
+import { redo, undo } from "@codemirror/commands";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getActivePinia } from "pinia";
 
@@ -85,14 +86,65 @@ describe("the Feedback cards", () => {
     expect(vi.mocked(saveDraftText).mock.lastCall![3]).toEqual([]);
   });
 
-  it("opens an accepted rewrite again when it was undone before the Save", async () => {
+  it("opens a rewrite again as soon as it is undone, sends nothing for it, and takes it back on Redo", async () => {
     await opened();
     await tell(told([REWRITE]));
     await accept();
-    view().dispatch({ changes: { from: 0, to: doc().length, insert: `${TEXT}More.\n` } });
+    undo(view());
     await settle();
+    expect(doc()).toBe(TEXT);
+    expect(buttons(await openCard("aaaa1111")).slice(1)).toEqual(["Accept", "Edit here", "Discard"]);
+    expect(button(card("aaaa1111")!, "Accept").disabled).toBe(false);
+    redo(view());
+    await settle();
+    expect(card("aaaa1111")!.querySelector("[data-accepted]")).not.toBeNull();
+    undo(view());
+    await type(TEXT.length, "More.\n");
     await save();
-    expect(buttons(await openCard("aaaa1111"))).toContain("Accept");
+    expect(vi.mocked(saveDraftText).mock.lastCall![3]).toEqual([]);
+    await accept();
+    expect(doc()).toBe(`${TEXT.replace(STEP, BETTER)}More.\n`);
+  });
+
+  it("is gone after the Save though the rewrite keeps the quoted sentence", async () => {
+    await opened();
+    await tell(told([comment("aaaa1111", { kind: "rewrite", text: `${STEP} Always.` })]));
+    await accept();
+    await save();
+    expect(vi.mocked(saveDraftText).mock.lastCall![3]).toHaveLength(1);
+    expect(ids()).toEqual([]);
+  });
+
+  it("still names the run when the person typed over part of the rewrite", async () => {
+    await opened();
+    await tell(told([REWRITE]));
+    await accept();
+    await type(doc().indexOf("lags") + 4, " far behind");
+    expect(card("aaaa1111")!.querySelector("[data-accepted]")).not.toBeNull();
+    await save();
+    expect(vi.mocked(saveDraftText).mock.lastCall![3]).toHaveLength(1);
+  });
+
+  it("keeps what was accepted when the Save is refused, and sends it again", async () => {
+    vi.mocked(saveDraftText).mockRejectedValueOnce(new Refusal("no answer"));
+    await opened();
+    await tell(told([REWRITE]));
+    await accept();
+    await save();
+    expect(ids()).toEqual(["aaaa1111"]);
+    await save();
+    expect(vi.mocked(saveDraftText).mock.lastCall![3]).toHaveLength(1);
+    expect(ids()).toEqual([]);
+  });
+
+  it("holds at most what the server places at once, and never crowds out one accepted", async () => {
+    await opened();
+    await tell(told([REWRITE]));
+    await accept();
+    await tell(told(Array.from({ length: 205 }, (_, at) => comment(`${at}`.padStart(8, "0")))));
+    const quotes = vi.mocked(placeFeedback).mock.lastCall![1];
+    expect(Object.keys(quotes)).toHaveLength(200);
+    expect(quotes).toHaveProperty("aaaa1111");
   });
 
   it("keeps an accepted rewrite accepted when new comments come before the Save", async () => {

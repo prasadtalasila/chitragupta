@@ -33,8 +33,15 @@ def accepted_of(raw: Any) -> list[Accepted]:
     return [one for one in found if RUN_ID.fullmatch(one.run)]
 
 
-def _undone(after: str, one: Accepted) -> bool:
-    return bool(quotes.find(after, one.quote)) and not quotes.find(after, one.text)
+def _undone(before: str, after: str, one: Accepted) -> bool:
+    """Counted, not looked for: a cut's words are inside its quote, and a
+    rewrite's can be elsewhere in the draft."""
+
+    def many(text: str, words: str) -> int:
+        return len(quotes.find(text, words))
+
+    kept = many(after, one.quote) >= many(before, one.quote)
+    return kept and many(after, one.text) <= many(before, one.text)
 
 
 def replays(
@@ -45,7 +52,7 @@ def replays(
     text = before
     for one in accepted:
         found = quotes.only(text, one.quote)
-        if found is None or _undone(after, one):
+        if found is None or _undone(before, after, one):
             continue
         text = text[: found[0]] + one.text + text[found[1] :]
         yield one, text

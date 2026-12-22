@@ -63,7 +63,9 @@ def _comment(number: int, comment: FeedbackComment) -> str:
 
 def render_text(payload: FeedbackPayload) -> str:
     where = payload["section"] or "the text above the first section"
-    parts = [f"Feedback on {where}, {payload['draft']}: {len(payload['comments'])} comments"]
+    count = len(payload["comments"])
+    many = f"{count} comment{'' if count == 1 else 's'}"
+    parts = [f"Feedback on {where}, {payload['draft']}: {many}"]
     parts += [_comment(n, comment) for n, comment in enumerate(payload["comments"], 1)]
     if payload["dropped"]:
         parts.append("\n".join(payload["dropped"]))

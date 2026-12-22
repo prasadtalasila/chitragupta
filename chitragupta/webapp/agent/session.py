@@ -65,6 +65,7 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
         self._log_at = self._marked_to = 0
         self._resume: str | None = None
         self._marks: set[asyncio.Task] = set()
+        self._feedback_calls: set[str] = set()
         self._last_mark: asyncio.Task | None = None
         self._checkpoints = TurnCheckpoints(run)
         self.models = ModelChoice(self._tell_models)
@@ -275,7 +276,6 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
         elif kind == "result":
             self._drop_once(event["call"])
             self.binder.boundary("call", event["call"])
-            self._relay(event)
         elif kind == "turn_end" or (kind == "error" and event["fatal"]):
             if kind == "turn_end":
                 event["resume"] = self.adapter.resume
@@ -285,4 +285,5 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
             self.binder.boundary("poll")
             self._mark_turn()
             self.models.retry(self.adapter)
+        self._relay(event)
         self._publish(event)

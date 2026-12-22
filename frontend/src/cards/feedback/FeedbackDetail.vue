@@ -10,7 +10,7 @@ const feedback = inject(FEEDBACK)!;
 </script>
 
 <template>
-  <p v-if="row.comment.accepted" data-accepted class="text-muted-foreground">accepted, save to keep</p>
+  <p v-if="row.accepted" data-accepted class="text-muted-foreground">accepted, save to keep</p>
   <div v-else class="flex flex-col gap-1.5">
     <template v-if="row.comment.kind === 'rewrite'">
       <p class="text-muted-foreground font-medium">Now</p>

@@ -49,14 +49,18 @@ def test_the_json_and_the_text_hold_the_same_comments(draft, capsys):
     assert f"1. line 3  rewrite\n   “It drifts slowly [@{SYNC}].”\n   → It drifts.\n" in text
     assert f"   ! Drops the citation [@{SYNC}]" in text
     assert "2. line 4  note\n   “It stops.”\n   Say when." in text
-    assert "Comment 3 was left out: its quote is not in the draft as written.\n" in text
+    assert (
+        "Comment 3 of those given was left out: its quote is not in the draft as written.\n" in text
+    )
 
 
 def test_text_above_the_first_section_is_named_so(draft, capsys):
     draft.write_text("Opening words.\n", encoding="utf-8")
     hand_over(draft, {"kind": "note", "quote": "Opening words.", "text": "x"}, section=None)
     assert review_main.main(["feedback", str(draft)]) == 0
-    assert "Feedback on the text above the first section" in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert "Feedback on the text above the first section" in said
+    assert said.split("\n")[0].endswith(": 1 comment")
 
 
 def test_a_missing_handoff_is_a_refusal(draft, capsys):

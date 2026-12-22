@@ -15,6 +15,7 @@ from chitragupta.core import results, review
 from chitragupta.core.draft import authorship, citation_gate, quotes
 from chitragupta.core.draft.dossier import FEEDBACK_JSON, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._checkpoints import run_session
+from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Invocation, Positional
@@ -104,10 +105,18 @@ def asked_of(raw: object) -> Asked:
     return Asked(section, line, [_said(one, n) for n, one in enumerate(comments, 1)])
 
 
+def _read(draft: Path) -> tuple[bytes, str]:
+    """The draft's bytes, and its text with the line ends the editor shows."""
+    data = draft.read_bytes()
+    try:
+        return data, _as_read_text(data)
+    except UnicodeDecodeError as exc:
+        raise UsageRefused(f"{draft_relpath(draft)} is not UTF-8 text.") from exc
+
+
 def check(draft: Path, asked: Asked) -> Checked:
     """Each comment that may be shown, and why each other one may not."""
-    data = draft.read_bytes()
-    text = data.decode("utf-8")
+    data, text = _read(draft)
     first, last = lines_of(text, draft.suffix, asked.section, asked.line)
     place = _feedback_checks.Place(draft, text, first, last, citation_gate.citable()[0])
     kept: dict[str, FeedbackComment] = {}
@@ -116,7 +125,7 @@ def check(draft: Path, asked: Asked) -> Checked:
         try:
             comment = _feedback_checks.checked(said, place)
         except _feedback_checks.LeftOut as why:
-            dropped.append(f"Comment {number} was left out: {why}")
+            dropped.append(f"Comment {number} of those given was left out: {why}")
         else:
             kept.setdefault(comment["id"], comment)
     return Checked(first, fingerprint([draft], {draft: data}), list(kept.values()), dropped)
@@ -124,8 +133,7 @@ def check(draft: Path, asked: Asked) -> Checked:
 
 def place(draft: Path, asked: Mapping[str, str]) -> FeedbackPlaced:
     """Where each quote is in the draft now; one not there exactly once is left out."""
-    data = draft.read_bytes()
-    text = data.decode("utf-8")
+    data, text = _read(draft)
     places = []
     for ident, quote in asked.items():
         found = quotes.only(text, quote)
@@ -162,6 +170,8 @@ INVOCATION = Invocation("review feedback", Positional("draft", kind="path"))
 @results.command(INVOCATION)
 def build_feedback(draft: str) -> FeedbackPayload:
     path = review.reviewable(Path(draft))
+    # Before the handoff is taken: a refusal here must not cost the comments.
+    _read(path)
     asked = asked_of(_taken(path))
     found = check(path, asked)
     where = run_session()

@@ -115,6 +115,17 @@ def test_the_text_form_gives_nothing(project):  # noqa: F811
     assert rechecked('"review feedback" {', WHERE) is None
 
 
+def command(subject=f"python -m chitragupta.review feedback {SURVEY} --json", call="c1"):
+    return {
+        "kind": "command",
+        "seq": 0,
+        "agent": None,
+        "call": call,
+        "tool": "t",
+        "subject": subject,
+    }
+
+
 def _told(tmp_path, items, run=inline):
     found, adapter, _ = _made(tmp_path, run=run, draft=None)
 
@@ -138,7 +149,7 @@ def _told(tmp_path, items, run=inline):
 
 
 def test_the_page_is_told_once_and_a_page_that_comes_later_is_not(project, tmp_path):  # noqa: F811
-    seen, kept = _told(tmp_path, [result(printed())])
+    seen, kept = _told(tmp_path, [command(), result(printed())])
     assert [len(event["comments"]) for event in seen] == [2]
     assert kept == []
 
@@ -146,7 +157,16 @@ def test_the_page_is_told_once_and_a_page_that_comes_later_is_not(project, tmp_p
 def test_a_failed_or_other_result_tells_nothing(project, tmp_path):  # noqa: F811
     output = printed()
     cut = output[: len(output) // 2]
-    seen, _ = _told(tmp_path, [result(output, ok=False), result("a listing"), result(cut)])
+    seen, _ = _told(
+        tmp_path,
+        [
+            *(command(), result(output, ok=False)),
+            *(command(), result("a listing")),
+            *(command(), result(cut)),
+            *(command("cat notes.json"), result(output)),
+            result(output),
+        ],
+    )
     assert seen == []
 
 
@@ -165,7 +185,7 @@ def test_a_check_that_raises_is_logged_and_the_session_goes_on(
         return fn(*args)
 
     with caplog.at_level(logging.WARNING, logger=_feedback.__name__):
-        seen, _ = _told(tmp_path, [result(output), result(output)], run)
+        seen, _ = _told(tmp_path, [command(), result(output)] * 2, run)
     assert len(seen) == 1
     assert "feedback could not be shown (RuntimeError)" in caplog.text
 

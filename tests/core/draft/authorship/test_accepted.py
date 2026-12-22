@@ -44,8 +44,9 @@ def test_a_replay_gives_the_text_after_each_rewrite():
         ("It drifts slowly. It drifts slowly.", "It lags behind slowly. It drifts slowly."),
         ("It was changed.", "It lags behind slowly."),
         (OLD, OLD + " More."),
+        ("It lags behind slowly. " + OLD, "It lags behind slowly. " + OLD + " More."),
     ],
-    ids=["twice", "gone", "undone"],
+    ids=["twice", "gone", "undone", "undone, its words elsewhere"],
 )
 def test_a_rewrite_that_did_not_land_is_not_replayed(before, after):
     assert list(replays(before, after, [accepted()])) == []
@@ -120,3 +121,14 @@ def test_a_rollback_over_an_accepted_rewrite_gives_the_words_back():
     authorship.drain(str(draft))
     rollback(draft, "before")
     assert by_author(labelled(draft, [])) == {"person": 10}
+
+
+def test_a_cut_is_replayed_and_an_undone_cut_is_not():
+    cut = accepted("The twin mirrors the asset.", "The twin mirrors")
+    assert [text for _, text in replays(OLD, "The twin mirrors It drifts slowly. It ends.", [cut])]
+    assert list(replays(OLD, OLD + " More.", [cut])) == []
+
+
+def test_a_rewrite_whose_words_are_elsewhere_too_is_replayed():
+    before = "It lags behind slowly. " + OLD
+    assert len(list(replays(before, "It lags behind slowly. " + NEW, [accepted()]))) == 1

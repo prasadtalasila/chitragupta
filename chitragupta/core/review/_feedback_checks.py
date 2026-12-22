@@ -21,9 +21,12 @@ Kind = Literal["question", "note", "rewrite"]
 KINDS = ("question", "note", "rewrite")
 
 _STARTS_A_BLOCK = re.compile(
-    r"#{1,6}\s|[|>]|```|~~~|[-*+]\s|\d+[.)]\s"
-    r"|\\(?:begin|end|item|chapter|(?:sub){0,2}section|paragraph)\b"
+    r"#{1,6}\s|[|>]|```|~~~|\$\$|---|===|\*\*\*|___|[-*+:]\s|\d+[.)]\s|<[A-Za-z/!]|\[\^[^\]]+\]:"
 )
+_TEX_STRUCTURE = re.compile(
+    r"\\(?:begin|end|item|input|include|chapter|(?:sub){0,2}section|paragraph)\b"
+)
+_SETEXT_UNDERLINE = re.compile(r"\s*(?:=+|-+)\s*$")
 _TEX_COMMENT = re.compile(r"(?<!\\)%")
 _TEX_TABLE = re.compile(r"\\begin\{(tabular|tabularx|longtable)(\*?)\}.*?\\end\{\1\2\}", re.DOTALL)
 # A key no citation marks: in backticks, or bare in the text.
@@ -101,6 +104,11 @@ class Place:
         return found + [match.span() for match in tables]
 
     @cached_property
+    def _read(self) -> str:
+        """The text with what no reader sees as prose blanked, offsets kept."""
+        return citation_gate._blank_code(self.text, latex=self.latex, prose_only=True)  # pylint: disable=protected-access
+
+    @cached_property
     def _blocks(self) -> list[tuple[int, int, str]]:
         return _blocks.spans(self._lines)
 
@@ -116,10 +124,14 @@ class Place:
     def in_one_paragraph(self, start: int, end: int, span: ClaimSpan) -> bool:
         if any(start < high and low < end for low, high in self._not_prose):
             return False
+        if not self._read[start:end].strip():
+            return False
         held = [b for b in self._blocks if b[0] <= span["from_line"] and span["to_line"] <= b[1]]
         if not held:
             return False
         block = self._lines[held[0][0] - 1 : held[0][1]]
+        if any(map(_SETEXT_UNDERLINE.match, block[1:])):
+            return False
         item = _blocks.LIST_ITEM.match(block[0]) or block[0].lstrip().startswith("\\item")
         return bool(item) or _blocks._is_plain_paragraph(block)  # pylint: disable=protected-access
 
@@ -145,8 +157,10 @@ def _check_rewrite(quote: str, text: str, place: Place) -> None:
             raise LeftOut(f"its rewrite cites {key}, which the section does not cite.")
     if text == " ".join(quote.split()):
         raise LeftOut("its rewrite changes nothing.")
-    if _STARTS_A_BLOCK.match(text):
-        raise LeftOut("its rewrite starts a heading, list, table or code block.")
+    if _STARTS_A_BLOCK.match(text) or _TEX_STRUCTURE.search(text):
+        raise LeftOut(
+            "its rewrite starts a heading, list, table or code block, or holds LaTeX structure."
+        )
     if place.latex and _TEX_COMMENT.search(text):
         raise LeftOut("its rewrite holds a % that would start a LaTeX comment.")
 

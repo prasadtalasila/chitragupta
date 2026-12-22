@@ -1,23 +1,26 @@
-import { type InjectionKey, reactive, shallowRef, toRefs, watch } from "vue";
+import { type InjectionKey, reactive, ref, shallowRef, toRefs, watch } from "vue";
 
 import { placeFeedback } from "@/api/feedback";
 import { writeProblem } from "@/api/problems";
-import type { SourcesSource } from "@/cards/sources/shared";
+import type { SourcesSource, Spans } from "@/cards/sources/shared";
 import type { CardRow } from "@/cards/types";
 import { useAgentStore } from "@/stores/agent";
 
-import { type Comment, commentsOf, discard, keep, take } from "./held";
+import { type Comment, commentsOf, drop, inText, keep, take } from "./held";
 
 export const FEEDBACK_NAME = "Feedback";
 export const MOVED = "The sentence no longer reads as it did; nothing was changed.";
 
-export interface FeedbackSource extends Pick<SourcesSource, "draft" | "editor" | "revision" | "saves" | "reads" | "enabled" | "expect"> {
+export interface FeedbackSource extends Pick<SourcesSource, "draft" | "revision" | "saves" | "reads" | "enabled" | "expect"> {
+  editor: (Spans & { reads(owner: string, id: string, match: string): boolean }) | null;
   // The editor holds text that is not on disk.
   dirty: boolean;
 }
 
 export interface FeedbackRow extends CardRow {
   comment: Comment;
+  // Its rewrite is in the editor's text.
+  accepted: boolean;
   edited: boolean;
 }
 
@@ -28,13 +31,18 @@ export function feedbackContext(source: FeedbackSource) {
   const own = reactive({ problem: null as string | null, missed: null as string | null });
   let asked = 0;
 
-  const edited = (one: Comment) => source.editor!.unsaved(FEEDBACK_NAME, one.id) || source.editor!.saved(FEEDBACK_NAME, one.id);
-  function rows(): { comment: Comment; edited: boolean }[] {
+  // The file is newer than the editor's text, so where a sentence is here is not known.
+  const stale = ref(false);
+  const reads = (id: string, quote: string) => source.editor!.reads(FEEDBACK_NAME, id, quote);
+  const accepted = (one: Comment) => inText(one, reads);
+  const touched = (one: Comment) => source.editor!.unsaved(FEEDBACK_NAME, one.id) || source.editor!.saved(FEEDBACK_NAME, one.id);
+  const edited = (one: Comment) => stale.value || (touched(one) && !reads(one.id, one.quote));
+  function rows(): Omit<FeedbackRow, "id" | "line" | "worst">[] {
     void source.revision;
     if (!source.editor || !source.enabled) return [];
     return commentsOf(source.draft)
       .filter((one) => placed.value.has(one.id))
-      .map((comment) => ({ comment, edited: edited(comment) }));
+      .map((comment) => ({ comment, accepted: accepted(comment), edited: edited(comment) }));
   }
 
   // The file on disk is what the server reads. One it no longer holds is gone, unless the editor shows an older text:
@@ -51,8 +59,8 @@ export function feedbackContext(source: FeedbackSource) {
       const places = new Map(found.places.map((one) => [one.id, one]));
       const comments = commentsOf(source.draft)
         .filter((one) => !same || places.has(one.id))
-        // Clean text holds no accepted rewrite the disk lacks: one still open was undone.
-        .map((one) => ({ ...one, ...(same ? places.get(one.id) : {}), accepted: one.accepted && (!same || source.dirty) }));
+        .map((one) => ({ ...one, ...(same ? places.get(one.id) : {}), accepted: one.accepted && source.dirty }));
+      stale.value = !same;
       keep(source.draft, comments);
       source.editor!.track(FEEDBACK_NAME, comments.map(({ id, line, span }) => ({ id, line, span: same ? span : null })));
       placed.value = new Set(comments.map((one) => one.id));
@@ -77,7 +85,8 @@ export function feedbackContext(source: FeedbackSource) {
     place,
     accept,
     editHere: (comment: Comment) => source.editor!.selectClaim(FEEDBACK_NAME, comment.id),
-    discard: (id: string | null) => discard(source.draft, id),
+    // Discard all leaves a rewrite already in the text: its Save still has to name who wrote it.
+    discard: (id: string | null) => drop(source.draft, id === null ? commentsOf(source.draft).filter((one) => !accepted(one)).map((one) => one.id) : [id]),
   });
 }
 

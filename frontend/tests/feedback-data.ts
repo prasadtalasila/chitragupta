@@ -40,7 +40,6 @@ export async function tell(event: FeedbackEvent = told()): Promise<void> {
   await settle();
 }
 
-// The core's own answer, over the text on disk.
 export function placed(quotes: Record<string, string>) {
   const places = Object.entries(quotes)
     .filter(([, quote]) => disk.text.split(quote).length === 2)

@@ -125,7 +125,9 @@ def test_the_same_comment_has_the_same_id_and_is_printed_once():
 def test_one_comment_left_out_leaves_the_others():
     found = built(made(), said("Nowhere."), said(SAID))
     assert [c["quote"] for c in found["comments"]] == [FIRST]
-    assert found["dropped"] == ["Comment 1 was left out: its quote is not in the draft as written."]
+    assert found["dropped"] == [
+        "Comment 1 of those given was left out: its quote is not in the draft as written."
+    ]
 
 
 @pytest.mark.parametrize(
@@ -141,7 +143,7 @@ def test_one_comment_left_out_leaves_the_others():
     ],
 )
 def test_a_quote_that_is_not_one_place_in_the_sections_prose_is_left_out(quote, why):
-    assert left_out(said(quote)) == f"Comment 1 was left out: {why}"
+    assert left_out(said(quote)) == f"Comment 1 of those given was left out: {why}"
 
 
 def test_a_list_item_can_be_quoted():
@@ -168,7 +170,7 @@ def test_latex_code_equations_and_tables_cannot_be_quoted(quote):
 @pytest.mark.parametrize("kind", ["note", "question", "rewrite"])
 def test_no_comment_names_a_key_the_ledger_does_not_hold(words, kind):
     assert left_out(said(SAID, words, kind)) == (
-        "Comment 1 was left out: it names not_in_ledger_2020, "
+        "Comment 1 of those given was left out: it names not_in_ledger_2020, "
         "which is not a parsed paper in the ledger."
     )
 
@@ -177,7 +179,7 @@ def test_a_note_may_name_a_ledger_paper_the_section_does_not_cite_and_a_rewrite_
     (one,) = built(made(), said(SAID, f"[@{SURVEY}] says more."))["comments"]
     assert SURVEY in one["text"]
     assert left_out(rewrite(f"It matched 71 percent [@{SYNC}; @{SURVEY}].")) == (
-        f"Comment 1 was left out: its rewrite cites {SURVEY}, which the section does not cite."
+        f"Comment 1 of those given was left out: its rewrite cites {SURVEY}, which the section does not cite."
     )
 
 
@@ -186,14 +188,26 @@ def test_a_note_may_name_a_ledger_paper_the_section_does_not_cite_and_a_rewrite_
     [
         (SAID, "its rewrite changes nothing."),
         (FIRST, "its rewrite changes nothing."),
-        ("## It drifts", "its rewrite starts a heading, list, table or code block."),
-        ("- It drifts", "its rewrite starts a heading, list, table or code block."),
-        ("| It drifts", "its rewrite starts a heading, list, table or code block."),
-        ("```", "its rewrite starts a heading, list, table or code block."),
+        (
+            "## It drifts",
+            "its rewrite starts a heading, list, table or code block, or holds LaTeX structure.",
+        ),
+        (
+            "- It drifts",
+            "its rewrite starts a heading, list, table or code block, or holds LaTeX structure.",
+        ),
+        (
+            "| It drifts",
+            "its rewrite starts a heading, list, table or code block, or holds LaTeX structure.",
+        ),
+        (
+            "```",
+            "its rewrite starts a heading, list, table or code block, or holds LaTeX structure.",
+        ),
     ],
 )
 def test_a_rewrite_that_is_not_new_prose_is_left_out(text, why):
-    assert left_out(rewrite(text)) == f"Comment 1 was left out: {why}"
+    assert left_out(rewrite(text)) == f"Comment 1 of those given was left out: {why}"
 
 
 def test_a_latex_rewrite_with_a_bare_percent_sign_is_left_out():
@@ -204,7 +218,7 @@ def test_a_latex_rewrite_with_a_bare_percent_sign_is_left_out():
     found = built(draft, bad, good)
     assert [c["warnings"] for c in found["comments"]] == [["Adds the number 5"]]
     assert found["dropped"] == [
-        "Comment 1 was left out: its rewrite holds a % that would start a LaTeX comment."
+        "Comment 1 of those given was left out: its rewrite holds a % that would start a LaTeX comment."
     ]
 
 
@@ -304,3 +318,66 @@ def test_a_quote_is_placed_again_after_an_edit_elsewhere_and_lost_when_it_change
     (one,) = found["places"]
     assert (one["id"], one["line"], one["quote"]) == ("a", 9, FIRST)
     assert one["span"]["from_line"] == 9
+
+
+@pytest.mark.parametrize("name,text", [("survey.md", DRAFT), ("ch.tex", TEX)])
+def test_a_draft_with_windows_line_ends_is_quoted_as_the_editor_shows_it(name, text):
+    draft = made("", name)
+    draft.write_bytes(text.replace("\n", "\r\n").encode("utf-8"))
+    quote = SAID if name == "survey.md" else "It drifts slowly"
+    (one,) = built(draft, said(quote))["comments"]
+    assert "\r" not in one["quote"]
+    assert one["line"] == (7 if name == "survey.md" else 3)
+    (here,) = feedback.place(draft, {"a": one["quote"]})["places"]
+    assert (here["quote"], here["span"]) == (one["quote"], one["span"])
+    assert feedback.place(draft, {})["fingerprint"] == fingerprint([draft])
+
+
+def test_a_draft_that_is_not_text_is_refused_before_the_handoff_is_read():
+    draft = made()
+    draft.write_bytes(b"\xff\xfe")
+    handoff(draft).write_text("{}", encoding="utf-8")
+    with pytest.raises(UsageRefused, match="not UTF-8"):
+        feedback.build_feedback(str(draft))
+    assert handoff(draft).exists()
+    with pytest.raises(UsageRefused, match="not UTF-8"):
+        feedback.place(draft, {"a": "x"})
+
+
+@pytest.mark.parametrize(
+    "text,quote",
+    [
+        ("---\ntitle: A twin\n---\n\nWords.\n", "title: A twin"),
+        ("<!-- hidden words here -->\n\nWords.\n", "hidden words here"),
+        ("A title in words\n================\n\nWords.\n", "A title in words"),
+    ],
+    ids=["front-matter", "comment", "setext"],
+)
+def test_words_no_reader_reads_as_prose_cannot_be_quoted(text, quote):
+    assert "not words of one paragraph" in left_out(said(quote), text=text, section=None)
+
+
+def test_a_latex_comment_cannot_be_quoted():
+    text = "Words.\n\n% hidden words here\n"
+    found = left_out(said("hidden words here"), text=text, name="ch.tex", section=None)
+    assert "not words of one paragraph" in found
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "---",
+        "=== a",
+        "*** a",
+        "$$ a",
+        ": a",
+        "<div>a",
+        "[^1]: a",
+        "a \\input{b}",
+        "a \\end{document}",
+    ],
+)
+def test_a_rewrite_that_would_change_the_drafts_structure_is_left_out(text):
+    assert "starts a heading, list, table or code block, or holds LaTeX structure" in left_out(
+        rewrite(text)
+    )
