@@ -541,8 +541,8 @@
     "optional": []
   },
   {
-    "path": "/api/review/retention",
-    "leaf": "review retention",
+    "path": "/api/review/authorship",
+    "leaf": "review authorship",
     "fields": {
       "draft": "draft"
     },

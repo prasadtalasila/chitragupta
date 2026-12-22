@@ -22,6 +22,7 @@ def _line(second, total, kind="checkpoint", draft=None, skill=None, session="s1"
         "draft": draft,
         "skill": skill,
         "usage": {**usage, "reasoning": None, "cost_usd": extra.pop("cost", None)},
+        **extra,
     }
 
 
@@ -159,10 +160,11 @@ def test_session_text_carries_what_the_session_screen_shows(log):
     )
     text = _show.render_show(_show.build_tokens_show(None, "session"))
     assert text.splitlines()[:4] == [
-        "key | sessions | harnesses | input | output | total | ended | harness | model | skills",
-        "s2 | 1 | 1 | 60 | 10 | ≥ 70 | 2026-12-11 10:00 | codex | m1 | s-b",
-        "s1 | 1 | 1 | 120 | 10 | 130 | 2026-12-11 10:00 | claude-code | m1 | s-a",
-        "all | 2 | 2 | 180 | 20 | ≥ 200 |  |  |  | s-a, s-b",
+        "key | sessions | harnesses | input | output | total"
+        " | ended | harness | model | effort | skills",
+        "s2 | 1 | 1 | 60 | 10 | ≥ 70 | 2026-12-11 10:00 | codex | m1 | not recorded | s-b",
+        "s1 | 1 | 1 | 120 | 10 | 130 | 2026-12-11 10:00 | claude-code | m1 | not recorded | s-a",
+        "all | 2 | 2 | 180 | 20 | ≥ 200 |  |  |  |  | s-a, s-b",
     ]
 
 
@@ -292,3 +294,18 @@ def test_a_log_outside_the_project_root_is_named_in_full(log, tmp_path, monkeypa
     monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path / "elsewhere")
     payload = _show.build_tokens_show(None, "draft")
     assert payload["log"] == str(tmp_path / "content" / "tokens.jsonl")
+
+
+def test_by_session_carries_the_last_effort(log):
+    log(_line(1, 100, "mark", A, "s-a", effort="low"), _line(2, 130, effort="high"))
+    payload = _show.build_tokens_show(None, "session")
+    assert _rows(payload)["s1"]["effort"] == "high"
+    assert " | m1 | high | s-a" in _show.render_show(payload)
+    assert _rows(_show.build_tokens_show(None, "draft"))[A]["effort"] is None
+
+
+@pytest.mark.parametrize("extra", [{}, {"effort": None}, {"effort": 3}])
+def test_a_line_without_a_usable_effort_still_counts(log, extra):
+    log(_line(1, 100, "mark", A, "s-a", **extra))
+    payload = _show.build_tokens_show(None, "session")
+    assert (payload["skipped_lines"], _rows(payload)["s1"]["effort"]) == (0, None)

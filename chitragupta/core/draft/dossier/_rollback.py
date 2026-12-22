@@ -50,12 +50,19 @@ def bind_label(moment: datetime | None = None) -> str:
 
 
 def take_bind_snapshot(draft: Path) -> Snapshot:
-    return take(draft, trigger=MANUAL, label=bind_label(), with_dossier=True)
+    return take(draft, trigger=MANUAL, label=bind_label(), with_dossier=True, in_session=False)
 
 
-def take_webapp_snapshot(draft: Path, kind: str) -> Snapshot:
+def take_webapp_snapshot(draft: Path, kind: str, *, records: bool = True) -> Snapshot:
     """Before a person's write from the webapp: the draft and its dossier."""
-    return take(draft, trigger=MANUAL, label=_label(kind, None), with_dossier=True)
+    return take(
+        draft,
+        trigger=MANUAL,
+        label=_label(kind, None),
+        with_dossier=True,
+        in_session=False,
+        records=records,
+    )
 
 
 def take_cli_snapshot(draft: Path, kind: str) -> Snapshot:
@@ -134,10 +141,14 @@ def _names(paths: list[Path]) -> list[str]:
 
 
 def _apply(draft: Path, plan: RollbackPlan) -> str:
+    # Deferred: `core.draft.authorship` imports this package.
+    from chitragupta.core.draft import authorship
+
     refuse_in_flight("The rollback", plan.held)
     label = _label("before-rollback", None, prefix="")
-    before = take(draft, trigger=MANUAL, label=label, with_dossier=True)
+    before = take(draft, trigger=MANUAL, label=label, with_dossier=True, ends_run=False)
     _restore(plan.held)
+    authorship.person_step(draft)
     return before.path.name
 
 

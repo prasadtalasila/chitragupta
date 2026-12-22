@@ -18,7 +18,7 @@ from chitragupta.webapp.agent import (
     opencode_home,
 )
 from chitragupta.webapp.agent import _opencode_server as server_
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Reported, Withdrawn
 
 FAKE = Path(__file__).with_name("fake_opencode.py")
 WAIT = 20
@@ -321,7 +321,7 @@ def test_a_resume_that_is_not_found_starts_a_new_conversation(tmp_path, root, st
         return adapter, items
 
     adapter, items = _run(body)
-    assert items[0]["message"] == opencode.NOT_RESUMED.format(id="ses_gone")
+    assert items[0]["message"] == server_.NOT_RESUMED.format(id="ses_gone")
     assert adapter.session_id != "ses_gone"
 
 
@@ -534,7 +534,7 @@ def test_a_tool_that_ran_without_asking_stops_the_turn(tmp_path, root, state, st
     items = _run(body)
     tool = step.get("unknown") or step.get("unasked")
     errors = [i["message"] for i in items if isinstance(i, dict) and i["kind"] == "error"]
-    assert errors == [opencode.TRIPPED.format(tool=tool)]
+    assert errors == [_opencode_items.TRIPPED.format(tool=tool)]
     assert items[-1]["stop"] == "interrupted"
     assert _sent(state, "post", "/session/")[-1]["path"].endswith("/abort")
 
@@ -839,3 +839,97 @@ def test_a_server_whose_pipes_stay_open_still_ends_and_says_nothing(monkeypatch)
         return said
 
     assert _run(body) == ""
+
+
+PROVIDERS = [
+    {
+        "id": "hub",
+        "name": "Hub",
+        "models": {
+            "org/model-a": {"name": "Model A", "variants": {"low": {}, "high": {}}},
+            "model-b": {},
+        },
+    }
+]
+
+
+def test_the_models_wait_for_the_start_and_carry_their_variants(tmp_path, root, state, monkeypatch):
+    _setup(monkeypatch, providers=PROVIDERS)
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        await adapter.start()
+        found = await adapter.models()
+        await adapter.stop()
+        return found
+
+    assert _run(body) == [
+        {
+            "id": "hub/org/model-a",
+            "name": "Model A (Hub)",
+            "resolved": None,
+            "efforts": ["low", "high"],
+        },
+        {"id": "hub/model-b", "name": "model-b (Hub)", "resolved": None, "efforts": []},
+    ]
+
+
+def test_an_opencode_that_did_not_start_offers_no_models(tmp_path, root, state, monkeypatch):
+    _setup(monkeypatch, config={"share": "auto"})
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        await adapter.start()
+        found = await adapter.models()
+        await adapter.stop()
+        return found
+
+    assert _run(body) == []
+
+
+@pytest.mark.parametrize(
+    ("choice", "carried"),
+    [
+        (None, {}),
+        (
+            {"model": "hub/org/model-a", "effort": "high"},
+            {"model": {"providerID": "hub", "modelID": "org/model-a"}, "variant": "high"},
+        ),
+        (
+            {"model": "hub/model-b", "effort": None},
+            {"model": {"providerID": "hub", "modelID": "model-b"}},
+        ),
+    ],
+)
+def test_every_prompt_carries_the_choice_and_nothing_else(tmp_path, root, state, choice, carried):
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await _started(adapter, stream)
+        if choice:
+            await adapter.choose(choice)
+        for text in ("one", "two"):
+            await adapter.send(text)
+            await _until(stream, _turn_end)
+        await adapter.stop()
+
+    _run(body)
+    sent = [r["body"] for r in _sent(state, "post") if r["path"].endswith("/prompt_async")]
+    assert [{k: v for k, v in b.items() if k != "parts"} for b in sent] == [carried] * 2
+
+
+def test_the_sessions_model_is_reported_once(tmp_path, root, state, monkeypatch):
+    _setup(monkeypatch, ran={"providerID": "hub", "modelID": "model-b"})
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await _started(adapter, stream)
+        found = []
+        for text in ("one", "two"):
+            await adapter.send(text)
+            found += await _until(stream, _turn_end)
+        await adapter.stop()
+        return [item for item in found if isinstance(item, Reported)]
+
+    assert _run(body) == [Reported("hub/model-b")]

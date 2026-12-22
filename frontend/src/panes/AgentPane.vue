@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { computed } from "vue";
+
 import AgentGrant from "@/agent/AgentGrant.vue";
 import AgentHeader from "@/agent/AgentHeader.vue";
 import ApprovalCard from "@/agent/ApprovalCard.vue";
 import ConversationList from "@/agent/ConversationList.vue";
+import { mismatchOf } from "@/agent/modelChoice";
 import PromptBox from "@/agent/PromptBox.vue";
 import { useCardFocus } from "@/agent/useCardFocus";
 import { Button } from "@/components/ui/button";
@@ -13,6 +16,7 @@ import PaneSection from "./PaneSection.vue";
 
 const agent = useAgentStore();
 const announcement = useCardFocus(agent);
+const mismatch = computed(() => mismatchOf(agent.models));
 </script>
 
 <template>
@@ -38,6 +42,9 @@ const announcement = useCardFocus(agent);
     <template v-else>
       <p v-if="agent.view === 'offline'" role="status" class="mb-3 rounded-md border p-2">
         The server is not answering. Trying again…
+      </p>
+      <p v-if="mismatch" role="status" data-model-mismatch class="mb-3 rounded-md border p-2">
+        You chose {{ mismatch.chosen }}. The agent is using {{ mismatch.running }}.
       </p>
       <!-- A waiting card blocks the conversation and the prompt box, never Stop or New conversation. -->
       <div :inert="agent.waiting || undefined" :class="{ 'opacity-50': agent.waiting }">

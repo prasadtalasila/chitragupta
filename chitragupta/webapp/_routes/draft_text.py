@@ -2,9 +2,11 @@
 dialog: the person's Save is the act. It is refused when the file moved
 since it was read, or while the agent bound to the draft has a turn
 running; it snapshots first when the bytes on disk are not the ones this
-server last saved; and every save is gated, a failing gate kept."""
+server last saved; and every save is gated, a failing gate kept. Who wrote
+it is recorded after the answer, in the spare lane, since that diffs."""
 
 import hashlib
+import logging
 from pathlib import Path
 from typing import Annotated, TypedDict
 
@@ -13,11 +15,12 @@ from fastapi.responses import JSONResponse
 from pydantic import StringConstraints
 
 from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core.draft import authorship
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.refusals import Conflict, NotFound
-from chitragupta.webapp import _executor
+from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
 from chitragupta.webapp._routes._authored import Expect, dossier_files, fingerprint
 from chitragupta.webapp._routes._writes import Body
@@ -27,6 +30,8 @@ from chitragupta.webapp._routes.draft_authored import DraftPath
 MAX_TEXT = 1_000_000
 MOVED = "This draft changed on disk since you opened it, perhaps by the agent or in a terminal."
 WRITING = "The agent is writing this draft. Stop its turn or wait."
+
+log = logging.getLogger(__name__)
 
 
 class DraftText(TypedDict):
@@ -67,8 +72,10 @@ def _save(saved: dict[str, str], body: SaveBody, draft: str, bound: bool) -> Dra
         raise Conflict(MOVED)
     label = None
     if path.is_file() and saved.get(draft) != _digest(path) and dossier_files(draft)[1:]:
-        label = take_webapp_snapshot(path, "edit").label
-    write_atomically(path, body.text.encode("utf-8"))
+        label = take_webapp_snapshot(path, "edit", records=False).label
+    before, after = path.read_bytes() if path.is_file() else b"", body.text.encode("utf-8")
+    with authorship.saved(path, before, after):
+        write_atomically(path, after)
     saved[draft] = _digest(path)
     return DraftSaved(
         draft=body.draft,
@@ -89,6 +96,15 @@ async def read_text(
     return JSONResponse(await _executor.call(request, _read, found))
 
 
+def _record_later(request: Request, draft: str) -> None:
+    # The Save waits in the dossier until some recording finds it, so a lane that is full,
+    # or already recording this draft, loses nothing.
+    try:
+        _spare.begin(request, "authorship", authorship.drain, draft=draft)
+    except Conflict as refusal:
+        log.info("a Save waits to be recorded: %s", refusal)
+
+
 async def save_text(request: Request, body: SaveBody) -> JSONResponse:
     draft = confined(body.draft, "draft", DRAFTS)
     held = request.app.state.sessions.bound_to(body.draft)
@@ -96,6 +112,7 @@ async def save_text(request: Request, body: SaveBody) -> JSONResponse:
         raise Conflict(WRITING)
     saved = request.app.state.saved
     found = await _executor.call(request, _save, saved, body, draft, bool(held))
+    _record_later(request, draft)
     return JSONResponse(found)
 
 

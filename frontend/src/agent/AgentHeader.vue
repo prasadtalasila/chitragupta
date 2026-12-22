@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Copy, SquarePen } from "lucide-vue-next";
-import { computed, defineAsyncComponent, ref } from "vue";
+import { computed, defineAsyncComponent, ref, watch } from "vue";
 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -31,10 +31,10 @@ async function copy(): Promise<void> {
   }
 }
 
-function askFirst(): void {
-  loaded.value = true;
-  shell.newConversationOpen = true;
-}
+watch(
+  () => shell.newConversationOpen,
+  (open) => void (loaded.value ||= open),
+);
 </script>
 
 <template>
@@ -50,7 +50,7 @@ function askFirst(): void {
       <TooltipContent>{{ tip }}</TooltipContent>
     </Tooltip>
     <span role="status" class="sr-only">{{ copied }}</span>
-    <IconButton label="New conversation" @click="askFirst">
+    <IconButton label="New conversation" @click="shell.newConversationOpen = true">
       <SquarePen aria-hidden="true" />
     </IconButton>
     <NewConversationDialog v-if="loaded" v-model:open="shell.newConversationOpen" @confirm="agent.startNew()" />

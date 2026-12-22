@@ -47,6 +47,7 @@ CATEGORIES = frozenset(
         "security-log",
         "token-log",
         "journal",
+        "authorship",
     }
 )
 
@@ -92,6 +93,11 @@ REGISTER = {
     "draft/book/_run.py::build_book_assemble": (132,),
     "draft/book/_split.py::_cut": (132,),
     "draft/book/_split.py::split": (132,),
+    "draft/authorship/_record.py::_Recorder.commit": "authorship",
+    "draft/authorship/_record.py::saved": "authorship",
+    "draft/authorship/_record.py::saved.work": "authorship",
+    "draft/authorship/_store.py::commit": "authorship",
+    "draft/authorship/_store.py::write_open": "authorship",
     "draft/dossier/_acronyms.py::apply_suggestions": (27,),
     "draft/dossier/_archive.py::export": (30,),
     "draft/dossier/_archive.py::restore": (32,),
@@ -120,8 +126,8 @@ REGISTER = {
     "draft/dossier/_style.py::remeasure": (100, 103),
     "draft/dossier/_sections.py::_sections_citekeys": (20,),
     "draft/dossier/_versions.py::_copy_dossier": "person",
+    "draft/dossier/_versions.py::_place": (16,),
     "draft/dossier/_versions.py::_write": (16,),
-    "draft/dossier/_versions.py::take": (16,),
     "draft/draft_diff/_command.py::_write_report": (59, 60),
     "draft/draft_diff/_command.py::_redline_pdf": (60,),
     "draft/draft_diff/_redline.py::_write_diff": (60,),

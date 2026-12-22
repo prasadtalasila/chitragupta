@@ -16,7 +16,7 @@ from chitragupta.webapp._routes import write_views
 from tests.webapp.conftest import AUTH
 
 ROUTES = {route.path: route for module in write_views.MODULES for route in module.ROUTES}
-SNAPSHOTS = ("webapp-", "-before-rollback-", "-cli-style-fix-")
+SNAPSHOTS = ("webapp-", "-before-rollback-", "-cli-style-fix-", "/authorship")
 
 
 def _fresh(root):

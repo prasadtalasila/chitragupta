@@ -16,6 +16,7 @@ from chitragupta.core.draft.dossier import (
     _steps,
     _versions,
     _versions_commands,
+    _versions_summary,
 )
 from chitragupta.core.refusals import NotFound, UsageRefused
 from tests.conftest import REWORDED_BLOCK, fill_dossier, versioned_draft, write_glossary
@@ -223,13 +224,13 @@ class TestBuildDossierVersions:
 
 class TestVersionsSummary:
     def test_none_yet(self, isolated_config):
-        assert _versions.versions_summary(versioned_draft())["count"] == 0
+        assert _versions_summary.versions_summary(versioned_draft())["count"] == 0
 
     def test_the_newest_is_named(self, isolated_config):
         draft = versioned_draft()
         _versions.take(draft, trigger="mark-revision")
         newest = _versions.take(draft, trigger="manual", label="milestone")
-        assert _versions.versions_summary(draft) == {
+        assert _versions_summary.versions_summary(draft) == {
             "count": 2,
             "latest": "002",
             "taken_on": newest.taken_at[:10],
@@ -240,7 +241,7 @@ class TestVersionsSummary:
         draft = versioned_draft()
         snap = _versions.take(draft, trigger="mark-revision")
         (snap.path / _versions.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
-        assert "not a snapshot manifest" in _versions.versions_summary(draft)["unreadable"]
+        assert "not a snapshot manifest" in _versions_summary.versions_summary(draft)["unreadable"]
 
 
 class TestBuildDossierSnapshot:

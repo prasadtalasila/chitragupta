@@ -299,15 +299,16 @@ def test_mark_revision_on_a_missing_draft_writes_row_but_no_snapshot(isolated_co
 def test_a_corrupt_snapshot_warns_but_still_marks_the_revision(isolated_config, emitted):
     draft = _draft()
     snap = _versions.take(draft, trigger="mark-revision")
+    dossier.init(draft, "survey")
     (snap.path / _versions.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
 
     path = _retrieval.mark_revision(draft, "pass 2")
 
     assert "| pass 2 |" in path.read_text(encoding="utf-8")
-    (event,) = emitted
-    assert event["channel"] == "note" and event["text"].startswith("[warning] ")
-    assert "not a snapshot manifest" in event["text"]
-    assert event["text"].endswith("; no snapshot taken")
+    assert [event["channel"] for event in emitted] == ["note", "note"]
+    assert "authorship of" in emitted[0]["text"]
+    assert all("not a snapshot manifest" in event["text"] for event in emitted)
+    assert emitted[1]["text"].endswith("; no snapshot taken")
 
 
 def test_export_restore_round_trip_keeps_versions(isolated_config, tmp_path):

@@ -39,6 +39,7 @@ const load = computed(() => tokens.answers[tokensKey("session", props.draft)]);
                   <th scope="col" class="text-start">Session ended</th>
                   <th scope="col" class="text-start">Harness</th>
                   <th scope="col" class="text-start">Model</th>
+                  <th scope="col" class="text-start">Effort</th>
                   <th scope="col" class="text-start">Skill</th>
                   <th scope="col" class="text-end">Input</th>
                   <th scope="col" class="text-end">Output</th>
@@ -51,6 +52,7 @@ const load = computed(() => tokens.answers[tokensKey("session", props.draft)]);
                   <td class="whitespace-nowrap tabular-nums">{{ ended(row.ended) }}</td>
                   <td class="whitespace-nowrap">{{ harnessName(row.harness) }}</td>
                   <td class="whitespace-nowrap">{{ row.model ?? "" }}</td>
+                  <td class="whitespace-nowrap">{{ row.effort ?? "not recorded" }}</td>
                   <td class="whitespace-nowrap">{{ row.skills.join(", ") }}</td>
                   <td class="text-end tabular-nums">{{ full(row.input) }}</td>
                   <td class="text-end tabular-nums">{{ full(row.output) }}</td>

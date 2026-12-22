@@ -4,7 +4,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from chitragupta.core.tokens._usage import Reading, Usage
+from chitragupta.core.tokens._usage import Reading, Usage, text
 
 _TREE = """
 WITH RECURSIVE tree(id) AS (
@@ -19,12 +19,15 @@ FROM session WHERE id IN (SELECT id FROM tree)
 """
 
 
-def _model(raw: str | None) -> str | None:
+def _model(raw: str | None) -> tuple[str | None, str | None]:
     try:
         found = json.loads(raw or "")
     except ValueError:
-        return None
-    return found.get("id") if isinstance(found, dict) else None
+        return None, None
+    if not isinstance(found, dict):
+        return None, None
+    variant = text(found.get("variant"))
+    return found.get("id"), None if variant == "default" else variant
 
 
 def reading(db: Path, session: str) -> Reading:
@@ -45,5 +48,5 @@ def reading(db: Path, session: str) -> Reading:
             reasoning=reasoning,
             cost_usd=float(cost),
         ),
-        _model(row[0]) if row else None,
+        *(_model(row[0]) if row else (None, None)),
     )

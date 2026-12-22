@@ -14,10 +14,11 @@ GRANTS = {("line", line) for line in LINES} | {("command", *line.split()) for li
 
 
 VERSIONS = "dossiers/twin-basics/ch-staleness/versions"
+AUTHORSHIP = "dossiers/twin-basics/ch-staleness/authorship"
 
 
 def _corpus(root):
-    content = tree_state(root / "content", exclude=(VERSIONS,), parent_of=(VERSIONS,))
+    content = tree_state(root / "content", exclude=(VERSIONS, AUTHORSHIP), parent_of=(VERSIONS,))
     return content, tree_state(root / "papers")
 
 

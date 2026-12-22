@@ -135,7 +135,7 @@ door and redesigns nothing.
 | `chitragupta review support <draft>` | `--json`, `--write`, `--formats` |
 | `chitragupta review union <book>/book.tex` | `--json`, `--write`, `--formats` |
 | `chitragupta review digest <draft>` | `--json`, `--formats`, `--baseline PATH` |
-| `chitragupta review retention <draft>` | `--json`, `--write`, `--formats` |
+| `chitragupta review authorship <draft>` | `--json`, `--write`, `--formats` |
 | `chitragupta review activity` | `--since DATE`, `--draft TEXT`, `--stale`, `--limit`, `--json` |
 | `chitragupta review sources <draft>` | `--json` |
 | `chitragupta review candidates <draft>` | `--json` |

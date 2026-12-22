@@ -93,7 +93,7 @@ def _add_versions_parser(sub) -> None:
         "--all",
         dest="show_all",
         action="store_true",
-        help="Also list the agent-run checkpoints review retention reads",
+        help="Also list the agent-run checkpoints",
     )
     p_versions.add_argument(
         "--json", action="store_true", help="Machine-readable list, every snapshot included"

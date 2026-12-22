@@ -29,7 +29,7 @@ def _tree():
         for path in sorted(config.CONTENT_DIR.rglob("*"))
         if path.is_file()
         and path.suffix != ".sqlite"
-        and "versions" not in path.parts
+        and not {"versions", "authorship"} & set(path.parts)
         and ".journal" not in path.parts
         and path.name != "revisions.md"
     }
@@ -372,7 +372,9 @@ def _everything():
     return {
         path: path.read_bytes()
         for path in sorted(config.CONTENT_DIR.rglob("*"))
-        if path.is_file() and path.suffix != ".sqlite" and "versions" not in path.parts
+        if path.is_file()
+        and path.suffix != ".sqlite"
+        and not {"versions", "authorship"} & set(path.parts)
     }
 
 

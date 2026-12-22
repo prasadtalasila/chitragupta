@@ -12,7 +12,7 @@ from chitragupta.core.policy.scope import VARIABLE
 from chitragupta.webapp.agent import _codex_checks as checks
 from chitragupta.webapp.agent import _codex_probe as probe
 from chitragupta.webapp.agent import _resume, codex, codex_home
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Reported, Withdrawn
 
 FAKE = Path(__file__).with_name("fake_codex.py")
 WAIT = 20
@@ -686,3 +686,92 @@ def test_codex_environment_names_the_webapps_codex_home(tmp_path, root):
     adapter = _adapter(tmp_path, root)
     assert adapter.environment["CODEX_HOME"] == str(tmp_path / "home")
     assert adapter.environment["PATH"] == os.environ["PATH"]
+
+
+def _model(name, *efforts):
+    listed = [{"reasoningEffort": effort, "description": ""} for effort in efforts]
+    return {"model": name, "displayName": name.upper(), "supportedReasoningEfforts": listed}
+
+
+def test_the_models_come_from_every_page_of_the_list(tmp_path, root, state, monkeypatch):
+    pages = [[_model("model-a", "low", "high")], [_model("model-b"), {"displayName": "no id"}]]
+    _setup(monkeypatch, models=pages)
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        await adapter.start()
+        found = await adapter.models()
+        await adapter.stop()
+        return found
+
+    assert _run(body) == [
+        {"id": "model-a", "name": "MODEL-A", "resolved": None, "efforts": ["low", "high"]},
+        {"id": "model-b", "name": "MODEL-B", "resolved": None, "efforts": []},
+    ]
+
+
+def test_a_codex_that_did_not_start_offers_no_models(tmp_path, root, state, monkeypatch):
+    _setup(monkeypatch, refuse={"thread/start": "no threads today"})
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        await adapter.start()
+        found = await adapter.models()
+        await adapter.stop()
+        return found
+
+    assert _run(body) == []
+
+
+def test_every_turn_carries_the_choice_even_after_a_crash(tmp_path, root, state):
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await adapter.start()
+        await adapter.choose({"model": "model-a", "effort": "high"})
+        for text in ("one", _steps({"exit": 3}), "three"):
+            await adapter.send(text)
+            await _until(stream, _turn_end)
+        await adapter.stop()
+
+    _run(body)
+    turns = [m["params"] for m in _sent(state, "turn/start")]
+    assert [(t["model"], t["effort"]) for t in turns] == [("model-a", "high")] * 3
+
+
+@pytest.mark.parametrize(
+    ("choice", "keys"), [(None, set()), ({"model": "model-b", "effort": None}, {"model"})]
+)
+def test_a_turn_names_only_what_was_chosen(tmp_path, root, state, choice, keys):
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await adapter.start()
+        if choice:
+            await adapter.choose(choice)
+        await adapter.send("one")
+        await _until(stream, _turn_end)
+        await adapter.stop()
+
+    _run(body)
+    (turn,) = [m["params"] for m in _sent(state, "turn/start")]
+    assert set(turn) - {"threadId", "input"} == keys
+
+
+def test_the_threads_own_model_and_a_reroute_are_reported(tmp_path, root, state, monkeypatch):
+    _setup(monkeypatch, thread={"model": "model-a"})
+
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        stream = adapter.messages()
+        await adapter.start()
+        ours = {"threadId": adapter.session_id, "toModel": "model-b"}
+        child = {"threadId": "child", "toModel": "model-c"}
+        await adapter.send(
+            _steps(*({"notify": "model/rerouted", "params": p} for p in (child, ours)))
+        )
+        found = await _until(stream, _turn_end)
+        await adapter.stop()
+        return [item.model for item in found if isinstance(item, Reported)]
+
+    assert _run(body) == ["model-a", "model-b"]

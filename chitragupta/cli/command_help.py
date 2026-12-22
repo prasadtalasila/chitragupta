@@ -80,7 +80,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "support": "does the cited source entail this claim?",
             "union": "does the assembly still carry every unit's citekeys?",
             "digest": "how much of a verbatim digest is not the sources' own words?",
-            "retention": "how much of each agent run's text is still in the draft?",
+            "authorship": "who wrote the words, equations, code and figures?",
             "activity": "what changed in each draft, and which reviews are now stale?",
             "sources": "the passage and score beside each citation, from the filed reports",
             "candidates": "each section's uncited candidates, from the filed coverage report",

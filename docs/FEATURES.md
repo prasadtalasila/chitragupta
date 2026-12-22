@@ -245,7 +245,7 @@ flowchart TB
 
   DO --- N["<b>seven dossier files</b><br/>scope · evidence · rejected<br/>sections · steering · revisions · retrieval"]
   RE --- M["<b>plus the evidence sidecar</b><br/>survey.evidence.{md,tex,pdf}<br/><small>never committed</small>"]
-  RV --- P["<b>ten review reports</b><br/>provenance · verbatim · coverage<br/>synthesis · figure · uncited · quotation · agenda · support · retention<br/><small>each + .tex/.pdf, some + .json; union and digest report on a book and a digest</small>"]
+  RV --- P["<b>ten review reports</b><br/>provenance · verbatim · coverage<br/>synthesis · figure · uncited · quotation · agenda · support · authorship<br/><small>each + .tex/.pdf, some + .json; union and digest report on a book and a digest</small>"]
 
   class DO flow
   class RE flow
@@ -365,8 +365,9 @@ uses it.
 
 `draft tokens mark <draft> --skill <name>` is a skill's closing step: it
 appends the running total of the Claude Code, Codex or OpenCode session
-that ran it to `content/tokens.jsonl`, naming the draft. It records
-counts and ids only, never prompt or response text. Outside a harness
+that ran it to `content/tokens.jsonl`, naming the draft, with the model
+and the effort level the harness logged. It never records prompt or
+response text. Outside a harness
 session, or when the harness's own log cannot be read, it records
 nothing, says why and exits 0. The webapp writes the same mark itself
 at the end of each agent-pane turn that has a draft bound, with no
@@ -378,6 +379,13 @@ marks: what a session spent before a mark goes to that mark's draft, and
 what it spent after the last one goes there too. A session that never
 marked is reported as `unattributed`, and a total marked `≥` is a lower
 bound, because the session's last calls were not yet logged.
+
+### 🧠 The agent's model and effort in the webapp
+
+A control beside Send chooses the model and effort for a conversation,
+from the lists the running agent gives, and shows the model it reports
+([the webapp guide](web/README.md#-the-agents-model-and-effort)). In a
+terminal, each agent's own flags and config do this.
 
 ### 📦 Carrying a section to another draft
 
@@ -437,14 +445,14 @@ produces evidence for a human judgement and exits 0 whatever it finds.
 | `review support` | does the cited source actually entail this claim, scored by a real NLI entailment model |
 | `review union` | does an assembled book still cite every citekey its accepted units stand on? The one aid that reads a book rather than a draft |
 | `review digest` | how much of a verbatim digest is not the sources' own words, and what each such sentence is. The one aid over a genre of its own, and the one the agenda never reads |
-| `review retention` | how much of each agent run's text is still in the draft, per section, and which skill wrote it. The one aid about authorship rather than evidence; the webapp's Read view can tint the untouched agent words |
+| `review authorship` | who wrote the words, equations, code blocks and figures: one row for you, one for all agents, with each one's share of the draft. The one aid about authorship rather than evidence; the webapp's Read view can tint what the agent wrote |
 
 The gate answers a question with one correct answer, so it can be
 absolute. Eight of the twelve aids answer questions of judgement.
 `quotation` is binary but measures against the parse rather than the
 ledger ([ARCHITECTURE.md](ARCHITECTURE.md)); `union` is set arithmetic
 that decides nothing about whether dropping a source was right;
-`retention` counts words and judges nothing about them; `agenda`
+`authorship` counts words and other units and judges nothing about them; `agenda`
 inherits its items' answers. [REVIEW.md](REVIEW.md) explains each aid
 and the two limits to know before you trust a report.
 
