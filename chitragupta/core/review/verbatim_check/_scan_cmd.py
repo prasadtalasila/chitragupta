@@ -108,6 +108,7 @@ _EARLIER = {
         "their exact words are still in the draft -- run the full scan to refresh them"
     ),
     "partial": True,
+    "earlier": True,
 }
 _NEVER = {
     "tier": "embedding",
@@ -134,11 +135,11 @@ def _filed_int(filed: dict | None, key: str, fallback: int) -> int:
 
 def _not_run(filed: dict | None) -> list[dict]:
     """What the re-filed report says did not run: the filed reasons, kept,
-    and a single entry that the restatements are older."""
+    and, where tier 3 ran, a single entry that its findings are older."""
     if filed is None:
         return [_NEVER]
     entries = [e for e in filed.get("tiers_not_run") or [] if e != _EARLIER]
-    return entries if _NEVER in entries else entries + [_EARLIER]
+    return entries if any(not e.get("partial") for e in entries) else entries + [_EARLIER]
 
 
 def _refiled(

@@ -102,6 +102,9 @@
         },
         "partial": {
           "type": "boolean"
+        },
+        "earlier": {
+          "type": "boolean"
         }
       },
       "required": [

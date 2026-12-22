@@ -5,6 +5,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.review import _verbatim_run
+from chitragupta.cli.review import verbatim as verbatim_cli
 from chitragupta.core.review import verbatim_check as vc
 from chitragupta.core.review.verbatim_check import _lexical, _scan
 from tests.conftest import add_parsed_item, content_draft
@@ -225,15 +226,42 @@ class TestLexicalRefile:
     def test_the_filed_reasons_stay_and_the_new_one_is_added_once(self, source, monkeypatch):
         draft = content_draft(config, "drafts/r.md")
         draft.write_text("Plain words only.\n", encoding="utf-8")
-        embedding(monkeypatch, [], [{"reason": "no dossier", "partial": False}])
+        embedding(monkeypatch, [], [{"reason": "renamed", "partial": True}])
         vc.build_verbatim_scan(draft, write=True)
 
         refile(draft)
         payload = refile(draft)
 
-        reasons = [e["reason"] for e in payload["tiers_not_run"]]
-        assert len(reasons) == 2 and reasons[0] == "no dossier"
-        assert "from an earlier run" in reasons[1]
+        entries = payload["tiers_not_run"]
+        assert [e["reason"] for e in entries][0] == "renamed"
+        assert len(entries) == 2
+        assert "from an earlier run" in entries[1]["reason"]
+        assert entries[1]["earlier"] is True and entries[1]["partial"] is True
+
+    def test_a_tier_that_never_ran_is_not_called_an_earlier_run(self, source, monkeypatch):
+        draft = content_draft(config, "drafts/s.md")
+        draft.write_text("Plain words only.\n", encoding="utf-8")
+        never = {"tier": "embedding", "reason": "no dossier", "partial": False}
+        embedding(monkeypatch, [], [{"reason": "no dossier", "partial": False}])
+        vc.build_verbatim_scan(draft, write=True)
+
+        assert refile(draft)["tiers_not_run"] == [never]
+
+    def test_the_report_says_tier_three_did_not_run_on_this_text(
+        self, written_draft, monkeypatch, capsys
+    ):
+        vc.build_verbatim_scan(written_draft, write=True)
+        capsys.readouterr()
+
+        verbatim_cli.main(["scan", str(written_draft), "--write", "--lexical"])
+
+        terminal = capsys.readouterr().out
+        markdown = review.report_path(written_draft, "verbatim", "md").read_text(encoding="utf-8")
+        for text in (terminal, markdown):
+            assert "did not run on this text" in text
+            assert "from an earlier run" in text
+        assert "ran and the findings below are real" not in markdown
+        assert "kept only where their words are unchanged" in " ".join(markdown.split())
 
     def test_with_no_filed_report_refiling_twice_says_it_once(self, source):
         draft = content_draft(config, "drafts/t.md")
@@ -347,3 +375,82 @@ class TestScanOfGivenText:
 
         assert [f["tier"] for f in now.findings] == ["exact"]
         assert now.text.startswith("[@")
+
+
+class TestOlderReports:
+    def test_a_report_without_the_newer_fields_is_refiled(self, source):
+        text = f"Intro.\n\n{RESTATED} tail.\n"
+        draft = content_draft(config, "drafts/o.md")
+        draft.write_text("Inserted.\n" + text, encoding="utf-8")
+        old = filed(text, RESTATED, line=3)
+        for field in ("names", "source_text", "score", "aligned_citekeys", "severity"):
+            del old[field]
+        payload = {"aid": "verbatim", "min_run": 8, "gap": 1, "limit": None, "findings": [old]}
+        review.write_json(draft, "verbatim", payload)
+
+        [found] = refile(draft)["findings"]
+
+        assert found["names"] is False
+        assert found["source_text"] is None and found["score"] is None
+        assert found["aligned_citekeys"] == []
+        assert found["line"] == 4
+
+
+class TestOneIdTwoPlaces:
+    TEXT = f"{RESTATED} one.\n\nmiddle.\n\n{RESTATED} two.\n"
+
+    def two(self):
+        second = self.TEXT.rindex(RESTATED)
+        return [
+            filed(self.TEXT, RESTATED),
+            filed(
+                self.TEXT,
+                RESTATED,
+                char_start=second,
+                char_end=second + len(RESTATED),
+            ),
+        ]
+
+    def test_each_lands_on_its_own_occurrence_after_a_large_insertion(self, source):
+        now = scanned("x" * 300 + "\n\n" + self.TEXT)
+
+        kept, dropped = _lexical.kept_embedding(self.two(), now)
+
+        assert dropped == 0
+        assert [f["char_start"] for f in kept] == [302, 302 + self.TEXT.rindex(RESTATED)]
+
+    def test_deleting_one_occurrence_drops_one_finding_not_duplicates_it(self, source):
+        now = scanned(f"{RESTATED} one.\n")
+
+        kept, dropped = _lexical.kept_embedding(self.two(), now)
+
+        assert dropped == 1
+        assert [f["char_start"] for f in kept] == [0]
+
+    def test_two_findings_over_three_occurrences_take_the_nearest_pair(self, source):
+        text = f"{RESTATED} a.\n\nmid.\n\n{RESTATED} b.\n\nmid.\n\n{RESTATED} c.\n"
+        now = scanned(text)
+        third = text.rindex(RESTATED)
+        old = [
+            filed(text, RESTATED),
+            filed(text, RESTATED, char_start=third, char_end=third + len(RESTATED)),
+        ]
+
+        kept, dropped = _lexical.kept_embedding(old, now)
+
+        assert dropped == 0
+        assert [f["char_start"] for f in kept] == [0, third]
+
+    def test_three_findings_over_two_occurrences_drop_the_farthest(self, source):
+        now = scanned(self.TEXT)
+        second = self.TEXT.rindex(RESTATED)
+        old = [
+            filed(self.TEXT, RESTATED),
+            filed(self.TEXT, RESTATED, char_start=second - 2),
+            filed(self.TEXT, RESTATED, char_start=second),
+        ]
+
+        kept, dropped = _lexical.kept_embedding(old, now)
+
+        assert dropped == 1
+        assert [f["char_start"] for f in kept] == [0, second]

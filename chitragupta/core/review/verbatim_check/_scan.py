@@ -3,7 +3,7 @@ severity, and the published finding shape both `scan` and `recheck` read.
 """
 
 from pathlib import Path
-from typing import Literal, TypedDict, get_args
+from typing import Literal, NotRequired, TypedDict, get_args
 
 from chitragupta.core import overlap_index
 from chitragupta.core.review.verbatim_check import _lexical
@@ -156,6 +156,7 @@ class TierNotRun(TypedDict):
     tier: Literal["embedding"]
     reason: str
     partial: bool
+    earlier: NotRequired[bool]
 
 
 def published(finding: dict) -> VerbatimFinding:

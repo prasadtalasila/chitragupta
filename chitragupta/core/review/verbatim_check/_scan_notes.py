@@ -76,9 +76,12 @@ def _not_run_lines(not_run: list[dict]) -> list[str]:
     """One line per coverage gap, shared by both forms. "did not run" only
     for `partial: False`, so neither contradicts `_scan_render.py` (#499).
     """
-    return [
-        f"tier {entry['tier']} did not run: {entry['reason']}"
-        if not entry.get("partial")
-        else f"tier {entry['tier']} ran, but not against everything: {entry['reason']}"
-        for entry in not_run
-    ]
+    return [_not_run_line(entry) for entry in not_run]
+
+
+def _not_run_line(entry: dict) -> str:
+    if entry.get("earlier"):
+        return f"tier {entry['tier']} did not run on this text: {entry['reason']}"
+    if not entry.get("partial"):
+        return f"tier {entry['tier']} did not run: {entry['reason']}"
+    return f"tier {entry['tier']} ran, but not against everything: {entry['reason']}"

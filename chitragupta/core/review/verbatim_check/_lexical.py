@@ -84,20 +84,60 @@ def scan(draft: Path, min_run: int | None, gap: int, text: str | None = None) ->
     )
 
 
-def _occurrence(old: dict, scanned: Scanned, firsts: dict[int, int], lasts: dict[int, int]):
-    """`(first word, last word + 1, char offset)` of `old`'s exact text
-    nearest its filed position, among the places that start and end on a
-    word; `None` where it no longer stands."""
-    text, found = old["draft_text"], []
+def _occurrences(text: str, scanned: Scanned, firsts: dict[int, int], lasts: dict[int, int]):
+    """Where `text` stands in the draft starting and ending on a word."""
+    found = []
     at = scanned.text.find(text)
     while at != -1:
         if at in firsts and at + len(text) in lasts:
             found.append(at)
         at = scanned.text.find(text, at + 1)
-    if not found:
-        return None
-    at = min(found, key=lambda pos: abs(pos - old["char_start"]))
-    return firsts[at], lasts[at + len(text)] + 1, at
+    return found
+
+
+def _assignment(starts: list[int], positions: list[int]) -> list[int | None]:
+    """One distinct position, in order, for each filed start, or `None`:
+    fewest dropped first, then the least total distance."""
+    k, m = len(starts), len(positions)
+    best = [[(i, 0)] + [(0, 0)] * m for i in range(k + 1)]
+    best[0] = [(0, 0)] * (m + 1)
+    for i in range(1, k + 1):
+        for j in range(1, m + 1):
+            gap = abs(starts[i - 1] - positions[j - 1])
+            best[i][j] = min(
+                best[i][j - 1],
+                (best[i - 1][j][0] + 1, best[i - 1][j][1]),
+                (best[i - 1][j - 1][0], best[i - 1][j - 1][1] + gap),
+            )
+    chosen: list[int | None] = [None] * k
+    i, j = k, m
+    while i and j:
+        gap = abs(starts[i - 1] - positions[j - 1])
+        if best[i][j] == best[i][j - 1]:
+            j -= 1
+        elif best[i][j] == (best[i - 1][j - 1][0], best[i - 1][j - 1][1] + gap):
+            chosen[i - 1] = positions[j - 1]
+            i, j = i - 1, j - 1
+        else:
+            i -= 1
+    return chosen
+
+
+def _places(olds: list[dict], scanned: Scanned, firsts: dict[int, int], lasts: dict[int, int]):
+    """Each filed finding's `(first word, last word + 1, offset)`, or
+    `None`. Findings sharing an id and words take distinct occurrences."""
+    groups: dict[tuple[str, str], list[int]] = {}
+    for n, old in enumerate(olds):
+        groups.setdefault((old["id"], old["draft_text"]), []).append(n)
+    places: list[tuple[int, int, int] | None] = [None] * len(olds)
+    for (_, text), members in groups.items():
+        members.sort(key=lambda n: olds[n]["char_start"])
+        positions = _occurrences(text, scanned, firsts, lasts)
+        chosen = _assignment([olds[n]["char_start"] for n in members], positions)
+        for n, at in zip(members, chosen):
+            if at is not None:
+                places[n] = (firsts[at], lasts[at + len(text)] + 1, at)
+    return places
 
 
 def _cited(old: dict, paragraphs: set[int], scanned: Scanned) -> bool:
@@ -127,6 +167,9 @@ def _moved(old: dict, scanned: Scanned, place: tuple[int, int, int]) -> dict:
         "paragraph": min(paragraphs) + 1,
         "end_paragraph": max(paragraphs) + 1,
         "aligned_citekeys": old.get("aligned_citekeys") or [],
+        "names": names_heavy(old["draft_text"]),
+        "source_text": old.get("source_text"),
+        "score": old.get("score"),
     }
 
 
@@ -148,11 +191,9 @@ def kept_embedding(filed: list[dict], scanned: Scanned) -> tuple[list[dict], int
     scan does."""
     firsts = {w.char: i for i, w in enumerate(scanned.words)}
     lasts = {w.char_end: i for i, w in enumerate(scanned.words)}
+    olds = [f for f in filed if f["tier"] == "embedding"]
     kept, changed = [], 0
-    for old in filed:
-        if old["tier"] != "embedding":
-            continue
-        place = _occurrence(old, scanned, firsts, lasts)
+    for old, place in zip(olds, _places(olds, scanned, firsts, lasts)):
         if place is None:
             changed += 1
             continue
