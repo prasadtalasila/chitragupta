@@ -52,8 +52,8 @@ the panel, and labels are the attribute names, not the boards' wording.
   (`docs/CODE-STANDARDS.md`); comments only for binding constraints, none in
   tests; line and branch coverage 100%.
 - Initial JS stays under 150,000 B gzipped; the canvas is a lazy chunk.
-- One branch `1540-citation-network`, one PR, one MINOR bump, 9.31.0
-  (#1544 took 9.29.0 and #1533, built in parallel, has 9.30.0). No AI
+- One branch `1540-citation-network`, one PR, one MINOR bump, 9.32.0
+  (#1544, #1533 and #1546 took 9.29.0 to 9.31.0). No AI
   co-author lines.
 
 ## Rulings

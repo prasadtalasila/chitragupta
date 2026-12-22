@@ -2,7 +2,7 @@
  "absent": {
   "verb": "corpus citations",
   "command": "python -m chitragupta.corpus citations --json",
-  "version": "9.31.0",
+  "version": "9.32.0",
   "view": "no_network",
   "path": "papers/citation-network.gexf",
   "build": "chitragupta-importer network --out papers",
@@ -12,7 +12,7 @@
  "whole": {
   "verb": "corpus citations",
   "command": "python -m chitragupta.corpus citations --json",
-  "version": "9.31.0",
+  "version": "9.32.0",
   "view": "network",
   "papers": [
    {
@@ -760,7 +760,7 @@
  "reviews": {
   "verb": "corpus citations",
   "command": "python -m chitragupta.corpus citations --filter work_type:review --json",
-  "version": "9.31.0",
+  "version": "9.32.0",
   "view": "network",
   "papers": [
    {
@@ -1139,7 +1139,7 @@
  "none": {
   "verb": "corpus citations",
   "command": "python -m chitragupta.corpus citations --filter work_type:poster --json",
-  "version": "9.31.0",
+  "version": "9.32.0",
   "view": "network",
   "papers": [],
   "edges": [],
@@ -1444,7 +1444,7 @@
  "yearDesc": {
   "verb": "corpus citations",
   "command": "python -m chitragupta.corpus citations --sort year --desc --json",
-  "version": "9.31.0",
+  "version": "9.32.0",
   "view": "network",
   "papers": [
    {
@@ -2193,7 +2193,7 @@
   "W1000000001": {
    "verb": "corpus citations",
    "command": "python -m chitragupta.corpus citations --paper W1000000001 --json",
-   "version": "9.31.0",
+   "version": "9.32.0",
    "view": "paper",
    "paper": {
     "id": "W1000000001",
@@ -2624,7 +2624,7 @@
   "W1000000006": {
    "verb": "corpus citations",
    "command": "python -m chitragupta.corpus citations --paper W1000000006 --json",
-   "version": "9.31.0",
+   "version": "9.32.0",
    "view": "paper",
    "paper": {
     "id": "W1000000006",
@@ -3023,7 +3023,7 @@
   "sample_dt_overview_2024": {
    "verb": "corpus citations",
    "command": "python -m chitragupta.corpus citations --paper sample_dt_overview_2024 --json",
-   "version": "9.31.0",
+   "version": "9.32.0",
    "view": "paper",
    "paper": {
     "id": "sample_dt_overview_2024",
@@ -3613,7 +3613,7 @@
   "sample_ml_anomaly_2023": {
    "verb": "corpus citations",
    "command": "python -m chitragupta.corpus citations --paper sample_ml_anomaly_2023 --json",
-   "version": "9.31.0",
+   "version": "9.32.0",
    "view": "paper",
    "paper": {
     "id": "sample_ml_anomaly_2023",
