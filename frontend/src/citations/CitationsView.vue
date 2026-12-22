@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { dayOf } from "@/versions/format";
 
 import CitationDetails from "./CitationDetails.vue";
 import CitationsTable from "./CitationsTable.vue";
+import CitationsToolbar from "./CitationsToolbar.vue";
 import NoNetwork from "./NoNetwork.vue";
 import { parseSettings, sameQuery, toSettingsQuery } from "./query";
 
@@ -19,6 +20,9 @@ const route = useRoute();
 const router = useRouter();
 const citations = useCitationsStore();
 const split = ref<InstanceType<typeof SplitPane> | null>(null);
+const toolbar = ref<InstanceType<typeof CitationsToolbar> | null>(null);
+const refused = computed(() => citations.shown.state === "error");
+const empty = computed(() => Boolean(citations.shown.value?.total) && !citations.shown.value!.papers.length);
 
 // The URL and the store hold one state: a link or a reload sets the store, and a change in any view sets the URL.
 // The next screen's query arrives here before this one goes, and `sort` and `sel` are its keys too.
@@ -66,10 +70,11 @@ watch(
             Built {{ citations.newest.built ? `${dayOf(citations.newest.built)} ` : "" }}from an older bibliography. Papers added since are not here. To rebuild:
             <code class="block font-mono">{{ citations.newest.build }}</code>
           </p>
-          <div v-if="citations.shown.state === 'error'" class="mb-2 flex shrink-0 flex-col items-start gap-2">
+          <CitationsToolbar v-if="citations.newest" ref="toolbar" :network="citations.newest" :clearable="!refused && !empty" />
+          <div v-if="refused" class="mb-2 flex shrink-0 flex-col items-start gap-2">
             <p role="status">{{ citations.shown.problem }}</p>
             <div class="flex gap-2">
-              <Button variant="outline" size="sm" @click="citations.clearFilters()">Clear filters</Button>
+              <Button variant="outline" size="sm" @click="toolbar?.clear()">Clear filters</Button>
               <Button variant="outline" size="sm" @click="citations.checkAgain()">Try again</Button>
             </div>
           </div>
@@ -78,9 +83,9 @@ watch(
             <Button variant="outline" size="sm" @click="citations.shown.retry()">Try again</Button>
           </div>
           <template v-if="citations.shown.value">
-            <div v-if="citations.shown.value.total && !citations.shown.value.papers.length" class="flex flex-col items-start gap-2">
-              <p role="status">No paper matches these filters.</p>
-              <Button v-if="citations.shown.state !== 'error'" variant="outline" size="sm" @click="citations.clearFilters()">Clear filters</Button>
+            <div v-if="empty" class="flex flex-col items-start gap-2">
+              <p>No paper matches these filters.</p>
+              <Button v-if="!refused" variant="outline" size="sm" @click="toolbar?.clear()">Clear filters</Button>
             </div>
             <CitationsTable v-else-if="view === 'table'" :network="citations.shown.value" />
           </template>

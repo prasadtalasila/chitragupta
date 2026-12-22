@@ -83,12 +83,12 @@ describe("the citations store", () => {
     expect(store.settings.filters).toEqual(["year: built:x"]);
   });
 
-  it("applies a preset's own values, keeping the find", async () => {
+  it("applies a preset's own values over the filters and the find", async () => {
     const { store } = await ready();
     store.settings.find = "twin";
     store.applyPreset("missing");
     const preset = DATA.whole.presets[0]!;
-    expect(store.settings).toMatchObject({ filters: preset.filters, sort: preset.sort, desc: preset.desc, find: "twin" });
+    expect(store.settings).toMatchObject({ filters: preset.filters, sort: preset.sort, desc: preset.desc, find: "" });
     store.settings.filters.push("x:y");
     expect(DATA.whole.presets[0]!.filters).not.toContain("x:y");
   });

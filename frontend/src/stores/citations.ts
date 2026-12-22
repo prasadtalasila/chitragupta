@@ -66,8 +66,10 @@ export const useCitationsStore = defineStore("citations", () => {
   const settings = reactive<CitationsSettings>(defaults());
   // The canvas's zoom and pan, kept outside the URL.
   const viewport = ref<Viewport | null>(null);
-  const { inside, network, newest, whole, shown, paper } = loads(settings);
-  const names = computed(() => (network.value?.fields ?? []).map((field) => field.name));
+  const { inside, newest, whole, shown, paper } = loads(settings);
+  const names = computed(() => (newest.value?.fields ?? []).map((field) => field.name));
+  // Grows when the settings are replaced as a whole, so text still being typed is dropped and not sent after them.
+  const resets = ref(0);
 
   return {
     settings,
@@ -76,6 +78,7 @@ export const useCitationsStore = defineStore("citations", () => {
     paper,
     newest,
     viewport,
+    resets,
     // Nothing is read before the group is entered, and a view a new width mounts again has not left it.
     enter(): void {
       inside.value = true;
@@ -88,19 +91,26 @@ export const useCitationsStore = defineStore("citations", () => {
     },
     adopt(next: CitationsSettings): void {
       Object.assign(settings, next);
+      resets.value += 1;
     },
     setFilter(name: string, values: readonly string[]): void {
       const declared = [name, ...names.value];
       settings.filters = [...settings.filters.filter((each) => nameOf(each, declared) !== name), ...values.map((value) => `${name}:${value}`)];
     },
+    dropFilters(expressions: readonly string[]): void {
+      settings.filters = settings.filters.filter((each) => !expressions.includes(each));
+    },
     applyPreset(name: Preset["name"]): void {
-      const preset = network.value?.presets.find((each) => each.name === name);
-      if (preset) Object.assign(settings, { filters: [...preset.filters], sort: preset.sort, desc: preset.desc });
+      const preset = newest.value?.presets.find((each) => each.name === name);
+      if (!preset) return;
+      Object.assign(settings, { filters: [...preset.filters], find: "", sort: preset.sort, desc: preset.desc });
+      resets.value += 1;
     },
     // A refusal may be the sort's, so the sort goes with the filters; else only one the network lacks does.
     clearFilters(): void {
       const kept = shown.state !== "error" && (settings.sort === NAME || names.value.includes(settings.sort ?? ""));
       Object.assign(settings, { filters: [], find: "", ...(kept ? {} : { sort: null, desc: false }) });
+      resets.value += 1;
     },
     // `first`: whether a first click on this name runs highest first; the next one reverses the sort last asked for.
     sortBy(name: string, first: boolean): void {

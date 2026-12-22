@@ -220,11 +220,11 @@ describe("the note on an older bibliography", () => {
 });
 
 describe("the graph until it has a canvas", () => {
-  it("shows the same split with no table and nothing in its place", async () => {
+  it("shows the same split with the toolbar, no table and nothing in its place", async () => {
     serve();
     await citationsAt(`/corpus/citations/graph?sel=${HOLM}`);
     expect(document.querySelector("[data-citation-table]")).toBeNull();
-    expect(document.querySelector("[data-split-first]")?.textContent?.trim()).toBe("");
+    expect([...document.querySelector("[data-split-first] > div")!.children]).toEqual([document.querySelector("[data-citations-toolbar]")]);
     expect(details().querySelector("h3")?.textContent).toContain("Shadow Models");
   });
 });
