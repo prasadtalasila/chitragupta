@@ -4,7 +4,9 @@
 > superpowers:subagent-driven-development or superpowers:executing-plans to
 > implement this plan task by task. Steps use checkbox syntax.
 
-Status: **awaiting the owner's review.** Written 2026-12-22.
+Status: **built, PR #1543.** Written 2026-12-22. The final review moved the
+waiting Save before the draft is written and kept a failed end from
+leaving a run open; the design says how.
 
 **Goal:** record who wrote each unit of a draft once, when a step happens,
 and report it with `review authorship`.

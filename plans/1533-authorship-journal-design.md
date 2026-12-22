@@ -1,7 +1,8 @@
 # Authorship journal, label sidecar and `review authorship`
 
 Status: **approved by the owner 2026-12-22, with four fixes from a second
-review, all included below.** For issue #1533, one PR, a MINOR version.
+review, all included below, and built in PR #1543.** For issue #1533, a
+MINOR version.
 
 **Written for** whoever plans and builds #1533. **Assumed:**
 [docs/AUTHORSHIP.md](../docs/AUTHORSHIP.md), which owns the entry format,
