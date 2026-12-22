@@ -54,6 +54,12 @@ def _pairs(text: str, closers: dict) -> list:
     return pairs
 
 
+def latex_verbatim_spans(text: str) -> "list[tuple[int, int]]":
+    """Each verbatim-style environment, `\\begin` through `\\end`."""
+    pairs = _pairs(text, _closers(_END_RE, text))
+    return [(begin.start(), end) for begin, (_, end) in pairs]
+
+
 def blank_latex_verbatim(text: str) -> str:
     """`text` with each verbatim-style environment blanked to spaces,
     `\\begin` through `\\end`, newlines kept so no offset moves.
@@ -62,9 +68,9 @@ def blank_latex_verbatim(text: str) -> str:
     line with `\\end{verbatim}` stays visible to the gate."""
     out = []
     last = 0
-    for begin, (_, end) in _pairs(text, _closers(_END_RE, text)):
-        out.append(text[last : begin.start()])
-        out.append(re.sub(r"[^\n]", " ", text[begin.start() : end]))
+    for start, end in latex_verbatim_spans(text):
+        out.append(text[last:start])
+        out.append(re.sub(r"[^\n]", " ", text[start:end]))
         last = end
     out.append(text[last:])
     return "".join(out)
