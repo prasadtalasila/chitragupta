@@ -5,7 +5,7 @@ from collections import Counter
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import review
+from chitragupta.core import config, review
 from chitragupta.core.draft.authorship import PERSON, Labelled
 from chitragupta.core.draft.authorship._units import CODE, EQUATION, FIGURE, WORD, Unit
 
@@ -40,6 +40,7 @@ class AuthorRow(TypedDict):
 
 
 class TintRange(TypedDict):
+    author: str
     line: int
     start: int
     end: int
@@ -48,13 +49,33 @@ class TintRange(TypedDict):
     text: str
 
 
+def worded(text: str) -> str:
+    """`text`, which says "the person's", for a draft of several people."""
+    if config.AUTHOR_ID == PERSON:
+        return text
+    return text.replace("the person's", "written by the person at this machine")
+
+
 def _percent(part: int, whole: int) -> int:
     return round(part * 100 / whole) if whole else 0
 
 
+def _author(who: str, found: Labelled) -> str:
+    return AGENTS if who in found.labels.agents else who
+
+
+def _rows(found: Labelled) -> list[AuthorRow]:
+    """The person at this machine and the agents always; others with a word."""
+    here = config.AUTHOR_ID
+    named = {_author(who, found) for who in [*found.labels.authors, *found.labels.written]}
+    others = sorted(named - {here, PERSON, AGENTS})
+    nobody = [PERSON] if PERSON in named and here != PERSON else []
+    return [_row(author, found) for author in [here, *others, *nobody, AGENTS]]
+
+
 def _row(author: str, found: Labelled) -> AuthorRow:
     def its_own(who: str) -> bool:
-        return (who == PERSON) == (author == PERSON)
+        return _author(who, found) == author
 
     kinds = Counter(
         unit.kind
@@ -86,6 +107,7 @@ def _place(unit: Unit, text: str) -> int:
 
 def _tint(found: Labelled) -> list[TintRange]:
     text = found.text
+    agents = found.labels.agents
     starts = [0] + [i + 1 for i, char in enumerate(text) if char == "\n"]
     ranges: list[TintRange] = []
     last: tuple[str, int] | None = None
@@ -94,20 +116,19 @@ def _tint(found: Labelled) -> list[TintRange]:
         line = bisect_right(starts, at)
         first = starts[line - 1]
         word = unit.kind == WORD
-        if who == PERSON:
-            last = None
-        elif word and last == (who, line):
+        if word and last == (who, line):
             ranges[-1]["end"] = unit.end - first
             ranges[-1]["text"] = text[first + ranges[-1]["start"] : unit.end]
         else:
             whole = (text + "\n").index("\n", at)
             ranges.append(
                 TintRange(
+                    author=_author(who, found),
                     line=line,
                     start=at - first,
                     end=(unit.end if word else whole) - first,
                     kind=unit.kind,
-                    skill=_doer(found.labels.agents[who]),
+                    skill=_doer(agents[who]) if who in agents else "",
                     text=text[at : unit.end] if word else "",
                 )
             )
@@ -118,17 +139,18 @@ def _tint(found: Labelled) -> list[TintRange]:
 def payload(path: Path, command: str, found: Labelled) -> dict:
     return {
         **review.envelope(path, "authorship", command),
-        "rows": [_row(PERSON, found), _row(AGENTS, found)],
+        "rows": _rows(found),
         "units": len(found.units),
         "tint": _tint(found),
-        "counted": COUNTED,
+        "counted": worded(COUNTED),
     }
 
 
 def table(rows: list[AuthorRow]) -> list[str]:
-    lines = ["author   words  equations  code  figures  written  kept  share"]
+    wide = max(8, *(len(row["author"]) for row in rows))
+    lines = [f"{'author':<{wide}} words  equations  code  figures  written  kept  share"]
     return lines + [
-        f"{row['author']:<8} {row['words']:>5} {row['equations']:>10} {row['code']:>5} "
+        f"{row['author']:<{wide}} {row['words']:>5} {row['equations']:>10} {row['code']:>5} "
         f"{row['figures']:>8} {row['written']:>8} {row['kept']:>5} {row['share']:>5}%"
         for row in rows
     ]

@@ -51,7 +51,7 @@ def _found(draft: Path) -> Labelled:
     if not found.labels.agents:
         notes.append(_authorship_render.NO_RUNS)
     if found.unrecorded and found.run_open:
-        notes.append(_authorship_render.RUN_OPEN)
+        notes.append(_authorship_render.worded(_authorship_render.RUN_OPEN))
     for note in notes:
         events.note(note)
     return found
