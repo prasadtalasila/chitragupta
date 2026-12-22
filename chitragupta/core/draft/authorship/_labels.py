@@ -82,7 +82,10 @@ def _runs(op: Op) -> list[Run]:
 
 
 def names_in(entry: dict[str, Any]) -> tuple[set, set]:
-    """Whom `entry` credits, and which of its names are agent runs."""
+    """Whom `entry` credits, and which of its names are agent runs, exactly as
+    `applied` reads them: a `restore` credits no one."""
+    if entry["kind"] == RESTORE:
+        return set(), set()
     credited = {author_id(entry["by"])}
     for op in entry.get("ops", []):
         if op[0] in (CARRIED, CARRIED_UNIT):

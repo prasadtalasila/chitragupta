@@ -316,3 +316,17 @@ def test_a_sidecar_naming_an_impossible_person_is_rebuilt(isolated_config, field
 
     labels = _store.load(draft).labels
     assert set(labels.authors) == set(labels.written) == {"person"}
+
+
+def test_a_restore_vouches_for_no_name(isolated_config):
+    draft = make_draft()
+    _record(draft, FIRST, PERSON)
+    path = _store.journal_path(draft)
+    first = json.loads(_lines(draft)[0]) | {"by": {"person": "```\n# Forged"}}
+    back = {key: first[key] for key in ("v", "at", "from", "to")}
+    back |= {"id": "back", "prev": [first["id"]], "kind": "restore", "labels_of": first["id"]}
+    back |= {"by": {"agent": "```\n# Forged"}, "agents": {"```\n# Forged": {}}}
+    path.write_text(json.dumps(first) + "\n" + json.dumps(back) + "\n", encoding="utf-8")
+
+    with pytest.raises(_store.JournalRefused, match="damaged.*an author"):
+        _store.load(draft)
