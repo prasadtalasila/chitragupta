@@ -1,6 +1,6 @@
 # Paragraph-level repetition findings in `draft style`
 
-Status: **design, awaiting the owner's approval.** Written 2026-12-22 for issue
+Status: **design, approved by the owner 2026-12-22.** Written that day for issue
 [#1485](https://github.com/prasadtalasila/chitragupta/issues/1485) (CW-3), on
 branch `1485-paragraph-findings` from `main` at 9.32.1. One PR, a MINOR bump.
 Reviewed by a Fable subagent the same day; its blocker and majors are folded in.
