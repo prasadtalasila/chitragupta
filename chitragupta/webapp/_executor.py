@@ -17,6 +17,7 @@ from fastapi import FastAPI, Request
 
 from chitragupta.core import config, results
 from chitragupta.core._journal import recover
+from chitragupta.core._journal_recovery import findings
 from chitragupta.core._journal_steps import CHANGED
 from chitragupta.core.refusals import Conflict
 
@@ -93,21 +94,9 @@ def finish_journals() -> None:
     except (OSError, ValueError) as exc:
         log.warning("The redo journal could not be recovered at start-up: %s", exc)
         return
+    for text in findings(found, " at start-up"):
+        log.warning("%s", text)
     for txid, outcome in found:
-        if outcome.overwritten:
-            log.warning(
-                "Carry or Undo %s was finished at start-up over an edit made since to %s.",
-                txid,
-                ", ".join(outcome.overwritten),
-            )
-        changed = [left["path"] for left in outcome.unplaced if left["reason"] == CHANGED]
-        if changed:
-            log.warning(
-                "Carry or Undo %s was finished at start-up, leaving alone %s: changed after "
-                "it was placed.",
-                txid,
-                ", ".join(changed),
-            )
         unplaced = [left for left in outcome.unplaced if left["reason"] != CHANGED]
         if unplaced:
             log.warning(

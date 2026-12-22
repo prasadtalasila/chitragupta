@@ -17,7 +17,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from chitragupta.core._file_lock import is_held
-from chitragupta.core._journal_recovery import _owned, _recovered, _taken, recover
+from chitragupta.core._journal_recovery import _owned, _recovered, _taken, recover, told
 from chitragupta.core._journal_steps import (
     ABSENT,
     TXID,
@@ -57,6 +57,7 @@ __all__ = [
     "paths_in_flight",
     "recover",
     "run",
+    "told",
 ]
 
 
@@ -253,7 +254,7 @@ def run(
         with _taken(folder / ".lock", what):
             life.enter_context(_owned(folder / f"{txid}.lock", what))
             with _rolled_back_on_failure(transaction):
-                _recovered({_relative(step.path) for step in steps})
+                life.enter_context(told(_recovered({_relative(step.path) for step in steps})))
                 _refuse_live(txid, what, {_relative(step.path) for step in steps})
                 transaction.intend(guard)
         with _rolled_back_on_failure(transaction):

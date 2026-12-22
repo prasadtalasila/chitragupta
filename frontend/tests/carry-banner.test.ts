@@ -92,6 +92,11 @@ describe("the banner on a carry's target", () => {
     expect(text("[data-carry-note]")).toBe(`Carried, but these files are still to be placed: ${CHAPTER}, ${DOSSIER}/evidence.md. The next carry or Undo on these drafts, or the next webapp start, places them.`);
   });
 
+  it("says what recovery found before the carry", async () => {
+    await banner(carried({ notes: [`[warning] Carry or Undo 20261214-090000-cd34 was finished over an edit made since to ${CHAPTER}.`] }));
+    expect(text("[data-carry-note]")).toBe(`Carry or Undo 20261214-090000-cd34 was finished over an edit made since to ${CHAPTER}.`);
+  });
+
   it("names the files a carry overwrote after it began, and those it still has to place", async () => {
     await banner(carried({ overwritten: [CHAPTER], unplaced: [{ path: `${DOSSIER}/evidence.md`, reason: "disk full" }] }));
     expect([...document.querySelectorAll("[data-carry-note]")].map((found) => found.textContent)).toEqual([

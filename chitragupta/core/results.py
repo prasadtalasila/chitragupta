@@ -186,7 +186,7 @@ def refused(exc: Refusal, built: Callable[..., Any], *args: Any, **kwargs: Any) 
     return exc
 
 
-def _collecting_sink(notes: list[str]) -> AbstractContextManager[None]:
+def collecting_sink(notes: list[str]) -> AbstractContextManager[None]:
     return events.sink(_collect(notes, events.current()))
 
 
@@ -235,7 +235,7 @@ def command(
             notes: list[str] = []
             values = {"envelope": env, "notes": notes}
             args, kwargs = _collecting(notes, public, args, kwargs)
-            with _scoped(write_scope), _collecting_sink(notes), calling():
+            with _scoped(write_scope), collecting_sink(notes), calling():
                 try:
                     with guard.admit(verb, bound.arguments, _roots):
                         payload = build(

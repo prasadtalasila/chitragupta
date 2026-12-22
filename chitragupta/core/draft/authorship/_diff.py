@@ -16,6 +16,8 @@ Op = list[Any]
 Pair = tuple[int, int]
 
 KEEP, MOVE, DELETE, INSERT, UNIT = "k", "m", "d", "i", "u"
+# What a carry brought, with the labels it had in the other draft.
+CARRIED, CARRIED_UNIT = "c", "cu"
 
 
 def _word_pairs(old: list[Unit], new: list[Unit]) -> list[Pair]:
@@ -102,6 +104,16 @@ def _inserted(found: list[tuple[int, Unit]], moved: dict[int, int]) -> list[Op]:
         else:
             ops.append([INSERT, unit.text])
     return ops
+
+
+def pairs(old: list[Unit], new: list[Unit]) -> dict[int, int]:
+    """For each unit of `new` that is one of `old`'s, which."""
+    words = _word_pairs(old, new)
+    return {j: i for i, j in [*words, *_block_pairs(old, new, words)]}
+
+
+def inserted(found: list[Unit]) -> list[Op]:
+    return _inserted(list(enumerate(found)), {})
 
 
 def operations(old: list[Unit], new: list[Unit]) -> list[Op]:
