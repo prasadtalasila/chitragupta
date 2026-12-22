@@ -86,11 +86,11 @@ all of it. A declaration (#1530, #1541) is how a person claims it. Text in
 a Save made in the webapp is observed, so it takes the configured id.
 
 These entries get an id computed from `prev`, `from`, `to` and `by`, not a
-random one. The operations are left out: they change when the diff does, as
-in #1536, and two co-authors may run different releases. Two co-authors who each open the same old
-draft then write the same entries, and the reader drops an entry whose id
-it already has. With random ids, every old word would count as written
-twice.
+random one. The operations are left out: they change when the diff does (as
+in #1536), and two co-authors may run different releases. Two co-authors who each
+open the same old draft then write the same entries, and the reader drops an
+entry whose id it already has. With random ids, every old word would count as
+written twice.
 
 ## Sharing the files
 
@@ -173,10 +173,10 @@ A draft recorded while git's conflict markers are still in it needs no
 special case: both copies keep their authors, and removing one is an
 ordinary deletion.
 
-**How it is stored.** As the change from the first head, using operations
-that exist, `m` for moved prose included. Units found only in another head, or taking their label from
-one, are `c` and `cu` with their runs, as in a carry. A run keeps its
-`true` mark when its author was worked out.
+**How it is stored.** As the change from the first head, using operations that
+exist, `m` for moved prose included. Units found only in another head, or
+taking their label from one, are `c` and `cu` with their runs, as in a carry. A
+run keeps its `true` mark when its author was worked out.
 
 **What it counts.** Only units inserted by the merge itself (`i`, `u`) add
 to `written`; carried ones were counted by the entry that wrote them.
@@ -195,8 +195,8 @@ written by a newer version.
 
 ### Worked example
 
-An agent run `r7`, started by `ana`, wrote the sentence. `ana` and `ben` each changed it
-apart. `ana` merged the two by hand and added "directly".
+An agent run `r7`, started by `ana`, wrote the sentence. `ana` and `ben` each
+changed it apart. `ana` merged the two by hand and added "directly".
 
 | Version | Text |
 | --- | --- |
@@ -294,9 +294,9 @@ Line and branch coverage stays at 100%.
 - Co-authors need the same version. A release before this one, given only
   a journal it does not know by name, starts a second one.
 - Text typed outside the webapp and shared unrecorded is the receiver's.
-- Releases from 9.30.0 to 9.32.1 gave worked-out entries random ids. Two co-authors who
-  both opened the same old draft in them get its `written` counts
-  doubled. Who wrote each word, and `kept`, are unaffected.
+- Releases from 9.30.0 to 9.32.1 gave worked-out entries random ids. Two
+  co-authors who both opened the same old draft in them get its `written`
+  counts doubled. Who wrote each word, and `kept`, are unaffected.
 - An assembled book still has no labels taken from its chapters.
 
 ## Not in this PR

@@ -1,11 +1,10 @@
 # 🧾 Authorship provenance: who wrote each word of a draft
 
-Status: **partly built.** #1533 built the journal, the sidecar and
-`review authorship`, #1545 the labels on carried text, and #1537 named
-co-authors and the merge of their work. Declared authors (#1530, #1541), accepted suggestions (#1483
-and #1484) and the removal of `agent-run`
-snapshots (#1539) are designed here and not built. The design was
-discussed on
+Status: **partly built.** #1533 built the journal, the sidecar and `review
+authorship`, #1545 the labels on carried text, and #1537 named co-authors and
+the merge of their work. Declared authors (#1530, #1541), accepted suggestions
+(#1483 and #1484) and the removal of `agent-run` snapshots (#1539) are designed
+here and not built. The design was discussed on
 [#1530](https://github.com/prasadtalasila/chitragupta/issues/1530),
 [#1532](https://github.com/prasadtalasila/chitragupta/issues/1532) and
 [#1533](https://github.com/prasadtalasila/chitragupta/issues/1533).

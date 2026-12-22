@@ -2702,15 +2702,15 @@ Units written and kept, not contribution: a word, a displayed equation, ...
 Each person who set `[author].id` has a row, yours first; words recorded
 with no name set are in a row named `person`.
 
-`written` is how many units each ever wrote, `kept` how many are in the
-draft now, and `share` is `kept` over every unit in the draft. While an
-agent run is open, a note says that what changed since it started counts
-as the person's until it ends. **`--json`**: the shared envelope plus
-`rows` (`author`, `words`, `equations`, `code`, `figures`, `written`,
-`kept`, `share`), `units` (in the whole draft), `tint` (`line`, `start`,
-`end`, `kind`, `author`, `skill`, `text`: what the webapp's Read view
-tints; `skill` is empty on a person's range) and `counted`. A journal written by a newer version, or a damaged one, is
-refused and exits 1.
+`written` is how many units each ever wrote, `kept` how many are in the draft
+now, and `share` is `kept` over every unit in the draft. While an agent run is
+open, a note says that what changed since it started counts as the person's
+until it ends. **`--json`**: the shared envelope plus `rows` (`author`,
+`words`, `equations`, `code`, `figures`, `written`, `kept`, `share`), `units`
+(in the whole draft), `tint` (`line`, `start`, `end`, `kind`, `author`,
+`skill`, `text`: what the webapp's Read view tints; `skill` is empty on a
+person's range) and `counted`. A journal written by a newer version, or a
+damaged one, is refused and exits 1.
 
 `review retention`, which this replaced in 9.30.0, is gone. Its reports
 already filed as `<stem>.retention.*` stay where they are.

@@ -1,6 +1,9 @@
 # Named co-authors: implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps use
+> checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** `review authorship` and the Read view show each named person's
 words apart, and two people's work merges without losing who wrote what.
@@ -107,7 +110,8 @@ def test_a_bad_author_id_is_refused(name): ...  # ValueError, message holds "aut
 id = "person"
 ```
 
-- [ ] **Step 5:** Tests pass. Commit `Add [author].id, the name authorship is recorded under`.
+- [ ] **Step 5:** Tests pass. Commit `Add [author].id, the name authorship is
+  recorded under`.
 
 ### Task 2: One's own journal file, and reading all of them
 
@@ -325,8 +329,9 @@ joined: list[str]    # journals added to, not overwritten
   `authorship.at_snapshot(draft, where, ends_run=False)`, with `where` found
   as `_versions.take` finds it, for each named draft that has a journal.
   Imports of `authorship` stay inside the functions, as in `_rollback.py`.
-- [ ] **Step 3:** Regenerate schemas; `pytest tests -q -k "dossier or archive or census or schema or parity"`
-  passes. Commit `Share the authorship folder through git and archives without losing entries`.
+- [ ] **Step 3:** Regenerate schemas; `pytest tests -q -k "dossier or archive
+  or census or schema or parity"` passes. Commit `Share the authorship folder
+  through git and archives without losing entries`.
 
 ### Task 6: The report
 
@@ -351,8 +356,9 @@ is `""` on a person's range; `rows` in the design's order.
   `labels.agents`. With a name set, `COUNTED` and `RUN_OPEN` say "the person
   at this machine's" for "the person's". The author column is as wide as the
   longest name, at least 8.
-- [ ] **Step 3:** Regenerate schemas; `pytest tests/core/review tests/feature-parity tests/webapp -q`
-  passes. Commit `Report each co-author in a row of their own`.
+- [ ] **Step 3:** Regenerate schemas; `pytest tests/core/review
+  tests/feature-parity tests/webapp -q` passes. Commit `Report each co-author
+  in a row of their own`.
 
 ### Task 7: The Read view
 
@@ -404,14 +410,15 @@ draft would make opening an old one slow. This narrows the design's wording.
 - [ ] **Step 1:** `docs/AUTHORSHIP.md`: status line; `[author].id`; stable
   ids; the merge section with the worked example and its limits; remove "the
   merge rule" from the open questions. Point named sections elsewhere at it.
-- [ ] **Step 2:** User docs: `docs/CLI.md` (`review authorship`,
-  `dossier export`, `dossier restore`), `docs/REVIEW.md`, `docs/DOSSIER.md`,
+- [ ] **Step 2:** User docs: `docs/CLI.md` (`review authorship`, `dossier
+  export`, `dossier restore`), `docs/REVIEW.md`, `docs/DOSSIER.md`,
   `docs/web/REVIEW.md`, `docs/FEATURES.md`. In `docs/DOSSIER.md`, "Sharing a
-  draft with a co-author": set ids first, take a snapshot before sharing,
-  share the dossier with the draft, use the same version, and for a
-  repository that already tracks them:
-  `git rm --cached -r --ignore-unmatch ':(glob)**/authorship/labels.json' ':(glob)**/authorship/head.*' ':(glob)**/authorship/open.json' ':(glob)**/authorship/.lock'`.
-  Test that command in a throwaway repository before writing it down.
+  draft with a co-author": set ids first, take a snapshot before sharing, share
+  the dossier with the draft, use the same version, and for a repository that
+  already tracks them: `git rm --cached -r --ignore-unmatch
+  ':(glob)**/authorship/labels.json' ':(glob)**/authorship/head.*'
+  ':(glob)**/authorship/open.json' ':(glob)**/authorship/.lock'`. Test that
+  command in a throwaway repository before writing it down.
 - [ ] **Step 3:** Extend `frontend/e2e/docs-authorship-screenshots.test.ts`
   with a named co-author and add `authorship-authors-desktop`; add one e2e
   that turns `ana` on and off in both browsers.
