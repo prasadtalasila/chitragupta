@@ -193,8 +193,8 @@ already in quotation marks and cited has no card. A card offers:
   text. It puts `"…"`, or ` ``…'' ` in a LaTeX draft, round the passage in
   the editor only, and you save when you want to. Where it is not offered
   the card says "Add the citation first" or "Already in quotation marks",
-  and says nothing for a near copy, whose words are not all the
-  source's. Read view has no Quote it, since it shows the saved text.
+  and says nothing for a near copy, or where the words do not read the
+  same in the paper. Read view has no Quote it, since it shows the saved text.
 - **See source** opens the paper on the passage that holds the words,
   in the overlay the Source cards use. The overlay's footer has **Accept**
   and **Rephrase**.

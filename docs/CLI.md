@@ -3045,9 +3045,10 @@ chitragupta review verbatim-cards content/drafts/survey.md --json
 The text form prints each card's line, state, kind and paper, the
 draft's words, the source's words, and its accept command. A copied card
 also says what Quote it would put in the draft, or that it needs the
-citation first or is already in quotation marks. A card whose
-ids the filed report lacks first prints the `review verbatim scan <draft>
---write --lexical` command to run. An accepted card prints its
+citation first or is already in quotation marks; it says neither where
+the words do not read the same in the paper. A card whose ids the filed
+report lacks first prints the `review verbatim scan <draft> --write
+--lexical` command to run. An accepted card prints its
 `--unaccept` command instead.
 
 **`--json`**: the shared envelope plus `note` (why there are no cards in

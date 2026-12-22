@@ -440,8 +440,9 @@ A card offers:
   offered only for a copied passage whose paragraph cites the paper
   shown, and only where the words read the same in the paper's own text.
   A near copy has words the source does not, so quoting it would
-  misquote. Where it is not offered the card says why: "Add the citation
-  first", or "Already in quotation marks". Nothing is saved until you
+  misquote. Where it is not offered the card says "Add the citation
+  first" or "Already in quotation marks", and says nothing where the
+  words do not read the same in the paper. Nothing is saved until you
   save, and nothing is inserted but the marks.
 - **See source** opens the paper on the passage that holds the words, as
   a Source card does, and on the whole paper where no passage does.

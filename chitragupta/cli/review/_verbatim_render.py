@@ -77,7 +77,7 @@ def _where(card: dict) -> str:
     if card["cites_shown"]:
         cites = "cites it"
     elif card["cites_source"]:
-        cites = "cites another paper with the same words"
+        cites = "cites another paper the passage matches"
     return f"{card['citekey']} p.{card['page']}{last} (the paragraph {cites})"
 
 

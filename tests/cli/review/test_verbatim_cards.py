@@ -131,7 +131,7 @@ class TestTheVerb:
             (
                 RUN,
                 f" [@{SYNC}]",
-                "cites another paper with the same words",
+                "cites another paper the passage matches",
                 "add the citation first",
             ),
             (f'"{RUN}"', "", "does not cite it", "already in quotation marks"),

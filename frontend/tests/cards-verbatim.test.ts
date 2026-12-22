@@ -85,11 +85,11 @@ describe("the Verbatim card type", () => {
     expect(buttons(bare).slice(1)).toEqual(["See source", "Accept", "Rephrase"]);
   });
 
-  it("says when only another paper with the same words is cited, and asks for the shown one's citation", async () => {
+  it("says when only another matching paper is cited, and asks for the shown one's citation", async () => {
     vi.mocked(getVerbatimCards).mockResolvedValue(verbatim({ cards: by("bare", { cites_source: true }) }));
     await opened();
     const bare = await openCard("bare");
-    expect(text(bare.querySelector("[data-where]"))).toBe(`${INTEROP} · pp. 5-6 · this paragraph cites another paper with the same words`);
+    expect(text(bare.querySelector("[data-where]"))).toBe(`${INTEROP} · pp. 5-6 · this paragraph cites another paper the passage matches`);
     expect(text(bare.querySelector("[data-no-quote]"))).toBe("Add the citation first");
   });
 
