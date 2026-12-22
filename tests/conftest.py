@@ -771,6 +771,14 @@ def add_parsed_item(ledger_con, tmp_path, citekey, text, pdf_bytes=b"%PDF-1.4 du
     return parsed
 
 
+@pytest.fixture
+def paper(ledger_con, tmp_path):
+    def add(citekey, text):
+        add_parsed_item(ledger_con, tmp_path, citekey, text)
+
+    return add
+
+
 def make_docs(tmp_path, texts: dict):
     from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 

@@ -55,7 +55,7 @@ def test_every_read_row_and_every_view_has_a_case():
     rows = WA1_ROWS | DRAFTING_ROWS | REVIEW_ROWS | PROJECT_ROWS | PAPER_ROWS | STYLE_ROWS
     rows = rows | TOPIC_ROWS | CITATION_ROWS
     assert {case.row for case in CASES} == rows
-    assert len({case.path for case in CASES}) == 54
+    assert len({case.path for case in CASES}) == 55
     assert {case.path for case in CASES} - UNVIEWED == {view.path for view in VIEWS}
 
 

@@ -19,7 +19,7 @@ from chitragupta.core.review import (
 from chitragupta.core.review.agenda._items_findings import verbatim_run_items
 from chitragupta.core.review.agenda._sources import AidSource
 from chitragupta.core.review.verbatim_check import _scan
-from tests.conftest import accept_agenda_ids, add_parsed_item, content_draft
+from tests.conftest import accept_agenda_ids, content_draft
 
 SAMPLE = Path(__file__).resolve().parents[3] / "docs/examples/sample-project/content"
 SAMPLE_DRAFTS = ("survey.md", "staleness-tutorial.md", "staleness-chapter.md", "trust-chapter.tex")
@@ -41,14 +41,6 @@ def words(first, last):
 
 
 RUN = words(1, 12)
-
-
-@pytest.fixture
-def paper(ledger_con, tmp_path):
-    def add(citekey, text):
-        add_parsed_item(ledger_con, tmp_path, citekey, text)
-
-    return add
 
 
 def written(text, name="d.md"):

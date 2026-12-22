@@ -11,7 +11,6 @@ from chitragupta.core import config, review
 from chitragupta.core.review import verbatim_cards, verbatim_check
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import add_parsed_item
 from tests.core.review.test_verbatim_cards import (
     FACTORY,
     OVERVIEW,
@@ -21,14 +20,6 @@ from tests.core.review.test_verbatim_cards import (
     restated,
     written,
 )
-
-
-@pytest.fixture
-def paper(ledger_con, tmp_path):
-    def add(citekey, text):
-        add_parsed_item(ledger_con, tmp_path, citekey, text)
-
-    return add
 
 
 TEXT = f"# Twins\n\nSome say {RUN}. [@{OVERVIEW}]\n\nThen {RESTATED} again.\n"
