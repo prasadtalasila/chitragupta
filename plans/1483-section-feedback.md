@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use
 > superpowers:executing-plans to implement this plan task-by-task. Steps use
-> checkbox (`- [ ]`) syntax for tracking.
+> checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** A person asks for critique of one section and gets questions, notes
 and suggested rewrites beside its sentences, kept nowhere and credited to the
@@ -51,6 +51,9 @@ puppeteer.
    as written (Task 1).
 
 ## Signed off
+
+**Built** by the pull request that closes #1483, as 9.35.0. Fable signed off the
+code too: three important and nine minor findings, all fixed.
 
 Fable reviewed this plan on 2026-12-22: approve with changes, no blocker. All but
 one finding is folded in. Not taken: leaving `authorship/pending/` out of an
@@ -101,18 +104,18 @@ section ends before the next cut whose level is the same or higher. To give it
 levels, `draft_diff._sections` gains `cuts(text, suffix) -> list[Cut]`
 (`title, level, line`) that `split` also uses.
 
-- [ ] Tests, `tests/core/draft/test_quotes.py`: a quote hard-wrapped across
+- [x] Tests, `tests/core/draft/test_quotes.py`: a quote hard-wrapped across
   lines is found and the slice keeps its newline; each of `*a*`, `$x_1$`,
   `\citep{sample_dt_sync_2023}`, `Fig.~2` and `a (b) [c]` is found literally;
   twice gives two spans and `only` gives None; `"  "` gives `[]`; `aa` in `aaa`
   gives two.
-- [ ] Tests, `tests/core/review/test_feedback_sections.py`: a `##` section
+- [x] Tests, `tests/core/review/test_feedback_sections.py`: a `##` section
   includes its `###`s and stops at the next `##`; a `#` title is never a
   section; None is everything above the first section, and the whole file with
   none; a `#` inside a code fence is not a heading; a repeated title without
   `line` is refused naming both lines, and with it is chosen; an unknown title is
   refused listing the sections; LaTeX `\section`/`\subsection`.
-- [ ] Implement; both files pass; `tests/core/draft/draft_diff` still passes.
+- [x] Implement; both files pass; `tests/core/draft/draft_diff` still passes.
   Commit.
 
 ### Task 2: `review feedback`
@@ -160,26 +163,26 @@ Warnings on a rewrite: `Drops the citation [@key]` for each key cited fewer
 times than in the quote, and `Adds the number 71` for a number its section does
 not hold.
 
-- [ ] Tests, `tests/core/review/test_feedback.py`, on a two-section draft and
+- [x] Tests, `tests/core/review/test_feedback.py`, on a two-section draft and
   the sample ledger: one test for each check and warning above, exact sentence
   asserted; the kept comments still print when one is dropped; `quote` and `span`
   are the draft's own slice; same input gives the same ids; 21 comments, an
   over-long text, a wrong `kind`, a non-list and broken JSON are each refused.
-- [ ] Tests for the file: it is gone after success, after a refusal and after a
+- [x] Tests for the file: it is gone after success, after a refusal and after a
   dropped comment; a missing one says how to write it; a `dossier snapshot` and
   an `export` taken while it exists leave it out; `run` is the open run's id in
   the same session, a new `r` + 12 hex id otherwise, and None with no session.
-- [ ] Policy: `Row(136, "review feedback", 4, **_DD)`, 136 in `binding.ROLES`
+- [x] Policy: `Row(136, "review feedback", 4, **_DD)`, 136 in `binding.ROLES`
   as `_DRAFT`, `FEEDBACK_JSON` in `FILE_TOOL_DOSSIER` (and in
   `test_draft_paths.py`'s `_dossier_names()`, never in `dossier.FILES`).
   Tests: the write and the command are allowed with the draft bound under the
   webapp scope and under the terminal scope of each harness's hook, ask when
   unbound, and the command is refused by the guard for another draft.
-- [ ] CLI: in `VERBS` and `command_help`; text is a numbered list of
+- [x] CLI: in `VERBS` and `command_help`; text is a numbered list of
   `1. line 27  rewrite` with the quote, the text and `! warning` lines, then
   `Left out: …`. `--help` shows the file's shape, since that is what an agent
   reads. Tests for both forms.
-- [ ] Parity: row 136 is `NoRoute("AGENT", …)` with a test of this task as proof,
+- [x] Parity: row 136 is `NoRoute("AGENT", …)` with a test of this task as proof,
   repointed at Task 4's. Schemas regenerated. Census sizes updated. Commit.
 
 ### Task 3: Crediting an accepted rewrite
@@ -201,14 +204,14 @@ run (`agent`, `harness`, `session`, `for`) with `suggestion` and `accepted_by` o
 the entry, then `after` by the person. No `skill`: the id may be an open run's,
 and `_labels._agents` would write it onto that run's other entries.
 
-- [ ] Tests, `tests/core/draft/authorship/test_accepted.py`: the rewrite's new
+- [x] Tests, `tests/core/draft/authorship/test_accepted.py`: the rewrite's new
   words are the run's and its kept words keep their author; words typed over it
   are the person's; an undone one leaves no agent entry; two accepted in one
   Save give two entries; a quote present twice is skipped; a waiting Save written
   without `accepted` reads as before; a malformed `accepted` costs its credit and
   never the Save; the entry holds `suggestion` and `accepted_by`; a rollback
   over it still works.
-- [ ] Implement, full authorship folder passes. Commit.
+- [x] Implement, full authorship folder passes. Commit.
 
 ### Task 4: The event and the routes
 
@@ -235,25 +238,25 @@ or nothing left publishes nothing. `Session._end` waits for it.
 The place route and `accepted` take up to 200 entries, since several rounds of
 comments can be held at once; 20 is one command's limit.
 
-- [ ] Tests, `tests/webapp/agent/test_feedback_event.py`: a real command's
+- [x] Tests, `tests/webapp/agent/test_feedback_event.py`: a real command's
   output gives the event for its draft, bound or not; output with text around
   the JSON, as a harness mixes stderr in, still reads; forged output with
   `not_in_ledger_2020` gives none; a repeated section title still gives cards;
   the text form gives none; a symlinked draft gives none; a failed or cut-off
   result gives none; a page that attaches later is not sent it; a raising
   check is logged and the session goes on.
-- [ ] Tests for the routes: a place after an edit elsewhere moves the span, one
+- [x] Tests for the routes: a place after an edit elsewhere moves the span, one
   whose sentence changed is absent; another folder's path is 403; a Save with
   `accepted` is recorded as the run's; 201 quotes and a bad run id are 422; an old
   page's Save without the field works.
-- [ ] `WEBAPP_ONLY` entry, `api_shapes`, schemas. Commit.
+- [x] `WEBAPP_ONLY` entry, `api_shapes`, schemas. Commit.
 
 ### Task 5: The skill
 
-- [ ] `.claude/skills/section-feedback/SKILL.md`, its `.agents` copy and its
+- [x] `.claude/skills/section-feedback/SKILL.md`, its `.agents` copy and its
   `.opencode` variant; `pyproject.toml`'s package lists, `opencode.json`, the
   bench task, and each test that lists the skills.
-- [ ] It says: resolve the draft and section; read `scope.md`, `steering.md`
+- [x] It says: resolve the draft and section; read `scope.md`, `steering.md`
   and the section; at most ten comments, fewer when fewer matter; follow the
   person's prompt when they gave one; quote whole sentences copied from the
   file; a rewrite cites only what its section cites; leave `draft style`
@@ -261,7 +264,7 @@ comments can be held at once; 20 is one command's limit.
   cards read it), and once more only if everything was refused; in the webapp
   say the counts and stop; in the terminal show the list and, on "apply N",
   hand that rewrite to `draft-reviser` word for word.
-- [ ] The skill tests pass. Commit.
+- [x] The skill tests pass. Commit.
 
 ### Task 6: The cards
 
@@ -285,7 +288,7 @@ comments can be held at once; 20 is one command's limit.
   with `--json`. A dossier file's
   editor has no Feedback button.
 
-- [ ] Tests, `frontend/tests/cards-feedback*.test.ts`: the form starts on the
+- [x] Tests, `frontend/tests/cards-feedback*.test.ts`: the form starts on the
   section holding the cursor; a rewrite's warnings show; cards for this draft only;
   each kind's buttons; Accept changes the buffer and dims the card; Save sends it
   and it is gone; an undone one comes back open; Discard, Discard all; filters;
@@ -293,20 +296,20 @@ comments can be held at once; 20 is one command's limit.
   dims it and a Save drops it; a failed `place` says so and keeps the cards;
   the button is off while unsaved; the filled prompt with and without the
   person's words; the "asks twice" line only when not handed over.
-- [ ] `npm run size` passes.
-- [ ] `frontend/e2e/feedback.test.ts` with the stand-in agent running the real
+- [x] `npm run size` passes.
+- [x] `frontend/e2e/feedback.test.ts` with the stand-in agent running the real
   command: ask, cards, Accept, Save, `review authorship` credits the run, reload
   leaves none. Commit.
 
 ### Task 7: Docs and shipping
 
-- [ ] CLI.md, AUTHORSHIP.md (the three passages and #1483's row), DOSSIER.md,
+- [x] CLI.md, AUTHORSHIP.md (the three passages and #1483's row), DOSSIER.md,
   REVIEW.md, FEATURES.md, ARCHITECTURE.md, SECURITY.md (the Save's new field and
   the route), `docs/web/`, AGENTS.md, README tables, HARNESS.md if it lists
   handoff files, the roadmap row, INSPIRATION.md. Grep for counts the new skill,
   verb, card type, row and event move.
-- [ ] Version 9.35.0, `uv lock`. Full suite with coverage, `check_local.sh`, the
+- [x] Version 9.35.0, `uv lock`. Full suite with coverage, `check_local.sh`, the
   e2e suite in Chrome, and one run with a real agent.
-- [ ] Fable reviews the branch and its findings are fixed; the OpenCodeReview
+- [x] Fable reviews the branch and its findings are fixed; the OpenCodeReview
   step. PR, green CI, merge, tag `v9.35.0`, check the release and PyPI. Edit
   #1483's by-id commands.
