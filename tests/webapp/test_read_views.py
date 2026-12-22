@@ -12,7 +12,13 @@ from chitragupta.core.policy.rows import ROWS
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp._routes import draft_reads, project_reads, review_reads, topic_reads
+from chitragupta.webapp._routes import (
+    citation_reads,
+    draft_reads,
+    project_reads,
+    review_reads,
+    topic_reads,
+)
 from chitragupta.webapp._routes.read_views import VIEWS, ReadView
 from tests.conftest import REPO_ROOT
 from tests.webapp.conftest import AUTH, PORT, TOKEN, idle_sessions, make_app_dir
@@ -39,7 +45,7 @@ NO_VIEW = {
 }
 ROUTES = {
     route.path: route
-    for module in (draft_reads, review_reads, project_reads, topic_reads)
+    for module in (draft_reads, review_reads, project_reads, topic_reads, citation_reads)
     for route in module.ROUTES
 }
 PATHLESS = {
@@ -47,6 +53,7 @@ PATHLESS = {
     "/api/review/verbatim/locate",
     "/api/corpus/topics",
     "/api/corpus/discover",
+    "/api/corpus/citations",
     "/api/draft/dossier/discover",
     "/api/review/activity",
     "/api/doctor",
@@ -354,6 +361,11 @@ TOO_LONG = [
     ),
     ("/api/figure/sync/check", {"paths": ["p"] * 65}),
     ("/api/corpus/topics", {"topic": LONG}),
+    ("/api/corpus/citations", {"filter": ["year:2020"] * 201}),
+    ("/api/corpus/citations", {"filter": ["year:2020", ""]}),
+    ("/api/corpus/citations", {"filter": LONG}),
+    ("/api/corpus/citations", {"find": LONG}),
+    ("/api/corpus/citations", {"missing": "perhaps"}),
 ]
 
 
