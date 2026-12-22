@@ -14,18 +14,15 @@ The twin is written by hand, so the two drift. These rules read both
 files from source, so they hold whether or not the figure compiles.
 "Appears in the twin" means every word, as a whole word, in any order,
 case aside, after markup is stripped and maths dropped (ASCII cannot
-spell `\hat{x}`). A gloss is never compared: the twin may reword it to
-fit. Whether the arrows join the same boxes is yours to check by eye.
+spell `\hat{x}`), as is any word with a letter outside ASCII (`µs`). A
+gloss is never compared: the twin may reword it to fit. Whether the
+arrows join the same boxes is yours to check by eye.
 
-Each rule shows a faulty figure, its report line and the fixed one, all
-real files in [examples/](examples/) that
-`tests/core/figure/test_figure_check_examples.py` compiles. TikZ listings show the
+The figures are files in [examples/](examples/); TikZ listings show the
 picture only. A pair's renders look the same, so this page shows the
 twins instead of images.
 
 ## 🧭 Rules on this page
-
-Each rule below says what it catches and how to fix it.
 
 ### `twin-missing`
 

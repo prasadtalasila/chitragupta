@@ -3,11 +3,9 @@
 Status: **reference.**
 
 The rules about the lines between boxes. [README.md](README.md)
-explains how to read a report and record a deliberate exception. Each
-rule shows a faulty figure, the line `figure check` prints for it, and
-the fixed figure, all real files in [examples/](examples/) that
-`tests/core/figure/test_figure_check_examples.py` compiles. Listings show the
-picture only; every file also carries the house style block.
+explains how to read a report and record a deliberate exception. The
+figures are files in [examples/](examples/); listings show the picture
+only, and every file also carries the house style block.
 
 ## 📏 What a connector is
 
@@ -85,8 +83,9 @@ line's ink: the stroke's edge (half the line width off centre), or an
 arrowhead the tag sits beside, measured from pgf's outline of the head.
 Target: the edge. It measures the text, not the node box (which
 `above` and the rest put on the line); the house `cgtag` sets its text
-1.5mm off the centreline, about 1.35mm off the stroke. A `sloped` tag
-is not measured. A tag on its line cuts it where the eye follows it; a
+1.5mm off the centreline, about 1.35mm off the stroke. A tag turned by
+anything but a quarter, such as a `sloped` one on a slanted line, is not
+measured. A tag on its line cuts it where the eye follows it; a
 tag far off is read as the next line's.
 
 Faulty: the tag is filled white and centred on the line.
@@ -151,8 +150,7 @@ the first once.
 | ![The Parse to Index line merges into the Draft to Gate line for a stretch](examples/c3-coincident/faulty.png) | ![The Parse to Index line runs below the row and crosses it once](examples/c3-coincident/fixed.png) |
 
 Also caught: a return edge drawn over its forward edge, and a skip edge
-drawn over a chain. Both share an end with the edge they hide, so a
-fork's excuse used to cover them.
+drawn over a chain.
 
 ```latex
 \draw[cgedge] (draft) -- (gate);
@@ -160,7 +158,7 @@ fork's excuse used to cover them.
 ```
 
 ```text
-  c3-coincident         draft->gate+gate->draft  gate->draft lies wholly on draft->gate
+  c3-coincident         draft->gate+gate->draft gate->draft lies wholly on draft->gate
 ```
 
 ```latex
@@ -170,9 +168,9 @@ fork's excuse used to cover them.
 ```
 
 ```text
-  c3-coincident         sync->parse+sync->gate  sync->parse lies wholly on sync->gate
-  c3-coincident         parse->gate+sync->gate  parse->gate lies wholly on sync->gate
-  c5-transit            sync->gate  crosses parse
+  c3-coincident         sync->parse+sync->gate sync->parse lies wholly on sync->gate
+  c3-coincident         parse->gate+sync->gate parse->gate lies wholly on sync->gate
+  c5-transit            sync->gate crosses parse
 ```
 
 A straight skip edge also crosses the middle node, so `c5-transit`
@@ -188,7 +186,8 @@ skip edge goes around the chain, or is deleted.
 ends over 1mm off even spacing (`L*k/(N+1)`) or under 2mm apart.
 Target: the side, `a.north`. Measured only where a straight connector
 meets the side square on (angled or bent ends are `c1-orthogonal`'s),
-never on round nodes or zones. A line near a corner looks like the next
+never on zones, nor on round nodes, which are listed under "not
+measured". A line near a corner looks like the next
 box's, and bunched lines read as one wide line.
 
 Faulty: `index` is taller than `parse` with tops aligned, so a level
