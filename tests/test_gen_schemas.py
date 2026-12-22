@@ -310,6 +310,7 @@ class TestRender:
             "error",
             "gate",
             "rollback",
+            "feedback",
             "closed",
         ]
         for kind in kinds:

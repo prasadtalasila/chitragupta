@@ -183,7 +183,7 @@ are worked tours of the terminal and the app.
 
 ## ✍ Drafting layer: writing something grounded
 
-### 🤖 Thirteen skills
+### 🤖 Fourteen skills
 
 Six write a new draft, three change one that already exists, one
 assembles a book from units the others wrote, one draws the figures
@@ -206,6 +206,7 @@ drafting chain. Asking in ordinary words selects one
 | `figure-drawer` | one TikZ figure and its ASCII twin, for a draft | [FIGURE-DRAWER.md](FIGURE-DRAWER.md) |
 | `ai-images` | one PNG from a text prompt, and optionally reference images to keep a subject or style from or to refine, made on your GPU with FLUX.2 klein 4B (Apache-2.0); the PNG records its settings, so any run can be repeated; no draft, no citekey | someone who wants a picture, such as a cover; the weights download once into the Hugging Face cache |
 | `dossier-explorer` | answers questions about how papers are used across your drafts, read-only, from the dossiers through `draft dossier discover` | someone asking which drafts cite a paper, why it was rejected, or where the drafts disagree |
+| `section-feedback` | questions, notes and suggested rewrites on one section, tied to its sentences, through `review feedback`; edits nothing and keeps nothing | an author who wants critique of a section before revising it |
 
 The rule that saves the most money is never to re-run a genre skill to
 change a draft that exists

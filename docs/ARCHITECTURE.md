@@ -215,11 +215,12 @@ OpenAlex ID and never gets a citekey.
 
 ## ✍ Layer 2: the drafting layer
 
-Thirteen user-facing skills in `.claude/skills/`: six write a new draft,
+Fourteen user-facing skills in `.claude/skills/`: six write a new draft,
 three revise an existing one, `book-assembler` composes a book from
 accepted units, `figure-drawer` draws the figures the others ask for,
-`ai-images` makes a picture from a prompt, and `dossier-explorer`
-answers read-only questions from the dossiers; those two draft nothing
+`ai-images` makes a picture from a prompt, `dossier-explorer`
+answers read-only questions from the dossiers, and `section-feedback`
+comments on one section of a draft; those three draft nothing
 and run none of the chain below. [GENRE.md](GENRE.md) says what each produces.
 The layer's code lives in `chitragupta/core/draft/`, its front ends in
 `chitragupta/cli/draft/`, and `chitragupta/draft.py` is its one entry

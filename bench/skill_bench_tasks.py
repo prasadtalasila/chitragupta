@@ -482,4 +482,13 @@ TIER2_TASKS = {
         "content/drafts/dt-overview/survey.md",
         seed=seed_dossier_explorer,
     ),
+    "section-feedback": Task(
+        'Use the section-feedback skill to give me feedback on the section "2. Keeping the '
+        'twin true" of content/drafts/dt-overview/survey.md. ' + NON_INTERACTIVE + "Look "
+        "for this: is the argument clear to a second-year student? Include at least one "
+        "suggested rewrite.",
+        " Change no draft, and list the comments the command printed, numbered.",
+        "content/drafts/dt-overview/survey.md",
+        seed=seed_dossier_explorer,
+    ),
 }

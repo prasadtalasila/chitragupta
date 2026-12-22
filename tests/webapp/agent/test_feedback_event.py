@@ -4,10 +4,10 @@ import logging
 
 import pytest
 
-from chitragupta.cli import review as review_main
 from chitragupta.core import config
 from chitragupta.core.draft import authorship
 from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.review import feedback
 from chitragupta.webapp.agent import _feedback
 from chitragupta.webapp.agent._feedback import rechecked
 from chitragupta.webapp.agent.draft_binding import inline
@@ -33,13 +33,12 @@ COMMENTS = [
 WHERE = ("codex", "s1")
 
 
-def printed(capsys, *argv, comments=None, section=SECTION, draft=SURVEY, **more):
+def printed(comments=None, section=SECTION, draft=SURVEY, **more):
     raw = {"section": section, "comments": comments or COMMENTS, **more}
     (dossier_dir(config.PROJECT_ROOT / draft) / "feedback.json").write_text(
         json.dumps(raw), encoding="utf-8"
     )
-    assert review_main.main(["feedback", draft, *argv]) == 0
-    return capsys.readouterr().out
+    return json.dumps(feedback.build_feedback(draft), indent=2)
 
 
 def result(output, ok=True):
@@ -47,37 +46,37 @@ def result(output, ok=True):
     return {"kind": "result", "seq": 0, "agent": None, **fields}
 
 
-def test_the_commands_output_is_checked_again_and_becomes_the_event(project, capsys):  # noqa: F811
-    output = printed(capsys, "--json")
+def test_the_commands_output_is_checked_again_and_becomes_the_event(project):  # noqa: F811
+    output = printed()
     found = rechecked(output, WHERE)
     assert (found["draft"], found["section"]) == (SURVEY, SECTION)
     assert found["comments"] == json.loads(output)["comments"]
     assert (found["run"]["harness"], found["run"]["session"]) == WHERE
 
 
-def test_the_run_is_this_sessions_open_one_whatever_the_output_says(project, capsys):  # noqa: F811
+def test_the_run_is_this_sessions_open_one_whatever_the_output_says(project):  # noqa: F811
     authorship.start(config.PROJECT_ROOT / SURVEY, authorship.Run(*WHERE))
-    document = json.loads(printed(capsys, "--json"))
+    document = json.loads(printed())
     document["run"] = {"id": "r" + "f" * 12, "harness": "opencode", "session": "other"}
     first = rechecked(json.dumps(document, indent=2), WHERE)["run"]
     assert first == rechecked(json.dumps(document, indent=2), WHERE)["run"]
     assert first["id"] != "r" + "f" * 12 and (first["harness"], first["session"]) == WHERE
 
 
-def test_words_around_the_document_do_not_hide_it(project, capsys):  # noqa: F811
-    output = "[warning] {not it}\n{\n  broken\n" + printed(capsys, "--json") + "\nexit 0\n"
+def test_words_around_the_document_do_not_hide_it(project):  # noqa: F811
+    output = "[warning] {not it}\n{\n  broken\n" + printed() + "\nexit 0\n"
     assert len(rechecked(output, WHERE)["comments"]) == 2
 
 
-def test_a_section_whose_title_repeats_keeps_its_line(project, capsys):  # noqa: F811
+def test_a_section_whose_title_repeats_keeps_its_line(project):  # noqa: F811
     path = config.PROJECT_ROOT / SURVEY
     path.write_text(path.read_text("utf-8") + f"\n## {SECTION}\n\nMore words.\n", encoding="utf-8")
     line = path.read_text("utf-8").split("\n").index(f"## {SECTION}") + 1
-    assert rechecked(printed(capsys, "--json", line=line), WHERE) is not None
+    assert rechecked(printed(line=line), WHERE) is not None
 
 
-def test_a_document_no_command_printed_shows_no_unknown_key(project, capsys):  # noqa: F811
-    document = json.loads(printed(capsys, "--json"))
+def test_a_document_no_command_printed_shows_no_unknown_key(project):  # noqa: F811
+    document = json.loads(printed())
     for comment in document["comments"]:
         comment["text"] = "See [@not_in_ledger_2020]."
     assert rechecked(json.dumps(document), WHERE) is None
@@ -96,21 +95,23 @@ def test_a_document_no_command_printed_shows_no_unknown_key(project, capsys):  #
         {"verb": "review sources"},
     ],
 )
-def test_a_document_that_names_nothing_to_show_gives_nothing(project, capsys, change):  # noqa: F811
-    document = json.loads(printed(capsys, "--json"))
+def test_a_document_that_names_nothing_to_show_gives_nothing(project, change):  # noqa: F811
+    document = json.loads(printed())
     assert rechecked(json.dumps({**document, **change}), WHERE) is None
 
 
-def test_a_linked_draft_gives_nothing(project, capsys):  # noqa: F811
-    document = json.loads(printed(capsys, "--json"))
+def test_a_linked_draft_gives_nothing(project):  # noqa: F811
+    document = json.loads(printed())
     linked = config.PROJECT_ROOT / "content/drafts/linked.md"
     linked.symlink_to(config.PROJECT_ROOT / SURVEY)
     document["draft"] = "content/drafts/linked.md"
     assert rechecked(json.dumps(document), WHERE) is None
 
 
-def test_the_text_form_gives_nothing(project, capsys):  # noqa: F811
-    assert rechecked(printed(capsys), WHERE) is None
+def test_the_text_form_gives_nothing(project):  # noqa: F811
+    assert (
+        rechecked(f"Feedback on {SECTION}, {SURVEY}: 1 comments\n\n1. line 3  note", WHERE) is None
+    )
     assert rechecked('"review feedback" {', WHERE) is None
 
 
@@ -136,26 +137,25 @@ def _told(tmp_path, items, run=inline):
     return [[e for e in told if e and e["kind"] == "feedback"] for told in (seen, kept)]
 
 
-def test_the_page_is_told_once_and_a_page_that_comes_later_is_not(project, capsys, tmp_path):  # noqa: F811
-    seen, kept = _told(tmp_path, [result(printed(capsys, "--json"))])
+def test_the_page_is_told_once_and_a_page_that_comes_later_is_not(project, tmp_path):  # noqa: F811
+    seen, kept = _told(tmp_path, [result(printed())])
     assert [len(event["comments"]) for event in seen] == [2]
     assert kept == []
 
 
-def test_a_failed_or_other_result_tells_nothing(project, capsys, tmp_path):  # noqa: F811
-    output = printed(capsys, "--json")
+def test_a_failed_or_other_result_tells_nothing(project, tmp_path):  # noqa: F811
+    output = printed()
     cut = output[: len(output) // 2]
     seen, _ = _told(tmp_path, [result(output, ok=False), result("a listing"), result(cut)])
     assert seen == []
 
 
 def test_a_check_that_raises_is_logged_and_the_session_goes_on(
-    project,
-    capsys,
+    project,  # noqa: F811
     tmp_path,
-    caplog,  # noqa: F811
+    caplog,
 ):
-    output = printed(capsys, "--json")
+    output = printed()
     calls = []
 
     async def run(fn, *args):

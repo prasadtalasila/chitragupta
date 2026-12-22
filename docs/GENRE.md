@@ -9,13 +9,14 @@ the drafting contract these skills work under.
 **Not covered here:** how a skill is written or changed. That is
 `DEVELOPER-AGENTS.md` (git checkout only).
 
-Thirteen user-facing skills live in `.claude/` (a git checkout also
+Fourteen user-facing skills live in `.claude/` (a git checkout also
 holds `demo-recorder` and `skill-bench`, developer tools no project
 receives): six write a new draft, three change an existing one, one
 assembles a book from units the others wrote, one draws the figures the
 others hand it, one, `ai-images`, makes a picture from a prompt and
-drafts nothing, and one, `dossier-explorer`, answers questions from the
-dossiers and writes nothing. Of the three revisers, one is cheap and
+drafts nothing, one, `dossier-explorer`, answers questions from the
+dossiers and writes nothing, and one, `section-feedback`, comments on one
+section of a draft and changes nothing. Of the three revisers, one is cheap and
 scoped, one goes back to the whole corpus when you ask it to, and one
 works the review agenda's unattended findings.
 
@@ -304,8 +305,8 @@ inside either figure file**, because the gate does not follow `\input`.
 
 ## 🔑 What all eleven have in common
 
-`ai-images` and `dossier-explorer` are outside this list: neither writes
-a draft, so the gate, the dossier and the scans below have nothing to
+`ai-images`, `dossier-explorer` and `section-feedback` are outside this
+list: none of them writes a draft, so the gate, the dossier and the scans below have nothing to
 act on.
 
 These rules are the same in every skill, stated in each `SKILL.md` or,

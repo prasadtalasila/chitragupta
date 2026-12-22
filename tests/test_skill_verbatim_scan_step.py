@@ -28,7 +28,7 @@ _NOT_A_CONDITION = "never a condition of presenting"
 
 _OLD_OFFER = re.compile(r"Offer the verbatim scan", re.I)
 
-_NON_DRAFTING = {"ai-images", "dossier-explorer"}
+_NON_DRAFTING = {"ai-images", "dossier-explorer", "section-feedback"}
 _HELPERS = {"figure-drawer", "review-digest", "book-assembler"} | _NON_DRAFTING
 
 

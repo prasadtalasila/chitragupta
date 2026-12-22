@@ -407,8 +407,9 @@ logs/                     gitignored -- pipeline.log, rotated at 5MB x 5 backups
                           (draft-reviser, corpus-reviser, agenda-reviser), one that
                           assembles accepted units into a book (book-assembler), and one
                           that draws a figure for the others (figure-drawer), one that makes a
-                          picture from a prompt (ai-images), and one that answers read-only
-                          questions from the dossiers (dossier-explorer). Each has a
+                          picture from a prompt (ai-images), one that answers read-only
+                          questions from the dossiers (dossier-explorer), and one that comments
+                          on one section of a draft (section-feedback). Each has a
                           SKILL.md and, where it needs one, a references/ folder read on
                           demand. Plus demo-recorder, which records the feature demo, and
                           skill-bench, which measures a skill change on three harnesses:
