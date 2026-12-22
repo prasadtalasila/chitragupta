@@ -16,7 +16,7 @@ const ABOVE: Section = { title: "The text above the first section", start: 0 };
 const FIRST_LEVEL = 2;
 const DEEPEST_TEX = 3;
 
-const props = defineProps<{ draft: string; dirty: boolean; cursor: () => number | null }>();
+const props = defineProps<{ draft: string; dirty: boolean; cursor: () => number }>();
 const agent = useAgentStore();
 const fill = useFillPrompt();
 const open = ref(false);
@@ -32,7 +32,7 @@ async function opened(now: boolean): Promise<void> {
   if (!now) return;
   problem.value = null;
   sections.value = [];
-  const line = props.cursor() ?? 0;
+  const line = props.cursor();
   try {
     const found = await getSections(props.draft);
     sections.value = [ABOVE, ...found.sections.filter((one) => starts(one.level))];

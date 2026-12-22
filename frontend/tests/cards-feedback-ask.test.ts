@@ -60,12 +60,22 @@ describe("the Feedback form", () => {
 
   it("fills the prompt with the section, its line and the person's words, and sends nothing", async () => {
     await opened();
-    cursorTo(9);
     await ask();
+    select().selectedIndex = 3;
+    select().dispatchEvent(new Event("change"));
     await say("  Is it clear to a second-year student? ");
     await add();
     expect(useAgentStore().draftText).toBe([HEAD, `Draft: ${DRAFT}`, "Section: Two (line 8)", "Look for: Is it clear to a second-year student?", TAIL].join("\n"));
     expect(form()).toBeNull();
+  });
+
+  it("closes on Escape and reads no sections again", async () => {
+    await opened();
+    await ask();
+    form().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await settle();
+    expect(form()).toBeNull();
+    expect(getSections).toHaveBeenCalledTimes(1);
   });
 
   it("leaves the person's words out when there are none, and names the text above the first section", async () => {
