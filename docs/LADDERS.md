@@ -2,72 +2,49 @@
 
 Status: **reference.**
 
-**Written for** anyone who has hit a fallback and wants to know what they
-lost by it. **Assumed:** [CLI.md](CLI.md) for the commands named here.
-**Not covered here:** the code that implements each rung, which is
-[ARCHITECTURE.md](ARCHITECTURE.md)'s territory.
+For anyone who has hit a fallback and wants to know what they lost by it.
+The commands named here are in [CLI.md](CLI.md).
 
-This page is about the places where the repository does *one job two
-ways*: where a question such as "what text supports this claim?" or "how
-do I turn a draft into a PDF?" has more than one answer, and something
-has to pick.
-
-There are six such places. Three pick for you, silently, at run time.
-Three you pick yourself, in a config file or on a command line. They fail
-differently: the first kind degrades without warning and you may not
-notice for weeks; the second stops and names what is missing.
+This page covers the six places where the repository does *one job two
+ways* and something has to pick. Three pick for you at run time and carry
+on with less. Three you pick yourself, in a config file or on a command
+line, and those stop and name what is missing.
 
 ## 🏷 The terms
 
-Seven words, used precisely throughout this repository.
+**Pipeline.** Everything from a BibTeX export to a rendered document.
 
-**Pipeline.** Everything from a BibTeX export to a rendered document: four
-layers run at different times, on different commands.
+**Layer.** One of four groups of modules, told apart by who runs them and
+what they may do: corpus, drafting, enrichment and review
+([ARCHITECTURE.md](ARCHITECTURE.md#-the-four-layers)).
 
-**Layer.** One of four groups of modules, distinguished by *who runs
-them and what they may do*.
-
-| Layer | What it is | Runs when |
-| --- | --- | --- |
-| **1. Corpus** | `python -m chitragupta.corpus sync` and its ledger. Deterministic, unattended-safe | On demand or on a schedule |
-| **2. Drafting** | The genre skills in `.claude/skills/` and the gate/references/render chain. Generative, reviewed by you | When you ask for a draft |
-| **3. Enrichment** | `python -m chitragupta.enrich`: Docling, embeddings, topic modelling. Optional; nothing above depends on it | Only if you choose to |
-| **4. Review** | The twelve review aids in `chitragupta/core/review/` ([REVIEW.md](REVIEW.md)). Advisory over a finished draft; never a gate | When you ask, and at the end of a drafting skill's run |
-
-The numbers are introduction order, not a dependency rank.
+**Artefact.** A file a stage writes, under `content/`. Layers communicate
+only through artefacts, and a layer that hasn't run leaves the file absent
+rather than empty.
 
 **Stage.** One step within a layer, with its own name and status. Only
 the enrichment layer enumerates them
-(`--stages docling,embed,bertopic,extract-keywords,seed-topics,converge,topic-graph`,
-each reporting `ok`, `partial`, `skipped` or `error`). All seven write a
-corpus artefact, which is why the layer takes the same write lock as
-`sync` and its unit of work is the corpus, not a draft.
+(`--stages docling,embed,bertopic,extract-keywords,seed-topics,converge,topic-graph`),
+and each reports one of four words. They set the run's exit code:
+**`error` in any stage exits `1`, and every other combination exits `0`.**
 
-Those four words also set the run's exit code: **`error` in any stage
-exits `1`, and every other combination exits `0`**, `partial` and
-`skipped` included, on purpose. `skipped` is honest on a host without the
-enrich extra, and `partial` is the steady state of a corpus with two PDFs
-that will never parse; a nightly job failing forever over either would
-teach its reader to ignore the exit code. Work a stage abandoned rather
-than attempted is not `partial`: `docling` escalates to `error` when a
-repeatedly dying worker pool made it give up on documents it never
-tried. Edge cases are in [CLI.md's `enrich`
-section](CLI.md#-chitragupta-enrich).
-
-**Artefact.** A file a stage writes, under `content/`. Layers communicate
-only through artefacts: no layer calls into another, and a layer that
-hasn't run leaves the file absent rather than empty.
+| Status | Means |
+| --- | --- |
+| `ok` | It did its work |
+| `partial` | Some documents failed. The steady state of a corpus with two PDFs that will never parse, so a nightly job must not fail on it |
+| `skipped` | It had nothing to work from: an earlier stage's artefact or the seed list is missing, or, for `docling` alone, the package is not installed |
+| `error` | The stage raised, or abandoned work it never attempted: `docling` reports it when a repeatedly dying worker pool made it give up on documents. Without the `enrich` extra, `embed` and the topic stages report `error`, not `skipped` |
 
 **Ladder.** An ordered chain the code walks *automatically*: it tries the
 first rung, and falls to the next when that one cannot answer. Nobody is
-asked. The run does not stop.
+asked, and the run does not stop.
 
-**Rung.** One option in a ladder. Rungs are ordered best-first, and "best"
-always means *most faithful to the source*, never fastest.
+**Rung.** One option in a ladder, ordered best-first. "Best" always means
+*most faithful to the source*, never fastest.
 
 **Tier.** A menu you choose from, with no automatic descent. If the option
 you picked is unavailable, the pipeline says so and stops that piece of
-work. It does not quietly substitute a neighbour.
+work. It does not substitute a neighbour.
 
 > A **ladder** answers "this is the best I could do." A **tier** answers
 > "you asked for something this host cannot give you."
@@ -135,12 +112,10 @@ flowchart TB
   classDef absent fill:#FFFFFF,stroke:#8C8C8C,stroke-width:1.2px,stroke-dasharray:4 3,color:#1A1A1A
 ```
 
-A ladder always reaches an answer, so its worst rung is silent: the
-output still looks like output, and nothing in the run says which rung
-produced it. A tier gives you what you asked for or nothing, so its
-failure is loud and self-describing. A ladder silently reaching its
-worst rung is the failure this repository worries about most, which is
-why each ladder below states what its bottom rung costs.
+A ladder always reaches an answer, and the output of its worst rung still
+looks like output. That is the failure this repository worries about most,
+which is why each ladder below states what its bottom rung costs and what,
+if anything, tells you it was reached.
 
 ## 🔭 The pipeline in one pass
 
@@ -171,12 +146,14 @@ flowchart TB
   end
 
   subgraph DRAFTING["drafting layer -- generative, reviewed by you"]
-    SKILL["a genre skill<br/><small>survey · thesis · textbook · tutorial · deep-research</small>"]
+    SKILL["a genre skill<br/><small>survey · thesis · textbook · tutorial · deep-research · digest</small>"]
     GATE{"chitragupta draft gate<br/><b>hard gate</b>"}
     REFS["chitragupta draft references"]
     RENDER["chitragupta draft render"]
     DRAFT[("content/drafts/ · content/rendered/")]
   end
+
+  AIDS["chitragupta review &lt;aid&gt;<br/><small>review layer: advisory, no lock</small>"]
 
   subgraph ENRICH["enrichment layer -- optional, same lock as sync"]
     ENR["chitragupta enrich --stages ..."]
@@ -190,11 +167,13 @@ flowchart TB
   GATE -->|"exit 0"| REFS --> RENDER --> DRAFT
   LEDGER --> ENR
   ENR --> ART
-  ART -.->|"quotable passages"| RENDER
+  ART -.->|"better text, if present"| SKILL
+  ART -.->|"quotable passages"| AIDS
+  DRAFT --> AIDS
 
   class SYNC,LEDGER,PARSED flow
   class SKILL,GATE,REFS,RENDER,DRAFT alt
-  class ENR,ART absent
+  class ENR,ART,AIDS absent
 
   %% house roles: generated by scripts/render_diagrams.py --sync
   classDef flow fill:#E6F1F7,stroke:#0072B2,stroke-width:1.4px,color:#1A1A1A
@@ -203,85 +182,66 @@ flowchart TB
   classDef absent fill:#FFFFFF,stroke:#8C8C8C,stroke-width:1.2px,stroke-dasharray:4 3,color:#1A1A1A
 ```
 
-Every command above and its flags are in [docs/CLI.md](CLI.md).
-
 ### 🧠 What the enrichment layer works on
 
-**By default the enrichment layer parses your whole corpus, not the
-papers a draft happens to cite.** One flag changes that, for one of the
-seven stages.
+**By default the enrichment layer works on every row in the ledger, not
+the papers a draft happens to cite**: every citekey your BibTeX export
+produced, including entries with no PDF. Nothing else is indexed, so every
+hit, topic member and figure record names a paper from your own
+bibliography. To index another paper, add it to your reference manager,
+re-export, and re-run `python -m chitragupta.corpus sync`.
 
-`chitragupta/core/corpus/enrich/run.py` calls `corpus.build_corpus()`, which
-returns **every row in the ledger, and nothing else** (`ledger.all_items()`
-is a bare `SELECT * FROM items`): every citekey your BibTeX export
-produced, including entries with no PDF attached.
-
-The bibliography being the *only* source means every Chroma hit, topic
-member and figure record names a real citekey a draft may cite. Raw PDFs
-outside it are not swept in, since the gate would reject their ids. If a
-paper is worth indexing it is worth cataloguing: add it to your
-reference manager, re-export, and re-run `python -m chitragupta.corpus
-sync`.
-
-Nothing filters that list by draft unless you ask: a draft citing eleven
-papers does not cause eleven papers to be parsed. Only documents with a
-PDF are parsed (**642 documents, of which 497 have a PDF to parse**, on
-this project's corpus). Hence the layer is opt-in and its cost quoted
-per-corpus: a first Docling pass over this project's 501-PDF corpus is
-3330s serial and 310s at twelve workers
-([docs/PERFORMANCE.md](PERFORMANCE.md)).
+Only documents with a PDF are parsed (**642 documents, of which 497 have
+a PDF to parse**, on this project's corpus). A first Docling pass over
+its 501 PDFs is 3330s serial and 310s at twelve workers
+([PERFORMANCE.md](PERFORMANCE.md#-parserworkers----document-level-parallelism)).
 
 ### 🎯 Scoping a run to one draft
 
 `--for-draft content/drafts/<slug>.md` narrows that list to the papers
-the draft cites (read with the gate's `citation_gate.extract_citekeys`),
-so you can try the layer on one chapter before committing to an
-hour-long whole-library run. Flags and worked output are in
-[docs/CLI.md](CLI.md#-enriching-one-drafts-papers).
-
-It reaches fewer stages than it sounds:
+the draft cites, read with the gate's own reader, so you can try the layer
+on one chapter first. Flags and worked output are in
+[CLI.md](CLI.md#-enriching-one-drafts-papers). Only `docling` can be
+scoped:
 
 | Stage | Under `--for-draft` | Why |
 | --- | --- | --- |
 | `docling` | scoped | Per-document: artefacts and cache are keyed by citekey, so eleven of them are a subset of the corpus-wide result |
 | `embed` | **refused** | The Chroma collection records nothing about its coverage, and readers ask only whether `content/chroma/` exists, so a partial index would answer as though complete |
-| `bertopic` | **refused** | Overwrites `content/topics.json` whole; clustering is whole-corpus (one added document can move every assignment) |
-| `extract-keywords` | **refused** | Overwrites `content/keywords.toml` whole; one draft's list would silently replace the corpus-wide one |
-| `seed-topics`, `converge`, `topic-graph` | **refused** | Each overwrites one whole-corpus artefact (`content/topic_seeds.json`, `content/topic_set.json`, `content/topic_graph.json`) derived from the topic model |
+| `bertopic`, `extract-keywords`, `seed-topics`, `converge`, `topic-graph` | **refused** | Each overwrites one whole-corpus file, so one draft's version would silently replace the corpus-wide one |
 
-The refusals are a **tier**, not a ladder, which makes the flag safe to
-offer. Asked to scope `embed`, the run stops and prints the two commands
-to use instead, rather than running the whole corpus (the hour
-`--for-draft` avoids) or indexing the eleven (a silently partial
-artefact). The second needs the Chroma collection to record its own
-coverage first; until it does, the run refuses.
+The refusals are a **tier**, not a ladder. Asked to scope `embed`, the run
+exits `3` and prints the two commands to use instead, rather than indexing
+the whole corpus or a silently partial one. Scoping it would first need
+the Chroma collection to record its own coverage.
 
-The scoped `docling` run is safe because its cache is per-document and
-never rewritten to match the scope: a narrow run followed by a full one
-parses nothing twice, and nor does the reverse.
+Scoped and full runs mix in either order without parsing anything twice,
+because the `docling` cache is per-document and never rewritten to match
+the scope.
 
-For the same reason the `docling` stage adopts the corpus layer's parse
-where it can: when `[parser].backend = "docling"` has already parsed a
-citekey, a second parse of the same PDF buys nothing. The dependency runs
-one way: the enrichment layer reads `content/parsed/`, and the corpus
-layer does not know it does. Reuse is refused for a document the corpus
-layer wrote no parsed text for (no PDF, or a failed parse), for a run
-with figures on (the corpus layer writes no bitmaps), and for artefacts
-older than their PDF.
+The `docling` stage also adopts the corpus layer's parse where it can: when
+`[parser].backend = "docling"` has already parsed a citekey, its text and
+sidecar are copied instead. It parses again when there is no parsed text,
+when figures are on (the corpus layer writes no bitmaps), when either file
+is older than the PDF, and when the sidecar does not read. It does not
+compare the two layers' formula settings: with `[enrich].docling_formulas`
+on and `[parser].formulas` off, a copied parse keeps its undecoded
+formulas, so set both.
 
 ## 🪜 The three ladders
 
 ### 📖 Ladder 1: Evidence passages
 
-**The question:** a claim cites `smith_2024`; which part of that source
+**The question:** a claim cites `sample_dt_sync_2023`; which part of that source
 supports it, and may it be quoted?
 
-**Where:** `chitragupta/core/draft/passages.py`, read through
-`passages.source_passages()` by the review aids `provenance`, `support`,
-`quotation` and `digest`.
-`chitragupta.draft retrieve` reads **rung 2 alone**, through
-`passages.corpus_passages`, to find where a document's reference list
-starts ([RETRIEVAL.md](RETRIEVAL.md#-a-papers-own-bibliography-is-not-indexed))
+**Where:** `chitragupta/core/draft/passages.py`, whose
+`source_passages()` serves the review aids `provenance`, `support`,
+`quotation` and `digest`, `verbatim scan`'s embedding tier, and
+`draft paper` with the webapp's reader.
+`chitragupta.draft retrieve` reads **rung 2 alone**, to find where a
+document's reference list starts
+([RETRIEVAL.md](RETRIEVAL.md#-a-papers-own-bibliography-is-not-indexed))
 and to rank paragraphs under `search --unit passage`
 ([RETRIEVAL.md](RETRIEVAL.md#-the-passage-unit)), because what BM25
 ranks may not depend on whether the enrichment layer (rung 1) has run.
@@ -291,46 +251,42 @@ ranks may not depend on whether the enrichment layer (rung 1) has run.
 | 1 | `content/docling/<citekey>.passages.json` | enrichment layer's `docling` stage | **yes** |
 | 2 | `content/parsed/<citekey>.passages.json` | corpus layer, when `[parser].backend = "docling"` | **yes** |
 | 3 | `content/parsed/<citekey>.txt` split on form feeds | corpus layer, either backend | no; page only |
-| 4 | `pdftotext -layout` run fresh on the PDF | nobody; computed on demand | no; page only |
+| 4 | `pdftotext -layout` run fresh on the PDF, when rung 3 has no page breaks | nobody; computed on demand | no; page only |
 
-**Only a `parsed` ledger row climbs it.** The row is read before any
-rung. A key the corpus no longer holds reports `not found in the
-corpus`, and a row with any other status reports that status; neither
-reads a sidecar, the parsed text or the PDF. Otherwise a key dropped
-from the `.bib` (sidecars still on disk) or a failed re-parse (old text
-kept) would be quoted as the paper's current wording. Retrieval follows
-the same rule.
+**Only a `parsed` ledger row climbs it.** A key the corpus no longer holds
+reports `not found in the corpus`, and a row with any other status reports
+that status; neither reads a file. Otherwise a key dropped from the `.bib`
+(sidecars still on disk) or a failed re-parse (old text kept) would be
+quoted as the paper's current wording. Retrieval follows the same rule.
 
-Rungs 1 and 2 hold the same record (`passages.passage_records()`: per
-prose item, its text, semantic label, page and bounding box). They are
-separate files because each layer owns its directory and schedule: the
-corpus layer must invalidate *its* sidecar on every re-parse without
-deleting an enrichment sidecar it cannot reproduce. Rung 1 wins when
-both exist, being parsed under the enrichment stage's own OCR and figure
-settings.
+Rungs 1 and 2 hold the same record: per prose item and table, its text,
+semantic label, page and bounding box. They are separate files because
+each layer owns its directory and schedule: the corpus layer must
+invalidate *its* sidecar on every re-parse without deleting an enrichment
+sidecar it cannot reproduce. Rung 1 wins when both exist.
 
-Rung 2 is self-healing: `sync` re-parses a `parsed` citekey whose
-sidecar is missing. That check is skipped for `pdftotext`, which writes
-no sidecar; demanding one would re-parse the whole corpus every run.
+Rung 2 is self-healing: under `backend = "docling"`, `sync` re-parses a
+`parsed` citekey whose sidecar is missing. An unreadable sidecar is
+re-parsed under either backend.
 
 **What the bottom two rungs cost you.** `pdftotext -layout` preserves a
 page's *visual* arrangement, not its reading order, so on a two-column
 paper one output line can splice two unrelated columns: 82%-89% of long
 lines on 4 of the 10 papers in this project's sample. Ranking survives
-that; quoting does not, because an excerpt cut from spliced text is a
-collage of two arguments that *reads* as evidence. So rungs 3 and 4
-return a `Passage` whose `text` is `None`: a caller that wants to quote
-has nothing to quote. See
-[docs/CITATION-PROVENANCE.md](CITATION-PROVENANCE.md).
+that; quoting does not, because the excerpt is a collage of two arguments
+that *reads* as evidence. So rungs 3 and 4 return a passage with no text,
+only a page, and a caller has nothing to quote.
+[CITATION-PROVENANCE.md](CITATION-PROVENANCE.md) shows how a report says
+so.
 
 ### 🧠 Ladder 2: Enrichment text source
 
 **The question:** what text should be embedded, chunked and clustered for
 this document?
 
-**Where:** `embed_index.get_text()` in
-`chitragupta/core/corpus/enrich/embed_index.py`, also used by
-`chitragupta/core/corpus/enrich/topic_model.py`.
+**Where:** `get_text()` in
+`chitragupta/core/corpus/enrich/embed_text.py`, for the `embed` stage and
+the topic stages.
 
 | # | Rung | Note |
 | --- | --- | --- |
@@ -339,7 +295,8 @@ this document?
 | 3 | `pdftotext -layout` into a temp file | for an item the corpus layer has not parsed (a failed parse, or none since the PDF was attached) |
 
 This ladder is why `embed` does not *require* the `docling` stage:
-`--stages embed` alone works, on plainer text.
+`--stages embed` alone works, on plainer text. Nothing reports which rung
+answered; a document with none is reported as having no text.
 
 **What the bottom rungs cost you.** Less than in ladder 1: column
 splicing moves words *within* a page, which matters little to an
@@ -347,48 +304,48 @@ embedding. The cost is retrieval quality, not correctness of
 attribution.
 
 **Before you change it:** `build_index()` skips re-encoding a document
-whose text hashes the same as last run, and the hash is over whatever
-this ladder returned, so changing any rung's *output* re-encodes the
-corpus.
+whose text hashes the same as last run, so changing any rung's *output*
+re-encodes the corpus.
 
 ### ⚡ Ladder 3: Accelerator
 
 **The question:** which device parses this PDF?
 
-**Where:** `chitragupta/core/corpus/pdf_text/`, for both the corpus layer's docling
-backend and the enrichment layer's docling stage.
+**Where:** `chitragupta/core/corpus/pdf_text/`, for docling only.
 
-| # | Rung                                            | Falls when                           |
-| - | ----------------------------------------------- | ------------------------------------ |
-| 1 | one CUDA device per worker, round-robin         | --                                   |
-| 2 | that worker on the CPU, permanently for the run | the device raises CUDA out-of-memory |
+| # | Rung | Falls when |
+| --- | --- | --- |
+| 1 | one CUDA device per worker, round-robin | the device raises CUDA out-of-memory |
+| 2 | that worker on the CPU, permanently for the run | -- |
 
-Two checks run *before* the ladder and decide what its top rung is:
+**Only `sync`'s parse has rung 2.** In the enrichment layer's `docling`
+stage, a document that runs out of GPU memory is reported as a failure and
+the stage as `partial`.
+
+Two checks run *before* the ladder, for both layers:
 
 - `usable_devices()` refuses a card with less than 2560 MiB free (a
-  docling worker needs ~1.7 GiB plus a CUDA context). A worker whose
-  model load fails does so in ~19s where a working one takes minutes,
-  so the pool feeds it work *preferentially*: one run had four such
-  workers fail 334 of 456 documents.
+  docling worker needs ~1.7 GiB plus a CUDA context), with a warning. If
+  every card is full, the run parses on the CPU. A worker whose model load
+  fails does so in ~19s where a working one takes minutes, so the pool
+  feeds it work *preferentially*: one run had four such workers fail 334
+  of 456 documents.
 - `_parse_visible_devices()` maps `CUDA_VISIBLE_DEVICES` to physical
   cards, because `nvidia-smi` ignores that variable and every CUDA
-  process obeys it. Without the mapping a worker can be handed a
-  `cuda:3` that does not exist in its own view.
+  process obeys it.
 
-**What the bottom rung costs you.** Time, and nothing else. The demotion
+**What the bottom rung costs you.** Time, and nothing else. A demotion
+prints one warning on stderr, which does not reach `logs/pipeline.log`. It
 is permanent for the run, not retried per document: a card that just ran
-out is likely to again, and thrashing between devices costs more than
-finishing slowly. See [docs/PERFORMANCE.md](PERFORMANCE.md).
+out is likely to again. [PERFORMANCE.md](PERFORMANCE.md#-gpu-vs-cpu----it-depends-entirely-on-ocr)
+has the cost.
 
 ## 🎚 The three tiers
 
-[ARCHITECTURE.md](ARCHITECTURE.md#-ladders-and-tiers)'s tier-set table
-has a fourth: the **detection tiers** behind
-`chitragupta/core/review/verbatim_check/`'s `scan`. It has no section here
-because nothing picks one: every available tier runs and the findings
-are unioned. [PLAGIARISM.md](PLAGIARISM.md) treats it for a reader of a
-report, and [PLAGIARISM.md](PLAGIARISM.md#-how-the-tiers-were-chosen)
-for someone changing one.
+A fourth set is called tiers too, the **detection tiers** of
+`review verbatim scan`. It has no section here because nothing picks one:
+every available tier runs and the findings are joined
+([PLAGIARISM.md](PLAGIARISM.md#-how-the-tiers-were-chosen)).
 
 ### 📄 Tier 1: Parser backend
 
@@ -402,27 +359,20 @@ for someone changing one.
 **If the one you picked is unavailable:** `sync` warns and skips parsing.
 It does **not** substitute the other backend, because a corpus half
 parsed by each would be impossible to reason about.
-
-Two other backends were evaluated and are not offered (`markitdown`,
-`grobid`); [docs/PDF-PARSER.md](PDF-PARSER.md) records the decision.
+[PDF-PARSER.md](PDF-PARSER.md) compares the two, and records two others
+that were removed (`markitdown`, `grobid`).
 
 ### 🐍 Tier 2: Interpreter
 
 **Set by:** which command you are running. Nothing degrades: a module
-either imports or raises `ModuleNotFoundError`.
+either imports or raises `ModuleNotFoundError`. The gate, retrieval and
+the review layer run on bare `python`; `corpus sync` and `webapp` need the
+base install, and `enrich` the `enrich` extra.
+[ARCHITECTURE.md](ARCHITECTURE.md#-which-interpreter-and-why) has the
+table and the reason.
 
-| # | Needs | Commands |
-| --- | --- | --- |
-| 1 | bare `python`, stdlib only | `chitragupta.draft` (all seventeen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover`, `chitragupta.corpus citations`, `chitragupta.review` (all twelve aids; `support` and `verbatim`'s tier 3 also need the `enrich` group to score, and say so when it is missing) |
-| 2 | a venv with `bibtexparser` | `python -m chitragupta.corpus sync` |
-| 3 | a venv with the `enrich` group | `python -m chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
-
-Tier 1 is a design constraint: the citation gate must run everywhere,
-including as a hook on a machine that has never installed this
-project's dependencies. `chitragupta/core/draft/passages.py` belongs to it, which
-is why it describes a Docling document purely through `getattr` and
-never imports the library. See
-[docs/ARCHITECTURE.md](ARCHITECTURE.md#-which-interpreter-and-why).
+This is why `chitragupta/core/draft/passages.py` describes a Docling
+document purely through `getattr` and never imports the library.
 
 ### 📐 Tier 3: Render format
 
@@ -437,75 +387,47 @@ never imports the library. See
 
 **If a binary is missing:** reported as `missing-binary`, never a
 traceback, and never silently downgraded to a format that would have
-worked. A `.pdf` you asked for and did not get is a fact you need to see.
+worked.
 
 ## 🚫 What is deliberately not a ladder
 
-Two near-misses, listed so they aren't mistaken for rungs:
-
-- **The ledger's change detection** (`chitragupta/core/corpus/ledger.py`) checks
-  size and mtime before hashing a PDF. That is an *optimisation* with one
-  answer: hashing is the fallback stat merely defers, and both agree. A ladder's
-  rungs disagree; these don't.
-- **The enrichment layer's Docling cache** re-parses when a PDF's
-  `(size, mtime_ns)` changes, when `_CACHE_VERSION` moves, or when an
-  expected output file is missing. Also one answer, reached three ways.
+- **The ledger's change detection** checks size and mtime before hashing a
+  PDF. That is an *optimisation* with one answer; a ladder's rungs
+  disagree.
+- **The enrichment layer's Docling cache** re-parses a document when its
+  PDF's `(size, mtime_ns)` changes or an output file is missing or
+  unreadable, and the whole corpus when `docling_images`,
+  `docling_image_scale`, `docling_formulas`, `[parser].ocr` or
+  `_CACHE_VERSION` changes. Also one answer.
 
 ## 🗺 The mapping
 
-Everything above at once, in the table below, and drawn as a figure in
+The same decisions in one table, drawn as a figure in
 [DIAGRAMS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/DIAGRAMS.md#-ladders-and-tiers-mapped).
-The three ladders are all decided at run time; the three tiers are all
-settled before a PDF is opened. Two more things stand out.
-
-The parser backend is the only decision that reaches into two others. It
-decides whether the evidence ladder has a rung 2 to land on, and it
-shares `chitragupta/core/corpus/pdf_text/` with the accelerator ladder.
-
-Two decisions leave nothing on disk at all. They change what you are
-*allowed to do* with the files, or how long it takes to get them, so
-neither shows up in a backup or can be inspected after the fact.
-
-Read a row as: *this decision selects this thing, is made here, is
-implemented there, and shows up on disk as that.*
+The parser backend is the only decision that reaches into two others: it
+decides whether the evidence ladder has a rung 2, and whether the
+accelerator ladder applies to `sync` at all.
 
 | Decision | Kind | Selects | Decided | Implemented in | Artefact |
 | --- | --- | --- | --- | --- | --- |
 | Evidence passages | ladder, 4 rungs | what may be quoted | at read time, per citekey | `chitragupta/core/draft/passages.py` | `*.passages.json`, else nothing |
-| Enrichment text source | ladder, 3 rungs | what gets embedded | at index time, per doc | `chitragupta/core/corpus/enrich/embed_index.py` | `content/chroma/` |
+| Enrichment text source | ladder, 3 rungs | what gets embedded | at index time, per doc | `chitragupta/core/corpus/enrich/embed_text.py` | `content/chroma/` |
 | Accelerator | ladder, 2 rungs (+2 pre-flight checks) | which device parses | per worker, per run | `chitragupta/core/corpus/pdf_text/` | none; affects time only |
 | Parser backend | tier | how PDFs become text | `[parser].backend` | `chitragupta/core/corpus/pdf_text/` | `content/parsed/*.txt` |
-| Interpreter | tier | what can run at all | the command you type | `pyproject.toml` groups | none |
+| Interpreter | tier | what can run at all | the command you type | `pyproject.toml` extras | none |
 | Render format | tier | what the draft becomes | `--format` | `chitragupta/core/draft/render_output/` | `content/rendered/` |
 
-And the same decisions against the layer that makes them:
+And against the layer that makes them:
 
 | Layer | Ladders it walks | Tiers it obeys | Lock |
 | --- | --- | --- | --- |
 | 1. Corpus (`chitragupta.corpus sync`) | accelerator | parser backend, interpreter 2 | **holds it** |
 | 2. Drafting (genre skills) | evidence passages | interpreter 1, render format | none |
-| 3. Enrichment (`python -m chitragupta.enrich`) | enrichment text source, accelerator | interpreter 3, render format | **same lock as sync** |
+| 3. Enrichment (`python -m chitragupta.enrich`) | enrichment text source, accelerator | interpreter 3 | **same lock as sync** |
 | 4. Review (the twelve aids) | evidence passages, detection tiers | interpreter 1, render format | none |
-
-The two lock-holders never run at once: the second to start exits `2`
-rather than interleaving writes to `content/`.
-
-Review's "none" is load-bearing: the layer is read-only over the corpus
-and must keep working during a `sync`. An enrichment stage wrapping
-`provenance` or `render` would put a review aid and a drafting-layer
-render inside the enrichment lock, so those two stay out of the stage
-list.
 
 ## 🔗 See also
 
-- [docs/ARCHITECTURE.md](ARCHITECTURE.md): what the parts are, and which
-  interpreter each needs
-- [docs/DIAGRAMS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/DIAGRAMS.md):
-  the same workflow drawn fourteen ways
-- [docs/CONFIG.md](CONFIG.md): every setting these tiers read
-- [docs/CITATION-PROVENANCE.md](CITATION-PROVENANCE.md): what ladder 1
-  is ultimately for
-- [docs/PLAGIARISM.md](PLAGIARISM.md#-how-the-tiers-were-chosen): the
-  detection tiers in full
-- [docs/PDF-PARSER.md](PDF-PARSER.md): how the parser tier was chosen
-- [docs/PERFORMANCE.md](PERFORMANCE.md): what each of these costs
+- [CONFIG.md](CONFIG.md): every setting these tiers read
+- [DIAGRAMS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/DIAGRAMS.md):
+  the same workflow drawn in more detail

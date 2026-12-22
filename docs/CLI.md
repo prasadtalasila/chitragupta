@@ -2415,9 +2415,10 @@ outside `content/drafts/` with no `--output-dir`.
 
 Orchestrates the enrichment layer: docling -> embeddings/Chroma ->
 BERTopic -> declared keywords -> seed topics -> converge -> topic
-graph. **Needs the venv.** Each stage probes its own prerequisites and
-reports `ok`, `partial`, `skipped` or `error`, so `skipped` on a machine
-without the enrich extra is a correct answer.
+graph. **Needs the venv.** Each stage reports `ok`, `partial`, `skipped`
+or `error` ([LADDERS.md](LADDERS.md#-the-terms) says when). Without the
+enrich extra `docling` is `skipped`, but `embed` and the topic stages are
+an `error`.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
