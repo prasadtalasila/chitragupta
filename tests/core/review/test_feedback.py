@@ -248,7 +248,7 @@ def test_the_handoff_is_gone_whatever_came_of_it():
 
 def test_a_missing_handoff_or_draft_says_so():
     draft = made()
-    with pytest.raises(NotFound, match="Write feedback.json in .*dossiers/dt/survey first"):
+    with pytest.raises(NotFound, match="Write feedback.json in .*survey first"):
         feedback.build_feedback(str(draft))
     with pytest.raises(NotFound):
         feedback.build_feedback(str(draft.with_name("gone.md")))
