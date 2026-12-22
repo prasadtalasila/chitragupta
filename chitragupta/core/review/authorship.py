@@ -14,6 +14,7 @@ from pathlib import Path
 
 from chitragupta.core import events, results, review
 from chitragupta.core.draft.authorship import Labelled, labelled
+from chitragupta.core.draft.authorship._declared import AGENT
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
@@ -48,7 +49,7 @@ def _found(draft: Path) -> Labelled:
         raise UsageRefused(
             f"{draft} is not readable UTF-8 text, so its words cannot be counted."
         ) from error
-    if not found.labels.agents:
+    if not set(found.labels.agents) - {AGENT}:
         notes.append(_authorship_render.NO_RUNS)
     if found.unrecorded and found.run_open:
         notes.append(_authorship_render.worded(_authorship_render.RUN_OPEN))

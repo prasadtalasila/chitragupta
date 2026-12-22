@@ -2,11 +2,23 @@ import json
 
 import pytest
 
-from chitragupta.core import review
-from chitragupta.core.draft.authorship import Run, _diff, _files, finish, person_step, start
+from chitragupta.core import config, review
+from chitragupta.core.draft.authorship import (
+    Claim,
+    Run,
+    _diff,
+    _files,
+    declare,
+    finish,
+    person_step,
+    start,
+)
+from chitragupta.core.draft.dossier import _retrieval
+from chitragupta.core.draft.dossier._versions import MANUAL, take
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _authorship_render, authorship
 from chitragupta.core.review.agenda._sources import AID_NAMES
+from chitragupta.core.tokens import _mark, _session
 from tests.core.draft.authorship.helpers import make_draft, old_checkpoint, write, writing_as
 
 SESSION = Run("codex", "s1")
@@ -52,6 +64,7 @@ def test_shares_and_kinds(isolated_config):
             "written": 17,
             "kept": 17,
             "share": 68,
+            "declared": 0,
         },
         {
             "author": "agents",
@@ -62,6 +75,7 @@ def test_shares_and_kinds(isolated_config):
             "written": 8,
             "kept": 8,
             "share": 32,
+            "declared": 0,
         },
     ]
     assert report["notes"] == []
@@ -283,8 +297,8 @@ def test_with_no_name_the_markdown_is_unchanged(isolated_config):
         "and a figure each count as one, and an equation, code block or figure stays with "
         "whoever created it. A change is an agent's only when its run's start and end were "
         "both recorded; everything else counts as the person's, including agent edits made "
-        "outside a skill and corpus-reviser runs, which mark no start. Text typed in another "
-        "editor while a run is open counts as that run's.\n"
+        "outside a skill. Text typed in another editor while a run is open counts as that "
+        "run's. Text with no record counts as the person's until its author is declared.\n"
     )
 
 
@@ -320,3 +334,114 @@ def test_a_long_name_keeps_the_table_aligned():
     heading, *lines = _authorship_render.table(rows)
     assert {len(line) for line in lines} == {len(heading)}
     assert heading.index("words") + len("words") == lines[0].index("1") + 1
+
+
+def _declared_by_ben():
+    draft = make_draft("one two\n")
+    person_step(draft)
+    with writing_as("ben"):
+        write(draft, "one two three four\n")
+        person_step(draft)
+    write(draft, "one two three four five six\n")
+    declare(draft, Claim("ben", unrecorded=True))
+    return draft
+
+
+def _declared_agents():
+    draft = _declared_by_ben()
+    take(draft, trigger=MANUAL, label="mine", with_dossier=True)
+    write(draft, "one two three four five six seven eight nine\n")
+    declare(draft, Claim("agents", unrecorded=True))
+    return draft
+
+
+def test_declared_and_recorded_words_make_one_row(isolated_config):
+    rows = {row["author"]: row for row in _report(_declared_by_ben())["rows"]}
+
+    assert rows["ben"]["words"] == 4
+    assert rows["ben"]["declared"] == 2
+    assert rows["agents"]["declared"] == 0
+    assert "declared:ben" not in rows
+
+
+def test_declared_agents_share_the_agents_row(isolated_config):
+    report = _report(_declared_agents())
+    rows = {row["author"]: row for row in report["rows"]}
+
+    assert (rows["agents"]["words"], rows["agents"]["declared"]) == (3, 3)
+    assert (rows["ben"]["words"], rows["ben"]["declared"]) == (4, 2)
+    assert "No agent run is on record" in report["notes"][0]
+
+
+def test_the_line_names_who_declared_what():
+    def row(author, declared):
+        counts = {"words": 1, "equations": 0, "code": 0, "figures": 0}
+        counts |= {"written": 1, "kept": 1, "share": 50, "declared": declared}
+        return _authorship_render.AuthorRow(author=author, **counts)
+
+    line = _authorship_render.declared_line
+    assert line([row("agents", 1200), row("ben", 40)]) == (
+        "Declared, not recorded: 1200 of agents' units, 40 of ben's."
+    )
+    assert line([row("ben", 40), row("agents", 0)]) == "Declared, not recorded: 40 of ben's units."
+    assert line([row("ross", 3)]) == "Declared, not recorded: 3 of ross's units."
+    assert line([row("ben", 0), row("agents", 0)]) is None
+
+
+def test_the_line_stands_under_the_table(isolated_config):
+    report = _report(_declared_by_ben())
+    line = "Declared, not recorded: 2 of ben's units."
+
+    markdown = _authorship_render.render_markdown(report, "the command")
+    assert f"```\n\n{line}\n\nUnits written" in markdown
+    assert line not in _report(_second_example())["counted"]
+
+
+def test_no_line_when_nothing_is_declared(isolated_config):
+    markdown = _authorship_render.render_markdown(_report(_second_example()), "c")
+
+    assert "Declared" not in markdown
+
+
+def test_a_declared_range_says_so(isolated_config):
+    tint = _report(_declared_agents())["tint"]
+
+    assert [(found["author"], found["skill"], found["declared"]) for found in tint] == [
+        ("person", "", False),
+        ("ben", "", False),
+        ("ben", "", True),
+        ("agents", "", True),
+    ]
+
+
+def test_counted_names_no_corpus_reviser():
+    assert "corpus-reviser" not in _authorship_render.COUNTED
+    assert _authorship_render.COUNTED.endswith(
+        "Text with no record counts as the person's until its author is declared."
+    )
+
+
+def test_a_name_replaces_the_person_in_the_new_sentence(isolated_config):
+    with writing_as("ana"):
+        counted = _report(make_draft("one\n"))["counted"]
+
+    assert counted.endswith(
+        "Text with no record counts as written by the person at this machine "
+        "until its author is declared."
+    )
+
+
+def test_a_corpus_reviser_run_is_the_agents(isolated_config, monkeypatch):
+    where = ("codex", "s1")
+    monkeypatch.setattr(config, "PROJECT_ROOT", config.CONTENT_DIR.parent)
+    monkeypatch.setattr(_retrieval, "run_session", lambda environ=None: where)
+    monkeypatch.setattr(_session, "current", lambda environ, root: _session.Lost(*where))
+    draft = make_draft("one two\n")
+    person_step(draft)
+
+    _retrieval.mark_revision(draft, "whole corpus")
+    write(draft, "one two three four five\n")
+    _mark.build_tokens_mark(str(draft), "corpus-reviser")
+
+    rows = {row["author"]: row for row in _report(draft)["rows"]}
+    assert (rows["person"]["words"], rows["agents"]["words"]) == (2, 3)

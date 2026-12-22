@@ -7,6 +7,7 @@ from typing import TypedDict
 
 from chitragupta.core import config, review
 from chitragupta.core.draft.authorship import PERSON, Labelled
+from chitragupta.core.draft.authorship._declared import is_declared, plain
 from chitragupta.core.draft.authorship._units import CODE, EQUATION, FIGURE, WORD, Unit
 
 AGENTS = "agents"
@@ -16,8 +17,8 @@ COUNTED = (
     "and a figure each count as one, and an equation, code block or figure stays with "
     "whoever created it. A change is an agent's only when its run's start and end were "
     "both recorded; everything else counts as the person's, including agent edits made "
-    "outside a skill and corpus-reviser runs, which mark no start. Text typed in another "
-    "editor while a run is open counts as that run's."
+    "outside a skill. Text typed in another editor while a run is open counts as that "
+    "run's. Text with no record counts as the person's until its author is declared."
 )
 NO_RUNS = (
     "No agent run is on record for this draft. A skill records one when it opens and "
@@ -37,6 +38,7 @@ class AuthorRow(TypedDict):
     written: int
     kept: int
     share: int
+    declared: int
 
 
 class TintRange(TypedDict):
@@ -47,6 +49,7 @@ class TintRange(TypedDict):
     kind: str
     skill: str
     text: str
+    declared: bool
 
 
 def worded(text: str) -> str:
@@ -61,7 +64,7 @@ def _percent(part: int, whole: int) -> int:
 
 
 def _author(who: str, found: Labelled) -> str:
-    return AGENTS if who in found.labels.agents else who
+    return AGENTS if who in found.labels.agents else plain(who)
 
 
 def _rows(found: Labelled) -> list[AuthorRow]:
@@ -91,6 +94,7 @@ def _row(author: str, found: Labelled) -> AuthorRow:
         written=sum(count for who, count in found.labels.written.items() if its_own(who)),
         kept=kinds.total(),
         share=_percent(kinds.total(), len(found.units)),
+        declared=sum(is_declared(who) for who in found.labels.authors if its_own(who)),
     )
 
 
@@ -128,8 +132,9 @@ def _tint(found: Labelled) -> list[TintRange]:
                     start=at - first,
                     end=(unit.end if word else whole) - first,
                     kind=unit.kind,
-                    skill=_doer(agents[who]) if who in agents else "",
+                    skill=_doer(agents[who]) if who in agents and not is_declared(who) else "",
                     text=text[at : unit.end] if word else "",
+                    declared=is_declared(who),
                 )
             )
             last = (who, line) if word else None
@@ -156,7 +161,22 @@ def table(rows: list[AuthorRow]) -> list[str]:
     ]
 
 
+def declared_line(rows: list[AuthorRow]) -> str | None:
+    found = [(row["author"], row["declared"]) for row in rows if row["declared"]]
+    if not found:
+        return None
+    parts = [
+        f"{count} of {author}{chr(39) if author == AGENTS else chr(39) + 's'}"
+        for author, count in found
+    ]
+    parts[0] += " units"
+    return f"Declared, not recorded: {', '.join(parts)}."
+
+
 def render_markdown(report: dict, command: str) -> str:
     lines = review.header(Path(report["draft"]), "authorship", command)
-    lines += ["```text", *table(report["rows"]), "```", "", report["counted"], ""]
+    lines += ["```text", *table(report["rows"]), "```", ""]
+    if line := declared_line(report["rows"]):
+        lines += [line, ""]
+    lines += [report["counted"], ""]
     return "\n".join(lines)

@@ -7,7 +7,7 @@ from chitragupta.cli._run import DEFAULT_STYLE
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review._authorship_render import table
+from chitragupta.core.review._authorship_render import declared_line, table
 from chitragupta.core.review.authorship import (
     AuthorshipPayload,
     AuthorshipReport,
@@ -61,5 +61,6 @@ def render_text(payload: AuthorshipPayload) -> str:
 
 
 def render_report(report: AuthorshipReport) -> str:
-    lines = [f"Authorship for {report['draft']}", *table(report["rows"]), report["counted"]]
-    return "\n".join(lines) + "\n"
+    line = declared_line(report["rows"])
+    lines = [f"Authorship for {report['draft']}", *table(report["rows"]), *([line] if line else [])]
+    return "\n".join([*lines, report["counted"]]) + "\n"
