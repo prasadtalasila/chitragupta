@@ -18,13 +18,15 @@ SLOW = {
     "review agenda",
     "review support",
     "draft render",
+    "draft dossier declare-author",
 }
 
 
-def test_exactly_the_seven_slow_verbs_are_marked_slow_on_their_invocation():
+def test_exactly_the_eight_slow_verbs_are_marked_slow_on_their_invocation():
     seven = (sync.INVOCATION, enrich.INVOCATION, SCAN, agenda.INVOCATION)
     cards = results.INVOCATIONS["review verbatim-cards"]
     assert all(invocation.slow for invocation in (*seven, cards, claim_support.INVOCATION, RENDER))
+    assert results.INVOCATIONS["draft dossier declare-author"].slow
     marked = {verb for verb, invocation in results.INVOCATIONS.items() if invocation.slow}
     assert marked == SLOW
     assert not Invocation("draft gate").slow

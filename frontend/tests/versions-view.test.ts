@@ -47,10 +47,10 @@ describe("the Versions step", () => {
     expect(box().checked).toBe(false);
     expect(document.querySelector("[data-versions-hidden]")?.textContent).toBe("2");
     expect(rows()).toEqual([
-      ["006", "14 Dec 2026 10:05", "manual", "plain (no dossier)", "Diff"],
-      ["005", "14 Dec 2026 11:02", "manual", "sent to supervisor", "DiffRoll back…"],
-      ["003", "14 Dec 2026 09:58", "webapp-bind", "", "DiffRoll back…"],
-      ["001", "10 Dec 2026 12:38", "mark-revision", "“re-ground”", "DiffRoll back…"],
+      ["006", "14 Dec 2026 10:05", "manual", "plain (no dossier)", "DiffDeclare author…"],
+      ["005", "14 Dec 2026 11:02", "manual", "sent to supervisor", "DiffRoll back…Declare author…"],
+      ["003", "14 Dec 2026 09:58", "webapp-bind", "", "DiffRoll back…Declare author…"],
+      ["001", "10 Dec 2026 12:38", "mark-revision", "“re-ground”", "DiffRoll back…Declare author…"],
     ]);
     expect(document.querySelector("[data-versions-note]")?.textContent).toContain("2 agent-run checkpoints hidden");
   });

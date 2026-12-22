@@ -23,12 +23,19 @@ from chitragupta.core.draft.authorship._files import (
     journal_path,
     locked,
     me,
+    pending_files,
     reading,
 )
 from chitragupta.core.draft.authorship._history import Entry
 from chitragupta.core.draft.authorship._labels import replayed
 from chitragupta.core.draft.authorship._record import _Recorder
-from chitragupta.core.draft.authorship._store import State, opened, read_open, settled
+from chitragupta.core.draft.authorship._store import (
+    State,
+    open_path,
+    opened,
+    read_open,
+    settled,
+)
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import Snapshot, list_versions, resolve
 from chitragupta.core.draft.spec import digest
@@ -49,6 +56,22 @@ class Declared:
     units: int
     steps: int
     snapshot: str | None
+
+
+def run_open(draft: Path) -> bool:
+    return read_open(draft) is not None
+
+
+def decided_by(draft: Path) -> list[Path]:
+    """Every file on disk that decides what a declaration does: a reader who
+    was told its outcome holds good only while none of them has changed."""
+    return [
+        draft,
+        *journal_files(draft),
+        open_path(draft),
+        *pending_files(draft),
+        *(path for snap in list_versions(draft) for path in (snap.source, snap.manifest)),
+    ]
 
 
 def _by(claim: Claim) -> dict[str, Any]:

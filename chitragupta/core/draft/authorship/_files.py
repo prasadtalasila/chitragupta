@@ -62,6 +62,15 @@ def journal_files(draft: Path) -> list[Path]:
     return sorted((folder(draft) / "journal").glob("*.jsonl"))
 
 
+def pending(draft: Path) -> Path:
+    return folder(draft) / "pending"
+
+
+def pending_files(draft: Path) -> list[Path]:
+    """The Saves the journal does not hold yet, oldest first."""
+    return sorted(pending(draft).glob("*.json"))
+
+
 def text_of(path: Path) -> str:
     """As every fingerprint reads it; an absent file is an empty draft."""
     return _as_read_text(path.read_bytes()) if path.is_file() else ""

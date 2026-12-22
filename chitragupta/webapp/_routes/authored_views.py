@@ -64,6 +64,12 @@ AUTHORED = (
         "version",
     ),
     _asks(
+        "/api/draft/dossier/declare-author",
+        "draft dossier declare-author",
+        "Declare author",
+        *("draft", "author", "at", "unrecorded"),
+    ),
+    _asks(
         "/api/draft/retrieve/search/log",
         "draft retrieve search",
         "Search and log",

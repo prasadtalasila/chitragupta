@@ -113,6 +113,7 @@ export const CATALOGUE: readonly Step[] = [
   step("snapshot", "backup", "Snapshot", "runs", ["POST /api/draft/dossier/snapshot"], GUIDED),
   step("versions", "backup", "Versions", "versions", ["GET /api/draft/dossier/versions"], GUIDED),
   step("rollback", "backup", "Roll back", "runs", ["POST /api/draft/dossier/rollback/force"], GUIDED),
+  step("declare-author", "backup", "Declare author", "runs", ["POST /api/draft/dossier/declare-author"]),
   step("restore", "backup", "Restore", "runs", ["POST /api/draft/dossier/restore/force"], GUIDED),
   step("reviewer-copy", "backup", "Reviewer copy", "outputs", ["POST /api/draft/diff/redline"], GUIDED),
   step("mark-revision", "backup", "Mark revision", "runs", ["POST /api/draft/dossier/mark-revision"]),

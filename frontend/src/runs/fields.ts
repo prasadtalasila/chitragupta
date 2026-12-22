@@ -35,6 +35,7 @@ const WORDS: Readonly<Record<string, string>> = {
   q: "Query",
   in: "Search in",
   by: "Approved by",
+  at: "Up to snapshot",
   idx: "Index file",
   csl: "Citation style",
   out: "Write an overview",

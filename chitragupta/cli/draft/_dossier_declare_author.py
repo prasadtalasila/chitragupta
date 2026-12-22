@@ -3,11 +3,7 @@
 from collections.abc import Iterator
 
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
-from chitragupta.core.draft.dossier._declare_author import DossierDeclareAuthorPayload
-
-
-def _count(number: int, noun: str) -> str:
-    return f"{number} {noun}" if number == 1 else f"{number} {noun}s"
+from chitragupta.core.draft.dossier._declare_author import DossierDeclareAuthorPayload, counted
 
 
 def declare_author_lines(payload: DossierDeclareAuthorPayload) -> Iterator[Line]:
@@ -15,10 +11,10 @@ def declare_author_lines(payload: DossierDeclareAuthorPayload) -> Iterator[Line]
     upto = "" if snapshot is None else f", up to snapshot {snapshot}"
     if payload["units"]:
         yield out(
-            f"Declared {who} the author of {_count(payload['units'], 'unit')} of {draft}{upto}.\n"
+            f"Declared {who} the author of {counted(payload['units'], 'unit')} of {draft}{upto}.\n"
         )
     else:
-        steps = _count(payload["steps"], "earlier step")
+        steps = counted(payload["steps"], "earlier step")
         yield out(
             f"Declared {who} the author of {steps} of {draft}{upto}. "
             "No word of the present text changes author.\n"

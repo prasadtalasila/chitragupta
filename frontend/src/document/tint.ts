@@ -46,10 +46,11 @@ export function toggleAuthor(draft: string, author: string): void {
   state.shown = state.shown.includes(author) ? state.shown.filter((each) => each !== author) : [...state.shown, author];
 }
 
-function titleOf(kind: string, author: string, skill: string): string {
+function titleOf(kind: string, author: string, skill: string, declared: boolean): string {
   // Whoever creates an equation, a code block or a figure keeps it, whatever is changed in it later.
-  if (author === AGENTS) return kind === "word" ? `Untouched since ${skill} wrote it` : `Created by ${skill}`;
-  return `${kind === "word" ? "Written" : "Created"} by ${author === NOBODY ? "someone with no name set" : author}`;
+  if (author === AGENTS && !declared) return kind === "word" ? `Untouched since ${skill} wrote it` : `Created by ${skill}`;
+  const named = author === NOBODY ? "someone with no name set" : author;
+  return `${kind === "word" ? "Written" : "Created"} by ${author === AGENTS ? "an agent" : named}${declared ? " (declared)" : ""}`;
 }
 
 export async function toggleTint(draft: string): Promise<void> {
@@ -64,11 +65,11 @@ export async function toggleTint(draft: string): Promise<void> {
     state.shown = [AGENTS];
     // With nobody named only the agents are ever shown, so theirs are the only ranges.
     const ranges = namesPeople(state) ? payload.tint : payload.tint.filter((range) => range.author === AGENTS);
-    state.ranges = ranges.map(({ line, kind, text, skill, author }) => ({
+    state.ranges = ranges.map(({ line, kind, text, skill, author, declared }) => ({
       line,
       kind: kind as Tinted["kind"],
       text,
-      title: titleOf(kind, author, skill),
+      title: titleOf(kind, author, skill, declared),
       author,
       hue: hueOf(state, author),
     }));

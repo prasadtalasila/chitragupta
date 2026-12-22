@@ -244,13 +244,13 @@ def commit(draft: Path, state: State, made: list[dict[str, Any]], text: str) -> 
         write_atomically(cache, raw)
 
 
-def _open_path(draft: Path) -> Path:
+def open_path(draft: Path) -> Path:
     return folder(draft) / "open.json"
 
 
 def read_open(draft: Path) -> dict[str, Any] | None:
     try:
-        held = json.loads(_open_path(draft).read_text(encoding="utf-8"))
+        held = json.loads(open_path(draft).read_text(encoding="utf-8"))
         return {key: held[key] for key in ("id", "harness", "session", "turn")}
     except (OSError, ValueError, KeyError, TypeError):
         return None
@@ -258,6 +258,6 @@ def read_open(draft: Path) -> dict[str, Any] | None:
 
 def write_open(draft: Path, run: dict[str, Any] | None) -> None:
     if run is None:
-        _open_path(draft).unlink(missing_ok=True)
+        open_path(draft).unlink(missing_ok=True)
         return
-    write_atomically(_open_path(draft), (json.dumps(run) + "\n").encode("utf-8"))
+    write_atomically(open_path(draft), (json.dumps(run) + "\n").encode("utf-8"))

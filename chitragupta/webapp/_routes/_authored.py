@@ -21,7 +21,7 @@ from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.policy.scope import READ, UNRESTRICTED
 from chitragupta.core.refusals import Conflict
-from chitragupta.webapp import _executor
+from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._routes._reads import Text
 from chitragupta.webapp._routes._writes import Body, WriteRoute, typed, written
 
@@ -50,6 +50,9 @@ class AuthoredRoute(WriteRoute):
     watch: Callable[[dict[str, Any]], Iterable[Path]]
     snapshot: Drafts = _none
     gate: Drafts = _none
+    # Whether `confirm` itself takes seconds: it then leaves the core thread as
+    # a slow verb's write does.
+    slow_confirm: bool = False
     mode = "authored"
 
 
@@ -119,11 +122,18 @@ def perform(route: AuthoredRoute, arguments: dict[str, Any], expect: str) -> Aut
     return AuthoredResult(payload=dict(payload), snapshot=label, gate=gate)
 
 
+# In a child the route is found by name in its module, since its callables
+# do not cross the pipe.
+def _named(home: str, path: str) -> AuthoredRoute:
+    return next(route for route in importlib.import_module(home).ROUTES if route.path == path)
+
+
 def performed(home: str, path: str, values: dict[str, Any], expect: str) -> AuthoredResult:
-    # A slow verb's, in a child: the route is found by name in its module,
-    # since its callables do not cross the pipe.
-    route = next(route for route in importlib.import_module(home).ROUTES if route.path == path)
-    return perform(route, values, expect)
+    return perform(_named(home, path), values, expect)
+
+
+def asked(home: str, path: str, values: dict[str, Any]) -> ConfirmPayload:
+    return confirming(_named(home, path), values)
 
 
 def _confirmed(route: AuthoredRoute) -> type[Body]:
@@ -139,8 +149,8 @@ def endpoint(route: AuthoredRoute, home: str) -> Callable[..., Any]:
         arguments = route.arguments(body)
         expect = body.expect  # type: ignore[attr-defined]
         if route.slow:
-            asked = {"home": home, "path": route.path, "values": arguments, "expect": expect}
-            return JSONResponse(await written(request, route, arguments, performed, **asked))
+            named = {"home": home, "path": route.path, "values": arguments, "expect": expect}
+            return JSONResponse(await written(request, route, arguments, performed, **named))
         run = functools.partial(perform, route, arguments, expect)
         return JSONResponse(await written(request, route, arguments, run))
 
@@ -157,18 +167,22 @@ def _validated(route: AuthoredRoute, body: dict[str, Any]) -> Body:
 
 
 async def confirm(request: Request, body: ConfirmBody) -> JSONResponse:
-    route = request.app.state.authored.get(body.route)
-    if route is None:
+    found = request.app.state.authored.get(body.route)
+    if found is None:
         return JSONResponse(
             {"detail": f"`{body.route}` is not a write that asks first."}, status_code=422
         )
+    route, home = found
     arguments = route.arguments(_validated(route, body.body))
+    if route.slow_confirm:
+        named = {"home": home, "path": route.path, "values": arguments}
+        return JSONResponse(await _spare.call(request, "confirm", asked, **named))
     return JSONResponse(await _executor.call(request, confirming, route, arguments))
 
 
 def add(app: FastAPI, routes: tuple[AuthoredRoute, ...], home: str) -> None:
     for route in routes:
-        app.state.authored[route.path] = route
+        app.state.authored[route.path] = (route, home)
         write = endpoint(route, home)
         app.add_api_route(route.path, write, methods=["POST"], response_model=None)
 

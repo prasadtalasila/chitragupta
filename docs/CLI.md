@@ -622,7 +622,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-123 of the 133 commands and modes have a route in the webapp; 10 do not,
+124 of the 134 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -766,6 +766,7 @@ Book screen).
 | `draft book status` | nothing | `GET /api/draft/book/status` |
 | `corpus citations` | nothing | `GET /api/corpus/citations` |
 | `review verbatim-cards` | nothing | `GET /api/review/verbatim-cards` |
+| `draft dossier declare-author` | authored content, after a confirmation | `POST /api/draft/dossier/declare-author` |
 
 ## ⌨ Every command and flag
 

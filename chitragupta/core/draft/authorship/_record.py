@@ -19,7 +19,16 @@ from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.config_author import is_author_id
 from chitragupta.core.draft.authorship._backfill import from_snapshots
 from chitragupta.core.draft.authorship._shared import write_git_files
-from chitragupta.core.draft.authorship._files import PERSON, folder, locked, me, reading, text_of
+from chitragupta.core.draft.authorship._files import (
+    PERSON,
+    folder,
+    locked,
+    me,
+    pending,
+    pending_files,
+    reading,
+    text_of,
+)
 from chitragupta.core.draft.authorship._store import (
     cached,
     commit,
@@ -50,10 +59,6 @@ class Run:
     turn: str | None = None
 
 
-def _pending(draft: Path) -> Path:
-    return folder(draft) / "pending"
-
-
 class _Recorder:
     """One recording: every waiting Save first, then the caller's step."""
 
@@ -71,8 +76,7 @@ class _Recorder:
                 self._announce()
             self.state = from_snapshots(draft, self.state, [])
         # Listed once: a Save that arrives meanwhile is the next recording's.
-        folder_of = _pending(draft)
-        self.saves = sorted(folder_of.glob("*.json")) if folder_of.is_dir() else []
+        self.saves = pending_files(draft)
         for waiting in self.saves:
             self._take(waiting)
 
@@ -244,7 +248,7 @@ def saved(draft: Path, before: bytes, after: bytes) -> Iterator[None]:
     """Around a webapp Save's own write: leaves the Save for `drain` in a file,
     first, so no run that ends meanwhile can claim its words and no crash loses
     it. Withdrawn if the write fails. Never diffs."""
-    path = _pending(draft) / f"{time.time_ns():020d}-{secrets.token_hex(3)}.json"
+    path = pending(draft) / f"{time.time_ns():020d}-{secrets.token_hex(3)}.json"
 
     def work() -> None:
         texts = {
@@ -267,7 +271,7 @@ def drain(draft: str) -> None:
     path = Path(draft)
 
     def work() -> None:
-        if not _pending(path).is_dir():
+        if not pending(path).is_dir():
             return
         with locked(path), reading(path):
             recorder = _Recorder(path)

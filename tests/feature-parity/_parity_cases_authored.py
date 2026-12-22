@@ -120,6 +120,26 @@ CASES = (
         setup="snapshot",
         differs="rollback",
     ),
+    _dossier(
+        136,
+        "declare-author",
+        {"draft": SURVEY, "author": "agents"},
+        *("declare-author", SURVEY, "--author", "agents"),
+    ),
+    _dossier(
+        136,
+        "declare-author",
+        {"draft": SURVEY, "author": "ben", "at": "{version}"},
+        *("declare-author", SURVEY, "--author", "ben", "--at", "{version}"),
+        setup="held",
+    ),
+    _dossier(
+        136,
+        "declare-author",
+        {"draft": SURVEY, "author": "ben", "unrecorded": True},
+        *("declare-author", SURVEY, "--author", "ben", "--unrecorded"),
+        setup="snapshot",
+    ),
     _post(37, "draft/references", {"draft": SURVEY}, "draft", "references", SURVEY),
     _post(
         41,

@@ -57,6 +57,7 @@ def test_every_route_of_a_slow_verb_and_no_other_takes_the_lane():
     assert set().union(*map(_slow, _routes.AUTHORED)) == {
         "/api/review/agenda/accept",
         "/api/review/agenda/unaccept",
+        "/api/draft/dossier/declare-author",
     }
     kinds = _routes.READS + _routes.WRITES + _routes.AUTHORED
     routed = {route.builder for module in kinds for route in module.ROUTES}
@@ -263,6 +264,25 @@ def test_a_slow_authored_write_whose_files_changed_is_refused_by_the_child(slow_
     assert answer.json()["refusal"]["message"] == _authored.CHANGED
     assert int(Path(f"{draft}.pid").read_text(encoding="utf-8")) != os.getpid()
     assert draft.read_text(encoding="utf-8") == "changed\n"
+
+
+def test_a_slow_confirmation_is_worked_out_in_a_child_and_a_quick_one_is_not(slow_app, tmp_path):
+    draft = tmp_path / "d.md"
+    draft.write_text("x\n", encoding="utf-8")
+    seen = []
+    with TestClient(slow_app, base_url=BASE, headers=HEADERS) as client:
+        for path in (builders.PONDER, STAMP):
+            said = client.post("/api/confirm", json={"route": path, "body": {"draft": str(draft)}})
+            assert said.json()["expect"] == _authored.fingerprint([draft])
+            seen.append(int(Path(f"{draft}.pid").read_text(encoding="utf-8")))
+    assert seen[0] != os.getpid() and seen[1] == os.getpid()
+
+
+def test_asked_finds_its_route_by_name_in_its_module(tmp_path):
+    draft = tmp_path / "d.md"
+    draft.write_text("x\n", encoding="utf-8")
+    found = _authored.asked(builders.__name__, builders.PONDER, {"draft": str(draft)})
+    assert (found["title"], found["expect"]) == ("Stamp", _authored.fingerprint([draft]))
 
 
 def test_performed_finds_its_route_by_name_in_its_module(tmp_path):

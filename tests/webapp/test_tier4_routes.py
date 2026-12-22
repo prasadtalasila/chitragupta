@@ -10,6 +10,7 @@ from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import (
     _authored,
     book_authored,
+    declare_authored,
     draft_authored,
     project_authored,
     init_draft_authored,
@@ -26,6 +27,7 @@ MODULES = (
     project_authored,
     style_authored,
     init_draft_authored,
+    declare_authored,
 )
 ALSO = {"/api/draft/dossier/init/draft": {103, 114}}
 ROUTES = [route for module in MODULES for route in module.ROUTES]

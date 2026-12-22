@@ -1,3 +1,4 @@
+import dataclasses
 import os
 import sys
 import threading
@@ -63,7 +64,8 @@ def stamped(*, draft, write_scope=None):
     return {"pid": os.getpid(), "checked_in": int(_seen_by(draft).read_text(encoding="utf-8"))}
 
 
-ROUTES = (
+PONDER = "/api/test/ponder"
+_ROUTES = (
     AuthoredRoute(
         "/api/test/stamp",
         1,
@@ -74,3 +76,4 @@ ROUTES = (
         watch=_watch,
     ),
 )
+ROUTES = (*_ROUTES, dataclasses.replace(_ROUTES[0], path=PONDER, slow_confirm=True))
