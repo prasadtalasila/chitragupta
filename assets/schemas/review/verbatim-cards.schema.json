@@ -39,6 +39,12 @@
     "latex": {
       "type": "boolean"
     },
+    "formats": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "restatements": {
       "$ref": "#/$defs/Restatements"
     },
@@ -68,6 +74,7 @@
     "note",
     "fingerprint",
     "latex",
+    "formats",
     "restatements",
     "scan_running",
     "cards",

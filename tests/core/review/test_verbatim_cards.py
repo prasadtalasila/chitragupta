@@ -415,6 +415,19 @@ def test_a_digest_has_a_note_and_no_cards(paper):
     assert payload["note"] == "A review digest is copied source text by design: no cards."
 
 
+@pytest.mark.parametrize(
+    "filed, formats",
+    [((), ["md"]), (("md", "pdf"), ["md", "pdf"]), (("json", "tex"), ["md", "tex"])],
+)
+def test_the_formats_are_the_ones_a_full_run_files_again(paper, filed, formats):
+    draft = written(f"{words(1, 12)}.\n")
+    for suffix in filed:
+        path = review.report_path(draft, "verbatim", suffix)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{}", encoding="utf-8")
+    assert verbatim_cards.build_verbatim_cards(draft)["formats"] == formats
+
+
 def _snapshot(skip=None):
     return {
         path: (path.read_bytes(), path.stat().st_mtime_ns)

@@ -49,6 +49,8 @@ class VerbatimCardsPayload(review.AidEnvelope, results.Noted):
     # The draft text the cards' spans were read from, as the draft-text route's `expect` hashes it.
     fingerprint: str
     latex: bool
+    # What a full run must file again, so no older render is left behind.
+    formats: list[str]
     restatements: Restatements
     # Whether the webapp is running a full scan of this draft: only it can
     # know, so the CLI prints false.
@@ -99,6 +101,7 @@ def build_verbatim_cards(draft: Path, *, envelope: Envelope) -> VerbatimCardsPay
         note=DIGEST_NOTE if digest else None,
         fingerprint=fingerprint([draft], {draft: data}),
         latex=citation_gate.is_latex(draft),
+        formats=review.filed_formats(draft, "verbatim"),
         restatements=_restatements(draft, filed, changed),
         scan_running=False,
         cards=cards,
