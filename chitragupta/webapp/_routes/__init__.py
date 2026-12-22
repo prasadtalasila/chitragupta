@@ -4,6 +4,7 @@ of #1271, and the tier-4 routes of #1272 behind `POST /api/confirm`."""
 
 from fastapi import FastAPI
 
+from chitragupta.core.draft.authorship import drain
 from chitragupta.webapp import _spare
 from chitragupta.webapp._routes import (
     _authored,
@@ -52,7 +53,7 @@ def spare_modules() -> tuple[str, ...]:
     module whose slow tier-4 route a child finds by name."""
     builders = [r.builder for module in READS + WRITES for r in module.ROUTES if r.slow]
     homes = {module.__name__ for module in AUTHORED if any(r.slow for r in module.ROUTES)}
-    return tuple(sorted({*_spare.modules_of(builders), *homes}))
+    return tuple(sorted({*_spare.modules_of([*builders, drain]), *homes}))
 
 
 def add(app: FastAPI) -> None:

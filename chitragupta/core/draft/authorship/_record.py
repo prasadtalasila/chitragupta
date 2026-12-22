@@ -30,6 +30,7 @@ from chitragupta.core.draft.authorship._store import (
 )
 from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier import DossierError, dossier_dir
+from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 
 Where = tuple[str, str]
 
@@ -189,15 +190,16 @@ def at_snapshot(draft: Path, where: Where | None, *, ends_run: bool) -> None:
     )
 
 
-def saved(draft: Path, before: str, after: str) -> None:
+def saved(draft: Path, before: bytes, after: bytes) -> None:
     """A webapp Save, left for `drain`: a file, so no run that ends meanwhile
     can claim its words and no crash loses it. Never diffs."""
 
     def work() -> None:
-        first = "" if journal_path(draft).is_file() else before
+        first = b"" if journal_path(draft).is_file() else before
+        texts = {"before": _as_read_text(first), "after": _as_read_text(after)}
         path = _pending(draft) / f"{time.time_ns():020d}-{secrets.token_hex(3)}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
-        write_atomically(path, json.dumps({"before": first, "after": after}).encode("utf-8"))
+        write_atomically(path, json.dumps(texts).encode("utf-8"))
 
     _guarded(draft, work)
 

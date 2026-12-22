@@ -1,6 +1,12 @@
+import json
+import time
+
 import pytest
 
+from chitragupta.core.draft.authorship import Run, _store, drain, finish, start
 from chitragupta.core.draft.dossier import _versions
+from chitragupta.core.refusals import Conflict
+from chitragupta.webapp import _spare
 from chitragupta.webapp._routes import draft_text
 from tests.webapp._tree import tree_state
 from tests.webapp.authored import HEADERS, check_bound_save, SURVEY, TRUST, confirmed
@@ -152,3 +158,64 @@ def test_the_sessions_bound_to_a_draft_are_those_whose_binding_names_it(sessions
     sessions._all.extend(held)
     assert sessions.bound_to(SURVEY) == [held[0]]
     assert sessions.bound_to("content/drafts/none.md") == []
+
+
+def _pending(project):
+    return sorted((_store.folder(project / SURVEY) / "pending").glob("*.json"))
+
+
+@pytest.fixture
+def lane(monkeypatch):
+    asked = []
+    monkeypatch.setattr(
+        _spare, "begin", lambda request, mode, fn, **named: asked.append((fn, named))
+    )
+    return asked
+
+
+def test_save_leaves_its_text_and_answers(project, client, lane):
+    found = _read(client)
+    held = _store.load(project / SURVEY).entries
+
+    answer = _save(client, "# One\n", found["expect"])
+
+    assert answer.status_code == 200
+    (waiting,) = _pending(project)
+    assert json.loads(waiting.read_text(encoding="utf-8"))["after"] == "# One\n"
+    entries = _store.load(project / SURVEY).entries
+    assert all(entry["to"] != "# One\n" for entry in entries[len(held) :])
+    assert lane == [(drain, {"draft": SURVEY})]
+
+
+def test_save_is_recorded_after_the_response(project, client):
+    _save(client, "# One\n", _read(client)["expect"])
+
+    until = time.monotonic() + 30
+    while _pending(project) and time.monotonic() < until:
+        time.sleep(0.05)
+
+    state = _store.load(project / SURVEY)
+    assert state.labels.authors == ["person"]
+    assert state.entries[-1]["by"] == {"person": "person"}
+
+
+@pytest.mark.parametrize("refusal", [Conflict("full"), _spare.Dropped("again")])
+def test_a_refused_lane_leaves_the_save_waiting(project, client, monkeypatch, refusal):
+    def refuse(*_args, **_named):
+        raise refusal
+
+    monkeypatch.setattr(_spare, "begin", refuse)
+
+    assert _save(client, "# One\n", _read(client)["expect"]).status_code == 200
+    assert len(_pending(project)) == 1
+
+
+def test_a_save_during_a_terminal_run_keeps_the_run(project, client, lane):
+    draft = project / SURVEY
+    start(draft, Run("codex", "s1"))
+    _save(client, "mine\n", _read(client)["expect"])
+    draft.write_text("mine agent\n", encoding="utf-8")
+    finish(draft, Run("codex", "s1"))
+
+    first, second = _store.load(draft).labels.authors
+    assert first == "person" != second

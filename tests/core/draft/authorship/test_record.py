@@ -240,7 +240,7 @@ def test_a_turn_finishes_by_its_own_id(isolated_config):
 def test_waiting_save_is_recorded_before_a_finish(isolated_config):
     draft = make_draft("one\n")
     start(draft, SESSION)
-    saved(draft, "one\n", "one mine\n")
+    saved(draft, b"one\n", b"one mine\n")
     write(draft, "one mine two\n")
     finish(draft, SKILL)
 
@@ -251,8 +251,8 @@ def test_waiting_save_is_recorded_before_a_finish(isolated_config):
 
 def test_drain_records_every_waiting_save_in_order(isolated_config):
     draft = make_draft("one\n")
-    saved(draft, "one\n", "one two\n")
-    saved(draft, "one two\n", "one two three\n")
+    saved(draft, b"one\n", b"one two\n")
+    saved(draft, b"one two\n", b"one two three\n")
     write(draft, "one two three\n")
 
     drain(str(draft))
@@ -273,10 +273,10 @@ def test_a_save_that_arrives_while_recording_is_kept(isolated_config, monkeypatc
     def slow(*args):
         real(*args)
         monkeypatch.setattr(_record, "commit", real)
-        saved(draft, "", "one two three\n")
+        saved(draft, b"", b"one two three\n")
 
     monkeypatch.setattr(_record, "commit", slow)
-    saved(draft, "one\n", "one two\n")
+    saved(draft, b"one\n", b"one two\n")
 
     drain(str(draft))
     drain(str(draft))
@@ -294,7 +294,7 @@ def test_drain_with_nothing_waiting_writes_nothing(isolated_config):
 
 def test_a_save_left_after_its_entry_is_not_recorded_twice(isolated_config, monkeypatch):
     draft = make_draft("one\n")
-    saved(draft, "", "one\n")
+    saved(draft, b"", b"one\n")
     (waiting,) = (_store.folder(draft) / "pending").iterdir()
     raw = waiting.read_bytes()
     drain(str(draft))
@@ -332,7 +332,7 @@ def test_no_dossier_no_record(isolated_config, notes):
     start(draft, SESSION)
     finish(draft, SKILL)
     person_step(draft)
-    saved(draft, "", "one\n")
+    saved(draft, b"", b"one\n")
     at_snapshot(draft, None, ends_run=True)
 
     assert not _store.folder(draft).exists()
@@ -354,7 +354,7 @@ def test_a_failure_is_a_note(isolated_config, monkeypatch, notes):
     monkeypatch.setattr(_record, "commit", broken)
     person_step(draft)
     monkeypatch.setattr(_record, "write_atomically", broken)
-    saved(draft, "", "one\n")
+    saved(draft, b"", b"one\n")
 
     assert notes == ["[warning] authorship of ch.md was not recorded: disk full"] * 2
 
@@ -390,7 +390,7 @@ from chitragupta.core.draft.authorship import saved, drain
 draft = Path(sys.argv[1])
 for number in range(5):
     text = " ".join([sys.argv[2]] * (number + 1)) + "\\n"
-    saved(draft, "", text)
+    saved(draft, b"", text.encode())
     drain(str(draft))
 """
 
