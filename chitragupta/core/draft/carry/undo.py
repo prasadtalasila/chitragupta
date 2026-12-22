@@ -17,48 +17,28 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import config
-from chitragupta.core._journal import Delete, Step, Unplaced, Write, recover, run
+from chitragupta.core._journal import Delete, Step, Unplaced, Write, recover, run, told
 from chitragupta.core._journal_steps import _not_written
-from chitragupta.core.draft.authorship import person_step
+from chitragupta.core.draft.authorship import undoing
+from chitragupta.core.draft.authorship._store import journal_path
 from chitragupta.core.draft.carry import (
     CARRIES_DIR,
     CarryRefused,
-    Choice,
     dossier_edits,
     record_checks,
 )
 from chitragupta.core.draft.carry.apply import carry_roots, snapshot
 from chitragupta.core.draft.carry.assets import anchored, inside
 from chitragupta.core.draft.carry.fingerprints import digest, digest_of
-from chitragupta.core.draft.carry.plan import CarryPosition, CarrySelection, why_not
+from chitragupta.core.draft.carry.plan import why_not
+from chitragupta.core.draft.carry.selection import lf
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import snapshot_files
 from chitragupta.core.policy.scope import draft_problem
-from chitragupta.core.refusals import Conflict, Refusal
+from chitragupta.core.refusals import Conflict
+from chitragupta.core.results import collecting_sink
 
 UNDO_PREFIX = "undo-carry-before-"
-
-
-class CarryListed(TypedDict):
-    id: str
-    at: str
-    kind: Literal["copy", "move"]
-    source: str
-    target: str
-    selection: CarrySelection
-    position: CarryPosition
-    citekeys: list[str]
-    glossary: list[str]
-    figures: list[str]
-    snapshots: list[str]
-    written: list[str]
-    created: list[str]
-    choices: list[Choice]
-    removed_rejected_rows: list[str]
-    undoable: bool
-    changed: str | None
-    reason: str | None
-    readable: bool
 
 
 class Undone(TypedDict):
@@ -72,22 +52,23 @@ class Undone(TypedDict):
     warnings: list[str]
     overwritten: list[str]
     unplaced: list[Unplaced]
+    notes: list[str]
 
 
-def _live(path: str) -> Path:
+def live_path(path: str) -> Path:
     return anchored(config.PROJECT_ROOT / path)
 
 
-def _changed(record: dict) -> str | None:
+def changed_since(record: dict) -> str | None:
     held = [record["spec"]] if record.get("spec") else []
     for entry in record["written"] + record["created"] + held:
-        if digest(_live(entry["path"])) != entry["sha256"]:
+        if digest(live_path(entry["path"])) != entry["sha256"]:
             return entry["path"]
     return None
 
 
 def _refuse_if_changed(record: dict, logs: dict[Path, str]) -> None:
-    changed = _changed(record)
+    changed = changed_since(record)
     if changed is not None:
         raise Conflict(
             f"{changed} changed after the carry; Undo would overwrite that edit, "
@@ -102,7 +83,7 @@ def _drafts(target: Path, record: dict) -> list[Path]:
     if record["kind"] != "move":
         return [target]
     source = record["source"]
-    found = None if draft_problem(source) else _live(source)
+    found = None if draft_problem(source) else live_path(source)
     if found is None or found == target or not found.is_file() or why_not(found):
         raise CarryRefused(
             f"The record names {source!r} as the source of a move, which is not another "
@@ -123,14 +104,14 @@ def _allowed(path: Path, drafts: list[Path], created: bool) -> bool:
 def _listed_paths(record: dict, drafts: list[Path]) -> None:
     for key in ("written", "created"):
         for entry in record[key]:
-            if not _allowed(_live(entry["path"]), drafts, key == "created"):
+            if not _allowed(live_path(entry["path"]), drafts, key == "created"):
                 raise CarryRefused(
                     f"The record names {entry['path']}, which no {record['kind']} writes; "
                     "nothing was undone."
                 )
 
 
-def _planned(
+def planned(
     target: Path, record: dict
 ) -> tuple[list[Path], dict[Path, Path], list[Path], tuple[Path, str] | None]:
     """The drafts, each changed file with its snapshot copy, and each
@@ -151,70 +132,9 @@ def _planned(
     # The carry's own order reversed: a move's source side first, each
     # draft's dossier around its draft so no draft cites a missing block.
     written = reversed(record["written"])
-    restore = {inside(_live(e["path"]), roots): held[e["path"]] for e in written}
-    created = [inside(_live(entry["path"]), roots) for entry in record["created"]]
+    restore = {inside(live_path(e["path"]), roots): held[e["path"]] for e in written}
+    created = [inside(live_path(entry["path"]), roots) for entry in record["created"]]
     return drafts, restore, created, outline
-
-
-def _listed(target: Path, record: dict) -> CarryListed:
-    try:
-        _planned(target, record)
-        reason = None
-    except Refusal as exc:
-        reason = str(exc)
-    fields = ("id", "at", "kind", "source", "target", "selection", "position", "citekeys")
-    held = ("glossary", "figures", "snapshots", "choices", "removed_rejected_rows")
-    return CarryListed(  # type: ignore[typeddict-item]
-        **{name: record[name] for name in fields + held},
-        written=[entry["path"] for entry in record["written"]],
-        created=[entry["path"] for entry in record["created"]],
-        undoable=reason is None,
-        changed=_changed(record),
-        reason=reason,
-        readable=True,
-    )
-
-
-def _unreadable(target: Path, carry: str, reason: str) -> CarryListed:
-    """A record Undo cannot read, listed by its file name so it is seen."""
-    day, time = carry[:8], carry[9:15]
-    at = f"{day[:4]}-{day[4:6]}-{day[6:]}T{time[:2]}:{time[2:4]}:{time[4:]}"
-    nothing = CarryPosition(kind="end", heading=None, line=0)
-    return CarryListed(
-        id=carry,
-        at=at,
-        kind="copy",
-        source="",
-        target=draft_relpath(target),
-        selection=CarrySelection(kind="blocks", value="", start=0, end=0, snapped=False),
-        position=nothing,
-        citekeys=[],
-        glossary=[],
-        figures=[],
-        snapshots=[],
-        written=[],
-        created=[],
-        choices=[],
-        removed_rejected_rows=[],
-        undoable=False,
-        changed=None,
-        reason=reason,
-        readable=False,
-    )
-
-
-def carry_records(target: Path) -> list[CarryListed]:
-    """The carries into `target`, newest first, each with whether Undo holds."""
-    target = _live(draft_relpath(target))
-    folder = dossier_dir(target) / CARRIES_DIR
-    found = []
-    named = sorted(folder.glob("*.json")) if folder.is_dir() else []
-    for path in (path for path in named if record_checks.RECORD_ID.match(path.stem)):
-        try:
-            found.append(_listed(target, record_checks.load(target, path.stem)[1]))
-        except Refusal as exc:
-            found.append(_unreadable(target, path.stem, str(exc)))
-    return sorted(found, key=lambda record: record["id"], reverse=True)
 
 
 def _logs(drafts: list[Path], record: dict, done: tuple[list[str], list[str]]) -> dict[Write, str]:
@@ -237,21 +157,30 @@ def _logs(drafts: list[Path], record: dict, done: tuple[list[str], list[str]]) -
 
 def undo_drafts(target: Path, carry: str) -> list[str]:
     """The drafts Undo of `carry` would write: the target, and a move's source."""
-    target = _live(draft_relpath(target))
+    target = live_path(draft_relpath(target))
     return [draft_relpath(draft) for draft in _drafts(target, record_checks.load(target, carry)[1])]
 
 
 def undo_carry(target: Path, carry: str) -> Undone:
     """Puts back what carry `carry` into `target` changed and deletes what
     it created, its record last; refuses, writing nothing, if any of
-    those files changed since."""
-    target = _live(draft_relpath(target))
-    try:
-        recover([target, dossier_dir(target) / CARRIES_DIR / f"{carry}.json"])
-    except OSError as exc:
-        raise _not_written("The Undo", exc) from exc
+    those files changed since. `notes` holds what recovery found first."""
+    notes: list[str] = []
+    target = live_path(draft_relpath(target))
+    with collecting_sink(notes):
+        try:
+            record = dossier_dir(target) / CARRIES_DIR / f"{carry}.json"
+            found = recover([target, record, journal_path(target)])
+        except OSError as exc:
+            raise _not_written("The Undo", exc) from exc
+        with told(found):
+            undone = _undone(target, carry)
+    return {**undone, "notes": notes}
+
+
+def _undone(target: Path, carry: str) -> Undone:
     path, record = record_checks.load(target, carry)
-    drafts, restore, created, outline = _planned(target, record)
+    drafts, restore, created, outline = planned(target, record)
     roots = carry_roots(drafts, outline[0] if outline else None)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     snapshots = [snapshot(draft, stamp, UNDO_PREFIX) for draft in drafts]
@@ -263,14 +192,16 @@ def undo_carry(target: Path, carry: str) -> Undone:
     steps += [Delete(anchored(live)) for live in [*created, path]]
     logs = _logs(drafts, record, (restored, deleted))
     held = {step.path: found for step, found in logs.items()}
-    done = run(
-        f"{stamp}-{secrets.token_hex(2)}",
-        "The Undo",
-        [*steps, *logs],
-        guard=lambda found: inside(found, roots),
-        before_commit=lambda: _refuse_if_changed(record, held),
-    )
-    person_step(*drafts)
+    texts = {live: lf(copy.read_bytes().decode("utf-8")) for live, copy in restore.items()}
+    with undoing({live: text for live, text in texts.items() if live in drafts}) as authorship:
+        labels = [Write(anchored(found), raw) for found, raw in authorship.items()]
+        done = run(
+            f"{stamp}-{secrets.token_hex(2)}",
+            "The Undo",
+            [*steps, *logs, *labels],
+            guard=lambda found: inside(found, roots),
+            before_commit=lambda: _refuse_if_changed(record, held),
+        )
     return Undone(
         carry=carry,
         kind=record["kind"],
@@ -282,4 +213,5 @@ def undo_carry(target: Path, carry: str) -> Undone:
         warnings=warnings,
         overwritten=done.overwritten,
         unplaced=done.unplaced,
+        notes=[],
     )

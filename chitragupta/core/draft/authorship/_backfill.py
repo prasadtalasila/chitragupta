@@ -19,6 +19,9 @@ from chitragupta.core.draft.dossier._versions import (
 )
 
 
+RUN_PREFIX = "snapshot-"
+
+
 def _is_start(before: Snapshot, end: Snapshot) -> bool:
     if before.trigger == AGENT_RUN and before.phase == "start":
         return True
@@ -36,7 +39,7 @@ def _author(versions: list[Snapshot], index: int) -> dict[str, Any]:
     if not ends or index == 0 or not _is_start(versions[index - 1], snap):
         return {"person": PERSON}
     return {
-        "agent": f"snapshot-{snap.ref}",
+        "agent": f"{RUN_PREFIX}{snap.ref}",
         "skill": snap.skill,
         "harness": snap.harness,
         "session": snap.session,

@@ -89,6 +89,7 @@ written at all.
 | `outline.md` | the carried section's entry, if both conditions above hold | the entry is removed | an outline the target does not have |
 | `paper.md` | nothing | nothing | inputs for the whole research paper |
 | `style.md` | nothing | nothing | the target's learnt style governs; style findings on the carried text show in `draft style` |
+| `authorship/` | one entry: the carried words, equations, code blocks and figures keep the authors they had in the source | one entry: the words went to the target, and nobody cut them. A copy writes nothing | taken from the source's own record, or worked out from its snapshots when it has none ([AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)) |
 | `figure-conventions.md` | nothing | nothing | blocks `figure-drawer` wrote for the target's own sections |
 | `style-dismissed.md` | nothing | nothing | a dismissal names a finding in that draft's own sentence, so a finding dismissed in the source shows again in the target |
 | `versions/` | a `carry-before-…` snapshot | the same, on a move | |
@@ -280,7 +281,15 @@ recorded in the journal as done. When recovery finishes the carry, it
 names each such file as changed after it was placed. While a carry or
 Undo is unfinished, `dossier rollback --force` and `dossier restore
 --force` refuse to write any file it names, so a rollback cannot be
-half undone by recovery placing the rest.
+half undone by recovery placing the rest. The refusal says whether that
+carry is still writing (try again in a moment), stopped with files left
+to place, or stopped before its commit and left only temporary files.
+
+When it is a carry or Undo that finishes an earlier one, what recovery
+found is part of its own result: a `[warning]` line and the `notes` list
+from the command, and a line on the webapp's banner. If the carry or Undo
+is then refused, the refusal says it. A file put back to the text it had
+before the carry counts as changed after it was placed.
 
 On Windows, a file held open by another program, such as an editor or a
 sync client, can make a carry refuse with `not_written` and nothing

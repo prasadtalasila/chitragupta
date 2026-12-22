@@ -175,7 +175,7 @@ def test_a_whole_last_line_without_a_newline_is_kept(isolated_config):
 
 
 @pytest.mark.parametrize(
-    "change", [{"v": 2}, {"kind": "merge"}, {"ops": [["c", "one", [[0, 1]]]]}, {"v": None}]
+    "change", [{"v": 2}, {"kind": "merge"}, {"ops": [["x", "one"]]}, {"v": None}]
 )
 def test_newer_journal_is_refused(isolated_config, change):
     draft = make_draft()

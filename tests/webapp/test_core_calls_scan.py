@@ -122,9 +122,10 @@ REGISTER = {
     ("_routes/picks.py", "chitragupta.core.draft.dossier._skeleton.outline_of"): PICKS,
     ("_routes/carry.py", "chitragupta.core.draft.carry.command.build_carry"): CARRIED,
     ("_routes/carry.py", "chitragupta.core.draft.carry.undo.undo_carry"): CARRIED,
-    ("_routes/carry.py", "chitragupta.core.draft.carry.undo.carry_records"): CARRIED,
+    ("_routes/carry.py", "chitragupta.core.draft.carry.listing.carry_records"): CARRIED,
     ("_routes/carry.py", "chitragupta.core.draft.dossier._status.unfinished_carries"): CARRIED,
     ("_executor.py", "chitragupta.core._journal.recover"): STARTED,
+    ("_executor.py", "chitragupta.core._journal_recovery.findings"): STARTED,
     ("_routes/output_files.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): CONTAINMENT,
     (
         "_routes/draft_writes.py",
