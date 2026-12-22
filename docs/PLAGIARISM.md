@@ -490,8 +490,10 @@ which re-runs tiers 1 and 2 and keeps the filed restatements whose words
 are still in the draft. The re-filed report says in `tiers_not_run` that
 tier 3 did not run on this text, so it never claims a run it did not
 make. Where an earlier full run had filed restatements, the entry has
-`partial` and `earlier` both true and says the restatements are from
-that run. Where none had, the entry says tier 3 did not run.
+`partial` and `earlier` both true, says the restatements are from that
+run, and counts in `changed` the ones dropped since because their words
+changed. The next full scan starts that count again. Where none had, the
+entry says tier 3 did not run.
 
 **`--lexical`, Accept and Run verbatim replace the filed report.**
 `recheck` and `critique.md` read it as their "before", so copy it first
@@ -529,7 +531,8 @@ Each finding also has `aligned_citekeys`, the papers whose text aligns
 at its position. The cards ([below](#-verbatim-cards)) use it to work
 out again, from the current draft, whether the paragraph cites a paper
 the passage matches. A report filed before the field existed has none,
-and a card then falls back to the filed `cites_source`.
+and a card then counts the passage as cited when the filed `cites_source`
+says so or the paragraph now cites the paper shown.
 
 `recheck` is an acceptance test, not a second scan. Given a baseline
 payload, it re-scans at that baseline's own floor, because comparing a

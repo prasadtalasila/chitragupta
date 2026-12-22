@@ -214,8 +214,8 @@ restatements come from the last full run, which a save does not repeat,
 so the status line says how old it is: "Verbatim 2 d". It turns amber
 and reads "Verbatim: 1 changed" when some of the run's restatements no
 longer match the draft (they are dropped from the cards, never moved to
-similar text), and "Verbatim: age unknown" when the report has no
-recorded run time. It reads "Verbatim none" when the full run has never
+similar text, and counted until the next full run), and "Verbatim: age
+unknown" when the report has no recorded run time. It reads "Verbatim none" when the full run has never
 been made, and the report line says so, so that no card list reads as
 "checked". **Run verbatim…** in **Filters ▾**
 asks first, with how long the last run took (or that it can take several

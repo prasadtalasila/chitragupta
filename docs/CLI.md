@@ -2930,7 +2930,7 @@ misses, severity buckets, cost, the `--json` fields, repair, and
 | Subcommand | Arguments | What it does |
 | --- | --- | --- |
 | `overlap` | `<draft> <citekey> [--n N] [--json]` | Longest verbatim word-n-gram runs shared between the draft's sentences citing `<citekey>` and that source's parsed text. `--n` defaults to `8` |
-| `scan` | `<draft> [--min-run N] [--gap N] [--limit N] [--line N] [--json] [--write [--lexical]] [--formats F]` | Slides the whole draft across the whole corpus index, catching reuse `overlap` cannot: an uncited source, or prose that cites nothing. `--min-run` (default `8`) is the reporting length floor; `--gap` (default `1`) tolerates that many non-matching words inside a run; `--limit` caps how many findings print (default all). `--line N` also prints, after the normal output, the cards of each flagged passage in the block holding line `N` (below), and with `--json` adds them as `cards`; they are never filed. `--lexical`, which needs `--write`, re-runs only the exact and skip-gram tiers and files the report again, keeping the filed restatements whose words are still in the draft. `--json`, `--write` and `--formats` (default `md,tex,pdf`) as for the other aids |
+| `scan` | `<draft> [--min-run N] [--gap N] [--limit N] [--line N] [--json] [--write [--lexical]] [--formats F]` | Slides the whole draft across the whole corpus index, catching reuse `overlap` cannot: an uncited source, or prose that cites nothing. `--min-run` (default `8`) is the reporting length floor; `--gap` (default `1`) tolerates that many non-matching words inside a run; `--limit` caps how many findings print (default all). `--line N` also prints, after the normal output, the cards of each flagged passage in the block holding line `N` (below), and with `--json` adds them as `cards`; they are never filed. A review digest has no cards, so there it prints the reason (`note` in `--json`). `--lexical`, which needs `--write`, re-runs only the exact and skip-gram tiers and files the report again, keeping the filed restatements whose words are still in the draft. It takes its floor and formats from the filed report and every finding, so a `--min-run`, `--gap`, `--limit` or `--formats` given with it is a usage error (`exit 2`). `--json`, `--write` and `--formats` (default `md,tex,pdf`) as for the other aids |
 | `recheck` | `<draft> --baseline PATH [--json]` | Re-scans the draft and compares it against a payload `scan --write` filed earlier, reporting each finding as resolved, persisting or new plus the change in the objective count. `--baseline` is required and its `--min-run`/`--gap` are reused, so the two scans are comparable. Prints only; there is no `--write` |
 | `locate` | `<citekey> "<phrase>" [more...] [--json]` | Which PDF page each phrase (or its distinctive words) appears on |
 
@@ -2994,8 +2994,9 @@ as its baseline. Copy it before you use it that way:
 `recheck --baseline baseline.json`. A `--lexical` report says in
 `tiers_not_run` that tier 3 did not run on this text. Where an earlier
 full run had filed restatements, that entry has `earlier: true` and the
-restatements are those of the earlier run. Saving a draft never files a
-report.
+restatements are those of the earlier run; its `changed` counts the ones
+every re-file since has dropped because their words changed. Saving a
+draft never files a report.
 
 **`recheck`** reports `resolved`, `persisting`, `new`, and the change
 in the objective count (the `long` and `short` buckets, excluding a
@@ -3042,7 +3043,9 @@ chitragupta review verbatim-cards content/drafts/survey.md --json
 ```
 
 The text form prints each card's line, state, kind and paper, the
-draft's words, the source's words, and its accept command. A card whose
+draft's words, the source's words, and its accept command. A copied card
+also says what Quote it would put in the draft, or that it needs the
+citation first or is already in quotation marks. A card whose
 ids the filed report lacks first prints the `review verbatim scan <draft>
 --write --lexical` command to run. An accepted card prints its
 `--unaccept` command instead.
@@ -3053,14 +3056,18 @@ were read from), `latex`, `formats` (the formats the filed report has),
 `restatements`, `scan_running` (always `false` from the CLI) and
 `cards`. `restatements` holds `run_at` and `seconds` (when the filed
 restatements were last found and how long it took, else `null`),
-`changed` (filed restatements whose words are no longer in the draft) and
-`not_run`, the filed `tiers_not_run`, so that no restatements reads as
-"checked" where the tier did not run. Each card has `id`, `line`,
+`changed` (that run's restatements whose words are no longer in the
+draft, those a `--lexical` re-file has since dropped included) and
+`not_run`. That is the filed `tiers_not_run` without the `earlier` entry,
+which `run_at` and `changed` already cover, or one entry saying the tier
+has never been run where no report is filed, so that no restatements
+reads as "checked" where the tier did not run. Each card has `id`, `line`,
 `span`, `kind` (`copied`, `near copy` or `restated`), `state` (`open`,
-`cited` or `accepted`), `cites_source`, `quoted`, `citekey`, `page`,
-`end_page`, `score`, `matched_words`, `draft` and `source` (runs of
+`cited` or `accepted`), `cites_source` (the paragraph cites a paper the
+passage matches), `cites_shown` (it cites `citekey`, the paper shown),
+`quoted`, `citekey`, `page`, `end_page`, `score`, `matched_words`, `draft` and `source` (runs of
 `text` and a `mark` of `none`, `changed` or `dropped`; `source` is `null`
-on a copied card), `passage` (what See source opens, or `null`), `also`
+on a copied card, and where the source's words are not known), `passage` (what See source opens, or `null`), `also`
 (the other papers and pages with the same words), `quote` (the edit
 Quote it makes, as `match` and `text`, or `null`), `agenda_ids`,
 `accepted_ids` and `needs_refile` (whether the filed report lacks an id

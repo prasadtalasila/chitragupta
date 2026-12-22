@@ -418,7 +418,7 @@ differ marked, and says which paper and pages. It has one kind:
 - **copied**: every matched word is the source's, so the card shows the
   words once;
 - **near copy**: a skip-gram match, or an exact run with a word changed
-  in it, so some matched words are not the source's;
+  in it, so some words of the passage are not the source's;
 - **restated**: an embedding finding, the same idea in other words.
 
 and one state:
@@ -460,7 +460,8 @@ the saved text after each save, so they are as current as the file. The
 restatements come from the last full run of `verbatim scan`, which
 embeds the sources and takes minutes, so a save does not repeat it. A
 restatement is shown only where its exact words are still in the draft,
-and the report line says how many no longer match. The webapp's **Run
+and the report line says how many no longer match, counted since that
+run even when an Accept has filed the report again. The webapp's **Run
 verbatim...** runs the full scan after asking, with the time the last run
 took. The status line reads "Verbatim 2 d" for the age of that run, and
 "Verbatim: age unknown" for a report with no recorded run time, such
