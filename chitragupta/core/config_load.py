@@ -300,9 +300,17 @@ _NOT_AN_AUTHOR = re.compile(
 )
 
 
+def is_author_id(name: object) -> bool:
+    return (
+        isinstance(name, str)
+        and _AUTHOR_ID.fullmatch(name) is not None
+        and _NOT_AN_AUTHOR.fullmatch(name) is None
+    )
+
+
 def _get_author_id(env_var: str, *toml_path: str, default: str) -> str:
     raw = _get(env_var, *toml_path, default=default)
-    if _AUTHOR_ID.fullmatch(raw) and not _NOT_AN_AUTHOR.fullmatch(raw):
+    if is_author_id(raw):
         return raw
     raise ValueError(
         f"{'/'.join(toml_path)} (or {env_var}) must be lowercase letters, digits and "

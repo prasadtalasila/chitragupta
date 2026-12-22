@@ -81,6 +81,16 @@ def _runs(op: Op) -> list[Run]:
     return op[2] if op[0] == CARRIED else [op[3]]
 
 
+def names_in(entry: dict[str, Any]) -> tuple[set, set]:
+    """Whom `entry` credits, and which of its names are agent runs."""
+    credited = {author_id(entry["by"])}
+    for op in entry.get("ops", []):
+        if op[0] in (CARRIED, CARRIED_UNIT):
+            credited |= {run[0] for run in _runs(op)}
+    runs = {entry["by"]["agent"]} if "agent" in entry["by"] else set()
+    return credited, runs | set(entry.get("agents", {}))
+
+
 def _whose(op: Op, who: str) -> list[str]:
     if op[0] in (CARRIED, CARRIED_UNIT):
         return [run[0] for run in _runs(op) for _ in range(run[1])]

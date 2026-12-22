@@ -20,6 +20,7 @@ from typing import Any
 from chitragupta.core import _file_lock, config
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core._journal_steps import paths_in_flight
+from chitragupta.core.config_load import is_author_id
 from chitragupta.core.draft.authorship._diff import (
     CARRIED,
     CARRIED_UNIT,
@@ -40,6 +41,7 @@ from chitragupta.core.draft.authorship._labels import (
     applied,
     branches,
     entry_of,
+    names_in,
     replayed,
 )
 from chitragupta.core.draft.authorship._merge import merge_ops
@@ -136,10 +138,20 @@ def _known(entry: Any) -> bool:
     return all(op[0] in _OPS for op in entry.get("ops", []))
 
 
+def _impossible(credited: set, runs: set) -> bool:
+    """Whether a name is neither a run nor one a person can have. A journal may
+    be a co-author's, and its names are printed in reports."""
+    return any(not is_author_id(name) for name in credited - runs)
+
+
 def _checked(draft: Path, entries: list[Any]) -> list[dict[str, Any]]:
     named = f"The authorship journal of {draft_relpath(draft)}"
     if not all(_known(entry) for entry in entries):
         raise JournalRefused(f"{named} {NEWER}")
+    told = [names_in(entry) for entry in entries]
+    credited = set().union(*(names for names, _ in told))
+    if _impossible(credited, set().union(*(runs for _, runs in told))):
+        raise JournalRefused(f"{named} is damaged: it names an author no one can be.")
     try:
         found = ordered(entries)
     except Broken as broken:
@@ -178,7 +190,8 @@ def _units_at(draft: Path, fingerprint: str) -> list[Unit] | None:
 def _sidecar(draft: Path, entry: str) -> Labels | None:
     try:
         held = json.loads((folder(draft) / "labels.json").read_text(encoding="utf-8"))
-        if held["entry"] != entry:
+        credited = {*held["origins"], *held["written"]}
+        if held["entry"] != entry or _impossible(credited, set(held["agents"])):
             return None
         return Labels(
             [held["origins"][origin] for origin, count in held["runs"] for _ in range(count)],

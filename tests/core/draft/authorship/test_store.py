@@ -274,3 +274,45 @@ def test_a_lock_held_too_long_is_busy(isolated_config, monkeypatch):
                 raise AssertionError
     with _store.locked(draft):
         pass
+
+
+FORGED = ["```\n# Forged", "agents", "Ana", "r0123456789ab", "", 7, None]
+
+
+@pytest.mark.parametrize("name", FORGED)
+def test_a_journal_naming_an_impossible_person_is_refused(isolated_config, name):
+    draft = make_draft()
+    _record(draft, FIRST, PERSON)
+    path = _store.journal_path(draft)
+    entry = json.loads(_lines(draft)[0]) | {"by": {"person": name}}
+    path.write_text(json.dumps(entry) + "\n", encoding="utf-8")
+
+    with pytest.raises(_store.JournalRefused, match="damaged.*an author"):
+        _store.load(draft)
+
+
+@pytest.mark.parametrize("name", FORGED)
+@pytest.mark.parametrize("whole", [False, True])
+def test_carried_text_naming_an_impossible_person_is_refused(isolated_config, name, whole):
+    draft = make_draft()
+    _record(draft, FIRST, PERSON)
+    path = _store.journal_path(draft)
+    op = ["cu", "code", "```\nx\n```", [name, 1]] if whole else ["c", "one", [[name, 1]]]
+    entry = json.loads(_lines(draft)[0]) | {"ops": [op]}
+    path.write_text(json.dumps(entry) + "\n", encoding="utf-8")
+
+    with pytest.raises(_store.JournalRefused, match="damaged.*an author"):
+        _store.load(draft)
+
+
+@pytest.mark.parametrize("field", ["origins", "written"])
+def test_a_sidecar_naming_an_impossible_person_is_rebuilt(isolated_config, field):
+    draft = make_draft()
+    _record(draft, FIRST, PERSON)
+    path = _store.folder(draft) / "labels.json"
+    held = json.loads(path.read_text(encoding="utf-8"))
+    held[field] = ["```\n"] if field == "origins" else {"```\n": 11}
+    path.write_text(json.dumps(held), encoding="utf-8")
+
+    labels = _store.load(draft).labels
+    assert set(labels.authors) == set(labels.written) == {"person"}
