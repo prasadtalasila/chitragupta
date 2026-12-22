@@ -542,9 +542,10 @@ Chapter 1: Why Anyone Pays
 and its table of contents reads `1 Chapter 1: Why Anyone Pays` to match.
 
 **For a Markdown unit this is handled for you.** `python -m
-chitragupta.draft render --fragment` drops a `Chapter N:` or `Appendix A:` prefix from
-the `\chapter{}` it emits; the authored heading is untouched, because a
-unit rendered alone needs the prefix as its title. Nothing is reported.
+chitragupta.draft render --fragment` drops a `Chapter N:` or `Appendix
+A:` prefix from the `\chapter{}` it emits; the authored heading is
+untouched, because a unit rendered alone needs the prefix as its title.
+Nothing is reported.
 
 **For a `.tex` unit it is yours to fix**, and it is the one heading
 `python -m chitragupta.draft style` reports
