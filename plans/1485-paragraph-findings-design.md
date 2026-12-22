@@ -265,8 +265,8 @@ proposed four findings; `LaboredPoint` is the only one built.
 
 The hits were judged by one reader, on one project's drafts. Drafts from other
 projects could give different numbers, and would be the reason to look again.
-The scripts to repeat the measurement are `others.py`, `fair.py` and `flat.py` in the
-benchmark folder named above.
+The scripts to repeat the measurement are `others.py`, `fair.py` and `flat.py`
+in the benchmark folder named above.
 
 ## Calls made here, open to correction
 
