@@ -10,7 +10,15 @@ from chitragupta.webapp.agent import _codex_shell as shell
 from chitragupta.webapp.agent._approval import shown
 from chitragupta.webapp.agent._codex_calls import Calls, Key
 from chitragupta.webapp.agent._codex_children import Children
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn, event
+from chitragupta.webapp.agent.adapter import (
+    ApprovalRequest,
+    Item,
+    Reported,
+    Withdrawn,
+    event,
+    mapping,
+)
+from chitragupta.webapp.agent.events import ModelOption
 
 OUTPUT_LIMIT = 16 * 1024
 # Items that run nothing. Every other type that is not a call below ran
@@ -37,6 +45,7 @@ NOTIFIED = {
     "item/fileChange/outputDelta": "_patch_output",
     "item/fileChange/patchUpdated": "_patch_updated",
     "item/autoApprovalReview/started": "_auto_review",
+    "model/rerouted": "_rerouted",
     "error": "_error",
 }
 
@@ -67,6 +76,18 @@ def reply(rpc: object, result: object) -> dict:
 
 def answer(rpc: object, allow: bool) -> dict:
     return reply(rpc, {"decision": "accept" if allow else "decline"})
+
+
+def option(model: Mapping) -> ModelOption:
+    efforts = model.get("supportedReasoningEfforts")
+    named = [as_text(mapping(each).get("reasoningEffort")) for each in efforts or []]
+    name = as_text(model.get("model"))
+    return {
+        "id": name,
+        "name": as_text(model.get("displayName")) or name,
+        "resolved": None,
+        "efforts": [each for each in named if each],
+    }
 
 
 def clipped(text: str) -> tuple[str, bool]:
@@ -126,6 +147,10 @@ class Reader:
             self.running = False
             found.append(event("turn_end", None, stop=stop, session_id=self.thread_id, resume=None))
         return found
+
+    def _rerouted(self, params: Mapping) -> list:
+        model = as_text(params.get("toModel"))
+        return [Reported(model)] if model and params.get("threadId") == self.thread_id else []
 
     def _turn_started(self, params: Mapping) -> list:
         if params.get("threadId") == self.thread_id:

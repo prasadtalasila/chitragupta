@@ -11,7 +11,14 @@ from chitragupta.webapp.agent import _opencode_items as it
 from chitragupta.webapp.agent._codex_calls import REFUSED, Calls, Key
 from chitragupta.webapp.agent._codex_messages import clipped
 from chitragupta.webapp.agent._opencode_checks import KNOWN_TOOLS
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn, event, mapping
+from chitragupta.webapp.agent.adapter import (
+    ApprovalRequest,
+    Item,
+    Reported,
+    Withdrawn,
+    event,
+    mapping,
+)
 
 
 @dataclass
@@ -33,6 +40,7 @@ class Reader:
     held: dict[str, Mapping] = field(default_factory=dict)
     pending: dict[str, Key] = field(default_factory=dict)
     calls: Calls = field(default_factory=Calls)
+    model: str | None = None
 
     def _ours(self, session: object) -> bool:
         return isinstance(session, str) and (session == self.session_id or session in self.children)
@@ -56,7 +64,17 @@ class Reader:
         info = mapping(props.get("info"))
         if self._ours(info.get("sessionID")) and info.get("role") == "assistant":
             self.assistant.add(it.as_text(info.get("id")))
+            return self._reported(info)
         return []
+
+    def _reported(self, info: Mapping) -> list:
+        provider, model = it.as_text(info.get("providerID")), it.as_text(info.get("modelID"))
+        # A summary is written by OpenCode's compaction, which may use another model.
+        if info.get("sessionID") != self.session_id or info.get("summary") or not model:
+            return []
+        name = f"{provider}/{model}"
+        changed, self.model = name != self.model, name
+        return [Reported(name)] if changed else []
 
     def _message_part_delta(self, props: Mapping) -> list:
         part = it.as_text(props.get("partID"))

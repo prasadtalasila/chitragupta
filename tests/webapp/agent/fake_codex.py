@@ -429,6 +429,11 @@ def answer(message, thread):
         emit({"id": rpc, "result": {"userAgent": "fake"}})
     elif method == "config/read":
         emit({"id": rpc, "result": {"config": config(), "origins": origins()}})
+    elif method == "model/list":
+        pages = SETUP.get("models", [[]])
+        at = int(params.get("cursor") or 0)
+        after = str(at + 1) if at + 1 < len(pages) else None
+        emit({"id": rpc, "result": {"data": pages[at], "nextCursor": after}})
     elif method == "hooks/list":
         emit({"id": rpc, "result": hooks(params.get("cwds", [""])[0])})
     elif method in ("thread/start", "thread/resume"):

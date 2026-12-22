@@ -22,6 +22,7 @@ from chitragupta.webapp.agent import _resume, opencode_home
 from chitragupta.webapp.agent._local_http import Client, Events, HttpError
 from chitragupta.webapp.agent._opencode_messages import Reader
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
+from chitragupta.webapp.agent.events import NO_CHOICE, Choice, ModelOption
 
 STOP_GRACE = 3.0
 READY_TIMEOUT = 300.0
@@ -63,6 +64,7 @@ class OpenCodeAdapter:
         self._rules: list[dict] = []
         self._refused: str | None = None
         self._stopping = False
+        self._choice: Choice = NO_CHOICE
         self.note: str | None = None
         self.hold, self.ready_timeout = HOLD_LIMIT, READY_TIMEOUT
 
@@ -145,6 +147,16 @@ class OpenCodeAdapter:
             self._queue.put_nowait(_error(NOT_RESUMED.format(id=resume)))
         self._reader.session_id = opened
 
+    async def models(self) -> list[ModelOption]:
+        if self._starting is not None:
+            await asyncio.shield(self._starting)
+        if self._refused is not None:
+            return []
+        return it.options(await self._call("GET", "/config/providers"))
+
+    async def choose(self, choice: Choice) -> None:
+        self._choice = choice
+
     async def _call(self, method: str, path: str, body: object = None) -> object:
         if self._client is None:
             raise checks.Refused("OpenCode is not running.")
@@ -162,7 +174,8 @@ class OpenCodeAdapter:
         self._reader.running = True
         path = f"/session/{quote(self._reader.session_id or '', safe='')}/prompt_async"
         try:
-            await self._call("POST", path, {"parts": [{"type": "text", "text": text}]})
+            body = {"parts": [{"type": "text", "text": text}], **it.chosen(self._choice)}
+            await self._call("POST", path, body)
         except FAILURES as exc:
             self._reader.running = False
             self._queue.put_nowait(_error(f"OpenCode did not take the prompt ({exc})."))

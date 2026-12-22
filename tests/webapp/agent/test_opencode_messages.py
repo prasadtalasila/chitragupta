@@ -466,3 +466,12 @@ def test_a_part_in_a_state_it_does_not_know_is_announced_and_nothing_more():
     (command,) = reader.read(_part("c1", "bash", "queued"))
     assert command["kind"] == "command" and command["subject"] == "bash"
     assert reader.read(_part("c1", "bash", "queued")) == []
+
+
+@pytest.mark.parametrize("info", [{"sessionID": "ses_kid"}, {"summary": True}])
+def test_a_childs_or_a_summarys_model_is_not_reported(info):
+    reader = om.Reader(_layout(), session_id=SES)
+    reader.children.add("ses_kid")
+    ran = {"id": "m", "sessionID": SES, "role": "assistant", "providerID": "p", "modelID": "x"}
+    event = {"type": "message.updated", "properties": {"info": ran | info}}
+    assert reader.read(event) == []

@@ -18,7 +18,8 @@ from chitragupta.webapp.agent import _codex_checks as checks
 from chitragupta.webapp.agent import _codex_messages as cx
 from chitragupta.webapp.agent import _codex_probe as probe
 from chitragupta.webapp.agent import _codex_start, _pipes, _resume
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Item, Withdrawn
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Item, Reported, Withdrawn
+from chitragupta.webapp.agent.events import NO_CHOICE, Choice, ModelOption
 
 STOP_GRACE = 3.0
 CALL_TIMEOUT = 60.0
@@ -57,6 +58,7 @@ class CodexAdapter:
         self._stopping = self._starting = False
         self._refused: str | None = None
         self._probe = probe.Probe("")
+        self._choice: Choice = NO_CHOICE
 
     @property
     def session_id(self) -> str | None:
@@ -117,6 +119,23 @@ class CodexAdapter:
         )
         started = await _codex_start.handshake(start, resume)
         self._reader.thread_id = cx.as_text((started.get("thread") or {}).get("id")) or resume
+        if model := cx.as_text(started.get("model")):
+            self._queue.put_nowait(Reported(model))
+
+    async def models(self) -> list[ModelOption]:
+        if self._refused is not None:
+            return []
+        found: list[ModelOption] = []
+        cursor = None
+        while True:
+            page = await self._call("model/list", {"cursor": cursor} if cursor else {})
+            found += [cx.option(model) for model in page.get("data") or []]
+            cursor = page.get("nextCursor")
+            if not cursor:
+                return [option for option in found if option["id"]]
+
+    async def choose(self, choice: Choice) -> None:
+        self._choice = choice
 
     def _notice(self, message: str) -> None:
         self._queue.put_nowait(_error(message))
@@ -137,6 +156,7 @@ class CodexAdapter:
         params = {
             "threadId": self._reader.thread_id,
             "input": [{"type": "text", "text": text, "text_elements": []}],
+            **{key: value for key, value in self._choice.items() if value},
         }
         try:
             started = await self._call("turn/start", params)

@@ -93,6 +93,7 @@ class Turn:
     def steps(self, steps):
         publish("session.status", sessionID=self.session, status={"type": "busy"})
         info = {"id": self.message, "sessionID": self.session, "role": "assistant"}
+        info |= SETUP.get("ran", {})
         publish("message.updated", sessionID=self.session, info=info)
         try:
             for step in steps:
@@ -305,7 +306,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")
         self.wfile.flush()
 
-    def get_config(self, _parts, _body):
+    def get_config(self, parts, _body):
+        if parts[1:] == ["providers"]:
+            self.reply(200, {"providers": SETUP.get("providers", [])})
+            return
         time.sleep(SETUP.get("slow", 0))
         self.reply(200, config())
 

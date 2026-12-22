@@ -134,8 +134,9 @@ Test `test_codex_adapter.py`, `test_codex_messages.py`.
   `[]` when the call is refused.
 - [ ] Failing tests: every `turn/start` carries `model` and `effort` once
   chosen, and neither key when nothing is.
-- [ ] Failing tests: `thread/settings/updated` and `model/rerouted` for the
-  session's own thread yield `Reported`; a child thread's do not.
+- [ ] Failing tests: the thread-start answer's `model`, and `model/rerouted`
+  for the session's own thread, yield `Reported`; a child thread's does not.
+  (Codex 0.173.0 sends no `thread/settings/updated` for a turn's choice.)
 - [ ] Implement, run the tests, commit.
 
 ### Task 5: OpenCode
