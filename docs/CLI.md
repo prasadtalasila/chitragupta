@@ -2183,7 +2183,7 @@ misses, severity buckets, cost, every field of a finding, repair, and
 
 | Subcommand | Arguments | What it does |
 | --- | --- | --- |
-| `overlap` | `<draft> <citekey> [--n N]` | Longest verbatim word-n-gram runs shared between the draft's sentences citing `<citekey>` and that source's parsed text. `--n` defaults to `8` |
+| `overlap` | `<draft> <citekey> [--n N]` | Longest verbatim word-n-gram runs shared between the draft's paragraphs citing `<citekey>` and that source's parsed text. `--n` defaults to `8` |
 | `scan` | `<draft> [flags below]` | Slides the whole draft across the whole corpus index, catching reuse `overlap` cannot: an uncited source, or prose that cites nothing |
 | `recheck` | `<draft> --baseline PATH` | Re-scans the draft and compares it against a payload `scan --write` filed earlier, at that payload's `--min-run` and `--gap`, reporting each finding as resolved, persisting or new plus the change in the objective count |
 | `locate` | `<citekey> "<phrase>" [more...]` | Which PDF page each phrase (or its distinctive words) appears on |
@@ -2208,7 +2208,8 @@ see a substituted word, the skip-gram tier cannot see restatement, and
 the embedding tier runs only where the enrichment layer, the Docling
 sidecars and the draft's dossier are all present. Read a clean run as
 "nothing found by the tiers that ran"; every form of the output names
-any tier that did not run, and why (`tiers_not_run` in `--json`). Both
+any tier that did not run, and why (`tiers_not_run` in `--json`), but
+not a cited source skipped for want of a Docling sidecar. Both
 paraphrase tiers are advisory only; treat skip-gram findings with
 *more* scrutiny than exact ones.
 
