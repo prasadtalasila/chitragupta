@@ -465,6 +465,23 @@ class TestTokenizeDraft:
         assert [w.text for w in words] == ["prior", "work", "agrees"]
         assert "fixture_key_2000" in keys[0]
 
+    def test_two_latex_quotations_leave_every_word_and_citation(self):
+        text = (
+            "He says ``the digital twin'' \\citep{sample_dt_overview_2024} "
+            "and that ``it must stay'' \\citep{sample_dt_sync_2023}."
+        )
+        words, cited = vc._tokenize_draft(text, latex=True)
+        assert [w.text for w in words] == ("he says the digital twin and that it must stay".split())
+        assert [w.text for w in words if w.quoted] == "the digital twin it must stay".split()
+        assert cited == [{"sample_dt_overview_2024", "sample_dt_sync_2023"}]
+
+    def test_a_latex_quotation_never_crosses_a_blank_line(self):
+        words, _ = vc._tokenize_draft("``open one\n\ntwo'' three", latex=True)
+        assert not any(w.quoted for w in words)
+
+    def test_latex_quotes_are_not_read_in_markdown(self):
+        assert vc._quote_char_spans("``one two''") == []
+
     def test_latex_cite_is_left_alone_without_the_flag(self):
         words, _ = vc._tokenize_draft("See \\citep{fixture_key_2000} now.\n")
         assert "2000" in [w.text for w in words]

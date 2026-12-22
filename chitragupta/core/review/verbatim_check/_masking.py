@@ -14,8 +14,13 @@ from chitragupta.core.review.verbatim_check._corpus import WORD
 # the prose check so both agree on what a quotation is; blockquotes added here.
 
 
-def _quote_char_spans(text: str) -> list[tuple[int, int]]:
+_LATEX_QUOTED = re.compile(r"``(?:(?!\n[ \t]*\n).)*?''", re.DOTALL)
+
+
+def _quote_char_spans(text: str, *, latex: bool = False) -> list[tuple[int, int]]:
     spans = quote_spans.double_quoted(text)
+    if latex:
+        spans += [(m.start(), m.end()) for m in _LATEX_QUOTED.finditer(text)]
     pos = 0
     for line in text.splitlines(keepends=True):
         if line.lstrip().startswith(">"):
@@ -28,7 +33,7 @@ def _char_in_spans(pos: int, spans: list[tuple[int, int]]) -> bool:
     return any(start <= pos < end for start, end in spans)
 
 
-def _mask_for_scan(text: str) -> str:
+def _mask_for_scan(text: str, *, latex: bool = False) -> str:
     """Blank code (`citation_gate._blank_code`: code is not draft prose)
     and the References section, which is bib metadata and would match
     every source's own title page.
@@ -39,7 +44,7 @@ def _mask_for_scan(text: str) -> str:
     """
     original_lines = text.splitlines(keepends=True)
     idx = references_section.section_start(original_lines)
-    lines = citation_gate._blank_code(text).splitlines(keepends=True)
+    lines = citation_gate._blank_code(text, latex=latex).splitlines(keepends=True)
     if idx is not None:
         end = references_section.section_end(original_lines, idx)
         lines = lines[:idx] + [re.sub(r"[^\n]", " ", line) for line in lines[idx:end]] + lines[end:]
@@ -130,7 +135,7 @@ def _tokenize_draft(
     `latex` and `citekeys` also blank `\\cite...{key}` and bare known keys
     (#1187); both default off.
     """
-    masked = _mask_for_scan(text)
+    masked = _mask_for_scan(text, latex=latex)
     bare_re = _citekey_re(citekeys)
     words = []
     paragraph_citekeys = []
@@ -141,7 +146,7 @@ def _tokenize_draft(
             clean = _LATEX_CITE_RE.sub(_blank_span, clean)
         if bare_re is not None:
             clean = bare_re.sub(_blank_span, clean)
-        quote_spans = _quote_char_spans(clean)
+        quote_spans = _quote_char_spans(clean, latex=latex)
         lowered, offsets = _lower_offsets(clean)
         for m in WORD.finditer(lowered):
             start = _original_index(offsets, m.start())

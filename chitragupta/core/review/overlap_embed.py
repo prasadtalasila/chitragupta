@@ -144,7 +144,7 @@ def _align_section(
     for alignment in overlap_align.align(scores):
         draft_span = section.sentences[alignment.draft_start : alignment.draft_end]
         source_span = source[alignment.source_start : alignment.source_end]
-        source_text = " ".join(s.text for s in source_span)
+        source_text = overlap_segments.joined(source_span)
         matched = overlap_segments.matched_words(section, alignment.matched)
         found.append(
             SectionAlignment(
