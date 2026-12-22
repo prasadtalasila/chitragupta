@@ -70,7 +70,8 @@ def read_network(path: Path) -> Network | None:
         except OSError as exc:
             raise CitationNetworkError(f"{path} could not be read: {exc.strerror}") from exc
         except _Unusable as exc:
-            raise CitationNetworkError(f"{path} {exc}") from exc
+            # A reason can quote the file, and it is printed as it is.
+            raise CitationNetworkError(f"{path} {UNPRINTABLE.sub(' ', str(exc))}") from exc
 
 
 def _text(path: Path, size: int) -> str:

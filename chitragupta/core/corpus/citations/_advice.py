@@ -1,7 +1,6 @@
 """What a person can do about one paper, in the words both surfaces show."""
 
 from chitragupta.core.corpus.citations._papers import SEPARATOR, Paper, items
-from chitragupta.core.progname import prog_for
 
 
 def advice_for(paper: Paper, lock: str, build: str) -> list[str]:
@@ -13,8 +12,7 @@ def advice_for(paper: Paper, lock: str, build: str) -> list[str]:
         advice.append(_unmatched(paper, lock, build))
     if not paper["in_ledger"]:
         advice.append(
-            f"Not in the ledger. `{prog_for('corpus')} sync` records it if it is still in "
-            "your bibliography."
+            "Not in the ledger. A corpus sync records it if it is still in your bibliography."
         )
     return advice
 

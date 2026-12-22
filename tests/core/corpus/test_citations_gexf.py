@@ -163,6 +163,46 @@ def test_unusable_file_is_refused(tmp_path, edit, says):
     assert isinstance(refused.value, Refusal)
 
 
+ODD = "&#x9b;2J&#x202e;x&#xa;y"
+CLEANED = " 2J x y"
+TWO, FOUR = '<node id="W1000000002"', '<node id="W1000000004"'
+
+
+@pytest.mark.parametrize(
+    "edits, says",
+    [
+        ({TWO: f'<node id="{ODD}"', FOUR: f'<node id="{ODD}"'}, f"lists {CLEANED} twice"),
+        ({KIND: KIND.replace("external", f"a{ODD}")}, f"has a paper of kind a{CLEANED}"),
+        (
+            {YEAR: "".join(YEAR.replace('id="1"', f'id="{ODD}"').replace("year", t) for t in "ab")},
+            f"declares attribute ID {CLEANED} twice",
+        ),
+        (
+            {"version=1": "version=&#x9b;2J&#x202e;x"},
+            "is format version  2J x; this chitragupta reads version 1",
+        ),
+    ],
+)
+def test_a_refusal_carries_no_unprintable_character_from_the_file(tmp_path, edits, says):
+    text = SOURCE
+    for old, new in edits.items():
+        assert old in text
+        text = text.replace(old, new, 1)
+    path = write(tmp_path, text)
+    with pytest.raises(CitationNetworkError) as refused:
+        read_network(path)
+    assert str(refused.value) == f"{path} {says}"
+
+
+def test_a_refusal_keeps_the_path_as_it_is(tmp_path):
+    folder = tmp_path / "pa\u200epers"
+    folder.mkdir()
+    path = write(folder, SOURCE[:-20])
+    with pytest.raises(CitationNetworkError) as refused:
+        read_network(path)
+    assert str(refused.value).startswith(f"{path} is not valid XML")
+
+
 def test_a_file_with_no_description_is_refused(tmp_path):
     start, end = SOURCE.index("<description>"), SOURCE.index("</meta>")
     path = write(tmp_path, SOURCE[:start] + SOURCE[end:])

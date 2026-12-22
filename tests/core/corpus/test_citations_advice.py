@@ -10,10 +10,7 @@ FIX = (
     "To fix it, add the DOI in your reference manager and import again, or pin its "
     f"OpenAlex ID in papers/openalex.lock. Then rebuild the network: {BUILD}"
 )
-NOT_IN_LEDGER = (
-    "Not in the ledger. `python -m chitragupta.corpus sync` records it if it is still in "
-    "your bibliography."
-)
+NOT_IN_LEDGER = "Not in the ledger. A corpus sync records it if it is still in your bibliography."
 
 
 def advice(name):
@@ -83,11 +80,6 @@ def test_a_paper_not_in_the_ledger_comes_last(citations_unsynced):
         "Not matched to an OpenAlex paper",
         "Not in the ledger",
     ]
-
-
-def test_the_sync_command_is_the_one_the_person_uses(citations_unsynced, monkeypatch):
-    monkeypatch.setattr("sys.argv", ["chitragupta"])
-    assert "`chitragupta corpus sync`" in advice("sample_dt_sync_2023")[0]
 
 
 def test_paths_with_a_space_are_quoted_in_the_command(citations_corpus, monkeypatch, tmp_path):
