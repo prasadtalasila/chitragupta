@@ -338,8 +338,8 @@ closes the run instead: what follows is the person's.
 **A person editing outside the webapp during a run is not seen.** The
 run's end entry covers everything since its start, so those words become
 the run's. That includes a run that was interrupted, if the same session
-later ends a run it never started again. Only a record of each write, as #1532 proposes, would separate
-them.
+later ends a run it never started again. Only a record of each write, as
+proposed in #1532, would separate them.
 
 **One saved file can hold two authors.** In the webapp an agent may
 change the draft and the person may then type before saving. There are
