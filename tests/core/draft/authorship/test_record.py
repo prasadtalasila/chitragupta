@@ -557,3 +557,44 @@ def test_a_long_conversion_is_announced(isolated_config, monkeypatch, notes):
     person_step(draft)
 
     assert notes == ["Working out who wrote ch.md from its 2 snapshots. This happens once."]
+
+
+def test_a_save_landing_while_a_finish_records_another_is_the_persons(isolated_config, monkeypatch):
+    draft = make_draft("one\n")
+    start(draft, SESSION)
+    with saved(draft, b"one\n", b"one mine\n"):
+        write(draft, "one mine\n")
+    real = _record._Recorder._take
+
+    def interrupted(self, waiting):
+        real(self, waiting)
+        monkeypatch.setattr(_record._Recorder, "_take", real)
+        with saved(draft, b"one mine\n", b"one mine again\n"):
+            write(draft, "one mine again\n")
+
+    monkeypatch.setattr(_record._Recorder, "_take", interrupted)
+
+    finish(draft, SKILL)
+    drain(str(draft))
+
+    assert _authors(draft) == ["person"] * 3
+    assert _shares_written(draft) == {"person"}
+
+
+def _shares_written(draft):
+    return set(_store.load(draft).labels.written)
+
+
+def test_a_failed_finish_never_reopens_a_run_that_ended_meanwhile(
+    isolated_config, monkeypatch, notes
+):
+    draft = make_draft("one\n")
+    start(draft, SESSION)
+    written = []
+    monkeypatch.setattr(_record, "commit", _broken)
+    monkeypatch.setattr(_record, "write_open", lambda *args: written.append(args))
+    write(draft, "one two\n")
+
+    finish(draft, Run("codex", "s2"))
+
+    assert written == []

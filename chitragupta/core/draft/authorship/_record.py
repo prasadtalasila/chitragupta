@@ -62,6 +62,9 @@ class _Recorder:
 
     def __init__(self, draft: Path) -> None:
         self.draft = draft
+        # Before the waiting Saves are listed: a Save leaves its file first, so any Save this
+        # text holds is among them, and one that lands later is not in this text.
+        self.disk = text_of(draft)
         self.state = load(draft)
         self.held = len(self.state.entries)
         self.fresh = not self.state.entries
@@ -136,7 +139,7 @@ def _record(draft: Path, author: Callable[[dict[str, Any] | None], dict], after=
         with locked(draft), reading(draft):
             recorder = _Recorder(draft)
             held = read_open(draft)
-            recorder.step(text_of(draft), author(held))
+            recorder.step(recorder.disk, author(held))
             recorder.commit()
             now = held if after is None else after(held)
             if now != held:
@@ -203,8 +206,10 @@ def finish(draft: Path, run: Run) -> None:
 
     if not _record(draft, author, closed):
         # Left open, the run would claim whatever is typed before the session's next end.
-        with contextlib.suppress(OSError):
-            write_open(draft, closed(read_open(draft)))
+        held = read_open(draft)
+        if held is not None and closed(held) is None:
+            with contextlib.suppress(OSError):
+                write_open(draft, None)
 
 
 def person_step(*drafts: Path) -> None:
