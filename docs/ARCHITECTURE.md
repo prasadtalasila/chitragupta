@@ -2,11 +2,10 @@
 
 Status: **reference.**
 
-What runs, what each part writes, and which parts are optional. Written
-for someone who has the pipeline working and wants to change something.
+What runs, what each part writes, and which parts are optional, for
+someone who has the pipeline working and wants to change something.
 Every flag is in [CLI.md](CLI.md), every setting in
-[CONFIG.md](CONFIG.md), and the design rationale in
-[DESIGN.md](DESIGN.md).
+[CONFIG.md](CONFIG.md), and the reasons in [DESIGN.md](DESIGN.md).
 
 ## 🧩 The four layers
 
@@ -14,14 +13,7 @@ A deterministic **corpus layer**, a generative **drafting layer**, an
 optional **enrichment layer** that deepens the corpus, and an advisory
 **review layer** you run over a finished draft. The numbers are the order
 you meet them, not a dependency rank. Every edge is one layer reading a
-file another wrote; no layer calls into another:
-
-```text
-corpus (sync) ──ledger, parsed/──▶ drafting (skills + gate chain) ──draft──▶ review
-     │                                    ▲                                    │
-     └──▶ enrichment (-m chitragupta.enrich) ─docling/, chroma/, passages──┘              │
-                        └───────────────── passages ────────────────────────────┘
-```
+file another wrote; no layer runs another:
 
 <!-- diagram: architecture-layers -->
 ```mermaid
@@ -103,8 +95,9 @@ Two properties carry the safety argument:
   BibTeX export. The pipeline never fetches a paper, never invents a
   citekey, and never renames one.
 - **The gate is the only exit.** `chitragupta.draft gate` consults
-  `content/ledger.sqlite` and nothing else, so a citekey no `sync` ever put
-  there cannot survive into a rendered draft.
+  `content/ledger.sqlite` and nothing else, and passes only a citekey
+  whose PDF a `sync` really parsed, so no other can survive into a
+  rendered draft.
 
 ### 📦 Package commands beside the layers
 
@@ -112,84 +105,74 @@ Two properties carry the safety argument:
 sync|check|new|look` sit on the package rather than in a layer. None of
 them reads or writes the ledger or takes the write lock. `figure` works on
 one figure file rather than a draft, so it is not a `draft` verb
-([figure-checks/README.md](figure-checks/README.md)). Its code lives in
-`chitragupta/core/figure/` and its parser in `chitragupta/cli/figure/`;
-`chitragupta/figure.py` is a shim that only delegates to the parser, so
-`python -m chitragupta.figure` keeps working.
-`init`, `doctor` and `install` are split the same way: their code in
-`chitragupta/core/`, beside the modules more than one layer reads, and
-their parsers in `chitragupta/cli/`, behind the shims
-`chitragupta/init.py`, `doctor.py` and `install.py`.
+([figure-checks/README.md](figure-checks/README.md)). The webapp is
+beside the layers too: it runs the same builders as the command line
+([below](#-where-the-code-lives)).
 
 ### 🗂 Where the code lives
 
-The top level of `chitragupta/` holds the entry points and nothing else;
-every module behind them sits in `core/`, grouped by layer, or in `cli/`
-if it is a command's front end.
-`tests/core/test_top_level.py` pins the list, and `tests/` mirrors it
-(`tests/core/<layer>/`, `tests/cli/<layer>/`, `tests/webapp/`), with
-`tests/feature-parity/` the one directory that imports both `cli/` and
-`webapp/`: its census keeps every command and every route in step
+`core/` holds the work, grouped by layer; `cli/` holds every parser and
+everything that prints; `webapp/` serves the same work to a browser. The
+top level of `chitragupta/` holds only shims, which
+`tests/core/test_top_level.py` lists. `tests/` mirrors the split
+(`tests/core/<layer>/`, `tests/cli/<layer>/`, `tests/webapp/`), and
+`tests/feature-parity/` alone imports both front ends: its census keeps
+every command and every route in step
 ([CLI.md](CLI.md#-where-each-command-lives-in-the-webapp)).
+
+A module's own docstring says what it does. This table says where to look:
 
 | Path under `chitragupta/` | What it holds |
 | --- | --- |
-| `__init__.py` | the package |
-| `__main__.py` | the shim the `chitragupta` and `cg` console scripts and `python -m chitragupta` run: it delegates to `cli/main.py` |
-| `corpus.py`, `sync.py`, `draft.py`, `review.py`, `enrich.py`, `figure.py`, `doctor.py`, `init.py`, `install.py` | shims: each delegates to its front end in `cli/`, so `python -m chitragupta.<name>` keeps working; `sync.py` only refuses (exit 64) |
-| `cli/main.py` | the `chitragupta`/`cg` command tree: parses the command name and forwards the rest |
-| `cli/command_help.py`, `cli/help_format.py` | the help index and the `ClickParser` every `--help` uses |
-| `cli/corpus/` | the corpus layer's dispatcher (`__init__.py`) and its `sync`, `ledger`, `topics`, `discover` and `citations` verbs |
-| `cli/draft/` | the drafting layer's dispatcher (`__init__.py`), each of its seventeen verbs (`gate`, `dossier`, `retrieve`, `references`, `evidence`, `render`, `style`, `spec`, `unit`, `registry`, `tldr`, `style-notes`, `figures`, `paper`, `tokens`, `diff` and `carry`), the three private modules that run and print `spec`, `unit` and `registry`, and the twenty-one `_dossier_*.py` modules that parse and print every `dossier` subcommand |
-| `cli/review/` | the review layer's dispatcher (`__init__.py`), which hangs each aid's own parser off one parser; `_registry.py`, which names each aid's module and, in `VERBS`, the verbs beside the aids that file no report (`activity`); every aid's parser and text, and `_emit.py`, which prints them |
-| `cli/enrich.py` | the enrichment layer's parser, and the printer of the run `core/corpus/enrich/run.py` holds |
-| `cli/figure/` | the `figure` command's dispatcher (`__init__.py`) and its `sync`, `new`, `look` and `check` verbs, each with its parser and text; their builders are `core/figure/_commands.py` and `_look_command.py` |
-| `cli/doctor.py`, `cli/init.py`, `cli/install.py` | the package commands' parsers and text, over `core/doctor.py`, `core/init.py` and `core/install.py` |
-| `cli/webapp.py` | the `webapp` command's parser, which imports `webapp/` only once it has parsed, and prints `webapp --json`'s document from `core/webapp_runtime.py` |
-| `cli/_run.py` | the end every split command's `main` shares: call the builder, print its text or JSON, print a refusal, exit with the verdict; and the sink that prints the core's notices. For `corpus sync` and `enrich` under `--json`, the JSON Lines stream: a `start` line, each event, one terminal line |
-| `core/corpus/`, `core/draft/`, `core/review/`, `core/figure/` | each layer's code; enrichment is `core/corpus/enrich/` |
-| `core/draft/carry/` | `draft carry` (#1470, [CARRY-TEXT.md](CARRY-TEXT.md)): `selection.py`, what a heading or a block range is and where the text goes; `refs.py` and `markers.py`, the citekeys, figure, table and equation markers, images, footnotes and reference-style links a block holds, read with the renderer's own parsers; `closure.py`, the figures, tables and equations the selection cites from outside it, brought along, and on a move the blocks staying text still cites; `assets.py`, figure and image files, shared, copied, reused or renamed, each path confined to the draft's folder with no symlink on the way from `content/drafts/` or `content/dossiers/`, so a symlinked topic folder is refused; `dossier_edits.py`, evidence blocks, a reopened paper's `rejected.md` rows, the source's pruned blocks, `sections.md` and the `revisions.md` entries; `math_rows.py` and `math_edits.py`, `math.md`'s mapping, symbol and "Not mathematics" rows; `glossary.py`, `outline.py` and `acronym_use.py`; `plan.py`, the read-only planner, which composes every file in memory, gates both drafts with `citation_gate.citable()` and fingerprints what it read; `report.py`, the warnings, checklist and log entries; `apply.py`, which refuses a moved fingerprint, snapshots, and writes every file, the carry record in the target's `carries/` and each `revisions.md` whole as one redo-journal transaction; `undo.py`, the records listed and one undone from its record alone, never `rollback()`, as one transaction too; `targets.py`, where a carry can go; `command.py`, the builder both front ends call |
-| `core/draft/book/` | `draft book assemble` and `draft book status` (the [assembly](CLI.md#-chitragupta-draft-book)): `_run.py`, the builder, which runs the ten steps in order and reports each; `_status.py` and `_types.py`, `assemble-status.json` written whole after every step and the documents; `_status_command.py`, `book status`; `_plan.py`, the outline as the assembly places it; `_units.py`, `_registries.py`, `_fragments.py` (with `_labels.py`), `_compose.py` (with `_tex.py` and `_markdown.py`), `_gate.py`, `_pdf.py`, `_split.py`, `_formats.py` and `_scans.py`, one module for each step's work, which call the existing registry, render, gate and review builders and shell out to nothing but the TeX and poppler tools; `_files.py`, what a run built, by name relative to the rendered folder |
-| `core/draft/paper_passages.py` | the webapp reader's paper: the passage ladder's passages for one citekey, with its title and status, read from the ledger read-only |
-| `core/` | what more than one layer reads: `config.py` with `config_load.py`, `config_author.py`, `config_enrich.py` and `config_path.py`, the ledger paths, the lock, the overlap index, the installed version (`version.py`), and `init`, `doctor` and `install` |
-| `core/envelope.py`, `core/results.py`, `core/invocation.py` | what every `--json` document carries (#1275): the `verb`, `command` and `version` envelope and its version reader; the `command()` decorator, which registers a builder under its verb, hands it the envelope and collects the run's notes into `notes`; the types a command's canonical invocation is declared with, and the rule that writes `command` from them |
-| `core/webapp_runtime.py` | the webapp's private runtime folder outside the project, one per project under the per-user state directory (`server.json`, its lock, `open.html` and `security.jsonl`), and `webapp --json`'s document naming it |
-| `core/security_log.py` | the security log (#1435): one JSON line per approval decision, card answer, run and hook failure, appended to `security.jsonl` in the runtime folder |
-| `core/_journal.py`, `core/_journal_steps.py`, `core/_journal_recovery.py`, `core/_file_lock.py` | the redo journal (#1498) that makes a carry and its Undo all or nothing: `_journal.py`, `run()`, one transaction (lock, intent in `content/.journal/<id>.pending.json`, each file staged as a hidden `.<name>.<id>.jtmp` beside its destination, the commit rename to `<id>.committed.json`, then each rename and delete) and `recover()`; `_journal_steps.py`, the steps, the journal's file listing and the one placement run and recovery share, which places a staged file over a later edit and names it; `_journal_recovery.py`, finishing an abandoned committed journal and clearing an uncommitted one, run at webapp start-up and inside carry and Undo, never on a read; `_file_lock.py`, the non-blocking OS lock (`flock`, or `msvcrt.locking` on Windows) the kernel drops when its holder dies. It imports nothing from `core/draft/`, and backups and snapshots leave its folder and temps out |
-| `core/refusals.py`, `core/events.py`, `core/verdicts.py` | how a command's core reports without `print` or `sys.exit`: a refusal is a raised `Refusal`, carrying its exit code and HTTP status; a note or progress line is an event emitted to the sink the caller installed; a verdict is a value the payload holds, turned into the exit code by `verdicts.exit_code` |
-| `core/policy/` | the approval model's policy ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)): `rows.py`, the tier table as data, one row per command and per mode a flag selects, and `matching`, the rows a builder's arguments select; `display.py`, each verb's options that select no row; `lines.py`, which reads a command line, `python -P -m` as `python -m`, and a command's `--help`; `sequence.py`, which splits a line of plain commands joined by `;` or `&&`, each perhaps with a trailer, into the commands `decide_all` judges; `decide.py`, whose `decide` answers allow, deny or ask for one tool call, and `actions.py`, the actions, layout and decision it judges and answers with, and the builders of each decision; `reads.py`, the read rule: a file read, a search tool's root, and a plain shell read line, recursive or not; `rejudged.py`, which judges a line again as the path a `~/` names and as the line before a trailing `2>&1` or a pipe into `head`, `tail`, `wc -l` or a read-only `grep`, keeping only what that rule allows; `spelling.py`, those spellings of a line: without its trailer, with a single-quoted `$` dropped, with a leading `~/` expanded, and with its literal quoted words masked for the environment check; `several.py`, whose `decide_all` gives one answer for a request that makes several; `homes.py`, the variables, the person's Codex home and the root's instruction files that `decide` denies on every harness; `opencode.py`, the OpenCode server's password and the root's config files, which `decide` keeps from the agent; `private.py`, the one list of private directories every path rule reads, the runtime folders among them; `reach.py`, which file paths and words of a line reach one, the read roots (the project), the narrower search roots and the secret files (`config.toml`, `.env`, `.git`); `network.py`, the programs and `git` subcommands that reach the network; `search_options.py`, the read-only options of each recursive search program; `state_home.py`, the state variables and the `state/chitragupta` paths that reach any project's webapp runtime folder; `cards.py`, the text of each reason, the answers a card offers and the sign-off card; `scope.py`, the scope file's format and `load()`; `draft_paths.py`, the bound draft's dossier, figures and mirror paths by path arithmetic, and the draft a terminal file write names by its path; `binding.py`, which arguments of each draft-scope write row say where it writes; `guard.py`, the scope guard `results.command` runs before every builder; `terminal.py`, which turns `decide_all`'s verdict into a terminal harness's answer and allows Claude Code's `AskUserQuestion` there, and `terminal_rows.py`, the terminal scope's listing for whichever draft a row names; `claude_calls.py`, `codex_calls.py` and `opencode_calls.py`, which turn each harness's tool call into the actions `decide` judges. It imports only the standard library and `core/refusals.py`, since a hook pays its imports on every call |
-| `core/terminal_hook.py`, `cli/terminal_hook.py`, `terminal_hook.py` | the terminal policy hook (#1332): the core turns one harness call into the policy's answer in that harness's shape, and refuses a write into the package that runs it; the `cli/` module reads the payload, keeps the hook's deadline and exits 2 on any failure; the top-level shim is the module the hook command runs |
-| `core/terminal_profile.py`, `core/terminal_plugin.js` | what `chitragupta init` and the release zip write into `.claude/settings.json`, `.codex/hooks.json` and `.opencode/opencode.json`: the hook command, Claude Code's `PostToolUse` entry that logs each run, and the static deny rules; and the OpenCode plugin that runs the hook from `tool.execute.before` |
-| `core/terminal_policy_check.py` | `doctor`'s report of the terminal policy: a harness config without it, a hook interpreter that cannot start, and a Codex hook that is not trusted |
-| `core/agent_layout.py` | the `Layout` the policy reads, for the webapp and the terminal hook |
-| `webapp/` | the loopback-only webapp: `serve.py` refuses or starts the server, the rest is the server and its app; `_executor.py`, the one single-thread executor every in-process core call runs on; `_spare.py`, the slow verbs' lane (#1403, #1420): every read, write and tier-4 route of a verb marked `slow` on its `Invocation` (`review verbatim scan`, `review verbatim-cards`, `review agenda`, `review support`, `draft render`) runs in a fresh process that serves one call and exits, with one always started ahead, at most two running and eight waiting, an identical request already running or waiting refused unrun, and a waiting one whose client left dropped before it starts, so no quick call waits behind them; `_spare_worker.py`, that child; `paper.py`, the read-only `/api/paper` route over `core/draft/paper_passages.py`, and `/api/draft/tldr/show` and `/api/draft/figures` over `draft tldr show`'s and `draft figures`' builders; `drafts.py`, the read-only `/api/draft/dossier/list` route the webapp's draft lists read (Home's cards and the reader's draft selector), `/api/draft/dossier/status` over `draft dossier status`'s builder (with `all=true` it re-runs every dossier's queries, so it runs in a process of `_spare.py`'s, and an identical one already running is waited out and asked again rather than refused, #1467), and `/api/draft/dossier/outline` and `/api/draft/gate`; `review.py`, `/api/review/synthesis`, never filed; `book.py`, `/api/draft/spec/status`, `/api/draft/spec/show`, `/api/draft/unit/status` and `/api/draft/book/status`; `_paths.py`, the bounds each of those routes checks before the core runs, and `confined()` with its areas (the project, the two output mirrors, the rendered mirror, the dossiers); `corpus.py`, the `/api/corpus/ledger` and `/api/draft/retrieve/search` routes over `corpus ledger`'s and `draft retrieve search`'s builders; `_jobs.py`, the job runner (#1271), which starts `corpus sync --json`, `enrich --json` or `draft book assemble --json` as a child in its own process group on the event loop, never the core executor, relays its JSON Lines and stops it with the server, with one job at a time in each of two lanes (a sync or enrich, and an assembly) so neither waits on the other; `_jobs_job.py`, one such job's state, numbered lines and readers; `_jobs_process.py`, how that group is started, interrupted, terminated and killed on POSIX and on Windows; `_jobs_buffer.py`, the replay buffer and each reader's queue; `_jobs_events.py`, the runner's own events and the job's state |
-| `webapp/_routes/` | the read views (#1269): `_reads.py`, `ReadRoute` and the one handler every one of them shares, which refuses an undeclared query key, bounds each value and calls the command's builder on the core executor under the `read` scope, or, for a slow verb's, in a process of `_spare.py`'s; `draft_reads.py`, `review_reads.py` and `project_reads.py`, each layer's routes as data, the review aids that always file running with filing off; `topic_reads.py`, `corpus discover`'s read views for the Corpus screen's Topics, and `topic_graph.py`, `GET /api/corpus/discover/graph`, the whole topic graph they draw, which no CLI leaf prints; `citation_reads.py`, `corpus citations`' route for the Corpus screen's Citations; `read_views.py`, `VIEWS`, every read view the page lists (its route, its CLI leaf and each query field's parameter), which `scripts/gen_schemas.py` writes to `assets/schemas/webapp/read-views.json`; the page's `runs` views read it, with `write-views.json`, to draw a form and a button per command on a draft's steps, the Book screen's rows and the Corpus screen's Discover and Doctor (`frontend/src/runs/`, homed by `frontend/src/workspace/catalogue.ts` and `frontend/src/corpus/views.ts`). The tier-2 write routes (#1270): `_writes.py`, `WriteRoute`, the one `POST` handler every one of them shares, which refuses any body field it does not declare, confines each path, drops with `503` a request for an output still being produced, and calls the command's builder on the core executor, or a slow verb's in a process of `_spare.py`'s, as a person's click; `draft_writes.py`, `review_writes.py` and `project_writes.py`, each layer's routes as data, every one fixing the mode its row of the tier table selects; `output_files.py`, `GET /api/output`, which serves a file a write produced from `content/rendered/`, `content/review/` or the root's dossier archive, behind the token; `write_views.py`, `VIEWS`, every write route the page offers (its route, leaf, body fields, button and the payload keys naming its files), with the tier-4 ones in `authored_views.py` and the entry's shape in `_write_view.py`, which `scripts/gen_schemas.py` writes to `assets/schemas/webapp/write-views.json`. The tier-3 job routes (#1271): `jobs.py`, `POST /api/corpus/sync`, `POST /api/enrich` and `POST /api/draft/book/assemble`, whose bodies become the child's arguments and refuse a destructive option, or an assembly, the page did not confirm, and the current job of a lane (`?lane=sync` or `assemble`), its event stream and its cancel. The tier-4 routes (#1272): `_authored.py`, `AuthoredRoute`, `POST /api/confirm` and the one handler every one of them shares, which runs only with the fingerprint its confirmation gave, takes it again in the same call as the write (on the core executor, or for a slow verb in one process of `_spare.py`'s, which finds the route by its module and path), snapshots and gates where the row rewrites a draft, and answers the builder's payload with the snapshot and the gate beside it; `draft_authored.py`, `book_authored.py`, `retrieve_authored.py`, `project_authored.py` and `style_authored.py` (the learnt style's three writes), the routes as data, the two sign-offs worded by the agent's sign-off card; `picks.py`, a pick from Prepare › Outline, Prepare › Retrieval or the reader, filed at once into the outline's cursor section, and where it can go, both run by `draft dossier pick`'s builder; `draft_text.py`, the editor's read and its gated save; `dossier_file.py`, a dossier's file list and the read of each listed file for the dossier page, and the ungated save of the person's own four (`scope.md`, `outline.md`, `sections.md`, `steering.md`); `review_files.py`, a draft's review reports by kind, as paths `GET /api/output` serves, and each listed draft's count of them, for the review page and Home's Continue tree; `draft_figure.py`, one image or TikZ twin a draft references, which Read shows; `carry.py`, the carry dialog's and the Carries step's own routes over `core/draft/carry/` (`GET /api/draft/carry/targets` and `list`, `POST /api/draft/carry/plan`, `apply` and `undo`): the apply re-plans on the server from the selection and the answers, never from text the page sends, and refuses with 409 when a file both plans read has changed, and neither it nor Undo runs while an agent turn writes a draft it would write |
-| `webapp/agent/` | the agent session: `harness.py` chooses the harness and checks it is installed; `adapter.py`, the interface each harness's adapter implements; `claude.py`, the Claude Code process and its control protocol; `_claude_messages.py`, which reads its stream-json into events, with `core/policy/claude_calls.py` turning a tool call into `decide`'s `Action`; `_ask_hook.py`, the `PreToolUse` hook that answers *ask*; `opencode.py`, the OpenCode adapter over one `opencode serve`, with `_opencode_server.py`, the process, its password and start-up checks, `_opencode_checks.py`, the session's ruleset and the config check, `_opencode_messages.py`, `_opencode_items.py` and `_opencode_texts.py`, which read its event stream into events and requests, `_local_http.py`, its standard-library HTTP client, and `opencode_home.py`, the webapp's OpenCode home, sharing `_auth_link.py` with Codex's; `opencode_plugin.js`, the webapp's OpenCode plugin, which refuses what `decide` denies through `_opencode_hook.py` and keeps the server's password out of the shell, and `_opencode_plugin_files.py`, the settings and layout it reads beside the scope file; `events.py`, the stream's event types; `scope_files.py`, the private scope directory and each session's scope file; `session.py`, one tab's session, and `_session_kit.py`, its stream's subscriber and the refusals its routes answer with; `_model_choice.py`, a conversation's model and effort, checked against the agent's own list; `_turn_marks.py`, the token log's mark at a turn's end; `_errors.py`, every adapter's error events; `_approvals.py`, which answers every call with `decide_all`, and `_approval.py` and `_signoff.py`, its approvals' events and a sign-off's card; `draft_binding.py`, the bound draft: the one-tab lock, the bind snapshot and the rollback; `draft_watch.py`, which runs `draft gate` whenever the bound draft's bytes change; `sessions.py`, every tab's session, the draft locks and the grace period; `routes.py`, the seven `/api/agent/` routes, and `replies.py`, the bodies four of them return |
+| `__main__.py`, `corpus.py`, `sync.py`, `draft.py`, `review.py`, `enrich.py`, `figure.py`, `doctor.py`, `init.py`, `install.py`, `terminal_hook.py` | Shims: each only delegates to its front end in `cli/`. `sync.py` only refuses (exit 64) |
+| `cli/main.py`, `cli/entry.py`, `cli/_run.py` | The command tree; the guard that turns a missing project into one line and an exit code; and the end every command shares: call the builder, print text or JSON, exit with the verdict |
+| `cli/corpus/`, `cli/draft/`, `cli/review/`, `cli/figure/` | One dispatcher per layer (`__init__.py`) and one module per verb. `cli/review/_registry.py` maps each aid to its module |
+| `core/corpus/` | The corpus layer: the bibliography reader, the ledger, `sync`, the PDF backends (`pdf_text/`), `discover/` and `citations/`. Enrichment is `core/corpus/enrich/` |
+| `core/draft/` | The drafting layer: the gate, retrieval, passages, the prose check, and one package each for `dossier/`, `render_output/`, `draft_diff/`, `carry/` ([CARRY-TEXT.md](CARRY-TEXT.md)), `authorship/`, and the book track's `spec/`, `unit/`, `registry/` and `book/` |
+| `core/review/` | The review layer, with a package each for the agenda, the verbatim scan and the figure layout check |
+| `core/figure/` | The `figure` commands and every figure rule |
+| `core/config*.py`, `core/ledger_*.py`, `core/runlock.py`, `core/overlap_*.py` | What more than one layer reads: the settings, the ledger's paths and citable rows, the write lock, the overlap index |
+| `core/refusals.py`, `core/events.py`, `core/verdicts.py` | How the core reports without `print` or `sys.exit`: a refusal is raised with its exit code and HTTP status, a note or progress line is an event, a verdict is a value in the payload |
+| `core/envelope.py`, `core/results.py`, `core/invocation.py` | What every `--json` document carries, and the `command()` decorator that registers a builder under its verb |
+| `core/_journal*.py`, `core/_file_lock.py` | The redo journal that makes a write to several files, such as a carry and its Undo, all or nothing, even across a crash. It imports nothing from `core/draft/`; backups and snapshots leave its folder out |
+| `core/policy/` | The approval model: the tier table (`rows.py`) and `decide`, which allows, denies or asks for one tool call ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). It imports only the standard library and `core/refusals.py`, since a hook pays its imports on every call |
+| `core/terminal_*.py`, `core/agent_layout.py`, `cli/terminal_hook.py` | The terminal policy hook, the harness settings `init` writes for it, and `doctor`'s report on it. The hook exits 2 on any failure |
+| `core/webapp_runtime.py`, `core/security_log.py` | The webapp's private folder outside the project, and the log there of every approval decision |
+| `core/tokens/` | The token log, read from each harness's own session log ([TOKENS.md](TOKENS.md)) |
+| `webapp/` | The loopback-only webapp: `serve.py` starts it, `_guards.py` checks every request, and `_routes/` holds its routes as data, which call the builders above |
+| `webapp/agent/` | The agent session: one adapter each for Claude Code, Codex and OpenCode, the bound draft, and the answer to every tool call |
 
-Every argparse front end is in `cli/`.
+**Every command but `webapp` is a builder and a printer.** A
+`build_<verb>` in the core returns a payload; its `cli/` module prints it.
+`tests/cli/test_census.py` fails on a command that is not split, and
+`tests/test_import_direction_scan.py` holds the rules between the parts,
+with no exception but three modules that may write a standard stream:
 
-Every command but `webapp` is split into a core and its printing
-(#1280; `webapp --json` reports through `core/webapp_runtime.py` and
-serves nothing): a `build_<verb>` in the core returns a payload, and its `cli/`
-module prints it through `cli/_run.py`. The core never prints, exits or
-writes a standard stream; it raises a `Refusal`, emits events and
-returns. Every `cli/` entry point (`cli/main.py`, the four layer
-dispatchers, `enrich`, `figure`, `webapp`, `doctor`, `init` and
-`install`) runs the command inside the sink, so a note the core emits
-reaches the terminal on the stream it used before.
-`tests/test_import_direction_scan.py` holds those rules with no
-allowlist, and `tests/cli/test_census.py` fails on a command that is
-not split.
+- `core/` imports neither `argparse`, `cli/`, `webapp/` nor a web
+  package, and never prints, exits or writes a standard stream.
+- `cli/` imports no web package, and imports `webapp/` only inside a
+  function.
+- `webapp/` imports neither `cli/` nor `argparse`.
+- A shim does nothing but delegate to `cli/`.
+
+**The webapp runs the core in its own process**, on one thread
+(`_executor.py`), because core reads assume one caller at a time. Two
+kinds of work go elsewhere, so that no quick call waits behind them:
+
+- **Slow verbs** (`review verbatim scan`, `review verbatim-cards`,
+  `review agenda`, `review support`, `draft render`, and `dossier status`
+  over every draft) each run in a fresh process that serves one call
+  (`_spare.py`). Two run at once and eight wait; an identical request is
+  dropped with `503`, and one past the queue is refused with `409`.
+- **Jobs** (`corpus sync`, `enrich`, `draft book assemble`) run as a child
+  command the server starts and can stop (`_jobs.py`): one at a time for
+  a sync or enrich, and one for an assembly.
 
 ## 📚 Layer 1: the corpus layer
 
 One entry point, `python -m chitragupta.corpus`, with five verbs: `sync`
-does the work, `ledger`, `topics` and `discover` read what it recorded,
-and `citations` reads an optional file from outside the pipeline.
-The layer's code lives in `chitragupta/core/corpus/`;
-`chitragupta/cli/corpus/__init__.py` dispatches the verbs,
-`chitragupta/core/corpus/sync.py` holds the run itself and
-`chitragupta/cli/corpus/sync.py` prints it.
+does the work; `ledger`, `topics` and `discover` read what was recorded;
+`citations` reads an optional file from outside the pipeline.
 
 `sync` reads `papers/bibliography.bib`, updates one ledger row per
 citekey, resolves each PDF from the entry's `file` field, and extracts
@@ -206,12 +189,9 @@ answers "what does the corpus hold?" while a sync runs.
 `citations` reads `papers/citation-network.gexf`, the one optional input
 beside the bibliography. `chitragupta-importer` writes it
 ([ZOTERO.md](ZOTERO.md#-building-the-citation-network-optional)); no
-other command reads it, and without it nothing else changes. The code is
-in `chitragupta/core/corpus/citations/`, on the standard library alone.
-It checks the file, joins its corpus papers to the ledger, and deduces
-the filters from the attributes the file declares, so the CLI and the
-webapp hold no list of filters. A paper outside the corpus keeps its
-OpenAlex ID and never gets a citekey.
+other command reads it. The filters are deduced from the attributes the
+file declares, so the CLI and the webapp hold no list of them. A paper
+outside the corpus keeps its OpenAlex ID and never gets a citekey.
 
 ## ✍ Layer 2: the drafting layer
 
@@ -219,12 +199,9 @@ Thirteen user-facing skills in `.claude/skills/`: six write a new draft,
 three revise an existing one, `book-assembler` composes a book from
 accepted units, `figure-drawer` draws the figures the others ask for,
 `ai-images` makes a picture from a prompt, and `dossier-explorer`
-answers read-only questions from the dossiers; those two draft nothing
-and run none of the chain below. [GENRE.md](GENRE.md) says what each produces.
-The layer's code lives in `chitragupta/core/draft/`, its front ends in
-`chitragupta/cli/draft/`, and `chitragupta/draft.py` is its one entry
-point. It reads `core.corpus.discover`'s data helpers for topic
-membership, and the corpus layer never reads a dossier.
+answers read-only questions from the dossiers; the last two draft nothing
+and run none of the chain below. [GENRE.md](GENRE.md) says what each
+produces.
 
 Each skill retrieves from the corpus layer, drafts into
 `content/drafts/`, then runs the same chain on its own output:
@@ -236,29 +213,26 @@ Each skill retrieves from the corpus layer, drafts into
    fragments, whose surrounding LaTeX owns the bibliography).
 3. `python -m chitragupta.draft render <draft> --format pdf`.
 
-The gate runs at three points, and only one depends on the skill. A hook
-runs it on every write under `content/drafts/`, the skill runs it before
-presenting, and `draft render` runs it before producing any format, so a
-draft written around the hook still cannot become a document.
-[HARNESS.md](HARNESS.md) has what each harness enforces and
-[HOOKS.md](HOOKS.md) the hooks themselves.
+**Grounding is enforced, not requested.** The gate runs at three points,
+and only one depends on the skill. A hook runs it on every write under
+`content/drafts/`, the skill runs it before presenting, and `draft render`
+runs it before producing any format, so a draft written around the hook
+still cannot become a document. [HARNESS.md](HARNESS.md) has what each
+harness enforces and [HOOKS.md](HOOKS.md) the hooks themselves.
 
 The skills only read the corpus. They never run `sync` or the enrichment
 layer: both take the write lock and can run for tens of minutes, so
 starting one is your decision. Only `sync` writes the ledger, through
 `ledger.connect()`; every reader opens it with `ledger.read_connection()`,
 which creates nothing and refuses a missing or outdated ledger. The gate
-is the exception: with no ledger it still runs and fails every citekey
-closed. On an empty ledger the citation-grounded genres stop, and the two
+is the exception: with no ledger it still runs, and fails every citekey.
+On an empty ledger the citation-grounded genres stop, and the two
 teaching genres ask whether to continue uncited.
 
 ## 🧠 Layer 3: the enrichment layer
 
 This layer extends the corpus layer. Nothing in it is generative, no
-skill runs it, and it takes the *same write lock* as `sync`. Its one entry
-point is `python -m chitragupta.enrich`, a shim that only delegates to
-`chitragupta/cli/enrich.py`, which prints the run
-`chitragupta/core/corpus/enrich/run.py` holds:
+skill runs it, and it takes the *same write lock* as `sync`:
 
 ```bash
 .venv-full/bin/python -m chitragupta.enrich --stages docling,embed
@@ -277,21 +251,22 @@ point is `python -m chitragupta.enrich`, a shim that only delegates to
 
 A review report and a render are deliberately not stages: hosting them
 here would make this layer import the review and drafting layers, and
-make them wait on a running `sync`. Each stage reports `ok`, `partial`,
-`skipped` or `error` instead of crashing on a missing dependency, and none
-needs an LLM API key. What the stages are *for* is in
-[RETRIEVAL.md](RETRIEVAL.md); scoping is in
-[LADDERS.md](LADDERS.md#-scoping-a-run-to-one-draft).
+make them wait on a running `sync`. None of the stages needs an LLM API
+key. What each status means, and how to scope a run, is in
+[LADDERS.md](LADDERS.md#-scoping-a-run-to-one-draft); which stage is
+worth your time is in [RETRIEVAL.md](RETRIEVAL.md#-which-should-i-build).
 
 A skill reads what this layer produced (`content/chroma/`,
 `content/docling/`) when it exists and falls back to the lightweight
-default when it does not. Reading an artefact is not calling a layer.
+default when it does not.
 
 ## 🔍 Layer 4: the review layer
 
 Twelve aids behind one command, run over a finished draft (or, for
-`union`, a book). [REVIEW.md](REVIEW.md) covers what each answers and how
-to read its report; this section is the layer's boundary only:
+`union`, a book), and five verbs that only read (`activity`, and the
+cards' `sources`, `candidates`, `uncited-cards` and `verbatim-cards`).
+[REVIEW.md](REVIEW.md) covers what each answers; this section is the
+layer's boundary only:
 
 - **A skill runs one only where its `SKILL.md` says so.** A genre skill
   runs `verbatim scan` before presenting, and `agenda-reviser` reads
@@ -300,12 +275,7 @@ to read its report; this section is the layer's boundary only:
 - **None of them gates anything, and none may be promoted to one.**
 
 Output lands in `content/review/`, mirroring the draft's path, with
-`chitragupta/core/review/__init__.py` owning that contract. The layer's
-code, and the seven modules only it imports, live in
-`chitragupta/core/review/`, and its dispatcher in
-`chitragupta/cli/review/`; `chitragupta/review.py` is a shim that only
-delegates to the dispatcher, so `python -m chitragupta.review` keeps
-working. The layer is
+`chitragupta/core/review/__init__.py` owning that contract. The layer is
 called *review*, not *verification*, because the gate is the
 verification and lives in the drafting layer.
 
@@ -323,17 +293,17 @@ bars promoting any new check into a gate beside
 `chitragupta/core/draft/citation_gate.py`.
 
 `verbatim scan` is the gate's complement: the gate proves each citekey is
-*real*, and the scan reports what *wording* came with it. It stays a
-review aid ([SOUL.md](../SOUL.md), [PLAGIARISM.md](PLAGIARISM.md)).
+*real*, and the scan reports what *wording* came with it
+([PLAGIARISM.md](PLAGIARISM.md)).
 
 ## ♻ Incremental by default, honest about failure
 
-**Nothing is recomputed without a reason.** `sync`, the embedding index,
-the topic model and the Docling stage each skip input that has not
-changed, so a second run over an unchanged corpus costs close to nothing
-and `sync` is safe on a schedule. **A stage that cannot run says so**,
-with `missing-binary` or `skipped`, rather than crashing or silently
-succeeding.
+**Nothing is recomputed without a reason.** `sync`, the embedding index
+and the Docling stage each skip input that has not changed, so a second
+run over an unchanged corpus costs close to nothing and `sync` is safe on
+a schedule. The topic model reuses its embeddings and clusters afresh.
+**A stage that cannot run says so**, with `missing-binary`, `skipped` or `error`,
+rather than crashing or silently succeeding.
 
 ## 🔁 What is reproducible, and what is not
 
@@ -349,14 +319,14 @@ come back byte-identical, some equivalent, and one genuinely different.
 | `content/parsed/<citekey>.passages.json` | **No**, and this is the one that matters (below) |
 | `content/rendered/*.md`, `*.tex` | **Yes**: byte-identical, measured |
 | `content/rendered/*.pdf`, `content/review/*.pdf` | **No**: the TeX engine embeds a timestamp and `/ID` |
-| `content/review/*.md` and `.json` | **Yes**: no wall-clock line, so they diff against the next revision. A re-parse that moved a quoted span moves them too |
+| `content/review/*.md` and `.json` | **Yes**: no wall-clock line, so they diff against the next revision; only a `.run.json` records when a run was. A re-parse that moved a quoted span moves them too |
 | `content/topics.json` | **Yes**, but a topic id is not a stable identifier: adding a document can renumber every topic |
 | `content/retrieval_index.json`, `retrieval_passage_index.json`, `content/overlap/` | Caches: delete them and the next run rebuilds them |
 | `content/chroma/` | Persistent and incremental; inherits its input text's instability |
 
 **The passage sidecar.** Docling groups elements slightly differently
-under load, and `chitragupta/core/draft/passages.py` writes one passage per element,
-so a bibliography entry can split in two or two can merge. About 1% of
+under load, and one passage is written per element, so a bibliography
+entry can split in two or two can merge. About 1% of
 across-configuration comparisons changed a passage's text. So:
 
 - **A previously quoted span is not guaranteed to survive a re-parse.**
@@ -381,8 +351,8 @@ has the measurements.
   `outline.md` in a draft's dossier, [DOSSIER.md](DOSSIER.md)).
 - **It notices a hand edit but does not adapt to it on its own**
   ([USER-EDITS.md](USER-EDITS.md)).
-- **It does not record who wrote a sentence, and will not.** An
-  authorship marker would go stale while still looking authoritative
+- **It does not mark in a draft who wrote a sentence, and will not.**
+  `review authorship` keeps that record outside it
   ([DESIGN.md](DESIGN.md#-what-happens-to-prose-a-person-supplies)).
 
 It also does not sandbox a PDF, a TeX run or Pandoc;
@@ -395,64 +365,48 @@ lists what it does and does not protect.
 | --- | --- |
 | Parse the bib file | `bibtexparser` (venv) |
 | Extract PDF text | `pdftotext` (`os-deps` stage), or `docling` ([CONFIG.md](CONFIG.md#-backend-pdftotext-or-docling)) |
-| Ledger, BM25 retrieval, gate, references, `md` render | stdlib only |
-| Prose conformance (`draft style`) | stdlib, plus `vale` on PATH |
-| Docling, embeddings, BERTopic, `review support`'s model, `verbatim scan`'s embedding tier | venv, `enrich` group |
-| `tex`/`pdf` render | `pandoc`, LuaLaTeX, `latexmk` and the fonts in `chitragupta/core/pdf_fonts.py` |
+| Ledger, BM25 retrieval, gate, references, `md` render of a Markdown draft | stdlib only |
+| Prose conformance (`draft style`) | stdlib, plus `vale` on PATH for the vendored rules |
+| The webapp | `fastapi` and `uvicorn` (venv), and a harness for the agent |
+| Docling, embeddings, BERTopic, `review support`'s model, `verbatim scan`'s embedding tier | venv, `enrich` extra |
+| `tex`/`pdf` render | `pandoc`; for `pdf` also LuaLaTeX, `latexmk` and the fonts in `chitragupta/core/pdf_fonts.py` |
 | `draft diff --format pdf` | `latexdiff` and `bibtexu`, plus the above |
 
 ## 🐍 Which interpreter, and why
 
 | Tier | Needs | Commands |
 | --- | --- | --- |
-| 1 | bare `python`, stdlib only | `chitragupta.draft` (all seventeen commands), `chitragupta.corpus ledger`, `chitragupta.review` (all twelve aids) |
-| 2 | venv + `bibtexparser` | `chitragupta.corpus sync` |
-| 3 | venv + the `enrich` group | `python -m chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
+| 1 | bare `python`, stdlib only | every `draft`, `review` and `figure` command, `doctor`, and every `corpus` verb but `sync` |
+| 2 | a venv with the base install | `corpus sync`, `webapp` |
+| 3 | a venv with the `enrich` extra | `enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
 The gate chain is deliberately in tier 1, so the pipeline's one safety
 guarantee cannot be blocked by a broken or missing virtual environment
-(PEP 668 makes that a slow fix on most distributions).
-[CLI.md](CLI.md#-which-interpreter) lists each command's tier. Two review
-aids reach past tier 1 for one optional part (`review support`'s model,
-`verbatim scan`'s embedding tier) and report that part as not run without
-it.
+(PEP 668 makes that a slow fix on most distributions). Two review aids
+reach past tier 1 for one optional part (`review support`'s model,
+`verbatim scan`'s embedding tier) and say so when it is missing.
+[CLI.md](CLI.md#-which-interpreter) has the detail.
 
 **One entry point per layer, one level deep.** The command surface is
 `chitragupta <layer> <verb>`, with `python -m chitragupta.<layer> <verb>`
 alongside it for the hooks and skills ([PACKAGING.md](PACKAGING.md)). A
 layer's code may nest as deep as it likes; its command surface does not.
-The submodules inside `chitragupta/core/corpus/enrich/` and
-`chitragupta/core/review/` carry no `__main__` block, so
-`python -m chitragupta.core.corpus.enrich.docling_parse` imports the
-module and exits 0 having done nothing, a silent trap for which the
-price is exactly one `--help` per layer. Under the enrichment and
-review layers' own names the same spelling is an error instead:
-`chitragupta/enrich.py` and `chitragupta/review.py` are one-file shims,
-not packages, so `python -m chitragupta.enrich.<module>` and
-`python -m chitragupta.review.<aid>` exit 1. The drafting layer's
-modules sit in `chitragupta/core/draft/` and `chitragupta/cli/draft/`
-behind `chitragupta/draft.py` and carry no `__main__` block either. The
-one module that refuses instead is `chitragupta/sync.py`, because it is
-the spelling that sits in a crontab: it prints
-`python -m chitragupta.corpus sync` and exits **64**.
-`tests/cli/review/test_review_entrypoint.py`, `tests/cli/draft/test_draft_entrypoint.py`,
-`tests/cli/corpus/test_corpus_entrypoint.py` and `tests/test_command_depth_scan.py`
-pin the rule in code and prose.
+The price is one silent trap. Modules under `core/` and `cli/` carry
+no `__main__` block, so `python -m chitragupta.core.corpus.enrich.docling_parse`
+imports the module and exits 0 having done nothing. Under a layer's own
+name the same spelling is an error, because `chitragupta/enrich.py` is one
+file and not a package. `chitragupta/sync.py` refuses by name, because it
+is the spelling that sits in a crontab: it prints the command to use and
+exits **64**. `tests/test_command_depth_scan.py` pins the rule in code and
+prose.
 
 Every `--help` uses `ClickParser` from `chitragupta/cli/help_format.py`:
-argparse laid out the way click prints it, with no new dependency. A
-choice list prints as `[a|b|c]` after an option and, once it is too long
-for the column, in the help text instead, and wrapping never splits a
-hyphenated word. `--help` needs no `config.toml`: `config.py` takes
-`-h`/`--help` in `sys.argv` as leave to read the defaults, and every run
-without it still stops at the missing file, as a `NoProjectError`, a
-`FileNotFoundError` that `chitragupta/cli/entry.py` prints as one line
-and turns into exit 2 (3 for `draft gate`) at every entry point, the
-`python -m chitragupta.<layer>` shims included, so the import that
-reads the config is inside the guard. `doctor` is the one command that
-runs without a project. `tests/cli/test_help_everywhere.py` walks every
-command's help, and `tests/cli/test_no_project.py` every command's
-refusal.
+argparse laid out the way click prints it, with no new dependency.
+`--help` needs no `config.toml`. Without one, only `init`, `install` and
+`doctor` run; every other command prints one line and exits 2 (3 for
+`draft gate`), because `cli/entry.py` guards the import that reads the
+config. `tests/cli/test_help_everywhere.py` and
+`tests/cli/test_no_project.py` walk every command for both.
 
 ## 🪜 Ladders and tiers
 
@@ -460,15 +414,10 @@ A **ladder** is a chain the code walks *automatically*, falling to the
 next rung when one cannot answer: evidence passages, the enrichment text
 source, and the accelerator. A **tier** is a menu you choose from, with
 no automatic descent: the parser backend, the interpreter, the render
-format. A ladder degrades silently; a tier fails loudly and says what is
+format. A ladder degrades quietly; a tier fails loudly and says what is
 missing. [LADDERS.md](LADDERS.md) has each one and what its bottom rung
-costs.
-
-The detection tiers of `verbatim scan` are the exception: all that can
-run do, and each finding is labelled `exact`, `skip-gram` or
-`embedding`. A tier that could not run says so, so a clean run means
-"nothing found by the tiers that ran"
-([PLAGIARISM.md](PLAGIARISM.md#-how-the-tiers-were-chosen)).
+costs. The detection tiers of `verbatim scan` are the exception: all that
+can run do ([PLAGIARISM.md](PLAGIARISM.md#-how-the-tiers-were-chosen)).
 
 ## 🔒 One writer at a time
 
@@ -476,4 +425,4 @@ run do, and each finding is labelled `exact`, `skip-gram` or
 `content/pipeline.lock.db`. The second writer to start exits `2`, and the
 lock releases itself if its holder is killed. Readers are never blocked:
 `corpus ledger`, the gate, retrieval and the review layer all run during
-a sync. [DESIGN.md](DESIGN.md) has the reasoning.
+a sync. [DESIGN.md](DESIGN.md#-one-writer-at-a-time) has the reasoning.
