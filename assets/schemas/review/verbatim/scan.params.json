@@ -58,6 +58,17 @@
       "help": "Also write the report to content/review/, mirroring the draft's path. Off by default: printing is the usual use."
     },
     {
+      "dest": "lexical",
+      "flag": "--lexical",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "With --write: re-run only the exact and skip-gram tiers and re-file the report, keeping the filed restatements whose words are still in the draft."
+    },
+    {
       "dest": "formats",
       "flag": "--formats",
       "kind": "str",

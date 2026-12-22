@@ -8,6 +8,7 @@ from chitragupta.core.review.verbatim_check._allowlist import _mask_allowlisted_
 from chitragupta.core.review.verbatim_check._masking import _DraftWord
 from chitragupta.core.review.verbatim_check._merge import _merge_spans
 from chitragupta.core.review.verbatim_check._shared import (
+    _aligned_citekeys,
     _cites_source,
     _line_at,
     _run_is_quoted,
@@ -189,4 +190,5 @@ def _skipgram_finding(
         # source side is recovered via the constant diagonal; `None` when
         # the parsed text is gone.
         "source_text": overlap_source_text.source_span(citekey, start + diagonal, end + diagonal),
+        "aligned_citekeys": _aligned_citekeys(start, end, citekeys_at_position),
     }

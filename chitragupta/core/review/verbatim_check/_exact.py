@@ -6,6 +6,7 @@ from chitragupta.core.review.verbatim_check._masking import _DraftWord
 from chitragupta.core.review.verbatim_check._merge import _merge_runs
 from chitragupta.core.review.verbatim_check._shared import (
     _citekeys_at_positions,
+    _aligned_citekeys,
     _cites_source,
     _line_at,
     _run_is_quoted,
@@ -165,4 +166,5 @@ def _exact_finding(
         "score": None,
         # `None`: `fragment` already is the source text here.
         "source_text": None,
+        "aligned_citekeys": _aligned_citekeys(start, end, citekeys_at_position),
     }

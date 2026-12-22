@@ -17,7 +17,7 @@ from chitragupta.core import overlap_index
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import style_exceptions
 from chitragupta.core.review import overlap_embed
-from chitragupta.core.review.verbatim_check import _citekeys, _scan
+from chitragupta.core.review.verbatim_check import _citekeys, _lexical, _scan
 from chitragupta.core.review.verbatim_check._scan_cmd import INVOCATION as SCAN
 from chitragupta.core.refusals import UsageRefused
 from tests.conftest import add_parsed_item, content_draft, run_python
@@ -517,7 +517,7 @@ class TestProjectTerms:
     def _isolated(self, monkeypatch):
         config.VERBATIM_ALLOWLIST_PATH.parent.mkdir(parents=True, exist_ok=True)
         monkeypatch.setattr(_citekeys, "_known_citekeys", lambda: frozenset())
-        monkeypatch.setattr(_scan, "_known_citekeys", lambda: frozenset())
+        monkeypatch.setattr(_lexical, "_known_citekeys", lambda: frozenset())
 
     def _scan(self, ledger_con, tmp_path, monkeypatch, draft_text, terms):
         monkeypatch.setattr(style_exceptions, "terms", lambda: terms)

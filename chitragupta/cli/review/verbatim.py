@@ -97,6 +97,12 @@ def _add_scan(sub) -> None:
         help="Also write the report to content/review/, mirroring the "
         "draft's path. Off by default: printing is the usual use.",
     )
+    p_scan.add_argument(
+        "--lexical",
+        action="store_true",
+        help="With --write: re-run only the exact and skip-gram tiers and re-file the "
+        "report, keeping the filed restatements whose words are still in the draft.",
+    )
     _emit.add_formats(p_scan)
 
 
@@ -180,6 +186,7 @@ def _scan(args: argparse.Namespace) -> int:
             limit=args.limit,
             formats=_emit.formats(args),
             write=args.write,
+            lexical=args.lexical,
         ),
         render_scan_report,
         as_json=args.json,

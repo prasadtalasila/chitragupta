@@ -9,6 +9,7 @@ from chitragupta.core.review import overlap_embed, overlap_segments
 from chitragupta.core.review.verbatim_check._allowlist import _mask_allowlisted
 from chitragupta.core.review.verbatim_check._masking import _DraftWord
 from chitragupta.core.review.verbatim_check._shared import (
+    _aligned_citekeys,
     _cites_source,
     _line_at,
     _run_is_quoted,
@@ -241,4 +242,5 @@ def _embed_finding(
         "source_text": alignment.source_text,
         # Rounded where built, so the JSON and Markdown agree.
         "score": round(alignment.score, 3),
+        "aligned_citekeys": _aligned_citekeys(start, end, citekeys_at_position),
     }

@@ -755,6 +755,7 @@ class TestScanPayload:
             "score",
             "source_text",
             "names",
+            "aligned_citekeys",
             "severity",
         ]
 
@@ -1093,6 +1094,19 @@ class TestMainInProcess:
 
         assert verbatim_cli.main(["recheck", str(draft), "--baseline", str(baseline)]) == 2
         assert "--limit 5" in capsys.readouterr().err
+
+    def test_lexical_without_write_is_refused(self, isolated_config, tmp_path, capsys):
+        draft = _content_draft(tmp_path, "Anything.\n")
+
+        assert verbatim_cli.main(["scan", str(draft), "--lexical"]) == 2
+        assert "--lexical needs --write" in capsys.readouterr().err
+
+    def test_lexical_with_write_refiles_the_report(self, isolated_config, tmp_path, capsys):
+        draft = _content_draft(tmp_path, "Anything.\n")
+
+        assert verbatim_cli.main(["scan", str(draft), "--write", "--lexical", "--json"]) == 0
+        assert "did not run" in capsys.readouterr().out
+        assert review.report_path(draft, "verbatim", "json").exists()
 
     def test_an_unscannable_request_exits_two(self, isolated_config, tmp_path, capsys):
         draft = _content_draft(tmp_path, "Anything.\n")

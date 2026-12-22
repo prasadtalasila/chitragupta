@@ -1,5 +1,7 @@
 """`scan`'s builder, and the JSON payload it records."""
 
+import json
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -9,6 +11,8 @@ from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
+from chitragupta.core.review import _verbatim_run
+from chitragupta.core.review.verbatim_check import _lexical
 from chitragupta.core.review.verbatim_check._scan import (
     TierNotRun,
     VerbatimFinding,
@@ -91,9 +95,67 @@ INVOCATION = Invocation(
     Option("gap", "--gap", kind="int", default=1),
     Option("limit", "--limit", kind="int"),
     Flag("write", "--write"),
+    Flag("lexical", "--lexical"),
     Option("formats", "--formats", kind="csv", default=review.FORMATS),
     slow=True,
 )
+
+
+_EARLIER = {
+    "tier": "embedding",
+    "reason": (
+        "the restatements are from an earlier run of the full scan, kept only where "
+        "their exact words are still in the draft -- run the full scan to refresh them"
+    ),
+    "partial": True,
+}
+_NEVER = {
+    "tier": "embedding",
+    "reason": (
+        "the embedding tier did not run: this report was re-filed from the exact and "
+        "skip-gram tiers alone, and no earlier full run was filed"
+    ),
+    "partial": False,
+}
+
+
+def _filed_report(draft: Path) -> dict | None:
+    try:
+        filed = json.loads(review.report_path(draft, "verbatim", "json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+    return filed if isinstance(filed, dict) else None
+
+
+def _filed_int(filed: dict | None, key: str, fallback: int) -> int:
+    value = (filed or {}).get(key)
+    return value if isinstance(value, int) and not isinstance(value, bool) else fallback
+
+
+def _not_run(filed: dict | None) -> list[dict]:
+    """What the re-filed report says did not run: the filed reasons, kept,
+    and a single entry that the restatements are older."""
+    if filed is None:
+        return [_NEVER]
+    entries = [e for e in filed.get("tiers_not_run") or [] if e != _EARLIER]
+    return entries if _NEVER in entries else entries + [_EARLIER]
+
+
+def _refiled(
+    path: str, min_run: int | None, gap: int
+) -> tuple[list[dict], int, int, int, list[dict]]:
+    """The quick tiers run again, with the filed report's floor, and the
+    filed embedding findings still true of the draft; never loads the
+    embedder."""
+    filed = _filed_report(Path(path))
+    min_run = _filed_int(filed, "min_run", overlap_index.DEFAULT_N if min_run is None else min_run)
+    gap = _filed_int(filed, "gap", gap)
+    scanned = _lexical.scan(Path(path), min_run, gap)
+    before = (filed or {}).get("findings")
+    kept, _ = _lexical.kept_embedding(before if isinstance(before, list) else [], scanned)
+    findings = scanned.findings + kept
+    findings.sort(key=lambda f: (-f["span_words"], f["citekey"], f["start"]))
+    return findings, min_run, gap, scanned.suppressed, _not_run(filed)
 
 
 @results.command(INVOCATION)
@@ -105,15 +167,24 @@ def build_verbatim_scan(
     limit: int | None = None,
     formats: Sequence[str] = review.FORMATS,
     write: bool = False,
+    lexical: bool = False,
     envelope: Envelope,
     notes: list[str],
 ) -> VerbatimScanPayload:
     """Run the scan; under `write`, file the Markdown report and the
     payload as its `.json` sibling, which later readers (`agenda`) need
-    whether or not `--json` was passed."""
+    whether or not `--json` was passed. `lexical` re-files the quick half
+    over the filed report, in the formats already filed."""
     path = str(review.reviewable(draft))
+    if lexical and not write:
+        raise UsageRefused("--lexical needs --write: it re-files the filed report")
+    started = time.monotonic()
     try:
-        findings, min_run, suppressed, not_run = scan_findings(path, min_run, gap, limit)
+        if lexical:
+            findings, min_run, gap, suppressed, not_run = _refiled(path, min_run, gap)
+            limit, formats = None, review.filed_formats(Path(path), "verbatim")
+        else:
+            findings, min_run, suppressed, not_run = scan_findings(path, min_run, gap, limit)
     except ValueError as exc:
         # Unscannable as asked (`--min-run` below the index's n-gram size,
         # a malformed allowlist): a usage error, not a finding.
@@ -128,4 +199,6 @@ def build_verbatim_scan(
     if write:
         body = render_scan_markdown(path, findings, min_run, limit, command, suppressed, not_run)
         written = review.file_report(Path(path), "verbatim", report, body, formats, notes)
+        if not lexical and all(entry["partial"] for entry in not_run):
+            _verbatim_run.record(Path(path), time.monotonic() - started)
     return VerbatimScanPayload(**shown, written=written)
