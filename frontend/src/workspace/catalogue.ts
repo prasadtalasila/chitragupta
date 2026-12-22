@@ -95,6 +95,8 @@ export const CATALOGUE: readonly Step[] = [
     OVERLAP,
     "GET /api/review/verbatim/locate",
     "GET /api/review/verbatim/recheck",
+    "POST /api/review/verbatim/refile",
+    "GET /api/review/verbatim-cards",
   ]),
   step("coverage", "review", "Coverage", "runs", ["GET /api/review/coverage", "POST /api/review/coverage/write", "GET /api/review/candidates"], {
     also: ["POST /api/review/coverage/reject", "POST /api/review/coverage/unreject"],

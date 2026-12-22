@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { ElementHandle, Page } from "puppeteer-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { cardsSettled, dragHandle, waitUntilUnpushedCardsAreLevel } from "./cards-level";
 import { type App, atWidth, launch, widthOf } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
@@ -27,43 +28,6 @@ async function opened(card: ElementHandle<HTMLElement>): Promise<void> {
 async function named(within: ElementHandle<Element>, name: string): Promise<ElementHandle<HTMLButtonElement>> {
   const found = await within.waitForSelector(`::-p-xpath(.//button[normalize-space(.)="${name}"])`, { timeout: 10_000 });
   return found as ElementHandle<HTMLButtonElement>;
-}
-
-function unpushedCardsDistancesFromTheirLines(page: Page, side: string): Promise<number[]> {
-  return page.evaluate((where) => {
-    const root = document.querySelector(where)!;
-    const drawn = [...root.querySelectorAll<HTMLElement>(".cm-lineNumbers .cm-gutterElement, [data-read] [data-line]")].filter((each) => each.style.visibility !== "hidden");
-    const tops = new Map(drawn.map((each) => [Number(each.dataset.line ?? each.textContent), each.getBoundingClientRect().top]));
-    let floor = root.querySelector('[aria-label="Cards"]')!.getBoundingClientRect().top;
-    const off: number[] = [];
-    for (const card of root.querySelectorAll<HTMLElement>("[data-card-group]")) {
-      const { top, bottom } = card.getBoundingClientRect();
-      const line = tops.get(Number(/^Lines? (\d+)/.exec(card.getAttribute("aria-label")!)?.[1]));
-      if (line !== undefined && Math.abs(top - floor) > 2) off.push(Math.round(Math.abs(top - line)));
-      floor = bottom + 8;
-    }
-    return off;
-  }, side);
-}
-
-async function dragHandle(page: Page, side: string, by: number): Promise<number> {
-  const at = await page.$eval(`${side} [data-cards-handle]`, (handle) => {
-    const box = handle.getBoundingClientRect();
-    return { x: box.x + 4, y: box.y + box.height / 4 };
-  });
-  await page.mouse.move(at.x, at.y);
-  await page.mouse.down();
-  await page.mouse.move(at.x + by, at.y, { steps: 8 });
-  await page.mouse.up();
-  return Math.round(await widthOf(page, `${side} [data-cards]`));
-}
-
-async function waitUntilUnpushedCardsAreLevel(page: Page, side: string): Promise<void> {
-  await vi.waitFor(async () => {
-    const off = await unpushedCardsDistancesFromTheirLines(page, side);
-    expect(off.length).toBeGreaterThan(0);
-    expect(Math.max(...off)).toBeLessThanOrEqual(2);
-  }, 10_000);
 }
 
 function focusedControlInCards(page: Page, side: string) {
@@ -171,6 +135,7 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
       const side = `[data-${mode}-side]`;
       await page.evaluate((name) => (location.hash = `#/drafts/dt-overview/survey?mode=${name}`), mode);
       await page.waitForFunction((where) => document.querySelector(`${where} [data-cards-handle]`)?.checkVisibility(), WAIT, side);
+      await cardsSettled(page, side);
       if (mode === "edit") await page.click(`${side} .cm-scroller`);
       expect(await dragHandle(page, side, by)).toBe(320 - by);
       await waitUntilUnpushedCardsAreLevel(page, side);
@@ -194,6 +159,7 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
     const side = `[data-${mode}-side]`;
     await page.evaluate((name) => (location.hash = `#/drafts/dt-overview/survey?mode=${name}`), mode);
     await page.waitForFunction((where) => document.querySelector(`${where} [data-cards-handle]`)?.checkVisibility(), WAIT, side);
+    await cardsSettled(page, side);
     await page.focus(`${side} [data-row-toggle]`);
     let scrolled = 0;
     for (let tab = 0; tab < 40 && scrolled < 300; tab++) {

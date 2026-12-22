@@ -56,7 +56,7 @@ afterEach(() => {
 describe("a step's runs", () => {
   it("draws one button per command, in words, and none for a single command", async () => {
     const wrapper = await shown(VERBATIM);
-    expect(wrapper.findAll("[data-run]").map((found) => found.text())).toEqual(["Scan", "File scan report", "Overlap", "Locate…", "Recheck"]);
+    expect(wrapper.findAll("[data-run]").map((found) => found.text())).toEqual(["Scan", "File scan report", "Overlap", "Locate…", "Recheck", "Re-file the verbatim report", "Verbatim cards"]);
     expect(wrapper.find("[data-run-form]").exists()).toBe(false);
     const single = await shown(["GET /api/draft/style"]);
     expect(single.find("[data-run]").exists()).toBe(false);

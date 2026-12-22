@@ -18,6 +18,8 @@ export interface Spans {
   unsaved(owner: string, id: string): boolean;
   saved(owner: string, id: string): boolean;
   selectClaim(owner: string, id: string): void;
+  // Absent in Read view, which has no buffer to change.
+  replaceClaim?(owner: string, id: string, match: string, text: string): boolean;
 }
 
 // One view of the draft's cards. `saves` moves on each save of the draft, `reads` each time the view holds the file

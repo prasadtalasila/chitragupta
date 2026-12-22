@@ -15,6 +15,8 @@ import SeeSource from "@/cards/sources/SeeSource.vue";
 import { useStyleType } from "@/cards/styleType";
 import type { CardRow, CardType, Claim } from "@/cards/types";
 import { useUncitedType } from "@/cards/uncitedType";
+import SeeVerbatim from "@/cards/verbatim/SeeVerbatim.vue";
+import { useVerbatimType } from "@/cards/verbatimType";
 import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { cspNonce } from "@/lib/nonce";
@@ -61,7 +63,7 @@ const key = bufferKey(props.draft, props.name);
 const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect,
   claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
 const dossier = computed(() => Boolean(props.name));
-const types = [useSourcesType(source), useStyleType(source), useCoverageType(source), useUncitedType(source)] as CardType[];
+const types = [useSourcesType(source), useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
 function setDirty(now: boolean): void {
@@ -235,6 +237,7 @@ defineExpose({
     </CardPanel>
     <SeeSource />
     <SeeCoverage />
+    <SeeVerbatim />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <div v-if="theirs" data-moved class="flex flex-wrap gap-2">
       <Button variant="outline" size="sm" @click="comparing = !comparing">Compare</Button>

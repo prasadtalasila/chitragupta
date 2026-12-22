@@ -1,10 +1,11 @@
-import { computed, effectScope, onBeforeUnmount, reactive, watch } from "vue";
+import { computed, reactive, watch } from "vue";
 
 import type { UncitedCard, UncitedCardsPayload } from "@/api/generated/review/uncited-cards";
 import { loadProblem } from "@/api/problems";
 import { acceptSources, unacceptSources } from "@/api/sources";
 import { Refusal } from "@/api/client";
 import { getUncitedCards } from "@/api/uncited";
+import { perDraft } from "@/cards/perDraft";
 import { useOutsideChanges } from "@/cards/sources/outside";
 import type { SourcesSource } from "@/cards/sources/shared";
 import { useConsoleStore } from "@/stores/console";
@@ -143,31 +144,4 @@ function createShared(draft: string, enabled: boolean) {
   return { state, views, refiling, failed, problem, ready, join, nudge, accept, unaccept, undo, saved, retry, stop };
 }
 
-export type Shared = ReturnType<typeof createShared>;
-
-const held = new Map<string, { shared: Shared; stop: () => void; users: number }>();
-let made = 0;
-
-// One set per draft, shared by every view of it, in a scope that outlives any one view and stops with the last. A
-// view that is not of the draft itself (a dossier file) gets a set of its own that never loads.
-export function useSharedUncited(view: UncitedSource): Shared {
-  const key = view.enabled ? view.draft : `${view.draft}\u0000${made++}`;
-  let entry = held.get(key);
-  if (!entry) {
-    const scope = effectScope(true);
-    const shared = scope.run(() => createShared(view.draft, view.enabled))!;
-    entry = { shared, stop: () => scope.stop(), users: 0 };
-    held.set(key, entry);
-  }
-  const found = entry;
-  found.users++;
-  found.shared.views.add(view);
-  onBeforeUnmount(() => {
-    found.shared.views.delete(view);
-    if (--found.users > 0) return;
-    found.shared.stop();
-    found.stop();
-    held.delete(key);
-  });
-  return found.shared;
-}
+export const useSharedUncited = perDraft<UncitedSource, ReturnType<typeof createShared>>(createShared);

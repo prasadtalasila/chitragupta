@@ -41,6 +41,8 @@ export interface Editor {
   saved(owner: string, id: string): boolean;
   placeTracked(owner: string, id: string): { from: number; top: number };
   selectClaim(owner: string, id: string): void;
+  // `text` in place of the span's words while they still read as `match`; false, and nothing changed, once they do not.
+  replaceClaim(owner: string, id: string, match: string, text: string): boolean;
   readonly scroller: HTMLElement;
   destroy(): void;
 }
