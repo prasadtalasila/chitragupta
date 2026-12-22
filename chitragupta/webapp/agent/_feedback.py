@@ -10,7 +10,7 @@ import asyncio
 import json
 import logging
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from chitragupta.core.draft import authorship
@@ -77,6 +77,8 @@ class FeedbackRelay:
     _run: Run
     _marks: set[asyncio.Task]
     _feedback_calls: set[str]
+    _where: Callable[[], tuple[str, str | None]]
+    _publish: Callable[..., dict]
 
     # Its task is one of the marks, which the session's end waits for.
     def _relay(self, event: dict) -> None:
@@ -92,7 +94,7 @@ class FeedbackRelay:
             task.add_done_callback(self._marks.discard)
 
     async def _tell(self, output: str) -> None:
-        harness, session = self._where()  # type: ignore[attr-defined]
+        harness, session = self._where()
         try:
             found = await self._run(rechecked, output, (harness, session or ""))
         except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
@@ -100,4 +102,4 @@ class FeedbackRelay:
             return
         if found is not None:
             event = {"kind": "feedback", "agent": None, **found}
-            self._publish(event, keep=False)  # type: ignore[attr-defined]
+            self._publish(event, keep=False)
