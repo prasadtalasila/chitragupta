@@ -19,6 +19,7 @@ from typing import Literal, TypedDict
 from chitragupta.core import config
 from chitragupta.core._journal import Delete, Step, Unplaced, Write, recover, run
 from chitragupta.core._journal_steps import _not_written
+from chitragupta.core.draft.authorship import person_step
 from chitragupta.core.draft.carry import (
     CARRIES_DIR,
     CarryRefused,
@@ -269,6 +270,7 @@ def undo_carry(target: Path, carry: str) -> Undone:
         guard=lambda found: inside(found, roots),
         before_commit=lambda: _refuse_if_changed(record, held),
     )
+    person_step(*drafts)
     return Undone(
         carry=carry,
         kind=record["kind"],

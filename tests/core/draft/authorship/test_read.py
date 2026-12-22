@@ -1,5 +1,6 @@
 import pytest
 
+from chitragupta.core.draft import authorship
 from chitragupta.core.draft.authorship import _store
 from chitragupta.core.draft.authorship._read import labelled
 from chitragupta.core.draft.dossier import dossier_dir
@@ -17,6 +18,11 @@ from tests.core.draft.authorship.helpers import (
 )
 
 BODY = f"# S\n\n{TEN}\n"
+
+
+@pytest.fixture(autouse=True)
+def nothing_recorded(monkeypatch):
+    monkeypatch.setattr(authorship, "at_snapshot", lambda *args, **kwargs: None)
 
 
 def _manual(draft, label):

@@ -17,7 +17,6 @@ import unicodedata
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import TypedDict
 
 from chitragupta.core._journal_steps import journal_debris
 from chitragupta.core.draft.dossier import RETRIEVAL_MD, dossier_dir
@@ -185,6 +184,18 @@ def _write(draft: Path, raw: bytes, snap: Snapshot, staging: Path, with_dossier:
     (staging / SNAPSHOT_JSON).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
+def _place(draft: Path, raw: bytes, snap: Snapshot, with_dossier: bool) -> None:
+    root = snap.path.parent
+    root.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=".tmp-", dir=root))
+    try:
+        _write(draft, raw, snap, staging, with_dossier)
+        staging.rename(snap.path)
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+
+
 def _checked(trigger: str, label: str, run: RunMark) -> None:
     if trigger not in TRIGGERS:
         raise VersionError(f"Unknown snapshot trigger {trigger!r}; expected one of {TRIGGERS}.")
@@ -214,6 +225,8 @@ def take(
     revision_label: str = "",
     with_dossier: bool = False,
     run: RunMark = RunMark(),
+    ends_run: bool = True,
+    in_session: bool = True,
 ) -> Snapshot | None:
     """Snapshot `draft` as its next numbered version.
 
@@ -222,13 +235,21 @@ def take(
     milestone, always taken. `trigger="agent-run"` marks a run's start,
     always taken (an absent draft is kept as empty text), or its end,
     skipped like `mark-revision`. `with_dossier` also keeps the dossier's
-    files under `DOSSIER_COPY`, for a rollback.
+    files under `DOSSIER_COPY`, for a rollback. Unless the caller marked a
+    run's start or end itself, the draft's authorship is recorded first:
+    `ends_run` and `in_session` are `authorship.at_snapshot`'s, the latter
+    false for the webapp, whatever session it was started from.
     """
     # Deferred for `_draft_fingerprint.stamp`'s reason: `chitragupta.core.draft.spec`
     # imports from this package, which re-exports this module.
+    from chitragupta.core.draft import authorship
+    from chitragupta.core.draft.dossier import _checkpoints
     from chitragupta.core.draft.spec import digest
 
     _checked(trigger, label, run)
+    if trigger != AGENT_RUN and not run.session:
+        where = _checkpoints.run_session() if in_session else None
+        authorship.at_snapshot(draft, where, ends_run=ends_run)
     raw = b"" if run.phase == "start" and not draft.exists() else draft.read_bytes()
     fingerprint = digest(_as_read_text(raw))
     versions = list_versions(draft)
@@ -251,14 +272,7 @@ def take(
         path=root / name,
         **asdict(run),
     )
-    root.mkdir(parents=True, exist_ok=True)
-    staging = Path(tempfile.mkdtemp(prefix=".tmp-", dir=root))
-    try:
-        _write(draft, raw, snap, staging, with_dossier)
-        staging.rename(snap.path)
-    except BaseException:
-        shutil.rmtree(staging, ignore_errors=True)
-        raise
+    _place(draft, raw, snap, with_dossier)
     return snap
 
 
@@ -290,25 +304,3 @@ def resolve(draft: Path, ref: str | None) -> Snapshot:
             return snap
     held = ", ".join(snap.path.name for snap in versions)
     raise VersionError(f"{draft.name} has no version {ref!r}. It has: {held}.")
-
-
-class VersionsSummary(TypedDict):
-    count: int
-    latest: str | None
-    taken_on: str | None
-    unreadable: str | None
-
-
-def versions_summary(draft: Path) -> VersionsSummary:
-    try:
-        versions = list_versions(draft)
-    except VersionError as error:
-        # `status` reports a broken manifest rather than failing on it.
-        return VersionsSummary(count=0, latest=None, taken_on=None, unreadable=str(error))
-    newest = versions[-1] if versions else None
-    return VersionsSummary(
-        count=len(versions),
-        latest=newest.ref if newest else None,
-        taken_on=newest.taken_at[:10] if newest else None,
-        unreadable=None,
-    )

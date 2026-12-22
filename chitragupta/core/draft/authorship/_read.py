@@ -8,13 +8,13 @@ from chitragupta.core.draft.authorship._backfill import from_snapshots
 from chitragupta.core.draft.authorship._labels import Labels
 from chitragupta.core.draft.authorship._store import (
     PERSON,
-    is_tex,
     load,
     read_open,
     step,
     text_of,
 )
 from chitragupta.core.draft.authorship._units import Unit
+from chitragupta.core.draft.citation_gate import is_latex
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,7 @@ def labelled(draft: Path, notes: list[str]) -> Labelled:
     state = load(draft)
     if not state.entries:
         state = from_snapshots(draft, state, notes)
-    state, entry = step(state, text, is_tex(draft), {"person": PERSON})
+    state, entry = step(state, text, is_latex(draft), {"person": PERSON})
     return Labelled(
         state.units, state.labels, text, entry is not None, read_open(draft) is not None
     )

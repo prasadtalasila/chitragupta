@@ -1,6 +1,7 @@
 import hashlib
 
 from chitragupta.core import config
+from chitragupta.core.draft.authorship import labelled
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._versions import AGENT_RUN, RunMark, take
 
@@ -36,6 +37,11 @@ def by_author(found):
     for author in found.labels.authors:
         counts[author] = counts.get(author, 0) + 1
     return counts
+
+
+def shares_of(draft):
+    found = by_author(labelled(draft, []))
+    return found.get("person", 0), sum(n for who, n in found.items() if who != "person")
 
 
 def tree(folder):

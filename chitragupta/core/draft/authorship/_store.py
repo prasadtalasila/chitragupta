@@ -28,6 +28,7 @@ from chitragupta.core.draft.authorship._labels import (
     replayed,
 )
 from chitragupta.core.draft.authorship._units import Unit, units
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.draft.spec import digest
@@ -35,6 +36,7 @@ from chitragupta.core.refusals import Refusal
 
 FORMAT = 1
 PERSON = "person"
+AUTHORSHIP_DIR = "authorship"
 WAIT_SECONDS = 60.0
 NEWER = "was written by a newer version of chitragupta."
 _OPS = {KEEP, MOVE, DELETE, INSERT, UNIT}
@@ -54,15 +56,11 @@ class State:
 
 
 def folder(draft: Path) -> Path:
-    return dossier_dir(draft) / "authorship"
+    return dossier_dir(draft) / AUTHORSHIP_DIR
 
 
 def journal_path(draft: Path) -> Path:
     return folder(draft) / "journal" / f"{PERSON}.jsonl"
-
-
-def is_tex(draft: Path) -> bool:
-    return draft.suffix == ".tex"
 
 
 def text_of(path: Path) -> str:
@@ -101,7 +99,7 @@ def _checked(draft: Path, entries: list[Any]) -> list[dict[str, Any]]:
         try:
             known = _known(entry)
         except (KeyError, TypeError, IndexError) as error:
-            raise JournalRefused(f"{named} is damaged: an entry lacks {error}.") from error
+            raise JournalRefused(f"{named} is damaged: {error!r} in an entry.") from error
         if not known:
             raise JournalRefused(f"{named} {NEWER}")
         if entry["prev"] != last:
@@ -133,7 +131,7 @@ def _units_at(draft: Path, fingerprint: str) -> list[Unit] | None:
         with contextlib.suppress(UnicodeDecodeError):
             text = text_of(path)
             if digest(text) == fingerprint:
-                return units(text, is_tex(draft))
+                return units(text, is_latex(draft))
     return None
 
 
@@ -164,6 +162,10 @@ def load(draft: Path) -> State:
     return State(entries, labels, found, last["to"])
 
 
+def _entry_id() -> str:
+    return secrets.token_hex(6)
+
+
 def _restored(state: State, fingerprint: str, by: dict[str, Any]) -> str | None:
     if "agent" in by:
         return None
@@ -183,7 +185,7 @@ def step(
     back = _restored(state, fingerprint, by)
     entry: dict[str, Any] = {
         "v": FORMAT,
-        "id": secrets.token_hex(6),
+        "id": _entry_id(),
         "prev": [entry["id"] for entry in state.entries[-1:]],
         "kind": EDIT if back is None else RESTORE,
         "at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),

@@ -6,6 +6,7 @@ trimming equal ends first, changes which repeated words count as new.
 
 from bisect import bisect_left
 from collections import defaultdict
+from collections.abc import Callable
 from difflib import SequenceMatcher
 from typing import Any
 
@@ -79,7 +80,7 @@ def _block_pairs(old: list[Unit], new: list[Unit], words: list[Pair]) -> list[Pa
     # By place: the same gap between units already matched. Two labels that differ are two
     # equations, and a figure is only ever its name.
 
-    def by_place(side: int):
+    def by_place(side: int) -> Callable[[int, Unit], tuple | None]:
         return lambda at, unit: (
             (unit.kind, bisect_left(ends[side], at)) if unit.kind in (EQUATION, CODE) else None
         )

@@ -42,6 +42,7 @@ def agent(isolated_config, tmp_path, app_dir, monkeypatch):
 
 
 VERSIONS = "dossiers/twin-basics/ch-staleness/versions"
+AUTHORSHIP = "dossiers/twin-basics/ch-staleness/authorship"
 
 
 def _versions(draft):
@@ -208,7 +209,9 @@ def test_an_edit_outside_the_bound_draft_asks_and_a_deny_writes_nothing(agent):
             await stream.next()
             await choose(client, PASSING)
             await stream.kind("gate")
-            before = tree_state(agent.root / "content", exclude=(VERSIONS,), parent_of=(VERSIONS,))
+            before = tree_state(
+                agent.root / "content", exclude=(VERSIONS, AUTHORSHIP), parent_of=(VERSIONS,)
+            )
             await prompt(client, steps(edit(FAILING, "# ", "# x")))
             asked = await stream.kind("approval")
             await answer(client, asked["request"], "deny")
@@ -216,7 +219,9 @@ def test_an_edit_outside_the_bound_draft_asks_and_a_deny_writes_nothing(agent):
         return (
             asked,
             before,
-            tree_state(agent.root / "content", exclude=(VERSIONS,), parent_of=(VERSIONS,)),
+            tree_state(
+                agent.root / "content", exclude=(VERSIONS, AUTHORSHIP), parent_of=(VERSIONS,)
+            ),
         )
 
     asked, before, after = asyncio.run(body())

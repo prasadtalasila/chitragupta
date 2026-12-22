@@ -8,7 +8,7 @@ from chitragupta.core.draft.citation_gate import GateFile
 from chitragupta.core.draft.dossier._draft_fingerprint import Staleness
 from chitragupta.core.draft.dossier._drift import DriftEntry
 from chitragupta.core.draft.dossier._outline_drift import OutlineDrift
-from chitragupta.core.draft.dossier._versions import VersionsSummary
+from chitragupta.core.draft.dossier._versions_summary import VersionsSummary
 
 
 class QueryEntry(TypedDict):

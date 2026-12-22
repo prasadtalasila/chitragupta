@@ -9,7 +9,7 @@ from test_parity_write import _changes, _restore, files
 from chitragupta.core.policy import scope
 from tests.webapp.conftest import AUTH
 
-APART = re.compile(r"/(versions|carries)/.*")
+APART = re.compile(r"/(versions|carries|authorship)/.*")
 
 
 @pytest.mark.parametrize("case", PLANS, ids=[case.label for case in PLANS])

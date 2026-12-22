@@ -9,7 +9,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from chitragupta.core.draft.authorship._store import PERSON, State, is_tex, step, text_of
+from chitragupta.core.draft.authorship._store import PERSON, State, step, text_of
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier._versions import (
     AGENT_RUN,
     MARK_REVISION,
@@ -58,5 +59,5 @@ def _steps(draft: Path, notes: list[str]) -> Iterator[tuple[str, dict[str, Any]]
 
 def from_snapshots(draft: Path, state: State, notes: list[str]) -> State:
     for text, by in _steps(draft, notes):
-        state, _ = step(state, text, is_tex(draft), by, inferred=True)
+        state, _ = step(state, text, is_latex(draft), by, inferred=True)
     return state
