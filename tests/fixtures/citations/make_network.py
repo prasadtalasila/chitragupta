@@ -3,6 +3,7 @@
 uv run --no-project --with chitragupta-importer==0.4.0 python make_network.py
 """
 
+import re
 from datetime import date
 from pathlib import Path
 
@@ -117,6 +118,11 @@ CITES = {
 }
 
 
+def pinned(text):
+    stamp = f'lastmodifieddate="{TODAY.isoformat()}"'
+    return re.sub(r'lastmodifieddate="[^"]*"', stamp, text, count=1)
+
+
 def main():
     corpus = read_corpus(BIB.read_text(encoding="utf-8"))
     matches = MatchResult(works=CORPUS_WORKS, unmatched={ANOMALY: Unmatched("no-match", ("doi",))})
@@ -129,7 +135,7 @@ def main():
     text = gexf_text(
         build_graph(corpus, matches, selection, TODAY), description_for(corpus, Bounds())
     )
-    (HERE / "network.gexf").write_text(text, encoding="utf-8", newline="\n")
+    (HERE / "network.gexf").write_text(pinned(text), encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

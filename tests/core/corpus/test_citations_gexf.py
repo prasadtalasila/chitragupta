@@ -1,5 +1,8 @@
+import importlib.util
 import os
+import sys
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -112,7 +115,10 @@ def test_attributes_resolve_by_title_not_position(tmp_path):
         (swapped(KIND, ""), "has a paper with no kind"),
         (swapped(KIND, '<attvalue for="0" value="" />'), "has a paper with no kind"),
         (swapped(YEAR, YEAR + YEAR.replace('id="1"', 'id="99"')), "declares year twice"),
-        (swapped(YEAR, YEAR + YEAR.replace("year", "month")), "declares month twice"),
+        (swapped(YEAR, YEAR + YEAR.replace("year", "month")), "declares attribute ID 1 twice"),
+        (swapped(YEAR, YEAR.replace('id="1" ', "")), "declares year with no ID"),
+        (swapped(KIND, KIND + KIND), "gives W1000000001 one attribute twice"),
+        (swapped(KIND, KIND.replace("external", "preprint")), "has a paper of kind preprint"),
         (swapped('title="year" ', ""), "declares an attribute with no title"),
         (swapped(YEAR, ""), "has a value for an attribute it does not declare"),
         (swapped('<node id="W1000000001"', "<node"), "has a paper with no ID"),
@@ -188,6 +194,25 @@ def test_a_deleted_file_is_none_after_a_cached_read(tmp_path):
     assert read_network(path) is not None
     path.unlink()
     assert read_network(path) is None
+
+
+def test_a_network_cannot_be_changed():
+    net = read_network(FIXTURE)
+    node = net.nodes["W1000000001"]
+    for mapping in (net.attributes, net.labels, net.nodes, node, net.record):
+        with pytest.raises(TypeError):
+            mapping["added"] = "1"
+
+
+def test_the_fixture_is_stamped_with_a_fixed_date(monkeypatch):
+    for name in ("corpus", "gexf", "matching", "select", "works"):
+        monkeypatch.setitem(sys.modules, f"chitragupta_importer.network.{name}", MagicMock())
+    for name in ("chitragupta_importer", "chitragupta_importer.network"):
+        monkeypatch.setitem(sys.modules, name, MagicMock())
+    spec = importlib.util.spec_from_file_location("make", FIXTURE.with_name("make_network.py"))
+    make = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(make)
+    assert make.pinned(SOURCE.replace("2026-12-22", "2031-01-01")) == SOURCE
 
 
 def test_directory_or_unreadable_file_is_refused(tmp_path, monkeypatch):

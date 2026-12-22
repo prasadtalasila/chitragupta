@@ -5,6 +5,7 @@ import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from xml.etree import ElementTree
 
 from chitragupta.core.refusals import Refusal
@@ -12,6 +13,7 @@ from chitragupta.core.refusals import Refusal
 FORMAT = "cg-citation-network"
 VERSION = "1"
 MAX_MB = 64
+KINDS = ("corpus", "external")
 
 Value = str | int | float | bool
 
@@ -30,7 +32,7 @@ class _Unusable(Exception):
 
 @dataclass(frozen=True)
 class Network:
-    """Cached and shared between threads: never change one."""
+    """Cached and shared between threads, so every mapping is read-only."""
 
     attributes: Mapping[str, str]  # title -> GEXF type, in file order
     labels: Mapping[str, str]
@@ -88,7 +90,7 @@ def _parse(text: str) -> Network:
     record = _record(root)
     declared = _attributes(root)
     labels: dict[str, str] = {}
-    nodes: dict[str, dict[str, Value]] = {}
+    nodes: dict[str, Mapping[str, Value]] = {}
     for node in root.iterfind("{*}graph/{*}nodes/{*}node"):
         name = node.get("id")
         if not name:
@@ -96,14 +98,14 @@ def _parse(text: str) -> Network:
         if name in nodes:
             raise _Unusable(f"lists {name} twice")
         labels[name] = node.get("label") or name
-        nodes[name] = _values(node, declared)
+        nodes[name] = MappingProxyType(_values(name, node, declared))
     return Network(
-        attributes={attribute.title: attribute.type for attribute in declared.values()},
-        labels=labels,
-        nodes=nodes,
+        attributes=MappingProxyType({each.title: each.type for each in declared.values()}),
+        labels=MappingProxyType(labels),
+        nodes=MappingProxyType(nodes),
         edges=_edges(root, nodes),
         built=root.find("{*}meta").get("lastmodifieddate"),
-        record=record,
+        record=MappingProxyType(record),
     )
 
 
@@ -119,15 +121,19 @@ def _record(root: ElementTree.Element) -> dict[str, str]:
     return record
 
 
-def _attributes(root: ElementTree.Element) -> dict[str | None, _Attribute]:
-    declared: dict[str | None, _Attribute] = {}
+def _attributes(root: ElementTree.Element) -> dict[str, _Attribute]:
+    declared: dict[str, _Attribute] = {}
     titles: set[str] = set()
     for element in root.iterfind("{*}graph/{*}attributes[@class='node']/{*}attribute"):
         number, title = element.get("id"), element.get("title")
         if not title:
             raise _Unusable("declares an attribute with no title")
-        if title in titles or number in declared:
+        if not number:
+            raise _Unusable(f"declares {title} with no ID")
+        if title in titles:
             raise _Unusable(f"declares {title} twice")
+        if number in declared:
+            raise _Unusable(f"declares attribute ID {number} twice")
         titles.add(title)
         declared[number] = _Attribute(
             title, element.get("type", "string"), element.findtext("{*}default", "").strip()
@@ -136,12 +142,12 @@ def _attributes(root: ElementTree.Element) -> dict[str | None, _Attribute]:
 
 
 def _values(
-    node: ElementTree.Element, declared: Mapping[str | None, _Attribute]
+    name: str, node: ElementTree.Element, declared: Mapping[str, _Attribute]
 ) -> dict[str, Value]:
-    given = {
-        value.get("for"): value.get("value", "").strip()
-        for value in node.iterfind("{*}attvalues/{*}attvalue")
-    }
+    elements = node.findall("{*}attvalues/{*}attvalue")
+    given = {each.get("for", ""): each.get("value", "").strip() for each in elements}
+    if len(given) < len(elements):
+        raise _Unusable(f"gives {name} one attribute twice")
     if not given.keys() <= declared.keys():
         raise _Unusable("has a value for an attribute it does not declare")
     values = {
@@ -151,6 +157,8 @@ def _values(
     }
     if "kind" not in values:
         raise _Unusable("has a paper with no kind")
+    if values["kind"] not in KINDS:
+        raise _Unusable(f"has a paper of kind {values['kind']}")
     return values
 
 
