@@ -2,7 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { tintOf } from "@/document/tint";
+import { tintOf, toggleTint } from "@/document/tint";
 import { fieldsOf } from "@/runs/fields";
 import { resolve } from "@/runs/runs";
 import { specFor } from "@/runs/specs";
@@ -43,6 +43,21 @@ async function declareAgents(): Promise<void> {
   box("author").dispatchEvent(new Event("input"));
   press("[data-run-form] form button[type=submit]");
   await vi.waitFor(() => expect(document.querySelector("[data-confirm-go]:not([disabled])")).not.toBeNull(), { timeout: 2000 });
+}
+
+// The first answer to `path` as the server gives it now, kept back until it is released.
+function held(fetcher: Awaited<ReturnType<typeof stepsAt>>["fetcher"], path: string): () => void {
+  const served = fetcher.getMockImplementation()!;
+  let release!: () => void;
+  const waiting = new Promise<void>((done) => (release = done));
+  let first = true;
+  fetcher.mockImplementation(((asked: string) => {
+    const found = served(asked);
+    if (!asked.startsWith(path) || !first) return found;
+    first = false;
+    return waiting.then(() => found);
+  }) as typeof served);
+  return release;
 }
 
 beforeEach(() => {
@@ -121,6 +136,43 @@ describe("the Declare author step", () => {
     press("[data-confirm-go]");
     await vi.waitFor(() => expect(calls(fetcher, DECLARE)).toBe(1));
     await vi.waitFor(() => expect(tintOf(DRAFT).on).toBe(false));
+  });
+
+  it("takes the tint off when the person left the step before the write answered", async () => {
+    const { fetcher, router } = await stepsAt(observer, 1440, { versions: versions() }, "?step=declare-author");
+    const release = held(fetcher, DECLARE);
+    tintOf(DRAFT).on = true;
+    await declareAgents();
+    press("[data-confirm-go]");
+    await vi.waitFor(() => expect(calls(fetcher, DECLARE)).toBe(1));
+    await router.push({ query: { step: "versions" } });
+    await settle();
+    expect(document.querySelector('[data-step="declare-author"]')).toBeNull();
+    expect(tintOf(DRAFT).on).toBe(true);
+    release();
+    await vi.waitFor(() => expect(tintOf(DRAFT).on).toBe(false));
+  });
+
+  it("asks again for a tint that was loading when the declaration was written", async () => {
+    const report = (declared: boolean) => ({
+      verb: "review authorship", command: "c", version: "9", notice: "n", aid: "authorship", draft: DRAFT, units: 1, counted: "c", written: {}, notes: [],
+      rows: [{ author: "agents", words: 1, equations: 0, code: 0, figures: 0, written: 1, kept: 1, share: 100, declared: Number(declared) }],
+      tint: [{ line: 1, start: 0, end: 5, kind: "word", skill: declared ? "" : "survey-writer", text: "Twins", author: "agents", declared }],
+    });
+    const plan: { versions: unknown; authorship: unknown } = { versions: versions(), authorship: report(false) };
+    const { fetcher } = await stepsAt(observer, 1440, plan, "?step=declare-author");
+    const release = held(fetcher, "/api/review/authorship");
+    const loading = toggleTint(DRAFT);
+    await vi.waitFor(() => expect(calls(fetcher, "/api/review/authorship")).toBe(1));
+    await declareAgents();
+    press("[data-confirm-go]");
+    await vi.waitFor(() => expect(document.querySelector("[role=log]")?.textContent).toContain("Units: 3"));
+    plan.authorship = report(true);
+    release();
+    await loading;
+    expect(tintOf(DRAFT).on).toBe(true);
+    expect(tintOf(DRAFT).ranges.map((range) => range.title)).toEqual(["Written by an agent (declared)"]);
+    expect(calls(fetcher, "/api/review/authorship")).toBe(2);
   });
 
   it("leaves the tint on after another step's write", async () => {

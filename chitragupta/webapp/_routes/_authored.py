@@ -99,13 +99,15 @@ def _snapshot_words(route: AuthoredRoute, arguments: dict[str, Any]) -> tuple[st
 
 
 def confirming(route: AuthoredRoute, arguments: dict[str, Any]) -> ConfirmPayload:
+    # First: a change made while the words are worked out must not be vouched for.
+    expect = fingerprint(route.watch(arguments))
     said = route.confirm(arguments)
     return ConfirmPayload(
         title=said.title,
         text=said.text,
         details=[*said.details, *_snapshot_words(route, arguments)],
         choices=None if said.choices is None else list(said.choices),
-        expect=fingerprint(route.watch(arguments)),
+        expect=expect,
         snapshot=bool(_kept(route.snapshot(arguments))),
     )
 

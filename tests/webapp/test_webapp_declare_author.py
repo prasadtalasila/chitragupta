@@ -6,6 +6,7 @@ from chitragupta.core.draft.authorship import (
     journal_files,
     labelled,
     person_step,
+    planned,
     saved,
     start,
 )
@@ -188,6 +189,22 @@ def test_an_open_run_is_not_said_of_earlier_text(draft):
     person_step(draft)
     start(draft, RUN)
     assert _asked(author="agents")["details"] == []
+
+
+def test_a_change_while_the_confirmation_is_worked_out_refuses_the_write(draft, monkeypatch):
+    def changed_after(path, claim):
+        told = planned(path, claim)
+        draft.write_text("one two three four five six seven\n", encoding="utf-8")
+        return told
+
+    monkeypatch.setattr(declare_authored, "planned", changed_after)
+    arguments = _arguments(author="agents")
+    said = _authored.confirming(_route(), arguments)
+    assert "3 units" in said["text"]
+    with pytest.raises(Conflict) as refused:
+        _authored.perform(_route(), arguments, said["expect"])
+    assert str(refused.value) == _authored.CHANGED
+    assert journal_files(draft) == []
 
 
 def _edited(draft):

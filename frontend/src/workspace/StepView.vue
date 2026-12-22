@@ -4,7 +4,6 @@ import { useRoute } from "vue-router";
 
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import type { Focus } from "@/document/focus";
-import { tintOf } from "@/document/tint";
 import OutlineSplit from "@/outline/OutlineSplit.vue";
 import RenderView from "@/outputs/RenderView.vue";
 import RunsView from "@/runs/RunsView.vue";
@@ -28,12 +27,6 @@ const route = useRoute();
 // A version the Versions table chose, filled in on the step it opened.
 const preset = computed(() => Object.fromEntries(["against", "version", "at"].flatMap((name) => (typeof route.query[name] === "string" ? [[name, route.query[name]]] : []))));
 
-// A declaration leaves the text as it was, which is all Read view watches: its tint would name the old authors.
-function wrote(): void {
-  if (props.step.id === "declare-author") tintOf(props.draft).on = false;
-  emit("changed");
-}
-
 defineExpose({ reload: () => shown.value?.reload() });
 </script>
 
@@ -51,7 +44,7 @@ defineExpose({ reload: () => shown.value?.reload() });
     <TokensPanel v-else-if="step.view === 'tokens'" :draft="draft" />
     <VersionsView v-else-if="step.view === 'versions'" :key="draft" :draft="draft" />
     <CarriesPanel v-else-if="step.view === 'carries'" :draft="draft" @changed="emit('changed')" />
-    <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :preset="preset" :title="step.label" @wrote="wrote" />
+    <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :preset="preset" :title="step.label" @wrote="emit('changed')" />
     <DraftDocument v-if="step.view === 'document'" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
       <template #toolbar="{ fits, carry, carryBlocked }">
         <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :carry="carry" :carry-blocked="carryBlocked" @mode="emit('mode', $event)" @changed="emit('changed')" />

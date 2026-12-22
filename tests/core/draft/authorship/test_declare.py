@@ -7,6 +7,7 @@ from chitragupta.core.draft.authorship import (
     Claim,
     Declared,
     Run,
+    _declare,
     _files,
     _store,
     declare,
@@ -160,6 +161,23 @@ def test_only_a_declaration_says_the_history_is_worked_out_once(act, monkeypatch
     act(draft, AGENTS)
 
     assert ["This happens once." in note for note in notes] == ([True] if act is declare else [])
+
+
+def test_a_change_while_the_history_is_worked_out_refuses_the_declaration(monkeypatch):
+    draft = make_draft(FOUR)
+    locked = _declare.locked
+
+    def changed_first(path):
+        write(draft, "one two three four five six\n")
+        return locked(path)
+
+    monkeypatch.setattr(_declare, "locked", changed_first)
+    with pytest.raises(Conflict) as refused:
+        declare(draft, AGENTS)
+    assert str(refused.value) == (
+        f"`{NAME}` changed while its history was worked out; nothing was declared. Run this again."
+    )
+    assert _files.journal_files(draft) == []
 
 
 def test_at_leaves_later_text():

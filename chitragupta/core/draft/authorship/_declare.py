@@ -222,13 +222,19 @@ def planned(draft: Path, claim: Claim) -> Declared:
 
 def declare(draft: Path, claim: Claim) -> Declared:
     _check(draft, claim)
+    seen = None
     if not (folder(draft) / ".lock").exists():
         # Taking the lock creates it: a refusal has to come first, or it would leave a file.
-        with events.sink(events.ignore):
-            planned(draft, claim)
+        with events.sink(events.ignore), reading(draft):
+            seen = _built(draft, claim, False)[0].disk
     try:
         with locked(draft), reading(draft):
             recorder, told = _built(draft, claim, True)
+            if seen is not None and recorder.disk != seen:
+                raise Conflict(
+                    f"`{draft_relpath(draft)}` changed while its history was worked out; "
+                    "nothing was declared. Run this again."
+                )
             recorder.commit()
             return told
     except _file_lock.Busy as busy:
