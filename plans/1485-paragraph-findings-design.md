@@ -266,7 +266,8 @@ words for `RepeatedOpener` with labels and exercises skipped; approach A.
 3. Digests are exempt, when `scope.md` records the genre.
 4. The rewrite may not add a number, as well as a citekey.
 5. Places are named by line, not by paragraph number.
-6. The agent hands its text over in a dossier file, so it works in every harness.
+6. The agent hands its text over in a dossier file, which works in every
+   harness.
 7. The style run repeats when an agent turn ends.
 8. A finding is a pair of paragraphs, never a chain.
 
@@ -282,8 +283,9 @@ on the roadmap with these numbers.
 - [ ] Fixtures for every rule shipped, including a LaTeX table, an exercise
       list, a digest and three paragraphs making one point.
 - [ ] False-positive rates on this project's drafts, re-measured with the
-      shipped code and recorded in `assets/vale/README.md`. If more than half of `LaboredPoint`'s hits are neither clear
-      nor partial restatements, the owner decides before it ships.
+      shipped code and recorded in `assets/vale/README.md`. If more than half
+      of `LaboredPoint`'s hits are neither clear nor partial restatements, the
+      owner decides before it ships.
 - [ ] A dismissal survives an edit elsewhere and lapses on an edit to a
       compared sentence; a suggestion lapses on an edit to either paragraph.
 - [ ] A rewrite that drops one of two citations of a key is refused when the
