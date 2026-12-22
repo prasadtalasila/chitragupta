@@ -2,28 +2,17 @@
 
 Status: **reference.**
 
-**Written for** anyone choosing which skill to ask for, and anyone
-wondering why a skill refused something. **Assumed:**
-[AGENTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/AGENTS.md),
-the drafting contract these skills work under.
-**Not covered here:** how a skill is written or changed. That is
-`DEVELOPER-AGENTS.md` (git checkout only).
+Which skill to ask for, and why a skill refused something. You do not
+invoke a skill by name: asking for the thing in ordinary words ("write a
+survey section on X", "draft a thesis chapter on Y") selects it. In the
+webapp, a **Start a draft** card on the Home screen picks the genre
+([web/QUICKSTART.md](web/QUICKSTART.md)).
 
-Thirteen user-facing skills live in `.claude/` (a git checkout also
-holds `demo-recorder` and `skill-bench`, developer tools no project
-receives): six write a new draft, three change an existing one, one
-assembles a book from units the others wrote, one draws the figures the
-others hand it, one, `ai-images`, makes a picture from a prompt and
-drafts nothing, and one, `dossier-explorer`, answers questions from the
-dossiers and writes nothing. Of the three revisers, one is cheap and
-scoped, one goes back to the whole corpus when you ask it to, and one
-works the review agenda's unattended findings.
-
-You do not invoke any of them by name. Each has a `description` in its
-frontmatter that names its triggers, and asking for the thing in ordinary
-words ("write a survey section on X", "draft a thesis chapter on Y")
-selects it. This page covers choosing which genre to ask for, and
-finding out why the skill that ran refused something.
+A project has thirteen skills: six write a new draft, three change an
+existing one, one assembles a book from units the others wrote, and one
+draws the figures the others hand it. The last two draft nothing:
+`ai-images` makes a picture from a prompt, and `dossier-explorer` answers
+questions from the dossiers.
 
 Each genre has a start-to-finish tutorial with every command from
 `dossier init` to a gated, rendered draft, and an example outline:
@@ -31,34 +20,16 @@ Each genre has a start-to-finish tutorial with every command from
 [thesis chapter](WRITE-A-THESIS-CHAPTER.md),
 [textbook chapter](WRITE-A-TEXTBOOK-CHAPTER.md),
 [tutorial](WRITE-A-TUTORIAL.md),
-[deep-research report](WRITE-A-DEEP-RESEARCH-REPORT.md). The verbatim
-digest has [VERBATIM-DIGEST.md](VERBATIM-DIGEST.md), and the book track
-is walked through in [WRITE-A-BOOK.md](WRITE-A-BOOK.md).
-
-Related reading:
-
-- [WRITING-STANDARDS.md](WRITING-STANDARDS.md) has the prose rules the
-  nine prose-writing skills (six genres, three revisers) share, and where
-  in the technical-communication literature they come from.
-- [DRAFT-ITERATION.md](DRAFT-ITERATION.md) covers the dossier every skill
-  writes, and why `draft-reviser` exists.
--
-  [TOKENS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOKENS.md)
-  covers what a run costs, and why re-running a genre skill to make a
-  change is the most expensive mistake available here.
-- [ARCHITECTURE.md](ARCHITECTURE.md) covers the drafting layer these sit
-  in, and the corpus layer they all read and none of them writes.
+[deep-research report](WRITE-A-DEEP-RESEARCH-REPORT.md),
+[verbatim digest](VERBATIM-DIGEST.md) and [book](WRITE-A-BOOK.md).
 
 ## ⚖ Picking one
 
-Two questions settle it almost always.
-
 **Does the draft already exist in `content/drafts/`?** Then the answer is
-`draft-reviser`, whatever the genre. Never re-run the skill that wrote
-it. The one exception is when you want the whole corpus re-searched and
-have said so. That is `corpus-reviser`, and it is still not the genre
-skill. If what you want is the review agenda's findings repaired ("work
-the review agenda"), that is `agenda-reviser`.
+`draft-reviser`, whatever the genre; never re-run the skill that wrote
+it. When you want the whole corpus re-searched and have said so, that is
+`corpus-reviser`. To repair the review agenda's findings ("work the
+review agenda"), it is `agenda-reviser`.
 
 **Otherwise: what is the reader doing while they read?**
 
@@ -73,9 +44,8 @@ the review agenda"), that is `agenda-reviser`.
 
 The pair that gets confused is the teaching pair. If the request is
 "write something teaching X", ask *will the reader be reading this, or
-doing it?* Reading is `textbook-chapter-writer`; doing is
-`tutorial-writer`. They have opposite rules about explanation, so a
-wrong guess produces a document that fails at both.
+doing it?* They have opposite rules about explanation, so a wrong guess
+produces a document that fails at both.
 
 ## 🔭 At a glance
 
@@ -95,20 +65,18 @@ wrong guess produces a document that fails at both.
 
 All six drafting skills also write `content/dossiers/<draft path minus
 suffix>/`; `deep-research` and `thesis-chapter-writer` additionally write
-a machine-readable `provenance.json` there. Nothing under `content/` is
-tracked by git; see
+a machine-readable `provenance.json` there.
+[TOKENS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOKENS.md)
+has what a run costs. Nothing under `content/` is tracked by git; see
 [DRAFT-ITERATION.md](DRAFT-ITERATION.md#-backup-and-restore) for backing
 up a draft and its dossier.
 
 ## ✍ The six drafting genres
 
 Four of the six have a committed, gate-passed sample under a thousand
-words, drafted by the real pipeline over the five-paper sample corpus,
-each with its dossier under `content/dossiers/`:
-[`survey.md`](examples/sample-project/content/drafts/dt-overview/survey.md)
-(survey),
-[`staleness-tutorial.md`](examples/sample-project/content/drafts/dt-overview/staleness-tutorial.md)
-(tutorial; every step executed before being presented),
+words, drafted by the real pipeline over the five-paper sample corpus:
+[`survey.md`](examples/sample-project/content/drafts/dt-overview/survey.md),
+[`staleness-tutorial.md`](examples/sample-project/content/drafts/dt-overview/staleness-tutorial.md),
 [`staleness-chapter.md`](examples/sample-project/content/drafts/dt-overview/staleness-chapter.md)
 (textbook chapter) and
 [`trust-chapter.tex`](examples/sample-project/content/drafts/dt-overview/trust-chapter.tex)
@@ -117,62 +85,51 @@ sources are synthetic.
 
 ### 📚 `survey-writer`
 
-Topic-clustered literature survey, background section, related-work
-section, "state of the art". Retrieves across two to four sub-themes,
-judges every candidate, clusters what survives by theme, and closes with
-a comparison table and a gap analysis.
+A topic-clustered literature survey, background section, related-work
+section or "state of the art". It retrieves across two to four
+sub-themes, judges every candidate, clusters what survives by theme, and
+closes with a comparison table and a gap analysis.
 
-Its job is to organise a field and locate the gaps. It has two failure
-directions: drifting into a textbook chapter (teaching, when the reader
-needs the map) and drifting into an argument (defending one approach,
-which is the thesis chapter's job). Alternatives are the deliverable, so
-they are never collapsed for a cleaner narrative. Its retrieval pass
-dominates its token cost;
-[TOKENS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOKENS.md#-example-1-one-rejected-paper-followed-to-the-end-of-the-run)
-works through the numbers.
+Its job is to organise a field and locate the gaps. It fails by drifting
+into a textbook chapter (teaching, when the reader needs the map) or into
+an argument (defending one approach). Alternatives are the deliverable,
+so they are never collapsed for a cleaner narrative.
 
 ### 🎓 `thesis-chapter-writer`
 
 A chapter tied to a specific research question, written for an examiner
 reading adversarially. Unlike a survey it takes a position, but every
-step of the argument traces to something cited, and an honestly stated
-limitation is worth more than the paragraph that hides it.
+step of the argument traces to something cited, and it states its
+limitations. The argument has to be visible in the section structure: a
+chapter that only summarises papers in sequence is a survey with a
+chapter heading.
 
 The output is a standalone `.tex` fragment using `\citep`/`\citet`, with
-no preamble, meant to be `\input` by your own thesis. It also renders
-`.md` and `.pdf` previews when pandoc and LuaLaTeX are present. A chapter
-that only summarises papers in sequence is a survey with a chapter
-heading: the argument toward the research question has to be visible in
-the section structure.
+no preamble, meant to be `\input` by your own thesis, plus `.md` and
+`.pdf` previews when pandoc and LuaLaTeX are present.
 
 ### 📘 `textbook-chapter-writer`
 
 An undergraduate chapter: learning objectives, motivation, worked
-examples, exercises. Diátaxis-wise this is *explanation with worked
-application*, and the least citation-dense of the six: the corpus is
-cited for motivation and background, and the gate still applies to
-whatever it cites.
+examples, exercises. It is the least citation-dense of the six: the
+corpus is cited for motivation and background, and the gate still applies
+to whatever it cites.
 
 Its discipline is the **curse of knowledge**: the danger is the step that
-feels too obvious to state. Terms are defined once at first use;
-"obviously", "simply", "just" and "of course" mark a sentence for
-expansion. Concrete instance first, then generalise.
+feels too obvious to state. Terms are defined once at first use, and a
+concrete instance comes before the general rule.
 
 ### 🛠 `tutorial-writer`
 
-A Diátaxis tutorial: a lesson a learner follows at a keyboard to a
-working result they can see ([its writing
-rules](writing-standards/genres/tutorial.md)). Its rule: **a tutorial
-that doesn't work is worse than no tutorial**, because a learner who
-gets an error concludes that they are the problem.
+A lesson a learner follows at a keyboard to a working result they can see
+([its writing rules](writing-standards/genres/tutorial.md)). Its rule:
+**a tutorial that doesn't work is worse than no tutorial**, because a
+learner who gets an error concludes that they are the problem.
 
 So the lesson follows one path with no branches, uses a concrete value
-wherever a placeholder might go, and says what the learner should see
-after every step that produces output. The whole lesson is run end to
-end before it is presented. Citations appear only in a closing "Where to
-go next" section. Its failure directions are drifting into explanation
-and drifting into a how-to that offers alternatives a learner cannot yet
-evaluate.
+wherever a placeholder might go, says what the learner should see after
+every step that produces output, and is run end to end before it is
+presented. Citations appear only in a closing "Where to go next" section.
 
 ### 🔬 `deep-research`
 
@@ -185,34 +142,25 @@ a **contradiction map** (both sides by citekey), a named blind spot,
 findings ranked by corpus support, and a scorecard from four reviewers,
 one adversarial.
 
-| Depth | Perspectives | Interview rounds | Section writers |
-| --- | --- | --- | --- |
-| `quick` | 3 + basic | 2 | inline, no subagents |
-| `standard` (default) | 5 + basic | 3 | parallel subagents |
-| `deep` | 6-7 + basic | 4 | parallel subagents |
-
+You choose the depth, `quick`, `standard` (the default) or `deep` ([what
+each
+runs](WRITE-A-DEEP-RESEARCH-REPORT.md#-step-1-the-question-the-reader-the-depth)).
 It is the heaviest skill here and says so before it starts; for a
-single-pass survey it points you to `survey-writer`. Its cost structure
-is in
-[TOKENS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOKENS.md#-example-2-six-interview-packets-from-phase-3-to-phase-7f).
+single-pass survey it points you to `survey-writer`.
 
 ### 📋 `review-digest`
 
-A verbatim digest is a survey written in the sources' words: a survey's
-reader, scope, theme sections, comparison table and gap analysis, with a
-body copied exactly from parsed PDFs, each copied run closed by its
-citation, equations typeset, and the drafter's own sentences few. Its
-reader is the user, studying. It is never a deliverable and never a
-source for any other draft.
+A survey written in the sources' words: a survey's reader, scope, theme
+sections, comparison table and gap analysis, with a body copied exactly
+from parsed PDFs, each copied run closed by its citation, equations
+typeset, and the drafter's own sentences few. Its reader is you,
+studying. It is never a deliverable and never a source for any other
+draft.
 
-It runs `survey-writer`'s workflow, replacing every step that keeps
-source wording out of a draft: the main passages are recorded as
-`quote:` entries, and the verbatim scan and critique loop are replaced by
-`python -m chitragupta.review digest`, which reports every sentence no
-source backs. It still runs the prose check, and alone may place a
-source's figure beside its run. [VERBATIM-DIGEST.md](VERBATIM-DIGEST.md)
-has the rest, including the one prohibition: never run `agenda-reviser`
-on a digest.
+It runs `survey-writer`'s workflow, with `chitragupta review digest`,
+which reports every sentence no source backs, in place of the verbatim
+scan and the critique loop. Never run `agenda-reviser` on a digest.
+[VERBATIM-DIGEST.md](VERBATIM-DIGEST.md) has the rest.
 
 ## ✏ Revising: `draft-reviser`
 
@@ -221,121 +169,80 @@ in a session that has never seen it. It reads the dossier instead of the
 corpus: `scope.md` and `steering.md` bound the change, `sections.md` maps
 it onto line ranges, and `rejected.md` is consulted before any new
 retrieval. A request that contradicts the recorded scope is a scope
-change, and the skill says so.
+change, and the skill says so. A draft with no dossier gets one, with
+`evidence.md` left empty rather than invented.
 
 It also re-grounds a draft when `dossier status --all` reports that a
 sync removed a cited paper, repairing only the sections that carry the
-broken citations and re-stamping the fingerprint once the gate passes;
-see
-[DRAFT-ITERATION.md](DRAFT-ITERATION.md#-re-grounding-after-the-corpus-moves).
-A draft with no dossier gets one from `dossier init`, with `evidence.md`
-left honestly empty rather than invented.
-
-Every drafting skill routes changes here, in its body and in its
-frontmatter `description`, which is what picks a skill in the first
-place. Nothing enforces the rule; the only mechanical gate is
-`citation_gate`, and how wide a revision should look is a judgement
-[SOUL.md](../SOUL.md) keeps from machines. So the wider option is a
-separate skill.
+broken citations
+([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-re-grounding-after-the-corpus-moves)).
 
 ## 🔁 Revising widely: `corpus-reviser`
 
-`corpus-reviser` re-searches every sub-theme the dossier records (the
-queries in `retrieval.md`, or the headings in `sections.md`) and reads
-the whole draft. It is a separate skill so that the choice is yours:
-`draft-reviser` contains no instructions for a wide search, so it cannot
-drift into one.
+`corpus-reviser` re-searches every sub-theme the dossier records and
+reads the whole draft. It is a separate skill so that the choice is
+yours: `draft-reviser` contains no instructions for a wide search, so it
+cannot drift into one.
 
-Invoke it when you ask for a whole-corpus pass in as many words, when an
+It runs when you ask for a whole-corpus pass in as many words, when an
 agreed scope change has invalidated the recorded queries, or when the
-draft is re-targeted at a different reader. Anything else, including
-repairing citations after a sync, is `draft-reviser`; when unclear, the
-skills pick `draft-reviser` and say so. It states the cost in
-`revisions.md` before its first search, honours `rejected.md`, and edits
-section by section, because a wide search does not imply a wide rewrite.
-Neither reviser ever re-runs the genre skill, which would discard the
-dossier's state.
+draft is re-targeted at a different reader. When unclear, the skills pick
+`draft-reviser` and say so. It states the cost before its first search,
+honours `rejected.md`, and edits section by section. Neither reviser ever
+re-runs the genre skill, which would discard the dossier's state.
 
 ## 🩹 Working the agenda: `agenda-reviser`
 
-`agenda-reviser` takes one worklist: `python -m chitragupta.review
-agenda <draft>`, every review aid's report merged and ranked. Each item's
-own `unattended` field says whether the skill may act without asking.
-Three classes can qualify: `verbatim-run` at severity `short`, `prose`
-(where the rule marks it editable), and `missing-citekey`. A `long` run
-stops and asks whether to paraphrase or quote, an authorial choice
-[SOUL.md](../SOUL.md) leaves to you. Finishing the list is not a clean
-bill of health; see [PLAGIARISM.md](PLAGIARISM.md).
+`agenda-reviser` takes one worklist: `chitragupta review agenda <draft>`,
+every review aid's report merged and ranked. Each item's own `unattended`
+field says whether the skill may act without asking. Three classes can
+qualify: `verbatim-run` at severity `short`, `prose` (where the rule
+marks it editable), and `missing-citekey`. A `long` run stops and asks
+whether to paraphrase or quote, a choice that is yours. Finishing the
+list is not a clean bill of health; see [PLAGIARISM.md](PLAGIARISM.md).
 
-Every repair must pass `python -m chitragupta.draft gate` and the
-`python -m chitragupta.review agenda --baseline` recheck, with the
-finding gone and no objective finding added. Two attempts per finding,
-one pass per invocation, every attempt logged in `revisions.md`. Only a
-person starts it, and a finding it cannot repair is escalated.
+Every repair must pass `chitragupta draft gate` and the
+`chitragupta review agenda --baseline` recheck, with the finding gone and
+no objective finding added. Two attempts per finding, one pass per
+invocation, every attempt logged in `revisions.md`. Only a person starts
+it, and a finding it cannot repair is escalated.
 
 ## 📕 Assembling a book
 
-`book-assembler` writes no prose. It composes accepted, gate-passed units
-into one LaTeX book (front matter, `\part`, `\chapter`, one `\input` per
-unit, back matter) from the outline `python -m chitragupta.draft spec`
-holds and the acceptance records `python -m chitragupta.draft unit`
-wrote. It stops at the book track's second human gate, presenting every
-registry finding without declaring the book finished. A missing,
-unaccepted or stale unit goes back to the genre skill or `draft-reviser`.
+`book-assembler` writes no prose. It runs `chitragupta draft book
+assemble`, which composes accepted, gate-passed units into one LaTeX book
+from the signed outline and the acceptance records, and sends each
+finding to whoever owns it: a missing, unaccepted or stale unit goes back
+to the genre skill or `draft-reviser`. It stops at the book track's
+second human sign-off, without declaring the book finished.
 [WRITE-A-BOOK.md](WRITE-A-BOOK.md) describes the track.
 
 ## 🖍 Drawing a figure: `figure-drawer`
 
-`figure-drawer` owns *how* a figure is drawn: the scaffold from
-`assets/tikz/`, panel letters, the ASCII twin, the compile probe and the
-geometry review. It never decides *whether* a draft gets a figure, and
-never presents a draft. `survey-writer`, `tutorial-writer`,
-`textbook-chapter-writer` and `thesis-chapter-writer` hand off to it, as
-does `draft-reviser`; control then returns to the caller, which gates and
-renders. `deep-research` uses no figures. Invoked directly on an
-existing draft, it is a revision and continues in `draft-reviser`'s
-write-back and gate steps.
-
-Each genre skill keeps a short figure step in case the handoff is
-skipped: its when-to-draw threshold, its output shape, and **no citekey
-inside either figure file**, because the gate does not follow `\input`.
-`tests/test_skill_figure_step.py` pins that stub.
+`figure-drawer` owns *how* a figure is drawn, never *whether* a draft
+gets one, and never presents a draft. `survey-writer`, `tutorial-writer`,
+`textbook-chapter-writer`, `thesis-chapter-writer` and `draft-reviser`
+hand off to it; control then returns to the caller, which gates and
+renders. `deep-research` uses no figures. Asked for directly on an
+existing draft, it is a revision. **No citekey goes inside a figure
+file**, because the gate does not follow `\input`.
 [FIGURE-DRAWER.md](FIGURE-DRAWER.md) is the skill's own page.
 
 ## 🔑 What all eleven have in common
 
 `ai-images` and `dossier-explorer` are outside this list: neither writes
-a draft, so the gate, the dossier and the scans below have nothing to
-act on.
+a draft, so the rules have nothing to act on. A skill that breaks one has
+a bug. `book-assembler` writes nothing of its own and `figure-drawer`
+presents no draft, so for them the prose rules, the checks and the stamp
+belong to the skill that owns the text.
 
-These rules are the same in every skill, stated in each `SKILL.md` or,
-where several share the wording, once in a reference under
-`.claude/skills-common/references/` that the skill's step names. A skill
-that breaks one has a bug. Each `SKILL.md` exists once per harness
-(`.claude/skills/`, `.agents/skills/`, `.opencode/skills/*-opencode/`):
-**change every copy**, and see [HARNESS.md](HARNESS.md) for the phrase
-map `tests/test_skill_harness_copies.py` checks.
-
-`book-assembler` writes nothing of its own, so the writing rules (the
-dossier, the acronym vocabulary) say how it differs. `figure-drawer`
-presents no draft, so the gate, the prose check, the verbatim scan and
-the stamp belong to its caller; it carries only the invariant. The
-pre-gate self-feedback step belongs to the five genre skills that write
-fresh prose from an evidence packet (`survey-writer`,
-`thesis-chapter-writer`, `textbook-chapter-writer`, `tutorial-writer`,
-`deep-research`), and not to `book-assembler` or the three revisers,
-which gate-and-recheck per section.
-
-**One invariant.** A citekey may only be used if it appears in your `.bib`
-export *and* was picked up into the ledger by a real parse of a real PDF.
-No skill fabricates one, or "fixes" a gate failure by inventing one. It
-corrects the key or removes the claim.
+**One invariant.** No skill fabricates a citekey, or "fixes" a gate
+failure by inventing one. It corrects the key or removes the claim.
 
 **The gate is the only exit.** `python -m chitragupta.draft gate` runs on
 the skill's own output, and no draft is presented until it reports `OK`.
 
-**The corpus is read-only.** No skill runs
-`python -m chitragupta.corpus sync` or any `python -m chitragupta.enrich`
+**The corpus is read-only.** No skill runs `corpus sync` or any `enrich`
 stage; they take the write lock and are yours to run. On an empty ledger
 the skill says what it checked and stops.
 
@@ -344,15 +251,20 @@ because what was rejected falls out of context by the end. A book's
 record is instead its signed outline, acceptance records and registries
 under `content/specs/<book>/`.
 
+**Fresh prose is checked against its evidence.** The five genre skills
+that write in their own words (all but `review-digest`) reread the draft
+against the kept evidence before gating, and repair up to three places
+where it claims more than its source.
+
 **Shared prose standards.** Name the reader, record the dialect as
 `scope.md`'s `language:` line, take expansions from the acronym
-vocabulary (`assets/style/acronyms.toml`, plus `content/acronyms.toml` if
-`[style].acronyms` points at it), define terms once, active voice, no
-"obviously/simply/just". [WRITING-STANDARDS.md](WRITING-STANDARDS.md)
-holds them and their attribution; its §9 says which rules are decidable.
+vocabulary
+([CONFIG.md](CONFIG.md#-style----prose-conformance-and-the-acronym-vocabulary)),
+define terms once, active voice, no "obviously/simply/just"
+([WRITING-STANDARDS.md](WRITING-STANDARDS.md)).
 
 **Rendering never blocks.** A render that fails for a missing binary
-prints a one-line warning and the `.md` draft is presented anyway.
+prints a one-line warning and the draft is presented anyway.
 
 **The verbatim scan is run, reported, and never a gate.** After the gate
 and renders, each skill rebuilds the section map and runs the scan:
@@ -363,32 +275,30 @@ python -m chitragupta.review verbatim scan content/drafts/<path>
 ```
 
 It reports wording the draft shares with any parsed source, cited or
-not. `review-digest` runs `python -m chitragupta.review digest` instead.
-No review aid may block a draft. Each skill quotes any `tiers_not_run`
-reason, since the tier that sees restatement runs only with enrichment,
-a synced ledger and the dossier present, so a clean scan is not a clean
-bill of health; see [PLAGIARISM.md](PLAGIARISM.md).
+not. Each skill quotes any `tiers_not_run` reason, since the tier that
+sees restatement runs only with enrichment, a synced ledger and the
+dossier present, so a clean scan is not a clean bill of health; see
+[PLAGIARISM.md](PLAGIARISM.md).
 
 **The prose check is run, reported, and never acted on.** Each skill
 runs `python -m chitragupta.draft style content/drafts/<path>` and
 reports the findings and the dialect header. It measures only what
 WRITING-STANDARDS.md §9 marks decidable, so `dialect: not checked` means
 none was recorded. **No genre skill fixes what it finds**; the fix paths
-are `draft-reviser`'s copy-edit mode and `agenda-reviser`. It exits 0
-whatever it finds ([ARCHITECTURE.md](ARCHITECTURE.md)'s "Layer 4").
+are `draft-reviser`'s copy-edit mode and `agenda-reviser`.
+
 Neither check passes `--write` unless asked, because a filed report can
-read as an accusation. A `PostToolUse` hook reports the prose check per
-write to the agent; [HOOKS.md](HOOKS.md) has that split.
+read as an accusation. [HOOKS.md](HOOKS.md) has the hook that runs the
+prose check on each write.
 
 ## 🚧 The boundaries, and why they are enforced
 
-Every skill carries a "When to invoke" line that mostly names *other*
+Every skill carries a "When to invoke" section that mostly names *other*
 skills, because crossing a genre boundary feels helpful at the time.
 Neighbouring genres have opposite rules: a tutorial's "one path" would
 delete a survey's alternatives, a survey's even-handedness would gut a
 thesis chapter's position, and a textbook's digressions stall a
-tutorial. A drifted document fails at both jobs, invisibly until a reader
-tries to use it. This is [WRITING-STANDARDS.md](WRITING-STANDARDS.md) §5
+tutorial. This is [WRITING-STANDARDS.md](WRITING-STANDARDS.md) §5
 (don't let a document do two jobs).
 
 ## 🚫 Genres this project does not have
@@ -399,7 +309,4 @@ A skill asked for one of these says so plainly:
 | --- | --- | --- |
 | **How-to guide** | already competent, has a specific goal | No skill. Say so, and write it as a short procedure |
 | **Reference** | needs a fact, fast | No skill |
-
-Both are Diátaxis quadrants this repository has deliberately not built.
-`tutorial-writer` names them so that a request for one is answered
-with a short procedure instead of a tutorial the asker does not need.
+| **Research paper** | your own results | No writer skill, but `dossier init --genre research-paper` opens a dossier with a `paper.md`, and the checks know the genre ([DOSSIER.md](DOSSIER.md)) |
