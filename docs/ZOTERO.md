@@ -5,12 +5,8 @@
 
 Status: **how-to.**
 
-**Written for** anyone getting their own library into this pipeline for
-the first time. **Assumed:** nothing. **Not covered here:** what the
-pipeline then does with it; [CLI.md](CLI.md) has the commands.
-
-This is the [README](../README.md) Quickstart's first step, in detail,
-for [Zotero](https://www.zotero.org/). There are two ways in:
+The first step of the [README](../README.md) Quickstart, in detail, for
+[Zotero](https://www.zotero.org/). There are two ways in:
 
 | Route | Collections | Renamed citekeys recognised by | Citekeys |
 | --- | --- | --- | --- |
@@ -18,14 +14,15 @@ for [Zotero](https://www.zotero.org/). There are two ways in:
 | A plain Zotero **BibTeX export** | none | a matching PDF only | Zotero's, rebuilt on every export |
 
 Either way the pipeline reads only `papers/bibliography.bib` and the PDFs
-it points at. It never reads Zotero, and never learns which route wrote
-the file.
+it points at, never Zotero itself.
 
 ## 📥 With chitragupta-importer
 
 The importer reads Zotero's own storage, read-only, and writes the whole
-`papers/` directory. Its first run freezes the citekeys an existing
-bibliography already uses, so drafts that cite them keep working:
+`papers/` directory. Install it with [uv](https://docs.astral.sh/uv/):
+`uv tool install chitragupta-importer`. Its first run freezes the
+citekeys an existing bibliography already uses, so drafts that cite them
+keep working:
 
 ```bash
 chitragupta-importer zotero --data-dir ~/Zotero --out papers \
@@ -37,7 +34,7 @@ chitragupta-importer zotero --data-dir ~/Zotero --out papers \
 chitragupta corpus sync
 ```
 
-What chitragupta gets from it is the bib file and the PDFs:
+What chitragupta reads from it is the bib file and the PDFs:
 
 ```text
 papers/
@@ -87,24 +84,21 @@ lehner_pattern_2023-1<TAB>lehner_pattern_2023
 
 BibTeX and biber ignore both `@comment` blocks, and JabRef and BibDesk
 keep them, so the file stays an ordinary bibliography for every other
-tool. The `cg-renames` block is optional. The importer will write it
-once
-[chitragupta-importer#7](https://github.com/prasadtalasila/chitragupta-importer/issues/7)
-lands; chitragupta already reads it.
+tool. The `cg-renames` block is there only when the importer has renamed
+a citekey.
 
 ### 📐 The format, part by part
 
 **`cg-collections` (an entry field).** The slug path of every collection
 the item is directly in, separated by commas. Being in `a.b.c` means being
-in `a` and `a.b` too, so list only the deepest. A malformed path is
-dropped.
+in `a` and `a.b` too, so the importer lists only the deepest. A malformed
+path is dropped.
 
 **A slug path.** Lower-case segments of `[a-z0-9]`, with single `-`
 inside a segment, joined by `.`: `digital-twin.use-cases.medical-1`. The
-importer makes each segment from the collection's name (`Industry 5.0`
-becomes `industry-5-0`) and freezes it per collection, so renaming a
-collection keeps its slug and moving one keeps its segment. Two siblings
-with the same name get `medical` and `medical-1`.
+importer makes each segment from the collection's name and freezes it, so
+renaming a collection keeps its slug and moving one keeps its segment.
+Two siblings with the same name get `medical` and `medical-1`.
 
 **Both tables.** One `@comment{...}` block each:
 
@@ -131,29 +125,26 @@ and records.
 
 ## 📤 With a plain Zotero BibTeX export
 
-Zotero's own exporter still works, with no collections and no
-`cg-renames` block (its
+Zotero's own exporter works too (its
 [export documentation](https://www.zotero.org/support/kb/exporting)
 covers the general feature):
 
 1. Right-click the collection you want (or use **File -> Export Library**
    for everything) -> **Export Collection...** / **Export Library...**.
 2. Format: **BibTeX**. Check **Export Files**; without it you get
-   metadata only and `pdf_text/` will have nothing to extract.
-3. Save it as `bibliography` directly inside this repo's `papers/`
+   metadata only and no text to parse.
+3. Save it as `bibliography` directly inside the project's `papers/`
    directory. Zotero writes `papers/bibliography.bib` plus a **companion
    folder** (`papers/bibliography/`, `files/<id>/<name>.pdf` inside) for
    every attachment. Each entry's `file` field encodes that folder's name
    as a literal relative path.
-4. **Don't rename that companion folder afterward.** `bib_reader`
-   resolves each `file` field relative to wherever `bibliography.bib`
-   lives (`papers/`). If you rename or move the attachments folder, that
-   path breaks silently: after `sync` the entries show up as "without a
-   PDF attachment", and no error is raised.
-5. Re-run `chitragupta corpus sync`.
+4. **Don't rename or move that companion folder afterward.** The paths
+   break: after `sync` the entries show up as "without a PDF attachment",
+   and no error is raised.
+5. Run `chitragupta corpus sync`.
 
-An entry needs nothing specific to chitragupta, only a `file` field whose
-path is relative to the bib file. The sample project's first entry:
+The one field chitragupta needs beyond the usual is `file`, with a path
+relative to the bib file. The sample project's first entry:
 
 ```bibtex
 @article{sample_dt_overview_2024,
@@ -168,21 +159,18 @@ path is relative to the bib file. The sample project's first entry:
 ```
 
 On Windows, Zotero and Better BibTeX escape the drive colon, every
-backslash (`C\:\\Users\\...`) and a `;` in a file name (`\;`).
-`bib_reader` undoes exactly those escapes, so there is nothing to convert
-by hand.
+backslash (`C\:\\Users\\...`) and a `;` in a file name (`\;`). Sync
+undoes those escapes, so there is nothing to convert by hand.
 
-The sample project's
-[`bibliography.bib`](examples/sample-project/papers/bibliography.bib) is
-a five-entry export of this shape, with its `files/` folder beside it. If
-your entries come up "without a PDF attachment", compare against it.
+If your entries come up "without a PDF attachment", compare against the
+sample project's
+[`bibliography.bib`](examples/sample-project/papers/bibliography.bib), a
+five-entry export of this shape with its `files/` folder beside it.
 
 ## 🗂 Keeping your collections (optional)
 
-Your Zotero collections and subcollections are a judgement you have
-already made (*these are the modelling papers*). With an importer-written
-bib, this pipeline can use them to scope a draft's retrieval to that
-subset rather than the whole library:
+With an importer-written bib, you can scope a draft's retrieval to one of
+your Zotero collections rather than the whole library:
 
 ```bash
 chitragupta corpus ledger --collections              # every collection
@@ -219,32 +207,22 @@ with the choices rather than returning nothing:
   digital-twin.use-cases.medical-1
 ```
 
-Each genre skill runs `ledger --collections` at scope time. If your
-library has none, it says nothing and records `collection: (whole
-corpus)`. Otherwise it offers the list once and records the chosen slug
-path in the draft's `scope.md`, with the display path as a note:
+Each genre skill but `deep-research`, which always searches the whole
+corpus, runs `ledger --collections` at scope time. If your library has
+none, it records `collection: (whole corpus)`. Otherwise it offers the
+list once and records the chosen slug path in the draft's `scope.md`:
 
 ```text
 - collection: digital-twin.dt-platforms   # Digital Twin / DT Platforms
 ```
 
-It passes that slug on every retrieval call; `draft-reviser` and
-`corpus-reviser` read the line back and do not ask again. Decline and
-everything searches the whole library.
+It passes that slug on every retrieval call, and the revisers read it
+back. Decline and everything searches the whole library.
 
 On a 642-item corpus, scoping to a 19-item shelf raised the share of
-surfaced papers that were cited from 0.31 to 0.89, at no index cost. It
-did **not** shrink the retrieval payload (a fixed `--k` still returns `k`
-results), and the shelf surfaced ten papers the whole-corpus search never
-returned, because a small pool promotes what a large pool's competition
-buries.
-
-Since 7.0.0 the `groups` field Better BibTeX's *Export JabRef-specific
-fields* wrote is no longer read; sync says so once if your bib still has
-it, and once if `config.toml` still sets `[bib] collections_field`. A
-draft whose `scope.md` recorded a `groups` path (`Digital twins >
-Modelling`) is listed by `dossier status` under `unresolved_collections`
-until its scope is re-chosen.
+surfaced papers that were cited from 0.31 to 0.89, and surfaced ten
+papers the whole-corpus search never returned. It did **not** shrink the
+retrieval payload: a fixed `--k` still returns `k` results.
 
 ## 📑 Building the citation network (optional)
 
@@ -289,58 +267,51 @@ paper it could not match.
 
 ## ⬆ Upgrading from 6.x to 7.0.0
 
-7.0.0 changes how collections reach the pipeline, so a 6.x project needs
-four things, once:
+7.0.0 changed how collections reach the pipeline. A project last used
+with 6.x needs four things, once:
 
 1. **Re-import with chitragupta-importer**
    ([above](#-with-chitragupta-importer)), then run
-   `chitragupta corpus sync`. That sync migrates the ledger to its new
-   schema. Until it has run, the read-only commands (`ledger`, `retrieve`)
-   refuse: the ledger "predates this version's schema", run sync to
-   migrate it.
+   `chitragupta corpus sync`, which migrates the ledger. Until it has
+   run, `ledger` and `retrieve` refuse: the ledger "predates this
+   version's schema".
 2. **Remove `[bib] collections_field`** from `config.toml`. It is no
-   longer read, and sync says so once while it is there.
+   longer read, nor is the `groups` field Better BibTeX wrote; sync says
+   so once while either is there.
 3. **Port every draft scoped by a `groups` path** (`- collection: Digital
-   twins > Modelling` in its `scope.md`). Its next `--collection` exits 2,
-   and `dossier status` lists it under `unresolved_collections`.
+   twins > Modelling` in its `scope.md`). `dossier status` lists it under
+   `unresolved_collections`, and its next `--collection` exits 2.
    [chitragupta#1252](https://github.com/prasadtalasila/chitragupta/issues/1252)
    has an agent prompt that ports them; draft-reviser does the same for
    one draft when it re-grounds.
-4. **Stop using `scripts/populate_bib_groups.py`.** It is gone, with the
-   `groups` field it wrote; the importer replaces both.
+4. **Stop using `scripts/populate_bib_groups.py`.** The importer replaces
+   it.
 
 ## 🚪 Where papers come from
 
 A `bibliography.bib`, written by the importer or exported, is the
-**only** way to get a paper into this pipeline.
-There is no directory you can drop a raw PDF into: the enrichment layer's
-corpus is the bibliography, so anything it can retrieve is something a
-draft may cite (see
-[`chitragupta/core/corpus/enrich/corpus.py`](https://github.com/prasadtalasila/chitragupta/blob/main/chitragupta/core/corpus/enrich/corpus.py)
-and AGENTS.md's citekey invariant). A PDF without a `.bib` entry pointing
-at it is ignored.
+**only** way to get a paper into this pipeline, the enrichment layer
+included, so anything retrieval finds is something a draft may cite. A
+PDF without a `.bib` entry pointing at it is ignored.
 
 To add papers later, add the entry in Zotero, re-run the importer (or
 re-export the same way, with **Export Files** ticked), and re-run `sync`.
 
 To remove a paper, delete the entry in Zotero, re-import or re-export,
 and re-run `sync`. By default `sync` only *reports* citekeys that dropped
-out of the bib file (`stale   <citekey> (no longer in bibliography.bib)`,
-plus one summary note pointing at `--remove-stale`); it deletes their
-`content/ledger.sqlite` row only when you re-run with `--remove-stale`.
-This is deliberate: a short export is far more often a botched re-export,
-or `BIB_FILE` pointing at the wrong path, than an intentional deletion.
-A key that left because the paper now has another key is reported as
+out of the bib file (`stale   <citekey> (no longer in bibliography.bib)`);
+it deletes their `content/ledger.sqlite` row only when you re-run with
+`--remove-stale`. A short export is far more often a botched one, or
+`BIB_FILE` pointing at the wrong path, than an intentional deletion. A
+key that left because the paper now has another key is reported as
 `renamed to <new key>`; drafts citing it are swapped with
 `chitragupta draft dossier apply-renames`
 ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-swapping-a-renamed-citekey)).
 
 Before either run acts, it names **what else on disk still references
-that citekey** (the overlap index, the topic graph, the chunk vectors),
-so you see the residue before you confirm, and points you at
-`chitragupta draft dossier status --all` for the drafts and dossiers
-that cite it. It repairs nothing: only the ledger row is ever
-removed.
+that citekey**, and points you at `chitragupta draft dossier status
+--all` for the drafts and dossiers that cite it. Only the ledger row is
+ever removed.
 [CLI.md](CLI.md#-what-else-still-references-a-citekey-you-are-about-to-remove)
 has the format.
 
@@ -370,12 +341,9 @@ warning naming it:
   re-export, and re-run sync.
 ```
 
-Neither the importer nor Zotero's own key generator produces one, so you
-are most likely to hit this with a custom Better BibTeX key pattern. This
-project never rewrites a citekey (the bib file is the source of truth),
-so the fix is always to rename it in the reference manager and
-re-export. Accented characters (`naïve_2024`) are fine.
+You are most likely to hit this with a custom Better BibTeX key pattern.
+This project never rewrites a citekey, so rename it in the reference
+manager and re-export. Accented characters (`naïve_2024`) are fine.
 
-All paths are set in `config.toml` and overridable per run with an env
-var of the same name, e.g. `BIB_FILE=/path/to/other.bib python -m
-chitragupta.corpus sync` ([CONFIG.md](CONFIG.md)).
+The bib file's path is `[bib] path` in `config.toml`, or `BIB_FILE` for
+one run ([CONFIG.md](CONFIG.md)).

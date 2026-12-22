@@ -181,7 +181,8 @@ pipeline.
 - **No citekeys inside a figure file.** `python -m chitragupta.draft gate` reads
   the draft and does not follow `\input`, so a citekey in a node label
   or a caption inside `figures/<name>.tex` is invisible to the one check
-  standing between this pipeline and a fabricated reference. Cite in the
+  standing between this pipeline and a fabricated reference. `draft
+  render` warns about one, and does not stop. Cite in the
   draft's prose, where the gate can see it. This is stated and not
   gated, deliberately: `docs/CODE-STANDARDS.md` keeps `chitragupta.draft gate`
   as the project's only gate, meaning exactly one thing (a fabricated
@@ -259,10 +260,12 @@ keep in sync with the file name.
 plots, over what range and in what units, and leaves the finding to the
 sentence that cites the figure. Reread the scale as well: an axis that
 starts above zero or stretches one panel must neither exaggerate a
-contrast nor hide one. Neither point is checked by `draft style`; both
-belong to the §6 reread.
+contrast nor hide one. `draft style` reports only six interpreting
+phrases in a caption, such as "shows that" and "outperforms"
+(`chitragupta.CaptionInterprets`); the rest, and the scale, belong to
+the §6 reread.
 
-**A figure with no caption line below it renders unchanged**: a bare
+**A figure with no caption line below it still renders**: a centred
 `\input` or a bare ASCII fence, no float, no number, and invisible to
 `figureref` resolution. The renderer accepts it and the standard does
 not: `draft style` reports it as `chitragupta.FigureNoCaption`.
@@ -274,7 +277,8 @@ it (no `\renewcommand{\thefigure}` is ever written), and every other
 format gets a number counted at render time, mirroring how §13
 numbers a table outside LaTeX.
 
-The `.tex` fragment carries neither marker: `thesis-chapter-writer`
+The `.tex` fragment carries no caption line and no `figureref`:
+`thesis-chapter-writer`
 hand-authors a real `\begin{figure}...\caption{}...\label{fig:<id>}`
 around its inline `\input`, the same carve-out §13 gives a hand-written
 `\begin{table}`. There too, never write
@@ -285,8 +289,9 @@ belongs in a draft.
 `python -m chitragupta.draft style` reports the decidable part of this:
 a figure marker carrying no caption, a captioned figure no sentence
 refers to, a `figureref` naming a figure that does not exist or is not
-captioned, two figures sharing one id, and a reference sitting outside
-the figure's own section.
+captioned, two figures sharing one id, an id that is not kebab-case, a
+reference sitting outside the figure's own section, and a caption that
+interprets.
 
 There is no `FigureNoId`: a figure marker always carries an id by
 construction, since the id *is* the base name the marker names, so

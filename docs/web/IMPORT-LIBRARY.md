@@ -4,17 +4,13 @@
 
 Status: **how-to.**
 
-**Written for** anyone turning a filled `papers/` directory into a
-corpus from the browser. **Assumed:** the webapp is running
-([Quickstart](QUICKSTART.md)). **Not covered here:** getting the
-bibliography and its PDFs into `papers/`, which the webapp cannot do.
-The terminal twin has both routes.
+This page turns a filled `papers/` directory into a corpus, and assumes
+the webapp is running ([Quickstart](QUICKSTART.md)).
 
 ## 📥 Filling `papers/`
 
-Not in the webapp. In a terminal, either run `chitragupta-importer` or
-export from Zotero into `papers/`, as the terminal twin shows. Then
-come back and sync.
+Not in the webapp. In a terminal, run `chitragupta-importer`, or export
+from Zotero, as the terminal twin shows.
 
 ## 🔄 Syncing what is in `papers/`
 
@@ -23,15 +19,15 @@ come back and sync.
 
 1. Leave both boxes clear for an ordinary sync, and press **Start**.
 2. Watch the progress, paper by paper, in the view and the status bar.
-   **Stop** cancels the job. The console holds one entry, `chitragupta
-   corpus sync`, which grows as the job runs.
+   **Stop** ends the job and keeps the papers parsed so far. Closing the
+   tab does not stop it.
 3. When it ends, the view shows the result and the status bar's last
    sync moves on.
 
 Only one sync or enrich runs at a time, as in a terminal.
 
 Two boxes change what the ledger keeps. With either ticked, Start first
-opens a confirmation whose focus starts on Cancel:
+opens a confirmation:
 
 | Box | The CLI's flag | What the confirmation says |
 | --- | --- | --- |
@@ -46,11 +42,9 @@ progress](../images/web/sync-desktop.png)
 ## 🔍 Checking what the sync found
 
 **Corpus › Papers › Ledger** is `chitragupta corpus ledger` as a
-sortable table, with the chosen row's details beside it. **Search** is
-the same table, searched by field.
-
-Each row's status is Parsed, No PDF, Not yet parsed or Parse failed. A
-column of No PDF is the terminal twin's attachment-path trap.
+sortable table. Each row's status is Parsed, No PDF, Not yet parsed or
+Parse failed. A column of No PDF is the terminal twin's attachment-path
+trap.
 
 ![Corpus › Papers › Ledger: the five sample papers as a table, one row
 chosen and its details beside the
@@ -58,8 +52,8 @@ table](../images/web/corpus-ledger-desktop.png)
 
 ## 🧠 Enriching the corpus
 
-**Corpus › Maintain › Enrich** runs `chitragupta enrich` as a job. Each
-stage's box names what it does:
+**Corpus › Maintain › Enrich** runs `chitragupta enrich` as a job. With
+no box ticked, every stage runs. Each box names what its stage does:
 
 | Box | The CLI's stage |
 | --- | --- |
@@ -71,20 +65,17 @@ stage's box names what it does:
 | Join seed and emergent topics | `converge` |
 | Build the topic graph | `topic-graph` |
 
-- With no box ticked, every stage runs.
-- **Only the papers this draft cites** (`--for-draft`) takes a draft
-  and narrows the Docling stage to its citekeys. As in a terminal, it
-  is refused with any other stage ticked.
+- **Only the papers this draft cites** (`--for-draft`) narrows the
+  Docling stage to one draft's citekeys. It is refused with any other
+  stage ticked.
 - **Where it runs** is `--target`, which
   [CLI.md](../CLI.md#-chitragupta-enrich) calls informational: each
   stage probes its own prerequisites.
 
-Which stage is worth its cost is [RETRIEVAL.md](../RETRIEVAL.md)'s
-question.
+[RETRIEVAL.md](../RETRIEVAL.md) says which stage is worth its cost.
 
 ## 🏷 Collections, upgrades and citekeys
 
 Zotero collections, upgrading from 6.x, where papers come from, and the
-rule that a citekey must work as a filename are all settled before the
-sync, in Zotero or `papers/`. The webapp has no part in them: read
-those sections of the terminal twin.
+rule that a citekey must work as a filename are settled before the sync,
+in Zotero or `papers/`. The terminal twin covers them.

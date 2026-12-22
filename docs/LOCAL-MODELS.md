@@ -2,16 +2,13 @@
 
 Status: **measurements.**
 
-[HARNESS.md](HARNESS.md) measured the plumbing with a scripted stand-in
-model. This page records what a real local model did with it: one survey
+What a real local model did with chitragupta's checks: one survey
 drafted end to end through Codex and one through OpenCode, each committed
 whole with its inputs, script and outputs
 ([`examples/codex/`](examples/codex/README.md),
-[`examples/opencode/`](examples/opencode/README.md)), plus the Continue
-facts
-[issue 901](https://github.com/prasadtalasila/chitragupta/issues/901)
-asked to confirm before building. Each record is one run on one model
-over the five-paper sample corpus, so it makes no general quality claim.
+[`examples/opencode/`](examples/opencode/README.md)), plus a probe of
+Continue. Each record is one run on one model over the five-paper sample
+corpus, so it makes no general quality claim.
 [LLM-AGENTS.md](LLM-AGENTS.md) turns these runs into setup advice.
 
 ## 🧪 The setup both runs shared
@@ -27,13 +24,12 @@ over the five-paper sample corpus, so it makes no general quality claim.
 | Context | 131,072 tokens |
 | Speed | about 88 tokens/s prompt, 14 tokens/s output |
 
-Each run scaffolded a fresh project with `chitragupta init` (then `init
---agent <harness>`, an option since removed), copied in the sample
-project's papers and `config.toml`, ran a real `corpus sync`, and asked
-the harness's own `survey-writer` for a survey, with the scoping
-questions answered up front. Each example's `run.sh` is the script that
-ran. A logging proxy between harness and server recorded every request,
-which is where the tool lists and context sizes come from.
+Each example's `run.sh` is the script that ran: it scaffolded a fresh
+project, copied in the sample project's papers and `config.toml`, ran a
+real `corpus sync`, and asked the harness's own `survey-writer` for a
+survey, with the scoping questions answered up front. A logging proxy
+between harness and server recorded every request, which is where the
+tool lists and context sizes come from.
 
 ## 📊 Where each check fired
 
@@ -43,9 +39,6 @@ which is where the tool lists and context sizes come from.
 | Mandatory check, the hook or plugin | **never fired**: no `apply_patch` call was made | fired on every draft write, and **refused one** |
 | Last check, `draft render` | passed, wrote a PDF and a `.markdown` file | passed, wrote `.tex`, `.pdf` and `.md` |
 | Unknown citekeys in the final draft | none | none |
-
-The only unknown key either run produced was a placeholder, and the
-OpenCode plugin caught it.
 
 ## ✅ OpenCode: the plugin refused a write, and the model fixed it
 
@@ -61,15 +54,13 @@ prevent.
 
 The liveness warning also fires on the pipeline's own write: `draft
 references` rewrote the draft after the plugin's last check, so a gate
-run by hand afterwards warns that no automatic gate saw the current text.
-The warning cannot tell a pipeline command from a shell write. It never
-changes the gate's verdict, but it makes a correctly drafted survey look
-ungated.
+run by hand afterwards warned that no automatic gate saw the current
+text. It never changes the gate's verdict.
 
 The verbatim scan found 25 overlaps with the sources, the longest six
 running 27 to 54 words; the final summary said overlaps were found and
-listed none. An earlier, uncommitted OpenCode run wrote no placeholder
-and left the verbatim findings out of its summary entirely.
+listed none. An earlier, uncommitted OpenCode run left them out
+of its summary entirely.
 
 ## ⛔ Codex: the gate hook never fired
 
@@ -92,9 +83,7 @@ chat-completions wire API to fall back on.
 So the model wrote every file with a shell here-document, and the gate
 hook, which fires on `apply_patch`, never ran. Both of the model's own
 `draft gate` runs printed the liveness warning, and the model read past
-it both times. The gate passed, with 16 citations, all real, and render
-would have refused an unknown key. But nothing would have told the model
-to fix a bad key while it was drafting.
+it both times. The gate passed, with 16 citations, all real.
 
 The run also skipped steps the skill requires: it made the dossier by
 hand instead of running `dossier init`, logged no searches, and typed the
@@ -117,13 +106,11 @@ It would not fit a small window. OpenCode's prompt is about 18,000
 tokens before the skill loads and about 30,000 after, so a 32k window
 overflows within the first few retrievals, and an 8k or 16k one cannot
 hold the skill at all. Most of the base prompt is the harness's own
-system prompt, `AGENTS.md` and the skill list, so splitting the skill
-would not change that much.
+system prompt, `AGENTS.md` and the skill list.
 
 ## 🔎 Continue: what a real session showed
 
-For the Continue CLI (`cn`) 1.5.47, the CLI's source and a live probe
-answered three of issue 901's questions and added a fourth.
+From the source of the Continue CLI (`cn`) 1.5.47, and a live probe:
 
 - A user can exclude built-in tools (`--exclude Bash` removed the
   shell), but a project file cannot: permissions come only from the
@@ -138,10 +125,7 @@ answered three of issue 901's questions and added a fourth.
   `.continue/settings.json` and their `.local` variants, but no tool call
   dispatches a `PostToolUse` or `PreToolUse` event. In the probe,
   Continue wrote `content/drafts/probe.md` with `Write`, the gate hook
-  did not run, and a gate run by hand printed the liveness warning. If
-  dispatch is added later, the scaffolded launcher will still need a
-  different shape, because Continue runs a hook's `command` string
-  through a shell and ignores `args`.
+  did not run, and a gate run by hand printed the liveness warning.
 
 ## 📋 Still to record
 
@@ -150,4 +134,3 @@ answered three of issue 901's questions and added a fourth.
   Studio's Responses support, through `--oss`).
 - A 32k window, to see where each harness overflows and how it
   compacts.
-- A Continue survey, once issue 901's MCP server exists.

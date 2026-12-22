@@ -153,10 +153,10 @@ source stays legible while the LaTeX stays typographically right.
 
 ### 🔍 What is checked, and what you still have to look for
 
-**Two certain things stop a render** (`render` exits non-zero): a
-`<!-- math -->` marker with no row to resolve it, and a marker with no
-mapping file at all. Both mean the pdf would carry verbatim text where
-you said an equation goes.
+**Three certain things stop a render** (`render` exits non-zero): a
+`<!-- math -->` marker with no row to resolve it, a marker with no
+mapping file at all, and a marker with no fenced block after it. Each
+means there is no equation to set where you said one goes.
 
 **Everything else only warns**, because a wrong guess must not stop a
 render. A span with no row is a `[math]` gap when a named rule calls it

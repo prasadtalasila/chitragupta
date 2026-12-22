@@ -4,10 +4,9 @@
 
 Status: **tutorial**, step 1 of [Write a book](../WRITE-A-BOOK.md).
 
-**Written for** someone starting a book with this pipeline. **Assumed:**
-a synced corpus ([before you start](../WRITE-A-BOOK.md#-before-you-start)).
-**Not covered here:** writing the chapters; that is
-[step 3](CHAPTERS.md).
+You need a synced corpus
+([before you start](../WRITE-A-BOOK.md#-before-you-start)). Writing the
+chapters is [step 3](CHAPTERS.md).
 
 ## ▶ Step 1: write the outline
 
@@ -19,69 +18,62 @@ chitragupta draft spec init content/drafts/twins --title "Composable Twins" --au
 Wrote content/specs/twins/spec.md. Edit it, then approve it with `python -m chitragupta.draft spec sign content/drafts/twins`.
 Wrote content/drafts/twins/preface.md: the preface is yours to write.
 Wrote content/specs/twins/copyright.tex: the copyright page is yours to edit.
+Wrote content/specs/twins/index.toml: the index's exceptions are yours to edit.
 ```
 
-That writes three files, and never overwrites one that already exists:
+A book that already has a `spec.md` is refused, and none of the other
+three is ever overwritten. All four files are yours:
 
-| File | What it is | Whose |
-| --- | --- | --- |
-| `content/specs/twins/spec.md` | the outline skeleton, with a front and back matter already in it ([below](#-front-matter-appendices-and-back-matter)) | yours to edit, then sign |
-| `content/drafts/twins/preface.md` | a preface template: a `# Preface` heading and a comment saying what goes there | yours to write ([front matter](FRONT-MATTER.md)) |
-| `content/specs/twins/copyright.tex` | the copyright page, "All rights reserved" by default | yours to edit ([front matter](FRONT-MATTER.md#-the-copyright-page)) |
+| File | What it is |
+| --- | --- |
+| `content/specs/twins/spec.md` | the outline skeleton, with [front and back matter](#-front-matter-appendices-and-back-matter) in it |
+| `content/drafts/twins/preface.md` | a preface template ([front matter](FRONT-MATTER.md)) |
+| `content/specs/twins/copyright.tex` | the copyright page ([front matter](FRONT-MATTER.md#-the-copyright-page)) |
+| `content/specs/twins/index.toml` | what the index cannot learn from the glossary ([the index](BOOK-INDEX.md#-indextoml)) |
 
-`--author` is optional. It writes an `- author: Prasad Talasila` line at
-the top of the outline, which the title page and the copyright page
-both print; without it, add the line by hand, or the assembler asks you
-for a name when it composes the book.
+Two lines under the title set the whole book:
 
-The `- solutions:` line beside it says where the exercises' solutions
-print: `back-matter` (what `spec init` writes, and the default when the
-line is missing), `chapter-end`, or `none`
-([exercises and solutions](SOLUTIONS.md)). A book with no exercises
-sets `none` and deletes the Solutions page.
+- `- author:` is the name on the title and copyright pages. `--author`
+  writes it; without the option, add the line by hand. A book with no
+  author does not assemble unless you name one for that build.
+- `- solutions:` says where the exercises' solutions print:
+  `back-matter` (what `spec init` writes), `chapter-end` or `none`
+  ([exercises and solutions](SOLUTIONS.md)). A book with no exercises
+  sets `none` and deletes the Solutions page.
 
-Edit the outline into the book you mean to write,
-planned top-down and generated bottom-up. Four heading levels, and no more:
+Edit the outline into the book you mean to write. It has four heading
+levels and no more:
 
 | Markdown | Is | Generates |
 | --- | --- | --- |
 | `# Title` | the book | nothing |
 | `## Part {#part-i}` | a part | nothing |
 | `### Chapter {#ch-1}` | a **chapter** | one authored document, and what `unit accept` records |
-| `#### Section {#sec-1}` | a section | one heading inside it: structure, never a file |
+| `#### Section {#sec-1}` | a section | one heading inside that document, never a file |
 
-Nothing sits below a section: a level deeper would describe structure the
-outline has no business owning. Text beneath a heading is that heading's
-**brief**: what it must establish, and what it leaves to another. Text
-before the first heading belongs to nothing and is never handed to a
-generator; it is the preamble for whoever opens the file.
+The sub-headings an author writes below a section are theirs, not the
+outline's. [Why a chapter is the document](DESIGN-NOTES.md#-why-a-chapter-is-the-authored-document).
 
-**A chapter is one authored document, and its sections are the headings
-inside it.** The outline stops at the sections of a chapter; the
-sub-headings an author writes underneath are theirs, not the spec's.
-Choosing the chapter over the section is what lets `spec align` mean
-anything ([why](DESIGN-NOTES.md#-why-a-chapter-is-the-authored-document)).
+Text beneath a heading is its **brief**: what it must establish, and
+what it leaves to another. Text under the title, before the first part,
+is a note for whoever opens the file, and is never handed to a
+generator.
 
-Every part, chapter and section needs an explicit `{#id}`, and a heading
-without one is refused rather than guessed at
-([why](DESIGN-NOTES.md#-why-an-id-is-required-on-every-heading)).
+Every part, chapter and section needs an explicit `{#id}`, and no two
+may share one ([why](DESIGN-NOTES.md#-why-an-id-is-required-on-every-heading)).
+An id becomes a filename, so it follows the rule a citekey does: no
+`/ \ : * ? " < > |`, no control character, not `.` or `..`, and not a
+name Windows reserves. An id that breaks it is reported, never rewritten.
 
-An id also becomes a filename: `unit accept` writes
-`content/specs/<book>/units/<id>.json`. It is held to the same rule a
-citekey is, therefore: no `/ \ : * ? " < > |`, no control character,
-not `.` or `..`, and not a name Windows reserves. An id that breaks it
-is named as a parse problem and never silently rewritten into one that
-does.
-
-A worked `spec.md`, short enough to read whole and showing all four
-levels, the briefs, and the preamble that belongs to nobody. The sample
-output in steps 1 to 4 is what the commands print for this outline,
-grounded in the sample project's corpus. A longer version, with a third
-part, is at
-[`examples/dossiers/book/spec.md`](../examples/dossiers/book/spec.md):
+This `spec.md` shows all four levels, the briefs and the two settings.
+The sample output in steps 1 to 4 is what the commands print for it,
+grounded in the sample project's corpus:
 
 ```markdown
 # Composable Twins {#book}
+
+- author: Prasad Talasila
+- solutions: none
 
 This outline is signed before any prose is generated. Text up here is
 the preamble: it belongs to no heading, is never handed to a generator,
@@ -127,17 +119,20 @@ Staleness, dropped links, and what an operator should see when the twin
 is behind. Cross-references `sec-data` for the vocabulary.
 ```
 
-Three things that example shows:
+Three things to copy from it:
 
-- **The brief is the text under a heading**, in your own words. It says
-  what the chapter must establish *and what it must leave to another*,
-  which is what stops two chapters writing the same section.
-- **Ids are stable names, not numbers.** `ch-fidelity`, not `ch-3`. A
-  chapter that moves keeps its id, and every `\cref{ch-fidelity}` in
-  every other chapter still resolves.
+- **A brief says what the chapter must leave to another**, which stops
+  two chapters writing the same section.
+- **Ids are stable names, not numbers.** `ch-fidelity`, not `ch-3`: a
+  chapter that moves keeps its id, and every `\cref{ch-fidelity}` still
+  resolves.
 - **Cross-references are declared in the brief** ("answers the question
-  `sec-model` raised"), which is what makes step 5's registry check able
-  to tell you when one dangles.
+  `sec-model` raised"), so the author writes them as links that step 5's
+  registry check can follow.
+
+A longer outline, with a third part, is at
+[`examples/dossiers/book/spec.md`](../examples/dossiers/book/spec.md).
+It has no `- solutions:` line, so add one before you use it.
 
 Check what you wrote:
 
@@ -147,6 +142,8 @@ chitragupta draft spec show content/drafts/twins
 
 ```text
 Composable Twins
+  author: Prasad Talasila
+  solutions: none
   [part-i] Part I: Foundations
     [ch-what] What a twin is, and is not
       [sec-model] The model half
@@ -159,14 +156,13 @@ Composable Twins
     [ch-sync] Keeping it in step
 ```
 
-`spec show`, `spec sign` and `spec status` all refuse a spec that does
-not parse, and print **every** problem at once, so fixing an outline
-takes one round trip instead of one per missing id.
+`spec show`, `spec sign` and `spec status` refuse an outline that does
+not parse, exit 1, and print **every** problem at once.
 
 ## 📚 Front matter, appendices and back matter
 
-The skeleton `spec init` writes already has the parts of a book that are
-not chapters:
+`spec init`'s skeleton already has the parts of a book that are not
+chapters:
 
 ```markdown
 # Composable Twins
@@ -208,50 +204,31 @@ What this section must establish, and what it leaves to another.
 ```
 
 Three part ids are **reserved**. Each is optional, and none prints a
-"Part" page:
+"Part" page. The heading text is yours; the id is what is read.
 
 | Part | Must sit | In the book |
 | --- | --- | --- |
 | `## ... {#front}` | first, before every other part | after the table of contents, pages numbered i, ii, iii; its chapters are unnumbered |
 | `## ... {#appendices}` | after every ordinary part, before `{#back}` | after the last chapter, numbered Appendix A, B, ... |
-| `## ... {#back}` | last, after every other part | after the appendices, unnumbered; the bibliography always comes after it |
-
-The heading text is yours (`## Before the book {#front}` is fine); the
-id is what the parser and the assembler read.
+| `## ... {#back}` | last, after every other part | after the appendices, unnumbered, followed by the bibliography |
 
 Six chapter ids are reserved too: `{#glossary}`, `{#symbols}`,
 `{#figures}`, `{#tables}`, `{#solutions}` and `{#index}` are
-**generated pages**. You write no file for them, `unit status` does not
-list them, and they take no `####` sections. They may sit only in
-`{#front}` or `{#back}`, `{#index}` only in `{#back}`
-([the index](BOOK-INDEX.md)), and `{#solutions}` only in `{#back}`,
-directly before `{#index}`, and only under `back-matter`
-([exercises and solutions](SOLUTIONS.md)).
-
-`spec show`, `spec sign` and `spec status` refuse an outline that breaks
-these rules, with every problem named at once, like any other parse
-problem:
+[**generated pages**](BACK-MATTER.md#-generated-pages), which you write
+no file for. An outline is refused when:
 
 - `{#front}` is not the first part, or `{#back}` is not the last;
 - `{#appendices}` is not after every ordinary part and before `{#back}`;
-- a generated page is somewhere other than a section-less chapter of
+- a generated page is anything but a `###` chapter, without sections, of
   `{#front}` or `{#back}`;
-- `{#index}` is anywhere but `{#back}`;
+- `{#index}` or `{#solutions}` is anywhere but `{#back}`;
 - the `- solutions:` line and the `{#solutions}` page disagree, or
   `{#solutions}` is not directly before `{#index}`
   ([exercises and solutions](SOLUTIONS.md#-what-spec-refuses-and-what-registry-check-reports));
 - a reserved id is used at the wrong heading level (`### Intro {#front}`).
 
-An outline without any of them (every outline written before this
-existed) assembles as it always did: no front matter, and the Glossary
-and List of Symbols at the end, before the bibliography.
-
-What each part holds, and how you write it:
-
-| Workflow | Page |
-| --- | --- |
-| the preface, the author line, the copyright page and its build line | [Front matter](FRONT-MATTER.md) |
-| appendices | [Appendices](APPENDICES.md) |
-| the Glossary, List of Symbols, List of Figures, List of Tables | [Back matter](BACK-MATTER.md) |
+An outline with none of the three reserved parts still assembles, if it
+says `- solutions: chapter-end` or `none`
+([what prints then](BACK-MATTER.md#-outlines-without-reserved-parts)).
 
 Next: [sign the outline off](SIGN-OFF.md).

@@ -2,35 +2,27 @@
 
 Status: **workflow**, part of [Write a book](../WRITE-A-BOOK.md).
 
-**Written for** an author whose book should end with a subject index,
-and anyone reading the report it leaves. **Assumed:** a working outline
-([step 1](OUTLINE.md)) whose chapters have glossaries
+A subject index at the back of the book, and the report it leaves. You
+need an outline ([step 1](OUTLINE.md)) whose chapters have glossaries
 ([step 5](REGISTRIES.md#-the-glossary-and-the-list-of-symbols)).
-**Not covered here:** where the index sits among the other reference
-pages ([back matter](BACK-MATTER.md)), and the LaTeX the assembler
-writes for it (`.claude/skills/book-assembler/references/latex-conventions.md`,
-"The index").
 
 ## 🧭 What you get
 
-A back-of-book index, the book's last page, built from the terms your
-chapters already define. Every glossary term is an entry. Its page
-numbers are:
+The index is the book's last page, built from the terms your chapters
+already define. Every glossary term is an entry. Its page numbers are:
 
 - the page where its **defining chapter** first mentions it, in **bold**;
-- and, in any other chapter or appendix that mentions it at least twice,
-  the page of that chapter's first mention.
+- in any other chapter or appendix that mentions it at least twice, the
+  page of that chapter's first mention. One passing mention is not where
+  a reader should be sent.
 
-A term mentioned once in passing in another chapter gets no page there,
-because a passing mention is not where a reader should be sent. An
-abbreviation in the glossary ("Digital twin (DT)") becomes a
+An abbreviation in the glossary ("Digital twin (DT)") becomes a
 cross-reference: "DT, *see* digital twin".
 
 Nothing comes from the corpus or a keyword extractor: only your
-glossaries, plus what you add in `index.toml`. Front and back matter (a
-preface, "About the author") are not indexed, and neither are headings,
-figure and table captions, code, maths, citations, or the sections named
-"Exercises" and "Solutions".
+glossaries, plus what you add in `index.toml`. Front and back matter are
+not indexed, and neither are headings, figure and table captions, code,
+maths, citations, or the sections named "Exercises" and "Solutions".
 
 ## 🗺 How it is built
 
@@ -80,39 +72,32 @@ flowchart TB
   classDef absent fill:#FFFFFF,stroke:#8C8C8C,stroke-width:1.2px,stroke-dasharray:4 3,color:#1A1A1A
 ```
 
-Three stages, each talking to the next only through a file:
+Three stages, each passing the next a file:
 
 1. **The term table.** `registry build --index` reads every accepted
-   chapter's `scope.md` glossary and `math.md` `## Symbols`, applies
-   `content/specs/<book>/index.toml`, and writes `index-terms.json`: one
-   id per term (`t` and eight hex digits, a hash of the term), the
-   spellings that count as it, and the chapters that define it. A
-   `index.toml` that names a term, chapter or target that does not exist
-   refuses the build and writes nothing.
+   chapter's glossary and `## Symbols`, applies `index.toml`, and writes
+   `index-terms.json`: one id per term (`t` and eight hex digits, a hash
+   of the term), the spellings that count as it, and the chapters that
+   define it.
 2. **The chapters.** Each chapter and appendix is rendered with
    `--index-terms`. A pandoc filter, `assets/pandoc/index_terms.lua`,
-   finds every mention, counts them, and places one `\index{t017}` at
-   the first mention of each term that qualifies in that chapter. It
-   writes only the id, never the term: an entry can fall inside a
-   footnote, where a `%` or `&` in a printed term would break the
-   LaTeX. Beside each fragment it leaves a sidecar,
+   counts every mention and places one `\index{<id>}` at the first
+   mention of each term that qualifies. Beside each fragment it leaves
    `<unit>.index.json`: the counts, which terms it placed, and how each
    mention was capitalised.
-3. **The index.** LuaLaTeX writes each `\index{}` to `book.idx` with
-   its page. After the pages have settled (the third `lualatex` pass,
-   once the bibliography and cross-references are in), `registry index` turns
-   each id into the printed entry, writes `book-index.idx` and
-   `book.ist`, and runs `upmendex`, which sorts and groups them into
-   `book.ind`. A last `lualatex` pass prints it. The same step writes
-   the report.
+3. **The index.** LuaLaTeX writes each `\index{}` to `book.idx` with its
+   page. After the third `lualatex` pass, `registry index` turns each id
+   into the printed entry, writes `book-index.idx` and `book.ist`, runs
+   `upmendex`, which sorts and groups them into `book.ind`, and writes the
+   report. A last `lualatex` pass prints the index.
 
-The split is why the index can be both safe and tidy: the filter, which
-sees one chapter at a time, decides only *where* a term is; how it
-prints (its casing, sort order and sub-entries) needs the whole book,
-so it is decided once, after typesetting.
+The filter sees one chapter at a time, so it decides only *where* a term
+is. How it prints needs the whole book, so that is decided once, after
+typesetting. The filter writes an id and not the term because an entry
+can fall inside a footnote, where a `%` or `&` would break the LaTeX.
 
 `draft book assemble` runs all of it when the outline has
-`### Index {#index}`, and none of it when the line is gone.
+`### Index {#index}`.
 
 ### 🔤 Matching
 
@@ -126,14 +111,12 @@ a mention of *digital twin* and not of *twin*. An irregular plural
 
 ### 🖨 How a term prints
 
-- **Casing is the book's own.** A glossary line starts with a capital
-  ("Decision"); the index prints a word the way most of its
-  mid-sentence mentions do, so "decision" but "Markov chain". A tie, or
-  no mid-sentence mention, lowercases a first word that is just a
-  capital and lowercase letters ("Ecological twin", not "MODBUS RTU"),
-  and the report names each such guess, since a proper noun the prose
-  never uses mid-sentence ("Kalman filter") is the one it gets wrong.
-  `[print]` overrides all of it.
+- **Casing is the book's own.** The index prints a word the way most of
+  its mid-sentence mentions do, so "decision" but "Markov chain". A tie,
+  or no mid-sentence mention, lowercases a first word that is a capital
+  and then lowercase letters ("Ecological twin", not "MODBUS RTU"). The
+  report names each such guess, since it gets a proper noun wrong
+  ("Kalman filter"). `[print]` overrides all of it.
 - **A leading article is inverted**: "The four criteria" prints as
   "four criteria, the" and sorts under F.
 - **Symbols** follow the term, as in the Glossary: "state vector (*x*)".
@@ -146,13 +129,11 @@ a mention of *digital twin* and not of *twin*. An irregular plural
 
 ## ✏ `index.toml`
 
-`spec init` copies a commented sample to `content/specs/<book>/index.toml`;
-only `[settings]` is live in it, so out of the box the index is the
-glossary alone. Every table is optional. Terms are named the way the
-glossary matches them: case-insensitive, spacing collapsed, a trailing
-"(DT)" dropped. Chapters are named by their outline id. Editing the
-file after the outline is signed needs no new sign-off: the index
-changes no prose.
+`spec init` copies a commented sample to `content/specs/<book>/index.toml`,
+in which only `[settings]` is live. Every table is optional. Terms are
+named as the glossary matches them: case-insensitive, spacing collapsed,
+a trailing "(DT)" dropped. Chapters are named by their outline id. Editing
+the file needs no new sign-off, since the index changes no prose.
 
 ```toml
 [settings]
@@ -192,8 +173,8 @@ terms = ["two-question test"]
 terms = ["Kalman filter"]
 ```
 
-`registry build --index` refuses, listing every problem and writing
-nothing, when:
+`registry build --index` exits 1, lists every problem and writes no term
+table (the registries and the other pages are still written) when:
 
 - a table or key is unknown (`[variant]`), or a value has the wrong
   shape, or `min_mentions` is below 1;
@@ -210,7 +191,7 @@ nothing, when:
 ## 📋 The report
 
 Every `registry index` writes `content/specs/<book>/registries/index.md`
-and `index.json`, beside the other registries, and prints one line:
+and `index.json`, and prints one line:
 
 ```text
 index: 523 entries, 7 findings -> content/specs/<book>/registries/index.md (+ .json)
@@ -225,10 +206,10 @@ Nothing in it blocks anything:
 | Finding | Means | The fix it prints |
 | --- | --- | --- |
 | `no-locator` | the term occurs nowhere in the indexed chapters | `[drop]`, or a `[variants]` spelling |
-| `generic` | the term has pages in at least three quarters of the chapters | `[drop]` or `[restrict]` |
+| `generic` | the term has pages in at least three chapters, and in three quarters of them all | `[drop]` or `[restrict]` |
 | `below-threshold` | a chapter mentions it, but fewer than `min_mentions` times | `[always]` |
 | `mixed-case` | its mid-sentence mentions are capitalised more than one way | `[print]` |
-| `casing-guessed` | no mid-sentence mention, so its first word was lowercased on no evidence | `[print]`, if it is a proper noun |
+| `casing-guessed` | no mid-sentence mention, or a tie, so its first word was lowercased on no evidence | `[print]`, if it is a proper noun |
 | `family` | three or more terms share a first or last word | `[parent]` |
 | `unused` | an `index.toml` spelling or `[always]` chapter matched nothing | remove it |
 | `not-indexable` | the glossary term holds maths, which prose cannot match | `[variants]` |
@@ -237,19 +218,15 @@ Nothing in it blocks anything:
 `registry index` refuses, writing no `book.ind` and no report, on a
 stale build: a chapter rendered without `--index-terms` or against an
 older term table, a `book.idx` holding an id the table no longer has,
-or a `book.idx` older than the table or a chapter's sidecar. Rebuilding
-the table, re-rendering the chapters (the assembler's steps 3 and 4)
-and typesetting again fixes it. An index with no entries at all is not
-an error: `book.ind` is left empty and prints nothing. A problem in
-`index.toml` since the term table was built is printed as a warning.
+or a `book.idx` older than the table or a chapter's sidecar. Assembling
+again fixes it. An index with no entries is not an error: `book.ind` is
+left empty and prints nothing. A problem in `index.toml` since the term
+table was built is printed as a warning.
 
 ## ✂ Turning it off
 
-Delete `### Index {#index}` from the outline. The assembler then builds
-no term table, renders no chapter with `--index-terms`, loads no
-`imakeidx` and runs no `upmendex`: the build is the four passes it
-always was. Outlines written before #1168 have no such line, so they
-are unchanged.
+Delete `### Index {#index}` from the outline and re-sign it. The
+assembler then builds no term table and runs no `upmendex`.
 
 ## 🧰 What it needs
 
@@ -265,8 +242,6 @@ package, `miktex-upmendex-bin-x64` ([WINDOWS.md](../WINDOWS.md)).
   mention, not "41-47".
 - **Locators from headings.** A section titled with the term is not
   preferred over its first mention in prose.
-- **Choose terms for you.** Statistical keyword extraction was weighed
-  and set aside: on this project's own corpus it produced generic words
-  and body-text noise (`chitragupta/core/corpus/enrich/keyword_extract.py`'s
-  docstring). A term worth indexing that no glossary defines goes in
-  `[add]`.
+- **Choose terms for you.** Statistical keyword extraction gave generic
+  words and body-text noise on this project's own corpus. A term worth
+  indexing that no glossary defines goes in `[add]`.
