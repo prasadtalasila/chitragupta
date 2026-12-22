@@ -89,7 +89,7 @@ names its twin in its first line, and this table lists both.
 
 | Document | Answers |
 | --- | --- |
-| [RENDERING-FLOW.md](RENDERING-FLOW.md) | How does a draft's citation resolve into a rendered bibliography, which of five possible stores does a `.tex` fragment's citation defer to, and what happens to a figure on the way through? |
+| [RENDERING-FLOW.md](RENDERING-FLOW.md) | How does a draft's citation resolve into a rendered bibliography, which of four possible stores does a `.tex` fragment's citation defer to, and what happens to a figure on the way through? |
 | [REJECTION.md](REJECTION.md) | Why is turning a source *down* the judgment this pipeline is most careful about? The reasoning behind a retrieval change that was built and then withdrawn, and what was kept from it |
 | [TOKENS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOKENS.md) | Where do a run's tokens go, which of them get billed once and which get billed every turn, and how do I measure that without paying for a full run? |
 | [DESIGN.md](DESIGN.md) | Why does this refuse what it refuses? The hard constraints, the conflict policy when two runs collide, and the failure analysis behind both |
