@@ -552,13 +552,13 @@ class TestPassage:
         self._pages(monkeypatch, [(1, "something else")])
         assert cards_of(written(f"Some say {RUN}.\n"))[0]["passage"] is None
 
-    def test_a_paper_that_cannot_be_read_has_none(self, paper):
+    def test_a_paper_that_cannot_be_read_has_none(self, paper, monkeypatch):
         paper(OVERVIEW, RUN)
         text = f"Then {RESTATED}.\n"
         draft = written(text)
         file_report(draft, [restated(text, citekey=SYNC)])
         assert cards_of(draft)[0]["passage"] is None
-        config.LEDGER_PATH.unlink()
+        monkeypatch.setattr(config, "LEDGER_PATH", config.LEDGER_PATH.with_name("absent.sqlite"))
         assert cards_of(draft)[0]["passage"] is None
 
     def test_a_copy_with_no_readable_passage_cannot_be_quoted(self, paper, monkeypatch):

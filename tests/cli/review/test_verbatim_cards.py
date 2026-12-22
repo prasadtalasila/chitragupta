@@ -199,7 +199,8 @@ class TestTheAcceptCommand:
         first = json.loads(capsys.readouterr().out)["cards"][0]
         assert cards_cli.main([str(draft)]) == 0
         out = capsys.readouterr().out
-        assert f"  accept: python -m chitragupta.review agenda {draft} {accept_flags(first)}" in out
+        command = f"python -m chitragupta.review agenda {shlex.quote(str(draft))}"
+        assert f"  accept: {command} {accept_flags(first)}" in out
         assert "  first:" not in out
 
     def test_one_flag_per_id(self, isolated_config, paper, capsys):
@@ -217,9 +218,8 @@ class TestTheAcceptCommand:
         draft = two_runs(paper)
         assert cards_cli.main([str(draft)]) == 0
         lines = capsys.readouterr().out.splitlines()
-        first = lines.index(
-            f"  first: python -m chitragupta.review verbatim scan {draft} --write --lexical"
-        )
+        command = f"python -m chitragupta.review verbatim scan {shlex.quote(str(draft))}"
+        first = lines.index(f"  first: {command} --write --lexical")
         assert lines[first + 1].startswith("  accept: python -m chitragupta.review agenda ")
 
     def test_a_path_with_a_space_is_quoted_and_the_command_pastes_back(
@@ -244,8 +244,8 @@ class TestTheAcceptCommand:
         assert cards_cli.main([str(draft)]) == 0
         out = capsys.readouterr().out
         assert "line 3 [accepted] copied:" in out
-        unaccept = f"--unaccept {first['agenda_ids'][0]}"
-        assert f"  unaccept: python -m chitragupta.review agenda {draft} {unaccept}" in out
+        command = f"python -m chitragupta.review agenda {shlex.quote(str(draft))}"
+        assert f"  unaccept: {command} --unaccept {first['agenda_ids'][0]}" in out
 
 
 class TestLine:

@@ -122,6 +122,7 @@ describe("the draft's steps, on a copy of the sample project", () => {
   it("shows a step the link names though it is not ticked, and runs its read to the console", async () => {
     await goTo(page, "status");
     expect(await page.$eval("[data-not-ticked]", (found) => found.textContent ?? "")).toContain("Not in your steps");
+    await page.waitForSelector(`${VIEW} [data-run-form] button[type=submit]`);
     await page.click(`${VIEW} [data-run-form] button[type=submit]`);
     await logged(page, "chitragupta draft dossier status");
   });
