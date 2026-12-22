@@ -316,7 +316,7 @@ as opposed to two documents.
 ```
 
 The lock is a dedicated sqlite file, not the ledger, so holding it does
-not force the ledger's six commit points into one transaction.
+not force the ledger's commit points into one transaction.
 `BEGIN IMMEDIATE` takes a RESERVED lock, which does not block readers and
 is released immediately after `kill -9`, so staleness needs no PID check
 and no platform-specific code. [DESIGN.md](DESIGN.md) has the commit
