@@ -245,9 +245,10 @@ Agent pane. `scope.md`, `sections.md`, `outline.md` and `steering.md`
 open in Read or Edit, with Save. The rest open read-only, because the
 pipeline writes them. **Open the draft ▸** goes back.
 
-Of the dossier, only `outline.md` is yours to edit, as the second
-terminal twin says. Explain a change in the request that hands the draft
-back, and the agent records it in `steering.md`.
+Of the dossier, only `outline.md`, `scope.md`'s argument fields and
+`style.md`'s ranges are yours to edit, as the second terminal twin says.
+Explain a change in the request that hands the draft back, and the agent
+records it in `steering.md`.
 
 Leave **Stamp** alone after a hand edit too. The next revision finds
 your change by comparing the draft with its last stamp, and
