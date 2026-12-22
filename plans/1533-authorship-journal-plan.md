@@ -23,7 +23,7 @@ for behaviour, [docs/AUTHORSHIP.md](../docs/AUTHORSHIP.md) for the formats.
 
 ## Global constraints
 
-- One branch, `1533-authorship-journal`, one PR, version 9.29.0.
+- One branch, `1533-authorship-journal`, one PR, version 9.30.0.
 - At most 25 statements a function and 250 code lines a module.
 - 100% line and branch coverage. Tests carry no docstrings and no
   full-line comments. Comments elsewhere state binding constraints only.
@@ -417,7 +417,7 @@ rename `tests/retention-tint.test.ts` and
 - [ ] Sweep: `grep -rn retention` finds only history, #1539's scope and
   unrelated uses. Re-check `AUTHORSHIP.md` against the code, and
   `DESIGN.md`'s section on recorded authorship.
-- [ ] Set 9.29.0 and run `uv lock`.
+- [ ] Set 9.30.0 and run `uv lock`.
 - [ ] Measure #1533's synthetic draft at 80 snapshots, before and after;
   put both times and the backfill time in the PR.
 - [ ] Run a real session end to end in a scratch project: init, a run, a

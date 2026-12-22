@@ -2593,7 +2593,7 @@ as the person's until it ends. **`--json`**: the shared envelope plus
 `counted`. A journal written by a newer version, or a damaged one, is
 refused and exits 1.
 
-`review retention`, which this replaced in 9.29.0, is gone. Its reports
+`review retention`, which this replaced in 9.30.0, is gone. Its reports
 already filed as `<stem>.retention.*` stay where they are.
 
 ### 🧩 `chitragupta review synthesis`
