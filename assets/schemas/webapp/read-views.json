@@ -52,6 +52,23 @@
     "optional": []
   },
   {
+    "path": "/api/corpus/citations",
+    "leaf": "corpus citations",
+    "fields": {
+      "filter": "filters",
+      "find": "find",
+      "missing": "missing",
+      "influential": "influential",
+      "fields": "fields",
+      "paper": "paper",
+      "sort": "sort",
+      "desc": "desc"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/draft/gate",
     "leaf": "draft gate",
     "fields": {

@@ -23,6 +23,7 @@ ARGV = {
     "corpus ledger": [],
     "corpus topics": [],
     "corpus discover": ["a phrase"],
+    "corpus citations": [],
     "draft gate": [DRAFT],
     "draft retrieve search": ["q"],
     "draft retrieve evidence": ["q", "--citekey", "k"],

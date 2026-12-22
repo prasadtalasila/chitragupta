@@ -413,7 +413,7 @@ either imports or raises `ModuleNotFoundError`.
 
 | # | Needs | Commands |
 | --- | --- | --- |
-| 1 | bare `python`, stdlib only | `chitragupta.draft` (all seventeen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover`, `chitragupta.review` (all twelve aids; `support` and `verbatim`'s tier 3 also need the `enrich` group to score, and say so when it is missing) |
+| 1 | bare `python`, stdlib only | `chitragupta.draft` (all seventeen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover`, `chitragupta.corpus citations`, `chitragupta.review` (all twelve aids; `support` and `verbatim`'s tier 3 also need the `enrich` group to score, and say so when it is missing) |
 | 2 | a venv with `bibtexparser` | `python -m chitragupta.corpus sync` |
 | 3 | a venv with the `enrich` group | `python -m chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 

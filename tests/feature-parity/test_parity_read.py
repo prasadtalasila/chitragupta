@@ -6,8 +6,15 @@ from pathlib import Path
 
 import httpx
 import pytest
-from _parity_cases_read import CASES, DOSSIER_CASES, DRAFTING_CASES, SEARCH_DT
-from _parity_project import change_the_corpus, lock_held_elsewhere
+from _parity_cases_read import (
+    CASES,
+    CITATION_CASES,
+    DOSSIER_CASES,
+    DRAFTING_CASES,
+    NETWORK_STATE_CASES,
+    SEARCH_DT,
+)
+from _parity_project import NETWORK_STATES, change_the_corpus, lock_held_elsewhere
 from _parity_run import (
     BASE,
     WAIT,
@@ -28,11 +35,12 @@ from tests.webapp.conftest import AUTH
 
 WA1_ROWS = {4, 10, 13, 23, 29, 33, 42, 44, 50, 57, 58, 69}
 DRAFTING_ROWS = {17, 19, 24, 26, 28, 35, 40, 45, 48, 54, 55, 107, 133}
-REVIEW_ROWS = {61, 62, 63, 65, 66, 67, 71, 73, 75, 77, 79, 81, 84, 108, 121, 124, 125, 128, 134}
+REVIEW_ROWS = {61, 62, 63, 65, 66, 67, 71, 73, 75, 77, 79, 81, 84, 108, 121, 124, 125, 128, 135}
 PROJECT_ROWS = {5, 89, 92, 96}
 PAPER_ROWS = {104, 105}
 STYLE_ROWS = {99, 102, 110}
 TOPIC_ROWS = {6}
+CITATION_ROWS = {134}
 UNVIEWED = {"/api/paper", "/api/draft/dossier/pick-targets"}
 PATH_FIELDS = {"draft", "drafts", "book", "baseline", "figure", "paths"}
 ELSEWHERE = "content/drafts"
@@ -44,9 +52,8 @@ def test_each_read_route_answers_what_the_cli_prints(client, recorder, case):
 
 
 def test_every_read_row_and_every_view_has_a_case():
-    rows = (
-        WA1_ROWS | DRAFTING_ROWS | REVIEW_ROWS | PROJECT_ROWS | PAPER_ROWS | STYLE_ROWS | TOPIC_ROWS
-    )
+    rows = WA1_ROWS | DRAFTING_ROWS | REVIEW_ROWS | PROJECT_ROWS | PAPER_ROWS | STYLE_ROWS
+    rows = rows | TOPIC_ROWS | CITATION_ROWS
     assert {case.row for case in CASES} == rows
     assert len({case.path for case in CASES}) == 54
     assert {case.path for case in CASES} - UNVIEWED == {view.path for view in VIEWS}
@@ -100,6 +107,28 @@ def _round(client, recorder, root, cases):
     for case, response, cli_side in zip(cases, answers, fresh_clis(root, cases), strict=True):
         agree(case, response.status_code, response.json(), cli_side)
     return [response.json() for response in answers]
+
+
+def test_the_citation_cases_answer_as_a_fresh_cli_run_does(client, recorder, project):
+    answers = [request(client, case).status_code for case in CITATION_CASES]
+    assert answers == [case.status for case in CITATION_CASES]
+    recorder.taken()
+    _round(client, recorder, project, CITATION_CASES)
+
+
+SAYS = {
+    "no_network": lambda answer: answer["message"].startswith("No citation network yet."),
+    "unusable_network": lambda answer: "is format version 2" in answer["refusal"]["message"],
+    "older_bibliography": lambda answer: answer["stale"],
+}
+
+
+@pytest.mark.parametrize("case", NETWORK_STATE_CASES, ids=lambda case: case.setup)
+def test_each_state_of_the_network_file_answers_as_the_cli(client, recorder, project, case):
+    NETWORK_STATES[case.setup]()
+    assert request(client, case).status_code == case.status
+    assert SAYS[case.setup](run(client, recorder, case))
+    _round(client, recorder, project, [case])
 
 
 def test_each_call_with_an_unreadable_acronym_file_notes_it_as_each_cli_run_does(

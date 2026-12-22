@@ -1,7 +1,7 @@
 """The corpus layer's single entry point: `python -m chitragupta.corpus <verb>`.
 
-Four commands over one subject -- the ledger, the parsed text beside it,
-and the topics found in them:
+Five commands over one subject -- the ledger, the parsed text beside it,
+the topics found in them and the papers they cite:
 
     python -m chitragupta.corpus sync [--reparse] [--remove-stale]
         bib file -> ledger -> PDF text. Deterministic, idempotent,
@@ -15,6 +15,9 @@ and the topics found in them:
 
     python -m chitragupta.corpus discover [PHRASE]
         resolve a phrase to a topic and walk its papers and neighbours.
+
+    python -m chitragupta.corpus citations [--filter NAME:VALUE]
+        read-only view of the optional citation network around the corpus.
 
 **One entry point, one level deep**, like `draft` and `review`
 (docs/ARCHITECTURE.md states the invariant). `ledger.py` has no
@@ -55,6 +58,7 @@ VERBS = {
         "ledger": "chitragupta.cli.corpus.ledger",
         "topics": "chitragupta.cli.corpus.topics",
         "discover": "chitragupta.cli.corpus.discover",
+        "citations": "chitragupta.cli.corpus.citations",
     }.items()
 }
 

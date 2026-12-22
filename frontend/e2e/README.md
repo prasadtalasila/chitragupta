@@ -33,6 +33,7 @@ that skips unless run by hand (below):
 | `home.test.ts` | the way home on a copy of the sample project, with a draft bound and a reply streamed: from Corpus › Search, the reader, the draft and the book by the top bar's name, the place switcher's Home and `Ctrl+Shift+0`, the same Agent pane, conversation and bound draft after each; the breadcrumb starting after the place; the place switcher naming each of the eight screens' place at 1440, 1024 and 375px and reaching Activity, with `axe-core` there; the switcher a 44px target going home at 375px, where the name is left out; no top-bar control over another or outside the bar at 320, 375 and 390px; `axe-core` on the reader in both themes at 1440 and 375px |
 | `authored.test.ts` | a person's own writes on a copy of the sample project with all five papers seeded: the survey's Outline step offering Prepare › Skeleton where it has no `outline.md`, and the skeleton written through its confirmation; a pick from Prepare › Outline (a paper found by the chooser, a passage's Pick naming the cursor section) landing in `outline.md` at once, the section's count rising, a toast saying where and the console line; Prepare › Retrieval's paragraph search (`unit=passage`, the overview paper given a paragraph sidecar by `--paragraphs`) run with no dialog, a paragraph's Pick filing it at once, and Add to the section's queries asking first and landing the query in `outline.md`; a pick from the reader through its draft selector, starting on "Choose a draft", Pick disabled with "Choose a draft first" and then "Choose a section in the outline first"; `axe-core` on the reader's and the Outline step's splits at 1440, 1024 and 375px in both themes; the reader's split as Paper \| Outline tabs at 1024 and 375px with no horizontal scroll and no header control over the paper's title; the Snapshot step's label typed in its form, then its confirmation asking first with focus on Cancel and taking one only on its button, `axe-core` on the dialog; the draft editor (CodeMirror) opened from the toolbar's Edit in the draft's pane with its runtime styles under the page's style nonce and no CSP refusal (E1), the browser's spell checker on (E4), and a save whose failing gate's citekey shows at its line |
 | `topics.test.ts` | the corpus screen's Topics views on a copy of the sample project with all five papers seeded: cytoscape's canvas drawn under `style-src 'self'` with no `<style>` of its own and no CSP refusal (#1277's B3), the Groups cut kept between Table and Graph from the menu both ways and in the URL, two topics pinned in the table and Why no edge asked in Path with the core's sentence, the pins kept on the graph, Disagreements asking for the grid on opening, `#/topics` and `#/topics/graph` sent to the Table and the Graph with their query, `axe-core` on all four views in both themes at 1440, 1024 and 375px, and no horizontal scroll |
+| `citations.test.ts` | the corpus screen's Citations views on a copy of the sample project (#1540): without `papers/citation-network.gexf` the message after one request, and the network on Check again once the file is there; cytoscape under `style-src 'self'` with no `<style>` of its own and no CSP refusal; the same papers in the Table and the Graph for no filter, `cited_by_count:10..` and each preset; every paper's place, read from the canvas's `_cyreg.cy`, the same before, during and after a filter; a click, `Esc` and a click on empty space, a double-click to the reader; Open on a corpus paper over the graph, closed by `Esc` and by ✕ with nothing moved and the focus back on Open; the filter, the paper, the zoom, the pan and the places kept over a visit to the Table; a graph drawn behind the Details tab fitted once shown; an attribute added to the file giving a control and a column; `axe-core` on both views in both themes at 1440 and 390px, and no horizontal scroll |
 
 The first page goes to `#/drafts/notes?step=outline`,
 the Outline step whose steps, step and Agent pane the earlier files
@@ -116,15 +117,15 @@ for a request the old page sent. An abort the page makes itself is
 still a failure, and `app.test.ts` checks both cases.
 
 `docs-screenshots.test.ts`, `docs-new-draft-screenshots.test.ts`,
-`docs-authorship-screenshots.test.ts` and `docs-topics-screenshots.test.ts`
-retake the documentation's
+`docs-authorship-screenshots.test.ts`, `docs-topics-screenshots.test.ts`
+and `docs-citations-screenshots.test.ts` retake the documentation's
 screenshots, `docs/images/web/` and `docs/images/discovery/`, on copies
-of the sample project. All four are skipped unless `E2E_DOCS_SHOTS` is set:
+of the sample project. All five are skipped unless `E2E_DOCS_SHOTS` is set:
 
 ```sh
 E2E_DOCS_SHOTS=1 CHITRAGUPTA_PYTHON=../.venv-full/bin/python \
   npx vitest run --config vitest.e2e.config.ts e2e/docs-screenshots.test.ts e2e/docs-new-draft-screenshots.test.ts \
-  e2e/docs-authorship-screenshots.test.ts e2e/docs-topics-screenshots.test.ts
+  e2e/docs-authorship-screenshots.test.ts e2e/docs-topics-screenshots.test.ts e2e/docs-citations-screenshots.test.ts
 ```
 
 They compress each picture with `pngquant` when that is on `PATH`.

@@ -10,6 +10,7 @@ import re
 from collections import defaultdict
 
 from chitragupta.core.corpus.bib_reader import Reference
+from chitragupta.core.corpus.doi import bare_doi
 
 
 def _normalize_title(title: str) -> str:
@@ -22,11 +23,7 @@ def _normalize_title(title: str) -> str:
 
 
 def _normalize_doi(doi: str) -> str:
-    # Prefixes stripped from a DOI field; http and https forms must compare
-    # equal. Nothing is fetched.
-    text = doi.strip().lower()
-    text = re.sub(r"^https?://doi\.org/", "", text)
-    return text.removeprefix("doi:")
+    return bare_doi(doi).lower()
 
 
 def find_duplicates(references: list[Reference]) -> list[list[Reference]]:

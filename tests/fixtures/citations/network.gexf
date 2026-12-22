@@ -1,0 +1,231 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gexf xmlns="http://www.gexf.net/1.2draft" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.gexf.net/1.2draft http://www.gexf.net/1.2draft/gexf.xsd" version="1.2">
+  <meta lastmodifieddate="2026-12-22">
+    <creator>NetworkX 3.7</creator>
+    <description>format=cg-citation-network
+version=1
+bibliography_sha256=9fd980e99523532deed6e0b612f421f186851b69e841cb76b943b30bf43165b5
+max_cited=50
+max_citing=50
+max_citing_per_paper=50
+min_links=3</description>
+  </meta>
+  <graph defaultedgetype="directed" mode="static" name="">
+    <attributes mode="static" class="node">
+      <attribute id="0" title="kind" type="string" />
+      <attribute id="1" title="year" type="long" />
+      <attribute id="2" title="cited_by_count" type="long" />
+      <attribute id="3" title="fwci" type="double" />
+      <attribute id="4" title="citations_recent" type="long" />
+      <attribute id="5" title="retracted" type="boolean" />
+      <attribute id="6" title="work_type" type="string" />
+      <attribute id="7" title="subfield" type="string" />
+      <attribute id="8" title="title" type="string" />
+      <attribute id="9" title="authors" type="string" />
+      <attribute id="10" title="venue" type="string" />
+      <attribute id="11" title="doi" type="string" />
+      <attribute id="12" title="oa_url" type="string" />
+      <attribute id="13" title="maybe_corpus" type="string" />
+      <attribute id="14" title="matched" type="boolean" />
+      <attribute id="15" title="openalex" type="string" />
+      <attribute id="16" title="unmatched_reason" type="string" />
+      <attribute id="17" title="missing_fields" type="string" />
+    </attributes>
+    <nodes>
+      <node id="W1000000001" label="Holm 2017">
+        <attvalues>
+          <attvalue for="0" value="external" />
+          <attvalue for="1" value="2017" />
+          <attvalue for="2" value="1840" />
+          <attvalue for="3" value="14.2" />
+          <attvalue for="4" value="610" />
+          <attvalue for="5" value="false" />
+          <attvalue for="6" value="article" />
+          <attvalue for="7" value="Control Engineering" />
+          <attvalue for="8" value="Shadow Models for Machines (made-up paper)" />
+          <attvalue for="9" value="Petra Holm; Quinn Quist" />
+          <attvalue for="10" value="Made-up Journal" />
+          <attvalue for="11" value="10.5555/made-up.1" />
+          <attvalue for="12" value="https://example.org/W1000000001.pdf" />
+        </attvalues>
+      </node>
+      <node id="W1000000002" label="Iversen 2019">
+        <attvalues>
+          <attvalue for="0" value="external" />
+          <attvalue for="1" value="2019" />
+          <attvalue for="2" value="322" />
+          <attvalue for="3" value="4.0" />
+          <attvalue for="4" value="95" />
+          <attvalue for="5" value="false" />
+          <attvalue for="6" value="article" />
+          <attvalue for="7" value="Information Systems" />
+          <attvalue for="8" value="Asset Descriptions at Scale (made-up paper)" />
+          <attvalue for="9" value="Rune Iversen" />
+          <attvalue for="10" value="Made-up Journal" />
+          <attvalue for="11" value="10.5555/made-up.2" />
+          <attvalue for="12" value="https://example.org/W1000000002.pdf" />
+        </attvalues>
+      </node>
+      <node id="W1000000003" label="Juul 2018">
+        <attvalues>
+          <attvalue for="0" value="external" />
+          <attvalue for="1" value="2018" />
+          <attvalue for="2" value="87" />
+          <attvalue for="3" value="1.1" />
+          <attvalue for="4" value="6" />
+          <attvalue for="5" value="true" />
+          <attvalue for="6" value="article" />
+          <attvalue for="7" value="Manufacturing" />
+          <attvalue for="8" value="Self-Healing Twins (made-up paper)" />
+          <attvalue for="9" value="Siri Juul; Tage Toft" />
+          <attvalue for="10" value="Made-up Letters" />
+          <attvalue for="11" value="10.5555/made-up.3" />
+          <attvalue for="12" value="https://example.org/W1000000003.pdf" />
+        </attvalues>
+      </node>
+      <node id="W1000000004" label="Krogh 2026">
+        <attvalues>
+          <attvalue for="0" value="external" />
+          <attvalue for="1" value="2026" />
+          <attvalue for="2" value="12" />
+          <attvalue for="3" value="5.6" />
+          <attvalue for="4" value="12" />
+          <attvalue for="5" value="false" />
+          <attvalue for="6" value="review" />
+          <attvalue for="7" value="Control Engineering" />
+          <attvalue for="8" value="A Survey of Twin Maintenance (made-up paper)" />
+          <attvalue for="9" value="Ulla Krogh; Vera Vang; Willy Winther" />
+          <attvalue for="10" value="Made-up Surveys" />
+          <attvalue for="11" value="10.5555/made-up.4" />
+          <attvalue for="12" value="https://example.org/W1000000004.pdf" />
+        </attvalues>
+      </node>
+      <node id="W1000000005" label="Lund 2025">
+        <attvalues>
+          <attvalue for="0" value="external" />
+          <attvalue for="1" value="2025" />
+          <attvalue for="2" value="4" />
+          <attvalue for="3" value="0.9" />
+          <attvalue for="4" value="4" />
+          <attvalue for="5" value="false" />
+          <attvalue for="6" value="article" />
+          <attvalue for="7" value="Manufacturing" />
+          <attvalue for="8" value="Twins in Small Factories (made-up paper)" />
+          <attvalue for="9" value="Xenia Lund" />
+          <attvalue for="10" value="Made-up Journal" />
+          <attvalue for="11" value="10.5555/made-up.5" />
+          <attvalue for="12" value="https://example.org/W1000000005.pdf" />
+        </attvalues>
+      </node>
+      <node id="W1000000006" label="Farah 2023">
+        <attvalues>
+          <attvalue for="0" value="external" />
+          <attvalue for="1" value="2023" />
+          <attvalue for="2" value="15" />
+          <attvalue for="3" value="1.6" />
+          <attvalue for="4" value="15" />
+          <attvalue for="5" value="false" />
+          <attvalue for="6" value="article" />
+          <attvalue for="7" value="Artificial Intelligence" />
+          <attvalue for="8" value="Lightweight Anomaly Detection over Digital-Twin State Streams" />
+          <attvalue for="9" value="F. Farah; G. Gupta" />
+          <attvalue for="10" value="Synthetic Sample Papers" />
+          <attvalue for="11" value="10.5555/made-up.6" />
+          <attvalue for="12" value="https://example.org/W1000000006.pdf" />
+          <attvalue for="13" value="sample_ml_anomaly_2023" />
+        </attvalues>
+      </node>
+      <node id="sample_dt_factory_2022" label="sample_dt_factory_2022">
+        <attvalues>
+          <attvalue for="0" value="corpus" />
+          <attvalue for="1" value="2022" />
+          <attvalue for="14" value="true" />
+          <attvalue for="15" value="W2000000003" />
+          <attvalue for="2" value="19" />
+          <attvalue for="3" value="1.2" />
+          <attvalue for="4" value="9" />
+          <attvalue for="5" value="false" />
+          <attvalue for="6" value="article" />
+          <attvalue for="7" value="Manufacturing" />
+        </attvalues>
+      </node>
+      <node id="sample_dt_overview_2024" label="sample_dt_overview_2024">
+        <attvalues>
+          <attvalue for="0" value="corpus" />
+          <attvalue for="1" value="2024" />
+          <attvalue for="14" value="true" />
+          <attvalue for="15" value="W2000000001" />
+          <attvalue for="2" value="46" />
+          <attvalue for="3" value="3.1" />
+          <attvalue for="4" value="41" />
+          <attvalue for="5" value="false" />
+          <attvalue for="6" value="review" />
+          <attvalue for="7" value="Control Engineering" />
+        </attvalues>
+      </node>
+      <node id="sample_dt_sync_2023" label="sample_dt_sync_2023">
+        <attvalues>
+          <attvalue for="0" value="corpus" />
+          <attvalue for="1" value="2023" />
+          <attvalue for="14" value="true" />
+          <attvalue for="15" value="W2000000002" />
+          <attvalue for="2" value="28" />
+          <attvalue for="4" value="24" />
+          <attvalue for="5" value="false" />
+          <attvalue for="6" value="article" />
+          <attvalue for="7" value="Control Engineering" />
+        </attvalues>
+      </node>
+      <node id="sample_ml_anomaly_2023" label="sample_ml_anomaly_2023">
+        <attvalues>
+          <attvalue for="0" value="corpus" />
+          <attvalue for="1" value="2023" />
+          <attvalue for="14" value="false" />
+          <attvalue for="16" value="no-match" />
+          <attvalue for="17" value="doi" />
+        </attvalues>
+      </node>
+      <node id="sample_std_interop_2021" label="sample_std_interop_2021">
+        <attvalues>
+          <attvalue for="0" value="corpus" />
+          <attvalue for="1" value="2021" />
+          <attvalue for="14" value="true" />
+          <attvalue for="15" value="W2000000004" />
+          <attvalue for="2" value="63" />
+          <attvalue for="3" value="2.4" />
+          <attvalue for="4" value="22" />
+          <attvalue for="5" value="false" />
+          <attvalue for="6" value="article" />
+          <attvalue for="7" value="Information Systems" />
+        </attvalues>
+      </node>
+    </nodes>
+    <edges>
+      <edge source="W1000000004" target="sample_dt_factory_2022" id="0" />
+      <edge source="W1000000004" target="sample_dt_overview_2024" id="1" />
+      <edge source="W1000000004" target="sample_dt_sync_2023" id="2" />
+      <edge source="W1000000004" target="sample_std_interop_2021" id="3" />
+      <edge source="W1000000005" target="sample_dt_factory_2022" id="4" />
+      <edge source="W1000000005" target="sample_dt_overview_2024" id="5" />
+      <edge source="W1000000005" target="sample_std_interop_2021" id="6" />
+      <edge source="W1000000006" target="sample_dt_factory_2022" id="7" />
+      <edge source="W1000000006" target="sample_dt_overview_2024" id="8" />
+      <edge source="W1000000006" target="sample_dt_sync_2023" id="9" />
+      <edge source="sample_dt_factory_2022" target="W1000000001" id="10" />
+      <edge source="sample_dt_factory_2022" target="W1000000003" id="11" />
+      <edge source="sample_dt_factory_2022" target="sample_std_interop_2021" id="12" />
+      <edge source="sample_dt_overview_2024" target="W1000000001" id="13" />
+      <edge source="sample_dt_overview_2024" target="W1000000002" id="14" />
+      <edge source="sample_dt_overview_2024" target="W1000000003" id="15" />
+      <edge source="sample_dt_overview_2024" target="sample_dt_factory_2022" id="16" />
+      <edge source="sample_dt_overview_2024" target="sample_dt_sync_2023" id="17" />
+      <edge source="sample_dt_overview_2024" target="sample_std_interop_2021" id="18" />
+      <edge source="sample_dt_sync_2023" target="W1000000001" id="19" />
+      <edge source="sample_dt_sync_2023" target="W1000000002" id="20" />
+      <edge source="sample_dt_sync_2023" target="W1000000003" id="21" />
+      <edge source="sample_dt_sync_2023" target="sample_std_interop_2021" id="22" />
+      <edge source="sample_std_interop_2021" target="W1000000001" id="23" />
+      <edge source="sample_std_interop_2021" target="W1000000002" id="24" />
+    </edges>
+  </graph>
+</gexf>

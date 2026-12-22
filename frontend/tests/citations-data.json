@@ -1,0 +1,3912 @@
+{
+ "absent": {
+  "verb": "corpus citations",
+  "command": "python -m chitragupta.corpus citations --json",
+  "version": "9.32.0",
+  "view": "no_network",
+  "path": "papers/citation-network.gexf",
+  "build": "chitragupta-importer network --out papers",
+  "message": "No citation network yet.\nThis view is optional. It reads papers/citation-network.gexf, and this project\ndoes not have that file. Everything else works without it.\n\nTo build it, run this in your project folder:\n    chitragupta-importer network --out papers\n\nIt needs chitragupta-importer 0.4.0 or later and a free OpenAlex key in\nOPENALEX_API_KEY. A first build takes about 25 minutes for 600 papers.",
+  "notes": []
+ },
+ "whole": {
+  "verb": "corpus citations",
+  "command": "python -m chitragupta.corpus citations --json",
+  "version": "9.32.0",
+  "view": "network",
+  "papers": [
+   {
+    "id": "W1000000001",
+    "name": "Holm 2017",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "Shadow Models for Machines (made-up paper)",
+    "authors": [
+     "Petra Holm",
+     "Quinn Quist"
+    ],
+    "venue": "Made-up Journal",
+    "values": {
+     "corpus_links": 4,
+     "corpus_cites": 0,
+     "corpus_cited_by": 4,
+     "kind": "external",
+     "year": 2017,
+     "cited_by_count": 1840,
+     "fwci": 14.2,
+     "citations_recent": 610,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Control Engineering",
+     "title": "Shadow Models for Machines (made-up paper)",
+     "authors": [
+      "Petra Holm",
+      "Quinn Quist"
+     ],
+     "venue": "Made-up Journal",
+     "doi": "10.5555/made-up.1",
+     "oa_url": "https://example.org/W1000000001.pdf"
+    }
+   },
+   {
+    "id": "W1000000004",
+    "name": "Krogh 2026",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "A Survey of Twin Maintenance (made-up paper)",
+    "authors": [
+     "Ulla Krogh",
+     "Vera Vang",
+     "Willy Winther"
+    ],
+    "venue": "Made-up Surveys",
+    "values": {
+     "corpus_links": 4,
+     "corpus_cites": 4,
+     "corpus_cited_by": 0,
+     "kind": "external",
+     "year": 2026,
+     "cited_by_count": 12,
+     "fwci": 5.6,
+     "citations_recent": 12,
+     "retracted": false,
+     "work_type": "review",
+     "subfield": "Control Engineering",
+     "title": "A Survey of Twin Maintenance (made-up paper)",
+     "authors": [
+      "Ulla Krogh",
+      "Vera Vang",
+      "Willy Winther"
+     ],
+     "venue": "Made-up Surveys",
+     "doi": "10.5555/made-up.4",
+     "oa_url": "https://example.org/W1000000004.pdf"
+    }
+   },
+   {
+    "id": "W1000000006",
+    "name": "Farah 2023",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+    "authors": [
+     "F. Farah",
+     "G. Gupta"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 3,
+     "corpus_cited_by": 0,
+     "kind": "external",
+     "year": 2023,
+     "cited_by_count": 15,
+     "fwci": 1.6,
+     "citations_recent": 15,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Artificial Intelligence",
+     "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+     "authors": [
+      "F. Farah",
+      "G. Gupta"
+     ],
+     "venue": "Synthetic Sample Papers",
+     "doi": "10.5555/made-up.6",
+     "oa_url": "https://example.org/W1000000006.pdf",
+     "maybe_corpus": "sample_ml_anomaly_2023"
+    }
+   },
+   {
+    "id": "W1000000002",
+    "name": "Iversen 2019",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "Asset Descriptions at Scale (made-up paper)",
+    "authors": [
+     "Rune Iversen"
+    ],
+    "venue": "Made-up Journal",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 0,
+     "corpus_cited_by": 3,
+     "kind": "external",
+     "year": 2019,
+     "cited_by_count": 322,
+     "fwci": 4.0,
+     "citations_recent": 95,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Information Systems",
+     "title": "Asset Descriptions at Scale (made-up paper)",
+     "authors": "Rune Iversen",
+     "venue": "Made-up Journal",
+     "doi": "10.5555/made-up.2",
+     "oa_url": "https://example.org/W1000000002.pdf"
+    }
+   },
+   {
+    "id": "W1000000003",
+    "name": "Juul 2018",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "Self-Healing Twins (made-up paper)",
+    "authors": [
+     "Siri Juul",
+     "Tage Toft"
+    ],
+    "venue": "Made-up Letters",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 0,
+     "corpus_cited_by": 3,
+     "kind": "external",
+     "year": 2018,
+     "cited_by_count": 87,
+     "fwci": 1.1,
+     "citations_recent": 6,
+     "retracted": true,
+     "work_type": "article",
+     "subfield": "Manufacturing",
+     "title": "Self-Healing Twins (made-up paper)",
+     "authors": [
+      "Siri Juul",
+      "Tage Toft"
+     ],
+     "venue": "Made-up Letters",
+     "doi": "10.5555/made-up.3",
+     "oa_url": "https://example.org/W1000000003.pdf"
+    }
+   },
+   {
+    "id": "W1000000005",
+    "name": "Lund 2025",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "Twins in Small Factories (made-up paper)",
+    "authors": [
+     "Xenia Lund"
+    ],
+    "venue": "Made-up Journal",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 3,
+     "corpus_cited_by": 0,
+     "kind": "external",
+     "year": 2025,
+     "cited_by_count": 4,
+     "fwci": 0.9,
+     "citations_recent": 4,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Manufacturing",
+     "title": "Twins in Small Factories (made-up paper)",
+     "authors": "Xenia Lund",
+     "venue": "Made-up Journal",
+     "doi": "10.5555/made-up.5",
+     "oa_url": "https://example.org/W1000000005.pdf"
+    }
+   },
+   {
+    "id": "sample_dt_overview_2024",
+    "name": "sample_dt_overview_2024",
+    "kind": "corpus",
+    "in_ledger": true,
+    "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+    "authors": [
+     "A. Author",
+     "B. Builder"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 3,
+     "corpus_cited_by": 0,
+     "kind": "corpus",
+     "year": 2024,
+     "cited_by_count": 46,
+     "fwci": 3.1,
+     "citations_recent": 41,
+     "retracted": false,
+     "work_type": "review",
+     "subfield": "Control Engineering",
+     "matched": true,
+     "openalex": "W2000000001",
+     "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+     "authors": [
+      "A. Author",
+      "B. Builder"
+     ],
+     "venue": "Synthetic Sample Papers"
+    }
+   },
+   {
+    "id": "sample_std_interop_2021",
+    "name": "sample_std_interop_2021",
+    "kind": "corpus",
+    "in_ledger": true,
+    "title": "Interoperability Standards for Industrial Asset Models: a Field Guide",
+    "authors": [
+     "H. Havel",
+     "I. Ismail"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 0,
+     "corpus_cited_by": 3,
+     "kind": "corpus",
+     "year": 2021,
+     "cited_by_count": 63,
+     "fwci": 2.4,
+     "citations_recent": 22,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Information Systems",
+     "matched": true,
+     "openalex": "W2000000004",
+     "title": "Interoperability Standards for Industrial Asset Models: a Field Guide",
+     "authors": [
+      "H. Havel",
+      "I. Ismail"
+     ],
+     "venue": "Synthetic Sample Papers"
+    }
+   },
+   {
+    "id": "sample_dt_factory_2022",
+    "name": "sample_dt_factory_2022",
+    "kind": "corpus",
+    "in_ledger": true,
+    "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+    "authors": [
+     "E. Eriksen"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 2,
+     "corpus_cites": 1,
+     "corpus_cited_by": 1,
+     "kind": "corpus",
+     "year": 2022,
+     "cited_by_count": 19,
+     "fwci": 1.2,
+     "citations_recent": 9,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Manufacturing",
+     "matched": true,
+     "openalex": "W2000000003",
+     "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+     "authors": "E. Eriksen",
+     "venue": "Synthetic Sample Papers"
+    }
+   },
+   {
+    "id": "sample_dt_sync_2023",
+    "name": "sample_dt_sync_2023",
+    "kind": "corpus",
+    "in_ledger": true,
+    "title": "State Synchronisation Strategies for Operational Digital Twins",
+    "authors": [
+     "C. Chen",
+     "D. Devi"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 2,
+     "corpus_cites": 1,
+     "corpus_cited_by": 1,
+     "kind": "corpus",
+     "year": 2023,
+     "cited_by_count": 28,
+     "citations_recent": 24,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Control Engineering",
+     "matched": true,
+     "openalex": "W2000000002",
+     "title": "State Synchronisation Strategies for Operational Digital Twins",
+     "authors": [
+      "C. Chen",
+      "D. Devi"
+     ],
+     "venue": "Synthetic Sample Papers"
+    }
+   },
+   {
+    "id": "sample_ml_anomaly_2023",
+    "name": "sample_ml_anomaly_2023",
+    "kind": "corpus",
+    "in_ledger": true,
+    "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+    "authors": [
+     "F. Farah",
+     "G. Gupta"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 0,
+     "corpus_cites": 0,
+     "corpus_cited_by": 0,
+     "kind": "corpus",
+     "year": 2023,
+     "matched": false,
+     "unmatched_reason": "no-match",
+     "missing_fields": "doi",
+     "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+     "authors": [
+      "F. Farah",
+      "G. Gupta"
+     ],
+     "venue": "Synthetic Sample Papers"
+    }
+   }
+  ],
+  "edges": [
+   {
+    "citing": "W1000000004",
+    "cited": "sample_dt_factory_2022"
+   },
+   {
+    "citing": "W1000000004",
+    "cited": "sample_dt_overview_2024"
+   },
+   {
+    "citing": "W1000000004",
+    "cited": "sample_dt_sync_2023"
+   },
+   {
+    "citing": "W1000000004",
+    "cited": "sample_std_interop_2021"
+   },
+   {
+    "citing": "W1000000005",
+    "cited": "sample_dt_factory_2022"
+   },
+   {
+    "citing": "W1000000005",
+    "cited": "sample_dt_overview_2024"
+   },
+   {
+    "citing": "W1000000005",
+    "cited": "sample_std_interop_2021"
+   },
+   {
+    "citing": "W1000000006",
+    "cited": "sample_dt_factory_2022"
+   },
+   {
+    "citing": "W1000000006",
+    "cited": "sample_dt_overview_2024"
+   },
+   {
+    "citing": "W1000000006",
+    "cited": "sample_dt_sync_2023"
+   },
+   {
+    "citing": "sample_dt_factory_2022",
+    "cited": "W1000000001"
+   },
+   {
+    "citing": "sample_dt_factory_2022",
+    "cited": "W1000000003"
+   },
+   {
+    "citing": "sample_dt_factory_2022",
+    "cited": "sample_std_interop_2021"
+   },
+   {
+    "citing": "sample_dt_overview_2024",
+    "cited": "W1000000001"
+   },
+   {
+    "citing": "sample_dt_overview_2024",
+    "cited": "W1000000002"
+   },
+   {
+    "citing": "sample_dt_overview_2024",
+    "cited": "W1000000003"
+   },
+   {
+    "citing": "sample_dt_overview_2024",
+    "cited": "sample_dt_factory_2022"
+   },
+   {
+    "citing": "sample_dt_overview_2024",
+    "cited": "sample_dt_sync_2023"
+   },
+   {
+    "citing": "sample_dt_overview_2024",
+    "cited": "sample_std_interop_2021"
+   },
+   {
+    "citing": "sample_dt_sync_2023",
+    "cited": "W1000000001"
+   },
+   {
+    "citing": "sample_dt_sync_2023",
+    "cited": "W1000000002"
+   },
+   {
+    "citing": "sample_dt_sync_2023",
+    "cited": "W1000000003"
+   },
+   {
+    "citing": "sample_dt_sync_2023",
+    "cited": "sample_std_interop_2021"
+   },
+   {
+    "citing": "sample_std_interop_2021",
+    "cited": "W1000000001"
+   },
+   {
+    "citing": "sample_std_interop_2021",
+    "cited": "W1000000002"
+   }
+  ],
+  "total": 11,
+  "hidden_unknown": [],
+  "hidden_unknown_total": 0,
+  "fields": [
+   {
+    "name": "corpus_links",
+    "label": "Corpus links",
+    "kind": "range",
+    "known": 11,
+    "min": 0,
+    "max": 4,
+    "choices": []
+   },
+   {
+    "name": "corpus_cites",
+    "label": "Corpus cites",
+    "kind": "range",
+    "known": 11,
+    "min": 0,
+    "max": 4,
+    "choices": []
+   },
+   {
+    "name": "corpus_cited_by",
+    "label": "Corpus cited by",
+    "kind": "range",
+    "known": 11,
+    "min": 0,
+    "max": 4,
+    "choices": []
+   },
+   {
+    "name": "kind",
+    "label": "Kind",
+    "kind": "choice",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "external",
+      "count": 6
+     },
+     {
+      "value": "corpus",
+      "count": 5
+     }
+    ]
+   },
+   {
+    "name": "year",
+    "label": "Year",
+    "kind": "range",
+    "known": 11,
+    "min": 2017,
+    "max": 2026,
+    "choices": []
+   },
+   {
+    "name": "cited_by_count",
+    "label": "Cited by count",
+    "kind": "range",
+    "known": 10,
+    "min": 4,
+    "max": 1840,
+    "choices": []
+   },
+   {
+    "name": "fwci",
+    "label": "Fwci",
+    "kind": "range",
+    "known": 9,
+    "min": 0.9,
+    "max": 14.2,
+    "choices": []
+   },
+   {
+    "name": "citations_recent",
+    "label": "Citations recent",
+    "kind": "range",
+    "known": 10,
+    "min": 4,
+    "max": 610,
+    "choices": []
+   },
+   {
+    "name": "retracted",
+    "label": "Retracted",
+    "kind": "boolean",
+    "known": 10,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "work_type",
+    "label": "Work type",
+    "kind": "choice",
+    "known": 10,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "article",
+      "count": 8
+     },
+     {
+      "value": "review",
+      "count": 2
+     }
+    ]
+   },
+   {
+    "name": "subfield",
+    "label": "Subfield",
+    "kind": "choice",
+    "known": 10,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "Control Engineering",
+      "count": 4
+     },
+     {
+      "value": "Manufacturing",
+      "count": 3
+     },
+     {
+      "value": "Information Systems",
+      "count": 2
+     },
+     {
+      "value": "Artificial Intelligence",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "title",
+    "label": "Title",
+    "kind": "text",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "authors",
+    "label": "Authors",
+    "kind": "text",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "venue",
+    "label": "Venue",
+    "kind": "choice",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "Synthetic Sample Papers",
+      "count": 6
+     },
+     {
+      "value": "Made-up Journal",
+      "count": 3
+     },
+     {
+      "value": "Made-up Letters",
+      "count": 1
+     },
+     {
+      "value": "Made-up Surveys",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "doi",
+    "label": "Doi",
+    "kind": "text",
+    "known": 6,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "oa_url",
+    "label": "Oa url",
+    "kind": "text",
+    "known": 6,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "maybe_corpus",
+    "label": "Maybe corpus",
+    "kind": "choice",
+    "known": 1,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "sample_ml_anomaly_2023",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "matched",
+    "label": "Matched",
+    "kind": "boolean",
+    "known": 5,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "openalex",
+    "label": "Openalex",
+    "kind": "text",
+    "known": 4,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "unmatched_reason",
+    "label": "Unmatched reason",
+    "kind": "choice",
+    "known": 1,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "no-match",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "missing_fields",
+    "label": "Missing fields",
+    "kind": "choice",
+    "known": 1,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "doi",
+      "count": 1
+     }
+    ]
+   }
+  ],
+  "filters": [],
+  "find": null,
+  "sort": "corpus_links",
+  "desc": true,
+  "presets": [
+   {
+    "name": "missing",
+    "label": "Missing from my corpus",
+    "filters": [
+     "kind:external",
+     "maybe_corpus:unknown"
+    ],
+    "sort": "corpus_links",
+    "desc": true
+   },
+   {
+    "name": "influential",
+    "label": "Influential in my corpus",
+    "filters": [
+     "kind:corpus"
+    ],
+    "sort": "cited_by_count",
+    "desc": true
+   }
+  ],
+  "built": "2026-12-22",
+  "stale": false,
+  "build": "chitragupta-importer network --out papers",
+  "notes": []
+ },
+ "reviews": {
+  "verb": "corpus citations",
+  "command": "python -m chitragupta.corpus citations --filter work_type:review --json",
+  "version": "9.32.0",
+  "view": "network",
+  "papers": [
+   {
+    "id": "W1000000004",
+    "name": "Krogh 2026",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "A Survey of Twin Maintenance (made-up paper)",
+    "authors": [
+     "Ulla Krogh",
+     "Vera Vang",
+     "Willy Winther"
+    ],
+    "venue": "Made-up Surveys",
+    "values": {
+     "corpus_links": 4,
+     "corpus_cites": 4,
+     "corpus_cited_by": 0,
+     "kind": "external",
+     "year": 2026,
+     "cited_by_count": 12,
+     "fwci": 5.6,
+     "citations_recent": 12,
+     "retracted": false,
+     "work_type": "review",
+     "subfield": "Control Engineering",
+     "title": "A Survey of Twin Maintenance (made-up paper)",
+     "authors": [
+      "Ulla Krogh",
+      "Vera Vang",
+      "Willy Winther"
+     ],
+     "venue": "Made-up Surveys",
+     "doi": "10.5555/made-up.4",
+     "oa_url": "https://example.org/W1000000004.pdf"
+    }
+   },
+   {
+    "id": "sample_dt_overview_2024",
+    "name": "sample_dt_overview_2024",
+    "kind": "corpus",
+    "in_ledger": true,
+    "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+    "authors": [
+     "A. Author",
+     "B. Builder"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 3,
+     "corpus_cited_by": 0,
+     "kind": "corpus",
+     "year": 2024,
+     "cited_by_count": 46,
+     "fwci": 3.1,
+     "citations_recent": 41,
+     "retracted": false,
+     "work_type": "review",
+     "subfield": "Control Engineering",
+     "matched": true,
+     "openalex": "W2000000001",
+     "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+     "authors": [
+      "A. Author",
+      "B. Builder"
+     ],
+     "venue": "Synthetic Sample Papers"
+    }
+   }
+  ],
+  "edges": [
+   {
+    "citing": "W1000000004",
+    "cited": "sample_dt_overview_2024"
+   }
+  ],
+  "total": 11,
+  "hidden_unknown": [
+   {
+    "name": "work_type",
+    "count": 1
+   }
+  ],
+  "hidden_unknown_total": 1,
+  "fields": [
+   {
+    "name": "corpus_links",
+    "label": "Corpus links",
+    "kind": "range",
+    "known": 11,
+    "min": 0,
+    "max": 4,
+    "choices": []
+   },
+   {
+    "name": "corpus_cites",
+    "label": "Corpus cites",
+    "kind": "range",
+    "known": 11,
+    "min": 0,
+    "max": 4,
+    "choices": []
+   },
+   {
+    "name": "corpus_cited_by",
+    "label": "Corpus cited by",
+    "kind": "range",
+    "known": 11,
+    "min": 0,
+    "max": 4,
+    "choices": []
+   },
+   {
+    "name": "kind",
+    "label": "Kind",
+    "kind": "choice",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "external",
+      "count": 6
+     },
+     {
+      "value": "corpus",
+      "count": 5
+     }
+    ]
+   },
+   {
+    "name": "year",
+    "label": "Year",
+    "kind": "range",
+    "known": 11,
+    "min": 2017,
+    "max": 2026,
+    "choices": []
+   },
+   {
+    "name": "cited_by_count",
+    "label": "Cited by count",
+    "kind": "range",
+    "known": 10,
+    "min": 4,
+    "max": 1840,
+    "choices": []
+   },
+   {
+    "name": "fwci",
+    "label": "Fwci",
+    "kind": "range",
+    "known": 9,
+    "min": 0.9,
+    "max": 14.2,
+    "choices": []
+   },
+   {
+    "name": "citations_recent",
+    "label": "Citations recent",
+    "kind": "range",
+    "known": 10,
+    "min": 4,
+    "max": 610,
+    "choices": []
+   },
+   {
+    "name": "retracted",
+    "label": "Retracted",
+    "kind": "boolean",
+    "known": 10,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "work_type",
+    "label": "Work type",
+    "kind": "choice",
+    "known": 10,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "article",
+      "count": 8
+     },
+     {
+      "value": "review",
+      "count": 2
+     }
+    ]
+   },
+   {
+    "name": "subfield",
+    "label": "Subfield",
+    "kind": "choice",
+    "known": 10,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "Control Engineering",
+      "count": 4
+     },
+     {
+      "value": "Manufacturing",
+      "count": 3
+     },
+     {
+      "value": "Information Systems",
+      "count": 2
+     },
+     {
+      "value": "Artificial Intelligence",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "title",
+    "label": "Title",
+    "kind": "text",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "authors",
+    "label": "Authors",
+    "kind": "text",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "venue",
+    "label": "Venue",
+    "kind": "choice",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "Synthetic Sample Papers",
+      "count": 6
+     },
+     {
+      "value": "Made-up Journal",
+      "count": 3
+     },
+     {
+      "value": "Made-up Letters",
+      "count": 1
+     },
+     {
+      "value": "Made-up Surveys",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "doi",
+    "label": "Doi",
+    "kind": "text",
+    "known": 6,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "oa_url",
+    "label": "Oa url",
+    "kind": "text",
+    "known": 6,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "maybe_corpus",
+    "label": "Maybe corpus",
+    "kind": "choice",
+    "known": 1,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "sample_ml_anomaly_2023",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "matched",
+    "label": "Matched",
+    "kind": "boolean",
+    "known": 5,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "openalex",
+    "label": "Openalex",
+    "kind": "text",
+    "known": 4,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "unmatched_reason",
+    "label": "Unmatched reason",
+    "kind": "choice",
+    "known": 1,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "no-match",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "missing_fields",
+    "label": "Missing fields",
+    "kind": "choice",
+    "known": 1,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "doi",
+      "count": 1
+     }
+    ]
+   }
+  ],
+  "filters": [
+   "work_type:review"
+  ],
+  "find": null,
+  "sort": "corpus_links",
+  "desc": true,
+  "presets": [
+   {
+    "name": "missing",
+    "label": "Missing from my corpus",
+    "filters": [
+     "kind:external",
+     "maybe_corpus:unknown"
+    ],
+    "sort": "corpus_links",
+    "desc": true
+   },
+   {
+    "name": "influential",
+    "label": "Influential in my corpus",
+    "filters": [
+     "kind:corpus"
+    ],
+    "sort": "cited_by_count",
+    "desc": true
+   }
+  ],
+  "built": "2026-12-22",
+  "stale": false,
+  "build": "chitragupta-importer network --out papers",
+  "notes": []
+ },
+ "none": {
+  "verb": "corpus citations",
+  "command": "python -m chitragupta.corpus citations --filter work_type:poster --json",
+  "version": "9.32.0",
+  "view": "network",
+  "papers": [],
+  "edges": [],
+  "total": 11,
+  "hidden_unknown": [
+   {
+    "name": "work_type",
+    "count": 1
+   }
+  ],
+  "hidden_unknown_total": 1,
+  "fields": [
+   {
+    "name": "corpus_links",
+    "label": "Corpus links",
+    "kind": "range",
+    "known": 11,
+    "min": 0,
+    "max": 4,
+    "choices": []
+   },
+   {
+    "name": "corpus_cites",
+    "label": "Corpus cites",
+    "kind": "range",
+    "known": 11,
+    "min": 0,
+    "max": 4,
+    "choices": []
+   },
+   {
+    "name": "corpus_cited_by",
+    "label": "Corpus cited by",
+    "kind": "range",
+    "known": 11,
+    "min": 0,
+    "max": 4,
+    "choices": []
+   },
+   {
+    "name": "kind",
+    "label": "Kind",
+    "kind": "choice",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "external",
+      "count": 6
+     },
+     {
+      "value": "corpus",
+      "count": 5
+     }
+    ]
+   },
+   {
+    "name": "year",
+    "label": "Year",
+    "kind": "range",
+    "known": 11,
+    "min": 2017,
+    "max": 2026,
+    "choices": []
+   },
+   {
+    "name": "cited_by_count",
+    "label": "Cited by count",
+    "kind": "range",
+    "known": 10,
+    "min": 4,
+    "max": 1840,
+    "choices": []
+   },
+   {
+    "name": "fwci",
+    "label": "Fwci",
+    "kind": "range",
+    "known": 9,
+    "min": 0.9,
+    "max": 14.2,
+    "choices": []
+   },
+   {
+    "name": "citations_recent",
+    "label": "Citations recent",
+    "kind": "range",
+    "known": 10,
+    "min": 4,
+    "max": 610,
+    "choices": []
+   },
+   {
+    "name": "retracted",
+    "label": "Retracted",
+    "kind": "boolean",
+    "known": 10,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "work_type",
+    "label": "Work type",
+    "kind": "choice",
+    "known": 10,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "article",
+      "count": 8
+     },
+     {
+      "value": "review",
+      "count": 2
+     }
+    ]
+   },
+   {
+    "name": "subfield",
+    "label": "Subfield",
+    "kind": "choice",
+    "known": 10,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "Control Engineering",
+      "count": 4
+     },
+     {
+      "value": "Manufacturing",
+      "count": 3
+     },
+     {
+      "value": "Information Systems",
+      "count": 2
+     },
+     {
+      "value": "Artificial Intelligence",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "title",
+    "label": "Title",
+    "kind": "text",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "authors",
+    "label": "Authors",
+    "kind": "text",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "venue",
+    "label": "Venue",
+    "kind": "choice",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "Synthetic Sample Papers",
+      "count": 6
+     },
+     {
+      "value": "Made-up Journal",
+      "count": 3
+     },
+     {
+      "value": "Made-up Letters",
+      "count": 1
+     },
+     {
+      "value": "Made-up Surveys",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "doi",
+    "label": "Doi",
+    "kind": "text",
+    "known": 6,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "oa_url",
+    "label": "Oa url",
+    "kind": "text",
+    "known": 6,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "maybe_corpus",
+    "label": "Maybe corpus",
+    "kind": "choice",
+    "known": 1,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "sample_ml_anomaly_2023",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "matched",
+    "label": "Matched",
+    "kind": "boolean",
+    "known": 5,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "openalex",
+    "label": "Openalex",
+    "kind": "text",
+    "known": 4,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "unmatched_reason",
+    "label": "Unmatched reason",
+    "kind": "choice",
+    "known": 1,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "no-match",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "missing_fields",
+    "label": "Missing fields",
+    "kind": "choice",
+    "known": 1,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "doi",
+      "count": 1
+     }
+    ]
+   }
+  ],
+  "filters": [
+   "work_type:poster"
+  ],
+  "find": null,
+  "sort": "corpus_links",
+  "desc": true,
+  "presets": [
+   {
+    "name": "missing",
+    "label": "Missing from my corpus",
+    "filters": [
+     "kind:external",
+     "maybe_corpus:unknown"
+    ],
+    "sort": "corpus_links",
+    "desc": true
+   },
+   {
+    "name": "influential",
+    "label": "Influential in my corpus",
+    "filters": [
+     "kind:corpus"
+    ],
+    "sort": "cited_by_count",
+    "desc": true
+   }
+  ],
+  "built": "2026-12-22",
+  "stale": false,
+  "build": "chitragupta-importer network --out papers",
+  "notes": []
+ },
+ "yearDesc": {
+  "verb": "corpus citations",
+  "command": "python -m chitragupta.corpus citations --sort year --desc --json",
+  "version": "9.32.0",
+  "view": "network",
+  "papers": [
+   {
+    "id": "W1000000004",
+    "name": "Krogh 2026",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "A Survey of Twin Maintenance (made-up paper)",
+    "authors": [
+     "Ulla Krogh",
+     "Vera Vang",
+     "Willy Winther"
+    ],
+    "venue": "Made-up Surveys",
+    "values": {
+     "corpus_links": 4,
+     "corpus_cites": 4,
+     "corpus_cited_by": 0,
+     "kind": "external",
+     "year": 2026,
+     "cited_by_count": 12,
+     "fwci": 5.6,
+     "citations_recent": 12,
+     "retracted": false,
+     "work_type": "review",
+     "subfield": "Control Engineering",
+     "title": "A Survey of Twin Maintenance (made-up paper)",
+     "authors": [
+      "Ulla Krogh",
+      "Vera Vang",
+      "Willy Winther"
+     ],
+     "venue": "Made-up Surveys",
+     "doi": "10.5555/made-up.4",
+     "oa_url": "https://example.org/W1000000004.pdf"
+    }
+   },
+   {
+    "id": "W1000000005",
+    "name": "Lund 2025",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "Twins in Small Factories (made-up paper)",
+    "authors": [
+     "Xenia Lund"
+    ],
+    "venue": "Made-up Journal",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 3,
+     "corpus_cited_by": 0,
+     "kind": "external",
+     "year": 2025,
+     "cited_by_count": 4,
+     "fwci": 0.9,
+     "citations_recent": 4,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Manufacturing",
+     "title": "Twins in Small Factories (made-up paper)",
+     "authors": "Xenia Lund",
+     "venue": "Made-up Journal",
+     "doi": "10.5555/made-up.5",
+     "oa_url": "https://example.org/W1000000005.pdf"
+    }
+   },
+   {
+    "id": "sample_dt_overview_2024",
+    "name": "sample_dt_overview_2024",
+    "kind": "corpus",
+    "in_ledger": true,
+    "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+    "authors": [
+     "A. Author",
+     "B. Builder"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 3,
+     "corpus_cited_by": 0,
+     "kind": "corpus",
+     "year": 2024,
+     "cited_by_count": 46,
+     "fwci": 3.1,
+     "citations_recent": 41,
+     "retracted": false,
+     "work_type": "review",
+     "subfield": "Control Engineering",
+     "matched": true,
+     "openalex": "W2000000001",
+     "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+     "authors": [
+      "A. Author",
+      "B. Builder"
+     ],
+     "venue": "Synthetic Sample Papers"
+    }
+   },
+   {
+    "id": "W1000000006",
+    "name": "Farah 2023",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+    "authors": [
+     "F. Farah",
+     "G. Gupta"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 3,
+     "corpus_cited_by": 0,
+     "kind": "external",
+     "year": 2023,
+     "cited_by_count": 15,
+     "fwci": 1.6,
+     "citations_recent": 15,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Artificial Intelligence",
+     "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+     "authors": [
+      "F. Farah",
+      "G. Gupta"
+     ],
+     "venue": "Synthetic Sample Papers",
+     "doi": "10.5555/made-up.6",
+     "oa_url": "https://example.org/W1000000006.pdf",
+     "maybe_corpus": "sample_ml_anomaly_2023"
+    }
+   },
+   {
+    "id": "sample_dt_sync_2023",
+    "name": "sample_dt_sync_2023",
+    "kind": "corpus",
+    "in_ledger": true,
+    "title": "State Synchronisation Strategies for Operational Digital Twins",
+    "authors": [
+     "C. Chen",
+     "D. Devi"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 2,
+     "corpus_cites": 1,
+     "corpus_cited_by": 1,
+     "kind": "corpus",
+     "year": 2023,
+     "cited_by_count": 28,
+     "citations_recent": 24,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Control Engineering",
+     "matched": true,
+     "openalex": "W2000000002",
+     "title": "State Synchronisation Strategies for Operational Digital Twins",
+     "authors": [
+      "C. Chen",
+      "D. Devi"
+     ],
+     "venue": "Synthetic Sample Papers"
+    }
+   },
+   {
+    "id": "sample_ml_anomaly_2023",
+    "name": "sample_ml_anomaly_2023",
+    "kind": "corpus",
+    "in_ledger": true,
+    "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+    "authors": [
+     "F. Farah",
+     "G. Gupta"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 0,
+     "corpus_cites": 0,
+     "corpus_cited_by": 0,
+     "kind": "corpus",
+     "year": 2023,
+     "matched": false,
+     "unmatched_reason": "no-match",
+     "missing_fields": "doi",
+     "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+     "authors": [
+      "F. Farah",
+      "G. Gupta"
+     ],
+     "venue": "Synthetic Sample Papers"
+    }
+   },
+   {
+    "id": "sample_dt_factory_2022",
+    "name": "sample_dt_factory_2022",
+    "kind": "corpus",
+    "in_ledger": true,
+    "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+    "authors": [
+     "E. Eriksen"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 2,
+     "corpus_cites": 1,
+     "corpus_cited_by": 1,
+     "kind": "corpus",
+     "year": 2022,
+     "cited_by_count": 19,
+     "fwci": 1.2,
+     "citations_recent": 9,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Manufacturing",
+     "matched": true,
+     "openalex": "W2000000003",
+     "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+     "authors": "E. Eriksen",
+     "venue": "Synthetic Sample Papers"
+    }
+   },
+   {
+    "id": "sample_std_interop_2021",
+    "name": "sample_std_interop_2021",
+    "kind": "corpus",
+    "in_ledger": true,
+    "title": "Interoperability Standards for Industrial Asset Models: a Field Guide",
+    "authors": [
+     "H. Havel",
+     "I. Ismail"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 0,
+     "corpus_cited_by": 3,
+     "kind": "corpus",
+     "year": 2021,
+     "cited_by_count": 63,
+     "fwci": 2.4,
+     "citations_recent": 22,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Information Systems",
+     "matched": true,
+     "openalex": "W2000000004",
+     "title": "Interoperability Standards for Industrial Asset Models: a Field Guide",
+     "authors": [
+      "H. Havel",
+      "I. Ismail"
+     ],
+     "venue": "Synthetic Sample Papers"
+    }
+   },
+   {
+    "id": "W1000000002",
+    "name": "Iversen 2019",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "Asset Descriptions at Scale (made-up paper)",
+    "authors": [
+     "Rune Iversen"
+    ],
+    "venue": "Made-up Journal",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 0,
+     "corpus_cited_by": 3,
+     "kind": "external",
+     "year": 2019,
+     "cited_by_count": 322,
+     "fwci": 4.0,
+     "citations_recent": 95,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Information Systems",
+     "title": "Asset Descriptions at Scale (made-up paper)",
+     "authors": "Rune Iversen",
+     "venue": "Made-up Journal",
+     "doi": "10.5555/made-up.2",
+     "oa_url": "https://example.org/W1000000002.pdf"
+    }
+   },
+   {
+    "id": "W1000000003",
+    "name": "Juul 2018",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "Self-Healing Twins (made-up paper)",
+    "authors": [
+     "Siri Juul",
+     "Tage Toft"
+    ],
+    "venue": "Made-up Letters",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 0,
+     "corpus_cited_by": 3,
+     "kind": "external",
+     "year": 2018,
+     "cited_by_count": 87,
+     "fwci": 1.1,
+     "citations_recent": 6,
+     "retracted": true,
+     "work_type": "article",
+     "subfield": "Manufacturing",
+     "title": "Self-Healing Twins (made-up paper)",
+     "authors": [
+      "Siri Juul",
+      "Tage Toft"
+     ],
+     "venue": "Made-up Letters",
+     "doi": "10.5555/made-up.3",
+     "oa_url": "https://example.org/W1000000003.pdf"
+    }
+   },
+   {
+    "id": "W1000000001",
+    "name": "Holm 2017",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "Shadow Models for Machines (made-up paper)",
+    "authors": [
+     "Petra Holm",
+     "Quinn Quist"
+    ],
+    "venue": "Made-up Journal",
+    "values": {
+     "corpus_links": 4,
+     "corpus_cites": 0,
+     "corpus_cited_by": 4,
+     "kind": "external",
+     "year": 2017,
+     "cited_by_count": 1840,
+     "fwci": 14.2,
+     "citations_recent": 610,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Control Engineering",
+     "title": "Shadow Models for Machines (made-up paper)",
+     "authors": [
+      "Petra Holm",
+      "Quinn Quist"
+     ],
+     "venue": "Made-up Journal",
+     "doi": "10.5555/made-up.1",
+     "oa_url": "https://example.org/W1000000001.pdf"
+    }
+   }
+  ],
+  "edges": [
+   {
+    "citing": "W1000000004",
+    "cited": "sample_dt_factory_2022"
+   },
+   {
+    "citing": "W1000000004",
+    "cited": "sample_dt_overview_2024"
+   },
+   {
+    "citing": "W1000000004",
+    "cited": "sample_dt_sync_2023"
+   },
+   {
+    "citing": "W1000000004",
+    "cited": "sample_std_interop_2021"
+   },
+   {
+    "citing": "W1000000005",
+    "cited": "sample_dt_factory_2022"
+   },
+   {
+    "citing": "W1000000005",
+    "cited": "sample_dt_overview_2024"
+   },
+   {
+    "citing": "W1000000005",
+    "cited": "sample_std_interop_2021"
+   },
+   {
+    "citing": "W1000000006",
+    "cited": "sample_dt_factory_2022"
+   },
+   {
+    "citing": "W1000000006",
+    "cited": "sample_dt_overview_2024"
+   },
+   {
+    "citing": "W1000000006",
+    "cited": "sample_dt_sync_2023"
+   },
+   {
+    "citing": "sample_dt_factory_2022",
+    "cited": "W1000000001"
+   },
+   {
+    "citing": "sample_dt_factory_2022",
+    "cited": "W1000000003"
+   },
+   {
+    "citing": "sample_dt_factory_2022",
+    "cited": "sample_std_interop_2021"
+   },
+   {
+    "citing": "sample_dt_overview_2024",
+    "cited": "W1000000001"
+   },
+   {
+    "citing": "sample_dt_overview_2024",
+    "cited": "W1000000002"
+   },
+   {
+    "citing": "sample_dt_overview_2024",
+    "cited": "W1000000003"
+   },
+   {
+    "citing": "sample_dt_overview_2024",
+    "cited": "sample_dt_factory_2022"
+   },
+   {
+    "citing": "sample_dt_overview_2024",
+    "cited": "sample_dt_sync_2023"
+   },
+   {
+    "citing": "sample_dt_overview_2024",
+    "cited": "sample_std_interop_2021"
+   },
+   {
+    "citing": "sample_dt_sync_2023",
+    "cited": "W1000000001"
+   },
+   {
+    "citing": "sample_dt_sync_2023",
+    "cited": "W1000000002"
+   },
+   {
+    "citing": "sample_dt_sync_2023",
+    "cited": "W1000000003"
+   },
+   {
+    "citing": "sample_dt_sync_2023",
+    "cited": "sample_std_interop_2021"
+   },
+   {
+    "citing": "sample_std_interop_2021",
+    "cited": "W1000000001"
+   },
+   {
+    "citing": "sample_std_interop_2021",
+    "cited": "W1000000002"
+   }
+  ],
+  "total": 11,
+  "hidden_unknown": [],
+  "hidden_unknown_total": 0,
+  "fields": [
+   {
+    "name": "corpus_links",
+    "label": "Corpus links",
+    "kind": "range",
+    "known": 11,
+    "min": 0,
+    "max": 4,
+    "choices": []
+   },
+   {
+    "name": "corpus_cites",
+    "label": "Corpus cites",
+    "kind": "range",
+    "known": 11,
+    "min": 0,
+    "max": 4,
+    "choices": []
+   },
+   {
+    "name": "corpus_cited_by",
+    "label": "Corpus cited by",
+    "kind": "range",
+    "known": 11,
+    "min": 0,
+    "max": 4,
+    "choices": []
+   },
+   {
+    "name": "kind",
+    "label": "Kind",
+    "kind": "choice",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "external",
+      "count": 6
+     },
+     {
+      "value": "corpus",
+      "count": 5
+     }
+    ]
+   },
+   {
+    "name": "year",
+    "label": "Year",
+    "kind": "range",
+    "known": 11,
+    "min": 2017,
+    "max": 2026,
+    "choices": []
+   },
+   {
+    "name": "cited_by_count",
+    "label": "Cited by count",
+    "kind": "range",
+    "known": 10,
+    "min": 4,
+    "max": 1840,
+    "choices": []
+   },
+   {
+    "name": "fwci",
+    "label": "Fwci",
+    "kind": "range",
+    "known": 9,
+    "min": 0.9,
+    "max": 14.2,
+    "choices": []
+   },
+   {
+    "name": "citations_recent",
+    "label": "Citations recent",
+    "kind": "range",
+    "known": 10,
+    "min": 4,
+    "max": 610,
+    "choices": []
+   },
+   {
+    "name": "retracted",
+    "label": "Retracted",
+    "kind": "boolean",
+    "known": 10,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "work_type",
+    "label": "Work type",
+    "kind": "choice",
+    "known": 10,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "article",
+      "count": 8
+     },
+     {
+      "value": "review",
+      "count": 2
+     }
+    ]
+   },
+   {
+    "name": "subfield",
+    "label": "Subfield",
+    "kind": "choice",
+    "known": 10,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "Control Engineering",
+      "count": 4
+     },
+     {
+      "value": "Manufacturing",
+      "count": 3
+     },
+     {
+      "value": "Information Systems",
+      "count": 2
+     },
+     {
+      "value": "Artificial Intelligence",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "title",
+    "label": "Title",
+    "kind": "text",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "authors",
+    "label": "Authors",
+    "kind": "text",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "venue",
+    "label": "Venue",
+    "kind": "choice",
+    "known": 11,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "Synthetic Sample Papers",
+      "count": 6
+     },
+     {
+      "value": "Made-up Journal",
+      "count": 3
+     },
+     {
+      "value": "Made-up Letters",
+      "count": 1
+     },
+     {
+      "value": "Made-up Surveys",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "doi",
+    "label": "Doi",
+    "kind": "text",
+    "known": 6,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "oa_url",
+    "label": "Oa url",
+    "kind": "text",
+    "known": 6,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "maybe_corpus",
+    "label": "Maybe corpus",
+    "kind": "choice",
+    "known": 1,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "sample_ml_anomaly_2023",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "matched",
+    "label": "Matched",
+    "kind": "boolean",
+    "known": 5,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "openalex",
+    "label": "Openalex",
+    "kind": "text",
+    "known": 4,
+    "min": null,
+    "max": null,
+    "choices": []
+   },
+   {
+    "name": "unmatched_reason",
+    "label": "Unmatched reason",
+    "kind": "choice",
+    "known": 1,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "no-match",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "name": "missing_fields",
+    "label": "Missing fields",
+    "kind": "choice",
+    "known": 1,
+    "min": null,
+    "max": null,
+    "choices": [
+     {
+      "value": "doi",
+      "count": 1
+     }
+    ]
+   }
+  ],
+  "filters": [],
+  "find": null,
+  "sort": "year",
+  "desc": true,
+  "presets": [
+   {
+    "name": "missing",
+    "label": "Missing from my corpus",
+    "filters": [
+     "kind:external",
+     "maybe_corpus:unknown"
+    ],
+    "sort": "corpus_links",
+    "desc": true
+   },
+   {
+    "name": "influential",
+    "label": "Influential in my corpus",
+    "filters": [
+     "kind:corpus"
+    ],
+    "sort": "cited_by_count",
+    "desc": true
+   }
+  ],
+  "built": "2026-12-22",
+  "stale": false,
+  "build": "chitragupta-importer network --out papers",
+  "notes": []
+ },
+ "paper": {
+  "W1000000001": {
+   "verb": "corpus citations",
+   "command": "python -m chitragupta.corpus citations --paper W1000000001 --json",
+   "version": "9.32.0",
+   "view": "paper",
+   "paper": {
+    "id": "W1000000001",
+    "name": "Holm 2017",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "Shadow Models for Machines (made-up paper)",
+    "authors": [
+     "Petra Holm",
+     "Quinn Quist"
+    ],
+    "venue": "Made-up Journal",
+    "values": {
+     "corpus_links": 4,
+     "corpus_cites": 0,
+     "corpus_cited_by": 4,
+     "kind": "external",
+     "year": 2017,
+     "cited_by_count": 1840,
+     "fwci": 14.2,
+     "citations_recent": 610,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Control Engineering",
+     "title": "Shadow Models for Machines (made-up paper)",
+     "authors": [
+      "Petra Holm",
+      "Quinn Quist"
+     ],
+     "venue": "Made-up Journal",
+     "doi": "10.5555/made-up.1",
+     "oa_url": "https://example.org/W1000000001.pdf"
+    }
+   },
+   "cites": [],
+   "cited_by": [
+    {
+     "id": "sample_dt_overview_2024",
+     "name": "sample_dt_overview_2024",
+     "kind": "corpus",
+     "in_ledger": true,
+     "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+     "authors": [
+      "A. Author",
+      "B. Builder"
+     ],
+     "venue": "Synthetic Sample Papers",
+     "values": {
+      "corpus_links": 3,
+      "corpus_cites": 3,
+      "corpus_cited_by": 0,
+      "kind": "corpus",
+      "year": 2024,
+      "cited_by_count": 46,
+      "fwci": 3.1,
+      "citations_recent": 41,
+      "retracted": false,
+      "work_type": "review",
+      "subfield": "Control Engineering",
+      "matched": true,
+      "openalex": "W2000000001",
+      "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+      "authors": [
+       "A. Author",
+       "B. Builder"
+      ],
+      "venue": "Synthetic Sample Papers"
+     }
+    },
+    {
+     "id": "sample_std_interop_2021",
+     "name": "sample_std_interop_2021",
+     "kind": "corpus",
+     "in_ledger": true,
+     "title": "Interoperability Standards for Industrial Asset Models: a Field Guide",
+     "authors": [
+      "H. Havel",
+      "I. Ismail"
+     ],
+     "venue": "Synthetic Sample Papers",
+     "values": {
+      "corpus_links": 3,
+      "corpus_cites": 0,
+      "corpus_cited_by": 3,
+      "kind": "corpus",
+      "year": 2021,
+      "cited_by_count": 63,
+      "fwci": 2.4,
+      "citations_recent": 22,
+      "retracted": false,
+      "work_type": "article",
+      "subfield": "Information Systems",
+      "matched": true,
+      "openalex": "W2000000004",
+      "title": "Interoperability Standards for Industrial Asset Models: a Field Guide",
+      "authors": [
+       "H. Havel",
+       "I. Ismail"
+      ],
+      "venue": "Synthetic Sample Papers"
+     }
+    },
+    {
+     "id": "sample_dt_factory_2022",
+     "name": "sample_dt_factory_2022",
+     "kind": "corpus",
+     "in_ledger": true,
+     "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+     "authors": [
+      "E. Eriksen"
+     ],
+     "venue": "Synthetic Sample Papers",
+     "values": {
+      "corpus_links": 2,
+      "corpus_cites": 1,
+      "corpus_cited_by": 1,
+      "kind": "corpus",
+      "year": 2022,
+      "cited_by_count": 19,
+      "fwci": 1.2,
+      "citations_recent": 9,
+      "retracted": false,
+      "work_type": "article",
+      "subfield": "Manufacturing",
+      "matched": true,
+      "openalex": "W2000000003",
+      "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+      "authors": "E. Eriksen",
+      "venue": "Synthetic Sample Papers"
+     }
+    },
+    {
+     "id": "sample_dt_sync_2023",
+     "name": "sample_dt_sync_2023",
+     "kind": "corpus",
+     "in_ledger": true,
+     "title": "State Synchronisation Strategies for Operational Digital Twins",
+     "authors": [
+      "C. Chen",
+      "D. Devi"
+     ],
+     "venue": "Synthetic Sample Papers",
+     "values": {
+      "corpus_links": 2,
+      "corpus_cites": 1,
+      "corpus_cited_by": 1,
+      "kind": "corpus",
+      "year": 2023,
+      "cited_by_count": 28,
+      "citations_recent": 24,
+      "retracted": false,
+      "work_type": "article",
+      "subfield": "Control Engineering",
+      "matched": true,
+      "openalex": "W2000000002",
+      "title": "State Synchronisation Strategies for Operational Digital Twins",
+      "authors": [
+       "C. Chen",
+       "D. Devi"
+      ],
+      "venue": "Synthetic Sample Papers"
+     }
+    }
+   ],
+   "fields": [
+    {
+     "name": "corpus_links",
+     "label": "Corpus links",
+     "kind": "range",
+     "known": 11,
+     "min": 0,
+     "max": 4,
+     "choices": []
+    },
+    {
+     "name": "corpus_cites",
+     "label": "Corpus cites",
+     "kind": "range",
+     "known": 11,
+     "min": 0,
+     "max": 4,
+     "choices": []
+    },
+    {
+     "name": "corpus_cited_by",
+     "label": "Corpus cited by",
+     "kind": "range",
+     "known": 11,
+     "min": 0,
+     "max": 4,
+     "choices": []
+    },
+    {
+     "name": "kind",
+     "label": "Kind",
+     "kind": "choice",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "external",
+       "count": 6
+      },
+      {
+       "value": "corpus",
+       "count": 5
+      }
+     ]
+    },
+    {
+     "name": "year",
+     "label": "Year",
+     "kind": "range",
+     "known": 11,
+     "min": 2017,
+     "max": 2026,
+     "choices": []
+    },
+    {
+     "name": "cited_by_count",
+     "label": "Cited by count",
+     "kind": "range",
+     "known": 10,
+     "min": 4,
+     "max": 1840,
+     "choices": []
+    },
+    {
+     "name": "fwci",
+     "label": "Fwci",
+     "kind": "range",
+     "known": 9,
+     "min": 0.9,
+     "max": 14.2,
+     "choices": []
+    },
+    {
+     "name": "citations_recent",
+     "label": "Citations recent",
+     "kind": "range",
+     "known": 10,
+     "min": 4,
+     "max": 610,
+     "choices": []
+    },
+    {
+     "name": "retracted",
+     "label": "Retracted",
+     "kind": "boolean",
+     "known": 10,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "work_type",
+     "label": "Work type",
+     "kind": "choice",
+     "known": 10,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "article",
+       "count": 8
+      },
+      {
+       "value": "review",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "name": "subfield",
+     "label": "Subfield",
+     "kind": "choice",
+     "known": 10,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "Control Engineering",
+       "count": 4
+      },
+      {
+       "value": "Manufacturing",
+       "count": 3
+      },
+      {
+       "value": "Information Systems",
+       "count": 2
+      },
+      {
+       "value": "Artificial Intelligence",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "kind": "text",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "authors",
+     "label": "Authors",
+     "kind": "text",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "venue",
+     "label": "Venue",
+     "kind": "choice",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "Synthetic Sample Papers",
+       "count": 6
+      },
+      {
+       "value": "Made-up Journal",
+       "count": 3
+      },
+      {
+       "value": "Made-up Letters",
+       "count": 1
+      },
+      {
+       "value": "Made-up Surveys",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "doi",
+     "label": "Doi",
+     "kind": "text",
+     "known": 6,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "oa_url",
+     "label": "Oa url",
+     "kind": "text",
+     "known": 6,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "maybe_corpus",
+     "label": "Maybe corpus",
+     "kind": "choice",
+     "known": 1,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "sample_ml_anomaly_2023",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "matched",
+     "label": "Matched",
+     "kind": "boolean",
+     "known": 5,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "openalex",
+     "label": "Openalex",
+     "kind": "text",
+     "known": 4,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "unmatched_reason",
+     "label": "Unmatched reason",
+     "kind": "choice",
+     "known": 1,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "no-match",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "missing_fields",
+     "label": "Missing fields",
+     "kind": "choice",
+     "known": 1,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "doi",
+       "count": 1
+      }
+     ]
+    }
+   ],
+   "advice": [
+    "Not in your corpus, so a draft cannot cite it. To use it, add it to your reference manager, import, then sync."
+   ],
+   "notes": []
+  },
+  "W1000000006": {
+   "verb": "corpus citations",
+   "command": "python -m chitragupta.corpus citations --paper W1000000006 --json",
+   "version": "9.32.0",
+   "view": "paper",
+   "paper": {
+    "id": "W1000000006",
+    "name": "Farah 2023",
+    "kind": "external",
+    "in_ledger": false,
+    "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+    "authors": [
+     "F. Farah",
+     "G. Gupta"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 3,
+     "corpus_cited_by": 0,
+     "kind": "external",
+     "year": 2023,
+     "cited_by_count": 15,
+     "fwci": 1.6,
+     "citations_recent": 15,
+     "retracted": false,
+     "work_type": "article",
+     "subfield": "Artificial Intelligence",
+     "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+     "authors": [
+      "F. Farah",
+      "G. Gupta"
+     ],
+     "venue": "Synthetic Sample Papers",
+     "doi": "10.5555/made-up.6",
+     "oa_url": "https://example.org/W1000000006.pdf",
+     "maybe_corpus": "sample_ml_anomaly_2023"
+    }
+   },
+   "cites": [
+    {
+     "id": "sample_dt_overview_2024",
+     "name": "sample_dt_overview_2024",
+     "kind": "corpus",
+     "in_ledger": true,
+     "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+     "authors": [
+      "A. Author",
+      "B. Builder"
+     ],
+     "venue": "Synthetic Sample Papers",
+     "values": {
+      "corpus_links": 3,
+      "corpus_cites": 3,
+      "corpus_cited_by": 0,
+      "kind": "corpus",
+      "year": 2024,
+      "cited_by_count": 46,
+      "fwci": 3.1,
+      "citations_recent": 41,
+      "retracted": false,
+      "work_type": "review",
+      "subfield": "Control Engineering",
+      "matched": true,
+      "openalex": "W2000000001",
+      "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+      "authors": [
+       "A. Author",
+       "B. Builder"
+      ],
+      "venue": "Synthetic Sample Papers"
+     }
+    },
+    {
+     "id": "sample_dt_factory_2022",
+     "name": "sample_dt_factory_2022",
+     "kind": "corpus",
+     "in_ledger": true,
+     "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+     "authors": [
+      "E. Eriksen"
+     ],
+     "venue": "Synthetic Sample Papers",
+     "values": {
+      "corpus_links": 2,
+      "corpus_cites": 1,
+      "corpus_cited_by": 1,
+      "kind": "corpus",
+      "year": 2022,
+      "cited_by_count": 19,
+      "fwci": 1.2,
+      "citations_recent": 9,
+      "retracted": false,
+      "work_type": "article",
+      "subfield": "Manufacturing",
+      "matched": true,
+      "openalex": "W2000000003",
+      "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+      "authors": "E. Eriksen",
+      "venue": "Synthetic Sample Papers"
+     }
+    },
+    {
+     "id": "sample_dt_sync_2023",
+     "name": "sample_dt_sync_2023",
+     "kind": "corpus",
+     "in_ledger": true,
+     "title": "State Synchronisation Strategies for Operational Digital Twins",
+     "authors": [
+      "C. Chen",
+      "D. Devi"
+     ],
+     "venue": "Synthetic Sample Papers",
+     "values": {
+      "corpus_links": 2,
+      "corpus_cites": 1,
+      "corpus_cited_by": 1,
+      "kind": "corpus",
+      "year": 2023,
+      "cited_by_count": 28,
+      "citations_recent": 24,
+      "retracted": false,
+      "work_type": "article",
+      "subfield": "Control Engineering",
+      "matched": true,
+      "openalex": "W2000000002",
+      "title": "State Synchronisation Strategies for Operational Digital Twins",
+      "authors": [
+       "C. Chen",
+       "D. Devi"
+      ],
+      "venue": "Synthetic Sample Papers"
+     }
+    }
+   ],
+   "cited_by": [],
+   "fields": [
+    {
+     "name": "corpus_links",
+     "label": "Corpus links",
+     "kind": "range",
+     "known": 11,
+     "min": 0,
+     "max": 4,
+     "choices": []
+    },
+    {
+     "name": "corpus_cites",
+     "label": "Corpus cites",
+     "kind": "range",
+     "known": 11,
+     "min": 0,
+     "max": 4,
+     "choices": []
+    },
+    {
+     "name": "corpus_cited_by",
+     "label": "Corpus cited by",
+     "kind": "range",
+     "known": 11,
+     "min": 0,
+     "max": 4,
+     "choices": []
+    },
+    {
+     "name": "kind",
+     "label": "Kind",
+     "kind": "choice",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "external",
+       "count": 6
+      },
+      {
+       "value": "corpus",
+       "count": 5
+      }
+     ]
+    },
+    {
+     "name": "year",
+     "label": "Year",
+     "kind": "range",
+     "known": 11,
+     "min": 2017,
+     "max": 2026,
+     "choices": []
+    },
+    {
+     "name": "cited_by_count",
+     "label": "Cited by count",
+     "kind": "range",
+     "known": 10,
+     "min": 4,
+     "max": 1840,
+     "choices": []
+    },
+    {
+     "name": "fwci",
+     "label": "Fwci",
+     "kind": "range",
+     "known": 9,
+     "min": 0.9,
+     "max": 14.2,
+     "choices": []
+    },
+    {
+     "name": "citations_recent",
+     "label": "Citations recent",
+     "kind": "range",
+     "known": 10,
+     "min": 4,
+     "max": 610,
+     "choices": []
+    },
+    {
+     "name": "retracted",
+     "label": "Retracted",
+     "kind": "boolean",
+     "known": 10,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "work_type",
+     "label": "Work type",
+     "kind": "choice",
+     "known": 10,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "article",
+       "count": 8
+      },
+      {
+       "value": "review",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "name": "subfield",
+     "label": "Subfield",
+     "kind": "choice",
+     "known": 10,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "Control Engineering",
+       "count": 4
+      },
+      {
+       "value": "Manufacturing",
+       "count": 3
+      },
+      {
+       "value": "Information Systems",
+       "count": 2
+      },
+      {
+       "value": "Artificial Intelligence",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "kind": "text",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "authors",
+     "label": "Authors",
+     "kind": "text",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "venue",
+     "label": "Venue",
+     "kind": "choice",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "Synthetic Sample Papers",
+       "count": 6
+      },
+      {
+       "value": "Made-up Journal",
+       "count": 3
+      },
+      {
+       "value": "Made-up Letters",
+       "count": 1
+      },
+      {
+       "value": "Made-up Surveys",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "doi",
+     "label": "Doi",
+     "kind": "text",
+     "known": 6,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "oa_url",
+     "label": "Oa url",
+     "kind": "text",
+     "known": 6,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "maybe_corpus",
+     "label": "Maybe corpus",
+     "kind": "choice",
+     "known": 1,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "sample_ml_anomaly_2023",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "matched",
+     "label": "Matched",
+     "kind": "boolean",
+     "known": 5,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "openalex",
+     "label": "Openalex",
+     "kind": "text",
+     "known": 4,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "unmatched_reason",
+     "label": "Unmatched reason",
+     "kind": "choice",
+     "known": 1,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "no-match",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "missing_fields",
+     "label": "Missing fields",
+     "kind": "choice",
+     "known": 1,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "doi",
+       "count": 1
+      }
+     ]
+    }
+   ],
+   "advice": [
+    "This may be your own sample_ml_anomaly_2023, which has no OpenAlex match yet."
+   ],
+   "notes": []
+  },
+  "sample_dt_overview_2024": {
+   "verb": "corpus citations",
+   "command": "python -m chitragupta.corpus citations --paper sample_dt_overview_2024 --json",
+   "version": "9.32.0",
+   "view": "paper",
+   "paper": {
+    "id": "sample_dt_overview_2024",
+    "name": "sample_dt_overview_2024",
+    "kind": "corpus",
+    "in_ledger": true,
+    "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+    "authors": [
+     "A. Author",
+     "B. Builder"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 3,
+     "corpus_cites": 3,
+     "corpus_cited_by": 0,
+     "kind": "corpus",
+     "year": 2024,
+     "cited_by_count": 46,
+     "fwci": 3.1,
+     "citations_recent": 41,
+     "retracted": false,
+     "work_type": "review",
+     "subfield": "Control Engineering",
+     "matched": true,
+     "openalex": "W2000000001",
+     "title": "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",
+     "authors": [
+      "A. Author",
+      "B. Builder"
+     ],
+     "venue": "Synthetic Sample Papers"
+    }
+   },
+   "cites": [
+    {
+     "id": "W1000000001",
+     "name": "Holm 2017",
+     "kind": "external",
+     "in_ledger": false,
+     "title": "Shadow Models for Machines (made-up paper)",
+     "authors": [
+      "Petra Holm",
+      "Quinn Quist"
+     ],
+     "venue": "Made-up Journal",
+     "values": {
+      "corpus_links": 4,
+      "corpus_cites": 0,
+      "corpus_cited_by": 4,
+      "kind": "external",
+      "year": 2017,
+      "cited_by_count": 1840,
+      "fwci": 14.2,
+      "citations_recent": 610,
+      "retracted": false,
+      "work_type": "article",
+      "subfield": "Control Engineering",
+      "title": "Shadow Models for Machines (made-up paper)",
+      "authors": [
+       "Petra Holm",
+       "Quinn Quist"
+      ],
+      "venue": "Made-up Journal",
+      "doi": "10.5555/made-up.1",
+      "oa_url": "https://example.org/W1000000001.pdf"
+     }
+    },
+    {
+     "id": "W1000000002",
+     "name": "Iversen 2019",
+     "kind": "external",
+     "in_ledger": false,
+     "title": "Asset Descriptions at Scale (made-up paper)",
+     "authors": [
+      "Rune Iversen"
+     ],
+     "venue": "Made-up Journal",
+     "values": {
+      "corpus_links": 3,
+      "corpus_cites": 0,
+      "corpus_cited_by": 3,
+      "kind": "external",
+      "year": 2019,
+      "cited_by_count": 322,
+      "fwci": 4.0,
+      "citations_recent": 95,
+      "retracted": false,
+      "work_type": "article",
+      "subfield": "Information Systems",
+      "title": "Asset Descriptions at Scale (made-up paper)",
+      "authors": "Rune Iversen",
+      "venue": "Made-up Journal",
+      "doi": "10.5555/made-up.2",
+      "oa_url": "https://example.org/W1000000002.pdf"
+     }
+    },
+    {
+     "id": "W1000000003",
+     "name": "Juul 2018",
+     "kind": "external",
+     "in_ledger": false,
+     "title": "Self-Healing Twins (made-up paper)",
+     "authors": [
+      "Siri Juul",
+      "Tage Toft"
+     ],
+     "venue": "Made-up Letters",
+     "values": {
+      "corpus_links": 3,
+      "corpus_cites": 0,
+      "corpus_cited_by": 3,
+      "kind": "external",
+      "year": 2018,
+      "cited_by_count": 87,
+      "fwci": 1.1,
+      "citations_recent": 6,
+      "retracted": true,
+      "work_type": "article",
+      "subfield": "Manufacturing",
+      "title": "Self-Healing Twins (made-up paper)",
+      "authors": [
+       "Siri Juul",
+       "Tage Toft"
+      ],
+      "venue": "Made-up Letters",
+      "doi": "10.5555/made-up.3",
+      "oa_url": "https://example.org/W1000000003.pdf"
+     }
+    },
+    {
+     "id": "sample_std_interop_2021",
+     "name": "sample_std_interop_2021",
+     "kind": "corpus",
+     "in_ledger": true,
+     "title": "Interoperability Standards for Industrial Asset Models: a Field Guide",
+     "authors": [
+      "H. Havel",
+      "I. Ismail"
+     ],
+     "venue": "Synthetic Sample Papers",
+     "values": {
+      "corpus_links": 3,
+      "corpus_cites": 0,
+      "corpus_cited_by": 3,
+      "kind": "corpus",
+      "year": 2021,
+      "cited_by_count": 63,
+      "fwci": 2.4,
+      "citations_recent": 22,
+      "retracted": false,
+      "work_type": "article",
+      "subfield": "Information Systems",
+      "matched": true,
+      "openalex": "W2000000004",
+      "title": "Interoperability Standards for Industrial Asset Models: a Field Guide",
+      "authors": [
+       "H. Havel",
+       "I. Ismail"
+      ],
+      "venue": "Synthetic Sample Papers"
+     }
+    },
+    {
+     "id": "sample_dt_factory_2022",
+     "name": "sample_dt_factory_2022",
+     "kind": "corpus",
+     "in_ledger": true,
+     "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+     "authors": [
+      "E. Eriksen"
+     ],
+     "venue": "Synthetic Sample Papers",
+     "values": {
+      "corpus_links": 2,
+      "corpus_cites": 1,
+      "corpus_cited_by": 1,
+      "kind": "corpus",
+      "year": 2022,
+      "cited_by_count": 19,
+      "fwci": 1.2,
+      "citations_recent": 9,
+      "retracted": false,
+      "work_type": "article",
+      "subfield": "Manufacturing",
+      "matched": true,
+      "openalex": "W2000000003",
+      "title": "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study",
+      "authors": "E. Eriksen",
+      "venue": "Synthetic Sample Papers"
+     }
+    },
+    {
+     "id": "sample_dt_sync_2023",
+     "name": "sample_dt_sync_2023",
+     "kind": "corpus",
+     "in_ledger": true,
+     "title": "State Synchronisation Strategies for Operational Digital Twins",
+     "authors": [
+      "C. Chen",
+      "D. Devi"
+     ],
+     "venue": "Synthetic Sample Papers",
+     "values": {
+      "corpus_links": 2,
+      "corpus_cites": 1,
+      "corpus_cited_by": 1,
+      "kind": "corpus",
+      "year": 2023,
+      "cited_by_count": 28,
+      "citations_recent": 24,
+      "retracted": false,
+      "work_type": "article",
+      "subfield": "Control Engineering",
+      "matched": true,
+      "openalex": "W2000000002",
+      "title": "State Synchronisation Strategies for Operational Digital Twins",
+      "authors": [
+       "C. Chen",
+       "D. Devi"
+      ],
+      "venue": "Synthetic Sample Papers"
+     }
+    }
+   ],
+   "cited_by": [
+    {
+     "id": "W1000000004",
+     "name": "Krogh 2026",
+     "kind": "external",
+     "in_ledger": false,
+     "title": "A Survey of Twin Maintenance (made-up paper)",
+     "authors": [
+      "Ulla Krogh",
+      "Vera Vang",
+      "Willy Winther"
+     ],
+     "venue": "Made-up Surveys",
+     "values": {
+      "corpus_links": 4,
+      "corpus_cites": 4,
+      "corpus_cited_by": 0,
+      "kind": "external",
+      "year": 2026,
+      "cited_by_count": 12,
+      "fwci": 5.6,
+      "citations_recent": 12,
+      "retracted": false,
+      "work_type": "review",
+      "subfield": "Control Engineering",
+      "title": "A Survey of Twin Maintenance (made-up paper)",
+      "authors": [
+       "Ulla Krogh",
+       "Vera Vang",
+       "Willy Winther"
+      ],
+      "venue": "Made-up Surveys",
+      "doi": "10.5555/made-up.4",
+      "oa_url": "https://example.org/W1000000004.pdf"
+     }
+    },
+    {
+     "id": "W1000000006",
+     "name": "Farah 2023",
+     "kind": "external",
+     "in_ledger": false,
+     "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+     "authors": [
+      "F. Farah",
+      "G. Gupta"
+     ],
+     "venue": "Synthetic Sample Papers",
+     "values": {
+      "corpus_links": 3,
+      "corpus_cites": 3,
+      "corpus_cited_by": 0,
+      "kind": "external",
+      "year": 2023,
+      "cited_by_count": 15,
+      "fwci": 1.6,
+      "citations_recent": 15,
+      "retracted": false,
+      "work_type": "article",
+      "subfield": "Artificial Intelligence",
+      "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+      "authors": [
+       "F. Farah",
+       "G. Gupta"
+      ],
+      "venue": "Synthetic Sample Papers",
+      "doi": "10.5555/made-up.6",
+      "oa_url": "https://example.org/W1000000006.pdf",
+      "maybe_corpus": "sample_ml_anomaly_2023"
+     }
+    },
+    {
+     "id": "W1000000005",
+     "name": "Lund 2025",
+     "kind": "external",
+     "in_ledger": false,
+     "title": "Twins in Small Factories (made-up paper)",
+     "authors": [
+      "Xenia Lund"
+     ],
+     "venue": "Made-up Journal",
+     "values": {
+      "corpus_links": 3,
+      "corpus_cites": 3,
+      "corpus_cited_by": 0,
+      "kind": "external",
+      "year": 2025,
+      "cited_by_count": 4,
+      "fwci": 0.9,
+      "citations_recent": 4,
+      "retracted": false,
+      "work_type": "article",
+      "subfield": "Manufacturing",
+      "title": "Twins in Small Factories (made-up paper)",
+      "authors": "Xenia Lund",
+      "venue": "Made-up Journal",
+      "doi": "10.5555/made-up.5",
+      "oa_url": "https://example.org/W1000000005.pdf"
+     }
+    }
+   ],
+   "fields": [
+    {
+     "name": "corpus_links",
+     "label": "Corpus links",
+     "kind": "range",
+     "known": 11,
+     "min": 0,
+     "max": 4,
+     "choices": []
+    },
+    {
+     "name": "corpus_cites",
+     "label": "Corpus cites",
+     "kind": "range",
+     "known": 11,
+     "min": 0,
+     "max": 4,
+     "choices": []
+    },
+    {
+     "name": "corpus_cited_by",
+     "label": "Corpus cited by",
+     "kind": "range",
+     "known": 11,
+     "min": 0,
+     "max": 4,
+     "choices": []
+    },
+    {
+     "name": "kind",
+     "label": "Kind",
+     "kind": "choice",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "external",
+       "count": 6
+      },
+      {
+       "value": "corpus",
+       "count": 5
+      }
+     ]
+    },
+    {
+     "name": "year",
+     "label": "Year",
+     "kind": "range",
+     "known": 11,
+     "min": 2017,
+     "max": 2026,
+     "choices": []
+    },
+    {
+     "name": "cited_by_count",
+     "label": "Cited by count",
+     "kind": "range",
+     "known": 10,
+     "min": 4,
+     "max": 1840,
+     "choices": []
+    },
+    {
+     "name": "fwci",
+     "label": "Fwci",
+     "kind": "range",
+     "known": 9,
+     "min": 0.9,
+     "max": 14.2,
+     "choices": []
+    },
+    {
+     "name": "citations_recent",
+     "label": "Citations recent",
+     "kind": "range",
+     "known": 10,
+     "min": 4,
+     "max": 610,
+     "choices": []
+    },
+    {
+     "name": "retracted",
+     "label": "Retracted",
+     "kind": "boolean",
+     "known": 10,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "work_type",
+     "label": "Work type",
+     "kind": "choice",
+     "known": 10,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "article",
+       "count": 8
+      },
+      {
+       "value": "review",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "name": "subfield",
+     "label": "Subfield",
+     "kind": "choice",
+     "known": 10,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "Control Engineering",
+       "count": 4
+      },
+      {
+       "value": "Manufacturing",
+       "count": 3
+      },
+      {
+       "value": "Information Systems",
+       "count": 2
+      },
+      {
+       "value": "Artificial Intelligence",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "kind": "text",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "authors",
+     "label": "Authors",
+     "kind": "text",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "venue",
+     "label": "Venue",
+     "kind": "choice",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "Synthetic Sample Papers",
+       "count": 6
+      },
+      {
+       "value": "Made-up Journal",
+       "count": 3
+      },
+      {
+       "value": "Made-up Letters",
+       "count": 1
+      },
+      {
+       "value": "Made-up Surveys",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "doi",
+     "label": "Doi",
+     "kind": "text",
+     "known": 6,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "oa_url",
+     "label": "Oa url",
+     "kind": "text",
+     "known": 6,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "maybe_corpus",
+     "label": "Maybe corpus",
+     "kind": "choice",
+     "known": 1,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "sample_ml_anomaly_2023",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "matched",
+     "label": "Matched",
+     "kind": "boolean",
+     "known": 5,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "openalex",
+     "label": "Openalex",
+     "kind": "text",
+     "known": 4,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "unmatched_reason",
+     "label": "Unmatched reason",
+     "kind": "choice",
+     "known": 1,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "no-match",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "missing_fields",
+     "label": "Missing fields",
+     "kind": "choice",
+     "known": 1,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "doi",
+       "count": 1
+      }
+     ]
+    }
+   ],
+   "advice": [],
+   "notes": []
+  },
+  "sample_ml_anomaly_2023": {
+   "verb": "corpus citations",
+   "command": "python -m chitragupta.corpus citations --paper sample_ml_anomaly_2023 --json",
+   "version": "9.32.0",
+   "view": "paper",
+   "paper": {
+    "id": "sample_ml_anomaly_2023",
+    "name": "sample_ml_anomaly_2023",
+    "kind": "corpus",
+    "in_ledger": true,
+    "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+    "authors": [
+     "F. Farah",
+     "G. Gupta"
+    ],
+    "venue": "Synthetic Sample Papers",
+    "values": {
+     "corpus_links": 0,
+     "corpus_cites": 0,
+     "corpus_cited_by": 0,
+     "kind": "corpus",
+     "year": 2023,
+     "matched": false,
+     "unmatched_reason": "no-match",
+     "missing_fields": "doi",
+     "title": "Lightweight Anomaly Detection over Digital-Twin State Streams",
+     "authors": [
+      "F. Farah",
+      "G. Gupta"
+     ],
+     "venue": "Synthetic Sample Papers"
+    }
+   },
+   "cites": [],
+   "cited_by": [],
+   "fields": [
+    {
+     "name": "corpus_links",
+     "label": "Corpus links",
+     "kind": "range",
+     "known": 11,
+     "min": 0,
+     "max": 4,
+     "choices": []
+    },
+    {
+     "name": "corpus_cites",
+     "label": "Corpus cites",
+     "kind": "range",
+     "known": 11,
+     "min": 0,
+     "max": 4,
+     "choices": []
+    },
+    {
+     "name": "corpus_cited_by",
+     "label": "Corpus cited by",
+     "kind": "range",
+     "known": 11,
+     "min": 0,
+     "max": 4,
+     "choices": []
+    },
+    {
+     "name": "kind",
+     "label": "Kind",
+     "kind": "choice",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "external",
+       "count": 6
+      },
+      {
+       "value": "corpus",
+       "count": 5
+      }
+     ]
+    },
+    {
+     "name": "year",
+     "label": "Year",
+     "kind": "range",
+     "known": 11,
+     "min": 2017,
+     "max": 2026,
+     "choices": []
+    },
+    {
+     "name": "cited_by_count",
+     "label": "Cited by count",
+     "kind": "range",
+     "known": 10,
+     "min": 4,
+     "max": 1840,
+     "choices": []
+    },
+    {
+     "name": "fwci",
+     "label": "Fwci",
+     "kind": "range",
+     "known": 9,
+     "min": 0.9,
+     "max": 14.2,
+     "choices": []
+    },
+    {
+     "name": "citations_recent",
+     "label": "Citations recent",
+     "kind": "range",
+     "known": 10,
+     "min": 4,
+     "max": 610,
+     "choices": []
+    },
+    {
+     "name": "retracted",
+     "label": "Retracted",
+     "kind": "boolean",
+     "known": 10,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "work_type",
+     "label": "Work type",
+     "kind": "choice",
+     "known": 10,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "article",
+       "count": 8
+      },
+      {
+       "value": "review",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "name": "subfield",
+     "label": "Subfield",
+     "kind": "choice",
+     "known": 10,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "Control Engineering",
+       "count": 4
+      },
+      {
+       "value": "Manufacturing",
+       "count": 3
+      },
+      {
+       "value": "Information Systems",
+       "count": 2
+      },
+      {
+       "value": "Artificial Intelligence",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "kind": "text",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "authors",
+     "label": "Authors",
+     "kind": "text",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "venue",
+     "label": "Venue",
+     "kind": "choice",
+     "known": 11,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "Synthetic Sample Papers",
+       "count": 6
+      },
+      {
+       "value": "Made-up Journal",
+       "count": 3
+      },
+      {
+       "value": "Made-up Letters",
+       "count": 1
+      },
+      {
+       "value": "Made-up Surveys",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "doi",
+     "label": "Doi",
+     "kind": "text",
+     "known": 6,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "oa_url",
+     "label": "Oa url",
+     "kind": "text",
+     "known": 6,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "maybe_corpus",
+     "label": "Maybe corpus",
+     "kind": "choice",
+     "known": 1,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "sample_ml_anomaly_2023",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "matched",
+     "label": "Matched",
+     "kind": "boolean",
+     "known": 5,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "openalex",
+     "label": "Openalex",
+     "kind": "text",
+     "known": 4,
+     "min": null,
+     "max": null,
+     "choices": []
+    },
+    {
+     "name": "unmatched_reason",
+     "label": "Unmatched reason",
+     "kind": "choice",
+     "known": 1,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "no-match",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "missing_fields",
+     "label": "Missing fields",
+     "kind": "choice",
+     "known": 1,
+     "min": null,
+     "max": null,
+     "choices": [
+      {
+       "value": "doi",
+       "count": 1
+      }
+     ]
+    }
+   ],
+   "advice": [
+    "Not matched to an OpenAlex paper. Reason: no-match. Missing fields: doi. To fix it, add the DOI in your reference manager and import again, or pin its OpenAlex ID in papers/openalex.lock. Then rebuild the network: chitragupta-importer network --out papers"
+   ],
+   "notes": []
+  }
+ }
+}

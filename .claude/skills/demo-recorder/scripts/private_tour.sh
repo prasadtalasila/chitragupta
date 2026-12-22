@@ -175,6 +175,7 @@ LINES_MAX=8 step spec-write 88 "replace the outline's text (in the copy)" 1.5 dr
 LINES_MAX=10 step unit-accept-many 89 "accept several units at once (in the copy)" 1.5 draft unit accept-many "$BOOK" "$UNIT"
 LINES_MAX=10 step book-assemble 90 "assemble the book (in the copy)" 2 draft book assemble "$BOOK" --no-pdf
 LINES_MAX=10 step book-status 91 "what the last assembly built" 1.5 draft book status "$BOOK"
+LINES_MAX=14 step citations 92 "the papers the corpus cites and is cited by" 2 corpus citations
 
 say "the real drafts were not touched: this ran on a copy"
 

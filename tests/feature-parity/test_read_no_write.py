@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 
 import pytest
-from _parity_cases_read import CASES, VERBATIM_CASES
+from _parity_cases_read import CASES, NETWORK_STATE_CASES, VERBATIM_CASES
+from _parity_project import NETWORK_STATES
 from _parity_run import BASE, app_for, cli, fresh_clis, request
 from fastapi.testclient import TestClient
 
@@ -48,6 +49,15 @@ def test_no_view_changes_a_file_under_the_project_but_the_named_caches(
     assert _state(project) == before
     assert not (project / "content" / "chroma").exists()
     assert answer.status_code == 200 or "refusal" in answer.json()
+
+
+@pytest.mark.parametrize("case", NETWORK_STATE_CASES, ids=lambda case: case.setup)
+def test_no_state_of_the_network_file_makes_its_view_write(case, project, recorder, tmp_path):
+    NETWORK_STATES[case.setup]()
+    before = _frozen(project)
+    (answer,) = _every_view_twice(project, recorder, tmp_path, [case])
+    assert _state(project) == before
+    assert answer.status_code == case.status
 
 
 def test_the_views_answer_with_data_and_not_only_refusals(project, recorder, tmp_path):

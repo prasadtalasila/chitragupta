@@ -12,6 +12,7 @@ from chitragupta.webapp._routes import (
     _writes,
     book_authored,
     carry,
+    citation_reads,
     draft_authored,
     draft_reads,
     dossier_file,
@@ -36,7 +37,7 @@ from chitragupta.webapp._routes import (
 )
 
 
-READS = (draft_reads, review_reads, project_reads, topic_reads)
+READS = (draft_reads, review_reads, project_reads, topic_reads, citation_reads)
 WRITES = (draft_writes, review_writes, project_writes)
 AUTHORED = (
     draft_authored,

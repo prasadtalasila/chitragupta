@@ -69,6 +69,14 @@ VIEWS = (
         ),
     ),
     ReadView(
+        "/api/corpus/citations",
+        "corpus citations",
+        {
+            "filter": "filters",
+            **_same("find", "missing", "influential", "fields", "paper", "sort", "desc"),
+        },
+    ),
+    ReadView(
         "/api/draft/gate",
         "draft gate",
         {"draft": "paths"},

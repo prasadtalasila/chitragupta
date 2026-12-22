@@ -25,7 +25,7 @@ own page:
 | TL;DR summaries and figures | [TL;DR and figures](FIGURES-AND-TLDR.md) |
 | Run the review aids | [Review a draft](REVIEW.md) |
 | Snapshot, restore and export | [Back up a draft](BACKUP.md) |
-| Explore the topic graph | [Explore the graph](EXPLORE.md) |
+| Explore the topic graph and the citations | [Explore the graph](EXPLORE.md) |
 
 ```console
 chitragupta webapp --agent claude
@@ -220,7 +220,7 @@ What a step shows:
 ## 📚 The Corpus screen
 
 The Corpus screen, `#/corpus/<view>`, gathers every corpus command
-under a menu of five groups:
+under a menu of six groups:
 
 | Group | View | What it is |
 | --- | --- | --- |
@@ -228,6 +228,7 @@ under a menu of five groups:
 | Papers | Search | the same table for a search, by field |
 | Papers | Usage | how the drafts used a paper, a topic or each other ([Where the drafts used a paper](EXPLORE.md#-where-the-drafts-used-a-paper)) |
 | Topics | Table, Graph, Path, Disagreements | the topic graph ([Explore the graph](EXPLORE.md)) |
+| Citations | Table, Graph | what the corpus cites and what cites it, from an optional file ([Citations](EXPLORE.md#-citations-what-your-corpus-cites-and-what-cites-it)) |
 | Cost | Tokens | what the harness sessions spent, grouped by draft, skill, harness or session (below) |
 | Maintain | Sync | `corpus sync`, with its options as words; re-parse and remove stale ask first |
 | Maintain | Enrich | the enrichment stages, chosen by what each does |

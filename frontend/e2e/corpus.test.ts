@@ -16,6 +16,8 @@ const READY: readonly (readonly [string, string, string])[] = [
   ["topics-graph", "Topics · Graph", "[data-topic-canvas] canvas"],
   ["topics-path", "Topics · Path", "[data-topic-search]"],
   ["topics-disagreements", "Topics · Disagreements", "[data-answer-card]"],
+  ["citations-table", "Citations · Table", "[data-citations-view]"],
+  ["citations-graph", "Citations · Graph", "[data-citations-view]"],
   ["tokens", "Tokens", "[data-tokens-empty]"],
   ["sync", "Sync", "[data-sync-form]"],
   ["enrich", "Enrich", "[data-enrich-form]"],

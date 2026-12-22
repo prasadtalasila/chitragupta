@@ -246,6 +246,47 @@ draft whose `scope.md` recorded a `groups` path (`Digital twins >
 Modelling`) is listed by `dossier status` under `unresolved_collections`
 until its scope is re-chosen.
 
+## 📑 Building the citation network (optional)
+
+`chitragupta-importer` can also build a citation network: the papers
+your library cites and the papers that cite it, from
+[OpenAlex](https://openalex.org). `chitragupta corpus citations` and the
+webapp's **Corpus › Citations** show it
+([web/EXPLORE.md](web/EXPLORE.md#-citations-what-your-corpus-cites-and-what-cites-it)).
+Nothing else in chitragupta reads it, and everything else works without
+it.
+
+You need chitragupta-importer 0.4.0 or later, a filled `papers/`, and a
+free OpenAlex key in the environment. Never commit the key:
+
+```bash
+export OPENALEX_API_KEY=...
+chitragupta-importer network --out papers
+chitragupta corpus citations
+```
+
+It writes inside `papers/`:
+
+| File | What it is |
+| --- | --- |
+| `citation-network.gexf` | the network, which chitragupta reads |
+| `openalex.lock` | the OpenAlex ID matched to each citekey. Keep it: a pinned ID is not searched for again |
+| `.openalex-cache/` | the cached answers, which make the next build faster |
+
+A first build takes about 25 minutes for 600 papers. Build it again
+after an import that added or changed papers; chitragupta says when the
+network is older than your bibliography. For newer citation counts, add
+`--refresh`, which ignores the cached answers.
+
+A paper the network finds outside your library is not in your corpus. It
+has no citekey, and a draft cannot cite it until you add it to Zotero,
+import and sync ([below](#-where-papers-come-from)).
+
+The importer's
+[own page](https://github.com/prasadtalasila/chitragupta-importer#citation-network)
+has its options, its limits, what OpenAlex charges and how to fix a
+paper it could not match.
+
 ## ⬆ Upgrading from 6.x to 7.0.0
 
 7.0.0 changes how collections reach the pipeline, so a 6.x project needs

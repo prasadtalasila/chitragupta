@@ -47,6 +47,14 @@ class TestFindDuplicates:
         assert len(groups) == 1
         assert {r.citekey for r in groups[0]} == {"a2024", "b2024"}
 
+    def test_the_old_and_new_doi_resolver_are_one_doi(self):
+        refs = [
+            make_reference(citekey="a2024", title="Title A", doi="http://dx.doi.org/10.1000/xyz"),
+            make_reference(citekey="b2024", title="Title B", doi="https://doi.org/10.1000/xyz"),
+        ]
+        (group,) = dedup.find_duplicates(refs)
+        assert {r.citekey for r in group} == {"a2024", "b2024"}
+
     def test_shared_title_different_case_and_braces_is_flagged(self):
         refs = [
             make_reference(citekey="a2024", title="Digital {Twin} Platform"),

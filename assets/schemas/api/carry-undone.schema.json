@@ -56,6 +56,12 @@
         "$ref": "#/$defs/Unplaced"
       }
     },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "command": {
       "type": "string"
     },
@@ -74,6 +80,7 @@
     "warnings",
     "overwritten",
     "unplaced",
+    "notes",
     "command",
     "agent_bound"
   ],

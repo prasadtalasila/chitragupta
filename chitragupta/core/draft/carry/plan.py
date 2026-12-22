@@ -38,6 +38,7 @@ from chitragupta.core.draft.carry.selection import (
     insertion,
     lf,
     lines_of,
+    offsets,
     select,
 )
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
@@ -85,6 +86,11 @@ class CarryPlan:
     reopened: list[Reopened] = field(default_factory=list)
     files: list[CarriedFile] = field(default_factory=list)
     brought: list[Ref] = field(default_factory=list)
+    # Offsets into LF text: the parts the source gave, where they sit in the new
+    # target, and the selection in the source.
+    pieces: list[tuple[int, int]] = field(default_factory=list)
+    placed: tuple[int, int] = (0, 0)
+    chosen: tuple[int, int] = (0, 0)
     glossary: list[str] = field(default_factory=list)
     math: list[str] = field(default_factory=list)
     outline: list[str] = field(default_factory=list)
@@ -226,6 +232,8 @@ def _composed(
     for path, raw in found.files.items():
         _write(plan, path, raw)
     plan.files, plan.brought = found.carried, carried.brought
+    plan.pieces = [offsets(old[0], span) for span in carried.pieces]
+    plan.chosen = offsets(old[0], chosen.span)
     plan.choices = carried.choices + math_choices + found.choices
     plan.warnings = carried.warnings + found.warnings + renames
     plan.checklist = list(carried.checklist)
@@ -265,6 +273,7 @@ def plan_carry(source: Path, target: Path, request: Request) -> CarryPlan:
     _dossiers(plan, (old_source, old_target), (new_source, new_target))
     report.notes(plan, plan.text, new_source)
     span = acronym_use.carried_span(old_target, at, plan.text, new_target)
+    plan.placed = (len(lf(new_target[: span[0]])), len(lf(new_target[: span[1]])))
     undefined = acronym_use.warnings((source, target), old_source, new_target, span)
     plan.warnings += undefined
     plan.checklist += undefined

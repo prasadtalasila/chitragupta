@@ -60,6 +60,7 @@ and, ultimately, the author remain responsible for those judgements; see
 | Asset | Why it matters | Trust boundary / owner |
 | --- | --- | --- |
 | `papers/bibliography.bib` and referenced PDFs | Source bibliography, citekeys, metadata, and source documents | User-managed local input; review imported exports and PDFs before choosing to process them |
+| `papers/citation-network.gexf`, optional | The citation network `chitragupta-importer` builds from OpenAlex, so its titles and links come from outside | Local input, checked on reading: a file that is too large, holds a DOCTYPE or is not the importer's format is refused, its text is shown as text, and only `http` and `https` addresses become links |
 | `config.toml` and environment variables | Select the project, bibliography, content directory, parser, and other runtime behaviour | Trusted operator configuration; environment variables override TOML values |
 | `content/ledger.sqlite` | The synced set of citekeys that the gate treats as authoritative | Pipeline-managed local state under the configured content root |
 | Parsed-text, Docling, Chroma, and topic caches | Derived corpus text, embeddings, passages, and topic artefacts | Local derived data; may contain information extracted from the corpus |

@@ -1,4 +1,6 @@
+import os
 import re
+import shutil
 
 import pytest
 
@@ -13,9 +15,10 @@ BACKING_MODULES = {
     "ledger": "ledger",
     "topics": "topics",
     "discover": "discover",
+    "citations": "citations",
 }
 
-SILENT_NO_OP_MODULES = ["ledger", "topics"]
+SILENT_NO_OP_MODULES = ["ledger", "topics", "citations"]
 
 LOCATED = {module.rsplit(".", 1)[-1]: module for module, _ in entrypoint.VERBS.values()}
 
@@ -112,6 +115,32 @@ class TestLedgerKeepsItsBarePythonTier:
         assert result.returncode == 0, result.stderr
         assert result.stdout.strip().endswith("False False")
 
+    @pytest.mark.parametrize(
+        "argv, said",
+        [
+            (["--help"], "NAME:VALUE"),
+            ([], "11 of 11 papers."),
+            (["--paper", "sample_dt_sync_2023"], "Synthetic Sample Papers"),
+        ],
+    )
+    def test_citations_needs_no_third_party_package(self, citations_corpus, tmp_path, argv, said):
+        shutil.copy(REPO_ROOT / "docs/examples/sample-project/config.toml", tmp_path)
+        result = run_python(
+            "-c",
+            "import sys\n"
+            "from chitragupta import corpus\n"
+            "try:\n"
+            f"    corpus.main(['citations', *{argv!r}])\n"
+            "except SystemExit:\n"
+            "    pass\n"
+            "print('bibtexparser' in sys.modules, 'networkx' in sys.modules)\n",
+            env={**os.environ, "CHITRAGUPTA_PROJECT": str(tmp_path)},
+        )
+        assert result.returncode == 0, result.stderr
+        assert said in result.stdout
+        assert "not in ledger" not in result.stdout
+        assert result.stdout.strip().endswith("False False")
+
 
 class TestTheExitCodeContractSurvivesTheDispatch:
     def test_ledger_on_an_unknown_citekey_exits_one(self, isolated_config, ledger_con):
@@ -180,10 +209,11 @@ class TestHelpIsOneCommandPerLine:
             "  The corpus layer: bring the ledger up to date, or read what it recorded.\n\n"
             "Options:\n  -h, --help  Show this message and exit.\n\n"
             "Commands:\n"
-            "  sync      Bib file -> ledger -> PDF text: the deterministic corpus run\n"
-            "  ledger    Read-only view of what that run recorded -- takes no lock\n"
-            "  topics    Read-only view of which papers each seed topic matched\n"
-            "  discover  Resolve a phrase to a topic and walk its papers and neighbours\n\n"
+            "  sync       Bib file -> ledger -> PDF text: the deterministic corpus run\n"
+            "  ledger     Read-only view of what that run recorded -- takes no lock\n"
+            "  topics     Read-only view of which papers each seed topic matched\n"
+            "  discover   Resolve a phrase to a topic and walk its papers and neighbours\n"
+            "  citations  Read-only view of the papers your corpus cites and is cited by\n\n"
             "  Run 'chitragupta corpus COMMAND --help' for a command's flags.\n"
         )
 

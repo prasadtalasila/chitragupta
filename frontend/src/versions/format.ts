@@ -6,11 +6,14 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 export const AGENT_RUN = "agent-run";
 
+export function dayOf(text: string): string {
+  const found = /^(\d{4})-(0[1-9]|1[0-2])-(\d{2})/.exec(text);
+  return found ? `${Number(found[3])} ${MONTHS[Number(found[2]) - 1]} ${found[1]}` : text;
+}
+
 export function whenOf(takenAt: string): string {
-  const found = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(takenAt);
-  if (!found) return takenAt;
-  const [, year, month, date, minute] = found;
-  return `${Number(date)} ${MONTHS[Number(month) - 1]} ${year} ${minute}`;
+  const found = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2})/.exec(takenAt);
+  return found ? `${dayOf(takenAt)} ${found[1]}` : takenAt;
 }
 
 export function isAgentRun(entry: VersionEntry): boolean {

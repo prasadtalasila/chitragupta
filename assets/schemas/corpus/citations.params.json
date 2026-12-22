@@ -1,0 +1,94 @@
+{
+  "leaf": "corpus citations",
+  "help": "Show the papers that cite, and are cited by, your corpus, from the optional network chitragupta-importer writes. Each line gives a paper's ID, name, kind and number of links to corpus papers, then the attribute it is sorted by. A paper of kind external is outside your corpus, so a draft cannot cite it. Takes no lock.",
+  "parameters": [
+    {
+      "dest": "filters",
+      "flag": "--filter",
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "show only papers whose attribute has this value (repeatable; see below)"
+    },
+    {
+      "dest": "find",
+      "flag": "--find",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "show only papers with every word of TEXT in their text"
+    },
+    {
+      "dest": "missing",
+      "flag": "--missing",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "papers outside your corpus, most linked to it first"
+    },
+    {
+      "dest": "influential",
+      "flag": "--influential",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "your corpus papers, most cited first"
+    },
+    {
+      "dest": "fields",
+      "flag": "--fields",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "list what this network can be filtered and sorted by, and stop"
+    },
+    {
+      "dest": "paper",
+      "flag": "--paper",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "show one paper in full, by its citekey or OpenAlex ID"
+    },
+    {
+      "dest": "sort",
+      "flag": "--sort",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "order by name or by any attribute --fields lists (default: most corpus links first)"
+    },
+    {
+      "dest": "desc",
+      "flag": "--desc",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "with --sort: highest first"
+    }
+  ]
+}

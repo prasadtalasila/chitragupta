@@ -35,6 +35,7 @@ them costs.
 | --- | --- | --- |
 | `config.toml` | Your settings | Copy `config.toml.example` again and redo your edits |
 | `papers/bibliography.bib` and its PDF folder | Your reference manager's export, the source of truth for every citekey | Export it again. chitragupta never writes it |
+| `papers/citation-network.gexf`, `papers/openalex.lock` | The optional citation network, and the OpenAlex ID of each citekey | [Build it again](ZOTERO.md#-building-the-citation-network-optional); IDs you pinned by hand in the lock are lost |
 | `content/drafts/` | Your drafts | Lost, without a bundle or backup |
 | `content/dossiers/` | Each draft's scope, kept evidence, rejected candidates and revision log | Lost. A reviser no longer knows how the draft was made |
 | `content/specs/` | A book's outline and sign-off record | Lost; not in a dossier bundle |

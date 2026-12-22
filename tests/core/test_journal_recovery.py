@@ -4,7 +4,7 @@ import pathlib
 
 import pytest
 
-from chitragupta.core import _journal, _journal_recovery, config
+from chitragupta.core import _journal, _journal_recovery, config, events
 from chitragupta.core._file_lock import held
 from chitragupta.core._journal import Delete, Outcome, Write, journal_dir, recover, run
 from chitragupta.core.refusals import Conflict
@@ -144,12 +144,13 @@ def test_a_destination_edited_after_it_was_placed_is_left_alone_and_named(
     assert _journals() == []
 
 
-def test_a_file_put_back_to_its_old_bytes_after_it_was_placed_is_left_alone(
+def test_a_file_put_back_to_its_old_bytes_after_it_was_placed_is_left_alone_and_named(
     journal_files, monkeypatch
 ):
     _abandon(journal_files, monkeypatch, "place-1")
     (journal_files / "a.md").write_bytes(b"old a")
-    assert recover() == [("tx", Outcome(overwritten=[], unplaced=[]))]
+    changed = {"path": "content/drafts/t/a.md", "reason": "changed after it was placed"}
+    assert recover() == [("tx", Outcome(overwritten=[], unplaced=[changed]))]
     assert _live() == {**_placed(), "drafts/t/a.md": b"old a"}
 
 
@@ -402,3 +403,66 @@ def test_a_pending_journal_naming_a_nul_path_is_kept_and_recovery_goes_on(
     assert recover() == [("good", Outcome(overwritten=[], unplaced=[]))]
     assert _journals() == ["bad.pending.json"]
     assert (journal_files / "a.md").read_bytes() == b"new a"
+
+
+def _carried_over(folder, before_commit=_nothing):
+    notes = []
+    with events.sink(lambda event: notes.append(event["text"])):
+        run(
+            "next",
+            "The carry",
+            [Write(folder / "b.md", b"newer b")],
+            guard=_ok,
+            before_commit=before_commit,
+        )
+    return notes
+
+
+def test_a_run_names_what_recovery_found_in_the_journal_it_finished(journal_files, monkeypatch):
+    _abandon(journal_files, monkeypatch, "place-1")
+    (journal_files / "a.md").write_bytes(b"mine")
+    (journal_files / "b.md").write_bytes(b"edited")
+    assert _carried_over(journal_files) == [
+        "[warning] Carry or Undo tx was finished over an edit made since to content/drafts/t/b.md.",
+        "[warning] Carry or Undo tx was finished, leaving alone content/drafts/t/a.md: "
+        "changed after it was placed.",
+    ]
+
+
+def test_a_run_that_recovers_a_journal_with_nothing_to_tell_says_nothing(
+    journal_files, monkeypatch
+):
+    _abandon(journal_files, monkeypatch, "place-1")
+    assert _carried_over(journal_files) == []
+
+
+def test_a_refused_run_names_what_recovery_found_in_the_refusal(journal_files, monkeypatch):
+    def stale():
+        raise Conflict("Plan it again.")
+
+    _abandon(journal_files, monkeypatch, "place-1")
+    (journal_files / "a.md").write_bytes(b"mine")
+    with pytest.raises(Conflict) as raised:
+        _carried_over(journal_files, stale)
+    assert str(raised.value) == (
+        "Plan it again. Carry or Undo tx was finished, leaving alone content/drafts/t/a.md: "
+        "changed after it was placed."
+    )
+
+
+def test_an_interrupted_run_still_notes_what_recovery_found(journal_files, monkeypatch):
+    _abandon(journal_files, monkeypatch, "place-1")
+    (journal_files / "a.md").write_bytes(b"mine")
+    notes = []
+    with (
+        events.sink(lambda event: notes.append(event["text"])),
+        pytest.raises(SystemExit),
+    ):
+        run(
+            "next",
+            "The carry",
+            [Write(journal_files / "b.md", b"newer b")],
+            guard=_ok,
+            before_commit=_crash,
+        )
+    assert len(notes) == 1

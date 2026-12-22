@@ -8,10 +8,11 @@ import sys
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core._file_lock import Busy, held
 from chitragupta.core._journal_steps import (
     _MALFORMED,
+    CHANGED,
     TXID,
     NotWritten,
     Outcome,
@@ -30,7 +31,7 @@ from chitragupta.core._journal_steps import (
     _unlinked,
     journal_dir,
 )
-from chitragupta.core.refusals import Conflict
+from chitragupta.core.refusals import Conflict, Refusal
 
 _LOCK = re.compile(rf"(?P<id>{TXID})\.lock")
 
@@ -200,3 +201,33 @@ def recover(only: Iterable[Path] | None = None) -> list[tuple[str, Outcome]]:
             return _recovered(names)
     except Busy:
         return []
+
+
+def findings(found: list[tuple[str, Outcome]], when: str = "") -> list[str]:
+    """What no later run can say: a file still unplaced keeps its journal."""
+    said = []
+    for txid, outcome in found:
+        named = f"Carry or Undo {txid}"
+        if outcome.overwritten:
+            files = ", ".join(outcome.overwritten)
+            said.append(f"{named} was finished{when} over an edit made since to {files}.")
+        changed = [left["path"] for left in outcome.unplaced if left["reason"] == CHANGED]
+        if changed:
+            files = ", ".join(changed)
+            said.append(f"{named} was finished{when}, leaving alone {files}: {CHANGED}.")
+    return said
+
+
+@contextlib.contextmanager
+def told(found: list[tuple[str, Outcome]]) -> Iterator[None]:
+    """The findings as notes, or inside the refusal when the work is refused."""
+    said = findings(found)
+    try:
+        yield
+    except Refusal as exc:
+        exc.args = (" ".join([str(exc), *said]),)
+        said = []
+        raise
+    finally:
+        for text in said:
+            events.note(f"[warning] {text}")

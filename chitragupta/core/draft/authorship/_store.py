@@ -18,7 +18,17 @@ from typing import Any
 
 from chitragupta.core import _file_lock
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft.authorship._diff import DELETE, INSERT, KEEP, MOVE, UNIT, operations
+from chitragupta.core._journal_steps import paths_in_flight
+from chitragupta.core.draft.authorship._diff import (
+    CARRIED,
+    CARRIED_UNIT,
+    DELETE,
+    INSERT,
+    KEEP,
+    MOVE,
+    UNIT,
+    operations,
+)
 from chitragupta.core.draft.authorship._labels import (
     EDIT,
     RESTORE,
@@ -39,7 +49,7 @@ PERSON = "person"
 AUTHORSHIP_DIR = "authorship"
 WAIT_SECONDS = 60.0
 NEWER = "was written by a newer version of chitragupta."
-_OPS = {KEEP, MOVE, DELETE, INSERT, UNIT}
+_OPS = {KEEP, MOVE, DELETE, INSERT, UNIT, CARRIED, CARRIED_UNIT}
 _FIELDS = {EDIT: ("ops", "removed"), RESTORE: ("labels_of",)}
 
 
@@ -91,6 +101,9 @@ def locked(draft: Path) -> Iterator[None]:
                 if time.monotonic() > until:
                     raise
                 time.sleep(0.05)
+        # Recovery would place that carry's copy over anything written now.
+        if paths_in_flight([journal_path(draft)]):
+            raise JournalRefused("an unfinished carry or Undo still has it to place")
         yield
 
 
@@ -185,6 +198,18 @@ def _restored(state: State, fingerprint: str, by: dict[str, Any]) -> str | None:
     return next(ended, None)
 
 
+def opened(state: State, fingerprint: str, kind: str) -> dict[str, Any]:
+    return {
+        "v": FORMAT,
+        "id": _entry_id(),
+        "prev": [entry["id"] for entry in state.entries[-1:]],
+        "kind": kind,
+        "at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "from": state.fingerprint,
+        "to": fingerprint,
+    }
+
+
 def step(
     state: State, text: str, tex: bool, by: dict[str, Any], *, inferred: bool = False
 ) -> tuple[State, dict[str, Any] | None]:
@@ -195,15 +220,7 @@ def step(
         return state, None
     after = units(text, tex)
     back = _restored(state, fingerprint, by)
-    entry: dict[str, Any] = {
-        "v": FORMAT,
-        "id": _entry_id(),
-        "prev": [entry["id"] for entry in state.entries[-1:]],
-        "kind": EDIT if back is None else RESTORE,
-        "at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "from": state.fingerprint,
-        "to": fingerprint,
-    }
+    entry = opened(state, fingerprint, EDIT if back is None else RESTORE)
     if back is None:
         entry |= entry_of(state.labels, operations(state.units, after), by)
         labels = applied(state.labels, entry)
@@ -229,14 +246,13 @@ def cached(draft: Path, state: State) -> bool:
     return False
 
 
-def commit(draft: Path, state: State, made: list[dict[str, Any]], text: str) -> None:
-    path = journal_path(draft)
-    path.parent.mkdir(parents=True, exist_ok=True)
+def appended(path: Path, made: list[dict[str, Any]]) -> bytes:
     lines = "".join(json.dumps(entry, ensure_ascii=False) + "\n" for entry in made)
     torn = path.is_file() and not path.read_bytes().endswith(b"\n")
-    with path.open("ab") as handle:
-        handle.write(("\n" if torn else "").encode() + lines.encode("utf-8"))
-    write_atomically(_head(draft), text.encode("utf-8"))
+    return ("\n" if torn else "").encode() + lines.encode("utf-8")
+
+
+def caches(draft: Path, state: State, text: str) -> dict[Path, bytes]:
     origins, runs = _runs(state.labels)
     sidecar = {
         "v": FORMAT,
@@ -252,7 +268,17 @@ def commit(draft: Path, state: State, made: list[dict[str, Any]], text: str) -> 
         "agents": state.labels.agents,
     }
     raw = json.dumps(sidecar, ensure_ascii=False) + "\n"
-    write_atomically(folder(draft) / "labels.json", raw.encode("utf-8"))
+    return {_head(draft): text.encode("utf-8"), folder(draft) / "labels.json": raw.encode("utf-8")}
+
+
+def commit(draft: Path, state: State, made: list[dict[str, Any]], text: str) -> None:
+    path = journal_path(draft)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    added = appended(path, made)
+    with path.open("ab") as handle:
+        handle.write(added)
+    for cache, raw in caches(draft, state, text).items():
+        write_atomically(cache, raw)
 
 
 def _open_path(draft: Path) -> Path:
