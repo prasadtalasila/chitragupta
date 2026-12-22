@@ -135,7 +135,7 @@ A module's own docstring says what it does. This table says where to look:
 | `core/refusals.py`, `core/events.py`, `core/verdicts.py` | How the core reports without `print` or `sys.exit`: a refusal is raised with its exit code and HTTP status, a note or progress line is an event, a verdict is a value in the payload |
 | `core/envelope.py`, `core/results.py`, `core/invocation.py` | What every `--json` document carries, and the `command()` decorator that registers a builder under its verb |
 | `core/_journal*.py`, `core/_file_lock.py` | The redo journal that makes a write to several files, such as a carry and its Undo, all or nothing, even across a crash. It imports nothing from `core/draft/`; backups and snapshots leave its folder out |
-| `core/policy/` | The approval model: the tier table (`rows.py`) and `decide`, which allows, denies or asks for one tool call ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). It imports only the standard library and `core/refusals.py`, since a hook pays its imports on every call |
+| `core/policy/` | The approval model: the tier table (`rows.py`) and `decide`, which allows, denies or asks for one tool call ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). It imports only the standard library and `core/refusals.py`, since a hook pays its imports on every call ([its modules](#-the-approval-policys-modules)) |
 | `core/terminal_*.py`, `core/agent_layout.py`, `cli/terminal_hook.py` | The terminal policy hook, the harness settings `init` writes for it, and `doctor`'s report on it. The hook exits 2 on any failure |
 | `core/webapp_runtime.py`, `core/security_log.py` | The webapp's private folder outside the project, and the log there of every approval decision |
 | `core/tokens/` | The token log, read from each harness's own session log ([TOKENS.md](TOKENS.md)) |
@@ -167,6 +167,39 @@ kinds of work go elsewhere, so that no quick call waits behind them:
 - **Jobs** (`corpus sync`, `enrich`, `draft book assemble`) run as a child
   command the server starts and can stop (`_jobs.py`): one at a time for
   a sync or enrich, and one for an assembly.
+
+### 🛂 The approval policy's modules
+
+Each module of `core/policy/`, by what it decides:
+
+- **The table and the verdict.** `rows.py`: the tier table, one row per
+  command and per mode a flag selects. `display.py`: each verb's options
+  that select no row. `actions.py`: the action, the project layout and
+  the decision. `decide.py`: `decide`, for one tool call. `several.py`:
+  `decide_all`, one answer for a request that makes several calls.
+  `cards.py`: the text of each reason and of a sign-off's card.
+- **A tool call as actions.** `claude_calls.py`, `codex_calls.py` and
+  `opencode_calls.py`, one per harness.
+- **Reading a command line.** `lines.py`: its programs and chitragupta
+  commands. `spelling.py`: the other spellings a line is read in.
+  `rejudged.py`: which of those are judged again, a `~/` path and a line
+  before its trailer. `sequence.py`: a line split at `;` and `&&`.
+- **What the agent may read or reach.** `reads.py`: the read rule for
+  files, searches and shell reads. `search_options.py`: the options that
+  leave a recursive search a read. `private.py`: the one list of private
+  directories. `reach.py`: which paths and words reach one, or a secret
+  file. `homes.py`: the scope file's and Codex home's variables, the
+  Codex home and the root's instruction files. `opencode.py`: OpenCode's
+  server password and config files. `state_home.py`: the webapp's
+  runtime folders. `network.py`: the programs that reach the network.
+- **What the agent may change.** `scope.py`: the scope file, `read` or
+  one draft, and the approved one-shot entries. `draft_paths.py`: the
+  bound draft's paths. `binding.py`: which arguments of a write row say
+  where it writes. `guard.py`: the scope guard inside every command.
+- **The terminal.** `terminal.py`: one answer for a terminal harness's
+  call. `terminal_rows.py`: which draft rows it lists. `terminal_git.py`
+  and `terminal_paths.py`: the git and path rules for Codex and OpenCode,
+  which cannot ask.
 
 ## 📚 Layer 1: the corpus layer
 
