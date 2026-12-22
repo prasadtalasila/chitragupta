@@ -327,7 +327,7 @@ def build_citations(*, filters: Sequence[str] = (), find: str | None = None,
 | `view` | Fields |
 | --- | --- |
 | `no_network` | `path`, `build` (the importer command) and `message` (the text above) |
-| `network` | `papers: list[Paper]` in sort order, `edges: list[tuple[str, str]]` (both ends kept), `total: int`, `hidden_unknown: list[{name, count}]`, `hidden_unknown_total: int`, `fields: list[Field]` over the whole file, `filters: list[str]` and `find` as resolved, `sort`, `desc`, `presets: list[Preset]`, `built`, `stale: bool`, `build` |
+| `network` | `papers: list[Paper]` in sort order, `edges: list[Edge]`, each `{citing, cited}` (both ends kept), `total: int`, `hidden_unknown: list[{name, count}]`, `hidden_unknown_total: int`, `fields: list[Field]` over the whole file, `filters: list[str]` and `find` as resolved, `sort`, `desc`, `presets: list[Preset]`, `built`, `stale: bool`, `build` |
 | `fields` | `fields`, `presets` |
 | `paper` | `paper: Paper`, `cites: list[Paper]`, `cited_by: list[Paper]` (all neighbours), `fields` |
 
