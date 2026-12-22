@@ -21,7 +21,8 @@ Kind = Literal["question", "note", "rewrite"]
 KINDS = ("question", "note", "rewrite")
 
 _STARTS_A_BLOCK = re.compile(
-    r"#{1,6}\s|[|>]|```|~~~|[-*+]\s|\d+[.)]\s|\\(?:begin|end|item|chapter|(?:sub){0,2}section|paragraph)\b"
+    r"#{1,6}\s|[|>]|```|~~~|[-*+]\s|\d+[.)]\s"
+    r"|\\(?:begin|end|item|chapter|(?:sub){0,2}section|paragraph)\b"
 )
 _TEX_COMMENT = re.compile(r"(?<!\\)%")
 _TEX_TABLE = re.compile(r"\\begin\{(tabular|tabularx|longtable)(\*?)\}.*?\\end\{\1\2\}", re.DOTALL)
