@@ -38,8 +38,8 @@ labelled without their scores: 14 clear restatements, 17 partial, 128 distinct.
 | `labored-point` at 3 or more paragraphs | all 14 clear restatements span exactly 2 | 2 or more |
 | "the same claim", undefined | word overlap and embeddings tie (average precision 0.52 and 0.54); embeddings added about 9 s to a 2 s command, timed once | same citekey and word overlap |
 | `cut-candidate` | 0 real among the 24 strongest hits | dropped |
-| `repeated-opener` on one word | mostly "Exercise 1, Exercise 2" and bold labels | two words, labels and exercise sections skipped: 5 hits, 3 of them artefacts and 2 deliberate parallels |
-| `flat-rhythm` by shape and length | 3 paragraphs with every sentence within 15 % of the mean of 5: 1 a deliberate list, 2 arguably flat | length only, 15 %, 5 sentences |
+| `repeated-opener` on one word | mostly "Exercise 1, Exercise 2" and bold labels | two words, labels and exercise sections skipped: 5 hits, 3 of them artefacts and 2 deliberate parallels: not built |
+| `flat-rhythm` by shape and length | 3 paragraphs with every sentence within 15 % of the mean of 5: 1 a deliberate list, 2 arguably flat | not built |
 
 At the chosen overlap (Jaccard 0.2) `LaboredPoint` flags 16 pairs: 7 clear, 4
 partial, 5 wrong. Each is one pair of paragraphs sharing one citekey. It misses
@@ -66,46 +66,37 @@ else:
 4. citations removed, then `_norm` and `stem_filter` as `_evidence_check.py`
    uses them, compared as sets.
 
-## The three findings
+## The finding
 
-All are `repair="review"`: `agenda-reviser` never works them unattended, and
-`review agenda` lists them for a person. This narrows the issue, which let the
-binary ones be repaired when a person asked. `flat-rhythm` is a continuous
-measure, so R3 forbids optimising it in any case.
+One rule, `repair="review"`: `agenda-reviser` never works it unattended, and
+`review agenda` lists it for a person. This narrows the issue, which let the
+binary findings be repaired when a person asked.
 
 | Rule | Fires when | `match` |
 | --- | --- | --- |
 | `chitragupta.LaboredPoint` | two paragraphs of a level-2 section each hold a sentence citing the same key, and the sentences' stemmed content words overlap by Jaccard 0.2 or more | the earlier sentence's first six words |
-| `chitragupta.RepeatedOpener` | three or more paragraphs under one heading, and at least half of them, open with the same two words | the two words |
-| `chitragupta.FlatRhythm` | five consecutive sentences of one paragraph each within 15 % of their mean length in words | the first sentence's opening words |
 
-- A "section" for `LaboredPoint` includes its subsections. `RepeatedOpener`
-  uses the nearest heading of any level.
+- A "section" includes its subsections.
 - A `LaboredPoint` finding is one **pair** of paragraphs, taken at its most
   similar pair of sentences. Three paragraphs making one point give up to three
   findings. Joining them would let a new paragraph change the id of a finding
   already dismissed, and the benchmark holds no such chain.
-- Citations are removed before words are compared or counted.
-- Skipped everywhere: tables, captions, lists, code, block quotations, the
+- Citations are removed before words are compared.
+- Skipped: tables, captions, lists, code, block quotations, the
   references section, and drafts whose recorded genre is `digest`, whose body
   is the papers' own words.
-- Skipped by `RepeatedOpener`: a leading bold or italic label or
-  `\paragraph{}`, an opening that is a `\ref` or a maths symbol, and
-  sections of exercises, solutions, objectives, summaries, questions or a
-  glossary.
 - LaTeX tables must be excluded by environment. The benchmark's first pass
   read a `tabular` as prose.
 
-The rules go in a new `chitragupta/core/draft/style_paragraphs.py`, added to
+The rule goes in a new `chitragupta/core/draft/style_paragraphs.py`, added to
 `PYTHON_CHECKS`.
 
 ## Identity and dismissal
 
 Each finding is **one occurrence**, so one dismissal covers both paragraphs.
 Today an occurrence id hashes the sentence around it. A finding may now carry
-`basis`, the compared sentences in draft order with citations removed (for
-`RepeatedOpener`, the openings), and the id hashes that instead. An edit to a
-compared sentence therefore changes the id and lapses the dismissal; an edit
+`basis`, the two compared sentences in draft order with citations removed, and
+the id hashes that instead. An edit to a compared sentence therefore changes the id and lapses the dismissal; an edit
 elsewhere, a new paragraph or a renamed citekey does not. `basis` is internal
 and never reaches the payload.
 
@@ -126,18 +117,18 @@ An occurrence may carry `suggestions`, a list. Each has a `source`.
 **`source: "rule"`** is always present, costs nothing and is the same every
 run:
 
-| Rule | Text | Extra fields |
-| --- | --- | --- |
-| `LaboredPoint` | "Trim the repeat at line 125." | `line`; `keep_citations`, keys in the repeating sentence that no other sentence of the two paragraphs cites; `new_words`, its content words not in the earlier sentence, in the order written |
-| `RepeatedOpener` | "Reword some of these openings, or keep them if the parallel is deliberate." | none |
-| `FlatRhythm` | "Join or split a sentence here to vary the length." | `line` |
+- `text`: "Trim the repeat at line 125.";
+- `line`: where the repeating sentence starts;
+- `keep_citations`: keys in it that no other sentence of the two paragraphs
+  cites;
+- `new_words`: its content words not in the earlier sentence, in the order
+  written.
 
 It never says "delete". Cutting the whole later sentence would have removed a
 citation from the paragraph in 4 of the 14 clear cases, and about half the
 sentence's words were new.
 
-**`source: "agent"`** exists only for `LaboredPoint`, the only rule it was
-measured on. The agent hands it in:
+**`source: "agent"`** is there once an agent has handed one in:
 
 ```text
 draft style suggest <draft> <id>                  the later paragraph, rewritten
@@ -233,7 +224,9 @@ Agent's rewrite of line 125: "…"      [Copy]
 - **Registered:** every place a `draft style` rule is named: CLI.md, AGENDA.md,
   AGENTS.md, `assets/vale/README.md`, WRITING-STANDARDS.md, the generated
   schemas. R10's table is for review aids; the issue asks for the same sweep.
-- **Docs:** the roadmap row moves out, INSPIRATION.md credits the paper, and
+- **Docs:** the roadmap row moves out, and the roadmap records `cut-candidate`,
+  `repeated-opener` and `flat-rhythm` as measured and not built, with these
+  numbers; INSPIRATION.md credits the paper, and
   AUTHORSHIP.md's #1485 row is corrected (below).
 
 ## Known limit: who is credited
@@ -256,32 +249,23 @@ them. Until then AUTHORSHIP.md states the gap.
 
 Review-only findings; one dismissal per finding; a card with the suggestion,
 jumps and Dismiss; the rule-written trim and the model step both in this PR;
-word overlap and no embeddings; two paragraphs; `cut-candidate` dropped; two
-words for `RepeatedOpener` with labels and exercises skipped; approach A.
+word overlap and no embeddings; two paragraphs; `cut-candidate`,
+`RepeatedOpener` and `FlatRhythm` not built; approach A.
 
 ## Calls made here, open to correction
 
-1. The model step covers `LaboredPoint` only.
-2. `FlatRhythm` measures length, not shape.
-3. Digests are exempt, when `scope.md` records the genre.
-4. The rewrite may not add a number, as well as a citekey.
-5. Places are named by line, not by paragraph number.
-6. The agent hands its text over in a dossier file, which works in every
+1. Digests are exempt, when `scope.md` records the genre.
+2. The rewrite may not add a number, as well as a citekey.
+3. Places are named by line, not by paragraph number.
+4. The agent hands its text over in a dossier file, which works in every
    harness.
-7. The style run repeats when an agent turn ends.
-8. A finding is a pair of paragraphs, never a chain.
-
-## Open for the owner
-
-Whether `RepeatedOpener` and `FlatRhythm` belong in this PR. On these drafts
-they give 2 and 3 real hits in 2,161 paragraphs, and about 2 of the 5 are worth
-an author's time. Recommended: ship `LaboredPoint` alone and leave the other two
-on the roadmap with these numbers.
+5. The style run repeats when an agent turn ends.
+6. A finding is a pair of paragraphs, never a chain.
 
 ## Success
 
-- [ ] Fixtures for every rule shipped, including a LaTeX table, an exercise
-      list, a digest and three paragraphs making one point.
+- [ ] Fixtures including a LaTeX table, a digest and three
+      paragraphs making one point.
 - [ ] False-positive rates on this project's drafts, re-measured with the
       shipped code and recorded in `assets/vale/README.md`. If more than half
       of `LaboredPoint`'s hits are neither clear nor partial restatements, the
@@ -290,5 +274,5 @@ on the roadmap with these numbers.
       compared sentence; a suggestion lapses on an edit to either paragraph.
 - [ ] A rewrite that drops one of two citations of a key is refused when the
       other claim still needs it.
-- [ ] `agenda-reviser` never receives one of these as unattended.
+- [ ] `agenda-reviser` never receives one as unattended.
 - [ ] 100 % line and branch coverage.
