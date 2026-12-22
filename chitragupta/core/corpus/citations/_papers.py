@@ -7,6 +7,7 @@ from typing import Literal, TypedDict
 
 from chitragupta.core.corpus import bib_names, ledger
 from chitragupta.core.corpus.citations._gexf import TYPED, Network, Value
+from chitragupta.core.corpus.dedup import bare_doi
 
 Scalar = str | int | float | bool
 
@@ -62,15 +63,15 @@ def _counts(network: Network) -> dict[str, dict[str, int]]:
 
 
 def _ledger_text() -> dict[str, dict[str, str]]:
-    """Each citekey's known title, authors and venue; nothing without a ledger."""
+    """Each citekey's known title, authors, venue and DOI; nothing without a ledger."""
     try:
         with ledger.unreadable_refused(), ledger.reading() as con:
-            rows = con.execute("SELECT citekey, title, bib_fields FROM items").fetchall()
+            rows = con.execute("SELECT citekey, title, doi, bib_fields FROM items").fetchall()
     except ledger.UnreadableLedger:
         raise
     except ledger.NoLedger:
         return {}
-    return {citekey: _text(title, _fields(fields)) for citekey, title, fields in rows}
+    return {citekey: _text(title, doi, _fields(fields)) for citekey, title, doi, fields in rows}
 
 
 def _fields(raw: str | None) -> dict[str, str]:
@@ -81,12 +82,13 @@ def _fields(raw: str | None) -> dict[str, str]:
     return found if isinstance(found, dict) else {}
 
 
-def _text(title: str | None, fields: Mapping[str, str]) -> dict[str, str]:
+def _text(title: str | None, doi: str | None, fields: Mapping[str, str]) -> dict[str, str]:
     names, _truncated = bib_names.split_authors(fields.get("author", ""))
     text = {
         "title": title,
         "authors": SEPARATOR.join(bib_names.full_name(name) for name in names),
         "venue": fields.get("journal") or fields.get("journaltitle") or fields.get("booktitle"),
+        "doi": bare_doi(doi or ""),
     }
     return {name: value for name, value in text.items() if value}
 

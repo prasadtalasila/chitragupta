@@ -1,3 +1,5 @@
+import pytest
+
 from chitragupta.core.corpus import dedup
 
 from tests.conftest import make_reference
@@ -26,6 +28,22 @@ class TestNormalizeDoi:
 
     def test_lowercases_and_strips_whitespace(self):
         assert dedup._normalize_doi("  10.1000/XYZ123  ") == "10.1000/xyz123"
+
+    @pytest.mark.parametrize(
+        "written",
+        [
+            "10.1000/XYZ123",
+            " doi:10.1000/XYZ123 ",
+            "DOI: 10.1000/XYZ123",
+            "https://doi.org/10.1000/XYZ123",
+            "HTTP://DX.DOI.ORG/10.1000/XYZ123",
+        ],
+    )
+    def test_a_bare_doi_loses_its_prefix_and_keeps_its_case(self, written):
+        assert dedup.bare_doi(written) == "10.1000/XYZ123"
+
+    def test_text_that_is_no_doi_stays_as_it_is(self):
+        assert dedup.bare_doi("see https://doi.org/10.1/x") == "see https://doi.org/10.1/x"
 
 
 class TestFindDuplicates:

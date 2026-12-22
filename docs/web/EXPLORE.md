@@ -470,11 +470,20 @@ in your corpus. Click one to choose it. The lists hold only papers in
 the network, which keeps the outside papers with the most links to your
 corpus.
 
+![Citations · Table with the corpus paper sample_dt_overview_2024 chosen:
+Details shows its title with an Open button beside it, its citekey, its
+OpenAlex link and its values](../images/discovery/citations-corpus-paper.png)
+
+*Sample project with made-up outside papers, a corpus paper chosen.*
+Under the title are links to the paper's OpenAlex page and its DOI, each
+when it is known; a corpus paper's DOI comes from your bibliography.
+**Open** shows a corpus paper that is in the ledger over the view, and
+closing it leaves the view as it was. Its citekey links to its page in
+the reader.
+
 An **outside paper** is one OpenAlex knows and your bibliography does
 not hold. It has an OpenAlex ID and no citekey, so **a draft cannot cite
 it**. To use it, add it to your reference manager, import, then sync.
-Its details link to OpenAlex and to its DOI. A corpus paper that is in
-the ledger links to the reader.
 
 Details also says what to do about a corpus paper with no OpenAlex
 match, and names the corpus paper an outside one may be.

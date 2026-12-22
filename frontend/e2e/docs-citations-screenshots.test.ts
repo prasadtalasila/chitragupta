@@ -39,6 +39,7 @@ describe.skipIf(!SHOTS)("the docs' Citations screenshots, on a copy of the sampl
     await citations("#/corpus/citations/table", "#no-network", "citations-no-file");
     copyFileSync(NETWORK, join(app.project, "papers", "citation-network.gexf"));
     await citations("#/corpus/citations/table?sel=W1000000001", CARD, "citations-table");
+    await citations("#/corpus/citations/table?sel=sample_dt_overview_2024", CARD, "citations-corpus-paper");
     await citations("#/corpus/citations/table?filter=cited_by_count:10..", "[data-citation-row]", "citations-filters", "[data-filters]");
     await citations("#/corpus/citations/graph?sel=W1000000004", CARD, "citations-graph");
     expect(app.problems).toEqual([]);

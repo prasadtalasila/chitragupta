@@ -21,12 +21,15 @@ def _normalize_title(title: str) -> str:
     return "" if normalized == "untitled" else normalized
 
 
+def bare_doi(doi: str) -> str:
+    """The DOI without its `doi:` or doi.org URL prefix, its case kept.
+    Nothing is fetched."""
+    prefix = r"^(?:https?://(?:dx\.)?doi\.org/)?(?:doi:\s*)?"
+    return re.sub(prefix, "", doi.strip(), count=1, flags=re.IGNORECASE)
+
+
 def _normalize_doi(doi: str) -> str:
-    # Prefixes stripped from a DOI field; http and https forms must compare
-    # equal. Nothing is fetched.
-    text = doi.strip().lower()
-    text = re.sub(r"^https?://doi\.org/", "", text)
-    return text.removeprefix("doi:")
+    return bare_doi(doi).lower()
 
 
 def find_duplicates(references: list[Reference]) -> list[list[Reference]]:

@@ -21,7 +21,7 @@ const name = computed(() => {
 <template>
   <div data-citation-details aria-live="polite" :aria-busy="citations.paper.state === 'loading'">
     <p v-if="sel === null" class="text-muted-foreground">Choose a paper to see what it cites and what cites it.</p>
-    <CitationCard v-else-if="card" :view="card" />
+    <CitationCard v-else-if="card" :key="card.paper.id" :view="card" />
     <div v-else-if="problem" class="flex flex-col items-start gap-2">
       <p role="status">{{ problem }}</p>
       <Button v-if="problem !== GONE" variant="outline" size="sm" @click="citations.paper.retry()">Try again</Button>

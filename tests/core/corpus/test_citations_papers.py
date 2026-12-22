@@ -5,8 +5,8 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.citations import build_citations
-from tests.citations_project import SOURCE, paper_of, plant_network, with_attribute
-from tests.citations_project import without_attribute
+from tests.citations_project import SOURCE, fields_by_name, ids, paper_of, plant_network
+from tests.citations_project import with_attribute, without_attribute
 
 COUNTS = ("corpus_links", "corpus_cites", "corpus_cited_by")
 OVERVIEW = "sample_dt_overview_2024"
@@ -45,6 +45,37 @@ def test_corpus_paper_takes_title_authors_venue_from_the_ledger(citations_corpus
     assert paper["values"]["title"] == paper["title"]
     assert paper["values"]["authors"] == paper["authors"]
     assert paper["values"]["venue"] == paper["venue"]
+
+
+@pytest.mark.parametrize(
+    "written", ["10.5555/Made-up.7", "doi:10.5555/Made-up.7", "https://doi.org/10.5555/Made-up.7"]
+)
+def test_corpus_paper_takes_its_bare_doi_from_the_ledger(citations_corpus, written):
+    assert "doi" not in paper_of(OVERVIEW)["values"]
+    set_row(OVERVIEW, "doi", written)
+    assert paper_of(OVERVIEW)["values"]["doi"] == "10.5555/Made-up.7"
+
+
+def test_the_doi_filter_covers_the_corpus_and_the_outside_papers(citations_corpus):
+    assert fields_by_name()["doi"]["known"] == 6
+    set_row(OVERVIEW, "doi", "10.5555/made-up.7")
+    assert fields_by_name()["doi"]["known"] == 7
+    known = ids(build_citations(filters=["doi:known"]))
+    assert len(known) == 7 and {OVERVIEW, "W1000000001"} <= set(known)
+    assert ids(build_citations(filters=["doi:made-up.7"])) == [OVERVIEW]
+
+
+def test_a_doi_the_file_does_not_declare_is_not_added(citations_corpus):
+    without_attribute("doi")
+    set_row(OVERVIEW, "doi", "10.5555/made-up.7")
+    assert "doi" not in paper_of(OVERVIEW)["values"]
+    assert "doi" not in fields_by_name()
+
+
+def test_an_outside_paper_keeps_the_files_doi(citations_corpus):
+    set_row(OVERVIEW, "citekey", "W1000000001")
+    set_row("W1000000001", "doi", "10.5555/other")
+    assert paper_of("W1000000001")["values"]["doi"] == "10.5555/made-up.1"
 
 
 @pytest.mark.parametrize(

@@ -28,7 +28,14 @@ export function textsOf(field: Field, value: Value): string[] {
 }
 
 // Only http and https are ever links; the file's text may hold any other scheme.
-export function linkOf(name: string, text: string): string | null {
-  if (/^https?:\/\//i.test(text)) return URL.canParse(text) ? text : null;
-  return name === "doi" ? `https://doi.org/${text.split("/").map(encodeURIComponent).join("/")}` : null;
+export function linkOf(text: string): string | null {
+  return /^https?:\/\//i.test(text) && URL.canParse(text) ? text : null;
+}
+
+export function openAlexLink(text: string): string | null {
+  return /^W\d+$/.test(text) ? `https://openalex.org/${text}` : null;
+}
+
+export function doiLink(text: string): string | null {
+  return /^10\.\d[\d.]*\/./.test(text) ? `https://doi.org/${text.split("/").map(encodeURIComponent).join("/")}` : null;
 }

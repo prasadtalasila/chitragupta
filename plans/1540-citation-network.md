@@ -111,14 +111,14 @@ the panel, and labels are the attribute names, not the boards' wording.
     declared name the expression starts with, so a name may hold a colon.
     There are no flags per attribute: argparse and the committed schemas are
     fixed before any file is read.
-14. **Corpus papers' `title`, `authors` and `venue`** are filled from the
+14. **Corpus papers' `title`, `authors`, `venue` and `doi`** are filled from the
     ledger when the file declares those attributes, so filtering on them does
     not hide the whole corpus.
 15. **Names the code may know** are the format's contract, each used for a
     meaning, never to offer a filter: `kind` (colour, shape, may it be cited),
     `retracted` (the warning mark), `cited_by_count` (node size),
     `maybe_corpus` and the unmatched-paper attributes (the notes in Details),
-    `doi` (its link), Ruling 14's three, and the two presets' own
+    `doi` and `openalex` (their links), Ruling 14's four, and the two presets' own
     expressions. All but `kind` may be missing from a file, and then that
     mark, size, note or preset is simply not there.
 

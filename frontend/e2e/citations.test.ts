@@ -149,6 +149,24 @@ describe("the corpus screen's Citations views, on a copy of the sample project",
     }
   });
 
+  it.each(["Esc", "✕"])("opens a corpus paper over the graph, and %s closes it with nothing moved and the focus on Open", async (way) => {
+    await visit(page, "graph", `?filter=${CITED}&sel=${OVERVIEW}`, 9);
+    const open = (await page.waitForSelector("[data-citation-details] ::-p-xpath(.//button[normalize-space(.)='Open'])"))!;
+    const before = await graph(page);
+    const hash = await page.evaluate(() => location.hash);
+    await open.click();
+    await page.waitForSelector("[data-source-overlay] article[data-passage]");
+    expect(await page.$eval("[data-source-overlay] h2", (found) => found.textContent)).toContain(OVERVIEW);
+    expect(await seriousViolations(page)).toEqual([]);
+    if (way === "Esc") await page.keyboard.press("Escape");
+    else await page.click('[data-source-overlay] > button:last-child');
+    await page.waitForFunction(() => !document.querySelector("[data-source-overlay]"));
+    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Open");
+    expect(await graph(page)).toEqual(before);
+    expect(await page.evaluate(() => location.hash)).toBe(hash);
+    expect(hash).toContain(`sel=${OVERVIEW}`);
+  });
+
   it("keeps the filter, the paper, the zoom, the pan and the places over a visit to the Table", async () => {
     await visit(page, "graph", `?filter=${CITED}&sel=${HOLM}`, 9);
     const box = await page.$eval("[data-citation-canvas]", (host) => [host.getBoundingClientRect().left + 40, host.getBoundingClientRect().top + 40] as const);

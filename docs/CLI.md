@@ -1224,7 +1224,8 @@ and when `--paper` names a paper the network does not hold. Exits `2` on
 a filter, sort or preset the network lacks the attribute for, on a value
 of the wrong kind, and on `--missing` with `--influential`. Exits `3`
 when SQLite will not read the ledger. With no ledger yet, the command
-still works, and corpus papers show without their titles.
+still works, and corpus papers show without their titles
+and DOIs.
 
 ### ✅ `chitragupta draft gate`
 
