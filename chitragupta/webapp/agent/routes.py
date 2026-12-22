@@ -31,7 +31,7 @@ from chitragupta.webapp.agent.sessions import NoSession, Sessions, Stopping
 KEEPALIVE = 15.0
 TAB = r"^[A-Za-z0-9-]{1,64}$"
 # Passed to the harness as `--resume <id>`: a leading `-` would read as an option.
-SESSION_ID = r"^[A-Za-z0-9][A-Za-z0-9-]{0,127}$"
+SESSION_ID = r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
 KEEPALIVE_COMMENT = b": keepalive\n\n"
 
 
