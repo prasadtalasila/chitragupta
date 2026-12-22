@@ -1,6 +1,6 @@
 {
-  "leaf": "review retention",
-  "help": "how much of each agent run's text is still in the draft?",
+  "leaf": "review authorship",
+  "help": "who wrote the words, equations, code and figures?",
   "parameters": [
     {
       "dest": "draft",

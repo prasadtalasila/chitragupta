@@ -79,12 +79,12 @@ class TestAidNames:
     def test_support_is_read(self):
         assert "support" in _sources.AID_NAMES
 
-    def test_excludes_exactly_agenda_union_digest_and_retention(self):
+    def test_excludes_exactly_agenda_union_digest_and_authorship(self):
         assert set(_sources.AID_NAMES) == set(review.AIDS) - {
             "agenda",
             "union",
             "digest",
-            "retention",
+            "authorship",
         }
 
     def test_reads_in_the_registry_s_own_order(self):

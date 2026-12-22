@@ -24,7 +24,7 @@ BUILDERS = {
     "support": "chitragupta.core.review.claim_support:build_support",
     "union": "chitragupta.core.review.citekey_union:build_union",
     "digest": "chitragupta.core.review.verbatim_digest:build_digest",
-    "retention": "chitragupta.core.review.retention:build_retention",
+    "authorship": "chitragupta.core.review.authorship:build_authorship",
 }
 
 # The refusal each aid's own command prints and exits on without filing;

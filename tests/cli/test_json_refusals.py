@@ -101,7 +101,7 @@ ARGV = {
     "review support": [DRAFT],
     "review union": [DRAFT],
     "review digest": [DRAFT],
-    "review retention": [DRAFT],
+    "review authorship": [DRAFT],
     "review activity": [],
     "review sources": [DRAFT],
     "review candidates": [DRAFT],

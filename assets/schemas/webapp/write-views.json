@@ -374,8 +374,8 @@
     "confirm": false
   },
   {
-    "path": "/api/review/retention/write",
-    "leaf": "review retention",
+    "path": "/api/review/authorship/write",
+    "leaf": "review authorship",
     "label": "File the report",
     "fields": {
       "draft": "draft",

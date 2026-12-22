@@ -15,8 +15,10 @@ from chitragupta.core.draft.authorship._record import (
     saved,
     start,
 )
+from chitragupta.core.draft.authorship._store import PERSON
 
 __all__ = [
+    "PERSON",
     "Labelled",
     "Run",
     "at_snapshot",
