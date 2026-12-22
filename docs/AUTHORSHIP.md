@@ -293,7 +293,7 @@ file and diffs nothing.
 | `written` | Units each author has ever inserted or created. It never decreases |
 | `kept` | Units of each author in the text now, in all and by kind |
 | `removed` | `[who removed, whose units, how many]` |
-| `agents` | Skill, harness and `for` of each run id |
+| `agents` | Skill, harness, session and `for` of each run id |
 
 Authorship comes in long runs, so `runs` is short: a 25,000-word draft
 after 100 steps needed about 1,700 pairs in the estimate below.
@@ -528,8 +528,10 @@ below are wrapped to be read; the two under
  "removed": [["r7", "ana", 1], ["ben", "r7", 3], ["r8", "ana", 1],
              ["ana", "r7", 1]],
  "agents": {
-   "r7": {"skill": "draft-reviser", "harness": "claude-code", "for": "ana"},
-   "r8": {"skill": "draft-reviser", "harness": "claude-code", "for": "ana"}}}
+   "r7": {"skill": "draft-reviser", "harness": "claude-code",
+          "session": "s-41", "for": "ana"},
+   "r8": {"skill": "draft-reviser", "harness": "claude-code",
+          "session": "s-44", "for": "ana"}}}
 ```
 
 ## 📦 Text carried between drafts
