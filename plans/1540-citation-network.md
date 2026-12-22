@@ -1,6 +1,6 @@
 # Citations: the importer's citation network in the Corpus pane
 
-Status: **approved 2026-12-22, being built** on branch `1540-citation-network`.
+Status: **built, pending merge** on branch `1540-citation-network`.
 Written 2026-12-21 for issue #1540, against `main` at 4078e388e (9.28.3). The
 owner's one change: filters are not hardcoded; the core reads the node
 attributes from the GEXF, and hands the resulting filters to the webapp and the
@@ -33,7 +33,7 @@ Chrome e2e harness. No new dependency.
 **Wireframes:** six boards over the real webapp, on the sample project with
 made-up outside papers: `01-table`, `02-filters`, `03-graph`, `04-no-file`,
 `05-missing-preset-stale`, `06-phone`
-(https://claude.ai/artifact/86ZAN2TVj2WwfFaWpGDMeF). Ruling 11 supersedes
+(<https://claude.ai/artifact/86ZAN2TVj2WwfFaWpGDMeF>). Ruling 11 supersedes
 two details: the **Papers** picker goes, since `kind` is one more filter in
 the panel, and labels are the attribute names, not the boards' wording.
 
@@ -53,7 +53,8 @@ the panel, and labels are the attribute names, not the boards' wording.
   tests; line and branch coverage 100%.
 - Initial JS stays under 150,000 B gzipped; the canvas is a lazy chunk.
 - One branch `1540-citation-network`, one PR, one MINOR bump, 9.31.0
-  (#1544 took 9.29.0 and #1533, built in parallel, has 9.30.0). No AI co-author lines.
+  (#1544 took 9.29.0 and #1533, built in parallel, has 9.30.0). No AI
+  co-author lines.
 
 ## Rulings
 
@@ -263,7 +264,8 @@ def test_second_read_is_cached_and_a_rewrite_is_not(tmp_path): ...  # parse once
 def test_directory_or_unreadable_file_is_refused(tmp_path): ...
 ```
 
-- [ ] **Step 3:** Run `python -m pytest tests/core/corpus/test_citations_gexf.py -q`.
+- [ ] **Step 3:** Run
+  `python -m pytest tests/core/corpus/test_citations_gexf.py -q`.
   Expected: import errors.
 - [ ] **Step 4: Implement.** Order matters: `stat` size, read bytes, strict
   UTF-8 decode, refuse any `<!DOCTYPE` in the text (a legitimate `<` is
@@ -489,7 +491,8 @@ def test_no_match_says_so(capsys): ...             # "No paper matches these fil
 - [ ] **Step 2:** Run; expected: fail. Implement with `run()` from
   `cli/_run.py`, as `cli/corpus/topics.py` does.
 - [ ] **Step 3:** Run
-  `python -m pytest tests/cli tests/core/test_verdicts.py tests/core/test_write_census.py -q`.
+  `python -m pytest tests/cli tests/core/test_verdicts.py
+  tests/core/test_write_census.py -q`.
   Expected: pass. The parity census fails until Task 4. Commit.
 
 ### Task 4: The read route and parity
