@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import { defineAsyncComponent } from "vue";
+
 import { Button } from "@/components/ui/button";
 import { platformOf } from "@/keys/shortcuts";
 import { useAgentStore } from "@/stores/agent";
 
 import { PROMPT_ID } from "./keys";
+
+// Loaded once the agent lists its models, to keep it out of the initial JS (the 150 KB budget).
+const ModelControl = defineAsyncComponent(() => import("./ModelControl.vue"));
 
 const agent = useAgentStore();
 const send = platformOf(navigator) === "mac" ? "Cmd+Enter" : "Ctrl+Enter";
@@ -24,9 +29,12 @@ const send = platformOf(navigator) === "mac" ? "Cmd+Enter" : "Ctrl+Enter";
     />
     <p v-if="agent.notice" role="alert" class="text-sm">{{ agent.notice }}</p>
     <div class="flex items-center gap-2">
-      <p id="agent-prompt-hint" class="text-muted-foreground me-auto text-xs">{{ send }} sends</p>
+      <div class="me-auto flex min-w-0" :inert="agent.waiting || undefined">
+        <ModelControl v-if="agent.models" :models="agent.models" />
+        <p id="agent-prompt-hint" :class="agent.models ? 'sr-only' : 'text-muted-foreground text-xs'">{{ send }} sends</p>
+      </div>
       <Button v-if="agent.running" type="button" variant="outline" size="sm" @click="agent.stop()">Stop</Button>
-      <Button type="submit" size="sm" :disabled="!agent.canSend" :inert="agent.waiting || undefined">Send</Button>
+      <Button type="submit" size="sm" :title="`${send} sends`" :disabled="!agent.canSend" :inert="agent.waiting || undefined">Send</Button>
     </div>
   </form>
 </template>

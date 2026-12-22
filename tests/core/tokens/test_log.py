@@ -221,3 +221,13 @@ def test_log_size_reads_the_projects_log(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "CONTENT_DIR", tmp_path)
     _lines(tmp_path / "tokens.jsonl", MARK)
     assert tokens.log_size() == (tmp_path / "tokens.jsonl").stat().st_size
+
+
+def test_checkpoint_records_the_effort(tmp_path, monkeypatch):
+    transcript = tmp_path / "t.jsonl"
+    message = {"id": "m1", "model": "m", "usage": {"output_tokens": 1}}
+    row = {"type": "assistant", "effort": "high", "message": message}
+    transcript.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    monkeypatch.setattr(config, "CONTENT_DIR", tmp_path / "content")
+    tokens.checkpoint("claude-code", "abc", str(transcript), tmp_path)
+    assert json.loads((tmp_path / "content" / "tokens.jsonl").read_text())["effort"] == "high"

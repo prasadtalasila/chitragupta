@@ -8,6 +8,7 @@ import type { ScopeChosen } from "@/api/generated/api/agent-scope";
 import validateScope from "@/api/generated/api/agent-scope.validate.js";
 import type { AgentEvent, ApprovalEvent } from "@/api/generated/webapp/agent-event";
 import validateEvent from "@/api/generated/webapp/agent-event.validate.js";
+import type { Choice } from "@/agent/modelChoice";
 import type { SseMessage } from "@/lib/sse";
 
 import { openStream, postJson, Refusal } from "./client";
@@ -30,8 +31,9 @@ export async function openSession(tab: string, resume: string | null, signal: Ab
   return (onEvent) => read((message) => onEvent(eventOf(message)));
 }
 
-export async function sendPrompt(tab: string, text: string): Promise<PromptAccepted> {
-  return (await postJson("/api/agent/prompt", { tab, text }, validatePrompt)) as PromptAccepted;
+export async function sendPrompt(tab: string, text: string, { model, effort }: Choice): Promise<PromptAccepted> {
+  const body = { tab, text, ...(model && { model }), ...(effort && { effort }) };
+  return (await postJson("/api/agent/prompt", body, validatePrompt)) as PromptAccepted;
 }
 
 export async function interrupt(tab: string): Promise<void> {

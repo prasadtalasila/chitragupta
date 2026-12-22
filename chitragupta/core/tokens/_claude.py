@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from chitragupta.core.tokens._usage import Reading, Usage, json_lines
+from chitragupta.core.tokens._usage import Reading, Usage, json_lines, text
 
 _FIELDS = (
     ("fresh", "input_tokens"),
@@ -12,8 +12,8 @@ _FIELDS = (
 )
 
 
-def _last_per_message(path: Path, last: dict) -> str | None:
-    model = None
+def _last_per_message(path: Path, last: dict) -> tuple[str | None, str | None]:
+    model = effort = None
     for row in json_lines(path):
         message = row.get("message")
         if row.get("type") != "assistant" or not isinstance(message, dict):
@@ -24,15 +24,15 @@ def _last_per_message(path: Path, last: dict) -> str | None:
             last[key] = usage
             name = message.get("model")
             if name and name != "<synthetic>":
-                model = name
-    return model
+                model, effort = name, text(row.get("effort"))
+    return model, effort
 
 
 def reading(transcript: Path) -> Reading:
     if not transcript.is_file():
         raise FileNotFoundError(transcript)
     last: dict = {}
-    model = _last_per_message(transcript, last)
+    model, effort = _last_per_message(transcript, last)
     for sub in sorted((transcript.with_suffix("") / "subagents").rglob("*.jsonl")):
         _last_per_message(sub, last)
     totals = {name: 0 for name, _ in _FIELDS}
@@ -42,4 +42,5 @@ def reading(transcript: Path) -> Reading:
     return Reading(
         Usage(**totals, reasoning=None, cost_usd=None),
         model,
+        effort,
     )

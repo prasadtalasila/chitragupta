@@ -298,6 +298,7 @@ class TestRender:
         kinds = [found["$defs"][ref["$ref"].rsplit("/", 1)[1]] for ref in found["anyOf"]]
         assert [kind["properties"]["kind"]["const"] for kind in kinds] == [
             "session",
+            "models",
             "prompt",
             "text",
             "command",

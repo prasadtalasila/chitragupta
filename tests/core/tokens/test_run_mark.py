@@ -20,6 +20,7 @@ def project(tmp_path, monkeypatch):
     transcript.parent.mkdir(parents=True)
     row = {
         "type": "assistant",
+        "effort": "high",
         "message": {
             "id": "m1",
             "model": "claude-sonnet-5-5",
@@ -48,6 +49,7 @@ def test_a_run_is_marked_with_its_draft_and_no_skill(project):
     assert row["harness"] == "claude-code"
     assert row["session"] == "cc1"
     assert row["model"] == "claude-sonnet-5-5"
+    assert row["effort"] == "high"
     assert row["usage"]["output"] == 7
 
 

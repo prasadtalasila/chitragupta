@@ -13,6 +13,7 @@ from chitragupta.core.tokens._run_mark import under_drafts
 
 GROUPINGS = ("draft", "skill", "harness", "session")
 NO_SKILL = "(none)"
+NO_EFFORT = "not recorded"
 
 SHOW = Invocation(
     "draft tokens show",
@@ -32,6 +33,7 @@ class TokensRow(TypedDict):
     irregular: bool
     harness: str | None
     model: str | None
+    effort: str | None
     skills: list[str]
     ended: str | None
     cost_usd: float | None
@@ -71,6 +73,7 @@ def _row(key: str, chunks: list[Chunk], by: str) -> TokensRow:
         irregular=any(c.irregular for c in chunks),
         harness=chunks[0].harness if single else None,
         model=chunks[-1].model if single else None,
+        effort=chunks[-1].effort if single else None,
         skills=sorted({c.skill for c in chunks if c.skill}),
         ended=max(c.ended for c in chunks) if single else None,
         cost_usd=sum(costs) if costs else None,
@@ -116,7 +119,7 @@ def build_tokens_show(draft: str | None, by: str) -> ShowPayload:
 
 
 COLUMNS = "key | sessions | harnesses | input | output | total"
-SESSION_COLUMNS = " | ended | harness | model | skills"
+SESSION_COLUMNS = " | ended | harness | model | effort | skills"
 
 
 def _line(row: TokensRow, by: str) -> str:
@@ -125,7 +128,9 @@ def _line(row: TokensRow, by: str) -> str:
     cells += [f"{row['input']:,}", f"{row['output']:,}", total]
     if by == "session":
         ended = (row["ended"] or "")[:16].replace("T", " ")
-        cells += [ended, row["harness"] or "", row["model"] or "", ", ".join(row["skills"])]
+        effort = row["effort"] or (NO_EFFORT if row["harness"] else "")
+        cells += [ended, row["harness"] or "", row["model"] or "", effort]
+        cells.append(", ".join(row["skills"]))
     return " | ".join(cells)
 
 

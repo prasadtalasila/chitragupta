@@ -2,20 +2,20 @@
 
 from pathlib import Path
 
-from chitragupta.core.tokens._usage import Reading, Usage, json_lines
+from chitragupta.core.tokens._usage import Reading, Usage, json_lines, text
 
 
 def reading(rollout: Path) -> Reading:
     if not rollout.is_file():
         raise FileNotFoundError(rollout)
     total: dict = {}
-    model = None
+    model = effort = None
     for row in json_lines(rollout):
         payload = row.get("payload")
         if not isinstance(payload, dict):
             continue
         if row.get("type") == "turn_context" and payload.get("model"):
-            model = payload["model"]
+            model, effort = payload["model"], text(payload.get("effort"))
         info = payload.get("info")
         if payload.get("type") == "token_count" and isinstance(info, dict):
             found = info.get("total_token_usage")
@@ -32,4 +32,5 @@ def reading(rollout: Path) -> Reading:
             cost_usd=None,
         ),
         model,
+        effort,
     )

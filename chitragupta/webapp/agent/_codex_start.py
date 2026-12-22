@@ -10,11 +10,15 @@ from chitragupta.core.policy.scope import VARIABLE
 from chitragupta.core.version import installed_version
 from chitragupta.webapp.agent import _codex_checks as checks
 from chitragupta.webapp.agent import _codex_probe as probe
+from chitragupta.webapp.agent._codex_values import option
+from chitragupta.webapp.agent.events import ModelOption
+
+Call = Callable[[str, dict], Awaitable[dict]]
 
 
 @dataclass(frozen=True)
 class Start:
-    call: Callable[[str, dict], Awaitable[dict]]
+    call: Call
     write: Callable[[dict], Awaitable[bool]]
     notice: Callable[[str], None]
     keep: Callable[[probe.Probe], None]
@@ -47,3 +51,14 @@ async def handshake(start: Start, resume: str | None) -> dict:
     read = await start.call("config/read", {"cwd": str(start.cwd)})
     checks.check(checks.found(read, start.home, started))
     return started
+
+
+async def models(call: Call) -> list[ModelOption]:
+    found: list[ModelOption] = []
+    cursor = None
+    while True:
+        page = await call("model/list", {"cursor": cursor} if cursor else {})
+        found += [option(model) for model in page.get("data") or []]
+        cursor = page.get("nextCursor")
+        if not cursor:
+            return [each for each in found if each["id"]]

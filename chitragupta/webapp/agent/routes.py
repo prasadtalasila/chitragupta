@@ -16,7 +16,9 @@ from chitragupta.webapp.agent import events
 from chitragupta.webapp.agent._session_kit import (
     Busy,
     CardMoved,
+    ChoiceFixed,
     NoRequest,
+    NotListed,
     NotOffered,
     Starting,
     Subscriber,
@@ -29,7 +31,7 @@ from chitragupta.webapp.agent.sessions import NoSession, Sessions, Stopping
 KEEPALIVE = 15.0
 TAB = r"^[A-Za-z0-9-]{1,64}$"
 # Passed to the harness as `--resume <id>`: a leading `-` would read as an option.
-SESSION_ID = r"^[A-Za-z0-9][A-Za-z0-9-]{0,127}$"
+SESSION_ID = r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
 KEEPALIVE_COMMENT = b": keepalive\n\n"
 
 
@@ -44,6 +46,8 @@ class SessionBody(_Body):
 
 class PromptBody(_Body):
     text: Annotated[str, Field(min_length=1)]
+    model: Annotated[str | None, Field(max_length=200)] = None
+    effort: Annotated[str | None, Field(max_length=200)] = None
 
 
 class ApprovalBody(_Body):
@@ -70,6 +74,11 @@ REFUSALS = {
     Starting: (409, "the agent is starting; wait until it is ready"),
     NoRequest: (404, "no approval request of this session has that id"),
     NotOffered: (422, "that answer is not offered for this request"),
+    NotListed: (422, "the agent does not offer that model or effort"),
+    ChoiceFixed: (
+        422,
+        "the first message fixed the model and effort; start a new conversation to change them",
+    ),
     CardMoved: (409, "what this sign-off records has changed; read the new card"),
     DraftHeld: (409, "This draft is open for writing in another tab"),
     Working: (
@@ -121,7 +130,8 @@ def add(app: FastAPI, sessions: Sessions, keepalive: float = KEEPALIVE) -> None:
         )
 
     async def prompt(body: PromptBody) -> Response:
-        turn = await sessions.session(body.tab).prompt(body.text)
+        choice: events.Choice = {"model": body.model, "effort": body.effort}
+        turn = await sessions.session(body.tab).prompt(body.text, choice)
         return JSONResponse(PromptAccepted(turn=turn), status_code=202)
 
     async def approval(body: ApprovalBody) -> Response:
