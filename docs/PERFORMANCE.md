@@ -148,8 +148,8 @@ with the same efficiency curve.
   `worker_ceiling()` allows `allowed_cpus // 4`, 12 here, and 32 workers
   run **~1.4x faster** (1.43x). Asking for 16 resolves to 12, with a
   warning. The divisor is too large: at 32 workers the host CPU is only
-  ~70% busy. It stays at 4 until it is measured on more than one machine
-  and corpus.
+  ~70% busy (host-wide `/proc/stat`, so an upper bound). It stays at 4
+  until it is measured on more than one machine and corpus.
 - **32 to 48 is a plateau, not a reversal**: medians of three runs are
   0.9% apart, inside the 86.8s spread of the 32-worker runs alone.
 
@@ -291,7 +291,8 @@ at `--formats md` (2026-08-27), in milliseconds:
 Corpus at the time: 642 ledger items, 994 parsed sidecars, 6.4 million
 parsed words, a 547 MB overlap index. A 2026-09-04 re-timing after a
 finer re-parse put `support` at +65% to +95% on the same drafts, for the
-reason in [the section below](#-what-supports-cost-actually-tracks).
+reason in [the section below](#-what-supports-cost-actually-tracks); the
+two timings are not comparable row by row.
 
 ### 📐 Two aids set the floor, for different reasons
 
@@ -381,8 +382,9 @@ little and costs close to 3 GB from those two processes alone.
 
 `--formats md` against the default `md,tex,pdf` on the 5,723-word
 chapter saved **about 2.5 s a run**: `provenance` 1,502 to 140 ms,
-`coverage` 1,390 to 304, `agenda` 1,822 to 525. Today only `provenance`
-and `agenda` file a report on every run; `coverage` and the rest render
+`coverage` 1,390 to 304, `agenda` 1,822 to 525. Of the aids timed here,
+only `provenance` and `agenda` file a report on every run today
+(`digest`, which is not timed, does too); `coverage` and the rest render
 only under `--write`.
 
 ### ⚠ Three figures to read carefully

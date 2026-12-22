@@ -188,7 +188,7 @@ blocks on it:
   section for each, after the chapter's last one. The outline's
   approval of that chapter then no longer holds, and the carry never
   signs; re-approving is `spec sign`. Undo puts the outline's earlier
-  text back.
+  text back, and refuses if the outline has changed since the carry.
 - **Left for you**: accept the chapter again, build the registries again
   (when they were written), assemble the book again, and approve the
   outline again when it was edited. In the webapp each is a button to

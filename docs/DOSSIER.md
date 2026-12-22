@@ -592,7 +592,8 @@ different topics do not share one.
 
 `scope.md` records how many parsed citekeys the ledger held when the
 draft was written, plus a 12-character digest of that set. Only `parsed`
-rows count, since an unparsed entry is not citable:
+rows count, since an unparsed entry is not citable (a fingerprint
+recorded before 6.160.0 counted every row, so it mismatches once):
 
 ```text
 - corpus: 501 citekeys, digest `a1b2c3d4e5f6`
