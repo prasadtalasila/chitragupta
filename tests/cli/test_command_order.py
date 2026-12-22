@@ -52,6 +52,7 @@ ORDER = {
         "sources",
         "candidates",
         "uncited-cards",
+        "verbatim-cards",
     ],
     "figure": ["sync", "new", "look", "check"],
 }

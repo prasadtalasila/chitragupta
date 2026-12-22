@@ -214,6 +214,7 @@ ROWS = (
     # Regenerable outputs only, but minutes of toolchain: a click starts it, an agent is asked.
     Row(132, "draft book assemble", 2, **_HUMAN),
     Row(133, "draft book status", 1, **_RD),
+    Row(134, "review verbatim-cards", 1, **_RD),
 )
 
 # Rows 8 and 9 (`corpus discover --html` and `--app`) were removed with

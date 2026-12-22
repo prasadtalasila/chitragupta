@@ -103,6 +103,13 @@ def _add_scan(sub) -> None:
         help="With --write: re-run only the exact and skip-gram tiers and re-file the "
         "report, keeping the filed restatements whose words are still in the draft.",
     )
+    p_scan.add_argument(
+        "--line",
+        type=_bounded_int(1, "--line"),
+        metavar="N",
+        help="Also print the card of each flagged passage in the block holding line N: "
+        "the draft's words beside the source's, and the command that accepts it. Never filed.",
+    )
     _emit.add_formats(p_scan)
 
 
@@ -187,6 +194,7 @@ def _scan(args: argparse.Namespace) -> int:
             formats=_emit.formats(args),
             write=args.write,
             lexical=args.lexical,
+            line=args.line,
         ),
         render_scan_report,
         as_json=args.json,

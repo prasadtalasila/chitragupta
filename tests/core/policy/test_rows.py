@@ -40,17 +40,17 @@ def _numbers(predicate):
     return {row.number for row in rows.ROWS if predicate(row)}
 
 
-def test_the_table_holds_131_rows_numbered_in_order():
-    assert [row.number for row in rows.ROWS] == [n for n in range(1, 134) if n not in (8, 9)]
+def test_the_table_holds_132_rows_numbered_in_order():
+    assert [row.number for row in rows.ROWS] == [n for n in range(1, 135) if n not in (8, 9)]
 
 
 def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
-    assert Counter(row.tier for row in rows.ROWS) == {1: 55, 2: 27, 3: 4, 4: 41, "X": 4}
+    assert Counter(row.tier for row in rows.ROWS) == {1: 56, 2: 27, 3: 4, 4: 41, "X": 4}
 
 
-def test_55_rows_are_on_the_read_list_and_89_on_the_draft_list():
-    assert len(_numbers(lambda row: row.read)) == 55
-    assert len(_numbers(lambda row: row.draft)) == 89
+def test_56_rows_are_on_the_read_list_and_90_on_the_draft_list():
+    assert len(_numbers(lambda row: row.read)) == 56
+    assert len(_numbers(lambda row: row.draft)) == 90
 
 
 def test_every_read_row_is_also_a_draft_row():
@@ -152,6 +152,9 @@ def test_a_predicate_is_read_only():
         ("review coverage", {"draft": "d.md", "write": True}, (67, 68)),
         ("review agenda", {"draft": "d.md", "accept": (), "baseline": None}, (81,)),
         ("review uncited-cards", {"draft": "d.md", "genre": "survey"}, (128,)),
+        ("review verbatim-cards", {"draft": "d.md"}, (134,)),
+        ("review verbatim scan", {"draft": "d.md", "line": 5, "write": False}, (63,)),
+        ("review verbatim scan", {"draft": "d.md", "line": 5, "write": True}, (63, 64)),
         ("review uncited", {"draft": "d.md", "line": 17, "write": False}, (73,)),
         ("review uncited", {"draft": "d.md", "line": 17, "write": True}, (73, 74)),
         ("review agenda", {"draft": "d.md", "accept": (), "baseline": "b.json"}, (81, 82)),
@@ -174,3 +177,12 @@ def test_the_uncited_card_read_is_a_tier_1_read():
 def test_line_and_genre_select_no_row():
     assert "line" in display.DISPLAY["review uncited"]
     assert display.DISPLAY["review uncited-cards"] == {"genre"}
+
+
+def test_the_verbatim_card_read_is_a_tier_1_read():
+    row = rows.base_row("review verbatim-cards")
+    assert (row.number, row.tier, row.read, row.draft) == (134, 1, True, True)
+
+
+def test_line_selects_no_row_of_the_verbatim_scan():
+    assert "line" in display.DISPLAY["review verbatim scan"]

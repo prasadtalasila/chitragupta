@@ -4,6 +4,7 @@ import json
 import time
 from collections.abc import Sequence
 from pathlib import Path
+from typing import NotRequired
 
 from chitragupta.core import config
 from chitragupta.core import overlap_chroma, overlap_index
@@ -11,7 +12,7 @@ from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review import _verbatim_run
+from chitragupta.core.review import _sources_cards, _verbatim_cards, _verbatim_run
 from chitragupta.core.review.verbatim_check import _lexical
 from chitragupta.core.review.verbatim_check._scan import (
     TierNotRun,
@@ -34,6 +35,9 @@ class VerbatimScanReport(review.AidEnvelope):
 
 class VerbatimScanShown(VerbatimScanReport):
     allowlist: str
+    # Only with `--line`: that line's block's cards, never filed.
+    cards: NotRequired[list[_verbatim_cards.VerbatimCard]]
+    line: NotRequired[int]
 
 
 class VerbatimScanPayload(VerbatimScanShown, results.Noted):
@@ -96,6 +100,7 @@ INVOCATION = Invocation(
     Option("limit", "--limit", kind="int"),
     Flag("write", "--write"),
     Flag("lexical", "--lexical"),
+    Option("line", "--line", kind="int", recorded=False),
     Option("formats", "--formats", kind="csv", default=review.FORMATS),
     slow=True,
 )
@@ -156,6 +161,18 @@ def _refiled(
     return findings, min_run, gap, scanned.suppressed, _not_run(filed)
 
 
+def _cards_at(
+    path: str, findings: list[dict], floor: tuple[int, int], line: int, filing: dict | None
+) -> list[_verbatim_cards.VerbatimCard]:
+    """The scan's own findings against a second read of tiers 1 and 2, for
+    the positions the cards need. `agenda --accept` reads the report this
+    run is filing, else the one already filed."""
+    filed = filing or _sources_cards.filed(Path(path), "verbatim")
+    scanned = _lexical.scan(Path(path), *floor)
+    shown = [published(finding) for finding in findings]
+    return _verbatim_cards.line_cards(Path(path), scanned, shown, filed, line)
+
+
 @results.command(INVOCATION)
 def build_verbatim_scan(
     draft: Path,
@@ -166,13 +183,15 @@ def build_verbatim_scan(
     formats: Sequence[str] = review.FORMATS,
     write: bool = False,
     lexical: bool = False,
+    line: int | None = None,
     envelope: Envelope,
     notes: list[str],
 ) -> VerbatimScanPayload:
     """Run the scan; under `write`, file the Markdown report and the
     payload as its `.json` sibling, which later readers (`agenda`) need
     whether or not `--json` was passed. `lexical` re-files the quick half
-    over the filed report, in the formats already filed."""
+    over the filed report, in the formats already filed. `line`: also the
+    cards of the block holding it, shown but never filed."""
     path = str(review.reviewable(draft))
     if lexical and not write:
         raise UsageRefused("--lexical needs --write: it re-files the filed report")
@@ -192,6 +211,9 @@ def build_verbatim_scan(
         envelope, scan_payload(path, findings, min_run, gap, limit, suppressed, command, not_run)
     )
     shown = VerbatimScanShown(**report, allowlist=config.VERBATIM_ALLOWLIST_PATH.name)
+    if line is not None:
+        shown["line"] = line
+        shown["cards"] = _cards_at(path, findings, (min_run, gap), line, report if write else None)
     review.show(shown)
     written = {}
     if write:

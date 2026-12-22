@@ -1,5 +1,7 @@
 """What `review verbatim`'s four modes print, each from its payload alone."""
 
+import shlex
+
 from chitragupta.cli.review import _emit
 from chitragupta.core.review.verbatim_check import (
     VerbatimLocatePayload,
@@ -60,6 +62,60 @@ def _finding_lines(finding: dict) -> list[str]:
     return lines
 
 
+def _marked_text(marked: list) -> str:
+    return "".join(piece["text"] for piece in marked)
+
+
+def _command(verb: str, draft: str, *flags: str) -> str:
+    return shlex.join(["python", "-m", "chitragupta.review", *verb.split(), draft, *flags])
+
+
+def _where(card: dict) -> str:
+    last = f"-{card['end_page']}" if card["end_page"] != card["page"] else ""
+    cites = "cites it" if card["cites_source"] else "does not cite it"
+    return f"{card['citekey']} p.{card['page']}{last} (the paragraph {cites})"
+
+
+def _source_line(card: dict) -> str:
+    if card["kind"] == "copied":
+        return "  source: the same words"
+    if card["source"] is None:
+        return "  source: its words are not known"
+    return f"  source: {_marked_text(card['source'])}"
+
+
+def _commands(card: dict, draft: str) -> list[str]:
+    if card["state"] == "accepted":
+        undo = [word for each in card["accepted_ids"] for word in ("--unaccept", each)]
+        return [
+            "  accepted: the agenda no longer flags it until its words change",
+            f"  unaccept: {_command('agenda', draft, *undo)}",
+        ]
+    lines = []
+    if card["needs_refile"]:
+        lines.append(f"  first: {_command('verbatim scan', draft, '--write', '--lexical')}")
+    accept = [word for each in card["agenda_ids"] for word in ("--accept", each)]
+    return [*lines, f"  accept: {_command('agenda', draft, *accept)}"]
+
+
+def card_lines(card: dict, draft: str) -> list[str]:
+    """How `review verbatim-cards` and `review verbatim scan --line` print one card."""
+    lines = [
+        f"line {card['line']} [{card['state']}] {card['kind']}: {_where(card)}",
+        f"  draft:  {_marked_text(card['draft'])}",
+        _source_line(card),
+    ]
+    lines += [f"  also: {each['citekey']} p.{each['page']}" for each in card["also"]]
+    return lines + _commands(card, draft)
+
+
+def render_cards(cards: list, draft: str, line: int) -> str:
+    """From the payload alone, so `--json` rendered is the text printed."""
+    if not cards:
+        return f"No verbatim finding on line {line}.\n"
+    return "\n".join("\n".join(card_lines(card, draft)) for card in cards) + "\n"
+
+
 def render_scan_report(report: VerbatimScanShown) -> str:
     findings = report["findings"]
     if not findings:
@@ -73,7 +129,10 @@ def render_scan_report(report: VerbatimScanShown) -> str:
         )
     for line in _not_run_lines(report["tiers_not_run"]):
         text += f"\n\n{line}"
-    return text + "\n"
+    text += "\n"
+    if "cards" in report:
+        text += "\n" + render_cards(report["cards"], report["draft"], report["line"])
+    return text
 
 
 def render_scan(payload: VerbatimScanPayload) -> str:

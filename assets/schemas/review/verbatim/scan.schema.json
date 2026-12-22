@@ -57,6 +57,15 @@
         "$ref": "#/$defs/VerbatimFinding"
       }
     },
+    "cards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/VerbatimCard"
+      }
+    },
+    "line": {
+      "type": "integer"
+    },
     "written": {
       "type": "object",
       "additionalProperties": {
@@ -89,6 +98,155 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "AlsoIn": {
+      "title": "AlsoIn",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "end_page": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "citekey",
+        "page",
+        "end_page"
+      ],
+      "additionalProperties": false
+    },
+    "ClaimSpan": {
+      "title": "ClaimSpan",
+      "type": "object",
+      "properties": {
+        "from_line": {
+          "type": "integer"
+        },
+        "from_col": {
+          "type": "integer"
+        },
+        "to_line": {
+          "type": "integer"
+        },
+        "to_col": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from_line",
+        "from_col",
+        "to_line",
+        "to_col"
+      ],
+      "additionalProperties": false
+    },
+    "Marked": {
+      "title": "Marked",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "mark": {
+          "enum": [
+            "none",
+            "changed",
+            "dropped"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "mark"
+      ],
+      "additionalProperties": false
+    },
+    "QuoteEdit": {
+      "title": "QuoteEdit",
+      "type": "object",
+      "properties": {
+        "match": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "match",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "SourcePassage": {
+      "title": "SourcePassage",
+      "type": "object",
+      "properties": {
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "index": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "page",
+        "text",
+        "digest",
+        "index",
+        "count"
+      ],
+      "additionalProperties": false
+    },
     "TierNotRun": {
       "title": "TierNotRun",
       "type": "object",
@@ -111,6 +269,148 @@
         "tier",
         "reason",
         "partial"
+      ],
+      "additionalProperties": false
+    },
+    "VerbatimCard": {
+      "title": "VerbatimCard",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "span": {
+          "$ref": "#/$defs/ClaimSpan"
+        },
+        "kind": {
+          "enum": [
+            "copied",
+            "near copy",
+            "restated"
+          ],
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "open",
+            "cited",
+            "accepted"
+          ],
+          "type": "string"
+        },
+        "cites_source": {
+          "type": "boolean"
+        },
+        "quoted": {
+          "type": "boolean"
+        },
+        "citekey": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "end_page": {
+          "type": "integer"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "matched_words": {
+          "type": "integer"
+        },
+        "draft": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Marked"
+          }
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Marked"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "passage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourcePassage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "also": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AlsoIn"
+          }
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuoteEdit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agenda_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "accepted_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "needs_refile": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "line",
+        "span",
+        "kind",
+        "state",
+        "cites_source",
+        "quoted",
+        "citekey",
+        "page",
+        "end_page",
+        "score",
+        "matched_words",
+        "draft",
+        "source",
+        "passage",
+        "also",
+        "quote",
+        "agenda_ids",
+        "accepted_ids",
+        "needs_refile"
       ],
       "additionalProperties": false
     },

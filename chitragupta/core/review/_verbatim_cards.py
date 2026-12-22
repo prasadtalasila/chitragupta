@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal, TypedDict
 
 from chitragupta.core.draft import citation_gate, dossier
 from chitragupta.core.draft.dossier._sections import Section
+from chitragupta.core.review import _blocks
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
 from chitragupta.core.review._sources_cards import SourcePassage
 from chitragupta.core.review._verbatim_passage import Passages
@@ -182,3 +183,24 @@ def cards(
             )
         )
     return built
+
+
+def line_cards(
+    draft: Path,
+    scanned: "Scanned",
+    findings: Sequence[Mapping],
+    filed: dict | None,
+    line: int,
+) -> list[VerbatimCard]:
+    """The cards touching the block holding `line`, as `uncited --line`
+    reads a block; none when no block holds it."""
+    blocks = [(start, end) for start, end, _ in _blocks.spans(scanned.text.splitlines())]
+    held = [(start, end) for start, end in blocks if start <= line <= end]
+    return [
+        card
+        for card in cards(draft, scanned, findings, filed)
+        if any(
+            card["span"]["from_line"] <= end and start <= card["span"]["to_line"]
+            for start, end in held
+        )
+    ]

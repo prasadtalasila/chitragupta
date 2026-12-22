@@ -7,3 +7,4 @@
 # the draft steps from the sources the webapp is built from.
 
 [excluded]
+"review verbatim-cards" = "the tours gain a step for it when the Verbatim card's docs land (#1528); until then it is run by tests and the webapp"

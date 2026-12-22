@@ -69,6 +69,17 @@
       "help": "With --write: re-run only the exact and skip-gram tiers and re-file the report, keeping the filed restatements whose words are still in the draft."
     },
     {
+      "dest": "line",
+      "flag": "--line",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Also print the card of each flagged passage in the block holding line N: the draft's words beside the source's, and the command that accepts it. Never filed."
+    },
+    {
       "dest": "formats",
       "flag": "--formats",
       "kind": "str",

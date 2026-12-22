@@ -2470,8 +2470,9 @@ def _acceptable_item(item_id: str = "aaa", cls: str = "uncited-claim") -> _items
 
 
 class TestAcceptableClasses:
-    def test_the_three_judgement_classes_are_acceptable(self):
+    def test_the_judgement_classes_are_acceptable(self):
         assert set(_accept.ACCEPTABLE) == {
+            "verbatim-run",
             "claim-support",
             "uncited-claim",
             "unsupported-claim",
@@ -2488,6 +2489,85 @@ class TestAcceptableClasses:
     def test_the_two_defect_classes_are_named_among_the_refused(self):
         refused = set(_items.CLASSES) - set(_accept.ACCEPTABLE)
         assert {"missing-citekey", "misquoted"} <= refused
+
+
+VERBATIM_RUNS = {
+    "long copy": {"severity": "long", "tier": "exact", "text": "a long borrowed run of words"},
+    "short copy": {"severity": "short", "tier": "exact", "text": "a short borrowed run"},
+    "restatement": {"severity": "short", "tier": "embedding", "text": "a restated run of words"},
+}
+
+
+def _verbatim_draft(isolated_config, monkeypatch, kind):
+    run = VERBATIM_RUNS[kind]
+    draft = content_draft(isolated_config, "drafts/t/survey.md")
+    draft.write_text(f"# Survey\n\nHere is {run['text']} again.\n")
+    monkeypatch.setattr(
+        agenda._sources.style_check,
+        "check",
+        lambda d, override=None, propose=True: {"findings": [], "vale_error": None},
+    )
+    finding = {
+        "id": "v1",
+        "line": 3,
+        "citekey": "a2024",
+        "severity": run["severity"],
+        "tier": run["tier"],
+        "matched_words": 4,
+        "span_words": 5,
+        "draft_text": run["text"],
+        "fragment": run["text"],
+    }
+    review.write_json(draft, "verbatim", {"findings": [finding]})
+    return draft
+
+
+class TestAVerbatimRunIsAccepted:
+    @pytest.mark.parametrize("kind", VERBATIM_RUNS)
+    def test_a_verbatim_run_can_be_accepted(self, isolated_config, monkeypatch, kind):
+        draft = _verbatim_draft(isolated_config, monkeypatch, kind)
+        before = agenda.collect_agenda(draft)
+        [item] = [each for each in before.items if each.cls == "verbatim-run"]
+        _accept.accept(draft, before.items, [item.id], "cmd")
+        after = agenda.collect_agenda(draft)
+        assert [each.id for each in after.suppressed] == [item.id]
+        assert all(each.cls != "verbatim-run" for each in after.items)
+        assert after.stale == []
+
+    def test_a_short_copy_stops_counting_once_accepted(self, isolated_config, monkeypatch):
+        draft = _verbatim_draft(isolated_config, monkeypatch, "short copy")
+        before = agenda.collect_agenda(draft)
+        assert before.objective_class_count == 1
+        _accept.accept(draft, before.items, [before.items[0].id], "cmd")
+        assert agenda.collect_agenda(draft).objective_class_count == 0
+
+    def test_changed_words_bring_an_accepted_run_back(self, isolated_config, monkeypatch):
+        draft = _verbatim_draft(isolated_config, monkeypatch, "long copy")
+        built = agenda.collect_agenda(draft)
+        _accept.accept(draft, built.items, [built.items[0].id], "cmd")
+        reworded = draft.read_text().replace("long borrowed", "long borrowed and shared")
+        draft.write_text(reworded)
+        review.write_json(
+            draft,
+            "verbatim",
+            {
+                "findings": [
+                    {
+                        "id": "v1",
+                        "line": 3,
+                        "citekey": "a2024",
+                        "severity": "long",
+                        "tier": "exact",
+                        "draft_text": "a long borrowed and shared run of words",
+                        "fragment": "a long borrowed and shared run of words",
+                    }
+                ]
+            },
+        )
+        again = agenda.collect_agenda(draft)
+        assert [each.cls for each in again.items] == ["verbatim-run"]
+        assert again.items[0].id != built.items[0].id
+        assert again.suppressed == []
 
 
 class TestAcceptRecord:
@@ -2609,47 +2689,8 @@ class TestPartition:
         assert (kept, suppressed) == ([reworded], [])
 
 
-class TestStaleAndAcceptedDoNotOverlap:
-    def _every_class_with_a_span(self) -> set[str]:
-        finding = {
-            "id": "f1",
-            "line": 3,
-            "citekey": "a2024",
-            "claim": "a claim",
-            "sentence": "a sentence",
-            "quote": "a quote",
-            "score": 0.1,
-            "note": None,
-            "band": "no support found",
-            "severity": "short",
-            "tier": "exact",
-            "matched_words": 4,
-            "rule": "chitragupta.Weasel",
-            "message": "weasel",
-            "draft_text": "a borrowed run",
-            "match": "clearly",
-        }
-        payload = {"findings": [finding]}
-        sources = _sources_stub(
-            aids={
-                aid: _sources.AidSource(available=True, data=payload) for aid in _sources.AID_NAMES
-            },
-            style=_sources.StyleSource(available=True, data={"findings": [finding]}),
-        )
-        sections = dossier.sections("# Intro\n\na sentence\n")
-        items = _items.all_items(sources, sections)
-        assert {item.cls for item in items} >= set(_accept.ACCEPTABLE)
-        return {item.cls for item in items if item.span is not None}
-
-    def test_only_verbatim_run_and_prose_carry_a_refusable_span(self):
-        assert self._every_class_with_a_span() == {"verbatim-run", "prose"}
-
-    def test_no_acceptable_class_can_be_refused_as_stale(self):
-        assert self._every_class_with_a_span().isdisjoint(_accept.ACCEPTABLE)
-
-    def test_a_stale_item_is_refused_rather_than_reported_as_suppressed(
-        self, isolated_config, monkeypatch
-    ):
+class TestStaleBeforeAccepted:
+    def test_a_stale_accepted_run_is_stale_not_suppressed(self, isolated_config, monkeypatch):
         draft = content_draft(isolated_config, "drafts/t/survey.md")
         draft.write_text("# Survey\n\nThe author has since rewritten this.\n")
         monkeypatch.setattr(
