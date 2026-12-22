@@ -1,0 +1,36 @@
+--- frontend/src/cards/CardPanel.vue	2026-12-22 08:47:41.968242045 +0000
++++ /tmp/wf1528/app/frontend/src/cards/CardPanel.vue	2026-12-22 09:27:55.327191565 +0000
+@@ -15,7 +15,9 @@
+ import TypeCapsule from "./TypeCapsule.vue";
+ import type { Anchor, CardRow, CardType, Status, View } from "./types";
+ 
++import { GripVertical } from "lucide-vue-next";
+ const WIDE = 640;
++const panelWidth = (window as any).SCENE.panel ?? 320;
+ const DOTS: Record<Status["state"], string> = { ok: "bg-status-ok", stale: "bg-status-warn", busy: "bg-status-warn", none: "bg-muted-foreground" };
+ 
+ const props = defineProps<{ view: View; types: CardType[]; anchor: (row: CardRow, type: CardType) => Anchor; revision: number; scroller: HTMLElement | null }>();
+@@ -95,11 +97,13 @@
+       </template>
+       <span class="sr-only">, show the cards: {{ counts }}</span>
+     </button>
++    <div v-if="any && !state.hidden && wide" data-wf-handle class="bg-border relative flex w-px shrink-0 items-center justify-center"><div class="bg-border z-10 flex h-4 w-3 shrink-0 items-center justify-center rounded-xs border"><GripVertical class="size-2.5" /></div></div>
+     <div
+       v-if="any && !(state.hidden && wide)"
+       data-cards
+       :data-wide="wide || undefined"
+-      :class="['bg-muted/40 flex min-h-0 flex-col', wide ? 'w-80 shrink-0 border-l' : 'rounded-md border']"
++      :class="['bg-muted/40 flex min-h-0 flex-col', wide ? 'shrink-0' : 'rounded-md border']"
++      :style="wide ? { width: `${panelWidth}px` } : undefined"
+     >
+       <div ref="head" data-cards-head class="flex flex-col gap-1.5 border-b p-2 text-xs">
+         <div class="flex items-center gap-1">
+@@ -134,7 +138,7 @@
+           </template>
+         </template>
+       </div>
+-      <div v-if="!state.hidden" :class="wide ? 'relative min-h-0 flex-1 overflow-hidden' : 'max-h-48 min-h-0 overflow-y-auto p-2'">
++      <div v-if="!state.hidden" :class="wide ? 'relative min-h-0 flex-1 overflow-hidden' : 'max-h-[26rem] min-h-0 overflow-y-auto p-2'">
+         <ul ref="list" aria-label="Cards" :class="wide ? 'absolute inset-x-0 top-0' : 'flex flex-col gap-2'" :style="wide ? { transform: `translateY(${-scrollTop}px)` } : undefined">
+           <li
+             v-for="group in groups"
