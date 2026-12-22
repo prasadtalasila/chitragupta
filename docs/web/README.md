@@ -73,6 +73,17 @@ Drag a pane's handle to resize the pane, or focus the handle and press
 `←` or `→`. `Enter` on a handle collapses or restores the pane. The
 browser keeps the widths.
 
+The cards beside a draft in Edit or Read have a handle of their own,
+between the text and the cards. Drag it to widen or narrow the cards,
+which stay at least 320 px wide while the text keeps at least 320 px.
+Focused, it takes `←` and `→` (2 % of the view's width a press, all the
+way with `Shift`), `Home` for as wide as the window allows, `End` for
+as narrow as they go, and `Enter` to hide the cards. Double-click it to
+set the width back to the minimum. Edit and Read each keep their own
+width in the browser. Under 640 px there is no handle: the cards sit
+under the text. [Iterating on a draft](DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is)
+describes the cards.
+
 Each side pane's header has a button that hides it: at its right end on
 the left pane, at its left end on the Agent pane. A hidden results list,
 file list or Agent pane leaves a strip with its name written down it,

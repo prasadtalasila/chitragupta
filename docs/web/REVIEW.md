@@ -111,6 +111,14 @@ says. `agenda-reviser` repairs them one at a time and gates after each.
   `review support` score, beside each cited sentence, with See source,
   Accept and Rephrase ([Iterating on a draft](DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is)).
 - **Review › Verbatim** is the whole `review verbatim` family.
+- The **Verbatim cards** in Edit and Read put each flagged passage
+  beside its text, with the source's words next to the draft's, and offer
+  Quote it, See source, Accept and Rephrase. Accept is `review agenda
+  --accept` for the passage's ids, and, like **Run verbatim…** in the
+  cards' **Filters ▾**, can replace the filed scan report, so copy the
+  report before you use it as a `recheck` baseline
+  ([Iterating on a draft](DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is),
+  [the review layer](../REVIEW.md#-the-flagged-passages-beside-the-text-review-verbatim-cards)).
 - **Text overlap**, the guided step, is its `overlap` alone: the
   draft's sentences citing one source, against that source's text.
 - **Locate…** takes a citekey and a phrase, and gives the PDF page the

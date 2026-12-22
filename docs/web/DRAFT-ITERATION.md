@@ -173,8 +173,65 @@ changes outside the webapp, as the sources are; its section of the menu
 says "Re-checks after each save". In a genre where uncited prose is
 ordinary, its capsule is dashed and its section says why.
 
+A fifth kind, **Verbatim**, has a card for each passage the draft copies
+from a source or restates closely, from `review verbatim-cards`
+([the review layer](../REVIEW.md#-the-flagged-passages-beside-the-text-review-verbatim-cards)
+says what it reads). A card names the paper and pages and shows the
+draft's words with the source's beside them, the words that differ
+marked. Its badge says **copied**, **near copy** or **restated**, and a
+restatement whose paragraph cites the paper says **restated, cited**.
+One passage that several papers match is one card, which lists the
+others as "The same words are in …". The filters are **Open**, the
+default, which holds copied and near-copied passages and restatements
+whose paper is not cited; **Cited**, which adds the restatements that
+cite their paper; and **Done**, which holds the accepted ones. A passage
+already in quotation marks and cited has no card. A card offers:
+
+- **Quote it**, where the card can say it would not misquote: the passage
+  is copied word for word, its paragraph cites the paper shown, none of
+  it is in quotation marks yet, and it reads the same in the paper's own
+  text. It puts `"…"`, or ` ``…'' ` in a LaTeX draft, round the passage in
+  the editor only, and you save when you want to. Where it is not offered
+  the card says "Add the citation first" or "Already in quotation marks",
+  and says nothing for a near copy, whose words are not all the
+  source's. Read view has no Quote it, since it shows the saved text.
+- **See source** opens the paper on the passage that holds the words,
+  in the overlay the Source cards use. The overlay's footer has **Accept**
+  and **Rephrase**.
+- **Accept** records that the passage stands, with `review agenda
+  --accept` ([the agenda file](../AGENDA.md#-accepting-a-passage-from-its-card)),
+  and any kind of passage can be accepted. **Undo** shows for a few
+  seconds, and **Unaccept** under Done takes it back. A new paper that
+  matches the same words, a change to the words, or a change to the
+  section heading brings the card back. Accept reads "Accepting…" and
+  the panel says which line while it works, which can take several
+  seconds.
+- **Rephrase** selects the passage in the editor.
+
+The copied and near-copied passages are read again from the saved text
+after each save, in the background, so a save never waits for them. The
+restatements come from the last full run, which a save does not repeat,
+so the status line says how old it is: "Verbatim 2 d". It turns amber
+and reads "Verbatim: 1 changed" when some of the run's restatements no
+longer match the draft (they are dropped from the cards, never moved to
+similar text), and "Verbatim: age unknown" when the report has no
+recorded run time. It reads "Verbatim none" when the full run has never
+been made, and the report line says so, so that no card list reads as
+"checked". **Run verbatim…** in **Filters ▾**
+asks first, with how long the last run took (or that it can take several
+minutes), and runs the full scan in the background while you keep
+editing. It needs the `enrich` extra and an enriched corpus. A card
+whose words you have edited is dashed and reads "edited, re-checks after
+save"; only Rephrase works on it. A review digest has no cards, and the
+Verbatim section says why.
+
+Accept, **Run verbatim…** and the filing that Accept sometimes does first
+replace the filed verbatim report. `verbatim recheck` takes that report
+as its baseline, so copy it first to compare a repair against it
+([PLAGIARISM.md](../PLAGIARISM.md#-verbatim-cards)).
+
 Read has the same margin, hidden until you open it from its strip. It
-holds the Source, Uncited and Coverage cards; the Style capsule is
+holds the Source, Uncited, Coverage and Verbatim cards; the Style capsule is
 disabled and its section says "Edit view only",
 since a finding points at columns of the source that Read does not
 draw. Each card sits beside the paragraph that holds its sentence. Edit
@@ -184,6 +241,17 @@ loads the file again. Read checks the sources again only while its
 cards are shown. **Rephrase** there switches to Edit with the sentence
 selected. `Ctrl+Shift+7` hides or shows the cards in view; side by
 side, those of the half that has focus, or Edit's.
+
+**The margin's width.** Drag the line between the text and the cards, or
+focus it and press `←` to widen the cards and `→` to narrow them, by 2 %
+of the view's width a press and all the way with `Shift`. `Home` makes
+the cards as wide as the window allows, `End` as narrow as they go,
+and `Enter` hides them. Double-click the line to set the width back to
+the minimum. The cards stay at least 320 px wide, and the text keeps at
+least 320 px, so a narrow window narrows the cards without forgetting the
+width you chose. Edit and Read each remember their own. The line is not
+there when the view is under 640 px wide: the cards then sit under the
+text, in a list at most half the window tall.
 
 **See source**, in either view, opens the cited paper over the page, on
 the passage the sentence matched, found by its text's digest. **▲ Show

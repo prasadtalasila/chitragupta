@@ -164,8 +164,8 @@ accepted text raises a new id and the item returns. **The agenda still
 recomputes from the aids**; acceptance is a filter on a fresh list, and
 a durable queue with mutable item state was rejected.
 
-**Three classes may be accepted:** `claim-support`, `uncited-claim` and
-`unsupported-claim`. Every other class is refused in code, with exit
+**Four classes may be accepted:** `claim-support`, `uncited-claim`,
+`unsupported-claim` and `verbatim-run`. Every other class is refused in code, with exit
 code 2. **`misquoted` is deliberately excluded**, for three reasons,
 any one sufficient:
 
@@ -191,10 +191,11 @@ since it would silence findings nobody read.
 **Stale-span refusal runs before acceptance.** `collect_agenda` refuses
 first and suppresses second, because an item no longer about any text
 has not reached the question of what a person decided. The other order
-would mark a record `suppressed` for an item this run never raised. The
-two are disjoint today (only `verbatim-run` and `prose` carry a span,
-and neither is acceptable), but that is a coincidence, so a test asserts
-it.
+would mark a record `suppressed` for an item this run never raised. Only
+`verbatim-run` and `prose` carry a span, and `verbatim-run` is also
+acceptable, so the order decides it: a run whose words changed since the
+report is refused as stale, and an acceptance recorded for it is not
+marked `suppressed`.
 
 ## 🎯 The requirements
 

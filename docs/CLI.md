@@ -621,7 +621,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-122 of the 132 commands and modes have a route in the webapp; 10 do not,
+123 of the 133 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -2431,7 +2431,7 @@ agenda file section by section, including the JSON sibling, and
 | `<draft>` | required | The Markdown draft to check |
 | `--formats FORMATS` | `md,tex,pdf` | Extra formats beside the Markdown report, which is always written; `tex` needs `pandoc`, `pdf` also LuaLaTeX |
 | `--json` | off | Print the worklist as JSON instead of just the written-files summary. The `.json` sibling is filed either way |
-| `--accept ID` | unset | Record this item id as considered and accepted, keeping it off the worklist while the finding's identity is unchanged. Repeatable. Only `claim-support`, `uncited-claim` and `unsupported-claim` may be accepted; every other class is refused with exit code 2 |
+| `--accept ID` | unset | Record this item id as considered and accepted, keeping it off the worklist while the finding's identity is unchanged. Repeatable. Only `claim-support`, `uncited-claim`, `unsupported-claim` and `verbatim-run` may be accepted; every other class is refused with exit code 2 |
 | `--unaccept ID` | unset | Remove this id from the acceptance record, so the agenda raises the item again. Repeatable. An id neither the record nor this run's `--accept` holds is refused with exit code 2, and nothing is written, `--accept` included |
 | `--baseline PATH` | unset | Re-run the eight aids at `--formats md`, rebuild, and report `resolved`/`persisting`/`new`/`accepted` against the agenda `.json` at `PATH`, with the objective count before and after. **The one mode that runs another aid** (the bare command above never does), so it costs seconds rather than milliseconds |
 
@@ -2930,7 +2930,7 @@ misses, severity buckets, cost, the `--json` fields, repair, and
 | Subcommand | Arguments | What it does |
 | --- | --- | --- |
 | `overlap` | `<draft> <citekey> [--n N] [--json]` | Longest verbatim word-n-gram runs shared between the draft's sentences citing `<citekey>` and that source's parsed text. `--n` defaults to `8` |
-| `scan` | `<draft> [--min-run N] [--gap N] [--limit N] [--json] [--write] [--formats F]` | Slides the whole draft across the whole corpus index, catching reuse `overlap` cannot: an uncited source, or prose that cites nothing. `--min-run` (default `8`) is the reporting length floor; `--gap` (default `1`) tolerates that many non-matching words inside a run; `--limit` caps how many findings print (default all). `--json`, `--write` and `--formats` (default `md,tex,pdf`) as for the other aids |
+| `scan` | `<draft> [--min-run N] [--gap N] [--limit N] [--line N] [--json] [--write [--lexical]] [--formats F]` | Slides the whole draft across the whole corpus index, catching reuse `overlap` cannot: an uncited source, or prose that cites nothing. `--min-run` (default `8`) is the reporting length floor; `--gap` (default `1`) tolerates that many non-matching words inside a run; `--limit` caps how many findings print (default all). `--line N` also prints, after the normal output, the cards of each flagged passage in the block holding line `N` (below), and with `--json` adds them as `cards`; they are never filed. `--lexical`, which needs `--write`, re-runs only the exact and skip-gram tiers and files the report again, keeping the filed restatements whose words are still in the draft. `--json`, `--write` and `--formats` (default `md,tex,pdf`) as for the other aids |
 | `recheck` | `<draft> --baseline PATH [--json]` | Re-scans the draft and compares it against a payload `scan --write` filed earlier, reporting each finding as resolved, persisting or new plus the change in the objective count. `--baseline` is required and its `--min-run`/`--gap` are reused, so the two scans are comparable. Prints only; there is no `--write` |
 | `locate` | `<citekey> "<phrase>" [more...] [--json]` | Which PDF page each phrase (or its distinctive words) appears on |
 
@@ -2948,6 +2948,8 @@ chitragupta review verbatim scan content/drafts/survey.md
 # chitragupta review verbatim scan content/drafts/survey.md --min-run 12 --gap 2 --limit 10
 # chitragupta review verbatim scan content/drafts/survey.md --write --formats md
 # chitragupta review verbatim scan content/drafts/survey.md --json > findings.json
+# chitragupta review verbatim scan content/drafts/survey.md --line 42
+# chitragupta review verbatim scan content/drafts/survey.md --write --lexical
 # chitragupta review verbatim recheck content/drafts/survey.md --baseline content/review/survey.verbatim.json
 # chitragupta review verbatim locate talasila_composable_2025 "a digital twin is"
 ```
@@ -2974,12 +2976,25 @@ draft as written, from the first matched word to the last, interior
 punctuation included and a trailing period excluded, so `draft_text`
 can be used as an `Edit` `old_string`. `id` is a digest of
 `(citekey, page, fragment)`, not of position, so it survives the repair
-of another finding. `--write` files the same document, without
+of another finding. `aligned_citekeys` lists the papers whose text aligns
+at the finding's position; a report filed before it existed has none. `--write` files the same document, without
 [`written`](#-chitragupta-review-agenda), as
 `content/review/<topic>/<stem>.verbatim.json`, with no timestamp; with
 both flags, the written-files summary goes to stderr.
 [PLAGIARISM.md](PLAGIARISM.md#-repairing-what-the-scan-found) has every
 field.
+
+**A scan replaces the report it files.** `--write` always does.
+`--write --lexical`, the webapp's **Run verbatim...**, and the webapp's
+Accept, when the filed report lacks an id it needs and files the quick
+half again first, replace it too, and `recheck` reads the filed report
+as its baseline. Copy it before you use it that way:
+`cp content/review/<topic>/<stem>.verbatim.json baseline.json`, then
+`recheck --baseline baseline.json`. A `--lexical` report says in
+`tiers_not_run` that tier 3 did not run on this text. Where an earlier
+full run had filed restatements, that entry has `earlier: true` and the
+restatements are those of the earlier run. Saving a draft never files a
+report.
 
 **`recheck`** reports `resolved`, `persisting`, `new`, and the change
 in the objective count (the `long` and `short` buckets, excluding a
@@ -3005,6 +3020,53 @@ it. `scan` also honours a per-host, gitignored
 `locate` numbers pages by form feeds. Under `docling`, a page with no
 extracted text shifts the numbering after it; where the two disagree,
 believe `chitragupta review provenance`.
+
+### 🪧 `chitragupta review verbatim-cards`
+
+Every flagged passage's card, as the webapp's Edit and Read views draw
+them. Not an aid: it runs the scan's exact and skip-gram tiers on the
+saved draft in process, adds the filed report's restatements whose words
+are still in the draft, and files nothing. It never runs the embedding
+tier.
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `-h`, `--help` | -- | Show help and exit |
+| `<draft>` | required | The draft |
+| `--json` | off | Print the cards as JSON |
+
+```bash
+chitragupta review verbatim-cards content/drafts/survey.md
+chitragupta review verbatim-cards content/drafts/survey.md --json
+```
+
+The text form prints each card's line, state, kind and paper, the
+draft's words, the source's words, and its accept command. A card whose
+ids the filed report lacks first prints the `review verbatim scan <draft>
+--write --lexical` command to run. An accepted card prints its
+`--unaccept` command instead.
+
+**`--json`**: the shared envelope plus `note` (why there are no cards in
+a review digest, else `null`), `fingerprint` (the draft text the spans
+were read from), `latex`, `formats` (the formats the filed report has),
+`restatements`, `scan_running` (always `false` from the CLI) and
+`cards`. `restatements` holds `run_at` and `seconds` (when the filed
+restatements were last found and how long it took, else `null`),
+`changed` (filed restatements whose words are no longer in the draft) and
+`not_run`, the filed `tiers_not_run`, so that no restatements reads as
+"checked" where the tier did not run. Each card has `id`, `line`,
+`span`, `kind` (`copied`, `near copy` or `restated`), `state` (`open`,
+`cited` or `accepted`), `cites_source`, `quoted`, `citekey`, `page`,
+`end_page`, `score`, `matched_words`, `draft` and `source` (runs of
+`text` and a `mark` of `none`, `changed` or `dropped`; `source` is `null`
+on a copied card), `passage` (what See source opens, or `null`), `also`
+(the other papers and pages with the same words), `quote` (the edit
+Quote it makes, as `match` and `text`, or `null`), `agenda_ids`,
+`accepted_ids` and `needs_refile` (whether the filed report lacks an id
+Accept needs). Cards are in draft order. A review digest has none.
+
+[REVIEW.md](REVIEW.md#-the-flagged-passages-beside-the-text-review-verbatim-cards)
+says what a card shows and offers.
 
 ### 🎨 `chitragupta figure sync`
 

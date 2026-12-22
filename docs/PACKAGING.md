@@ -125,7 +125,7 @@ door and redesigns nothing.
 | Command | Subcommands / flags |
 | --- | --- |
 | `chitragupta review provenance <draft>` | `--json`, `--formats`, `--line N`, `--recheck` |
-| `chitragupta review verbatim` | `overlap`, `scan`, `recheck`, `locate` |
+| `chitragupta review verbatim` | `overlap`, `scan` (`--line N`, `--lexical`), `recheck`, `locate` |
 | `chitragupta review coverage <draft>` | `--query` (repeatable; the recorded queries when absent), `--k`, `--json`, `--write`, `--section`, `--reject`, `--reason`, `--unreject`, `--formats` |
 | `chitragupta review synthesis <draft>` | `--unit`, `--json`, `--write`, `--formats` |
 | `chitragupta review figure <draft>` | `--json`, `--write`, `--formats` |

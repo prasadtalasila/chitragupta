@@ -596,7 +596,7 @@ epic onwards.
 | [#1490](https://github.com/prasadtalasila/chitragupta/issues/1490), a reader's read-through | Nothing: it changes no text. A finding turned into an accepted rewrite is #1483's case | Nothing |
 | [#1491](https://github.com/prasadtalasila/chitragupta/issues/1491), a lighter first draft | Its gate is first-draft retention: kept over written for the run whose entry follows the empty draft. No draft of the owner's project has an `agent-run` checkpoint (#1530), so that number cannot be measured today | A declared first entry for each existing draft (#1530) |
 | [#1513](https://github.com/prasadtalasila/chitragupta/issues/1513), the carry journal | Nothing | A carry's authorship files are steps of the redo journal, so its item 2 (report what recovery finished) covers them too |
-| [#1528](https://github.com/prasadtalasila/chitragupta/issues/1528), verbatim cards | "Quote it" is a core-built fix: the person's. The card's spans, bound to a fingerprint, are what a report overlays to show quoted words apart from an author's own | The scan's payload carries a fingerprint, as that issue already proposes |
+| [#1528](https://github.com/prasadtalasila/chitragupta/issues/1528), verbatim cards | "Quote it" is a core-built fix: the person's. The card's spans, bound to a fingerprint, are what a report overlays to show quoted words apart from an author's own | The card read, `review verbatim-cards`, carries the fingerprint, not the scan |
 
 One possible reuse is left open: an entry's operations map every word
 position of the old text to the new one, so a comment or thread anchored
