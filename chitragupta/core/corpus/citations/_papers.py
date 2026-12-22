@@ -75,7 +75,7 @@ def _text(title: str | None, fields: Mapping[str, str]) -> dict[str, str]:
     text = {
         "title": title,
         "authors": SEPARATOR.join(bib_names.full_name(name) for name in names),
-        "venue": fields.get("journal") or fields.get("booktitle"),
+        "venue": fields.get("journal") or fields.get("journaltitle") or fields.get("booktitle"),
     }
     return {name: value for name, value in text.items() if value}
 

@@ -120,7 +120,11 @@ def _network(
     return {
         "view": "network",
         "papers": _filters.ordered(passed, query.sort, query.desc),
-        "edges": [edge for edge in network.edges if shown.issuperset(edge)],
+        "edges": [
+            {"citing": citing, "cited": cited}
+            for citing, cited in network.edges
+            if citing in shown and cited in shown
+        ],
         "total": len(papers),
         "hidden_unknown": hidden,
         "hidden_unknown_total": hidden_total,

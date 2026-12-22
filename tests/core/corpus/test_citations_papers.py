@@ -47,10 +47,18 @@ def test_corpus_paper_takes_title_authors_venue_from_the_ledger(citations_corpus
     assert paper["values"]["venue"] == paper["venue"]
 
 
-def test_the_venue_is_the_book_title_when_there_is_no_journal(citations_corpus):
-    set_row(OVERVIEW, "bib_fields", '{"booktitle": "Made-up Proceedings"}')
+@pytest.mark.parametrize(
+    "fields, venue",
+    [
+        ('{"journal": "J", "journaltitle": "T", "booktitle": "B"}', "J"),
+        ('{"journaltitle": "T", "booktitle": "B"}', "T"),
+        ('{"booktitle": "B"}', "B"),
+    ],
+)
+def test_the_venue_is_the_journal_else_the_book(citations_corpus, fields, venue):
+    set_row(OVERVIEW, "bib_fields", fields)
     paper = paper_of(OVERVIEW)
-    assert paper["venue"] == "Made-up Proceedings"
+    assert paper["venue"] == paper["values"]["venue"] == venue
     assert paper["authors"] == [] and "authors" not in paper["values"]
 
 

@@ -58,14 +58,16 @@ def test_the_network_carries_its_filters_and_links(citations_corpus):
     assert payload["fields"] == build_citations(fields=True)["fields"]
     assert payload["built"] == "2026-12-22"
     assert payload["build"] == "chitragupta-importer network --out papers"
-    assert payload["edges"] == [
+    assert [(edge["citing"], edge["cited"]) for edge in payload["edges"]] == [
         ("sample_dt_factory_2022", "sample_std_interop_2021"),
         (OVERVIEW, "sample_dt_factory_2022"),
         (OVERVIEW, "sample_dt_sync_2023"),
         (OVERVIEW, "sample_std_interop_2021"),
         ("sample_dt_sync_2023", "sample_std_interop_2021"),
     ]
-    assert len(build_citations()["edges"]) == 25
+    whole = build_citations()["edges"]
+    assert len(whole) == 25
+    assert whole[0] == {"citing": "W1000000004", "cited": "sample_dt_factory_2022"}
 
 
 def test_missing_preset(citations_corpus):

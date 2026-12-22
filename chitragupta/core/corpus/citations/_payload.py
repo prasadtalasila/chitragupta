@@ -1,6 +1,6 @@
 """The four views of `corpus citations`, as `--json` and the webapp carry them."""
 
-from typing import Literal
+from typing import Literal, TypedDict
 
 from chitragupta.core import results
 from chitragupta.core.corpus.citations._fields import Field
@@ -8,6 +8,11 @@ from chitragupta.core.corpus.citations._filters import Hidden
 from chitragupta.core.corpus.citations._papers import Paper
 from chitragupta.core.corpus.citations._presets import Preset
 from chitragupta.core.envelope import Envelope
+
+
+class Edge(TypedDict):
+    citing: str
+    cited: str
 
 
 class CitationsAbsent(Envelope, results.Noted):
@@ -20,7 +25,7 @@ class CitationsAbsent(Envelope, results.Noted):
 class CitationsNetwork(Envelope, results.Noted):
     view: Literal["network"]
     papers: list[Paper]
-    edges: list[tuple[str, str]]  # (citing, cited), both ends kept
+    edges: list[Edge]  # both ends kept
     total: int
     hidden_unknown: list[Hidden]
     hidden_unknown_total: int
