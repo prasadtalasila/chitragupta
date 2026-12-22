@@ -105,7 +105,8 @@ work handed to the reader.
 `python -m chitragupta.draft style` reports the decidable part of this:
 a table with no caption, no id, an id that is not kebab-case, a
 duplicate id, a reference to a table
-that does not exist, a table no sentence refers to, and a table
-referenced only from another section. Whether the sentence that refers
+that does not exist, a table no sentence refers to, a table referenced
+only from another section, a sentence that refers to a table and states
+a number the table does not hold, and a caption that interprets. Whether the sentence that refers
 to it *explains* it is a judgement, and stays one; §9's table
 records the split.
