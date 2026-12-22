@@ -6,8 +6,8 @@ tags: [review, feedback, critique]
 
 # section-feedback-opencode
 
-Critiques one section and hands over comments. A person decides about
-each: nothing here changes the draft. Paths are from the project root.
+Critiques one section and hands over comments for a person to decide
+on. Paths are from the project root.
 
 ## 1. Read before judging
 
@@ -21,9 +21,8 @@ Then read:
 - the section itself, and enough around it to know what the reader has
   met by then.
 
-If the user said what to look for, that is what the comments are about.
-It narrows the feedback; it is never a reason to edit the draft or to
-bring in a new paper.
+If the user said what to look for, the comments are about that. It is
+never a reason to edit the draft or bring in a new paper.
 
 ## 2. Choose the comments
 
@@ -75,12 +74,15 @@ Never show the user a comment it dropped. Done when `comments` is printed.
 ## 4. Say what came of it
 
 In the webapp the comments appear beside the draft: give their count by
-kind, and stop. Say how many were left out, and why, if any were.
+kind, say what was left out and why, and stop.
 
 In a terminal, list `comments`, numbered: the line, the kind, the start of
-the quote, the text and any `warnings`. Say the user can ask for one to be
-applied by number. Nothing is saved, so the list in this conversation is
-the only copy.
+the quote, the text in full and any `warnings`. Say the user can ask for
+one to be applied by number. Nothing is saved, so the list in this
+conversation is the only copy.
+
+Either way, offer no rewrite of your own beside those: one that is not in
+`comments` was never checked.
 
 When the user then says "apply 2", hand that rewrite to `draft-reviser-opencode`,
 word for word, as the change to make: it edits, gates and logs. Drop the
