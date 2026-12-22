@@ -50,6 +50,7 @@ export function sameQuery(a: LocationQueryRaw, b: LocationQuery): boolean {
 }
 
 // The longest declared name the expression starts with, as the core reads it: a name may hold a colon.
-export function nameOf(expression: string, names: readonly string[]): string | undefined {
-  return names.filter((name) => expression.startsWith(`${name}:`)).sort((a, b) => b.length - a.length)[0];
+// Else what stands before the first colon, which a link may leave out.
+export function nameOf(expression: string, names: readonly string[]): string {
+  return names.filter((name) => expression.startsWith(`${name}:`)).sort((a, b) => b.length - a.length)[0] ?? expression.split(":", 1)[0]!;
 }

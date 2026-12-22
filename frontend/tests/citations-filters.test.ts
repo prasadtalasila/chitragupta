@@ -165,6 +165,24 @@ describe("the filters panel", () => {
     expect(citations.settings.filters).toEqual(["many:value 3", "many:Value 12"]);
   });
 
+  it("keeps an unticked value's row, and the focus on it, until the find text changes", async () => {
+    const choices = Array.from({ length: 13 }, (_, index) => ({ value: `Value ${index}`, count: 1 }));
+    const { citations } = await open(at("many:value 3", "many:unknown"), { fields: [field("many", "choice", { choices })] });
+    await openPanel();
+    type(named("Find in MANY"), "VALUE 12");
+    await settled();
+    for (const value of ["Value 3", "unknown"]) {
+      tick("MANY", value).focus();
+      await click(tick("MANY", value));
+      expect(tick("MANY", value).checked).toBe(false);
+      expect(document.activeElement).toBe(tick("MANY", value));
+    }
+    expect(citations.settings.filters).toEqual([]);
+    type(named("Find in MANY"), "VALUE 1");
+    await settled();
+    expect([...control("MANY").querySelectorAll("[data-value]")].map((each) => each.textContent)).toEqual(["Value 1", "Value 10", "Value 11", "Value 12"]);
+  });
+
   it("waits 250 ms after the last key, and sends at once on leaving the field or shutting the panel", async () => {
     const { citations, server } = await open();
     await openPanel();

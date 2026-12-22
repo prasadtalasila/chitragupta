@@ -39,7 +39,7 @@ export function filteredBy(filters: readonly string[], fields: readonly Field[])
   const names = fields.map((field) => field.name);
   const found = new Map<string, Filtered>();
   for (const expression of filters) {
-    const name = nameOf(expression, names) ?? expression.split(":", 1)[0]!;
+    const name = nameOf(expression, names);
     const field = fields.find((each) => each.name === name);
     const entry = found.get(name) ?? { name, label: field?.label ?? (name || expression), kind: field?.kind ?? null, expressions: [], values: [] };
     entry.expressions.push(expression);

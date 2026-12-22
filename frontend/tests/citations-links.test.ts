@@ -39,6 +39,21 @@ describe("the filters panel, opened on a link", () => {
     expect(citations.settings.filters).toEqual(["fwci:1_0", "work_type:article", "work_type:review", "year:9..", "title:c"]);
   });
 
+  it("says a filter with no value or no colon was set by a link, and replaces it on a change", async () => {
+    const { citations } = await open(at("work_type", "year", "retracted", "title:", "doi"));
+    await openPanel();
+    expect(["Work type", "Year", "Retracted", "Title", "Doi"].map(linked)).toEqual([true, true, true, true, true]);
+    await click(tick("Work type", "review"));
+    type(named("Year from"), "9");
+    await press(named("Year from"), "Enter");
+    await choose(control("Retracted").querySelector("select")!, "true");
+    await choose(named<HTMLSelectElement>("Title: any, known or unknown"), "");
+    type(named("Doi contains"), "10.");
+    await press(named("Doi contains"), "Enter");
+    expect(citations.settings.filters).toEqual(["work_type:review", "year:9..", "retracted:true", "doi:10."]);
+    expect(["Work type", "Year", "Retracted", "Title", "Doi"].map(linked)).toEqual([false, false, false, false, false]);
+  });
+
   it("leaves a filter set by a link alone when its control is only visited", async () => {
     const { citations, server } = await open(at("year:1..2", "year:4..5"));
     await openPanel();

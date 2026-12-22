@@ -31,6 +31,9 @@ describe("the name a filter starts with", () => {
   it("is the longest declared one, since a name may hold a colon", () => {
     expect(nameOf("topic: area:x", ["topic", "topic: area"])).toBe("topic: area");
     expect(nameOf("topic:x", ["topic", "topic: area"])).toBe("topic");
-    expect(nameOf("gone:x", ["topic"])).toBeUndefined();
+  });
+
+  it("is what stands before the first colon when none is declared, and all of it when there is no colon", () => {
+    expect(["gone:x:y", "topic", ":x"].map((each) => nameOf(each, ["topic"]))).toEqual(["gone", "topic", ""]);
   });
 });

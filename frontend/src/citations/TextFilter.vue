@@ -12,7 +12,7 @@ const emit = defineEmits<{ set: [values: string[]] }>();
 const text = ref("");
 
 const keyword = computed(() => [KNOWN, UNKNOWN].find((word) => props.values.length === 1 && word === fold(props.values[0]!)));
-const linked = computed(() => props.values.length > 1);
+const linked = computed(() => props.values.length > 1 || props.values[0] === "");
 
 const { later, flush } = useDelayed({
   draft: () => (text.value.trim() ? [text.value.trim()] : []),
