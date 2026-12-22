@@ -1,4 +1,6 @@
-import cytoscape, { type Collection, type ElementDefinition, type Position } from "cytoscape";
+import cytoscape, { type Collection, type ElementDefinition, type NodeCollection, type Position } from "cytoscape";
+
+import { TEXT } from "./elements";
 
 export type Places = Record<string, Position>;
 
@@ -13,6 +15,7 @@ const CELL = { width: 170, height: 60 };
 const GAP = 80;
 // Names run sideways, so papers need more room across than down.
 const WIDEN = 1.5;
+const PADDING = 24;
 
 function layLinked(linked: Collection): void {
   linked.layout({ name: "circle", animate: false }).run();
@@ -50,4 +53,22 @@ export function placesFor(elements: ElementDefinition[]): Places {
   const at = Object.fromEntries(cy.nodes().map((node) => [node.id(), { ...node.position() }]));
   cy.destroy();
   return at;
+}
+
+// The view that holds every paper and its name. cytoscape measures no hidden paper, so its own fit would leave
+// out what a filter hides; a name's width is an estimate, which the padding covers.
+export function viewOf(nodes: NodeCollection, pane: { width: number; height: number }, zooms: { min: number; max: number }): { zoom: number; pan: Position } {
+  const box = { x1: Infinity, x2: -Infinity, y1: Infinity, y2: -Infinity };
+  nodes.forEach((node) => {
+    const { x, y } = node.position();
+    const half = node.data("size") / 2;
+    const across = Math.max(half, String(node.data("label")).length * TEXT * 0.3);
+    box.x1 = Math.min(box.x1, x - across);
+    box.x2 = Math.max(box.x2, x + across);
+    box.y1 = Math.min(box.y1, y - half);
+    box.y2 = Math.max(box.y2, y + half + 2 * TEXT);
+  });
+  const fitted = Math.min((pane.width - 2 * PADDING) / (box.x2 - box.x1), (pane.height - 2 * PADDING) / (box.y2 - box.y1));
+  const zoom = Math.max(zooms.min, Math.min(zooms.max, fitted));
+  return { zoom, pan: { x: (pane.width - zoom * (box.x1 + box.x2)) / 2, y: (pane.height - zoom * (box.y1 + box.y2)) / 2 } };
 }

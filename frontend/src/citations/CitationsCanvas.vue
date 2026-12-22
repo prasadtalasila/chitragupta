@@ -10,7 +10,7 @@ import { readTokens } from "@/topics/palette";
 
 import { elementsFor, LINE, marksFor, structureOf, TEXT } from "./elements";
 import { styleOf, TOKENS } from "./palette";
-import { placesFor } from "./places";
+import { placesFor, viewOf } from "./places";
 
 const props = defineProps<{ whole: CitationsNetwork; shown: CitationsNetwork }>();
 const citations = useCitationsStore();
@@ -20,6 +20,7 @@ const host = useTemplateRef<HTMLElement>("host");
 const hovered = ref<string | null>(null);
 // A small graph fitted to a wide pane would draw its labels at poster size.
 const FIT_MAX = 1.25;
+const ZOOM_MIN = 0.05;
 let cy: Core | null = null;
 
 const label = computed(
@@ -43,13 +44,10 @@ function mark(): void {
 // A pane behind a tab has no size to fit to, so the fit waits for its first.
 function fit(): void {
   Object.assign(citations, { viewport: null, fittedTo: null });
-  if (cy!.width() === 0) return;
-  const visible = cy!.nodes().not(".hidden");
-  cy!.fit(visible, 24);
-  citations.fittedTo = cy!.width();
-  if (cy!.zoom() <= FIT_MAX) return;
-  cy!.zoom(FIT_MAX);
-  cy!.center(visible);
+  const pane = { width: cy!.width(), height: cy!.height() };
+  if (pane.width === 0 || cy!.nodes().empty()) return;
+  cy!.viewport(viewOf(cy!.nodes(), pane, { min: ZOOM_MIN, max: FIT_MAX }));
+  citations.fittedTo = pane.width;
 }
 
 // The width alone: a filter's chips change the height, and a filter must not move the view.
@@ -59,7 +57,13 @@ function refit(): void {
   if (untouched && width !== 0 && width !== citations.fittedTo) fit();
 }
 
+function left(): void {
+  host.value!.removeAttribute("title");
+  hovered.value = null;
+}
+
 function draw(): void {
+  left();
   const elements = elementsFor(props.whole);
   const key = structureOf(props.whole);
   const moved = citations.placed?.key !== key;
@@ -85,11 +89,6 @@ function pointed(event: EventObject): void {
   hovered.value = event.target.data("paper");
 }
 
-function left(): void {
-  host.value!.removeAttribute("title");
-  hovered.value = null;
-}
-
 function listen(): void {
   cy!.on("viewport", () => (citations.viewport = { zoom: cy!.zoom(), pan: { ...cy!.pan() } }));
   cy!.on("zoom", legible);
@@ -105,7 +104,7 @@ function listen(): void {
 const painted = () => styleOf(readTokens(host.value!, TOKENS));
 
 onMounted(() => {
-  cy = cytoscape({ container: host.value, style: painted(), minZoom: 0.05, maxZoom: 4 });
+  cy = cytoscape({ container: host.value, style: painted(), minZoom: ZOOM_MIN, maxZoom: 4 });
   if (citations.viewport) cy.viewport(citations.viewport);
   listen();
   draw();
@@ -113,6 +112,12 @@ onMounted(() => {
 
 watch(() => props.whole, draw);
 watch(marks, mark);
+watch(
+  () => props.shown,
+  (shown) => {
+    if (hovered.value !== null && !shown.papers.some((paper) => paper.id === hovered.value)) left();
+  },
+);
 // The importer rewrote the file after `whole` was read: a paper the table lists must be drawn too.
 watch(
   () => props.shown,

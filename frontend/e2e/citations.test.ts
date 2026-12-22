@@ -6,6 +6,7 @@ import type { Core } from "cytoscape";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { fitted, graph, over } from "./citations-kit";
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
@@ -18,48 +19,6 @@ const CITED = "cited_by_count:10..";
 
 type View = keyof typeof READY;
 
-interface Seen {
-  ids: string[];
-  places: Record<string, { x: number; y: number }>;
-  zoom: number;
-  pan: { x: number; y: number };
-}
-
-function graph(page: Page): Promise<Seen> {
-  return page.$eval("[data-citation-canvas]", (host) => {
-    const { cy } = (host as unknown as { _cyreg: { cy: Core } })._cyreg;
-    return {
-      ids: cy.nodes().filter((node) => node.style("display") !== "none").map((node) => node.data("paper") as string).sort(),
-      places: Object.fromEntries(cy.nodes().map((node) => [node.id(), { ...node.position() }])),
-      zoom: cy.zoom(),
-      pan: { ...cy.pan() },
-    };
-  });
-}
-
-async function pointOf(page: Page, paper: string): Promise<[number, number]> {
-  return page.$eval(
-    "[data-citation-canvas]",
-    (host, id) => {
-      const { cy } = (host as unknown as { _cyreg: { cy: Core } })._cyreg;
-      const at = cy.getElementById(`p:${id}`).renderedPosition();
-      const box = host.getBoundingClientRect();
-      return [box.left + at.x, box.top + at.y] as [number, number];
-    },
-    paper,
-  );
-}
-
-async function over(page: Page, paper: string): Promise<[number, number]> {
-  for (;;) {
-    const [x, y] = await pointOf(page, paper);
-    await page.mouse.move(x + 2, y);
-    await page.mouse.move(x, y);
-    await new Promise((done) => setTimeout(done, 50));
-    if (await page.$eval("[data-citation-canvas]", (host) => (host as HTMLElement).title !== "")) return [x, y];
-  }
-}
-
 function table(page: Page): Promise<string[]> {
   return page.$$eval("[data-citation-row]", (rows) => rows.map((row) => row.getAttribute("data-id")!).sort());
 }
@@ -70,6 +29,11 @@ async function answered(page: Page, papers: number): Promise<void> {
     {},
     papers,
   );
+}
+
+async function reload(page: Page): Promise<void> {
+  await page.reload();
+  await page.waitForSelector("[data-screen-heading]");
 }
 
 async function visit(page: Page, view: View, query = "", papers = 11): Promise<void> {
@@ -160,6 +124,19 @@ describe("the corpus screen's Citations views, on a copy of the sample project",
     for (const after of [filtered, await graph(page)]) expect({ ...after, ids: [] }).toEqual({ ...before, ids: [] });
   });
 
+  it("has every paper inside the pane when the filter it opened with is cleared, the view unmoved", async () => {
+    await page.evaluate(() => (location.hash = "#/corpus/ledger"));
+    await page.waitForFunction(() => !document.querySelector("[data-citations-view]"));
+    await reload(page);
+    await visit(page, "graph", "?filter=work_type:review", 2);
+    const before = await graph(page);
+    expect(before.ids).toHaveLength(2);
+    await press(page, "Clear filters");
+    await answered(page, 11);
+    expect({ ...(await graph(page)), ids: [] }).toEqual({ ...before, ids: [] });
+    expect((await fitted(page)).margin).toBeGreaterThanOrEqual(0);
+  });
+
   it("selects by a click, follows it in Details, and lets go on Esc and on empty space", async () => {
     await visit(page, "graph");
     const corner = await page.$eval("[data-citation-canvas]", (host) => [host.getBoundingClientRect().left + 3, host.getBoundingClientRect().top + 3] as const);
@@ -177,7 +154,8 @@ describe("the corpus screen's Citations views, on a copy of the sample project",
     const box = await page.$eval("[data-citation-canvas]", (host) => [host.getBoundingClientRect().left + 40, host.getBoundingClientRect().top + 40] as const);
     const first = await graph(page);
     await page.mouse.move(...box);
-    while ((await graph(page)).zoom === first.zoom) {
+    for (let attempt = 0; (await graph(page)).zoom === first.zoom; attempt += 1) {
+      if (attempt === 50) throw new Error("the wheel never zoomed the graph");
       await page.mouse.wheel({ deltaY: -200 });
       await new Promise((done) => setTimeout(done, 100));
     }
@@ -196,8 +174,7 @@ describe("the corpus screen's Citations views, on a copy of the sample project",
   });
 
   it("opens a corpus paper's reader page on a double-click", async () => {
-    await page.reload();
-    await page.waitForSelector("[data-screen-heading]");
+    await reload(page);
     await visit(page, "graph");
     await page.mouse.click(...(await over(page, OVERVIEW)), { count: 2 });
     await page.waitForFunction((key) => location.hash.startsWith(`#/paper/${key}`), {}, OVERVIEW);
@@ -218,8 +195,7 @@ describe("the corpus screen's Citations views, on a copy of the sample project",
   });
 
   it("fits the graph on a phone where it was drawn behind the Details tab", async () => {
-    await page.reload();
-    await page.waitForSelector("[data-screen-heading]");
+    await reload(page);
     await atWidth(page, 390, "narrow");
     await visit(page, "table");
     await page.click(`[data-citation-row][data-id="${HOLM}"] button`);
@@ -229,13 +205,10 @@ describe("the corpus screen's Citations views, on a copy of the sample project",
     await page.locator('[data-split] [role="tab"]::-p-text(Graph)').click();
     await page.waitForSelector("[data-citation-canvas]", { visible: true });
     await page.waitForFunction(() => (document.querySelector("[data-citation-canvas]") as unknown as { _cyreg: { cy: Core } })._cyreg.cy.zoom() !== 1);
-    const { box, width, height } = await page.$eval("[data-citation-canvas]", (host) => {
-      const { cy } = (host as unknown as { _cyreg: { cy: Core } })._cyreg;
-      return { box: cy.nodes().renderedBoundingBox(), width: host.clientWidth, height: host.clientHeight };
-    });
+    const { across, height, margin } = await fitted(page);
     expect(height).toBeGreaterThan(300);
-    expect(box.w).toBeGreaterThan(100);
-    expect(Math.min(box.x1, box.y1, width - box.x2, height - box.y2)).toBeGreaterThanOrEqual(0);
+    expect(across).toBeGreaterThan(100);
+    expect(margin).toBeGreaterThanOrEqual(0);
     await atWidth(page, 1440, "wide");
   });
 

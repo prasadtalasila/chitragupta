@@ -96,7 +96,7 @@ watch(
             <CitationsTable v-else-if="view === 'table'" :network="citations.shown.value" />
             <div v-else :class="['flex flex-col', layout.tier === 'narrow' ? 'h-[60dvh]' : 'min-h-64 flex-1']">
               <CitationsCanvas class="flex-1" :whole="citations.whole.value" :shown="citations.shown.value" />
-              <CitationsLegend :fields="citations.whole.value.fields" />
+              <CitationsLegend :network="citations.whole.value" />
             </div>
           </template>
         </div>
