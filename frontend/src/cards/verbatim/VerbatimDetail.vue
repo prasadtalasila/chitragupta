@@ -4,7 +4,7 @@ import { computed, inject } from "vue";
 import { Button } from "@/components/ui/button";
 
 import { keyOf, VERBATIM, type VerbatimRow } from "./context";
-import { pages, unquotable } from "./labels";
+import { cites, pages, unquotable } from "./labels";
 import MarkedRuns from "./Marked.vue";
 
 const props = defineProps<{ row: VerbatimRow }>();
@@ -13,7 +13,7 @@ const card = computed(() => props.row.card);
 const quotable = computed(() => Boolean(card.value.quote) && card.value.state !== "accepted" && verbatim.quotes());
 const why = computed(() => (verbatim.quotes() ? unquotable(card.value) : null));
 const heading = computed(() => (card.value.kind === "copied" ? `Draft and source: the same ${card.value.matched_words} words` : `${card.value.matched_words} words match the source, in order`));
-const where = computed(() => `${pages(card.value)} · ${card.value.cites_source ? "this paragraph cites the paper" : "this paragraph does not cite the paper"}`);
+const where = computed(() => `${pages(card.value)} · ${cites(card.value)}`);
 const also = computed(() => card.value.also.map((one) => `${one.citekey}, ${pages(one)}`).join("; "));
 </script>
 

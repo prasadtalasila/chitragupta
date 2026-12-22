@@ -75,7 +75,7 @@ describe("accepting a passage", () => {
     expect(shownIds()).toEqual([]);
   });
 
-  it("re-files first where the filed report lacks an id, then accepts the ids now on that card", async () => {
+  it("re-files first where the filed report lacks an id, then accepts the ids of the card clicked, not one a paper added meanwhile", async () => {
     always({ cards: by("bare", { needs_refile: true }) });
     await opened();
     const pending = deferred();
@@ -88,8 +88,10 @@ describe("accepting a passage", () => {
     expect(button(await openCard("copied"), "Accept").disabled).toBe(true);
     pending.done();
     await settle();
-    expect(acceptSources).toHaveBeenCalledWith(DRAFT, ["a-bare", "fresh"]);
+    expect(acceptSources).toHaveBeenCalledExactlyOnceWith(DRAFT, ["a-bare"]);
     expect(text(toast())).toContain("Accepted the passage at line 16");
+    await click(button(toast()!, "Undo"));
+    expect(unacceptSources).toHaveBeenCalledExactlyOnceWith(DRAFT, ["a-bare"]);
   });
 
   it.each([

@@ -16,7 +16,7 @@ const changed = computed(() => found.value!.restatements.changed);
   <div v-else data-verbatim-report class="flex flex-wrap items-center gap-1.5">
     <template v-if="found">
       <div class="flex min-w-48 flex-1 flex-col gap-1">
-        <p>Copied wording re-checks after each save · restatements {{ unchecked(found) ? "not checked" : "checked by the last run" }}</p>
+        <p>Copied wording re-checks after each save · restatements {{ unchecked(found) ? "not checked" : "checked by the last full run" }}</p>
         <p v-if="changed">{{ changed }} {{ changed === 1 ? "restatement no longer matches" : "restatements no longer match" }} the draft.</p>
         <p v-for="(tier, index) in found.restatements.not_run" :key="index" class="text-muted-foreground wrap-anywhere">{{ tier.reason }}</p>
       </div>

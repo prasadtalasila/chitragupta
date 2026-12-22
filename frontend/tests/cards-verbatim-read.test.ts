@@ -14,7 +14,7 @@ import { mountWithApp, stubResizeObserver } from "./helpers";
 import { settle } from "./landing-dom";
 import { DRAFT } from "./sources-data";
 import { button, buttons, chip, click, deferred, opened, tearDown, text, view } from "./sources-dom";
-import { accepted, CARDS, COPIED, verbatim } from "./verbatim-data";
+import { accepted, CARDS, COPIED, keyFor, verbatim } from "./verbatim-data";
 import { alert, card, fold, GONE, OFFLINE, openCard, save, setUpVerbatim, shownIds } from "./verbatim-dom";
 
 vi.mock("@/api/sources", () => ({
@@ -109,7 +109,7 @@ describe("Verbatim cards in Read view", () => {
   it("selects nothing for a claim whose passage was read from other text", async () => {
     vi.mocked(getVerbatimCards).mockResolvedValue(verbatim({ fingerprint: "a".repeat(64) }));
     const claimed = vi.fn();
-    await opened({ draft: DRAFT, claim: { type: "Verbatim", id: "copied:7" }, onClaimed: claimed });
+    await opened({ draft: DRAFT, claim: { type: "Verbatim", id: keyFor(CARDS[0]!) }, onClaimed: claimed });
     await vi.waitFor(() => expect(claimed).toHaveBeenCalled());
     expect(view().state.selection.main.empty).toBe(true);
   });
@@ -184,7 +184,7 @@ describe("the Verbatim cards' See source", () => {
   it("rephrases the very copy chosen of two in one section", async () => {
     vi.mocked(getVerbatimCards).mockResolvedValue(verbatim({ cards: [{ ...CARDS[0]!, line: 16, span: CARDS[1]!.span }, CARDS[0]!] }));
     await opened();
-    const chosen = document.querySelector<HTMLElement>('[data-verbatim-card="copied:7"]')!;
+    const chosen = document.querySelector<HTMLElement>(`[data-verbatim-card="${keyFor(CARDS[0]!)}"]`)!;
     if (!button(chosen, "Rephrase")) await click(chosen.querySelector<HTMLElement>("[data-row-toggle]")!);
     await click(button(chosen, "Rephrase"));
     expect(selected()).toBe(COPIED);

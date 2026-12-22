@@ -105,6 +105,7 @@ function createShared(draft: string, enabled: boolean) {
     return now;
   }
 
+  // The ids of the card the person clicked, never one a paper synced since has added to it: that was not judged.
   // A `usage` refusal is an id the filed report does not hold: only a read says whether the passage changed.
   async function record(card: VerbatimCard): Promise<boolean> {
     const refusal = await write(() => acceptSources(draft, card.agenda_ids));
@@ -134,8 +135,8 @@ function createShared(draft: string, enabled: boolean) {
     const done = await during(async () => {
       state.accepting = { key: keyOf(card), line: card.line };
       const now = await current(card);
-      if (!now || !(await record(now))) return false;
-      state.accepted = { line: now.line, ids: now.agenda_ids.filter((id) => !now.accepted_ids.includes(id)) };
+      if (!now || !(await record(card))) return false;
+      state.accepted = { line: now.line, ids: card.agenda_ids.filter((id) => !now.accepted_ids.includes(id)) };
       return true;
     });
     if (done) await load();

@@ -19,7 +19,7 @@ const draftText = (app: App) => readFileSync(join(app.project, DRAFT), "utf8");
 const recorded = (app: App): unknown[] => JSON.parse(readFileSync(join(app.project, ACCEPTED), "utf8")).accepted;
 
 async function cardAt(page: Page, side: string, line: number): Promise<ElementHandle<HTMLElement>> {
-  const card = (await page.waitForSelector(`${side} [data-verbatim-card$=":${line}"]`, WAIT)) as ElementHandle<HTMLElement>;
+  const card = (await page.waitForSelector(`${side} [data-verbatim-card*=":${line}:"]`, WAIT)) as ElementHandle<HTMLElement>;
   const toggle = (await card.$("[data-row-toggle]"))!;
   if ((await toggle.evaluate((button) => button.getAttribute("aria-expanded"))) === "false") await toggle.evaluate((button) => (button as HTMLElement).click());
   return card;
@@ -93,11 +93,11 @@ describe("Verbatim cards on a copy of the sample project's survey", () => {
   it("re-files the report for a passage it lacks, accepts it, and Undo takes the acceptance back", async () => {
     const card = await cardAt(page, EDIT, 24);
     await press(card, "Accept");
-    await page.waitForFunction(() => document.querySelector("[data-verbatim-toast]") && !document.querySelector('[data-edit-side] [data-verbatim-card$=":24"]'), WAIT);
+    await page.waitForFunction(() => document.querySelector("[data-verbatim-toast]") && !document.querySelector('[data-edit-side] [data-verbatim-card*=":24:"]'), WAIT);
     expect(await page.$eval("[data-verbatim-toast]", (found) => found.textContent!.replace(/\s+/g, " ").trim())).toBe("Accepted the passage at line 24 · Undo");
     expect(recorded(app).length).toBeGreaterThan(0);
     await page.locator("[data-verbatim-toast] button").click();
-    await page.waitForFunction(() => !document.querySelector("[data-verbatim-toast]") && document.querySelector('[data-edit-side] [data-verbatim-card$=":24"]'), WAIT);
+    await page.waitForFunction(() => !document.querySelector("[data-verbatim-toast]") && document.querySelector('[data-edit-side] [data-verbatim-card*=":24:"]'), WAIT);
     expect(recorded(app)).toEqual([]);
   });
 
@@ -123,10 +123,10 @@ describe("Verbatim cards on a copy of the sample project's survey", () => {
   it("puts quotation marks round the passage in the buffer alone, and the save takes the card away", async () => {
     const before = draftText(app);
     await press(await cardAt(page, EDIT, 7), "Quote it");
-    await page.waitForSelector(`${EDIT} [data-verbatim-card$=":7"][data-edited]`, WAIT);
+    await page.waitForSelector(`${EDIT} [data-verbatim-card*=":7:"][data-edited]`, WAIT);
     expect(draftText(app)).toBe(before);
     await page.click("[data-editor-save]");
-    await page.waitForFunction(() => document.querySelector('[data-edit-side] [data-verbatim-card]') && !document.querySelector('[data-edit-side] [data-verbatim-card$=":7"]'), WAIT);
+    await page.waitForFunction(() => document.querySelector('[data-edit-side] [data-verbatim-card]') && !document.querySelector('[data-edit-side] [data-verbatim-card*=":7:"]'), WAIT);
     expect(draftText(app)).toBe(before.replace(COPIED, `"${COPIED}"`));
   });
 

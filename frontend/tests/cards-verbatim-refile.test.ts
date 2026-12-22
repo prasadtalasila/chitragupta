@@ -30,7 +30,7 @@ describe("an accept of a passage the draft holds twice", () => {
   afterEach(tearDown);
 
   const twin = (line: number, section: string, fields: Partial<VerbatimCard> = {}): VerbatimCard => ({ ...CARDS[1]!, line, agenda_ids: [`a-${section}`], ...fields });
-  const at = (line: number) => document.querySelector<HTMLElement>(`[data-verbatim-card="bare:${line}"]`)!;
+  const at = (line: number) => document.querySelector<HTMLElement>(`[data-verbatim-card^="bare:${line}:"]`)!;
 
   async function acceptedAt(line: number, before: VerbatimCard[], after: VerbatimCard[]): Promise<void> {
     always({ cards: before });

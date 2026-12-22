@@ -24,6 +24,7 @@ function card(id: string, passed: string, fields: Partial<VerbatimCard>): Verbat
     kind: "copied",
     state: "open",
     cites_source: true,
+    cites_shown: true,
     quoted: false,
     citekey: OVERVIEW,
     page: 5,
@@ -44,7 +45,7 @@ function card(id: string, passed: string, fields: Partial<VerbatimCard>): Verbat
 
 export const CARDS: VerbatimCard[] = [
   card("copied", COPIED, { quote: { match: COPIED, text: `"${COPIED}"` } }),
-  card("bare", THEMES, { citekey: INTEROP, cites_source: false, matched_words: 6, page: 5, end_page: 6, also: [{ citekey: FACTORY, page: 10, end_page: 10 }, { citekey: SYNC, page: 2, end_page: 3 }] }),
+  card("bare", THEMES, { citekey: INTEROP, cites_source: false, cites_shown: false, matched_words: 6, page: 5, end_page: 6, also: [{ citekey: FACTORY, page: 10, end_page: 10 }, { citekey: SYNC, page: 2, end_page: 3 }] }),
   card("gapped", SURVEYED, { kind: "near copy", matched_words: 12 }),
   card("near", TRUSTED, { kind: "near copy", citekey: SYNC, draft: plain(TRUSTED), source: plain(`${TRUSTED}.`) }),
   card("cited", DRIFT, {
@@ -55,7 +56,7 @@ export const CARDS: VerbatimCard[] = [
     source: [{ text: "<b>Always</b>", mark: "dropped" }, { text: " during ", mark: "none" }, { text: "gradual", mark: "changed" }, { text: " drift", mark: "none" }],
     passage: null,
   }),
-  card("restated", MARKED, { kind: "restated", citekey: FACTORY, cites_source: false, source: plain("Marks show staleness") }),
+  card("restated", MARKED, { kind: "restated", citekey: FACTORY, cites_source: false, cites_shown: false, source: plain("Marks show staleness") }),
 ];
 
 export function verbatim(fields: Partial<VerbatimCardsPayload> = {}): VerbatimCardsPayload {
@@ -79,6 +80,7 @@ export function verbatim(fields: Partial<VerbatimCardsPayload> = {}): VerbatimCa
 }
 
 export const by = (id: string, fields: Partial<VerbatimCard>): VerbatimCard[] => CARDS.map((one) => (one.id === id ? { ...one, ...fields } : one));
+export const keyFor = (one: VerbatimCard) => `${one.id}:${one.line}:${one.span.from_col}`;
 export const accepted = (id: string) => by(id, { state: "accepted", accepted_ids: [`a-${id}`] });
 export const restatements = (fields: Partial<VerbatimCardsPayload["restatements"]>) => ({ ...verbatim().restatements, ...fields });
 export const EMBED = { tier: "embedding" as const, reason: "the restatement tier has not been run for this draft -- run `review verbatim scan <draft> --write`", partial: false };

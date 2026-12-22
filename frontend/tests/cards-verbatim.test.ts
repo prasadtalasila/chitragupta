@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, reactive } from "vue";
 
 import { saveDraftText } from "@/api/draftText";
+import type { VerbatimCard } from "@/api/generated/review/verbatim-cards";
 import { getVerbatimCards } from "@/api/verbatim";
 import type { CardType } from "@/cards/types";
 import { useVerbatimRuns } from "@/cards/verbatim/runs";
@@ -12,8 +13,8 @@ import { FACTORY, INTEROP, SYNC } from "./corpus-data";
 import { mountWithApp } from "./helpers";
 import { settle } from "./landing-dom";
 import { DRAFT } from "./sources-data";
-import { button, buttons, chip, click, opened, tearDown, text, view } from "./sources-dom";
-import { accepted, by, CARDS, COPIED, EMBED, restatements, TEXT, verbatim } from "./verbatim-data";
+import { button, buttons, chip, click, disk, opened, tearDown, text, view } from "./sources-dom";
+import { accepted, by, CARDS, COPIED, EMBED, keyFor, restatements, TEXT, verbatim } from "./verbatim-data";
 import { alert, card, chips, dot, fold, GONE, OFFLINE, openCard, report, setUpVerbatim, shownIds, status } from "./verbatim-dom";
 
 vi.mock("@/api/sources", () => ({ getSources: vi.fn(), recheckSources: vi.fn(), runSupport: vi.fn(), acceptSources: vi.fn(), unacceptSources: vi.fn() }));
@@ -45,16 +46,9 @@ describe("the Verbatim card type", () => {
       ["cited", "Cited"],
       ["accepted", "Done"],
     ]);
-    expect(type.rows().map((row) => [row.id, row.worst])).toEqual([
-      ["copied:7", 0],
-      ["bare:16", 2.6],
-      ["gapped:12", 2.55],
-      ["near:22", 2.55],
-      ["cited:28", 2.3],
-      ["restated:31", 2.3],
-    ]);
+    expect(type.rows().map((row) => [row.id, row.worst])).toEqual([0, 2.6, 2.55, 2.55, 2.3, 2.3].map((worst, index) => [keyFor(CARDS[index]!), worst]));
     expect(type.filters.map((filter) => type.rows().filter(filter.test).length)).toEqual([4, 1, 1]);
-    expect(editor.track).toHaveBeenCalledWith("Verbatim", CARDS.map((one) => ({ id: `${one.id}:${one.line}`, line: one.line, span: one.span })));
+    expect(editor.track).toHaveBeenCalledWith("Verbatim", CARDS.map((one) => ({ id: keyFor(one), line: one.line, span: one.span })));
   });
 
   it("shows Open alone by default and adds Cited and Done on request, each row badged", async () => {
@@ -89,6 +83,30 @@ describe("the Verbatim card type", () => {
     expect(text(bare.querySelector("[data-also]"))).toBe(`The same words are in ${FACTORY}, p. 10; ${SYNC}, pp. 2-3.`);
     expect(text(bare.querySelector("[data-no-quote]"))).toBe("Add the citation first");
     expect(buttons(bare).slice(1)).toEqual(["See source", "Accept", "Rephrase"]);
+  });
+
+  it("says when only another paper with the same words is cited, and asks for the shown one's citation", async () => {
+    vi.mocked(getVerbatimCards).mockResolvedValue(verbatim({ cards: by("bare", { cites_source: true }) }));
+    await opened();
+    const bare = await openCard("bare");
+    expect(text(bare.querySelector("[data-where]"))).toBe(`${INTEROP} · pp. 5-6 · this paragraph cites another paper with the same words`);
+    expect(text(bare.querySelector("[data-no-quote]"))).toBe("Add the citation first");
+  });
+
+  it("gives the same words twice on one line a card each, and quotes the one chosen", async () => {
+    const words = "only through manual steps";
+    const line = "It moves only through manual steps, and only through manual steps.";
+    disk.text = line;
+    const at = (from: number): VerbatimCard["span"] => ({ from_line: 1, from_col: from, to_line: 1, to_col: from + words.length });
+    const quote = { match: words, text: `"${words}"` };
+    const cards = [at(line.indexOf(words)), at(line.lastIndexOf(words))].map((span) => ({ ...CARDS[0]!, line: 1, span, quote }));
+    vi.mocked(getVerbatimCards).mockResolvedValue(verbatim({ cards }));
+    await opened();
+    const drawn = [...document.querySelectorAll<HTMLElement>("[data-verbatim-card]")];
+    expect(drawn.map((each) => each.dataset.verbatimCard)).toEqual(cards.map(keyFor));
+    if (!button(drawn[1]!, "Quote it")) await click(drawn[1]!.querySelector<HTMLElement>("[data-row-toggle]")!);
+    await click(button(drawn[1]!, "Quote it"));
+    expect(view().state.doc.toString()).toBe('It moves only through manual steps, and "only through manual steps".');
   });
 
   it("says a quoted passage is already in quotation marks, and nothing where a cited one cannot be quoted", async () => {
@@ -208,7 +226,7 @@ describe("the Verbatim status and report", () => {
   beforeEach(setUpVerbatim);
   afterEach(tearDown);
 
-  const RAN = "Copied wording re-checks after each save · restatements checked by the last run";
+  const RAN = "Copied wording re-checks after each save · restatements checked by the last full run";
   it.each([
     ["the last run's age", {}, "Verbatim 2 d", "ok", [RAN]],
     ["restatements of an unknown age", { run_at: null }, "Verbatim: age unknown", "stale", [RAN]],

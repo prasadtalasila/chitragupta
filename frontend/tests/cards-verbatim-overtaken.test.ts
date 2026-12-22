@@ -60,10 +60,10 @@ describe("an accept whose read is overtaken by a later one", () => {
   }
 
   it("looks for the passage in the newest read when the re-file is noticed as a change made elsewhere", async () => {
-    await acceptedAfter(() => changedElsewhere(), { cards: by("bare", { agenda_ids: ["a-bare", "newest"] }) });
-    expect(acceptSources).toHaveBeenCalledExactlyOnceWith(DRAFT, ["a-bare", "newest"]);
+    await acceptedAfter(() => changedElsewhere(), { cards: by("bare", { line: 19 }) });
+    expect(acceptSources).toHaveBeenCalledExactlyOnceWith(DRAFT, ["a-bare"]);
     expect(alert()).toBeNull();
-    expect(text(toast())).toContain("Accepted the passage at line 16");
+    expect(text(toast())).toContain("Accepted the passage at line 19");
   });
 
   it("accepts the passage where an unrelated save has moved it to", async () => {

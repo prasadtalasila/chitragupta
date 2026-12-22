@@ -10,8 +10,8 @@ import { useVerbatimRuns, WAITED } from "./runs";
 // started by a view coming into sight.
 export type VerbatimSource = Omit<SourcesSource, "outdated" | "eager">;
 
-// The same words twice in one section share an id: one row per id and line.
-export const keyOf = (card: VerbatimCard) => `${card.id}:${card.line}`;
+// The same words twice in one section share an id: one row per id and start.
+export const keyOf = (card: VerbatimCard) => `${card.id}:${card.line}:${card.span.from_col}`;
 export const VERBATIM_NAME = "Verbatim";
 
 export const UNSETTLED = "The cards are still being read; nothing was accepted. Accept again when they settle.";
