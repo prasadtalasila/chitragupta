@@ -105,7 +105,7 @@ export const CATALOGUE: readonly Step[] = [
   report("synthesis", "Synthesis", "synthesis"),
   step("uncited", "review", "Uncited", "runs", ["GET /api/review/uncited", "POST /api/review/uncited/write", "POST /api/review/uncited/refile", "GET /api/review/uncited-cards"]),
   report("union", "Union", "union"),
-  report("retention", "Retention", "retention"),
+  report("authorship", "Authorship", "authorship"),
   step("digest", "review", "Digest", "runs", ["GET /api/review/digest", "POST /api/review/digest", "POST /api/review/digest/baseline"]),
   step("tokens", "cost", "Tokens", "tokens", ["GET /api/draft/tokens/show"], GUIDED),
   step("snapshot", "backup", "Snapshot", "runs", ["POST /api/draft/dossier/snapshot"], GUIDED),

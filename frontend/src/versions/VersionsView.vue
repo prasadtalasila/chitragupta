@@ -71,7 +71,7 @@ function open(step: string, field: string, entry: VersionEntry): void {
         </table>
       </div>
       <p v-if="hidden && !showing" data-versions-note class="text-muted-foreground text-xs">
-        {{ hidden }} agent-run checkpoints hidden. They are what <code>review retention</code> reads.
+        {{ hidden }} agent-run checkpoints hidden.
       </p>
     </template>
   </div>

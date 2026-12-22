@@ -59,6 +59,6 @@ describe.skipIf(!SHOTS)("the docs' Versions and agent-text screenshots, on a cop
     await page.locator(`${TOOLBAR} [data-tint]`).click();
     await page.waitForSelector(`${READ} mark.agent-tint`);
     await page.evaluate((read) => document.querySelector(`${read} mark.agent-tint`)!.scrollIntoView({ block: "start" }), READ);
-    await shot(page, WEB, "retention-tint-desktop");
+    await shot(page, WEB, "authorship-tint-desktop");
   });
 });
