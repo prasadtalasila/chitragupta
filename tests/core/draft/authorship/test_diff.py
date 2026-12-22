@@ -180,6 +180,72 @@ def test_a_block_is_never_matched_to_another_kind():
     assert _step(CODE, EQUATION)[1].authors == ["ben"]
 
 
+SHORT = "alpha beta gamma delta epsilon zeta eta theta."
+LONG = "one two three four five six seven eight nine ten eleven twelve."
+
+
+def test_moved_prose_keeps_its_author():
+    entry, labels = _step(f"{SHORT}\n\n{LONG}\n", f"{LONG}\n\n{SHORT}\n")
+
+    assert entry["ops"] == [["d", 8], ["k", 12], *(["m", at] for at in range(8))]
+    assert entry["removed"] == {}
+    assert labels.written == {"ana": 20}
+    assert labels.authors == ["ana"] * 20
+
+
+def test_five_moved_words_keep_their_author_and_four_do_not():
+    assert _step(f"a b c d e {LONG}", f"{LONG} a b c d e")[1].authors == ["ana"] * 17
+    assert _step(f"a b c d {LONG}", f"{LONG} a b c d")[1].authors == ["ana"] * 12 + ["ben"] * 4
+
+
+def test_a_word_changed_inside_moved_prose_is_the_movers():
+    entry, labels = _step(f"a b c d e old f g h i j {LONG}", f"{LONG} a b c d e new f g h i j")
+
+    assert _runs(labels) == [("ana", 17), ("ben", 1), ("ana", 5)]
+    assert entry["removed"] == {"ana": 1}
+
+
+def test_moved_prose_wins_over_a_stray_word_that_stayed():
+    before = f"the cat sat on the mat today. {LONG}"
+    after = f"look at the dog. {LONG} the cat sat on the mat today."
+
+    entry, labels = _step(before, after)
+
+    assert _runs(labels) == [("ben", 4), ("ana", 19)]
+    assert entry["removed"] == {}
+
+
+def test_copied_prose_is_the_copiers():
+    _, labels = _step(f"{SHORT} {LONG}", f"{SHORT} {LONG} {SHORT}")
+
+    assert _runs(labels) == [("ana", 20), ("ben", 8)]
+
+
+def test_prose_deleted_once_and_inserted_twice_is_moved_once():
+    _, labels = _step(f"{SHORT} {LONG}", f"{LONG} {SHORT} {SHORT}")
+
+    assert _runs(labels) == [("ana", 20), ("ben", 8)]
+
+
+def test_moved_prose_that_overlaps_a_longer_move_keeps_its_rest():
+    rest = "p q r s t u v w"
+    before = f"{SHORT} {rest} {LONG} {LONG}"
+    after = f"{LONG} {LONG} {SHORT} p q {rest}"
+
+    _, labels = _step(before, after)
+
+    assert _runs(labels) == [("ana", 34), ("ben", 2), ("ana", 6)]
+
+
+def test_a_moved_section_keeps_its_prose_and_blocks():
+    section = f"{SHORT}\n\n{EQUATION}\nkappa lambda mu nu xi\n\n"
+
+    entry, labels = _step(f"{section}{LONG}\n", f"{LONG}\n\n{section}")
+
+    assert labels.authors == ["ana"] * 26
+    assert entry["removed"] == {}
+
+
 VOCABULARY = [f"w{number}" for number in range(40)]
 
 
