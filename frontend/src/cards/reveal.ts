@@ -24,9 +24,10 @@ export function useCardScroll(list: Ref<HTMLElement | null>, active: () => boole
 
   const box = () => list.value?.parentElement ?? null;
 
+  // By nothing, it still hands `lift` to a text that can now scroll further.
   function moveBy(px: number): void {
     const text = scroller();
-    if (!text || !px) return;
+    if (!text || !(px || lift.value)) return;
     const wanted = Math.round(scrollTop.value + lift.value + px);
     text.scrollTop = wanted;
     scrollTop.value = text.scrollTop;
@@ -53,14 +54,16 @@ export function useCardScroll(list: Ref<HTMLElement | null>, active: () => boole
   useEventListener(window, ["wheel", "touchstart", "mousedown", "mouseup", "keydown"], (event: Event) => {
     held = null;
     pressed = event.type === "mousedown";
+    if (pressed && !box()?.parentElement!.contains(event.target as Node)) lift.value = 0;
   }, { capture: true, passive: true });
   useEventListener(list, "focusin", (event: FocusEvent) => {
     if (pressed) return;
     held = event.target;
     reveal();
   });
-  useEventListener(list, "focusout", (event: FocusEvent) => {
-    if (event.relatedTarget && !list.value!.contains(event.relatedTarget as Node)) lift.value = 0;
+  // Not the list's `focusout`: a focused button that is disabled or removed tells the list nothing of where focus goes.
+  useEventListener(window, "focusin", (event: FocusEvent) => {
+    if (!list.value?.contains(event.target as Node)) lift.value = 0;
   });
   useEventListener(scroller, "scroll", () => {
     const now = scroller()!.scrollTop;

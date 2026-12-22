@@ -170,6 +170,53 @@ describe("bringing a card's focused control into view", () => {
     expect([scrolled, shift()]).toEqual([0, 0]);
   });
 
+  it("puts the cards level again once focus lands outside them, after the focused button was disabled and removed", async () => {
+    ends = 100;
+    const { rows } = await opened();
+    await focus("n3");
+    expect(shift()).toBe(-224);
+    const button = toggle("n3") as HTMLButtonElement;
+    button.disabled = true;
+    button.blur();
+    rows.value = rows.value.slice(0, 2);
+    await settle();
+    expect([button.isConnected, document.activeElement, shift()]).toEqual([false, document.body, -224]);
+    const outside = document.body.appendChild(document.createElement("button"));
+    outside.focus();
+    await settle();
+    expect(shift()).toBe(-100);
+  });
+
+  it("puts the cards level again on a press outside their column that takes no focus, not on one within it", async () => {
+    ends = 100;
+    await opened();
+    await focus("n3");
+    toggle("n3").blur();
+    const press = async (target: HTMLElement) => {
+      target.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      window.dispatchEvent(new MouseEvent("mouseup"));
+      await settle();
+      return shift();
+    };
+    expect([await press(one("[data-card-group]")), await press(one("[data-cards-head]"))]).toEqual([-224, -224]);
+    expect(await press(one("[data-text]"))).toBe(-100);
+  });
+
+  it("hands what is left to the text once it can scroll further, and leaves a text alone when nothing is left", async () => {
+    ends = 100;
+    const { rows } = await opened();
+    await focus("n3");
+    ends = END;
+    rows.value = [...rows.value, row("n4", 60)];
+    await settle();
+    expect([scrolled, shift()]).toEqual([224, -224]);
+    const moved = vi.fn();
+    Object.defineProperty(scroller, "scrollTop", { configurable: true, get: () => scrolled, set: moved });
+    rows.value = rows.value.slice(0, 3);
+    await settle();
+    expect([moved.mock.calls, shift()]).toEqual([[], -224]);
+  });
+
   async function scrollBox(by: number): Promise<HTMLElement> {
     const box = one(LIST).parentElement!;
     box.scrollTop = by;
