@@ -8,7 +8,7 @@ import { gate } from "@/api/reads";
 import { confirmThen } from "@/authored/confirm";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { tintOf, toggleTint } from "@/document/tint";
+import { namesPeople, tintOf, toggleTint } from "@/document/tint";
 import DraftName from "@/drafts/DraftName.vue";
 import { step } from "@/lib/roving";
 import { TASK_MARKS } from "@/steps/marks";
@@ -23,6 +23,7 @@ import HandMoveDialog from "./HandMoveDialog.vue";
 import { useHand } from "./useHand";
 
 // Loaded on first open, to keep it out of the initial JS (the 150 KB budget).
+const AuthorToggles = defineAsyncComponent(() => import("./AuthorToggles.vue"));
 const RollbackDialog = defineAsyncComponent(() => import("@/shell/RollbackDialog.vue"));
 
 const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRight: "ArrowDown", Home: "Home", End: "End" };
@@ -45,6 +46,7 @@ let current = 0;
 
 const writes = computed(() => bound.value === props.draft);
 const tint = computed(() => tintOf(props.draft));
+const named = computed(() => namesPeople(tint.value));
 const tex = computed(() => props.draft.endsWith(".tex"));
 const gateTask = computed(() => taskOf("check", "gate"));
 const stampTask = computed(() => taskOf("output", "stamp"));
@@ -171,7 +173,7 @@ onUpdated(roving);
         :title="tex ? 'Markdown drafts only' : 'Tint the agent\'s words no one has changed since, and the equations, code and figures it made'"
         :class="tex && 'opacity-50'"
         @click="tex || toggleTint(draft)"
-      >Agent text</Button>
+      >{{ named ? "Authors" : "Agent text" }}</Button>
       <Button data-tool data-gate size="sm" variant="outline" :aria-busy="busy === 'gate' || undefined" :disabled="busy !== null" @click="runGate">
         Gate<template v-if="gateTask"><span aria-hidden="true">{{ TASK_MARKS[gateTask.state].icon }}</span><span class="sr-only">, {{ TASK_MARKS[gateTask.state].words }}</span></template>
       </Button>
@@ -196,6 +198,7 @@ onUpdated(roving);
         <span v-if="carryBlocked" id="carry-blocked" class="text-muted-foreground text-xs">{{ carryBlocked }}</span>
       </template>
     </div>
+    <AuthorToggles v-if="named && tint.on && mode !== 'edit'" :draft="draft" />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <p v-if="tint.problem" data-tint-problem role="alert" class="text-destructive text-sm">{{ tint.problem }}</p>
     <p data-toolbar-refused aria-live="polite" class="text-destructive text-sm empty:hidden">{{ refused }}</p>
