@@ -6,6 +6,7 @@ from chitragupta.core.draft.authorship import Run, _store, finish, labelled, per
 from chitragupta.core.draft.authorship._labels import inferred, replayed
 from chitragupta.core.draft.authorship._origin import origin_of
 from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.dossier._rollback import rollback
 from chitragupta.core.draft.dossier._versions import MANUAL, take
 from chitragupta.core.draft.spec import digest
 from tests.core.draft.authorship.helpers import (
@@ -390,3 +391,16 @@ def test_any_merge_replays_to_the_merged_text(isolated_config, seed):
     ]
     assert [unit.kind for unit in found] == [unit.kind for unit in before.units]
     assert labels == before.labels
+
+
+def test_rollback_on_two_heads(isolated_config):
+    draft = _run_wrote(WROTE)
+    take(draft, trigger=MANUAL, label="first", with_dossier=True)
+    apart(draft, ("ana", ANA), ("ben", BEN))
+    write(draft, MERGED)
+    with writing_as("ana"):
+        rollback(draft, "first")
+
+    merge, back = journal(draft, "ana")[-2:]
+    assert (merge["kind"], back["kind"], back["prev"]) == ("merge", "restore", [merge["id"]])
+    assert _shares(draft) == {"agents": 8}

@@ -6,7 +6,7 @@ import pytest
 from chitragupta.core import _journal, config, events
 from chitragupta.core._file_lock import is_held
 from chitragupta.core._journal import NotWritten, recover
-from chitragupta.core.draft.authorship import Run, _store, finish, labelled, start
+from chitragupta.core.draft.authorship import Run, _store, finish, labelled, person_step, start
 from chitragupta.core.draft.authorship import _carry as _carry_labels
 from chitragupta.core.draft.authorship._labels import inferred
 from chitragupta.core.draft.carry import Answers, apply
@@ -17,7 +17,7 @@ from chitragupta.core.draft.carry.undo import undo_carry
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import AGENT_RUN, RunMark, take
 from chitragupta.core.refusals import Conflict
-from tests.core.draft.authorship.helpers import tree
+from tests.core.draft.authorship.helpers import apart, journal, tree, writing_as
 
 PERSON = "person"
 A, B = Run("codex", "s1", "survey-writer"), Run("codex", "s2", "draft-reviser")
@@ -479,3 +479,49 @@ def test_the_authorship_lock_is_held_until_the_carry_is_placed(source, target, m
     _carry(source, target)
     assert held == [True]
     assert not is_held(_store.folder(target) / ".lock")
+
+
+def _twice(draft, text):
+    """Two people record one text, so the journal has two heads that agree."""
+    apart(draft, ("ana", text), ("ben", text))
+    draft.write_text(text, encoding="utf-8", newline="\n")
+
+
+def test_carry_into_two_heads_that_agree(source, target):
+    before = "# Target\n\nalpha mine words\n"
+    person_step(target)
+    _twice(target, before + "\nmore\n")
+    with writing_as("cy"):
+        done = _carry(source, target)
+        merge, carried = journal(target, "cy")
+        assert (merge["kind"], len(merge["prev"])) == ("merge", 2)
+        assert (carried["kind"], carried["prev"]) == ("edit", [merge["id"]])
+        assert carried["carried_from"] == draft_relpath(source)
+        assert ("alpha", "survey-writer") in _who(target)
+
+        undo_carry(target, done["carry"])
+        assert journal(target, "cy")[-1]["kind"] == "restore"
+    assert {who for _, who in _who(target)} == {"person", "ana"}
+
+
+def test_a_move_out_of_two_heads_that_agree(source, target):
+    _twice(source, source.read_text(encoding="utf-8") + "\n## Rest\n\nleft\n")
+    with writing_as("cy"):
+        _carry(source, target, move=True)
+
+    merge, gone = journal(source, "cy")
+    assert (merge["kind"], gone["prev"]) == ("merge", [merge["id"]])
+    assert gone["carried_to"] == draft_relpath(target)
+    assert _who(source) == [("Source", "person"), ("Rest", "ana"), ("left", "ana")]
+
+
+def test_carry_out_of_two_heads_keeps_both_names(source, target):
+    text = source.read_text(encoding="utf-8")
+    apart(source, ("ana", f"{text}\nours\n"), ("ben", f"{text}\ntheirs\n"))
+    source.write_text(f"{text}\nours\n\ntheirs\n", encoding="utf-8", newline="\n")
+    before = tree(dossier_dir(source) / "authorship")
+
+    _carry(source, target)
+
+    assert tree(dossier_dir(source) / "authorship") == before
+    assert {("ours", "ana"), ("theirs", "ben")} <= set(_who(target))

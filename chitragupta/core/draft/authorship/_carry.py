@@ -38,6 +38,7 @@ from chitragupta.core.draft.authorship._store import (
     me,
     opened,
     reading,
+    settled,
     step,
     text_of,
 )
@@ -152,6 +153,7 @@ def _into(carry: Carried) -> Change:
     origin = origin_of(carry.source)
 
     def change(state: State) -> tuple[State, Entry | None]:
+        state = settled(state, me())
         after = units(carry.after, is_latex(carry.target))
         start, end = carry.span
         first = sum(unit.start < start for unit in after)
@@ -195,6 +197,7 @@ def _out_of(carry: Carried, left: str) -> Change:
     first, last = _stayed(source, left, carry.chosen, after, (head, len(now) - behind))
 
     def change(state: State) -> tuple[State, Entry | None]:
+        state = settled(state, me())
         ops = [
             *_within(state.units[:head], after[:first], 0),
             *_within(state.units[head:behind], after[first:last], head),
@@ -242,7 +245,8 @@ def _placing(changes: dict[Path, tuple[str, Change]]) -> Iterator[dict[Path, byt
                     state, entry = change(recorder.state)
                     if entry is not None:
                         _refuse_unplaceable(draft)
-                        found.update(_files(draft, state, [entry], text))
+                        made = state.entries[len(recorder.state.entries) :]
+                        found.update(_files(draft, state, made, text))
 
             _guarded(draft, work)
         yield found

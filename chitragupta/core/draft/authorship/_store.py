@@ -342,9 +342,10 @@ def caches(draft: Path, state: State, text: str) -> dict[Path, bytes]:
 def commit(draft: Path, state: State, made: list[dict[str, Any]], text: str) -> None:
     path = journal_path(draft)
     path.parent.mkdir(parents=True, exist_ok=True)
-    added = appended(path, made)
-    with path.open("ab") as handle:
-        handle.write(added)
+    if made:
+        added = appended(path, made)
+        with path.open("ab") as handle:
+            handle.write(added)
     for cache, raw in caches(draft, state, text).items():
         write_atomically(cache, raw)
 
