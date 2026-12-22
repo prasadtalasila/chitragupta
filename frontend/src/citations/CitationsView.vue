@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,6 @@ const route = useRoute();
 const router = useRouter();
 const citations = useCitationsStore();
 const split = ref<InstanceType<typeof SplitPane> | null>(null);
-const network = computed(() => (citations.whole.value?.view === "network" ? citations.whole.value : null));
 
 // The URL and the store hold one state: a link or a reload sets the store, and a change in any view sets the URL.
 // The next screen's query arrives here before this one goes, and `sort` and `sel` are its keys too.
@@ -60,23 +59,26 @@ watch(
     </div>
     <Button v-if="citations.whole.state === 'error' || citations.whole.state === 'offline'" variant="outline" size="sm" class="mt-2 self-start" @click="citations.checkAgain()">Try again</Button>
     <NoNetwork v-if="citations.whole.value?.view === 'no_network'" :payload="citations.whole.value" />
-    <SplitPane v-else-if="network" ref="split" :labels="[view === 'table' ? 'Table' : 'Graph', 'Details']">
+    <SplitPane v-else-if="citations.whole.value" ref="split" :labels="[view === 'table' ? 'Table' : 'Graph', 'Details']">
       <template #first>
         <div class="flex min-h-0 flex-1 flex-col">
-          <p v-if="network.stale" data-stale class="bg-muted mb-2 shrink-0 rounded-md p-3 text-xs">
-            Built {{ network.built ? `${dayOf(network.built)} ` : "" }}from an older bibliography. Papers added since are not here. To rebuild:
-            <code class="block font-mono">{{ network.build }}</code>
+          <p v-if="citations.newest?.stale" data-stale class="bg-muted mb-2 shrink-0 rounded-md p-3 text-xs">
+            Built {{ citations.newest.built ? `${dayOf(citations.newest.built)} ` : "" }}from an older bibliography. Papers added since are not here. To rebuild:
+            <code class="block font-mono">{{ citations.newest.build }}</code>
           </p>
           <div v-if="citations.shown.state === 'error'" class="mb-2 flex shrink-0 flex-col items-start gap-2">
             <p role="status">{{ citations.shown.problem }}</p>
-            <Button variant="outline" size="sm" @click="citations.clearFilters()">Clear filters</Button>
+            <div class="flex gap-2">
+              <Button variant="outline" size="sm" @click="citations.clearFilters()">Clear filters</Button>
+              <Button variant="outline" size="sm" @click="citations.checkAgain()">Try again</Button>
+            </div>
           </div>
           <div v-else-if="citations.shown.state === 'offline'" class="mb-2 flex shrink-0 flex-col items-start gap-2">
             <p role="status">{{ OFFLINE }}</p>
             <Button variant="outline" size="sm" @click="citations.shown.retry()">Try again</Button>
           </div>
           <template v-if="citations.shown.value">
-            <div v-if="network.total && !citations.shown.value.papers.length" class="flex flex-col items-start gap-2">
+            <div v-if="citations.shown.value.total && !citations.shown.value.papers.length" class="flex flex-col items-start gap-2">
               <p role="status">No paper matches these filters.</p>
               <Button v-if="citations.shown.state !== 'error'" variant="outline" size="sm" @click="citations.clearFilters()">Clear filters</Button>
             </div>

@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { computed, reactive, ref, watch } from "vue";
+import { computed, reactive, ref, shallowRef, watch } from "vue";
 
 import { getCitations, getCitationsPaper } from "@/api/citations";
 import { Refusal } from "@/api/client";
@@ -11,7 +11,7 @@ import { logged } from "./console";
 import { type Loaded, loaded } from "./loaded";
 import type { Viewport } from "./topics";
 
-const GONE = "This paper is no longer in the network.";
+export const GONE = "This paper is no longer in the network.";
 
 function saidGone(error: unknown): never {
   if (error instanceof Refusal && error.refusal?.reason === "not_found") throw new Refusal(error.code, "", { ...error.refusal, message: GONE });
@@ -19,9 +19,10 @@ function saidGone(error: unknown): never {
 }
 
 function loads(settings: CitationsSettings) {
-  const visits = ref(0);
+  // False empties `whole`, and with it `shown` and `paper`, so a new visit asks them of the file as it is then.
+  const inside = ref(false);
   const answers = ref(0);
-  const whole = loaded<CitationsAbsent | CitationsNetwork>(() => (visits.value ? { key: String(visits.value), run: () => getCitations({}) } : null));
+  const whole = loaded<CitationsAbsent | CitationsNetwork>(() => (inside.value ? { key: "", run: () => getCitations({}) } : null));
   // The importer may have rewritten the file, so what was read from the old one is asked again.
   watch(() => whole.value, () => (answers.value += 1), { flush: "sync" });
   const network = computed(() => (whole.value?.view === "network" ? whole.value : null));
@@ -54,15 +55,18 @@ function loads(settings: CitationsSettings) {
     if (network.value === null || sel === null) return null;
     return { key: `${answers.value} ${sel}`, run: () => getCitationsPaper(sel).then((found) => present<CitationsPaper>(found), saidGone) };
   });
-  return { visits, network, whole, shown, paper };
+  // Either may be the newer reading of the file: a filtered answer after a rebuild, or `whole` read again.
+  const newest = shallowRef<CitationsNetwork | null>(null);
+  watch(network, (found) => (newest.value = found), { flush: "sync" });
+  watch(() => shown.value, (found) => (newest.value = found ?? newest.value), { flush: "sync" });
+  return { inside, network, newest, whole, shown, paper };
 }
 
 export const useCitationsStore = defineStore("citations", () => {
   const settings = reactive<CitationsSettings>(defaults());
   // The canvas's zoom and pan, kept outside the URL.
   const viewport = ref<Viewport | null>(null);
-  const { visits, network, whole, shown, paper } = loads(settings);
-  let inside = false;
+  const { inside, network, newest, whole, shown, paper } = loads(settings);
   const names = computed(() => (network.value?.fields ?? []).map((field) => field.name));
 
   return {
@@ -70,14 +74,14 @@ export const useCitationsStore = defineStore("citations", () => {
     whole,
     shown,
     paper,
+    newest,
     viewport,
     // Nothing is read before the group is entered, and a view a new width mounts again has not left it.
     enter(): void {
-      if (!inside) visits.value += 1;
-      inside = true;
+      inside.value = true;
     },
     leave(): void {
-      inside = false;
+      inside.value = false;
     },
     checkAgain(): void {
       whole.retry();
@@ -93,13 +97,15 @@ export const useCitationsStore = defineStore("citations", () => {
       const preset = network.value?.presets.find((each) => each.name === name);
       if (preset) Object.assign(settings, { filters: [...preset.filters], sort: preset.sort, desc: preset.desc });
     },
-    // A sort the network lacks is refused as a filter is, so it goes too.
+    // A refusal may be the sort's, so the sort goes with the filters; else only one the network lacks does.
     clearFilters(): void {
-      const kept = settings.sort === NAME || names.value.includes(settings.sort ?? "");
+      const kept = shown.state !== "error" && (settings.sort === NAME || names.value.includes(settings.sort ?? ""));
       Object.assign(settings, { filters: [], find: "", ...(kept ? {} : { sort: null, desc: false }) });
     },
-    sortBy(name: string, desc: boolean): void {
-      Object.assign(settings, { sort: name, desc });
+    // `first`: whether a first click on this name runs highest first; the next one reverses the sort last asked for.
+    sortBy(name: string, first: boolean): void {
+      const now = settings.sort === null ? shown.value : settings;
+      Object.assign(settings, { sort: name, desc: now?.sort === name ? !now.desc : first });
     },
     select(id: string | null): void {
       settings.sel = id;

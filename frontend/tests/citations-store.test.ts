@@ -116,6 +116,29 @@ describe("the citations store", () => {
     expect(store.shown.value).toEqual(DATA.whole);
   });
 
+  it("drops a sort a rewritten file no longer has, although the network held still names it", async () => {
+    const { server, store } = await ready();
+    server.network.mockImplementation((ask) => (ask.sort ? Promise.reject(refusal("usage", "The network has no attribute year.")) : Promise.resolve({ ...DATA.whole })));
+    store.setFilter("work_type", ["review"]);
+    store.sortBy("year", true);
+    await flushPromises();
+    expect(store.shown.state).toBe("error");
+    store.clearFilters();
+    await flushPromises();
+    expect(store.settings).toMatchObject({ filters: [], sort: null, desc: false });
+    expect(store.shown).toMatchObject({ value: DATA.whole, state: "ready" });
+  });
+
+  it("takes a sort's direction from the sort last asked for, else from the answer shown", async () => {
+    const { store } = await ready();
+    store.sortBy("corpus_links", true);
+    expect(store.settings).toMatchObject({ sort: "corpus_links", desc: false });
+    store.sortBy("corpus_links", true);
+    expect(store.settings.desc).toBe(true);
+    store.sortBy("name", false);
+    expect(store.settings).toMatchObject({ sort: "name", desc: false });
+  });
+
   it("leaves the last choice shown when answers arrive out of order", async () => {
     const pending: ((found: CitationsNetwork) => void)[] = [];
     serve((ask) => (ask.filter ? new Promise((resolve) => pending.push(resolve)) : Promise.resolve(DATA.whole)));
@@ -164,6 +187,8 @@ describe("the citations store", () => {
     await flushPromises();
     expect(server.asks()).toHaveLength(4);
     store.leave();
+    await nextTick();
+    expect([store.whole.value, store.shown.value, store.paper.value]).toEqual([null, null, null]);
     store.enter();
     await flushPromises();
     expect(server.asks()).toHaveLength(6);

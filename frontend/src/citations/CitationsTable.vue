@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import type { CitationsNetwork, Field, Paper } from "@/api/generated/corpus/citations";
+import type { CitationsNetwork } from "@/api/generated/corpus/citations";
 import { useCitationsStore } from "@/stores/citations";
 
 import { MARKS, NAME, textsOf, valueOf } from "./values";
@@ -11,19 +11,20 @@ const citations = useCitationsStore();
 const columns = computed(() => props.network.fields.filter((field) => field.kind !== "text"));
 const headers = computed(() => [{ name: NAME, label: "Paper", numeric: false }, ...columns.value.map(({ name, label, kind }) => ({ name, label, numeric: kind === "range" }))]);
 
-function sortBy(name: string, numeric: boolean): void {
-  citations.sortBy(name, props.network.sort === name ? !props.network.desc : numeric);
-}
-
 function ariaSort(name: string): "ascending" | "descending" | "none" {
   if (props.network.sort !== name) return "none";
   return props.network.desc ? "descending" : "ascending";
 }
 
-function shown(paper: Paper, field: Field): string | null {
-  const value = valueOf(paper, field.name);
-  return value === undefined ? null : textsOf(field, value).join(", ");
-}
+const rows = computed(() =>
+  props.network.papers.map((paper) => ({
+    paper,
+    cells: columns.value.map((field) => {
+      const value = valueOf(paper, field.name);
+      return { name: field.name, numeric: field.kind === "range", text: value === undefined ? null : textsOf(field, value).join(", ") };
+    }),
+  })),
+);
 </script>
 
 <template>
@@ -33,14 +34,14 @@ function shown(paper: Paper, field: Field): string | null {
       <thead class="text-muted-foreground text-xs">
         <tr>
           <th v-for="header in headers" :key="header.name" scope="col" :aria-sort="ariaSort(header.name)" :class="['whitespace-nowrap', header.numeric ? 'text-end' : 'text-start']">
-            <button type="button" class="hover:text-foreground py-1" :data-sort="header.name" @click="sortBy(header.name, header.numeric)">
+            <button type="button" class="hover:text-foreground py-1" :data-sort="header.name" @click="citations.sortBy(header.name, header.numeric)">
               {{ header.label }}<span v-if="network.sort === header.name" aria-hidden="true" class="ms-1">{{ network.desc ? "↓" : "↑" }}</span>
             </button>
           </th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="paper in network.papers" :key="paper.id" data-citation-row :data-id="paper.id" :aria-selected="citations.settings.sel === paper.id" :class="['border-t', citations.settings.sel === paper.id ? 'bg-accent' : '']">
+        <tr v-for="{ paper, cells } in rows" :key="paper.id" data-citation-row :data-id="paper.id" :aria-selected="citations.settings.sel === paper.id" :class="['border-t', citations.settings.sel === paper.id ? 'bg-accent' : '']">
           <td>
             <span class="flex flex-wrap items-center gap-x-2 pb-1 whitespace-nowrap @2xl:flex-nowrap @2xl:pb-0">
               <button type="button" class="flex items-center gap-2 py-1 text-start hover:underline" @click="citations.select(paper.id)">
@@ -50,8 +51,8 @@ function shown(paper: Paper, field: Field): string | null {
               <span v-if="paper.values.matched === false" :class="['text-xs', citations.settings.sel === paper.id ? '' : 'text-muted-foreground']">no OpenAlex match</span>
             </span>
           </td>
-          <td v-for="field in columns" :key="field.name" :title="field.kind === 'choice' ? (shown(paper, field) ?? undefined) : undefined" :class="field.kind === 'range' ? 'text-end tabular-nums' : 'max-w-64 truncate'">
-            <template v-if="shown(paper, field) !== null">{{ shown(paper, field) }}</template>
+          <td v-for="cell in cells" :key="cell.name" :title="cell.numeric ? undefined : (cell.text ?? undefined)" :class="cell.numeric ? 'text-end tabular-nums' : 'max-w-64 truncate'">
+            <template v-if="cell.text !== null">{{ cell.text }}</template>
             <template v-else><span aria-hidden="true">—</span><span class="sr-only">unknown</span></template>
           </td>
         </tr>

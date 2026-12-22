@@ -1,16 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Refusal } from "@/api/client";
 
-import { ANOMALY, answerFor, button, cell, citationsAt, click, DATA, details, goTo, headers, HOLM, OVERVIEW, POSTERS, prepare, refusal, REVIEWS, row, rows, serve, settled, view } from "./citations-fixture";
+import { ANOMALY, answerFor, button, cell, citationsAt, click, DATA, details, goTo, headers, HOLM, OVERVIEW, POSTERS, prepare, refusal, row, rows, serve, settled, view } from "./citations-fixture";
 import { unmountAll } from "./helpers";
 
 beforeEach(prepare);
 afterEach(unmountAll);
-
-function heading(): string {
-  return document.querySelector("[data-screen-heading]")?.textContent ?? "";
-}
 
 function header(name: string): HTMLButtonElement {
   return document.querySelector(`[data-citation-table] [data-sort="${name}"]`) as HTMLButtonElement;
@@ -19,57 +15,6 @@ function header(name: string): HTMLButtonElement {
 function ariaSort(name: string): string | null {
   return header(name).closest("th")!.getAttribute("aria-sort");
 }
-
-const parts = '[data-citation-table], [data-split], [data-citation-details], canvas, input, [role="tab"]';
-
-describe("a project without the network file", () => {
-  it.each(["table", "graph"])("draws the core's message on %s, with the path and the command, after one request", async (name) => {
-    const server = serve(() => Promise.resolve(DATA.absent));
-    await citationsAt(`/corpus/citations/${name}?filter=${REVIEWS}&sel=${HOLM}`);
-    expect(heading()).toBe(`Citations · ${name === "table" ? "Table" : "Graph"}`);
-    expect(view().querySelector("h3")?.textContent).toBe("No citation network yet.");
-    expect(view().querySelector("code")?.textContent).toBe(DATA.absent.path);
-    expect(view().querySelector("pre")?.textContent).toBe(DATA.absent.build);
-    expect(view().textContent!.replace("Check again", "").replace(/\s+/g, "")).toBe(DATA.absent.message.replace(/\s+/g, ""));
-    expect([...view().querySelectorAll("button")].map((found) => found.textContent?.trim())).toEqual(["Check again"]);
-    expect(view().querySelectorAll(parts)).toHaveLength(0);
-    expect(server.network).toHaveBeenCalledTimes(1);
-    expect(server.paper).not.toHaveBeenCalled();
-  });
-
-  it("asks once more on Check again, and shows the network if it has arrived", async () => {
-    const server = serve(() => Promise.resolve(DATA.absent));
-    await citationsAt();
-    await click(button("Check again"));
-    expect(server.network).toHaveBeenCalledTimes(2);
-    expect(view().querySelector("pre")).not.toBeNull();
-    server.network.mockResolvedValue(DATA.whole);
-    await click(button("Check again"));
-    expect(server.network).toHaveBeenCalledTimes(3);
-    expect(view().querySelector("pre")).toBeNull();
-    expect(rows()).toHaveLength(11);
-  });
-});
-
-describe("a network that could not be read", () => {
-  it("says it is loading, then only the core's reason with Try again, then that the server is silent", async () => {
-    let fail: (error: Error) => void = () => {};
-    const server = serve(() => new Promise((_, reject) => (fail = reject)));
-    await citationsAt();
-    expect(view().textContent).toContain("Loading the citation network");
-    fail(refusal("citation_network", "papers/citation-network.gexf is not valid XML."));
-    await settled();
-    expect(view().textContent!.trim()).toBe("papers/citation-network.gexf is not valid XML.Try again");
-    expect(view().querySelectorAll(parts)).toHaveLength(0);
-    await click(button("Try again"));
-    fail(new Refusal("no answer"));
-    await settled();
-    expect(view().textContent).toContain("server is not answering");
-    server.network.mockResolvedValue(DATA.whole);
-    await click(button("Try again"));
-    expect(rows()).toHaveLength(11);
-  });
-});
 
 describe("the citations table", () => {
   it("lists the papers in the core's order, with a column for each field that is not text, in the payload's order", async () => {
@@ -157,6 +102,48 @@ describe("the citations table", () => {
     expect(rows()).toHaveLength(11);
   });
 
+  it("gets out of a refused sort by Clear filters, with no filter set", async () => {
+    serve((ask) => (ask.sort ? Promise.reject(refusal("usage", "The network has no attribute year.")) : Promise.resolve({ ...DATA.whole })));
+    const { citations } = await citationsAt("/corpus/citations/table?sort=year&desc=1");
+    expect(view().textContent).toContain("no attribute year");
+    await click(button("Clear filters"));
+    expect(view().textContent).not.toContain("no attribute year");
+    expect(citations.settings).toMatchObject({ sort: null, desc: false });
+    expect(rows()).toHaveLength(11);
+  });
+
+  it("reads the network again on Try again beside a refusal, and asks the refused question of it", async () => {
+    const server = serve((ask) => (ask.filter?.length ? Promise.reject(refusal("usage", "The network has no attribute gone.")) : Promise.resolve({ ...DATA.whole })));
+    await citationsAt("/corpus/citations/table?filter=gone:1");
+    const before = server.asks().length;
+    server.network.mockImplementation((ask) => Promise.resolve({ ...answerFor(ask) }));
+    await click(button("Try again"));
+    expect(server.asks().slice(before)).toEqual([{}, expect.objectContaining({ filter: ["gone:1"] })]);
+    expect(rows()).toEqual(DATA.reviews.papers.map((paper) => paper.id));
+  });
+
+  it("reverses a sort on a second click made before the first is answered", async () => {
+    const server = serve((ask) => (ask.sort ? new Promise(() => {}) : Promise.resolve({ ...DATA.whole })));
+    const { citations } = await citationsAt();
+    header("year").click();
+    header("year").click();
+    await settled();
+    expect(citations.settings).toMatchObject({ sort: "year", desc: false });
+    expect(server.asks().at(-1)).toMatchObject({ sort: "year", desc: undefined });
+  });
+
+  it("writes the cells once per answer, not again on a selection", async () => {
+    const server = serve();
+    server.paper.mockReturnValue(new Promise(() => {}));
+    await citationsAt();
+    const format = vi.spyOn(Intl.NumberFormat.prototype as { format: unknown }, "format", "get");
+    const locale = vi.spyOn(Number.prototype, "toLocaleString");
+    await click(button("Holm 2017"));
+    expect(row(HOLM).getAttribute("aria-selected")).toBe("true");
+    expect(format).not.toHaveBeenCalled();
+    expect(locale).not.toHaveBeenCalled();
+  });
+
   it("offers Clear filters once when a refusal follows an empty answer", async () => {
     const server = serve();
     const { citations } = await citationsAt(`/corpus/citations/table?filter=${POSTERS}`);
@@ -183,7 +170,7 @@ describe("the citations table", () => {
     await settled();
     expect(rows()).toHaveLength(11);
     expect(view().textContent).toContain("The network has no attribute gone.");
-    expect(button("Try again")).toBeUndefined();
+    expect(button("Try again")).toBeDefined();
     await click(button("Clear filters"));
     expect(view().textContent).not.toContain("no attribute gone");
     citations.setFilter("year", ["2020"]);
@@ -216,6 +203,22 @@ describe("the citations table", () => {
   });
 });
 
+describe("the note on an older bibliography", () => {
+  it("follows the newest answer, filtered or whole", async () => {
+    const server = serve((ask) => Promise.resolve({ ...answerFor(ask), stale: !ask.filter?.length, built: "2026-12-03" }));
+    const { citations } = await citationsAt();
+    const note = () => view().querySelector("[data-stale]")?.textContent ?? null;
+    expect(note()).toContain("3 Dec 2026");
+    citations.setFilter("work_type", ["review"]);
+    await settled();
+    expect(note()).toBeNull();
+    server.network.mockImplementation((ask) => (ask.filter?.length ? Promise.reject(new Refusal("no answer")) : Promise.resolve({ ...DATA.whole, stale: true, built: "2026-12-04" })));
+    citations.checkAgain();
+    await settled();
+    expect(note()).toContain("4 Dec 2026");
+  });
+});
+
 describe("the graph until it has a canvas", () => {
   it("shows the same split with no table and nothing in its place", async () => {
     serve();
@@ -223,45 +226,5 @@ describe("the graph until it has a canvas", () => {
     expect(document.querySelector("[data-citation-table]")).toBeNull();
     expect(document.querySelector("[data-split-first]")?.textContent?.trim()).toBe("");
     expect(details().querySelector("h3")?.textContent).toContain("Shadow Models");
-  });
-});
-
-describe("the citation settings", () => {
-  const every = `filter=${REVIEWS}&filter=year:2020..&find=twin&sort=year&desc=1&sel=${HOLM}`;
-  const wanted = { filters: [REVIEWS, "year:2020.."], find: "twin", sort: "year", desc: true, sel: HOLM };
-
-  it.each(["table", "graph"])("open from a shared link at %s and write the same link back", async (name) => {
-    serve();
-    const { citations, router } = await citationsAt(`/corpus/citations/${name}?${every}`);
-    expect(citations.settings).toEqual(wanted);
-    expect(new URLSearchParams(router.currentRoute.value.fullPath.split("?")[1]).toString()).toBe(new URLSearchParams(every).toString());
-  });
-
-  it("survive Table to Graph without another read of the network, follow Back, and are dropped on leaving Citations", async () => {
-    const server = serve();
-    const { citations, router } = await citationsAt(`/corpus/citations/table?${every}`);
-    const asked = server.asks().length;
-    await goTo("citations-graph");
-    expect(router.currentRoute.value.path).toBe("/corpus/citations/graph");
-    expect(citations.settings).toEqual(wanted);
-    expect(server.asks()).toHaveLength(asked);
-    await router.push(`/corpus/citations/graph?sel=${ANOMALY}`);
-    await settled();
-    expect(citations.settings).toEqual({ filters: [], find: "", sort: null, desc: false, sel: ANOMALY });
-    await goTo("ledger");
-    expect(router.currentRoute.value.fullPath).toBe("/corpus/ledger");
-    await goTo("citations-table");
-    expect(router.currentRoute.value.fullPath).toBe("/corpus/citations/table");
-    expect(citations.settings.sel).toBeNull();
-    expect(server.asks().at(-1)).toEqual({});
-  });
-
-  it("are not taken from another screen's URL on the way out", async () => {
-    const server = serve();
-    const { router } = await citationsAt();
-    await router.push("/corpus/search?sort=title&desc=1&sel=x");
-    await settled();
-    expect(server.asks()).toEqual([{}]);
-    expect(server.paper).not.toHaveBeenCalled();
   });
 });

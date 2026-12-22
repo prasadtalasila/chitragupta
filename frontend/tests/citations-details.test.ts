@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Refusal } from "@/api/client";
 import type { CitationsPaper } from "@/api/generated/corpus/citations";
 
-import { ANOMALY, button, citationsAt, click, DATA, details, HOLM, OVERVIEW, prepare, row, serve, settled, withPaper } from "./citations-fixture";
+import { ANOMALY, button, citationsAt, click, DATA, details, HOLM, OVERVIEW, prepare, refusal, row, serve, settled, withPaper } from "./citations-fixture";
 import { unmountAll } from "./helpers";
 
 beforeEach(prepare);
@@ -12,7 +12,7 @@ afterEach(unmountAll);
 async function detailsOf(id: string, answer?: CitationsPaper) {
   const server = serve();
   if (answer) server.paper.mockResolvedValue(answer);
-  return { server, ...(await citationsAt(`/corpus/citations/table?sel=${id}`)) };
+  return { server, ...(await citationsAt(`/corpus/citations/table?sel=${encodeURIComponent(id)}`)) };
 }
 
 function value(label: string): HTMLElement {
@@ -85,7 +85,7 @@ describe("a citation paper's details", () => {
   });
 
   it("do not link an outside paper whose ID is not OpenAlex's", async () => {
-    await detailsOf(HOLM, withPaper({}, [], { id: "W1/../x", authors: [] }));
+    await detailsOf("W1/../x", withPaper({}, [], { id: "W1/../x", authors: [] }));
     expect(links(details().querySelector("[data-kind]")!)).toEqual([]);
     expect(text("[data-byline]")).toBe("Made-up Journal");
   });
@@ -118,10 +118,36 @@ describe("a citation paper's details", () => {
     expect(details().textContent).toBe("This paper is no longer in the network.");
     server.paper.mockReturnValue(new Promise(() => {}));
     await click(button("Holm 2017"));
-    expect(details().textContent).toBe(`Reading ${HOLM}…`);
+    expect(details().textContent).toBe("Reading Holm 2017…");
     server.paper.mockRejectedValue(new Refusal("no answer"));
     await click(button("Iversen 2019"));
-    expect(details().textContent).toBe("The server is not answering.");
+    expect(details().textContent).toContain("The server is not answering.");
+    server.paper.mockRejectedValue(refusal("locked", "The ledger is busy."));
+    await click(button("Try again", details()));
+    expect(details().textContent).toContain("The ledger is busy.");
+    server.paper.mockResolvedValue({ ...DATA.paper[HOLM]!, paper: { ...DATA.paper[HOLM]!.paper, id: "W1000000002" } });
+    await click(button("Try again", details()));
+    expect(text("h3")).toContain("Shadow Models");
+  });
+
+  it("put the next paper's name in place of the old card, and keep the card while the same paper is read again", async () => {
+    const { server, citations } = await detailsOf(HOLM);
+    expect(details().getAttribute("aria-busy")).toBe("false");
+    server.paper.mockReturnValue(new Promise(() => {}));
+    citations.paper.retry();
+    await settled();
+    expect(details().getAttribute("aria-busy")).toBe("true");
+    expect(details().querySelector("h3")).not.toBeNull();
+    await click(button("Krogh 2026"));
+    expect(details().getAttribute("aria-busy")).toBe("true");
+    expect(details().textContent).toBe("Reading Krogh 2026…");
+    citations.setFilter("work_type", ["review"]);
+    citations.select("W1000000002");
+    await settled();
+    expect(details().textContent).toBe("Reading Iversen 2019…");
+    citations.select("W1000000098");
+    await settled();
+    expect(details().textContent).toBe("Reading W1000000098…");
   });
 
   it("come forward when a paper is chosen where the table and the details are tabs", async () => {
