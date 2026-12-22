@@ -57,7 +57,7 @@ def _pending(draft: Path) -> Path:
 class _Recorder:
     """One recording: every waiting Save first, then the caller's step."""
 
-    def __init__(self, draft: Path) -> None:
+    def __init__(self, draft: Path, announces: bool = True) -> None:
         self.draft = draft
         # Before the waiting Saves are listed: a Save leaves its file first, so any Save this
         # text holds is among them, and one that lands later is not in this text.
@@ -67,7 +67,8 @@ class _Recorder:
         self.fresh = not self.state.entries
         self.text = ""
         if self.fresh:
-            self._announce()
+            if announces:
+                self._announce()
             self.state = from_snapshots(draft, self.state, [])
         # Listed once: a Save that arrives meanwhile is the next recording's.
         folder_of = _pending(draft)

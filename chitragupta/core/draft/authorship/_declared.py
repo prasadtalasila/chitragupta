@@ -82,12 +82,17 @@ def in_question(entries: list[Entry]) -> set[str]:
     }
 
 
+def latest(entries: list[Entry]) -> dict[str, Entry]:
+    """The last declaration over each entry that has one."""
+    return {
+        name: entry for entry in entries if entry["kind"] == DECLARE for name in entry["covers"]
+    }
+
+
 def overlaid(entries: list[Entry]) -> list[Entry]:
     """`entries`, in their order, as the last declaration over each one says.
     The same list when nothing is declared."""
-    claims = {
-        name: entry for entry in entries if entry["kind"] == DECLARE for name in entry["covers"]
-    }
+    claims = latest(entries)
     if not claims:
         return entries
     runs = set().union(*(runs_in(entry) for entry in entries))

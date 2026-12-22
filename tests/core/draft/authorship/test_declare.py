@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from chitragupta.core import _file_lock, _journal_steps, config
+from chitragupta.core import _file_lock, _journal_steps, config, events
 from chitragupta.core.draft.authorship import (
     Claim,
     Declared,
@@ -21,6 +21,7 @@ from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._declare_author import build_dossier_declare_author
 from chitragupta.core.draft.dossier._rollback import rollback
 from chitragupta.core.draft.dossier._versions import MANUAL, VersionError, take
+from chitragupta.core.draft.spec import digest
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from tests.core.draft.authorship.helpers import (
     TEN,
@@ -62,6 +63,12 @@ def _authors(draft):
 def _recorded(text=FOUR):
     draft = make_draft(text)
     person_step(draft)
+    return draft
+
+
+def _changed():
+    draft = _recorded()
+    write(draft, "one two three four five\n")
     return draft
 
 
@@ -116,13 +123,43 @@ def test_an_old_draft_already_recorded():
     assert _store.cached(draft, _store.load(draft))
 
 
-def test_an_unrecorded_change_is_recorded_first_and_not_covered():
-    draft = _recorded()
-    write(draft, "one two three four five\n")
-    declare(draft, AGENTS)
+def test_a_baseline_after_the_advised_snapshot():
+    draft = _changed()
+    take(draft, trigger=MANUAL, label="mine", with_dossier=True)
 
-    assert [entry["kind"] for entry in journal(draft, "ana")] == ["edit", "edit", "declare"]
+    assert declare(draft, AGENTS) == Declared(units=4, steps=1, snapshot=None)
     assert _authors(draft) == {"declared": 4, "ana": 1}
+
+
+def test_a_baseline_after_the_advised_unrecorded_step():
+    draft = _changed()
+    declare(draft, BEN)
+
+    assert declare(draft, AGENTS) == Declared(units=4, steps=1, snapshot=None)
+    assert _authors(draft) == {"declared": 4, "declared:ben": 1}
+
+
+def test_a_declaration_that_changes_only_an_older_text():
+    draft = make_draft()
+    _snapshot(draft, FOUR, "a")
+    _snapshot(draft, "five six seven\n", "b")
+    person_step(draft)
+
+    assert declare(draft, Claim("ben", at="001")) == Declared(0, 1, "001-a")
+    rollback(draft, "001")
+    assert _authors(draft) == {"declared:ben": 4}
+
+
+@pytest.mark.parametrize("act", [planned, declare])
+def test_only_a_declaration_says_the_history_is_worked_out_once(act, monkeypatch):
+    draft = make_draft()
+    for at in range(10):
+        _snapshot(draft, f"text {at}\n", f"s{at}")
+    notes = []
+    monkeypatch.setattr(events, "note", notes.append)
+    act(draft, AGENTS)
+
+    assert ["This happens once." in note for note in notes] == ([True] if act is declare else [])
 
 
 def test_at_leaves_later_text():
@@ -304,14 +341,16 @@ def test_a_draft_with_two_heads():
 def test_a_worked_out_word_a_merge_brought_in_is_covered():
     draft = _recorded()
     state = _store.load(draft)
+    text = "one two three four five six x\n"
+    write(draft, text)
     ops = [["k", 4], ["c", "five six", [["person", 1, True], ["cara", 1]]]]
     ops.append(["cu", "code", "x = 1", ["person", 1, True]])
-    entry = _store.opened(state, "f9", "merge") | {"by": {"person": "ana"}, "removed": {}}
+    entry = _store.opened(state, digest(text), "merge") | {"by": {"person": "ana"}, "removed": {}}
     add_lines(draft, "ana", [entry | {"ops": ops}])
-    write(draft, "one two three four\n")
 
     declare(draft, AGENTS)
     assert entry["id"] in journal(draft, "ana")[-1]["covers"]
+    assert _authors(draft) == {"declared": 6, "cara": 1}
 
 
 def test_heads_apart_with_a_run_open_and_the_text_of_one_of_them():
@@ -400,6 +439,40 @@ def _run_open():
     return draft
 
 
+def _changed_with_a_snapshot():
+    draft = make_draft()
+    _snapshot(draft, FOUR, "a")
+    person_step(draft)
+    write(draft, "one two three four five\n")
+    return draft
+
+
+def _changed_after_a_first_save():
+    draft = make_draft(FOUR)
+    _save(draft, FOUR, "one two three four five\n")
+    write(draft, "one two three four five six\n")
+    return draft
+
+
+def _declared_already():
+    draft = _recorded()
+    declare(draft, AGENTS)
+    return draft
+
+
+def _corrected_already():
+    draft = _changed()
+    declare(draft, BEN)
+    declare(draft, Claim("cara", unrecorded=True))
+    return draft
+
+
+def _declared_unrecorded():
+    draft = _changed()
+    declare(draft, BEN)
+    return draft
+
+
 def _cloned():
     draft = _all_observed()
     (_files.folder(draft) / ".lock").unlink()
@@ -421,7 +494,24 @@ UNCHANGED = f"`{NAME}` holds no unrecorded change; nothing was declared."
 OPEN = (
     f"An agent run is open for `{NAME}`. Declare once it has ended, or take a snapshot to end it."
 )
+PENDING = (
+    f"`{NAME}` holds a change nothing has recorded. Take a snapshot to record it as yours, or "
+    "declare its author with `--unrecorded`; then run this again."
+)
+
+
+def _already(author):
+    return f"`{NAME}` already names `{author}` as the author there; nothing was declared."
+
+
+CARA = Claim("cara", unrecorded=True)
 REFUSED = {
+    "a change unrecorded": (_changed, AGENTS, Conflict, PENDING),
+    "a change unrecorded, at": (_changed_with_a_snapshot, Claim("ben", "1"), Conflict, PENDING),
+    "a change after a save": (_changed_after_a_first_save, AGENTS, Conflict, PENDING),
+    "a baseline repeated": (_declared_already, AGENTS, Conflict, _already("agents")),
+    "a step repeated": (_declared_unrecorded, BEN, Conflict, _already("ben")),
+    "a correction repeated": (_corrected_already, CARA, Conflict, _already("cara")),
     "no draft": (_no_draft, AGENTS, NotFound, f"No such draft: {NAME}"),
     "no dossier": (_no_dossier, AGENTS, NotFound, "has no dossier"),
     "a bad id": (_recorded, Claim("Bad!"), UsageRefused, "lowercase letters, digits and hyphens"),
@@ -480,6 +570,14 @@ def test_a_failure_to_write_is_raised(monkeypatch):
     def full(*_args):
         raise OSError("disk full")
 
-    monkeypatch.setattr(_store, "write_atomically", full)
-    with pytest.raises(OSError, match="disk full"):
+    with monkeypatch.context() as patched:
+        patched.setattr(_store, "write_atomically", full)
+        with pytest.raises(OSError, match="disk full"):
+            declare(draft, AGENTS)
+
+    assert _authors(draft) == {"declared": 4}
+    with pytest.raises(Conflict, match="already names `agents`"):
         declare(draft, AGENTS)
+    declare(draft, Claim("ben"))
+    assert _authors(draft) == {"declared:ben": 4}
+    assert _store.cached(draft, _store.load(draft))

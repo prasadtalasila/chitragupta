@@ -10,7 +10,13 @@ from chitragupta.core import _file_lock, config, events
 from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.config_author import is_author_id
 from chitragupta.core.draft.authorship._backfill import copy_in
-from chitragupta.core.draft.authorship._declared import AGENT, DECLARE, credited, in_question
+from chitragupta.core.draft.authorship._declared import (
+    AGENT,
+    DECLARE,
+    credited,
+    in_question,
+    latest,
+)
 from chitragupta.core.draft.authorship._files import (
     folder,
     journal_files,
@@ -111,6 +117,13 @@ def _covering(recorder: _Recorder, claim: Claim, covers: list[str]) -> int:
     state = recorder.state
     entry = opened(state, state.fingerprint, DECLARE)
     entry |= {"by": _by(claim), "declared_by": config.AUTHOR_ID, "covers": covers}
+    # Never judged by the units it changes: an entry may matter only after a rollback.
+    known = {one["id"]: one for one in state.entries} | latest(state.entries)
+    if all(credited(known[name]) == credited(entry) for name in covers):
+        raise Conflict(
+            f"`{draft_relpath(recorder.draft)}` already names `{claim.author}` as the author "
+            "there; nothing was declared."
+        )
     entries = [*state.entries, entry]
     labels = replayed(entries)[0]
     recorder.state = State(entries, labels, state.units, state.fingerprint)
@@ -124,6 +137,12 @@ def _baseline(recorder: _Recorder, claim: Claim, snap: Snapshot | None) -> Decla
         raise Conflict(
             f"An agent run is open for `{draft_relpath(draft)}`. Declare once it has ended, "
             "or take a snapshot to end it."
+        )
+    # Recorded here, the change would count as observed, and could never be declared.
+    if not recorder.fresh and not _holds_disk(recorder):
+        raise Conflict(
+            f"`{draft_relpath(draft)}` holds a change nothing has recorded. Take a snapshot to "
+            "record it as yours, or declare its author with `--unrecorded`; then run this again."
         )
     _record_disk(recorder)
     entries = recorder.state.entries
@@ -162,10 +181,10 @@ def _unrecorded(recorder: _Recorder, claim: Claim) -> Declared:
     return Declared(recorder.state.labels.written[who] - before[who], 1, None)
 
 
-def _built(draft: Path, claim: Claim) -> tuple[_Recorder, Declared]:
+def _built(draft: Path, claim: Claim, announces: bool) -> tuple[_Recorder, Declared]:
     """The declaration in memory; nothing is written until the recorder commits."""
     snap = None if claim.at is None else resolve(draft, claim.at)
-    recorder = _Recorder(draft)
+    recorder = _Recorder(draft, announces)
     if claim.unrecorded:
         return recorder, _unrecorded(recorder, claim)
     return recorder, _baseline(recorder, claim, snap)
@@ -175,7 +194,7 @@ def planned(draft: Path, claim: Claim) -> Declared:
     """What `declare` would do now. Writes nothing, a lock file included."""
     _check(draft, claim)
     with reading(draft):
-        return _built(draft, claim)[1]
+        return _built(draft, claim, False)[1]
 
 
 def declare(draft: Path, claim: Claim) -> Declared:
@@ -186,7 +205,7 @@ def declare(draft: Path, claim: Claim) -> Declared:
             planned(draft, claim)
     try:
         with locked(draft), reading(draft):
-            recorder, told = _built(draft, claim)
+            recorder, told = _built(draft, claim, True)
             recorder.commit()
             return told
     except _file_lock.Busy as busy:
