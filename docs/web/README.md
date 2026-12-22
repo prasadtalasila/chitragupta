@@ -144,7 +144,9 @@ draft, and a draft starts with the guided ones:
 To change which steps show, press **Advanced**, then **+ Add a step**.
 Tick a step to show it and untick it to hide it, a guided one included;
 the search finds a step by its name or its command, and **Reset to
-guided** puts the list back. This browser keeps the ticks, per draft.
+guided** puts the list back. This browser keeps the ticks, per draft. A
+link can name a step that is not ticked; it then shows marked *Not in
+your steps*, with **Add**.
 
 ![+ Add a step open under Advanced: a search box above the steps, listed
 by group, each with a box to tick, the guided ones ticked and marked

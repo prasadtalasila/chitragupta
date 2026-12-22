@@ -39,7 +39,7 @@ each row](../images/web/book-desktop.png)
 
 On Home, choose the **Book** card. It asks for the book's folder under
 `content/drafts/` and runs `draft spec init` after a confirmation, then
-opens the Outline stage.  A book that exists already is refused.
+opens the Outline stage. A book that exists already is refused.
 
 The Outline stage shows `spec.md` beside a tree of its parts, chapters
 and sections, with the chapters that changed since the sign-off marked.

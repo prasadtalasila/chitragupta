@@ -141,8 +141,8 @@ records which keys the document cites, `bibtexu` turns them into
 resolves `\cref`, the table of contents and the citation numbers. Skip
 `bibtexu` and every citation prints `[?]` while `lualatex` still exits 0.
 `bibtexu` exits 1 when the `.bib` has only warnings; read `book.blg` for
-an `error`. A book that cites nothing gets one, "I found no \citation
-commands", and the assembly stops there.
+an `error`. A book that cites nothing gets such an error, "I found no
+\citation commands", and the assembly stops there.
 
 `draft book assemble` also hardens every TeX engine it starts, which a run
 by hand does not: no `\write18`, a read fence, `openin_any=r` and

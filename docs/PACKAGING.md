@@ -186,9 +186,10 @@ Three rules about the published package still bind:
   it: `chitragupta install` runs `scripts/install_full_pipeline.sh` or
   pip-installs an extra, and never carries a list of its own.
 - **pip cannot pick a wheel index from the GPU driver.** `pip install
-  …[enrich]` lands CPU-only torch on a CUDA host whose driver is older
-  than the wheel; `chitragupta install enrich` and `chitragupta install
-  images` match torch to the driver as their last step, and
+  …[enrich]` lands PyPI's default torch wheel, which runs on the CPU,
+  silently, on a host whose GPU driver is older than the wheel's CUDA
+  build; `chitragupta install enrich` and `chitragupta install images`
+  match torch to the driver as their last step, and
   `chitragupta doctor` says when torch cannot see the GPU.
 - **Code and project are two roots.** What ships resolves from the
   package, and what is yours from the discovered project directory

@@ -295,7 +295,8 @@ the values decide its control:
 | any other text | contains, or any, known or unknown |
 
 Ticks in one list mean *or*. Different attributes mean *and*. Each
-filter shows as a chip whose ✕ removes it.
+filter shows as a chip whose ✕ removes it, and **Clear filters** removes
+them all.
 
 **Unknown values.** OpenAlex does not have every value for every paper.
 A missing value is unknown, shown as —, and never counts as zero. The

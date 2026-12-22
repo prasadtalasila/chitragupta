@@ -247,6 +247,7 @@ compose file mounts `papers/` read-only at `/workspace/papers`, so
 | --- | --- | --- |
 | Every document is re-parsed after a move | A machine sharing the ledger runs an older chitragupta | Install the same release everywhere, then `sync` |
 | Entries reported as having no PDF, `pdf_outside_papers`, exit code 3 | The bib file's `file` fields hold absolute paths from the old machine | Export the bib file again with relative paths (see [step 3](#3-check-the-paths-the-copy-cannot-fix)) |
+| `sync` is slow but parses nothing | The copy lost modification times | Nothing; the next `sync` is fast |
 | `enrich` runs Docling on every PDF again | The copy lost the PDFs' modification times | Let it run, or copy again with `rsync -a` |
 | `No chitragupta project here` (in a checkout, `No config file`) | The command ran outside the project | `cd` into the project, or set `CHITRAGUPTA_PROJECT` |
 | The agent's tool calls are all refused, or `doctor` says the policy names another project's root | The policy still names the old directory or Python | Run `chitragupta init` again and answer `y` |
