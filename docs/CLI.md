@@ -1339,8 +1339,8 @@ font has fails the `pdf` build by name; write it as LaTeX, or add a
 
 **Floats.** Standalone renders include
 `assets/latex/chitragupta-floats.tex` (`\floatpagefraction` 0.8), so a
-half-page figure stays on a text page; a `--fragment` gets the file
-copied beside it. A figure still alone on a page is reported as a
+half-page figure stays on a text page; a `--fragment` with a figure gets
+the file copied beside it. A figure still alone on a page is reported as a
 `[float-page]` note.
 
 **Check yourself boxes.** A `::: {.check}` div is drawn as a box from
