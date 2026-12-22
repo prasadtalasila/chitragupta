@@ -614,7 +614,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-121 of the 131 commands and modes have a route in the webapp; 10 do not,
+122 of the 132 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -686,7 +686,7 @@ Book screen).
 | `review provenance` | a regenerable output | `GET /api/review/provenance`, `POST /api/review/provenance`, `POST /api/review/provenance/recheck` |
 | `review verbatim overlap` | nothing | `GET /api/review/verbatim/overlap` |
 | `review verbatim scan` | nothing | `GET /api/review/verbatim/scan` |
-| `review verbatim scan --write` | a regenerable output | `POST /api/review/verbatim/scan/write` |
+| `review verbatim scan --write` | a regenerable output | `POST /api/review/verbatim/scan/write`, `POST /api/review/verbatim/refile` |
 | `review verbatim recheck` | nothing | `GET /api/review/verbatim/recheck` |
 | `review verbatim locate` | nothing | `GET /api/review/verbatim/locate` |
 | `review coverage` | nothing | `GET /api/review/coverage` |
@@ -756,6 +756,7 @@ Book screen).
 | `draft unit accept-many` | authored content, after a confirmation | `POST /api/draft/unit/accept-many` |
 | `draft book assemble` | a regenerable output | `POST /api/draft/book/assemble` |
 | `draft book status` | nothing | `GET /api/draft/book/status` |
+| `review verbatim-cards` | nothing | `GET /api/review/verbatim-cards` |
 
 ## ⌨ Every command and flag
 

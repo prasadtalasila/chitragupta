@@ -83,7 +83,7 @@ def _restatements(draft: Path, filed: dict | None, changed: int) -> Restatements
     )
 
 
-@results.command(Invocation("review verbatim-cards", Positional("draft", kind="path")))
+@results.command(Invocation("review verbatim-cards", Positional("draft", kind="path"), slow=True))
 def build_verbatim_cards(draft: Path, *, envelope: Envelope) -> VerbatimCardsPayload:
     """Every flagged passage's card, in draft order."""
     draft = review.reviewable(draft)

@@ -30,6 +30,7 @@ TRUST = "content/drafts/dt-overview/trust-chapter.tex"
 OUTLINED = "content/drafts/outlined.md"
 PAPER = "content/drafts/paper.md"
 TABLED = "content/drafts/tabled.md"
+DIGESTED = "content/drafts/digested.md"
 BOOK = "content/drafts/twin-basics"
 UNSIGNED = "content/drafts/unsigned"
 BROKEN = "content/drafts/broken"
@@ -93,6 +94,9 @@ def _drafts_beside_the_sample(root: Path) -> None:
         encoding="utf-8",
     )
     dossier.init(tabled, "survey")
+    digested = root / DIGESTED
+    digested.write_text("# Digest\n\n## One\n\ntext\n", encoding="utf-8")
+    dossier.init(digested, "digest")
 
 
 def _books_beside_the_sample(root: Path) -> None:
