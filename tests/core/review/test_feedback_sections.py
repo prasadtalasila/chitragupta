@@ -1,6 +1,7 @@
 import pytest
 
-from chitragupta.core.review._feedback_sections import SectionRefused, lines_of
+from chitragupta.core.refusals import UsageRefused
+from chitragupta.core.review._feedback_sections import lines_of
 
 MD = """# Title
 
@@ -47,16 +48,16 @@ def test_a_title_is_matched_with_its_white_space_folded():
 
 
 def test_a_repeated_title_needs_its_line():
-    with pytest.raises(SectionRefused, match='"One" heads several sections, at lines 5 and 19'):
+    with pytest.raises(UsageRefused, match='"One" heads several sections, at lines 5 and 19'):
         lines_of(MD, ".md", "One", None)
-    with pytest.raises(SectionRefused, match="lines 5 and 19"):
+    with pytest.raises(UsageRefused, match="lines 5 and 19"):
         lines_of(MD, ".md", "One", 7)
 
 
 def test_an_unknown_title_names_the_sections_there_are():
-    with pytest.raises(SectionRefused, match='No section is titled "Title".*One, Inside, Two, One'):
+    with pytest.raises(UsageRefused, match='No section is titled "Title".*One, Inside, Two, One'):
         lines_of(MD, ".md", "Title", None)
-    with pytest.raises(SectionRefused, match="The draft has no sections"):
+    with pytest.raises(UsageRefused, match="The draft has no sections"):
         lines_of("Words.\n", ".md", "One", None)
 
 
