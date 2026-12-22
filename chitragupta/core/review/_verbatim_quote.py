@@ -59,7 +59,26 @@ def _stands_alone(text: str, start: int, end: int) -> bool:
     return len(_blocks.spans(lines)) == 1
 
 
-def quote_edit(finding: dict, scanned: "Scanned", *, latex: bool) -> QuoteEdit | None:
+def _pieces(text: str) -> str:
+    """Every Unicode word and symbol of `text`, a space around each;
+    punctuation and white space go."""
+    text = unicodedata.normalize("NFKC", text).casefold()
+    pieces = re.findall(r"[^\W_]+|[^\w\s]", text)
+    return f" {' '.join(p for p in pieces if unicodedata.category(p[0])[0] != 'P')} "
+
+
+def _reads_the_same(match: str, source: str, latex: bool) -> bool:
+    """Whether the source has these words and symbols in this order and no
+    other among them: the scan compares ASCII words only, so it cannot see
+    a symbol the draft left out."""
+    return _pieces(match.replace("~", " ") if latex else match) in _pieces(source)
+
+
+def quote_edit(
+    finding: dict, scanned: "Scanned", source: str | None, *, latex: bool
+) -> QuoteEdit | None:
+    """`source` is the text of the paper's passage holding the run, or None
+    when no passage can be read."""
     if finding["tier"] != "exact" or finding["matched_words"] != finding["span_words"]:
         return None
     if finding["quoted"] or finding["paragraph"] != finding["end_paragraph"]:
@@ -71,6 +90,8 @@ def quote_edit(finding: dict, scanned: "Scanned", *, latex: bool) -> QuoteEdit |
     if _REFUSED.search(match) or not _balanced(match):
         return None
     if not _all_matched(match, finding["fragment"]):
+        return None
+    if source is None or not _reads_the_same(match, source, latex):
         return None
     if not _stands_alone(scanned.text, finding["char_start"], finding["char_end"]):
         return None

@@ -133,6 +133,20 @@ class TestTheCard:
         assert {"text": "Bexo", "mark": "changed"} in card["source"]
         assert {"text": "Alpha ", "mark": "none"} == card["source"][0]
 
+    def test_a_run_with_a_word_changed_is_a_near_copy(self, paper):
+        paper(OVERVIEW, words(1, 20))
+        text = words(1, 20).replace("iotara", "other")
+        [card] = cards_of(written(f"Some say {text} [@{OVERVIEW}].\n"))
+        assert (card["kind"], card["matched_words"]) == ("near copy", 19)
+        assert (card["source"], card["quote"]) == (None, None)
+        assert card["draft"] == [{"text": text, "mark": "none"}]
+
+    def test_a_symbol_the_draft_left_out_stops_the_quotation(self, paper):
+        paper(OVERVIEW, f"{words(1, 6)} \N{GREEK SMALL LETTER DELTA} {words(7, 12)}")
+        [card] = cards_of(written(f"Some say {RUN} [@{OVERVIEW}].\n"))
+        assert (card["kind"], card["quote"]) == ("copied", None)
+        assert card["passage"] is not None
+
     def test_a_latex_draft_says_so(self, paper):
         paper(OVERVIEW, RUN)
         draft = written(f"Some say {RUN} \\citep{{{OVERVIEW}}}.\n", "d.tex")
@@ -318,6 +332,29 @@ class TestRestatements:
         assert card["passage"] is None
         assert card["draft"] == [{"text": RESTATED, "mark": "none"}]
 
+    def test_a_reason_filed_without_partial_means_the_tier_did_not_run(self, paper):
+        paper(OVERVIEW, RUN)
+        draft = written(f"Some say {RUN}.\n")
+        _verbatim_run.record(draft, 101.4)
+        file_report(draft, [], tiers_not_run=[{"tier": "embedding", "reason": "none"}])
+        payload = verbatim_cards.build_verbatim_cards(draft)
+        assert len(payload["cards"]) == 1
+        assert payload["restatements"]["run_at"] is None
+        assert payload["restatements"]["not_run"] == [
+            {"tier": "embedding", "reason": "none", "partial": False}
+        ]
+
+    def test_a_filed_finding_without_a_tier_is_no_restatement(self, paper):
+        paper(OVERVIEW, RUN)
+        text = f"Some say {RUN}.\n\nThen {RESTATED}.\n"
+        draft = written(text)
+        old = restated(text)
+        del old["tier"]
+        file_report(draft, [old])
+        payload = verbatim_cards.build_verbatim_cards(draft)
+        assert [card["kind"] for card in payload["cards"]] == ["copied"]
+        assert payload["restatements"]["changed"] == 0
+
     def test_the_last_full_run_and_what_changed_since(self, paper):
         paper(OVERVIEW, RUN)
         text = f"Then {RESTATED}.\n"
@@ -458,6 +495,15 @@ class TestPassage:
         [card] = cards_of(written(f"Some say {RUN}.\n"))
         assert (card["page"], card["passage"]["page"], card["passage"]["index"]) == (1, 3, 3)
 
+    @pytest.mark.parametrize("others", [[], [(1, words(1, 11))]])
+    def test_a_citation_inside_the_run_does_not_hide_its_passage(self, paper, monkeypatch, others):
+        paper(OVERVIEW, RUN)
+        long = f"Before it all {RUN} and a good deal more after."
+        self._pages(monkeypatch, [*others, (2, long)])
+        [card] = cards_of(written(f"Some {words(1, 6)} [@{OVERVIEW}] {words(7, 12)}.\n"))
+        assert card["passage"]["digest"] == passage_digest(long)
+        assert card["quote"] is None
+
     def test_the_fullest_passage_on_the_page_needs_half_the_words(self, paper, monkeypatch):
         paper(OVERVIEW, RUN)
         draft = written(f"Some say {RUN}.\n")
@@ -479,6 +525,12 @@ class TestPassage:
         assert cards_of(draft)[0]["passage"] is None
         config.LEDGER_PATH.unlink()
         assert cards_of(draft)[0]["passage"] is None
+
+    def test_a_copy_with_no_readable_passage_cannot_be_quoted(self, paper, monkeypatch):
+        paper(OVERVIEW, RUN)
+        monkeypatch.setattr(_sources_cards.Papers, "shown", lambda *_args: [])
+        [copied] = cards_of(written(f"Some say {RUN} [@{OVERVIEW}].\n", "e.md"))
+        assert (copied["passage"], copied["quote"]) == (None, None)
 
 
 def test_the_default_floor_is_the_indexes(paper):

@@ -84,6 +84,17 @@ def scan(draft: Path, min_run: int | None, gap: int, text: str | None = None) ->
     )
 
 
+def filed_int(filed: dict | None, key: str, fallback: int) -> int:
+    value = (filed or {}).get(key)
+    return value if isinstance(value, int) and not isinstance(value, bool) else fallback
+
+
+def filed_not_run(filed: dict) -> list[dict]:
+    """The filed report's `tiers_not_run`. Reports filed up to v6.53.38 say
+    no `partial`: they named only a tier that did not run at all."""
+    return [{"partial": False, **entry} for entry in filed.get("tiers_not_run") or []]
+
+
 def _occurrences(
     text: str, scanned: Scanned, firsts: dict[int, int], lasts: dict[int, int]
 ) -> list[int]:
@@ -195,7 +206,7 @@ def kept_embedding(filed: list[dict], scanned: Scanned) -> tuple[list[dict], int
     scan does."""
     firsts = {w.char: i for i, w in enumerate(scanned.words)}
     lasts = {w.char_end: i for i, w in enumerate(scanned.words)}
-    olds = [f for f in filed if f["tier"] == "embedding"]
+    olds = [f for f in filed if f.get("tier") == "embedding"]
     kept, changed = [], 0
     for old, place in zip(olds, _places(olds, scanned, firsts, lasts)):
         if place is None:

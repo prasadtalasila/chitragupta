@@ -12,8 +12,10 @@ def _words(text: str) -> list[str]:
 
 
 def _source_words(finding: dict) -> list[str]:
+    # An exact run's `draft_text` still holds the citations and markup the
+    # scan blanked; its `fragment` is the words that matched.
     exact = finding["tier"] == "exact"
-    return _words(finding["draft_text"] if exact else finding["source_text"] or "")
+    return _words(finding["fragment"] if exact else finding["source_text"] or "")
 
 
 class Passages:
@@ -29,7 +31,7 @@ class Passages:
             self._read[citekey] = [(passage, _words(passage["text"])) for passage in shown]
         return self._read[citekey]
 
-    def holding(self, finding: dict) -> SourcePassage | None:
+    def holding(self, finding: dict) -> PaperPassage | None:
         """The passage holding the source's words in order, nearest the
         finding's pages, else the one on those pages holding most of them,
         if at least half. Not limited to those pages: the scan counts form
@@ -50,7 +52,10 @@ class Passages:
                 rank = (1, missing, len(words))
             if best is None or rank < best:
                 best, chosen = rank, passage
-        if chosen is None:
+        return chosen
+
+    def located(self, citekey: str, passage: PaperPassage | None) -> SourcePassage | None:
+        if passage is None:
             return None
-        digest = passage_digest(chosen["text"])
-        return self._papers.located(finding["citekey"], chosen["page"], None, digest)
+        digest = passage_digest(passage["text"])
+        return self._papers.located(citekey, passage["page"], None, digest)

@@ -20,7 +20,6 @@ from chitragupta.core.review import _sources_cards, _units, _verbatim_cards, _ve
 from chitragupta.core.review._verbatim_cards import VerbatimCard
 from chitragupta.core.review.verbatim_check import _lexical
 from chitragupta.core.review.verbatim_check._scan import TierNotRun, published
-from chitragupta.core.review.verbatim_check._scan_cmd import _filed_int
 
 __all__ = ["Restatements", "VerbatimCard", "VerbatimCardsPayload", "build_verbatim_cards"]
 
@@ -60,9 +59,9 @@ class VerbatimCardsPayload(review.AidEnvelope, results.Noted):
 def _built(draft: Path, text: str, filed: dict | None) -> tuple[list[VerbatimCard], int]:
     """The cards, at the filed report's floor and never its limit, and how
     many filed restatements no longer match the draft."""
-    min_run = _filed_int(filed, "min_run", overlap_index.DEFAULT_N)
+    min_run = _lexical.filed_int(filed, "min_run", overlap_index.DEFAULT_N)
     try:
-        scanned = _lexical.scan(draft, min_run, _filed_int(filed, "gap", 1), text)
+        scanned = _lexical.scan(draft, min_run, _lexical.filed_int(filed, "gap", 1), text)
     except ValueError as exc:
         raise UsageRefused(str(exc)) from exc
     before = (filed or {}).get("findings")
@@ -76,7 +75,7 @@ def _restatements(draft: Path, filed: dict | None, changed: int) -> Restatements
     # `changed` already do.
     not_run = [NEVER_RUN]
     if filed is not None:
-        not_run = [e for e in filed.get("tiers_not_run") or [] if not e.get("earlier")]
+        not_run = [e for e in _lexical.filed_not_run(filed) if not e.get("earlier")]
     run_at, seconds = _verbatim_run.last(draft)
     ran = all(entry["partial"] for entry in not_run)
     return Restatements(

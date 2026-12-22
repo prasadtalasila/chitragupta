@@ -128,18 +128,13 @@ def _filed_report(draft: Path) -> dict | None:
     return filed if isinstance(filed, dict) else None
 
 
-def _filed_int(filed: dict | None, key: str, fallback: int) -> int:
-    value = (filed or {}).get(key)
-    return value if isinstance(value, int) and not isinstance(value, bool) else fallback
-
-
 def _not_run(filed: dict | None) -> list[dict]:
     """What the re-filed report says did not run: the filed reasons, kept,
     and, where tier 3 ran, a single entry that its findings are older."""
     if filed is None:
         return [_NEVER]
-    entries = [e for e in filed.get("tiers_not_run") or [] if e != _EARLIER]
-    return entries if any(not e.get("partial") for e in entries) else entries + [_EARLIER]
+    entries = [e for e in _lexical.filed_not_run(filed) if e != _EARLIER]
+    return entries if any(not e["partial"] for e in entries) else entries + [_EARLIER]
 
 
 def _refiled(
@@ -149,8 +144,10 @@ def _refiled(
     filed embedding findings still true of the draft; never loads the
     embedder."""
     filed = _filed_report(Path(path))
-    min_run = _filed_int(filed, "min_run", overlap_index.DEFAULT_N if min_run is None else min_run)
-    gap = _filed_int(filed, "gap", gap)
+    min_run = _lexical.filed_int(
+        filed, "min_run", overlap_index.DEFAULT_N if min_run is None else min_run
+    )
+    gap = _lexical.filed_int(filed, "gap", gap)
     scanned = _lexical.scan(Path(path), min_run, gap)
     before = (filed or {}).get("findings")
     kept, _ = _lexical.kept_embedding(before if isinstance(before, list) else [], scanned)

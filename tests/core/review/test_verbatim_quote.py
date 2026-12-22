@@ -10,6 +10,7 @@ SYNC = "sample_dt_sync_2023"
 HEAD = "alpha bexo gamov delka epsilo zenith"
 TAIL = "etaro thelos iotara kappor lambdo muvex"
 RUN = f"{HEAD} {TAIL}"
+SAME = object()
 
 
 @pytest.fixture
@@ -18,12 +19,14 @@ def papers(ledger_con, tmp_path):
     add_parsed_item(ledger_con, tmp_path, SYNC, "nothing here is shared with any draft at all\n")
 
 
-def offered(text, latex=False, **over):
+def offered(text, latex=False, source=SAME, **over):
     draft = content_draft(config, f"drafts/d.{'tex' if latex else 'md'}")
     draft.write_text(text, encoding="utf-8")
     scanned = _lexical.scan(draft, 8, 1)
     [finding] = [f for f in scanned.findings if f["span_words"] >= 12]
-    return _verbatim_quote.quote_edit(_scan.published(finding) | over, scanned, latex=latex)
+    source = text if source is SAME else source
+    found = _scan.published(finding) | over
+    return _verbatim_quote.quote_edit(found, scanned, source, latex=latex)
 
 
 def test_an_exact_cited_run_is_offered_in_quotation_marks(papers):
@@ -118,3 +121,47 @@ def test_a_doubtful_passage_is_not_offered(papers, passage):
 )
 def test_a_doubtful_latex_passage_is_not_offered(papers, passage):
     assert offered(f"Some say {passage} end \\citep{{{OVERVIEW}}}.\n", latex=True) is None
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        None,
+        "",
+        f"{HEAD} \N{GREEK SMALL LETTER DELTA} {TAIL}",
+        f"{HEAD} \N{NOT EQUAL TO} {TAIL}",
+        f"{HEAD} = {TAIL}",
+        f"{HEAD} other {TAIL}",
+        RUN.replace("delka", "del-\nka"),
+        f"over{RUN}",
+        f"{RUN}s",
+    ],
+)
+def test_a_source_that_reads_otherwise_offers_nothing(papers, source):
+    assert offered(f"Some say {RUN}. [@{OVERVIEW}]\n", source=source) is None
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        RUN.upper(),
+        f"So {HEAD}, {TAIL}.",
+        f"{HEAD}\n{TAIL}",
+        f"{HEAD} \N{EM DASH} ({TAIL})",
+    ],
+)
+def test_case_punctuation_and_layout_in_the_source_do_not_matter(papers, source):
+    assert offered(f"Some say {RUN}. [@{OVERVIEW}]\n", source=source)["match"] == RUN
+
+
+def test_a_ligature_in_the_source_is_its_letters(ledger_con, tmp_path):
+    run = RUN.replace("bexo", "fixed")
+    add_parsed_item(ledger_con, tmp_path, OVERVIEW, run)
+    source = run.replace("fixed", "\N{LATIN SMALL LIGATURE FI}xed")
+    assert offered(f"Some say {run}. [@{OVERVIEW}]\n", source=source)["match"] == run
+
+
+def test_a_latex_tie_is_a_space(papers):
+    match = f"{HEAD}~{TAIL}"
+    edit = offered(f"Some say {match}. \\citep{{{OVERVIEW}}}\n", latex=True, source=RUN)
+    assert edit["match"] == match

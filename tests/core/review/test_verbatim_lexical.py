@@ -237,6 +237,16 @@ class TestLexicalRefile:
         assert "from an earlier run" in entries[1]["reason"]
         assert entries[1]["earlier"] is True and entries[1]["partial"] is True
 
+    def test_a_reason_filed_without_partial_is_filed_again_with_it(self, source):
+        draft = content_draft(config, "drafts/p.md")
+        draft.write_text("Plain words only.\n", encoding="utf-8")
+        path = review.report_path(draft, "verbatim", "json")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        old = {"tier": "embedding", "reason": "none"}
+        path.write_text(json.dumps({"tiers_not_run": [old], "findings": []}), encoding="utf-8")
+        assert refile(draft)["tiers_not_run"] == [old | {"partial": False}]
+        assert json.loads(path.read_text("utf-8"))["tiers_not_run"] == [old | {"partial": False}]
+
     def test_a_tier_that_never_ran_is_not_called_an_earlier_run(self, source, monkeypatch):
         draft = content_draft(config, "drafts/s.md")
         draft.write_text("Plain words only.\n", encoding="utf-8")

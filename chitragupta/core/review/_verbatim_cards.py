@@ -25,12 +25,6 @@ if TYPE_CHECKING:
 VerbatimKind = Literal["copied", "near copy", "restated"]
 VerbatimState = Literal["open", "cited", "accepted"]
 
-_KINDS: dict[str, VerbatimKind] = {
-    "exact": "copied",
-    "skip-gram": "near copy",
-    "embedding": "restated",
-}
-
 
 class AlsoIn(TypedDict):
     citekey: str
@@ -52,7 +46,8 @@ class VerbatimCard(TypedDict):
     score: float | None
     matched_words: int
     draft: list[Marked]
-    # None on a copied card, and where the source's text is not known.
+    # None on a copied card, and where the source's text is not known, as
+    # for an exact run with one word changed.
     source: list[Marked] | None
     passage: SourcePassage | None
     also: list[AlsoIn]
@@ -124,6 +119,15 @@ def _acceptable(filed: dict | None, sections: list[Section], text: str) -> set[s
     return {item.id for item in _stale.partition(text, items)[0]}
 
 
+def _kind(finding: dict) -> VerbatimKind:
+    """`copied` only when every word is the source's: an exact run may span
+    a changed word."""
+    if finding["tier"] == "embedding":
+        return "restated"
+    whole = finding["tier"] == "exact" and finding["matched_words"] == finding["span_words"]
+    return "copied" if whole else "near copy"
+
+
 def _marked(finding: dict) -> tuple[list[Marked], list[Marked] | None]:
     if finding["tier"] == "exact" or finding["source_text"] is None:
         return [Marked(text=finding["draft_text"], mark="none")], None
@@ -152,12 +156,13 @@ def cards(
         ids = _agenda_ids(group, sections)
         accepted_ids = [each for each in ids if each in recorded]
         draft_side, source_side = _marked(shown)
+        held = passages.holding(shown)
         built.append(
             VerbatimCard(
                 id=shown["id"],
                 line=shown["line"],
                 span=span_at(scanned.text, shown["char_start"], shown["char_end"]),
-                kind=_KINDS[shown["tier"]],
+                kind=_kind(shown),
                 state=_state(shown, accepted_ids == ids),
                 cites_source=shown["cites_source"],
                 quoted=shown["quoted"],
@@ -168,9 +173,9 @@ def cards(
                 matched_words=shown["matched_words"],
                 draft=draft_side,
                 source=source_side,
-                passage=passages.holding(shown),
+                passage=passages.located(shown["citekey"], held),
                 also=list(_also(group)),
-                quote=quote_edit(shown, scanned, latex=latex),
+                quote=quote_edit(shown, scanned, held and held["text"], latex=latex),
                 agenda_ids=ids,
                 accepted_ids=accepted_ids,
                 needs_refile=not acceptable.issuperset(ids),
