@@ -305,9 +305,9 @@ inside either figure file**, because the gate does not follow `\input`.
 
 ## 🔑 What all eleven have in common
 
-`ai-images`, `dossier-explorer` and `section-feedback` are outside this
-list: none of them writes a draft, so the gate, the dossier and the scans below have nothing to
-act on.
+`ai-images`, `dossier-explorer` and `section-feedback` are outside this list:
+none of them writes a draft, so the gate, the dossier and the scans below have
+nothing to act on.
 
 These rules are the same in every skill, stated in each `SKILL.md` or,
 where several share the wording, once in a reference under

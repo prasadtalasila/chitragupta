@@ -492,6 +492,33 @@ read as their "before": copy it first to compare against it.
 [CLI.md](CLI.md#-chitragupta-review-verbatim-cards) has the flags and
 the JSON.
 
+## 💬 Feedback on one section (`review feedback`)
+
+The aids above ask whether a draft is honest about its sources. None says
+whether a section works for its reader. For that, ask an agent for
+feedback on one section: the `section-feedback` skill reads the dossier's
+recorded reader, then writes questions, notes and suggested rewrites,
+each tied to a sentence. You can say what it should look for, such as
+"is the argument clear to a second-year student?".
+
+`python -m chitragupta.review feedback <draft>` checks those comments and
+prints them. It is not an aid, files no report and is never on the
+agenda. A comment that names a citekey the ledger does not hold is never
+shown, and a rewrite may cite only what its section already cites.
+
+**The comments are temporary.** They are kept nowhere: the agent hands
+them over in a file the command deletes, and no snapshot or export holds
+them. In the webapp they are cards beside the text until you discard
+them, their sentence changes in a Save, or the page reloads
+([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is)).
+In a terminal the conversation is the only copy: say "apply 2, drop the
+rest", and `draft-reviser` makes that one edit.
+
+A rewrite you accept is your decision and the agent's wording, so [`review
+authorship`](#-the-twelve-aids) credits its new words to the agent's
+run and what you type over it to you.
+[CLI.md](CLI.md#-chitragupta-review-feedback) has the flags and the JSON.
+
 ## 📋 What every report looks like
 
 One output contract mirrors the draft's path, as `content/rendered/` and

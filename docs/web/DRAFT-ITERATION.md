@@ -230,6 +230,29 @@ replace the filed verbatim report. `verbatim recheck` takes that report
 as its baseline, so copy it first to compare a repair against it
 ([PLAGIARISM.md](../PLAGIARISM.md#-verbatim-cards)).
 
+**Feedback…**, beside Save, asks the agent for its opinion of one
+section. The form starts on the section your cursor is in, and "What
+should it look for?" takes a short request of your own, or nothing.
+**Add to prompt** puts the request in the agent's box; you read it and
+press Send. Save first: the agent reads the saved file. If the draft is
+not handed to the agent, it asks you twice on the way, once for the file
+it hands its comments over in and once for the command that checks them.
+
+The comments come back as **Feedback** cards, in Edit view only, each a
+**question**, a **note** or a **rewrite**. The filters are **All**,
+**Queries**, **Notes** and **Rewrites**. A card offers:
+
+- **Accept**, on a rewrite: puts its words in the editor in place of the
+  sentence, as one line, and you save when you want to. The Save credits
+  the new words to the agent, and anything you type over them to you. A
+  rewrite that drops a citation or adds a number says so first.
+- **Edit here** selects the sentence.
+- **Discard** takes the card away at once, and **Discard all** takes every
+  one. There is no undo.
+
+Feedback is never saved. A card also goes when a Save leaves its sentence
+changed, and every one goes when the page reloads.
+
 Read has the same margin, hidden until you open it from its strip. It
 holds the Source, Uncited, Coverage and Verbatim cards; the Style capsule is
 disabled and its section says "Edit view only",

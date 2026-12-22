@@ -611,8 +611,18 @@ printed for them:
   it, and while a session bound to that draft has a turn running; the
   first save of a session, and the first after an outside write, takes
   a snapshot first. Every save is gated and its result returned. The
+  body may name rewrites of an agent's that the person accepted, each
+  with the run that wrote it: these only decide whom the authorship
+  journal credits, never what is written. The
   editor, CodeMirror, is loaded only when it opens, and passes its
   runtime styles this page load's style nonce.
+- **An agent's feedback is checked twice.** What a command printed is the
+  agent's word, so the server takes only the comments from `review
+  feedback`'s output and runs the command's own check on each again,
+  before the page is told. A comment naming a citekey the ledger does
+  not hold is never shown, whatever printed it. `POST
+  /api/review/feedback/place` reads a draft and writes nothing: it
+  answers where up to 200 quotes are in the saved text.
 - **A dossier file saves like a draft, with no gate.**
   `POST /api/draft/dossier/file` saves one of the person's own dossier
   files, named by `name`: `scope.md`, `outline.md`, `sections.md` or

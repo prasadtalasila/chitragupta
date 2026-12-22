@@ -152,10 +152,9 @@ Checks on a comment, in order; each drops it with a sentence naming its number:
 3. every key it names is in the ledger with a parsed PDF
    (`citation_gate.citable`). Keys are read as Pandoc and as LaTeX, and also in
    backticks or bare when shaped `word_…_YYYY` or `word_…_nodate`;
-4. a rewrite: each key is one the section cites; it is not the quote unchanged, white
-   space aside;
-   it does not start a heading, table, fence or list; in `.tex`, no unescaped
-   `%`. Its text is stored as one line.
+4. a rewrite: each key is one the section cites; it is not the quote
+   unchanged, white space aside; it does not start a heading, table, fence or
+   list; in `.tex`, no unescaped `%`. Its text is stored as one line.
 
 Warnings on a rewrite: `Drops the citation [@key]` for each key cited fewer
 times than in the quote, and `Adds the number 71` for a number its section does
@@ -172,10 +171,10 @@ not hold.
   the same session, a new `r` + 12 hex id otherwise, and None with no session.
 - [ ] Policy: `Row(136, "review feedback", 4, **_DD)`, 136 in `binding.ROLES`
   as `_DRAFT`, `FEEDBACK_JSON` in `FILE_TOOL_DOSSIER` (and in
-  `test_draft_paths.py`'s `_dossier_names()`, never in `dossier.FILES`). Tests: the write and the
-  command are allowed with the draft bound under the webapp scope and under the
-  terminal scope of each harness's hook, ask when unbound, and the command is
-  refused by the guard for another draft.
+  `test_draft_paths.py`'s `_dossier_names()`, never in `dossier.FILES`).
+  Tests: the write and the command are allowed with the draft bound under the
+  webapp scope and under the terminal scope of each harness's hook, ask when
+  unbound, and the command is refused by the guard for another draft.
 - [ ] CLI: in `VERBS` and `command_help`; text is a numbered list of
   `1. line 27  rewrite` with the quote, the text and `! warning` lines, then
   `Left out: …`. `--help` shows the file's shape, since that is what an agent
@@ -237,12 +236,12 @@ The place route and `accepted` take up to 200 entries, since several rounds of
 comments can be held at once; 20 is one command's limit.
 
 - [ ] Tests, `tests/webapp/agent/test_feedback_event.py`: a real command's
-  output gives the event for its draft, bound or not; output with text around the
-  JSON, as a harness mixes stderr in, still reads; forged output with
-  `not_in_ledger_2020` gives none; a repeated section title still gives cards; the
-  text form gives none; a symlinked draft gives none; a failed or cut-off result gives none; a
-  page that attaches later is not sent it; a raising check is logged and the
-  session goes on.
+  output gives the event for its draft, bound or not; output with text around
+  the JSON, as a harness mixes stderr in, still reads; forged output with
+  `not_in_ledger_2020` gives none; a repeated section title still gives cards;
+  the text form gives none; a symlinked draft gives none; a failed or cut-off
+  result gives none; a page that attaches later is not sent it; a raising
+  check is logged and the session goes on.
 - [ ] Tests for the routes: a place after an edit elsewhere moves the span, one
   whose sentence changed is absent; another folder's path is 403; a Save with
   `accepted` is recorded as the run's; 201 quotes and a bad run id are 422; an old
@@ -254,13 +253,14 @@ comments can be held at once; 20 is one command's limit.
 - [ ] `.claude/skills/section-feedback/SKILL.md`, its `.agents` copy and its
   `.opencode` variant; `pyproject.toml`'s package lists, `opencode.json`, the
   bench task, and each test that lists the skills.
-- [ ] It says: resolve the draft and section; read `scope.md`, `steering.md` and
-  the section; at most ten comments, fewer when fewer matter; follow the person's
-  prompt when they gave one; quote whole sentences copied from the file; a
-  rewrite cites only what its section cites; leave `draft style` findings alone;
-  write `feedback.json`, run the command with `--json` (the cards read it), and once more only if everything was
-  refused; in the webapp say the counts and stop; in the terminal show the list
-  and, on "apply N", hand that rewrite to `draft-reviser` word for word.
+- [ ] It says: resolve the draft and section; read `scope.md`, `steering.md`
+  and the section; at most ten comments, fewer when fewer matter; follow the
+  person's prompt when they gave one; quote whole sentences copied from the
+  file; a rewrite cites only what its section cites; leave `draft style`
+  findings alone; write `feedback.json`, run the command with `--json` (the
+  cards read it), and once more only if everything was refused; in the webapp
+  say the counts and stop; in the terminal show the list and, on "apply N",
+  hand that rewrite to `draft-reviser` word for word.
 - [ ] The skill tests pass. Commit.
 
 ### Task 6: The cards

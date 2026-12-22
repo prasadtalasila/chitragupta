@@ -490,6 +490,12 @@ whether the paragraph cites the paper, and the agenda's Accept. The
 webapp draws these too, with Quote it where it would not misquote
 ([REVIEW.md](REVIEW.md#-the-flagged-passages-beside-the-text-review-verbatim-cards)).
 
+`review feedback` is critique, not a check: questions, notes and
+suggested rewrites an agent wrote on one section you chose, each tied to
+a sentence. The webapp draws them beside the text with Accept, Edit here
+and Discard; nothing is applied unless you accept it, and no comment is
+kept ([REVIEW.md](REVIEW.md#-feedback-on-one-section-review-feedback)).
+
 ## 🧠 Enrichment layer: optional depth
 
 Nothing above needs it, and a skill never runs it on your behalf,

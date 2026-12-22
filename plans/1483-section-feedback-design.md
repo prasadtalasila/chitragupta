@@ -41,17 +41,18 @@ from `chitragupta/core/`.
 | 2. The webapp reads the agent's reply | no file, but nothing checks citekeys in the terminal | |
 | 3. A file kept until comments are discarded | survives a reload and allows commands by id, but is the storage the owner ruled out | |
 
-#1484 needs a store for its threads. It can save what this command prints, so
+The threads of #1484 need a store. It can save what this command prints, so
 the command, the cards and Accept carry over.
 
 ## What a person sees
 
-**Webapp, Edit view.** A **Feedback…** button beside Save opens a small form: the
-section, preset to the one holding the cursor, and an optional short prompt in
-the person's own words, "What should it look for?". Left empty, the agent gives
-general feedback. The form fills the agent box through `useFillPrompt`, and the
-person reads it and presses Send. It is disabled while there are unsaved changes, with "Save
-first", because the agent reads the file on disk.
+**Webapp, Edit view.** A **Feedback…** button beside Save opens a small form:
+the section, preset to the one holding the cursor, and an optional short
+prompt in the person's own words, "What should it look for?". Left empty, the
+agent gives general feedback. The form fills the agent box through
+`useFillPrompt`, and the person reads it and presses Send. It is disabled
+while there are unsaved changes, with "Save first", because the agent reads
+the file on disk.
 
 The comments then appear as a new card type, **Feedback**:
 
@@ -76,11 +77,11 @@ Wireframes, drawn on the real webapp with the sample project:
 [wireframes/proposals/section-feedback](https://github.com/prasadtalasila/chitragupta/tree/issue-assets/webapp-layout/wireframes/proposals/section-feedback).
 
 **Terminal.** "Give me feedback on section 2" runs a new skill,
-`section-feedback`. The optional prompt is said the same way: "…is the argument
-clear to a second-year student?". The person sees the same comments as a numbered list, and
-says "apply 2, drop the rest". The agent makes that edit through
-`draft-reviser`'s loop, so it is gated, logged in `revisions.md` and credited to
-the agent as any revision is.
+`section-feedback`. The optional prompt is said the same way: "…is the
+argument clear to a second-year student?". The person sees the same comments
+as a numbered list, and says "apply 2, drop the rest". The agent makes that
+edit through `draft-reviser`'s loop, so it is gated, logged in `revisions.md`
+and credited to the agent as any revision is.
 
 ## How long a comment lasts
 

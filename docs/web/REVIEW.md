@@ -127,6 +127,11 @@ says. `agenda-reviser` repairs them one at a time and gates after each.
   report before you use it as a `recheck` baseline
   ([Iterating on a draft](DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is),
   [the review layer](../REVIEW.md#-the-flagged-passages-beside-the-text-review-verbatim-cards)).
+- The **Feedback cards** in Edit are an agent's questions, notes and
+  suggested rewrites on one section, asked for with **Feedback…** beside
+  Save. They are its opinion and not a check, and nothing keeps them
+  ([Iterating on a draft](DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is),
+  [the review layer](../REVIEW.md#-feedback-on-one-section-review-feedback)).
 - **Text overlap**, the guided step, is its `overlap` alone: the
   draft's sentences citing one source, against that source's text.
 - **Locate…** takes a citekey and a phrase, and gives the PDF page the
