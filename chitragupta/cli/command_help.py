@@ -18,6 +18,9 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "discover": (
                 "resolve a phrase to a topic and walk its papers and neighbours -- takes no lock"
             ),
+            "citations": (
+                "read-only view of the papers your corpus cites and is cited by -- takes no lock"
+            ),
         },
     ),
     "draft": (

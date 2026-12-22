@@ -2,10 +2,11 @@
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 
+import CitationsView from "@/citations/CitationsView.vue";
 import CorpusIcons from "@/corpus/CorpusIcons.vue";
 import CorpusMenu from "@/corpus/CorpusMenu.vue";
 import PapersView from "@/corpus/PapersView.vue";
-import { type CorpusGroup, corpusView } from "@/corpus/views";
+import { CORPUS_GROUPS, type CorpusGroup, corpusView } from "@/corpus/views";
 import EnrichForm from "@/jobs/EnrichForm.vue";
 import JobPanel from "@/jobs/JobPanel.vue";
 import SyncForm from "@/jobs/SyncForm.vue";
@@ -22,7 +23,10 @@ const route = useRoute();
 const shell = useShellStore();
 const only = ref<CorpusGroup | null>(null);
 const view = computed(() => corpusView(route.meta.view));
-const title = computed(() => (view.value.group === "topics" ? `Topics · ${view.value.label}` : view.value.label));
+const title = computed(() => {
+  const { group, label } = view.value;
+  return group === "topics" || group === "citations" ? `${CORPUS_GROUPS.find((found) => found.id === group)!.label} · ${label}` : label;
+});
 
 watch(
   () => shell.corpusDrawerOpen,
@@ -57,6 +61,7 @@ function openGroup(group: CorpusGroup): void {
       <PaneSection pane="view" :title="title" lead>
         <PapersView v-if="view.kind === 'papers'" :key="view.id" :ledger="view.id === 'ledger'" />
         <TopicsView v-else-if="view.topics" :view="view.topics" />
+        <CitationsView v-else-if="view.citations" :view="view.citations" />
         <UsageView v-else-if="view.kind === 'usage'" />
         <TokensPage v-else-if="view.kind === 'tokens'" />
         <JobPanel v-else-if="view.kind === 'job'" class="max-w-xl">

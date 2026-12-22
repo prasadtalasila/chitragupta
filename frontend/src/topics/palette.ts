@@ -18,11 +18,11 @@ export type Palette = Readonly<Record<Token, string>>;
 
 // cytoscape parses neither light-dark() nor oklch(): a token is resolved on a probe through the CSSOM, which
 // style-src 'self' allows, and read back as sRGB from one canvas pixel where the browser has a canvas.
-export function paletteOf(host: HTMLElement): Palette {
+export function readTokens<T extends string>(host: HTMLElement, tokens: readonly T[]): Record<T, string> {
   const probe = host.ownerDocument.createElement("span");
   host.append(probe);
   const pixel = host.ownerDocument.createElement("canvas").getContext("2d", { willReadFrequently: true });
-  const read = (token: Token): string => {
+  const read = (token: T): string => {
     probe.style.color = `var(--${token})`;
     const css = getComputedStyle(probe).color;
     if (!pixel) return css;
@@ -32,9 +32,13 @@ export function paletteOf(host: HTMLElement): Palette {
     const [r, g, b] = pixel.getImageData(0, 0, 1, 1).data;
     return `rgb(${r}, ${g}, ${b})`;
   };
-  const found = Object.fromEntries(TOKENS.map((token) => [token, read(token)])) as Record<Token, string>;
+  const found = Object.fromEntries(tokens.map((token) => [token, read(token)])) as Record<T, string>;
   probe.remove();
   return found;
+}
+
+export function paletteOf(host: HTMLElement): Palette {
+  return readTokens(host, TOKENS);
 }
 
 export function styleOf(colour: Palette): StylesheetJson {

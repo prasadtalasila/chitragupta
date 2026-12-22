@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -77,6 +78,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // More workers than this starve each other on a wide host, and a file's first test times out; below it, vitest's default.
+    maxWorkers: Math.min(16, Math.max(availableParallelism() - 1, 1)),
     include: ["tests/**/*.test.ts"],
     setupFiles: ["tests/setup.ts"],
     restoreMocks: true,

@@ -8,6 +8,7 @@ from pathlib import Path
 from chitragupta.core import config
 from chitragupta.core.draft import dossier, spec
 from chitragupta.core.policy import scope
+from tests.citations_project import SOURCE, plant_network
 from tests.conftest import REPO_ROOT, run_python
 from tests.lock_holder import hold
 
@@ -42,7 +43,7 @@ HOUSE_START = "% >>> chitragupta figure style"
 HOUSE_END = "% >>> end chitragupta figure style <<<\n"
 
 _CONTENT = config.CONTENT_DIR
-_ROOTED = ("PROJECT_ROOT", "CONFIG_PATH", "BIB_FILE_PATH", "LOGS_DIR")
+_ROOTED = ("PROJECT_ROOT", "CONFIG_PATH", "BIB_FILE_PATH", "CITATION_NETWORK_PATH", "LOGS_DIR")
 
 
 def point(monkeypatch, root: Path) -> None:
@@ -127,7 +128,28 @@ def build(root: Path, monkeypatch) -> Path:
     if VALE:
         done = run_cli(root, "draft", "dossier", "style", OUTLINED, "--from", f"{OVERVIEW},{SYNC}")
         assert done.returncode == 0, done.stderr
+    plant_network()
     return root
+
+
+def _no_network() -> None:
+    config.CITATION_NETWORK_PATH.unlink()
+
+
+def _unusable_network() -> None:
+    plant_network(SOURCE.replace("version=1", "version=2"))
+
+
+def _older_bibliography() -> None:
+    with open(config.BIB_FILE_PATH, "a", encoding="utf-8") as bib:
+        bib.write("\n% edited since\n")
+
+
+NETWORK_STATES = {
+    "no_network": _no_network,
+    "unusable_network": _unusable_network,
+    "older_bibliography": _older_bibliography,
+}
 
 
 def change_the_corpus(root: Path) -> None:

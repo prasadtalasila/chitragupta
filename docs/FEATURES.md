@@ -142,6 +142,7 @@ citekeys out.
 | `corpus ledger` | inspect what the corpus holds, by citekey, collection or status, or find papers by citekey, author or title | [CLI.md](CLI.md) |
 | `corpus topics` | the topic clustering, once the enrichment layer has built it | [TOPIC-MODELLING.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOPIC-MODELLING.md) |
 | `corpus discover` | start from any phrase and find the topics, papers and neighbours your corpus holds | [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) |
+| `corpus citations` | what your papers cite and what cites them, from an optional file `chitragupta-importer` builds from OpenAlex: which papers you are missing, and which of yours are cited most, with filters taken from the file itself; in the webapp, Corpus › Citations | [CLI.md](CLI.md#-chitragupta-corpus-citations) |
 | Two parser backends | `pdftotext` (fast, bit-reproducible) or Docling (layout-aware) | [PDF-PARSER.md](PDF-PARSER.md) |
 
 Four things to know before you rely on it:

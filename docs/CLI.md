@@ -91,7 +91,7 @@ why).
 
 | Tier | Interpreter | Commands |
 | --- | --- | --- |
-| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all seventeen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover` (its semantic rung upgrades itself when tier 3 is installed), `chitragupta.review` (all twelve aids; `support` needs the `enrich` extra and exits 0 with a notice without it) |
+| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all seventeen commands), `chitragupta.corpus ledger`, `chitragupta.corpus topics`, `chitragupta.corpus discover` (its semantic rung upgrades itself when tier 3 is installed), `chitragupta.corpus citations`, `chitragupta.review` (all twelve aids; `support` needs the `enrich` extra and exits 0 with a notice without it) |
 | 2 | **`.venv-full/bin/python`**: venv, for `bibtexparser` | `chitragupta.corpus sync` |
 | 3 | **`.venv-full/bin/python`**: venv with the `enrich` group | `python -m chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
@@ -317,7 +317,7 @@ Every other document opens with `verb`, `command` and `version`, then
 the command's own keys in their usual order, and ends with `notes`. Four
 are printed with their keys sorted, so the envelope's keys land where
 they sort: `draft spec align`, `draft unit contract`, `draft unit
-status` and `draft tldr show`. Six have more to say:
+status` and `draft tldr show`. Seven have more to say:
 
 - **`corpus discover`** opens its own keys with `view`, which names the
   shape: `list`, `topic`, `search`, `paper`, `why`, `groups`, `hops`,
@@ -334,6 +334,12 @@ status` and `draft tldr show`. Six have more to say:
   `--grouped` view, holds `citekeys` and `titles` (rows), `authors`
   (`name`, `papers`), each cut to `limit`, and `counts`, each group's
   full size.
+- **`corpus citations`** opens its own keys with `view` too: `network`,
+  `fields`, `paper`, or `no_network`, which holds the `message` text
+  mode prints and exits 0. `network`, `fields` and `paper` carry
+  `fields`, the filters deduced from the network's attributes, each with
+  its `kind`, how many papers have a value (`known`), and its range or
+  its choices. A paper's `values` leave an unknown value out.
 - **`draft gate`** prints one entry per file in `files` and, when no
   key is citable, why in `problem`. `--json` may come anywhere among
   the files, and replaces the report lines rather than following them.
@@ -549,7 +555,8 @@ What one file describes:
   aside). `verb` is a `const`, so a document names its own schema, and
   `required` lists every key the document always has.
 - **Every shape a command prints.** Where there are several (`corpus
-  ledger`, `corpus discover`, `review agenda`, `review digest`), the
+  ledger`, `corpus discover`, `corpus citations`, `review agenda`,
+  `review digest`), the
   root is an `anyOf` of them, and each shape's `view` is a `const`
   that tells them apart.
 - **One line**, for `corpus sync` and `enrich`: an `anyOf` of the
@@ -614,7 +621,7 @@ its schema change alone is a PATCH.
 
 ## 🌐 Where each command lives in the webapp
 
-121 of the 131 commands and modes have a route in the webapp; 10 do not,
+122 of the 132 commands and modes have a route in the webapp; 10 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -756,6 +763,7 @@ Book screen).
 | `draft unit accept-many` | authored content, after a confirmation | `POST /api/draft/unit/accept-many` |
 | `draft book assemble` | a regenerable output | `POST /api/draft/book/assemble` |
 | `draft book status` | nothing | `GET /api/draft/book/status` |
+| `corpus citations` | nothing | `GET /api/corpus/citations` |
 
 ## ⌨ Every command and flag
 
@@ -1118,6 +1126,108 @@ When the resolution degraded (a model that would not load, a reranker
 skipped), the text opens with a `note:` line; under `--json` the topic
 view and the paper-search fallback carry the same text as `note`, their
 last key before `notes`; the other views' JSON leaves it out.
+
+### 📑 `chitragupta corpus citations`
+
+Show the papers your corpus cites and the papers that cite it.
+**Takes no lock, needs no venv and no network connection.** It reads
+`citation-network.gexf`, an optional file beside your bibliography that
+`chitragupta-importer` writes
+([ZOTERO.md](ZOTERO.md#-building-the-citation-network-optional)). Without
+the file it prints how to build one and exits `0`.
+[web/EXPLORE.md](web/EXPLORE.md#-citations-what-your-corpus-cites-and-what-cites-it)
+shows the same network in the webapp.
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `-h`, `--help` | -- | Show help and exit |
+| `--filter NAME:VALUE` | -- | Show only papers whose attribute has this value. Repeatable; the grammar is below |
+| `--find TEXT` | -- | Show only papers that hold every word of `TEXT` in their ID, name, title or other text |
+| `--missing` | off | Papers outside your corpus, most linked to it first. Leaves out one that may be your own under another record |
+| `--influential` | off | Your corpus papers, most cited first |
+| `--fields` | off | List what this network can be filtered and sorted by, and stop |
+| `--paper ID` | -- | Show one paper in full, by its citekey or OpenAlex ID: its values, what it cites and what cites it |
+| `--sort NAME` | most corpus links first | Order by `name` or by any attribute `--fields` lists. Unknown values come last |
+| `--desc` | off | With `--sort`: highest first |
+| `--json` | off | Machine-readable output ([Structured output](#-structured-output---json)) |
+
+```console
+$ chitragupta corpus citations --missing
+W1000000001  Holm 2017     external  4
+W1000000004  Krogh 2026    external  4
+W1000000002  Iversen 2019  external  3
+W1000000003  Juul 2018     external  3  retracted
+W1000000005  Lund 2025     external  3
+
+5 of 11 papers.
+```
+
+That is the sample project with a small network of made-up outside
+papers. Each line gives a paper's ID, name, kind and number of links to
+corpus papers, then the value it is sorted by when that is something
+else. A paper of kind `external` is outside your corpus: it has an
+OpenAlex ID and no citekey, so a draft cannot cite it. A corpus paper
+marked `not in ledger` cannot be cited either, until a sync records it.
+
+**The filters are not a fixed list.** The core deduces them from the
+attributes of the papers in the network, and gives them along with the
+network. An attribute that a later importer adds is a filter at once.
+`--fields` prints the names and values yours has, with at most the eight
+most frequent values of each; `--json` lists them all. Some of its lines
+for the same network:
+
+```console
+$ chitragupta corpus citations --fields
+corpus_links  range  0..4  (11 of 11 papers)
+kind  choice  external 6, corpus 5  (11 of 11 papers)
+cited_by_count  range  4..1840  (10 of 11 papers)
+retracted  boolean  (10 of 11 papers)
+work_type  choice  article 8, review 2  (10 of 11 papers)
+doi  text  (6 of 11 papers)
+```
+
+The second column says which values a filter takes:
+
+| Kind | `VALUE` | Keeps a paper whose value is |
+| --- | --- | --- |
+| `range` | `10..`, `..20`, `10..20` or `10` | in the range, both ends included |
+| `boolean` | `true`, `false`, `yes` or `no` | that |
+| `choice` | `review` | equal, ignoring case. A paper with several values needs one of them |
+| `text` | `twin` | text that contains it, ignoring case |
+| any | `known` or `unknown` | there, or missing |
+
+Repeating a name means *or*; different names mean *and*:
+
+```bash
+chitragupta corpus citations --filter cited_by_count:10..
+# chitragupta corpus citations --filter work_type:review --filter work_type:article
+# chitragupta corpus citations --missing --filter year:2020.. --filter retracted:no
+# chitragupta corpus citations --filter doi:unknown
+# chitragupta corpus citations --influential --find "digital twin"
+# chitragupta corpus citations --sort year --desc
+# chitragupta corpus citations --paper W1000000001
+```
+
+A value the network does not have is unknown, never zero. A filter hides
+the papers it cannot judge, and the last line counts them: `9 of 11
+papers. 1 hidden: cited_by_count unknown.`
+
+`--missing` and `--influential` set filters and a sort of their own, and
+combine with `--filter`, `--find` and `--sort`. `--paper` and `--fields`
+each print their own answer and ignore the other options.
+
+When your bibliography has changed since the network was built, the
+output opens with a line that says so and gives the command that
+rebuilds it.
+
+Exits `0` with no network file, and when no paper matches. Exits `1`
+when the file is there but cannot be used, with the reason on stderr,
+and when `--paper` names a paper the network does not hold. Exits `2` on
+a filter, sort or preset the network lacks the attribute for, on a value
+of the wrong kind, and on `--missing` with `--influential`. Exits `3`
+when SQLite will not read the ledger. With no ledger yet, the command
+still works, and corpus papers show without their titles
+and DOIs.
 
 ### ✅ `chitragupta draft gate`
 

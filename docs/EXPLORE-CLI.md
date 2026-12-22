@@ -194,6 +194,7 @@ chitragupta corpus discover --paper kritzinger_digital_2018
 | a Markdown overview to seed a draft | `chitragupta corpus discover "PHRASE" --out overview.md` |
 | only the topics you named, or only the emergent ones | `chitragupta corpus discover --origins seed,corroborated` |
 | the whole graph, drawn | the webapp's Corpus › Topics › Graph ([web/EXPLORE.md](web/EXPLORE.md)) |
+| what your corpus cites and what cites it | `chitragupta corpus citations` ([CLI.md](CLI.md#-chitragupta-corpus-citations)) |
 | any of the above, machine-readable | add `--json` |
 
 Every one of the webapp's Topics views has a terminal twin here, and

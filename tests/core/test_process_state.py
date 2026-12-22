@@ -39,6 +39,7 @@ REGISTER = {
         "_toml",
     ): "guarded: read at import; the executor refuses once config.toml changes",
     ("corpus/bib_latex.py", "_tables"): CONSTANT,
+    ("corpus/citations/_gexf.py", "_CACHE"): MEMO_BY_STAMP,
     ("corpus/discover/_resolve.py", "_FAILED"): NOT_A_READ,
     ("corpus/enrich/_docling_pool.py", "_WORKER_CONVERTER"): PIPELINE,
     ("corpus/enrich/_docling_pool.py", "_WORKER_CONVERTER_KEY"): PIPELINE,

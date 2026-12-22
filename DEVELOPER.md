@@ -260,7 +260,7 @@ chitragupta/              the package: the public entry points at the top level,
     command_help.py, help_format.py  every layer's one-line help, read without importing the layers,
                           and the ClickParser every --help is laid out with
     corpus/                   the corpus layer's single entry point, `python -m chitragupta.corpus
-                          sync|ledger|topics|discover`. Imports the verb it was given rather than both,
+                          sync|ledger|topics|discover|citations`. Imports the verb it was given rather than both,
                           so asking for `ledger` never pays for sync's bibtexparser -- see
                           docs/ARCHITECTURE.md on why that one is not like the other dispatchers
       sync.py                   orchestrates a sync over core/corpus/ -- the corpus layer's `sync` verb;
@@ -270,6 +270,7 @@ chitragupta/              the package: the public entry points at the top level,
                           core/corpus/ledger_view.py's. No __main__ block, like sync.py
       topics.py                 the read-only `topics` verb's parser and text, over core/corpus/seed_topics.py
       discover.py               the read-only `discover` verb's parser and text, over core/corpus/discover/
+      citations.py              the read-only `citations` verb's parser and text, over core/corpus/citations/
     draft/                    the drafting layer's single entry point; one module per verb with its own
                           parser (gate, dossier, retrieve, references, evidence, render, style, spec,
                           unit, registry, tldr, style-notes, figures, paper, diff, tokens), plus the
@@ -320,9 +321,12 @@ chitragupta/              the package: the public entry points at the top level,
       ledger_view.py            `corpus ledger`'s five views of the ledger, as data; read-only, no lock
       pdf_text/                 PDF text extraction, dispatched to pdftotext/docling by config.PARSER; also the parse-quality guard
       dedup.py                  advisory near-duplicate citekey detection (shared DOI/title), called from sync
+      doi.py                    a DOI without its URL or `doi:` prefix; standard library only, for citations/
       reranker.py               the cross-encoder loader, cached per model id; shared by enrich's search rerank
                           and discover's ladder, so neither imports the other's privates
       discover/                 `corpus discover`: the topic-graph walks, and the joined graph the webapp draws
+      citations/                `corpus citations`: reads the importer's optional GEXF, joins it to the ledger,
+                          and deduces its filters from the attributes the file declares
       enrich/                   the enrichment layer (pyproject.toml's "enrich" extra), optional; its
                           entry point is cli/enrich.py
         corpus.py                 the enrichment layer's view of the ledger -- one CorpusDoc per bib item,

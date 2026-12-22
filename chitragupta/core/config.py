@@ -92,6 +92,7 @@ config_load.load(CONFIG_PATH, missing_ok=config_load.help_requested(sys.argv))
 
 # An absolute override survives the join (pathlib), so env vars may be either.
 BIB_FILE_PATH = PROJECT_ROOT / _get("BIB_FILE", "bib", "path", default="papers/bibliography.bib")
+CITATION_NETWORK_PATH = BIB_FILE_PATH.parent / "citation-network.gexf"
 
 # Ignored since 7.0.0 (collections come from `cg-collections`); kept so
 # sync can say so once.

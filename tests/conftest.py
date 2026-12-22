@@ -200,6 +200,7 @@ def isolated_config(tmp_path, monkeypatch):
         monkeypatch.setattr(config, name, content_dir / relative if relative else content_dir)
 
     monkeypatch.setattr(config, "BIB_FILE_PATH", tmp_path / "bibliography.bib")
+    monkeypatch.setattr(config, "CITATION_NETWORK_PATH", tmp_path / "citation-network.gexf")
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
     for name, value in {
         "DOCLING_IMAGES": False,
@@ -296,6 +297,28 @@ def ledger_corpus(isolated_config, ledger_con, tmp_path):
     ledger.upsert_reference(ledger_con, ref)
     ledger.mark_parse_failed(ledger_con, "broken_1", "cannot read", transient=False)
     return isolated_config
+
+
+@pytest.fixture
+def citations_unsynced(isolated_config, monkeypatch, tmp_path):
+    from tests import citations_project
+
+    papers = tmp_path / "papers"
+    papers.mkdir()
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(config, "BIB_FILE_PATH", papers / "bibliography.bib")
+    monkeypatch.setattr(config, "CITATION_NETWORK_PATH", papers / "citation-network.gexf")
+    config.BIB_FILE_PATH.write_bytes(citations_project.BIB)
+    citations_project.plant_network()
+    return isolated_config
+
+
+@pytest.fixture
+def citations_corpus(citations_unsynced):
+    from tests import citations_project
+
+    citations_project.plant_ledger()
+    return citations_unsynced
 
 
 @pytest.fixture

@@ -1,0 +1,545 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:corpus/citations",
+  "title": "CitationsPayload",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/CitationsAbsent"
+    },
+    {
+      "$ref": "#/$defs/CitationsNetwork"
+    },
+    {
+      "$ref": "#/$defs/CitationsFields"
+    },
+    {
+      "$ref": "#/$defs/CitationsPaper"
+    }
+  ],
+  "$defs": {
+    "Choice": {
+      "title": "Choice",
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "CitationsAbsent": {
+      "title": "CitationsAbsent",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus citations",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "no_network",
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "build": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "path",
+        "build",
+        "message",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "CitationsFields": {
+      "title": "CitationsFields",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus citations",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "fields",
+          "type": "string"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Field"
+          }
+        },
+        "presets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Preset"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "total",
+        "fields",
+        "presets",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "CitationsNetwork": {
+      "title": "CitationsNetwork",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus citations",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "network",
+          "type": "string"
+        },
+        "papers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Paper"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          }
+        },
+        "total": {
+          "type": "integer"
+        },
+        "hidden_unknown": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hidden"
+          }
+        },
+        "hidden_unknown_total": {
+          "type": "integer"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Field"
+          }
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "find": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sort": {
+          "type": "string"
+        },
+        "desc": {
+          "type": "boolean"
+        },
+        "presets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Preset"
+          }
+        },
+        "built": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "build": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "papers",
+        "edges",
+        "total",
+        "hidden_unknown",
+        "hidden_unknown_total",
+        "fields",
+        "filters",
+        "find",
+        "sort",
+        "desc",
+        "presets",
+        "built",
+        "stale",
+        "build",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "CitationsPaper": {
+      "title": "CitationsPaper",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus citations",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "paper",
+          "type": "string"
+        },
+        "paper": {
+          "$ref": "#/$defs/Paper"
+        },
+        "cites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Paper"
+          }
+        },
+        "cited_by": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Paper"
+          }
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Field"
+          }
+        },
+        "advice": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Lines for a person, not data: the wording may change in any release."
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "paper",
+        "cites",
+        "cited_by",
+        "fields",
+        "advice",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "Edge": {
+      "title": "Edge",
+      "type": "object",
+      "properties": {
+        "citing": {
+          "type": "string"
+        },
+        "cited": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "citing",
+        "cited"
+      ],
+      "additionalProperties": false
+    },
+    "Field": {
+      "title": "Field",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "range",
+            "boolean",
+            "choice",
+            "text"
+          ],
+          "type": "string"
+        },
+        "known": {
+          "type": "integer"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Choice"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "label",
+        "kind",
+        "known",
+        "min",
+        "max",
+        "choices"
+      ],
+      "additionalProperties": false
+    },
+    "Hidden": {
+      "title": "Hidden",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "Paper": {
+      "title": "Paper",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "corpus",
+            "external"
+          ],
+          "type": "string"
+        },
+        "in_ledger": {
+          "type": "boolean"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "venue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "in_ledger",
+        "title",
+        "authors",
+        "venue",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "Preset": {
+      "title": "Preset",
+      "type": "object",
+      "properties": {
+        "name": {
+          "enum": [
+            "missing",
+            "influential"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sort": {
+          "type": "string"
+        },
+        "desc": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "label",
+        "filters",
+        "sort",
+        "desc"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

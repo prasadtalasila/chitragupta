@@ -688,6 +688,45 @@ TOPIC_CASES = (
     _discover({"phrase": TWIN, "hops": "none"}, TWIN, "--hops", "none", status=400),
 )
 
+CITATIONS = "/api/corpus/citations"
+OUTSIDE_PAPER = "W1000000004"
+
+
+def _citations(request, *argv, **extra):
+    return Case(
+        row=134,
+        method="GET",
+        path=CITATIONS,
+        request=request,
+        argv=("corpus", "citations", *argv),
+        **extra,
+    )
+
+
+CITATION_CASES = (
+    _citations({}),
+    _citations({"filter": "cited_by_count:10.."}, "--filter", "cited_by_count:10.."),
+    _citations(
+        {"filter": ["work_type:review", "work_type:article"]},
+        *("--filter", "work_type:review", "--filter", "work_type:article"),
+    ),
+    _citations({"find": "twin"}, "--find", "twin"),
+    _citations({"missing": "true"}, "--missing"),
+    _citations({"influential": "true"}, "--influential"),
+    _citations({"fields": "true"}, "--fields"),
+    _citations({"paper": OUTSIDE_PAPER}, "--paper", OUTSIDE_PAPER),
+    _citations({"paper": SYNC}, "--paper", SYNC),
+    _citations({"sort": "year", "desc": "true"}, "--sort", "year", "--desc"),
+    _citations({"filter": "colour:red"}, "--filter", "colour:red", status=400),
+    _citations({"paper": "W1999999999"}, "--paper", "W1999999999", status=404),
+)
+
+NETWORK_STATE_CASES = (
+    _citations({}, setup="no_network"),
+    _citations({}, setup="unusable_network", status=422),
+    _citations({}, setup="older_bibliography"),
+)
+
 CASES = (
     *LEDGER_CASES,
     *SEARCH_CASES,
@@ -703,4 +742,5 @@ CASES = (
     *PICK_CASES,
     *STYLE_CASES,
     *TOPIC_CASES,
+    *CITATION_CASES,
 )

@@ -53,6 +53,8 @@ describe("the breadcrumb", () => {
     expect(crumbs()).toBe("Papers▸Search");
     await visit(router, "/corpus/topics/path");
     expect(crumbs()).toBe("Topics▸Path");
+    await visit(router, "/corpus/citations/graph");
+    expect(crumbs()).toBe("Citations▸Graph");
     await visit(router, "/workspace");
     expect(router.currentRoute.value.path).toBe("/");
     expect(crumbs()).toBeNull();
@@ -64,6 +66,7 @@ describe("the breadcrumb", () => {
     ["/corpus/ledger", ["#/corpus/ledger", null]],
     ["/corpus/search", ["#/corpus/ledger", null]],
     ["/corpus/topics/graph", ["#/corpus/topics/table", null]],
+    ["/corpus/citations/graph", ["#/corpus/citations/table", null]],
     ["/corpus/enrich", ["#/corpus/sync", null]],
     ["/corpus/doctor", ["#/corpus/doctor", null]],
   ])("links every corpus crumb but the last on %s, a group to its first view", async (path, hrefs) => {

@@ -83,7 +83,7 @@ names its twin in its first line, and this table lists both.
 | Summaries and figures | [TLDR.md](TLDR.md), [FIGURE-DRAWER.md](FIGURE-DRAWER.md), [MANUAL-FIGURE.md](MANUAL-FIGURE.md) | [web/FIGURES-AND-TLDR.md](web/FIGURES-AND-TLDR.md) |
 | Review a draft | [REVIEW.md](REVIEW.md), [AGENDA.md](AGENDA.md), [CITATION-PROVENANCE.md](CITATION-PROVENANCE.md), [PLAGIARISM.md](PLAGIARISM.md) | [web/REVIEW.md](web/REVIEW.md) |
 | Snapshot, compare, back up and move | [REVIEWER-COPY.md](REVIEWER-COPY.md), [MIGRATION.md](MIGRATION.md) | [web/BACKUP.md](web/BACKUP.md) |
-| Explore the topic graph | [EXPLORE-CLI.md](EXPLORE-CLI.md) | [web/EXPLORE.md](web/EXPLORE.md) |
+| Explore the topic graph and the citations | [EXPLORE-CLI.md](EXPLORE-CLI.md) | [web/EXPLORE.md](web/EXPLORE.md) |
 
 ## 🤝 Working on it
 
@@ -95,7 +95,7 @@ names its twin in its first line, and this table lists both.
 | [DESIGN.md](DESIGN.md) | Why does this refuse what it refuses? The hard constraints, the conflict policy when two runs collide, and the failure analysis behind both |
 | [REQUIREMENTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/REQUIREMENTS.md) | What must a grounded long-form writing system do, how do closed- and open-source tools compare against that bar, and where does this pipeline stand against its own requirement set: what's built, what was measured and declined, and what's left? |
 | [PARALLELISM.md](PARALLELISM.md) | How does the parallel parse work, what is each component for, and what is planned next? |
-| [GROBID-CITATION-GRAPH.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/GROBID-CITATION-GRAPH.md) | **A proposal, not a plan.** What would it take to build a corpus-internal citation graph, and is it worth a JDK and a long-running service? |
+| [GROBID-CITATION-GRAPH.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/GROBID-CITATION-GRAPH.md) | **A superseded proposal, not built.** What would it take to build a corpus-internal citation graph from the PDFs, and is it worth a JDK and a long-running service? The importer's citation network covers the need instead |
 | [TLDR.md](TLDR.md) | What does `chitragupta draft tldr` cache today, and (**parked, not built**) what would it take to generate it unattended: the two-path design, what was measured on the real corpus, and why it's waiting on an acceptance workflow that doesn't exist yet? |
 | [AUTO-IMPROVEMENT.md](AUTO-IMPROVEMENT.md) | **Built, one step declined.** The pipeline assembles its own worklist (`review agenda`) and `agenda-reviser` attempts the mechanical repairs: what was built, and what it has to satisfy. Normative, and carries no argument |
 | [AUTO-IMPROVEMENT-RATIONALE.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTO-IMPROVEMENT-RATIONALE.md) | Why that loop, and where its line falls: why every quality signal here currently ends in prose a human must act on, what a machine may never repair, and the one documented rule this cannot satisfy without the user's approval |

@@ -1,6 +1,16 @@
 # 🕸 Proposal: a GROBID stage for a corpus-internal citation graph
 
-Status: **proposal.**
+Status: **superseded proposal, not built.**
+
+> **Another tool covers this need.** `chitragupta-importer network`
+> builds a citation network of your corpus from OpenAlex, and
+> `chitragupta corpus citations` and the webapp show it
+> ([ZOTERO.md](ZOTERO.md#-building-the-citation-network-optional)). It
+> also answers what this design cannot: which papers *cite* yours. A
+> PDF's reference list holds only what that paper cites, and was fixed
+> before anyone could cite it, so parsing your own PDFs can never show a
+> citing paper from outside your corpus. The rest of this page is kept
+> for its reasoning.
 
 A proposal, not a plan: nothing described here is built, and `[grobid]`
 is not a setting that exists. This document argues a case and records
