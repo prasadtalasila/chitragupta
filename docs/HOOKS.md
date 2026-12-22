@@ -470,7 +470,8 @@ whole preflight report.
 `tests/test_settings_launchers.py` narrows the gap: it reads the live
 `.claude/settings.json` and asserts of every entry that it is exec form,
 launches `python`, braces every placeholder, and names a script that
-exists.
+exists. Hook tests stay in pytest, where CI runs them, because ones kept
+outside the suite rot.
 
 ## 🚫 Deliberately not done
 
@@ -481,7 +482,8 @@ exists.
   reaches the model at all is unprobed.
 - **Conditional spawning (`if`) on the gate.** If an older harness skips a
   hook with a key it does not recognise, the gate is silently inert.
-  Advisory hooks may use it. The gate may not.
+  Advisory hooks may use it. The gate may not. The in-script path check
+  stays either way.
 - **A `jq` dependency.** The hooks are standard-library only, and `jq` is
   not reliably present.
 - **A per-hook enable/disable config, or a flag to skip the gate.** The

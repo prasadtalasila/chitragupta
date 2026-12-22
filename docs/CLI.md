@@ -1243,8 +1243,9 @@ chitragupta draft retrieve evidence "digital twin architecture" \
 ```
 
 Under each search hit and each evidence window, a `figures:` line names
-the source figures that text references, as the cite strings of `draft
-figures`: `figures: Figure 3 of [@<citekey>], p.7`. A passage hit adds
+the source figures that text references (`Fig. 3`, `Figs. 5 and 6`,
+`Figures 2-4`, `FIGURE 7`, `Fig. 4(b)`, `Fig. 14.3`), as the cite strings
+of `draft figures`: `figures: Figure 3 of [@<citekey>], p.7`. A passage hit adds
 those of the next paragraph, marked `(next paragraph)`. A number no
 caption carries follows as `unresolved:`; the line reads `none
 referenced`, or `not indexed (run enrich --stages docling)` when the
@@ -1573,9 +1574,11 @@ the run goes on.
 A missing tool is said in a plain line: no `lualatex` or `bibtexu` skips
 step 7 (and so step 8) and leaves `book.tex` built, `--no-pdf` skips
 both on purpose, and no `pdfseparate` or `pdfunite` skips step 8. A
-missing `pandoc` stops step 3 or 4. A chapter drafted as `.tex` whose
-`\chapter` spans lines, or that has no `\chapter`, is left alone,
-reported, and has no PDF of its own.
+missing `pandoc` stops step 3 or 4. Each chapter's fragment gets its
+label ([ASSEMBLE.md](book/ASSEMBLE.md)) and a page marker after its
+`\chapter`. A chapter drafted as `.tex` whose `\chapter` spans lines, or
+that has no `\chapter`, gets neither, is reported, and has no PDF of its
+own.
 
 | Exit | Meaning |
 | --- | --- |
@@ -1612,7 +1615,7 @@ chitragupta draft tldr show smith2024
 | Command | Does | Exit |
 | --- | --- | --- |
 | `write <citekey>` | store stdin as `<citekey>`'s summary | 1 if the citekey isn't in the ledger, has no parsed text yet, or stdin is empty |
-| `show <citekey>` | print the best available summary, its `source`, and whether it's stale | **always 0**; nothing recorded is not an error |
+| `show <citekey>` | print the best available summary, its `source`, and whether it's stale | 0; nothing recorded is not an error |
 
 | `source` | Meaning |
 | --- | --- |
@@ -2537,7 +2540,8 @@ unattended. An unattended caller branches on exit codes and checks
 `config.toml.example`).
 
 `chitragupta enrich` writes to the same file. Each line names its source
-module, so either layer can be narrowed back out:
+module (`sync` logs as `chitragupta.sync`, whatever the command that
+started it is spelled), so either layer can be narrowed back out:
 
 ```bash
 grep 'chitragupta\.sync' logs/pipeline.log      # just the corpus layer

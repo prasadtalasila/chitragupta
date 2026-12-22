@@ -164,7 +164,8 @@ OpenCode), so a model reads a complete instruction where it acts.
 | OpenCode | `.opencode/skills/*-opencode` | it also scans `.claude/skills/` and `.agents/skills/`, but `.opencode/opencode.json` denies those names (measured, 3 of 3 runs) |
 
 OpenCode's copies carry a suffix because OpenCode keys skills by name and
-loads every folder it scans concurrently, so among same-named copies the
+loads every folder it scans (`.opencode/skills/`, and `.claude/skills/`
+and `.agents/skills/` for compatibility) concurrently, so among same-named copies the
 winner is in practice random. The `skill` permission in
 `.opencode/opencode.json`, which filters the list the model is shown,
 denies every unsuffixed name. The OpenCode copies refer to one another by
@@ -348,7 +349,8 @@ model skip it?**
   untrusted gate looks like one that passed: a fabricated key landed with
   "Success", and only the hand-run gate's liveness warning said so.
   `chitragupta doctor` cannot recompute that hash, so for the terminal
-  policy hook it reports only that a trust record exists.
+  policy hook it reports only that a trust record exists. After
+  `chitragupta init` rewrites the hook, trust it again in Codex.
 - **A Codex hook runs in the session's working directory**, with no
   project-directory variable, so each launcher line walks up to
   `.codex/hooks.json`.

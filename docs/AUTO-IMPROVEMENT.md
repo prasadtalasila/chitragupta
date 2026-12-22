@@ -223,7 +223,8 @@ else may call it** (R11): no hook, scheduled job, genre skill or
 `draft-reviser`
 ([why](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTO-IMPROVEMENT-RATIONALE.md#-why-only-a-person-may-start-it)).
 
-**A stale input is reported, not merged away.** An aid report older than
+**A stale input is reported as stale, and its findings are still
+listed.** An aid report older than
 the draft (by file mtime, since reports carry no timestamp) is named as
 stale in the header.
 

@@ -263,9 +263,10 @@ project rule. The durable rule is the probe:
   not only inside `docker/`; there is nothing docker-exclusive about
   any of them.
 - **When they're absent:** don't hang, stack-trace, or silently skip without
-  saying so. Every `chitragupta/core/corpus/enrich/*` stage reports one of
-  `ok`, `partial`, `skipped` or `error` through `chitragupta/cli/enrich.py`
-  rather than assuming the target implies availability. Keep any new stage
+  saying so. Every `chitragupta/core/corpus/enrich/*` stage probes its own
+  prerequisites and reports one of `ok`, `partial`, `skipped` or `error`
+  through `chitragupta/cli/enrich.py` rather than assuming the target
+  implies availability. Keep any new stage
   consistent with that pattern instead of inventing a new fallback policy.
 
 Install everything with:
@@ -350,9 +351,10 @@ afterwards.
 
 The layer implements seven stages (Docling -> sentence-transformers/Chroma
 -> BERTopic -> declared keywords -> seeded topics -> converged topic set
--> topic graph) in one script for both host and Docker. Each stage reports
-what it found (`ok`/`partial`/`skipped`/`error`) rather than assuming the
-target implies availability. Without the `enrich` extra, `docling` reports
+-> topic graph) in one script for both host and Docker. Each stage probes
+its own prerequisites (docling importable, an upstream artefact present)
+and reports what it found (`ok`/`partial`/`skipped`/`error`) rather than
+assuming the target implies availability. Without the `enrich` extra, `docling` reports
 that it was skipped, and the stages that need Chroma or BERTopic report
 `error`, so the run exits 1. Don't "fix" a skip by hardcoding
 target-specific behaviour; fix the probe if it's wrong. Which of the four
@@ -361,11 +363,11 @@ words changes the run's exit code is
 `--target host|docker` is **informational only** for exactly that reason:
 the probes decide, not the flag, so nothing branches on it.
 
-`embed_index.py`, `topic_model.py` and `docling_parse.py` are all
-incremental: a doc whose text hasn't changed since the last run isn't
+`embed_index.py` and `docling_parse.py` are incremental: a doc whose text hasn't changed since the last run isn't
 re-embedded, and a PDF whose `(size, mtime_ns)` hasn't changed since the
 last run (`config.DOCLING_CACHE_PATH`) isn't re-parsed by Docling.
-`topic_model.py` clusters afresh every run.
+`topic_model.py` reuses the cached embeddings and clusters afresh every
+run.
 
 That per-document incrementality is what `--for-draft` rests on, so
 don't trade it away. The flag narrows the corpus to the citekeys one
@@ -483,8 +485,8 @@ resolver, the citation-gate hook.
 **A finished checkout on a complete toolchain has no known failures at
 all**, which makes any red yours. Without `config.toml`, tests fail across
 the suite; without `os-deps`, the tests that shell out to `pdftotext`,
-`pandoc` or `lualatex` fail or self-skip. With both, the only skips are cases that
-test something this host does not lack (a missing `actionlint`, another
+`pandoc` or `lualatex` fail or self-skip. With both, the only skips are
+tests of a condition this host is not in (no `actionlint`, another
 platform), the two that want a `papers/bibliography.bib` (gitignored
 per-host data), and one that needs Python 3.14's Unicode tables.
 
