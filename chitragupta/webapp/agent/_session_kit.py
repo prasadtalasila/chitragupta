@@ -16,6 +16,14 @@ class Busy(RuntimeError):
     pass
 
 
+class NotListed(ValueError):
+    pass
+
+
+class ChoiceFixed(ValueError):
+    pass
+
+
 class CardMoved(RuntimeError):
     pass
 

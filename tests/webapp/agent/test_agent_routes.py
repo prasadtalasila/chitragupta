@@ -557,7 +557,7 @@ def test_a_stream_that_ends_before_its_first_event_still_reports_the_tab_closed(
 
 
 def test_a_prompt_while_the_agent_starts_is_refused_with_409(agent, monkeypatch):
-    async def starting(_self, _text):
+    async def starting(_self, _text, _choice):
         raise session_module.Starting
 
     monkeypatch.setattr(session_module.Session, "prompt", starting)

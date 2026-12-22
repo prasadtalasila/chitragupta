@@ -7,6 +7,9 @@
       "$ref": "#/$defs/SessionEvent"
     },
     {
+      "$ref": "#/$defs/ModelsEvent"
+    },
+    {
       "$ref": "#/$defs/PromptEvent"
     },
     {
@@ -253,6 +256,37 @@
         "new",
         "snapshot",
         "gate"
+      ],
+      "additionalProperties": false
+    },
+    "Choice": {
+      "title": "Choice",
+      "type": "object",
+      "properties": {
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effort": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "model",
+        "effort"
       ],
       "additionalProperties": false
     },
@@ -523,6 +557,96 @@
         "line",
         "citekey",
         "status"
+      ],
+      "additionalProperties": false
+    },
+    "ModelOption": {
+      "title": "ModelOption",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "resolved": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "efforts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "resolved",
+        "efforts"
+      ],
+      "additionalProperties": false
+    },
+    "ModelsEvent": {
+      "title": "ModelsEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "models",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ModelOption"
+          }
+        },
+        "choice": {
+          "$ref": "#/$defs/Choice"
+        },
+        "fixed": {
+          "type": "boolean"
+        },
+        "running": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "options",
+        "choice",
+        "fixed",
+        "running"
       ],
       "additionalProperties": false
     },

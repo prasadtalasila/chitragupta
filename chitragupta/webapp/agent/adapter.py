@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from chitragupta.core.policy.actions import Action
-from chitragupta.webapp.agent.events import AgentEvent, Harness
+from chitragupta.webapp.agent.events import AgentEvent, Choice, Harness, ModelOption
 
 
 @dataclass(frozen=True)
@@ -40,7 +40,13 @@ class Background:
     tasks: tuple[str, ...]
 
 
-Item = AgentEvent | ApprovalRequest | Withdrawn | Background
+@dataclass(frozen=True)
+class Reported:
+    # The model the main agent says it runs.
+    model: str
+
+
+Item = AgentEvent | ApprovalRequest | Withdrawn | Background | Reported
 
 
 def mapping(value: object) -> Mapping:
@@ -73,6 +79,12 @@ class Adapter(Protocol):
 
     async def start(self, resume: str | None = None) -> None:
         """Starts the process, resuming conversation `resume` when given."""
+
+    async def models(self) -> list[ModelOption]:
+        """The models the harness offers, once it says; none when it does not."""
+
+    async def choose(self, choice: Choice) -> None:
+        """Runs this conversation, from its first prompt, on `choice`."""
 
     async def send(self, text: str) -> None:
         """Writes one prompt, first restarting a process that exited."""

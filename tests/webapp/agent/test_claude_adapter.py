@@ -530,3 +530,86 @@ def test_kill_before_start_does_nothing(tmp_path):
 
 def test_claude_environment_is_the_servers(tmp_path):
     assert _adapter(tmp_path).environment is os.environ
+
+
+A_HIGH = {"model": "model-a", "effort": "high"}
+
+
+def _ends_with(run, *flags):
+    return run["argv"][-len(flags) :] == list(flags)
+
+
+@pytest.mark.parametrize("delay", ["0", "0.3"])
+def test_the_models_come_from_the_initialize_reply(tmp_path, state, monkeypatch, delay):
+    monkeypatch.setenv("FAKE_CLAUDE_MODELS", "1")
+    monkeypatch.setenv("FAKE_CLAUDE_LIST_DELAY", delay)
+
+    async def body():
+        adapter = _adapter(tmp_path)
+        await adapter.start()
+        found = await asyncio.wait_for(adapter.models(), WAIT)
+        await adapter.stop()
+        return found
+
+    assert asyncio.run(body()) == [
+        {"id": "model-a", "name": "Model A", "resolved": "model-a-1", "efforts": ["low", "high"]},
+        {"id": "model-b", "name": "Model B", "resolved": None, "efforts": []},
+    ]
+
+
+def test_a_process_that_ends_without_a_list_offers_nothing(tmp_path, state):
+    async def body():
+        adapter = _adapter(tmp_path)
+        await adapter.start()
+        await adapter.stop()
+        return await asyncio.wait_for(adapter.models(), WAIT)
+
+    assert asyncio.run(body()) == []
+
+
+def test_a_choice_restarts_the_empty_process_quietly_and_outlives_a_crash(tmp_path, state):
+    async def body():
+        adapter = _adapter(tmp_path)
+        stream = adapter.messages()
+        await adapter.start()
+        await adapter.choose(A_HIGH)
+        await adapter.send("hello")
+        first = await _until(stream, _turn_end)
+        await adapter.send(_steps({"exit": 3}))
+        await _until(stream, _turn_end)
+        await adapter.send(_steps({"recall": True}))
+        last = await _until(stream, _turn_end)
+        await adapter.stop()
+        return adapter, first, last
+
+    adapter, first, last = asyncio.run(body())
+    assert "error" not in _kinds(first)
+    assert "hello" in _text(last)
+    empty, chosen, again = _runs(state)
+    assert "--model" not in empty["argv"] and "--effort" not in empty["argv"]
+    assert _ends_with(chosen, "--model", "model-a", "--effort", "high")
+    assert "--resume" not in chosen["argv"]
+    flags = ("--resume", adapter.session_id, "--model", "model-a", "--effort", "high")
+    assert _ends_with(again, *flags)
+
+
+def test_a_choice_on_a_resumed_conversation_keeps_it(tmp_path, state):
+    async def body():
+        adapter = _adapter(tmp_path)
+        stream = adapter.messages()
+        await adapter.start()
+        await adapter.send("remember me")
+        await _until(stream, _turn_end)
+        await adapter.stop()
+        resumed = _adapter(tmp_path)
+        stream = resumed.messages()
+        await resumed.start(adapter.session_id)
+        await resumed.choose({"model": "model-b", "effort": None})
+        await resumed.send(_steps({"recall": True}))
+        found = await _until(stream, _turn_end)
+        await resumed.stop()
+        return adapter.session_id, found
+
+    session_id, found = asyncio.run(body())
+    assert "remember me" in _text(found)
+    assert _ends_with(_runs(state)[-1], "--resume", session_id, "--model", "model-b")

@@ -36,6 +36,12 @@ class Scripted:
     async def start(self, resume=None):
         self.session_id = resume
 
+    async def models(self):
+        return []
+
+    async def choose(self, choice):
+        pass
+
     async def send(self, text):
         pass
 
@@ -98,7 +104,8 @@ def _replayed(name):
     for line in (STREAMS / name).read_text(encoding="utf-8").splitlines():
         record = json.loads(line)
         if record["dir"] == "recv" and isinstance(record["msg"], dict):
-            items += [i for i in reader.read(record["msg"]) if not isinstance(i, cm.Reply)]
+            kept = reader.read(record["msg"])
+            items += [i for i in kept if not isinstance(i, cm.Reply | cm.Listed)]
     return items
 
 

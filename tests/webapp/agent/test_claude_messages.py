@@ -6,7 +6,7 @@ from jsonschema import Draft202012Validator
 
 from chitragupta.core.policy.actions import Command, Network, ReadFile, Tool, WriteFile
 from chitragupta.webapp.agent import _claude_messages as cm
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Withdrawn
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Reported, Withdrawn
 from scripts.gen_schemas import ROOT
 
 STREAMS = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads" / "claude_stream"
@@ -36,7 +36,8 @@ def _convert(name):
     for record in _recorded(name):
         if record["dir"] == "recv":
             for item in reader.read(record["msg"]):
-                (replies if isinstance(item, cm.Reply) else items).append(item)
+                if not isinstance(item, cm.Listed | Reported):
+                    (replies if isinstance(item, cm.Reply) else items).append(item)
         elif record["dir"] == "exit" and record["msg"]["code"] != 0:
             items.extend(reader.lost("error"))
     return reader, items, replies
@@ -559,3 +560,39 @@ def test_a_prompt_is_one_user_message():
         "parent_tool_use_id": None,
         "session_id": "",
     }
+
+
+def _spoken(model, **by):
+    message = {"model": model, "content": [{"type": "text", "text": "hi"}]}
+    return {"type": "assistant", "message": message, "parent_tool_use_id": None, **by}
+
+
+def test_the_main_agents_model_is_reported_once_per_change():
+    reader = cm.Reader()
+    lines = [_spoken(model) for model in ("m-1", "m-1", "<synthetic>", "m-2")]
+    found = [item for line in lines for item in reader.read(line)]
+    assert found == [Reported("m-1"), Reported("m-2")]
+
+
+@pytest.mark.parametrize("by", [{"agent_id": "a1"}, {"parent_tool_use_id": "toolu_1"}])
+def test_a_subagents_model_is_not_reported(by):
+    items = cm.Reader().read(_spoken("m-1", **by))
+    assert [item for item in items if isinstance(item, Reported)] == []
+
+
+def test_a_recorded_transcript_reports_a_model():
+    reader = cm.Reader()
+    items = [
+        item
+        for record in _recorded("two_turns.jsonl")
+        if record["dir"] == "recv"
+        for item in reader.read(record["msg"])
+    ]
+    assert len([item for item in items if isinstance(item, Reported)]) == 1
+
+
+def test_models_that_are_not_objects_or_have_no_id_are_left_out():
+    models = ["x", {}, {"value": "a", "supportedEffortLevels": None}]
+    reply = {"type": "control_response", "response": {"response": {"models": models}}}
+    option = {"id": "a", "name": "a", "resolved": None, "efforts": []}
+    assert cm.Reader().read(reply) == [cm.Listed([option])]

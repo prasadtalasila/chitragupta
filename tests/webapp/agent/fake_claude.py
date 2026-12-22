@@ -10,6 +10,15 @@ import uuid
 from pathlib import Path
 
 STATE = os.environ.get("FAKE_CLAUDE_STATE")
+MODELS = [
+    {
+        "value": "model-a",
+        "displayName": "Model A",
+        "resolvedModel": "model-a-1",
+        "supportedEffortLevels": ["low", "high"],
+    },
+    {"value": "model-b", "displayName": "Model B"},
+]
 INTERRUPT_REPLY = "The user doesn't want to proceed with this tool use."
 
 inbox = queue.Queue()
@@ -145,13 +154,15 @@ class Session:
                 }
             )
             return "interrupted"
+        listed = {"models": MODELS} if os.environ.get("FAKE_CLAUDE_MODELS") else {}
+        time.sleep(float(os.environ.get("FAKE_CLAUDE_LIST_DELAY") or 0))
         emit(
             {
                 "type": "control_response",
                 "response": {
                     "subtype": "success",
                     "request_id": message["request_id"],
-                    "response": {"commands": [], "pid": os.getpid()},
+                    "response": {"commands": [], "pid": os.getpid(), **listed},
                 },
             }
         )

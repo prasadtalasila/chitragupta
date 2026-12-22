@@ -19,6 +19,7 @@ from chitragupta.core.terminal_profile import quoted
 from chitragupta.webapp.agent import _claude_messages as cm
 from chitragupta.webapp.agent import _pipes, _resume
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn
+from chitragupta.webapp.agent.events import NO_CHOICE, Choice, ModelOption
 
 FLAGS = (
     "-p",
@@ -86,6 +87,9 @@ class ClaudeAdapter:
         self._process: Process | None = None
         self._pumping: asyncio.Task | None = None
         self._stopping = False
+        self._choice: Choice = NO_CHOICE
+        self._listed = asyncio.Event()
+        self._options: list[ModelOption] = []
 
     @property
     def session_id(self) -> str | None:
@@ -101,7 +105,27 @@ class ClaudeAdapter:
 
     def command(self, resume: str | None = None) -> list[str]:
         found = [*self._program, *FLAGS, "--settings", str(self._settings)]
-        return [*found, "--resume", resume] if resume else found
+        found += ["--resume", resume] if resume else []
+        # Both on every start: `--resume` alone brings back the model, not the effort.
+        for flag, value in (
+            ("--model", self._choice["model"]),
+            ("--effort", self._choice["effort"]),
+        ):
+            found += [flag, value] if value else []
+        return found
+
+    async def models(self) -> list[ModelOption]:
+        await self._listed.wait()
+        return self._options
+
+    async def choose(self, choice: Choice) -> None:
+        """Ends the process, which takes both only as flags; the prompt that
+        follows starts it again."""
+        self._choice = choice
+        if self._process is not None:
+            self._stopping = True
+            await self._end(self._process)
+            await self._finished()
 
     async def start(self, resume: str | None = None) -> None:
         self._stopping = False
@@ -184,6 +208,7 @@ class ClaudeAdapter:
                 break
             await self._line(line)
         said, code = await stderr, await process.wait()
+        self._listed.set()
         lost = self._reader.lost("interrupted" if self._stopping else "error")
         crash = [] if self._stopping else [_exited(code, said)]
         for item in [
@@ -213,5 +238,8 @@ class ClaudeAdapter:
         for item in items:
             if isinstance(item, cm.Reply):
                 await self._write(item.message)
+            elif isinstance(item, cm.Listed):
+                self._options = item.options
+                self._listed.set()
             else:
                 self._queue.put_nowait(item)

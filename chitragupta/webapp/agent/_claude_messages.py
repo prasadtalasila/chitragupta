@@ -6,7 +6,15 @@ from pathlib import Path
 
 from chitragupta.core.policy.claude_calls import NETWORK, READS, WRITES, action
 from chitragupta.webapp.agent._approval import shown
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Item, Withdrawn
+from chitragupta.webapp.agent.adapter import (
+    ApprovalRequest,
+    Background,
+    Item,
+    Reported,
+    Withdrawn,
+    mapping,
+)
+from chitragupta.webapp.agent.events import ModelOption
 
 OUTPUT_LIMIT = 16 * 1024
 
@@ -24,6 +32,11 @@ _SUBJECTS = {
 @dataclass(frozen=True)
 class Reply:
     message: dict
+
+
+@dataclass(frozen=True)
+class Listed:
+    options: list[ModelOption]
 
 
 def _text(value: object) -> str:
@@ -66,6 +79,23 @@ def _stop(result: Mapping) -> str:
     return "interrupted" if _text(result.get("terminal_reason")).startswith("aborted") else "error"
 
 
+def _option(model: Mapping) -> ModelOption:
+    efforts = model.get("supportedEffortLevels")
+    return {
+        "id": _text(model.get("value")),
+        "name": _text(model.get("displayName")) or _text(model.get("value")),
+        "resolved": _text(model.get("resolvedModel")) or None,
+        "efforts": [_text(each) for each in efforts] if isinstance(efforts, list) else [],
+    }
+
+
+def _listed(models: object) -> list[Listed]:
+    if not isinstance(models, list):
+        return []
+    options = [_option(model) for model in models if isinstance(model, dict)]
+    return [Listed([option for option in options if option["id"]])]
+
+
 @dataclass
 class Reader:
     root: Path | None = None
@@ -73,6 +103,7 @@ class Reader:
     running: bool = False
     pending: dict[str, ApprovalRequest] = field(default_factory=dict)
     background: bool = False
+    model: str | None = None
 
     def read(self, message: Mapping) -> list[Item | Reply]:
         handler = getattr(self, "_" + _text(message.get("type")), None)
@@ -111,9 +142,17 @@ class Reader:
             return []
         return [_event("text", message.get("agent_id"), delta=_text(delta.get("text")))]
 
+    def _reported(self, message: Mapping) -> list[Item | Reply]:
+        model = _text(mapping(message.get("message")).get("model"))
+        subagent = message.get("agent_id") or message.get("parent_tool_use_id")
+        if subagent or model in ("", "<synthetic>", self.model):
+            return []
+        self.model = model
+        return [Reported(model)]
+
     def _assistant(self, message: Mapping) -> list[Item | Reply]:
         agent = message.get("agent_id")
-        found: list[Item | Reply] = []
+        found = self._reported(message)
         for block in _blocks(message):
             if block.get("type") == "tool_use":
                 tool, tool_input = _text(block.get("name")), block.get("input") or {}
@@ -176,10 +215,10 @@ class Reader:
         request = _text(message.get("request_id"))
         return [Withdrawn(request)] if self.pending.pop(request, None) else []
 
-    def _control_response(self, message: Mapping) -> list[Item | Reply]:
+    def _control_response(self, message: Mapping) -> list[Item | Reply | Listed]:
         response = message.get("response") or {}
         if response.get("subtype") != "error":
-            return []
+            return _listed(mapping(response.get("response")).get("models"))
         why = _text(response.get("error")) or "no reason given"
         return [_event("error", None, message=f"Claude Code refused a request: {why}", fatal=False)]
 

@@ -12,10 +12,19 @@ from chitragupta.core import config, tokens
 from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._approvals import BY_CLOSED, Approvals
+from chitragupta.webapp.agent._model_choice import ModelChoice
 from chitragupta.webapp.agent._turn_checkpoints import TurnCheckpoints
 from chitragupta.webapp.agent._session_kit import Busy, Starting, Subscriber, Working
-from chitragupta.webapp.agent.adapter import Adapter, ApprovalRequest, Background, Item, Withdrawn
+from chitragupta.webapp.agent.adapter import (
+    Adapter,
+    ApprovalRequest,
+    Background,
+    Item,
+    Reported,
+    Withdrawn,
+)
 from chitragupta.webapp.agent.draft_binding import Binder, Locks, Run, inline
+from chitragupta.webapp.agent.events import NO_CHOICE, Choice
 from chitragupta.webapp.agent.replies import RolledBack
 from chitragupta.webapp.agent.scope_files import ScopeFile
 
@@ -56,11 +65,13 @@ class Session(Approvals):
         self._marks: set[asyncio.Task] = set()
         self._last_mark: asyncio.Task | None = None
         self._checkpoints = TurnCheckpoints(run)
+        self.models = ModelChoice(self._tell_models)
 
     async def start(self, resume: str | None = None) -> None:
         self.resumed = resume is not None
         self._reading = asyncio.create_task(self._read(self.adapter))
         await self.adapter.start(resume)
+        self.models.begin(self.adapter)
 
     def attach(self) -> Subscriber:
         old, self.subscriber = self.subscriber, Subscriber()
@@ -72,7 +83,14 @@ class Session(Approvals):
         replay += [p.event for p in self.pending.values() if all(p.event is not e for e in replay)]
         for event in replay:
             self.subscriber.put(event)
+        # After the replay: the page drops what is numbered below what it has seen.
+        self._tell_models()
         return self.subscriber
+
+    def _tell_models(self) -> None:
+        event = self.models.event(fixed=self.turn > 0 or self.resumed)
+        if event is not None:
+            self._publish(event, keep=False)
 
     def session_event(self) -> dict:
         note = None if self.stopped else self.adapter.note
@@ -90,7 +108,7 @@ class Session(Approvals):
             **({"note": note} if note is not None else {}),
         }
 
-    async def prompt(self, text: str) -> int:
+    async def prompt(self, text: str, choice: Choice = NO_CHOICE) -> int:
         if self.adapter.note is not None:
             raise Starting
         if self.running or self._closing or self._broken or self._rolling:
@@ -99,12 +117,23 @@ class Session(Approvals):
         self._log_at = tokens.log_size()
         # Running before the first await, so a second prompt or a rollback is refused meanwhile.
         self.running = True
+        try:
+            await self.models.settle(self.adapter, choice, started=self.turn > 0)
+        except BaseException:
+            self.running = False
+            raise
+        # Closed or renewed meanwhile: the adapter would start its process again.
+        if self._closing or not self.running:
+            self.running = False
+            raise Busy
         binding = self.binder.state()
         if binding is not None:
             await self._checkpoints.start(binding["draft"], *self._where())
         self.turn += 1
         self.buffer, self._text = [], ""
         self._publish({"kind": "prompt", "agent": None, "text": text, "turn": self.turn})
+        if self.turn == 1:
+            self._tell_models()
         await self.adapter.send(text)
         return self.turn
 
@@ -142,6 +171,7 @@ class Session(Approvals):
         self._closing = self._broken = False
         await self.start()
         self._publish(self.session_event(), keep=False)
+        self._tell_models()
 
     async def close(self, why: str | None = None) -> None:
         self._closing = True
@@ -165,6 +195,7 @@ class Session(Approvals):
 
     async def _end(self) -> None:
         self._closing = True
+        self.models.end()
         await self._settle_all("closed", BY_CLOSED)
         await self.adapter.stop()
         await self._reading
@@ -211,6 +242,9 @@ class Session(Approvals):
             self._withdrawn(item)
         elif isinstance(item, Background):
             self.background = item.tasks
+        elif isinstance(item, Reported):
+            if self.models.reported(item.model):
+                self._tell_models()
         else:
             self._event(dict(item))
 
