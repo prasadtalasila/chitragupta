@@ -2,7 +2,15 @@ import random
 
 import pytest
 
-from chitragupta.core.draft.authorship import Run, _store, finish, labelled, person_step, start
+from chitragupta.core.draft.authorship import (
+    Run,
+    _files,
+    _store,
+    finish,
+    labelled,
+    person_step,
+    start,
+)
 from chitragupta.core.draft.authorship._labels import inferred, replayed
 from chitragupta.core.draft.authorship._origin import origin_of
 from chitragupta.core.draft.dossier import dossier_dir
@@ -10,7 +18,6 @@ from chitragupta.core.draft.dossier._rollback import rollback
 from chitragupta.core.draft.dossier._versions import MANUAL, take
 from chitragupta.core.draft.spec import digest
 from tests.core.draft.authorship.helpers import (
-    TEN,
     add_lines,
     apart,
     by_author,
@@ -158,10 +165,10 @@ def _merged_twice():
 
 def test_both_record_the_same_merge(isolated_config):
     draft = _merged_twice()
-    before = tree(_store.folder(draft) / "journal")
+    before = tree(_files.folder(draft) / "journal")
     person_step(draft)
 
-    assert tree(_store.folder(draft) / "journal") == before
+    assert tree(_files.folder(draft) / "journal") == before
     found = labelled(draft, [])
     assert not found.unrecorded
     assert found.units[0].start == 0
@@ -209,10 +216,10 @@ def test_a_merge_at_the_end_of_a_run_is_the_runs(isolated_config):
     apart(draft, ("ana", ANA), ("ben", BEN))
     write(draft, ANA)
     start(draft, RUN)
-    folder = _store.folder(draft)
+    folder = _files.folder(draft)
     held = (folder / "open.json").read_bytes()
     draft = _worked_example()
-    (_store.folder(draft) / "open.json").write_bytes(held)
+    (_files.folder(draft) / "open.json").write_bytes(held)
     finish(draft, RUN)
 
     found = labelled(draft, [])
@@ -327,7 +334,7 @@ def test_the_sidecar_is_rebuilt_after_a_merge(isolated_config, again):
             write(draft, BEN if again == "restore" else MERGED + "\nLast.\n")
             person_step(draft)
         before = labelled(draft, [])
-        (_store.folder(draft) / "labels.json").unlink()
+        (_files.folder(draft) / "labels.json").unlink()
         after = labelled(draft, [])
 
     assert journal(draft, "ana")[-1]["kind"] == again
@@ -383,7 +390,7 @@ def test_any_merge_replays_to_the_merged_text(isolated_config, seed):
         person_step(draft)
     before = labelled(draft, [])
     for name in ("labels.json", "head.md"):
-        (_store.folder(draft) / name).unlink(missing_ok=True)
+        (_files.folder(draft) / name).unlink(missing_ok=True)
 
     labels, found = replayed(_store.load(draft).entries)
     assert [(unit.kind, unit.text) for unit in found if unit.kind == "word"] == [

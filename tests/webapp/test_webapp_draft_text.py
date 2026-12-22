@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from chitragupta.core.draft.authorship import Run, _store, drain, finish, start
+from chitragupta.core.draft.authorship import Run, _files, _store, drain, finish, start
 from chitragupta.core.draft.dossier import _versions
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _spare
@@ -161,7 +161,7 @@ def test_the_sessions_bound_to_a_draft_are_those_whose_binding_names_it(sessions
 
 
 def _pending(project):
-    return sorted((_store.folder(project / SURVEY) / "pending").glob("*.json"))
+    return sorted((_files.folder(project / SURVEY) / "pending").glob("*.json"))
 
 
 @pytest.fixture

@@ -136,7 +136,7 @@ def test_a_path_under_content_drafts_is_no_draft_when_the_drafts_live_elsewhere(
 
 def _dossier_names():
     from chitragupta.core.draft import dossier
-    from chitragupta.core.draft.authorship._store import AUTHORSHIP_DIR
+    from chitragupta.core.draft.authorship._files import AUTHORSHIP_DIR
     from chitragupta.core.draft.carry import CARRIES_DIR
     from chitragupta.core.draft.dossier import _versions
     from chitragupta.core.draft.render_output import _math

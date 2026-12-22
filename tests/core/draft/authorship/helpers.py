@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from unittest import mock
 
 from chitragupta.core import config
-from chitragupta.core.draft.authorship import _store, labelled, person_step
+from chitragupta.core.draft.authorship import _files, labelled, person_step
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._versions import AGENT_RUN, RunMark, take
 
@@ -63,26 +63,26 @@ def writing_as(name):
 
 
 def journal(draft, name="person"):
-    path = _store.folder(draft) / "journal" / f"{name}.jsonl"
+    path = _files.folder(draft) / "journal" / f"{name}.jsonl"
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
 def add_lines(draft, name, entries):
-    path = _store.folder(draft) / "journal" / f"{name}.jsonl"
+    path = _files.folder(draft) / "journal" / f"{name}.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.writelines(json.dumps(entry) + "\n" for entry in entries)
 
 
 def _journals(draft):
-    return {path.stem: journal(draft, path.stem) for path in _store.journal_files(draft)}
+    return {path.stem: journal(draft, path.stem) for path in _files.journal_files(draft)}
 
 
 def _put_back(draft, text, kept):
     write(draft, text)
-    shutil.rmtree(_store.folder(draft), ignore_errors=True)
+    shutil.rmtree(_files.folder(draft), ignore_errors=True)
     if kept.is_dir():
-        shutil.copytree(kept, _store.folder(draft))
+        shutil.copytree(kept, _files.folder(draft))
 
 
 def apart(draft, *steps, record=person_step):
@@ -91,8 +91,8 @@ def apart(draft, *steps, record=person_step):
     it was before."""
     text = draft.read_text(encoding="utf-8")
     kept = draft.with_name(f"{draft.stem}-kept")
-    if _store.folder(draft).is_dir():
-        shutil.copytree(_store.folder(draft), kept)
+    if _files.folder(draft).is_dir():
+        shutil.copytree(_files.folder(draft), kept)
     before = {entry["id"] for held in _journals(draft).values() for entry in held}
     made = []
     for second, (name, after) in enumerate(steps):

@@ -6,15 +6,8 @@ from pathlib import Path
 
 from chitragupta.core.draft.authorship._backfill import from_snapshots
 from chitragupta.core.draft.authorship._labels import Labels
-from chitragupta.core.draft.authorship._store import (
-    PERSON,
-    load,
-    me,
-    read_open,
-    reading,
-    step,
-    text_of,
-)
+from chitragupta.core.draft.authorship._files import PERSON, me, reading, text_of
+from chitragupta.core.draft.authorship._store import load, read_open, step
 from chitragupta.core.draft.authorship._units import Unit
 from chitragupta.core.draft.citation_gate import is_latex
 

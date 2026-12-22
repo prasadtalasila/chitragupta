@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import config, config_enrich, config_load
+from chitragupta.core import config, config_author, config_enrich, config_load
 from tests.conftest import run_python
 
 
@@ -942,7 +942,7 @@ class TestAuthorId:
     def _read(monkeypatch, toml):
         monkeypatch.setattr(config_load, "_toml", toml)
         monkeypatch.delenv("AUTHOR_ID", raising=False)
-        return config_load._get_author_id("AUTHOR_ID", "author", "id", default="person")
+        return config_author.get_author_id("AUTHOR_ID", "author", "id", default="person")
 
     @pytest.mark.parametrize("name", ["ana", "ana-b2", "9lives", "a" * 32, "person"])
     def test_author_id_is_read(self, monkeypatch, name):

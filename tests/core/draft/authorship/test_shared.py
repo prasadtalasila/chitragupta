@@ -6,7 +6,7 @@ import tarfile
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.authorship import Run, _store, labelled, person_step, start
+from chitragupta.core.draft.authorship import Run, _files, labelled, person_step, start
 from chitragupta.core.draft.authorship._shared import join_lines
 from chitragupta.core.draft.dossier import _archive
 from tests.core.draft.authorship.helpers import (
@@ -27,7 +27,7 @@ MERGED = "The twin streams live sensor data from the asset.\n"
 
 
 def _read(draft, name):
-    return (_store.folder(draft) / name).read_text(encoding="utf-8")
+    return (_files.folder(draft) / name).read_text(encoding="utf-8")
 
 
 def test_git_files(isolated_config):
@@ -41,8 +41,8 @@ def test_git_files(isolated_config):
 def test_git_files_come_to_a_journal_from_an_earlier_release(isolated_config):
     draft = make_draft("one\n")
     person_step(draft)
-    (_store.folder(draft) / ".gitignore").unlink()
-    (_store.folder(draft) / ".gitattributes").write_text("mine\n", encoding="utf-8")
+    (_files.folder(draft) / ".gitignore").unlink()
+    (_files.folder(draft) / ".gitattributes").write_text("mine\n", encoding="utf-8")
     person_step(draft)
 
     assert (_read(draft, ".gitignore"), _read(draft, ".gitattributes")) == (IGNORED, "mine\n")
@@ -52,7 +52,7 @@ def test_a_draft_with_nothing_to_record_gets_no_git_files(isolated_config):
     draft = make_draft()
     person_step(draft)
 
-    assert not (_store.folder(draft) / ".gitignore").exists()
+    assert not (_files.folder(draft) / ".gitignore").exists()
 
 
 def _git(*args, code=0):
@@ -67,32 +67,28 @@ def _git(*args, code=0):
     return done.stdout
 
 
+def _committed(draft, name, text):
+    write(draft, text)
+    with writing_as(name):
+        person_step(draft)
+    _git("add", "-A")
+    _git("commit", "-qm", f"{name} on {text[:20]}")
+
+
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 @pytest.mark.parametrize("names", [("ana", "ben"), ("person", "person")])
 def test_a_real_git_merge_conflicts_only_in_the_draft(isolated_config, names):
     draft = make_draft(BASE)
-    person_step(draft)
     _git("init", "-q", "-b", "main")
-    for branch, name, text in [("main", None, None), ("other", names[1], BEN)]:
-        if name is None:
-            _git("add", "-A")
-            _git("commit", "-qm", "base")
-            continue
-        _git("switch", "-qc", branch)
-        write(draft, text)
-        with writing_as(name):
-            person_step(draft)
-        _git("add", "-A")
-        _git("commit", "-qm", branch)
+    _committed(draft, "person", BASE)
+    _git("switch", "-qc", "other")
+    _committed(draft, names[1], BEN)
     _git("switch", "-q", "main")
-    write(draft, ANA)
+    _committed(draft, names[0], ANA)
+    _git("merge", "-q", "other", code=1)
+    unmerged = _git("diff", "--name-only", "--diff-filter=U").splitlines()
+    write(draft, MERGED)
     with writing_as(names[0]):
-        person_step(draft)
-        _git("add", "-A")
-        _git("commit", "-qm", "ours")
-        _git("merge", "-q", "other", code=1)
-        unmerged = _git("diff", "--name-only", "--diff-filter=U").splitlines()
-        write(draft, MERGED)
         person_step(draft)
 
     assert unmerged == [draft.relative_to(config.CONTENT_DIR).as_posix()]
@@ -118,14 +114,14 @@ def test_export_records_first(isolated_config, tmp_path):
     assert by_author(labelled(draft, [])) == {"person": 1, "ana": 1}
     assert {"journal/ana.jsonl", "journal/person.jsonl", ".gitignore"} <= _names(out)
     assert not {"open.json", ".lock"} & _names(out)
-    assert (_store.folder(draft) / "open.json").is_file()
+    assert (_files.folder(draft) / "open.json").is_file()
 
 
 def test_export_starts_no_journal(isolated_config, tmp_path):
     draft = make_draft("one\n")
     _archive.export([], tmp_path / "b.tar.gz")
 
-    assert not _store.folder(draft).exists()
+    assert not _files.folder(draft).exists()
 
 
 def test_export_by_name_records_only_that_draft(isolated_config, tmp_path):
@@ -141,7 +137,7 @@ def test_export_by_name_records_only_that_draft(isolated_config, tmp_path):
 def test_restore_joins_journals(isolated_config, tmp_path):
     draft = make_draft(BASE)
     person_step(draft)
-    path = _store.folder(draft) / "journal" / "ana.jsonl"
+    path = _files.folder(draft) / "journal" / "ana.jsonl"
     with writing_as("ana"):
         write(draft, ANA)
         out, _ = _archive.export([], tmp_path / "b.tar.gz")
@@ -156,7 +152,7 @@ def test_restore_joins_journals(isolated_config, tmp_path):
     assert tree(config.CONTENT_DIR) == before
     plan = _archive.restore(out, force=True)
 
-    kept = _store.folder(draft) / "journal" / "person.jsonl"
+    kept = _files.folder(draft) / "journal" / "person.jsonl"
     for found in (planned, plan):
         assert found.joined == [path, kept]
         assert not {path, kept} & set(found.overwrite)
@@ -168,7 +164,7 @@ def test_a_journal_only_the_archive_has_is_new(isolated_config, tmp_path):
     draft = make_draft("one\n")
     person_step(draft)
     out, _ = _archive.export([], tmp_path / "b.tar.gz")
-    path = _store.journal_path(draft)
+    path = _files.journal_path(draft)
     held = path.read_bytes()
     path.unlink()
 

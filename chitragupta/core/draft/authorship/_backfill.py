@@ -9,7 +9,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from chitragupta.core.draft.authorship._store import PERSON, State, step, text_of
+from chitragupta.core.draft.authorship._files import PERSON, text_of
+from chitragupta.core.draft.authorship._store import State, step
 from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier._versions import (
     AGENT_RUN,

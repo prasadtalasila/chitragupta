@@ -3,7 +3,7 @@ import json
 import pytest
 
 from chitragupta.core import review
-from chitragupta.core.draft.authorship import Run, _diff, _store, finish, person_step, start
+from chitragupta.core.draft.authorship import Run, _diff, _files, finish, person_step, start
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _authorship_render, authorship
 from chitragupta.core.review.agenda._sources import AID_NAMES
@@ -116,7 +116,7 @@ def test_an_old_draft_reports_from_its_snapshots(isolated_config):
     _, agents = _report(draft)["rows"]
 
     assert (agents["written"], agents["kept"], agents["share"]) == (3, 2, 100)
-    assert not _store.folder(draft).exists()
+    assert not _files.folder(draft).exists()
 
 
 def test_no_word_diff_on_recorded_text(isolated_config, monkeypatch):
@@ -200,9 +200,9 @@ def test_a_live_draft_that_is_not_utf8_is_refused(isolated_config):
 def test_a_newer_journal_is_refused(isolated_config):
     draft = make_draft("one\n")
     person_step(draft)
-    _store.journal_path(draft).write_text('{"v": 2, "kind": "edit"}\n', encoding="utf-8")
+    _files.journal_path(draft).write_text('{"v": 2, "kind": "edit"}\n', encoding="utf-8")
 
-    with pytest.raises(_store.JournalRefused):
+    with pytest.raises(_files.JournalRefused):
         _report(draft)
 
 

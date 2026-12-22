@@ -6,7 +6,15 @@ import pytest
 from chitragupta.core import _journal, config, events
 from chitragupta.core._file_lock import is_held
 from chitragupta.core._journal import NotWritten, recover
-from chitragupta.core.draft.authorship import Run, _store, finish, labelled, person_step, start
+from chitragupta.core.draft.authorship import (
+    Run,
+    _files,
+    _store,
+    finish,
+    labelled,
+    person_step,
+    start,
+)
 from chitragupta.core.draft.authorship import _carry as _carry_labels
 from chitragupta.core.draft.authorship._labels import inferred
 from chitragupta.core.draft.carry import Answers, apply
@@ -147,7 +155,7 @@ def _snapshotted(name, words):
 @pytest.mark.parametrize("move", [False, True])
 def test_a_source_with_only_snapshots_gives_authors_marked_inferred(target, move):
     source = _snapshotted("Old", "They update live")
-    assert not _store.journal_path(source).exists()
+    assert not _files.journal_path(source).exists()
     _carry(source, target, section="Old part", move=move)
     assert _who(target)[-4:] == [
         ("They", "survey-writer"),
@@ -156,7 +164,7 @@ def test_a_source_with_only_snapshots_gives_authors_marked_inferred(target, move
         ("near", PERSON),
     ]
     assert _guessed(target)[-4:] == ["They", "update", "live", "near"]
-    assert _store.journal_path(source).exists() == move
+    assert _files.journal_path(source).exists() == move
 
 
 def test_a_source_with_no_snapshot_gives_the_person_marked_inferred(target):
@@ -297,10 +305,10 @@ def test_a_record_that_cannot_be_written_warns_and_never_refuses(source, target,
         raise PermissionError("read-only folder")
 
     monkeypatch.setattr(_carry_labels.tempfile, "TemporaryFile", full)
-    before = _store.journal_path(target).read_bytes() if applied else None
+    before = _files.journal_path(target).read_bytes() if applied else None
     if applied:
         notes = undo_carry(target, applied["carry"])["notes"]
-        assert _store.journal_path(target).read_bytes().startswith(before)
+        assert _files.journal_path(target).read_bytes().startswith(before)
     else:
         notes = build_carry(str(source), str(target), "Twins", apply=True)["notes"]
     assert ("## Twins" in target.read_text(encoding="utf-8")) == (act == "carry")
@@ -310,7 +318,7 @@ def test_a_record_that_cannot_be_written_warns_and_never_refuses(source, target,
 @pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
 def test_a_record_behind_a_symlink_warns_and_the_carry_goes_ahead(source, target, tmp_path):
     (tmp_path / "far").mkdir()
-    _store.folder(target).symlink_to(tmp_path / "far", target_is_directory=True)
+    _files.folder(target).symlink_to(tmp_path / "far", target_is_directory=True)
     found = build_carry(str(source), str(target), "Twins", apply=True)
     assert "## Twins" in target.read_text(encoding="utf-8")
     assert found["notes"] == [
@@ -345,9 +353,9 @@ def test_a_move_that_leaves_its_block_behind_records_nothing_in_the_source(sampl
     source = _draft("source", "# Source\n")
     equation = "<!-- equation: lag -->\n<!-- math -->\n```\ns = r - w\n```\n"
     _write(source, f"# Source\n\n{equation}\nSee <!-- equationref: lag --> here.\n", A)
-    before = _store.journal_path(source).read_bytes()
+    before = _files.journal_path(source).read_bytes()
     apply_carry(plan_carry(source, target, Request(blocks="3-7", move=True)))
-    assert _store.journal_path(source).read_bytes() == before
+    assert _files.journal_path(source).read_bytes() == before
     assert "s = r - w" in target.read_text(encoding="utf-8")
 
 
@@ -404,11 +412,11 @@ def test_nothing_is_recorded_over_a_carry_still_to_be_placed(source, target, mon
         patched.setattr(_journal, "_placed", _crash)
         with pytest.raises(SystemExit):
             _carry(source, target)
-    journal = _store.journal_path(target).read_bytes()
+    journal = _files.journal_path(target).read_bytes()
     notes = []
     with events.sink(lambda event: notes.append(event["text"])):
         start(target, A)
-    assert _store.journal_path(target).read_bytes() == journal
+    assert _files.journal_path(target).read_bytes() == journal
     assert notes == [
         "[warning] authorship of target.md was not recorded: an unfinished carry or Undo "
         "still has it to place"
@@ -441,7 +449,7 @@ def test_a_failure_to_recover_an_older_carry_writes_nothing(source, target, monk
 
 
 def test_a_damaged_source_record_warns_and_counts_the_words_as_the_persons(source, target):
-    path = _store.journal_path(source)
+    path = _files.journal_path(source)
     entry = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
     path.write_text(json.dumps({**entry, "prev": ["gone"]}) + "\n", encoding="utf-8")
     found = build_carry(str(source), str(target), "Twins", apply=True)
@@ -456,7 +464,7 @@ def test_a_damaged_source_record_warns_and_counts_the_words_as_the_persons(sourc
 
 
 def test_a_damaged_target_record_warns_and_the_carry_goes_ahead(source, target):
-    path = _store.journal_path(target)
+    path = _files.journal_path(target)
     path.parent.mkdir(parents=True)
     path.write_text('{"v": 9, "kind": "edit"}\n', encoding="utf-8")
     before = path.read_bytes()
@@ -472,13 +480,13 @@ def test_the_authorship_lock_is_held_until_the_carry_is_placed(source, target, m
     real = _journal._Transaction.finish
 
     def finish_journal(self, outcome):
-        held.append(is_held(_store.folder(target) / ".lock"))
+        held.append(is_held(_files.folder(target) / ".lock"))
         real(self, outcome)
 
     monkeypatch.setattr(_journal._Transaction, "finish", finish_journal)
     _carry(source, target)
     assert held == [True]
-    assert not is_held(_store.folder(target) / ".lock")
+    assert not is_held(_files.folder(target) / ".lock")
 
 
 def _twice(draft, text):

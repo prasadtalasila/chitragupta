@@ -18,18 +18,13 @@ from chitragupta.core import _file_lock, config, events
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.authorship._backfill import from_snapshots
 from chitragupta.core.draft.authorship._shared import write_git_files
+from chitragupta.core.draft.authorship._files import PERSON, folder, locked, me, reading, text_of
 from chitragupta.core.draft.authorship._store import (
-    PERSON,
     cached,
     commit,
-    folder,
     load,
-    locked,
-    me,
     read_open,
-    reading,
     step,
-    text_of,
     write_open,
 )
 from chitragupta.core.draft.citation_gate import is_latex

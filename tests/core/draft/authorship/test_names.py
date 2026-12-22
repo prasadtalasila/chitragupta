@@ -4,6 +4,7 @@ import pytest
 
 from chitragupta.core.draft.authorship import (
     Run,
+    _files,
     _store,
     drain,
     finish,
@@ -33,7 +34,7 @@ def _save(draft, text):
 
 
 def _pending(draft):
-    [path] = (_store.folder(draft) / "pending").glob("*.json")
+    [path] = (_files.folder(draft) / "pending").glob("*.json")
     return path
 
 
@@ -156,17 +157,17 @@ def test_a_carry_in_flight_on_any_journal_file_stops_recording(isolated_config, 
     draft = make_draft("one\n")
     person_step(draft)
     asked = []
-    monkeypatch.setattr(_store, "paths_in_flight", lambda paths: asked.extend(paths) or [])
-    with writing_as("ana"), _store.locked(draft):
+    monkeypatch.setattr(_files, "paths_in_flight", lambda paths: asked.extend(paths) or [])
+    with writing_as("ana"), _files.locked(draft):
         assert sorted(path.name for path in asked) == ["ana.jsonl", "person.jsonl"]
 
 
 def test_a_person_who_recorded_nothing_has_no_journal_file(isolated_config):
     draft = make_draft("one\n")
     person_step(draft)
-    (_store.folder(draft) / "labels.json").unlink()
+    (_files.folder(draft) / "labels.json").unlink()
     with writing_as("ana"):
         person_step(draft)
 
-    assert (_store.folder(draft) / "labels.json").is_file()
-    assert [path.name for path in _store.journal_files(draft)] == ["person.jsonl"]
+    assert (_files.folder(draft) / "labels.json").is_file()
+    assert [path.name for path in _files.journal_files(draft)] == ["person.jsonl"]

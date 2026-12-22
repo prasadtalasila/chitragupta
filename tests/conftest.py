@@ -202,8 +202,8 @@ def isolated_config(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "BIB_FILE_PATH", tmp_path / "bibliography.bib")
     monkeypatch.setattr(config, "CITATION_NETWORK_PATH", tmp_path / "citation-network.gexf")
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
-    monkeypatch.setattr(config, "AUTHOR_ID", "person")
     for name, value in {
+        "AUTHOR_ID": "person",
         "DOCLING_IMAGES": False,
         "DOCLING_IMAGE_SCALE": 2.0,
         "DOCLING_FORMULAS": False,

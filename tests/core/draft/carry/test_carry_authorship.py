@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.core.draft.authorship import Run, _store, finish, labelled, start
+from chitragupta.core.draft.authorship import Run, _files, _store, finish, labelled, start
 from chitragupta.core.draft.carry.undo import undo_carry
 from chitragupta.core.draft.dossier import _checkpoints
 from tests.core.draft.carry.test_carry_undo import TWO, _carried
@@ -26,7 +26,7 @@ def test_carry_in_the_agents_shell_is_the_persons(sample, elsewhere, monkeypatch
         handle.write("\nagent words\n")
     finish(elsewhere, SESSION)
     assert _agents(elsewhere) == 2
-    assert _store.folder(sample.survey).exists() == move
+    assert _files.folder(sample.survey).exists() == move
     assert applied["unplaced"] == []
 
 

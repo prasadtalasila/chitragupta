@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.core.draft.authorship import _store
+from chitragupta.core.draft.authorship import _files, _store
 from chitragupta.core.draft.authorship._read import labelled
 from chitragupta.core.draft.dossier import _checkpoints, _retrieval
 from chitragupta.core.draft.dossier._checkpoints import checkpoint
@@ -50,7 +50,7 @@ def test_a_checkpoint_outside_a_session_records_nothing(isolated_config):
     draft = make_draft("one\n")
     checkpoint(draft, "start", None, None)
 
-    assert not _store.folder(draft).exists()
+    assert not _files.folder(draft).exists()
 
 
 @pytest.mark.parametrize("snapshotted_before", [False, True])
@@ -147,7 +147,7 @@ def test_rollback_on_an_old_draft_converts_it_first(isolated_config, shell, monk
     write(draft, "one two three\n")
     ref = old_checkpoint(draft, "end", "survey-writer").ref
     write(draft, "gone\n")
-    assert not _store.folder(draft).exists()
+    assert not _files.folder(draft).exists()
     shell(None)
 
     rollback(draft, ref)

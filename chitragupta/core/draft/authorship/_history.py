@@ -22,11 +22,8 @@ def _place(entry: Entry) -> tuple[str, str]:
     return str(entry.get("at", "")), entry["id"]
 
 
-def ordered(entries: list[Entry]) -> list[Entry]:
-    """Each entry once, after all it follows; ties by time, then id."""
-    known: dict[str, Entry] = {}
-    for entry in entries:
-        known.setdefault(entry["id"], entry)
+def _followers(known: dict[str, Entry]) -> tuple[dict[str, list[str]], dict[str, int]]:
+    """Who follows each entry, and how many entries each one waits for."""
     after: dict[str, list[str]] = {name: [] for name in known}
     waits: dict[str, int] = {}
     for name, entry in known.items():
@@ -36,6 +33,15 @@ def ordered(entries: list[Entry]) -> list[Entry]:
                 raise Broken(one)
             after[one].append(name)
         waits[name] = len(before)
+    return after, waits
+
+
+def ordered(entries: list[Entry]) -> list[Entry]:
+    """Each entry once, after all it follows; ties by time, then id."""
+    known: dict[str, Entry] = {}
+    for entry in entries:
+        known.setdefault(entry["id"], entry)
+    after, waits = _followers(known)
     ready = [_place(known[name]) for name, count in waits.items() if not count]
     heapify(ready)
     found: list[Entry] = []
