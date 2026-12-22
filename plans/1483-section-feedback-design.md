@@ -1,6 +1,6 @@
 # Feedback on one section, as temporary margin comments
 
-Status: **design, awaiting the owner's approval.** Written 2026-12-22 for issue
+Status: **design, approved by the owner 2026-12-22.** Written 2026-12-22 for issue
 [#1483](https://github.com/prasadtalasila/chitragupta/issues/1483) (CW-1), on
 branch `1483-section-feedback` from `main` at 9.34.0. One PR, a MINOR bump.
 
