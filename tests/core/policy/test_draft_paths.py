@@ -77,6 +77,7 @@ def paths(tmp_path):
         "content/drafts/rag/survey.md",
         "content/dossiers/rag/survey/steering.md",
         "content/dossiers/rag/survey/sections.md",
+        "content/dossiers/rag/survey/feedback.json",
         "content/dossiers/rag/survey/math.md",
         "content/drafts/rag/figures/flow.tex",
         "content/drafts/rag/figures/flow.txt",
@@ -143,7 +144,7 @@ def _dossier_names():
 
     named = {value for name, value in vars(dossier).items() if name.endswith("_MD")}
     folders = {_versions.VERSIONS_DIR, CARRIES_DIR, AUTHORSHIP_DIR}
-    return named | set(dossier.FILES) | folders | {_math.MAPPING_FILENAME}
+    return named | set(dossier.FILES) | folders | {_math.MAPPING_FILENAME, dossier.FEEDBACK_JSON}
 
 
 def test_every_dossier_file_the_core_names_is_decided_once():

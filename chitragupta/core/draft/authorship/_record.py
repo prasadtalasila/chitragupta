@@ -176,6 +176,13 @@ def _new_id() -> str:
     return f"r{secrets.token_hex(6)}"
 
 
+def run_now(draft: Path, where: Where) -> dict[str, str]:
+    """The run `where`'s session has open on the draft, or a new one's name."""
+    held = read_open(draft)
+    run_id = held["id"] if held is not None and _same_session(held, where) else _new_id()
+    return {"id": run_id, "harness": where[0], "session": where[1]}
+
+
 def _where(run: Run) -> Where | None:
     return (run.harness, run.session) if run.session else None
 

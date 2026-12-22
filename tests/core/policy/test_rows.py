@@ -40,17 +40,17 @@ def _numbers(predicate):
     return {row.number for row in rows.ROWS if predicate(row)}
 
 
-def test_the_table_holds_133_rows_numbered_in_order():
-    assert [row.number for row in rows.ROWS] == [n for n in range(1, 136) if n not in (8, 9)]
+def test_the_table_holds_134_rows_numbered_in_order():
+    assert [row.number for row in rows.ROWS] == [n for n in range(1, 137) if n not in (8, 9)]
 
 
 def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
-    assert Counter(row.tier for row in rows.ROWS) == {1: 57, 2: 27, 3: 4, 4: 41, "X": 4}
+    assert Counter(row.tier for row in rows.ROWS) == {1: 57, 2: 27, 3: 4, 4: 42, "X": 4}
 
 
-def test_57_rows_are_on_the_read_list_and_91_on_the_draft_list():
+def test_57_rows_are_on_the_read_list_and_92_on_the_draft_list():
     assert len(_numbers(lambda row: row.read)) == 57
-    assert len(_numbers(lambda row: row.draft)) == 91
+    assert len(_numbers(lambda row: row.draft)) == 92
 
 
 def test_every_read_row_is_also_a_draft_row():

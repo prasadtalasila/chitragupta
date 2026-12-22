@@ -9,7 +9,10 @@ from chitragupta.core.policy.scope import TERMINAL
 PY = "python -m chitragupta"
 
 
-@pytest.mark.parametrize("path", ["content/drafts/a/a.md", "content/drafts/b/b.tex"])
+@pytest.mark.parametrize(
+    "path",
+    ["content/drafts/a/a.md", "content/drafts/b/b.tex", "content/dossiers/a/a/feedback.json"],
+)
 def test_write_to_any_drafts_own_file_is_allowed(layout, path):
     assert decide(WriteFile(path), TERMINAL, layout).verdict == "allow"
 

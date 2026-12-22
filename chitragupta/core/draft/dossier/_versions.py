@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 
 from chitragupta.core._journal_steps import journal_debris
-from chitragupta.core.draft.dossier import RETRIEVAL_MD, dossier_dir
+from chitragupta.core.draft.dossier import FEEDBACK_JSON, RETRIEVAL_MD, dossier_dir
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
 from chitragupta.core.refusals import Refusal
 
@@ -145,6 +145,7 @@ def dossier_files(folder: Path) -> list[Path]:
         child
         for child in folder.iterdir()
         if child.is_file() and not child.is_symlink() and not journal_debris(child)
+        if child.name != FEEDBACK_JSON
     )
 
 

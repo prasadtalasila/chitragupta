@@ -14,6 +14,12 @@ NO_ROUTE: dict[int, NoRoute] = {
             "tests/webapp/agent/test_session_tokens.py::test_a_turn_end_with_a_draft_bound_marks_it"
         ),
     ),
+    136: NoRoute(
+        "AGENT",
+        "an agent hands its comments over, and the page shows what the command printed",
+        proof="tests/cli/review/test_feedback.py::"
+        "test_the_json_and_the_text_hold_the_same_comments",
+    ),
     114: NoRoute("FIELD", "style_like", shows=113),
     21: NoRoute("PREVIEW", "the confirmation of row 22's write lists what it removes", shows=22),
     31: NoRoute("PREVIEW", "the confirmation of row 32's write lists what it overwrites", shows=32),

@@ -24,6 +24,8 @@ FILE_TOOL_DOSSIER = frozenset(
         "math.md",
         "style.md",
         "figure-conventions.md",
+        # `review feedback` reads it once and deletes it.
+        "feedback.json",
     }
 )
 # `set-language`, which asks every time, and `stamp` write `scope.md`, and

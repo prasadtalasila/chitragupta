@@ -1,0 +1,179 @@
+"""`review feedback`: an agent's comments on one section, checked and printed.
+
+The agent hands them over in `feedback.json` in the draft's dossier, since the
+command policy lets no citation onto a command line. The file is deleted as
+soon as it is read: a comment is kept nowhere. An aid only: a person reads the
+comments, and nothing acts on one.
+"""
+
+import json
+from collections.abc import Mapping
+from pathlib import Path
+from typing import NamedTuple, TypedDict
+
+from chitragupta.core import results, review
+from chitragupta.core.draft import authorship, citation_gate, quotes
+from chitragupta.core.draft.dossier import FEEDBACK_JSON, dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier._checkpoints import run_session
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.fingerprint import fingerprint
+from chitragupta.core.invocation import Invocation, Positional
+from chitragupta.core.refusals import NotFound, UsageRefused
+from chitragupta.core.review import _feedback_checks
+from chitragupta.core.review._claim_span import ClaimSpan, span_at
+from chitragupta.core.review._feedback_checks import FeedbackComment, Said
+from chitragupta.core.review._feedback_sections import lines_of
+
+MAX_COMMENTS = 20
+MAX_TEXT = 2000
+MAX_FILE = 100_000
+# The webapp's agent stream cuts a command's output at 16 KiB, and a cut document shows no card.
+MAX_PRINTED = 12_000
+
+
+class FeedbackRun(TypedDict):
+    id: str
+    harness: str
+    session: str
+
+
+class FeedbackPayload(Envelope, results.Noted):
+    draft: str
+    section: str | None
+    # The heading's line, which tells sections of one title apart.
+    section_line: int
+    fingerprint: str
+    comments: list[FeedbackComment]
+    dropped: list[str]
+    run: FeedbackRun | None
+
+
+class FeedbackPlace(TypedDict):
+    id: str
+    line: int
+    span: ClaimSpan
+    quote: str
+
+
+class FeedbackPlaced(TypedDict):
+    fingerprint: str
+    places: list[FeedbackPlace]
+
+
+class Asked(NamedTuple):
+    section: str | None
+    line: int | None
+    comments: list[Said]
+
+
+class Checked(NamedTuple):
+    section_line: int
+    fingerprint: str
+    comments: list[FeedbackComment]
+    dropped: list[str]
+
+
+def _said(raw: object, number: int) -> Said:
+    if not isinstance(raw, dict):
+        raise UsageRefused(f"Comment {number} is not an object.")
+    if raw.get("kind") not in _feedback_checks.KINDS:
+        raise UsageRefused(f"Comment {number}'s `kind` is question, note or rewrite.")
+    for name in ("quote", "text"):
+        value = raw.get(name)
+        if not isinstance(value, str) or not value.strip() or len(value) > MAX_TEXT:
+            raise UsageRefused(
+                f"Comment {number}'s `{name}` is text, at most {MAX_TEXT} characters."
+            )
+    return Said(kind=raw["kind"], quote=raw["quote"], text=raw["text"])
+
+
+def asked_of(raw: object) -> Asked:
+    if not isinstance(raw, dict):
+        raise UsageRefused(f"{FEEDBACK_JSON} holds one object.")
+    section, line, comments = raw.get("section"), raw.get("line"), raw.get("comments")
+    if section is not None and not isinstance(section, str):
+        raise UsageRefused("`section` is a heading's title, or null for the text above the first.")
+    if line is not None and (not isinstance(line, int) or isinstance(line, bool)):
+        raise UsageRefused("`line` is the heading's line number.")
+    if not isinstance(comments, list):
+        raise UsageRefused("`comments` is a list.")
+    if not comments:
+        raise UsageRefused("Give at least one comment.")
+    if len(comments) > MAX_COMMENTS:
+        raise UsageRefused(f"Give at most {MAX_COMMENTS} comments.")
+    return Asked(section, line, [_said(one, n) for n, one in enumerate(comments, 1)])
+
+
+def check(draft: Path, asked: Asked) -> Checked:
+    """Each comment that may be shown, and why each other one may not."""
+    data = draft.read_bytes()
+    text = data.decode("utf-8")
+    first, last = lines_of(text, draft.suffix, asked.section, asked.line)
+    place = _feedback_checks.Place(draft, text, first, last, citation_gate.citable()[0])
+    kept: dict[str, FeedbackComment] = {}
+    dropped = []
+    for number, said in enumerate(asked.comments, 1):
+        try:
+            comment = _feedback_checks.checked(said, place)
+        except _feedback_checks.LeftOut as why:
+            dropped.append(f"Comment {number} was left out: {why}")
+        else:
+            kept.setdefault(comment["id"], comment)
+    return Checked(first, fingerprint([draft], {draft: data}), list(kept.values()), dropped)
+
+
+def place(draft: Path, asked: Mapping[str, str]) -> FeedbackPlaced:
+    """Where each quote is in the draft now; one not there exactly once is left out."""
+    data = draft.read_bytes()
+    text = data.decode("utf-8")
+    places = []
+    for ident, quote in asked.items():
+        found = quotes.only(text, quote)
+        if found is not None:
+            span = span_at(text, *found)
+            here = FeedbackPlace(
+                id=ident, line=span["from_line"], span=span, quote=text[slice(*found)]
+            )
+            places.append(here)
+    return FeedbackPlaced(fingerprint=fingerprint([draft], {draft: data}), places=places)
+
+
+def _taken(draft: Path) -> object:
+    """The handoff's content; the file is gone before anything reads into it."""
+    path = dossier_dir(draft) / FEEDBACK_JSON
+    if not path.is_file():
+        where = draft_relpath(path.parent)
+        raise NotFound(f"Write {FEEDBACK_JSON} in {where} first; --help shows its shape.")
+    try:
+        if path.stat().st_size > MAX_FILE:
+            raise UsageRefused(f"{FEEDBACK_JSON} is too long: at most {MAX_FILE} bytes.")
+        data = path.read_bytes()
+    finally:
+        path.unlink()
+    try:
+        return json.loads(data)
+    except ValueError as exc:
+        raise UsageRefused(f"{FEEDBACK_JSON} is not JSON: {exc}") from exc
+
+
+INVOCATION = Invocation("review feedback", Positional("draft", kind="path"))
+
+
+@results.command(INVOCATION)
+def build_feedback(draft: str) -> FeedbackPayload:
+    path = review.reviewable(Path(draft))
+    asked = asked_of(_taken(path))
+    found = check(path, asked)
+    where = run_session()
+    payload = FeedbackPayload(
+        draft=draft_relpath(path),
+        section=asked.section,
+        section_line=found.section_line,
+        fingerprint=found.fingerprint,
+        comments=found.comments,
+        dropped=found.dropped,
+        run=None if where is None else FeedbackRun(**authorship.run_now(path, where)),
+    )
+    if len(json.dumps(payload, indent=2)) > MAX_PRINTED:
+        raise UsageRefused("The comments are too long to print. Give fewer, or shorter ones.")
+    return payload

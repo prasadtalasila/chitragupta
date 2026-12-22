@@ -12,6 +12,7 @@ from chitragupta.cli.review import (
     coverage,
     candidates,
     digest,
+    feedback,
     figure,
     provenance,
     quotation,
@@ -55,6 +56,7 @@ VERBS = {
     "candidates": (candidates, verbs("review")["candidates"]),
     "uncited-cards": (uncited_cards, verbs("review")["uncited-cards"]),
     "verbatim-cards": (verbatim_cards, verbs("review")["verbatim-cards"]),
+    "feedback": (feedback, verbs("review")["feedback"]),
 }
 
 # A raise, not an assert, which `python -O` strips: this alone stops a

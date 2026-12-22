@@ -141,6 +141,7 @@ door and redesigns nothing.
 | `chitragupta review candidates <draft>` | `--json` |
 | `chitragupta review uncited-cards <draft>` | `--genre`, `--json` |
 | `chitragupta review verbatim-cards <draft>` | `--json` |
+| `chitragupta review feedback <draft>` | `--json` |
 
 ### 🧠 `enrich` -- optional, whole-corpus
 
@@ -148,9 +149,9 @@ door and redesigns nothing.
 | --- | --- |
 | `chitragupta enrich` | `--stages docling,embed,bertopic,extract-keywords,seed-topics,converge,topic-graph`, `--for-draft PATH`, `--target host\|docker` (informational only; the probes decide), `--json` |
 
-That is 4 layers and 41 verbs and aids (5 + 18 + 17 + 1), plus 4
-package-level commands, giving **89 invocable leaf commands**: 7 + 5 +
-(9 + 47) + (16 + 4) + 1. A test pins these counts by walking the live
+That is 4 layers and 42 verbs and aids (5 + 18 + 18 + 1), plus 4
+package-level commands, giving **90 invocable leaf commands**: 7 + 5 +
+(9 + 47) + (17 + 4) + 1. A test pins these counts by walking the live
 parsers, so a verb added without a row here fails the suite.
 
 `chitragupta/sync.py` carries a `__main__` block that looks like a fifth
