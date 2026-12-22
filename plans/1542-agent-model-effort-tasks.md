@@ -19,8 +19,7 @@ event, `models`, carries the list, the choice and the reported model.
 
 ## Global Constraints
 
-- One issue (#1542), one PR, MINOR version 9.31.0. #1533 holds 9.29.0 and
-  #1540 holds 9.30.0; take the next free MINOR if they have not merged.
+- One issue (#1542), one PR, MINOR version 9.29.0: the next one free on main.
 - No model name or effort level is written in the code. Fakes use invented
   names (`model-a`, `model-b`).
 - With nothing chosen, each agent gets exactly the arguments it gets today.
@@ -174,9 +173,9 @@ Test `test_opencode_adapter.py`, `test_opencode_messages.py`.
 **Files:** Modify the webapp docs, `docs/HARNESS.md`, `docs/MIGRATION.md`,
 `docs/FEATURES.md`, `pyproject.toml`.
 
-- [ ] In the real webapp, run two model and effort pairs per agent, on the
+- [x] In the real webapp, run two model and effort pairs per agent, on the
   first prompt, after killing the agent process and after a reload. Codex
   needs a login, or the recording stand-in server.
-- [ ] Document the control and the Effort column; bump to 9.31.0.
+- [x] Document the control and the Effort column; bump to 9.29.0.
 - [ ] `bash scripts/check_local.sh`, then the PR with `Closes #1542`.
 - [ ] Merge when CI is green. Tag the release only after the owner says so.
