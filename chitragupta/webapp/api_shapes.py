@@ -8,6 +8,7 @@ from chitragupta.core import results
 from chitragupta.core.corpus.discover._graph import TopicGraph
 from chitragupta.core.draft.carry.targets import CarryTargets
 from chitragupta.core.draft.paper_passages import PaperPayload
+from chitragupta.core.review.feedback import FeedbackPlaced
 from chitragupta.webapp._jobs_events import CurrentJob
 from chitragupta.webapp._routes._authored import AuthoredResult, ConfirmPayload
 from chitragupta.webapp._routes.carry import Carried, CarryList, CarryUndone
@@ -39,6 +40,7 @@ SHAPES: dict[str, Any] = {
     "api/carry-list": CarryList,
     "api/draft-text": DraftText,
     "api/draft-saved": DraftSaved,
+    "api/feedback-placed": FeedbackPlaced,
     "api/dossier-file": DossierFile,
     "api/dossier-files": DossierFiles,
     "api/dossier-saved": DossierSaved,

@@ -12,6 +12,7 @@ from chitragupta.core import tokens
 from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._approvals import BY_CLOSED, Approvals
+from chitragupta.webapp.agent._feedback import FeedbackRelay
 from chitragupta.webapp.agent._model_choice import ModelChoice
 from chitragupta.webapp.agent._turn_checkpoints import TurnCheckpoints
 from chitragupta.webapp.agent._session_kit import Busy, Starting, Subscriber, Working
@@ -36,7 +37,7 @@ TEXT_KEPT = 8192
 Spawn = Callable[[ScopeFile], Adapter]
 
 
-class Session(TurnMarks, Approvals):
+class Session(TurnMarks, FeedbackRelay, Approvals):
     def __init__(
         self,
         spawn: Spawn,
@@ -274,6 +275,7 @@ class Session(TurnMarks, Approvals):
         elif kind == "result":
             self._drop_once(event["call"])
             self.binder.boundary("call", event["call"])
+            self._relay(event)
         elif kind == "turn_end" or (kind == "error" and event["fatal"]):
             if kind == "turn_end":
                 event["resume"] = self.adapter.resume

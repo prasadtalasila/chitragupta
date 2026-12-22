@@ -17,8 +17,8 @@ NO_ROUTE: dict[int, NoRoute] = {
     136: NoRoute(
         "AGENT",
         "an agent hands its comments over, and the page shows what the command printed",
-        proof="tests/cli/review/test_feedback.py::"
-        "test_the_json_and_the_text_hold_the_same_comments",
+        proof="tests/webapp/agent/test_feedback_event.py::"
+        "test_an_agent_that_runs_the_command_puts_its_comments_beside_the_draft",
     ),
     114: NoRoute("FIELD", "style_like", shows=113),
     21: NoRoute("PREVIEW", "the confirmation of row 22's write lists what it removes", shows=22),
@@ -95,6 +95,9 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ),
     ("POST", "/api/draft/text"): Only(
         "EDITOR", "a draft saved, as an editor saves it, then gated", SAVE_PROOF
+    ),
+    ("POST", "/api/review/feedback/place"): Only(
+        "SUPPORT", "where the comments a page holds now are; a terminal holds none"
     ),
     ("GET", "/api/draft/dossier/file"): Only(
         "EDITOR",

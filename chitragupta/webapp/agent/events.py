@@ -7,6 +7,7 @@ from typing import Literal, NotRequired, TypedDict
 
 from chitragupta.core.draft.citation_gate import GateFile
 from chitragupta.core.policy.cards import Answer, Reason
+from chitragupta.core.review.feedback import FeedbackComment, FeedbackRun
 
 Harness = Literal["claude", "codex", "opencode"]
 
@@ -189,6 +190,18 @@ class RollbackEvent(TypedDict):
     left: list[str]
 
 
+class FeedbackEvent(TypedDict):
+    """An agent's comments on one section of `draft`, checked by the server."""
+
+    kind: Literal["feedback"]
+    seq: int
+    agent: str | None
+    draft: str
+    section: str | None
+    comments: list[FeedbackComment]
+    run: FeedbackRun
+
+
 class ClosedEvent(TypedDict):
     kind: Literal["closed"]
     seq: int
@@ -210,6 +223,7 @@ AgentEvent = (
     | ErrorEvent
     | GateEvent
     | RollbackEvent
+    | FeedbackEvent
     | ClosedEvent
 )
 
