@@ -28,6 +28,7 @@ class Carried:
     warnings: list[str] = field(default_factory=list)
     checklist: list[str] = field(default_factory=list)
     brought: list[Ref] = field(default_factory=list)
+    taken: list[Span] = field(default_factory=list)
 
 
 @dataclass
@@ -168,7 +169,7 @@ def carried(source: str, chosen: Selected, answers: Answers, target: str = "") -
     text = "".join(chunk)
     for ref in walk.cut:
         text = markers.without_refs(text, ref)
-    found.text = text
+    found.text, found.taken = text, list(walk.taken)
     return found
 
 

@@ -89,6 +89,7 @@ written at all.
 | `outline.md` | the carried section's entry, if both conditions above hold | the entry is removed | an outline the target does not have |
 | `paper.md` | nothing | nothing | inputs for the whole research paper |
 | `style.md` | nothing | nothing | the target's learnt style governs; style findings on the carried text show in `draft style` |
+| `authorship/` | one entry: the carried words, equations, code blocks and figures keep the authors they had in the source | one entry: the words went to the target, and nobody cut them. A copy writes nothing | taken from the source's own record, or worked out from its snapshots when it has none ([AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)) |
 | `figure-conventions.md` | nothing | nothing | blocks `figure-drawer` wrote for the target's own sections |
 | `style-dismissed.md` | nothing | nothing | a dismissal names a finding in that draft's own sentence, so a finding dismissed in the source shows again in the target |
 | `versions/` | a `carry-before-…` snapshot | the same, on a move | |

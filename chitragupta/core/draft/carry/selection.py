@@ -44,6 +44,13 @@ def lf(text: str) -> str:
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
+def offsets(text: str, span: Span) -> tuple[int, int]:
+    """Where `span` begins and ends in `lf(text)`."""
+    lines = lines_of(text)
+    start = len(lf("".join(lines[: span.start - 1])))
+    return start, start + len(lf("".join(lines[span.start - 1 : span.end])))
+
+
 def by_line(change: Callable[[str], str]) -> Callable[[str], str]:
     """`change` applied to each line without its ending, the ending kept."""
 

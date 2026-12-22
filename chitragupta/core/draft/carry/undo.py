@@ -19,7 +19,8 @@ from typing import Literal, TypedDict
 from chitragupta.core import config
 from chitragupta.core._journal import Delete, Step, Unplaced, Write, recover, run, told
 from chitragupta.core._journal_steps import _not_written
-from chitragupta.core.draft.authorship import person_step
+from chitragupta.core.draft.authorship import undoing
+from chitragupta.core.draft.authorship._store import journal_path
 from chitragupta.core.draft.carry import (
     CARRIES_DIR,
     CarryRefused,
@@ -30,6 +31,7 @@ from chitragupta.core.draft.carry.apply import carry_roots, snapshot
 from chitragupta.core.draft.carry.assets import anchored, inside
 from chitragupta.core.draft.carry.fingerprints import digest, digest_of
 from chitragupta.core.draft.carry.plan import why_not
+from chitragupta.core.draft.carry.selection import lf
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import snapshot_files
 from chitragupta.core.policy.scope import draft_problem
@@ -167,7 +169,8 @@ def undo_carry(target: Path, carry: str) -> Undone:
     target = live_path(draft_relpath(target))
     with collecting_sink(notes):
         try:
-            found = recover([target, dossier_dir(target) / CARRIES_DIR / f"{carry}.json"])
+            record = dossier_dir(target) / CARRIES_DIR / f"{carry}.json"
+            found = recover([target, record, journal_path(target)])
         except OSError as exc:
             raise _not_written("The Undo", exc) from exc
         with told(found):
@@ -189,14 +192,16 @@ def _undone(target: Path, carry: str) -> Undone:
     steps += [Delete(anchored(live)) for live in [*created, path]]
     logs = _logs(drafts, record, (restored, deleted))
     held = {step.path: found for step, found in logs.items()}
-    done = run(
-        f"{stamp}-{secrets.token_hex(2)}",
-        "The Undo",
-        [*steps, *logs],
-        guard=lambda found: inside(found, roots),
-        before_commit=lambda: _refuse_if_changed(record, held),
-    )
-    person_step(*drafts)
+    texts = {live: lf(copy.read_bytes().decode("utf-8")) for live, copy in restore.items()}
+    with undoing({live: text for live, text in texts.items() if live in drafts}) as authorship:
+        labels = [Write(anchored(found), raw) for found, raw in authorship.items()]
+        done = run(
+            f"{stamp}-{secrets.token_hex(2)}",
+            "The Undo",
+            [*steps, *logs, *labels],
+            guard=lambda found: inside(found, roots),
+            before_commit=lambda: _refuse_if_changed(record, held),
+        )
     return Undone(
         carry=carry,
         kind=record["kind"],

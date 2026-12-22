@@ -86,7 +86,9 @@ def test_undo_of_a_move_restores_the_source_side_first_and_deletes_created_files
     real = undo.run
     monkeypatch.setattr(undo, "run", lambda *args, **kw: (ran.append(args), real(*args, **kw))[1])
     undo_carry(elsewhere, applied["carry"])
-    [(txid, what, steps)] = ran
+    [(txid, what, every)] = ran
+    steps = [step for step in every if "authorship" not in step.path.parts]
+    assert every[: len(steps)] == steps
     assert re.fullmatch(r"\d{8}-\d{6}-[0-9a-f]{4}", txid) and what == "The Undo"
     kinds = [type(step).__name__ for step in steps]
     restores, deletes = kinds.count("Write") - 2, kinds.count("Delete")

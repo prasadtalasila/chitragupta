@@ -191,7 +191,9 @@ author. Entries are JSON objects, one per line.
 | `declared_by` | Only on a declared step: the person who stated who wrote it |
 | `inferred` | `true` only on an entry worked out later, from old snapshots or from text found with no record |
 | `suggestion`, `accepted_by` | Only on a step replayed from an accepted suggestion: its id, and the person who accepted it |
-| `carried_from` | Only on a step a carry wrote: the other draft |
+| `carried_from` | Only on a step a carry wrote in its target: the source draft |
+| `carried_to` | Only on a step a move wrote in its source: the target draft |
+| `agents` | Only on a step a carry wrote in its target: each run the carried labels name, with its skill, harness and session |
 
 `ops` is a list that walks the old text's words from first to last:
 
@@ -202,7 +204,8 @@ author. Entries are JSON objects, one per line.
 | `["i", "text"]` | Insert these words, labelled with the entry's author. Words are joined by single spaces, without the punctuation between them |
 | `["u", kind, "content"]` | Insert one whole unit, created by the entry's author. `kind` is `equation`, `code` or `figure`; the content is the equation or the block as the draft spells it, markers and fences included, or the figure's name |
 | `["m", i]` | The unit at old position `i`, moved here with its label. The walk still deletes it at its old place, and `removed` does not count it. Used for an equation, code block or figure that changed order, never for a word |
-| `["c", "text", runs]` | Insert these words with the labels they had in the draft they were carried from |
+| `["c", "text", runs]` | Insert these words with the labels they had in the draft they were carried from. Each run is `[author, n]`, or `[author, n, true]` when the author was worked out and not observed |
+| `["cu", kind, "content", run]` | Insert one whole unit, as `u` does, with the label it had in the draft it was carried from |
 
 Positions count units ([What is counted](#-what-is-counted-words-equations-code-blocks-and-figures)).
 An equation, code block or figure whose content changed and whose
@@ -546,10 +549,21 @@ person's on arrival. That is the moved-block problem across two files.
 A carry therefore writes an entry in each draft it changes:
 
 - **In the target**, the carried words arrive with a `["c", ...]`
-  operation holding the label runs they had in the source, and the entry
-  names the source in `carried_from`. An author who appears only through
-  carried words gets a `written` count for them in the target, so kept
-  never exceeds written there.
+  operation holding the label runs they had in the source, and an
+  equation, code block or figure with a `["cu", ...]`. The entry names
+  the source in `carried_from`. Every author of carried text gets a
+  `written` count for it in the target, so kept never exceeds written
+  there.
+- **The authors come from the source's own record**, unit by unit, so a
+  passage by several authors keeps each one's words apart. Only a source
+  with no record has them worked out from its snapshots, and a source
+  with neither gives the person. Those runs are marked worked out, in
+  the target too, and so is text changed while a run was still open. A
+  copy works this out in memory and writes nothing beside the source; a
+  move records it there.
+- **A run worked out from a snapshot** is named by the snapshot's
+  number, which two drafts can share, so the source's path is added to
+  its name when its words are carried (`snapshot-002@content/drafts/…`).
 - **In the source**, a move is a deletion with nothing in `removed`: the
   words were not cut, they went elsewhere. A copy changes nothing.
 - **Text the carry itself rewrites**, such as a renamed label, is not a
@@ -557,8 +571,13 @@ A carry therefore writes an entry in each draft it changes:
 
 The authorship files a carry changes are placed by the carry's own redo
 journal, with the drafts. They then land together or not at all, and
-recovery after a crash finishes them with the rest. An Undo of a carry
-writes a `restore` in each draft.
+recovery after a crash finishes them with the rest. Until it has, nothing
+else is recorded for those drafts, since recovery would overwrite it. An
+Undo of a carry writes a `restore` in each draft, the same way.
+
+A record that cannot be read never stops a carry. If it is the source's,
+the carried words count as the person's, marked worked out; if it is the
+target's, nothing is recorded there. Either way a warning says so.
 
 ## 🧭 How the open co-writing issues meet this design
 

@@ -16,12 +16,15 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config
-from chitragupta.core._journal import Step, Unplaced, Write, run
-from chitragupta.core.draft.authorship import person_step
+from chitragupta.core._journal import Outcome, Step, Unplaced, Write, recover, run, told
+from chitragupta.core._journal_steps import _not_written
+from chitragupta.core.draft.authorship import Carried, carrying
+from chitragupta.core.draft.authorship._store import journal_path
 from chitragupta.core.draft.carry import CARRIES_DIR, dossier_edits
 from chitragupta.core.draft.carry.assets import anchored, inside
 from chitragupta.core.draft.carry.fingerprints import digest, digest_of
 from chitragupta.core.draft.carry.plan import CarryPlan
+from chitragupta.core.draft.carry.selection import lf
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import MANUAL, take
 from chitragupta.core.refusals import Conflict
@@ -135,7 +138,42 @@ def _steps(plan: CarryPlan, record: Path, body: str) -> list[Step]:
     ]
 
 
+def _authored(plan: CarryPlan) -> Carried:
+    return Carried(
+        source=plan.source,
+        target=plan.target,
+        after=lf(plan.writes[plan.target].decode("utf-8")),
+        span=plan.placed,
+        pieces=plan.pieces,
+        left=lf(plan.writes[plan.source].decode("utf-8")) if plan.move else None,
+        figures={found["ref"]: found["target"] for found in plan.files},
+    )
+
+
+def _run(plan: CarryPlan, carry: str, record: Path, body: str, roots: list[Path]) -> Outcome:
+    with carrying(_authored(plan)) as authorship:
+        labels = [Write(anchored(path), raw) for path, raw in authorship.items()]
+        return run(
+            carry,
+            "The carry",
+            [*_steps(plan, record, body), *labels],
+            guard=lambda path: inside(path, roots),
+            before_commit=lambda: _unmoved(plan),
+        )
+
+
 def apply_carry(plan: CarryPlan) -> Applied:
+    # First: an older carry's authorship files must be in place before this one's are worked out.
+    held = [*plan.writes, *plan.appends, *map(journal_path, (plan.source, plan.target))]
+    try:
+        found = recover([anchored(path) for path in held])
+    except OSError as exc:
+        raise _not_written("The carry", exc) from exc
+    with told(found):
+        return _applied(plan)
+
+
+def _applied(plan: CarryPlan) -> Applied:
     _refuse_stale(plan)
     outline = plan.spec_edit[0] if plan.spec_edit else None
     roots = carry_roots([anchored(plan.target), anchored(plan.source)], outline)
@@ -147,14 +185,7 @@ def apply_carry(plan: CarryPlan) -> Applied:
     carry = f"{stamp}-{secrets.token_hex(2)}"
     record = dossier_dir(plan.target) / CARRIES_DIR / f"{carry}.json"
     body = json.dumps(_record(plan, carry, snapshots), indent=2, ensure_ascii=False) + "\n"
-    done = run(
-        carry,
-        "The carry",
-        _steps(plan, record, body),
-        guard=lambda path: inside(path, roots),
-        before_commit=lambda: _unmoved(plan),
-    )
-    person_step(*drafts)
+    done = _run(plan, carry, record, body, roots)
     return Applied(
         carry=carry,
         record=draft_relpath(record),
