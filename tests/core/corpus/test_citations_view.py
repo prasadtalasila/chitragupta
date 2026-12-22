@@ -98,6 +98,7 @@ def test_a_sort_of_ones_own_replaces_the_presets(citations_corpus):
 def test_presets_are_given_with_the_fields(citations_corpus):
     payload = build_citations(fields=True)
     assert payload["view"] == "fields"
+    assert payload["total"] == 11
     assert payload["presets"] == [
         {
             "name": "missing",
@@ -201,6 +202,8 @@ def test_paper_view_lists_every_neighbour(citations_corpus):
         "W1000000005",
     ]
     assert payload["fields"] == build_citations(fields=True)["fields"]
+    assert payload["lock"] == "papers/openalex.lock"
+    assert payload["build"] == "chitragupta-importer network --out papers"
 
 
 def test_unknown_paper_is_not_found(citations_corpus):

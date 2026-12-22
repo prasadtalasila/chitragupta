@@ -73,7 +73,8 @@ def build_citations(  # pylint: disable=too-many-arguments
         return _paper(network, papers, declared, paper)
     if fields:
         presets = _presets.offered(declared)
-        return {"view": "fields", "fields": list(declared.values()), "presets": presets}
+        listed = list(declared.values())
+        return {"view": "fields", "total": len(papers), "fields": listed, "presets": presets}
     preset: _presets.PresetName | None = (
         "missing" if missing else "influential" if influential else None
     )
@@ -155,6 +156,8 @@ def _paper(
         "cites": _filters.ordered([papers[each] for each in cites], DEFAULT_SORT, True),
         "cited_by": _filters.ordered([papers[each] for each in cited_by], DEFAULT_SORT, True),
         "fields": list(declared.values()),
+        "lock": _shown(config.CITATION_NETWORK_PATH.with_name("openalex.lock")),
+        "build": _build(),
     }
 
 

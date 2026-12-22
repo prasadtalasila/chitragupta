@@ -95,6 +95,7 @@ door and redesigns nothing.
 | `chitragupta corpus ledger` | `--list`, `--status`, `--citekey`, `--collection`, `--collections`, `--find`, `--in`, `--author`, `--sort`, `--desc`, `--grouped`, `--limit`, `--json` |
 | `chitragupta corpus topics` | `--topic`, `--json` |
 | `chitragupta corpus discover` | `[PHRASE ...]`, `--paper CITEKEY`, `--json`, `--out FILE`, `--k`, `--why`, `--groups`, `--compare`, `--hops`, `--clusters`, `--inflation`, `--path`, `--family`, `--origins` |
+| `chitragupta corpus citations` | `--filter NAME:VALUE`, `--find`, `--missing`, `--influential`, `--fields`, `--paper ID`, `--sort NAME`, `--desc`, `--json` |
 
 ### ✍ `draft` -- work on one draft
 
@@ -146,8 +147,8 @@ door and redesigns nothing.
 | --- | --- |
 | `chitragupta enrich` | `--stages docling,embed,bertopic,extract-keywords,seed-topics,converge,topic-graph`, `--for-draft PATH`, `--target host\|docker` (informational only; the probes decide), `--json` |
 
-That is 4 layers and 39 verbs and aids (4 + 18 + 16 + 1), plus 4
-package-level commands, giving **87 invocable leaf commands**: 7 + 4 +
+That is 4 layers and 40 verbs and aids (5 + 18 + 16 + 1), plus 4
+package-level commands, giving **88 invocable leaf commands**: 7 + 5 +
 (9 + 47) + (15 + 4) + 1. A test pins these counts by walking the live
 parsers, so a verb added without a row here fails the suite.
 

@@ -77,7 +77,7 @@ REVIEW_FLAT_AIDS = {
     "uncited-cards",
 }
 
-CORPUS_VERBS = {"sync", "ledger", "topics", "discover"}
+CORPUS_VERBS = {"sync", "ledger", "topics", "discover", "citations"}
 
 
 _VERB_BREAKDOWN_RE = re.compile(r"verbs and aids \(([\d\s+]+)\)")

@@ -13,9 +13,10 @@ BACKING_MODULES = {
     "ledger": "ledger",
     "topics": "topics",
     "discover": "discover",
+    "citations": "citations",
 }
 
-SILENT_NO_OP_MODULES = ["ledger", "topics"]
+SILENT_NO_OP_MODULES = ["ledger", "topics", "citations"]
 
 LOCATED = {module.rsplit(".", 1)[-1]: module for module, _ in entrypoint.VERBS.values()}
 
@@ -180,10 +181,11 @@ class TestHelpIsOneCommandPerLine:
             "  The corpus layer: bring the ledger up to date, or read what it recorded.\n\n"
             "Options:\n  -h, --help  Show this message and exit.\n\n"
             "Commands:\n"
-            "  sync      Bib file -> ledger -> PDF text: the deterministic corpus run\n"
-            "  ledger    Read-only view of what that run recorded -- takes no lock\n"
-            "  topics    Read-only view of which papers each seed topic matched\n"
-            "  discover  Resolve a phrase to a topic and walk its papers and neighbours\n\n"
+            "  sync       Bib file -> ledger -> PDF text: the deterministic corpus run\n"
+            "  ledger     Read-only view of what that run recorded -- takes no lock\n"
+            "  topics     Read-only view of which papers each seed topic matched\n"
+            "  discover   Resolve a phrase to a topic and walk its papers and neighbours\n"
+            "  citations  Read-only view of the papers your corpus cites and is cited by\n\n"
             "  Run 'chitragupta corpus COMMAND --help' for a command's flags.\n"
         )
 

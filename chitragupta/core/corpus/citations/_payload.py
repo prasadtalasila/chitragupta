@@ -42,6 +42,7 @@ class CitationsNetwork(Envelope, results.Noted):
 
 class CitationsFields(Envelope, results.Noted):
     view: Literal["fields"]
+    total: int
     fields: list[Field]
     presets: list[Preset]
 
@@ -52,6 +53,8 @@ class CitationsPaper(Envelope, results.Noted):
     cites: list[Paper]
     cited_by: list[Paper]
     fields: list[Field]
+    lock: str  # the importer's own file, where a person pins an OpenAlex ID
+    build: str
 
 
 CitationsPayload = CitationsAbsent | CitationsNetwork | CitationsFields | CitationsPaper
