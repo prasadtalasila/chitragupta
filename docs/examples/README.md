@@ -2,41 +2,32 @@
 
 Status: **reference.**
 
-**Written for** you, alongside the documentation: every file under
-`sample-project/` is a real output of the real pipeline, run against
-the five synthetic sample papers committed in
-`sample-project/papers/`, so when a document says "a dossier looks like
-this" it can show you one that actually passed the gate. The
-documentation quotes these files throughout; this page is the map.
-
-Two notes, so the samples cannot mislead:
+Every file under `sample-project/` is a real output of the real pipeline,
+run against the five synthetic sample papers in
+`sample-project/papers/`. The documentation quotes these files
+throughout; this page is the map.
 
 - **The sources are synthetic.** The five "papers" were written purely
-  as sample sources (each carries a notice; all are CC0). Their claims
+  as sample sources (each carries a notice; all are CC0), so their claims
   are illustrative, not scholarship. The *machinery* is real: every
-  artefact here came out of a real `corpus sync`, a real `draft gate`
-  pass, real review aids and real renders.
+  artefact came out of a real `corpus sync`, a real `draft gate` pass,
+  real review aids and real renders.
 - **The drafts were written the way the pipeline writes drafts**: from
   logged retrieval over this corpus, citing only citekeys the ledger
-  holds, each under 1,000 words, with the dossier filled as drafting
-  went. They show the *shape* of a draft; they are not scholarship.
+  holds, each under 1,000 words.
 
-A second directory sits beside `sample-project/` and is **not** pipeline
-output: [`dossiers/`](dossiers/README.md) holds hand-written `scope.md`
-and `outline.md` files, one pair per genre, plus a book's `spec.md`.
-They are the files *you* fill in, shown filled in, for the six
-start-to-finish tutorials under Writing. Nothing in them was produced by
-a run, and they contain no citekeys.
+Three more directories sit beside it:
 
-Two more directories, [`codex/`](codex/README.md) and
-[`opencode/`](opencode/README.md), each hold one survey drafted end to
-end by that harness driving a local model, over the same five
-papers. Each is self-contained: the inputs, the prompt, the script
-that ran, and everything the run wrote, unedited. They record what one
-real model did, including where it left the skill's path, so their
-dossiers are less tidy than the sample project's.
-[LOCAL-MODELS.md](../LOCAL-MODELS.md) compares them, and
-[LLM-AGENTS.md](../LLM-AGENTS.md) says how to set up each agent.
+- [`dossiers/`](dossiers/README.md) is **not** pipeline output. It holds
+  hand-written `scope.md` and `outline.md` files, one pair per genre,
+  plus a book's `spec.md`: the files *you* fill in, shown filled in, for
+  the start-to-finish tutorials under Writing. They contain no citekeys.
+- [`codex/`](codex/README.md) and [`opencode/`](opencode/README.md) each
+  hold one survey drafted end to end by that harness driving a local
+  model, over the same five papers: the inputs, the prompt, the script
+  that ran, and everything the run wrote, unedited. They include where
+  the model left the skill's path. [LOCAL-MODELS.md](../LOCAL-MODELS.md)
+  compares them.
 
 ## 🗺 The sample project, artefact by artefact
 
@@ -64,20 +55,16 @@ committed, because the pipeline *rebuilds* them. From
 bash regenerate.sh
 ```
 
-After that, every command the documentation demonstrates runs here
-unchanged: `chitragupta corpus ledger`, `chitragupta corpus discover
-"digital twin"`, `chitragupta draft gate content/drafts/dt-overview/survey.md`,
-`chitragupta review agenda content/drafts/dt-overview/survey.md`, and
-so on. This directory is also the cheapest safe playground: nothing in
-it is anyone's real research.
+It needs the `enrich` extra for the topic stages. After that, the
+commands the documentation demonstrates run here, for example
+`chitragupta corpus discover "digital twin"` and `chitragupta review
+agenda content/drafts/dt-overview/survey.md`. This directory is also a
+safe playground: nothing in it is anyone's real research.
 
 ## ⚠ One caveat worth reading before you copy numbers
 
-Five papers is deliberately tiny. Some behaviour differs from a real
-corpus at this size, and two differences are themselves instructive:
-the topic graph has **no shared-member edges**, because sharing a paper
-between topics of size 2 and 5 in a five-paper corpus is what chance
-predicts (the hypergeometric gate refuses it; see
-[TOPIC-DISCOVERY.md](../TOPIC-DISCOVERY.md)); and the gold-set scores in
-`topic_gold_results.json` are visibly imperfect, which is the reason to
-measure them rather than assume them.
+Five papers is deliberately tiny, and two differences from a real corpus
+show. The topic graph has **no shared-member edges**, because sharing a
+paper between topics of size 2 and 5 in a five-paper corpus is what
+chance predicts ([TOPIC-DISCOVERY.md](../TOPIC-DISCOVERY.md)). And the
+gold-set scores in `topic_gold_results.json` are visibly imperfect.
