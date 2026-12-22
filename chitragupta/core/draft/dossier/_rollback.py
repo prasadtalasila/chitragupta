@@ -53,15 +53,15 @@ def take_bind_snapshot(draft: Path) -> Snapshot:
     return take(draft, trigger=MANUAL, label=bind_label(), with_dossier=True, in_session=False)
 
 
-def take_webapp_snapshot(draft: Path, kind: str, *, ends_run: bool = True) -> Snapshot:
+def take_webapp_snapshot(draft: Path, kind: str, *, records: bool = True) -> Snapshot:
     """Before a person's write from the webapp: the draft and its dossier."""
     return take(
         draft,
         trigger=MANUAL,
         label=_label(kind, None),
         with_dossier=True,
-        ends_run=ends_run,
         in_session=False,
+        records=records,
     )
 
 

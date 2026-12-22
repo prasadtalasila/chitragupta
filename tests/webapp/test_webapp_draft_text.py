@@ -175,16 +175,41 @@ def lane(monkeypatch):
 
 def test_save_leaves_its_text_and_answers(project, client, lane):
     found = _read(client)
-    held = _store.load(project / SURVEY).entries
 
     answer = _save(client, "# One\n", found["expect"])
 
     assert answer.status_code == 200
     (waiting,) = _pending(project)
     assert json.loads(waiting.read_text(encoding="utf-8"))["after"] == "# One\n"
-    entries = _store.load(project / SURVEY).entries
-    assert all(entry["to"] != "# One\n" for entry in entries[len(held) :])
+    assert _store.load(project / SURVEY).entries == []
     assert lane == [(drain, {"draft": SURVEY})]
+
+
+def test_nothing_is_diffed_before_a_save_answers(project, client, lane):
+    (project / SURVEY).write_text("# Changed in a terminal\n", encoding="utf-8")
+
+    _save(client, "# One\n", _read(client)["expect"])
+
+    assert _store.load(project / SURVEY).entries == []
+    (waiting,) = _pending(project)
+    held = json.loads(waiting.read_text(encoding="utf-8"))
+    assert held == {"before": "# Changed in a terminal\n", "after": "# One\n"}
+    drain(SURVEY)
+    assert len(_store.load(project / SURVEY).entries) == 2
+
+
+def test_the_save_waits_before_the_draft_is_written(project, client, lane, monkeypatch):
+    real, waiting = draft_text.write_atomically, []
+
+    def write(path, data):
+        waiting.append(len(_pending(project)))
+        real(path, data)
+
+    monkeypatch.setattr(draft_text, "write_atomically", write)
+
+    _save(client, "# One\n", _read(client)["expect"])
+
+    assert waiting == [1]
 
 
 def test_save_is_recorded_after_the_response(project, client):

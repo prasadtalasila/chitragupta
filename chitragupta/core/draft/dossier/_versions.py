@@ -227,6 +227,7 @@ def take(
     run: RunMark = RunMark(),
     ends_run: bool = True,
     in_session: bool = True,
+    records: bool = True,
 ) -> Snapshot | None:
     """Snapshot `draft` as its next numbered version.
 
@@ -238,7 +239,8 @@ def take(
     files under `DOSSIER_COPY`, for a rollback. Unless the caller marked a
     run's start or end itself, the draft's authorship is recorded first:
     `ends_run` and `in_session` are `authorship.at_snapshot`'s, the latter
-    false for the webapp, whatever session it was started from.
+    false for the webapp, whatever session it was started from. A webapp
+    Save, which records itself, passes `records=False`.
     """
     # Deferred for `_draft_fingerprint.stamp`'s reason: `chitragupta.core.draft.spec`
     # imports from this package, which re-exports this module.
@@ -247,7 +249,7 @@ def take(
     from chitragupta.core.draft.spec import digest
 
     _checked(trigger, label, run)
-    if trigger != AGENT_RUN and not run.session:
+    if records and trigger != AGENT_RUN and not run.session:
         where = _checkpoints.run_session() if in_session else None
         authorship.at_snapshot(draft, where, ends_run=ends_run)
     raw = b"" if run.phase == "start" and not draft.exists() else draft.read_bytes()

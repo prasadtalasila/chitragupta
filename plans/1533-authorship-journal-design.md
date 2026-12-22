@@ -59,6 +59,9 @@ page as merged in #1538, the rules that change are:
 
 - Words typed in an outside editor while a run is open become the run's
   when it ends. The page and today's code do the same; #1532 is the fix.
+  An interrupted run stays open for its own session, so its next end mark
+  or snapshot claims them too. A run whose end could not be recorded is
+  closed instead.
 - A person who retypes a whole earlier text exactly gets its old labels.
 
 ## Moments
@@ -72,7 +75,7 @@ first records any Save still waiting (below).
 | Start | Records unrecorded changes as the person's, then marks a run open in `authorship/open.json` | Wherever a run's start is marked today: `checkpoint(..., "start")`, and `mark_revision` inside a session, whether or not its snapshot is skipped |
 | Finish | Records changes since the start as the run's and closes it. With no open run of its own, records them as the person's | `checkpoint(..., "end")` |
 | Person's step | Records the text now on disk as the person's, or as a `restore`; leaves an open run open | After the writes of a rollback, a carry (each draft it changes) and a carry Undo |
-| Save | Leaves the saved text in `authorship/pending/` and returns; it is recorded as a person's step just after the response | The webapp's Save |
+| Save | Leaves the text before and after in `authorship/pending/`, then writes the draft and returns; both are recorded as the person's just after the response. The snapshot a Save takes records nothing itself, so no diff delays the answer | The webapp's Save |
 | Snapshot | Inside the open run's own session, records progress as the run's. Otherwise records the person's step and, unless the snapshot only precedes one of the writes above, closes the run | `take()`, except for `agent-run` snapshots |
 
 Rules:

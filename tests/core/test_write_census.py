@@ -94,6 +94,7 @@ REGISTER = {
     "draft/book/_split.py::_cut": (132,),
     "draft/book/_split.py::split": (132,),
     "draft/authorship/_record.py::_Recorder.commit": "authorship",
+    "draft/authorship/_record.py::saved": "authorship",
     "draft/authorship/_record.py::saved.work": "authorship",
     "draft/authorship/_store.py::commit": "authorship",
     "draft/authorship/_store.py::write_open": "authorship",

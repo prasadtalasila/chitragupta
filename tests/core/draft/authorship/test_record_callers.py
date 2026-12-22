@@ -94,7 +94,7 @@ def test_the_agents_own_snapshot_keeps_the_run(isolated_config, shell):
     [
         (take_bind_snapshot, (3, 0)),
         (lambda draft: take_webapp_snapshot(draft, "edit"), (3, 0)),
-        (lambda draft: take_webapp_snapshot(draft, "edit", ends_run=False), (2, 1)),
+        (lambda draft: take_webapp_snapshot(draft, "edit", records=False), (1, 2)),
         (lambda draft: take_cli_snapshot(draft, "style-fix"), (1, 2)),
     ],
 )

@@ -314,7 +314,7 @@ entry, and moves `head` and the sidecar forward.
 | A carry | One in each draft it changes | Nobody new: see [a carry](#-text-carried-between-drafts). Until that is built, the person |
 | A snapshot is taken by the open run's own session | One first, if the draft differs from `head` | That run |
 | Any other snapshot is taken | One first, if the draft differs from `head` | The person at this machine |
-| A rollback, or a carry's Undo | A `restore` | The person at this machine |
+| A rollback, or a carry's Undo | A `restore`, or an `edit` when the journal never saw the text | The person at this machine |
 | A person declares a step | One, with `declared_by` | The declared author |
 
 These rules follow from the table.
@@ -337,7 +337,8 @@ closes the run instead: what follows is the person's.
 
 **A person editing outside the webapp during a run is not seen.** The
 run's end entry covers everything since its start, so those words become
-the run's. Only a record of each write, as #1532 proposes, would separate
+the run's. That includes a run that was interrupted, if the same session
+later ends a run it never started again. Only a record of each write, as #1532 proposes, would separate
 them.
 
 **One saved file can hold two authors.** In the webapp an agent may
@@ -609,8 +610,10 @@ does the journal.
   repository.
 - **Order comes from `prev`.** All the files together form one history.
   In the example, `e3` in `ben.jsonl` follows `e2` in `ana.jsonl`.
-- **The sidecar and `head` are not shared.** They are a cache, rebuilt
-  from the journal when the entry they name is no longer the last one.
+- **The sidecar and `head` are not shared.** The sidecar is rebuilt from
+  the journal when the entry it names is no longer the last one. `head`
+  is written again from the draft while the draft still reads as the last
+  entry left it, and the journal's unit list stands in for it otherwise.
 - **Two people editing at once** leave two entries with the same `prev`.
   When the texts are merged, the next step writes a `merge` entry whose
   `prev` names both. A word of the merged text takes its label from

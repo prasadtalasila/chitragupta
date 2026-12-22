@@ -10,6 +10,7 @@ from chitragupta.core.draft.authorship._store import (
     PERSON,
     load,
     read_open,
+    reading,
     step,
     text_of,
 )
@@ -27,6 +28,11 @@ class Labelled:
 
 
 def labelled(draft: Path, notes: list[str]) -> Labelled:
+    with reading(draft):
+        return _labelled(draft, notes)
+
+
+def _labelled(draft: Path, notes: list[str]) -> Labelled:
     text = text_of(draft)
     state = load(draft)
     if not state.entries:

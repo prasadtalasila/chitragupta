@@ -72,10 +72,10 @@ def _save(saved: dict[str, str], body: SaveBody, draft: str, bound: bool) -> Dra
         raise Conflict(MOVED)
     label = None
     if path.is_file() and saved.get(draft) != _digest(path) and dossier_files(draft)[1:]:
-        label = take_webapp_snapshot(path, "edit", ends_run=False).label
+        label = take_webapp_snapshot(path, "edit", records=False).label
     before, after = path.read_bytes() if path.is_file() else b"", body.text.encode("utf-8")
-    write_atomically(path, after)
-    authorship.saved(path, before, after)
+    with authorship.saved(path, before, after):
+        write_atomically(path, after)
     saved[draft] = _digest(path)
     return DraftSaved(
         draft=body.draft,

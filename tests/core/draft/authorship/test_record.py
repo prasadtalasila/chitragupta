@@ -17,7 +17,7 @@ from chitragupta.core.draft.authorship._record import (
     start,
 )
 from tests.conftest import run_python
-from tests.core.draft.authorship.helpers import TEN, make_draft, shares_of, write
+from tests.core.draft.authorship.helpers import TEN, make_draft, old_checkpoint, shares_of, write
 
 SESSION = Run("codex", "s1")
 SKILL = Run("codex", "s1", skill="survey-writer")
@@ -240,7 +240,8 @@ def test_a_turn_finishes_by_its_own_id(isolated_config):
 def test_waiting_save_is_recorded_before_a_finish(isolated_config):
     draft = make_draft("one\n")
     start(draft, SESSION)
-    saved(draft, b"one\n", b"one mine\n")
+    with saved(draft, b"one\n", b"one mine\n"):
+        pass
     write(draft, "one mine two\n")
     finish(draft, SKILL)
 
@@ -251,8 +252,10 @@ def test_waiting_save_is_recorded_before_a_finish(isolated_config):
 
 def test_drain_records_every_waiting_save_in_order(isolated_config):
     draft = make_draft("one\n")
-    saved(draft, b"one\n", b"one two\n")
-    saved(draft, b"one two\n", b"one two three\n")
+    with saved(draft, b"one\n", b"one two\n"):
+        pass
+    with saved(draft, b"one two\n", b"one two three\n"):
+        pass
     write(draft, "one two three\n")
 
     drain(str(draft))
@@ -273,10 +276,12 @@ def test_a_save_that_arrives_while_recording_is_kept(isolated_config, monkeypatc
     def slow(*args):
         real(*args)
         monkeypatch.setattr(_record, "commit", real)
-        saved(draft, b"", b"one two three\n")
+        with saved(draft, b"one two\n", b"one two three\n"):
+            pass
 
     monkeypatch.setattr(_record, "commit", slow)
-    saved(draft, b"one\n", b"one two\n")
+    with saved(draft, b"one\n", b"one two\n"):
+        pass
 
     drain(str(draft))
     drain(str(draft))
@@ -294,7 +299,8 @@ def test_drain_with_nothing_waiting_writes_nothing(isolated_config):
 
 def test_a_save_left_after_its_entry_is_not_recorded_twice(isolated_config, monkeypatch):
     draft = make_draft("one\n")
-    saved(draft, b"", b"one\n")
+    with saved(draft, b"", b"one\n"):
+        pass
     (waiting,) = (_store.folder(draft) / "pending").iterdir()
     raw = waiting.read_bytes()
     drain(str(draft))
@@ -332,7 +338,8 @@ def test_no_dossier_no_record(isolated_config, notes):
     start(draft, SESSION)
     finish(draft, SKILL)
     person_step(draft)
-    saved(draft, b"", b"one\n")
+    with saved(draft, b"", b"one\n"):
+        pass
     at_snapshot(draft, None, ends_run=True)
 
     assert not _store.folder(draft).exists()
@@ -354,7 +361,8 @@ def test_a_failure_is_a_note(isolated_config, monkeypatch, notes):
     monkeypatch.setattr(_record, "commit", broken)
     person_step(draft)
     monkeypatch.setattr(_record, "write_atomically", broken)
-    saved(draft, b"", b"one\n")
+    with saved(draft, b"", b"one\n"):
+        pass
 
     assert notes == ["[warning] authorship of ch.md was not recorded: disk full"] * 2
 
@@ -390,7 +398,8 @@ from chitragupta.core.draft.authorship import saved, drain
 draft = Path(sys.argv[1])
 for number in range(5):
     text = " ".join([sys.argv[2]] * (number + 1)) + "\\n"
-    saved(draft, b"", text.encode())
+    with saved(draft, b"", text.encode()):
+        pass
     drain(str(draft))
 """
 
@@ -405,10 +414,146 @@ def test_two_processes_record_in_turn(isolated_config):
 
     assert [child.returncode for child in done] == [0, 0], [child.stderr for child in done]
     entries = _entries(draft)
-    assert len(entries) == 11
-    assert len({entry["id"] for entry in entries}) == 11
+    assert len(entries) == 21
+    assert len({entry["id"] for entry in entries}) == 21
 
 
 def _moved():
     names = ("PROJECT_ROOT", "DRAFTS_DIR", "DOSSIERS_DIR")
     return "\n".join(f"config.{name} = Path({str(getattr(config, name))!r})" for name in names)
+
+
+def test_a_failed_finish_closes_the_run(isolated_config, monkeypatch, notes):
+    draft = make_draft("one\n")
+    start(draft, SESSION)
+    write(draft, "one two\n")
+    with monkeypatch.context() as patched:
+        patched.setattr(_store, "WAIT_SECONDS", 0.0)
+        with _store.locked(draft):
+            finish(draft, SKILL)
+    write(draft, "one two three\n")
+
+    finish(draft, SKILL)
+
+    assert shares_of(draft) == (3, 0)
+    assert len(notes) == 1
+
+
+def test_a_failed_finish_leaves_another_sessions_run(isolated_config, monkeypatch, notes):
+    draft = make_draft("one\n")
+    start(draft, SESSION)
+    monkeypatch.setattr(_record, "commit", _broken)
+    write(draft, "one two\n")
+
+    finish(draft, Run("codex", "s2"))
+
+    assert _store.read_open(draft)["session"] == "s1"
+
+
+def _broken(*_args):
+    raise OSError("disk full")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"ops": [["m", 99]]},
+        {"ops": [["k", "x"]]},
+        {"ops": [["i", 5]]},
+        {"removed": 3},
+        {"by": {}},
+        {"kind": "restore", "labels_of": "nowhere"},
+    ],
+)
+def test_a_malformed_entry_is_a_note_here_and_a_refusal_in_a_report(isolated_config, notes, change):
+    draft = make_draft("one\n")
+    person_step(draft)
+    path = _store.journal_path(draft)
+    entry = json.loads(path.read_text(encoding="utf-8")) | change
+    path.write_text(json.dumps(entry) + "\n", encoding="utf-8")
+    (_store.folder(draft) / "labels.json").unlink()
+    write(draft, "one two\n")
+
+    person_step(draft)
+
+    assert "damaged" in notes[0]
+    with pytest.raises(_store.JournalRefused, match="damaged"):
+        labelled(draft, [])
+
+
+@pytest.mark.parametrize("raw", ["{", "{}", "[]"])
+def test_an_unreadable_waiting_save_is_dropped_with_a_note(isolated_config, notes, raw):
+    draft = make_draft("one\n")
+    with saved(draft, b"one\n", b"one two\n"):
+        pass
+    (waiting,) = (_store.folder(draft) / "pending").iterdir()
+    waiting.write_text(raw, encoding="utf-8")
+
+    person_step(draft)
+
+    assert not waiting.exists()
+    assert len(_entries(draft)) == 1
+    assert "could not be read" in notes[0]
+
+
+def test_nothing_escapes_a_recording(isolated_config, monkeypatch, notes):
+    draft = make_draft("one\n")
+
+    def odd(*_args):
+        raise RuntimeError("odd")
+
+    monkeypatch.setattr(_record, "commit", odd)
+
+    person_step(draft)
+
+    assert notes == ["[warning] authorship of ch.md was not recorded: odd"]
+
+
+def test_a_save_that_was_not_written_is_withdrawn(isolated_config):
+    draft = make_draft("one\n")
+
+    with pytest.raises(OSError, match="disk full"):
+        with saved(draft, b"one\n", b"one two\n"):
+            raise OSError("disk full")
+
+    assert list((_store.folder(draft) / "pending").iterdir()) == []
+
+
+def test_a_missing_head_is_written_again_while_the_text_is_known(isolated_config):
+    first = "$$\nx = 1\n$$\n\none two\n"
+    draft = make_draft(first)
+    person_step(draft)
+    write(draft, first.replace("x = 1", "x = 2"))
+    person_step(draft)
+    for name in ("head.md", "labels.json"):
+        (_store.folder(draft) / name).unlink()
+
+    start(draft, SESSION)
+    write(draft, "one two\n\n$$\nx = 2\n$$\n")
+    finish(draft, SKILL)
+
+    assert shares_of(draft) == (3, 0)
+
+
+def test_an_unreadable_head_is_written_again(isolated_config):
+    draft = make_draft("one\n")
+    person_step(draft)
+    head = _store.folder(draft) / "head.md"
+    head.write_bytes(b"\xff\xfe")
+
+    person_step(draft)
+
+    assert head.read_text(encoding="utf-8") == "one\n"
+    assert len(_entries(draft)) == 1
+
+
+def test_a_long_conversion_is_announced(isolated_config, monkeypatch, notes):
+    draft = make_draft("one\n")
+    old_checkpoint(draft, "start")
+    write(draft, "one two\n")
+    old_checkpoint(draft, "end")
+    monkeypatch.setattr(_record, "MANY_SNAPSHOTS", 2)
+
+    person_step(draft)
+
+    assert notes == ["Working out who wrote ch.md from its 2 snapshots. This happens once."]

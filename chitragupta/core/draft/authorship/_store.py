@@ -69,6 +69,17 @@ def text_of(path: Path) -> str:
 
 
 @contextlib.contextmanager
+def reading(draft: Path) -> Iterator[None]:
+    """An entry that parses but makes no sense refuses the journal by name."""
+    try:
+        yield
+    except (KeyError, IndexError, TypeError, AttributeError) as error:
+        raise JournalRefused(
+            f"The authorship journal of {draft_relpath(draft)} is damaged: {error!r} in an entry."
+        ) from error
+
+
+@contextlib.contextmanager
 def locked(draft: Path) -> Iterator[None]:
     until = time.monotonic() + WAIT_SECONDS
     with contextlib.ExitStack() as stack:
@@ -96,11 +107,7 @@ def _checked(draft: Path, entries: list[Any]) -> list[dict[str, Any]]:
     named = f"The authorship journal of {draft_relpath(draft)}"
     last: list[str] = []
     for entry in entries:
-        try:
-            known = _known(entry)
-        except (KeyError, TypeError, IndexError) as error:
-            raise JournalRefused(f"{named} is damaged: {error!r} in an entry.") from error
-        if not known:
+        if not _known(entry):
             raise JournalRefused(f"{named} {NEWER}")
         if entry["prev"] != last:
             raise JournalRefused(f"{named} is damaged: entry {entry['id']} follows a missing one.")
@@ -151,6 +158,11 @@ def _sidecar(draft: Path, entry: str) -> Labels | None:
 
 
 def load(draft: Path) -> State:
+    with reading(draft):
+        return _loaded(draft)
+
+
+def _loaded(draft: Path) -> State:
     entries = _entries(draft)
     if not entries:
         return State([], Labels(), [], digest(""))
@@ -207,6 +219,14 @@ def _runs(labels: Labels) -> tuple[list[str], list[list[int]]]:
     origins = list(dict.fromkeys(labels.authors))
     runs = [[origins.index(who), len(list(same))] for who, same in groupby(labels.authors)]
     return origins, runs
+
+
+def cached(draft: Path, state: State) -> bool:
+    """Whether `head` and `labels.json` are there for the state's text."""
+    with contextlib.suppress(UnicodeDecodeError):
+        known = digest(text_of(_head(draft))) == state.fingerprint
+        return known and _sidecar(draft, state.entries[-1]["id"]) is not None
+    return False
 
 
 def commit(draft: Path, state: State, made: list[dict[str, Any]], text: str) -> None:
