@@ -25,7 +25,7 @@ from chitragupta.core.draft.authorship._diff import (
     operations,
     pairs,
 )
-from chitragupta.core.draft.authorship._labels import EDIT, Run, applied, entry_of
+from chitragupta.core.draft.authorship._labels import EDIT, Run, applied, entry_of, joined_runs
 from chitragupta.core.draft.authorship._origin import Origin, origin_of
 from chitragupta.core.draft.authorship._record import _guarded, _Recorder
 from chitragupta.core.draft.authorship._store import (
@@ -94,11 +94,6 @@ def _owners(carry: Carried, origin: Origin, brought: list[Unit]) -> dict[int, Ru
     return {there: origin.runs[held[here]] for there, here in pairs(old, now).items()}
 
 
-def _merged(runs: list[Run]) -> list[Run]:
-    grouped = groupby(runs, key=lambda run: (run[0], run[2:]))
-    return [[who, len(list(same)), *mark] for (who, mark), same in grouped]
-
-
 def _words(words: list[str], at: int, owners: dict[int, Run]) -> list[Op]:
     ops: list[Op] = []
     grouped = groupby(enumerate(words, at), key=lambda found: found[0] in owners)
@@ -106,7 +101,7 @@ def _words(words: list[str], at: int, owners: dict[int, Run]) -> list[Op]:
         held = list(group)
         text = " ".join(word for _, word in held)
         if carried:
-            ops.append([CARRIED, text, _merged([owners[index] for index, _ in held])])
+            ops.append([CARRIED, text, joined_runs([owners[index] for index, _ in held])])
         else:
             ops.append([INSERT, text])
     return ops

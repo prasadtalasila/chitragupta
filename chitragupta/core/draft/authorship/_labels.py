@@ -3,6 +3,7 @@
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from itertools import groupby
 from typing import Any, TypeVar
 
 from chitragupta.core.draft.authorship._diff import (
@@ -19,6 +20,7 @@ from chitragupta.core.draft.authorship._units import WORD, Unit, key_of
 
 EDIT = "edit"
 RESTORE = "restore"
+MERGE = "merge"
 
 T = TypeVar("T")
 
@@ -32,6 +34,22 @@ class Labels:
     written: Counter = field(default_factory=Counter)
     removed: Counter = field(default_factory=Counter)
     agents: dict[str, dict] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Branch:
+    """What one entry left: a head's when the journal has several."""
+
+    entry: str
+    fingerprint: str
+    authors: list[str]
+    marks: list[bool]
+    units: list[Unit]
+
+
+def joined_runs(runs: list[Run]) -> list[Run]:
+    grouped = groupby(runs, key=lambda run: (run[0], run[2:]))
+    return [[who, sum(run[1] for run in same), *mark] for (who, mark), same in grouped]
 
 
 def author_id(by: dict[str, Any]) -> str:
@@ -98,7 +116,8 @@ def applied(before: Labels, entry: dict[str, Any], then: list[str] | None = None
     if entry["kind"] == RESTORE:
         return replace(before, authors=then or [])
     who = author_id(entry["by"])
-    made = (INSERT, UNIT, CARRIED, CARRIED_UNIT)
+    # What a merge brings from another line of work was counted where it was written.
+    made = (INSERT, UNIT) if entry["kind"] == MERGE else (INSERT, UNIT, CARRIED, CARRIED_UNIT)
     written = Counter(name for op in entry["ops"] if op[0] in made for name in _whose(op, who))
     return Labels(
         _walked(entry["ops"], before.authors, lambda op: _whose(op, who)),
@@ -108,41 +127,65 @@ def applied(before: Labels, entry: dict[str, Any], then: list[str] | None = None
     )
 
 
+def _marked(entry: dict, before: list[bool]) -> list[bool]:
+    """For each unit after `entry`, whether its author was worked out."""
+
+    def made(op: Op) -> list[bool]:
+        if op[0] in (CARRIED, CARRIED_UNIT):
+            return [len(run) > 2 for run in _runs(op) for _ in range(run[1])]
+        return [entry.get("inferred", False)] * len(_made(op))
+
+    return _walked(entry["ops"], before, made)
+
+
+def _needed(entries: list[dict]) -> set[str]:
+    """The entries a later one goes back to, other than the one just before it."""
+    names = {entry["labels_of"] for entry in entries if entry["kind"] == RESTORE}
+    last = None
+    for entry in entries:
+        names |= {name for name in entry["prev"][:1] if name != last}
+        last = entry["id"]
+    return names
+
+
+def _replay(entries: list[dict], wanted: set[str]) -> tuple[Labels, Branch, dict[str, Branch]]:
+    """Every entry's totals, the last entry, and those in `wanted`. Each entry
+    starts from the text of the first one it follows."""
+    keep = wanted | _needed(entries)
+    past: dict[str, Branch] = {}
+    start = Branch("", "", [], [], [])
+    totals, held = Labels(), start
+    for entry in entries:
+        before = entry["prev"][0] if entry["prev"] else start.entry
+        base = held if held.entry == before else past.get(before, start)
+        if entry["kind"] == RESTORE:
+            then = past[entry["labels_of"]]
+            totals = applied(totals, entry, then.authors)
+            held = replace(then, entry=entry["id"], fingerprint=entry["to"])
+        else:
+            totals = applied(replace(totals, authors=base.authors), entry)
+            marks = _marked(entry, base.marks)
+            found = _walked(entry["ops"], base.units, _made)
+            held = Branch(entry["id"], entry["to"], totals.authors, marks, found)
+        if entry["id"] in keep:
+            past[entry["id"]] = held
+    return totals, held, past
+
+
 def replayed(entries: list[dict], upto: str | None = None) -> tuple[Labels, list[Unit]]:
     """The labels and units after the entry `upto`, or after the last."""
-    wanted = {entry["labels_of"] for entry in entries if entry["kind"] == RESTORE}
-    past: dict[str, tuple[list[str], list[Unit]]] = {}
-    labels, found = Labels(), []
-    for entry in entries:
-        if entry["kind"] == RESTORE:
-            then, found = past[entry["labels_of"]]
-            labels = applied(labels, entry, then)
-        else:
-            labels, found = applied(labels, entry), _walked(entry["ops"], found, _made)
-        if entry["id"] in wanted:
-            past[entry["id"]] = labels.authors, found
-        if entry["id"] == upto:
-            break
-    return labels, found
+    if upto is not None:
+        names = [entry["id"] for entry in entries]
+        entries = entries[: names.index(upto) + 1]
+    totals, last, _ = _replay(entries, set())
+    return totals, last.units
+
+
+def branches(entries: list[dict], ids: list[str]) -> list[Branch]:
+    found = _replay(entries, set(ids))[2]
+    return [found[name] for name in ids]
 
 
 def inferred(entries: list[dict]) -> list[bool]:
     """For each unit after the last entry, whether its author was worked out."""
-    wanted = {entry["labels_of"] for entry in entries if entry["kind"] == RESTORE}
-    past: dict[str, list[bool]] = {}
-    marks: list[bool] = []
-    for entry in entries:
-        guess = entry.get("inferred", False)
-
-        def made(op: Op, guess: bool = guess) -> list[bool]:
-            if op[0] in (CARRIED, CARRIED_UNIT):
-                return [len(run) > 2 for run in _runs(op) for _ in range(run[1])]
-            return [guess] * len(_made(op))
-
-        if entry["kind"] == RESTORE:
-            marks = past[entry["labels_of"]]
-        else:
-            marks = _walked(entry["ops"], marks, made)
-        if entry["id"] in wanted:
-            past[entry["id"]] = marks
-    return marks
+    return _replay(entries, set())[1].marks

@@ -11,7 +11,7 @@ import secrets
 import time
 from collections import Counter
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from itertools import groupby
 from pathlib import Path
@@ -33,12 +33,16 @@ from chitragupta.core.draft.authorship._diff import (
 from chitragupta.core.draft.authorship._history import Broken, heads, ordered
 from chitragupta.core.draft.authorship._labels import (
     EDIT,
+    MERGE,
     RESTORE,
+    Branch,
     Labels,
     applied,
+    branches,
     entry_of,
     replayed,
 )
+from chitragupta.core.draft.authorship._merge import merge_ops
 from chitragupta.core.draft.authorship._units import Unit, units
 from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
@@ -53,7 +57,7 @@ AUTHORSHIP_DIR = "authorship"
 WAIT_SECONDS = 60.0
 NEWER = "was written by a newer version of chitragupta."
 _OPS = {KEEP, MOVE, DELETE, INSERT, UNIT, CARRIED, CARRIED_UNIT}
-_FIELDS = {EDIT: ("ops", "removed"), RESTORE: ("labels_of",)}
+_FIELDS = {EDIT: ("ops", "removed"), RESTORE: ("labels_of",), MERGE: ("ops", "removed")}
 
 
 class JournalRefused(Refusal, ValueError):
@@ -62,10 +66,14 @@ class JournalRefused(Refusal, ValueError):
 
 @dataclass(frozen=True)
 class State:
+    """`branches` is empty but for a journal with several heads, whose first
+    one then gives the authors, the units and the fingerprint."""
+
     entries: list[dict[str, Any]]
     labels: Labels
     units: list[Unit]
     fingerprint: str
+    branches: list[Branch] = field(default_factory=list)
 
 
 def folder(draft: Path) -> Path:
@@ -141,8 +149,6 @@ def _checked(draft: Path, entries: list[Any]) -> list[dict[str, Any]]:
             f"{named} is damaged: entry {broken.missing} is missing. It may be in "
             "a co-author's journal file that was not shared."
         ) from broken
-    if len(heads(found)) > 1:
-        raise JournalRefused(f"{named} is damaged: it has several ends.")
     return found
 
 
@@ -189,10 +195,24 @@ def load(draft: Path) -> State:
         return _loaded(draft)
 
 
+def _apart(draft: Path, entries: list[dict[str, Any]], ends: list[str]) -> State:
+    found = []
+    for branch in branches(entries, ends):
+        at_hand = _units_at(draft, branch.fingerprint)
+        fits = at_hand is not None and len(at_hand) == len(branch.units)
+        found.append(replace(branch, units=at_hand) if fits else branch)
+    first = found[0]
+    labels = replace(replayed(entries)[0], authors=first.authors)
+    return State(entries, labels, first.units, first.fingerprint, found)
+
+
 def _loaded(draft: Path) -> State:
     entries = _entries(draft)
     if not entries:
         return State([], Labels(), [], digest(""))
+    ends = heads(entries)
+    if len(ends) > 1:
+        return _apart(draft, entries, ends)
     last = entries[-1]
     labels, found = _sidecar(draft, last["id"]), _units_at(draft, last["to"])
     if labels is None or found is None or len(found) != len(labels.authors):
@@ -223,12 +243,33 @@ def opened(state: State, fingerprint: str, kind: str) -> dict[str, Any]:
     return {
         "v": FORMAT,
         "id": _entry_id(),
-        "prev": [entry["id"] for entry in state.entries[-1:]],
+        "prev": [branch.entry for branch in state.branches]
+        or [entry["id"] for entry in state.entries[-1:]],
         "kind": kind,
         "at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "from": state.fingerprint,
         "to": fingerprint,
     }
+
+
+def _agree(state: State) -> bool:
+    return len({branch.fingerprint for branch in state.branches}) < 2
+
+
+def _merged(
+    state: State, fingerprint: str, after: list[Unit], by: dict[str, Any]
+) -> tuple[State, dict[str, Any]]:
+    told = {"by": by, "ops": merge_ops(state.branches, after), "removed": {}}
+    entry = opened(state, fingerprint, MERGE) | told
+    return State([*state.entries, entry], applied(state.labels, entry), after, fingerprint), entry
+
+
+def settled(state: State, by: dict[str, Any]) -> State:
+    """Heads that hold the same text joined in one entry, before a step from
+    it. Never on its own: two machines would answer each other's for ever."""
+    if not state.branches or not _agree(state):
+        return state
+    return _merged(state, state.fingerprint, state.units, by)[0]
 
 
 def step(
@@ -237,9 +278,15 @@ def step(
     """The state after `by` made the draft read `text`, and the entry that
     says so; none when nothing changed."""
     fingerprint = digest(text)
-    if fingerprint == state.fingerprint:
+    if fingerprint == state.fingerprint and _agree(state):
         return state, None
     after = units(text, tex)
+    state = settled(state, by)
+    if state.branches:
+        state, entry = _merged(state, fingerprint, after, by)
+        if inferred:
+            entry["inferred"] = True
+        return state, entry
     back = _restored(state, fingerprint, by)
     entry = opened(state, fingerprint, EDIT if back is None else RESTORE)
     if back is None:
