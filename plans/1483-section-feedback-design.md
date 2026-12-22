@@ -117,7 +117,8 @@ section.
 
 The command reads the file and **deletes it whatever happens next**, so a
 refused one is written again. Snapshots and exports skip the file, in case an
-agent wrote it and stopped.
+agent wrote it and stopped or the person denied the command; it then stays until
+the next run.
 
 **It refuses the whole file** when it is missing or malformed, names no such
 section, or holds more than 20 comments or prints more than 12 KB. The agent
