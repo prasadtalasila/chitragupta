@@ -3058,20 +3058,22 @@ were read from), `latex`, `formats` (the formats the filed report has),
 restatements were last found and how long it took, else `null`),
 `changed` (that run's restatements whose words are no longer in the
 draft, those a `--lexical` re-file has since dropped included) and
-`not_run`. That is the filed `tiers_not_run` without the `earlier` entry,
-which `run_at` and `changed` already cover, or one entry saying the tier
-has never been run where no report is filed, so that no restatements
-reads as "checked" where the tier did not run. Each card has `id`, `line`,
-`span`, `kind` (`copied`, `near copy` or `restated`), `state` (`open`,
-`cited` or `accepted`), `cites_source` (the paragraph cites a paper the
-passage matches), `cites_shown` (it cites `citekey`, the paper shown),
-`quoted`, `citekey`, `page`, `end_page`, `score`, `matched_words`, `draft` and `source` (runs of
-`text` and a `mark` of `none`, `changed` or `dropped`; `source` is `null`
-on a copied card, and where the source's words are not known), `passage` (what See source opens, or `null`), `also`
-(the other papers and pages with the same words), `quote` (the edit
-Quote it makes, as `match` and `text`, or `null`), `agenda_ids`,
-`accepted_ids` and `needs_refile` (whether the filed report lacks an id
-Accept needs). Cards are in draft order. A review digest has none.
+`not_run`. That is the filed `tiers_not_run` without the `earlier`
+entry, which `run_at` and `changed` already cover, or one entry saying
+the tier has never been run where no report is filed, so that no
+restatements reads as "checked" where the tier did not run. Each card
+has `id`, `line`, `span`, `kind` (`copied`, `near copy` or `restated`),
+`state` (`open`, `cited` or `accepted`), `cites_source` (the paragraph
+cites a paper the passage matches), `cites_shown` (it cites `citekey`,
+the paper shown), `quoted`, `citekey`, `page`, `end_page`, `score`,
+`matched_words`, `draft` and `source` (runs of `text` and a `mark` of
+`none`, `changed` or `dropped`; `source` is `null` on a copied card, and
+where the source's words are not known), `passage` (what See source
+opens, or `null`), `also` (the other papers and pages with the same
+words), `quote` (the edit Quote it makes, as `match` and `text`, or
+`null`), `agenda_ids`, `accepted_ids` and `needs_refile` (whether the
+filed report lacks an id Accept needs). Cards are in draft order. A
+review digest has none.
 
 [REVIEW.md](REVIEW.md#-the-flagged-passages-beside-the-text-review-verbatim-cards)
 says what a card shows and offers.

@@ -215,15 +215,15 @@ so the status line says how old it is: "Verbatim 2 d". It turns amber
 and reads "Verbatim: 1 changed" when some of the run's restatements no
 longer match the draft (they are dropped from the cards, never moved to
 similar text, and counted until the next full run), and "Verbatim: age
-unknown" when the report has no recorded run time. It reads "Verbatim none" when the full run has never
-been made, and the report line says so, so that no card list reads as
-"checked". **Run verbatim…** in **Filters ▾**
-asks first, with how long the last run took (or that it can take several
-minutes), and runs the full scan in the background while you keep
-editing. It needs the `enrich` extra and an enriched corpus. A card
-whose words you have edited is dashed and reads "edited, re-checks after
-save"; only Rephrase works on it. A review digest has no cards, and the
-Verbatim section says why.
+unknown" when the report has no recorded run time. It reads "Verbatim
+none" when the full run has never been made, and the report line says
+so, so that no card list reads as "checked". **Run verbatim…** in
+**Filters ▾** asks first, with how long the last run took (or that it
+can take several minutes), and runs the full scan in the background
+while you keep editing. It needs the `enrich` extra and an enriched
+corpus. A card whose words you have edited is dashed and reads "edited,
+re-checks after save"; only Rephrase works on it. A review digest has no
+cards, and the Verbatim section says why.
 
 Accept, **Run verbatim…** and the filing that Accept sometimes does first
 replace the filed verbatim report. `verbatim recheck` takes that report
