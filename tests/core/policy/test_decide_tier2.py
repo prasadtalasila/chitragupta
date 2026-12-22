@@ -43,7 +43,7 @@ LINES = {
     85: f"{PY}.review digest {{d}} --baseline {{r}}.digest.json",
     94: f"{PY}.figure look {{f}}/flow.tex",
     95: f"{PY}.figure look {{f}}/flow.tex --draft {{d}}",
-    122: f"{PY}.review retention {{d}} --write",
+    122: f"{PY}.review authorship {{d}} --write",
     132: f"{PY}.draft book assemble content/drafts/book",
 }
 

@@ -195,6 +195,7 @@ def test_the_warmed_modules_are_the_slow_routes_builders_modules():
         "tests.webapp._spare_builders",
     )
     assert _routes.spare_modules() == (
+        "chitragupta.core.draft.authorship._record",
         "chitragupta.core.draft.render",
         "chitragupta.core.review.agenda",
         "chitragupta.core.review.citation_provenance",

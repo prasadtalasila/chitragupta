@@ -28,6 +28,12 @@ READY_FILE_WAIT = 10.0
 # A child the server started can hold its pipes open after it ends, and
 # asyncio's `wait` returns only once they close.
 PIPE_WAIT = 5.0
+NOTE = (
+    "Starting OpenCode. The first start in a project installs its plugin's "
+    "dependencies, which can take a few minutes."
+)
+NOT_RESUMED = "Could not resume `{id}`; this is a new conversation."
+STOPPED = "The webapp stopped OpenCode while it started."
 SLOW = (
     "OpenCode did not load this project within {seconds:g} s. Run `opencode` once in "
     "this project in a terminal, with network access, then try again."

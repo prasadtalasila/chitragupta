@@ -143,3 +143,19 @@ def test_a_closed_tab_rejects_its_pending_request_after_the_grace(agent):
     assert [e["verdict"] for e in tab.buffer if e["kind"] == "answered"] == ["deny"]
     assert _replies(agent) == ["reject"]
     assert tab.adapter._server.process.returncode is not None
+
+
+def test_a_conversation_resumes_by_the_id_opencode_gave_it(agent):
+    async def body():
+        async with served(agent) as client:
+            async with opened(client) as stream:
+                await _ready(stream)
+                await prompt(client, "remember me")
+                ended = (await stream.until(turn_end))[-1]
+            async with opened(client, tab="tab-2", resume=ended["session_id"]) as stream:
+                await stream.next()
+                return ended, await stream.next()
+
+    ended, resumed = asyncio.run(body())
+    assert "_" in ended["session_id"]
+    assert (resumed["session_id"], resumed["resumed"]) == (ended["session_id"], True)

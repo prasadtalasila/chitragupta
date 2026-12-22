@@ -89,7 +89,7 @@ step unit-status 8 "every chapter's state" 2 draft unit status "$BOOK"
 step registry 9 "what the registries disagree on" 3 draft registry check "$BOOK"
 LINES_MAX=14 step candidates 10 "the retrieval record: candidates" 1.5 review candidates "$FOCUS"
 LINES_MAX=14 step sources 11 "the retrieval record: sources" 1.5 review sources "$FOCUS"
-LINES_MAX=14 step retention 12 "the retrieval record: retention" 1.5 review retention "$FOCUS"
+LINES_MAX=14 step authorship 12 "who wrote the draft" 1.5 review authorship "$FOCUS"
 LINES_MAX=14 step union 13 "the retrieval record: union" 1.5 review union "$CTARGET"
 LINES_MAX=14 step uncited-cards 14 "one card per uncited sentence" 2 review uncited-cards "$FOCUS"
 LINES_MAX=24 step discover 15 "which papers each draft uses" 2.5 draft dossier discover

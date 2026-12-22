@@ -1,4 +1,4 @@
-"""`agent-run` snapshots at a run's start and end, for `review retention`.
+"""An agent run's start and end: an authorship entry and an `agent-run` snapshot.
 
 Taken only inside a harness session, so a person running the same
 command by hand starts no run. A failure is a note, never a refusal: the
@@ -36,9 +36,16 @@ def _has_dossier(draft: Path) -> bool:
         return False
 
 
-def checkpoint(draft: Path, phase: str, skill: str | None, where: Where | None) -> Snapshot | None:
+def checkpoint(
+    draft: Path, phase: str, skill: str | None, where: Where | None, turn: str | None = None
+) -> Snapshot | None:
+    # Deferred: `core.draft.authorship` imports this package.
+    from chitragupta.core.draft import authorship
+
     if where is None or not _has_dossier(draft):
         return None
+    mark = authorship.start if phase == "start" else authorship.finish
+    mark(draft, authorship.Run(where[0], where[1] or None, skill, turn))
     run = RunMark(phase=phase, skill=skill, harness=where[0], session=where[1])
     try:
         return take(draft, trigger=AGENT_RUN, with_dossier=True, run=run)

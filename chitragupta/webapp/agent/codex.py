@@ -18,7 +18,10 @@ from chitragupta.webapp.agent import _codex_checks as checks
 from chitragupta.webapp.agent import _codex_messages as cx
 from chitragupta.webapp.agent import _codex_probe as probe
 from chitragupta.webapp.agent import _codex_start, _pipes, _resume
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Item, Withdrawn
+from chitragupta.webapp.agent._codex_values import as_text
+from chitragupta.webapp.agent._errors import error, exited
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Item, Reported, Withdrawn
+from chitragupta.webapp.agent.events import NO_CHOICE, Choice, ModelOption
 
 STOP_GRACE = 3.0
 CALL_TIMEOUT = 60.0
@@ -26,19 +29,6 @@ LINE_LIMIT = 1 << 26
 TRIPPED = "A tool ran without asking: `{kind}`. The turn was stopped."
 
 _END = object()
-
-
-def _error(message: str, *, fatal: bool = False) -> dict:
-    return {"kind": "error", "seq": 0, "agent": None, "message": message, "fatal": fatal}
-
-
-def _exited(code: int | None, stderr: bytes) -> dict:
-    said = stderr.decode("utf-8", "replace").strip()
-    return _error(
-        f"Codex exited unexpectedly (exit code {code})."
-        + (f" It said: {said}" if said else "")
-        + " The next prompt resumes the conversation."
-    )
 
 
 class CodexAdapter:
@@ -57,6 +47,7 @@ class CodexAdapter:
         self._stopping = self._starting = False
         self._refused: str | None = None
         self._probe = probe.Probe("")
+        self._choice: Choice = NO_CHOICE
 
     @property
     def session_id(self) -> str | None:
@@ -88,7 +79,7 @@ class CodexAdapter:
                 limit=LINE_LIMIT,
             )
         except OSError as exc:
-            self._queue.put_nowait(_error(f"Codex could not start: {exc}", fatal=True))
+            self._queue.put_nowait(error(f"Codex could not start: {exc}", fatal=True))
             return
         self._process = process
         self._pumping = asyncio.create_task(
@@ -99,7 +90,7 @@ class CodexAdapter:
             await self._handshake(resume)
         except checks.Refused as exc:
             self._refused = str(exc)
-            self._queue.put_nowait(_error(self._refused, fatal=True))
+            self._queue.put_nowait(error(self._refused, fatal=True))
             self._stopping = True
             await self._end(process)
         finally:
@@ -116,17 +107,27 @@ class CodexAdapter:
             self._scope_file,
         )
         started = await _codex_start.handshake(start, resume)
-        self._reader.thread_id = cx.as_text((started.get("thread") or {}).get("id")) or resume
+        self._reader.thread_id = as_text((started.get("thread") or {}).get("id")) or resume
+        if model := as_text(started.get("model")):
+            self._queue.put_nowait(Reported(model))
+
+    async def models(self) -> list[ModelOption]:
+        if self._refused is not None:
+            return []
+        return await _codex_start.models(self._call)
+
+    async def choose(self, choice: Choice) -> None:
+        self._choice = choice
 
     def _notice(self, message: str) -> None:
-        self._queue.put_nowait(_error(message))
+        self._queue.put_nowait(error(message))
 
     def _keep(self, found: probe.Probe) -> None:
         self._probe = found
 
     async def send(self, text: str) -> None:
         if self._refused is not None:
-            self._queue.put_nowait(_error(self._refused, fatal=True))
+            self._queue.put_nowait(error(self._refused, fatal=True))
             return
         if not self._alive():
             await self._finished()
@@ -137,16 +138,17 @@ class CodexAdapter:
         params = {
             "threadId": self._reader.thread_id,
             "input": [{"type": "text", "text": text, "text_elements": []}],
+            **{key: value for key, value in self._choice.items() if value},
         }
         try:
             started = await self._call("turn/start", params)
         except checks.Refused as exc:
             self._reader.running = False
-            self._queue.put_nowait(_error(str(exc)))
+            self._queue.put_nowait(error(str(exc)))
             end = {"kind": "turn_end", "seq": 0, "agent": None, "stop": "error"}
             self._queue.put_nowait({**end, "session_id": self._reader.thread_id, "resume": None})
             return
-        self._reader.turn_id = cx.as_text((started.get("turn") or {}).get("id")) or None
+        self._reader.turn_id = as_text((started.get("turn") or {}).get("id")) or None
 
     async def messages(self) -> AsyncIterator[Item]:
         while (item := await self._queue.get()) is not _END:
@@ -204,7 +206,7 @@ class CodexAdapter:
         finally:
             self._calls.pop(rpc, None)
         if "error" in response:
-            said = cx.as_text((response.get("error") or {}).get("message")) or "no reason given"
+            said = as_text((response.get("error") or {}).get("message")) or "no reason given"
             raise checks.Refused(f"Codex refused {method}: {said}")
         result = response.get("result")
         return result if isinstance(result, dict) else {}
@@ -221,7 +223,7 @@ class CodexAdapter:
                 line = await process.stdout.readline()
             except ValueError:
                 self._queue.put_nowait(
-                    _error("Codex wrote a line too long to read; it was skipped.")
+                    error("Codex wrote a line too long to read; it was skipped.")
                 )
                 continue
             if not line:
@@ -234,7 +236,7 @@ class CodexAdapter:
                 waiting.set_exception(checks.Refused(f"Codex exited (exit code {code})."))
         quiet = self._stopping or self._starting
         lost = self._reader.lost("interrupted" if quiet else "error")
-        crash = [] if quiet else [_exited(code, said)]
+        crash = [] if quiet else [exited("Codex", code, said)]
         for item in [
             *(i for i in lost if isinstance(i, Withdrawn | Background)),
             *crash,
@@ -246,7 +248,7 @@ class CodexAdapter:
         try:
             message = json.loads(line)
         except ValueError:
-            self._queue.put_nowait(_error("Codex wrote a line that is not JSON; it was skipped."))
+            self._queue.put_nowait(error("Codex wrote a line that is not JSON; it was skipped."))
             return
         if not isinstance(message, dict):
             return
@@ -255,7 +257,7 @@ class CodexAdapter:
         # The protocol is not a stable API: a shape the reader does not
         # expect must not end the pump, which would hang the stream.
         except Exception as exc:  # noqa: BLE001
-            self._queue.put_nowait(_error(f"Codex sent a message it could not read ({exc})."))
+            self._queue.put_nowait(error(f"Codex sent a message it could not read ({exc})."))
             return
         for item in items:
             await self._item(item)
@@ -276,7 +278,7 @@ class CodexAdapter:
         if isinstance(item, cx.Reply):
             await self._write(item.message)
         elif isinstance(item, cx.Tripped):
-            self._queue.put_nowait(_error(TRIPPED.format(kind=item.kind)))
+            self._queue.put_nowait(error(TRIPPED.format(kind=item.kind)))
             await self.interrupt()
             if item.thread != self._reader.thread_id and item.thread and item.turn:
                 await self._stop_turn(item.thread, item.turn)

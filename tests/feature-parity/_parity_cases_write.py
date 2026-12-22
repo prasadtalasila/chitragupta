@@ -175,7 +175,7 @@ REVIEW_CASES = (
     ),
     _filed(80, "union", BOOK_TEX),
     _filed(80, "union", BOOK_UNIT, status=400),
-    _filed(122, "retention", SURVEY),
+    _filed(122, "authorship", SURVEY),
     _review(81, "agenda", {"draft": SURVEY}, "agenda", SURVEY),
     _review(81, "agenda", {"draft": TUTORIAL}, "agenda", TUTORIAL, formats=("md", "tex")),
     _review(

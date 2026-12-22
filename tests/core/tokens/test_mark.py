@@ -12,6 +12,7 @@ def _transcript(home):
     path.parent.mkdir(parents=True)
     row = {
         "type": "assistant",
+        "effort": "high",
         "message": {
             "id": "m1",
             "model": "claude-sonnet-5-5",
@@ -52,6 +53,7 @@ def test_mark_writes_one_mark_line(project, tmp_path, monkeypatch):
     assert len(lines) == 1
     row = json.loads(lines[0])
     assert row["kind"] == "mark"
+    assert row["effort"] == "high"
     assert row["draft"] == "x/y.md"
     assert row["skill"] == "draft-reviser"
     assert row["harness"] == "claude-code"

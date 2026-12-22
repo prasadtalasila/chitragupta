@@ -13,6 +13,11 @@ export async function withStyleFindings(page: Page, path: string): Promise<void>
   await page.reload();
 }
 
+// On the element, not at its coordinates: cards still arriving move the button between the measuring and the click.
+async function press(button: ElementHandle<HTMLButtonElement>): Promise<void> {
+  await button.evaluate((found) => found.click());
+}
+
 export async function clickOnCard(page: Page, rule: string, name: string): Promise<void> {
   const found = await page.waitForFunction(
     (wanted, label) => {
@@ -23,7 +28,7 @@ export async function clickOnCard(page: Page, rule: string, name: string): Promi
     rule,
     name,
   );
-  await (found as unknown as ElementHandle<HTMLButtonElement>).click();
+  await press(found as unknown as ElementHandle<HTMLButtonElement>);
 }
 
 export async function openCard(page: Page, rule: string): Promise<void> {
@@ -33,7 +38,7 @@ export async function openCard(page: Page, rule: string): Promise<void> {
     rule,
   );
   const toggle = found as unknown as ElementHandle<HTMLButtonElement>;
-  if ((await toggle.evaluate((button) => button.getAttribute("aria-expanded"))) === "false") await toggle.click();
+  if ((await toggle.evaluate((button) => button.getAttribute("aria-expanded"))) === "false") await press(toggle);
 }
 
 export async function dismissOnCard(page: Page, rule: string, reason: string): Promise<void> {

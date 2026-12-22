@@ -35,7 +35,10 @@ ASKING_DOSSIER = frozenset({"scope.md"})
 # while the pick route still names a passage and never carries its text. A
 # style dismissal is written by `draft style dismiss`, under its policy row;
 # a carry record in `carries/` only by `draft carry --apply` and its route.
-COMMAND_DOSSIER = frozenset({"outline.md", "versions", "style-dismissed.md", "carries"})
+# `authorship/` is the record of who wrote what: never an agent's own claim.
+COMMAND_DOSSIER = frozenset(
+    {"outline.md", "versions", "style-dismissed.md", "carries", "authorship"}
+)
 
 
 @dataclass(frozen=True)

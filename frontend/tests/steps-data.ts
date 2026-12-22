@@ -111,7 +111,7 @@ export interface StepsPlan {
   tokens?: unknown;
   text?: unknown;
   versions?: unknown;
-  retention?: unknown;
+  authorship?: unknown;
   carries?: unknown;
 }
 
@@ -197,7 +197,7 @@ export function stepsServer(plan: StepsPlan = {}) {
     if (path.startsWith("/api/draft/rendered?")) return pick(plan.rendered, renderedAnswer());
     if (path.startsWith("/api/draft/tokens/show") && plan.tokens !== undefined) return pick(plan.tokens, null);
     if (path.startsWith("/api/draft/dossier/versions") && plan.versions !== undefined) return pick(plan.versions, null);
-    if (path.startsWith("/api/review/retention") && plan.retention !== undefined) return pick(plan.retention, null);
+    if (path.startsWith("/api/review/authorship") && plan.authorship !== undefined) return pick(plan.authorship, null);
     if (path.startsWith("/api/draft/carry/list")) return pick(plan.carries, { draft: DRAFT, carries: [] });
     if (path.startsWith("/api/draft/style")) return answer({ ...ENVELOPE, verb: "draft style", notice: "n", view: "live", warnings: [], drafts: [] });
     if (path in WRITTEN) {

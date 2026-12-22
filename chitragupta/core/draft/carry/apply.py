@@ -17,6 +17,7 @@ from typing import TypedDict
 
 from chitragupta.core import config
 from chitragupta.core._journal import Step, Unplaced, Write, run
+from chitragupta.core.draft.authorship import person_step
 from chitragupta.core.draft.carry import CARRIES_DIR, dossier_edits
 from chitragupta.core.draft.carry.assets import anchored, inside
 from chitragupta.core.draft.carry.fingerprints import digest, digest_of
@@ -51,7 +52,7 @@ def snapshot(draft: Path, stamp: str, prefix: str = SNAPSHOT_PREFIX) -> str:
     """The unconditional snapshot of `draft`, its figures and its dossier,
     labelled alike whichever front end carries."""
     label = f"{prefix}{stamp}-{secrets.token_hex(2)}"
-    taken = take(draft, trigger=MANUAL, label=label, with_dossier=True)
+    taken = take(draft, trigger=MANUAL, label=label, with_dossier=True, ends_run=False)
     return taken.path.name  # type: ignore[union-attr]
 
 
@@ -153,6 +154,7 @@ def apply_carry(plan: CarryPlan) -> Applied:
         guard=lambda path: inside(path, roots),
         before_commit=lambda: _unmoved(plan),
     )
+    person_step(*drafts)
     return Applied(
         carry=carry,
         record=draft_relpath(record),

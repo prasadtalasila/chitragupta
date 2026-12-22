@@ -530,3 +530,150 @@ def test_kill_before_start_does_nothing(tmp_path):
 
 def test_claude_environment_is_the_servers(tmp_path):
     assert _adapter(tmp_path).environment is os.environ
+
+
+A_HIGH = {"model": "model-a", "effort": "high"}
+
+
+def _ends_with(run, *flags):
+    return run["argv"][-len(flags) :] == list(flags)
+
+
+@pytest.mark.parametrize("delay", ["0", "0.3"])
+def test_the_models_come_from_the_initialize_reply(tmp_path, state, monkeypatch, delay):
+    monkeypatch.setenv("FAKE_CLAUDE_MODELS", "1")
+    monkeypatch.setenv("FAKE_CLAUDE_LIST_DELAY", delay)
+
+    async def body():
+        adapter = _adapter(tmp_path)
+        await adapter.start()
+        found = await asyncio.wait_for(adapter.models(), WAIT)
+        await adapter.stop()
+        return found
+
+    assert asyncio.run(body()) == [
+        {"id": "model-a", "name": "Model A", "resolved": "model-a-1", "efforts": ["low", "high"]},
+        {"id": "model-b", "name": "Model B", "resolved": None, "efforts": []},
+    ]
+
+
+def test_a_process_that_ends_without_a_list_offers_nothing(tmp_path, state):
+    async def body():
+        adapter = _adapter(tmp_path)
+        await adapter.start()
+        await adapter.stop()
+        return await asyncio.wait_for(adapter.models(), WAIT)
+
+    assert asyncio.run(body()) == []
+
+
+def test_a_choice_restarts_the_empty_process_quietly_and_outlives_a_crash(tmp_path, state):
+    async def body():
+        adapter = _adapter(tmp_path)
+        stream = adapter.messages()
+        await adapter.start()
+        await adapter.choose(A_HIGH)
+        await adapter.send("hello")
+        first = await _until(stream, _turn_end)
+        await adapter.send(_steps({"exit": 3}))
+        await _until(stream, _turn_end)
+        await adapter.send(_steps({"recall": True}))
+        last = await _until(stream, _turn_end)
+        await adapter.stop()
+        return adapter, first, last
+
+    adapter, first, last = asyncio.run(body())
+    assert "error" not in _kinds(first)
+    assert "hello" in _text(last)
+    empty, chosen, again = _runs(state)
+    assert "--model" not in empty["argv"] and "--effort" not in empty["argv"]
+    assert _ends_with(chosen, "--model", "model-a", "--effort", "high")
+    assert "--resume" not in chosen["argv"]
+    flags = ("--resume", adapter.session_id, "--model", "model-a", "--effort", "high")
+    assert _ends_with(again, *flags)
+
+
+def test_a_choice_on_a_resumed_conversation_keeps_it(tmp_path, state):
+    async def body():
+        adapter = _adapter(tmp_path)
+        stream = adapter.messages()
+        await adapter.start()
+        await adapter.send("remember me")
+        await _until(stream, _turn_end)
+        await adapter.stop()
+        resumed = _adapter(tmp_path)
+        stream = resumed.messages()
+        await resumed.start(adapter.session_id)
+        await resumed.choose({"model": "model-b", "effort": None})
+        await resumed.send(_steps({"recall": True}))
+        found = await _until(stream, _turn_end)
+        await resumed.stop()
+        return adapter.session_id, found
+
+    session_id, found = asyncio.run(body())
+    assert "remember me" in _text(found)
+    assert _ends_with(_runs(state)[-1], "--resume", session_id, "--model", "model-b")
+
+
+def test_an_interrupt_right_after_a_choice_reaches_the_new_process(tmp_path, state):
+    async def body():
+        adapter = _adapter(tmp_path)
+        stream = adapter.messages()
+        await adapter.start()
+        await adapter.choose(A_HIGH)
+        sending = asyncio.create_task(
+            adapter.send(_steps({"text": "slow " * 40, "chunks": 40, "delay": 0.1}))
+        )
+        await asyncio.sleep(0)
+        await adapter.interrupt()
+        await sending
+        found = await _until(stream, _turn_end)
+        await adapter.stop()
+        return found[-1]["stop"]
+
+    assert asyncio.run(body()) == "interrupted"
+
+
+def test_a_stop_while_the_process_starts_leaves_nothing_running(tmp_path, state, monkeypatch):
+    real, spawned = asyncio.create_subprocess_exec, []
+
+    async def body():
+        adapter = _adapter(tmp_path)
+
+        async def spawn(*args, **kwargs):
+            process = await real(*args, **kwargs)
+            spawned.append(process)
+            if len(spawned) == 2:
+                await adapter.stop()
+            return process
+
+        monkeypatch.setattr(asyncio, "create_subprocess_exec", spawn)
+        await adapter.start()
+        await adapter.choose(A_HIGH)
+        await adapter.start()
+        await adapter.send("hello")
+        return [process.returncode for process in spawned]
+
+    codes = asyncio.run(asyncio.wait_for(body(), WAIT))
+    assert len(codes) == 2 and None not in codes
+
+
+def test_a_claude_that_cannot_start_offers_nothing(tmp_path, state):
+    async def body():
+        adapter = _adapter(tmp_path, program=(str(tmp_path / "missing"),))
+        await adapter.start()
+        return await asyncio.wait_for(adapter.models(), WAIT)
+
+    assert asyncio.run(body()) == []
+
+
+def test_a_choice_before_the_first_start_is_on_its_command_line(tmp_path, state):
+    async def body():
+        adapter = _adapter(tmp_path)
+        await adapter.choose(A_HIGH)
+        await adapter.start()
+        await adapter.stop()
+        return adapter
+
+    adapter = asyncio.run(body())
+    assert adapter.command()[-4:] == ["--model", "model-a", "--effort", "high"]

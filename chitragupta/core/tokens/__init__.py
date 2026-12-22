@@ -23,6 +23,7 @@ def checkpoint(harness: str, session_id: str, transcript: str | None, root: Path
                 "harness": found.harness,
                 "session": found.id,
                 "model": got.model,
+                "effort": got.effort,
                 "draft": None,
                 "skill": None,
                 "usage": got.usage,

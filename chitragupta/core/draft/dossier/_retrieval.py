@@ -104,9 +104,15 @@ def mark_revision(draft: Path, label: str = "") -> Path:
     draft first (`_versions.take`) for `draft diff`; an unreadable store
     is warned about, never allowed to stop the pass.
     """
+    # Deferred: `core.draft.authorship` imports this package.
+    from chitragupta.core.draft import authorship
+
     where = run_session()
     if draft.is_file():
-        run = RunMark() if where is None else RunMark(harness=where[0], session=where[1])
+        run = RunMark()
+        if where is not None:
+            run = RunMark(harness=where[0], session=where[1])
+            authorship.start(draft, authorship.Run(*where))
         try:
             taken = take(
                 draft, trigger=MARK_REVISION, revision_label=label, with_dossier=True, run=run

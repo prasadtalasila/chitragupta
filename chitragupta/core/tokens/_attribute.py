@@ -5,6 +5,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from chitragupta.core.tokens._usage import text
+
 
 @dataclass
 class Entry:
@@ -13,6 +15,7 @@ class Entry:
     harness: str
     session: str
     model: str | None
+    effort: str | None
     draft: str | None
     skill: str | None
     input: int
@@ -25,6 +28,7 @@ class Chunk:
     harness: str
     session: str
     model: str | None
+    effort: str | None
     ended: str
     draft: str | None
     skill: str | None
@@ -59,6 +63,7 @@ def _entry(row: dict) -> Entry:
         harness=str(row["harness"]),
         session=str(row["session"]),
         model=row.get("model"),
+        effort=text(row.get("effort")),
         draft=row.get("draft"),
         skill=row.get("skill"),
         input=sum(_number(usage[name]) for name in ("fresh", "cache_read", "cache_write")),
@@ -106,7 +111,7 @@ def _add(chunk: Chunk, delta: tuple[int, int, float | None]) -> None:
 
 def _session(entries: list[Entry]) -> list[Chunk]:
     walk = _Walk()
-    pending = Chunk(entries[0].harness, entries[0].session, None, "", None, None)
+    pending = Chunk(entries[0].harness, entries[0].session, None, None, "", None, None)
     for entry in entries:
         walk.irregular = False
         _add(pending, _step(walk, entry))
@@ -114,14 +119,15 @@ def _session(entries: list[Entry]) -> list[Chunk]:
         if entry.kind == "mark":
             pending.draft, pending.skill = entry.draft, entry.skill
             walk.chunks.append(pending)
-            pending = Chunk(entry.harness, entry.session, None, "", None, None)
+            pending = Chunk(entry.harness, entry.session, None, None, "", None, None)
     if walk.chunks:
         _add(walk.chunks[-1], (pending.input, pending.output, pending.cost))
         walk.chunks[-1].irregular = walk.chunks[-1].irregular or pending.irregular
     else:
         walk.chunks.append(pending)
     for chunk in walk.chunks:
-        chunk.model, chunk.ended = entries[-1].model, entries[-1].ts
+        chunk.model, chunk.effort = entries[-1].model, entries[-1].effort
+        chunk.ended = entries[-1].ts
     walk.chunks[-1].lower_bound = entries[-1].kind == "mark"
     return walk.chunks
 

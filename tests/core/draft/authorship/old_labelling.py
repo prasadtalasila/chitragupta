@@ -1,12 +1,6 @@
-"""A draft's prose words with their offsets, and the heading each sits under.
-
-Citekeys, mathematics, code, comments and LaTeX commands are not words:
-retention measures prose a person reads. Offsets are the source's, so a
-tint lands on the characters the reader sees.
-"""
-
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 
 from chitragupta.core._code_regions import blank_latex_verbatim
 from chitragupta.core.draft._markdown_inert import blank
@@ -54,8 +48,6 @@ def words(text: str, is_tex: bool) -> list[Word]:
 
 
 def headings(text: str, is_tex: bool) -> list[tuple[int, str]]:
-    # A Markdown heading is found in the prose, so a `#` line in a code block is none; its
-    # title is read from the source, where its own code spans are not blanked.
     found = _TEX_HEADING.finditer(text) if is_tex else _MD_HEADING.finditer(blank(text))
     source = _TEX_HEADING if is_tex else _MD_HEADING
     return [
@@ -71,3 +63,69 @@ def section_at(marks: list[tuple[int, str]], offset: int) -> str:
             break
         found = title
     return found
+
+
+PERSON = None
+
+
+@dataclass(frozen=True)
+class Origin:
+    run: str
+    section: str
+
+
+@dataclass
+class State:
+    text: str
+    fingerprint: str
+    step: str | None
+    is_tex: bool
+    words: list[Word] = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.words = words(self.text, self.is_tex)
+
+
+@dataclass
+class Attributed:
+    labels: list[Origin | None]
+    written: dict[Origin, int]
+
+
+def _inserted(state: State, positions: range, step: str) -> list[Origin]:
+    marks = headings(state.text, state.is_tex)
+    return [Origin(step, section_at(marks, state.words[i].start)) for i in positions]
+
+
+def _next(old: State, labels: list, new: State, written: dict[Origin, int]) -> list:
+    matcher = SequenceMatcher(
+        None, [w.text for w in old.words], [w.text for w in new.words], autojunk=False
+    )
+    out: list[Origin | None] = []
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            out += labels[i1:i2]
+        elif new.step is PERSON:
+            out += [PERSON] * (j2 - j1)
+        else:
+            made = _inserted(new, range(j1, j2), new.step)
+            for origin in made:
+                written[origin] = written.get(origin, 0) + 1
+            out += made
+    return out
+
+
+def attribute(states: list[State]) -> Attributed:
+    seen: dict[str, list] = {}
+    labels: list[Origin | None] = []
+    written: dict[Origin, int] = {}
+    previous = State("", "", PERSON, False)
+    for state in states:
+        restored = state.step is PERSON and state.fingerprint != previous.fingerprint
+        if restored and state.fingerprint in seen:
+            labels = list(seen[state.fingerprint])
+        else:
+            labels = _next(previous, labels, state, written)
+        seen[state.fingerprint] = labels
+        previous = state
+    return Attributed(labels, written)

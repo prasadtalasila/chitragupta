@@ -17,6 +17,7 @@ export function tokensRow(key: string, fields: Partial<TokensRow> = {}): TokensR
     irregular: false,
     harness: null,
     model: null,
+    effort: null,
     skills: [],
     ended: null,
     cost_usd: 0.42,
@@ -45,7 +46,7 @@ export function tokensAnswer(fields: Partial<ShowPayload> = {}): ShowPayload {
 export const SESSIONS = tokensAnswer({
   by: "session",
   rows: [
-    tokensRow("s-1", { input: 384016, output: 3000, total: 387016, harness: "claude-code", model: "claude-sonnet-5-5", skills: ["draft-reviser"], ended: "2026-12-11T14:31:07Z" }),
+    tokensRow("s-1", { input: 384016, output: 3000, total: 387016, harness: "claude-code", model: "claude-sonnet-5-5", effort: "high", skills: ["draft-reviser"], ended: "2026-12-11T14:31:07Z" }),
     tokensRow("s-2", { input: 377749, output: 5521, total: 383270, harness: "codex", model: "qwen3.6-35b-a3b", skills: ["draft-reviser"], ended: "2026-12-09T10:02:00Z" }),
     tokensRow("s-3", { input: 2830000, output: 43479, total: 2873479, lower_bound: true, harness: "opencode", model: "qwen3.6-35b-a3b", skills: ["textbook-chapter-writer"], ended: "2026-12-02T16:40:00Z" }),
   ],

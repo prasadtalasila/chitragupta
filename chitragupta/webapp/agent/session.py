@@ -8,26 +8,35 @@ import itertools
 import logging
 from collections.abc import Callable
 
-from chitragupta.core import config, tokens
+from chitragupta.core import tokens
 from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._approvals import BY_CLOSED, Approvals
+from chitragupta.webapp.agent._model_choice import ModelChoice
 from chitragupta.webapp.agent._turn_checkpoints import TurnCheckpoints
 from chitragupta.webapp.agent._session_kit import Busy, Starting, Subscriber, Working
-from chitragupta.webapp.agent.adapter import Adapter, ApprovalRequest, Background, Item, Withdrawn
+from chitragupta.webapp.agent._turn_marks import TurnMarks
+from chitragupta.webapp.agent.adapter import (
+    Adapter,
+    ApprovalRequest,
+    Background,
+    Item,
+    Reported,
+    Withdrawn,
+)
 from chitragupta.webapp.agent.draft_binding import Binder, Locks, Run, inline
+from chitragupta.webapp.agent.events import NO_CHOICE, Choice
 from chitragupta.webapp.agent.replies import RolledBack
 from chitragupta.webapp.agent.scope_files import ScopeFile
 
 log = logging.getLogger(__name__)
 
 TEXT_KEPT = 8192
-TOKEN_HARNESS = {"claude": "claude-code", "codex": "codex", "opencode": "opencode"}
 
 Spawn = Callable[[ScopeFile], Adapter]
 
 
-class Session(Approvals):
+class Session(TurnMarks, Approvals):
     def __init__(
         self,
         spawn: Spawn,
@@ -53,14 +62,17 @@ class Session(Approvals):
         self._reading: asyncio.Task | None = None
         self._closed: asyncio.Task | None = None
         self._log_at = self._marked_to = 0
+        self._resume: str | None = None
         self._marks: set[asyncio.Task] = set()
         self._last_mark: asyncio.Task | None = None
         self._checkpoints = TurnCheckpoints(run)
+        self.models = ModelChoice(self._tell_models)
 
     async def start(self, resume: str | None = None) -> None:
-        self.resumed = resume is not None
+        self.resumed, self._resume = resume is not None, resume
         self._reading = asyncio.create_task(self._read(self.adapter))
         await self.adapter.start(resume)
+        self.models.begin(self.adapter)
 
     def attach(self) -> Subscriber:
         old, self.subscriber = self.subscriber, Subscriber()
@@ -72,7 +84,14 @@ class Session(Approvals):
         replay += [p.event for p in self.pending.values() if all(p.event is not e for e in replay)]
         for event in replay:
             self.subscriber.put(event)
+        # After the replay: the page drops what is numbered below what it has seen.
+        self._tell_models()
         return self.subscriber
+
+    def _tell_models(self) -> None:
+        event = self.models.event(fixed=self.turn > 0 or self.resumed)
+        if event is not None:
+            self._publish(event, keep=False)
 
     def session_event(self) -> dict:
         note = None if self.stopped else self.adapter.note
@@ -90,7 +109,7 @@ class Session(Approvals):
             **({"note": note} if note is not None else {}),
         }
 
-    async def prompt(self, text: str) -> int:
+    async def prompt(self, text: str, choice: Choice | None = None) -> int:
         if self.adapter.note is not None:
             raise Starting
         if self.running or self._closing or self._broken or self._rolling:
@@ -99,14 +118,35 @@ class Session(Approvals):
         self._log_at = tokens.log_size()
         # Running before the first await, so a second prompt or a rollback is refused meanwhile.
         self.running = True
-        binding = self.binder.state()
-        if binding is not None:
-            await self._checkpoints.start(binding["draft"], *self._where())
+        adapter = self.adapter
+        try:
+            await self._ready(adapter, choice or NO_CHOICE)
+        except BaseException:
+            if self.adapter is adapter and not self._closing:
+                self.running = False
+                # A page that attached meanwhile was told a turn runs.
+                self._publish(self.session_event(), keep=False)
+            raise
         self.turn += 1
         self.buffer, self._text = [], ""
         self._publish({"kind": "prompt", "agent": None, "text": text, "turn": self.turn})
+        if self.turn == 1:
+            self._tell_models()
         await self.adapter.send(text)
         return self.turn
+
+    async def _ready(self, adapter: Adapter, choice: Choice) -> None:
+        await self.models.settle(adapter, choice, started=self.turn > 0)
+        self._still(adapter)
+        binding = self.binder.state()
+        if binding is not None:
+            await self._checkpoints.start(binding["draft"], *self._where())
+            self._still(adapter)
+
+    # Closed or renewed during an await: a prompt would start the old agent again.
+    def _still(self, adapter: Adapter) -> None:
+        if self._closing or self.adapter is not adapter:
+            raise Busy
 
     async def interrupt(self) -> None:
         await self.adapter.interrupt()
@@ -142,6 +182,7 @@ class Session(Approvals):
         self._closing = self._broken = False
         await self.start()
         self._publish(self.session_event(), keep=False)
+        self._tell_models()
 
     async def close(self, why: str | None = None) -> None:
         self._closing = True
@@ -165,6 +206,7 @@ class Session(Approvals):
 
     async def _end(self) -> None:
         self._closing = True
+        self.models.end()
         await self._settle_all("closed", BY_CLOSED)
         await self.adapter.stop()
         await self._reading
@@ -205,12 +247,17 @@ class Session(Approvals):
             await adapter.stop()
 
     async def _item(self, item: Item) -> None:
+        if self.running:
+            self._checkpoints.joined(self.adapter.session_id)
         if isinstance(item, ApprovalRequest):
             await self._judge(item)
         elif isinstance(item, Withdrawn):
             self._withdrawn(item)
         elif isinstance(item, Background):
             self.background = item.tasks
+        elif isinstance(item, Reported):
+            if self.models.reported(item.model):
+                self._tell_models()
         else:
             self._event(dict(item))
 
@@ -218,6 +265,8 @@ class Session(Approvals):
         kind = event["kind"]
         # The adapter's own `session` item says it is ready: send the whole event.
         if kind == "session":
+            # OpenCode starts a new conversation when it cannot resume one.
+            self.resumed = self.resumed and self.adapter.session_id == self._resume
             self._publish(self.session_event(), keep=False)
             return
         if kind == "text" and event["agent"] is None:
@@ -233,37 +282,5 @@ class Session(Approvals):
                 self._drop_once(call)
             self.binder.boundary("poll")
             self._mark_turn()
+            self.models.retry(self.adapter)
         self._publish(event)
-
-    def _where(self) -> tuple[str, str | None]:
-        return TOKEN_HARNESS[self.adapter.harness], self.adapter.session_id
-
-    def _mark_turn(self) -> None:
-        binding, session_id = self.binder.state(), self.adapter.session_id
-        if binding is not None:
-            self._checkpoints.end(binding["draft"], *self._where())
-        if binding is None or session_id is None:
-            return
-        args = (
-            TOKEN_HARNESS[self.adapter.harness],
-            session_id,
-            binding["draft"],
-            self.adapter.environment,
-            config.PROJECT_ROOT,
-        )
-        task = asyncio.create_task(self._mark(args, self._log_at, self._last_mark))
-        self._last_mark = task
-        self._marks.add(task)
-        task.add_done_callback(self._marks.discard)
-
-    async def _mark(self, args: tuple, log_at: int, previous: asyncio.Task | None) -> None:
-        # The previous turn's mark may land after this turn began: look past it, not at it.
-        if previous is not None:
-            await previous
-        try:
-            end = await self._run(tokens.mark_run, *args, max(log_at, self._marked_to))
-        except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
-            log.warning("marking the token log failed (%s)", type(exc).__name__)
-            return
-        if end is not None:
-            self._marked_to = max(self._marked_to, end)

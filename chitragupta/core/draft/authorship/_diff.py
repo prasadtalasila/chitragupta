@@ -1,0 +1,124 @@
+"""One step's operations: what to keep, move, delete and insert, in units.
+
+Words are diffed alone and untrimmed. Mixing the other units in, or
+trimming equal ends first, changes which repeated words count as new.
+"""
+
+from bisect import bisect_left
+from collections import defaultdict
+from collections.abc import Callable
+from difflib import SequenceMatcher
+from typing import Any
+
+from chitragupta.core.draft.authorship._units import CODE, EQUATION, WORD, Unit
+
+Op = list[Any]
+Pair = tuple[int, int]
+
+KEEP, MOVE, DELETE, INSERT, UNIT = "k", "m", "d", "i", "u"
+
+
+def _word_pairs(old: list[Unit], new: list[Unit]) -> list[Pair]:
+    here = [i for i, unit in enumerate(old) if unit.kind == WORD]
+    there = [j for j, unit in enumerate(new) if unit.kind == WORD]
+    matcher = SequenceMatcher(
+        None, [old[i].text for i in here], [new[j].text for j in there], autojunk=False
+    )
+    return [
+        (here[block.a + at], there[block.b + at])
+        for block in matcher.get_matching_blocks()
+        for at in range(block.size)
+    ]
+
+
+def _paired(groups_old: dict, groups_new: dict) -> list[Pair]:
+    return [
+        pair for name, found in groups_old.items() for pair in zip(found, groups_new.get(name, []))
+    ]
+
+
+def _grouped(found: list[Unit], left: list[int], name) -> dict:
+    groups = defaultdict(list)
+    for at in left:
+        if name(at, found[at]) is not None:
+            groups[name(at, found[at])].append(at)
+    return groups
+
+
+def _in_order(pairs: list[Pair], words: list[Pair]) -> list[Pair]:
+    """The pairs that cross neither a word pair nor one another."""
+    olds, news = [i for i, _ in words], [j for _, j in words]
+    kept: list[Pair] = []
+    for i, j in sorted(pairs):
+        if bisect_left(olds, i) == bisect_left(news, j) and (not kept or j > kept[-1][1]):
+            kept.append((i, j))
+    return kept
+
+
+def _block_pairs(old: list[Unit], new: list[Unit], words: list[Pair]) -> list[Pair]:
+    left_old = [i for i, unit in enumerate(old) if unit.kind != WORD]
+    left_new = [j for j, unit in enumerate(new) if unit.kind != WORD]
+    pairs: list[Pair] = []
+
+    def take(name_old, name_new) -> None:
+        found = _paired(_grouped(old, left_old, name_old), _grouped(new, left_new, name_new))
+        pairs.extend(found)
+        for i, j in found:
+            left_old.remove(i)
+            left_new.remove(j)
+
+    def by_key(_: int, unit: Unit) -> tuple | None:
+        return (unit.kind, unit.key) if unit.key else None
+
+    def by_text(_: int, unit: Unit) -> tuple:
+        return unit.kind, unit.text
+
+    take(by_key, by_key)
+    take(by_text, by_text)
+    fixed = sorted([*words, *_in_order(pairs, words)])
+    ends = [[i for i, _ in fixed], [j for _, j in fixed]]
+    # By place: the same gap between units already matched. Two labels that differ are two
+    # equations, and a figure is only ever its name.
+
+    def by_place(side: int) -> Callable[[int, Unit], tuple | None]:
+        return lambda at, unit: (
+            (unit.kind, bisect_left(ends[side], at)) if unit.kind in (EQUATION, CODE) else None
+        )
+
+    here, there = _grouped(old, left_old, by_place(0)), _grouped(new, left_new, by_place(1))
+    pairs += [(i, j) for i, j in _paired(here, there) if not (old[i].key and new[j].key)]
+    return pairs
+
+
+def _inserted(found: list[tuple[int, Unit]], moved: dict[int, int]) -> list[Op]:
+    ops: list[Op] = []
+    for j, unit in found:
+        if j in moved:
+            ops.append([MOVE, moved[j]])
+        elif unit.kind != WORD:
+            ops.append([UNIT, unit.kind, unit.text])
+        elif ops and ops[-1][0] == INSERT:
+            ops[-1][1] += f" {unit.text}"
+        else:
+            ops.append([INSERT, unit.text])
+    return ops
+
+
+def operations(old: list[Unit], new: list[Unit]) -> list[Op]:
+    words = _word_pairs(old, new)
+    blocks = _block_pairs(old, new, words)
+    still = _in_order(blocks, words)
+    moved = {j: i for i, j in set(blocks) - set(still)}
+    ops: list[Op] = []
+    at_old = at_new = 0
+    for i, j in [*sorted([*words, *still]), (len(old), len(new))]:
+        if i > at_old:
+            ops.append([DELETE, i - at_old])
+        ops += _inserted([(at, new[at]) for at in range(at_new, j)], moved)
+        if i < len(old):
+            if ops and ops[-1][0] == KEEP:
+                ops[-1][1] += 1
+            else:
+                ops.append([KEEP, 1])
+        at_old, at_new = i + 1, j + 1
+    return ops

@@ -213,10 +213,15 @@
   box-shadow: inset 3px 0 0 var(--mark-current);
 }
 
-/* The agent's words no one has changed since: a light wash, so the prose stays readable. */
+/* The agent's words no one has changed since, and the units it created: a light wash, so the prose stays readable. */
 .draft-read mark.agent-tint {
   background: color-mix(in oklch, var(--mark) 60%, transparent);
   color: inherit;
+  border-radius: 2px;
+}
+
+.draft-read .agent-tint-block {
+  background: color-mix(in oklch, var(--mark) 60%, transparent);
   border-radius: 2px;
 }
 

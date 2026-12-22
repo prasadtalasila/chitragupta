@@ -65,6 +65,7 @@ def build_tokens_mark(draft: str, skill: str | None) -> MarkPayload:
                 "harness": found.harness,
                 "session": found.id,
                 "model": got.model,
+                "effort": got.effort,
                 "draft": under_drafts(path),
                 "skill": skill,
                 "usage": got.usage,

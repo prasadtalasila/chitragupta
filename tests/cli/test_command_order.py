@@ -47,7 +47,7 @@ ORDER = {
         "support",
         "union",
         "digest",
-        "retention",
+        "authorship",
         "activity",
         "sources",
         "candidates",

@@ -12,6 +12,7 @@ from chitragupta.core.policy.scope import READ
 from chitragupta.webapp.agent import _codex_messages as cx
 from chitragupta.webapp.agent import _codex_shell as shell
 from chitragupta.webapp.agent._codex_calls import REFUSED
+from chitragupta.webapp.agent._codex_values import OUTPUT_LIMIT
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Withdrawn
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads"
@@ -426,10 +427,10 @@ def test_a_failed_command_and_a_long_output():
     _allowed(reader, "c")
     (failed,) = _item(reader, "item/completed", item)
     assert failed["ok"] is False and failed["output"] == ""
-    long = {**item, "exitCode": 0, "aggregatedOutput": "é" * cx.OUTPUT_LIMIT}
+    long = {**item, "exitCode": 0, "aggregatedOutput": "é" * OUTPUT_LIMIT}
     _allowed(reader, "c", 2)
     (cut,) = _item(reader, "item/completed", long)
-    assert cut["truncated"] is True and len(cut["output"].encode()) <= cx.OUTPUT_LIMIT
+    assert cut["truncated"] is True and len(cut["output"].encode()) <= OUTPUT_LIMIT
 
 
 def test_an_answer_to_a_request_not_pending_records_nothing():

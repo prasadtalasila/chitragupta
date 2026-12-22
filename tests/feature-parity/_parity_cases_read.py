@@ -507,7 +507,7 @@ AID_CASES = (
     ),
     _review(79, "/api/review/union", {"draft": BOOK_UNIT}, "union", BOOK_UNIT),
     *(
-        _review(121, "/api/review/retention", {"draft": d}, "retention", d)
+        _review(121, "/api/review/authorship", {"draft": d}, "authorship", d)
         for d in (SURVEY, TRUST, MISSING)
     ),
     *(

@@ -10,12 +10,12 @@ from fastapi import Request
 from pydantic import Field
 
 from chitragupta.core.review import _units
+from chitragupta.core.review.authorship import build_authorship
 from chitragupta.core.review.activity import build_activity
 from chitragupta.core.review.agenda import build_agenda
 from chitragupta.core.review.citation_coverage import build_coverage
 from chitragupta.core.review.citation_provenance import build_provenance
 from chitragupta.core.review.citekey_union import build_union
-from chitragupta.core.review.retention import build_retention
 from chitragupta.core.review.candidates import build_candidates
 from chitragupta.core.review.sources import build_sources
 from chitragupta.core.review.claim_support import build_support
@@ -210,7 +210,7 @@ ROUTES = (
     _drafted("/api/review/quotation", build_quotation),
     _drafted("/api/review/support", build_support),
     _drafted("/api/review/union", build_union),
-    _drafted("/api/review/retention", build_retention),
+    _drafted("/api/review/authorship", build_authorship),
     _drafted("/api/review/agenda", build_agenda),
     _drafted("/api/review/digest", build_digest),
 )

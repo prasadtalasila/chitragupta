@@ -9,9 +9,17 @@ from chitragupta.core.policy.actions import Layout, Tool
 from chitragupta.core.policy import opencode_calls as oa
 from chitragupta.webapp.agent import _opencode_items as it
 from chitragupta.webapp.agent._codex_calls import REFUSED, Calls, Key
-from chitragupta.webapp.agent._codex_messages import clipped
+from chitragupta.webapp.agent._codex_values import clipped
 from chitragupta.webapp.agent._opencode_checks import KNOWN_TOOLS
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Item, Withdrawn, event, mapping
+from chitragupta.webapp.agent._opencode_texts import Texts
+from chitragupta.webapp.agent.adapter import (
+    ApprovalRequest,
+    Item,
+    Reported,
+    Withdrawn,
+    event,
+    mapping,
+)
 
 
 @dataclass
@@ -22,9 +30,7 @@ class Reader:
     aborting: bool = False
     failed: bool = False
     children: set[str] = field(default_factory=set)
-    assistant: set[str] = field(default_factory=set)
-    texts: set[str] = field(default_factory=set)
-    streamed: set[str] = field(default_factory=set)
+    texts: Texts = field(default_factory=Texts)
     seen: set[Key] = field(default_factory=set)
     announced: set[Key] = field(default_factory=set)
     # Rejected by the webapp: their failure is its refusal, even after the idle.
@@ -33,6 +39,7 @@ class Reader:
     held: dict[str, Mapping] = field(default_factory=dict)
     pending: dict[str, Key] = field(default_factory=dict)
     calls: Calls = field(default_factory=Calls)
+    model: str | None = None
 
     def _ours(self, session: object) -> bool:
         return isinstance(session, str) and (session == self.session_id or session in self.children)
@@ -44,7 +51,7 @@ class Reader:
         kind = it.as_text(mapping(event).get("type"))
         props = mapping(mapping(event).get("properties"))
         handler = getattr(self, "_" + kind.replace(".", "_"), None)
-        return handler(props) if kind in HANDLED else []
+        return handler(props) if kind in it.HANDLED else []
 
     def _session_created(self, props: Mapping) -> list:
         info = mapping(props.get("info"))
@@ -55,16 +62,21 @@ class Reader:
     def _message_updated(self, props: Mapping) -> list:
         info = mapping(props.get("info"))
         if self._ours(info.get("sessionID")) and info.get("role") == "assistant":
-            self.assistant.add(it.as_text(info.get("id")))
+            self.texts.assistant.add(it.as_text(info.get("id")))
+            return self._reported(info)
         return []
 
-    def _message_part_delta(self, props: Mapping) -> list:
-        part = it.as_text(props.get("partID"))
-        if props.get("field") != "text" or part not in self.texts:
+    def _reported(self, info: Mapping) -> list:
+        name = it.ran(info)
+        if info.get("sessionID") != self.session_id or name is None:
             return []
-        self.streamed.add(part)
-        session = it.as_text(props.get("sessionID"))
-        return [event("text", self._agent(session), delta=it.as_text(props.get("delta")))]
+        changed, self.model = name != self.model, name
+        return [Reported(name)] if changed else []
+
+    def _message_part_delta(self, props: Mapping) -> list:
+        said = self.texts.delta(props)
+        agent = self._agent(it.as_text(props.get("sessionID")))
+        return [] if said is None else [event("text", agent, delta=said)]
 
     def _message_part_updated(self, props: Mapping) -> list:
         part = mapping(props.get("part"))
@@ -73,20 +85,8 @@ class Reader:
             return []
         if part.get("type") == "tool":
             return self._tool(part, session)
-        if part.get("type") != "text" or part.get("synthetic"):
-            return []
-        if it.as_text(part.get("messageID")) not in self.assistant:
-            return []
-        name = it.as_text(part.get("id"))
-        self.texts.add(name)
-        if not mapping(part.get("time")).get("end"):
-            return []
-        self.texts.discard(name)
-        whole = it.as_text(part.get("text"))
-        if name in self.streamed or not whole:
-            self.streamed.discard(name)
-            return []
-        return [event("text", self._agent(session), delta=whole)]
+        whole = self.texts.whole(part)
+        return [event("text", self._agent(session), delta=whole)] if whole else []
 
     def _tool(self, part: Mapping, session: str) -> list:
         tool, key = it.as_text(part.get("tool")), (session, it.as_text(part.get("callID")))
@@ -141,7 +141,7 @@ class Reader:
 
     # A running part with no input releases nothing to judge: refused, never raised.
     def _release(self, key: Key) -> list:
-        waiting = [request for request, props in self.held.items() if _call(props) == key]
+        waiting = [request for request, props in self.held.items() if it.call_key(props) == key]
         if key not in self.inputs:
             return [item for request in waiting for item in self.expire(request)]
         return [item for request in waiting for item in self._build(self.held.pop(request))]
@@ -158,7 +158,7 @@ class Reader:
         if permission == "doom_loop":
             metadata = mapping(props.get("metadata"))
             return [self._request(props, "doom_loop", metadata, (Tool("doom_loop"),))]
-        key = _call(props)
+        key = it.call_key(props)
         if not key[1] or key not in self.seen:
             return [
                 it.Reply(request, "reject", it.NO_TOOL),
@@ -171,7 +171,7 @@ class Reader:
         return self._build(props)
 
     def _build(self, props: Mapping) -> list:
-        key = _call(props)
+        key = it.call_key(props)
         tool, args = self.inputs[key]
         patterns = [p for p in props.get("patterns") or [] if isinstance(p, str)]
         found = oa.actions(tool, args, self.layout.root, patterns, layout=self.layout)
@@ -181,14 +181,14 @@ class Reader:
 
     def _request(self, props: Mapping, tool: str, args: Mapping, actions: tuple) -> Item:
         request, session = it.as_text(props.get("id")), it.as_text(props.get("sessionID"))
-        key = _call(props)
+        key = it.call_key(props)
         self.pending[request] = key
         call = key[1] or None
         return ApprovalRequest(request, call, self._agent(session), tool, args, actions[0], actions)
 
     def _refuse(self, props: Mapping, message: str, reason: str, by: str) -> list:
         request, session = it.as_text(props.get("id")), it.as_text(props.get("sessionID"))
-        key = _call(props)
+        key = it.call_key(props)
         self.calls.decline(key, message)
         self.rejected.add(key)
         tool, args = self.inputs.get(key, (it.as_text(props.get("permission")), {}))
@@ -201,8 +201,8 @@ class Reader:
         props = self.held.pop(request, None)
         if props is None:
             return []
-        self.calls.decline(_call(props), it.NO_INPUT)
-        self.rejected.add(_call(props))
+        self.calls.decline(it.call_key(props), it.NO_INPUT)
+        self.rejected.add(it.call_key(props))
         agent = self._agent(it.as_text(props.get("sessionID")))
         return [it.Reply(request, "reject", it.NO_INPUT), it.error(it.NO_INPUT, agent)]
 
@@ -278,13 +278,3 @@ class Reader:
             self.running = False
             found.append(self.turn_end(stop))
         return found
-
-
-_PARTS = ("message.updated", "message.part.delta", "message.part.updated")
-_SESSIONS = ("session.created", "session.error", "session.idle")
-HANDLED = frozenset((*_PARTS, *_SESSIONS, "permission.asked", "question.asked"))
-
-
-def _call(props: Mapping) -> Key:
-    call = mapping(props.get("tool")).get("callID")
-    return it.as_text(props.get("sessionID")), it.as_text(call)

@@ -247,11 +247,70 @@ def test_codex_skips_rows_without_a_payload_object_or_a_total(tmp_path):
     assert _codex.reading(path).usage["output"] == 5
 
 
-def test_opencode_model_that_is_not_json_is_none(tmp_path):
+@pytest.mark.parametrize("model", ["qwen", "[1]"])
+def test_opencode_model_that_is_not_a_json_object_is_none(tmp_path, model):
     db = tmp_path / "opencode.db"
     _db(db)
     con = sqlite3.connect(db)
-    con.execute("UPDATE session SET model = 'qwen' WHERE id = 'root'")
+    con.execute("UPDATE session SET model = ? WHERE id = 'root'", (model,))
     con.commit()
     con.close()
-    assert _opencode.reading(db, "root").model is None
+    got = _opencode.reading(db, "root")
+    assert (got.model, got.effort) == (None, None)
+
+
+def test_claude_reports_the_last_main_reply_effort(tmp_path):
+    main = tmp_path / "s1.jsonl"
+    _write(
+        main,
+        [
+            {**_assistant("msg_1", 1), "effort": "low"},
+            {**_assistant("msg_2", 1), "effort": "high"},
+            _assistant("msg_3", 0, model="<synthetic>"),
+        ],
+    )
+    _write(
+        tmp_path / "s1" / "subagents" / "agent-a.jsonl",
+        [{**_assistant("msg_9", 1), "effort": "max"}],
+    )
+    assert _claude.reading(main).effort == "high"
+
+
+def test_claude_reports_no_effort_when_the_last_reply_has_none(tmp_path):
+    path = tmp_path / "s1.jsonl"
+    _write(path, [{**_assistant("msg_1", 1), "effort": "low"}, _assistant("msg_2", 1)])
+    assert _claude.reading(path).effort is None
+
+
+def test_codex_reports_the_last_turns_effort(tmp_path):
+    path = tmp_path / "rollout-a-b.jsonl"
+    turns = [{"model": "gpt-5", "effort": "low"}, {"model": "gpt-5", "effort": "high"}]
+    _write(path, [{"type": "turn_context", "payload": turn} for turn in turns])
+    assert _codex.reading(path).effort == "high"
+
+
+def test_codex_reports_no_effort_when_the_last_turn_has_none(tmp_path):
+    path = tmp_path / "rollout-a-b.jsonl"
+    turns = [{"model": "gpt-5", "effort": "low"}, {"model": "local", "effort": None}]
+    _write(path, [{"type": "turn_context", "payload": turn} for turn in turns])
+    assert _codex.reading(path).effort is None
+
+
+@pytest.mark.parametrize(
+    ("model", "effort"),
+    [
+        ({"id": "m", "variant": "high"}, "high"),
+        ({"id": "m", "variant": "none"}, "none"),
+        ({"id": "m", "variant": "default"}, None),
+        ({"id": "m"}, None),
+        ({"id": "m", "variant": 3}, None),
+    ],
+)
+def test_opencode_reports_the_variant_as_the_effort(tmp_path, model, effort):
+    db = tmp_path / "opencode.db"
+    _db(db)
+    con = sqlite3.connect(db)
+    con.execute("UPDATE session SET model = ? WHERE id = 'root'", (json.dumps(model),))
+    con.commit()
+    con.close()
+    assert _opencode.reading(db, "root").effort == effort

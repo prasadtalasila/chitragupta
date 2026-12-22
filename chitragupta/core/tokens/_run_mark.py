@@ -37,6 +37,7 @@ def mark_run(
             "harness": found.harness,
             "session": found.id,
             "model": got.model,
+            "effort": got.effort,
             "draft": under_drafts(root / draft),
             "skill": None,
             "usage": got.usage,

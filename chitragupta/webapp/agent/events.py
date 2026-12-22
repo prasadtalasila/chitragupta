@@ -35,6 +35,34 @@ class SessionEvent(TypedDict):
     note: NotRequired[str]
 
 
+class ModelOption(TypedDict):
+    id: str
+    name: str
+    # The model `id` stands for, when the agent says which.
+    resolved: str | None
+    efforts: list[str]
+
+
+class Choice(TypedDict):
+    model: str | None
+    effort: str | None
+
+
+NO_CHOICE: Choice = {"model": None, "effort": None}
+
+
+class ModelsEvent(TypedDict):
+    kind: Literal["models"]
+    seq: int
+    agent: str | None
+    options: list[ModelOption]
+    choice: Choice
+    # The conversation has begun, so the choice cannot change.
+    fixed: bool
+    # The model the agent last said it runs.
+    running: str | None
+
+
 class PromptEvent(TypedDict):
     kind: Literal["prompt"]
     seq: int
@@ -170,6 +198,7 @@ class ClosedEvent(TypedDict):
 
 AgentEvent = (
     SessionEvent
+    | ModelsEvent
     | PromptEvent
     | TextEvent
     | CommandEvent

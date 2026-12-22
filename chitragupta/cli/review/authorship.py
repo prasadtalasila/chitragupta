@@ -1,4 +1,4 @@
-"""`review retention`: how much of each agent run's text is still in the draft."""
+"""`review authorship`: who wrote the words, equations, code blocks and figures of a draft."""
 
 import argparse
 from functools import partial
@@ -7,10 +7,14 @@ from chitragupta.cli._run import DEFAULT_STYLE
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review._retention_render import table
-from chitragupta.core.review.retention import RetentionPayload, RetentionReport, build_retention
+from chitragupta.core.review._authorship_render import table
+from chitragupta.core.review.authorship import (
+    AuthorshipPayload,
+    AuthorshipReport,
+    build_authorship,
+)
 
-BUILD = build_retention  # pylint: disable=invalid-name
+BUILD = build_authorship  # pylint: disable=invalid-name
 
 REFUSALS = {UsageRefused: DEFAULT_STYLE}
 
@@ -19,7 +23,7 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
     """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
     if parser is None:
         parser = ClickParser(
-            description="Report how much of each agent run's text is still in the draft.",
+            description="Report who wrote the words, equations, code and figures of a draft.",
         )
     parser.add_argument("draft", help="Path to the draft")
     parser.add_argument(
@@ -45,19 +49,17 @@ def main(argv: list[str]) -> int:
 def run(args: argparse.Namespace) -> int:
     return _emit.run(
         args.draft,
-        partial(build_retention, formats=_emit.formats(args), write=args.write),
+        partial(build_authorship, formats=_emit.formats(args), write=args.write),
         render_report,
         as_json=args.json,
         refusals=REFUSALS,
     )
 
 
-def render_text(payload: RetentionPayload) -> str:
+def render_text(payload: AuthorshipPayload) -> str:
     return render_report(payload) + _emit.written_lines(payload["written"])
 
 
-def render_report(report: RetentionReport) -> str:
-    if not report["rows"]:
-        return f"Retention for {report['draft']}: no agent-run text to measure.\n"
-    lines = [f"Retention for {report['draft']}", *table(report), report["counted"]]
+def render_report(report: AuthorshipReport) -> str:
+    lines = [f"Authorship for {report['draft']}", *table(report["rows"]), report["counted"]]
     return "\n".join(lines) + "\n"

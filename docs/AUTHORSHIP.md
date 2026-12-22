@@ -1,13 +1,17 @@
 # 🧾 Authorship provenance: who wrote each word of a draft
 
-Status: **design, not built.** Nothing on this page exists in the code
-yet. It records the design discussed on
+Status: **partly built.** #1533 built the journal, the sidecar and
+`review authorship`, for one person and the agents. Named co-authors
+(#1537), declared authors (#1530, #1541), accepted suggestions (#1483
+and #1484), labels on carried text and the removal of `agent-run`
+snapshots (#1539) are designed here and not built. The design was
+discussed on
 [#1530](https://github.com/prasadtalasila/chitragupta/issues/1530),
 [#1532](https://github.com/prasadtalasila/chitragupta/issues/1532) and
 [#1533](https://github.com/prasadtalasila/chitragupta/issues/1533).
 
 **Written for** whoever builds or reviews that work. **Assumed:** you
-know what `review retention` reports ([REVIEW.md](REVIEW.md)) and what a
+know what `review authorship` reports ([REVIEW.md](REVIEW.md)) and what a
 snapshot is ([DRAFT-ITERATION.md](DRAFT-ITERATION.md)). **Not covered
 here:** citation provenance, which asks whether a cited paper supports a
 claim and is a different subject
@@ -17,13 +21,14 @@ word.
 
 ## ❗ The problem
 
-`review retention` answers "how much of each agent run's text is still
-in the draft?". It reads every snapshot of the draft in order, diffs
-each against the next word by word, and carries an author label for
-every word. A step is an agent run's only when an `agent-run` start and
-end checkpoint bracket it; every other step is "yours".
+`review retention`, which `review authorship` replaced, answered "how much
+of each agent run's text is still in the draft?". It read every snapshot
+of the draft in order, diffed each against the next word by word, and
+carried an author label for every word. A step was an agent run's only
+when an `agent-run` start and end checkpoint bracketed it; every other
+step was "yours".
 
-That design has four costs:
+That design had four costs:
 
 1. **Authorship drives the snapshot count.** Each agent turn takes two
    full snapshots, a start and an end, mainly so that retention can tell
@@ -59,12 +64,18 @@ The store has two parts:
 - **The journal** is the record: one entry per step, append-only.
 - **The sidecar** is a cache: the labels and totals for the current
   text, rebuilt from the journal whenever it is missing or out of date.
+  `head`, the text itself, cannot be rebuilt: the journal does not record
+  citekeys, comments or edits inside a kept block. When it is missing and
+  the draft has moved on, the unit list the journal gives stands in for
+  it in the next diff.
 
 ```text
 content/dossiers/<draft path minus suffix>/authorship/
     journal/<person>.jsonl    the record, one file per person
     labels.json               the sidecar
     head.<md|tex>             the text the sidecar describes
+    open.json                 the agent run in progress, if any
+    pending/                  webapp Saves not yet recorded
 ```
 
 Two names are chosen to keep clear of things that exist:
@@ -96,7 +107,7 @@ The draft is read as a sequence of units, in the order they appear.
 
 | Unit | What counts as one | Whose it is |
 | --- | --- | --- |
-| Word | A word of prose. Inline mathematics inside a sentence is a word | Whoever inserted it |
+| Word | A word of prose. Inline mathematics between `$` signs is a word; in backticks it cannot be told from code, and neither is counted | Whoever inserted it |
 | Equation | One displayed equation, whole | Whoever created it |
 | Code block | One fenced code block, whole, however many lines | Whoever created it |
 | Figure | One figure the draft's markers name, whole: its `.tex` and its `.txt` twin together | Whoever created it |
@@ -157,9 +168,9 @@ recovered later. A report does not show runs. It has one row for each
 person and one row, "agents", for every run together.
 
 **Every skill's words are an agent's.** That includes `draft-reviser`
-and `corpus-reviser`. `corpus-reviser` takes no start checkpoint today,
-so `review retention` counts its words as yours; here it writes a start
-and an end entry like any other skill.
+and `corpus-reviser`, which writes a start and an end entry like any other
+skill. It does not yet: until its skill marks a start, its words count as
+the person's.
 
 ## 📜 The journal
 
@@ -178,6 +189,7 @@ author. Entries are JSON objects, one per line.
 | `ops` | The change, as operations over word positions (below) |
 | `removed` | How many words of each earlier author this step deleted |
 | `declared_by` | Only on a declared step: the person who stated who wrote it |
+| `inferred` | `true` only on an entry worked out later, from old snapshots or from text found with no record |
 | `suggestion`, `accepted_by` | Only on a step replayed from an accepted suggestion: its id, and the person who accepted it |
 | `carried_from` | Only on a step a carry wrote: the other draft |
 
@@ -187,8 +199,9 @@ author. Entries are JSON objects, one per line.
 | --- | --- |
 | `["k", n]` | Keep the next `n` words. Their labels carry over |
 | `["d", n]` | Delete the next `n` words |
-| `["i", "text"]` | Insert these words, labelled with the entry's author |
-| `["u", kind, "content"]` | Insert one whole unit, created by the entry's author. `kind` is `equation`, `code` or `figure`; the content is the equation, the block, or the figure's name |
+| `["i", "text"]` | Insert these words, labelled with the entry's author. Words are joined by single spaces, without the punctuation between them |
+| `["u", kind, "content"]` | Insert one whole unit, created by the entry's author. `kind` is `equation`, `code` or `figure`; the content is the equation or the block as the draft spells it, markers and fences included, or the figure's name |
+| `["m", i]` | The unit at old position `i`, moved here with its label. The walk still deletes it at its old place, and `removed` does not count it. Used for an equation, code block or figure that changed order, never for a word |
 | `["c", "text", runs]` | Insert these words with the labels they had in the draft they were carried from |
 
 Positions count units ([What is counted](#-what-is-counted-words-equations-code-blocks-and-figures)).
@@ -200,8 +213,10 @@ any count changes.
 The three kinds:
 
 - **`edit`**: the ordinary step. Its `ops` come from one word diff.
-- **`restore`**: a rollback. It has no `ops`. The labels become the
-  ones that held after the entry named in `labels_of`.
+- **`restore`**: a return to a text the journal already knows, by a
+  rollback, a carry's Undo or an editor. It has no `ops`. The labels
+  become the ones that held after the entry named in `labels_of`, the
+  latest that ended at that text.
 - **`merge`**: two lines of work joined
   ([Sharing](#-sharing-a-draft-between-co-authors)).
 
@@ -233,6 +248,13 @@ refused when the draft already has entries, so it cannot relabel text
 recorded as somebody else's. It sits under `draft dossier` because it
 writes to the dossier; `review` commands only read.
 
+**Open: old drafts already have entries**, worked out from their
+snapshots and marked `inferred`. Refusing whenever entries exist would
+leave them undeclarable, and declaring only the present text would credit
+the person with whatever a later rollback brings back.
+[#1541](https://github.com/prasadtalasila/chitragupta/issues/1541) proposes
+that a declaration covers the inferred entries instead.
+
 Two examples, each one line of `journal/ana.jsonl`. In the first, `ana`
 declares, with `declare-author --author agents`, that a survey's text
 as it stands was written by a skill before any record existed. It is the
@@ -254,8 +276,8 @@ saw it arrive. Declared `ben`'s, the entry would be:
 ```
 
 `by` is who the words are credited to, and `declared_by` is who says so.
-An entry without `declared_by` was observed: the core saw that author's
-step begin and end.
+An entry with neither `declared_by` nor `inferred` was observed: the core
+saw that author's step begin and end.
 
 ## 🗂 The sidecar
 
@@ -271,7 +293,7 @@ file and diffs nothing.
 | `written` | Units each author has ever inserted or created. It never decreases |
 | `kept` | Units of each author in the text now, in all and by kind |
 | `removed` | `[who removed, whose units, how many]` |
-| `agents` | Skill, harness and `for` of each run id |
+| `agents` | Skill, harness, session and `for` of each run id |
 
 Authorship comes in long runs, so `runs` is short: a 25,000-word draft
 after 100 steps needed about 1,700 pairs in the estimate below.
@@ -284,23 +306,40 @@ entry, and moves `head` and the sidecar forward.
 
 | Moment | Entry written | Author |
 | --- | --- | --- |
-| A skill or an agent turn starts | One, if the draft differs from `head` | The person at this machine |
-| A skill or an agent turn ends | One, if the draft changed | That run |
-| Save in the webapp | One | The person at this machine |
+| A skill or an agent turn starts | One, if the draft differs from `head` | The person at this machine. Inside a webapp turn of the same session, that turn |
+| A skill or an agent turn ends | One, if the draft changed | That run, if the core saw it start; otherwise the person |
+| Save in the webapp | One, just after the Save returns | The person at this machine |
 | Save that carries accepted suggestions | One for each suggestion replayed, then one for the remainder | The run that wrote each suggestion, then the person |
 | A suggestion accepted from the CLI, which writes the file | One | The run that wrote the suggestion |
-| A carry | One in each draft it changes | Nobody new: see [a carry](#-text-carried-between-drafts) |
-| A snapshot is taken | One first, if the draft differs from `head` | The person at this machine |
-| A rollback | A `restore` | The person at this machine |
-| A report finds the draft differs from `head` | One | The person at this machine |
+| A carry | One in each draft it changes | Nobody new: see [a carry](#-text-carried-between-drafts). Until that is built, the person |
+| A snapshot is taken by the open run's own session | One first, if the draft differs from `head` | That run |
+| Any other snapshot is taken | One first, if the draft differs from `head` | The person at this machine |
+| A rollback, or a carry's Undo | A `restore`, or an `edit` when the journal never saw the text | The person at this machine |
 | A person declares a step | One, with `declared_by` | The declared author |
 
-Three rules follow from the table.
+These rules follow from the table.
 
 **A turn's start and end are entries, not snapshots.** The start entry
 records what the person had changed since the last entry, and the end
 entry records what the run changed. Nothing else needs to be kept, so an
 agent turn adds no snapshot.
+
+**A report writes nothing.** It labels any difference from `head` the
+person's, in memory, and says so when an agent run is still open. If it
+wrote an entry, an agent that ran it mid-run would credit its own words to
+the person for good.
+
+**A person's command stays theirs in the agent's shell.** A rollback or a
+carry is asked of the person every time, so what it brings in is never the
+run's, even when the agent typed the command. The run stays open, and what
+it writes next is its own. A snapshot the person takes for its own sake
+closes the run instead: what follows is the person's.
+
+**A person editing outside the webapp during a run is not seen.** The
+run's end entry covers everything since its start, so those words become
+the run's. That includes a run that was interrupted, if the same session
+later ends a run it never started again. Only a record of each write, as
+proposed in #1532, would separate them.
 
 **One saved file can hold two authors.** In the webapp an agent may
 change the draft and the person may then type before saving. There are
@@ -423,7 +462,7 @@ two words.
 Step 2 as stored:
 
 ```json
-{"v": 1, "id": "u2", "prev": ["u1"], "kind": "edit", "at": "2026-12-21T14:02:00Z", "from": "g1", "to": "g2", "by": {"agent": "r9", "skill": "tutorial-writer", "harness": "claude-code", "session": "s-50", "for": "ana"}, "ops": [["k", 15], ["i", "The listing and the figure show this."], ["u", "code", "x = 0.0\nfor k in range(10):\n    x = a * x + b"], ["u", "figure", "figures/step-response"]], "removed": {}}
+{"v": 1, "id": "u2", "prev": ["u1"], "kind": "edit", "at": "2026-12-21T14:02:00Z", "from": "g1", "to": "g2", "by": {"agent": "r9", "skill": "tutorial-writer", "harness": "claude-code", "session": "s-50", "for": "ana"}, "ops": [["k", 15], ["i", "The listing and figure show this"], ["u", "code", "```\nx = 0.0\nfor k in range(10):\n    x = a * x + b\n```"], ["u", "figure", "figures/step-response"]], "removed": {}}
 ```
 
 ### 📄 The journal for this example
@@ -437,7 +476,7 @@ below are wrapped to be read; the two under
 {"v": 1, "id": "e1", "prev": [], "kind": "edit",
  "at": "2026-12-21T09:02:11Z", "from": "f0", "to": "f1",
  "by": {"person": "ana"},
- "ops": [["i", "A digital twin mirrors a physical asset. It receives sensor data from the asset."]],
+ "ops": [["i", "A digital twin mirrors a physical asset It receives sensor data from the asset"]],
  "removed": {}}
 
 {"v": 1, "id": "e2", "prev": ["e1"], "kind": "edit",
@@ -445,7 +484,7 @@ below are wrapped to be read; the two under
  "by": {"agent": "r7", "skill": "draft-reviser",
         "harness": "claude-code", "session": "s-41", "for": "ana"},
  "ops": [["k", 8], ["d", 1], ["i", "is updated with"], ["k", 5],
-         ["i", "The twin can also send commands back."]],
+         ["i", "The twin can also send commands back"]],
  "removed": {"ana": 1}}
 
 {"v": 1, "id": "e4", "prev": ["e3"], "kind": "edit",
@@ -490,8 +529,10 @@ below are wrapped to be read; the two under
  "removed": [["r7", "ana", 1], ["ben", "r7", 3], ["r8", "ana", 1],
              ["ana", "r7", 1]],
  "agents": {
-   "r7": {"skill": "draft-reviser", "harness": "claude-code", "for": "ana"},
-   "r8": {"skill": "draft-reviser", "harness": "claude-code", "for": "ana"}}}
+   "r7": {"skill": "draft-reviser", "harness": "claude-code",
+          "session": "s-41", "for": "ana"},
+   "r8": {"skill": "draft-reviser", "harness": "claude-code",
+          "session": "s-44", "for": "ana"}}}
 ```
 
 ## 📦 Text carried between drafts
@@ -526,7 +567,7 @@ epic onwards.
 
 | Issue | What it needs from this design | What this design needs from it |
 | --- | --- | --- |
-| [#1482](https://github.com/prasadtalasila/chitragupta/issues/1482), the epic | "Measures of what is kept" stay `review retention`'s; only how the labels are found changes | Nothing |
+| [#1482](https://github.com/prasadtalasila/chitragupta/issues/1482), the epic | "Measures of what is kept" are `review authorship`'s | Nothing |
 | [#1483](https://github.com/prasadtalasila/chitragupta/issues/1483), feedback as margin comments | An accepted suggested rewrite is credited to the run that wrote it, from the webapp and from the CLI's apply verb | Each comment stores the run that produced it, and its id goes in `suggestion` |
 | [#1484](https://github.com/prasadtalasila/chitragupta/issues/1484), rewrite a selection in a thread | The same, for each accepted reply. Retention can then be reported per action (Tighten, Clarify, Ground it, own instruction) by following `suggestion` to the thread | Each reply stores its run. The action stays in the thread's record and is not copied into the entry |
 | [#1485](https://github.com/prasadtalasila/chitragupta/issues/1485), paragraph findings | Nothing. A `cut-candidate` a person acts on is a deletion, counted in `removed` | Nothing |
@@ -549,7 +590,8 @@ manifest already holds the fingerprint of the draft it kept, and that is
 the only link:
 
 - **Taking a snapshot** first writes an entry if the draft differs from
-  `head`, so the snapshot's fingerprint is one the journal knows.
+  `head`, so the snapshot's fingerprint is one the journal knows. This
+  holds inside an agent run too.
 - **A rollback** writes a `restore` naming the entry whose `to` is that
   fingerprint.
 - **A report "as of version N"** replays the journal up to that entry.
@@ -568,8 +610,10 @@ does the journal.
   repository.
 - **Order comes from `prev`.** All the files together form one history.
   In the example, `e3` in `ben.jsonl` follows `e2` in `ana.jsonl`.
-- **The sidecar and `head` are not shared.** They are a cache, rebuilt
-  from the journal when the entry they name is no longer the last one.
+- **The sidecar and `head` are not shared.** The sidecar is rebuilt from
+  the journal when the entry it names is no longer the last one. `head`
+  is written again from the draft while the draft still reads as the last
+  entry left it, and the journal's unit list stands in for it otherwise.
 - **Two people editing at once** leave two entries with the same `prev`.
   When the texts are merged, the next step writes a `merge` entry whose
   `prev` names both. A word of the merged text takes its label from
@@ -618,8 +662,8 @@ draft has more than seven snapshots. The simulated entry had no `id` or
 
 ## 🔁 What it replaces, and what can be removed
 
-Nothing has been changed in the code yet. This is what building the
-design would replace and remove.
+The replacements in the first table are #1533's, and built. The removals
+in the second are #1539's, and not.
 
 **Replaced: `review retention`, in how it finds its labels and in what
 it reports.** A report on who wrote the draft is still needed, with its
@@ -638,7 +682,7 @@ are the owner's decisions.
 
 | Today | With the journal |
 | --- | --- |
-| `retention.py`: `states`, `compute`, `step_of` and `_is_start` read every snapshot and work out each step's author from checkpoint pairs | Read `labels.json`; if the draft differs from `head`, write one entry first |
+| `retention.py`: `states`, `compute`, `step_of` and `_is_start` read every snapshot and work out each step's author from checkpoint pairs | Read `labels.json`; if the draft differs from `head`, diff once in memory |
 | `_retention_attribute.py`: `attribute` re-diffs every consecutive pair of snapshots | One diff a step, done once, when the entry is written |
 | The `seen` table in `attribute` recognises a rollback by fingerprint | A `restore` entry |
 | One author for people: `PERSON = None` | A named person on every entry |
@@ -662,8 +706,6 @@ start and end of a run for retention. Entries do that.
 
 **Gaps that close without their own fix:**
 
-- `corpus-reviser` takes no start checkpoint, so its words count as
-  yours. It needs one start entry and one end entry like any skill.
 - A run whose end checkpoint is missing, or an edit between two runs,
   no longer changes who is credited: each entry names its own author.
 - #1532's record of sentence hashes is not needed. The harness hook it
@@ -689,7 +731,7 @@ is built to avoid it:
 - **The sidecar can always be rebuilt** from the journal.
 - **No aid skips text because of a label.** DESIGN.md's second half
   stands unchanged: every sentence is measured the same way, whoever
-  typed it first. `review retention` stays a report a person reads.
+  typed it first. `review authorship` stays a report a person reads.
 
 What does change: the journal is a primary record. Today's labels can be
 recomputed from snapshots at any time; once agent turns stop leaving
@@ -700,7 +742,7 @@ can be replayed from the first entry.
 ## 🚧 Limits and open questions
 
 - **A moved block of prose is still a delete plus an insert.** In `review
-  retention` today, an agent run that wrote two paragraphs of 20 words,
+  authorship`, an agent run that wrote two paragraphs of 20 words,
   followed by a person's step that only swapped them, is left with 12
   words. The journal as described inherits this. The fix belongs in the
   step's diff: match each deleted run of words to an identical inserted
@@ -729,9 +771,11 @@ can be replayed from the first entry.
 - **Whether a core-built fix is the person's** is a choice made on this
   page, not a measured one. The alternative is a third kind of author
   for tools.
-- **Existing drafts** have snapshots and no journal. The first entry for
-  such a draft can be computed from its snapshots by today's rules, so
-  reports do not change until a person declares otherwise.
+- **Existing drafts** have snapshots and no journal. The first entry
+  written for one is preceded by entries computed from its snapshots by the
+  old rules, each marked `inferred`. Every draft is converted on its own,
+  when first touched. Word labels do not change until a person declares
+  otherwise.
 - **Verbatim digests** are skipped, as decided on #1530: their copied
   runs are the cited authors' words.
 - **Files outside the draft** (a tutorial's `code/`, a book's `img/`)
@@ -743,5 +787,6 @@ can be replayed from the first entry.
   creator, exactly like existing prose. A declared first entry gives
   everything in the draft as it stands to one author, who may be an
   agent; there is no declaring them one at a time.
-- **Every existing `review retention` number changes**, because
-  equations and code blocks are counted and were not before.
+- **Every number changed from `review retention`'s**, though the word
+  labels did not: equations, code blocks, figures and inline mathematics
+  are counted and were not before.

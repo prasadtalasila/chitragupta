@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:chitragupta:schema:review/retention",
-  "title": "RetentionPayload",
+  "$id": "urn:chitragupta:schema:review/authorship",
+  "title": "AuthorshipPayload",
   "type": "object",
   "properties": {
     "notice": {
@@ -11,7 +11,7 @@
       "type": "string"
     },
     "verb": {
-      "const": "review retention",
+      "const": "review authorship",
       "type": "string"
     },
     "draft": {
@@ -26,17 +26,11 @@
     "rows": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/RetentionRow"
+        "$ref": "#/$defs/AuthorRow"
       }
     },
-    "total": {
-      "$ref": "#/$defs/RetentionTotal"
-    },
-    "runs": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/RetentionRun"
-      }
+    "units": {
+      "type": "integer"
     },
     "tint": {
       "type": "array",
@@ -68,8 +62,7 @@
     "command",
     "version",
     "rows",
-    "total",
-    "runs",
+    "units",
     "tint",
     "counted",
     "written",
@@ -77,18 +70,24 @@
   ],
   "additionalProperties": false,
   "$defs": {
-    "RetentionRow": {
-      "title": "RetentionRow",
+    "AuthorRow": {
+      "title": "AuthorRow",
       "type": "object",
       "properties": {
-        "section": {
+        "author": {
           "type": "string"
         },
-        "run": {
-          "type": "string"
+        "words": {
+          "type": "integer"
         },
-        "skill": {
-          "type": "string"
+        "equations": {
+          "type": "integer"
+        },
+        "code": {
+          "type": "integer"
+        },
+        "figures": {
+          "type": "integer"
         },
         "written": {
           "type": "integer"
@@ -96,59 +95,19 @@
         "kept": {
           "type": "integer"
         },
-        "percent": {
+        "share": {
           "type": "integer"
         }
       },
       "required": [
-        "section",
-        "run",
-        "skill",
+        "author",
+        "words",
+        "equations",
+        "code",
+        "figures",
         "written",
         "kept",
-        "percent"
-      ],
-      "additionalProperties": false
-    },
-    "RetentionRun": {
-      "title": "RetentionRun",
-      "type": "object",
-      "properties": {
-        "run": {
-          "type": "string"
-        },
-        "skill": {
-          "type": "string"
-        },
-        "taken_at": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "run",
-        "skill",
-        "taken_at"
-      ],
-      "additionalProperties": false
-    },
-    "RetentionTotal": {
-      "title": "RetentionTotal",
-      "type": "object",
-      "properties": {
-        "written": {
-          "type": "integer"
-        },
-        "kept": {
-          "type": "integer"
-        },
-        "percent": {
-          "type": "integer"
-        }
-      },
-      "required": [
-        "written",
-        "kept",
-        "percent"
+        "share"
       ],
       "additionalProperties": false
     },
@@ -165,7 +124,10 @@
         "end": {
           "type": "integer"
         },
-        "run": {
+        "kind": {
+          "type": "string"
+        },
+        "skill": {
           "type": "string"
         },
         "text": {
@@ -176,7 +138,8 @@
         "line",
         "start",
         "end",
-        "run",
+        "kind",
+        "skill",
         "text"
       ],
       "additionalProperties": false

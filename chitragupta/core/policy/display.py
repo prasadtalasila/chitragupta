@@ -2,7 +2,7 @@
 in `rows.py`: they change what is printed, or where a row's write lands,
 never whether it writes."""
 
-_FORMATS_ONLY = "agenda digest figure provenance quotation retention support union".split()
+_FORMATS_ONLY = "agenda authorship digest figure provenance quotation support union".split()
 
 DISPLAY: dict[str, frozenset[str]] = {
     verb: frozenset(names.split())

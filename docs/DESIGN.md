@@ -287,9 +287,13 @@ is the least recoverable case: a citekey can be re-derived from the
 draft and a section map from its headings, but nothing can recompute who
 wrote a sentence.
 
-So there is **no author provenance, and no aid exemption built on
-one.** Every sentence is measured the same way regardless of who typed
-it first.
+So there is **no author marker in a draft, and no aid exemption built on
+authorship.** Every sentence is measured the same way regardless of who
+typed it first. `review authorship` does keep a record of who wrote what,
+outside the draft and bound to the exact text it describes, so an edit
+shows as a difference instead of falsifying it;
+[AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md#-why-this-is-not-the-stored-authorship-designmd-rules-out)
+says why that is not the design ruled out here.
 
 ### ✅ What is declared instead: a brief, a claim, queries or picks
 
