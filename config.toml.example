@@ -41,7 +41,6 @@ path = "papers/bibliography.bib"
 # Relative to the project directory, or absolute.  Default: content
 dir = "content"
 
-
 [author]
 # Your short name in `review authorship`, when several people write one
 # draft. Set it before you share a draft: words recorded earlier keep the

@@ -6,7 +6,7 @@ from chitragupta.core import _file_lock
 from chitragupta.core.draft.authorship import _store
 from chitragupta.core.draft.authorship._units import units
 from chitragupta.core.draft.spec import digest
-from tests.core.draft.authorship.helpers import PERSON, TEN, agent, make_draft, write
+from tests.core.draft.authorship.helpers import PERSON, TEN, agent, make_draft, write, writing_as
 
 FIRST = f"{TEN}\n\n```\ncode\n```\n"
 SECOND = f"{TEN} eleven\n\n```\ncode changed\n```\n"
@@ -187,13 +187,54 @@ def test_newer_journal_is_refused(isolated_config, change):
         _store.load(draft)
 
 
-def test_another_persons_journal_is_refused(isolated_config):
+def test_two_files_of_one_line_of_work_are_read(isolated_config):
     draft = make_draft()
     _record(draft, FIRST, PERSON)
-    _store.journal_path(draft).with_name("ana.jsonl").write_text("", encoding="utf-8")
+    first = _store.journal_path(draft)
+    with writing_as("ana"):
+        _record(draft, SECOND, agent())
+        held = _store.load(draft)
 
-    with pytest.raises(_store.JournalRefused, match="newer version of chitragupta"):
+    assert [path.name for path in _store.journal_files(draft)] == ["ana.jsonl", "person.jsonl"]
+    assert len(first.read_text(encoding="utf-8").splitlines()) == 1
+    assert held.labels.authors == ["person"] * 10 + ["r1", "person"]
+
+
+def test_a_missing_co_authors_entry_says_so(isolated_config):
+    draft = make_draft()
+    _record(draft, FIRST, PERSON)
+    lost = json.loads(_lines(draft)[0])["id"]
+    first = _store.journal_path(draft)
+    with writing_as("ana"):
+        _record(draft, SECOND, agent())
+    first.unlink()
+
+    with pytest.raises(_store.JournalRefused, match="damaged") as refused:
         _store.load(draft)
+    assert lost in str(refused.value)
+    assert "a co-author's journal file that was not shared" in str(refused.value)
+
+
+def test_a_circle_of_entries_is_refused(isolated_config):
+    draft = make_draft()
+    _record(draft, FIRST, PERSON)
+    entry = json.loads(_lines(draft)[0])
+    _store.journal_path(draft).write_text(
+        json.dumps(entry | {"prev": [entry["id"]]}) + "\n", encoding="utf-8"
+    )
+
+    with pytest.raises(_store.JournalRefused, match="damaged"):
+        _store.load(draft)
+
+
+def test_crlf_journal_reads(isolated_config):
+    draft = make_draft()
+    _record(draft, FIRST, PERSON)
+    _record(draft, SECOND, agent())
+    path = _store.journal_path(draft)
+    path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+
+    assert len(_store.load(draft).entries) == 2
 
 
 @pytest.mark.parametrize("damage", ["dropped", "a list", "no id"])

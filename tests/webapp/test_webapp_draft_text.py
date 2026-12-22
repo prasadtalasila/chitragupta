@@ -193,7 +193,11 @@ def test_nothing_is_diffed_before_a_save_answers(project, client, lane):
     assert _store.load(project / SURVEY).entries == []
     (waiting,) = _pending(project)
     held = json.loads(waiting.read_text(encoding="utf-8"))
-    assert held == {"before": "# Changed in a terminal\n", "after": "# One\n"}
+    assert held == {
+        "before": "# Changed in a terminal\n",
+        "after": "# One\n",
+        "person": "person",
+    }
     drain(SURVEY)
     assert len(_store.load(project / SURVEY).entries) == 2
 

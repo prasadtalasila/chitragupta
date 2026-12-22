@@ -5,6 +5,7 @@ the last one, and either is worked out again when it is missing or behind.
 """
 
 import contextlib
+import hashlib
 import json
 import secrets
 import time
@@ -16,7 +17,7 @@ from itertools import groupby
 from pathlib import Path
 from typing import Any
 
-from chitragupta.core import _file_lock
+from chitragupta.core import _file_lock, config
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core._journal_steps import paths_in_flight
 from chitragupta.core.draft.authorship._diff import (
@@ -29,6 +30,7 @@ from chitragupta.core.draft.authorship._diff import (
     UNIT,
     operations,
 )
+from chitragupta.core.draft.authorship._history import Broken, heads, ordered
 from chitragupta.core.draft.authorship._labels import (
     EDIT,
     RESTORE,
@@ -45,6 +47,7 @@ from chitragupta.core.draft.spec import digest
 from chitragupta.core.refusals import Refusal
 
 FORMAT = 1
+# Who wrote text no record names an author for: never the configured person.
 PERSON = "person"
 AUTHORSHIP_DIR = "authorship"
 WAIT_SECONDS = 60.0
@@ -69,8 +72,17 @@ def folder(draft: Path) -> Path:
     return dossier_dir(draft) / AUTHORSHIP_DIR
 
 
+def me() -> dict[str, str]:
+    return {"person": config.AUTHOR_ID}
+
+
 def journal_path(draft: Path) -> Path:
-    return folder(draft) / "journal" / f"{PERSON}.jsonl"
+    """The one file this machine appends to."""
+    return folder(draft) / "journal" / f"{config.AUTHOR_ID}.jsonl"
+
+
+def journal_files(draft: Path) -> list[Path]:
+    return sorted((folder(draft) / "journal").glob("*.jsonl"))
 
 
 def text_of(path: Path) -> str:
@@ -102,7 +114,7 @@ def locked(draft: Path) -> Iterator[None]:
                     raise
                 time.sleep(0.05)
         # Recovery would place that carry's copy over anything written now.
-        if paths_in_flight([journal_path(draft)]):
+        if paths_in_flight({journal_path(draft), *journal_files(draft)}):
             raise JournalRefused("an unfinished carry or Undo still has it to place")
         yield
 
@@ -118,27 +130,29 @@ def _known(entry: Any) -> bool:
 
 def _checked(draft: Path, entries: list[Any]) -> list[dict[str, Any]]:
     named = f"The authorship journal of {draft_relpath(draft)}"
-    last: list[str] = []
-    for entry in entries:
-        if not _known(entry):
-            raise JournalRefused(f"{named} {NEWER}")
-        if entry["prev"] != last:
-            raise JournalRefused(f"{named} is damaged: entry {entry['id']} follows a missing one.")
-        last = [entry["id"]]
-    return entries
+    if not all(_known(entry) for entry in entries):
+        raise JournalRefused(f"{named} {NEWER}")
+    try:
+        found = ordered(entries)
+    except Broken as broken:
+        if broken.missing is None:
+            raise JournalRefused(f"{named} is damaged: its entries go in a circle.") from broken
+        raise JournalRefused(
+            f"{named} is damaged: entry {broken.missing} is missing. It may be in "
+            "a co-author's journal file that was not shared."
+        ) from broken
+    if len(heads(found)) > 1:
+        raise JournalRefused(f"{named} is damaged: it has several ends.")
+    return found
 
 
 def _entries(draft: Path) -> list[dict[str, Any]]:
-    path = journal_path(draft)
-    if not path.is_file():
-        return []
-    if any(other != path for other in path.parent.glob("*.jsonl")):
-        raise JournalRefused(f"The authorship journal of {draft_relpath(draft)} {NEWER}")
     found = []
-    for line in path.read_text(encoding="utf-8", errors="replace").split("\n"):
-        # A line a crash cut short; an entry lost any other way breaks the chain.
-        with contextlib.suppress(json.JSONDecodeError):
-            found.append(json.loads(line))
+    for path in journal_files(draft):
+        for line in path.read_text(encoding="utf-8", errors="replace").split("\n"):
+            # A line a crash cut short; an entry lost any other way breaks the chain.
+            with contextlib.suppress(json.JSONDecodeError):
+                found.append(json.loads(line))
     return _checked(draft, found)
 
 
@@ -198,6 +212,13 @@ def _restored(state: State, fingerprint: str, by: dict[str, Any]) -> str | None:
     return next(ended, None)
 
 
+def _worked_out_id(entry: dict[str, Any]) -> str:
+    """The same on every machine that works out the same old draft, and
+    whatever operations its release finds, so that a reader sees one entry."""
+    told = json.dumps([entry[name] for name in ("prev", "from", "to", "by")], sort_keys=True)
+    return hashlib.sha256(told.encode("utf-8")).hexdigest()[:12]
+
+
 def opened(state: State, fingerprint: str, kind: str) -> dict[str, Any]:
     return {
         "v": FORMAT,
@@ -228,7 +249,7 @@ def step(
         entry |= {"by": by, "labels_of": back}
         labels = applied(state.labels, entry, replayed(state.entries, back)[0].authors)
     if inferred:
-        entry["inferred"] = True
+        entry |= {"id": _worked_out_id(entry), "inferred": True}
     return State([*state.entries, entry], labels, after, fingerprint), entry
 
 

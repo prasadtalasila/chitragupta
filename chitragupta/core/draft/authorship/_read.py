@@ -9,6 +9,7 @@ from chitragupta.core.draft.authorship._labels import Labels
 from chitragupta.core.draft.authorship._store import (
     PERSON,
     load,
+    me,
     read_open,
     reading,
     step,
@@ -35,9 +36,10 @@ def labelled(draft: Path, notes: list[str]) -> Labelled:
 def _labelled(draft: Path, notes: list[str]) -> Labelled:
     text = text_of(draft)
     state = load(draft)
+    by = me()
     if not state.entries:
-        state = from_snapshots(draft, state, notes)
-    state, entry = step(state, text, is_latex(draft), {"person": PERSON})
+        state, by = from_snapshots(draft, state, notes), {"person": PERSON}
+    state, entry = step(state, text, is_latex(draft), by)
     return Labelled(
         state.units, state.labels, text, entry is not None, read_open(draft) is not None
     )

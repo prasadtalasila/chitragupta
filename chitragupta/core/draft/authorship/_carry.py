@@ -27,7 +27,7 @@ from chitragupta.core.draft.authorship._diff import (
 )
 from chitragupta.core.draft.authorship._labels import EDIT, Run, applied, entry_of
 from chitragupta.core.draft.authorship._origin import Origin, origin_of
-from chitragupta.core.draft.authorship._record import _BY_PERSON, _guarded, _Recorder
+from chitragupta.core.draft.authorship._record import _guarded, _Recorder
 from chitragupta.core.draft.authorship._store import (
     State,
     appended,
@@ -35,6 +35,7 @@ from chitragupta.core.draft.authorship._store import (
     folder,
     journal_path,
     locked,
+    me,
     opened,
     reading,
     step,
@@ -174,7 +175,7 @@ def _into(carry: Carried) -> Change:
             "carried_from": draft_relpath(carry.source),
             "agents": {who: run for who, run in origin.agents.items() if who in used},
         }
-        return _edited(state, carry.after, after, _attributed(ops, runs), _BY_PERSON, told)
+        return _edited(state, carry.after, after, _attributed(ops, runs), me(), told)
 
     return change
 
@@ -206,7 +207,7 @@ def _out_of(carry: Carried, left: str) -> Change:
         ]
         # Nothing was cut: the words went to the other draft.
         told = {"carried_to": draft_relpath(carry.target), "removed": {}}
-        return _edited(state, left, after, ops, _BY_PERSON, told)
+        return _edited(state, left, after, ops, me(), told)
 
     return change
 
@@ -241,7 +242,7 @@ def _placing(changes: dict[Path, tuple[str, Change]]) -> Iterator[dict[Path, byt
                 with reading(draft):
                     # Written before the carry: a waiting Save must not outlive its entry.
                     recorder = _Recorder(draft)
-                    recorder.step(recorder.disk, _BY_PERSON)
+                    recorder.step(recorder.disk, me())
                     recorder.commit()
                     state, entry = change(recorder.state)
                     if entry is not None:
@@ -268,7 +269,7 @@ def undoing(restored: dict[Path, str]) -> Iterator[dict[Path, bytes]]:
     """As `carrying`, for each draft an Undo puts back to a text it had."""
 
     def back(draft: Path, text: str) -> Change:
-        return lambda state: step(state, text, is_latex(draft), _BY_PERSON)
+        return lambda state: step(state, text, is_latex(draft), me())
 
     changes = {draft: (text, back(draft, text)) for draft, text in restored.items()}
     with _placing(changes) as found:

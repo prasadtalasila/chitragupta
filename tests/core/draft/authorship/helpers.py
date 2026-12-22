@@ -1,7 +1,10 @@
 import hashlib
+import json
+from contextlib import contextmanager
+from unittest import mock
 
 from chitragupta.core import config
-from chitragupta.core.draft.authorship import labelled
+from chitragupta.core.draft.authorship import _store, labelled
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._versions import AGENT_RUN, RunMark, take
 
@@ -50,3 +53,14 @@ def tree(folder):
         for path in folder.rglob("*")
         if path.is_file()
     }
+
+
+@contextmanager
+def writing_as(name):
+    with mock.patch.object(config, "AUTHOR_ID", name):
+        yield
+
+
+def journal(draft, name="person"):
+    path = _store.folder(draft) / "journal" / f"{name}.jsonl"
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]

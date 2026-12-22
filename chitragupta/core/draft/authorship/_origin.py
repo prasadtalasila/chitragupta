@@ -10,6 +10,7 @@ from chitragupta.core.draft.authorship._store import (
     PERSON,
     State,
     load,
+    me,
     read_open,
     reading,
     step,
@@ -37,7 +38,7 @@ def _known(source: Path) -> State:
         # An open run may have written what no entry holds yet: a guess, not an observation.
         guessed = fresh or read_open(source) is not None
         text, tex = text_of(source), is_latex(source)
-        return step(state, text, tex, {"person": PERSON}, inferred=guessed)[0]
+        return step(state, text, tex, {"person": PERSON} if fresh else me(), inferred=guessed)[0]
 
 
 def _named(who: str, source: Path) -> str:
