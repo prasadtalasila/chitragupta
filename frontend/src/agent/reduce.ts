@@ -3,6 +3,7 @@ import type {
   AnsweredEvent,
   ApprovalEvent,
   ClosedEvent,
+  FeedbackEvent,
   GateEvent,
   ModelsEvent,
   RefusalEvent,
@@ -51,13 +52,15 @@ export interface Conversation {
   running: boolean;
   problem: string | null;
   closed: ClosedEvent["why"] | null;
+  // An agent's comments not yet taken by the editor of the draft they are on.
+  feedback: FeedbackEvent[];
 }
 
 type Of<K extends AgentEvent["kind"]> = Extract<AgentEvent, { kind: K }>;
 type Handlers = { [K in AgentEvent["kind"]]: (state: Conversation, event: Of<K>) => void };
 
 export function emptyConversation(): Conversation {
-  return { session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null };
+  return { session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null, feedback: [] };
 }
 
 function base(event: AgentEvent): Base {
@@ -181,6 +184,9 @@ const HANDLERS: Handlers = {
   },
   rollback(state, event) {
     state.items.push({ ...base(event), kind: "rollback", rollback: event });
+  },
+  feedback(state, event) {
+    state.feedback.push(event);
   },
   closed(state, event) {
     state.closed = event.why;

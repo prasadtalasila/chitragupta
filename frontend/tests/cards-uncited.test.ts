@@ -59,11 +59,11 @@ describe("the Uncited card type", () => {
     vi.mocked(getUncitedCards).mockResolvedValue(uncited({ cards: by(TRUST, { state: "accepted" }) }));
     await opened();
     expect(getUncitedCards).toHaveBeenCalledWith(DRAFT);
-    expect([...document.querySelectorAll("[data-type-chip]")].map((found) => text(found))).toEqual(["Sources", "Style", "Coverage", "Uncited", "Verbatim"]);
+    expect([...document.querySelectorAll("[data-type-chip]")].map((found) => text(found))).toEqual(["Feedback", "Sources", "Style", "Coverage", "Uncited", "Verbatim"]);
     await section("Uncited");
     expect(uncitedChips()).toEqual(["Bare 1", "Nearby 2", "Done 1"]);
-    expect([...document.querySelectorAll("[data-cards-menu] [data-menu-section]")].map((found) => found.getAttribute("data-menu-section"))).toEqual(["Sources", "Style", "Coverage", "Uncited", "Verbatim"]);
-    expect([...document.querySelectorAll("[data-cards-menu] [data-chip]")].map((found) => text(found))).toEqual(["All 0", "Weak 0", "Absent 0", "Check 0", "Edited 0", "Done 0", "All 0", "Errors 0", "Warns 0", "Hints 0", "Done 0", "Open 0", "Done 0", "Bare 1", "Nearby 2", "Done 1", "Open 0", "Cited 0", "Done 0"]);
+    expect([...document.querySelectorAll("[data-cards-menu] [data-menu-section]")].map((found) => found.getAttribute("data-menu-section"))).toEqual(["Feedback", "Sources", "Style", "Coverage", "Uncited", "Verbatim"]);
+    expect([...document.querySelectorAll("[data-cards-menu] [data-chip]")].map((found) => text(found))).toEqual(["All 0", "Queries 0", "Notes 0", "Rewrites 0", "All 0", "Weak 0", "Absent 0", "Check 0", "Edited 0", "Done 0", "All 0", "Errors 0", "Warns 0", "Hints 0", "Done 0", "Open 0", "Done 0", "Bare 1", "Nearby 2", "Done 1", "Open 0", "Cited 0", "Done 0"]);
     expect([...document.querySelectorAll("[data-type-chip], [data-chip]")].every((found) => text(found).length <= 10)).toBe(true);
     expect(text(await section("Style"))).toContain("Edit view only");
     expect(text(await section("Uncited"))).toContain("Re-checks after each save");
