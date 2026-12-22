@@ -6,14 +6,8 @@ from pathlib import Path
 
 from chitragupta.core.draft.authorship._backfill import from_snapshots
 from chitragupta.core.draft.authorship._labels import Labels
-from chitragupta.core.draft.authorship._store import (
-    PERSON,
-    load,
-    read_open,
-    reading,
-    step,
-    text_of,
-)
+from chitragupta.core.draft.authorship._files import PERSON, me, reading, text_of
+from chitragupta.core.draft.authorship._store import load, read_open, step
 from chitragupta.core.draft.authorship._units import Unit
 from chitragupta.core.draft.citation_gate import is_latex
 
@@ -35,9 +29,10 @@ def labelled(draft: Path, notes: list[str]) -> Labelled:
 def _labelled(draft: Path, notes: list[str]) -> Labelled:
     text = text_of(draft)
     state = load(draft)
+    by = me()
     if not state.entries:
-        state = from_snapshots(draft, state, notes)
-    state, entry = step(state, text, is_latex(draft), {"person": PERSON})
+        state, by = from_snapshots(draft, state, notes), {"person": PERSON}
+    state, entry = step(state, text, is_latex(draft), by)
     return Labelled(
         state.units, state.labels, text, entry is not None, read_open(draft) is not None
     )

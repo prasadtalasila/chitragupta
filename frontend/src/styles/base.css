@@ -217,14 +217,50 @@
 
 /* The agent's words no one has changed since, and the units it created: a light wash, so the prose stays readable. */
 .draft-read mark.agent-tint {
-  background: color-mix(in oklch, var(--mark) 60%, transparent);
+  background: color-mix(in oklch, var(--author, var(--mark)) 60%, transparent);
   color: inherit;
   border-radius: 2px;
 }
 
 .draft-read .agent-tint-block {
-  background: color-mix(in oklch, var(--mark) 60%, transparent);
+  background: color-mix(in oklch, var(--author, var(--mark)) 60%, transparent);
   border-radius: 2px;
+}
+
+.author-swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--author, var(--mark));
+  border: 1px solid var(--muted-foreground);
+  border-radius: 2px;
+}
+
+[aria-pressed="false"] > .author-swatch {
+  background: transparent;
+}
+
+[data-hue="1"] {
+  --author: var(--author-1);
+}
+
+[data-hue="2"] {
+  --author: var(--author-2);
+}
+
+[data-hue="3"] {
+  --author: var(--author-3);
+}
+
+[data-hue="4"] {
+  --author: var(--author-4);
+}
+
+[data-hue="5"] {
+  --author: var(--author-5);
+}
+
+[data-hue="6"] {
+  --author: var(--author-6);
 }
 
 .draft-cite-tip {

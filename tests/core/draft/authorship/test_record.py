@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from chitragupta.core import config, events
-from chitragupta.core.draft.authorship import _record, _store
+from chitragupta.core.draft.authorship import _files, _record, _store
 from chitragupta.core.draft.authorship._read import labelled
 from chitragupta.core.draft.authorship._record import (
     Run,
@@ -247,7 +247,7 @@ def test_waiting_save_is_recorded_before_a_finish(isolated_config):
 
     assert _authors(draft)[:2] == ["person", "person"]
     assert shares_of(draft) == (2, 1)
-    assert list((_store.folder(draft) / "pending").iterdir()) == []
+    assert list((_files.folder(draft) / "pending").iterdir()) == []
 
 
 def test_drain_records_every_waiting_save_in_order(isolated_config):
@@ -301,7 +301,7 @@ def test_a_save_left_after_its_entry_is_not_recorded_twice(isolated_config, monk
     draft = make_draft("one\n")
     with saved(draft, b"", b"one\n"):
         pass
-    (waiting,) = (_store.folder(draft) / "pending").iterdir()
+    (waiting,) = (_files.folder(draft) / "pending").iterdir()
     raw = waiting.read_bytes()
     drain(str(draft))
     waiting.write_bytes(raw)
@@ -342,7 +342,7 @@ def test_no_dossier_no_record(isolated_config, notes):
         pass
     at_snapshot(draft, None, ends_run=True)
 
-    assert not _store.folder(draft).exists()
+    assert not _files.folder(draft).exists()
     assert notes == []
 
 
@@ -370,7 +370,7 @@ def test_a_failure_is_a_note(isolated_config, monkeypatch, notes):
 def test_a_damaged_journal_is_a_note(isolated_config, notes):
     draft = make_draft("one\n")
     person_step(draft)
-    _store.journal_path(draft).write_text(json.dumps({"v": 9, "kind": "x"}) + "\n")
+    _files.journal_path(draft).write_text(json.dumps({"v": 9, "kind": "x"}) + "\n")
 
     person_step(draft)
 
@@ -379,9 +379,9 @@ def test_a_damaged_journal_is_a_note(isolated_config, notes):
 
 def test_a_busy_journal_is_a_note(isolated_config, monkeypatch, notes):
     draft = make_draft("one\n")
-    monkeypatch.setattr(_store, "WAIT_SECONDS", 0.0)
+    monkeypatch.setattr(_files, "WAIT_SECONDS", 0.0)
 
-    with _store.locked(draft):
+    with _files.locked(draft):
         person_step(draft)
 
     assert notes == [
@@ -428,8 +428,8 @@ def test_a_failed_finish_closes_the_run(isolated_config, monkeypatch, notes):
     start(draft, SESSION)
     write(draft, "one two\n")
     with monkeypatch.context() as patched:
-        patched.setattr(_store, "WAIT_SECONDS", 0.0)
-        with _store.locked(draft):
+        patched.setattr(_files, "WAIT_SECONDS", 0.0)
+        with _files.locked(draft):
             finish(draft, SKILL)
     write(draft, "one two three\n")
 
@@ -468,16 +468,16 @@ def _broken(*_args):
 def test_a_malformed_entry_is_a_note_here_and_a_refusal_in_a_report(isolated_config, notes, change):
     draft = make_draft("one\n")
     person_step(draft)
-    path = _store.journal_path(draft)
+    path = _files.journal_path(draft)
     entry = json.loads(path.read_text(encoding="utf-8")) | change
     path.write_text(json.dumps(entry) + "\n", encoding="utf-8")
-    (_store.folder(draft) / "labels.json").unlink()
+    (_files.folder(draft) / "labels.json").unlink()
     write(draft, "one two\n")
 
     person_step(draft)
 
     assert "damaged" in notes[0]
-    with pytest.raises(_store.JournalRefused, match="damaged"):
+    with pytest.raises(_files.JournalRefused, match="damaged"):
         labelled(draft, [])
 
 
@@ -486,7 +486,7 @@ def test_an_unreadable_waiting_save_is_dropped_with_a_note(isolated_config, note
     draft = make_draft("one\n")
     with saved(draft, b"one\n", b"one two\n"):
         pass
-    (waiting,) = (_store.folder(draft) / "pending").iterdir()
+    (waiting,) = (_files.folder(draft) / "pending").iterdir()
     waiting.write_text(raw, encoding="utf-8")
 
     person_step(draft)
@@ -516,7 +516,7 @@ def test_a_save_that_was_not_written_is_withdrawn(isolated_config):
         with saved(draft, b"one\n", b"one two\n"):
             raise OSError("disk full")
 
-    assert list((_store.folder(draft) / "pending").iterdir()) == []
+    assert list((_files.folder(draft) / "pending").iterdir()) == []
 
 
 def test_a_missing_head_is_written_again_while_the_text_is_known(isolated_config):
@@ -526,7 +526,7 @@ def test_a_missing_head_is_written_again_while_the_text_is_known(isolated_config
     write(draft, first.replace("x = 1", "x = 2"))
     person_step(draft)
     for name in ("head.md", "labels.json"):
-        (_store.folder(draft) / name).unlink()
+        (_files.folder(draft) / name).unlink()
 
     start(draft, SESSION)
     write(draft, "one two\n\n$$\nx = 2\n$$\n")
@@ -538,7 +538,7 @@ def test_a_missing_head_is_written_again_while_the_text_is_known(isolated_config
 def test_an_unreadable_head_is_written_again(isolated_config):
     draft = make_draft("one\n")
     person_step(draft)
-    head = _store.folder(draft) / "head.md"
+    head = _files.folder(draft) / "head.md"
     head.write_bytes(b"\xff\xfe")
 
     person_step(draft)

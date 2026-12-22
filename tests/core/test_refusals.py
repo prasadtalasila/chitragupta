@@ -18,7 +18,7 @@ from chitragupta.core.draft import (
     tldr,
     unit,
 )
-from chitragupta.core.draft.authorship import _store
+from chitragupta.core.draft.authorship import _files
 from chitragupta.core.draft.dossier import _renames, _style_doc, _versions
 from chitragupta.core.draft.render_output import _errors
 from chitragupta.core.figure import _new
@@ -50,7 +50,7 @@ CODES = {
     "chitragupta.core.draft.dossier._renames.RenamesRefused": (1, 422),
     "chitragupta.core.draft.dossier._style_doc.StyleError": (1, 422),
     "chitragupta.core.draft.dossier._versions.VersionError": (1, 422),
-    "chitragupta.core.draft.authorship._store.JournalRefused": (1, 422),
+    "chitragupta.core.draft.authorship._files.JournalRefused": (1, 422),
     "chitragupta.core.draft.spec.SpecError": (1, 403),
     "chitragupta.core.draft.unit.UnitError": (1, 409),
     "chitragupta.core.draft.tldr.TldrError": (1, 422),
@@ -122,7 +122,7 @@ REASONS = {
     "chitragupta.core.draft.dossier._style_doc.StyleError": "refused",
     "chitragupta.core.draft.render_output._errors.ConversionError": "refused",
     "chitragupta.core.draft.dossier._versions.VersionError": "refused",
-    "chitragupta.core.draft.authorship._store.JournalRefused": "refused",
+    "chitragupta.core.draft.authorship._files.JournalRefused": "refused",
     "chitragupta.core.draft.draft_diff._command.DiffRefused": "refused",
     "chitragupta.core.draft.carry.CarryRefused": "refused",
     "chitragupta.core.draft.render.RenderRefused": "refused",
@@ -151,7 +151,7 @@ BASES = {
     _renames.RenamesRefused: (dossier.DossierError,),
     _style_doc.StyleError: (dossier.DossierError,),
     _versions.VersionError: (refusals.Refusal, ValueError),
-    _store.JournalRefused: (refusals.Refusal, ValueError),
+    _files.JournalRefused: (refusals.Refusal, ValueError),
     spec.SpecError: (refusals.OutsideProject,),
     unit.UnitError: (refusals.Conflict,),
     tldr.TldrError: (refusals.Refusal,),
@@ -180,7 +180,7 @@ BEFORE = {
     _renames.RenamesRefused: dossier.DossierError,
     _style_doc.StyleError: dossier.DossierError,
     _versions.VersionError: ValueError,
-    _store.JournalRefused: ValueError,
+    _files.JournalRefused: ValueError,
     spec.SpecError: Exception,
     unit.UnitError: Exception,
     tldr.TldrError: Exception,

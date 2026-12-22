@@ -14,20 +14,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from chitragupta.core import _file_lock, events
+from chitragupta.core import _file_lock, config, events
 from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core.config_author import is_author_id
 from chitragupta.core.draft.authorship._backfill import from_snapshots
+from chitragupta.core.draft.authorship._shared import write_git_files
+from chitragupta.core.draft.authorship._files import PERSON, folder, locked, me, reading, text_of
 from chitragupta.core.draft.authorship._store import (
-    PERSON,
     cached,
     commit,
-    folder,
     load,
-    locked,
     read_open,
-    reading,
     step,
-    text_of,
     write_open,
 )
 from chitragupta.core.draft.citation_gate import is_latex
@@ -38,7 +36,6 @@ from chitragupta.core.draft.spec import digest
 
 Where = tuple[str, str]
 
-_BY_PERSON = {"person": PERSON}
 # From here on, working an old draft out takes long enough to say so.
 MANY_SNAPSHOTS = 10
 
@@ -90,18 +87,22 @@ class _Recorder:
         try:
             save = json.loads(waiting.read_text(encoding="utf-8"))
             before, after = str(save["before"]), str(save["after"])
+            who = save.get("person")
         except (ValueError, KeyError, TypeError):
             events.note(f"[warning] a waiting Save of {self.draft.name} could not be read")
             return
         # Its entry is written already: a crash kept the file.
         if digest(after) == self.state.fingerprint:
             return
-        self.step(before, _BY_PERSON)
+        by = {"person": who} if is_author_id(who) else me()
+        self.step(before, by)
         self.fresh = False
-        self.step(after, _BY_PERSON)
+        self.step(after, by)
 
     def step(self, text: str, by: dict[str, Any]) -> None:
         inferred = self.fresh and "person" in by
+        if inferred:
+            by = {"person": PERSON}
         self.state, _ = step(self.state, text, is_latex(self.draft), by, inferred=inferred)
         self.text = text
 
@@ -110,6 +111,8 @@ class _Recorder:
         # A head another machine never had is written while the text it needs is at hand.
         if made or (self.state.entries and self.text and not cached(self.draft, self.state)):
             commit(self.draft, self.state, made, self.text)
+        if self.state.entries:
+            write_git_files(folder(self.draft))
         for save in self.saves:
             save.unlink()
 
@@ -155,7 +158,13 @@ def _same_session(held: dict[str, Any] | None, where: Where | None) -> bool:
 
 
 def _by_run(run_id: str, harness: str, session: str | None, skill: str | None = None) -> dict:
-    told = {"agent": run_id, "skill": skill, "harness": harness, "session": session, "for": PERSON}
+    told = {
+        "agent": run_id,
+        "skill": skill,
+        "harness": harness,
+        "session": session,
+        "for": config.AUTHOR_ID,
+    }
     return {key: value for key, value in told.items() if value is not None}
 
 
@@ -185,7 +194,7 @@ def start(draft: Path, run: Run) -> None:
             "turn": run.turn,
         }
 
-    _record(draft, lambda held: _by_open(held) if inside(held) else _BY_PERSON, opened)
+    _record(draft, lambda held: _by_open(held) if inside(held) else me(), opened)
 
 
 def finish(draft: Path, run: Run) -> None:
@@ -196,7 +205,7 @@ def finish(draft: Path, run: Run) -> None:
 
     def author(held: dict[str, Any] | None) -> dict:
         if not own(held):
-            return _BY_PERSON
+            return me()
         # A skill inside a webapp turn is a run of its own; the turn goes on after it.
         run_id = _new_id() if held["turn"] and run.turn is None else held["id"]
         return _by_run(run_id, run.harness, run.session, run.skill)
@@ -215,7 +224,7 @@ def finish(draft: Path, run: Run) -> None:
 def person_step(*drafts: Path) -> None:
     """After a write a person decided on, an agent's shell included."""
     for draft in drafts:
-        _record(draft, lambda held: _BY_PERSON)
+        _record(draft, lambda held: me())
 
 
 def at_snapshot(draft: Path, where: Where | None, *, ends_run: bool) -> None:
@@ -225,7 +234,7 @@ def at_snapshot(draft: Path, where: Where | None, *, ends_run: bool) -> None:
         return
     _record(
         draft,
-        lambda held: _by_open(held) if _same_session(held, where) else _BY_PERSON,
+        lambda held: _by_open(held) if _same_session(held, where) else me(),
         lambda held: None if ends_run and not _same_session(held, where) else held,
     )
 
@@ -238,7 +247,11 @@ def saved(draft: Path, before: bytes, after: bytes) -> Iterator[None]:
     path = _pending(draft) / f"{time.time_ns():020d}-{secrets.token_hex(3)}.json"
 
     def work() -> None:
-        texts = {"before": _as_read_text(before), "after": _as_read_text(after)}
+        texts = {
+            "before": _as_read_text(before),
+            "after": _as_read_text(after),
+            "person": config.AUTHOR_ID,
+        }
         path.parent.mkdir(parents=True, exist_ok=True)
         write_atomically(path, json.dumps(texts).encode("utf-8"))
 

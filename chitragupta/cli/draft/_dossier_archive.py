@@ -50,6 +50,11 @@ def restore_lines(payload: DossierRestorePayload) -> Iterator[Line]:
         yield out(f"    {path}\n")
     if len(overwrite) > _SHOWN:
         yield out(f"    ... and {len(overwrite) - _SHOWN} more\n")
+    if payload["joined"]:
+        yield out(
+            f"  {len(payload['joined'])} authorship journal(s) "
+            f"{'joined' if performed else 'would be joined'}, keeping every line here\n"
+        )
     if payload["tokens_add"] or payload["tokens_present"]:
         added = "added" if performed else "to add"
         yield out(

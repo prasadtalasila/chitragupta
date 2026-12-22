@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from chitragupta.core.draft.authorship import Run, _store, drain, finish, start
+from chitragupta.core.draft.authorship import Run, _files, _store, drain, finish, start
 from chitragupta.core.draft.dossier import _versions
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _spare
@@ -161,7 +161,7 @@ def test_the_sessions_bound_to_a_draft_are_those_whose_binding_names_it(sessions
 
 
 def _pending(project):
-    return sorted((_store.folder(project / SURVEY) / "pending").glob("*.json"))
+    return sorted((_files.folder(project / SURVEY) / "pending").glob("*.json"))
 
 
 @pytest.fixture
@@ -193,7 +193,11 @@ def test_nothing_is_diffed_before_a_save_answers(project, client, lane):
     assert _store.load(project / SURVEY).entries == []
     (waiting,) = _pending(project)
     held = json.loads(waiting.read_text(encoding="utf-8"))
-    assert held == {"before": "# Changed in a terminal\n", "after": "# One\n"}
+    assert held == {
+        "before": "# Changed in a terminal\n",
+        "after": "# One\n",
+        "person": "person",
+    }
     drain(SURVEY)
     assert len(_store.load(project / SURVEY).entries) == 2
 

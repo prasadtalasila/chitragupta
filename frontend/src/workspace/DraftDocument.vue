@@ -241,6 +241,7 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
               :unknown="unknown"
               :marked="focus?.key"
               :tint="!name && tinted.on ? tinted.ranges : undefined"
+              :shown="tinted.shown"
               @edit="editAt"
               @scrolled="follow(reader, editor)"
             />

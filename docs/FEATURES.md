@@ -446,7 +446,7 @@ produces evidence for a human judgement and exits 0 whatever it finds.
 | `review support` | does the cited source actually entail this claim, scored by a real NLI entailment model |
 | `review union` | does an assembled book still cite every citekey its accepted units stand on? The one aid that reads a book rather than a draft |
 | `review digest` | how much of a verbatim digest is not the sources' own words, and what each such sentence is. The one aid over a genre of its own, and the one the agenda never reads |
-| `review authorship` | who wrote the words, equations, code blocks and figures: one row for you, one for all agents, with each one's share of the draft. The one aid about authorship rather than evidence; the webapp's Read view can tint what the agent wrote |
+| `review authorship` | who wrote the words, equations, code blocks and figures: one row for each person, one for all agents, with each one's share of the draft. The one aid about authorship rather than evidence; the webapp's Read view can tint each author's text |
 
 The gate answers a question with one correct answer, so it can be
 absolute. Eight of the twelve aids answer questions of judgement.

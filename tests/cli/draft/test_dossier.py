@@ -205,6 +205,7 @@ class TestCli:
             "performed": False,
             "new": [],
             "overwrite": [],
+            "joined": [],
             "tokens_add": 0,
             "tokens_present": 0,
         }
@@ -949,3 +950,20 @@ class TestInitFigureConventions:
         argv = ["init", str(drafts_survey), "--genre", "tutorial", "--figure-conventions"]
         assert dossier_cli.main(argv) == 1
         assert "survey, thesis-chapter and textbook-chapter" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("performed", "said"), [(True, "joined"), (False, "would be joined")])
+def test_restore_says_which_journals_it_joins(performed, said):
+    payload = {
+        "archive": "b.tar.gz",
+        "content_dir": "content",
+        "performed": performed,
+        "new": [],
+        "overwrite": [],
+        "joined": ["content/dossiers/a/authorship/journal/ana.jsonl"],
+        "tokens_add": 0,
+        "tokens_present": 0,
+    }
+
+    line = f"  1 authorship journal(s) {said}, keeping every line here\n"
+    assert line in render_restore(payload)

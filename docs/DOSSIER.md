@@ -49,7 +49,7 @@ question the draft itself cannot.
 | `paper.md` | a research paper's paper-level inputs: the software, venue, message, contributions and the evidence for each. Written by `init` for that genre only |
 | `style.md` | the writing style learnt from example papers: the measured ranges, the patterns observed in two or more of them, and where the writing standards override it. Written by `dossier init --style-from` or `dossier style --from` |
 | `figure-conventions.md` | per section that gets a figure, what the source figures its kept evidence references share: components and names, flow, grouping, edges, notation, disagreements, what not to carry over. Its presence is the opt-in, written by `dossier init --figure-conventions`; its blocks are written by `figure-drawer` ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)) |
-| `authorship/` | who wrote each word, equation, code block and figure, for `review authorship`: a journal with one line a step (`journal/person.jsonl`), and the labels and text it gives now (`labels.json`, `head.md`), which are written again when missing. Commands write it, never a person or an agent. A snapshot does not copy it and a rollback does not rewind it; `dossier export` bundles it. The formats are in [AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md). Not written by `init` alone |
+| `authorship/` | who wrote each word, equation, code block and figure, for `review authorship`: a journal with one line a step and one file a person (`journal/<id>.jsonl`), and the labels and text it gives now (`labels.json`, `head.md`), which are written again when missing. Commands write it, never a person or an agent. A snapshot does not copy it and a rollback does not rewind it; `dossier export` bundles it. The formats are in [AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md). Not written by `init` alone |
 | `versions/` | numbered snapshots of the draft and both forms of its figures, taken by `mark-revision` when the draft or its dossier changed and by `dossier snapshot --label`; what `draft diff` compares against. A snapshot also keeps the dossier's top-level files in a `dossier/` folder inside it, which `draft dossier rollback` writes back (one an older release's `snapshot --label` or `mark-revision` took has none); `draft diff` ignores that folder. Not written by `init` |
 
 Four filled dossiers, written by real drafting runs, are committed under
@@ -801,6 +801,41 @@ has run.
 `--steps` with `--all` is refused; a
 `research-paper`, which has no writer skill, or a `scope.md` with no
 genre line prints the reason instead of the stages.
+
+## 🤝 Sharing a draft with a co-author
+
+The dossier holds who wrote each word, so share it together with the
+draft: in one git repository, or with `dossier export` and
+`dossier restore`. Each person then has their own row in
+`review authorship`.
+
+1. **Set your name first**, each in your own `config.toml`. Words recorded
+   earlier stay under `person`.
+
+   ```toml
+   [author]
+   id = "ana"
+   ```
+
+2. **Take a snapshot before you share**, unless you wrote in the webapp:
+   `chitragupta draft dossier snapshot <draft> --label "to ben"`. Text
+   typed in another editor is otherwise credited to whoever records next.
+   `dossier export` does this for a draft that already has a record.
+3. **Merge the draft as you would any text.** Only the draft can conflict,
+   not its `authorship/` folder. The next Save, snapshot or agent run
+   records the merge, and every word keeps its author.
+
+Use the same chitragupta version. A repository that already tracks the
+folder's machine-only files should stop once:
+
+```bash
+git rm --cached -r --ignore-unmatch \
+  ':(glob)**/authorship/labels.json' ':(glob)**/authorship/head.*' \
+  ':(glob)**/authorship/open.json' ':(glob)**/authorship/.lock'
+```
+
+The merge rules are in
+[AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md).
 
 ## 🔎 Questions across every dossier (`dossier discover`)
 

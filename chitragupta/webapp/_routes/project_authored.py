@@ -91,7 +91,7 @@ def _archive(body: Restore) -> str:
 
 def _planned(arguments: dict[str, Any]) -> list[Path]:
     plan = restore(Path(arguments["archive"]))
-    return [Path(arguments["archive"]), *plan.new, *plan.overwrite]
+    return [Path(arguments["archive"]), *plan.new, *plan.overwrite, *plan.joined]
 
 
 def _overwritten_drafts(arguments: dict[str, Any]) -> tuple[str, ...]:
@@ -106,11 +106,12 @@ def _overwritten_drafts(arguments: dict[str, Any]) -> tuple[str, ...]:
 
 def _restore_said(arguments: dict[str, Any]) -> Confirmation:
     plan = restore(Path(arguments["archive"]))
+    joined = " Authorship journals keep every line they have here." if plan.joined else ""
     lines = [f"It overwrites {draft_relpath(target)}." for target in plan.overwrite]
     return Confirmation(
         "Restore over the drafts?",
         f"This unpacks `{arguments['archive']}` under content/: {len(plan.new)} new files and "
-        f"{len(plan.overwrite)} overwritten.",
+        f"{len(plan.overwrite)} overwritten.{joined}",
         tuple(lines),
     )
 
