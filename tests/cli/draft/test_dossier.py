@@ -1001,7 +1001,7 @@ class TestDeclareAuthor:
         argv = ["declare-author", str(draft), "--author", "agents", "--at", "001"]
         assert dossier_cli.main(argv) == 0
         assert capsys.readouterr().out == (
-            f"Declared agents the author of 1 earlier step of {dossier.draft_relpath(draft)}, "
+            f"Declared agents the author of 1 step of {dossier.draft_relpath(draft)}, "
             "up to snapshot 001-a. No word of the present text changes author.\n"
         )
 

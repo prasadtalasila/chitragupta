@@ -832,8 +832,8 @@ draft: in one git repository, or with `dossier export` and
    chitragupta draft dossier declare-author <draft> --author ben --unrecorded
    ```
 
-   A Save in the webapp, a snapshot or an agent run records the text as
-   yours, and it can then not be declared.
+   A Save in the webapp, a snapshot, an agent run, a rollback, a carry or
+   an export records the text as yours, and it can then not be declared.
 
 Use the same chitragupta version. A repository that already tracks the
 folder's machine-only files should stop once:

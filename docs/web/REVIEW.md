@@ -52,7 +52,7 @@ one toggle for each author, in the report's order. Agents are on at
 first. Each person has a colour, and hovering a tinted word names who
 wrote it. After six people the colours repeat.
 
-For text whose author a person [declared](BACKUP.md#-compare-two-versions),
+For text whose author a person [declared](../CLI.md#-declaring-an-author),
 the hover text ends in "(declared)", as in "Written by ben (declared)" or
 "Written by an agent (declared)".
 

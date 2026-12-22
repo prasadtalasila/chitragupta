@@ -194,7 +194,7 @@ author. Entries are JSON objects, one per line.
 | `id` | The entry's own id: random, except on an `inferred` entry, where it is computed from `prev`, `from`, `to` and `by`. Two co-authors who open the same old draft then write the same entries, and a reader drops an entry whose id it already has |
 | `prev` | The ids of the entries this one follows: one, or several for a merge, or none for the first |
 | `kind` | `edit`, `restore`, `merge` or `declare` |
-| `at` | When it was written, UTC. Information only: order comes from `prev` |
+| `at` | When it was written, UTC. Order comes from `prev`; `at` only settles a tie, such as which of two declarations made apart is the later |
 | `from`, `to` | Fingerprints of the draft text before and after the step |
 | `by` | The author: `{"person": "ana"}`, or `{"agent": "r7", "skill": ..., "harness": ..., "session": ..., "for": "ana"}`. For agents a person declared, `{"agent": "declared", "for": "ana"}`, which names the declaring person |
 | `ops` | The change, as operations over word positions (below) |
@@ -856,11 +856,13 @@ can be replayed from the first entry.
   it, which is acceptable for a private record and wrong for any claim
   made to a third party.
 - **A change already recorded cannot be declared.** Once a draft has a
-  record, a Save, a snapshot or an agent run's end names a change's author
-  for good. Declare a pasted text before any of them.
+  record, a Save, a snapshot, an agent run's end, a rollback, a carry or an
+  export names a change's author for good. Declare a pasted text before any
+  of them.
 - **Co-authors must upgrade together.** Releases before 9.35.0 refuse a
   journal that holds a `declare` entry. One that holds only `--unrecorded`
-  steps they read, and show as recorded instead of declared.
+  steps they read, and show as recorded instead of declared. One that
+  received a declared person's words by a carry they call damaged.
 - **A baseline made after a merge** can miss words that only one side still
   held: with `--at`, or when it corrects an earlier baseline, those keep the
   name they had.

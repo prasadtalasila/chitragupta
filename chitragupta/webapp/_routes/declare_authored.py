@@ -37,7 +37,7 @@ def _said(arguments: dict[str, Any]) -> Confirmation:
         what = counted(told.units, "unit")
         rest = "Text recorded as somebody else's is not changed."
     else:
-        what = counted(told.steps, "earlier step")
+        what = counted(told.steps, "step")
         rest = "No word of the present text changes author."
     return Confirmation(
         "Declare the author?",

@@ -78,10 +78,10 @@ def test_the_confirmation_says_when_no_present_word_changes_author(draft):
     second = _snapshot(draft, "beta\n", "b")
     _snapshot(draft, "gamma\n", "c")
     assert _asked(author="agents", at="1")["text"].endswith(
-        f" 1 earlier step of `{SURVEY}`, up to snapshot 001-a. {NO_WORD}"
+        f" 1 step of `{SURVEY}`, up to snapshot 001-a. {NO_WORD}"
     )
     assert _asked(author="agents", at="b")["text"] == (
-        f"This records agents as the author of 2 earlier steps of `{SURVEY}`, "
+        f"This records agents as the author of 2 steps of `{SURVEY}`, "
         f"up to snapshot {second}. {NO_WORD}"
     )
 

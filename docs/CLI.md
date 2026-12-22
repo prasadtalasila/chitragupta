@@ -1470,7 +1470,8 @@ form again with another author. With `--unrecorded` this works only until
 the draft changes again.
 
 **Use `--unrecorded` before anything else records the change**: a Save, a
-snapshot or an agent run records it, and it can then not be declared.
+snapshot, an agent run, a rollback, a carry or an export records it, and
+it can then not be declared.
 
 It refuses, and writes nothing, when:
 

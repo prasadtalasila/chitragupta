@@ -14,7 +14,7 @@ def declare_author_lines(payload: DossierDeclareAuthorPayload) -> Iterator[Line]
             f"Declared {who} the author of {counted(payload['units'], 'unit')} of {draft}{upto}.\n"
         )
     else:
-        steps = counted(payload["steps"], "earlier step")
+        steps = counted(payload["steps"], "step")
         yield out(
             f"Declared {who} the author of {steps} of {draft}{upto}. "
             "No word of the present text changes author.\n"
