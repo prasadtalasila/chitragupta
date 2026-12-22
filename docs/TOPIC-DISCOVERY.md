@@ -2,135 +2,123 @@
 
 Status: **reference.**
 
-Built in full: the `topic-graph` enrichment stage and the analytics it
-stores, the `corpus discover` reader and its views, the precision tier,
-the gold-set benchmark, and the webapp's Topics views (Corpus › Topics).
-[TOPIC-MODELLING.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOPIC-MODELLING.md)
-covers how topics come to exist; this page covers relating them, finding
-them and reading them.
-
-**Written for** you, before a draft exists, with a synced library and
-the question "what is my corpus about, and where should the next draft
-start?" Read the worked session first; the how-it-is-computed passages
+How the corpus's topics are related, found and read. How they come to
+exist is in
+[TOPIC-MODELLING.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOPIC-MODELLING.md).
+Read the worked session first; the passages on how each number is computed
 are safe to skim.
 
-> **On the sources quoted below.** None of the systems and papers this
-> feature borrows from is in `content/ledger.sqlite`, so none has a
-> citekey; each is named inline and listed in full at the end
-> ([AGENTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/AGENTS.md)).
-> What was taken from each, and what was deliberately not, is in
-> [INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md#-topic-discovery).
+The systems and papers this feature borrows from are not in your corpus,
+so none has a citekey: each is named inline and listed at the end.
+[INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md#-topic-discovery)
+says what was taken from each and what was not.
 
 ## 🎯 What the feature is for
 
 Start from a phrase, find the corpus's topics near it, see each topic's
-papers with their bibliographic details, walk to linked topics, and take
-away an extractive overview grounded enough to seed a draft. It is
-scriptable (`--json` everywhere) and interactive, and uses no generative
-model: embeddings, BM25, classic statistics and a cross-encoder scorer.
-Every citekey shown comes from the ledger via the topic artefacts.
+papers, walk to linked topics, and take away an overview of verbatim
+quotations to seed a draft. Every view has `--json`. No generative model
+is used: embeddings, BM25, classic statistics and a cross-encoder scorer.
+Every citekey shown comes from the ledger through the topic artefacts.
 
-The feature keeps two relations distinct on purpose (figure 13):
+Two relations are kept distinct on purpose:
 
-- **topic -> papers**: `content/topic_set.json`'s members, displayed
-  with ledger detail.
+- **topic -> papers**: the members in `content/topic_set.json`, shown
+  with their ledger entries.
 - **topic <-> topic**: derived by the `topic-graph` stage, as two typed
-  edge families never merged into one score, because their disagreement
-  is itself a discovery cue: two topics can share many papers while
-  saying different things, or say the same thing while sharing none.
+  edge families never merged into one score. Their disagreement is itself
+  a cue: two topics can share many papers while saying different things,
+  or say the same thing while sharing none.
 
 ![Topic discovery: the two graphs](diagrams/svg/t2-topic-graphs.svg)
 
-The "papers and concepts in one graph" shape follows MiniRAG (Fan et
-al., 2025), with its LLM-driven entity extraction replaced by this
-project's topic model and its Neo4j-scale storage by one JSON file,
-because a personal corpus is hundreds of papers, not millions.
+Putting papers and concepts in one graph follows MiniRAG (Fan et al.,
+2025), with its LLM-driven entity extraction replaced by this project's
+topic model and its storage by one JSON file, because a personal corpus is
+hundreds of papers, not millions.
 
 ## 🧪 A worked session
 
-The five-paper sample corpus commits a full transcript
+This is the five-paper [sample project](examples/README.md), entries
+trimmed. It commits a full transcript
 ([`discover_digital_twin.txt`](examples/sample-project/content/discover_digital_twin.txt)),
 the graph it read
 ([`topic_graph.json`](examples/sample-project/content/topic_graph.json)),
-and a gold set with per-rung scores
+and a gold set with its scores
 ([`topic_gold.toml`](examples/sample-project/content/topic_gold.toml),
-[`topic_gold_results.json`](examples/sample-project/content/topic_gold_results.json)),
-including a misspelled query and an out-of-corpus one.
+[`topic_gold_results.json`](examples/sample-project/content/topic_gold_results.json)).
 
-Below is real output from a four-paper fixture (two papers about digital
-twins, three about machine learning, `dt2022` in both). Each topic's
-provenance is `seed` (a phrase someone named) or `emergent` (the topic
-model found it); `--origins` refines `seed` by which file named the
-phrase: `seed` (`content/seed_topics.toml`), `keyword`
-(`content/keywords.toml`, from the `extract-keywords` stage) and
-`corroborated` (both). First, the map:
+First, the map. A `seed` topic is a phrase someone named, and an
+`emergent` one the topic model found:
 
 ```console
 $ chitragupta corpus discover
-2 topics over 4 papers
+5 topics over 5 papers
 
-  digital twin      seed       2 papers
-  machine learning  emergent   3 papers
+  topic-0                     emergent   3 papers  [twin, synthetic, sample, ...]
+  topic-1                     emergent   2 papers  [twin, model, asset, ...]
+  digital twin                seed       5 papers
+  anomaly detection           seed       2 papers
+  interoperability standards  seed       4 papers
 ```
 
-Then one topic. Every member carries its ledger entry and the other
-topics it belongs to, and both linked-topic families arrive with their
-evidence:
+`--origins` shows only some topics, by which file named the phrase:
+`seed` (`content/seed_topics.toml`), `keyword` (`content/keywords.toml`,
+from the `extract-keywords` stage), `corroborated` (both) or `emergent`
+(neither). A corroborated topic is shown by `seed` and by `keyword` too.
+
+Then one topic. Every paper carries its ledger entry and the other topics
+it belongs to, and each linked topic arrives with its evidence:
 
 ```console
 $ chitragupta corpus discover "digital twin"
-digital twin  (seed, 2 papers)
+digital twin  (seed, 5 papers)
 
-  [0.90] *dt2021*.
-  [0.80] *dt2022*.
-         also in: machine learning
+  [0.55] A. Author and B. Builder, "Digital Twins: Definitions, Distinctions, ...
+         also in: topic-1, interoperability standards
+  ...
 
 linked topics:
-  semantically near: machine learning  (0.31, bridge: dt2022 <-> dt2022)
+  semantically near: anomaly detection  (0.64, bridge: sample_ml_anomaly_2023 <-> sample_ml_anomaly_2023)
+  semantically near: interoperability standards  (0.88, bridge: sample_dt_sync_2023 <-> sample_dt_sync_2023)
+  ...
 ```
 
-When the artefact carries `analysis`, the view ends with a
-`brokerage (from the artefact):` block per edge family
-([EXPLORE-CLI.md](EXPLORE-CLI.md#-one-topic) shows it on a real corpus).
+The view ends with the stored brokerage numbers per edge family
+([EXPLORE-CLI.md](EXPLORE-CLI.md#-one-topic) shows a richer case).
 
-There is no overlap edge, although the topics share `dt2022`: chance
-alone predicts one shared paper here, so the hypergeometric gate (below)
-computed p = 1.0 and withheld the edge. On a real corpus that is what
-keeps two large topics from being linked merely for being large.
+No overlap edge is listed, although "digital twin" shares four papers with
+"interoperability standards". It holds all five papers of the corpus, so
+chance predicts that, and the gate described below withheld the edge
+(p = 1.00). `corpus discover --why` prints the reason. On a real corpus
+that keeps two large topics from being linked merely for being large.
 
 The inverse question, and the machine-readable form:
 
 ```console
-$ chitragupta corpus discover --paper dt2022
+$ chitragupta corpus discover --paper sample_dt_sync_2023
+C. Chen and D. Devi, "State Synchronisation Strategies for Operational Digital Twins," ...
+
 topics:
-  [0.80] digital twin
-  [0.40] machine learning
+  [0.39] topic-0
+  [0.32] digital twin
+  [0.25] interoperability standards
 
 $ chitragupta corpus discover "digital twin" --json | jq .resolved_via
 "exact"
 ```
 
-A phrase the corpus cannot place falls back to search, labelled as such
-and never presented as a topic membership; each hit is annotated by its
-topics so the reader can step back onto the graph:
-
-```console
-$ chitragupta corpus discover "cyber replica of a physical system" --json
-{
-  "resolved_via": "search",
-  "results": [
-    {"citekey": "dt2021", "topics": [{"label": "digital twin", ...}], ...}
-  ]
-}
-```
+A phrase the corpus cannot place falls back to paper search, labelled as
+such and never presented as a topic; each hit names its topics.
 
 ## 📦 The topic graph file, and when to look inside it
 
-You normally never open `content/topic_graph.json`; `corpus discover`
-and the webapp's Topics views read it for you. `chitragupta enrich --stages
-topic-graph` (the seventh and last stage) writes it from the topics
-earlier stages found; if those inputs are missing, or were built under a
-different embedding model, the stage stops and names the stage to re-run.
+You normally never open `content/topic_graph.json`: `corpus discover` and
+the webapp read it for you. `chitragupta enrich --stages topic-graph`,
+the seventh and last stage, writes it from the topics earlier stages
+found. The stage is skipped when they are missing, and fails when they
+were built under a different embedding model or method; either way it names
+the stage to re-run.
 
 ```json
 {
@@ -158,21 +146,19 @@ different embedding model, the stage stops and names the stage to re-run.
 }
 ```
 
-Beyond the two edge families and the merge tree, the stage stores four
-analyses, so `--json`, the terminal and the webapp read the same numbers:
+Beyond the two edge families and the merge tree, the stage stores:
 
-- `edges_withheld`: each pair sharing a paper that failed the gate,
-  with shared citekeys and p-value, for `--why` and the absence panel.
+- `edges_withheld`: each pair sharing a paper that failed the gate, for
+  `--why`.
 - `analysis` on each topic: degree, ego density, and Burt's effective
   size and constraint, separately for each family.
-- `communities`: Markov clustering of each family at every slider
-  inflation (1.2 to 4.0 in steps of 0.1), for `--clusters`.
-- `paths`: next-hop matrices per family, for `--path` and the webapp.
+- `communities`: Markov clustering of each family at every inflation
+  from 1.2 to 4.0 in steps of 0.1, for `--clusters`.
+- `paths`: next-hop matrices per family, for `--path`.
 
 Keys are topic **labels**, never topic ids, which are unstable across
-runs. The derive-once-read-many split follows FlashRAG's convention (Jin
-et al., 2024): one canonical corpus, every index a derived artefact
-keyed back to it, as the ledger already is.
+runs. Everything is derived once and read many times, FlashRAG's
+convention (Jin et al., 2024).
 
 ## 🔗 Overlap edges: shared members, gated by surprise
 
@@ -183,226 +169,157 @@ predicts. Three decisions shape it:
   Jaccard (`|A∩B| / |A∪B|`) punishes size imbalance: a seed topic
   capped at `[enrich].seed_topic_max_papers` inside a 40-paper emergent
   cluster scores 0.15 despite full containment. The overlap coefficient
-  (`|A∩B| / min(|A|,|B|)`) reads it as a sub-topic, scoring 1.0. Topic
-  sizes are unequal by construction, but overlap alone loses the
-  symmetric reading, so both are reported and neither is the gate.
+  (`|A∩B| / min(|A|,|B|)`) reads it as a sub-topic, scoring 1.0, but
+  alone loses the symmetric reading. Neither is the gate.
 - **The gate is a hypergeometric tail test, not a weight floor.** The
   edge survives when the probability of sharing at least this many
   papers by chance (drawing `|B|` papers from `n_docs` with `|A|` of
   them marked) is below `[enrich].topic_graph_p_value`, the test
   gene-set enrichment analysis uses for the same question. A weight
-  floor must be re-tuned per corpus; a significance level need not, and
-  it refuses the edge two large topics would get merely for being large.
-- **`shared` names the citekeys**, so every overlap edge is explainable
-  by real papers. It is the property the tests pin first.
+  floor must be re-tuned per corpus; a significance level need not.
+- **`shared` names the citekeys**, so real papers explain every overlap
+  edge.
 
 ## 🧲 Semantic edges: best-match cosine, mutual top-k
 
 Two topics can be about the same thing and share no papers (review
-articles and case studies, say). Semantic edges catch that; three
-decisions shape them:
+articles and case studies, say). Three decisions shape a semantic edge:
 
-- **Average best-match, not centroid-to-centroid.** HDBSCAN clusters
-  are non-convex, and such a cluster's centroid can sit outside it. Each
-  member of A is scored by its best cosine against B's members and the
-  two directions' averages are symmetrised: BERTScore's greedy matching
-  (Zhang et al., 2020) applied to papers. At hundreds of documents the
-  exact computation costs nothing.
-- **Mean-centred space**, as `topic_descriptors` uses: on a corpus about
-  one subject every raw vector shares a large common component and
-  cosines bunch together; centring removes it. The artefact stores
-  `corpus_mean` so the reader can centre a query embedding without the
-  embed cache.
+- **Average best-match, not centroid-to-centroid**, because an HDBSCAN
+  cluster's centroid can sit outside it. Each member of A is scored by its
+  best cosine against B's members and the two directions' averages are
+  symmetrised: BERTScore's greedy matching (Zhang et al., 2020) applied to
+  papers.
+- **Mean-centred space.** On a corpus about one subject every raw vector
+  shares a large common component and cosines bunch together; centring
+  removes it. The artefact stores `corpus_mean` so the reader can centre a
+  query the same way.
 - **Mutual top-k selection** (`[enrich].topic_graph_neighbors`): an
   edge survives only when each topic ranks the other within its top k.
   A global floor floods the dense region of topic space or starves the
-  sparse one; mutual k-NN adapts to both. Each edge carries `bridge`,
-  the closest pair of papers across it, so semantic edges also answer
-  "show me why" with citekeys.
+  sparse one. Each edge carries `bridge`, the closest pair of papers
+  across it, which is one paper twice when both topics hold it.
 
 ## 🌳 The hierarchy
 
 An agglomerative merge tree over the topic centroids
-(`scipy.cluster.hierarchy.linkage`, average linkage, cosine distance),
-stored for the tree view: which topics are siblings under a broader
-theme. It does not use BERTopic's `hierarchical_topics()`, which needs
-the fitted model (no stage persists it, and re-fitting is work a
-derivation stage's contract forbids) and covers emergent topics only,
-whereas every topic here has a centroid.
+(`scipy.cluster.hierarchy.linkage`, average linkage, cosine distance):
+which topics are siblings under a broader theme. It does not use
+BERTopic's `hierarchical_topics()`, which needs the fitted model that no
+stage keeps, and covers emergent topics only.
 
 ## 📖 The reader: `corpus discover`
 
-One corpus-layer verb, many views, all with `--json`, all lock-free.
-[CLI.md](CLI.md#-chitragupta-corpus-discover) is the per-flag reference
-and [EXPLORE-CLI.md](EXPLORE-CLI.md) the worked tour:
+One corpus-layer verb, many views, all with `--json`.
+[EXPLORE-CLI.md](EXPLORE-CLI.md) is the worked tour, with [every
+command](EXPLORE-CLI.md#-the-command-map), and
+[CLI.md](CLI.md#-chitragupta-corpus-discover) the per-flag reference.
 
-```console
-chitragupta corpus discover                      # every topic
-chitragupta corpus discover "digital twin"       # one topic
-chitragupta corpus discover --paper smith2021    # one paper's topics
-chitragupta corpus discover --groups 8           # the broad areas
-chitragupta corpus discover --clusters           # where the families disagree
-chitragupta corpus discover --why "A" "B"        # why there is no edge here
-chitragupta corpus discover --path "A" "B" --family overlap   # the chain between two
-chitragupta corpus discover --compare "A" "B"    # topics side by side
-chitragupta corpus discover "A" --hops 2         # the neighbourhood as rings
-chitragupta corpus discover "A" --hops 2 --family overlap  # ...over one family
-chitragupta corpus discover --origins seed,corroborated    # only the topics you named
-```
+The reader computes no topic and no edge. It resolves a phrase, joins the
+ledger's entries and displays, so it stays in the corpus layer at tier 1
+and upgrades its semantic rung only when the enrich extra is installed.
 
-The reader computes no topic and no edge. It resolves, joins ledger
-detail (through `reference_entries.entries()`, the one citekey-to-entry
-formatter, beneath the drafting layer's `references.py`), and displays.
-That keeps it in the corpus layer at tier 1, upgrading its semantic rung
-only when the enrich extra is installed.
-
-The drafting layer reads this layer's output, never the other way
-round. `python -m chitragupta.draft dossier discover --topic "digital
-twin"` lists a topic's papers with the drafts that kept or rejected each,
-and `--topics` gives every label's used (kept or cited), rejected and unused
-counts, joining `content/topic_set.json` to the dossiers
+The drafting layer reads this layer's output, never the other way round,
+so `corpus discover` works with no draft in the project.
+`python -m chitragupta.draft dossier discover --topic "digital twin"`
+lists a topic's papers with the drafts that kept or rejected each, and
+`--topics` gives every label's used (kept or cited), rejected and unused
+counts
 ([DOSSIER.md](DOSSIER.md#-questions-across-every-dossier-dossier-discover)).
-`corpus discover` imports no dossier module, so it works with no draft
-in the project.
 
 ## 🪜 The resolution ladder
 
 ![Topic discovery: the resolution ladder](diagrams/svg/t1-discovery-ladder.svg)
 
 Four rungs, best first. The output names the one that fired
-(`resolved_via`), because that separates a topic membership from a
-plausible guess:
+(`resolved_via`), because that separates a topic from a plausible guess:
 
 1. **exact**: case-insensitive equality against topic labels.
 2. **fuzzy**: `difflib` near-match at a 0.75 cutoff, for typos only;
    difflib's default 0.6 accepts matches a reader would call wrong.
 3. **hybrid**: Reciprocal Rank Fusion of BM25 over each topic's own
-   vocabulary (label plus c-TF-IDF terms, scored as
-   `chitragupta/core/draft/retrieval.py` scores) and the query embedding's cosine
-   against the stored centroids. RRF
+   vocabulary (label plus c-TF-IDF terms) and the query embedding's
+   cosine against the stored centroids. RRF
    (`score = Σ 1/(60 + rank)`; Cormack, Clarke and Büttcher, 2009) is
-   rank-based, so the two scores never need calibrating, and the paper
-   found it beats individual rankers and learned fusion. The rung
-   claims the phrase when the best
-   centroid cosine clears `[discover].min_similarity` *or* the query
-   hit a topic's vocabulary lexically; the floor gates only the
-   semantic evidence.
-4. **search**: `retrieval.search()` over papers, clearly labelled, each
-   hit annotated with its topics.
+   rank-based, so the two scores never need calibrating. The rung
+   claims the phrase when the best centroid cosine clears
+   `[discover].min_similarity` *or* the query hit a topic's vocabulary;
+   the floor gates only the semantic evidence.
+4. **search**: paper search, clearly labelled, each hit with its topics.
 
 Fusing a lexical and a dense ranking by rank is LlamaIndex's
-`QueryFusionRetriever` pattern, which is LLM-free with `num_queries` set
-to one (its optional LLM query expansion is not borrowed). OpenScholar
-(Asai et al., 2024) instead unions candidate pools and lets one
-cross-encoder be the common scale; the precision tier below adds that on
-top: RRF orders the candidates, the cross-encoder rescores them.
+`QueryFusionRetriever` pattern, without its LLM query expansion.
 
 Without the enrich extra, or with an embedding model that will not load
 (typically no cached checkpoint and no network), the semantic half is
-skipped with a one-line note and the rung degrades to BM25 alone. The
-failure is remembered for the command, so `--compare A B C` prints the
-note once. Every enrich stage's self-probe degrades the same way, never
-by silent substitution. An unresolvable phrase whose fallback also
-returns nothing exits 1 naming the known topics on **stderr**, like
-every refusal this verb raises (an absent artefact, a citekey in no
-topic). Under `--json` stdout carries a document, a refusal's too, so a
-caller never parses English.
+skipped with a one-line note and the rung degrades to BM25 alone, never
+silently.
+
+A phrase whose paper search also returns nothing exits 1 and names the
+known topics on **stderr**, like an absent artefact or a citekey in no
+topic. Flags that do not go together exit 2. Under `--json` stdout carries
+a document, a refusal's too.
 
 ## 🎯 The precision tier
 
-Two enrich-tier additions sit on top of the hybrid rung, degrading as
-the semantic rung does:
+Two additions sit on top of the hybrid rung:
 
 - **Cross-encoder rescoring.** With `[enrich].rerank` on, the fused
-  candidates are rescored by the same cross-encoder the embed index
-  reranks with (one config key, `[enrich].rerank_model`), over
-  (phrase, topic-vocabulary) pairs. Reading query and candidate jointly,
-  it catches term overlap without relevance, which two separate
-  bi-encoder vectors cannot. This is OpenScholar's recall-then-precision
-  cascade sized down to a topic list, where scoring every candidate
-  costs milliseconds. It reorders only: it can promote or demote what
-  the ladder fused, never add a candidate.
+  candidates are rescored by the cross-encoder the embed index uses
+  (`[enrich].rerank_model`), over (phrase, topic-vocabulary) pairs.
+  Reading both together, it catches term overlap without relevance, which
+  two separate vectors cannot. This is OpenScholar's (Asai et al., 2024)
+  recall-then-precision cascade sized down to a topic list. It reorders
+  only, never adds a candidate, and degrades with a note as the semantic
+  half does.
 - **A topology-ranked neighbourhood.** When the hybrid rung places a
   phrase near several topics, the view adds a `neighbourhood` ranking:
-  personalised PageRank seeded from every matched candidate, each edge
-  weighing the stronger of its
-  overlap and semantic readings: MiniRAG's topology-based scoring
-  without its LLM step. A single resolution gets no walk, since the
-  linked-topics lists already answer it.
+  personalised PageRank seeded from every candidate, each edge weighing
+  the stronger of its overlap and semantic readings. This is MiniRAG's
+  topology-based scoring without its LLM step.
 
 ## 📝 The overview file (`--out`)
 
-The overview is the topic view plus **representative snippets**, as
-Markdown raw material for a new draft. From the worked session:
+`--out FILE` also writes the topic view as Markdown, raw material for a
+new draft: the papers, the linked topics and up to five **representative
+snippets**.
 
-```markdown
-# digital twin
-
-A seed topic covering 2 papers.
-
-## Papers
-
-- [0.90] *dt2021*.
-- [0.80] *dt2022*.
-  - also in: machine learning
-
-## Linked topics
-
-- machine learning -- semantically near (0.31, bridge dt2022 <-> dt2022)
-
-## Representative snippets
-
-> Digital twins mirror physical systems in real time for monitoring.
->   -- `dt2021`
-```
-
-Snippets are *selected, never generated*: sentences from member papers'
-parsed text, ranked by cosine to the topic centroid in the centred
-space, quoted verbatim with their citekeys (FlashRAG's extractive
-refiner). Abstractive summaries are declined on the record: a summary
-asserting a claim no paper made is in the same failure class as a
-fabricated citekey. Without the enrich extra the section says snippets
-cannot be ranked; when no member has parsed text it says that.
+Snippets are *selected, never generated*: sentences of 40 to 400
+characters from member papers' parsed text, ranked by cosine to the topic
+centroid, quoted verbatim with their citekeys (FlashRAG's extractive
+refiner). There is no summary, because one that asserts a claim no paper
+made is in the same failure class as a fabricated citekey. Without the
+enrich extra the section says snippets cannot be ranked; when no member
+has parsed text it says that.
 
 ## 📏 The gold set
 
-`bench/topic_discovery_eval.py` scores the whole ladder against a gold
-file you write yourself (`content/topic_gold.toml`, template at
-`assets/style/topic_gold.toml.example`): phrases you would actually
-type, each with the topics (and optionally the citekeys) it should
-reach. It reports hit@1, recall@5, MRR and NDCG@5 for query->topic and
-member-recall for topic->paper, **overall and per resolution rung**,
-because a floor change moves queries between rungs and an overall mean
-would hide that.
+`bench/topic_discovery_eval.py` scores the ladder against a gold file you
+write yourself (`content/topic_gold.toml`, template at
+`assets/style/topic_gold.toml.example`): phrases you would type, each with
+the topics (and optionally the citekeys) it should reach. It reports
+hit@1, recall@5, MRR and NDCG@5 for query->topic and member-recall for
+topic->paper, **overall and per resolution rung**, because a floor change
+moves queries between rungs and an overall mean would hide that.
 
 `[[group]]` records in the same file name **topics that belong
-together** (topic labels only), and `bench/topic_cluster_eval.py` scores
-the stored Markov clustering against them, per edge family across the
-stored inflations, so the default inflation is a measurement. The
-score is **pairwise over the gold-covered topics only**, because
-grouping gold is partial by design and a metric such as adjusted Rand
-wants a complete partition. The partitions scored are **the stored
-ones**, which every view reads, so the score cannot disagree with what
-a reader is shown.
+together**, and `bench/topic_cluster_eval.py` scores the stored Markov
+clustering against them, per edge family and inflation. The score is
+**pairwise over the gold-covered topics only**, because grouping gold is
+partial by design and a metric such as adjusted Rand wants a complete
+partition.
 
 On the real 131-topic corpus (21 topics in six groupings) the two
 families disagree about the best inflation: paper-sharing peaks well
-above the shipped 2.0, semantic nearness at 2.0 itself. That
-disagreement is why no view fuses the two.
+above the shipped 2.0, semantic nearness at 2.0 itself.
 
-The method is legacy AutoRAG's: measure every retrieval configuration
-against a small labelled set, never tune by feel. Its LLM-generated QA
-datasets were deliberately not borrowed: hand-writing ~40 queries for a
-corpus you know is cheaper and more trustworthy, and an invented
-expectation measures nothing. The gold set turns
-`[discover].min_similarity`'s "0.35 is a starting point" into a
-measurement; re-run the script after every knob change and quote the
-numbers in the PR that moves the knob.
+Measuring every configuration against a small labelled set is legacy
+AutoRAG's method, without its LLM-generated questions: hand-writing ~40
+queries for a corpus you know is cheaper and more trustworthy. The shipped
+`[discover].min_similarity`, 0.35, is a starting point. Re-run the script
+after changing it.
 
 ## 🗣 In plain terms: the two families and the inflation dial
-
-The sixty-second version, for the reader who met "MCL inflation" in the
-disagreement grid.
 
 **The two kinds of line**, never mixed:
 
@@ -427,23 +344,16 @@ looser ones: 131 topics in ten broad areas, or forty fine ones.
 
 **Why there are two clusterings at one dial.** Clustering runs once per
 edge family, never on a merged graph, and the two families disagree
-about the best inflation (previous section), so any stored default would
-need one value per family.
+about the best inflation (previous section).
 
 ## 🖼 Seeing the graph
 
-The webapp's Topics views (`chitragupta webapp`, then Corpus › Topics,
-`#/corpus/topics/table`) draw the whole graph as a table or as a canvas,
-and ask the same views `corpus discover` prints: Path asks for the path
-between two pinned topics or why they share no edge, and Disagreements
-for the disagreement grid. [web/EXPLORE.md](web/EXPLORE.md) covers each
-view and its terminal twin. It reads the same artefacts
-`--json` reads, through the server's routes, so it cannot disagree with
-the terminal.
+The webapp's **Corpus › Topics** draws the graph as a table or a canvas,
+with views for the path between two topics and for the families'
+disagreements ([web/EXPLORE.md](web/EXPLORE.md)). It reads the same
+artefacts as the terminal, so the two cannot disagree.
 
 ## 🚫 Alternatives considered
-
-Recorded so none is re-proposed as an oversight.
 
 | Rejected | Why |
 | --- | --- |
@@ -460,10 +370,6 @@ Recorded so none is re-proposed as an oversight.
 | Abstractive topic summaries | The same failure class as a fabricated citekey; discovery output is extractive or it is not emitted |
 
 ## 📚 Sources
-
-Quoted above by author-year; what was borrowed and what was refused is
-itemised in
-[INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md#-topic-discovery).
 
 - Asai, A., He, J., Shao, R., Shi, W., Singh, A., Chang, J. C., Lo, K.,
   Soldaini, L., et al. (2024). *OpenScholar: Synthesizing Scientific

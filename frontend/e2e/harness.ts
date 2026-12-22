@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { Browser as BrowserName, computeExecutablePath } from "@puppeteer/browsers";
 import puppeteer, { type Browser, type Page } from "puppeteer-core";
-import { copySample } from "./sample-copy";
+import { copySample, installedAs, type SampleOptions } from "./sample-copy";
 import { scratchXdg } from "./xdg";
 
 import { goToStart, reportInText, watchProblems } from "./page-checks";
@@ -106,19 +106,18 @@ function outlineDossier(project: string): void {
 // project, its drafts, dossiers and config included. `start`: the route the first page goes to once the token
 // has left the URL, a draft's Outline step by default; empty stays on the landing. `slow`: seconds the stand-in
 // `pdftotext` takes per paper, so a sync the page starts is still running when a test looks. `refiled`: the copy's
-// filed reports are older than its drafts, so a card's re-check runs; else the copy order decides.
-export interface ServerOptions {
+// filed reports are older than its drafts, so a card's re-check runs; else the copy order decides. `version`: the version the page shows, as an install of it would.
+export interface ServerOptions extends SampleOptions {
   agent?: Agent;
   papers?: readonly string[];
   sample?: boolean;
   start?: string;
   slow?: number;
-  refiled?: boolean;
 }
 
 export function startServer(
   project: string,
-  { agent = "claude", papers, sample, slow, refiled }: ServerOptions = {},
+  { agent = "claude", papers, sample, slow, refiled, version }: ServerOptions = {},
 ): { server: ChildProcess; url: Promise<string> } {
   if (sample) copySample(SAMPLE, project, refiled);
   else copyFileSync(join(ROOT, "config.toml.example"), join(project, "config.toml"));
@@ -135,7 +134,7 @@ export function startServer(
   const env = {
     ...process.env,
     PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
-    PYTHONPATH: ROOT,
+    PYTHONPATH: version ? [ROOT, installedAs(version, scratch)].join(delimiter) : ROOT,
     CHITRAGUPTA_PROJECT: project,
     CODEX_HOME: codexHome,
     // Every XDG directory in the scratch one: the webapp's runtime files go under XDG_STATE_HOME,

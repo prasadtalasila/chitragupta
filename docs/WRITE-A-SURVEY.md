@@ -93,7 +93,8 @@ chitragupta corpus ledger
 chitragupta corpus ledger --status no_pdf     # entries with no PDF attached
 ```
 
-If nothing is `parsed`, the bib has no usable PDF paths. Fix that before
+If nothing is `parsed`, either the bib has no usable PDF paths or
+`pdftotext` is not installed; `corpus sync` says which. Fix that before
 going further, because a survey cannot be written from a corpus with no
 text in it.
 
@@ -147,7 +148,8 @@ section cites which citekey), `retrieval.md` (every search that ran),
 ### What goes in `scope.md`
 
 `init` writes the file with every heading present and empty. Five things
-are yours:
+are yours; the empty lines from `problem.condition:` to `objections:` are
+optional ([DOSSIER.md](DOSSIER.md#scopemd-the-boundary)):
 
 | Field | What goes in it | Why it is asked for |
 | --- | --- | --- |
@@ -429,8 +431,8 @@ chitragupta review provenance content/drafts/dt/survey.md
 chitragupta review quotation content/drafts/dt/survey.md --write
 chitragupta review support content/drafts/dt/survey.md --write
 
-# coverage needs the queries to check against -- give it the ones your
-# outline declared, repeating the flag:
+# coverage checks the queries the draft's searches recorded; name others,
+# such as the ones your outline declared, by repeating the flag:
 chitragupta review coverage content/drafts/dt/survey.md --write \
     --query "digital twin model fidelity" \
     --query "digital twin validation verification"
@@ -520,7 +522,7 @@ excerpt):
 - `6bdcbebedc51` [unattended] (2. Fidelity is chosen, not maximised):
   13-word verbatim run citing `rasheed_dt_2020`
 - `84cebc824e5b` [unattended] (2. Fidelity is chosen, not maximised):
-  15-word verbatim run citing `rasheed_dt_2020`, 6 matched
+  15-word skip-gram match citing `rasheed_dt_2020`, 6 matched
 - `15443321c043` [unattended] (3. Keeping the twin in step):
   9-word verbatim run citing `jones_characterising_2020`
 
@@ -625,8 +627,8 @@ That writes a `.tar.gz` holding the draft and its dossier. Add
 
 | What you see | What it means | What to do |
 | --- | --- | --- |
-| `FileNotFoundError: papers/bibliography.bib` | no bib export | export your library there and re-run `corpus sync` |
-| The ledger has entries but 0 parsed | the bib has no PDF paths | re-export with file paths attached, then `corpus sync` |
+| `FileNotFoundError: No bib file at .../papers/bibliography.bib` | no bib export | export your library there and re-run `corpus sync` |
+| The ledger has entries but 0 parsed | the bib has no PDF paths, or `pdftotext` is missing (`corpus sync` says which) | re-export with file paths attached, or install poppler, then `corpus sync` |
 | The skill says the ledger is empty and refuses | no corpus yet | `chitragupta corpus sync` |
 | `gate` says `FAIL` | a citekey is not in the corpus | correct it, or drop the claim; never add it by hand |
 | `[missing-binary]` from `render` | no `pandoc`, or for pdf no LuaLaTeX or its fonts (`chitragupta doctor` says which) | install them; the `.md` draft is unaffected |

@@ -1,10 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, statSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { Page } from "puppeteer-core";
 import { expect } from "vitest";
+
+import { type App, launch, type ServerOptions, textOf } from "./harness";
 
 // Regenerates docs/images/web and docs/images/discovery; never part of the normal e2e run.
 export const SHOTS = Boolean(process.env.E2E_DOCS_SHOTS);
@@ -37,6 +39,46 @@ export const SLOW = 240_000;
 export const WIDTHS = { "chitragupta.layout.draft.rail": "200", "chitragupta.layout.reader.list": "200", "chitragupta.layout.agent": "300" };
 
 export const STILL = "*, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }";
+const VERSION = /^version = "(.+)"$/m.exec(readFileSync(join(ROOT, "pyproject.toml"), "utf8"))![1]!;
+const DAY = 86_400_000;
+const CHANGED_SINCE_ITS_REVIEWS = "trust-chapter.tex";
+
+function reviewedTheDayAfterTheyWereWritten(project: string): void {
+  const content = join(project, "content");
+  const daysAgo = (days: number) => new Date(Date.now() - days * DAY);
+  for (const entry of readdirSync(join(content, "drafts"), { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const written = daysAgo(entry.name === CHANGED_SINCE_ITS_REVIEWS ? 1 : 3);
+    utimesSync(join(entry.parentPath, entry.name), written, written);
+  }
+  const filed = daysAgo(2);
+  for (const entry of readdirSync(join(content, "review"), { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const path = join(entry.parentPath, entry.name);
+    if (path.endsWith(".verbatim.json")) writeFileSync(path.replace(/json$/, "run.json"), JSON.stringify({ at: filed.toISOString(), seconds: 101 }));
+    utimesSync(path, filed, filed);
+  }
+}
+
+export async function launchSample(options: ServerOptions): Promise<App> {
+  process.env.FAKE_CLAUDE_MODELS = "1";
+  const app = await launch({ sample: true, start: "", version: VERSION, ...options });
+  rmSync(join(app.project, "content", "drafts", "notes.md"), { force: true });
+  rmSync(join(app.project, "content", "dossiers", "notes"), { recursive: true, force: true });
+  reviewedTheDayAfterTheyWereWritten(app.project);
+  return app;
+}
+
+export async function openWide({ page }: App): Promise<void> {
+  await page.evaluate((widths) => {
+    for (const [key, px] of Object.entries(widths)) localStorage.setItem(key, px);
+  }, WIDTHS);
+  await size(page, DESKTOP, "wide");
+  await page.reload();
+  await textOf(page, PANE, "asks you before");
+  await page.waitForSelector("[data-model-control]");
+}
+
 export const PNGQUANT = spawnSync("pngquant", ["--version"]).status === 0;
 
 export async function settle(page: Page): Promise<void> {
@@ -126,6 +168,12 @@ export async function chooseOverview(page: Page): Promise<void> {
   await page.waitForSelector(`[data-choose-paper][data-citekey="${OVERVIEW}"]`);
   await page.click(`[data-choose-paper][data-citekey="${OVERVIEW}"]`);
   await selectLong(page);
+}
+
+export async function scrollToTop(page: Page, selector: string): Promise<void> {
+  await page.$eval(selector, (found) => {
+    for (let up: Element | null = found; up; up = up.parentElement) up.scrollTop = 0;
+  });
 }
 
 export async function confirmWrite(page: Page): Promise<void> {

@@ -2,12 +2,11 @@
 
 Status: **reference.**
 
-**Written for** anyone reading a `figure check` report, or wanting to
-know what the check holds a figure to. **Assumed:** a figure file,
-usually `content/drafts/<topic>/figures/<name>.tex`, drawn by the
-`figure-drawer` skill or by hand ([FIGURE-DRAWER.md](../FIGURE-DRAWER.md)).
-**Not covered here:** what makes a figure good beyond what can be
-measured ([TIKZ-STYLE.md](../TIKZ-STYLE.md)).
+For anyone reading a `figure check` report on a figure file, usually
+`content/drafts/<topic>/figures/<name>.tex`, drawn by the `figure-drawer`
+skill or by hand ([FIGURE-DRAWER.md](../FIGURE-DRAWER.md)). What makes a
+figure good beyond what can be measured is in
+[TIKZ-STYLE.md](../TIKZ-STYLE.md).
 
 ## 🏃 Running it
 
@@ -141,10 +140,11 @@ measured, with the reason, when the figure does not compile, has no
 `tikzpicture` sits in a macro body that never runs.
 
 Several pictures in one file are measured together for width (they
-print side by side); height, slack, squash and the connector rules are
-not measured for them, nor connectors under `transform canvas`.
+print side by side); `size-stray`, height, slack, squash, the connector
+rules and the contrast rules are not measured for them. The connector and
+contrast rules are not measured under `transform canvas` either.
 
-The rules measure what TikZ drew: `(a.north |- b.south)` is measured
+These rules measure what TikZ drew: `(a.north |- b.south)` is measured
 where it landed. So fix a finding by changing what you ask TikZ for (a
 `node distance`, a `row sep`, an anchor), never by nudging a coordinate
 until the number moves. When a figure is right and a finding disagrees,
@@ -207,11 +207,11 @@ draft, then `figure check` on what it flags.
 ## 🖼 The example figures
 
 Every faulty and fixed figure on these pages is a real file under
-[examples/](examples/): `examples/<rule-id>/faulty.tex` and
+[examples/][examples]: `examples/<rule-id>/faulty.tex` and
 `fixed.tex`, each with its ASCII twin. `tests/core/figure/test_figure_check_examples.py`
 compiles them all and fails unless each faulty figure breaks its own
 rule and no other, and each fixed one breaks nothing and leaves nothing
-unmeasured, so a moved threshold fails before a page goes wrong.
+unmeasured.
 
 To check one pair, or re-render its pictures after changing it:
 
@@ -223,3 +223,5 @@ cp content/scratch/faulty.look.png docs/figure-checks/examples/node-overlap/faul
 
 After a change to the house style block, refresh every example's copy
 with `chitragupta figure sync docs/figure-checks/examples`.
+
+[examples]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/figure-checks/examples

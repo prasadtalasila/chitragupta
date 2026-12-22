@@ -1,10 +1,9 @@
 # 🤖 PROMPTS.md
 
 The text the model sees when a genre skill runs, for two skills at
-opposite ends of the pipeline's complexity: `textbook-chapter-writer`,
-a single-context skill, and `deep-research`, a multi-agent one, and why
-their prompts are built differently. Files are named so you can verify
-a claim, not because you need to have read them.
+opposite ends of the pipeline's complexity: `textbook-chapter-writer`, a
+single-context skill, and `deep-research`, a multi-agent one. Files are
+named so that you can verify a claim.
 
 ## 🏷 Vocabulary this document assumes
 
@@ -12,12 +11,11 @@ a claim, not because you need to have read them.
   the harness's system prompt plus the project files, tool output and
   conversation turns in context.
 - **CLAUDE.md**: this repository's one-page router, auto-loaded into
-  every Claude Code session. It holds almost no rules; it sends the
-  agent to the file that governs the task.
+  every Claude Code session. It holds one rule and sends the agent to
+  the file that governs the task.
 - **AGENTS.md / SOUL.md**: `AGENTS.md` is the rulebook for *drafting
   content* (the citekey invariant, the four layers, the gate); `SOUL.md`
-  is the one-page "why" and the tie-breaker. `CLAUDE.md` points to
-  both rather than inlining them.
+  is the one-page "why" and the tie-breaker.
 - **A skill**: `.claude/skills/<name>/SKILL.md`. Invoking one loads its
   full body into the current context as more text, not a function
   call. Detail a step needs only sometimes lives in `references/` (or
@@ -25,13 +23,9 @@ a claim, not because you need to have read them.
   context only when a step reads it.
 - **A subagent**: a *separate* context dispatched by the running skill,
   with its own system prompt (usually `.claude/agents/<name>.md`) and
-  only the inputs it is handed. Neither side sees the other's
-  conversation; only the return crosses back.
-- **The dossier**: `content/dossiers/<draft path minus suffix>/`
-  (`scope.md`, `evidence.md`, `rejected.md`, `retrieval.md`,
-  `steering.md`, `sections.md`), recording the judgment behind a draft
-  so a revision need not reconstruct it
-  ([DRAFT-ITERATION.md](DRAFT-ITERATION.md)).
+  only the inputs it is handed. Only its return crosses back.
+- **The dossier**: `content/dossiers/<draft path minus suffix>/`,
+  recording the judgment behind a draft ([DOSSIER.md](DOSSIER.md)).
 
 ## ✍ 1. A single-context skill: `textbook-chapter-writer`
 
@@ -61,7 +55,7 @@ flowchart TB
 
   L3["<b>3 · GOVERNING CONTRACT</b><br/><i>read because CLAUDE.md said to</i><br/><br/><b>AGENTS.md</b><br/><small>citekey invariant in full · the bib file as<br/>source of truth · the four layers · the gate</small><br/><br/><b>SOUL.md</b><br/><small>the one-page why · tie-breaker on disagreement</small>"]
 
-  L4["<b>4 · SKILL BODY</b><br/><i>loaded whole the moment the skill is invoked</i><br/><br/><b>.claude/skills/textbook-chapter-writer/SKILL.md</b><br/><small>frontmatter + the full 19-step process (0-18)<br/>(name the reader → objectives → background →<br/>… → gate → render → present)</small>"]
+  L4["<b>4 · SKILL BODY</b><br/><i>loaded whole the moment the skill is invoked</i><br/><br/><b>.claude/skills/textbook-chapter-writer/SKILL.md</b><br/><small>frontmatter + the full 20-step process (0-19)<br/>(name the reader → objectives → background →<br/>… → gate → render → present)</small>"]
 
   L5["<b>5 · CROSS-GENRE STANDARDS</b><br/><i>pulled in on demand, as steps reach them</i><br/><br/>.claude/skills-common/references/*.md — shared steps<br/>.claude/skills/textbook-chapter-writer/references/textbook.md<br/>docs/WRITING-STANDARDS.md — shared prose rules<br/>docs/DRAFT-ITERATION.md — the dossier's design<br/>docs/PLAGIARISM.md — what the verbatim scan<br/>does and does not catch<br/>assets/style/acronyms.toml<br/><small>+ the user's own file, if config.toml points at one</small>"]
 
@@ -90,21 +84,19 @@ flowchart TB
   classDef absent fill:#FFFFFF,stroke:#8C8C8C,stroke-width:1.2px,stroke-dasharray:4 3,color:#1A1A1A
 ```
 
-Layers 1-3 are a fixed cost on every turn, whatever the skill. Layer 4
-makes it this skill. Layers 5-6 arrive as the numbered steps need them
-(step 0 pulls in `acronyms.toml`, step 3 a retrieval call). Layer 7 is
-the only one that changes between invocations.
+Layers 1-3 are a fixed cost on every turn, whatever the skill. Layers
+5-6 arrive as the numbered steps need them (step 0 pulls in
+`acronyms.toml`, step 3 a retrieval call). Layer 7 is the only one that
+changes between invocations.
 
 ## 🔎 2. A multi-agent skill: `deep-research`
 
-`deep-research` shares layers 1-3 with every skill. From layer 4 it
-differs because it is not one context: one orchestrating context
-dispatches and discards a dozen short-lived subagent contexts, each
-built fresh from only the fields the orchestrator hands it.
+`deep-research` shares layers 1-3 with every skill. From layer 4 on, one
+orchestrating context dispatches and discards a dozen short-lived
+subagent contexts, each built fresh from only the fields the
+orchestrator hands it.
 
 ### 🎛 2a. The orchestrating context
-
-Same first three layers as any skill, then:
 
 <!-- diagram: prompts-orchestrator -->
 ```mermaid
@@ -159,8 +151,7 @@ python -m chitragupta.draft dossier brief content/drafts/deep-research-<slug>.md
 
 Pasted evidence is spent as output tokens once per writer, while a
 pointer costs about forty tokens and the writer reads the rows itself
-([TOKENS.md](TOKENS.md)). The orchestrator's prompt then grows only by
-the transcribed, deduplicated dossier, not by every packet returned.
+([TOKENS.md](TOKENS.md)).
 
 ### 🤖 2b. A dispatched subagent's context (the part that's genuinely different)
 
@@ -226,9 +217,7 @@ Three roles fill that shape differently:
 
 `SKILL.md` forbids any subagent to write to `content/dossiers/`. A
 subagent's context vanishes on return, so the orchestrator transcribes
-what is worth keeping in the same phase, before moving on; a packet
-left unread while the next is dispatched is how a discarded citekey's
-reasoning is lost.
+what is worth keeping in the same phase, before moving on.
 
 ## ⚖ 3. Why the two don't look the same
 
@@ -236,14 +225,9 @@ reasoning is lost.
 | --- | --- | --- |
 | Number of contexts | One, for the whole run | One orchestrator + up to ~10 subagents in flight (capped per `references/report.md` §1), across Phases 2/5/7 |
 | Where the citekey invariant lives | Read once, from `AGENTS.md` | Restated in each `.claude/agents/*.md`, since a subagent does not inherit `AGENTS.md` |
-| How evidence reaches later steps | Stays in the one context that found it | Transcribed to the dossier, then handed on as a `dossier brief` pointer, never pasted |
+| How evidence reaches later steps | Stays in the one context that found it | Transcribed to the dossier, then handed on as a `dossier brief` pointer |
 | What ends the run's growth | The chapter is written once | Nothing: the orchestrator grows across all 7 phases; the saving is in what *each subagent* is handed |
 | Citation stance | Optional: a chapter with none is valid | Mandatory: every claim has a real citekey or says "not found in the corpus" |
-
-Both obey the same router and hard rule, and both write a dossier so
-a later revision need not redo this run's judgment. What differs is
-where rule and judgment live: in one growing context, or handed piece
-by piece into contexts built, used once and thrown away.
 
 ## 🧼 4. What was in the context before the skill was invoked
 
@@ -252,16 +236,13 @@ earlier turns, tool output, files read for other tasks. After an hour's
 work that is the largest part of the prompt, and nobody designed it.
 
 It carries a risk the gate cannot close. A **fabricated** citekey is
-caught every time, since an absent key is absent from the ledger. A
-**real** citekey carried in from an earlier task resolves, renders and
-passes `python -m chitragupta.draft gate`, while the claim it is
-attached to may have nothing to do with the paper; `python -m
-chitragupta.review verbatim scan` measures something else.
+caught every time, since it is absent from the ledger. A **real** citekey
+carried in from an earlier task resolves, renders and passes `python -m
+chitragupta.draft gate`, while the claim it is attached to may have
+nothing to do with the paper. `review provenance` and `review support`
+are what look for that.
 
-The remedy is procedural, and
 [AGENTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/AGENTS.md)
-states it: **start each draft in a fresh session.** That is affordable
-because the dossier holds the scope, evidence, rejections and steering
-on disk ([DRAFT-ITERATION.md](DRAFT-ITERATION.md)), the same fact that
-lets `deep-research` discard a subagent's context. A context is worth
-clearing once the judgment inside it is written down elsewhere.
+states the remedy: **start each draft in a fresh session.** That is
+affordable because the dossier holds the scope, evidence, rejections and
+steering on disk ([DRAFT-ITERATION.md](DRAFT-ITERATION.md)).

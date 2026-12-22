@@ -6,28 +6,23 @@
 
 Status: **how-to.**
 
-**Written for** an author who keeps a summary of a paper, or adds,
-checks and fixes a draft's figures, from the browser. **Assumed:** a
-synced corpus and a draft ([Write a draft](WRITING-A-DRAFT.md)). **Not
-covered here:** what a good figure looks like
-([TIKZ-STYLE.md](../TIKZ-STYLE.md)) and what each `figure check`
-finding means ([figure-checks/README.md](../figure-checks/README.md)).
+This page assumes a synced corpus and a draft ([Write a
+draft](WRITING-A-DRAFT.md)). [TIKZ-STYLE.md](../TIKZ-STYLE.md) says what
+a good figure looks like, and
+[figure-checks/README.md](../figure-checks/README.md) what each `figure
+check` finding means.
 
 ## 🔭 TL;DR: reading and writing a paper's summary
-
-Each command has its own place:
 
 - **Draft › TL;DR**, under Advanced, runs `draft tldr show` for a
   citekey you name. It shows the written summary, or the authors'
   abstract where nobody wrote one, with its source and whether it is
-  stale.
+  stale. A paper's details beside the Ledger show either one too.
 - **Write summary**, in a paper's header in the reader
   (`#/paper/<citekey>`), runs `draft tldr write` with the words you
-  type, after a confirmation. The webapp sends what you typed, never a
-  passage's text.
+  type, after a confirmation.
 
-As in a terminal, neither generates a summary; the first terminal twin
-says why.
+Neither generates a summary; the first terminal twin says why.
 
 ## 🎨 Figures: the Figures step
 
@@ -36,7 +31,7 @@ row:
 
 | Button | Command |
 | --- | --- |
-| Figures | `draft figures`: the figures the draft references, and their files |
+| Figures | `draft figures`: the figures one paper has in the corpus, by its citekey |
 | Check | `figure check`: the house rules, finding by finding |
 | Sync | `figure sync --check`: which figure files carry a stale style block |
 | Sync the figures | `figure sync`, after a confirmation: rewrites the stale blocks |
@@ -44,18 +39,15 @@ row:
 | Look in the draft | `figure look --draft`: the same, on the draft's own page |
 | Draw the figure | `figure new`, after a confirmation: a figure started from a layout's scaffold |
 
-A file a button writes, such as a look's PDF or PNG, opens below the
-row with **Open** or **Download**. Read draws the draft's figures in
-place.
+A file a button writes opens below the row, with **Open** or
+**Download**. Read draws the draft's figures in place.
 
 ## 🖍 Drawing a figure: the `figure-drawer` skill
 
 1. Bind the draft (**Hand to agent**).
 2. Ask in the Agent pane, for example "add a figure showing the data
-   flow". That runs `figure-drawer`, as the second terminal twin's
-   "Three ways it runs" says: it starts the figure with `figure new`,
-   draws it and checks it. A card asks you before any write outside the
-   draft.
+   flow". `figure-drawer` starts the figure with `figure new`, draws it
+   and checks it. A card asks you before any write outside the draft.
 3. Run **Review › Figure**, under Advanced, for `review figure` on the
    result.
 

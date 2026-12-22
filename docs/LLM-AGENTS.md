@@ -2,16 +2,16 @@
 
 Status: **how-to.**
 
-**Written for** anyone choosing which coding agent, and which model, to
-draft with. chitragupta itself calls no language model: the agent reads a
-skill, drives the model, and runs the pipeline's commands. The citekey
-rule ([SOUL.md](../SOUL.md)) is the same on every agent; agents differ in
-how early they catch a broken key.
+Which coding agent, and which model, to draft with. chitragupta itself
+calls no language model: the agent reads a skill, drives the model, and
+runs the pipeline's commands. The citekey rule ([SOUL.md](../SOUL.md)) is
+the same on every agent; they differ in how early they catch a broken
+key.
 
 ## 🛡 The three checks
 
-Every agent gets the same three checks, all of them calls to one gate in
-`chitragupta/core/draft/citation_gate.py` ([HARNESS.md](HARNESS.md) has the design):
+Every agent gets the same three checks, all of them calls to one gate
+([HARNESS.md](HARNESS.md) has the design):
 
 1. **Self-check.** Each skill tells the model to run `chitragupta draft
    gate` on its draft and fix what it reports. The model can skip it.
@@ -19,67 +19,77 @@ Every agent gets the same three checks, all of them calls to one gate in
    plugin runs the gate after every write the agent makes to a draft
    through its own file tools, and hands a refusal back to the model as
    the tool's result. A write through the shell bypasses it on every
-   agent, and so does an agent that never fires it (see Codex behind
-   llama.cpp, and Continue, below).
+   agent.
 3. **Last check.** `chitragupta draft render` runs the gate before it
    writes any format, so a draft with an unknown key never becomes a
    document, whatever the agent.
 
 ## 🧰 Setting up a project for each agent
 
-Install the package, usually from PyPI (`pip install chitragupta-cli`);
-[PACKAGING.md](PACKAGING.md) compares it with the release zip and a git
-checkout. Then scaffold a project with `chitragupta init my-project`,
-which writes every agent's files into the one project:
+Install the package (`pip install chitragupta-cli`;
+[PACKAGING.md](PACKAGING.md) has the other routes), then run
+`chitragupta init my-project`, which writes every agent's files into the
+one project:
 
 | Agent | What `init` writes for it |
 | --- | --- |
 | Claude Code | `.claude/`: the skills with their reference files, the hook scripts and `settings.json`, which wires the hooks to `Write` and `Edit` |
 | Codex | `.codex/hooks.json`, which runs the same hook scripts on `apply_patch`, and Codex's copy of each skill's `SKILL.md` in `.agents/skills/` |
 | OpenCode | `.opencode/`: a plugin that runs the gate after `write`, `edit` and `apply_patch`, OpenCode's copy of each skill's `SKILL.md`, and `opencode.json` |
-| Continue | none yet; see below |
-
-Each harness's config also gets chitragupta's terminal policy. Where a
-config already exists, `init` asks before adding it and keeps your own
-entries.
+| Continue | nothing; see below |
 
 `.claude/` is written for every agent and must be kept: it holds the hook
 scripts and the only copy of each skill's reference files, which the
-Codex and OpenCode `SKILL.md` copies read by path. After scaffolding,
-put your `.bib` export and PDFs in `papers/`, run `chitragupta corpus
-sync`, and run `chitragupta doctor`. Doctor reports a hook launcher that
-cannot start, and an OpenCode project whose skill deny list is
-incomplete.
+other `SKILL.md` copies read by path.
+
+Each agent's config also gets chitragupta's **terminal policy**, which
+decides what the agent may run and write. It refuses the commands that
+are yours to run, whatever you answer: `corpus sync`, `enrich`, `init`,
+`install` and `webapp` ([APPROVAL-MODEL.md](APPROVAL-MODEL.md) has the
+rest). Where a config already exists, `init` asks before adding the
+policy and keeps your own entries. The policy records the project's path
+and the Python that ran `init`, so run `init` again after you move
+either.
+
+After scaffolding, put your `.bib` export and PDFs in `papers/`, run
+`chitragupta corpus sync`, and run `chitragupta doctor`, which reports a
+hook launcher that cannot start and a policy that names another project
+or Python.
+
+You can use the agent in its own terminal, as below, or in the webapp's
+Agent pane: `chitragupta webapp --agent claude` (or `codex`, 0.173.0 or
+later, or `opencode`, 1.19.6 or later, with ripgrep). The skills and the
+checks are the same; the webapp binds the agent to one draft at a time
+and shows each approval as a card
+([web/WRITING-A-DRAFT.md](web/WRITING-A-DRAFT.md)).
 
 ### Claude Code
 
-Start `claude` in the project and ask for a skill by name, for example
-"use survey-writer to draft a survey on ...". The hooks fire on every
-`Write` and `Edit` with nothing further to set up.
+Start `claude` in the project and ask for a draft in ordinary words, or
+for a skill by name. The hooks fire with nothing further to set up.
 [AGENTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/AGENTS.md)
 is the drafting contract; Claude Code reaches it through `CLAUDE.md`.
 
 ### Codex
 
-Start `codex` in the project. The skills are the same eleven, read from
-`.agents/skills/`, and Codex reads `AGENTS.md` itself.
+Start `codex` in the project. It reads the same skills from
+`.agents/skills/`, and `AGENTS.md` itself.
 
-You have to trust the project's hooks, or the mandatory check does not
-run. On the first start Codex shows "Hooks need review": choose "Trust
-all and continue". `/hooks` lists them later. Trust is recorded against
-each hook's hash, so a hook that changes, for example after you upgrade
-chitragupta, needs trusting again. An untrusted hook fails silently; the
-only sign is the warning `chitragupta draft gate` prints when no hook has
-checked a draft since it last changed.
+You have to trust the project's hooks, or neither the mandatory check
+nor the terminal policy runs. On the first start Codex shows "Hooks need
+review": choose "Trust all and continue". `/hooks` lists them later.
+Trust is recorded against each hook's hash, so a hook that changes, for
+example after you upgrade chitragupta and run `init` again, needs
+trusting again. An untrusted hook fails silently; `chitragupta doctor`
+reports one, and `chitragupta draft gate` warns when no hook has checked
+a draft since it last changed.
 
 Codex's sandbox needs unprivileged user namespaces; without them every
 sandboxed command fails with `bwrap: No permissions to create new
-namespace`. Behind llama.cpp's server the mandatory check never fires:
-Codex sends `apply_patch` as a Responses tool of type `custom`, which
-llama.cpp skips, so the model writes through the shell, which no hook
-sees. Other local servers have not been measured.
-[LOCAL-MODELS.md](LOCAL-MODELS.md) has the details and
-[`examples/codex/`](examples/codex/README.md) a full run.
+namespace`. Behind llama.cpp's server the mandatory check never fires,
+because the server drops the `apply_patch` tool and the model writes
+through the shell instead. [LOCAL-MODELS.md](LOCAL-MODELS.md) has the
+details and [`examples/codex/`](examples/codex/README.md) a full run.
 
 ### OpenCode
 
@@ -87,7 +97,8 @@ Start `opencode` in the project. OpenCode's skills carry an `-opencode`
 suffix (`survey-writer-opencode` and so on), because OpenCode also reads
 `.claude/skills/` and `.agents/skills/` and would otherwise pick among
 same-named copies at random. `.opencode/opencode.json` hides the
-unsuffixed names, so keep that file when you add your own settings.
+unsuffixed names, so keep that file when you add your own settings;
+`doctor` reports a deny list that is incomplete.
 
 The plugin needs no trust step. For a local model, add an
 `@ai-sdk/openai-compatible` provider, as
@@ -97,13 +108,11 @@ containers OpenCode stalls before its first model call;
 
 ### Continue
 
-`chitragupta init` has no Continue option yet. Continue's CLI reads
-`.claude/skills/` and `AGENTS.md`, so a default project gives it the
-skills. It has no mandatory check: Continue CLI 1.5.47 loads the hooks in
-`.claude/settings.json` and never runs them on a tool call, so only the
-self-check and render apply. The gated write tools that would close that
-gap are planned in
-[issue 901](https://github.com/prasadtalasila/chitragupta/issues/901).
+`chitragupta init` writes nothing for Continue. Its CLI reads
+`.claude/skills/` and `AGENTS.md`, so a project gives it the skills, but
+it has no mandatory check: Continue CLI 1.5.47 loads the hooks in
+`.claude/settings.json` and never runs them on a tool call. Only the
+self-check and render apply.
 
 ## 📊 What was observed
 
@@ -119,19 +128,14 @@ gap are planned in
 makes it. "Enforced" means the model cannot get past the check. Each
 local-model row is a single run on one model over five sample papers.
 
-The last check holds on every agent, and in both recorded local-model
-surveys the final draft cited only keys in the ledger. The agents differ
-in when a bad key is caught. With the mandatory check, the model hears
-about it at the write that put it there: on OpenCode the model wrote a
-placeholder `[@citekey]`, the plugin refused the write and named the
-line, and the model fixed that line without swapping in a real key.
-Without it, the model hears only if it runs the gate itself, or at
-render.
+In both recorded local-model surveys the final draft cited only keys in
+the ledger. What differs is when a bad key is caught: with the mandatory
+check, at the write that put it there; without it, only if the model runs
+the gate itself, or at render.
 
-The warning that a hook did not fire is easy to miss. On Codex the model
-read past it both times it ran the gate. It also fires after `chitragupta
-draft references` rewrites a draft the hook already checked, so it can
-appear on a draft that was gated correctly.
+The warning that no hook checked a draft is easy to miss, and on Codex
+the model read past it both times. It also fires after `chitragupta draft
+references` rewrites a draft the hook already checked.
 
 How closely a model follows a skill varies from run to run: one Codex
 run wrote the dossier files itself instead of running `dossier init`, and
@@ -139,16 +143,15 @@ both OpenCode runs played down the verbatim scan's findings. None of
 these lapses touched a citekey, and the dossier shows all of them.
 
 A local model needs a large context window: the largest prompts were
-about 30,000 tokens on Codex and 44,000 on OpenCode, in a 131,072-token
-window, so a 32k window overflows within the first few retrievals.
+about 30,000 tokens on Codex and 44,000 on OpenCode, so a 32k window
+overflows within the first few retrievals.
 
 ## 🧭 Choosing an agent and a model
 
-For the strongest guarantee, use an agent whose mandatory check fires
-with your model: Claude Code, Codex with an OpenAI model and trusted
-hooks, or OpenCode. For a local model, OpenCode is the agent with a
-recorded run in which the mandatory check fired; give the model at least
-a 64k window.
+Use an agent whose mandatory check fires with your model: Claude Code,
+Codex with an OpenAI model and trusted hooks, or OpenCode. For a local
+model, OpenCode is the one with a recorded run in which it fired; give
+the model at least a 64k window.
 
 With Codex behind llama.cpp, or Continue, run `chitragupta draft gate`
 yourself before trusting a draft, and take its "no automatic gate has
@@ -157,11 +160,3 @@ checked" warning seriously.
 Whatever the agent, read the dossier. It records what the model searched
 for and what it kept, which is where a model that skipped steps shows
 it.
-
-## 📚 Where to read more
-
-- [LOCAL-MODELS.md](LOCAL-MODELS.md): the local-model runs in detail,
-  and what Continue does with hooks, tools, skills and `AGENTS.md`.
-- [HARNESS.md](HARNESS.md): why the checks are built the way they are,
-  and the designs turned down.
-- [HOOKS.md](HOOKS.md): the hook scripts every agent runs.

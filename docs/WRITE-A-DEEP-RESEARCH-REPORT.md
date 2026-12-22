@@ -357,18 +357,18 @@ is left out):
 ### misquoted
 
 - `9f04b1e7c3a2` [surfaced] (3. Where the corpus contradicts itself):
-  the quoted span differs from the source at 2 words -- "must be fixed"
-  for "is typically fixed"
+  `[@tao_digital_2019]`'s quoted span was not found in its source:
+  fidelity must be fixed by the decision
 
 ### recorded-but-uncited
 
-- `2b8c41f0e7d9` [surfaced]: `kritzinger_dt_2018` is in evidence.md with
-  a kept claim, and the report cites it nowhere
+- `2b8c41f0e7d9` [surfaced]: `kritzinger_dt_2018` is recorded in
+  evidence.md but the draft no longer cites it
 
 ### verbatim-run
 
 - `3e716e1cee1c` [unattended] (2. What each perspective found -- the
-  Academic): 17-word verbatim run citing `tao_digital_2019`, 8 matched
+  Academic): 17-word skip-gram match citing `tao_digital_2019`, 8 matched
 
 ### uncited-claim
 
@@ -379,8 +379,8 @@ is left out):
 As the author, look at three items before anything else:
 
 - The `misquoted` item changes a source's meaning: "must be fixed"
-  is a much stronger claim than "is typically fixed", and the report's
-  central contradiction may rest on it. Fix this first.
+  is a much stronger claim than the source's "is typically fixed", and
+  the report's central contradiction may rest on it. Fix this first.
 - The `recorded-but-uncited` item means a perspective kept a source
   and the report never used it. Either it belongs in the report, or the
   contradiction map is thinner than the evidence behind it.

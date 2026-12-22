@@ -2,25 +2,17 @@
 
 Status: **reference.**
 
-**Written for** you: someone who writes technical documents (a
-survey, a thesis chapter, a textbook, a report) and is deciding whether
-this tool does what you need, or wants its whole capability surface in
-one place. **Assumed:** nothing. **Not covered here:** how to invoke
-any of it ([CLI.md](CLI.md)), how the workflow *flows*
-([DIAGRAMS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/DIAGRAMS.md)
-draws it fourteen ways), or why the architecture is shaped this way
-([ARCHITECTURE.md](ARCHITECTURE.md), [SOUL.md](../SOUL.md)).
+Everything chitragupta does, on one page, for someone deciding whether
+it does what they need. Each feature names the document that owns its
+detail; [CLI.md](CLI.md) has every command and flag,
+[DIAGRAMS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/DIAGRAMS.md)
+draws the workflow, and [ARCHITECTURE.md](ARCHITECTURE.md) and
+[SOUL.md](../SOUL.md) say why it is shaped this way.
 
-This document routes and does not restate: every feature names the
-document that owns its detail, and stops there
-([how that is enforced](#-how-this-document-stays-true)). Every artefact
-named below also exists as a committed example in
-`docs/examples/sample-project/` ([the examples map](examples/README.md)),
-produced by running the pipeline over five sample papers.
+Almost every artefact named below also exists as a committed example in
+`docs/examples/sample-project/` ([the examples map](examples/README.md)).
 
 ## 🔑 The guarantee everything else serves
-
-Every feature in this document exists to support one sentence:
 
 > **A citekey may be used only if it appears in your own `.bib` export
 > *and* was picked up into the ledger by a real parse of a real PDF.**
@@ -72,19 +64,17 @@ flowchart TB
   exactly one module (`chitragupta/core/corpus/bib_reader.py`). Nothing in the
   pipeline fetches a paper, invents a citekey, or renames one.
 - **One exit.** `chitragupta draft gate` sits on the single path between
-  a draft and a rendered document, and a `FAIL` is treated like a
-  failing test. A `PostToolUse` hook also runs it on every write to a
-  draft ([HOOKS.md](HOOKS.md)).
+  a draft and a rendered document. A hook or plugin also runs it on every
+  write an agent's file tools make to a draft ([HOOKS.md](HOOKS.md)).
 
 A failed gate loops back to *drafting*, not to you: the skill discards
 the unsupported claim and writes again. You are involved only when the
-paper genuinely is not in the corpus yet.
+paper is not in the corpus yet.
 
 ## 🏗 The four layers
 
-Everything below is one of four layers, numbered by the order you meet
-them; layer 3 is optional and nothing needs it.
-[ARCHITECTURE.md](ARCHITECTURE.md) explains the split.
+Numbered by the order you meet them; layer 3 is optional and nothing
+needs it. [ARCHITECTURE.md](ARCHITECTURE.md) explains the split.
 
 <!-- diagram: features-layers -->
 ```mermaid
@@ -103,9 +93,9 @@ them; layer 3 is optional and nothing needs it.
   }
 }}%%
 flowchart TB
-  L1["<b>Layer 1 · Corpus</b> — deterministic, safe unattended<br/><small>sync · ledger · topics · discover</small>"]:::flow
+  L1["<b>Layer 1 · Corpus</b> — deterministic, safe unattended<br/><small>sync · ledger · topics · discover · citations</small>"]:::flow
   L3["<b>Layer 3 · Enrichment</b> — optional, extends the corpus<br/><small>docling · embeddings · topic model · seed topics · topic graph</small>"]:::absent
-  L2["<b>Layer 2 · Drafting</b> — generative, you review it<br/><small>11 skills · dossier · retrieval · references · evidence · render · style · book pipeline</small>"]:::flow
+  L2["<b>Layer 2 · Drafting</b> — generative, you review it<br/><small>13 skills · dossier · retrieval · references · evidence · render · style · book pipeline</small>"]:::flow
   GATE{{"<b>chitragupta draft gate</b><br/><small>this layer's only exit</small>"}}:::key
   OUT["rendered document"]:::alt
   L4["<b>Layer 4 · Review</b> — advisory, never a gate<br/><small>12 aids, each exits 0 whatever it finds</small>"]:::flow
@@ -126,7 +116,7 @@ flowchart TB
 
 | Layer | Generative? | Blocks you? | Takes the corpus write lock? |
 | --- | --- | --- | --- |
-| 1 · Corpus | No: no LLM, no judgement calls | Only the gate, which lives in layer 2 | **Yes** |
+| 1 · Corpus | No: no LLM, no judgement calls | No | **Yes**, `sync` only |
 | 2 · Drafting | Yes | The gate does, and only the gate | No; read-only over the corpus |
 | 3 · Enrichment | No | No | **Yes**, same lock as `sync` |
 | 4 · Review | No | **Never** | No; keeps working during a `sync` |
@@ -138,11 +128,11 @@ citekeys out.
 
 | Feature | What it gives you | Detail |
 | --- | --- | --- |
-| `corpus sync` | bib read, ledger update, PDF text extraction, duplicate-citekey check, stale-citekey report | [ARCHITECTURE.md](ARCHITECTURE.md) |
-| `corpus ledger` | inspect what the corpus holds, by citekey, collection or status, or find papers by citekey, author or title | [CLI.md](CLI.md) |
+| `corpus sync` | bib read, ledger update, PDF text extraction, renamed-, duplicate- and stale-citekey reports | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| `corpus ledger` | what the corpus holds, by citekey, collection or status, or found by citekey, author or title | [CLI.md](CLI.md) |
 | `corpus topics` | the topic clustering, once the enrichment layer has built it | [TOPIC-MODELLING.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOPIC-MODELLING.md) |
-| `corpus discover` | start from any phrase and find the topics, papers and neighbours your corpus holds | [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) |
-| `corpus citations` | what your papers cite and what cites them, from an optional file `chitragupta-importer` builds from OpenAlex: which papers you are missing, and which of yours are cited most, with filters taken from the file itself; in the webapp, Corpus › Citations | [CLI.md](CLI.md#-chitragupta-corpus-citations) |
+| `corpus discover` | the topics, papers and neighbours your corpus holds for any phrase | [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) |
+| `corpus citations` | what your papers cite and what cites them: which papers you are missing, and which of yours are cited most. Reads an optional file `chitragupta-importer` builds from OpenAlex | [CLI.md](CLI.md#-chitragupta-corpus-citations) |
 | Two parser backends | `pdftotext` (fast, bit-reproducible) or Docling (layout-aware) | [PDF-PARSER.md](PDF-PARSER.md) |
 
 Four things to know before you rely on it:
@@ -150,21 +140,21 @@ Four things to know before you rely on it:
 - **Removal is opt-in.** `sync` only *reports* a citekey that dropped
   out of your bib export, naming every artefact that still references
   it, and deletes nothing until re-run with `--remove-stale`.
-- **A citekey is also a filename stem.** One containing a path
-  separator, a character Windows forbids, or a reserved device name is
-  **skipped with a warning naming it**, never sanitised; rename it in
-  your reference manager.
-- **Determinism has one asterisk.** Docling is not bit-reproducible;
+- **A citekey is also a filename stem.** One that cannot be a filename
+  is **skipped with a warning naming it**, never sanitised; rename it in
+  your reference manager
+  ([ZOTERO.md](ZOTERO.md#-citekeys-have-to-work-as-filenames)).
+- **Docling is not bit-reproducible**;
   [ARCHITECTURE.md](ARCHITECTURE.md) says where that bites.
 - **A topic id is not a stable identifier.** Adding one document can
   renumber every other document's topic.
 
 ## 🕸 Finding what to write about: topic discovery
 
-`chitragupta corpus discover` maps your own library before you draft:
-what it is about, which papers belong to a theme, and what sits next to
-it. There is no web search and no generated summary, and every paper is
-named by its real citekey.
+`chitragupta corpus discover` maps your own library before you draft.
+There is no web search and no generated summary: relations are computed
+from shared papers and closeness in meaning, and every link names the
+papers behind it by their real citekeys.
 
 | You ask | You get |
 | --- | --- |
@@ -172,11 +162,8 @@ named by its real citekey.
 | `corpus discover "digital twin"` (any phrasing) | the nearest topic's papers, their other topics, and the linked topics with the shared papers that link them |
 | `... --groups`, `--clusters`, `--hops`, `--path`, `--compare`, `--why` | broad areas, disagreements between relations, neighbourhoods, chains, side-by-side views, and why two topics have no edge |
 | `... --out` | a topic overview to seed a draft |
-| `chitragupta webapp`, then Corpus › Topics | the whole graph as a table or a canvas, the path between two topics and the disagreement grid, each one click away in the menu |
+| `chitragupta webapp`, then Corpus › Topics | the whole graph as a table or a canvas, the path between two topics and the disagreement grid |
 
-Nothing is generated: relations are computed from shared papers and
-closeness in meaning, and every link names the papers behind it. You
-can score the lookup on your own corpus with questions you write.
 [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) has the detail;
 [EXPLORE-CLI.md](EXPLORE-CLI.md) and [web/EXPLORE.md](web/EXPLORE.md)
 are worked tours of the terminal and the app.
@@ -185,30 +172,26 @@ are worked tours of the terminal and the app.
 
 ### 🤖 Thirteen skills
 
-Six write a new draft, three change one that already exists, one
-assembles a book from units the others wrote, one draws the figures
-the others hand it, and one makes a picture from a prompt, outside the
-drafting chain. Asking in ordinary words selects one
-([GENRE.md](GENRE.md)).
+Asking in ordinary words selects one ([GENRE.md](GENRE.md)).
 
-| Skill | Writes | Reader |
+| Skill | Writes | For |
 | --- | --- | --- |
 | `survey-writer` | literature survey, related work, "state of the art" | someone entering a field who needs the map and the gaps |
 | `thesis-chapter-writer` | a `.tex` chapter fragment, RQ-driven | an examiner reading adversarially |
 | `textbook-chapter-writer` | undergraduate chapter with worked examples | a student studying, not typing |
 | `tutorial-writer` | a hands-on lesson to a working result | a learner at a keyboard |
 | `deep-research` | multi-perspective report, heaviest by design | someone who needs perspectives reconciled |
-| `review-digest` | a verbatim digest: a survey whose body is the papers' own words, a citation on every run, checked by `review digest` | someone studying privately ([VERBATIM-DIGEST.md](VERBATIM-DIGEST.md)) |
-| `draft-reviser` | edits an existing draft, from its dossier | (the cheap, default path for any change) |
-| `corpus-reviser` | edits an existing draft, re-searching everything | (by explicit request only) |
-| `agenda-reviser` | repairs the unattended findings a review agenda found | (one item at a time) |
+| `review-digest` | a verbatim digest: a survey in the papers' own words, a citation on every run | someone studying privately ([VERBATIM-DIGEST.md](VERBATIM-DIGEST.md)) |
+| `draft-reviser` | edits an existing draft, from its dossier | the cheap, default path for any change |
+| `corpus-reviser` | edits an existing draft, re-searching everything | explicit request only |
+| `agenda-reviser` | repairs the unattended findings of a review agenda | one item at a time |
 | `book-assembler` | one LaTeX book from accepted units | [WRITE-A-BOOK.md](WRITE-A-BOOK.md) |
 | `figure-drawer` | one TikZ figure and its ASCII twin, for a draft | [FIGURE-DRAWER.md](FIGURE-DRAWER.md) |
-| `ai-images` | one PNG from a text prompt, and optionally reference images to keep a subject or style from or to refine, made on your GPU with FLUX.2 klein 4B (Apache-2.0); the PNG records its settings, so any run can be repeated; no draft, no citekey | someone who wants a picture, such as a cover; the weights download once into the Hugging Face cache |
-| `dossier-explorer` | answers questions about how papers are used across your drafts, read-only, from the dossiers through `draft dossier discover` | someone asking which drafts cite a paper, why it was rejected, or where the drafts disagree |
+| `ai-images` | one PNG from a text prompt, and optionally reference images, made on your GPU with FLUX.2 klein 4B (Apache-2.0); the PNG records its settings, so any run can be repeated | someone who wants a picture, such as a cover; no draft, no citekey |
+| `dossier-explorer` | nothing: it answers questions from the dossiers | someone asking which drafts cite a paper, or why it was rejected |
 
-The rule that saves the most money is never to re-run a genre skill to
-change a draft that exists
+Never re-run a genre skill to change a draft that exists; it is the most
+expensive mistake here
 ([TOKENS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOKENS.md)
 measures it).
 
@@ -263,47 +246,42 @@ flowchart TB
 ```
 
 One path, mirrored four ways, so everything belonging to a draft is
-findable from the draft's own path, and `draft dossier export` can
-bundle it by matching paths. [DOSSIER.md](DOSSIER.md) explains each
-file, the `claim:`/`quote:` contract and why it is Markdown; it is
-machine-facing, where [REVIEW.md](REVIEW.md) is written for you.
+findable from the draft's own path. [DOSSIER.md](DOSSIER.md) explains
+each file. `chitragupta draft dossier` works with one by hand:
 
-`chitragupta draft dossier` works with one by hand. Its `status` names
-citekeys new to the corpus apart from cited ones that have left it, and
-reports a hand edit since the last `stamp`. `dossier init --outline`
-lets you declare the structure and queries before drafting, and `status`
-reports whether the draft ran them. `draft diff <draft>` compares the
-draft with a snapshot the reviser kept, linking each changed section to
-its `revisions.md` entry, with a latexdiff redline under `--format pdf`.
-`draft dossier rollback <draft> <version>` puts the draft, its figures
-and its dossier back as a snapshot holds them, after keeping the present
-state as a snapshot of its own; it is a dry run unless `--force`, which
-the terminal policy asks you about every time an agent runs it. The
-webapp offers it as Backup › Roll back.
-[DRAFT-ITERATION.md](DRAFT-ITERATION.md) has the reasoning.
+- `status` names citekeys new to the corpus apart from cited ones that
+  have left it, reports a hand edit since the last `stamp`, and says
+  whether the draft ran the queries its outline declared.
+- `init --outline` lets you declare the structure and queries before
+  drafting.
+- `export` and `restore` back a draft up and bring it back
+  ([MIGRATION.md](MIGRATION.md)), and carry it to a co-author
+  ([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)).
+- `rollback <draft> <version>` puts the draft, its figures and its
+  dossier back as a snapshot holds them, after keeping the present state
+  as a snapshot of its own. It is a dry run unless `--force`, which only
+  a person can approve. In the webapp: Backup › Roll back.
+- `discover` answers the questions that span drafts, from the dossiers
+  alone: where a paper is used and why it was kept or rejected, where
+  the drafts disagree, and which topics have papers no draft uses. In
+  the webapp: Corpus › Papers › Usage
+  ([DOSSIER.md](DOSSIER.md#-questions-across-every-dossier-dossier-discover)).
 
-`chitragupta draft dossier discover` answers the questions that span
-drafts, read-only and from the dossiers alone: where a paper is used and
-why it was kept or rejected, what a draft depends on, where the drafts
-disagree, and which topics have papers no draft uses, with filters
-(paper, draft, topic, verdict, text) that combine. Nothing is stored,
-so nothing goes stale. The webapp shows it under Corpus › Papers › Usage,
-beside each paper in the reader, and as a Drafts column in Topics ›
-Table; the `dossier-explorer` skill picks the view for you
-([DOSSIER.md](DOSSIER.md#-questions-across-every-dossier-dossier-discover)).
+`draft diff <draft>` compares the draft with a snapshot, linking each
+changed section to its `revisions.md` entry, with a latexdiff redline
+under `--format pdf`. [DRAFT-ITERATION.md](DRAFT-ITERATION.md) has the
+reasoning.
 
 ### 📖 Evidence: `claim:` and `quote:`
 
 Kept evidence records what a source establishes in the drafter's own
-words (`claim:`) separately from its exact wording (`quote:`, optional,
-one line per passage meant to be quoted).
+words (`claim:`) separately from its exact wording (`quote:`, optional).
 Only `claim:` may be drafted from, and it is written before any sentence
 of the draft exists. `chitragupta draft evidence` renders the quoted
-spans into an **evidence sidecar** beside the render, the one legitimate
-home for verbatim material. Four of the six genres emit one;
-[DOSSIER.md](DOSSIER.md#-the-evidence-sidecar-decided-per-genre) records
-why `tutorial-writer` and `review-digest` do not. A sidecar is never
-committed.
+spans into an **evidence sidecar** beside the render, for four of the six
+genres
+([DOSSIER.md](DOSSIER.md#-the-evidence-sidecar-decided-per-genre) says
+which and why). A sidecar is never committed.
 
 ### 🔎 Retrieval, references and rendering
 
@@ -312,74 +290,51 @@ committed.
 | `draft retrieve` | BM25 search and evidence windows over the parsed corpus | [RETRIEVAL.md](RETRIEVAL.md) |
 | `draft references` | an IEEE reference list built only from citekeys the draft already cites | [CLI.md](CLI.md) |
 | `draft render` | `.md`, `.tex`, `.pdf`, `.docx` via Pandoc, numbered IEEE-style | [CLI.md](CLI.md) |
-| `draft style` | prose checked against the house writing standards; a review aid, never a gate | [WRITING-STANDARDS.md](WRITING-STANDARDS.md) |
-| TikZ figures | figures drawn to a documented style from a scaffold per layout metaphor (`assets/tikz/`), kept current by `figure sync`, checked by `figure check`, started by `figure new` and previewed by `figure look`; a figure corrected with a pen is revised from a photo ([MANUAL-FIGURE.md](MANUAL-FIGURE.md)) | [TIKZ-STYLE.md](TIKZ-STYLE.md) |
+| `draft style` | prose checked against the house writing standards, with a one-step fix where a rule has one; a review aid, never a gate | [WRITING-STANDARDS.md](WRITING-STANDARDS.md) |
+| TikZ figures | figures drawn to a documented style from a scaffold per layout; one corrected with a pen is revised from a photo ([MANUAL-FIGURE.md](MANUAL-FIGURE.md)) | [TIKZ-STYLE.md](TIKZ-STYLE.md) |
 
 ### 📕 Book-scale drafting
 
 `draft spec`, `draft unit` and `draft registry` turn the same machinery
-into a book: an outline you sign off, a per-section generation contract
-with a recorded acceptance, and terminology/claim/cross-reference checks
-over the accepted units; `draft book assemble` then builds the book, its
-PDF cut per chapter and each chapter's Markdown and Word in ten steps.
-Two human sign-offs, not one. The webapp's Book screen walks the same
-path in four stages (Outline, Chapters, Assemble and Read), and Read
-shows the built book and each chapter as PDF, LaTeX, Markdown and Word
-without recording anything ([the webapp's book
-guide](web/WRITING-A-BOOK.md)).
-[WRITE-A-BOOK.md](WRITE-A-BOOK.md) has the workflow.
+into a book: an outline you sign off, a generation contract and a
+recorded acceptance per chapter, and terminology, claim and
+cross-reference checks over the accepted units. `draft book assemble`
+then builds the book, its PDF cut per chapter and each chapter's Markdown
+and Word, in ten steps. Two human sign-offs, not one.
+[WRITE-A-BOOK.md](WRITE-A-BOOK.md) has the workflow, and
+[the webapp's book guide](web/WRITING-A-BOOK.md) the Book screen's four
+stages.
 
 ### 🔭 Per-citekey TL;DR
 
-`draft tldr write <citekey>` (summary on stdin) and `draft tldr show
-<citekey>` cache a one-paragraph summary per citekey under
-`content/tldr/`. The tool never generates one, and it is keyed to a
-fingerprint of the parsed text, so `show` reports a summary stale after
-a re-parse. Where nobody wrote one, `show` falls back to the authors'
-own abstract from the passage sidecar, extracted rather than summarised
-and re-derived on every read, and says so when there is none
-([TLDR.md](TLDR.md)). A written summary may be LLM output, so it stays
-out of `corpus ledger`.
+`draft tldr write <citekey>` and `draft tldr show <citekey>` cache a
+one-paragraph summary under `content/tldr/`. The tool never generates
+one, and `show` reports one stale after a re-parse. Where nobody wrote
+one, `show` falls back to the authors' own abstract ([TLDR.md](TLDR.md)).
 
 ### ✍ Per-citekey style notes
 
-`draft style-notes write <citekey>` (note on stdin) and `draft
-style-notes show <citekey>` cache what one example paper's prose does,
-under `content/style-notes/`, keyed like a TL;DR to the parsed text. A
-note that copies an 8-word run of its paper is refused, and `dossier
-style <draft> --check` looks for the same runs in `style.md`.
+`draft style-notes write <citekey>` and `draft style-notes show
+<citekey>` cache what one example paper's prose does. A note that copies
+an 8-word run of its paper is refused.
 
 ### 🎨 A style learnt from example papers
 
 `dossier style <draft> --from <papers>` (or `dossier init
 --style-from`), given a collection or a list of citekeys, measures how
-those example papers write and records it in the dossier's `style.md`:
-a measured range per feature, which the skill then aims for, the
-patterns two or more of the papers share, and where the writing
-standards override them. The standards always win.
-[DOSSIER.md](DOSSIER.md#stylemd-the-style-learnt-from-example-papers)
-has the file's shape, and
-[learnt-style.md](writing-standards/styles/learnt-style.md) how a skill
-uses it.
+those papers write and records it in the dossier's `style.md` for the
+skill to aim for. Where they disagree, the writing standards always win
+([DOSSIER.md](DOSSIER.md#stylemd-the-style-learnt-from-example-papers)).
 
 ### 🔢 Per-draft token accounting
 
-`draft tokens mark <draft> --skill <name>` is a skill's closing step: it
-appends the running total of the Claude Code, Codex or OpenCode session
-that ran it to `content/tokens.jsonl`, naming the draft, with the model
-and the effort level the harness logged. It never records prompt or
-response text. Outside a harness
-session, or when the harness's own log cannot be read, it records
-nothing, says why and exits 0. The webapp writes the same mark itself
-at the end of each agent-pane turn that has a draft bound, with no
-skill named, unless a skill marked the session during that turn.
-
-`draft tokens show [--draft <draft>] [--by draft|skill|harness|session]`
-reads that log back. Each session's running totals are split at its
-marks: what a session spent before a mark goes to that mark's draft, and
-what it spent after the last one goes there too. A session that never
-marked is reported as `unattributed`, and a total marked `≥` is a lower
-bound, because the session's last calls were not yet logged.
+`draft tokens mark <draft> --skill <name>`, a skill's closing step,
+appends the running token total of the Claude Code, Codex or OpenCode
+session to `content/tokens.jsonl`, with the draft, the model and the
+effort level, and never any prompt or response text. The webapp writes
+the same mark after each agent turn that has a draft bound. `draft tokens
+show` reads the log back, by draft, skill, harness or session
+([CLI.md](CLI.md#-chitragupta-draft-tokens)).
 
 ### 🧠 The agent's model and effort in the webapp
 
@@ -392,40 +347,27 @@ terminal, each agent's own flags and config do this.
 
 `draft carry <source> <target> --section <heading>` (or `--blocks A-B`)
 copies a section, or a run of whole blocks, from one Markdown draft into
-another, with what it depends on: each citekey's `evidence.md` block,
-copied byte for byte, and its figure and image files. A paper the target
-had rejected is reopened there and the earlier reason logged. It is a
-dry run that writes nothing until `--apply`, which snapshots each draft
-first, gates the result before writing anything, and leaves a carry
-record in the target's dossier; `--move` also takes the text out of the
-source. A carry and its Undo are all or nothing, even across a crash.
-Only a person applies a carry, and the webapp can undo one.
-A book chapter can be either end: the report then shows the chapter's
-state change, the `registry check` and `spec align` findings the carry
-adds, and what is left for you, and `--add-to-spec` declares carried
-sections in the chapter's outline without signing it. A carried label
-the book already defines is renamed (`fig:loop` becomes `fig:loop-2`),
-and `registry check` reports a label defined in two chapters.
-[CARRY-TEXT.md](CARRY-TEXT.md) has what travels and what does not.
+another with what it depends on: each citekey's `evidence.md` block, and
+its figure and image files. It is a dry run until `--apply`, which
+snapshots each draft first, gates the result before writing anything, and
+which only a person approves; `--move` also takes the text out of the
+source. A book chapter can be either end.
+[CARRY-TEXT.md](CARRY-TEXT.md) has what travels, what does not, and the
+webapp's Undo.
 
 ### 🖼 Per-citekey figures
 
-`draft figures <citekey>` lists one paper's figures (caption, page, the
-string to cite each by, and the path to its crop), the only route
-figures have to drafting, since retrieval indexes text alone. **Consider,
-never replicate**: the crops are a reading aid, and no source image is
-placed in a draft except beside its words in a verbatim digest
-([VERBATIM-DIGEST.md](VERBATIM-DIGEST.md)). It tells a paper with no
-figures from one the docling stage has not reached
+`draft figures <citekey>` lists one paper's figures: caption, page, the
+string to cite each by, and the path to its crop. **Consider, never
+replicate**: no source image is placed in a draft, except beside its
+words in a verbatim digest
 ([CLI.md](CLI.md#-chitragupta-draft-figures)).
 
 ### 📄 One paper's passages
 
 `draft paper <citekey>` prints one synced paper's passages in reading
-order, as the webapp's reader shows them: each with its page, its
-label, and, for a quotable passage, the first eight digits of its
-digest. The index and the digest are what `draft dossier pick` names a
-passage by ([CLI.md](CLI.md#-chitragupta-draft-paper)).
+order, as the webapp's reader shows them
+([CLI.md](CLI.md#-chitragupta-draft-paper)).
 
 ## 🔍 Review layer: twelve advisory aids
 
@@ -440,54 +382,29 @@ produces evidence for a human judgement and exits 0 whatever it finds.
 | `review coverage` | retrieval surfaced these sources; did the draft cite them? |
 | `review synthesis` | how many sources each unit rests on, at the unit its genre binds at |
 | `review figure` | what a TikZ figure's geometry and source say: overlapping nodes, protrusion, overlong labels, stranded arrowheads, a hand-loaded TikZ library |
-| `review uncited` | which sentences carry no citation at all. The one aid that reads no corpus |
-| `review quotation` | is each quoted span, in the dossier or in the draft's own prose, really in the source it is attributed to? The one aid whose answer is binary |
+| `review uncited` | which sentences carry no citation at all |
+| `review quotation` | is each quoted span, in the dossier or in the draft's own prose, really in the source it is attributed to? |
 | `review agenda` | merges the eight draft-level aids' reports into one ranked, deduplicated worklist |
-| `review support` | does the cited source actually entail this claim, scored by a real NLI entailment model |
-| `review union` | does an assembled book still cite every citekey its accepted units stand on? The one aid that reads a book rather than a draft |
-| `review digest` | how much of a verbatim digest is not the sources' own words, and what each such sentence is. The one aid over a genre of its own, and the one the agenda never reads |
-| `review authorship` | who wrote the words, equations, code blocks and figures: one row for each person, one for all agents, with each one's share of the draft. The one aid about authorship rather than evidence; the webapp's Read view can tint each author's text |
+| `review support` | does the cited source actually entail this claim, scored by an NLI entailment model |
+| `review union` | does an assembled book still cite every citekey its accepted units stand on? The one aid that reads a book |
+| `review digest` | how much of a verbatim digest is not the sources' own words, and what each such sentence is. The one aid over a genre of its own, and one the agenda never reads |
+| `review authorship` | who wrote the words, equations, code blocks and figures: one row for each person, one for all agents. The webapp's Read view can tint each author's text |
 
-The gate answers a question with one correct answer, so it can be
-absolute. Eight of the twelve aids answer questions of judgement.
-`quotation` is binary but measures against the parse rather than the
-ledger ([ARCHITECTURE.md](ARCHITECTURE.md)); `union` is set arithmetic
-that decides nothing about whether dropping a source was right;
-`authorship` counts words and other units and judges nothing about them; `agenda`
-inherits its items' answers. [REVIEW.md](REVIEW.md) explains each aid
-and the two limits to know before you trust a report.
+[REVIEW.md](REVIEW.md) explains each aid and the three limits to know
+before you trust a report.
 
-`review activity` is not an aid: it files nothing and reads no corpus.
-It gives one row per draft, with the last change, the workflow step, the
-gate, the open agenda items, and each filed review report marked stale
-when the draft changed after it
-([CLI.md](CLI.md#-chitragupta-review-activity)).
+Five more commands read what the aids filed and file nothing themselves:
 
-`review candidates` is not an aid either: it reads the filed `coverage`
-report, the draft's citations and `rejected.md`, and gives one Coverage
-card per section, the uncited papers its own queries found. The webapp
-draws them beside each heading, with See source and Reject; a rejection
-goes to `rejected.md`, and nothing inserts a citation
-([CLI.md](CLI.md#-chitragupta-review-candidates)).
+| Command | What it gives you |
+| --- | --- |
+| `review activity` | one row per draft: the last change, the workflow step, the gate, the open agenda items, and each report the draft has changed since |
+| `review sources` | a card per citation: the matched passage beside its wording band and entailment score |
+| `review candidates` | a card per section: the uncited papers its own queries found |
+| `review uncited-cards` | a card per sentence with no citation, with the command that searches the corpus for it |
+| `review verbatim-cards` | a card per copied or restated passage, with the draft's words beside the source's |
 
-`review sources` is not an aid either: it reads the filed `provenance`
-and `support` reports and the agenda's acceptance record, and gives one
-Source card per citation, the matched passage beside its wording band
-and entailment score. The webapp draws these cards beside each cited
-sentence in Edit and Read view, with See source, Accept and Rephrase
-([REVIEW.md](REVIEW.md#-the-evidence-beside-each-sentence-review-sources)).
-
-`review uncited-cards` is the same kind of read for `uncited`: one card
-per sentence with no citation, with the command that searches the corpus
-for it and the agenda's Accept. The webapp draws these beside each
-sentence too, with Find a source and Copy citation
-([REVIEW.md](REVIEW.md#-the-uncited-sentences-beside-the-text-review-uncited-cards)).
-
-`review verbatim-cards` does the same for `verbatim`: one card per
-copied or restated passage, with the draft's words beside the source's,
-whether the paragraph cites the paper, and the agenda's Accept. The
-webapp draws these too, with Quote it where it would not misquote
-([REVIEW.md](REVIEW.md#-the-flagged-passages-beside-the-text-review-verbatim-cards)).
+The webapp draws the cards beside the text they are about, with the
+actions each allows ([REVIEW.md](REVIEW.md)).
 
 ## 🧠 Enrichment layer: optional depth
 
@@ -500,38 +417,34 @@ because it is expensive.
 | `embed` | a semantic index for retrieval and the verbatim embedding tier |
 | `bertopic` | topic clustering over the corpus |
 | `extract-keywords` | the papers' own declared keywords, aggregated into `content/keywords.toml` |
-| `seed-topics` | your own seed topics, unioned with the extracted keywords, folded into that clustering |
+| `seed-topics` | which papers match each of your own seed topics, unioned with the extracted keywords |
 | `converge` | seed and emergent topics, joined into one topic set |
 | `topic-graph` | the topic graph: how topics relate, by shared papers and by meaning |
 
 [TOPIC-MODELLING.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOPIC-MODELLING.md)
-carries the evidence for the topic stages,
-[TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) the graph, and
+carries the evidence for the topic stages, and
 [PERFORMANCE.md](PERFORMANCE.md) the costs.
 
 ## 🧩 Cross-cutting features
 
 | Feature | What it gives you | Detail |
 | --- | --- | --- |
-| One CLI, one level deep | `chitragupta <layer> <verb>`, four layers plus `init`/`doctor`/`install`/`figure` | [PACKAGING.md](PACKAGING.md) |
+| One CLI, one level deep | `chitragupta <layer> <verb>`, four layers plus `init`, `doctor`, `install`, `figure` and `webapp` | [PACKAGING.md](PACKAGING.md) |
 | `--help` everywhere | every layer and command has `--help` in one layout | [CLI.md](CLI.md#-every-command-and-flag) |
-| `--json` and its schemas | a command that takes `--json` prints one JSON document instead of text, with a JSON Schema for each under `assets/schemas/`, so a script or an agent reads results without parsing prose | [CLI.md](CLI.md#-structured-output---json) |
+| `--json` and its schemas | one JSON document instead of text, with a JSON Schema for each under `assets/schemas/` | [CLI.md](CLI.md#-structured-output---json) |
 | `chitragupta init` | scaffolds a project directory to draft in | [PACKAGING.md](PACKAGING.md) |
 | `chitragupta doctor` | tells you what is missing and what to type next | [CLI.md](CLI.md) |
-| `chitragupta webapp` | a local browser app over the same commands: a draft in Read or Edit beside its steps, a console showing each command a terminal would run, one Corpus screen and the agent's pane | [web/README.md](web/README.md) |
+| `chitragupta webapp` | a local browser app over the same commands: a draft in Read or Edit beside its steps, a console showing each command a terminal would run, the corpus, and the agent's pane | [web/README.md](web/README.md) |
 | `chitragupta figure sync` | keeps the house figure-style block current in every figure file, and never overwrites one you edited | [CLI.md](CLI.md#-chitragupta-figure-sync) |
-| `chitragupta figure check` | reports every rule one figure file breaks, by rule id, including WCAG 2 contrast; exits 0 whatever it finds | [CLI.md](CLI.md#-chitragupta-figure-check) |
-| `chitragupta figure new` | starts a figure from a layout's scaffold, and never overwrites a figure | [CLI.md](CLI.md#-chitragupta-figure-new) |
-| `chitragupta figure look` | shows one figure as it will print, as a PDF and a 300 dpi PNG, or with `--draft` on its page | [CLI.md](CLI.md#-chitragupta-figure-look) |
+| `chitragupta figure check` | reports every rule one figure file breaks, by rule id, including WCAG 2 contrast | [CLI.md](CLI.md#-chitragupta-figure-check) |
+| `chitragupta figure new` | starts a figure from a layout's scaffold | [CLI.md](CLI.md#-chitragupta-figure-new) |
+| `chitragupta figure look` | shows one figure as it will print, as a PDF and a PNG, or with `--draft` on its page | [CLI.md](CLI.md#-chitragupta-figure-look) |
 | Config in one file | `config.toml`, every key overridable by environment variable | [CONFIG.md](CONFIG.md) |
 | Hooks | the citation gate enforced on every draft write | [HOOKS.md](HOOKS.md) |
-| Docker | two images: one that installs the Pandoc/TeX toolchain when you lack root, one that hosts a Claude Code agent with the published package | [DOCKER.md](../DOCKER.md) |
-| Graceful degradation | every optional dependency has a documented fallback, and says which one it took | [LADDERS.md](LADDERS.md) |
+| Limits on the agent | what a coding agent may run and write in a project, and what asks you first | [APPROVAL-MODEL.md](APPROVAL-MODEL.md) |
+| Docker | two images: the Pandoc/TeX toolchain when you lack root, and a Claude Code agent with the published package | [DOCKER.md](../DOCKER.md) |
+| Graceful degradation | every optional dependency has a documented fallback, so nothing fails because one is absent | [LADDERS.md](LADDERS.md) |
 | Parallelism and locking | a worker pool for parsing, one write lock for the corpus | [PARALLELISM.md](PARALLELISM.md) |
-
-The ladders are the feature most worth understanding: nothing fails
-because an optional package is absent; it drops to the next rung and
-*says which rung it is on*.
 
 ## 🚫 What this deliberately does not do
 
@@ -540,7 +453,7 @@ because an optional package is absent; it drops to the next rung and
 - **It does not rewrite a citekey**, ever, whether to sanitise it or
   to deduplicate it.
 - **It does not promote a review aid to a gate.** Twelve advisory aids
-  and one gate is the design. See [SOUL.md](../SOUL.md).
+  and one gate is the design ([SOUL.md](../SOUL.md)).
 - **It does not have a genre for everything.**
   [GENRE.md](GENRE.md#-genres-this-project-does-not-have) lists the ones
   it declines and why.
@@ -550,17 +463,13 @@ because an optional package is absent; it drops to the next rung and
 
 - Never used it: [README.md](../README.md), then
   [ZOTERO.md](ZOTERO.md) to get your library in.
-- Deciding what to write about: [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md).
 - Choosing a genre: [GENRE.md](GENRE.md).
 - Looking for a command: [CLI.md](CLI.md).
-- Want the picture:
-  [DIAGRAMS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/DIAGRAMS.md),
-  fourteen views.
 - Wondering what is coming:
   [FEATURE-ROADMAP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/FEATURE-ROADMAP.md).
 
 ## 🧷 How this document stays true
 
-For the maintainers: the lists and the prose counts here are pinned to
-the code by `tests/test_features_doc.py`, so adding a review aid or a
-genre skill without updating this file fails that test.
+`tests/test_features_doc.py` pins the lists and counts here to the code,
+so adding a review aid, a drafting command or a genre skill without
+updating this file fails that test.

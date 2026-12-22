@@ -22,7 +22,7 @@ run, and a second run of the same script can take a different path.
 | [`prompt.txt`](prompt.txt) | the one message the run sent, answering the skill's scoping questions up front, since `opencode run` cannot stop to ask |
 | [`run.sh`](run.sh) | the script that produced everything under `content/` |
 | [`opencode-provider.json`](opencode-provider.json) | the local-model provider, read through `OPENCODE_CONFIG` |
-| [`config.toml`](config.toml), [`papers/`](papers/bibliography.bib) | the inputs, the same as [`sample-project/`](../sample-project/)'s |
+| [`config.toml`](config.toml), [`papers/`](papers/bibliography.bib) | the inputs, the same as [`sample-project/`][sample-project]'s |
 | [`content/drafts/dt-survey.md`](content/drafts/dt-survey.md) | the draft, gate-passed and referenced |
 | `content/dossiers/dt-survey/` | the dossier, from `dossier init` and the model's own edits |
 | [`content/rendered/dt-survey.pdf`](content/rendered/dt-survey.pdf), [`dt-survey.md`](content/rendered/dt-survey.md), [`dt-survey.tex`](content/rendered/dt-survey.tex) | the renders |
@@ -105,3 +105,5 @@ write.
   overlaps were found "across all 5 papers" and lists none, although the
   skill asks for the long and short findings to be listed.
 - The draft runs to 1,623 words against the 800 to 1,200 asked for.
+
+[sample-project]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/examples/sample-project

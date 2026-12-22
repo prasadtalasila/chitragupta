@@ -5,26 +5,19 @@
 
 Status: **how-to.**
 
-**Written for** anyone who wants a figure in a draft, drawn once as TikZ
-for the PDF and once as ASCII for every other format. **Assumed:** you
-have a draft under `content/drafts/`, or will have one from a genre
-skill ([GENRE.md](GENRE.md)). **Not covered here:** what a good figure
-looks like ([TIKZ-STYLE.md](TIKZ-STYLE.md)); the two-form contract,
-marker syntax and originality
-([WRITING-STANDARDS.md](WRITING-STANDARDS.md) §10); and what each
-`figure check` finding means
-([figure-checks/README.md](figure-checks/README.md)).
+A figure is drawn once as TikZ for the PDF and once as ASCII for every
+other format. What a good figure looks like is in
+[TIKZ-STYLE.md](TIKZ-STYLE.md), and the two-form contract, marker syntax
+and originality in [WRITING-STANDARDS.md](WRITING-STANDARDS.md) §10.
 
 ## ⚖ What it is, and what it is not
 
-`figure-drawer` owns **how** a figure is drawn: the layout, the
-scaffold, panel letters, the ASCII twin, the check and the look at the
-render. Each genre decides **whether** a draft gets a figure, from the
-tutorial (any figure that makes a step clearer) to the survey (rarest,
-since the comparison table usually does the work). `deep-research`
-draws no figures. The skill draws one figure, checks it and returns to
-its caller, which keeps the gate, the render, the prose check and the
-verbatim scan.
+`figure-drawer` owns **how** a figure is drawn. Each genre decides
+**whether** a draft gets one, from the tutorial (any figure that makes a
+step clearer) to the survey (rarest, since the comparison table usually
+does the work); `deep-research` draws none. The skill draws one figure,
+checks it and returns to its caller, which keeps the gate, the render,
+the prose check and the verbatim scan.
 
 ## 🚦 Three ways it runs
 
@@ -49,13 +42,13 @@ page. Redraw it.
 ```
 
 On a direct request the genre's threshold does not apply. With no
-draft to put it in, the skill says so and stops.
+draft to put it in, or a `deep-research` one, the skill says so and
+stops.
 
 ## ✍ Correcting a figure on paper
 
-You can hand over a photo or scan instead: a printout corrected in pen,
-a figure redrawn by hand, or a sketch. The skill reads your marks back
-before changing anything ([MANUAL-FIGURE.md](MANUAL-FIGURE.md)).
+You can hand over a photo or scan instead: a printout corrected in pen, a
+figure redrawn by hand, or a sketch ([MANUAL-FIGURE.md](MANUAL-FIGURE.md)).
 
 ## 🧭 Matching how the cited papers draw it
 
@@ -68,17 +61,19 @@ python -m chitragupta.draft dossier init content/drafts/<topic>/<name>.md \
 ```
 
 This works for survey, thesis and textbook chapters, on a new or an
-existing dossier. Every draft already records, in `evidence.md`, each
-source figure its kept passages reference (`- figures (<section>):
-<cite>`, from the `figures:` line `retrieve evidence` prints). With the
-opt-in, before drawing a section's figure the skill lists those figures
-(`python -m chitragupta.draft figures --draft <draft> --section
-"<heading>"`), looks at up to five crops, and writes what they share
-into `figure-conventions.md`: components and names, reading direction,
-grouping, edges, notation, disagreements, what not to carry over, and
-the gap only this figure fills. Then it draws from that text and checks
-its render against it. Only a model that can read images writes the
-text; any model can draw from it. No source figure is copied.
+existing dossier. Every draft already records in `evidence.md` each source
+figure its kept passages reference (`- figures (<section>): <cite>`). With
+the opt-in, before drawing a section's figure, the skill:
+
+1. lists those figures (`python -m chitragupta.draft figures --draft
+   <draft> --section "<heading>"`) and looks at up to five crops;
+2. writes what they share into `figure-conventions.md`: components and
+   names, reading direction, grouping, edges, notation, disagreements,
+   what not to carry over, and the gap only this figure fills;
+3. draws from that text, and checks its render against it.
+
+Only a model that can read images writes the text; any model can draw
+from it. No source figure is copied.
 
 ## 🎯 What you get
 
@@ -102,24 +97,19 @@ figure.
 The nine steps of `.claude/skills/figure-drawer/SKILL.md`, in order:
 
 1. **Looks, never copies (optional).** `python -m chitragupta.draft
-   figures <citekey>` shows a cited paper's figures. Seeing how a
-   concept is drawn is fine; reproducing one is not
-   ([AGENTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/AGENTS.md),
-   [WRITING-STANDARDS.md](WRITING-STANDARDS.md) §10).
-2. **Picks the pattern, then the layout.** What the figure argues
-   routes to one of the [eleven layouts](#-the-eleven-layouts), whose
-   reference file it reads.
-3. **Runs the taste gate.** Would a sentence or a table do? What can
-   go? Which nodes merge? Is there one focal node? One figure or two? It
+   figures <citekey>` shows a cited paper's figures.
+2. **Picks the pattern, then the layout.** What the figure argues routes
+   to one of the [eleven layouts](#-the-eleven-layouts).
+3. **Runs the taste gate.** Would a sentence or a table do? What can go?
+   Which nodes merge? Is there one focal node? One figure or two? It
    makes the trims itself; if the answer is a sentence, a table or two
    figures, it draws nothing and returns that verdict (or asks you).
 4. **Starts from the scaffold.** `kpsewhich tikz.sty` first. Without
    TikZ it writes no pair: the ASCII goes inline (a fence in Markdown,
    `verbatim` in a thesis fragment), with no marker. Otherwise
-   `python -m chitragupta.figure new <figures-dir> <name> --layout <id>`
-   copies the scaffold and its twin, keeps the `% cg-layout:` line,
-   syncs the house style block and never overwrites a figure
-   ([CLI.md](CLI.md#-chitragupta-figure-new)).
+   [`figure new`](CLI.md#-chitragupta-figure-new) copies the scaffold and
+   its twin, keeps the `% cg-layout:` line, syncs the house style block
+   and never overwrites a figure.
 5. **Draws below the house block**, never inside it
    ([TIKZ-STYLE.md](TIKZ-STYLE.md#-the-house-figure-style)): named
    nodes placed relative to one another, panels lettered `(a)`, `(b)`,
@@ -127,10 +117,9 @@ The nine steps of `.claude/skills/figure-drawer/SKILL.md`, in order:
 6. **Redraws the ASCII twin** at `figures/<name>.txt` in §10's 7-bit
    alphabet, with the same boxes, arrows, panel letters and words.
 7. **Checks it** with `python -m chitragupta.figure check
-   figures/<name>.tex`, and resolves or allows every objective finding
-   ([Checking a figure](#-checking-a-figure)).
+   figures/<name>.tex` ([below](#-checking-a-figure)).
 8. **Looks at the real render.** `figure check` compiles in a bare
-   article class, but in the draft's PDF labels can wrap and gaps close
+   article class; in the draft's PDF labels can wrap and gaps close
    differently. `python -m chitragupta.figure look` sets the figure
    alone on its page (the book's, for a book unit), cropped, as PDF and
    300 dpi PNG; with the marker in place, `--draft` renders the PDF and
@@ -157,9 +146,10 @@ gives each one's TikZ idiom.
 
 ## 📚 What the skill reads
 
-`SKILL.md` is a router; a step sends it to one of these:
+`SKILL.md` sends a step to one of these files under
+`.claude/skills/figure-drawer/references/`:
 
-| File under `.claude/skills/figure-drawer/references/` | What it holds |
+| File | What it holds |
 | --- | --- |
 | `patterns.md` | what a figure argues, routed to a layout |
 | `layouts/<layout>.md` | per layout: anti-patterns and reference ranges (nodes, edges, width, height, slack) |
@@ -167,8 +157,8 @@ gives each one's TikZ idiom.
 | `figures.md` | metaphor, panels, fitting without scaling, an exemplar, source figures, libraries, compiling, the render |
 | `placement.md` | where the pair goes, no TikZ, a flat draft, a thesis fragment |
 | `check.md` | the fix for each `figure check` finding, and `cg-allow` |
-| `markup.md` | a hand-marked photo or scan: finding its pair, reading the marks, editing, working from a sketch |
-| `conventions.md` | with `figure-conventions.md`: which source figures count, gathering them, who may look, the block, drawing from it |
+| `markup.md` | a hand-marked photo or scan |
+| `conventions.md` | `figure-conventions.md`: which source figures count, who may look, the block, drawing from it |
 
 ## 🔎 Checking a figure
 
@@ -209,11 +199,9 @@ Its ASCII twin is all an `md`, `html` or `docx` reader sees:
   +------------------+               +--------------------+
 ```
 
-One column per zone keeps every edge level or upright, meeting the
-middle of a side and passing no zone title; `figure check` reports no
-findings. With 30mm boxes it also checked clean, but `figure look`
-showed "moisture" hyphenated on the rendered page; 40mm boxes fixed
-it. Step 8 exists for such defects.
+`figure check` reports no findings. With 30mm boxes it also checked
+clean, but `figure look` showed "moisture" hyphenated on the rendered
+page; 40mm boxes fixed it. Step 8 exists for such defects.
 
 ## 🎓 Thesis fragments
 
@@ -249,23 +237,19 @@ your thesis's counter numbers the figure.
 - **Never reproduces a source figure**, in either notation.
 - **Never scales a figure to fit** (no `\resizebox`, no `scale=`); one
   that does not fit gets a different layout.
-- **Never gates.** `figure check` and `review figure` only report;
-  `python -m chitragupta.draft gate` is the only gate. `figure sync
-  --check` exits 1 on a stale block for the pre-commit hook, and blocks
-  no draft.
-- **Never presents a draft.** It returns to its caller.
+- **Never gates.** `figure check` and `review figure` only report.
+  `figure sync --check` exits 1 on a stale block for the pre-commit hook,
+  and blocks no draft.
 
 ## 🧱 Why the genre skills keep a short figure step
 
-Skills are picked by trigger description, so "now use
-`figure-drawer`" depends on the model loading it, in every harness.
-Each genre's figure step keeps what must hold if that handoff is
-skipped: its threshold, its output shape (the
-marker, or the thesis's `\input` and float), the TikZ probe and compile
-check with the inline fallback, an originality line, and **no citekey
-in either figure file**. Everything else lives once, in `figure-drawer`;
-`tests/test_skill_figure_step.py` fails if a moved rule returns to a
-genre skill.
+A skill is loaded by the model's choice, so "now use `figure-drawer`" may
+be skipped. Each genre's figure step therefore keeps what must hold then:
+its threshold, its output shape (the marker, or the thesis's `\input` and
+float), the TikZ probe and compile check with the inline fallback, an
+originality line, and **no citekey in either figure file**. Everything
+else lives once, in `figure-drawer`, and `tests/test_skill_figure_step.py`
+keeps it so.
 
 ## 🩹 When something goes wrong
 

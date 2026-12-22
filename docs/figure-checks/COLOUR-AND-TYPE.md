@@ -3,10 +3,8 @@
 Status: **reference.**
 
 The rules about how a figure is coloured and set. [README.md](README.md)
-explains how to read a report and record an exception. Each rule shows
-a faulty figure, its report line and the fixed figure, all real files
-in [examples/](examples/) that `tests/core/figure/test_figure_check_examples.py`
-compiles. Listings show the picture only.
+explains how to read a report and record an exception. The figures are
+files in [examples/][examples]; listings show the picture only.
 
 ## 🖌️ The house palette
 
@@ -33,8 +31,6 @@ tint the house block fills with. [TIKZ-STYLE.md](../TIKZ-STYLE.md)
 gives the mixing shares and the reasons for each hue.
 
 ## 🧭 Rules on this page
-
-Each rule below says what it catches and how to fix it.
 
 ### `k1-stroke`
 
@@ -210,3 +206,5 @@ Fixed: the override goes, and `cgalt` fills with `cgAlt!9`.
 
 **Fix.** Fill a card with a tint from 6 to 12 (`fill=cgFlow!8`), never
 the hue or its shade.
+
+[examples]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/figure-checks/examples
