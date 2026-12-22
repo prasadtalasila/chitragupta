@@ -61,6 +61,7 @@ them. The token log records the model after the fact and never the effort.
    conversation after a reload.
 5. **Reported model.** Compared with the resolved model of the chosen entry,
    since Claude Code's `opus` runs as a full model id. Main agent only.
+   Codex reports one only at a thread's start and when it reroutes a turn.
 6. **Effort in the token log.** The three readers in `core/tokens/` gain
    `effort`, taken from the last main-agent reply, as `model` is. Claude Code:
    `effort` on assistant rows. Codex: `effort` in `turn_context`. OpenCode:

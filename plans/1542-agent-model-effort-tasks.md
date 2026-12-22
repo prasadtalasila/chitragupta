@@ -54,14 +54,14 @@ event, `models`, carries the list, the choice and the reported model.
 log key `"effort"`, and `TokensRow["effort"]: str | None` (set only for
 `--by session`).
 
-- [ ] Failing tests: each reader returns the last main-agent effort. Claude
+- [x] Failing tests: each reader returns the last main-agent effort. Claude
   Code ignores subagent rows; Codex reads `turn_context.effort`; OpenCode
   reads `variant` and gives `None` for `default`.
-- [ ] Failing tests: `tokens mark`, `mark_run` and `checkpoint` each write
+- [x] Failing tests: `tokens mark`, `mark_run` and `checkpoint` each write
   `effort`; a line without the key, or with a number there, reads as `None`.
-- [ ] Failing tests: `--by session` prints
+- [x] Failing tests: `--by session` prints
   `ended | harness | model | effort | skills`, with `not recorded` for `None`.
-- [ ] Implement, regenerate schemas, run the tests, commit.
+- [x] Implement, regenerate schemas, run the tests, commit.
 
 ### Task 2: The choice in the session and its routes
 
@@ -96,16 +96,16 @@ In `adapter.py`: `Reported(model: str)` joins `Item`, and `Adapter` gains
 10 s; `[]` when there is none) and `async def choose(self, choice: Choice) -> None`.
 `Session.prompt(text: str, choice: Choice = NONE) -> int`.
 
-- [ ] Failing tests for `prompt`: a listed pair reaches `adapter.choose`
+- [x] Failing tests for `prompt`: a listed pair reaches `adapter.choose`
   before `adapter.send`; no choice never calls `choose` or `models`.
-- [ ] Failing tests for refusals: `NotListed` (422) for an unlisted model, an
+- [x] Failing tests for refusals: `NotListed` (422) for an unlisted model, an
   effort its model lacks, or an effort with no model; `ChoiceFixed` (409) for
   a different choice when `turn > 0`; the same choice again is accepted. A
   refusal leaves `running` false and the turn count unchanged.
-- [ ] Failing tests for the event: sent on attach once the list is known, on
+- [x] Failing tests for the event: sent on attach once the list is known, on
   the first prompt with `fixed: true`, and when `Reported` changes `running`.
   It is never kept in the replay buffer. `renew` sets `fixed` to false.
-- [ ] Implement, with `PromptBody` gaining `model` and `effort` (each at most
+- [x] Implement, with `PromptBody` gaining `model` and `effort` (each at most
   200 characters); regenerate schemas, run the tests, commit.
 
 ### Task 3: Claude Code
@@ -115,43 +115,43 @@ Test `test_claude_adapter.py`, `test_claude_messages.py`.
 
 **Interfaces:** Consumes Task 2's types.
 
-- [ ] Failing tests: `models()` maps `value`, `displayName`, `resolvedModel`
+- [x] Failing tests: `models()` maps `value`, `displayName`, `resolvedModel`
   and `supportedEffortLevels` from the `initialize` reply, and waits when the
   reply is late.
-- [ ] Failing tests: after `choose`, argv ends with `--model M --effort E`;
+- [x] Failing tests: after `choose`, argv ends with `--model M --effort E`;
   the restart yields no error item; a resumed conversation keeps `--resume`;
   a restart after a crash passes both again.
-- [ ] Failing tests: a main-agent `assistant` message yields `Reported`; a
+- [x] Failing tests: a main-agent `assistant` message yields `Reported`; a
   subagent's, or `<synthetic>`, does not.
-- [ ] Implement, run the tests, commit.
+- [x] Implement, run the tests, commit.
 
 ### Task 4: Codex
 
 **Files:** Modify `codex.py`, `_codex_messages.py`, `tests/webapp/agent/fake_codex.py`.
 Test `test_codex_adapter.py`, `test_codex_messages.py`.
 
-- [ ] Failing tests: `models()` reads every page of `model/list`, and gives
+- [x] Failing tests: `models()` reads every page of `model/list`, and gives
   `[]` when the call is refused.
-- [ ] Failing tests: every `turn/start` carries `model` and `effort` once
+- [x] Failing tests: every `turn/start` carries `model` and `effort` once
   chosen, and neither key when nothing is.
-- [ ] Failing tests: the thread-start answer's `model`, and `model/rerouted`
+- [x] Failing tests: the thread-start answer's `model`, and `model/rerouted`
   for the session's own thread, yield `Reported`; a child thread's does not.
   (Codex 0.173.0 sends no `thread/settings/updated` for a turn's choice.)
-- [ ] Implement, run the tests, commit.
+- [x] Implement, run the tests, commit.
 
 ### Task 5: OpenCode
 
 **Files:** Modify `opencode.py`, `_opencode_messages.py`, `tests/webapp/agent/fake_opencode.py`.
 Test `test_opencode_adapter.py`, `test_opencode_messages.py`.
 
-- [ ] Failing tests: `models()` lists `provider/model` ids from
+- [x] Failing tests: `models()` lists `provider/model` ids from
   `GET /config/providers`, with `variants` as efforts. A model id that itself
   holds a `/` splits at the first one only.
-- [ ] Failing tests: every `prompt_async` body carries `model` and `variant`
+- [x] Failing tests: every `prompt_async` body carries `model` and `variant`
   once chosen, and neither key when nothing is.
-- [ ] Failing tests: the session's own assistant message yields `Reported`; a
+- [x] Failing tests: the session's own assistant message yields `Reported`; a
   child session's does not.
-- [ ] Implement, run the tests, commit.
+- [x] Implement, run the tests, commit.
 
 ### Task 6: The control beside Send
 
@@ -162,12 +162,12 @@ Test `test_opencode_adapter.py`, `test_opencode_messages.py`.
 
 **Interfaces:** Consumes `ModelsEvent`. `sendPrompt(tab, text, choice)`.
 
-- [ ] Failing tests: the four states in the approved wireframe; Effort hidden
+- [x] Failing tests: the four states in the approved wireframe; Effort hidden
   for a model with no levels; changing the model clears an effort it lacks.
-- [ ] Failing tests: the choice survives a reload and a new conversation, is
+- [x] Failing tests: the choice survives a reload and a new conversation, is
   sent with every prompt, and is dropped after a 422 with the notice shown.
-- [ ] Failing test: the notice compares `running` with `resolved ?? id`.
-- [ ] Implement, run `npm run lint`, `typecheck`, `test`, `size`, commit.
+- [x] Failing test: the notice compares `running` with `resolved ?? id`.
+- [x] Implement, run `npm run lint`, `typecheck`, `test`, `size`, commit.
 
 ### Task 7: Real agents, docs and release
 

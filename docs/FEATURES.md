@@ -365,8 +365,9 @@ uses it.
 
 `draft tokens mark <draft> --skill <name>` is a skill's closing step: it
 appends the running total of the Claude Code, Codex or OpenCode session
-that ran it to `content/tokens.jsonl`, naming the draft. It records
-counts and ids only, never prompt or response text. Outside a harness
+that ran it to `content/tokens.jsonl`, naming the draft, with the model
+and the effort level the harness logged. It never records prompt or
+response text. Outside a harness
 session, or when the harness's own log cannot be read, it records
 nothing, says why and exits 0. The webapp writes the same mark itself
 at the end of each agent-pane turn that has a draft bound, with no
@@ -378,6 +379,13 @@ marks: what a session spent before a mark goes to that mark's draft, and
 what it spent after the last one goes there too. A session that never
 marked is reported as `unattributed`, and a total marked `≥` is a lower
 bound, because the session's last calls were not yet logged.
+
+### 🧠 The agent's model and effort in the webapp
+
+A control beside Send chooses the model and effort for a conversation,
+from the lists the running agent gives, and shows the model it reports
+([the webapp guide](web/README.md#-the-agents-model-and-effort)). In a
+terminal, each agent's own flags and config do this.
 
 ### 📦 Carrying a section to another draft
 

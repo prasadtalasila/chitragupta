@@ -173,3 +173,35 @@ describe("the Agent pane, talking to a stand-in Claude Code through the server",
     expect(await textOf(page, PANE, "not answering")).toContain("The server is not answering. Trying again…");
   });
 });
+
+describe("the control beside Send, with a stand-in Claude Code that lists models", () => {
+  let app: App;
+  let page: Page;
+
+  beforeAll(async () => {
+    process.env.FAKE_CLAUDE_MODELS = "1";
+    app = await launch();
+    page = app.page;
+  });
+
+  afterAll(async () => {
+    delete process.env.FAKE_CLAUDE_MODELS;
+    await app?.close();
+  });
+
+  it("chooses a model and effort, fixes them at the first message, and keeps them over a reload", async () => {
+    await (await page.waitForSelector("[data-model-control]"))?.click();
+    await page.waitForSelector("select[data-model]");
+    await page.select("select[data-model]", "model-a");
+    await page.waitForSelector("select[data-effort]");
+    await page.select("select[data-effort]", "high");
+    await textOf(page, "[data-model-control]", "Model A · high");
+    await page.keyboard.press("Escape");
+    await send(page, "hello");
+    await finished(page, "hello");
+    await page.waitForSelector("[data-model-control][data-fixed]");
+    await page.reload();
+    await page.waitForSelector("[data-model-control][data-fixed]");
+    expect(await textOf(page, "[data-model-control]", "Model A · high")).toContain("Model A · high");
+  });
+});

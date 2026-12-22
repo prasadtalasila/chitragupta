@@ -64,7 +64,8 @@ the bottom](../images/web/draft-read-desktop.png)
 - **The work column**: a side pane (a draft's steps, the Corpus menu or
   a paper's results) beside the main pane, with the console under both.
 - **The Agent pane**, at full height on the right. Its header names the
-  draft the agent may write, or says *Reads only*.
+  draft the agent may write, or says *Reads only*. The control beside
+  **Send** chooses the [model and effort](#-the-agents-model-and-effort).
 - **The status bar**: the last sync, how many dossiers have drifted,
   **Health** and **Sync**.
 
@@ -89,6 +90,31 @@ On narrower windows the layout folds:
   bar above them. A draft's tabs are Steps, Draft and Agent; its
   dossier's Files, File and Agent; its reviews' Reviews, Report and
   Agent; the Corpus screen's Corpus, View and Agent.
+
+## 🧠 The agent's model and effort
+
+The control beside **Send** in the Agent pane shows the model and effort
+the agent runs with. Click it before the first message to choose:
+
+- **Model** lists what the running agent offers. *Agent's own setting*
+  leaves the choice to that agent's own config, as in a terminal.
+- **Effort** lists the levels the chosen model supports, and is absent
+  for a model with none.
+
+The first message fixes both for the conversation. To change them, start
+a new conversation, which begins with your last choice selected. The
+webapp sends the choice again when the agent restarts and when a reload
+resumes the conversation.
+
+If the agent reports a different model from the one you chose, the
+conversation says so. Codex names a model only when it starts a thread
+or reroutes a turn, so a chosen Codex model is shown as chosen. Without
+a list from the agent there is no control, and the agent uses its own
+setting.
+
+A model the agent does not list cannot be chosen here. Set it in the
+agent's own config: `~/.claude/settings.json`, `~/.codex/config.toml` or
+`~/.config/opencode/opencode.json`.
 
 ## 📝 A draft and its steps
 
@@ -176,8 +202,9 @@ What a step shows:
   ([CLI.md](../CLI.md#-chitragupta-draft-tokens)). The step menu shows
   the draft's total beside the step's name. The panel gives the total,
   the sessions and harnesses, and the output tokens, then one row per
-  session: when it ended, its harness, model and skill, and its input,
-  output and total. A total marked `≥` is a lower bound: no end-of-turn
+  session: when it ended, its harness, model, effort and skill, and its
+  input, output and total. An effort the harness did not log says *not
+  recorded*. A total marked `≥` is a lower bound: no end-of-turn
   hook closed that session, so its last call or two are missing. A turn
   in the agent pane that ends with this draft bound is marked to it by
   the webapp, with no skill, unless a skill marked it during the turn. No
