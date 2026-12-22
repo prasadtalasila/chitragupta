@@ -46,10 +46,11 @@ the command, the cards and Accept carry over.
 
 ## What a person sees
 
-**Webapp, Edit view.** A **Feedback** button opens a small form: the section,
-preset to the one holding the cursor, and an optional focus ("is the argument
-clear?"). It fills the agent box through `useFillPrompt`, and the person reads
-it and presses Send. It is disabled while there are unsaved changes, with "Save
+**Webapp, Edit view.** A **Feedback…** button beside Save opens a small form: the
+section, preset to the one holding the cursor, and an optional short prompt in
+the person's own words, "What should it look for?". Left empty, the agent gives
+general feedback. The form fills the agent box through `useFillPrompt`, and the
+person reads it and presses Send. It is disabled while there are unsaved changes, with "Save
 first", because the agent reads the file on disk.
 
 The comments then appear as a new card type, **Feedback**:
@@ -63,15 +64,20 @@ rewrite   "Threshold push matched that volume but…"
                                                          [Discard all]
 ```
 
-- **Accept** swaps the text in the unsaved buffer. Nothing is written until
+- **Accept** swaps the text in the unsaved buffer, as one line even where the
+  draft was hard-wrapped. Nothing is written until
   Save, which gates the draft as today.
 - **Edit here** selects the sentence. To change a rewrite, accept it, then type.
 - **Discard** removes the card at once: no reason, no confirmation, no undo.
   **Discard all** clears the draft's comments.
 - Filters: All, Questions, Notes, Rewrites.
 
+Wireframes, drawn on the real webapp with the sample project:
+[wireframes/proposals/section-feedback](https://github.com/prasadtalasila/chitragupta/tree/issue-assets/webapp-layout/wireframes/proposals/section-feedback).
+
 **Terminal.** "Give me feedback on section 2" runs a new skill,
-`section-feedback`. The person sees the same comments as a numbered list, and
+`section-feedback`. The optional prompt is said the same way: "…is the argument
+clear to a second-year student?". The person sees the same comments as a numbered list, and
 says "apply 2, drop the rest". The agent makes that edit through
 `draft-reviser`'s loop, so it is gated, logged in `revisions.md` and credited to
 the agent as any revision is.
@@ -197,7 +203,8 @@ stay for #1484, which will have a store.
 `steering.md`, then the section, and writes at most ten comments. It quotes
 whole sentences, says what to do about each point, repeats no `draft style`
 finding, and never edits the draft. The webapp's prompt names the skill, the
-draft, the section and the focus.
+draft, the section and the person's prompt, if any. That prompt narrows what the
+skill looks for; it never lets it edit the draft or cite a new paper.
 
 It ships in every harness's skill folder. Its description must not take over
 requests to revise a draft (`draft-reviser`) or to work the agenda
