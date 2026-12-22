@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Refusal } from "@/api/client";
 
-import { ANOMALY, answerFor, button, cell, citationsAt, click, DATA, details, goTo, headers, HOLM, OVERVIEW, POSTERS, prepare, refusal, row, rows, serve, settled, view } from "./citations-fixture";
+import { ANOMALY, answerFor, button, cell, citationsAt, click, DATA, goTo, headers, HOLM, OVERVIEW, POSTERS, prepare, refusal, row, rows, serve, settled, view } from "./citations-fixture";
 import { unmountAll } from "./helpers";
 
 beforeEach(prepare);
@@ -216,15 +216,5 @@ describe("the note on an older bibliography", () => {
     citations.checkAgain();
     await settled();
     expect(note()).toContain("4 Dec 2026");
-  });
-});
-
-describe("the graph until it has a canvas", () => {
-  it("shows the same split with the toolbar, no table and nothing in its place", async () => {
-    serve();
-    await citationsAt(`/corpus/citations/graph?sel=${HOLM}`);
-    expect(document.querySelector("[data-citation-table]")).toBeNull();
-    expect([...document.querySelector("[data-split-first] > div")!.children]).toEqual([document.querySelector("[data-citations-toolbar]")]);
-    expect(details().querySelector("h3")?.textContent).toContain("Shadow Models");
   });
 });

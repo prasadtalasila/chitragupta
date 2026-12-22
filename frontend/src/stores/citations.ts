@@ -4,6 +4,7 @@ import { computed, reactive, ref, shallowRef, watch } from "vue";
 import { getCitations, getCitationsPaper } from "@/api/citations";
 import { Refusal } from "@/api/client";
 import type { CitationsAbsent, CitationsNetwork, CitationsPaper, Preset } from "@/api/generated/corpus/citations";
+import type { Placed } from "@/citations/places";
 import { type CitationsSettings, defaults, nameOf } from "@/citations/query";
 import { NAME } from "@/citations/values";
 
@@ -64,8 +65,11 @@ function loads(settings: CitationsSettings) {
 
 export const useCitationsStore = defineStore("citations", () => {
   const settings = reactive<CitationsSettings>(defaults());
-  // The canvas's zoom and pan, kept outside the URL.
+  // The canvas's zoom and pan, and where its papers stand, kept outside the URL.
   const viewport = ref<Viewport | null>(null);
+  // The pane's width when the canvas last fitted itself to it; null once the person has moved the view.
+  const fittedTo = ref<number | null>(null);
+  const placed = shallowRef<Placed | null>(null);
   const { inside, newest, whole, shown, paper } = loads(settings);
   const names = computed(() => (newest.value?.fields ?? []).map((field) => field.name));
   // Grows when the settings are replaced as a whole, so text still being typed is dropped and not sent after them.
@@ -78,6 +82,8 @@ export const useCitationsStore = defineStore("citations", () => {
     paper,
     newest,
     viewport,
+    fittedTo,
+    placed,
     resets,
     // Nothing is read before the group is entered, and a view a new width mounts again has not left it.
     enter(): void {

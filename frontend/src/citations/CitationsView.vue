@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { Button } from "@/components/ui/button";
@@ -7,18 +7,24 @@ import { type CitationsView, corpusView } from "@/corpus/views";
 import SplitPane from "@/outline/SplitPane.vue";
 import { useCitationsStore } from "@/stores/citations";
 import { OFFLINE } from "@/stores/console";
+import { useLayoutStore } from "@/stores/layout";
 import { dayOf } from "@/versions/format";
 
 import CitationDetails from "./CitationDetails.vue";
+import CitationsLegend from "./CitationsLegend.vue";
 import CitationsTable from "./CitationsTable.vue";
 import CitationsToolbar from "./CitationsToolbar.vue";
 import NoNetwork from "./NoNetwork.vue";
 import { parseSettings, sameQuery, toSettingsQuery } from "./query";
 
+// Its own chunk: cytoscape loads when the graph view first shows, never with the table.
+const CitationsCanvas = defineAsyncComponent(() => import("./CitationsCanvas.vue"));
+
 defineProps<{ view: CitationsView }>();
 const route = useRoute();
 const router = useRouter();
 const citations = useCitationsStore();
+const layout = useLayoutStore();
 const split = ref<InstanceType<typeof SplitPane> | null>(null);
 const toolbar = ref<InstanceType<typeof CitationsToolbar> | null>(null);
 const refused = computed(() => citations.shown.state === "error");
@@ -88,6 +94,10 @@ watch(
               <Button v-if="!refused" variant="outline" size="sm" @click="toolbar?.clear()">Clear filters</Button>
             </div>
             <CitationsTable v-else-if="view === 'table'" :network="citations.shown.value" />
+            <div v-else :class="['flex flex-col', layout.tier === 'narrow' ? 'h-[60dvh]' : 'min-h-64 flex-1']">
+              <CitationsCanvas class="flex-1" :whole="citations.whole.value" :shown="citations.shown.value" />
+              <CitationsLegend :fields="citations.whole.value.fields" />
+            </div>
           </template>
         </div>
       </template>
