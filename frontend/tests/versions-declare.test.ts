@@ -119,7 +119,7 @@ describe("the Declare author step", () => {
     await typeAuthor("ben");
     press("[data-run-form] form button[type=submit]");
     await vi.waitFor(() => expect(calls(fetcher, "/api/confirm")).toBe(1));
-    const [, asked] = fetcher.mock.calls.find(([path]) => String(path).includes("/api/confirm")) as [string, RequestInit];
+    const [, asked] = fetcher.mock.calls.find(([path]) => String(path).includes("/api/confirm")) as unknown as [string, RequestInit];
     expect(JSON.parse(String(asked.body))).toMatchObject({ route: DECLARE, body: { author: "ben" } });
   });
 

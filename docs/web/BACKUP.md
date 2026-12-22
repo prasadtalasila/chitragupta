@@ -74,12 +74,13 @@ hidden. Each row's **Diff** opens Reviewer copy, and **Roll back…** opens
 Roll back, with that version filled in. It is `draft dossier versions`
 in a terminal, and `--all` there is the box here.
 
-**Declare author…** says who wrote text that nothing recorded. The one at the
-top covers the whole draft; the one on a row fills in that version and covers
-the text up to it. Both open a form with **Author** (`agents`, or a person's
-id), **Up to snapshot** and **Unrecorded**. A confirmation says how many units
-change author, and nothing is written before you confirm. It is `draft
-dossier declare-author` in a terminal
+**Declare author…** says who wrote text that nothing recorded. The one
+at the top covers the whole draft; the one on a row fills in that
+version and covers the text up to it. Both open a form with **Author**,
+**Up to snapshot** and **Unrecorded**. Author starts as `agents`; type
+over it to name a person. A confirmation says how many units change
+author, and nothing is written before you confirm. It is `draft dossier
+declare-author` in a terminal
 ([CLI.md](../CLI.md#-declaring-an-author)).
 
 ![Versions: newest first, agent-run checkpoints hidden behind a box](../images/web/versions-desktop.png)
