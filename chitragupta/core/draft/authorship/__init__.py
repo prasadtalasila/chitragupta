@@ -16,9 +16,14 @@ from chitragupta.core.draft.authorship._record import (
     saved,
     start,
 )
-from chitragupta.core.draft.authorship._store import PERSON
+from chitragupta.core.draft.authorship._shared import MACHINE_FILES, join_lines
+from chitragupta.core.draft.authorship._store import AUTHORSHIP_DIR, PERSON, journal_files
 
 __all__ = [
+    "AUTHORSHIP_DIR",
+    "MACHINE_FILES",
+    "journal_files",
+    "join_lines",
     "PERSON",
     "Carried",
     "Labelled",

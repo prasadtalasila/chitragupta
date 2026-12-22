@@ -17,6 +17,7 @@ from typing import Any
 from chitragupta.core import _file_lock, config, events
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.authorship._backfill import from_snapshots
+from chitragupta.core.draft.authorship._shared import write_git_files
 from chitragupta.core.draft.authorship._store import (
     PERSON,
     cached,
@@ -114,6 +115,8 @@ class _Recorder:
         # A head another machine never had is written while the text it needs is at hand.
         if made or (self.state.entries and self.text and not cached(self.draft, self.state)):
             commit(self.draft, self.state, made, self.text)
+        if self.state.entries:
+            write_git_files(folder(self.draft))
         for save in self.saves:
             save.unlink()
 

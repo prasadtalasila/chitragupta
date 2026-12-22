@@ -321,6 +321,7 @@ class TestDossier:
             "performed",
             "new",
             "overwrite",
+            "joined",
             "tokens_add",
             "tokens_present",
         )

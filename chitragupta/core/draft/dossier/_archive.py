@@ -92,7 +92,7 @@ def _root_members(
 ) -> list[tuple[Path, str]]:
     members: dict[Path, str] = {}
     for path in sorted(root.rglob("*")):
-        if not path.is_file() or journal_debris(path):
+        if not path.is_file() or journal_debris(path) or _of_this_machine(path):
             continue
         if label == "review" and not with_rendered and path.suffix.lower() not in (".md", ".json"):
             continue
@@ -135,9 +135,32 @@ def _match_target(label: str, relative: PurePosixPath) -> PurePosixPath:
     return relative
 
 
+def _of_this_machine(path: Path) -> bool:
+    from chitragupta.core.draft import authorship
+
+    held = path.parent.name == authorship.AUTHORSHIP_DIR
+    return held and path.name in authorship.MACHINE_FILES
+
+
+def _record_authors(members: list[tuple[Path, str]]) -> None:
+    """What is on disk and not yet recorded, before it leaves this machine:
+    elsewhere it would be credited to whoever records next."""
+    # Deferred: `core.draft.authorship` imports this package.
+    from chitragupta.core.draft import authorship
+    from chitragupta.core.draft.dossier import _checkpoints
+
+    for path, name in members:
+        root, _, relative = name.partition("/")
+        if root != "drafts" or not _a_draft(PurePosixPath(relative)):
+            continue
+        if authorship.journal_files(path):
+            authorship.at_snapshot(path, _checkpoints.run_session(), ends_run=False)
+
+
 def export(names: list[str], out: Path, with_rendered: bool = False) -> tuple[Path, int]:
     """Write a gzipped tar of the named drafts, their dossiers and their
     review reports (`.md`; the renders need `--with-rendered`)."""
+    _record_authors(bundle_members(names, False))
     members = bundle_members(names, with_rendered)
     if not members:
         raise DossierError(
@@ -197,8 +220,29 @@ class RestorePlan:
     archive: Path
     new: list[Path] = field(default_factory=list)
     overwrite: list[Path] = field(default_factory=list)
+    joined: list[Path] = field(default_factory=list)
     performed: bool = False
     tokens: _archive_tokens.TokenPlan = field(default_factory=_archive_tokens.TokenPlan)
+
+
+def _is_journal(name: str) -> bool:
+    from chitragupta.core.draft import authorship
+
+    parts = PurePosixPath(name).parts
+    inside = parts[-3:-1] == (authorship.AUTHORSHIP_DIR, "journal")
+    return parts[0] == "dossiers" and inside and name.endswith(".jsonl")
+
+
+def _unpack(tar: tarfile.TarFile, members: list[tarfile.TarInfo], joined: list[Path]) -> None:
+    from chitragupta.core.draft import authorship
+
+    config.CONTENT_DIR.mkdir(parents=True, exist_ok=True)
+    whole = [member for member in members if config.CONTENT_DIR / member.name not in joined]
+    tar.extractall(config.CONTENT_DIR, members=whole, filter="data")
+    for member in members:
+        target = config.CONTENT_DIR / member.name
+        if target in joined:
+            authorship.join_lines(target, tar.extractfile(member).read())
 
 
 def restore(archive: Path, force: bool = False) -> RestorePlan:
@@ -223,11 +267,11 @@ def restore(archive: Path, force: bool = False) -> RestorePlan:
             if not member.isfile():
                 continue
             target = config.CONTENT_DIR / member.name
-            (plan.overwrite if target.exists() else plan.new).append(target)
+            held = plan.joined if _is_journal(member.name) else plan.overwrite
+            (held if target.exists() else plan.new).append(target)
         if force:
-            refuse_in_flight("The restore", plan.new + plan.overwrite)
-            config.CONTENT_DIR.mkdir(parents=True, exist_ok=True)
-            tar.extractall(config.CONTENT_DIR, members=members, filter="data")
+            refuse_in_flight("The restore", plan.new + plan.overwrite + plan.joined)
+            _unpack(tar, members, plan.joined)
             if plan.tokens.add:
                 _log.append_rows(plan.tokens.add)
             plan.performed = True
@@ -273,6 +317,7 @@ class DossierRestorePayload(Envelope, results.Noted):
     performed: bool
     new: list[str]
     overwrite: list[str]
+    joined: list[str]
     tokens_add: int
     tokens_present: int
 
@@ -297,6 +342,7 @@ def build_dossier_restore(archive: str, *, force: bool = False) -> DossierRestor
         performed=plan.performed,
         new=[draft_relpath(target) for target in plan.new],
         overwrite=[draft_relpath(target) for target in plan.overwrite],
+        joined=[draft_relpath(target) for target in plan.joined],
         tokens_add=len(plan.tokens.add),
         tokens_present=plan.tokens.present,
     )
