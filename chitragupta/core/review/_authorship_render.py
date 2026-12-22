@@ -162,13 +162,13 @@ def table(rows: list[AuthorRow]) -> list[str]:
 
 
 def declared_line(rows: list[AuthorRow]) -> str | None:
-    found = [(row["author"], row["declared"]) for row in rows if row["declared"]]
-    if not found:
+    parts = []
+    for row in rows:
+        if row["declared"]:
+            owner = "agents'" if row["author"] == AGENTS else f"{row['author']}'s"
+            parts.append(f"{row['declared']} of {owner}")
+    if not parts:
         return None
-    parts = [
-        f"{count} of {author}{chr(39) if author == AGENTS else chr(39) + 's'}"
-        for author, count in found
-    ]
     parts[0] += " units"
     return f"Declared, not recorded: {', '.join(parts)}."
 

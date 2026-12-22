@@ -4,6 +4,7 @@ from pathlib import Path
 from chitragupta.core import overlap_index, results
 from chitragupta.core.corpus import sync
 from chitragupta.core.corpus.enrich import run as enrich
+from chitragupta.core.draft.dossier._declare_author import DECLARE_AUTHOR
 from chitragupta.core.draft.render import RENDER
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.review import agenda, citation_coverage, claim_support
@@ -23,10 +24,12 @@ SLOW = {
 
 
 def test_exactly_the_eight_slow_verbs_are_marked_slow_on_their_invocation():
-    seven = (sync.INVOCATION, enrich.INVOCATION, SCAN, agenda.INVOCATION)
-    cards = results.INVOCATIONS["review verbatim-cards"]
-    assert all(invocation.slow for invocation in (*seven, cards, claim_support.INVOCATION, RENDER))
-    assert results.INVOCATIONS["draft dossier declare-author"].slow
+    eight = (
+        *(sync.INVOCATION, enrich.INVOCATION, SCAN, results.INVOCATIONS["review verbatim-cards"]),
+        *(agenda.INVOCATION, claim_support.INVOCATION, RENDER, DECLARE_AUTHOR),
+    )
+    assert {invocation.verb for invocation in eight} == SLOW
+    assert all(invocation.slow for invocation in eight)
     marked = {verb for verb, invocation in results.INVOCATIONS.items() if invocation.slow}
     assert marked == SLOW
     assert not Invocation("draft gate").slow

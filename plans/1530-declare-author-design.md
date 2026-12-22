@@ -26,7 +26,7 @@ chitragupta draft dossier declare-author <draft> --author ben --unrecorded
 | --- | --- |
 | neither flag | Every word with no recorded author, up to now |
 | `--at <snapshot>` | The same, in that snapshot and earlier ones |
-| `--unrecorded` | Only the change the journal does not hold yet |
+| `--unrecorded` | Only the change that is not recorded yet |
 
 - `--author` is `agents` or a person's id. `person` is an id.
 - Person-only, and denied to an agent. The webapp has the same command.
@@ -36,13 +36,19 @@ chitragupta draft dossier declare-author <draft> --author ben --unrecorded
 - A later declaration over the same text replaces the earlier one.
 - `--unrecorded` must run before anything else records the change. With
   nothing unrecorded and a declared step last, it corrects that step's author.
-- With nothing to declare it refuses and writes nothing.
+- With nothing to declare it refuses and writes nothing. That includes a
+  declaration that would change nobody, because the text already has that
+  author.
+- Without `--unrecorded` it is refused while a draft that has a record holds an
+  unrecorded change. Recording the change on the way would make it the
+  person's for good. The message says to take a snapshot or to use
+  `--unrecorded` first.
 
 ## Approaches
 
 | | Trade-off |
 | --- | --- |
-| **A `declare` entry naming the entries it covers** (chosen) | Append-only. Rollbacks, merges and `--at` follow from replaying the journal. Every release before it refuses the journal as written by a newer version |
+| **A `declare` entry naming the entries it covers** (chosen) | Append-only. Rollbacks, merges and `--at` follow from replaying the journal. Every release before it refuses a journal that holds one as written by a newer version |
 | Rewrite the worked-out entries | Breaks the append-only rule, and two co-authors' copies would differ |
 | Mark the snapshot | Ties authorship to snapshots again, which #1539 removes |
 
@@ -82,7 +88,8 @@ merges, carries and rollbacks with no second list to keep in step.
 
 - `review authorship` counts declared words in the author's own row, and adds
   one line under the table when there are any:
-  `Declared, not recorded: 1200 of agents' units, 40 of ben's.`
+  `Declared, not recorded: 40 of ben's units, 1200 of agents'.` People come first,
+  in the order of the rows, and agents last.
 - The Read view's hover text ends in "(declared)".
 - The Versions screen has **Declare author…** at the top and on each row, which
   opens the form with the snapshot filled in. The confirmation says how many
@@ -106,10 +113,16 @@ plus one test. No skill file changes.
 
 ## Limits kept on purpose
 
-- A paste already recorded, by a Save or a snapshot, cannot be declared.
-- Co-authors must upgrade together.
+- A change already recorded, by a Save, a snapshot or an agent run's end,
+  cannot be declared.
+- Co-authors must upgrade together. An earlier release refuses a journal that
+  holds a `declare` entry. It reads one that holds only `--unrecorded` steps,
+  and shows those as recorded, not declared.
 - Correcting a baseline after a merge can leave a few words under the earlier
-  name: those only one side still held.
+  name: those only one side still held. `--at` after a merge can miss the same
+  words.
+- A correction that had to join two lines of work cannot itself be corrected
+  with `--unrecorded`: the last step is then the join.
 - A tutorial's `code/` and solution folders are outside the record.
 
 ## Not in this PR

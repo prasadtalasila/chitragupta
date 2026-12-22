@@ -380,8 +380,8 @@ def test_the_line_names_who_declared_what():
         return _authorship_render.AuthorRow(author=author, **counts)
 
     line = _authorship_render.declared_line
-    assert line([row("agents", 1200), row("ben", 40)]) == (
-        "Declared, not recorded: 1200 of agents' units, 40 of ben's."
+    assert line([row("ben", 40), row("agents", 1200)]) == (
+        "Declared, not recorded: 40 of ben's units, 1200 of agents'."
     )
     assert line([row("ben", 40), row("agents", 0)]) == "Declared, not recorded: 40 of ben's units."
     assert line([row("ross", 3)]) == "Declared, not recorded: 3 of ross's units."
@@ -395,6 +395,12 @@ def test_the_line_stands_under_the_table(isolated_config):
     markdown = _authorship_render.render_markdown(report, "the command")
     assert f"```\n\n{line}\n\nUnits written" in markdown
     assert line not in _report(_second_example())["counted"]
+
+
+def test_the_line_names_declared_people_then_declared_agents(isolated_config):
+    markdown = _authorship_render.render_markdown(_report(_declared_agents()), "the command")
+
+    assert "\nDeclared, not recorded: 2 of ben's units, 3 of agents'.\n" in markdown
 
 
 def test_no_line_when_nothing_is_declared(isolated_config):
