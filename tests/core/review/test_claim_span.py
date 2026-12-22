@@ -69,3 +69,11 @@ def test_a_sentence_holding_no_key_falls_back_to_the_block():
         "to_line": 1,
         "to_col": 26,
     }
+
+
+@pytest.mark.parametrize("passage", ["Twins", "drift. They", "end.\nNext\u2028line"])
+def test_a_character_range_is_read_back_from_its_span(passage):
+    text = "# Head\n\nTwins drift. They end.\nNext\u2028line.\n"
+    start = text.index(passage)
+    span = _claim_span.span_at(text, start, start + len(passage))
+    assert _slice(text.split("\n"), span) == passage

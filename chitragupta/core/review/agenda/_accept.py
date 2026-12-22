@@ -7,8 +7,8 @@ person decided about, and suppression filters a freshly computed list.
 Reopening needs no mechanism: `_identity.item_id` hashes the matched span,
 so a reworded claim gets a new id and returns to the worklist.
 
-`claim-support`, `uncited-claim` and `unsupported-claim` may be accepted.
-`misquoted` deliberately may not (#775):
+`claim-support`, `uncited-claim`, `unsupported-claim` and `verbatim-run` may
+be accepted. `misquoted` deliberately may not (#775):
 
 1. It is surfaced because its defect is in `evidence.md`, out of
    `agenda-reviser`'s reach, not because a person has a call to make.
@@ -38,6 +38,7 @@ from chitragupta.core.refusals import UsageRefused
 # Not derived from `Item.unattended`, which says whether a tool may act,
 # not whether a person has a judgement to record.
 ACCEPTABLE = (
+    "verbatim-run",
     "claim-support",
     "uncited-claim",
     "unsupported-claim",
@@ -184,8 +185,9 @@ def apply(draft: Path, agenda, ids: Sequence[str]) -> list[str]:
     `Agenda`, so this module stays a leaf.
     """
     # Resolved against `items + suppressed`, so a re-accepted id says
-    # "already accepted"; stale-refused items are excluded (no refusable
-    # class is acceptable).
+    # "already accepted". Stale items are excluded: `verbatim-run` is both
+    # refusable and acceptable, and a run whose words changed is not the
+    # one a person judged.
     ids = list(ids)
     return accept(draft, agenda.items + agenda.suppressed, ids, accept_command(draft, ids))
 

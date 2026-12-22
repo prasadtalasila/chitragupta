@@ -31,6 +31,7 @@ from chitragupta.core.review.verbatim_check._overlap import (
 from chitragupta.core.review.verbatim_check._recheck import build_verbatim_recheck
 from chitragupta.core.review.verbatim_check._scan_cmd import NOT_YET_PRINTED as SCAN_HIDDEN
 from chitragupta.core.review.verbatim_check._scan_cmd import build_verbatim_scan
+from chitragupta.core.review.verbatim_cards import build_verbatim_cards
 from chitragupta.core.review.verbatim_digest import build_digest
 from chitragupta.webapp._paths import confined
 from chitragupta.webapp._routes._reads import (
@@ -101,6 +102,7 @@ RECHECK = "/api/review/provenance/recheck"
 SUPPORT_WRITE = "/api/review/support/write"
 COVERAGE_WRITE = "/api/review/coverage/write"
 REFILE = "/api/review/uncited/refile"
+SCAN_WRITE = "/api/review/verbatim/scan/write"
 
 
 # A page that sent one of these from an earlier load must not send it again
@@ -119,6 +121,10 @@ def _coverage_running(request: Request, arguments: dict) -> dict[str, bool]:
 
 def _refiling(request: Request, arguments: dict) -> dict[str, bool]:
     return {"refile_running": in_flight(request, REFILE, arguments["draft"])}
+
+
+def _scanning(request: Request, arguments: dict) -> dict[str, bool]:
+    return {"scan_running": in_flight(request, SCAN_WRITE, arguments["draft"])}
 
 
 ROUTES = (
@@ -193,6 +199,13 @@ ROUTES = (
         build_uncited_cards,
         lambda q: {"draft": aid_draft(q), "genre": q.genre},
         extra=_refiling,
+    ),
+    ReadRoute(
+        "/api/review/verbatim-cards",
+        Draft,
+        build_verbatim_cards,
+        lambda q: {"draft": aid_draft(q)},
+        extra=_scanning,
     ),
     _drafted("/api/review/quotation", build_quotation),
     _drafted("/api/review/support", build_support),

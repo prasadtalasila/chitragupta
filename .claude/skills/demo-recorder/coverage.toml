@@ -1,9 +1,10 @@
 # Every CLI verb in core/policy/rows.py is either run by scripts/tour.sh or
 # scripts/private_tour.sh, or listed here with why not. The private tour
-# attempts every verb, so nothing is excluded today. A verb in neither
+# attempts every verb not listed here. A verb in neither
 # fails tests/test_demo_recorder_coverage.py, so a new command reaches a tour
 # or gets a reason; a verb a tour now runs must be deleted from this list.
 # The webapp needs no list: scripts/tour_features.ts reads the Corpus views and
 # the draft steps from the sources the webapp is built from.
 
 [excluded]
+"review verbatim-cards" = "no tour shows the Verbatim cards yet; tests and the webapp run it"

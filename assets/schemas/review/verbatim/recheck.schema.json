@@ -190,6 +190,12 @@
         "names": {
           "type": "boolean"
         },
+        "aligned_citekeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "severity": {
           "enum": [
             "long",
@@ -297,6 +303,12 @@
         "names": {
           "type": "boolean"
         },
+        "aligned_citekeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "severity": {
           "enum": [
             "long",
@@ -328,6 +340,7 @@
         "score",
         "source_text",
         "names",
+        "aligned_citekeys",
         "severity"
       ],
       "additionalProperties": false

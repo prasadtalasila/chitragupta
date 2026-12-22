@@ -23,6 +23,7 @@ from chitragupta.cli.review import (
     uncited_cards,
     union,
     verbatim,
+    verbatim_cards,
 )
 
 # Keyed by review.AIDS, so no aid appears without its report suffix. Help
@@ -53,6 +54,7 @@ VERBS = {
     "sources": (sources, verbs("review")["sources"]),
     "candidates": (candidates, verbs("review")["candidates"]),
     "uncited-cards": (uncited_cards, verbs("review")["uncited-cards"]),
+    "verbatim-cards": (verbatim_cards, verbs("review")["verbatim-cards"]),
 }
 
 # A raise, not an assert, which `python -O` strips: this alone stops a

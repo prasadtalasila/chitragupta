@@ -8,6 +8,7 @@ from chitragupta.core import config, review
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.review import _uncited_cards, sources, uncited_cards, uncited_prose
 from chitragupta.core.review.agenda import _accept
+from tests.conftest import accept_agenda_ids
 from tests.core.review.test_review_units import a_draft
 
 SAMPLE = Path(__file__).resolve().parents[3] / "docs/examples/sample-project/content"
@@ -22,12 +23,6 @@ def placed(name):
     scope.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(SAMPLE / "dossiers" / "dt-overview" / stem / "scope.md", scope)
     return draft
-
-
-def accept(draft, ids):
-    path = _accept.accepted_path(draft)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"accepted": [{"id": i} for i in ids]}), encoding="utf-8")
 
 
 def test_cards_follow_aid_order_and_state(isolated_config):
@@ -65,7 +60,7 @@ def test_cards_carry_the_findings_ids_and_spans(isolated_config):
 def test_accepted_state_from_record(isolated_config):
     draft = placed("survey.md")
     first = uncited_cards.build_uncited_cards(draft)["cards"][0]
-    accept(draft, [first["id"]])
+    accept_agenda_ids(draft, [first["id"]])
     cards = uncited_cards.build_uncited_cards(draft)["cards"]
     assert cards[0]["state"] == "accepted"
     assert {card["state"] for card in cards[1:]} == {"in-block"}
@@ -76,7 +71,7 @@ def test_duplicate_sentence_same_section_both_cards(isolated_config):
     cards = uncited_cards.build_uncited_cards(draft)["cards"]
     assert [card["line"] for card in cards] == [3, 5]
     assert cards[0]["id"] == cards[1]["id"]
-    accept(draft, [cards[0]["id"]])
+    accept_agenda_ids(draft, [cards[0]["id"]])
     after = uncited_cards.build_uncited_cards(draft)["cards"]
     assert [card["state"] for card in after] == ["accepted", "accepted"]
 

@@ -1,0 +1,17 @@
+{
+  "leaf": "review verbatim-cards",
+  "help": "each copied or restated passage, with its accept command",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft"
+    }
+  ]
+}

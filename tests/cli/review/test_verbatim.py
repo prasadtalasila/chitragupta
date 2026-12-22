@@ -16,6 +16,7 @@ from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
 from tests.conftest import add_parsed_item, content_draft, filed_then
 from tests.core.review.test_verbatim_check import _content_draft, _rendered_finding
+from tests.core.review.test_verbatim_lexical import RESTATED, embedding, filed, published_dict
 
 
 def cmd_scan(
@@ -755,6 +756,7 @@ class TestScanPayload:
             "score",
             "source_text",
             "names",
+            "aligned_citekeys",
             "severity",
         ]
 
@@ -1094,6 +1096,33 @@ class TestMainInProcess:
         assert verbatim_cli.main(["recheck", str(draft), "--baseline", str(baseline)]) == 2
         assert "--limit 5" in capsys.readouterr().err
 
+    def test_lexical_without_write_is_refused(self, isolated_config, tmp_path, capsys):
+        draft = _content_draft(tmp_path, "Anything.\n")
+
+        assert verbatim_cli.main(["scan", str(draft), "--lexical"]) == 2
+        assert "--lexical needs --write" in capsys.readouterr().err
+
+    @pytest.mark.parametrize(
+        ("flag", "value"),
+        [("--min-run", "8"), ("--gap", "1"), ("--limit", "5"), ("--formats", "md,tex,pdf")],
+    )
+    def test_lexical_refuses_a_flag_it_takes_from_the_report(
+        self, isolated_config, tmp_path, capsys, flag, value
+    ):
+        draft = _content_draft(tmp_path, "Anything.\n")
+
+        argv = ["scan", str(draft), "--write", "--lexical", flag, value]
+        assert verbatim_cli.main(argv) == 2
+        assert f"--lexical takes no {flag}:" in capsys.readouterr().err
+        assert not review.report_path(draft, "verbatim", "json").exists()
+
+    def test_lexical_with_write_refiles_the_report(self, isolated_config, tmp_path, capsys):
+        draft = _content_draft(tmp_path, "Anything.\n")
+
+        assert verbatim_cli.main(["scan", str(draft), "--write", "--lexical", "--json"]) == 0
+        assert "did not run" in capsys.readouterr().out
+        assert review.report_path(draft, "verbatim", "json").exists()
+
     def test_an_unscannable_request_exits_two(self, isolated_config, tmp_path, capsys):
         draft = _content_draft(tmp_path, "Anything.\n")
 
@@ -1369,3 +1398,33 @@ class TestTextAndJsonAreOneDict:
         assert document["command"] == (
             "python -m chitragupta.review verbatim locate smith_2024 'digital twin' platform --json"
         )
+
+
+def test_a_lexical_refile_says_tier_three_did_not_run_on_this_text(
+    isolated_config, monkeypatch, capsys
+):
+    text = f"Intro.\n\n{RESTATED} tail.\n"
+    draft = content_draft(config, "drafts/w.md")
+    draft.write_text(text, encoding="utf-8")
+    embedding(monkeypatch, [published_dict(filed(text, RESTATED))])
+    vc.build_verbatim_scan(draft, write=True)
+    capsys.readouterr()
+
+    verbatim_cli.main(["scan", str(draft), "--write", "--lexical"])
+
+    terminal = capsys.readouterr().out
+    markdown = review.report_path(draft, "verbatim", "md").read_text(encoding="utf-8")
+    for shown in (terminal, markdown):
+        assert "did not run on this text" in shown
+        assert "from an earlier run" in shown
+    assert "ran and the findings below are real" not in markdown
+    assert "kept only where their words are unchanged" in " ".join(markdown.split())
+    assert "restatements left out" not in terminal + markdown
+
+    draft.write_text(text.replace("quartz", "topaz"), encoding="utf-8")
+    verbatim_cli.main(["scan", str(draft), "--write", "--lexical"])
+
+    terminal = capsys.readouterr().out
+    markdown = review.report_path(draft, "verbatim", "md").read_text(encoding="utf-8")
+    for shown in (terminal, markdown):
+        assert "restatements left out, their words changed since that run: 1" in shown

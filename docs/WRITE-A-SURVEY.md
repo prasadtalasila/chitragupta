@@ -577,8 +577,8 @@ that instead of re-reading it every round:
 chitragupta review agenda content/drafts/dt/survey.md --accept 401e348db58b
 ```
 
-Only `claim-support`, `uncited-claim` and `unsupported-claim` may be
-accepted; anything else is refused with exit code 2.
+Only `claim-support`, `uncited-claim`, `unsupported-claim` and
+`verbatim-run` may be accepted; anything else is refused with exit code 2.
 
 ## 📝 Step 8: change something
 

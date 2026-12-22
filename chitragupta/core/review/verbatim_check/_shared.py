@@ -45,6 +45,14 @@ def _citekeys_at_positions(groups: dict[tuple[str, int], dict[int, int]]) -> dic
     return at_position
 
 
+def _aligned_citekeys(start: int, end: int, citekeys_at_position: dict[int, set[str]]) -> list[str]:
+    """Every citekey with a posting anywhere in `[start, end)`, sorted."""
+    span_citekeys = set()
+    for j in range(start, end):
+        span_citekeys |= citekeys_at_position.get(j, set())
+    return sorted(span_citekeys)
+
+
 def _cites_source(
     start: int,
     end: int,
@@ -61,9 +69,7 @@ def _cites_source(
     exemption (#162). Paragraphs and positions are both unioned, since a
     run can cross a paragraph break.
     """
-    span_citekeys = set()
-    for j in range(start, end):
-        span_citekeys |= citekeys_at_position.get(j, set())
+    span_citekeys = set(_aligned_citekeys(start, end, citekeys_at_position))
     return any(span_citekeys & paragraph_citekeys[p] for p in run_paragraphs)
 
 

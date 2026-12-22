@@ -55,7 +55,9 @@ source, so it finds reuse from a paper the paragraph never cites, and in
 connective prose that cites nothing. `recheck` compares a fresh scan
 with a recorded one, so a repair is judged by what it resolved.
 Detection runs in three tiers (exact n-gram, skip-gram, embedding), and
-the aid names any tier it could not run.
+the aid names any tier it could not run. The webapp shows each finding as
+a card beside its passage
+([the verbatim cards](#-the-flagged-passages-beside-the-text-review-verbatim-cards)).
 
 **`review coverage`: did the draft use what retrieval found?** Given the
 queries, it reports which surfaced candidates were cited. An uncited
@@ -402,6 +404,93 @@ chitragupta review uncited content/drafts/<slug>.md --line 42      # the cards o
 
 [CLI.md](CLI.md#-chitragupta-review-uncited-cards) has the flags and the
 JSON.
+
+## 🪧 The flagged passages beside the text (`review verbatim-cards`)
+
+`review verbatim scan` is a report read away from the text.
+`python -m chitragupta.review verbatim-cards <draft>` gives its findings
+as one **Verbatim card** per flagged passage, which the webapp draws
+beside it in Edit and Read view
+([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is)).
+Like `sources` and `uncited-cards` it is not an aid and files nothing.
+[PLAGIARISM.md](PLAGIARISM.md#-verbatim-cards) says how the cards are
+read and joined.
+
+A card puts the draft's words beside the source's, with the words that
+differ marked, and says which paper and pages. It has one kind:
+
+- **copied**: every matched word is the source's, so the card shows the
+  words once;
+- **near copy**: a skip-gram match, or an exact run with a word changed
+  in it, so some words of the passage are not the source's;
+- **restated**: an embedding finding, the same idea in other words.
+
+and one state:
+
+- **open**: a copied or near-copied passage, or a restatement whose
+  paragraph does not cite the paper;
+- **cited**: a restatement whose paragraph cites the paper it matches;
+- **accepted**: you recorded that it stands.
+
+A passage that is already in quotation marks and cited is never shown. A
+passage that several papers or several pages of one paper match is one
+card, with the others listed under "the same words are in". The webapp's
+filters are **Open**, which is the default, **Cited**, which adds the
+cited restatements, and **Done**, which holds the accepted ones.
+
+A card offers:
+
+- **Quote it** puts the passage in quotation marks in the editor. It is
+  offered only for a copied passage whose paragraph cites the paper
+  shown, and only where the words read the same in the paper's own text.
+  A near copy has words the source does not, so quoting it would
+  misquote. Where it is not offered the card says "Add the citation
+  first" or "Already in quotation marks", and says nothing where the
+  words do not read the same in the paper. Nothing is saved until you
+  save, and nothing is inserted but the marks.
+- **See source** opens the paper on the passage that holds the words, as
+  a Source card does, and on the whole paper where no passage does.
+- **Accept** records that the passage stands, with `review agenda
+  --accept` ([AGENDA.md](AGENDA.md#-accepting-a-passage-from-its-card)).
+  **Undo** shows for a few seconds, and **Unaccept** under Done takes it
+  back. A new paper that matches an accepted passage brings the card
+  back, and so does a change to the words or to the section heading.
+- **Rephrase** selects the passage in the editor.
+
+The cards never add a citation, and no card is accepted for you: an agent
+that runs `--accept` is asked about every time.
+
+**What is current.** The copied and near-copied passages are read from
+the saved text after each save, so they are as current as the file. The
+restatements come from the last full run of `verbatim scan`, which
+embeds the sources and takes minutes, so a save does not repeat it. A
+restatement is shown only where its exact words are still in the draft,
+and the report line says how many no longer match, counted since that
+run even when an Accept has filed the report again. The webapp's **Run
+verbatim...** runs the full scan after asking, with the time the last run
+took. The status line reads "Verbatim 2 d" for the age of that run, and
+"Verbatim: age unknown" for a report with no recorded run time, such
+as one filed before run times were kept.
+When the full scan has never run, it reads "Verbatim none" and the
+report says the restatement tier has not run, so no card list reads as
+"checked".
+
+**A review digest has no cards.** Its body is copied source text by
+design, so the read returns none and says so.
+
+```bash
+chitragupta review verbatim-cards content/drafts/<slug>.md                 # every card, in draft order
+chitragupta review verbatim scan content/drafts/<slug>.md --line 42        # the scan, then the cards of the block holding line 42
+chitragupta review verbatim scan content/drafts/<slug>.md --write --lexical   # file the quick half again, keeping filed restatements
+```
+
+Each card prints its accept command, and, where the filed report lacks
+an id the command needs, the `--write --lexical` command to run first.
+`--lexical`, a webapp Accept that needs it, and **Run verbatim...**
+replace the filed report, which `verbatim recheck` and `critique.md`
+read as their "before": copy it first to compare against it.
+[CLI.md](CLI.md#-chitragupta-review-verbatim-cards) has the flags and
+the JSON.
 
 ## 📋 What every report looks like
 

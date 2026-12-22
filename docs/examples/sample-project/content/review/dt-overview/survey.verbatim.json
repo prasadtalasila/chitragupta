@@ -1,9 +1,10 @@
 {
   "notice": "Review aid, not a gate. This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's \"Layer 4: the review layer\".",
   "aid": "verbatim",
+  "verb": "review verbatim scan",
   "draft": "content/drafts/dt-overview/survey.md",
-  "command": "python -m chitragupta.review verbatim scan content/drafts/dt-overview/survey.md --min-run 8 --gap 1 --write",
-  "version": "6.166.1",
+  "command": "python -m chitragupta.review verbatim scan content/drafts/dt-overview/survey.md --write --formats md --json",
+  "version": "9.33.0",
   "min_run": 8,
   "gap": 1,
   "limit": null,
@@ -32,6 +33,10 @@
       "quoted": false,
       "score": null,
       "source_text": "across nine simulated production cells, event-driven flows\nreduced transmitted volume by 71 percent against one-second",
+      "names": false,
+      "aligned_citekeys": [
+        "sample_dt_sync_2023"
+      ],
       "severity": "short"
     },
     {
@@ -55,6 +60,10 @@
       "quoted": false,
       "score": null,
       "source_text": "synthetic survey of forty deployments, twenty-eight systems described as\ntwins were, by the definition",
+      "names": false,
+      "aligned_citekeys": [
+        "sample_dt_overview_2024"
+      ],
       "severity": "short"
     },
     {
@@ -78,6 +87,10 @@
       "quoted": false,
       "score": null,
       "source_text": "showed supervisors agreeing with the twin\u2019s choice in over ninety-five percent",
+      "names": false,
+      "aligned_citekeys": [
+        "sample_dt_factory_2022"
+      ],
       "severity": "short"
     },
     {
@@ -101,6 +114,10 @@
       "quoted": false,
       "score": null,
       "source_text": null,
+      "names": false,
+      "aligned_citekeys": [
+        "sample_dt_overview_2024"
+      ],
       "severity": "short"
     },
     {
@@ -124,6 +141,10 @@
       "quoted": false,
       "score": null,
       "source_text": null,
+      "names": false,
+      "aligned_citekeys": [
+        "sample_dt_overview_2024"
+      ],
       "severity": "short"
     },
     {
@@ -147,6 +168,10 @@
       "quoted": false,
       "score": null,
       "source_text": null,
+      "names": false,
+      "aligned_citekeys": [
+        "sample_dt_sync_2023"
+      ],
       "severity": "short"
     },
     {
@@ -170,6 +195,10 @@
       "quoted": false,
       "score": null,
       "source_text": null,
+      "names": false,
+      "aligned_citekeys": [
+        "sample_std_interop_2021"
+      ],
       "severity": "short"
     },
     {
@@ -193,6 +222,10 @@
       "quoted": false,
       "score": null,
       "source_text": null,
+      "names": false,
+      "aligned_citekeys": [
+        "sample_std_interop_2021"
+      ],
       "severity": "short"
     },
     {
@@ -216,6 +249,10 @@
       "quoted": false,
       "score": null,
       "source_text": null,
+      "names": false,
+      "aligned_citekeys": [
+        "sample_dt_sync_2023"
+      ],
       "severity": "short"
     },
     {
@@ -239,6 +276,10 @@
       "quoted": false,
       "score": null,
       "source_text": null,
+      "names": false,
+      "aligned_citekeys": [
+        "sample_dt_sync_2023"
+      ],
       "severity": "short"
     },
     {
@@ -262,7 +303,12 @@
       "quoted": false,
       "score": null,
       "source_text": null,
+      "names": false,
+      "aligned_citekeys": [
+        "sample_dt_sync_2023"
+      ],
       "severity": "short"
     }
-  ]
+  ],
+  "notes": []
 }

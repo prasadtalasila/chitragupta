@@ -8,20 +8,23 @@ from chitragupta.core.draft.render import RENDER
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.review import agenda, citation_coverage, claim_support
 from chitragupta.core.review.verbatim_check._scan_cmd import INVOCATION as SCAN
+from chitragupta.core.review import verbatim_cards  # noqa: F401
 
 SLOW = {
     "corpus sync",
     "enrich",
     "review verbatim scan",
+    "review verbatim-cards",
     "review agenda",
     "review support",
     "draft render",
 }
 
 
-def test_exactly_the_six_slow_verbs_are_marked_slow_on_their_invocation():
-    six = (sync.INVOCATION, enrich.INVOCATION, SCAN, agenda.INVOCATION)
-    assert all(invocation.slow for invocation in (*six, claim_support.INVOCATION, RENDER))
+def test_exactly_the_seven_slow_verbs_are_marked_slow_on_their_invocation():
+    seven = (sync.INVOCATION, enrich.INVOCATION, SCAN, agenda.INVOCATION)
+    cards = results.INVOCATIONS["review verbatim-cards"]
+    assert all(invocation.slow for invocation in (*seven, cards, claim_support.INVOCATION, RENDER))
     marked = {verb for verb, invocation in results.INVOCATIONS.items() if invocation.slow}
     assert marked == SLOW
     assert not Invocation("draft gate").slow

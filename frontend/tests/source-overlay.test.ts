@@ -41,6 +41,23 @@ describe("See source's overlay on the cited paper", () => {
     expect(usePaperStore().selected[FACTORY]).toBe(2);
   });
 
+  it("starts focus on its title, not on the Accept drawn before the paper, and gives it back to the opener on closing", async () => {
+    const open = ref(false);
+    const accept = vi.fn();
+    const mounted = await mountWithApp({ setup: () => () => [h("button", { id: "opener" }, "See source"), open.value ? h(SourceOverlay, { card: card({ state: "weak" }), onAccept: accept, onClose: () => (open.value = false) }) : null] });
+    document.querySelector<HTMLElement>("#opener")!.focus();
+    open.value = true;
+    await settled();
+    expect(named("Accept")).toBeDefined();
+    expect(document.activeElement).toBe(dialog().querySelector("h2"));
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(accept).not.toHaveBeenCalled();
+    open.value = false;
+    await settled();
+    await vi.waitFor(() => expect(document.activeElement!.id).toBe("opener"));
+    mounted.wrapper.unmount();
+  });
+
   it("adds one neighbouring passage per click before and after, and drops each button at the paper's ends", async () => {
     await overlay(card({ passage: passageAt(1) }));
     await press("▲ Show the passage before");

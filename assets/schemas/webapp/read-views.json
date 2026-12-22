@@ -420,6 +420,16 @@
     "optional": []
   },
   {
+    "path": "/api/review/verbatim-cards",
+    "leaf": "review verbatim-cards",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/review/verbatim/overlap",
     "leaf": "review verbatim overlap",
     "fields": {

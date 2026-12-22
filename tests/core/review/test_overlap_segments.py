@@ -211,6 +211,20 @@ class TestSourceSentences:
         found = overlap_segments.source_sentences(ledger_con, "smith_2024")
         assert found[-1].text.endswith("word44.")
 
+    def test_overlapping_windows_join_without_repeating(self, ledger_con, sidecar):
+        words = " ".join(f"w{i}" for i in range(overlap_segments.WINDOW_WORDS * 2))
+        sidecar("sample_dt_overview_2024", [{"text": f"{words}.", "label": "text", "page": 1}])
+        windows = overlap_segments.source_sentences(ledger_con, "sample_dt_overview_2024")
+        assert len(windows) > 1
+        assert overlap_segments.joined(windows) == f"{words}."
+
+    def test_two_equal_sentences_are_both_kept(self):
+        two = [
+            overlap_segments.SourceSentence("Yes.", 1, 0, 0),
+            overlap_segments.SourceSentence("Yes.", 1, 1, 0),
+        ]
+        assert overlap_segments.joined(two) == "Yes. Yes."
+
     def test_a_citekey_that_is_not_in_the_ledger_yields_nothing(self, ledger_con):
         assert overlap_segments.source_sentences(ledger_con, "ghost_2024") == []
 

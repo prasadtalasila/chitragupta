@@ -12,6 +12,7 @@ Stdlib only.
 import bisect
 import operator
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from chitragupta.core.draft import dossier
@@ -231,20 +232,39 @@ def _windows(start: int, end: int) -> list[tuple[int, int]]:
 class SourceSentence:
     text: str
     page: int
+    sentence: int = 0
+    first_word: int = 0
 
 
-def _source_windows(text: str) -> list[str]:
+def joined(span: Sequence[SourceSentence]) -> str:
+    """The text of consecutive windows, each word once: windows of one
+    sentence overlap by half."""
+    out: list[str] = []
+    taken = 0
+    previous = None
+    for window in span:
+        words = window.text.split()
+        if previous is None or window.sentence != previous:
+            out.extend(words)
+        else:
+            out.extend(words[taken - window.first_word :])
+        taken = window.first_word + len(words)
+        previous = window.sentence
+    return " ".join(out)
+
+
+def _source_windows(text: str) -> list[tuple[int, str]]:
     """A source sentence as itself, or as overlapping windows when long:
     the source-side `_windows`. Split on whitespace, since a finding needs
     only the passage's page. Windowed for the same topic-swamping reason.
     """
     words = text.split()
     if len(words) <= WINDOW_WORDS:
-        return [text] if text else []
+        return [(0, text)] if text else []
     cuts = range(0, len(words) - WINDOW_WORDS + 1, WINDOW_STRIDE)
-    windows = [" ".join(words[cut : cut + WINDOW_WORDS]) for cut in cuts]
+    windows = [(cut, " ".join(words[cut : cut + WINDOW_WORDS])) for cut in cuts]
     if len(words) % WINDOW_STRIDE:
-        windows.append(" ".join(words[-WINDOW_WORDS:]))
+        windows.append((len(words) - WINDOW_WORDS, " ".join(words[-WINDOW_WORDS:])))
     return windows
 
 
@@ -254,10 +274,12 @@ def source_sentences(con, citekey: str) -> list[SourceSentence]:
     """
     found, _reason = passages.source_passages(con, citekey)
     out = []
+    number = 0
     for passage in found:
         if passage.text is None or passage.page is None:
             continue
         for start, end in sentences.spans(passage.text):
-            for body in _source_windows(passage.text[start:end].strip()):
-                out.append(SourceSentence(body, passage.page))
+            for first, body in _source_windows(passage.text[start:end].strip()):
+                out.append(SourceSentence(body, passage.page, number, first))
+            number += 1
     return out

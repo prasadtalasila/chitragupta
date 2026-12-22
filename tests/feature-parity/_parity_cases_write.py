@@ -167,6 +167,12 @@ REVIEW_CASES = (
         {"draft": SURVEY},
         *("review", "uncited", SURVEY, "--formats", "md", "--write"),
     ),
+    _post(
+        64,
+        "/api/review/verbatim/refile",
+        {"draft": SURVEY},
+        *("review", "verbatim", "scan", SURVEY, "--lexical", "--write"),
+    ),
     _filed(80, "union", BOOK_TEX),
     _filed(80, "union", BOOK_UNIT, status=400),
     _filed(122, "authorship", SURVEY),

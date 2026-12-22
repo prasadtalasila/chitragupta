@@ -35,7 +35,7 @@ describe("the card panel's pure parts", () => {
   });
   it("reads a remembered state it cannot use as the default one, keeping what is well formed", () => {
     const stored = (value: string) => ({ getItem: () => value }) as unknown as Storage;
-    const edit = { hidden: false, off: [], filter: {} };
+    const edit = { hidden: false, off: [], filter: {}, width: 320 };
     expect(readCards(stored("{"), "edit")).toEqual(edit);
     expect(readCards(stored("7"), "edit")).toEqual(edit);
     expect(readCards(null, "edit")).toEqual(edit);
@@ -44,6 +44,7 @@ describe("the card panel's pure parts", () => {
       hidden: false,
       off: ["Style"],
       filter: { Notes: ["bad"] },
+      width: 320,
     });
     expect(readCards(stored('{"hidden":false,"filter":7}'), "read")).toEqual(edit);
   });

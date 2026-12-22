@@ -10,6 +10,7 @@ Lives in the shared layer, not `review/verbatim_check/`, because
 
 import re
 from difflib import SequenceMatcher
+from typing import Literal, TypedDict
 
 # Case-preserving, as `overlap_source_text`'s; `overlap_index.WORD` splits
 # on capitals.
@@ -22,6 +23,15 @@ _WORD = re.compile(r"[A-Za-z0-9]+")
 _CHANGED = "**"
 _DROPPED = "*"
 
+Mark = Literal["none", "changed", "dropped"]
+
+_DELIMITERS: dict[Mark, str] = {"none": "", "changed": _CHANGED, "dropped": _DROPPED}
+
+
+class Marked(TypedDict):
+    text: str
+    mark: Mark
+
 
 def _tokens(text: str) -> list[tuple[int, int, str]]:
     """`(char_start, char_end, normalised)` per word in `text`, so the diff
@@ -29,19 +39,24 @@ def _tokens(text: str) -> list[tuple[int, int, str]]:
     return [(m.start(), m.end(), m.group().lower()) for m in _WORD.finditer(text)]
 
 
-def _wrap(text: str, tokens: list[tuple[int, int, str]], runs: list[tuple[int, int, str]]) -> str:
-    """`text` with each `(first, last, mark)` run's delimiters around
-    tokens `first..last` inclusive.
-
-    One pair per run, so a substituted phrase reads as one. Applied
-    back-to-front so offsets stay valid. Delimiters land on word
-    boundaries, keeping trailing punctuation outside them.
+def _split(
+    text: str, tokens: list[tuple[int, int, str]], runs: list[tuple[int, int, Mark]]
+) -> list[Marked]:
+    """`text` cut at each `(first, last, mark)` run of tokens, both ends
+    inclusive, so a substituted phrase is one piece and punctuation around
+    it stays outside. The pieces rejoin to `text` exactly.
     """
-    out = text
-    for first, last, mark in sorted(runs, reverse=True):
+    pieces: list[Marked] = []
+    at = 0
+    for first, last, mark in runs:
         start, end = tokens[first][0], tokens[last][1]
-        out = out[:start] + mark + out[start:end] + mark + out[end:]
-    return out
+        pieces += [
+            Marked(text=text[at:start], mark="none"),
+            Marked(text=text[start:end], mark=mark),
+        ]
+        at = end
+    pieces.append(Marked(text=text[at:], mark="none"))
+    return [piece for piece in pieces if piece["text"]]
 
 
 def one_line(text: str) -> str:
@@ -54,8 +69,8 @@ def one_line(text: str) -> str:
     return " ".join(text.split())
 
 
-def annotate(draft_text: str, source_text: str) -> tuple[str, str]:
-    """`(draft, source)`, each with its differing words marked up.
+def marked(draft_text: str, source_text: str) -> tuple[list[Marked], list[Marked]]:
+    """`(draft, source)`, each cut into runs with its differing words marked.
 
     Adjacent opcodes of one kind are joined into one run. One-sided words
     are marked on their side, differing words on both; the bare text left
@@ -70,21 +85,31 @@ def annotate(draft_text: str, source_text: str) -> tuple[str, str]:
         [t[2] for t in source_tokens],
         autojunk=False,
     )
-    draft_runs: list[tuple[int, int, str]] = []
-    source_runs: list[tuple[int, int, str]] = []
+    draft_runs: list[tuple[int, int, Mark]] = []
+    source_runs: list[tuple[int, int, Mark]] = []
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
         # difflib's tags turn `a` (draft) into `b` (source), the reverse
         # of a reader's view: replace marks both; delete is the draft
         # adding words; insert is the draft dropping them (mark the source).
-        # `x2 - 1` because `_wrap` wants the last token; an opcode is never
+        # `x2 - 1` because `_split` wants the last token; an opcode is never
         # empty on the side it is applied to.
         if tag in ("replace", "delete"):
-            draft_runs.append((i1, i2 - 1, _CHANGED))
+            draft_runs.append((i1, i2 - 1, "changed"))
         if tag == "replace":
-            source_runs.append((j1, j2 - 1, _CHANGED))
+            source_runs.append((j1, j2 - 1, "changed"))
         elif tag == "insert":
-            source_runs.append((j1, j2 - 1, _DROPPED))
+            source_runs.append((j1, j2 - 1, "dropped"))
     return (
-        _wrap(draft_text, draft_tokens, draft_runs),
-        _wrap(source_text, source_tokens, source_runs),
+        _split(draft_text, draft_tokens, draft_runs),
+        _split(source_text, source_tokens, source_runs),
     )
+
+
+def _rendered(pieces: list[Marked]) -> str:
+    return "".join(f"{(d := _DELIMITERS[p['mark']])}{p['text']}{d}" for p in pieces)
+
+
+def annotate(draft_text: str, source_text: str) -> tuple[str, str]:
+    """`marked`'s two sides as Markdown, one pair of delimiters per run."""
+    draft, source = marked(draft_text, source_text)
+    return _rendered(draft), _rendered(source)

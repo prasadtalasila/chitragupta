@@ -113,4 +113,36 @@ describe("a cited sentence's place in the editor, from the span the core sent", 
     expect(performance.now() - started).toBeLessThan(50);
     expect(made.unsaved("Sources", "c499")).toBe(false);
   });
+
+  it("replaces a passage's own words and nothing else, whatever stands before it on the line", () => {
+    const text = ["Intro.", "\u{1f600} é twins mirror", "a physical asset, always."].join("\n");
+    const match = "twins mirror\na physical asset";
+    const { made, view } = editor(text);
+    made.track("Verbatim", [{ id: "p", line: 2, span: { from_line: 2, from_col: 4, to_line: 3, to_col: 16 } }]);
+    expect(made.replaceClaim("Verbatim", "p", match, `"${match}"`)).toBe(true);
+    expect(made.text()).toBe(text.replace(match, `"${match}"`));
+    expect(made.unsaved("Verbatim", "p")).toBe(true);
+    made.selectClaim("Verbatim", "p");
+    expect(selected(view)).toBe(`"${match}"`);
+  });
+
+  it("changes nothing once the passage reads otherwise, or is no longer tracked", () => {
+    const { made, view } = editor();
+    made.track("Verbatim", [{ id: "p", line: 4, span: spanOf(STEP) }]);
+    expect(made.replaceClaim("Verbatim", "gone", STEP, "x")).toBe(false);
+    view.dispatch({ changes: { from: TEXT.indexOf("keeps"), insert: "always " } });
+    const now = made.text();
+    expect(made.replaceClaim("Verbatim", "p", STEP, `"${STEP}"`)).toBe(false);
+    expect(made.text()).toBe(now);
+  });
+
+  it("selects nothing, and says so, for a passage it no longer tracks", () => {
+    const { made, view } = editor();
+    made.track("Verbatim", [{ id: "p", line: 4, span: spanOf(STEP) }]);
+    expect(made.selectClaim("Verbatim", "p")).toBe(true);
+    view.dispatch({ selection: { anchor: 0 } });
+    made.track("Verbatim", []);
+    expect(made.selectClaim("Verbatim", "p")).toBe(false);
+    expect(view.state.selection.main.empty).toBe(true);
+  });
 });

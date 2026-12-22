@@ -5,6 +5,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
+import { goToStart } from "./page-checks";
 import { cliJson, projectState, smallTargets } from "./reads";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
@@ -52,16 +53,22 @@ async function tick(page: Page, id: string): Promise<void> {
   await page.click(`${PALETTE} [data-tick="${id}"]`);
 }
 
+function buildTheOverlapIndexBeforeTheOpenedPageDoes(project: string): void {
+  cliJson(project, ["chitragupta.review", "verbatim-cards", SURVEY]);
+}
+
 describe("the draft's steps, on a copy of the sample project", () => {
   let app: App;
   let page: Page;
   let before: string;
 
   beforeAll(async () => {
-    app = await launch({ sample: true, papers: PAPERS, start: "#/drafts/dt-overview/survey" });
+    app = await launch({ sample: true, papers: PAPERS, start: "" });
     page = app.page;
     const earlier = new Date(Date.now() - 86_400_000);
     utimesSync(join(app.project, SURVEY), earlier, earlier);
+    buildTheOverlapIndexBeforeTheOpenedPageDoes(app.project);
+    await goToStart(page, "#/drafts/dt-overview/survey");
     await page.reload();
     await page.waitForSelector(`${MENU} [data-step-id]`);
     before = projectState(app.project);
@@ -115,13 +122,14 @@ describe("the draft's steps, on a copy of the sample project", () => {
   it("shows a step the link names though it is not ticked, and runs its read to the console", async () => {
     await goTo(page, "status");
     expect(await page.$eval("[data-not-ticked]", (found) => found.textContent ?? "")).toContain("Not in your steps");
+    await page.waitForSelector(`${VIEW} [data-run-form] button[type=submit]`);
     await page.click(`${VIEW} [data-run-form] button[type=submit]`);
     await logged(page, "chitragupta draft dossier status");
   });
 
   it("runs Verbatim's Locate… from a form in words, printing the CLI's answer", async () => {
     await goTo(page, "verbatim");
-    expect(await page.$$eval(`${VIEW} [data-run]`, (found) => found.map((button) => button.textContent))).toEqual(["Scan", "File scan report", "Overlap", "Locate…", "Recheck"]);
+    expect(await page.$$eval(`${VIEW} [data-run]`, (found) => found.map((button) => button.textContent))).toEqual(["Scan", "File scan report", "Overlap", "Locate…", "Recheck", "Re-file the verbatim report", "Verbatim cards"]);
     await page.click(`${VIEW} [data-run="GET /api/review/verbatim/locate"]`);
     await page.waitForSelector(`${VIEW} [data-run-form] #command-field-citekey`);
     const labels = await page.$$eval(`${VIEW} [data-run-form] label`, (found) => found.map((label) => label.textContent ?? ""));

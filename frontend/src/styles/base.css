@@ -44,6 +44,8 @@
   --color-rejected-foreground: var(--rejected-foreground);
   --color-uncited: var(--uncited);
   --color-uncited-foreground: var(--uncited-foreground);
+  --color-verbatim: var(--verbatim);
+  --color-verbatim-foreground: var(--verbatim-foreground);
   --color-status-ok: var(--status-ok);
   --color-status-warn: var(--status-warn);
 }

@@ -84,6 +84,12 @@ const more = computed(() => ({ before: at.value !== null && at.value - before.va
 const marked = computed(() => (found.value === undefined || found.value === null ? null : { index: found.value, header: props.marker }));
 const title = computed(() => [citekey, payload.value?.title, digest.value === null ? null : `p. ${props.passage!.page}`].filter(Boolean).join(" · "));
 
+// The first control drawn is a write's while the paper loads: Enter pressed again would record it unread.
+function atTitle(event: Event): void {
+  event.preventDefault();
+  (event.target as HTMLElement).querySelector("h2")!.focus();
+}
+
 async function openWhole(): Promise<void> {
   whole.value = true;
   await nextTick();
@@ -93,9 +99,9 @@ async function openWhole(): Promise<void> {
 
 <template>
   <Dialog :open="true" @update:open="(open) => open || emit('close')">
-    <DialogContent data-source-overlay class="flex h-[85vh] flex-col gap-3 sm:max-w-4xl">
+    <DialogContent data-source-overlay class="flex h-[85vh] flex-col gap-3 sm:max-w-4xl" @open-auto-focus="atTitle">
       <DialogHeader class="pe-8">
-        <DialogTitle>{{ title }}</DialogTitle>
+        <DialogTitle tabindex="-1">{{ title }}</DialogTitle>
         <DialogDescription>{{ description }}</DialogDescription>
       </DialogHeader>
       <slot name="note" />

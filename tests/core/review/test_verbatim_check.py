@@ -17,7 +17,7 @@ from chitragupta.core import overlap_index
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import style_exceptions
 from chitragupta.core.review import overlap_embed
-from chitragupta.core.review.verbatim_check import _citekeys, _scan
+from chitragupta.core.review.verbatim_check import _citekeys, _lexical, _scan
 from chitragupta.core.review.verbatim_check._scan_cmd import INVOCATION as SCAN
 from chitragupta.core.refusals import UsageRefused
 from tests.conftest import add_parsed_item, content_draft, run_python
@@ -465,6 +465,35 @@ class TestTokenizeDraft:
         assert [w.text for w in words] == ["prior", "work", "agrees"]
         assert "fixture_key_2000" in keys[0]
 
+    def test_two_latex_quotations_leave_every_word_and_citation(self):
+        text = (
+            "He says ``the digital twin'' \\citep{sample_dt_overview_2024} "
+            "and that ``it must stay'' \\citep{sample_dt_sync_2023}."
+        )
+        words, cited = vc._tokenize_draft(text, latex=True)
+        assert [w.text for w in words] == ("he says the digital twin and that it must stay".split())
+        assert [w.text for w in words if w.quoted] == "the digital twin it must stay".split()
+        assert cited == [{"sample_dt_overview_2024", "sample_dt_sync_2023"}]
+
+    def test_a_latex_quotation_never_crosses_a_blank_line(self):
+        words, _ = vc._tokenize_draft("``open one\n\ntwo'' three", latex=True)
+        assert not any(w.quoted for w in words)
+
+    @pytest.mark.parametrize("maths", ["$f''(x)$", "$$f''(x)$$", "\\(f''(x)\\)", "$a \\$ f''(x)$"])
+    def test_a_prime_in_latex_maths_closes_no_quotation(self, maths):
+        words, _ = vc._tokenize_draft(f"``open one {maths} two three", latex=True)
+        assert not any(w.quoted for w in words)
+        words, _ = vc._tokenize_draft(f"``open {maths} two'' three", latex=True)
+        assert [w.text for w in words if not w.quoted] == ["three"]
+
+    @pytest.mark.parametrize("before", ["It cost \\$5, a", "Take $x$ and $$y$$ as", "One $ sign"])
+    def test_a_dollar_sign_outside_the_quotation_leaves_it_quoted(self, before):
+        words, _ = vc._tokenize_draft(f"{before} ``quoted'' word", latex=True)
+        assert [w.text for w in words if w.quoted] == ["quoted"]
+
+    def test_latex_quotes_are_not_read_in_markdown(self):
+        assert vc._quote_char_spans("``one two''") == []
+
     def test_latex_cite_is_left_alone_without_the_flag(self):
         words, _ = vc._tokenize_draft("See \\citep{fixture_key_2000} now.\n")
         assert "2000" in [w.text for w in words]
@@ -500,7 +529,7 @@ class TestProjectTerms:
     def _isolated(self, monkeypatch):
         config.VERBATIM_ALLOWLIST_PATH.parent.mkdir(parents=True, exist_ok=True)
         monkeypatch.setattr(_citekeys, "_known_citekeys", lambda: frozenset())
-        monkeypatch.setattr(_scan, "_known_citekeys", lambda: frozenset())
+        monkeypatch.setattr(_lexical, "_known_citekeys", lambda: frozenset())
 
     def _scan(self, ledger_con, tmp_path, monkeypatch, draft_text, terms):
         monkeypatch.setattr(style_exceptions, "terms", lambda: terms)

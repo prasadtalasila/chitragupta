@@ -31,7 +31,7 @@ afterEach(() => {
 
 describe("the write views", () => {
   it("lists every write route the page offers, the redline's PDF among its unprinted keys", () => {
-    expect(WRITE_VIEWS.filter((view) => !view.confirm)).toHaveLength(28);
+    expect(WRITE_VIEWS.filter((view) => !view.confirm)).toHaveLength(29);
     expect(writeView("/api/draft/dossier/snapshot")).toMatchObject({ leaf: "draft dossier snapshot", confirm: true });
     expect(writeView("/api/draft/diff/redline")).toMatchObject({ leaf: "draft diff", files: ["redline"], unprinted: ["redline"] });
     expect(WRITE_VIEWS.filter((view) => view.beside).map((view) => view.leaf)).toContain("review agenda");

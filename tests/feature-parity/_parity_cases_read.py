@@ -6,6 +6,7 @@ from _parity_project import (
     BROKEN,
     CHAPTER,
     CURRENT,
+    DIGESTED,
     FACTORY,
     OUTLINED,
     OVERVIEW,
@@ -197,6 +198,10 @@ REVIEW_CASES = (
         "/api/review/uncited-cards",
         {"draft": SURVEY, "genre": "tutorial"},
         *("review", "uncited-cards", SURVEY, "--genre", "tutorial"),
+    ),
+    *(
+        _get(135, "/api/review/verbatim-cards", {"draft": d}, "review", "verbatim-cards", d)
+        for d in (SURVEY, DIGESTED)
     ),
 )
 

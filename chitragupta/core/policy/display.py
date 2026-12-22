@@ -65,6 +65,6 @@ DISPLAY: dict[str, frozenset[str]] = {
         "review uncited-cards": "genre",
         "review verbatim overlap": "n",
         "review verbatim recheck": "baseline",
-        "review verbatim scan": "min_run gap limit formats",
+        "review verbatim scan": "min_run gap limit formats lexical line",
     }.items()
 }

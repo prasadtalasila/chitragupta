@@ -11,8 +11,8 @@ from typing import Literal, TypedDict
 from chitragupta.core import review
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier._sections import Section
-from chitragupta.core.draft.paper_passages import paper_passages, passage_digest
-from chitragupta.core.refusals import NotFound
+from chitragupta.core.draft.paper_passages import PaperPassage, paper_passages, passage_digest
+from chitragupta.core.refusals import NotFound, Refusal
 from chitragupta.core.review._citation_provenance_render import finding_id
 from chitragupta.core.review._claim_span import ClaimSpan, span_of
 from chitragupta.core.review.agenda import _accept
@@ -68,7 +68,7 @@ def filed(draft: Path, aid: str) -> dict | None:
     path = review.report_path(draft, aid, "json")
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
 
@@ -97,14 +97,16 @@ def _pick(findings: list[dict] | None, line: int) -> dict | None:
     return next((f for f in findings if f.get("line") == line), findings[0])
 
 
-class _Papers:
+class Papers:
     """Each cited paper's passage digests, in `/api/paper`'s order."""
 
     def __init__(self) -> None:
         self._digests: dict[str, dict[str, int]] = {}
-        self._counts: dict[str, int] = {}
+        self._shown: dict[str, list[PaperPassage]] = {}
 
     def _load(self, citekey: str) -> None:
+        if citekey in self._shown:
+            return
         try:
             shown = paper_passages(citekey)["passages"]
         except NotFound:
@@ -112,14 +114,22 @@ class _Papers:
         digests: dict[str, int] = {}
         for index, passage in enumerate(shown):
             digests.setdefault(passage_digest(passage["text"]), index)
-        self._digests[citekey], self._counts[citekey] = digests, len(shown)
+        self._digests[citekey], self._shown[citekey] = digests, shown
+
+    def shown(self, citekey: str) -> list[PaperPassage]:
+        """The paper's passages; none for one that cannot be read, whatever
+        the reason."""
+        try:
+            self._load(citekey)
+        except Refusal:
+            return []
+        return self._shown[citekey]
 
     def located(self, citekey: str, page, text: str | None, digest: str | None) -> SourcePassage:
-        if citekey not in self._digests:
-            self._load(citekey)
+        self._load(citekey)
         index = self._digests[citekey].get(digest) if digest else None
         return SourcePassage(
-            page=page, text=text, digest=digest, index=index, count=self._counts[citekey]
+            page=page, text=text, digest=digest, index=index, count=len(self._shown[citekey])
         )
 
 
@@ -130,7 +140,7 @@ class Evidence:
     support: dict[str, list[dict]] | None
     accepted: set[str]
     lines: list[str]
-    papers: _Papers = field(default_factory=_Papers)
+    papers: Papers = field(default_factory=Papers)
 
 
 def evidence(draft: Path, text: str, provenance: list[dict]) -> Evidence:
@@ -144,7 +154,7 @@ def evidence(draft: Path, text: str, provenance: list[dict]) -> Evidence:
     )
 
 
-def _passage(citekey: str, raw: dict | None, papers: _Papers) -> SourcePassage | None:
+def _passage(citekey: str, raw: dict | None, papers: Papers) -> SourcePassage | None:
     if raw is None:
         return None
     text = raw.get("text")

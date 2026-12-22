@@ -238,9 +238,9 @@ absent from the worklist while the finding's identity is unchanged:
 chitragupta review agenda content/drafts/dt/survey.md --accept 289df3c9be7c
 ```
 
-Only `claim-support`, `uncited-claim` and `unsupported-claim` may be
-accepted. Any other class exits **2**, so you cannot accept away a
-misquotation or a missing citekey.
+Only `claim-support`, `uncited-claim`, `unsupported-claim` and
+`verbatim-run` may be accepted. Any other class exits **2**, so you
+cannot accept away a misquotation or a missing citekey.
 
 `--unaccept <id>` takes an acceptance back, and the agenda raises the
 item again on its next run:
@@ -301,6 +301,35 @@ Source cards write, so the same rules apply: the draft is not changed,
 and the acceptance lasts while the sentence and its section heading do.
 Accept waits until the filed `uncited` report is current, because the
 agenda resolves ids against that report.
+
+## ✅ Accepting a passage from its card
+
+The Verbatim cards
+([REVIEW.md](REVIEW.md#-the-flagged-passages-beside-the-text-review-verbatim-cards))
+offer **Accept** on a copied, near-copied or restated passage. It is
+`review agenda --accept`, with a `verbatim-run` id for each finding the
+card stands for: a card that merges the same words from several papers
+holds several ids, and Accept records them all. **Unaccept** is
+`--unaccept`. The record is the one the other cards write, so the same
+rules apply: the draft is not changed, and the acceptance lasts while the
+passage's words and its section heading do. A card is accepted only when
+every one of its ids is recorded, so a new paper that matches the same
+words brings it back.
+
+An accepted run leaves the agenda, so `agenda-reviser` no longer works
+on it. Accepting is the judgement that the run stands, whether it is
+quoted, common phrasing or a false match.
+
+Accept resolves the ids against the filed `verbatim.json`. When that
+report lacks one, the webapp files its quick half again first, `review
+verbatim scan <draft> --write --lexical`, and the card's command in the
+CLI says to run it first. That replaces the filed report, which `recheck`
+reads as its "before"
+([PLAGIARISM.md](PLAGIARISM.md#-verbatim-cards)).
+
+A `verbatim-run` is also the one class the agenda refuses as stale, when
+its draft text has changed. The refusal comes first, then the
+acceptance, so a changed passage is refused rather than suppressed.
 
 ## 🧾 The JSON sibling
 

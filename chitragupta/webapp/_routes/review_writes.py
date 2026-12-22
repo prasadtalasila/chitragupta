@@ -28,6 +28,7 @@ from chitragupta.webapp._routes._writes import DraftBody, SpareRoute, WriteRoute
 from chitragupta.webapp._routes.review_reads import (
     REFILE,
     RECHECK,
+    SCAN_WRITE,
     SUPPORT_WRITE,
     Gap,
     Genre,
@@ -43,6 +44,7 @@ Formats = Annotated[
     ),
     Field(min_length=1, max_length=len(review.FORMATS)),
 ]
+VERBATIM_REFILE = "/api/review/verbatim/refile"
 Unit = Literal["paragraph", "section", "document"]
 
 
@@ -99,12 +101,21 @@ ROUTES = (
         build_provenance,
         lambda body: {"draft": aid_draft(body), "recheck": True},
     ),
-    _write(
-        "verbatim/scan",
+    WriteRoute(
+        SCAN_WRITE,
         64,
-        build_verbatim_scan,
         Scan,
-        lambda b: given(min_run=b.min_run, gap=b.gap, limit=b.limit),
+        build_verbatim_scan,
+        _written(lambda b: given(min_run=b.min_run, gap=b.gap, limit=b.limit)),
+        excludes=(VERBATIM_REFILE,),
+    ),
+    SpareRoute(
+        VERBATIM_REFILE,
+        64,
+        DraftBody,
+        build_verbatim_scan,
+        lambda body: {"draft": aid_draft(body), "write": True, "lexical": True},
+        excludes=(SCAN_WRITE,),
     ),
     _write(
         "coverage",

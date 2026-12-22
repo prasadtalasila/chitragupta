@@ -6,8 +6,9 @@ from chitragupta.core import config, review
 from chitragupta.core.review import _uncited_render, uncited_cards
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
+from tests.conftest import accept_agenda_ids
 from tests.core.review.test_review_units import a_draft
-from tests.core.review.test_uncited_cards import accept, placed
+from tests.core.review.test_uncited_cards import placed
 
 
 def test_uncited_cards_is_a_verb_not_an_aid():
@@ -62,7 +63,7 @@ def test_a_card_lists_its_search_and_accept_commands(isolated_config):
 def test_an_accepted_card_says_so_instead_of_offering_accept(isolated_config):
     draft = placed("survey.md")
     first = uncited_cards.build_uncited_cards(draft)["cards"][0]
-    accept(draft, [first["id"]])
+    accept_agenda_ids(draft, [first["id"]])
     card = uncited_cards.build_uncited_cards(draft)["cards"][0]
     lines = _uncited_render.card_lines(card)
     assert lines[0] == "line 16 [accepted] § 1. Introduction"

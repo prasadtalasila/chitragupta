@@ -1,7 +1,7 @@
-import { useEventListener } from "@vueuse/core";
 import { onBeforeUnmount, type Ref, ref, watch } from "vue";
 
 import type { Group } from "./groups";
+import { useCardScroll } from "./reveal";
 
 const GAP = 8;
 
@@ -10,7 +10,7 @@ const GAP = 8;
 // `offset`: how far below the text's top the cards start, under the column's header.
 export function useCardLayout(groups: Ref<Group[]>, list: Ref<HTMLElement | null>, active: () => boolean, scroller: () => HTMLElement | null, offset: () => number) {
   const tops = ref<Record<string, number>>({});
-  const scrollTop = ref(0);
+  const { shift, placed } = useCardScroll(list, active, scroller);
   const observed = new Set<HTMLElement>();
   // A card grows when a row opens or its detail changes; the cards below it move down.
   const resized = window.ResizeObserver ? new ResizeObserver(() => layout()) : null;
@@ -38,10 +38,10 @@ export function useCardLayout(groups: Ref<Group[]>, list: Ref<HTMLElement | null
       floor = top + cards.get(group.key)!.offsetHeight + GAP;
     }
     tops.value = next;
+    placed();
   }
   watch([groups, active, offset], layout, { flush: "post" });
   onBeforeUnmount(() => resized?.disconnect());
-  useEventListener(scroller, "scroll", () => (scrollTop.value = scroller()!.scrollTop));
 
-  return { tops, scrollTop, layout };
+  return { tops, shift, layout };
 }

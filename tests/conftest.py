@@ -670,6 +670,14 @@ def cited_draft(tmp_path):
     return path
 
 
+def accept_agenda_ids(draft, ids):
+    from chitragupta.core.review.agenda import _accept
+
+    path = _accept.accepted_path(draft)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"accepted": [{"id": i} for i in ids]}), encoding="utf-8")
+
+
 def agenda_item_dict(id_, cls="prose", unattended=True, summary="a finding") -> dict:
     return {
         "id": id_,
@@ -762,6 +770,14 @@ def add_parsed_item(ledger_con, tmp_path, citekey, text, pdf_bytes=b"%PDF-1.4 du
     ledger.upsert_reference(ledger_con, make_reference(citekey=citekey, pdf_path=str(pdf)))
     ledger.mark_parsed(ledger_con, citekey, parsed)
     return parsed
+
+
+@pytest.fixture
+def paper(ledger_con, tmp_path):
+    def add(citekey, text):
+        add_parsed_item(ledger_con, tmp_path, citekey, text)
+
+    return add
 
 
 def make_docs(tmp_path, texts: dict):

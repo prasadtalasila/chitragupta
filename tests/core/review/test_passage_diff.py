@@ -1,4 +1,30 @@
-from chitragupta.core.review.passage_diff import annotate, one_line
+import pytest
+
+from chitragupta.core.review.passage_diff import annotate, marked, one_line
+
+
+@pytest.mark.parametrize(
+    ("draft", "source"),
+    [
+        ("it reaches, a twin.", "It is sent -- to a twin!"),
+        ("  the big red car\n", "the red\ncar  "),
+        ("same words", "same words"),
+        ("", "all dropped"),
+        ("all added", ""),
+        ("---", "!!!"),
+        ("", ""),
+    ],
+)
+def test_marks_rejoin_to_the_text(draft, source):
+    sides = marked(draft, source)
+    assert tuple("".join(run["text"] for run in side) for side in sides) == (draft, source)
+    assert all(run["text"] for side in sides for run in side)
+
+
+def test_each_kind_of_difference_has_its_mark():
+    draft, source = marked("the big red car stops", "the red shiny car halts")
+    assert [run["mark"] for run in draft] == ["none", "changed", "none", "changed"]
+    assert [run["mark"] for run in source] == ["none", "dropped", "none", "changed"]
 
 
 class TestSharedWordingIsLeftBare:

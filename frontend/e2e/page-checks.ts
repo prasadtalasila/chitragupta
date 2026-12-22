@@ -1,10 +1,14 @@
 import type { HTTPRequest, Page } from "puppeteer-core";
 
+// The server still runs a read the page before a reload asked for, refuses the new page's beside it, and the page
+// asks again.
+const VERBATIM_READ = "/api/review/verbatim-cards";
 const LEAVING = "chitragupta-e2e: leaving";
 
 // Whether a test said it expects this status from this path and query.
 export function asked(expected: readonly string[], status: string | number | undefined, at: string | undefined): boolean {
   const url = at ? new URL(at) : null;
+  if (url?.pathname === VERBATIM_READ && String(status) === "503") return true;
   return url !== null && expected.includes(`${status} ${url.pathname}${url.search}`);
 }
 

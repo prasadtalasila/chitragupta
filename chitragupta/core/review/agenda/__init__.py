@@ -96,9 +96,8 @@ def collect_agenda(
     """
     # Refusal before acceptance: otherwise a refused finding's record would
     # read `suppressed: true`, claiming a judgement honoured for an item
-    # never raised (docs/AUTO-IMPROVEMENT.md section 5). Disjoint today
-    # (`_stale` refuses only span-bearing classes, none `ACCEPTABLE`);
-    # `TestStaleAndAcceptedDoNotOverlap` pins that.
+    # never raised (docs/AUTO-IMPROVEMENT.md section 5). `verbatim-run` is
+    # both stale-refusable and acceptable, so this order decides it.
     sources = _sources.collect(draft, refreshed, errors)
     text = draft.read_text(encoding="utf-8")
     sections = dossier.sections(text)

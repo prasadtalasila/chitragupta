@@ -3,19 +3,12 @@ severity, and the published finding shape both `scan` and `recheck` read.
 """
 
 from pathlib import Path
-from typing import Literal, TypedDict, get_args
+from typing import Literal, NotRequired, TypedDict, get_args
 
-from chitragupta.core.draft import citation_gate, style_exceptions
 from chitragupta.core import overlap_index
-from chitragupta.core.review.verbatim_check._allowlist import _load_allowlist_phrases
-from chitragupta.core.review.verbatim_check._citekeys import _known_citekeys
-from chitragupta.core.review.verbatim_check._corpus import norm
+from chitragupta.core.review.verbatim_check import _lexical
 from chitragupta.core.review.verbatim_check._embed import _embed_tier_findings
-from chitragupta.core.review.verbatim_check._exact import _exact_tier_findings
-from chitragupta.core.review.verbatim_check._masking import _tokenize_draft
 from chitragupta.core.review.verbatim_check._names import names_heavy
-from chitragupta.core.review.verbatim_check._shared import _newline_offsets
-from chitragupta.core.review.verbatim_check._skipgram import _skipgram_tier_findings
 
 
 def scan_findings(
@@ -38,59 +31,27 @@ def scan_findings(
     """
     if min_run is None:
         min_run = overlap_index.DEFAULT_N
-
-    text = Path(draft).read_text(encoding="utf-8")
-    words, paragraph_citekeys = _tokenize_draft(
-        text, latex=citation_gate.is_latex(draft), citekeys=_known_citekeys()
-    )
-    word_strs = [w.text for w in words]
-    newlines = _newline_offsets(text)
-    # Declared project terms (#1187) are allowlist phrases: a run they
-    # account for cannot be repaired by rewording, so it is not reported.
-    terms = (tuple(norm(term)) for term in style_exceptions.terms())
-    allowlist = _load_allowlist_phrases() + [t for t in terms if t]
-
-    exact_findings, exact_suppressed = _exact_tier_findings(
-        words, word_strs, paragraph_citekeys, newlines, text, min_run, gap, allowlist
-    )
-    skipgram_findings, skipgram_suppressed = _skipgram_tier_findings(
-        words, word_strs, paragraph_citekeys, newlines, text, min_run, gap, allowlist
-    )
-    # Drop a skip-gram finding only when an exact finding for the same
-    # citekey fully CONTAINS it (pure verbatim reuse re-found). Mere overlap
-    # must not suppress it: a verbatim island inside a longer paraphrase is
-    # the paraphrase this tier exists to surface.
-    skipgram_findings = [
-        f
-        for f in skipgram_findings
-        if not any(
-            e["citekey"] == f["citekey"]
-            and e["start"] <= f["start"]
-            and f["start"] + f["span_words"] <= e["start"] + e["span_words"]
-            for e in exact_findings
-        )
-    ]
+    lexical = _lexical.scan(Path(draft), min_run, gap)
 
     # Tier 3 already filters against these spans before its cap (#499).
-    lexical_findings = exact_findings + skipgram_findings
     embed_findings, embed_suppressed, embed_reasons = _embed_tier_findings(
         draft,
-        words,
-        word_strs,
-        paragraph_citekeys,
-        newlines,
-        text,
+        lexical.words,
+        lexical.word_strs,
+        lexical.paragraph_citekeys,
+        lexical.newlines,
+        lexical.text,
         min_run,
-        allowlist,
-        lexical_findings,
+        lexical.allowlist,
+        lexical.findings,
     )
 
-    findings = lexical_findings + embed_findings
-    suppressed = exact_suppressed + skipgram_suppressed + embed_suppressed
+    findings = lexical.findings + embed_findings
+    suppressed = lexical.suppressed + embed_suppressed
     not_run = [{"tier": "embedding", **entry} for entry in embed_reasons]
 
     # Longest first, no silent truncation unless --limit asks.
-    for f in findings:
+    for f in embed_findings:
         f["names"] = names_heavy(f.get("draft_text") or "")
     findings.sort(key=lambda f: (-f["span_words"], f["citekey"], f["start"]))
     if limit is not None:
@@ -159,6 +120,9 @@ _PAYLOAD_FIELDS = (
     # A short run mostly of copied proper names (#1187): the agenda
     # surfaces it to a person instead of marking it unattended.
     "names",
+    # The papers matching at the run's position; `[]` where a filed report
+    # predates it, so a reader falls back to the filed `cites_source`.
+    "aligned_citekeys",
 )
 
 
@@ -184,6 +148,7 @@ class VerbatimFinding(TypedDict):
     score: float | None
     source_text: str | None
     names: bool
+    aligned_citekeys: list[str]
     severity: Severity
 
 
@@ -191,6 +156,10 @@ class TierNotRun(TypedDict):
     tier: Literal["embedding"]
     reason: str
     partial: bool
+    earlier: NotRequired[bool]
+    # On the `earlier` entry: that run's restatements dropped by every
+    # re-file since, which no later read can count again.
+    changed: NotRequired[int]
 
 
 def published(finding: dict) -> VerbatimFinding:

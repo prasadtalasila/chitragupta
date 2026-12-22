@@ -8,7 +8,7 @@ import inspect
 import json
 import sys
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -41,6 +41,9 @@ class WriteRoute:
     body: type[Body]
     builder: Callable[..., Mapping[str, Any]]
     arguments: Callable[[Any], dict[str, Any]]
+    # A run of one of these routes on the same draft refuses this one;
+    # both sides must list each other.
+    excludes: tuple[str, ...] = field(default=(), kw_only=True)
     mode = "write"
 
     @property
@@ -97,7 +100,7 @@ async def written(
     refused while the same write is in flight."""
     key = _key(route, arguments)
     writing = request.app.state.writing
-    if key in writing:
+    if key in writing or any(in_flight(request, p, arguments["draft"]) for p in route.excludes):
         raise _spare.Dropped(BUSY)
     queued = _spare.begin(request, route.mode, fn, **kwargs) if route.slow else None
     if queued is None:

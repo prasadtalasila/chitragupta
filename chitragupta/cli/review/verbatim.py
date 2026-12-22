@@ -75,7 +75,7 @@ def _add_scan(sub) -> None:
     p_scan.add_argument(
         "--gap",
         type=_bounded_int(0, "--gap"),
-        default=1,
+        default=None,
         help="Non-matching words tolerated inside a run (default: 1)",
     )
     p_scan.add_argument(
@@ -97,7 +97,23 @@ def _add_scan(sub) -> None:
         help="Also write the report to content/review/, mirroring the "
         "draft's path. Off by default: printing is the usual use.",
     )
+    p_scan.add_argument(
+        "--lexical",
+        action="store_true",
+        help="With --write: re-run only the exact and skip-gram tiers and re-file the "
+        "report, keeping the filed restatements whose words are still in the draft. "
+        "Takes no --min-run, --gap, --limit or --formats: they are the filed report's.",
+    )
+    p_scan.add_argument(
+        "--line",
+        type=_bounded_int(1, "--line"),
+        metavar="N",
+        help="Also print the card of each flagged passage in the block holding line N: "
+        "the draft's words beside the source's, and the command that accepts it. Never filed.",
+    )
     _emit.add_formats(p_scan)
+    # Unset, so --lexical can refuse one that was given.
+    p_scan.set_defaults(formats=None)
 
 
 def build_parser(parser: argparse.ArgumentParser | None = None) -> argparse.ArgumentParser:
@@ -178,8 +194,10 @@ def _scan(args: argparse.Namespace) -> int:
             min_run=args.min_run,
             gap=args.gap,
             limit=args.limit,
-            formats=_emit.formats(args),
+            formats=None if args.formats is None else _emit.formats(args),
             write=args.write,
+            lexical=args.lexical,
+            line=args.line,
         ),
         render_scan_report,
         as_json=args.json,

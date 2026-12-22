@@ -287,8 +287,9 @@ Each finding reports five things:
 - **Whether the containing paragraph cites that source**, shown as
   `UNCITED SOURCE` if it does not.
 - **Whether the run touches quote delimiters**: straight or curly
-  double quotes, or a Markdown blockquote line. This is a deterministic
-  bit, not a severity judgment.
+  double quotes, a LaTeX ` ``...'' ` pair in a `.tex` draft, or a
+  Markdown blockquote line. This is a deterministic bit, not a severity
+  judgment.
 
   Two things bound how far a quoted span may reach, so that a single
   stray delimiter cannot demote real findings into this bucket. A double
@@ -298,6 +299,14 @@ Each finding reports five things:
   paragraph rather than running on to the *opening* mark of the next
   real quotation. Mixed delimiters are still tolerated, since a
   half-applied smart-quote pass produces exactly that.
+
+  In a `.tex` draft the scan reads two backticks and two apostrophes as
+  a quotation, again never across a blank line. A LaTeX draft is also
+  masked as LaTeX, so a backtick pair no longer blanks the words between
+  two opening quotes as if it were Markdown inline code. The scan reads
+  more of such a draft than it did, so a finding there can appear, merge
+  differently or change whether it cites its source. A Markdown draft is
+  read as before.
 - **`tier`**, naming the detector that produced it.
 
 The page range does not run the other way. A remainder shorter than the
@@ -425,6 +434,72 @@ because rewording them cannot repair anything (#1187):
   counts as names-heavy; that only surfaces the run to a person, never
   hides it.
 
+## 🪧 Verbatim cards
+
+`python -m chitragupta.review verbatim-cards <draft>` gives the scan's
+findings as **Verbatim cards**, one per flagged passage, which the
+webapp draws beside it in Edit and Read view
+([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is)).
+[REVIEW.md](REVIEW.md#-the-flagged-passages-beside-the-text-review-verbatim-cards)
+says what a card holds and what each action does. This section says
+where the cards come from and what they do not do.
+
+The read runs tiers 1 and 2 on the saved draft, and adds the filed
+report's embedding findings whose exact words are still in the draft.
+It never runs tier 3, and it files nothing, so a report you keep as a
+`recheck` baseline is not touched by it. A filed restatement whose words
+have changed is dropped, never moved to the nearest similar text, and
+the read counts it. It works out `quoted` and `cites_source` again on
+the current draft, so adding the missing citation moves a restated
+passage out of the open cards without a new tier 3 run.
+
+**Several papers, one card.** Exact and skip-gram runs that contain one
+another are one passage. The longest is shown; among runs as long, a
+paper the paragraph cites comes first, then citekey order. The others
+are listed as "the same words are in". Runs that overlap without one
+containing the other stay two cards, and a restatement is always its own
+card.
+
+**A review digest has no cards.** A digest is copied source text by
+design, so the read returns none and says why.
+
+**Not every card can quote.** Quote it is offered only for a `copied`
+passage, where every matched word is the source's. A near copy has words
+the source does not, and quoting it would misquote. The paragraph must
+cite the paper the card shows, no word of the passage may be in
+quotation marks already, and the passage must read the same in the
+paper's own text, symbols and numbers included. It must also stay in one
+paragraph, with no citation marker, no double quotation mark and no
+unbalanced markup in it, and it must not be cut out of a longer word or
+number. The core sends the edit, the passage in `"..."`
+or in ` ``...'' ` for LaTeX, and the page applies it to the editor's
+text only while the passage still reads as it did. Nothing is saved
+until you save.
+
+**Accepting.** A `verbatim-run` is one of the classes the agenda can
+record as accepted. The card's ids are the agenda's, so accepting a card
+is `review agenda --accept` with every id the card stands for, and the
+agenda stops raising it while the words and their section heading are
+unchanged. A card is accepted only when all its ids are recorded, so a
+new paper that matches an accepted passage brings it back.
+
+`agenda --accept` resolves an id against the filed `verbatim.json`. When
+that report lacks one of the card's ids, the webapp first files the
+quick half again with `review verbatim scan <draft> --write --lexical`,
+which re-runs tiers 1 and 2 and keeps the filed restatements whose words
+are still in the draft. The re-filed report says in `tiers_not_run` that
+tier 3 did not run on this text, so it never claims a run it did not
+make. Where an earlier full run had filed restatements, the entry has
+`partial` and `earlier` both true, says the restatements are from that
+run, and counts in `changed` the ones dropped since because their words
+changed. The next full scan starts that count again. Where none had, the
+entry says tier 3 did not run.
+
+**`--lexical`, Accept and Run verbatim replace the filed report.**
+`recheck` and `critique.md` read it as their "before", so copy it first
+if you mean to compare a repair against it. Saving a draft never
+replaces it.
+
 ## 🛠 Repairing what the scan found
 
 Detection without remediation would leave the human doing the tedious
@@ -447,6 +522,17 @@ and `embedding` tiers both carry it. `id` is deliberately position-free:
 an identity built on `start` would rename every remaining finding the
 moment the first was repaired, and nothing could then say whether a
 finding had survived a revision.
+
+`source_text` does not repeat a word where the source's windows overlap:
+a long source sentence is cut into overlapping windows, and each word
+appears once in the text joined from them.
+
+Each finding also has `aligned_citekeys`, the papers whose text aligns
+at its position. The cards ([below](#-verbatim-cards)) use it to work
+out again, from the current draft, whether the paragraph cites a paper
+the passage matches. A report filed before the field existed has none,
+and a card then counts the passage as cited when the filed `cites_source`
+says so or the paragraph now cites the paper shown.
 
 `recheck` is an acceptance test, not a second scan. Given a baseline
 payload, it re-scans at that baseline's own floor, because comparing a

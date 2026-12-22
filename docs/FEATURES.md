@@ -483,6 +483,12 @@ for it and the agenda's Accept. The webapp draws these beside each
 sentence too, with Find a source and Copy citation
 ([REVIEW.md](REVIEW.md#-the-uncited-sentences-beside-the-text-review-uncited-cards)).
 
+`review verbatim-cards` does the same for `verbatim`: one card per
+copied or restated passage, with the draft's words beside the source's,
+whether the paragraph cites the paper, and the agenda's Accept. The
+webapp draws these too, with Quote it where it would not misquote
+([REVIEW.md](REVIEW.md#-the-flagged-passages-beside-the-text-review-verbatim-cards)).
+
 ## 🧠 Enrichment layer: optional depth
 
 Nothing above needs it, and a skill never runs it on your behalf,

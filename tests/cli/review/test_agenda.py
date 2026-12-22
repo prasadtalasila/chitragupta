@@ -1,4 +1,5 @@
 import json
+import re
 import os
 import shlex
 import sqlite3
@@ -588,6 +589,11 @@ class TestAcceptedAgendaEndToEnd:
         built = agenda.collect_agenda(draft)
         assert built.items == []
         assert [item.id for item in built.suppressed] == [item_id]
+
+    def test_the_help_names_every_class_that_may_be_accepted(self):
+        text = " ".join(agenda_cli.build_parser().format_help().split())
+        [named] = re.findall(r"Only ([\w ,-]+) may be accepted", text)
+        assert set(re.split(r", | and ", named)) == set(_accept.ACCEPTABLE)
 
     def test_unaccepting_puts_the_item_back_on_the_worklist(
         self, isolated_config, monkeypatch, capsys

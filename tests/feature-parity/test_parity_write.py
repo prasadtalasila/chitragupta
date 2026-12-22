@@ -70,7 +70,7 @@ def _digest(path):
         return recorded
     if path.suffix == ".log":
         return "a compiler's log, dated"
-    if path.name.endswith((".support.run.json", ".coverage.run.json")):
+    if path.name.endswith((".support.run.json", ".coverage.run.json", ".verbatim.run.json")):
         return "a run's duration, timed"
     if path.suffix == ".pdf":
         done = subprocess.run([PDFTOTEXT, str(path), "-"], capture_output=True, check=True)

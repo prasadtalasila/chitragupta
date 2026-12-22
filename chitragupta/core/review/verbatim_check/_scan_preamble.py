@@ -102,6 +102,8 @@ def _completeness_paragraph(not_run: list[dict]) -> list[str]:
     """
     absent = [entry for entry in not_run if not entry.get("partial")]
     partial = [entry for entry in not_run if entry.get("partial")]
+    if not absent and any(entry.get("earlier") for entry in not_run):
+        return _earlier_paragraph(not_run)
     if absent:
         return (
             [
@@ -148,3 +150,23 @@ def _completeness_paragraph(not_run: list[dict]) -> list[str]:
         "docs/PLAGIARISM.md.",
         "",
     ]
+
+
+def _earlier_paragraph(not_run: list[dict]) -> list[str]:
+    return (
+        [
+            "**A clean run is not a clean bill of health**, and this run was",
+            "not complete. The embedding tier -- the only one that can see a",
+            "genuine restatement -- did not run on this text. Any embedding",
+            "findings below are from an earlier run and are kept only where",
+            "their words are unchanged:",
+            "",
+        ]
+        + [f"- {line}" for line in _not_run_lines(not_run)]
+        + [
+            "",
+            "So this report is silently incomplete rather than wrong. See",
+            "docs/PLAGIARISM.md.",
+            "",
+        ]
+    )

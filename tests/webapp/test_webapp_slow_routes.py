@@ -42,6 +42,7 @@ def test_every_route_of_a_slow_verb_and_no_other_takes_the_lane():
         SCAN,
         "/api/review/support",
         "/api/review/agenda",
+        "/api/review/verbatim-cards",
     }
     assert set().union(*map(_slow, _routes.WRITES)) == {
         SCAN_WRITE,
@@ -51,6 +52,7 @@ def test_every_route_of_a_slow_verb_and_no_other_takes_the_lane():
         "/api/draft/render",
         RECHECK,
         "/api/review/uncited/refile",
+        "/api/review/verbatim/refile",
     }
     assert set().union(*map(_slow, _routes.AUTHORED)) == {
         "/api/review/agenda/accept",
@@ -75,7 +77,10 @@ def slow_app(app_dir, sessions, monkeypatch, gates):
         monkeypatch.setitem(results.REGISTRY, verb, [builders.held, builders.stamped])
     read = next(route for route in review_reads.ROUTES if route.path == SCAN)
     write = next(route for route in review_writes.ROUTES if route.path == SCAN_WRITE)
-    held = {"builder": builders.held, "arguments": lambda q: {"gate": str(gates / q.draft)}}
+    held = {
+        "builder": builders.held,
+        "arguments": lambda q: {"gate": str(gates / q.draft), "draft": q.draft},
+    }
     monkeypatch.setattr(review_reads, "ROUTES", (dataclasses.replace(read, **held),))
     monkeypatch.setattr(review_writes, "ROUTES", (dataclasses.replace(write, **held),))
     monkeypatch.setattr(_routes, "AUTHORED", (builders,))

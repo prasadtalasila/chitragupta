@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { ElementHandle, Page } from "puppeteer-core";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { type App, atWidth, launch } from "./harness";
+import { waitUntilTheTextIsDrawnAndNoCheckIsRunning, dragHandle, waitUntilUnpushedCardsAreLevel } from "./cards-level";
+import { type App, atWidth, launch, widthOf } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const ACCEPTED = "content/review/dt-overview/survey.accepted.json";
@@ -27,6 +28,16 @@ async function opened(card: ElementHandle<HTMLElement>): Promise<void> {
 async function named(within: ElementHandle<Element>, name: string): Promise<ElementHandle<HTMLButtonElement>> {
   const found = await within.waitForSelector(`::-p-xpath(.//button[normalize-space(.)="${name}"])`, { timeout: 10_000 });
   return found as ElementHandle<HTMLButtonElement>;
+}
+
+function focusedControlInCards(page: Page, side: string) {
+  return page.evaluate((where) => {
+    const root = document.querySelector(where)!;
+    const box = root.querySelector('[aria-label="Cards"]')!.parentElement!;
+    const outer = box.getBoundingClientRect();
+    const inner = document.activeElement!.getBoundingClientRect();
+    return { inCards: box.contains(document.activeElement), whole: inner.top >= outer.top && inner.bottom <= outer.bottom, boxScroll: box.scrollTop, textScroll: root.querySelector(".cm-scroller, [data-read]")!.scrollTop };
+  }, side);
 }
 
 describe("Source cards in Edit, on a copy of the sample project", () => {
@@ -115,6 +126,50 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
     const citekey = await card.$eval("[data-row-toggle] .truncate", (found) => found.textContent!.split(" · ")[0]!.trim());
     await page.waitForFunction(() => location.hash.includes("mode=edit") && document.activeElement?.closest("[data-edit-side] .cm-content") && String(window.getSelection()).length > 0, WAIT);
     expect(await page.evaluate(() => String(window.getSelection()))).toContain(citekey);
+  });
+
+  it("widens the cards by their handle in each view, each card staying level with its line, and keeps the width over a narrow window and a reload", async () => {
+    await page.setViewport({ width: 1800, height: 900 });
+    await page.reload();
+    for (const [mode, by] of [["edit", -200], ["read", -120]] as const) {
+      const side = `[data-${mode}-side]`;
+      await page.evaluate((name) => (location.hash = `#/drafts/dt-overview/survey?mode=${name}`), mode);
+      await page.waitForFunction((where) => document.querySelector(`${where} [data-cards-handle]`)?.checkVisibility(), WAIT, side);
+      await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, side);
+      if (mode === "edit") await page.click(`${side} .cm-scroller`);
+      expect(await dragHandle(page, side, by)).toBe(320 - by);
+      await waitUntilUnpushedCardsAreLevel(page, side);
+      if (mode === "edit") expect(await page.evaluate(() => Boolean(document.activeElement?.closest(".cm-content")))).toBe(true);
+    }
+    await page.setViewport({ width: 800, height: 900 });
+    await page.locator('::-p-xpath(//button[@role="tab"][normalize-space(.)="Draft"])').click();
+    await page.waitForFunction(() => document.querySelector("[data-read-side] [data-cards][data-wide]")?.checkVisibility(), WAIT);
+    expect(await widthOf(page, "[data-read-side] [data-cards-handle]")).toBe(1);
+    expect(await widthOf(page, "[data-read-side] [data-read]")).toBeGreaterThanOrEqual(320);
+    await page.setViewport({ width: 600, height: 900 });
+    await page.waitForFunction(() => document.querySelector("[data-read-side] [data-cards]:not([data-wide])")?.checkVisibility(), WAIT);
+    expect(await page.$eval("[data-read-side] [data-read]", (text) => text.clientHeight)).toBeGreaterThanOrEqual(150);
+    await page.setViewport({ width: 1800, height: 900 });
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector("[data-read-side] [data-cards][data-wide]")?.checkVisibility(), WAIT);
+    expect(Math.round(await widthOf(page, "[data-read-side] [data-cards]"))).toBe(440);
+  });
+
+  it.each(["edit", "read"])("brings a card tabbed to out of view into view in %s, by scrolling the text, every card staying level with its line", async (mode) => {
+    const side = `[data-${mode}-side]`;
+    await page.evaluate((name) => (location.hash = `#/drafts/dt-overview/survey?mode=${name}`), mode);
+    await page.waitForFunction((where) => document.querySelector(`${where} [data-cards-handle]`)?.checkVisibility(), WAIT, side);
+    await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, side);
+    await page.focus(`${side} [data-row-toggle]`);
+    let scrolled = 0;
+    for (let tab = 0; tab < 40 && scrolled < 300; tab++) {
+      await page.keyboard.press("Tab");
+      await vi.waitFor(async () => expect(await focusedControlInCards(page, side)).toMatchObject({ inCards: true, whole: true, boxScroll: 0 }), 5_000);
+      scrolled = (await focusedControlInCards(page, side)).textScroll;
+    }
+    expect(scrolled).toBeGreaterThanOrEqual(300);
+    await waitUntilUnpushedCardsAreLevel(page, side);
+    expect(await focusedControlInCards(page, side)).toMatchObject({ inCards: true, whole: true, boxScroll: 0 });
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

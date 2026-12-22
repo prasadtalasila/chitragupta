@@ -218,6 +218,25 @@
     "confirm": false
   },
   {
+    "path": "/api/review/verbatim/refile",
+    "leaf": "review verbatim scan",
+    "label": "Re-file the verbatim report",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [
+      "written"
+    ],
+    "unprinted": [
+      "allowlist"
+    ],
+    "beside": true,
+    "confirm": false
+  },
+  {
     "path": "/api/review/verbatim/scan/write",
     "leaf": "review verbatim scan",
     "label": "File the report",

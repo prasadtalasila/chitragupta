@@ -40,7 +40,10 @@ export interface Editor {
   unsaved(owner: string, id: string): boolean;
   saved(owner: string, id: string): boolean;
   placeTracked(owner: string, id: string): { from: number; top: number };
-  selectClaim(owner: string, id: string): void;
+  // False, and nothing selected, once the cards were replaced and no longer hold it.
+  selectClaim(owner: string, id: string): boolean;
+  // `text` in place of the span's words while they still read as `match`; false, and nothing changed, once they do not.
+  replaceClaim(owner: string, id: string, match: string, text: string): boolean;
   readonly scroller: HTMLElement;
   destroy(): void;
 }

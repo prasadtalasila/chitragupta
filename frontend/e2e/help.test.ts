@@ -100,6 +100,7 @@ describe("the webapp's Help sheet and shortcut list", () => {
     await page.reload();
     await atWidth(page, 1440, "wide");
     await textOf(page, "header", "Connected");
+    await page.waitForSelector(BOX);
     await page.focus(BOX);
     await page.keyboard.press("F1");
     await page.waitForSelector(SHEET);

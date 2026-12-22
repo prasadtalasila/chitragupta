@@ -10,6 +10,8 @@ import { useSourcesType } from "./sourcesType";
 import { useStyleType } from "./styleType";
 import type { CardRow, CardType, Claim } from "./types";
 import { useUncitedType } from "./uncitedType";
+import SeeVerbatim from "./verbatim/SeeVerbatim.vue";
+import { useVerbatimType } from "./verbatimType";
 
 export interface ReadText {
   topAt(line: number): number;
@@ -34,7 +36,7 @@ const source = reactive({
   eager: shown,
 });
 // Style's findings point at the source's columns, which rendered text does not have: its chip says where they are.
-const types = [useSourcesType(source), useStyleType({ draft: props.draft, findings: [], editor: null, revision: 0 }), useCoverageType(source), useUncitedType(source)] as CardType[];
+const types = [useSourcesType(source), useStyleType({ draft: props.draft, findings: [], editor: null, revision: 0 }), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
 watch(() => props.expect, () => reads.value++);
 
 function anchor(row: CardRow, type: CardType) {
@@ -74,5 +76,6 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
     </CardPanel>
     <SeeSource />
     <SeeCoverage />
+    <SeeVerbatim />
   </div>
 </template>

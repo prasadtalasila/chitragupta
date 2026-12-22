@@ -231,7 +231,7 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
         <p v-if="problem" role="status" class="p-3 text-sm">{{ problem }}</p>
         <p v-else-if="text === null" role="status" class="p-3 text-sm">Loading the text…</p>
         <ReadCards v-else :draft="draft" :expect="expect" :reader="reader" :enabled="!name" @rephrase="rephrase" @outdated="outdated">
-          <div class="relative grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-1">
+          <div class="relative grid min-h-40 min-w-0 flex-1 grid-cols-1 grid-rows-1">
             <TexRead v-if="tex" ref="reader" :text="text" :unknown="unknown" :marked="focus?.key" @edit="editAt" @scrolled="follow(reader, editor)" />
             <MarkdownRead
               v-else
