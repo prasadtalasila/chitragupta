@@ -428,9 +428,9 @@ layer's code may nest as deep as it likes; its command surface does not.
 The price is one silent trap. Modules under `core/` and `cli/` carry
 no `__main__` block, so `python -m chitragupta.core.corpus.enrich.docling_parse`
 imports the module and exits 0 having done nothing. Under a layer's own
-name the same spelling is an error: `python -m
-chitragupta.enrich.docling_parse` exits 1, because `chitragupta/enrich.py`
-is one file and not a package. `chitragupta/sync.py` refuses by name, because it
+name the same spelling (`chitragupta.enrich.docling_parse`) is an error
+and exits 1, because `chitragupta/enrich.py` is one file and not a
+package. `chitragupta/sync.py` refuses by name, because it
 is the spelling that sits in a crontab: it prints the command to use and
 exits **64**. `tests/test_command_depth_scan.py` pins the rule in code and
 prose.
