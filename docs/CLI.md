@@ -2087,21 +2087,23 @@ same way ([HARNESS.md](HARNESS.md#-the-end-of-turn-token-hook)).
 line, each written by a single append so two sessions never interleave:
 
 ```json
-{"v":1,"ts":"2026-12-11T14:05:17Z","kind":"mark","harness":"claude-code","session":"b8ee2fd3-…","model":"claude-sonnet-5-5","draft":"dt-overview/staleness-chapter.md","skill":"draft-reviser","usage":{"fresh":14,"cache_read":206715,"cache_write":32557,"output":1635,"reasoning":null,"cost_usd":null}}
+{"v":1,"ts":"2026-12-11T14:05:17Z","kind":"mark","harness":"claude-code","session":"b8ee2fd3-…","model":"claude-sonnet-5-5","effort":"high","draft":"dt-overview/staleness-chapter.md","skill":"draft-reviser","usage":{"fresh":14,"cache_read":206715,"cache_write":32557,"output":1635,"reasoning":null,"cost_usd":null}}
 ```
 
 | Field | Holds |
 | --- | --- |
 | `kind` | `mark` (a skill ran `mark`, or the webapp marked an agent-pane turn, with `skill` null) or `checkpoint` (an end-of-turn hook); a checkpoint's `draft` and `skill` are null |
 | `harness` | `claude-code`, `codex` or `opencode` |
+| `effort` | the effort level the harness logged for the session's last main-agent reply (OpenCode's `variant`), else null, as on every line written before 9.31.0. `show --by session` prints null as `not recorded` |
 | `draft` | the draft's path relative to the drafts folder, or its project-relative path for a file outside it (book-assembler's `content/rendered/<book>/book.tex`) |
 | `usage` | the session's **running total** so far, subagents included: `fresh` (uncached input), `cache_read`, `cache_write`, `output`, and `reasoning` and `cost_usd` where the harness reports them, else null. Only OpenCode reports `cost_usd`; a Claude Code line always holds null |
 
-It holds counts, ids, a model name, a draft path and a skill name, and
-never prompt or response text. It sits outside every dossier, so a
-rollback never rewinds it; `dossier export` bundles the lines that name
-the exported drafts, and `dossier restore` appends those the log does
-not already hold, so a restored project keeps their token history.
+It holds counts, ids, a model name, an effort level, a draft path and a
+skill name, and never prompt or response text. It sits outside every
+dossier, so a rollback never rewinds it; `dossier export` bundles the
+lines that name the exported drafts, and `dossier restore` appends those
+the log does not already hold, so a restored project keeps their token
+history.
 
 `mark` also takes the run's `agent-run` end checkpoint, inside a harness
 session, for `review retention`

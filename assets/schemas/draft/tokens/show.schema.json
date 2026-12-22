@@ -119,6 +119,16 @@
             }
           ]
         },
+        "effort": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "skills": {
           "type": "array",
           "items": {
@@ -157,6 +167,7 @@
         "irregular",
         "harness",
         "model",
+        "effort",
         "skills",
         "ended",
         "cost_usd"

@@ -18,6 +18,11 @@ class Usage(TypedDict):
 class Reading(NamedTuple):
     usage: Usage
     model: str | None
+    effort: str | None = None
+
+
+def text(value: object) -> str | None:
+    return value if isinstance(value, str) and value else None
 
 
 def json_lines(path: Path) -> Iterator[dict]:

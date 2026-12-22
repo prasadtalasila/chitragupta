@@ -1,6 +1,9 @@
 # Agent Model and Effort Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use
+> superpowers:subagent-driven-development (recommended) or
+> superpowers:executing-plans to implement this plan task-by-task. Steps
+> use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Choose the webapp agent's model and effort per conversation, and
 record effort in the token log.
@@ -44,8 +47,8 @@ event, `models`, carries the list, the choice and the reported model.
 
 **Files:** Modify `chitragupta/core/tokens/{_usage,_claude,_codex,_opencode,__init__,_mark,_run_mark,_attribute,_show}.py`,
 `frontend/src/tokens/TokensPanel.vue`, `docs/CLI.md`. Test
-`tests/core/draft/test_tokens.py`, `tests/cli/draft/test_tokens_cli.py`,
-`tests/webapp/agent/test_session_tokens.py`, `frontend/tests/tokens-draft.test.ts`.
+`tests/core/tokens/test_{readers,mark,run_mark,log,show}.py`,
+`tests/cli/draft/test_tokens_cli.py`, `frontend/tests/tokens-draft.test.ts`.
 
 **Interfaces:** Produces `Reading(usage, model, effort: str | None = None)`,
 log key `"effort"`, and `TokensRow["effort"]: str | None` (set only for
