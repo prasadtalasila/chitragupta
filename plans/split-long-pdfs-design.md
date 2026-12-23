@@ -142,7 +142,8 @@ each piece, so a long book does not look hung.
 - Tests cover: a failed piece, a missing page, a paragraph across a cut, a
   header between its halves, pieces shrinking for a slow PDF and growing for a
   fast one, a timed-out piece halved and requeued, a single page timing out, a
-  deadline during formula recognition, both timeouts off, a failed page count, and Ctrl+C.
+  deadline during formula recognition, both timeouts off, a failed page count,
+  and Ctrl+C.
 - Docs updated: PARALLELISM.md (splitting leaves "Not planned"), CONFIG.md
   and `config.toml.example` (what the two timeouts now bound), PERFORMANCE.md.
 
