@@ -251,10 +251,12 @@ def cards(
     count: int,
     text: str | None = None,
 ) -> tuple[list[SourceCard], Evidence]:
-    """In line order; `text` is the draft as `claims` read it, so every span is in that one text."""
+    """One card per claim, in the order of `claims`, which callers sort by line; `text` is the draft
+    as `claims` read it, so every span is in that one text.
+    """
     text = draft.read_text(encoding="utf-8") if text is None else text
     ev = evidence(draft, text, provenance)
-    built = [build(each, ev) for each in sorted(claims, key=lambda each: each.line)]
+    built = [build(each, ev) for each in claims]
     checked = check_ids([each.card for each in built], count)
     for each in built:
         each.card["state"] = settle(each, checked, ev.accepted)

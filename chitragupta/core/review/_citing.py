@@ -65,3 +65,8 @@ def citing(text: str, *, latex: bool = False) -> list[Citing]:
         entry = found.get(key, entry)
         found[key] = replace(entry, places=(*entry.places, place))
     return list(found.values())
+
+
+def by_line(found: list[Citing]) -> list[Citing]:
+    """The order of the Source cards."""
+    return sorted(found, key=lambda each: each.line)

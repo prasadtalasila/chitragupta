@@ -21,7 +21,7 @@ from chitragupta.core.review import (
     _filed_reports,
     _sources_cards,
 )
-from chitragupta.core.review._citing import citing
+from chitragupta.core.review._citing import by_line, citing
 
 
 class ProvenancePassage(TypedDict):
@@ -201,7 +201,7 @@ def _line_cards(draft_path: Path, findings: list[dict], line: int) -> list:
     was.
     """
     text = draft_path.read_text(encoding="utf-8")
-    found = citing(text, latex=citation_gate.is_latex(draft_path))
+    found = by_line(citing(text, latex=citation_gate.is_latex(draft_path)))
     cards, _ = _sources_cards.cards(draft_path, found, findings, config.REVIEW_CHECK_COUNT)
     blocks = [(start, end) for start, end, _ in _blocks.spans(text.split("\n"))]
     near = {

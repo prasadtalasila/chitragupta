@@ -15,7 +15,7 @@ from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.mtime import iso_at
 from chitragupta.core.review import _filed_reports, _sources_cards, _support_run
 from chitragupta.core.review._cited_sentences import CitedSentence, cited_sentences
-from chitragupta.core.review._citing import Citing, citing
+from chitragupta.core.review._citing import Citing, by_line, citing
 from chitragupta.core.review._filed_reports import ReportState
 from chitragupta.core.review._sources_cards import (
     SourceCard,
@@ -88,7 +88,7 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
     data = draft.read_bytes()
     # Lines end as the re-check's `read_text` ends them, or a report could never read as current.
     text = _as_read_text(data)
-    claims = citing(text, latex=citation_gate.is_latex(draft))
+    claims = by_line(citing(text, latex=citation_gate.is_latex(draft)))
     filed = _filed_reports.filed(draft, "provenance")
     found, _ = _sources_cards.cards(
         draft,
@@ -111,5 +111,5 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
         support_running=False,
         citations=len(claims),
         cards=found,
-        sentences=cited_sentences(text, sorted(claims, key=lambda each: each.line), found),
+        sentences=cited_sentences(text, claims, found),
     )

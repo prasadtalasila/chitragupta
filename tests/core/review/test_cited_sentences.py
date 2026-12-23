@@ -22,10 +22,10 @@ def _places(sentence):
 
 
 def test_a_sentence_holds_each_of_its_citekeys_once_with_every_place():
-    [sentence] = _sentences(f"Twins [@{A}] drift [@{B}] and lag [@{A}].\n")
+    text = f"Twins [@{A}] drift [@{B}] and lag [@{A}].\n"
+    [sentence] = _sentences(text)
     places = _places(sentence)
     assert list(places) == [A, B]
-    text = f"Twins [@{A}] drift [@{B}] and lag [@{A}].\n"
     assert [(p["line"], p["from_col"]) for p in places[A]] == [
         (1, text.index("@")),
         (1, text.rindex("@")),
@@ -87,3 +87,54 @@ def test_sentences_are_there_while_no_report_is_filed():
     payload = sources.build_sources(drafted_as(f"Twins drift [@{A}].\n"))
     assert payload["provenance_report"] == "missing"
     assert len(payload["sentences"]) == 1
+
+
+CONSTRUCTED = [
+    (
+        "wrapped.tex",
+        f"First \\citep{{{A}}}. Second \\citep{{{B},\n {A}}}. Third \\citep{{{B}}}.\n",
+        [["First."], ["Second.", "Second."], ["Third."]],
+    ),
+    (
+        "one_line.md",
+        f"Alpha [@{A}]. Beta [@{B}]. Gamma [@{A}; @{B}].\n",
+        [["Alpha."], ["Beta."], ["Gamma.", "Gamma."]],
+    ),
+    (
+        "list.md",
+        f"- Alpha [@{A}]. Beta [@{B}] and [@{A}].\n- Gamma [@{A}].\n",
+        [["Alpha."], ["Beta and.", "Beta and."], ["Gamma."]],
+    ),
+    (
+        "table.md",
+        f"| Name | Claim |\n|---|---|\n| Alpha | Twins [@{A}] |\n| Beta | Twins [@{B}] |\n",
+        [["Alpha -- Twins"], ["Beta -- Twins"]],
+    ),
+]
+
+
+def _pairing(payload):
+    cards = {card["key"]: card for card in payload["cards"]}
+    used = []
+    for sentence in payload["sentences"]:
+        suffix = f":{sentence['span']['from_line']}:{sentence['span']['from_col']}"
+        for entry in sentence["citekeys"]:
+            card = cards[entry["card"]]
+            assert card["citekey"] == entry["citekey"]
+            assert entry["card"].endswith(suffix)
+            used.append(entry["card"])
+    assert sorted(used) == sorted(cards)
+    return cards
+
+
+@pytest.mark.parametrize("path", SAMPLES, ids=lambda path: path.name)
+def test_each_entry_is_paired_with_its_own_card_in_the_samples(path):
+    _pairing(sources.build_sources(drafted_as(path.read_text(encoding="utf-8"), path.name)))
+
+
+@pytest.mark.parametrize(("name", "text", "claims"), CONSTRUCTED, ids=lambda each: str(each)[:12])
+def test_each_entry_is_paired_with_its_own_card_in_constructed_drafts(name, text, claims):
+    payload = sources.build_sources(drafted_as(text, name))
+    cards = _pairing(payload)
+    named = [[cards[e["card"]]["claim"] for e in each["citekeys"]] for each in payload["sentences"]]
+    assert named == claims
