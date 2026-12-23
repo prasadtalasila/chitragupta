@@ -1,6 +1,6 @@
 # Rewrite a selection, refined in a temporary thread
 
-Status: **design, awaiting the owner's approval.** Written 2026-12-23 for issue
+Status: **design, approved by the owner 2026-12-23.** Written 2026-12-23 for issue
 [#1484](https://github.com/prasadtalasila/chitragupta/issues/1484) (CW-2), on
 branch `1484-selection-rewrite` from `main` at 9.39.0. One PR, a MINOR bump.
 
@@ -34,6 +34,7 @@ not cite is shown. Nothing in `chitragupta/core/` calls a model.
 3. One click sends the request. The prompt box is not involved.
 4. The server reads the agent's reply. The agent writes no file and runs no
    command.
+5. LaTeX drafts are included.
 
 ## Approaches considered
 
@@ -64,7 +65,7 @@ as #1483's were.
   - the editor has unsaved changes: "Save first: the agent reads the saved file";
   - the agent is busy or not ready: "The agent is working".
 - In Read view the bar is as it is today.
-- **LaTeX drafts** (open question for the owner; written here as yes): the bar
+- **LaTeX drafts** are included: the bar
   does not open for a `.tex` draft today, because Copy and Move read Markdown
   only. It opens there with the rewrite actions alone.
 
