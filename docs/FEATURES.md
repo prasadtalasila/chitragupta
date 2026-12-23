@@ -359,7 +359,9 @@ webapp's Undo.
 ### 🖼 Per-citekey figures
 
 `draft figures <citekey>` lists one paper's figures: caption, page, the
-string to cite each by, and the path to its crop. **Consider, never
+string to cite each by, and the path to its crop. The webapp's reader
+shows each one at its place in the paper's text, with the paper's
+equations typeset. **Consider, never
 replicate**: no source image is placed in a draft, except beside its
 words in a verbatim digest
 ([CLI.md](CLI.md#-chitragupta-draft-figures)).

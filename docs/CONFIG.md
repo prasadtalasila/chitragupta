@@ -577,7 +577,7 @@ PNG: publisher logos, ORCID icons and badges, **38.5% of the 8,769
 crops** across 497 papers.
 
 The images are a **reading aid** for checking a draft against its
-sources. They are never inserted into a draft: having a paper in your
+sources, and the webapp's reader shows them in the paper's text. They are never inserted into a draft: having a paper in your
 library grants no right to reproduce its figures.
 
 Changing this invalidates the whole docling cache, so the next run

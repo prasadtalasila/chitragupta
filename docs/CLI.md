@@ -1723,6 +1723,11 @@ for it; run `chitragupta enrich --stages docling`, with
 `[enrich].docling_images` on.
 [CONFIG.md](CONFIG.md#-docling_images) says what the index excludes.
 
+With `--json`, `<citekey>` also gives each figure's `before`: the
+position, from 0, of the `draft paper` passage it comes before, or the
+passage count when it comes after the last. The webapp's reader shows
+the figure there.
+
 ### 📄 `chitragupta draft paper`
 
 One synced paper's passages in reading order, as the webapp's paper
