@@ -7,6 +7,7 @@ import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 
 import { citedLinesIn, type Focus, keepOnly, targetIn } from "./focus";
 import { patchChildren } from "./patch";
+import { createReadFolds } from "./outlineFolds";
 import { applyTint, clearTint, type Tinted } from "./tint";
 import { createRenderer, type Figure, renderMarkdown } from "./render";
 
@@ -19,6 +20,8 @@ const props = defineProps<{
   figure?: (path: string) => Promise<Blob>;
   tint?: readonly Tinted[];
   shown?: readonly string[];
+  // The text is an outline: its sections and picks fold, its picks at first.
+  outline?: boolean;
 }>();
 const emit = defineEmits<{ edit: [line: number]; scrolled: []; matched: [count: number] }>();
 const ledger = useLedgerTitlesStore();
@@ -26,6 +29,7 @@ const md = createRenderer();
 const figures = reactive<Record<string, Figure>>({});
 const asked = new Set<string>();
 const root = ref<HTMLElement | null>(null);
+const folds = props.outline ? createReadFolds(() => root.value!) : null;
 
 const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures, marked: props.marked }));
 const aimed = ref<Focus | null>(null);
@@ -51,7 +55,7 @@ watch(
 );
 
 function blocks(): HTMLElement[] {
-  return [...root.value!.querySelectorAll<HTMLElement>(":scope > [data-line]")];
+  return [...root.value!.querySelectorAll<HTMLElement>(":scope > [data-line]:not([data-folded])")];
 }
 
 // A redraw (the ledger's titles, a figure arriving) replaces only the blocks whose HTML it changes; focus inside a
@@ -88,6 +92,7 @@ function lineOf(target: EventTarget | null): number | null {
 }
 
 function onDblclick(event: MouseEvent): void {
+  if ((event.target as Element).closest("[data-fold]")) return;
   const line = lineOf(event.target);
   if (line !== null) emit("edit", line);
 }
@@ -125,6 +130,7 @@ function onClick(event: MouseEvent): void {
   const anchor = decoded(href.slice(1));
   const heading = [...root.value!.querySelectorAll<HTMLElement>("[data-anchor]")].find((found) => found.dataset.anchor === anchor);
   if (!heading) return;
+  folds?.reveal(heading);
   heading.tabIndex = -1;
   blocks().forEach((block) => (block.tabIndex = block === heading ? 0 : -1));
   root.value!.scrollTop = heading.offsetTop;
@@ -159,14 +165,17 @@ function decorate(): void {
   if (aimed.value) targetIn(root.value!, aimed.value.line, aimed.value.key);
   if (props.tint) applyTint(root.value!, props.tint, props.shown!);
   else clearTint(root.value!);
+  folds?.draw(props.text, ledger.keys);
 }
 watch(() => props.only, decorate, { flush: "post" });
 watch(() => [props.tint, props.shown], decorate, { flush: "post" });
+if (folds) watch(() => ledger.keys, decorate, { flush: "post" });
 
 function target(line: number | null, key: string, moveFocus = true): void {
   aimed.value = { line, key };
   const found = targetIn(root.value!, line, key);
   if (!found) return;
+  folds?.reveal(found);
   const block = blocks().find((candidate) => candidate.contains(found));
   blocks().forEach((candidate) => (candidate.tabIndex = candidate === block ? 0 : -1));
   if (found !== block) found.tabIndex = -1;

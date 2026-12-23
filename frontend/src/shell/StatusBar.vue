@@ -10,7 +10,7 @@ import { driftedLine } from "@/landing/findings";
 import { useJobsStore } from "@/stores/jobs";
 import { useStatusStore } from "@/stores/status";
 
-// Loaded on first open, to keep them out of the initial JS (the 150 KB budget).
+// Loaded on first open, to keep them out of the initial JS (the 170 KB budget).
 const HealthSheet = defineAsyncComponent(() => import("./HealthSheet.vue"));
 const JobSheet = defineAsyncComponent(() => import("@/jobs/JobSheet.vue"));
 

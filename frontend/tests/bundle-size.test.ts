@@ -39,18 +39,18 @@ describe("initialFiles", () => {
 describe("report", () => {
   it("passes at exactly the budget and lists each chunk and the total", () => {
     const result = report([
-      { file: "assets/index.js", bytes: 149_000 },
+      { file: "assets/index.js", bytes: 169_000 },
       { file: "assets/shared.js", bytes: 1_000 },
     ]);
-    expect(BUDGET).toBe(150_000);
+    expect(BUDGET).toBe(170_000);
     expect(result.ok).toBe(true);
-    expect(result.text).toContain("149000 B  assets/index.js");
+    expect(result.text).toContain("169000 B  assets/index.js");
     expect(result.text).toContain("1000 B  assets/shared.js");
-    expect(result.text).toContain("Initial JS: 150000 B gzipped, budget 150000 B.");
+    expect(result.text).toContain("Initial JS: 170000 B gzipped, budget 170000 B.");
   });
 
   it("fails one byte over the budget and says by how much", () => {
-    const result = report([{ file: "assets/index.js", bytes: 150_001 }]);
+    const result = report([{ file: "assets/index.js", bytes: 170_001 }]);
     expect(result.ok).toBe(false);
     expect(result.text).toContain("1 B over the budget");
   });

@@ -129,7 +129,7 @@ describe("authored content, on a copy of the sample project", () => {
     const kept = (await outline(page)).sections.find((section) => section.heading === SECOND)!;
     expect(kept.picks.map((pick) => pick.citekey)).toEqual([OVERVIEW]);
     expect(kept.picks[0]!.span.startsWith(LONG)).toBe(true);
-    await page.waitForFunction(() => document.querySelector("[data-outline-section] [data-section][aria-current]")?.textContent?.includes("1 pick"));
+    await page.waitForFunction(() => document.querySelector("[data-outline-section]:has([data-section][aria-current])")?.textContent?.includes("1 pick"));
     expect(readFileSync(join(app.project, "content", "dossiers", "dt-overview", "survey", "outline.md"), "utf8")).toContain(OVERVIEW);
     expect(app.problems).toEqual([]);
   });

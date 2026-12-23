@@ -212,6 +212,38 @@
   font-weight: 600;
 }
 
+/* An outline's folds. The arrow stands in the text's own side padding. */
+.draft-read [data-fold="section"] {
+  width: 1.5rem;
+  margin-inline-start: -1rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.draft-read [data-fold="picks"] {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.1em 0.6em;
+  font-size: 0.875rem;
+}
+
+.draft-read [data-fold] strong,
+.draft-read [data-absent] {
+  color: var(--destructive);
+  font-weight: 600;
+}
+
+.draft-read [data-absent] {
+  margin-inline: 0.4em;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  padding: 0 0.4em;
+  font-size: 0.75rem;
+  user-select: none;
+}
+
 .draft-read [data-target] {
   background: var(--mark);
   box-shadow: inset 3px 0 0 var(--mark-current);

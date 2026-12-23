@@ -76,7 +76,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section][aria-current]");
     await chooseOverview(page);
     await page.click("article[data-passage][aria-current] [data-pick]");
-    await page.waitForFunction(() => document.querySelector("[data-outline-section] [data-section][aria-current]")?.textContent?.includes("1 pick"));
+    await page.waitForFunction(() => document.querySelector("[data-outline-section]:has([data-section][aria-current])")?.textContent?.includes("1 pick"));
     await logged(page, `chitragupta draft dossier pick ${SURVEY}`);
     await shot(page, WEB, "outline-desktop");
   });

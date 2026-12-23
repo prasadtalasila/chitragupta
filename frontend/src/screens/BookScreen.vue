@@ -15,7 +15,7 @@ import PaneCollapse from "@/shell/PaneCollapse.vue";
 import { useBookStore } from "@/stores/book";
 import { useLayoutStore } from "@/stores/layout";
 
-// Loaded on first visit to the stage, to keep it out of the initial JS (the 150 KB budget).
+// Loaded on first visit to the stage, to keep it out of the initial JS (the 170 KB budget).
 const AssemblePanel = defineAsyncComponent(() => import("@/book/AssemblePanel.vue"));
 const ReadPanel = defineAsyncComponent(() => import("@/book/ReadPanel.vue"));
 

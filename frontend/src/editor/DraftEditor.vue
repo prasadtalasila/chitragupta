@@ -30,6 +30,7 @@ import { bufferKey, buffers } from "./buffers";
 import type { Editor } from "./codemirror";
 import DiscardButton from "./DiscardButton.vue";
 import { type Finding, gateFindings, modeOf, type StyleFinding, styleFindings } from "./findings";
+import { useOutlineMarks } from "./outlineMarks";
 
 const MOVED = /changed on disk since you opened it/;
 const OFFLINE = "The server is not answering.";
@@ -60,6 +61,7 @@ const comparing = ref(false);
 const replacing = ref(false);
 const fill = useFillPrompt();
 const titles = useDraftTitlesStore();
+const outline = useOutlineMarks(props.name, view);
 let editor: Editor | null = null;
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
@@ -93,7 +95,7 @@ async function load(): Promise<void> {
     expect.value = found.expect;
     const { createEditor } = await import("./codemirror");
     const mode = modeOf(props.name ?? props.draft);
-    editor = createEditor(host.value!, found.text, mode, cspNonce(document), () => setDirty(true), () => revision.value++, () => emit("selected", editor!.selected() !== null));
+    editor = createEditor(host.value!, found.text, mode, cspNonce(document), () => setDirty(true), () => revision.value++, () => emit("selected", editor!.selected() !== null), outline);
     view.value = editor;
     editor.scroller.addEventListener("scroll", () => emit("scrolled"));
     if (kept) setDirty(true);
@@ -172,14 +174,14 @@ function replaced(text: string): void {
   editor!.mark([]);
   style.value = [];
   reads.value++;
+  emit("reread", text, expect.value);
+  setDirty(false);
 }
 
 function discard(): void {
   const { text } = theirs.value!;
   expect.value = theirs.value!.expect;
   replaced(text);
-  emit("reread", text, expect.value);
-  setDirty(false);
   theirs.value = null;
   problem.value = null;
   void restyle(text);
@@ -192,8 +194,6 @@ async function drop(): Promise<void> {
     const found = await read();
     expect.value = found.expect;
     replaced(found.text);
-    emit("reread", found.text, found.expect);
-    setDirty(false);
     await restyle(found.text);
   } catch (error) {
     problem.value = loadProblem(error, "list") ?? OFFLINE;

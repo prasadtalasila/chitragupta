@@ -6,7 +6,10 @@ import { lintGutter, setDiagnostics } from "@codemirror/lint";
 import { type ChangeDesc, EditorState, RangeSet, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, gutter, GutterMarker, keymap, lineNumbers } from "@codemirror/view";
 
+import type { LedgerKeys } from "@/outline/folds";
+
 import type { Choice, Finding, Level, Mode, StyleFinding } from "./findings";
+import { foldPicks, markLedger, outlineFolding } from "./outline";
 import { baseField, type ClaimSpan, topOf, trackedApi, rangeHistory, trackedField } from "./tracked";
 
 export interface Editor {
@@ -46,6 +49,8 @@ export interface Editor {
   replaceClaim(owner: string, id: string, match: string, text: string): boolean;
   // Whether the span's words are `match` now.
   reads(owner: string, id: string, match: string): boolean;
+  // The citekeys an outline's picks are checked against; null until they are read.
+  ledger(keys: LedgerKeys): void;
   readonly scroller: HTMLElement;
   destroy(): void;
 }
@@ -141,6 +146,7 @@ export function createEditor(
   onChange: () => void,
   onLayout: () => void = () => undefined,
   onSelect: () => void = () => undefined,
+  outline = false,
 ): Editor {
   let opener: () => void;
   const view = new EditorView({
@@ -168,10 +174,12 @@ export function createEditor(
         trackedField,
         rangeHistory,
         underlines,
+        ...(outline ? [outlineFolding] : []),
         ...(nonce ? [EditorView.cspNonce.of(nonce)] : []),
       ],
     }),
   });
+  if (outline) foldPicks(view);
   const lineAt = (line: number) => view.state.doc.line(Math.min(Math.max(line, 1), view.state.doc.lines));
   const spanOf = (id: string) => view.state.field(spansField).get(id);
   const fits = (id: string, match: string, choice: Choice) => {
@@ -182,7 +190,13 @@ export function createEditor(
   };
   return {
     text: () => view.state.doc.toString(),
-    replace: (text) => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }),
+    replace(text) {
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+      if (outline) foldPicks(view);
+    },
+    ledger(keys) {
+      if (outline) markLedger(view, keys);
+    },
     show(findings) {
       const diagnostics = findings.map((found) => {
         const line = lineAt(found.line);

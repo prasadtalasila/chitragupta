@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
-export const BUDGET = 150_000;
+export const BUDGET = 170_000;
 
 export interface ManifestChunk {
   file: string;

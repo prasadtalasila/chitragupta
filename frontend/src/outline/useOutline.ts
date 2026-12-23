@@ -15,12 +15,12 @@ import { logged, OFFLINE, useConsoleStore } from "@/stores/console";
 import { useLandingStore } from "@/stores/landing";
 import { useShellStore } from "@/stores/shell";
 
+import { OUTLINE_MD } from "./folds";
 import { withQuery } from "./outlineQueries";
 
 export const NO_DRAFT = "Choose a draft first";
 export const NO_SECTION = "Choose a section in the outline first";
 export const UNSAVED = "Save or discard the outline first";
-export const OUTLINE_MD = "outline.md";
 
 export interface Outline {
   draft: Readonly<Ref<string | null>>;

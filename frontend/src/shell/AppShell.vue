@@ -26,7 +26,7 @@ import StatusBar from "./StatusBar.vue";
 import ToastNote from "./ToastNote.vue";
 import TopBar from "./TopBar.vue";
 
-// Loaded on first open, to keep them out of the initial JS (the 150 KB budget).
+// Loaded on first open, to keep them out of the initial JS (the 170 KB budget).
 const HelpSheet = defineAsyncComponent(() => import("./HelpSheet.vue"));
 const ShortcutDialog = defineAsyncComponent(() => import("./ShortcutDialog.vue"));
 const ConfirmWrite = defineAsyncComponent(() => import("@/authored/ConfirmWrite.vue"));

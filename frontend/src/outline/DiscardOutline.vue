@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import DiscardButton from "@/editor/DiscardButton.vue";
 
-import { type Outline, OUTLINE_MD, UNSAVED } from "./useOutline";
+import { OUTLINE_MD } from "./folds";
+import { type Outline, UNSAVED } from "./useOutline";
 
 defineProps<{ outline: Outline }>();
 </script>

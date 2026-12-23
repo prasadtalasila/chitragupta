@@ -14,6 +14,7 @@ import { useShellWidth } from "@/composables/useShellWidth";
 import type { Focus } from "@/document/focus";
 import { tintOf } from "@/document/tint";
 import { PAPER_MIN } from "@/layout/tiers";
+import { OUTLINE_MD } from "@/outline/folds";
 import { useGateMarksStore } from "@/stores/gateMarks";
 import { useLayoutStore } from "@/stores/layout";
 
@@ -242,6 +243,7 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
               :marked="focus?.key"
               :tint="!name && tinted.on ? tinted.ranges : undefined"
               :shown="tinted.shown"
+              :outline="name === OUTLINE_MD"
               @edit="editAt"
               @scrolled="follow(reader, editor)"
             />

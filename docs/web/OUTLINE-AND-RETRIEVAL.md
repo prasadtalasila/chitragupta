@@ -24,13 +24,28 @@ dossier. For a draft without one:
 
 Prepare › Outline then splits the pane: a paper on the left, the outline
 on the right. For each section, the outline shows its brief, claims,
-queries and picks, and above them the problems `draft dossier outline`
-reports. A pick whose citekey the ledger does not hold is marked "Not in
-the ledger".
+queries and how many picks it has, and above them the problems `draft
+dossier outline` reports.
 
 The outline's header has **Sections**, **⫼ Side by side**, **Read** and
 **Edit**. You edit `outline.md` like any other dossier file, and it is
 checked again after each save.
+
+**Picks start folded**, so the sections stay in view:
+
+- Click the count, such as **10 picks**, to show or hide them. This works
+  in Sections, Read and Edit.
+- The arrow beside a heading folds the whole section, in Read and Edit.
+  In Edit, `Ctrl+Shift+[` and `Ctrl+Shift+]` (`Cmd+Alt+[` and `Cmd+Alt+]`
+  on a Mac) fold and unfold at the cursor.
+- The count says how many picks name a paper the ledger does not hold.
+  Each of those has "Not in the ledger" beside its citekey. In Edit that
+  label is not part of the text, and is never saved.
+- A `picks:` line typed by hand needs a blank line before it to fold in
+  Read.
+
+Folding never changes `outline.md`, and is not remembered: the picks are
+folded again when you next open the outline.
 
 Click a section to make it the cursor. Every Pick files into the cursor
 section.

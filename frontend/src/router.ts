@@ -3,7 +3,7 @@ import { createRouter, createWebHashHistory, type RouteRecordRaw, type Router, t
 import { CORPUS_VIEWS } from "@/corpus/views";
 import { draftLocation } from "@/lib/draftUrls";
 
-// Every screen loads on first visit, to keep it out of the initial JS (the 150 KB budget).
+// Every screen loads on first visit, to keep it out of the initial JS (the 170 KB budget).
 const LandingScreen = () => import("@/screens/LandingScreen.vue");
 const CorpusScreen = () => import("@/screens/CorpusScreen.vue");
 const ReaderScreen = () => import("@/screens/ReaderScreen.vue");
