@@ -6,6 +6,7 @@ import { keyOf, SOURCES } from "./context";
 // Loaded on the first See source: the paper reader stays out of the draft workspace's own chunk. Drawn beside the
 // card panel, never in it, so hiding the cards leaves an open overlay alone.
 const SourceOverlay = defineAsyncComponent(() => import("@/paper/SourceOverlay.vue"));
+const PaperOverlay = defineAsyncComponent(() => import("@/paper/PaperOverlay.vue"));
 const sources = inject(SOURCES)!;
 
 function accept(): void {
@@ -31,5 +32,15 @@ function rephrase(): void {
     @close="sources.seeing = null"
     @accept="accept"
     @rephrase="rephrase"
+  />
+  <PaperOverlay
+    v-if="sources.bare?.by === sources.view"
+    :key="sources.bare.citekey"
+    :citekey="sources.bare.citekey"
+    :passage="null"
+    description="Opened from its citekey in the draft"
+    marker=""
+    :reason="sources.bare.reason"
+    @close="sources.bare = null"
   />
 </template>

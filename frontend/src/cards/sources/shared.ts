@@ -49,6 +49,13 @@ export interface Seeing {
   by: symbol;
 }
 
+// A paper opened with no card's evidence, and why it starts at its beginning.
+export interface Bare {
+  citekey: string;
+  reason: string;
+  by: symbol;
+}
+
 export interface Accepted {
   citekey: string;
   line: number;
@@ -79,6 +86,7 @@ function createShared(draft: string, enabled: boolean) {
     trouble: null as string | null,
     accepted: null as Accepted | null,
     seeing: null as Seeing | null,
+    bare: null as Bare | null,
   });
   let asked = 0;
   let loading = false;

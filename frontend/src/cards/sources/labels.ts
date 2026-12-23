@@ -22,6 +22,10 @@ const score = (support: SourceSupport) => support.score!.toFixed(2);
 
 const unreadable = (note: string) => `The source cannot be read: ${note}.`;
 const NO_WORDS = "No passage in this paper shares the sentence's key words";
+const CHANGED = "This sentence changed since the last check: no passage is matched to it.";
+const FROM_START = "Showing the paper from its start.";
+// Read view has no unsaved text to save.
+const noCard = (read: boolean) => (read ? "Not checked yet." : "Not checked yet: save to check this citation.");
 
 // What the card says of the passage, when it shows no quotation; null when it shows one.
 export function passageSays(card: SourceCard): string | null {
@@ -39,12 +43,27 @@ export function startReason(card: SourceCard): string | null {
     if (card.note) return unreadable(card.note);
     if (card.passage) return null;
     if (card.state === "unchecked") return "Not checked yet: no passage is matched to this sentence.";
-    if (card.state === "edited") return "This sentence changed since the last check: no passage is matched to it.";
+    if (card.state === "edited") return CHANGED;
     return `${NO_WORDS}.`;
   };
   const said = why();
-  return said && `${said} Showing the paper from its start.`;
+  return said && `${said} ${FROM_START}`;
 }
+
+// What the preview at a citekey says of its evidence: the passage itself, or why there is none. `card`: null when no
+// one card is meant. `edited`: what its card says while its sentence is edited. `known`: the ledger holds the key.
+export function previewSays(card: SourceCard | null, state: SourceState | null, known: boolean, edited: string, read: boolean): string {
+  if (!known) return "Not in the ledger.";
+  if (card?.note) return unreadable(card.note);
+  if (state === "edited") return edited;
+  if (!card) return noCard(read);
+  if (state === "unchecked") return "Not checked yet.";
+  if (!card.passage) return `${NO_WORDS}.`;
+  return passageSays(card) ?? card.passage.text!;
+}
+
+// Why a paper opened with no card's evidence starts at its beginning.
+export const bareReason = (state: SourceState | null, read: boolean) => `${state === "edited" ? CHANGED : noCard(read)} ${FROM_START}`;
 
 export function quoted(passage: SourcePassage): string {
   return `p. ${passage.page} · “${passage.text}”`;

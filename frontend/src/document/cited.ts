@@ -54,6 +54,12 @@ function same(one: Pointed | null, other: Pointed | null): boolean {
   return one?.citekey === other?.citekey && one?.at.line === other?.at.line && one?.at.column === other?.at.column;
 }
 
+// The chip of this place, when it has the focus.
+export function focusedChip(pointed: Pointed): Element | null {
+  const focused = document.activeElement!;
+  return same(pointed, chipOf(focused)) ? focused : null;
+}
+
 export type KeyAt = (x: number, y: number) => Pointed | null;
 
 // The listeners of a read view's root, for `v-on`; none without a host. `keyAt` finds a key drawn as plain text. Called

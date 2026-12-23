@@ -17,7 +17,7 @@ export interface SourceRow extends CardRow {
 // All a claim Read view handed on says of its sentence is its key.
 export const ELSEWHERE = "The sentence is no longer at that line; find it in the cards.";
 export const GONE = "The sentence changed; there is nothing to rephrase.";
-const OUT_OF_DATE = "the shown text is out of date · reloading…";
+export const OUT_OF_DATE = "the shown text is out of date · reloading…";
 
 // One view's cards: the draft's shared set, placed against this view's own text.
 export function sourcesContext(source: SourcesSource) {
@@ -68,7 +68,7 @@ export function sourcesContext(source: SourcesSource) {
     { flush: "post" },
   );
   const { checking, running, problem, accept, unaccept, undo, dismiss } = shared;
-  return reactive({ ...toRefs(shared.state), ...toRefs(own), view, checking, running, problem, unsaved, rows, says, seeSource, accept, unaccept, undo, dismiss, support, rephrase });
+  return reactive({ ...toRefs(shared.state), ...toRefs(own), source, view, checking, running, problem, unsaved, rows, says, seeSource, accept, unaccept, undo, dismiss, support, rephrase });
 }
 
 export type SourcesContext = ReturnType<typeof sourcesContext>;
