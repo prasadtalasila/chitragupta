@@ -27,6 +27,7 @@ SPECS = REPO_ROOT / "assets" / "schemas"
 NO_VIEW = {
     "/api/status": "the server's own state, which no CLI leaf prints",
     "/api/paper": "`draft paper`'s passages without the envelope, which the paper pane reads",
+    "/api/paper/figure": "an image a paper's figure index names, which no CLI leaf prints",
     "/api/output": "a file a write route produced, which no CLI leaf prints",
     "/api/jobs/current": "the server's own job state, which no CLI leaf prints",
     "/api/jobs/{job_id}/events": "a running job's stream, the lines its CLI child prints",

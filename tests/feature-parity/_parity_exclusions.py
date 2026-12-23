@@ -138,7 +138,8 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
         UNDO_PROOF,
     ),
     ("GET", "/api/paper/figure"): Only(
-        "SUPPORT", "an image of a paper, which a terminal opens from the path `draft figures` prints"
+        "SUPPORT",
+        "an image of a paper, which a terminal opens from the path `draft figures` prints",
     ),
     ("GET", "/api/draft/figure"): Only(
         "EDITOR", "an image a draft references, which a terminal opens in a viewer", FIGURE_PROOF
