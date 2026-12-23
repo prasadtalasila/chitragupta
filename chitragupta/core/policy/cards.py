@@ -109,6 +109,8 @@ ROW_NOTES: dict[int, str] = {
     143: "It deletes a saved query with its passages and summary. Nothing keeps a copy.",
     145: "It adds this query and its passages to a section of the draft's outline. It is refused "
     "if the draft has no outline yet: only a person starts one.",
+    147: "It changes the actions offered on a selection, for everyone who uses this project.",
+    148: "It deletes a saved action, or gives a built-in one its first wording back.",
 }
 
 

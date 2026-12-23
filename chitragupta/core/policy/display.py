@@ -34,6 +34,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft evidence": "output_format output_dir",
         "draft figures": "draft section",
         "draft paper": "passage context",
+        "draft actions save": "instruction",
         "draft query run": "semantic collection k prompt",
         "draft query list": "find",
         "draft query show": "copy",

@@ -230,6 +230,10 @@ ROWS = (
     Row(144, "draft query send", 1, **_RD),
     # The outline holds the person's own choices, so every send is theirs to allow.
     Row(145, "draft query send", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
+    Row(146, "draft actions list", 1, **_RD),
+    # The actions are the project's, not a draft's, so a person decides each change.
+    Row(147, "draft actions save", 4, **_HUMAN),
+    Row(148, "draft actions delete", 4, **_HUMAN),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

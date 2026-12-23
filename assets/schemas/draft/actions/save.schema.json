@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/actions/save",
+  "title": "ActionsPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft actions save",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ActionRow"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "actions",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "ActionRow": {
+      "title": "ActionRow",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "instruction": {
+          "type": "string"
+        },
+        "built_in": {
+          "type": "boolean"
+        },
+        "changed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "instruction",
+        "built_in",
+        "changed"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

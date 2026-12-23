@@ -1,0 +1,28 @@
+{
+  "leaf": "draft actions save",
+  "help": "Save an action, or change a built-in one (a built-in's own name)",
+  "parameters": [
+    {
+      "dest": "name",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "At most 24 characters, on one line"
+    },
+    {
+      "dest": "instruction",
+      "flag": "--instruction",
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "What to do to the selected text, at most 500 characters"
+    }
+  ]
+}

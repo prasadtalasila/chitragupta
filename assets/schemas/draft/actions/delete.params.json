@@ -1,0 +1,17 @@
+{
+  "leaf": "draft actions delete",
+  "help": "Delete a saved action, or give a built-in one its first wording back",
+  "parameters": [
+    {
+      "dest": "name",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    }
+  ]
+}

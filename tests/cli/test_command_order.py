@@ -35,6 +35,7 @@ ORDER = {
         "tokens",
         "carry",
         "query",
+        "actions",
     ],
     "review": [
         "provenance",
