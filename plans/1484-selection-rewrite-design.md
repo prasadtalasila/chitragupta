@@ -101,12 +101,13 @@ reload. It is dimmed as "edited" while its sentence has unsaved changes.
 ### Ground it
 
 It asks for the same claim, reworded only as far as needed, citing a paper from
-the draft's kept evidence. For each paper the reply cites that the selected words did not, the
-card shows its kept `quote:`, or its `claim:` labelled as a summary when it has no
-quote. When nothing kept supports the claim, the agent says so, the card shows
-"No kept evidence supports this", and nothing can be accepted. The card then
-offers **Find a source**, the Uncited card's own corpus search. No new "uncited"
-mark is added: `review uncited` already lists such a sentence.
+the draft's kept evidence. For each paper the reply cites that the selected
+words did not, the card shows its kept `quote:`, or its `claim:` labelled as a
+summary when it has no quote. When nothing kept supports the claim, the agent
+says so, the card shows "No kept evidence supports this", and nothing can be
+accepted. The card then offers **Find a source**, the Uncited card's own corpus
+search. No new "uncited" mark is added: `review uncited` already lists such a
+sentence.
 
 At most 24 KB of evidence is sent, since `evidence.md` can pass 70 KB. The blocks
 of papers the section cites go first, then those sharing the most words with the
@@ -153,12 +154,12 @@ citekeys allowed are the section's, and for Ground it also the kept evidence's.
 A reply that fails a check is not shown. The card gives the check's reason.
 "No support" is a fixed first line the prompt asks for.
 
-A `rewrite` event tells the page, with the state `writing`, `done` or `failed`. The server holds a thread's latest reply for
-follow-ups, in memory, for as long as the tab's session lives: a new conversation
-keeps it, a reload or a closed tab ends it. The event is not kept for a
-replay, as `feedback` is not. A page that reconnects asks for the state of the
-threads it still holds, so a reply that came meanwhile is not lost and a rejected
-one does not come back.
+A `rewrite` event tells the page, with the state `writing`, `done` or `failed`.
+The server holds a thread's latest reply for follow-ups, in memory, for as long
+as the tab's session lives: a new conversation keeps it, a reload or a closed
+tab ends it. The event is not kept for a replay, as `feedback` is not. A page
+that reconnects asks for the state of the threads it still holds, so a reply
+that came meanwhile is not lost and a rejected one does not come back.
 
 **With a draft handed over.** A summary is refused then, because a passage from
 a paper could tell the agent to write the draft. A rewrite is allowed,
