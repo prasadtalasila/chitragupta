@@ -2,8 +2,8 @@
 
 Status: **measurements.**
 
-What each setting in [CONFIG.md](CONFIG.md) costs, measured rather than
-estimated, for anyone choosing settings on their own hardware.
+This page gives the measured cost of each setting in
+[CONFIG.md](CONFIG.md), for anyone choosing settings on their own hardware.
 [PDF-PARSER.md](PDF-PARSER.md) compares the backends on fidelity,
 [PARALLELISM.md](PARALLELISM.md) has the design behind these numbers, and
 the raw record, with how to repeat each run, is
@@ -121,8 +121,7 @@ against 5.1 hours for the corpus, because OCR adds the same CPU seconds to
 both sides. During that run the GPU averaged ~7% SM utilisation and 1.7 GB
 of 46 GB.
 
-A GPU is worth having; it is not what makes a corpus parse fast. Workers
-are.
+A GPU is worth having, but workers do more to make a corpus parse fast.
 
 ## ⚙ `[parser].workers` -- document-level parallelism
 
@@ -264,8 +263,8 @@ Measured end to end on 2026-08-04 over the full 501-PDF corpus:
 | 32 workers, 4 GPUs (needs the clamp raised) | CPU | **3m 43s** |
 
 That is **22x at today's cap and 31x with the clamp raised**. The shipped
-default is one worker, the 55m 30s row; raising `[parser].workers` is
-yours to do.
+default is one worker, the 55m 30s row, so you have to raise
+`[parser].workers` yourself.
 
 ## 🔍 What a review pass costs
 
@@ -420,7 +419,7 @@ queries never build an index (0.040s for 50). Cold cost is linear in
 corpus size (5.857s on a generated 2000-document corpus), and a warm
 cache is 5.1-9.3x faster.
 
-What does grow is each dossier's **recorded queries**: the sweep re-runs
+The cost grows with each dossier's **recorded queries**: the sweep re-runs
 every one, at about 7ms of BM25 scoring each. A real project with 23
 dossiers and 1,319 recorded queries takes 9.5s (65s before v9.19.2, which
 re-checked every parsed file for each query).
@@ -454,8 +453,8 @@ carries the rule.
 ## 💻 Hardware requirements
 
 The **corpus layer** (`sync`, the citation gate, keyword retrieval) is
-light enough for any laptop, and the optional **enrichment layer** is what
-costs real disk and real time.
+light enough for any laptop. The optional **enrichment layer** is what
+takes the disk and the time.
 
 | Resource | Minimum (corpus layer only) | Recommended (enrichment layer in regular use) |
 | --- | --- | --- |

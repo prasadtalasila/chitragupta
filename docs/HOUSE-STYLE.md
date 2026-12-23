@@ -2,9 +2,9 @@
 
 Status: **reference.**
 
-Prose is the axis an unattended loop can improve *best*. This page says
-why, what the objective function is, and which of a user's preferences
-outlive the draft that prompted them.
+Prose is the axis an unattended loop can improve best. This page
+says why, what the objective function is, and which of a user's
+preferences outlive the draft that prompted them.
 
 [AUTO-IMPROVEMENT.md](AUTO-IMPROVEMENT.md) owns the loop's machinery,
 [WRITING-STANDARDS.md](WRITING-STANDARDS.md) the standard being checked
@@ -73,10 +73,9 @@ Every deterministic part of that loop costs zero tokens, which is why the
 language half sits on the cheap rungs of
 [the cost ladder](AUTO-IMPROVEMENT.md#-the-cost-ladder).
 
-One caution: §2's list is English literals and §4's voice rules are an
-Anglophone convention. A non-English draft needs them adapted, not
-transliterated, so none of this generalises to the multilingual track
-for free.
+§2's list is English literals and §4's voice rules are an Anglophone
+convention. A non-English draft needs them adapted, not transliterated,
+so the multilingual track cannot reuse them as they are.
 
 ## ⚖ What is binary, and what only looks it
 
@@ -151,7 +150,7 @@ may not write the preference file itself.
 the same rule: it writes `content/acronyms.toml` only when a person types
 `--apply` or confirms it in the webapp, for the draft they named, in that
 one run, and never on a schedule, inside a revision loop or because a
-threshold was crossed. That act *is* the acceptance.
+threshold was crossed. The person's act is the acceptance.
 
 ## 🗺 Relationship to the language roadmap
 

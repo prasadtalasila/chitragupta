@@ -217,7 +217,7 @@ deep-research's agent definitions in `.claude/agents/` work the same
 way: Codex does each agent's work itself and OpenCode dispatches a
 `general` subagent, both following the agent's file by path.
 
-The price is one rule: **a shared file names no skill and no harness
+This needs one rule: **a shared file names no skill and no harness
 tool**, so a sentence that routes to another skill stays in `SKILL.md`,
 where the phrase map and the suffix rule apply.
 `tests/test_skill_references.py` checks that every path a `SKILL.md`
@@ -692,10 +692,10 @@ stdout, the reason on stderr, and exit 2.
 ### Not measured
 
 - **The terminal policy on Codex and OpenCode in a real session**, and
-  which of the hook's stdout, stderr and exit code Codex acts on. Nor that
-  a drafting skill still finishes under the policy, or that each adapter
-  changes no outcome inside a webapp session; unit tests cover the last
-  (`tests/core/policy/test_terminal.py`).
+  which of the hook's stdout, stderr and exit code Codex acts on. It is
+  also not measured that a drafting skill still finishes under the policy,
+  or that each adapter changes no outcome inside a webapp session; unit
+  tests cover the last (`tests/core/policy/test_terminal.py`).
 - **Codex's sandbox**: bubblewrap could not create a namespace on the
   measuring host, so every run used `danger-full-access`.
 - **Windows**: Codex's shell wrapper, a symbolic link to `auth.json`

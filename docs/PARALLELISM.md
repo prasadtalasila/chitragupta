@@ -2,8 +2,8 @@
 
 Status: **implemented.**
 
-How the parse path schedules its work, for someone changing it. Which
-worker count to choose on your own machine is in
+This page describes how the parse path schedules its work, for someone
+changing it. Which worker count to choose on your own machine is in
 [PERFORMANCE.md](PERFORMANCE.md), and the rules behind this design are in
 [DESIGN.md](DESIGN.md#-parallelism-and-resource-design).
 
@@ -167,7 +167,7 @@ need not import torch.
 
 Yields futures as they complete, abandoning the run if the **whole pool**
 goes silent for `[parser].stall_timeout` (default 1800 s), with a warning
-at half of it. Deliberately not a per-document deadline: pool-wide silence
+at half of it. It is not a per-document deadline, because pool-wide silence
 separates a hung worker from a slow document (the slowest legitimate one
 takes 246s) better than any per-document number. `sync` and the enrichment
 stage's pool both use it.
@@ -261,10 +261,9 @@ Ordered by measured benefit over risk. Figures in
 The largest known win, at ~1.4x. A docling worker occupies closer to one
 CPU than four, and the target is a region: 32 and 48 workers land within
 0.9% of each other over three runs each, so the fix is "a much smaller
-divisor". What blocks it is generality: it was validated on one machine
-and one corpus, and a CPU-only machine would likely want a different
-value. It needs a per-backend measured default, or a short calibration
-run.
+divisor". It is blocked because it was validated on one machine and one
+corpus, and a CPU-only machine would likely want a different value. It
+needs a per-backend measured default, or a short calibration run.
 
 ### ▶ 2. Selective OCR
 

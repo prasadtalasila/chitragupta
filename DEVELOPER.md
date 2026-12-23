@@ -1,7 +1,7 @@
 # 🛠 Developer guide
 
-Test running, the source layout and known gaps, for someone changing this
-repository. The rules a change has to follow are in
+This guide covers running the tests, the source layout and known gaps, for
+someone changing this repository. The rules a change has to follow are in
 [DEVELOPER-AGENTS.md](DEVELOPER-AGENTS.md); using the pipeline starts at
 [README.md](README.md).
 
@@ -136,7 +136,7 @@ chitragupta/              the package
 frontend/                 the webapp's source: a Vue 3 + Vite app, its vitest tests and its end-to-end
                           tests in e2e/; never shipped (docs/PACKAGING.md). src/api/generated/ is
                           written from assets/schemas/ by scripts/gen-api.mjs, and gitignored
-scripts/                  dev tooling only -- no layer entry point lives here
+scripts/                  dev tooling only; no layer entry point lives here
   install_full_pipeline.sh  the one staged install path for host, Docker and CI
   check_local.sh            CI's lint and frontend jobs, run locally
   check_version_bump.py     fails a version that is not above main's, or is already released
