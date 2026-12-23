@@ -14,6 +14,7 @@ from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.mtime import iso_at
 from chitragupta.core.review import _filed_reports, _sources_cards, _support_run
+from chitragupta.core.review._cited_sentences import CitedSentence, cited_sentences
 from chitragupta.core.review._citing import Citing, citing
 from chitragupta.core.review._filed_reports import ReportState
 from chitragupta.core.review._sources_cards import (
@@ -29,6 +30,7 @@ __all__ = [
     "SourcePassage",
     "SourceState",
     "SourceSupport",
+    "CitedSentence",
     "SourcesPayload",
     "build_sources",
     "check_ids",
@@ -48,6 +50,8 @@ class SourcesPayload(review.AidEnvelope, results.Noted):
     fingerprint: str
     citations: int
     cards: list[SourceCard]
+    # Each citing sentence once, in every state of the report.
+    sentences: list[CitedSentence]
     # Whether the webapp is running a provenance re-check or a support run of
     # this draft: only it can know, so the CLI prints false.
     recheck_running: bool
@@ -107,4 +111,5 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
         support_running=False,
         citations=len(claims),
         cards=found,
+        sentences=cited_sentences(text, sorted(claims, key=lambda each: each.line), found),
     )

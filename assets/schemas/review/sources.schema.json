@@ -80,6 +80,12 @@
         "$ref": "#/$defs/SourceCard"
       }
     },
+    "sentences": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CitedSentence"
+      }
+    },
     "recheck_running": {
       "type": "boolean"
     },
@@ -109,12 +115,78 @@
     "fingerprint",
     "citations",
     "cards",
+    "sentences",
     "recheck_running",
     "support_running",
     "notes"
   ],
   "additionalProperties": false,
   "$defs": {
+    "CitedKey": {
+      "title": "CitedKey",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "card": {
+          "type": "string"
+        },
+        "places": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CitedPlace"
+          }
+        }
+      },
+      "required": [
+        "citekey",
+        "card",
+        "places"
+      ],
+      "additionalProperties": false
+    },
+    "CitedPlace": {
+      "title": "CitedPlace",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "from_col": {
+          "type": "integer"
+        },
+        "to_col": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "line",
+        "from_col",
+        "to_col"
+      ],
+      "additionalProperties": false
+    },
+    "CitedSentence": {
+      "title": "CitedSentence",
+      "type": "object",
+      "properties": {
+        "span": {
+          "$ref": "#/$defs/ClaimSpan"
+        },
+        "citekeys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CitedKey"
+          }
+        }
+      },
+      "required": [
+        "span",
+        "citekeys"
+      ],
+      "additionalProperties": false
+    },
     "ClaimSpan": {
       "title": "ClaimSpan",
       "type": "object",
