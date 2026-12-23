@@ -407,7 +407,9 @@ printed for them:
   schema before a view reads it, and refuses one that does not match,
   and `api/agent.ts` does the same for every event on the agent's
   stream; the Agent pane shows the agent's words as plain text, and the
-  Paper pane shows each parsed passage as plain text too;
+  Paper pane shows each parsed passage as plain text too, except an
+  equation, which is KaTeX's MathML with `trust` off and no `style`
+  attribute;
   the validators are Ajv's standalone output, with no `eval` or
   `new Function`, so `script-src 'self'` holds.
 - **Only the built page is served.** Nothing runs Vite's development

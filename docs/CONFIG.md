@@ -415,8 +415,8 @@ the gold set meant to tune it.
 
 The Paper pane hides a passage shorter than this many characters: in a
 Docling parse that is mostly author lists, affiliations and page
-furniture. Headings are never hidden. The pane says how many passages it
-hid and has a control to show them all, and a search match inside a
+furniture. Headings and equations are never hidden. The pane says how
+many passages it hid and has a control to show them all, and a search match inside a
 hidden passage still counts and shows that passage. `0` shows every
 passage. Nothing but the webapp reads it.
 

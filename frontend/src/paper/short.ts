@@ -1,10 +1,10 @@
 import type { PaperPassage, PaperPayload } from "@/api/generated/api/paper";
 
-const HEADINGS: ReadonlySet<string | null> = new Set(["section_header", "title"]);
+const NEVER_SHORT: ReadonlySet<string | null> = new Set(["section_header", "title", "formula"]);
 
 // Display only, and only for Docling's passages: a page view's rows are whole pages.
 export function isShort(passage: PaperPassage, min: number): boolean {
-  return passage.text.trim().length < min && !HEADINGS.has(passage.label);
+  return passage.text.trim().length < min && !NEVER_SHORT.has(passage.label);
 }
 
 export function hideable(payload: PaperPayload, min: number | null): boolean {

@@ -7,6 +7,7 @@ import { OUTLINE } from "@/outline/useOutline";
 import PickButton from "@/outline/PickButton.vue";
 import { useShellStore } from "@/stores/shell";
 
+import FormulaText from "./FormulaText.vue";
 import { lineOf } from "./labels";
 import PassageText from "./PassageText.vue";
 
@@ -29,7 +30,8 @@ const WHOLE = "A whole page is not quotable";
     <p v-else class="text-muted-foreground mb-1 text-xs">
       {{ lineOf(passage) }}<template v-if="whole"> · Whole page; not quotable</template>
     </p>
-    <PassageText :text="passage.text" :index="index" />
+    <FormulaText v-if="passage.label === 'formula'" :text="passage.text" :index="index" />
+    <PassageText v-else :text="passage.text" :index="index" />
     <div v-if="selected" class="mt-2 flex flex-wrap items-center gap-2">
       <Button variant="outline" size="sm" @click="$emit('ask')">Ask agent</Button>
       <PickButton v-if="outline" :outline="outline" :blocked="passage.quotable ? null : WHOLE" @pick="outline.pick(citekey, index, passage.text)" />

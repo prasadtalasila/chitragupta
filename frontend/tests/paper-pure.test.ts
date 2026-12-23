@@ -130,6 +130,10 @@ describe("short passages", () => {
     expect(isShort(passage("Check for"), 0)).toBe(false);
   });
 
+  it("never calls an equation short", () => {
+    expect(isShort(passage("E = mc^2", "formula"), 60)).toBe(false);
+  });
+
   it("shows every passage of a Docling paper but the short ones it does not keep", () => {
     expect(shownIndexes(paper, 60, [])).toEqual([0, 3, 4]);
     expect(shownIndexes(paper, 60, [2, 2])).toEqual([0, 2, 3, 4]);

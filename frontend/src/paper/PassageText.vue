@@ -9,7 +9,7 @@ const store = useMarksStore();
 const marks = computed(() => store.marksAt(props.index));
 </script>
 
-<!-- Text, never markup. The one place a passage's text renders. -->
+<!-- Text, never markup. The one place a passage's text renders, but for an equation KaTeX typesets (FormulaText). -->
 <template>
   <p class="max-w-(--reader-measure) whitespace-pre-wrap wrap-anywhere"><MarkedText :text="text" v-bind="marks" /></p>
 </template>
