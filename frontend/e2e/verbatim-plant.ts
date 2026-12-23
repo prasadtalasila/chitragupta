@@ -61,6 +61,6 @@ export function plantCopiedSentencesAndAFiledRestatement(project: string): void 
   };
   const filed = join(project, `${REVIEW}.verbatim.json`);
   const report = JSON.parse(readFileSync(filed, "utf8"));
-  writeFileSync(filed, JSON.stringify({ ...report, findings: [...report.findings, finding] }));
+  writeFileSync(filed, JSON.stringify({ ...report, tiers_not_run: [], findings: [...report.findings, finding] }));
   writeFileSync(join(project, `${REVIEW}.verbatim.run.json`), JSON.stringify({ at: new Date(Date.now() - 2 * 86_400_000).toISOString(), seconds: 101 }));
 }

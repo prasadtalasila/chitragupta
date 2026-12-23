@@ -59,11 +59,16 @@ def align_draft(
     sources: dict[str, tuple[list[overlap_segments.SourceSentence], object]] = {}
     found = []
     for section in sections:
+        # Before the shortlist's cap, or a source with nothing to compare takes a readable one's
+        # place and the scan reads as run.
+        readable = [key for key in section.citekeys if scope.sentences_of(key)]
+        if not readable:
+            continue
         vectors = scope.embedder.encode([s.text for s in section.sentences])
         for citekey in overlap_chroma.shortlist(
             scope.collection,
             scope.embedder,
-            section.citekeys,
+            readable,
             " ".join(s.text for s in section.sentences),
             SHORTLIST_SOURCES,
             scope.source_vectors,
@@ -78,8 +83,8 @@ def align_draft(
 def _encoded_source(
     scope: Scope, citekey: str
 ) -> tuple[list[overlap_segments.SourceSentence], object]:
-    segments = overlap_segments.source_sentences(scope.connection, citekey)
-    return segments, scope.embedder.encode([s.text for s in segments]) if segments else None
+    segments = scope.sentences_of(citekey)
+    return segments, scope.embedder.encode([s.text for s in segments])
 
 
 def report(alignments: list[SectionAlignment]) -> list[SectionAlignment]:
@@ -109,8 +114,6 @@ def _align_section(
     encoded: tuple[list[overlap_segments.SourceSentence], object],
 ) -> list[SectionAlignment]:
     source, source_vectors = encoded
-    if not source:
-        return []
     cosines = scope.embedder.similarity(draft_vectors, source_vectors)
     scores = [[value - overlap_align.TAU for value in row] for row in cosines]
     found = []

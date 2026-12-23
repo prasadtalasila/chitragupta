@@ -2268,9 +2268,9 @@ see a substituted word, the skip-gram tier cannot see restatement, and
 the embedding tier runs only where the enrichment layer, the Docling
 sidecars and the draft's dossier are all present. Read a clean run as
 "nothing found by the tiers that ran"; every form of the output names
-any tier that did not run, and why (`tiers_not_run` in `--json`), but
-not a cited source skipped for want of a Docling sidecar. Both
-paraphrase tiers are advisory only; treat skip-gram findings with
+any tier that did not run or skipped a cited source, and why
+(`tiers_not_run` in `--json`). With no ledger `scan` refuses and exits 1.
+Both paraphrase tiers are advisory only; treat skip-gram findings with
 *more* scrutiny than exact ones.
 
 **Editing from the JSON.** `line`, `char_start`, `char_end` and

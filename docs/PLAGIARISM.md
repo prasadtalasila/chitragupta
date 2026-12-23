@@ -20,10 +20,11 @@ produced it. Every available tier runs, and the findings are unioned:
 - **embedding** matches meaning rather than wording. It is the only one
   that sees a genuine restatement, and the narrowest. It runs only where
   the optional enrichment layer, its embedded corpus (`content/chroma/`),
-  a synced ledger and the draft's own dossier are all present. It
-  compares a section only with the sources the dossier's `sections.md`
-  records for it, at most the five nearest, and reports at most **one**
-  passage per section, the strongest.
+  a synced ledger, the draft's own dossier and a Docling sidecar for at
+  least one cited source are all present. It compares a section only with
+  the sources the dossier's `sections.md` records for it that have a
+  sidecar, at most the five nearest, and reports at most **one** passage
+  per section, the strongest.
 
 `exact` shows one unmarked block of text; where a run has a changed word
 in it, the heading says how many words matched. The other two tiers print
@@ -73,13 +74,13 @@ still that, whether or not it slipped past three detectors.
 `scan` names what did not run at all, and what ran against only part of
 the draft's citations, with the reason, in its printed and written forms
 and as `tiers_not_run` in the JSON. It reports a heading renamed since
-`sections.md` was last written, and a cited source `enrich` has not
-embedded. **One gap it does not report:** tier 3 reads a source's
-sentences only from a Docling sidecar, and a cited source without one (a
-corpus parsed with `pdftotext`, where `enrich --stages docling` never
-ran) is skipped with no line saying so, even when that is every source.
-Without a ledger, tiers 1 and 2 have nothing to compare with either, and
-only tier 3's line says why the scan is empty.
+`sections.md` was last written, a cited source `enrich` has not embedded,
+and how many cited sources have no Docling sidecar, which is where tier 3
+reads a source's sentences. Where none has one (a corpus parsed with
+`pdftotext`, where `enrich --stages docling` never ran), tier 3 did not
+run: the entry's `partial` is false, and the cards do not count the scan
+as a full run. Without a ledger no tier has anything to compare with, so
+`scan` exits 1 and files nothing.
 
 ## ⚖ The two tools, and when each is right
 

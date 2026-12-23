@@ -16,7 +16,7 @@ from chitragupta.core import overlap_chroma
 from chitragupta.core import overlap_index
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import style_exceptions
-from chitragupta.core.review import overlap_embed
+from chitragupta.core.review import _verbatim_run, overlap_embed
 from chitragupta.core.review.verbatim_check import _citekeys, _lexical, _scan
 from chitragupta.core.review.verbatim_check._scan_cmd import INVOCATION as SCAN
 from chitragupta.core.refusals import UsageRefused
@@ -682,7 +682,7 @@ class TestDraftWordOffsets:
 
 
 class TestCmdScan:
-    def test_min_run_below_index_n_is_rejected(self, isolated_config, tmp_path):
+    def test_min_run_below_index_n_is_rejected(self, ledger_con, tmp_path):
         draft = content_draft(config, "draft.md")
         draft.write_text("Anything.\n")
 
@@ -1097,7 +1097,7 @@ class TestFindingLocators:
         assert re.fullmatch(r"[0-9a-f]{12}", finding["id"])
 
     def test_an_unscannable_request_still_raises_rather_than_emitting_json(
-        self, isolated_config, tmp_path
+        self, ledger_con, tmp_path
     ):
         draft = content_draft(config, "draft.md")
         draft.write_text("Anything.\n")
@@ -1537,7 +1537,7 @@ class TestCliDispatch:
         assert result.returncode == 0
         assert "no source text for nonexistent_key_2024" in result.stdout
 
-    def test_scan_mode_via_subprocess(self, tmp_path):
+    def test_scan_mode_via_subprocess(self, ledger_con, tmp_path):
         draft = _content_draft(tmp_path, "Nothing to see here at all.\n")
 
         result = run_python(
@@ -1555,7 +1555,7 @@ class TestCliDispatch:
         assert result.returncode == 0
         assert "no verbatim run" in result.stdout
 
-    def test_scan_json_mode_via_subprocess_prints_only_the_payload(self, tmp_path):
+    def test_scan_json_mode_via_subprocess_prints_only_the_payload(self, ledger_con, tmp_path):
         draft = _content_draft(tmp_path, "Nothing to see here at all.\n")
 
         result = run_python(
@@ -1651,7 +1651,7 @@ class TestCliDispatch:
         assert result.returncode == 2
         assert "--limit must be >= 1" in result.stderr
 
-    def test_scan_mode_min_run_below_index_n_exits_cleanly(self, tmp_path):
+    def test_scan_mode_min_run_below_index_n_exits_cleanly(self, ledger_con, tmp_path):
         draft = _content_draft(tmp_path, "Anything.\n")
 
         result = run_python(
@@ -2056,6 +2056,95 @@ class TestEmbeddingTier:
         [entry] = [e for e in not_run if "1 cited source" in e["reason"]]
         assert entry["partial"] is True
         assert "enrich" in entry["reason"]
+
+    def test_no_cited_source_with_a_sidecar_is_a_tier_that_did_not_run(
+        self, ledger_con, tmp_path, tier3
+    ):
+        for citekey in ("source_2024", "other_2024"):
+            add_parsed_item(ledger_con, tmp_path, citekey, "unrelated corpus text")
+        tier3({}, sections={"Section": ["source_2024", "other_2024"]})
+        draft = _tier3_draft("# Section\n\nThe study reports a strategy here.\n")
+
+        payload = vc.build_verbatim_scan(draft, write=True, formats=["md"])
+
+        [entry] = payload["tiers_not_run"]
+        assert entry["partial"] is False
+        assert "none of the 2 cited source(s)" in entry["reason"]
+        assert "`python -m chitragupta.enrich --stages docling`" in entry["reason"]
+        assert _verbatim_run.last(draft) == (None, None)
+        report = review.report_path(draft, "verbatim", "md").read_text(encoding="utf-8")
+        assert "tier embedding did not run: none of the 2" in report
+        assert "checked against all three tiers" not in " ".join(report.split())
+
+    def test_a_cited_source_without_a_sidecar_is_named_as_a_partial_gap(
+        self, ledger_con, tmp_path, tier3
+    ):
+        for citekey in ("source_2024", "other_2024"):
+            add_parsed_item(ledger_con, tmp_path, citekey, "unrelated corpus text")
+        _add_sidecar(
+            "source_2024",
+            [{"text": "A restated claim about the subject.", "label": "text", "page": 2}],
+        )
+        tier3(
+            {("protecting", "restated claim"): 0.95},
+            sections={"Section": ["source_2024", "other_2024"]},
+        )
+        draft = _tier3_draft(
+            "# Section\n\nThe study reports a strategy of protecting profit here.\n"
+        )
+
+        payload = vc.build_verbatim_scan(draft, write=True, formats=["md"])
+
+        assert [f["tier"] for f in payload["findings"]] == ["embedding"]
+        [entry] = payload["tiers_not_run"]
+        assert entry["partial"] is True
+        assert "1 of 2 cited source(s)" in entry["reason"]
+        assert _verbatim_run.last(draft)[0] is not None
+
+    def test_sources_without_a_sidecar_do_not_crowd_out_the_one_with_it(
+        self, ledger_con, tmp_path, tier3
+    ):
+        bare = ["other_2024", "cited_2024", "smith_2024", "quoted_2024", "a_2024"]
+        assert len(bare) == overlap_embed.SHORTLIST_SOURCES
+        for citekey in [*bare, "source_2024"]:
+            add_parsed_item(ledger_con, tmp_path, citekey, "unrelated corpus text")
+        _add_sidecar(
+            "source_2024",
+            [{"text": "A restated claim about the subject.", "label": "text", "page": 2}],
+        )
+        tier3(
+            {("protecting", "restated claim"): 0.95},
+            sections={"Section": [*bare, "source_2024"]},
+        )
+        draft = _tier3_draft(
+            "# Section\n\nThe study reports a strategy of protecting profit here.\n"
+        )
+
+        findings, _, _, [entry] = vc.scan_findings(str(draft))
+
+        assert [f["citekey"] for f in findings] == ["source_2024"]
+        assert entry["partial"] is True and "5 of 6 cited source(s)" in entry["reason"]
+
+
+class TestScanWithNoLedger:
+    @pytest.mark.parametrize("lexical", [False, True])
+    def test_it_refuses_and_leaves_the_filed_report_alone(self, isolated_config, lexical):
+        draft = content_draft(config, "drafts/d.md")
+        draft.write_text("Plain words only.\n", encoding="utf-8")
+        filed = review.write_json(draft, "verbatim", {"findings": []})
+        before = filed.read_bytes()
+
+        with pytest.raises(ledger.NoLedger, match="corpus sync"):
+            vc.build_verbatim_scan(draft, write=True, lexical=lexical)
+
+        assert filed.read_bytes() == before
+        assert not config.LEDGER_PATH.exists()
+
+    def test_a_ledger_with_nothing_parsed_is_still_scanned(self, ledger_con):
+        draft = content_draft(config, "drafts/d.md")
+        draft.write_text("Plain words only.\n", encoding="utf-8")
+
+        assert vc.build_verbatim_scan(draft)["findings"] == []
 
 
 class TestReportingWhatDidNotRun:
