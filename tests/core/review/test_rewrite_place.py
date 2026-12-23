@@ -286,9 +286,64 @@ def test_again_refuses_a_sentence_that_changed_or_is_now_repeated():
     changed = DRAFT.replace("It drifts slowly.", "It drifts quickly.")
     with pytest.raises(rp.CannotRewrite, match="^The sentence has changed since you asked"):
         rp.again(made(changed), changed, held)
-    rewrapped = DRAFT.replace("It drifts slowly.", "It drifts\nslowly.")
-    with pytest.raises(rp.CannotRewrite, match="^The sentence has changed since you asked"):
-        rp.again(made(rewrapped), rewrapped, held)
     twice = DRAFT + "\nIt drifts slowly.\n"
     with pytest.raises(rp.CannotRewrite, match="more than once"):
         rp.again(made(twice), twice, held)
+
+
+QUOTED = "Intro.\n\n> Quoted one here.\n> second line goes. Third.\n\nAfter it.\n"
+
+
+@pytest.mark.parametrize(
+    "text,words",
+    [
+        (QUOTED, "one here"),
+        (QUOTED, "Third"),
+        ("> Outer.\n>> Inner words.\n", "Inner"),
+        ("- > Quoted in an item.\n", "Quoted"),
+        ("> Quoted.\n\nPlain. Words.\n", "Quoted.\n\nPlain"),
+        ("- Item one.\n  > Quoted.\n", "Quoted"),
+    ],
+)
+def test_a_block_quotation_is_refused(text, words):
+    refused(words, "A block quotation cannot be rewritten here.", text)
+
+
+def test_a_quotation_is_refused_after_structure_and_before_one_paragraph():
+    refused("Quoted.\n\n## Head", HEADINGS, "> Quoted.\n\n## Head\n")
+    refused("Third.\n\nAfter", "A block quotation cannot be rewritten here.", QUOTED)
+
+
+def test_a_latex_angle_bracket_is_not_a_quotation():
+    assert picked("a > b", "If a > b then it holds.\n", "ch.tex").quote == "If a > b then it holds."
+
+
+def test_a_nested_list_item_widens_without_its_marker():
+    text = "- Outer item.\n    - Inner one here. Inner two.\n"
+    held = picked("one", text)
+    assert (held.quote, held.lead) == ("Inner one here.", "Inner ")
+    assert picked("Deeper", "1. First.\n   2) Deep. Deeper.\n").quote == "Deeper."
+
+
+def test_a_selection_of_only_a_citation_or_a_marker_does_not_crash():
+    for text, words in [
+        (f"[@{SYNC}]\n", f"[@{SYNC}]"),
+        (f"A claim. [@{SYNC}]\n", f"[@{SYNC}]"),
+        (f"A claim. [@{SYNC}].\n", f"@{SYNC}"),
+        ("- \n\nWords.\n", "-"),
+        ("1. \n\nWords.\n", "1."),
+    ]:
+        try:
+            held = picked(words, text)
+        except rp.CannotRewrite:
+            continue
+        assert held.quote
+
+
+def test_again_finds_a_sentence_only_rewrapped_since():
+    held = picked("drifts slowly")
+    rewrapped = DRAFT.replace("It drifts slowly.", "It\ndrifts\nslowly.")
+    found = rp.again(made(rewrapped), rewrapped, held)
+    assert found.words.split() == ["drifts", "slowly"]
+    assert found.quote == "It\ndrifts\nslowly."
+    assert rp.whole(found, "x") == "It x."
