@@ -16,12 +16,12 @@ const COLUMN = 640;
 const CAPTION = 60;
 
 // Where each figure shows, by passage index. A figure of a hidden passage moves to the next one shown; a focused view
-// shows only the figures of its own passages.
+// shows only the figures of its own passages. One with neither an image nor a caption has nothing to show.
 export function placed(figures: readonly FigureRecord[], rows: readonly number[], only: boolean): Map<number, Placed> {
   const found = new Map<number, Placed>();
   for (const figure of figures) {
     const before = figure.before ?? null;
-    if (figure.image === null || before === null || !rows.length || (only && !rows.includes(before))) continue;
+    if ((figure.image === null && figure.caption === null) || before === null || !rows.length || (only && !rows.includes(before))) continue;
     const row = rows.find((index) => index >= before);
     const index = row ?? rows.at(-1)!;
     const held = found.get(index) ?? { above: [], below: [] };
@@ -40,7 +40,12 @@ export function sizeOf(figure: FigureRecord): { width: number; height: number } 
   return width && height ? { width, height } : null;
 }
 
+// Two figures of one passage may both have no image, and a list position moves when short passages show.
+export function keyOf(figure: FigureRecord): string {
+  return [figure.image, figure.cite, figure.bbox].join(" ");
+}
+
 export function heightOf(figure: FigureRecord): number {
-  const size = sizeOf(figure);
+  const size = figure.image === null ? null : sizeOf(figure);
   return CAPTION + (size ? Math.round(size.height * Math.min(1, COLUMN / size.width)) : 0);
 }

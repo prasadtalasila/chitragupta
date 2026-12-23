@@ -10,7 +10,7 @@ import { IMAGES, sizeOf } from "./figures";
 const props = defineProps<{ citekey: string; figure: FigureRecord }>();
 const images = inject(IMAGES)!;
 const url = ref<string | null>(null);
-const problem = ref<string | null>(null);
+const problem = ref(props.figure.image === null ? "No image was kept for this figure." : null);
 const page = computed(() => (props.figure.page === null ? null : `Page ${props.figure.page}`));
 const alt = computed(() => props.figure.caption ?? (props.figure.page === null ? "Figure" : `Figure on page ${props.figure.page}`));
 // Held before the image arrives, so the passages below it do not move.
@@ -20,7 +20,8 @@ const box = computed(() => {
 });
 
 onMounted(async () => {
-  const name = props.figure.image!;
+  const name = props.figure.image;
+  if (name === null) return;
   const held = images.value;
   try {
     if (!held.has(name)) held.set(name, getPaperFigure(props.citekey, name));

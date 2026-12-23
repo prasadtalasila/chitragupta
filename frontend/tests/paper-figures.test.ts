@@ -31,8 +31,13 @@ describe("placed", () => {
     expect(both.map((one) => one.cite)).toEqual(["a", "b"]);
   });
 
-  it("leaves out a figure with no image or no place, and has nowhere to put one with no rows", () => {
-    expect(placed([fig(0, { image: null }), fig(null)], [0], false).size).toBe(0);
+  it("keeps a captioned figure whose image was never kept, and leaves out one with neither", () => {
+    expect(placed([fig(0, { image: null }), fig(0, { image: null, caption: null })], [0], false).get(0)?.above).toHaveLength(1);
+    expect(heightOf(fig(0, { image: null }))).toBeLessThan(heightOf(fig(0)));
+  });
+
+  it("leaves out a figure with no place, and has nowhere to put one with no rows", () => {
+    expect(placed([fig(null)], [0], false).size).toBe(0);
     expect(placed([fig(0)], [], false).size).toBe(0);
   });
 
@@ -116,6 +121,16 @@ describe("figures in the reader", () => {
     await open();
     expect(images().map((image) => image.alt)).toEqual(["Figure on page 4", "Figure"]);
     expect(articles()[2]!.contains(images()[0]!)).toBe(true);
+  });
+
+  it("says that a captioned figure has no image, and asks for none", async () => {
+    answers.figures = [fig(1, { image: null, image_path: null }), fig(1, { image: null, image_path: null, page: 5, caption: "Figure 2: The plant." })];
+    await open();
+    expect([...articles()[1]!.querySelectorAll("[data-figure]")].map((one) => one.textContent)).toEqual([
+      "No image was kept for this figure.Figure 1: The loop. · Page 4",
+      "No image was kept for this figure.Figure 2: The plant. · Page 5",
+    ]);
+    expect(calls("/api/paper/figure")).toEqual([]);
   });
 
   it("does not select the passage when the figure is clicked", async () => {

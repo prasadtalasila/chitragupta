@@ -12,7 +12,6 @@ describe("the Paper pane, on a paper with figures and equations", () => {
   let app: App;
   const NAME = `${OVERVIEW}_artifacts/picture_000000.png`;
 
-  // Docling's four outputs for the paper, as the enrichment layer writes them.
   function plant(project: string): void {
     const docling = join(project, "content", "docling");
     const at = (suffix: string) => join(docling, `${OVERVIEW}${suffix}`);

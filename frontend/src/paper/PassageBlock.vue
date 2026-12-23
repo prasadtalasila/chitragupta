@@ -7,7 +7,7 @@ import { OUTLINE } from "@/outline/useOutline";
 import PickButton from "@/outline/PickButton.vue";
 import { useShellStore } from "@/stores/shell";
 
-import type { Placed } from "./figures";
+import { keyOf, type Placed } from "./figures";
 import FormulaText from "./FormulaText.vue";
 import { lineOf } from "./labels";
 import PaperFigure from "./PaperFigure.vue";
@@ -28,7 +28,7 @@ const WHOLE = "A whole page is not quotable";
     class="border-b border-l-4 px-2 py-3"
     :class="[selected ? 'border-l-primary' : 'border-l-transparent', header && 'bg-accent']"
   >
-    <PaperFigure v-for="figure in placed?.above" :key="figure.image!" :citekey="citekey" :figure="figure" />
+    <PaperFigure v-for="figure in placed?.above" :key="keyOf(figure)" :citekey="citekey" :figure="figure" />
     <p v-if="header" data-matched class="mb-1 text-xs font-semibold">{{ header }}</p>
     <p v-else class="text-muted-foreground mb-1 text-xs">
       {{ lineOf(passage) }}<template v-if="whole"> · Whole page; not quotable</template>
@@ -40,6 +40,6 @@ const WHOLE = "A whole page is not quotable";
       <PickButton v-if="outline" :outline="outline" :blocked="passage.quotable ? null : WHOLE" @pick="outline.pick(citekey, index, passage.text)" />
       <span v-if="shell.picked[`${citekey}#${index}`]" data-picked class="text-xs">{{ shell.picked[`${citekey}#${index}`] }}</span>
     </div>
-    <PaperFigure v-for="figure in placed?.below" :key="figure.image!" :citekey="citekey" :figure="figure" />
+    <PaperFigure v-for="figure in placed?.below" :key="keyOf(figure)" :citekey="citekey" :figure="figure" />
   </article>
 </template>
