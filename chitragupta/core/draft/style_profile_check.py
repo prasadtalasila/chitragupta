@@ -4,7 +4,7 @@ papers (#1181), measured by the code that measured the papers."""
 import math
 from pathlib import Path
 
-from chitragupta.core.draft import style_profile
+from chitragupta.core.draft import style_profile, style_profile_scan
 from chitragupta.core.draft.dossier import STYLE_MD, DossierError, dossier_dir
 from chitragupta.core.draft.dossier._style_doc import Row, StyleDoc, StyleError, parse
 
@@ -45,7 +45,7 @@ def profile_findings(draft: Path) -> tuple[list[dict], list[str]]:
     active, warnings = _active_rows(doc)
     if not active:
         return [], warnings
-    blocks = style_profile.draft_blocks(draft)
+    blocks = style_profile_scan.draft_blocks(draft)
     measures = style_profile.measure(blocks)
     found = _heading_findings(blocks, measures, active.get("heading-case"))
     found += _we_findings(blocks, measures, active.get("we-per-paragraph-max"))

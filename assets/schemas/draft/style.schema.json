@@ -220,11 +220,40 @@
         },
         "dismissed": {
           "$ref": "#/$defs/Dismissal"
+        },
+        "places": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        },
+        "suggestions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Suggestion"
+          }
         }
       },
       "required": [
         "id",
         "line"
+      ],
+      "additionalProperties": false
+    },
+    "Place": {
+      "title": "Place",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "text"
       ],
       "additionalProperties": false
     },
@@ -361,6 +390,47 @@
         "vale_error",
         "profile_warnings",
         "lapsed"
+      ],
+      "additionalProperties": false
+    },
+    "Suggestion": {
+      "title": "Suggestion",
+      "type": "object",
+      "properties": {
+        "source": {
+          "const": "rule",
+          "type": "string"
+        },
+        "kind": {
+          "const": "trim",
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "keep_citations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "new_words": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "source",
+        "kind",
+        "text",
+        "line",
+        "keep_citations",
+        "new_words"
       ],
       "additionalProperties": false
     }

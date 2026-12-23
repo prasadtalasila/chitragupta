@@ -22,6 +22,8 @@ if TYPE_CHECKING:
 
 _SENTENCE_END = re.compile(r"[.?!](?=\s)")
 _SHARED = ("rule", "match", "line", "message", "severity")
+# A Python-side finding's own keys that belong to one occurrence, not its group.
+_OWN = ("places", "suggestions")
 
 
 class Fix(TypedDict):
@@ -36,6 +38,21 @@ class Dismissal(TypedDict):
     date: str
 
 
+class Place(TypedDict):
+    line: int
+    text: str
+
+
+class Suggestion(TypedDict):
+    source: Literal["rule"]
+    kind: Literal["trim"]
+    text: str
+    line: int
+    # Citekeys only the trimmed sentence holds in the places' paragraphs.
+    keep_citations: list[str]
+    new_words: list[str]
+
+
 class Occurrence(TypedDict):
     id: str
     line: int
@@ -44,6 +61,9 @@ class Occurrence(TypedDict):
     end_column: NotRequired[int]
     fix: NotRequired[Fix]
     dismissed: NotRequired[Dismissal]
+    # Every passage a finding about more than one compares, in draft order.
+    places: NotRequired[list[Place]]
+    suggestions: NotRequired[list[Suggestion]]
 
 
 def _digest(text: str, length: int) -> str:
@@ -143,6 +163,7 @@ def _occurrence(finding: dict, line: int, fix: Fix | None) -> dict:
         occurrence["column"], occurrence["end_column"] = span[0], span[1]
     if fix:
         occurrence["fix"] = fix
+    occurrence.update({key: finding[key] for key in _OWN if key in finding})
     return occurrence
 
 
@@ -164,7 +185,11 @@ def group(findings: list[dict], text: str) -> "list[StyleFinding]":
         key = (common["rule"], common["match"])
         entry = groups.setdefault(key, _start(common))
         place = _occurrence(finding, common["line"], _fix(finding, common["match"], lines, spans))
-        sentence = _sentence(lines, place["line"], place.get("column"))
+        # What a finding about two passages compared, so an edit to either changes its id.
+        basis = finding.get("basis")
+        sentence = (
+            _normalised(basis) if basis else _sentence(lines, place["line"], place.get("column"))
+        )
         index = seen.get((*key, sentence), 0)
         seen[(*key, sentence)] = index + 1
         entry["occurrences"].append({"id": occurrence_id(entry["id"], sentence, index), **place})
@@ -174,7 +199,7 @@ def group(findings: list[dict], text: str) -> "list[StyleFinding]":
 
 def _start(common: dict) -> dict:
     shared = {key: common.get(key, 0 if key == "line" else "") for key in _SHARED}
-    extra = {k: v for k, v in common.items() if k not in _SHARED}
+    extra = {k: v for k, v in common.items() if k not in (*_SHARED, *_OWN, "basis")}
     return {
         **shared,
         "count": 0,

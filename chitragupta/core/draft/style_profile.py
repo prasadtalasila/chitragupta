@@ -13,18 +13,12 @@ import re
 # The one patch point for this module's launches, as in `style_check`.
 from subprocess import run as _run
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Literal
 
 from chitragupta.core import config, ledger_paths, programs, sentences
-from chitragupta.core.draft import (
-    _reference_cut,
-    citation_gate,
-    passages,
-    style_latex,
-    style_profile_scan,
-)
+from chitragupta.core.draft import _reference_cut, passages
 from chitragupta.core.draft.style_language import PROFILE_FILTER
+from chitragupta.core.draft.style_profile_scan import Block
 from chitragupta.core.refusals import ToolMissing
 
 FEATURES = (
@@ -43,20 +37,10 @@ REPAIR = {
 }
 
 _WORD = re.compile(r"\b\w+\b")
-_REFERENCES = re.compile(
-    r"^(?:[\d.]+\s+)?(?:References|Further reading|Bibliography|Works cited)\b"
-)
 
 
 class ProfileValeMissing(ToolMissing, RuntimeError):
     """Vale is absent or failed, so no profile measure could be made."""
-
-
-@dataclass(frozen=True)
-class Block:
-    kind: Literal["heading", "paragraph"]
-    text: str
-    line: int
 
 
 @dataclass(frozen=True)
@@ -96,56 +80,6 @@ def paper_blocks(con, citekey: str) -> list[Block]:
     return [
         Block("paragraph", p.strip(), i + 1) for i, p in enumerate(q for q in pieces if q.strip())
     ]
-
-
-def _scan(entries: list[tuple[str | None, str]]) -> list[Block]:
-    """Blocks from `(heading title, body line)` pairs, one per source line.
-
-    The references heading ends the text, and a block quote is dropped to
-    its blank line: what `vale.ini`'s `BlockIgnores` skips.
-    """
-    blocks: list[Block] = []
-    pending: list[str] = []
-    start = 0
-
-    def flush() -> None:
-        if pending and not pending[0].startswith(">"):
-            blocks.append(Block("paragraph", "\n".join(pending), start))
-        pending.clear()
-
-    for number, (title, body) in enumerate(entries, 1):
-        if title is not None:
-            flush()
-            if _REFERENCES.match(title):
-                return blocks
-            blocks.append(Block("heading", title, number))
-        elif body.strip():
-            if not pending:
-                start = number
-            pending.append(body.strip())
-        else:
-            flush()
-    flush()
-    return blocks
-
-
-def draft_blocks(draft: Path) -> list[Block]:
-    """The headings and paragraphs of a `.md` or `.tex` draft, each at its
-    own line. A heading is what a repair edits unattended, so a commented
-    `\\section`, a `#` with no space and anything in a code fence are
-    never one."""
-    text = Path(draft).read_text(encoding="utf-8")
-    lines = text.splitlines()
-    if not citation_gate.is_latex(draft):
-        return _scan(style_profile_scan.markdown_entries(lines))
-    entries: list[tuple[str | None, str]] = []
-    for original, plain in zip(lines, style_latex.for_vale(text).splitlines()):
-        title = style_profile_scan.tex_title(original)
-        if title is not None:
-            entries.append((title, ""))
-        else:
-            entries.append((None, "" if original.lstrip().startswith("%") else plain))
-    return _scan(entries)
 
 
 def run_profile_vale(blocks: list[Block]) -> list[dict]:

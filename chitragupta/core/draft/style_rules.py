@@ -12,6 +12,7 @@ from chitragupta.core.draft.style_equations import findings as equation_findings
 from chitragupta.core.draft.style_figures import findings as figure_findings
 from chitragupta.core.draft.style_headings import findings as heading_findings
 from chitragupta.core.draft.style_key_terms import findings as key_term_findings
+from chitragupta.core.draft.style_paragraphs import findings as paragraph_findings
 from chitragupta.core.draft.style_tables import findings as table_findings
 from chitragupta.core.draft.style_typeset import findings as typeset_findings
 from chitragupta.core.draft.style_vendored import SECTIONS
@@ -30,6 +31,7 @@ PYTHON_CHECKS = (
     heading_findings,
     bare_citekey_findings,
     argument_findings,
+    paragraph_findings,
     key_term_findings,
     check_block_findings,
 )

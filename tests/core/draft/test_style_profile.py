@@ -12,12 +12,12 @@ from chitragupta.core.draft.style_profile import (
     Block,
     Measures,
     ProfileValeMissing,
-    draft_blocks,
     measure,
     paper_blocks,
     run_profile_vale,
     value,
 )
+from chitragupta.core.draft.style_profile_scan import draft_blocks
 from chitragupta.core.refusals import ToolMissing
 from tests._ledger_items import add_item, plant_sidecar
 
