@@ -5,7 +5,7 @@ import pytest
 from chitragupta.cli import review as review_main
 from chitragupta.cli.review import authorship as authorship_cli
 from chitragupta.core import review
-from chitragupta.core.draft.authorship import Run, finish, start
+from chitragupta.core.draft.authorship import Claim, Run, declare, finish, person_step, start
 from tests.cli._same_dict import assert_same_dict
 from tests.core.draft.authorship.helpers import make_draft, write
 
@@ -33,6 +33,19 @@ def test_text_shows_both_rows(isolated_config, capsys):
     assert lines[2].split() == ["person", "1", "0", "0", "0", "1", "1", "25%"]
     assert lines[3].split() == ["agents", "3", "0", "0", "0", "3", "3", "75%"]
     assert lines[4].startswith("Units written and kept")
+
+
+def test_text_puts_the_declared_line_under_the_table(isolated_config, capsys):
+    draft = make_draft("one two\n")
+    person_step(draft)
+    write(draft, "one two three\n")
+    declare(draft, Claim("ben", unrecorded=True))
+
+    assert authorship_cli.main([str(draft)]) == 0
+
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[5] == "Declared, not recorded: 1 of ben's units."
+    assert lines[6].startswith("Units written and kept")
 
 
 def test_text_says_when_a_run_is_open(isolated_config, capsys):

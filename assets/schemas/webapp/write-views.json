@@ -763,6 +763,24 @@
     "confirm": true
   },
   {
+    "path": "/api/draft/dossier/declare-author",
+    "leaf": "draft dossier declare-author",
+    "label": "Declare author",
+    "fields": {
+      "draft": "draft",
+      "author": "author",
+      "at": "at",
+      "unrecorded": "unrecorded"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
     "path": "/api/draft/retrieve/search/log",
     "leaf": "draft retrieve search",
     "label": "Search and log",

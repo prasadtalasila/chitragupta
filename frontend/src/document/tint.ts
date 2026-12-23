@@ -1,5 +1,6 @@
 import { reactive } from "vue";
 
+import type { AuthorshipPayload } from "@/api/generated/review/authorship";
 import { authorship } from "@/api/reads";
 import { loadProblem } from "@/api/problems";
 
@@ -19,6 +20,8 @@ const NOBODY = "person";
 const HUES = 6;
 
 interface TintState {
+  // Moves on when the authors change with the text left as it was: ranges asked for before then are not shown.
+  edition: number;
   on: boolean;
   ranges: Tinted[];
   problem: string;
@@ -30,7 +33,7 @@ interface TintState {
 const states = reactive<Record<string, TintState>>({});
 
 export function tintOf(draft: string): TintState {
-  return (states[draft] ??= { on: false, ranges: [], problem: "", authors: [], shown: [] });
+  return (states[draft] ??= { edition: 0, on: false, ranges: [], problem: "", authors: [], shown: [] });
 }
 
 export function namesPeople(state: TintState): boolean {
@@ -46,10 +49,17 @@ export function toggleAuthor(draft: string, author: string): void {
   state.shown = state.shown.includes(author) ? state.shown.filter((each) => each !== author) : [...state.shown, author];
 }
 
-function titleOf(kind: string, author: string, skill: string): string {
+export function authorsChanged(draft: string): void {
+  const state = tintOf(draft);
+  state.edition++;
+  state.on = false;
+}
+
+function titleOf(kind: string, author: string, skill: string, declared: boolean): string {
   // Whoever creates an equation, a code block or a figure keeps it, whatever is changed in it later.
-  if (author === AGENTS) return kind === "word" ? `Untouched since ${skill} wrote it` : `Created by ${skill}`;
-  return `${kind === "word" ? "Written" : "Created"} by ${author === NOBODY ? "someone with no name set" : author}`;
+  if (author === AGENTS && !declared) return kind === "word" ? `Untouched since ${skill} wrote it` : `Created by ${skill}`;
+  const named = author === NOBODY ? "someone with no name set" : author;
+  return `${kind === "word" ? "Written" : "Created"} by ${author === AGENTS ? "an agent" : named}${declared ? " (declared)" : ""}`;
 }
 
 export async function toggleTint(draft: string): Promise<void> {
@@ -59,16 +69,21 @@ export async function toggleTint(draft: string): Promise<void> {
     return;
   }
   try {
-    const payload = await authorship(draft);
+    let edition: number;
+    let payload: AuthorshipPayload;
+    do {
+      edition = state.edition;
+      payload = await authorship(draft);
+    } while (edition !== state.edition);
     state.authors = payload.rows.map((row) => row.author);
     state.shown = [AGENTS];
     // With nobody named only the agents are ever shown, so theirs are the only ranges.
     const ranges = namesPeople(state) ? payload.tint : payload.tint.filter((range) => range.author === AGENTS);
-    state.ranges = ranges.map(({ line, kind, text, skill, author }) => ({
+    state.ranges = ranges.map(({ line, kind, text, skill, author, declared }) => ({
       line,
       kind: kind as Tinted["kind"],
       text,
-      title: titleOf(kind, author, skill),
+      title: titleOf(kind, author, skill, declared),
       author,
       hue: hueOf(state, author),
     }));

@@ -237,7 +237,9 @@ rollback, a carry and its Undo add to the record in the dossier's
 ([REVIEW.md](REVIEW.md)). A run whose start was not recorded counts as
 yours, and a snapshot you take while a run is open ends it: what the run
 writes after that counts as yours. A rollback gives each word back to
-whoever wrote it.
+whoever wrote it. For a draft older than this record, or a text you
+pasted in, say who wrote it with `dossier declare-author`
+([CLI.md](CLI.md#-declaring-an-author)).
 
 ### ↩ Rolling back a webapp session
 

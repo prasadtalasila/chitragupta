@@ -163,6 +163,11 @@ const WRITTEN: Record<string, unknown> = {
   "/api/draft/dossier/snapshot": SNAPPED,
   "/api/draft/dossier/skeleton": SKELETONED,
   "/api/draft/dossier/stamp": { payload: { ...ENVELOPE, verb: "draft dossier stamp", draft: DRAFT, digest: "d".repeat(64) }, snapshot: null, gate: null },
+  "/api/draft/dossier/declare-author": {
+    payload: { ...ENVELOPE, verb: "draft dossier declare-author", draft: DRAFT, author: "agents", snapshot: null, units: 3, steps: 1 },
+    snapshot: null,
+    gate: null,
+  },
   "/api/review/agenda/accept": { payload: FILED, snapshot: null, gate: null },
   "/api/draft/references": { payload: { ...ENVELOPE, verb: "draft references", path: DRAFT, citekeys: ["k1", "k2"] }, snapshot: "webapp-37-x", gate: { ...GATE, verb: "draft gate" } },
   "/api/review/agenda": FILED,

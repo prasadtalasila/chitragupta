@@ -58,7 +58,8 @@ When a person has set
 [`[author].id`](../DOSSIER.md#-sharing-a-draft-with-a-co-author), the
 button becomes **Authors** after its first press and opens a row with
 one toggle for each author. Agents are on at first. Each person has a
-colour, and hovering a tinted word names who wrote it. After six people
+colour, and hovering a tinted word names who wrote it, with "(declared)"
+where a person [said so](../CLI.md#-declaring-an-author). After six people
 the colours repeat. Work recorded while no name was set is under
 **person**.
 

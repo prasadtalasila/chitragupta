@@ -2,10 +2,10 @@
 
 Status: **partly built.** #1533 built the journal, the sidecar and `review
 authorship`, #1545 the labels on carried text, and #1537 named co-authors and
-the merge of their work, and #1483 accepted suggestions from the webapp.
-Declared authors (#1530, #1541), suggestions kept in a thread (#1484) and the
-removal of `agent-run` snapshots (#1539) are designed here and not built. The
-design was discussed on
+the merge of their work. #1530 and #1541 built declared authors, and #1483
+accepted suggestions from the webapp. Suggestions kept in a thread (#1484) and
+the removal of `agent-run` snapshots (#1539) are designed here and not built.
+The design was discussed on
 [#1530](https://github.com/prasadtalasila/chitragupta/issues/1530),
 [#1532](https://github.com/prasadtalasila/chitragupta/issues/1532) and
 [#1533](https://github.com/prasadtalasila/chitragupta/issues/1533).
@@ -147,9 +147,9 @@ the draft. The report therefore gives the count of each kind per author
 beside the percentage.
 
 A tutorial's `code/` directory and solution folders are not part of the
-draft and are not counted. A generated image is counted like any figure
-once a draft has a way to name one; today a draft's figure markers name
-only drawn figures.
+draft: they are not counted, and their author cannot be declared. A
+generated image is counted like any figure once a draft has a way to name
+one; today a draft's figure markers name only drawn figures.
 
 ## 👥 Authors: people and agents
 
@@ -168,9 +168,8 @@ recovered later. A report does not show runs. It has one row for each
 person and one row, "agents", for every run together.
 
 **Every skill's words are an agent's.** That includes `draft-reviser`
-and `corpus-reviser`, which writes a start and an end entry like any other
-skill. It does not yet: until its skill marks a start, its words count as
-the person's.
+and `corpus-reviser`, which write a start and an end entry like any other
+skill.
 
 **Changing the id starts a new author.** Words recorded earlier keep the
 name they were recorded under, `person` included.
@@ -195,13 +194,14 @@ author. Entries are JSON objects, one per line.
 | `v` | Format version, and so the word-splitting rules the positions assume |
 | `id` | The entry's own id: random, except on an `inferred` entry, where it is computed from `prev`, `from`, `to` and `by`. Two co-authors who open the same old draft then write the same entries, and a reader drops an entry whose id it already has |
 | `prev` | The ids of the entries this one follows: one, or several for a merge, or none for the first |
-| `kind` | `edit`, `restore` or `merge` |
-| `at` | When it was written, UTC. Information only: order comes from `prev` |
+| `kind` | `edit`, `restore`, `merge` or `declare` |
+| `at` | When it was written, UTC. Order comes from `prev`; `at` only settles a tie, such as which of two declarations made apart is the later |
 | `from`, `to` | Fingerprints of the draft text before and after the step |
-| `by` | The author: `{"person": "ana"}`, or `{"agent": "r7", "skill": ..., "harness": ..., "session": ..., "for": "ana"}` |
+| `by` | The author: `{"person": "ana"}`, or `{"agent": "r7", "skill": ..., "harness": ..., "session": ..., "for": "ana"}`. For agents a person declared, `{"agent": "declared", "for": "ana"}`, which names the declaring person |
 | `ops` | The change, as operations over word positions (below) |
 | `removed` | How many words of each earlier author this step deleted |
-| `declared_by` | Only on a declared step: the person who stated who wrote it |
+| `declared_by` | On a `declare`, and on a step written by `--unrecorded`: the person who said who wrote it |
+| `covers` | Only on a `declare`: the ids of the entries whose author it names |
 | `inferred` | `true` only on an entry worked out later, from old snapshots or from text found with no record |
 | `suggestion`, `accepted_by` | Only on a step replayed from an accepted suggestion: its id, and the person who accepted it |
 | `carried_from` | Only on a step a carry wrote in its target: the source draft |
@@ -226,7 +226,7 @@ identity did not is covered by a keep, like an untouched one. There is
 no operation for "modified", because nothing about the unit's label or
 any count changes.
 
-The three kinds:
+The four kinds:
 
 - **`edit`**: the ordinary step. Its `ops` come from one word diff.
 - **`restore`**: a return to a text the journal already knows, by a
@@ -236,65 +236,76 @@ The three kinds:
 - **`merge`**: several lines of work joined
   ([The merge](#-the-merge)). Its `ops` are the change from the first
   entry in `prev`, and `c` and `cu` bring in what only another one holds.
+- **`declare`**: a person says who wrote earlier entries
+  ([Declared steps](#-declared-steps)). It has no `ops`, and `from` equals
+  `to`.
 
 ### 📣 Declared steps
 
-Sometimes nothing witnessed who wrote a step, and a person knows the
-answer: a draft a skill wrote before any record existed (#1530), or a
-co-author's file that arrived by email with no journal. A person may
-then declare the author of that step. The entry is an ordinary `edit`
-with the declared author in `by` and the declaring person in
-`declared_by`.
-
-A declaration is person-only and denied to an agent, as #1530 asks. A
-report names declared steps as declared, so they are never mistaken for
-observed ones.
-
-The command, with a webapp twin:
+Sometimes nothing recorded who wrote a text, and a person knows: a skill
+wrote the draft before any record existed, or a co-author's paragraph
+arrived by email. That person can say so:
 
 ```text
 chitragupta draft dossier declare-author <draft> --author agents
-chitragupta draft dossier declare-author <draft> --author <person>
+chitragupta draft dossier declare-author <draft> --author agents --at 003
+chitragupta draft dossier declare-author <draft> --author ben --unrecorded
 ```
 
-It gives everything in the draft as it stands (prose, equations, code
-blocks and figures) to that one author, as the draft's first entry. It
-is the baseline for a draft that arrives with no record: one a skill
-wrote under an earlier release, or one imported from elsewhere. It is
-refused when the draft already has entries, so it cannot relabel text
-recorded as somebody else's. It sits under `draft dossier` because it
-writes to the dossier; `review` commands only read.
+| Form | What it gives to the named author |
+| --- | --- |
+| Neither flag, the **baseline** | Every word whose author was worked out, not recorded |
+| `--at <snapshot>` | The same, in that snapshot and earlier ones |
+| `--unrecorded` | Only the change that is not recorded yet |
 
-**Open: old drafts already have entries**, worked out from their
-snapshots and marked `inferred`. Refusing whenever entries exist would
-leave them undeclarable, and declaring only the present text would credit
-the person with whatever a later rollback brings back.
-[#1541](https://github.com/prasadtalasila/chitragupta/issues/1541) proposes
-that a declaration covers the inferred entries instead.
+`--author` is `agents` or a person's id. Only a person may run it: an agent
+is always refused ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). The refusals are
+listed in [CLI.md](CLI.md#-declaring-an-author).
+
+**A baseline writes one `declare` entry** and changes no text. For a draft
+with no record, the entries worked out from its snapshots come first. `covers`
+names the entries it speaks for:
+
+- an `inferred` entry by a person. An `inferred` entry by an agent run that
+  the snapshots show is left alone;
+- a carry or merge entry holding words whose author was worked out, for
+  those words only.
+
+A recorded entry is never covered, and neither is an `--unrecorded` step. So
+a baseline cannot rename text recorded as somebody else's.
+
+**A reader applies it before the replay.** Each covered entry is read as if
+its `by` were the declared author, and every later label follows. A rollback
+to an older text therefore brings back declared words. The journal's own
+lines never change. When two declarations cover one entry, the later one
+counts, so a wrong declaration is corrected by another.
+
+**`--at` counts each snapshot from the first entry that reached its text**, so
+a later rollback to that snapshot does not pull in the steps between.
+
+**`--unrecorded` writes the change itself**, as an `edit` with `declared_by`,
+or as a `merge` when it joins several lines of work. When nothing is
+unrecorded and the last step was declared this way, the command corrects
+that step with a `declare` that covers it.
 
 Two examples, each one line of `journal/ana.jsonl`. In the first, `ana`
-declares, with `declare-author --author agents`, that a survey's text
-as it stands was written by a skill before any record existed. It is the
-first entry for that draft, so `prev` is empty and `from` is the empty
-draft:
+declares that a skill wrote an old draft. `s1` and `s2` are the entries worked
+out from its snapshots:
 
 ```json
-{"v": 1, "id": "d1", "prev": [], "kind": "edit", "at": "2026-12-21T08:00:00Z", "from": "f0", "to": "f7", "by": {"agent": "declared", "for": "ana"}, "declared_by": "ana", "ops": [["i", "...the whole text of the draft..."]], "removed": {}}
+{"v": 1, "id": "d1", "prev": ["s2"], "kind": "declare", "at": "2026-12-21T08:00:00Z", "from": "f7", "to": "f7", "by": {"agent": "declared", "for": "ana"}, "declared_by": "ana", "covers": ["s1", "s2"]}
 ```
 
-The second is a later step, which `declare-author` does not cover; the
-command for it is an open question. `ben` emailed the worked example's
-paragraph with one word added, "live" before "sensor data", and `ana`
-pasted it in. Undeclared, the step would be `ana`'s, since her machine
-saw it arrive. Declared `ben`'s, the entry would be:
+In the second, `ben` emailed the worked example's paragraph with one word
+added, "live" before "sensor data". `ana` pasted it in and declared it
+`ben`'s with `--unrecorded`:
 
 ```json
-{"v": 1, "id": "d2", "prev": ["e5"], "kind": "edit", "at": "2026-12-21T13:10:00Z", "from": "f5", "to": "f8", "by": {"person": "ben"}, "declared_by": "ana", "ops": [["k", 14], ["i", "live"], ["k", 11]], "removed": {}}
+{"v": 1, "id": "d2", "prev": ["e5"], "kind": "edit", "at": "2026-12-21T13:10:00Z", "from": "f5", "to": "f8", "by": {"person": "ben"}, "ops": [["k", 14], ["i", "live"], ["k", 11]], "removed": {}, "declared_by": "ana"}
 ```
 
-`by` is who the words are credited to, and `declared_by` is who says so.
-An entry with neither `declared_by` nor `inferred` was observed: the core
-saw that author's step begin and end.
+An entry was observed when it has neither `declared_by` nor `inferred`: the
+core saw that author's step begin and end.
 
 ## 🗂 The sidecar
 
@@ -304,7 +315,7 @@ file and diffs nothing.
 | Field | Meaning |
 | --- | --- |
 | `entry`, `fingerprint` | The journal entry and the text this file describes |
-| `origins` | The authors, in order of first appearance |
+| `origins` | The authors, in order of first appearance. A declared person is `declared:<id>`, declared agents are `declared` |
 | `units`, `kinds` | How many units the text has, and how many of each kind |
 | `runs` | The labels, as `[origin index, unit count]` pairs in text order |
 | `written` | Units each author has ever inserted or created. It never decreases |
@@ -332,7 +343,7 @@ entry, and moves `head` and the sidecar forward.
 | A snapshot is taken by the open run's own session | One first, if the draft differs from `head` | That run |
 | Any other snapshot is taken | One first, if the draft differs from `head` | The person at this machine |
 | A rollback, or a carry's Undo | A `restore`, or an `edit` when the journal never saw the text | The person at this machine |
-| A person declares a step | One, with `declared_by` | The declared author |
+| A person runs `declare-author` | A `declare`; with `--unrecorded`, the step itself, with `declared_by` | The declared author |
 
 These rules follow from the table.
 
@@ -611,7 +622,7 @@ epic onwards.
 | [#1485](https://github.com/prasadtalasila/chitragupta/issues/1485), paragraph findings | Nothing. A `cut-candidate` a person acts on is a deletion, counted in `removed` | Nothing |
 | [#1489](https://github.com/prasadtalasila/chitragupta/issues/1489), learnt preferences | A signal it lacks: whether an accepted suggestion's words were still there later. An accepted rewrite the person then rewrote is weak evidence of a preference | Its decision record uses the same suggestion ids. Dismissals stay in that record; they never reach this one |
 | [#1490](https://github.com/prasadtalasila/chitragupta/issues/1490), a reader's read-through | Nothing: it changes no text. A finding turned into an accepted rewrite is #1483's case | Nothing |
-| [#1491](https://github.com/prasadtalasila/chitragupta/issues/1491), a lighter first draft | Its gate is first-draft retention: kept over written for the run whose entry follows the empty draft. No draft of the owner's project has an `agent-run` checkpoint (#1530), so that number cannot be measured today | A declared first entry for each existing draft (#1530) |
+| [#1491](https://github.com/prasadtalasila/chitragupta/issues/1491), a lighter first draft | Its gate is first-draft retention: kept over written for the run whose entry follows the empty draft. No draft of the owner's project has an `agent-run` checkpoint (#1530), so that number cannot be measured today | `declare-author` run on each existing draft that a skill wrote (#1530) |
 | [#1513](https://github.com/prasadtalasila/chitragupta/issues/1513), the carry journal | Nothing | A carry's authorship files are steps of the redo journal, so its item 2 (report what recovery finished) covers them too |
 | [#1528](https://github.com/prasadtalasila/chitragupta/issues/1528), verbatim cards | "Quote it" is a core-built fix: the person's. The card's spans, bound to a fingerprint, are what a report overlays to show quoted words apart from an author's own | The card read, `review verbatim-cards`, carries the fingerprint, not the scan |
 
@@ -849,8 +860,19 @@ can be replayed from the first entry.
 - **The person's id** is a self-declared config value. Nothing verifies
   it, which is acceptable for a private record and wrong for any claim
   made to a third party.
-- **Declaring a later step**, such as a co-author's emailed text, has an
-  entry format and no command. `declare-author` sets a baseline only.
+- **A change already recorded cannot be declared.** Once a draft has a
+  record, a Save, a snapshot, an agent run's end, a rollback, a carry or an
+  export names a change's author for good. Declare a pasted text before any
+  of them.
+- **Co-authors must upgrade together.** Releases before 9.36.0 refuse a
+  journal that holds a `declare` entry. One that holds only `--unrecorded`
+  steps they read, and show as recorded instead of declared. One that
+  received a declared person's words by a carry they call damaged.
+- **A baseline made after a merge** can miss words that only one side still
+  held: with `--at`, or when it corrects an earlier baseline, those keep the
+  name they had.
+- **A correction that joined two lines of work** cannot itself be corrected
+  with `--unrecorded`: the last step is then the join.
 - **Text shared before it was recorded** is the receiver's. Text typed in
   an editor outside the webapp is recorded at the next snapshot, agent
   run, rollback, carry or export.
@@ -878,9 +900,8 @@ can be replayed from the first entry.
 - **Copied code and equations** are credited to whoever pasted them. No
   check finds them, as `review quotation` finds quoted prose.
 - **Existing equations, code blocks and figures** have no recorded
-  creator, exactly like existing prose. A declared first entry gives
-  everything in the draft as it stands to one author, who may be an
-  agent; there is no declaring them one at a time.
+  creator, exactly like existing prose. A declaration covers them with the
+  words around them; there is no declaring them one at a time.
 - **Every number changed from `review retention`'s**, though the word
   labels did not: equations, code blocks, figures and inline mathematics
   are counted and were not before.

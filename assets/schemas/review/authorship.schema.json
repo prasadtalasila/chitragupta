@@ -97,6 +97,9 @@
         },
         "share": {
           "type": "integer"
+        },
+        "declared": {
+          "type": "integer"
         }
       },
       "required": [
@@ -107,7 +110,8 @@
         "figures",
         "written",
         "kept",
-        "share"
+        "share",
+        "declared"
       ],
       "additionalProperties": false
     },
@@ -135,6 +139,9 @@
         },
         "text": {
           "type": "string"
+        },
+        "declared": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -144,7 +151,8 @@
         "end",
         "kind",
         "skill",
-        "text"
+        "text",
+        "declared"
       ],
       "additionalProperties": false
     }

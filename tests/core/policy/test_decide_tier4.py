@@ -51,6 +51,7 @@ LINES = {
     130: f"{PY}.draft spec write {BOOK}",
     131: f"{PY}.draft unit accept-many {BOOK} ch-one ch-two",
     136: f"{PY}.review feedback {{d}} --json",
+    137: f"{PY}.draft dossier declare-author {{d}} --author agents",
 }
 BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117, 136}
 LOGGED = {34, 36}
@@ -64,6 +65,17 @@ SKELETON = [
     f"cd x && {PY}.draft dossier skeleton {BOUND}",
     f'bash -c "{PY}.draft dossier skeleton {BOUND}"',
     f"uv run {PY}.draft dossier skeleton {BOUND}",
+]
+DECLARE = "draft dossier declare-author"
+DECLARE_LINES = [
+    f"{PY}.{DECLARE} {BOUND} --author agents",
+    f"chitragupta {DECLARE} {BOUND} --author agents --at 003",
+    f"cg {DECLARE} {BOUND} --author ben --unrecorded",
+    f"{PY} {DECLARE} {BOUND} --author agents",
+    f"cd x && {PY}.{DECLARE} {BOUND} --author agents",
+    f'bash -c "{PY}.{DECLARE} {BOUND} --author agents"',
+    f"uv run {PY}.{DECLARE} {BOUND} --author agents",
+    f"cg draft --json dossier declare-author {BOUND} --author agents",
 ]
 GRANTS = [("command", "python", "-m", "chitragupta.draft", "dossier", "skeleton")]
 
@@ -79,11 +91,11 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 36
-    assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98, 131} == OURS
+    assert len(OURS) == 37
+    assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98, 131, 137} == OURS
 
 
-@pytest.mark.parametrize("number", sorted(OURS - {91, 98, 131}))
+@pytest.mark.parametrize("number", sorted(OURS - {91, 98, 131, 137}))
 def test_every_tier_4_row_but_the_generator_asks_under_read(layout, number):
     assert _decided(layout, number, READ).verdict == "ask"
 
@@ -135,6 +147,19 @@ def test_the_outline_generator_is_denied_in_every_spelling_and_scope(layout, sco
     decision = decide(Command(line), scope, layout)
     assert (decision.verdict, decision.reason) == ("deny", "always_denied")
     assert decision.card is None and decision.grant is None and decision.bind is None
+
+
+@pytest.mark.parametrize("scope", [READ, Scope(BOUND), TERMINAL], ids=["read", "draft", "terminal"])
+@pytest.mark.parametrize("line", DECLARE_LINES)
+def test_a_declared_author_is_denied_in_every_spelling_and_scope(layout, scope, line):
+    decision = decide(Command(line), scope, layout)
+    assert (decision.verdict, decision.reason) == ("deny", "always_denied")
+    assert decision.card is None and decision.grant is None and decision.bind is None
+
+
+def test_row_136_is_tier_4_and_always_denied_and_runs_no_entry():
+    row = rows.BY_NUMBER[137]
+    assert (row.verb, row.tier, row.always_denied, row.entry) == (DECLARE, 4, True, None)
 
 
 @pytest.mark.parametrize("scope", [READ, Scope(BOUND), TERMINAL], ids=["read", "draft", "terminal"])

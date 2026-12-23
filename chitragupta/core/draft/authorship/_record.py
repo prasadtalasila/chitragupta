@@ -20,7 +20,16 @@ from chitragupta.core.config_author import is_author_id
 from chitragupta.core.draft.authorship._accepted import Accepted, accepted_of, replays
 from chitragupta.core.draft.authorship._backfill import from_snapshots
 from chitragupta.core.draft.authorship._shared import write_git_files
-from chitragupta.core.draft.authorship._files import PERSON, folder, locked, me, reading, text_of
+from chitragupta.core.draft.authorship._files import (
+    PERSON,
+    folder,
+    locked,
+    me,
+    pending,
+    pending_files,
+    reading,
+    text_of,
+)
 from chitragupta.core.draft.authorship._store import (
     cached,
     commit,
@@ -51,14 +60,10 @@ class Run:
     turn: str | None = None
 
 
-def _pending(draft: Path) -> Path:
-    return folder(draft) / "pending"
-
-
 class _Recorder:
     """One recording: every waiting Save first, then the caller's step."""
 
-    def __init__(self, draft: Path) -> None:
+    def __init__(self, draft: Path, announces: bool = True) -> None:
         self.draft = draft
         # Before the waiting Saves are listed: a Save leaves its file first, so any Save this
         # text holds is among them, and one that lands later is not in this text.
@@ -68,11 +73,11 @@ class _Recorder:
         self.fresh = not self.state.entries
         self.text = ""
         if self.fresh:
-            self._announce()
+            if announces:
+                self._announce()
             self.state = from_snapshots(draft, self.state, [])
         # Listed once: a Save that arrives meanwhile is the next recording's.
-        folder_of = _pending(draft)
-        self.saves = sorted(folder_of.glob("*.json")) if folder_of.is_dir() else []
+        self.saves = pending_files(draft)
         for waiting in self.saves:
             self._take(waiting)
 
@@ -103,13 +108,10 @@ class _Recorder:
             self.step(text, _by_run(one.run, one.harness, one.session), told)
         self.step(after, by)
 
-    def step(self, text: str, by: dict[str, Any], told: dict[str, str] | None = None) -> None:
-        inferred = self.fresh and "person" in by
-        if inferred:
-            by = {"person": PERSON}
-        self.state, entry = step(self.state, text, is_latex(self.draft), by, inferred=inferred)
-        if entry is not None:
-            entry.update(told or {})
+    def step(self, text: str, by: dict[str, Any], told: dict[str, Any] | None = None) -> None:
+        if told is None and self.fresh and "person" in by:
+            by, told = {"person": PERSON}, {"inferred": True}
+        self.state, _ = step(self.state, text, is_latex(self.draft), by, told)
         self.text = text
 
     def commit(self) -> None:
@@ -259,7 +261,7 @@ def saved(
     """Around a webapp Save's own write: leaves the Save for `drain` in a file,
     first, so no run that ends meanwhile can claim its words and no crash loses
     it. Withdrawn if the write fails. Never diffs."""
-    path = _pending(draft) / f"{time.time_ns():020d}-{secrets.token_hex(3)}.json"
+    path = pending(draft) / f"{time.time_ns():020d}-{secrets.token_hex(3)}.json"
 
     def work() -> None:
         texts: dict[str, Any] = {
@@ -284,7 +286,7 @@ def drain(draft: str) -> None:
     path = Path(draft)
 
     def work() -> None:
-        if not _pending(path).is_dir():
+        if not pending(path).is_dir():
             return
         with locked(path), reading(path):
             recorder = _Recorder(path)

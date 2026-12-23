@@ -484,7 +484,7 @@ A release's version is the highest class among all its changes.
 
 ## 🌐 Where each command lives in the webapp
 
-123 of the 134 commands and modes have a route in the webapp; 11 do not,
+124 of the 135 commands and modes have a route in the webapp; 11 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -629,6 +629,7 @@ Book screen).
 | `corpus citations` | nothing | `GET /api/corpus/citations` |
 | `review verbatim-cards` | nothing | `GET /api/review/verbatim-cards` |
 | `review feedback` | authored content, after a confirmation | agent only: an agent hands its comments over, and the page shows what the command printed |
+| `draft dossier declare-author` | authored content, after a confirmation | `POST /api/draft/dossier/declare-author` |
 
 ## ⌨ Every command and flag
 
@@ -1126,6 +1127,7 @@ read-only.
 | `snapshot <draft> --label TEXT` | Keep the draft, its figures and its dossier's top-level files as a named version (`002-sent-to-supervisor`) for `draft diff --against` and `rollback`. Always taken |
 | `versions <draft> [--all]` | Every snapshot, newest first: number, time, who took it, its label, and `(no dossier)` for one that cannot be rolled back to. `agent-run` checkpoints, taken at each agent run's start and end, are hidden and counted unless `--all` |
 | `rollback <draft> <version> [--force]` | Put the draft, its figures and its dossier's top-level files back as a version holds them, after a `before-rollback-*` snapshot of the present state. **Dry run unless `--force`**. Refuses a version with no dossier copy |
+| `declare-author <draft> --author WHO` | Say who wrote the text that nothing recorded. Writes to the dossier's `authorship/` folder and never to the draft. Only a person can run it ([Declaring an author](#-declaring-an-author)) |
 | `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before |
 | `set-language <draft> <language>` | Record the draft's dialect (a BCP-47 tag: `en-GB`, `en-US`, `en-IN`) in `scope.md` for `draft style` |
 | `acronyms-suggest <draft> [--apply]` | Acronyms this draft defines that aren't in `[style].acronyms` yet. `--apply` writes them to your acronyms file, and is refused if `[style].acronyms` is unset, rather than writing into the vendored `assets/style/acronyms.toml` |
@@ -1161,6 +1163,9 @@ read-only.
 | `--group-by G` | `discover` | One row per `paper`, `draft` or `topic` |
 | `--contested`, `--topics` | `discover` | Short for `--verdict contested` and `--group-by topic` |
 | `--limit N` | `discover` | At most N rows, 20 by default; the topic rows ignore it. `total` counts the rows before the cut |
+| `--author WHO` | `declare-author` | Required: `agents`, or the name of the person who wrote it, such as `ana`: lowercase letters, digits and hyphens |
+| `--at SNAPSHOT` | `declare-author` | Only up to this snapshot: its number, label or folder name. Not with `--unrecorded` |
+| `--unrecorded` | `declare-author` | Only the change that is not recorded yet |
 | `--citekey KEY` | `prune` | Only this citekey. Repeatable |
 | `--out FILE` | `export` | Archive path (default `drafts-<name>-<date>.tar.gz`) |
 | `--with-rendered` | `export` | Include `content/rendered/` and the non-Markdown review renders (large) |
@@ -1209,6 +1214,52 @@ Under `--json`:
   say "no drift" (`reconsider` alone leaves it clean).
 - `versions` lists every snapshot, checkpoints included, and counts in
   `hidden` those the text hides without `--all`.
+
+#### 📣 Declaring an author
+
+`declare-author` is for text whose author chitragupta did not see: a
+draft a skill wrote before 9.30.0, or a co-author's paragraph you pasted
+in.
+
+| Command | What it gives to the named author |
+| --- | --- |
+| `declare-author <draft> --author agents` | Every word whose author was not recorded |
+| `declare-author <draft> --author agents --at 003` | The same, in that snapshot and earlier ones |
+| `declare-author <draft> --author ben --unrecorded` | Only the change that is not recorded yet |
+
+```text
+$ chitragupta draft dossier declare-author content/drafts/dt/survey.md --author agents
+Declared agents the author of 734 units of content/drafts/dt/survey.md.
+```
+
+A unit is a word, an equation, a code block or a figure. Text recorded as
+somebody's own never changes author. To correct a declaration, run the
+same form again with another author; with `--unrecorded` this works only
+until the draft changes again.
+
+**Use `--unrecorded` before anything else records the change**: a Save, a
+snapshot, an agent run, a rollback, a carry or an export records it, and
+it can then not be declared.
+
+It refuses, and writes nothing, when:
+
+- nothing is left to declare, or the text already has that author;
+- without `--unrecorded`, the draft has a record and also a change
+  nothing has recorded. Declare that change first, or take a snapshot to
+  record it as yours;
+- without `--unrecorded`, an agent run is open and has changed the draft;
+- another command is recording the draft, or an unfinished carry or Undo
+  still has its record to place;
+- the draft has no dossier, or the snapshot is not one of its versions;
+- the author is not a valid name, or `--at` and `--unrecorded` are given
+  together. These two **exit 2**, every other refusal **1**.
+
+An agent is always refused, in the webapp and in a terminal session with
+the policy's hooks ([APPROVAL-MODEL.md](APPROVAL-MODEL.md#the-always-denied-list)).
+Under `--json`, `units` is how many change author and `steps` how many
+journal entries it speaks for.
+[AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md#-declared-steps)
+has the rules and the limits.
 
 ### 🔎 `chitragupta draft retrieve`
 
@@ -2021,10 +2072,11 @@ Who wrote the words, displayed equations, code blocks and figures of a
 draft: one row for each person, one for all agents. A person reads it,
 and no agenda, baseline or loop acts on it. It reads the record in the
 dossier's `authorship/` folder and writes nothing there. A change is an
-agent's only when its run's start and end were both recorded; every other
-change, unknown origin included, counts as the person's. Citekeys,
-comments and inline code are not counted; mathematics between `$` signs
-is one word. [AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)
+agent's only when its run's start and end were both recorded; every
+other change, unknown origin included, counts as the person's until its
+author is [declared](#-declaring-an-author). Citekeys, comments and
+inline code are not counted; mathematics between `$` signs is one word.
+[AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)
 has the rules.
 
 ```text
@@ -2041,7 +2093,10 @@ with no name set are in a row named `person`. `written` is how many
 units each ever wrote, `kept` how many are in the draft now, and `share`
 is `kept` over every unit in the draft. While an agent run is open, a
 note says that what changed since it started counts as the person's
-until it ends. `tint` in the JSON is what the webapp's Read view colours.
+until it ends. Declared units count in their author's row, and one line
+under the table says how many there are: `Declared, not recorded: 40 of
+ben's units, 1200 of agents'.` `tint` in the JSON is what the webapp's
+Read view colours.
 A journal written by a newer version, or a damaged one, exits 1.
 
 It replaced `review retention`, whose filed `<stem>.retention.*` reports

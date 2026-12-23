@@ -24,8 +24,11 @@ const shown = ref<InstanceType<typeof DraftDocument> | null>(null);
 const logs = computed(() => props.step.runs.filter((run) => run.startsWith("POST ")));
 const fixed = computed(() => ({ draft: props.draft, drafts: [props.draft], input_path: props.draft }));
 const route = useRoute();
-// A version the Versions table chose, filled in on the step it opened.
-const preset = computed(() => Object.fromEntries(["against", "version"].flatMap((name) => (typeof route.query[name] === "string" ? [[name, route.query[name]]] : []))));
+// A version the Versions table chose, filled in on the step it opened; an author to declare is most often the agents.
+const preset = computed(() => ({
+  ...(props.step.id === "declare-author" ? { author: "agents" } : {}),
+  ...Object.fromEntries(["against", "version", "at"].flatMap((name) => (typeof route.query[name] === "string" ? [[name, route.query[name]]] : []))),
+}));
 
 defineExpose({ reload: () => shown.value?.reload() });
 </script>

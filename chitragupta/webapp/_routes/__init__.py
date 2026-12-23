@@ -13,6 +13,7 @@ from chitragupta.webapp._routes import (
     book_authored,
     carry,
     citation_reads,
+    declare_authored,
     draft_authored,
     draft_reads,
     dossier_file,
@@ -47,6 +48,7 @@ AUTHORED = (
     project_authored,
     style_authored,
     init_draft_authored,
+    declare_authored,
 )
 
 

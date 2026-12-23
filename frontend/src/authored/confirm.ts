@@ -3,8 +3,11 @@ import type { AuthoredResult } from "@/api/generated/api/authored";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { gateLines, type Shown } from "@/actions/lines";
 import { verbOf } from "@/console/text";
+import { authorsChanged } from "@/document/tint";
 import { type ConfirmOptions, useConfirmStore } from "@/stores/confirm";
 import { useConsoleStore } from "@/stores/console";
+
+const DECLARE_AUTHOR = "/api/draft/dossier/declare-author";
 
 // The one way the page posts a tier-4 route: it asks the server what the write does, shows it, and posts only on the
 // dialog's primary button. Null: the person cancelled, and nothing was sent.
@@ -16,7 +19,10 @@ export async function confirmThen(route: string, body: Body, options: ConfirmOpt
     useConsoleStore().refused(verbOf(route), error);
     throw error;
   }
-  if (result !== null) useConsoleStore().payload(result.payload);
+  if (result === null) return null;
+  // Here, not in the step that asked: the person may have left it while the write ran.
+  if (route === DECLARE_AUTHOR) authorsChanged(String(body.draft));
+  useConsoleStore().payload(result.payload);
   return result;
 }
 

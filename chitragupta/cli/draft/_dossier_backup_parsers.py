@@ -3,7 +3,13 @@
 from chitragupta.cli.draft._dossier_outline_parsers import DRAFT_PATH_HELP, JSON_HELP
 
 
-def add_export_parser(sub) -> None:
+def add_backup_parsers(sub) -> None:
+    _add_export_parser(sub)
+    _add_restore_parser(sub)
+    _add_rollback_parser(sub)
+
+
+def _add_export_parser(sub) -> None:
     p_export = sub.add_parser("export", help="Back up drafts and dossiers to a tar.gz")
     p_export.add_argument("names", nargs="*", help="Draft names to include (default: everything)")
     p_export.add_argument("--out", help="Archive path (default: drafts-<name>-<date>.tar.gz)")
@@ -16,7 +22,7 @@ def add_export_parser(sub) -> None:
     p_export.add_argument("--json", action="store_true", help=JSON_HELP)
 
 
-def add_restore_parser(sub) -> None:
+def _add_restore_parser(sub) -> None:
     p_restore = sub.add_parser("restore", help="Unpack a bundle (dry run unless --force)")
     p_restore.add_argument("archive", help="Path to a tar.gz written by `export`")
     p_restore.add_argument(
@@ -25,7 +31,7 @@ def add_restore_parser(sub) -> None:
     p_restore.add_argument("--json", action="store_true", help=JSON_HELP)
 
 
-def add_rollback_parser(sub) -> None:
+def _add_rollback_parser(sub) -> None:
     p_rollback = sub.add_parser(
         "rollback",
         help="Roll a draft and its dossier back to a version (dry run unless --force)",

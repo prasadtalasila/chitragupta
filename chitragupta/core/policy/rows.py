@@ -218,6 +218,8 @@ ROWS = (
     Row(135, "review verbatim-cards", 1, **_RD),
     # It deletes the handoff it reads, and writes nothing.
     Row(136, "review feedback", 4, **_DD),
+    # Who wrote the text is a claim only a person can make.
+    Row(137, "draft dossier declare-author", 4, refused=True),
 )
 
 # Rows 8 and 9 (`corpus discover --html` and `--app`) were removed with

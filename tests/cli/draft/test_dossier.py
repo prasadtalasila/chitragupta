@@ -1,12 +1,16 @@
+import json
+import shlex
 import tarfile
 
 import pytest
 
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.cli.draft._dossier_archive import render_export, render_restore, render_rollback
+from chitragupta.cli.draft._dossier_declare_author import render_declare_author
 from chitragupta.cli.draft._dossier_status import render_status
 from chitragupta.core import config
 from chitragupta.core.draft import acronyms, dossier
+from chitragupta.core.draft.authorship import _files, person_step
 from chitragupta.core.draft.dossier import _archive, _drift, _retrieval
 from chitragupta.core.terminal_profile import quoted
 from tests.conftest import ATTRIBUTED_DRAFT, drift_payload
@@ -967,3 +971,104 @@ def test_restore_says_which_journals_it_joins(performed, said):
 
     line = f"  1 authorship journal(s) {said}, keeping every line here\n"
     assert line in render_restore(payload)
+
+
+def _refused(capsys, args, message, code):
+    assert dossier_cli.main(["declare-author", *args]) == code
+    out, err = capsys.readouterr()
+    assert out == "" and err.startswith("[error] ") and message in err
+
+    assert dossier_cli.main(["declare-author", *args, "--json"]) == code
+    printed = capsys.readouterr()
+    document = json.loads(printed.out)
+    assert document["verb"] == "draft dossier declare-author"
+    assert document["refusal"]["exit_code"] == code
+    assert message in document["refusal"]["message"]
+    assert printed.err == err
+
+
+class TestDeclareAuthor:
+    @pytest.fixture
+    def old(self, draft):
+        dossier.init(draft, "survey")
+        for text, label in (("one two three four\n", "a"), ("five six seven\n", "b")):
+            draft.write_text(text, encoding="utf-8")
+            dossier._versions.take(draft, trigger="manual", label=label, with_dossier=True)
+        return draft
+
+    def test_text_names_the_units_and_the_snapshot(self, old, capsys):
+        draft = old
+        capsys.readouterr()
+        argv = ["declare-author", str(draft), "--author", "agents", "--at", "001"]
+        assert dossier_cli.main(argv) == 0
+        assert capsys.readouterr().out == (
+            f"Declared agents the author of 1 step of {dossier.draft_relpath(draft)}, "
+            "up to snapshot 001-a. No word of the present text changes author.\n"
+        )
+
+    def test_text_without_at_names_the_units(self, draft, capsys):
+        dossier.init(draft, "survey")
+        draft.write_text("one two three four\n", encoding="utf-8")
+        person_step(draft)
+        capsys.readouterr()
+        assert dossier_cli.main(["declare-author", str(draft), "--author", "agents"]) == 0
+        assert capsys.readouterr().out == (
+            f"Declared agents the author of 4 units of {dossier.draft_relpath(draft)}.\n"
+        )
+
+    @pytest.mark.parametrize(
+        "text, flags, units, snapshot",
+        [
+            ("five six seven\n", ["--at", "1"], 0, "001-a"),
+            ("eight nine ten eleven twelve\n", ["--unrecorded"], 5, None),
+        ],
+    )
+    def test_the_command_reproduces_every_flag(self, old, capsys, text, flags, units, snapshot):
+        old.write_text(text, encoding="utf-8")
+        capsys.readouterr()
+        argv = ["declare-author", str(old), "--author", "ben", *flags, "--json"]
+        assert dossier_cli.main(argv) == 0
+        document = json.loads(capsys.readouterr().out)
+        assert document["command"] == (
+            f"python -m chitragupta.draft dossier declare-author {shlex.quote(str(old))} "
+            f"--author ben {' '.join(flags)} --json"
+        )
+        assert document["author"] == "ben"
+        assert (document["units"], document["snapshot"]) == (units, snapshot)
+
+    def test_author_is_required(self, old, capsys):
+        with pytest.raises(SystemExit):
+            dossier_cli.main(["declare-author", str(old)])
+        assert "--author" in capsys.readouterr().err
+
+    @pytest.mark.parametrize(
+        "args, message, code",
+        [
+            (["--author", "agents", "--at", "9"], "has no version", 1),
+            (["--author", "Ben!"], "must be `agents`", 2),
+            (["--author", "ben", "--at", "1", "--unrecorded"], "cannot be used together", 2),
+        ],
+    )
+    def test_a_refusal_is_a_sentence_not_a_traceback(self, old, capsys, args, message, code):
+        capsys.readouterr()
+        _refused(capsys, [str(old), *args], message, code)
+
+    def test_a_missing_draft_is_refused(self, isolated_config, capsys):
+        _refused(capsys, ["nowhere.md", "--author", "agents"], "No such draft", 1)
+
+    def test_a_draft_outside_the_project_is_refused(self, isolated_config, capsys, tmp_path):
+        outside = tmp_path / "elsewhere.md"
+        outside.write_text("one two\n", encoding="utf-8")
+        _refused(capsys, [str(outside), "--author", "agents"], "is not under", 1)
+
+    def test_a_journal_that_cannot_be_read_is_refused(self, old, capsys):
+        path = _files.journal_path(old)
+        first, *rest = path.read_text(encoding="utf-8").splitlines()
+        newer = json.dumps(json.loads(first) | {"v": 99})
+        path.write_text("\n".join([newer, *rest]) + "\n", encoding="utf-8")
+        capsys.readouterr()
+        _refused(capsys, [str(old), "--author", "agents"], "newer version", 1)
+
+    def test_one_unit_is_singular(self):
+        payload = {"draft": "d.md", "author": "ben", "snapshot": None, "units": 1, "steps": 1}
+        assert render_declare_author(payload) == "Declared ben the author of 1 unit of d.md.\n"

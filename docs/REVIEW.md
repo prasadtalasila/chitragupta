@@ -180,7 +180,9 @@ nothing there. The record grows by one entry when an agent run starts or
 ends, at a Save in the webapp, a snapshot, a rollback or a carry. A
 change is an agent's only when its run's start and end were both
 recorded, so text of unknown origin, such as an agent edit made outside
-any skill, counts as yours. The opposite error has one case: what you
+any skill, counts as yours until you say who wrote it with `draft dossier
+declare-author` ([CLI.md](CLI.md#-declaring-an-author)); a line under the
+table then says how much was declared. The opposite error has one case: what you
 type in another editor while a run is open counts as that run's. An older
 draft's record is worked out from its snapshots the first time something
 is recorded. Several people are told apart once each has set

@@ -8,6 +8,7 @@ spec, and scripts/gen_schemas.py writes `documents()` to
 
 from chitragupta.webapp._routes import (
     book_authored,
+    declare_authored,
     draft_authored,
     draft_writes,
     init_draft_authored,
@@ -171,6 +172,7 @@ MODULES = (
     project_authored,
     style_authored,
     init_draft_authored,
+    declare_authored,
 )
 # The CLI reads a summary, a style note or an outline from stdin, so its leaf's spec has no
 # field for it: the Commands screen lists no form.

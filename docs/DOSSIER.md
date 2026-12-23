@@ -765,6 +765,16 @@ draft: in one git repository, or with `dossier export` and
 3. **Merge the draft as you would any text.** Only the draft can conflict,
    not its `authorship/` folder. The next Save, snapshot or agent run
    records the merge, and every word keeps its author.
+4. **Declare text that arrives any other way**, such as a paragraph by
+   email. Take a snapshot, so that your own changes are recorded, then paste
+   the text in an editor other than the webapp's and declare it at once:
+
+   ```bash
+   chitragupta draft dossier declare-author <draft> --author ben --unrecorded
+   ```
+
+   A Save in the webapp, a snapshot, an agent run, a rollback, a carry or
+   an export records the text as yours, and it can then not be declared.
 
 Use the same chitragupta version. A repository that already tracks the
 folder's machine-only files should stop once:

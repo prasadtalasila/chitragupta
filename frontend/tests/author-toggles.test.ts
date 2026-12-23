@@ -7,7 +7,7 @@ import { settle, stubLanding } from "./landing-dom";
 import { DRAFT } from "./steps-data";
 import { stepsAt } from "./steps-dom";
 
-const COUNTS = { words: 1, equations: 0, code: 0, figures: 0, written: 1, kept: 1, share: 25 };
+const COUNTS = { words: 1, equations: 0, code: 0, figures: 0, written: 1, kept: 1, share: 25, declared: 0 };
 
 function report(...authors: string[]) {
   return {
@@ -27,6 +27,7 @@ function report(...authors: string[]) {
       skill: author === "agents" ? "survey-writer" : "",
       text: `${author}word`,
       author,
+      declared: false,
     })),
     counted: "c",
     written: {},

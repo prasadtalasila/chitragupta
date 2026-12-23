@@ -44,6 +44,10 @@ def _accepted(root):
     return found
 
 
+def _held(root):
+    return {"{version}": build_dossier_snapshot(SURVEY, "kept")["snapshot"]}
+
+
 def _snapshot(root):
     snap = build_dossier_snapshot(SURVEY, "kept")["snapshot"]
     (root / SURVEY).write_text("# Changed since the snapshot\n", encoding="utf-8")
@@ -96,6 +100,7 @@ SETUPS = {
     "export": _export,
     "agenda": _agenda,
     "accepted": _accepted,
+    "held": _held,
     "snapshot": _snapshot,
     "styled": _styled,
     "dismissed": _dismissed,

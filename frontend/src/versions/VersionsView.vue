@@ -30,8 +30,8 @@ onMounted(async () => {
   }
 });
 
-function open(step: string, field: string, entry: VersionEntry): void {
-  void router.push({ query: { ...router.currentRoute.value.query, step, [field]: folderOf(entry) } });
+function open(step: string, field: string, entry?: VersionEntry): void {
+  void router.push({ query: { ...router.currentRoute.value.query, step, [field]: entry && folderOf(entry) } });
 }
 </script>
 
@@ -39,11 +39,14 @@ function open(step: string, field: string, entry: VersionEntry): void {
   <div data-versions class="flex min-h-0 flex-col gap-3 overflow-y-auto text-sm">
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
     <template v-else-if="entries">
-      <label class="flex items-center gap-2">
-        <input v-model="showing" data-versions-show type="checkbox" class="size-4" />
-        Show agent-run checkpoints
-        <span data-versions-hidden class="bg-muted rounded-full border px-2 text-xs tabular-nums">{{ hidden }}</span>
-      </label>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <label class="flex items-center gap-2">
+          <input v-model="showing" data-versions-show type="checkbox" class="size-4" />
+          Show agent-run checkpoints
+          <span data-versions-hidden class="bg-muted rounded-full border px-2 text-xs tabular-nums">{{ hidden }}</span>
+        </label>
+        <Button data-versions-declare size="sm" variant="outline" @click="open('declare-author', 'at')">Declare author…</Button>
+      </div>
       <p v-if="!entries.length" data-versions-none class="text-muted-foreground">No snapshots yet. Mark a revision, take a snapshot, or hand the draft to the agent.</p>
       <div v-else class="overflow-x-auto rounded-md border">
         <table class="w-full [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-1.5">
@@ -65,6 +68,7 @@ function open(step: string, field: string, entry: VersionEntry): void {
               <td class="whitespace-nowrap">
                 <Button data-version-diff size="sm" variant="outline" @click="open('reviewer-copy', 'against', entry)">Diff</Button>
                 <Button v-if="entry.has_dossier" data-version-rollback size="sm" variant="outline" class="ms-1" @click="open('rollback', 'version', entry)">Roll back…</Button>
+                <Button data-version-declare size="sm" variant="outline" class="ms-1" @click="open('declare-author', 'at', entry)">Declare author…</Button>
               </td>
             </tr>
           </tbody>

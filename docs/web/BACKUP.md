@@ -8,8 +8,8 @@ Status: **how-to.**
 
 Keep earlier versions of a draft, see what changed between them, and
 bundle drafts up. This page assumes a draft with a dossier ([Write a
-draft](WRITING-A-DRAFT.md)). **Mark revision** and **Export** are under
-Advanced; the other steps of the **Backup** group are guided.
+draft](WRITING-A-DRAFT.md)). **Declare author**, **Mark revision** and
+**Export** are under Advanced; the other steps of the **Backup** group are guided.
 
 ## 🎯 Why keep snapshots at all
 
@@ -68,8 +68,15 @@ Reviewer copy, and **Roll back…** opens Roll back, with that version
 filled in.
 
 ![Versions: two snapshots, newest first, each with who took it, its
-label, Diff and Roll back, and two agent-run checkpoints hidden behind a
+label, Diff, Roll back and Declare author, and two agent-run checkpoints hidden behind a
 box](../images/web/versions-desktop.png)
+
+**Declare author…** runs `draft dossier declare-author`: it says who
+wrote text that nothing recorded
+([CLI.md](../CLI.md#-declaring-an-author)). The button at the top covers
+the whole draft; the one on a row, the text up to that version.
+**Author** starts as `agents`; type over it to name a person. The
+confirmation says how many units change author.
 
 **Draft › Redline**, under Advanced, runs `draft diff` and writes the
 change report: sections added, removed, moved or changed, citekeys added

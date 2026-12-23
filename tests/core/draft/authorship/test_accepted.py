@@ -103,7 +103,7 @@ def test_an_undone_rewrite_leaves_no_agent_entry():
 def test_a_waiting_save_whose_acceptances_make_no_sense_is_still_recorded(held):
     draft = begun()
     save(draft, NEW, accepted())
-    (waiting,) = _record._pending(draft).glob("*.json")
+    (waiting,) = _record.pending(draft).glob("*.json")
     raw = json.loads(waiting.read_text(encoding="utf-8"))
     if held is None:
         del raw["accepted"]

@@ -111,11 +111,11 @@ const REPORT = {
   aid: "authorship",
   draft: DRAFT,
   rows: [
-    { author: "person", words: 1, equations: 0, code: 0, figures: 0, written: 1, kept: 1, share: 50 },
-    { author: "agents", words: 1, equations: 0, code: 0, figures: 0, written: 2, kept: 1, share: 50 },
+    { author: "person", words: 1, equations: 0, code: 0, figures: 0, written: 1, kept: 1, share: 50, declared: 0 },
+    { author: "agents", words: 1, equations: 0, code: 0, figures: 0, written: 2, kept: 1, share: 50, declared: 0 },
   ],
   units: 2,
-  tint: [{ line: 1, start: 2, end: 7, kind: "word", skill: "survey-writer", text: "Twins", author: "agents" }],
+  tint: [{ line: 1, start: 2, end: 7, kind: "word", skill: "survey-writer", text: "Twins", author: "agents", declared: false }],
   counted: "c",
   written: {},
   notes: [],
@@ -149,12 +149,29 @@ describe("the Agent text toggle", () => {
   });
 
   it("says who created a whole unit, not that it is untouched", async () => {
-    const tint = [{ line: 1, start: 0, end: 7, kind: "code", skill: "survey-writer", text: "", author: "agents" }];
+    const tint = [{ line: 1, start: 0, end: 7, kind: "code", skill: "survey-writer", text: "", author: "agents", declared: false }];
     await stepsAt(observer, 1440, { authorship: { ...REPORT, tint } }, "?step=content&mode=read");
     document.querySelector<HTMLButtonElement>("[data-tint]")!.click();
     await vi.dynamicImportSettled();
     await settle();
     expect(document.querySelector(".agent-tint-block")?.getAttribute("title")).toBe("Created by survey-writer");
+  });
+
+  it.each([
+    ["ben", "word", "", "Written by ben (declared)"],
+    ["ben", "equation", "", "Created by ben (declared)"],
+    ["ben", "figure", "", "Created by ben (declared)"],
+    ["agents", "word", "", "Written by an agent (declared)"],
+    ["agents", "code", "", "Created by an agent (declared)"],
+    ["person", "word", "", "Written by someone with no name set (declared)"],
+  ])("says that %s's %s was declared, not recorded", async (author, kind, skill, title) => {
+    const tint = [{ line: 1, start: 0, end: 5, kind, skill, text: "Twins", author, declared: true }];
+    const rows = [...REPORT.rows, { ...REPORT.rows[0], author: "ben" }];
+    await stepsAt(observer, 1440, { authorship: { ...REPORT, rows, tint } }, "?step=content&mode=read");
+    document.querySelector<HTMLButtonElement>("[data-tint]")!.click();
+    await vi.dynamicImportSettled();
+    await settle();
+    expect(tintOf(DRAFT).ranges.map((range) => range.title)).toEqual([title]);
   });
 
   it("goes off once the draft's text changes, and stays on while it does not", async () => {

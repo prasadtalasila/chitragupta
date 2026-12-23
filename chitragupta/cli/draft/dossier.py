@@ -15,11 +15,8 @@ from chitragupta.cli.draft._dossier_outline_parsers import (
     add_outline_parser,
     add_skeleton_parser,
 )
-from chitragupta.cli.draft._dossier_backup_parsers import (
-    add_export_parser,
-    add_restore_parser,
-    add_rollback_parser,
-)
+from chitragupta.cli.draft._dossier_backup_parsers import add_backup_parsers
+from chitragupta.cli.draft._dossier_declare_author_parser import add_declare_author_parser
 from chitragupta.cli.draft._dossier_discover_parser import add_discover_parser
 from chitragupta.cli.draft._dossier_init_parser import add_init_parser
 from chitragupta.cli.draft._dossier_pick import add_pick_parser
@@ -238,15 +235,14 @@ def build_parser() -> argparse.ArgumentParser:
     add_outline_parser(sub)
     add_brief_parser(sub)
     add_skeleton_parser(sub)
+    add_declare_author_parser(sub)
     add_pick_parser(sub)
     _add_set_language_parser(sub)
     _add_acronyms_suggest_parser(sub)
     _add_check_evidence_parser(sub)
     add_discover_parser(sub)
     _add_list_parser(sub)
-    add_export_parser(sub)
-    add_restore_parser(sub)
-    add_rollback_parser(sub)
+    add_backup_parsers(sub)
     _add_style_parser(sub)
     return parser
 

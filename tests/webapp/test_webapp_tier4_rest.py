@@ -8,6 +8,7 @@ from chitragupta.core.draft.dossier._versions_commands import build_dossier_snap
 from chitragupta.core.draft.spec import spec_path
 from chitragupta.core.draft.tldr import sidecar_path
 from chitragupta.core.figure._layout import layout_names
+from chitragupta.webapp._routes import _authored, draft_authored
 from tests.webapp._papers import OVERVIEW
 from tests.webapp.authored import BOOK, HEADERS, SURVEY, confirm, confirmed
 
@@ -95,6 +96,20 @@ def test_rollback_to_a_version_with_no_dossier_is_refused_and_writes_nothing(pro
     assert said.status_code == 422, said.text
     assert "holds no dossier" in said.text
     assert len(_versions.list_versions(project / SURVEY)) == count
+
+
+def test_a_refusal_the_watched_files_meet_first_reads_as_the_confirmations_own(project):
+    plain = _versions.take(project / SURVEY, trigger="manual", label="plain")
+    path = "/api/draft/dossier/rollback/force"
+    route = next(route for route in draft_authored.ROUTES if route.path == path)
+    arguments = route.arguments(route.body(draft=SURVEY, version="plain"))
+    told = []
+    for act in (route.confirm, route.watch, lambda asked: _authored.confirming(route, asked)):
+        with pytest.raises(_versions.VersionError) as refused:
+            act(arguments)
+        told.append(str(refused.value))
+    said = f"{plain.path.name} holds no dossier, so it cannot be rolled back to."
+    assert told == [said] * 3
 
 
 @pytest.mark.parametrize(

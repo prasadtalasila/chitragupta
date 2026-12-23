@@ -123,8 +123,10 @@ def _entry_id() -> str:
     return secrets.token_hex(6)
 
 
-def _restored(state: State, fingerprint: str, by: dict[str, Any]) -> str | None:
-    if "agent" in by:
+def _restored(
+    state: State, fingerprint: str, by: dict[str, Any], told: dict[str, Any]
+) -> str | None:
+    if "agent" in by or "declared_by" in told:
         return None
     ended = (entry["id"] for entry in reversed(state.entries) if entry["to"] == fingerprint)
     return next(ended, None)
@@ -155,10 +157,10 @@ def _agree(state: State) -> bool:
 
 
 def _merged(
-    state: State, fingerprint: str, after: list[Unit], by: dict[str, Any]
+    state: State, fingerprint: str, after: list[Unit], by: dict[str, Any], told: dict[str, Any]
 ) -> tuple[State, dict[str, Any]]:
-    told = {"by": by, "ops": merge_ops(state.branches, after), "removed": {}}
-    entry = opened(state, fingerprint, MERGE) | told
+    made = {"by": by, "ops": merge_ops(state.branches, after), "removed": {}}
+    entry = opened(state, fingerprint, MERGE) | made | told
     return State([*state.entries, entry], applied(state.labels, entry), after, fingerprint), entry
 
 
@@ -167,34 +169,34 @@ def settled(state: State, by: dict[str, Any]) -> State:
     it. Never on its own: two machines would answer each other's for ever."""
     if not state.branches or not _agree(state):
         return state
-    return _merged(state, state.fingerprint, state.units, by)[0]
+    return _merged(state, state.fingerprint, state.units, by, {})[0]
 
 
 def step(
-    state: State, text: str, tex: bool, by: dict[str, Any], *, inferred: bool = False
+    state: State, text: str, tex: bool, by: dict[str, Any], told: dict[str, Any] | None = None
 ) -> tuple[State, dict[str, Any] | None]:
     """The state after `by` made the draft read `text`, and the entry that
-    says so; none when nothing changed."""
+    says so; none when nothing changed. `told` is what the entry
+    says besides: `inferred` or `declared_by` for a step nobody observed."""
+    told = told or {}
     fingerprint = digest(text)
     if fingerprint == state.fingerprint and _agree(state):
         return state, None
     after = units(text, tex)
-    state = settled(state, by)
+    # Joining equal lines of work is the declaring person's own act.
+    state = settled(state, {"person": told["declared_by"]} if "declared_by" in told else by)
     if state.branches:
-        state, entry = _merged(state, fingerprint, after, by)
-        if inferred:
-            entry["inferred"] = True
-        return state, entry
-    back = _restored(state, fingerprint, by)
+        return _merged(state, fingerprint, after, by, told)
+    back = _restored(state, fingerprint, by, told)
     entry = opened(state, fingerprint, EDIT if back is None else RESTORE)
     if back is None:
-        entry |= entry_of(state.labels, operations(state.units, after), by)
+        entry |= entry_of(state.labels, operations(state.units, after), by) | told
         labels = applied(state.labels, entry)
     else:
-        entry |= {"by": by, "labels_of": back}
+        entry |= {"by": by, "labels_of": back} | told
         labels = applied(state.labels, entry, replayed(state.entries, back)[0].authors)
-    if inferred:
-        entry |= {"id": _worked_out_id(entry), "inferred": True}
+    if "inferred" in told:
+        entry["id"] = _worked_out_id(entry)
     return State([*state.entries, entry], labels, after, fingerprint), entry
 
 
@@ -242,13 +244,13 @@ def commit(draft: Path, state: State, made: list[dict[str, Any]], text: str) -> 
         write_atomically(cache, raw)
 
 
-def _open_path(draft: Path) -> Path:
+def open_path(draft: Path) -> Path:
     return folder(draft) / "open.json"
 
 
 def read_open(draft: Path) -> dict[str, Any] | None:
     try:
-        held = json.loads(_open_path(draft).read_text(encoding="utf-8"))
+        held = json.loads(open_path(draft).read_text(encoding="utf-8"))
         return {key: held[key] for key in ("id", "harness", "session", "turn")}
     except (OSError, ValueError, KeyError, TypeError):
         return None
@@ -256,6 +258,6 @@ def read_open(draft: Path) -> dict[str, Any] | None:
 
 def write_open(draft: Path, run: dict[str, Any] | None) -> None:
     if run is None:
-        _open_path(draft).unlink(missing_ok=True)
+        open_path(draft).unlink(missing_ok=True)
         return
-    write_atomically(_open_path(draft), (json.dumps(run) + "\n").encode("utf-8"))
+    write_atomically(open_path(draft), (json.dumps(run) + "\n").encode("utf-8"))

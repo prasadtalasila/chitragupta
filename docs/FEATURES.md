@@ -389,7 +389,7 @@ produces evidence for a human judgement and exits 0 whatever it finds.
 | `review support` | does the cited source actually entail this claim, scored by an NLI entailment model |
 | `review union` | does an assembled book still cite every citekey its accepted units stand on? The one aid that reads a book |
 | `review digest` | how much of a verbatim digest is not the sources' own words, and what each such sentence is. The one aid over a genre of its own, and one the agenda never reads |
-| `review authorship` | who wrote the words, equations, code blocks and figures: one row for each person, one for all agents. The webapp's Read view can tint each author's text |
+| `review authorship` | who wrote the words, equations, code blocks and figures: one row for each person, one for all agents. The webapp's Read view can tint each author's text, and a person can declare who wrote a text that nothing recorded |
 
 [REVIEW.md](REVIEW.md) explains each aid and the three limits to know
 before you trust a report.

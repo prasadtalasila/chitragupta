@@ -78,6 +78,10 @@ class Snapshot:
         return self.path / self.draft_name
 
     @property
+    def manifest(self) -> Path:
+        return self.path / SNAPSHOT_JSON
+
+    @property
     def ref(self) -> str:
         """The number as a directory name spells it, and as `--against` accepts it."""
         return f"{self.number:03d}"

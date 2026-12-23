@@ -28,9 +28,9 @@ def _known(source: Path) -> State:
         if fresh:
             state = from_snapshots(source, state, [])
         # An open run may have written what no entry holds yet: a guess, not an observation.
-        guessed = fresh or read_open(source) is not None
+        told = {"inferred": True} if fresh or read_open(source) is not None else None
         text, tex = text_of(source), is_latex(source)
-        return step(state, text, tex, {"person": PERSON} if fresh else me(), inferred=guessed)[0]
+        return step(state, text, tex, {"person": PERSON} if fresh else me(), told)[0]
 
 
 def _named(who: str, source: Path) -> str:

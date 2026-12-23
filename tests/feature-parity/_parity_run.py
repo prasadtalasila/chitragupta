@@ -112,6 +112,8 @@ def _asked(fn, kwargs):
 
 def _recording_spares(recorder: Recorder, run):
     def recorded(self, fn, kwargs):
+        if fn is _authored.asked:
+            return run(self, fn, kwargs)
         (verb, built), write_scope, given = _asked(fn, kwargs)
         with scope.override(write_scope):
             seen = scope.load()

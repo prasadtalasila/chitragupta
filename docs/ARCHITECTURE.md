@@ -161,8 +161,9 @@ with no exception but three modules that may write a standard stream:
 kinds of work go elsewhere, so that no quick call waits behind them:
 
 - **Slow verbs** (`review verbatim scan`, `review verbatim-cards`,
-  `review agenda`, `review support`, `draft render`, and `dossier status`
-  over every draft) each run in a fresh process that serves one call
+  `review agenda`, `review support`, `draft render`, `draft dossier
+  declare-author` with its confirmation, and `dossier status` over every
+  draft) each run in a fresh process that serves one call
   (`_spare.py`). Two run at once and eight wait; an identical request is
   dropped with `503`, and one past the queue is refused with `409`.
 - **Jobs** (`corpus sync`, `enrich`, `draft book assemble`) run as a child

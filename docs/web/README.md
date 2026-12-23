@@ -138,7 +138,7 @@ draft, and a draft starts with the guided ones:
 | Draft | Content, References, Render | Carries, Evidence sidecar, Figures, Redline, TL;DR |
 | Review | Style, Text overlap, Report | Style notes, Figure, Verbatim, Coverage, Provenance, Quotation, Support, Synthesis, Uncited, Union, Authorship, Digest |
 | Cost | Tokens | none |
-| Backup | Snapshot, Versions, Roll back, Restore, Reviewer copy | Mark revision, Export |
+| Backup | Snapshot, Versions, Roll back, Restore, Reviewer copy | Declare author, Mark revision, Export |
 | Dossier | none | Status, Brief, Check evidence, Acronyms, Prune, Style sample, Steering, Figure conventions |
 
 To change which steps show, press **Advanced**, then **+ Add a step**.

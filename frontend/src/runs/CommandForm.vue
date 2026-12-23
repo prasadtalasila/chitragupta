@@ -70,6 +70,7 @@ onMounted(() => {
     return shown.reverse().map(folderOf);
   };
   void suggest("against", versions(false));
+  void suggest("at", versions(false));
   void suggest("version", versions(true));
 });
 </script>

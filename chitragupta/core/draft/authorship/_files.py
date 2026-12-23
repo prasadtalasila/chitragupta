@@ -10,6 +10,7 @@ from typing import Any
 from chitragupta.core import _file_lock, config
 from chitragupta.core._journal_steps import paths_in_flight
 from chitragupta.core.config_author import is_author_id
+from chitragupta.core.draft.authorship._declared import DECLARE, plain
 from chitragupta.core.draft.authorship._diff import (
     CARRIED,
     CARRIED_UNIT,
@@ -32,7 +33,12 @@ AUTHORSHIP_DIR = "authorship"
 WAIT_SECONDS = 60.0
 NEWER = "was written by a newer version of chitragupta."
 _OPS = {KEEP, MOVE, DELETE, INSERT, UNIT, CARRIED, CARRIED_UNIT}
-_FIELDS = {EDIT: ("ops", "removed"), RESTORE: ("labels_of",), MERGE: ("ops", "removed")}
+_FIELDS = {
+    EDIT: ("ops", "removed"),
+    RESTORE: ("labels_of",),
+    MERGE: ("ops", "removed"),
+    DECLARE: ("covers", "declared_by"),
+}
 
 
 class JournalRefused(Refusal, ValueError):
@@ -54,6 +60,15 @@ def journal_path(draft: Path) -> Path:
 
 def journal_files(draft: Path) -> list[Path]:
     return sorted((folder(draft) / "journal").glob("*.jsonl"))
+
+
+def pending(draft: Path) -> Path:
+    return folder(draft) / "pending"
+
+
+def pending_files(draft: Path) -> list[Path]:
+    """The Saves the journal does not hold yet, oldest first."""
+    return sorted(pending(draft).glob("*.json"))
 
 
 def text_of(path: Path) -> str:
@@ -102,17 +117,30 @@ def _known(entry: Any) -> bool:
 def impossible(credited: set, runs: set) -> bool:
     """Whether a name is neither a run nor one a person can have. A journal may
     be a co-author's, and its names are printed in reports."""
-    return any(not is_author_id(name) for name in credited - runs)
+    names = credited - runs
+    return any(not isinstance(name, str) or not is_author_id(plain(name)) for name in names)
+
+
+def _by_someone(entry: dict[str, Any]) -> bool:
+    """Whether the people `entry` itself names are ones a person can be: only
+    a carried run may hold a declared label."""
+    names = [entry["declared_by"]] if "declared_by" in entry else []
+    if entry["kind"] != RESTORE and "agent" not in entry["by"]:
+        names.append(entry["by"]["person"])
+    return all(is_author_id(name) for name in names)
 
 
 def _checked(draft: Path, entries: list[Any]) -> list[dict[str, Any]]:
     named = f"The authorship journal of {draft_relpath(draft)}"
     if not all(_known(entry) for entry in entries):
         raise JournalRefused(f"{named} {NEWER}")
+    nobody = f"{named} is damaged: it names an author no one can be."
+    if not all(_by_someone(entry) for entry in entries):
+        raise JournalRefused(nobody)
     told = [names_in(entry) for entry in entries]
     credited = set().union(*(names for names, _ in told))
     if impossible(credited, set().union(*(runs for _, runs in told))):
-        raise JournalRefused(f"{named} is damaged: it names an author no one can be.")
+        raise JournalRefused(nobody)
     try:
         found = ordered(entries)
     except Broken as broken:
