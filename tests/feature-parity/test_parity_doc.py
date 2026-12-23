@@ -41,5 +41,7 @@ def test_each_kind_of_exclusion_reads_as_its_own_line():
         "| `draft tokens mark` | authored content, after a confirmation | agent only: a harness"
         in text
     )
+    for verb in ("save", "delete"):
+        assert f"| `draft actions {verb}` | authored content, at once | `POST /api/" in text
     assert "shown as the confirmation of `draft dossier prune --apply`" in text
     assert "| `draft carry --apply` | authored content, after a confirmation | `POST /api/" in text

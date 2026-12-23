@@ -639,8 +639,8 @@ Book screen).
 | `draft query send` | nothing | shown as the confirmation of `draft query send --apply` |
 | `draft query send --apply` | authored content, after a confirmation | `POST /api/draft/query/send` |
 | `draft actions list` | nothing | `GET /api/draft/actions/list` |
-| `draft actions save` | authored content, after a confirmation | `POST /api/draft/actions/save` |
-| `draft actions delete` | authored content, after a confirmation | `POST /api/draft/actions/delete` |
+| `draft actions save` | authored content, at once | `POST /api/draft/actions/save` |
+| `draft actions delete` | authored content, at once | `POST /api/draft/actions/delete` |
 
 ## ⌨ Every command and flag
 
