@@ -1,9 +1,4 @@
-"""Write network.gexf with chitragupta-importer's own writer. Rerun, from this directory:
-
-uv run --no-project --with chitragupta-importer==0.4.0 python make_network.py
-"""
-
-import re
+import re  # rerun: uv run --no-project --with chitragupta-importer==0.4.0 python make_network.py
 from datetime import date
 from pathlib import Path
 

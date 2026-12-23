@@ -1,6 +1,3 @@
-"""The corpus layer must not reach the drafting layer's dossier code, which
-reads the corpus layer's discovery helpers in turn."""
-
 import ast
 from pathlib import Path
 

@@ -86,9 +86,6 @@ def _put_back(draft, text, kept):
 
 
 def apart(draft, *steps, record=person_step):
-    """Each `(name, text)` recorded on a copy of its own, then every journal
-    line brought together, as a shared repository would. The draft is left as
-    it was before."""
     text = draft.read_text(encoding="utf-8")
     kept = draft.with_name(f"{draft.stem}-kept")
     if _files.folder(draft).is_dir():

@@ -6,6 +6,8 @@ from chitragupta.cli import review as review_main
 from chitragupta.cli.review import authorship as authorship_cli
 from chitragupta.core import review
 from chitragupta.core.draft.authorship import Claim, Run, declare, finish, person_step, start
+from chitragupta.core.draft.authorship._files import journal_path
+from tests.cli._refusal import refusal_in
 from tests.cli._same_dict import assert_same_dict
 from tests.core.draft.authorship.helpers import make_draft, write
 
@@ -83,3 +85,37 @@ def test_retention_is_an_unknown_verb(isolated_config, capsys):
         review_main.main(["retention", str(_history())])
 
     assert exit_.value.code == 2
+
+
+def _newer(draft):
+    path = journal_path(draft)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('{"v": 2, "id": "x", "kind": "edit"}\n', encoding="utf-8")
+
+
+def _circular(draft):
+    person_step(draft)
+    path = journal_path(draft)
+    entry = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
+    path.write_text(json.dumps(entry | {"prev": [entry["id"]]}) + "\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("spoil", "said"), [(_newer, "newer version of chitragupta"), (_circular, "damaged")]
+)
+@pytest.mark.parametrize("as_json", [False, True])
+def test_an_unreadable_journal_is_refused_in_one_line(
+    isolated_config, capsys, spoil, said, as_json
+):
+    draft = make_draft("one two\n")
+    spoil(draft)
+
+    assert authorship_cli.main([str(draft), *(["--json"] if as_json else [])]) == 1
+
+    out, err = capsys.readouterr()
+    assert said in err
+    assert err.count("\n") == 1
+    if as_json:
+        refusal_in(out, "review authorship", "refused", 1)
+    else:
+        assert out == ""

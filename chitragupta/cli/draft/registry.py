@@ -97,7 +97,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_build = sub.add_parser("build", help="Rebuild the three registries from accepted units")
+    p_build = sub.add_parser("build", help="Rebuild the four registries from accepted units")
     p_build.add_argument("book", help=_BOOK_HELP)
     p_build.add_argument(
         "--glossary", metavar="PATH", help="Also write the book's Glossary as LaTeX to PATH"
