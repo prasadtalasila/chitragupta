@@ -1,4 +1,5 @@
-import type { InjectionKey } from "vue";
+import { useEventListener } from "@vueuse/core";
+import type { InjectionKey, Ref } from "vue";
 
 import type { CitedSentence } from "@/api/generated/review/sources";
 
@@ -24,11 +25,14 @@ export interface CiteHost {
 
 export const CITE: InjectionKey<CiteHost> = Symbol("cite");
 
-// The key of its Source card, or null when more than one could be meant: the wrong sentence's passage is never opened.
+// The key of its Source card, or null when no one card is meant: the wrong sentence's passage is never opened. A key
+// at a column that is in no place is not one the core counts, whatever else its line cites.
 export function cardAt(sentences: readonly CitedSentence[], citekey: string, { line, column, toLine = line }: At): string | null {
   const cited = sentences.flatMap((sentence) => sentence.citekeys).filter((each) => each.citekey === citekey);
-  const holding = column === null ? undefined : cited.find((each) => each.places.some((place) => place.line === line && place.from_col <= column && column < place.to_col));
-  if (holding) return holding.card;
+  if (column !== null) {
+    const holding = cited.find((each) => each.places.some((place) => place.line === line && place.from_col <= column && column < place.to_col));
+    return holding?.card ?? null;
+  }
   const near = cited.filter((each) => each.places.some((place) => place.line >= line && place.line <= toLine));
   const cards = new Set(near.map((each) => each.card));
   return cards.size === 1 ? near[0]!.card : null;
@@ -52,8 +56,9 @@ function same(one: Pointed | null, other: Pointed | null): boolean {
 
 export type KeyAt = (x: number, y: number) => Pointed | null;
 
-// The listeners of a read view's root, for `v-on`; none without a host. `keyAt` finds a key drawn as plain text.
-export function citeListeners(host: CiteHost | null, keyAt?: KeyAt): Record<string, (event: never) => void> {
+// The listeners of a read view's root, for `v-on`; none without a host. `keyAt` finds a key drawn as plain text. Called
+// in the view's setup.
+export function citeListeners(host: CiteHost | null, root: Ref<HTMLElement | null>, keyAt?: KeyAt): Record<string, (event: never) => void> {
   if (!host) return {};
   let over: Pointed | null = null;
   // Focused, or tapped: a finger lifted is no pointer leaving.
@@ -79,6 +84,13 @@ export function citeListeners(host: CiteHost | null, keyAt?: KeyAt): Record<stri
   function shifted(event: MouseEvent): Pointed | null {
     return host!.active && event.shiftKey && event.button === 0 ? under(event) : null;
   }
+
+  // A tapped key drawn as text has no focus of its own to lose.
+  useEventListener(window, ["pointerup", "focusin"], (event: Event) => {
+    if (root.value!.contains(event.target as Node)) return;
+    held = null;
+    show();
+  }, { capture: true });
 
   return {
     pointerover: hover,
@@ -122,7 +134,7 @@ export function citeListeners(host: CiteHost | null, keyAt?: KeyAt): Record<stri
       const pointed = chipOf(event.target);
       if (!pointed) return;
       event.preventDefault();
-      host.open(pointed);
+      if (!event.repeat) host.open(pointed);
     },
   };
 }

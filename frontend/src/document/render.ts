@@ -11,7 +11,8 @@ export interface ReadContext {
   // By the path the draft names, relative to its folder; a path not here is still loading.
   figures: Readonly<Record<string, Figure>>;
   marked?: string;
-  // Read view with a host for its citekeys: a bare @key is a chip as well, and an active host shows the title itself.
+  // Read view with a host for its citekeys: a bare @key is a chip as well, and an active host shows the
+  // title of each key that has a place.
   bare?: boolean;
   untitled?: boolean;
 }
@@ -48,8 +49,12 @@ export function chip(key: string, context: ReadContext, at?: string): string {
   const unknown = context.unknown.has(key);
   const said = [title, unknown && "not in the ledger"].filter(Boolean).map((part) => `, ${escapeHtml(String(part))}`).join("");
   const mark = (unknown ? " data-unknown" : "") + (key === context.marked ? " data-marked" : "") + (at ? ` data-at="${at}"` : "");
-  const tip = context.untitled ? "" : `<span class="draft-cite-tip" aria-hidden="true">${escapeHtml(title ?? key)}</span>`;
+  const tip = context.untitled && at ? "" : `<span class="draft-cite-tip" aria-hidden="true">${escapeHtml(title ?? key)}</span>`;
   return `<span class="draft-cite" data-citekey="${escapeHtml(key)}"${mark}><button type="button" class="draft-cite-key">${escapeHtml(key)}<span class="sr-only">${said}</span></button>${tip}</span>`;
+}
+
+function hosted(state: StateInline): boolean {
+  return !!(state.env as Env).context.bare;
 }
 
 function citations(state: StateInline, silent: boolean): boolean {
@@ -59,6 +64,8 @@ function citations(state: StateInline, silent: boolean): boolean {
   const inside = end === -1 ? "" : src.slice(pos + 1, end);
   // Silent inside a link's text, so the link's own bracket count sees the citation's brackets.
   if (silent || !inside.includes("@") || inside.includes("[") || !/@\w/.test(inside) || src[end + 1] === "(") return false;
+  // Read as other text is, so a key in code is code, and the rest are bare keys.
+  if (hosted(state) && inside.includes("`")) return false;
   const token = state.push("draft_cites", "", 0);
   token.content = inside;
   token.meta = { from: pos + 1 };
@@ -66,12 +73,18 @@ function citations(state: StateInline, silent: boolean): boolean {
   return true;
 }
 
+// The core's rule for a full stop before the @: none, unless it is escaped or ends an ellipsis.
+function afterStop(src: string, pos: number): boolean {
+  const [, slashes, stops] = /(\\*)(\.*)$/.exec(src.slice(0, pos))!;
+  return (stops!.length - (slashes!.length % 2)) % 3 !== 0;
+}
+
 // An escaped @ never comes here: the escape rule has taken it.
 function bareCitation(state: StateInline, silent: boolean): boolean {
   const { src, pos } = state;
   BARE.lastIndex = pos;
-  const found = (state.env as Env).context.bare ? BARE.exec(src) : null;
-  if (!found) return false;
+  const found = hosted(state) ? BARE.exec(src) : null;
+  if (!found || (src[pos - 1] === "." && afterStop(src, pos))) return false;
   if (!silent) {
     const token = state.push("draft_cite", "", 0);
     token.content = found[1]!;

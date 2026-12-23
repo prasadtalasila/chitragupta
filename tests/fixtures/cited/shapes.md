@@ -23,3 +23,7 @@ Code `[@sample_dt_sync_2023]` and me@sample.org and \@sample_dt_sync_2023 cite n
 <!-- figure: figures/loop -->
 The loop drifts [@sample_dt_sync_2023]
 and closes.
+
+Twins drift [@sample_dt_sync_2023]. A key is written [`@sample_dt_sync_2023`] or [the `@sample_dt_sync_2023` key]; [see `@sample_dt_sync_2023`; @sample_dt_overview_2024].
+
+Twins hold.@sample_dt_sync_2023 and so on ...@sample_dt_overview_2024 here.

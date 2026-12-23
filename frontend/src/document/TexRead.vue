@@ -14,7 +14,7 @@ const ledger = useLedgerTitlesStore();
 const host = ref<HTMLElement | null>(null);
 let view: TexView | null = null;
 const citeHost = inject(CITE, null);
-const cites = citeListeners(citeHost, (x, y) => view!.keyAt(x, y));
+const cites = citeListeners(citeHost, host, (x, y) => view!.keyAt(x, y));
 
 const context = computed<ReadContext>(() => ({ titles: ledger.titles, unknown: new Set(props.unknown), figures: {}, marked: props.marked, untitled: citeHost?.active }));
 

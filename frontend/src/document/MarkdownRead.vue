@@ -28,10 +28,10 @@ const emit = defineEmits<{ edit: [line: number]; scrolled: []; matched: [count: 
 const ledger = useLedgerTitlesStore();
 const md = createRenderer();
 const citeHost = inject(CITE, null);
-const cites = citeListeners(citeHost);
 const figures = reactive<Record<string, Figure>>({});
 const asked = new Set<string>();
 const root = ref<HTMLElement | null>(null);
+const cites = citeListeners(citeHost, root);
 const folds = props.outline ? createReadFolds(() => root.value!) : null;
 
 const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures, marked: props.marked, bare: !!citeHost, untitled: citeHost?.active }));

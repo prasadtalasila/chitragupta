@@ -53,7 +53,7 @@ describe("cardAt", () => {
     ["the place at its last column", SYNC, { line: 3, column: 9 }, "first"],
     ["the second sentence on the line", SYNC, { line: 3, column: 20 }, "second"],
     ["nothing past a place's end with two cards on the line", SYNC, { line: 3, column: 10 }, null],
-    ["the line's one card for a column in no place", SYNC, { line: 4, column: 30 }, "second"],
+    ["nothing for a column in no place, though the line has one card", SYNC, { line: 4, column: 30 }, null],
     ["the line's one card with no column", SYNC, { line: 4, column: null }, "second"],
     ["nothing for two cards with no column", SYNC, { line: 3, column: null }, null],
     ["nothing for two cards on several lines", SYNC, { line: 3, column: null, toLine: 4 }, null],
@@ -107,6 +107,45 @@ describe("a chip's place in Markdown", () => {
     expect(chips(markdown(`@${SYNC}`))).toEqual([[SYNC, "1:0"]]);
     expect(chips(markdown(`@${SYNC}`, { ...HOSTED, bare: false }))).toEqual([]);
     expect(markdown(`# On @${SYNC}`).querySelector("h1")?.dataset.anchor).toBe(`on-${SYNC}`);
+  });
+});
+
+describe("a key that is no citation", () => {
+  const cited = `Twins drift [@${SYNC}].`;
+
+  it("gets no card from a counted one with the same key on its line", () => {
+    const root = markdown(`${cited} Mail [x\\@${SYNC}] now.`);
+    const from = cited.indexOf("@");
+    const sentences = [sentence(SYNC, "first", [1, from, from + SYNC.length + 1])];
+    expect(chips(root).map(([key, at]) => cardAt(sentences, key!, placeOf(at!)))).toEqual(["first", null]);
+  });
+
+  it.each([
+    ["alone", `[\`@${SYNC}\`]`, []],
+    ["among words", `[the \`@${SYNC}\` key]`, []],
+    ["beside a citation", `[see \`@${SYNC}\`; @${OVERVIEW}]`, [OVERVIEW]],
+  ])("is code in brackets, %s, under a host", (_, source, keys) => {
+    const root = markdown(`${cited} See ${source}.`);
+    expect(chips(root).map(([key]) => key)).toEqual([SYNC, ...keys]);
+    expect(root.querySelector("code")?.textContent).toBe(`@${SYNC}`);
+  });
+
+  it("is still a chip in code in brackets with no host", () => {
+    const root = markdown(`See [the \`@${SYNC}\` key].`, { ...HOSTED, bare: undefined });
+    expect(chips(root).map(([key]) => key)).toEqual([SYNC]);
+    expect(root.querySelector("code")).toBeNull();
+    expect(root.textContent).toContain("[the `");
+  });
+
+  it.each([
+    ["one full stop", ".", 0],
+    ["two", "..", 0],
+    ["an ellipsis", "...", 1],
+    ["four", "....", 0],
+    ["an escaped full stop", "\\.", 1],
+    ["an escaped backslash and a full stop", "\\\\.", 0],
+  ])("follows %s by the core's rule", (_, before, count) => {
+    expect(chips(markdown(`Twins hold${before}@${SYNC} here`))).toHaveLength(count);
   });
 });
 

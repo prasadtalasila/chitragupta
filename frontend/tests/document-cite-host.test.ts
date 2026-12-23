@@ -89,6 +89,7 @@ describe.each(["md", "tex"] as const)("the %s view with no host", (view) => {
     await settle();
     expect(chip(0).querySelector(".draft-cite-tip")).toBeNull();
     expect(key(0).textContent).toContain(", Digital Twins");
+    if (view === "tex") expect(chip(2).querySelector(".draft-cite-tip")).not.toBeNull();
   });
 });
 
@@ -178,6 +179,7 @@ describe("a citekey under a host", () => {
   it("opens on Enter without editing the block, whose own Enter and double-click still edit", async () => {
     const { calls, edit, key, root } = await read("md");
     expect(press(key(0), { key: "Enter" }).defaultPrevented).toBe(true);
+    expect(press(key(0), { key: "Enter", repeat: true }).defaultPrevented).toBe(true);
     expect(calls).toEqual([{ open: FIRST }]);
     for (const init of [{ key: "a" }, { key: "Enter", ctrlKey: true }, { key: "Enter", metaKey: true }, { key: "Enter", altKey: true }]) press(key(0), init);
     expect(edit).not.toHaveBeenCalled();
@@ -247,6 +249,16 @@ describe("a citekey in the TeX view under a host", () => {
     expect(fire(content, "mousedown", { shiftKey: true, clientX: 112, clientY: 5 }).defaultPrevented).toBe(true);
     fire(content, "click", { shiftKey: true, clientX: 112, clientY: 5 });
     expect(calls.slice(3)).toEqual([{ open: text }]);
+  });
+
+  it.each(["pointerup", "focusin"])("drawn as text and tapped is let go by a %s elsewhere on the page", async (type) => {
+    const { calls, root } = await read("tex");
+    const elsewhere = document.body.appendChild(document.createElement("button"));
+    drawn(from + 1);
+    for (const each of ["pointerup", "focusin"]) fire(root.querySelector(".cm-content")!, each, { pointerType: "touch", clientX: 112, clientY: 5 });
+    expect(calls).toEqual([{ point: text }]);
+    fire(elsewhere, type, { pointerType: "touch" });
+    expect(calls.slice(1)).toEqual(["leave"]);
   });
 
   it.each([

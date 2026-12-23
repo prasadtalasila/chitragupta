@@ -1630,6 +1630,69 @@
      ]
     }
    ]
+  },
+  {
+   "span": {
+    "from_line": 27,
+    "from_col": 0,
+    "to_line": 27,
+    "to_col": 35
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "9cacd73d187e:27:0",
+     "places": [
+      {
+       "line": 27,
+       "from_col": 13,
+       "to_col": 33
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 27,
+    "from_col": 36,
+    "to_line": 27,
+    "to_col": 170
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "ce0a052fb321:27:36",
+     "places": [
+      {
+       "line": 27,
+       "from_col": 144,
+       "to_col": 168
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 29,
+    "from_col": 0,
+    "to_line": 29,
+    "to_col": 75
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "b819ef41231d:29:0",
+     "places": [
+      {
+       "line": 29,
+       "from_col": 45,
+       "to_col": 69
+      }
+     ]
+    }
+   ]
   }
  ],
  "tests/fixtures/cited/shapes.tex": [
