@@ -6,6 +6,7 @@ import pytest
 
 from chitragupta.cli.draft import _dossier_reads, _dossier_run, _dossier_writes
 from chitragupta.cli.draft import dossier as dossier_cli
+from chitragupta.cli.draft import retrieve as retrieve_cli
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _versions
@@ -297,3 +298,15 @@ def test_style_from_an_unknown_collection_is_refused(draft, capsys, as_json):
         refusal_in(out, "draft dossier style", "usage", 2)
     else:
         assert out == ""
+
+
+def test_the_retrieval_template_names_every_origin_the_flag_takes(draft):
+    dossier.init(draft, "survey")
+    written = (dossier.dossier_dir(draft) / "retrieval.md").read_text(encoding="utf-8")
+    (search,) = (
+        action.choices["search"]
+        for action in retrieve_cli.build_parser()._actions
+        if isinstance(action.choices, dict)
+    )
+    (origins,) = (a.choices for a in search._actions if "--origin" in a.option_strings)
+    assert [name for name in origins if f"`{name}`" not in written] == []

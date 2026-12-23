@@ -1,3 +1,4 @@
+import contextlib
 import json
 import os
 import signal
@@ -92,9 +93,10 @@ def _step(step):
 @results.command(INVOCATION)
 def build(*, script, on_event=events.ignore, configure_logging=False):
     del configure_logging
-    steps = json.loads(Path(script).read_text(encoding="utf-8"))
-    with events.sink(on_event), runlock.pipeline_lock():
-        for step in steps:
+    asked = json.loads(Path(script).read_text(encoding="utf-8"))
+    lock = runlock.pipeline_lock() if asked["lock"] else contextlib.nullcontext()
+    with events.sink(on_event), lock:
+        for step in asked["steps"]:
             _step(step)
     return {"pid": os.getpid(), "lock": str(config.PIPELINE_LOCK_PATH)}
 
