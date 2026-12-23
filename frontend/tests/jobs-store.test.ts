@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { adoptToken, Refusal } from "@/api/client";
 import { streamProblem, useJobsStore } from "@/stores/jobs";
 import { useCorpusStore } from "@/stores/corpus";
+import { useDetailStore } from "@/stores/detail";
 import { useLandingStore } from "@/stores/landing";
 import { usePaperStore } from "@/stores/paper";
 import { useStatusStore } from "@/stores/status";
@@ -65,7 +66,7 @@ describe("starting", () => {
     const paper = usePaperStore();
     status.summaryState = "ready";
     landing.state = "ready";
-    const spied = [vi.spyOn(status, "refresh").mockResolvedValue(), vi.spyOn(landing, "load").mockResolvedValue(), vi.spyOn(paper, "forget")];
+    const spied = [vi.spyOn(status, "refresh").mockResolvedValue(), vi.spyOn(landing, "load").mockResolvedValue(), vi.spyOn(paper, "forget"), vi.spyOn(useDetailStore(), "forgetFigures")];
     await jobs.start("corpus sync", SYNC_BODY);
     await settled();
     expect(jobs.view.job?.state).toBe("ended");

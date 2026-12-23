@@ -8,6 +8,7 @@ import { consoleText, shellCommand } from "@/console/text";
 import { applyMessage, emptyView, type JobView, type Listed, outcomeWord } from "@/jobs/reduce";
 import { useConsoleStore } from "@/stores/console";
 import { useCorpusStore } from "@/stores/corpus";
+import { useDetailStore } from "@/stores/detail";
 import { useLandingStore } from "@/stores/landing";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 import { usePaperStore } from "@/stores/paper";
@@ -43,6 +44,7 @@ function refreshReads(): void {
   if (landing.state !== "idle") void landing.load();
   useCorpusStore().forget();
   usePaperStore().forget();
+  useDetailStore().forgetFigures();
   void useLedgerTitlesStore().reload();
 }
 

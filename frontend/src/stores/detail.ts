@@ -26,6 +26,10 @@ export const useDetailStore = defineStore("detail", {
     usage: {} as Record<string, Line<Usage>>,
   }),
   actions: {
+    // After an enrich the figure indexes may have changed; a reader that shows one asks again.
+    forgetFigures(): void {
+      this.figures = {};
+    },
     async read(kind: Kind, citekey: string): Promise<void> {
       const lines = this[kind] as Record<string, Line<unknown>>;
       const state = lines[citekey]?.state;

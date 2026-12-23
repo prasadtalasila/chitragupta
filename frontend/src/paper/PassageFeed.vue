@@ -6,6 +6,7 @@ import type { PaperPayload } from "@/api/generated/api/paper";
 import { usePaperStore } from "@/stores/paper";
 
 import { estimate } from "./estimate";
+import type { Placed } from "./figures";
 import { ASK_EVENT } from "./keys";
 import { nameOf } from "./labels";
 import PassageBlock from "./PassageBlock.vue";
@@ -19,7 +20,7 @@ export interface Marked {
 }
 
 // `rows` are the passages shown, by index into the payload; every index here is a passage's, never a row's.
-const props = defineProps<{ citekey: string; payload: PaperPayload; rows: readonly number[]; marked?: Marked | null }>();
+const props = defineProps<{ citekey: string; payload: PaperPayload; rows: readonly number[]; placed: ReadonlyMap<number, Placed>; marked?: Marked | null }>();
 const emit = defineEmits<{ ask: [index: number] }>();
 const paper = usePaperStore();
 const scroller = ref<HTMLElement | null>(null);
@@ -33,10 +34,11 @@ const virtualizer = useVirtualizer(
     // Read here, so a change makes a new extractor and the list re-ranges.
     const kept = [activeRow.value, selected.value === null ? null : props.rows.indexOf(selected.value)];
     const shown = props.rows;
+    const figures = props.placed;
     return {
       count: shown.length,
       getScrollElement: () => scroller.value,
-      estimateSize: (row: number) => estimate(props.payload.passages[shown[row]!]!),
+      estimateSize: (row: number) => estimate(props.payload.passages[shown[row]!]!, figures.get(shown[row]!)),
       overscan: 6,
       initialOffset: () => paper.scrollTop[props.citekey] ?? 0,
       rangeExtractor: (range: Range) => keep(defaultRangeExtractor(range), kept, shown.length),
@@ -143,6 +145,7 @@ defineExpose({ focusPassage, scrollToPassage });
         :citekey="citekey"
         :passage="payload.passages[row.passage]!"
         :name="nameOf(payload.passages[row.passage]!, row.passage, count, payload.source)"
+        :placed="placed.get(row.passage)"
         :whole="payload.source === 'pages'"
         :selected="row.passage === selected"
         :header="row.passage === marked?.index ? marked.header : undefined"
