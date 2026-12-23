@@ -62,7 +62,8 @@ export function createReadFolds(root: () => HTMLElement): ReadFolds {
     arrow.textContent = folded ? "▸" : "▾";
     arrow.setAttribute("aria-label", "Section contents");
     arrow.setAttribute("aria-expanded", String(!folded));
-    host.prepend(arrow);
+    // Moving a button already in place would take its focus.
+    if (!arrow.isConnected) host.prepend(arrow);
     if (folded) hide(line, last);
   }
 
@@ -75,7 +76,7 @@ export function createReadFolds(root: () => HTMLElement): ReadFolds {
     if (absent) count.appendChild(document.createElement("strong")).textContent = ` · ${absent} not in the ledger`;
     count.append(open ? " ▾" : " ▸");
     count.setAttribute("aria-expanded", String(open));
-    host.replaceChildren(count);
+    if (!count.isConnected) host.replaceChildren(count);
     if (!open) hide(list.line, list.last);
   }
 

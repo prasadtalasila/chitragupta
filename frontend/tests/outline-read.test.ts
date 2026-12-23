@@ -88,6 +88,17 @@ describe("an outline in Read", () => {
     expect(toggle(21)).toBeNull();
   });
 
+  it("keeps focus on the button pressed", async () => {
+    await read();
+    for (const line of [7, 3]) {
+      toggle(line).focus();
+      const pressed = document.activeElement;
+      toggle(line).click();
+      expect(document.activeElement).toBe(pressed);
+      expect(toggle(line)).toBe(pressed);
+    }
+  });
+
   it("leaves open a list whose label is drawn as part of the text above it, and still labels its picks", async () => {
     await read();
     expect(toggle(17)).toBeNull();
