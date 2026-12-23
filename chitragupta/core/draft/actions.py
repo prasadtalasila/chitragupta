@@ -17,7 +17,7 @@ ActionId = str
 
 BUILT_IN: dict[str, tuple[str, str]] = {
     "tighten": ("Tighten", "Say the same in fewer words."),
-    "clarify": ("Clarify", "Make this clear to the reader named above, in words they know."),
+    "clarify": ("Clarify", "Make this clear to this draft's reader, in words they know."),
     "ground": (
         "Ground it",
         "Support this claim with the kept evidence, rewording it only as far as the evidence "

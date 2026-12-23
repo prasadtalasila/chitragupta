@@ -34,6 +34,8 @@ def test_the_three_built_in_ones_come_first_with_no_file():
         ("Ground it", True, False),
     ]
     assert payload["actions"][0]["instruction"] == "Say the same in fewer words."
+    said = "Make this clear to this draft's reader, in words they know."
+    assert payload["actions"][1]["instruction"] == said
     assert BUILT_IN["ground"][0] == "Ground it"
     assert not config.ACTIONS_PATH.exists()
 
