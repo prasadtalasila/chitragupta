@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.core.draft.book._labels import END, START, place_labels
+from chitragupta.core.draft.book._labels import END, START, place_labels, place_section_labels
 
 
 def test_the_labels_and_the_start_marker_follow_the_chapter_heading():
@@ -66,3 +66,41 @@ def test_a_file_with_no_chapter_is_left_alone_and_said_so():
 
 def test_the_marker_names_are_one_pair():
     assert (START, END) == ("cg-start-", "cg-end-")
+
+
+def test_each_section_takes_the_label_of_the_outline_section_in_its_place():
+    text = "\\chapter{C}\nx\n\\section{A {b}}\\label{c-a}\nx\n\\section*{B}\nx\n"
+    placed, left = place_section_labels(text, ["sec-a", "sec-b"])
+    assert left is None
+    assert placed == (
+        "\\chapter{C}\nx\n\\section{A {b}}\\label{sec-a}\\label{c-a}\nx\n"
+        "\\section*{B}\\label{sec-b}\nx\n"
+    )
+
+
+def test_a_section_label_the_chapter_writes_itself_is_not_defined_again():
+    text = "\\section{A}\\label{sec-a}\n\\section{B}\n\\label{sec-b}\n"
+    assert place_section_labels(text, ["sec-a", "sec-b"]) == (text, None)
+
+
+def test_a_section_title_wrapped_by_pandoc_or_with_a_short_title_takes_its_label():
+    text = "\\section[A long\ntitle]{A long\ntitle\\footnote{x}}\n"
+    placed, left = place_section_labels(text, ["sec-a"])
+    assert left is None and placed.endswith("\\footnote{x}}\\label{sec-a}\n")
+
+
+def test_a_section_shown_in_code_or_commented_out_is_not_a_section():
+    shown = "\\begin{verbatim}\n\\section{Shown}\\label{sec-a}\n\\end{verbatim}\n% \\section{Old}\n"
+    placed, left = place_section_labels(shown + "\\section{A}\n", ["sec-a"])
+    assert left is None and placed == shown + "\\section{A}\\label{sec-a}\n"
+
+
+@pytest.mark.parametrize(
+    ("text", "why"),
+    [
+        ("\\section{A}\n", "it has 1 section(s) where the outline has 2"),
+        ("\\section{A}\n\\section{B\n", "a \\section never closes"),
+    ],
+)
+def test_sections_that_cannot_be_matched_are_left_alone_and_said_so(text, why):
+    assert place_section_labels(text, ["sec-a", "sec-b"]) == (text, why)

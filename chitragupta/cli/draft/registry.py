@@ -119,7 +119,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_index.add_argument("book", help=_BOOK_HELP)
     p_index.add_argument(
-        "--idx", required=True, metavar="PATH", help="The book's .idx, after its second pass"
+        "--idx",
+        required=True,
+        metavar="PATH",
+        help="The book's .idx, after the third lualatex pass",
     )
     p_index.add_argument("--json", action="store_true", help=_JSON_HELP)
 

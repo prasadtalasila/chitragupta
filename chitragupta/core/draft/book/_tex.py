@@ -5,14 +5,17 @@ writes a file.
 import re
 from dataclasses import dataclass, field
 
+from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.book import _labels
 from chitragupta.core.draft.book._plan import Entry, Part, Plan
 from chitragupta.core.draft.latex_escape import escape_latex
+from chitragupta.core.draft.render_output._chapter_number import unnumbered_part
 from chitragupta.core.draft.spec import _matter
 from chitragupta.core.page import BOOK
 
 _FIGURE = re.compile(r"\\begin\{figure\}.*?\\caption", re.DOTALL)
 _TABLE = re.compile(r"\\begin\{longtable\}.*?\\caption", re.DOTALL)
+_CITATION = re.compile(r"\\(?:no)?[Cc]ite(?!style)[A-Za-z]*\*?\s*[\[{]")
 _LIST = (
     "\\cleardoublepage\\phantomsection\\addcontentsline{{toc}}{{chapter}}{{\\{name}}}\\{command}"
 )
@@ -28,6 +31,7 @@ class Found:
     pages: set[str] = field(default_factory=set)
     figures: bool = False
     tables: bool = False
+    citations: bool = False
 
 
 def has_captioned_figure(text: str) -> bool:
@@ -36,6 +40,10 @@ def has_captioned_figure(text: str) -> bool:
 
 def has_captioned_table(text: str) -> bool:
     return _TABLE.search(text) is not None
+
+
+def has_citation(text: str) -> bool:
+    return _CITATION.search(citation_gate._blank_code(text, latex=True)) is not None
 
 
 def _when(wanted: bool, *lines: str) -> list[str]:
@@ -109,7 +117,7 @@ def _main(plan: Plan, found: Found) -> list[str]:
     lines: list[str] = []
     for part in plan.parts:
         if part.matter is None:
-            title = escape_latex(part.title)
+            title = escape_latex(unnumbered_part(part.title))
             lines += [f"\\part{{{title}}}\\label{{{part.id}}}", *_entries(part, found)]
     return lines
 
@@ -121,10 +129,11 @@ def _matter_lines(plan: Plan, found: Found, which: str) -> list[str]:
 def _back(plan: Plan, found: Found) -> list[str]:
     if any(part.matter == _matter.BACK for part in plan.parts):
         return _matter_lines(plan, found, _matter.BACK)
+    placed = {entry.id for part in plan.parts for entry in part.entries}
     return [
         f"\\input{{{name}}}"
         for name, page in (("glossary", "glossary"), ("notation", "symbols"))
-        if page in found.pages
+        if page in found.pages and page not in placed
     ]
 
 
@@ -143,9 +152,12 @@ def body(plan: Plan, found: Found) -> list[str]:
         *_matter_lines(plan, found, _matter.APPENDICES),
         "\\backmatter",
         *_back(plan, found),
-        "\\bibliographystyle{IEEEtran}",
-        "\\addcontentsline{toc}{chapter}{Bibliography}",
-        "\\bibliography{bibliography}",
+        *_when(
+            found.citations,
+            "\\bibliographystyle{IEEEtran}",
+            "\\addcontentsline{toc}{chapter}{Bibliography}",
+            "\\bibliography{bibliography}",
+        ),
         *_when(found.index and plan.has_index, "\\printindex"),
         "\\end{document}",
     ]

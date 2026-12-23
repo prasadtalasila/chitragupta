@@ -46,4 +46,5 @@ class Context:
     fragments: dict[str, Path] = field(default_factory=dict)
     chapters: dict[str, BuiltChapter] = field(default_factory=dict)
     index_terms: bool = False
+    cites: bool = False
     skipped: set[StepId] = field(default_factory=set)

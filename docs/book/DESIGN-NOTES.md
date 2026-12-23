@@ -114,8 +114,10 @@ It leaves out:
 - **The order and repetition of the sources.** A unit grounded in the same
   papers hashes the same.
 - **The sections of a chapter that is itself the unit.** Their titles and
-  briefs move the chapter's sign-off digest, not this one, so `spec align`
-  is what reports the change.
+  briefs move the chapter's sign-off digest, not this one. `unit status`
+  compares the titles with the chapter's headings instead, by the check
+  `accept` runs, so a chapter is stale exactly when `accept` would refuse
+  it for its sections.
 
 Each part is labelled before hashing (`sources:`, `registries:`), so a
 citekey and a registry line cannot collide into the same text.

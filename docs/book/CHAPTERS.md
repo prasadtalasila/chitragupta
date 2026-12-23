@@ -139,17 +139,17 @@ content/specs/twins/spec.md: Composable Twins
 It compares the sections the outline declares with the chapter's `##`
 headings, and reports a declared section **not authored**, an authored
 one **not declared**, a **renamed** heading, and sections **out of
-order**. Numbering is ignored: `3.1 The model half` and `The model half`
-are the same section. It changes nothing, and exits 1 on any finding.
+order**. Numbering and a `{#id}` are ignored: `3.1 The model half`,
+`The model half {#sec-model}` and `The model half` are the same section.
+It changes nothing, and exits 1 on any finding.
 
-Two things catch people out:
+**Every `##` heading counts**, so a textbook chapter's Learning
+Objectives, Summary and Exercises are "not declared" until the outline
+has them. Declare them, or give the chapter no sections in the outline.
 
-- **Every `##` heading counts**, so a textbook chapter's Learning
-  Objectives, Summary and Exercises are "not declared" until the outline
-  has them. Declare them, or give the chapter no sections in the outline.
-- **A `{#id}` on the chapter's own heading reads as a rename.** To make a
-  section something other chapters can point at, put its id in a
-  `\label{sec-data}` line under the heading.
+Other chapters can link to a section by its outline id, as in
+`[the data half](#sec-data)`. The chapter needs no `{#id}` for that:
+[the assembly adds the label](ASSEMBLE.md#-step-6-assemble-the-book).
 
 A chapter the outline gives no sections is not compared
 ([why](DESIGN-NOTES.md#-why-a-chapter-is-the-authored-document)).
@@ -214,13 +214,13 @@ chitragupta draft unit status content/drafts/twins
 | `unwritten` | no draft on disk |
 | `drafted` | prose exists, nobody accepted it (or its record cannot be read) |
 | `accepted` | the record matches both the contract and the prose |
-| `stale: inputs changed` | the unit's title, brief or part changed in the outline |
+| `stale: inputs changed` | the unit's title, brief or part changed in the outline, or its chapter's sections no longer match its headings |
 | `stale: draft changed since accepted` | the prose changed after acceptance |
 
-It exits 0 only when every unit is accepted and current. **A change to a
-chapter's sections does not make it stale**: the contract holds the
-chapter's own title and brief, not its sections'. Run `spec align` after
-such a change.
+It exits 0 only when every unit is accepted and current. A section
+added, dropped, renamed or moved in the outline makes its chapter stale,
+as `accept` would now refuse it; `spec align` lists what moved. A
+reworded section brief does not.
 
 The `dossier:` column answers another question, whether the prose changed
 since the [dossier was stamped](../DOSSIER.md): `agrees`, `disagrees`,

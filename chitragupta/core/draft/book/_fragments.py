@@ -18,6 +18,8 @@ from chitragupta.core.draft.book._registries import INDEX_TERMS
 from chitragupta.core.draft.book._types import BuiltChapter
 from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.render import render_draft
+from chitragupta.core.draft.render_output._citeproc import drop_manual_refs
+from chitragupta.core.draft.spec._align import authored_sections
 
 _MARKER = re.compile(r"<!--\s*(table|figure|equation):\s*(\S+)\s*-->")
 _NOTE = re.compile(r"^\[(tikz-libraries|floats|check|unicode)\] (\S+)")
@@ -66,6 +68,34 @@ def _convert(ctx: Context, entry: Entry, source: Path) -> Path:
             index_terms=str(index) if index else None,
             omit_solutions=omit,
         )
+
+
+def _printed_sections(entry: Entry, source: Path) -> list[str]:
+    """The outline ids of the sections the fragment keeps: a Markdown unit's own reference list is
+    dropped from it.
+    """
+    ids = [section for section, _ in entry.sections]
+    if is_latex(source):
+        return ids
+    text = source.read_text(encoding="utf-8")
+    kept = authored_sections(drop_manual_refs(text))
+    found = []
+    for name, title in zip(ids, authored_sections(text)):
+        if kept and kept[0] == title:
+            found.append(name)
+            kept.pop(0)
+    return found
+
+
+def _section_labelled(entry: Entry, target: Path, source: Path) -> str | None:
+    if not entry.sections or entry.unit != entry.id:
+        return None
+    text, left = _labels.place_section_labels(
+        target.read_text(encoding="utf-8"), _printed_sections(entry, source)
+    )
+    if left is None:
+        target.write_text(text, encoding="utf-8")
+    return left
 
 
 def _labelled(entry: Entry, target: Path, source: Path) -> str | None:
@@ -119,6 +149,12 @@ def convert_all(ctx: Context) -> Outcome:
         if left:
             notes.append(
                 f"{entry.unit}: no labels placed, so it is not cut for the Read page ({left})."
+            )
+        left = _section_labelled(entry, target, source)
+        if left:
+            notes.append(
+                f"{entry.unit}: its sections took no labels, so a link to one does not resolve "
+                f"({left})."
             )
     total = len(ctx.plan.units)
     return Outcome("warn" if notes else "ok", f"{total} of {total} chapters converted", notes)

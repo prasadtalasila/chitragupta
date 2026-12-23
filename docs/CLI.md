@@ -1619,7 +1619,7 @@ the run goes on.
 | 4 `fragments` | each chapter as a fragment beside `book.tex`; a table, figure or equation id two chapters use stops the run | stops |
 | 5 `compose` | `book.tex` and `book.md` from the outline, and `preamble.tex` and `copyright.tex` copied from the outline's folder when it has them | stops |
 | 6 `gate` | `draft gate` on `book.tex` | stops |
-| 7 `pdf` | `lualatex`, `bibtexu`, `lualatex` twice, then with an index `registry index` and one more pass; a citation that did not reach the bibliography stops the run | stops |
+| 7 `pdf` | `lualatex`, `bibtexu` (not for a book that cites nothing), `lualatex` twice, then with an index `registry index` and one more pass; a citation that did not reach the bibliography stops the run | stops |
 | 8 `split` | one PDF per chapter, appendix and preface under `pdf/`, cut from `book.pdf` by the pages its markers recorded | reports |
 | 9 `formats` | each chapter's Markdown and Word under `formats/`, by the standalone render with the chapter's own reference list; a chapter whose inputs are those of the last assembly is left as it is | reports |
 | 10 `scans` | with `--style` and `--verbatim`, the style check and the verbatim scan on each chapter | reports |
@@ -1628,10 +1628,10 @@ A missing tool is said in a plain line: no `lualatex` or `bibtexu` skips
 step 7 (and so step 8) and leaves `book.tex` built, `--no-pdf` skips
 both on purpose, and no `pdfseparate` or `pdfunite` skips step 8. A
 missing `pandoc` stops step 3 or 4. Each chapter's fragment gets its
-label ([ASSEMBLE.md](book/ASSEMBLE.md)) and a page marker after its
-`\chapter`. A chapter drafted as `.tex` whose `\chapter` spans lines, or
-that has no `\chapter`, gets neither, is reported, and has no PDF of its
-own.
+label and its sections' ([ASSEMBLE.md](book/ASSEMBLE.md)), and a page
+marker after its `\chapter`. A chapter drafted as `.tex` whose `\chapter`
+spans lines, or that has no `\chapter`, gets no marker and no label of
+its own, is reported, and has no PDF of its own.
 
 | Exit | Meaning |
 | --- | --- |

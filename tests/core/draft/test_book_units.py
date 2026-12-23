@@ -3,6 +3,7 @@ import pytest
 from chitragupta.core.draft.book import _gate, _registries, _units
 from chitragupta.core.draft.book._context import Stop
 from chitragupta.core.draft.spec import spec_path
+from chitragupta.core.draft.spec._commands import build_spec_sign
 from tests.core.draft import book_kit
 
 BOOK_SPEC = book_kit.OUTLINE
@@ -113,3 +114,13 @@ def test_a_key_with_a_ledger_row_but_no_parsed_pdf_names_its_status(book, monkey
     with pytest.raises(Stop) as stopped:
         _gate.gate(ctx)
     assert stopped.value.lines == ["Line 4: k (no_pdf)"]
+
+
+def test_a_section_renamed_in_a_re_signed_outline_stops_the_assembly(book):
+    book_kit.accept_units(book)
+    changed = book_kit.OUTLINE.replace("#### The data half", "#### The link half")
+    spec_path(book).write_text(changed, encoding="utf-8")
+    build_spec_sign(str(book))
+    stop = _stop(book_kit.context(book))
+    assert stop.stage == "chapters"
+    assert stop.lines == ["Chapter not accepted: What a twin is (ch-what): stale"]

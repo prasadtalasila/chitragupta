@@ -34,7 +34,9 @@ class Toolchain:
 
 @pytest.fixture
 def ctx(signed_book):
-    return book_kit.context(signed_book)
+    ctx = book_kit.context(signed_book)
+    ctx.cites = True
+    return ctx
 
 
 def test_a_book_built_with_no_pdf_says_it_was_not_selected(ctx):
@@ -65,6 +67,13 @@ def test_the_four_passes_run_in_order_and_the_page_count_is_recorded(ctx, monkey
     assert toolchain.calls == ["lualatex", "bibtexu", "lualatex", "lualatex"]
     assert (outcome.state, outcome.summary, outcome.lines) == ("ok", "12 pages", [])
     assert ctx.status.doc["pdf"] == {"path": "book.pdf", "pages": 12}
+
+
+def test_a_book_that_cites_nothing_is_built_without_bibtexu(ctx, monkeypatch):
+    toolchain = Toolchain(monkeypatch, blg="(There was 1 error message)\n")
+    ctx.cites = False
+    assert _pdf.build(ctx).state == "ok"
+    assert toolchain.calls == ["lualatex", "lualatex", "lualatex"]
 
 
 def test_a_log_with_no_page_count_still_records_the_pdf(ctx, monkeypatch):

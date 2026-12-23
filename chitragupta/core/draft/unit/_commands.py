@@ -11,7 +11,6 @@ from chitragupta.core.draft import citation_gate, spec
 from chitragupta.core.draft.citation_gate import CHECKED, GateChecked, GateFile
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_draft_digest
-from chitragupta.core.draft.spec._align import align
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.draft.unit import (
@@ -22,6 +21,7 @@ from chitragupta.core.draft.unit import (
     contract,
     draft_path,
     input_digest,
+    misalignment,
     outline,
     record_path,
     record_text,
@@ -102,26 +102,6 @@ def build_unit_contract(book: str, unit: str, *, sources: list[str]) -> UnitCont
     return UnitContractPayload(**built, input_digest=input_digest(built))
 
 
-def _misalignment(book, chapter: str) -> str:
-    """Empty when it does not disagree. Only chapters described at section level are held to the
-    outline. An unwritten chapter is not a refusal, or the first unit could never be accepted.
-    """
-    parsed = spec.parse(spec.spec_path(book).read_text(encoding="utf-8"))
-    for report in align(book, parsed)["chapters"]:
-        if report["id"] != chapter or not report.get("written"):
-            continue
-        counts = {
-            "not authored": len(report["not_authored"]),
-            "not declared": len(report["not_declared"]),
-            "renamed": len(report["renamed"]),
-        }
-        named = [f"{n} {what}" for what, n in counts.items() if n]
-        if report["out_of_order"]:
-            named.append("out of order")
-        return ", ".join(named)
-    return ""
-
-
 def _refuse_before_the_ledger(book: str, unit: str, built: dict, draft: Path) -> None:
     """So an unsigned book refuses with that reason even where no ledger has been built."""
     if not built["signed_off"]:
@@ -129,7 +109,7 @@ def _refuse_before_the_ledger(book: str, unit: str, built: dict, draft: Path) ->
             f"{book}'s outline is not signed off, so there is nothing to "
             f"accept a unit against. `python -m chitragupta.draft spec sign {book}`."
         )
-    drifted = _misalignment(book, chapter_of(built))
+    drifted = misalignment(book, chapter_of(built))
     if drifted:
         raise UnitError(
             f"{unit}'s chapter no longer matches the outline it was approved "

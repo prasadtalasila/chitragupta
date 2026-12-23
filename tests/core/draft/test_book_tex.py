@@ -75,14 +75,16 @@ def test_a_figure_with_no_library_still_loads_tikz_and_never_an_empty_library_li
 
 
 def test_the_outline_decides_where_every_entry_goes(plan):
-    found = _tex.Found(pages={"glossary", "symbols"}, figures=True, tables=True, index=True)
+    found = _tex.Found(
+        pages={"glossary", "symbols"}, figures=True, tables=True, index=True, citations=True
+    )
     lines = _document(plan, found).splitlines()
     body = lines[lines.index("\\begin{document}") :]
     expected = [
         "\\frontmatter",
         "\\input{preface}",
         "\\mainmatter",
-        "\\part{Part I: Foundations}\\label{part-i}",
+        "\\part{Foundations}\\label{part-i}",
         "\\input{ch-cost}",
         "\\input{ch-what}",
         "\\input{sec-one}",
@@ -118,7 +120,7 @@ def test_an_outline_with_no_reserved_part_prints_the_two_old_pages_under_backmat
 ):
     text = "# Old\n\n- solutions: none\n\n## Part {#p}\n\n### One {#ch-1}\n"
     old = read_plan(make_spec_book(isolated_config, text))
-    found = _tex.Found(pages={"glossary", "symbols"})
+    found = _tex.Found(pages={"glossary", "symbols"}, citations=True)
     lines = _document(old, found).splitlines()
     assert lines[
         lines.index("\\backmatter") + 1 : lines.index("\\bibliographystyle{IEEEtran}")
@@ -140,3 +142,41 @@ def test_a_figure_or_a_table_needs_its_caption_to_earn_a_list():
     assert _tex.has_captioned_figure(figure) and not _tex.has_captioned_figure(table)
     assert _tex.has_captioned_table(table) and not _tex.has_captioned_table(figure)
     assert not _tex.has_captioned_figure("\\begin{figure}\nx\n\\end{figure}")
+
+
+FRONT_GLOSSARY = """# Book
+
+- solutions: none
+
+## Front matter {#front}
+
+### Glossary {#glossary}
+
+## Part {#p}
+
+### One {#ch-1}
+"""
+
+
+def test_a_page_the_front_matter_prints_is_not_printed_again_with_no_back_matter(isolated_config):
+    plan = read_plan(make_spec_book(isolated_config, FRONT_GLOSSARY))
+    lines = _document(plan, _tex.Found(pages={"glossary", "symbols"})).splitlines()
+    assert lines.count("\\input{glossary}") == 1
+    assert lines.index("\\input{glossary}") < lines.index("\\mainmatter")
+    assert lines.index("\\input{notation}") > lines.index("\\backmatter")
+
+
+def test_a_book_that_cites_nothing_prints_no_bibliography(plan):
+    assert "ibliography" not in _document(plan)
+
+
+def test_a_citation_counts_only_where_latex_would_read_it():
+    assert _tex.has_citation("Text \\citep{smith_example_2024}.")
+    assert _tex.has_citation("\\citet*[p.~3]{smith_example_2024}")
+    assert _tex.has_citation("\\nocite{*}")
+    assert not _tex.has_citation("\\texttt{@property} and \\cite as a word")
+    assert not _tex.has_citation("\\citestyle{nature}")
+    assert not _tex.has_citation("% \\citep{smith_example_2024}\n")
+    assert not _tex.has_citation(
+        "\\begin{verbatim}\n\\citep{smith_example_2024}\n\\end{verbatim}\n"
+    )

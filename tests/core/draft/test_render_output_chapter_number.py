@@ -1,3 +1,5 @@
+import pytest
+
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _chapter_number
 
@@ -69,3 +71,21 @@ class TestSubstituted:
         draft.write_text(text, encoding="utf-8")
 
         assert "# Chapter 1: Why Anyone Pays" in render_output._substituted(text, draft, "tex", {})
+
+
+@pytest.mark.parametrize(
+    ("title", "printed"),
+    [
+        ("Part I: Foundations", "Foundations"),
+        ("Part IV -- Living with one", "Living with one"),
+        ("Part 2. Building one", "Building one"),
+        ("Part III — Later", "Later"),
+        ("Part I", "Part I"),
+        ("Part I:", "Part I:"),
+        ("Particles: a primer", "Particles: a primer"),
+        ("Part of the story: why", "Part of the story: why"),
+        ("The whole: Part I: again", "The whole: Part I: again"),
+    ],
+)
+def test_a_part_title_loses_the_number_it_states_itself(title, printed):
+    assert _chapter_number.unnumbered_part(title) == printed

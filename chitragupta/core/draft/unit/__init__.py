@@ -10,7 +10,7 @@ from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.draft import spec
-from chitragupta.core.draft.spec._align import chapters, section_described
+from chitragupta.core.draft.spec._align import align_chapter, chapters, section_described
 from chitragupta.core.refusals import Conflict
 
 UNITS_DIRNAME = "units"
@@ -177,9 +177,31 @@ def recorded_sources(book: Path, unit_id: str) -> list[str]:
     return [] if record is None else list(record.get("sources", []))
 
 
+def misalignment(book: Path, chapter_id: str) -> str:
+    """What `accept` refuses a chapter for, and what makes an accepted one stale: how its headings
+    disagree with the outline's sections. Empty when they do not, when the outline does not describe
+    it at section level, or when it is unwritten, or the first unit could never be accepted.
+    """
+    _, parsed = _parsed_spec(book)
+    chapter, declared = next(each for each in chapters(parsed) if each[0]["id"] == chapter_id)
+    report = align_chapter(book, chapter, declared)
+    if not report.get("written"):
+        return ""
+    counts = {
+        "not authored": len(report["not_authored"]),
+        "not declared": len(report["not_declared"]),
+        "renamed": len(report["renamed"]),
+    }
+    named = [f"{n} {what}" for what, n in counts.items() if n]
+    if report["out_of_order"]:
+        named.append("out of order")
+    return ", ".join(named)
+
+
 def state(book: Path, unit_id: str) -> str:
     """Rebuilt with the recorded sources, so "stale: inputs changed" means the *outline* moved;
-    changing sources is a re-accept, not drift.
+    changing sources is a re-accept, not drift. Sections are not in the digest, so they are compared
+    last, when the prose is known to be what was accepted.
     """
     path = draft_path(book, unit_id)
     if not path.is_file():
@@ -187,12 +209,13 @@ def state(book: Path, unit_id: str) -> str:
     record = _record(book, unit_id)
     if record is None:
         return "drafted"
-    if record.get("input_digest") != input_digest(
-        contract(book, unit_id, record.get("sources", []))
-    ):
+    built = contract(book, unit_id, record.get("sources", []))
+    if record.get("input_digest") != input_digest(built):
         return "stale: inputs changed"
     if record.get("output_digest") != spec.digest(path.read_text(encoding="utf-8")):
         return "stale: draft changed since accepted"
+    if misalignment(book, chapter_of(built)):
+        return "stale: inputs changed"
     return "accepted"
 
 

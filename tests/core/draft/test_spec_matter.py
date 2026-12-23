@@ -2,6 +2,7 @@ import pytest
 
 from chitragupta.core.draft import spec
 from chitragupta.core.draft.spec._commands import build_spec_sign
+from tests.conftest import REPO_ROOT
 
 FULL = """# Composable Twins
 
@@ -163,3 +164,8 @@ def signed_book_with_matter(book_dir, example_ledger):
     write_book_spec(book_dir, FULL)
     build_spec_sign(str(book_dir))
     return book_dir
+
+
+def test_the_example_outline_the_docs_link_to_parses():
+    path = REPO_ROOT / "docs" / "examples" / "dossiers" / "book" / "spec.md"
+    assert spec.parse(path.read_text(encoding="utf-8"))["problems"] == []
