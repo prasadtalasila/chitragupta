@@ -321,7 +321,7 @@ class TestCmdScan:
         out = capsys.readouterr().out
         assert "tier=exact" in out
 
-    def test_no_findings_prints_message(self, isolated_config, tmp_path, capsys):
+    def test_no_findings_prints_message(self, ledger_con, tmp_path, capsys):
         draft = content_draft(config, "draft.md")
         draft.write_text("Nothing to see here at all.\n")
 
@@ -460,7 +460,7 @@ class TestAllowlistSuppression:
         assert "suppressed by the allowlist" in out
 
     def test_a_malformed_allowlist_is_a_usage_error_not_a_silent_empty_list(
-        self, isolated_config, tmp_path
+        self, ledger_con, tmp_path
     ):
         draft = _content_draft(tmp_path, "Anything.\n")
         config.VERBATIM_ALLOWLIST_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -820,9 +820,7 @@ class TestScanPayload:
 
 
 class TestFindingLocators:
-    def test_a_clean_draft_emits_an_empty_list_not_the_prose(
-        self, isolated_config, tmp_path, capsys
-    ):
+    def test_a_clean_draft_emits_an_empty_list_not_the_prose(self, ledger_con, tmp_path, capsys):
         draft = content_draft(config, "draft.md")
         draft.write_text("Nothing to see here at all.\n")
 
@@ -1050,13 +1048,13 @@ class TestMainInProcess:
         assert verbatim_cli.main([]) == 0
         assert "Usage:" in capsys.readouterr().out
 
-    def test_dispatches_a_mode(self, isolated_config, tmp_path, capsys):
+    def test_dispatches_a_mode(self, ledger_con, tmp_path, capsys):
         draft = _content_draft(tmp_path, "Nothing to see here at all.\n")
 
         assert verbatim_cli.main(["scan", str(draft)]) == 0
         assert "no verbatim run of >= 8 words found" in capsys.readouterr().out
 
-    def test_the_json_flag_reaches_the_scan(self, isolated_config, tmp_path, capsys):
+    def test_the_json_flag_reaches_the_scan(self, ledger_con, tmp_path, capsys):
         draft = _content_draft(tmp_path, "Nothing to see here at all.\n")
 
         assert verbatim_cli.main(["scan", str(draft), "--json"]) == 0
@@ -1116,14 +1114,14 @@ class TestMainInProcess:
         assert f"--lexical takes no {flag}:" in capsys.readouterr().err
         assert not review.report_path(draft, "verbatim", "json").exists()
 
-    def test_lexical_with_write_refiles_the_report(self, isolated_config, tmp_path, capsys):
+    def test_lexical_with_write_refiles_the_report(self, ledger_con, tmp_path, capsys):
         draft = _content_draft(tmp_path, "Anything.\n")
 
         assert verbatim_cli.main(["scan", str(draft), "--write", "--lexical", "--json"]) == 0
         assert "did not run" in capsys.readouterr().out
         assert review.report_path(draft, "verbatim", "json").exists()
 
-    def test_an_unscannable_request_exits_two(self, isolated_config, tmp_path, capsys):
+    def test_an_unscannable_request_exits_two(self, ledger_con, tmp_path, capsys):
         draft = _content_draft(tmp_path, "Anything.\n")
 
         assert verbatim_cli.main(["scan", str(draft), "--min-run", "4"]) == 2
@@ -1167,7 +1165,7 @@ class TestTheTextPath:
         assert "uncited_2024" in out
         assert not out.lstrip().startswith("{")
 
-    def test_the_allowlist_name_is_kept_off_the_json(self, isolated_config, capsys):
+    def test_the_allowlist_name_is_kept_off_the_json(self, ledger_con, capsys):
         draft = content_draft(config, "draft.md")
         draft.write_text("Nothing to see here at all.\n", encoding="utf-8")
         cmd_scan(draft, write=True, formats=("md",), as_json=True)
@@ -1400,9 +1398,7 @@ class TestTextAndJsonAreOneDict:
         )
 
 
-def test_a_lexical_refile_says_tier_three_did_not_run_on_this_text(
-    isolated_config, monkeypatch, capsys
-):
+def test_a_lexical_refile_says_tier_three_did_not_run_on_this_text(ledger_con, monkeypatch, capsys):
     text = f"Intro.\n\n{RESTATED} tail.\n"
     draft = content_draft(config, "drafts/w.md")
     draft.write_text(text, encoding="utf-8")
@@ -1428,3 +1424,19 @@ def test_a_lexical_refile_says_tier_three_did_not_run_on_this_text(
     markdown = review.report_path(draft, "verbatim", "md").read_text(encoding="utf-8")
     for shown in (terminal, markdown):
         assert "restatements left out, their words changed since that run: 1" in shown
+
+
+@pytest.mark.parametrize("flags", [[], ["--write", "--lexical"]])
+def test_a_scan_with_no_ledger_refuses_instead_of_reporting_a_clean_draft(
+    isolated_config, capsys, flags
+):
+    draft = content_draft(config, "drafts/n.md")
+    draft.write_text("Plain words only.\n", encoding="utf-8")
+
+    assert review_main.main(["verbatim", "scan", str(draft), *flags]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.startswith("[error] No ledger at ")
+
+    assert review_main.main(["verbatim", "scan", str(draft), *flags, "--json"]) == 1
+    refusal_in(capsys.readouterr().out, "review verbatim scan", "no_ledger", 1)

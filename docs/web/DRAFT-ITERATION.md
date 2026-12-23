@@ -230,9 +230,10 @@ Copied and near-copied passages are read again after each save.
 Restatements come from the last full run, so the status line gives its
 age: "Verbatim 2 d". "Verbatim: 1 changed" counts restatements that no
 longer match the draft, "Verbatim: age unknown" that the run was not
-timed, and "Verbatim none" that the full run has never been made. **Run
-verbatim…** asks first and runs it in the background. It needs the
-`enrich` extra and an enriched corpus.
+timed, and "Verbatim none" that no full run has compared restatements
+yet; the card report says why. **Run verbatim…** asks first and runs it
+in the background. It needs the `enrich` extra and an enriched corpus,
+Docling sidecars included.
 
 Accept and **Run verbatim…** can replace the filed verbatim report, so
 copy it first if it is your `recheck` baseline

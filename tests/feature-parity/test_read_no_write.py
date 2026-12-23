@@ -9,8 +9,10 @@ from _parity_project import NETWORK_STATES
 from _parity_run import BASE, app_for, cli, fresh_clis, request
 from fastapi.testclient import TestClient
 
+from chitragupta.core import config
 from chitragupta.core.corpus.enrich import embed_index
 from chitragupta.core.corpus.enrich.corpus import build_corpus
+from chitragupta.core.draft.passages import write_sidecar
 from tests.webapp._tree import freeze, tree_state
 
 CACHES = ("retrieval_index.json", "retrieval_passage_index.json", "overlap", "chroma")
@@ -88,7 +90,11 @@ def embedded(project, monkeypatch):
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join(filter(None, paths)))
     from chromadb.api.client import SharedSystemClient
 
-    assert embed_index.build_index(build_corpus())
+    corpus = build_corpus()
+    assert embed_index.build_index(corpus)
+    for doc in corpus:
+        text = (config.PARSED_DIR / f"{doc.citekey}.txt").read_text(encoding="utf-8")
+        write_sidecar(doc.citekey, [{"text": text, "label": "text", "page": 1}])
     SharedSystemClient.clear_system_cache()
     return project
 

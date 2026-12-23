@@ -4,7 +4,7 @@
 
 - Draft: `content/drafts/dt-overview/trust-chapter.tex`
 - Command: `python -m chitragupta.review verbatim scan content/drafts/dt-overview/trust-chapter.tex --write --formats md --json`
-- chitragupta 9.33.0
+- chitragupta 9.36.7
 - Allowlist: none configured (`content/verbatim_allowlist.toml` not found)
 
 ## How to read this
@@ -84,12 +84,16 @@ only dropped when what's left after discounting the allowlisted text
 would no longer clear `--min-run` on its own, so a real lift that
 merely contains a defined term still shows up below.
 
-**A clean run is not a clean bill of health.** This draft has been
-checked against all three tiers, but they do not cover the same
-ground: the two deterministic ones see wording, and the embedding
-tier sees meaning only within each section's own recorded sources.
-Reuse from a source a section's dossier does not record is outside
-what any of the three can find by restatement alone. See
+**A clean run is not a clean bill of health**, and this run was
+not complete. Two deterministic tiers checked this draft -- exact
+runs, and skip-gram matches tolerant of a substituted word -- and
+a genuine restatement, reworded well past a word swap, is
+invisible to both by construction. The tier that can see one did
+not run here:
+
+- tier embedding did not run: none of the 4 cited source(s) has a usable passage sidecar, which is where this tier reads a source's sentences -- run `python -m chitragupta.enrich --stages docling` to write them
+
+So this report is silently incomplete rather than wrong. See
 docs/PLAGIARISM.md.
 
 ## Findings

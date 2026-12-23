@@ -4,12 +4,18 @@
   "verb": "review verbatim scan",
   "draft": "content/drafts/dt-overview/staleness-tutorial.md",
   "command": "python -m chitragupta.review verbatim scan content/drafts/dt-overview/staleness-tutorial.md --write --formats md --json",
-  "version": "9.33.0",
+  "version": "9.36.7",
   "min_run": 8,
   "gap": 1,
   "limit": null,
   "suppressed": 0,
-  "tiers_not_run": [],
+  "tiers_not_run": [
+    {
+      "tier": "embedding",
+      "reason": "none of the 3 cited source(s) has a usable passage sidecar, which is where this tier reads a source's sentences -- run `python -m chitragupta.enrich --stages docling` to write them",
+      "partial": false
+    }
+  ],
   "corpus_key": "corpus-sentence-transformers-all-mpnet-base-v2",
   "findings": [],
   "notes": []

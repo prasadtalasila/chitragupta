@@ -55,7 +55,10 @@ function reviewedTheDayAfterTheyWereWritten(project: string): void {
   for (const entry of readdirSync(join(content, "review"), { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
     const path = join(entry.parentPath, entry.name);
-    if (path.endsWith(".verbatim.json")) writeFileSync(path.replace(/json$/, "run.json"), JSON.stringify({ at: filed.toISOString(), seconds: 101 }));
+    if (path.endsWith(".verbatim.json")) {
+      writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, "utf8")), tiers_not_run: [] }));
+      writeFileSync(path.replace(/json$/, "run.json"), JSON.stringify({ at: filed.toISOString(), seconds: 101 }));
+    }
     utimesSync(path, filed, filed);
   }
 }

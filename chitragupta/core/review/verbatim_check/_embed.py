@@ -83,7 +83,9 @@ def _findings_within(
             ],
         )
 
-    reasons = _partial_coverage_reasons(scope, sections, unmatched)
+    reasons = _coverage_reasons(scope, sections, unmatched)
+    if any(not entry["partial"] for entry in reasons):
+        return [], 0, reasons
 
     alignments = overlap_embed.align_draft(scope, sections)
     # Map from *every* alignment, before `report` drops the weaker sources matching the same
@@ -133,11 +135,40 @@ def _findings_within(
     return findings, suppressed, reasons
 
 
-def _partial_coverage_reasons(
+def _unreadable_reasons(scope: overlap_embed.Scope, cited: set[str]) -> list[dict]:
+    """`partial: False` when no cited source can be compared, so the run is not dated as a full
+    one.
+    """
+    unreadable = [key for key in cited if not scope.sentences_of(key)]
+    if not unreadable:
+        return []
+    partial = len(unreadable) < len(cited)
+    counted = (
+        f"{len(unreadable)} of {len(cited)} cited source(s) have no"
+        if partial
+        else f"none of the {len(cited)} cited source(s) has a"
+    )
+    return [
+        {
+            "reason": (
+                f"{counted} usable passage sidecar, which is where this tier reads a source's "
+                "sentences -- run `python -m chitragupta.enrich --stages docling` to write them"
+            ),
+            "partial": partial,
+        }
+    ]
+
+
+def _coverage_reasons(
     scope: overlap_embed.Scope, sections: list[overlap_segments.DraftSection], unmatched: int
 ) -> list[dict]:
-    """Separate entries because a renamed heading and a grown corpus have different fixes."""
-    reasons = []
+    """Separate entries because a renamed heading, a grown corpus and an unparsed source have
+    different fixes.
+    """
+    cited = {key for section in sections for key in section.citekeys}
+    reasons = _unreadable_reasons(scope, cited)
+    if any(not entry["partial"] for entry in reasons):
+        return reasons
     if unmatched:
         # The denominator is `scope.citekeys_by_section`: `sections` omits matched headings with no
         # usable prose.
@@ -153,7 +184,6 @@ def _partial_coverage_reasons(
                 "partial": True,
             }
         )
-    cited = {key for section in sections for key in section.citekeys}
     stale = overlap_chroma.absent_citekeys(scope.collection, cited)
     if stale:
         reasons.append(
