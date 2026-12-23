@@ -126,10 +126,13 @@ deterministically. Workers receive `(path, citekey, threads)` and return
 raised so that both the value and its type survive pickling, since
 `sync` reports `ExtractionError` and `BackendUnavailable` differently.
 
-Work is submitted longest-file-first, because one 675-page document
-picked up last would define the wall clock by itself. The order uses
-file size, not page count, because counting pages needs a PDF library
-the corpus layer deliberately does not depend on.
+Work is submitted longest-file-first, because a large document picked up
+last would define the wall clock by itself. The order uses file size, not
+page count, because counting pages needs a PDF library the corpus layer
+deliberately does not depend on. With the `docling` backend that library,
+`pypdfium2`, is already installed, so there pages are counted, and a PDF
+over 40 pages is parsed in pieces by several workers
+([PARALLELISM.md](PARALLELISM.md#-splitting-a-long-pdf)).
 
 ### 🖥 Device assignment
 
@@ -162,7 +165,8 @@ Five distinct failure modes:
 - **A slow document.** `[parser].document_timeout` is a real kill for
   `pdftotext` and a cooperative between-stages check for `docling`. It
   is reported apart from an unreadable document, citekey by citekey,
-  because the fix is the setting, not the PDF. The backend marks the
+  because the fix is the setting, not the PDF. A piece of a split PDF has
+  a limit of its own, enforced inside the stages too. The backend marks the
   exception as a timeout; nothing parses its message.
 - **A document the backend cannot read.** Deliberately not retried:
   re-reading it every run would spend the same minutes to reach the same

@@ -313,6 +313,11 @@ start_method = "auto"
 #     pathologically slow document; will not interrupt a hang inside one
 #     stage.
 #
+# With docling and workers > 1, a PDF over 40 pages is parsed in pieces,
+# and each piece may take a quarter of this or of stall_timeout,
+# whichever is smaller. A single page that takes longer fails the PDF.
+# See docs/PARALLELISM.md.
+#
 # Any value has to clear the slowest document you legitimately have --
 # in this project's own corpus that is a 675-page book taking 246s on its
 # own, so measure before setting it. A timed-out document is reported as
