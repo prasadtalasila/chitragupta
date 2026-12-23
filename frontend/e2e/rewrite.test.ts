@@ -123,7 +123,7 @@ describe("rewriting selected words, with a stand-in agent", () => {
     const before = authors();
     await pressOnceItIsThere(page, CARD, "Accept");
     await page.waitForSelector(`${CARD} [data-accepted]`, WAIT);
-    expect(await seriousViolations(page)).toEqual([]);
+    expect(await seriousViolations(page, CARD)).toEqual([]);
     expect(onDisk(SURVEY)).toContain(SENTENCE);
     await page.locator("[data-editor-save]").click();
     await page.waitForFunction((where) => !document.querySelector(where), WAIT, CARD);

@@ -5,6 +5,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
+import { tooltip } from "./page-checks";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const OVERVIEW = "sample_dt_overview_2024";
@@ -62,11 +63,6 @@ async function pickSays(page: Page): Promise<{ text: string; why: string | null 
 
 async function toast(page: Page, said: string): Promise<void> {
   await page.waitForFunction((words) => document.querySelector("[data-toast]")?.textContent?.includes(words), {}, said);
-}
-
-async function tooltip(page: Page, said: string): Promise<void> {
-  await page.focus("article[data-passage][aria-current] [data-pick]");
-  await page.waitForFunction((words) => [...document.querySelectorAll('[role="tooltip"]')].some((found) => found.textContent === words), {}, said);
 }
 
 function headerOverlaps(page: Page): Promise<string[]> {
