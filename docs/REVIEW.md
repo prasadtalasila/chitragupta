@@ -20,8 +20,8 @@ it finds something or not. The agenda and `agenda-reviser` read reports
 to build a worklist, but no draft is blocked by what one says.
 
 So **an aid that finds nothing is not a clean bill of health, and an aid
-that finds something is not an accusation** ([SOUL.md](../SOUL.md)). They
-take no lock, so any of them runs while `chitragupta corpus sync` is
+that finds something is not an accusation** ([SOUL.md](../SOUL.md)). The
+aids take no lock, so any of them runs while `chitragupta corpus sync` is
 rebuilding the corpus.
 
 ## 🧩 The twelve aids
@@ -503,7 +503,7 @@ md` leaves older renders in place.
 
 ## ⏱ What the layer costs
 
-The layer costs zero tokens, always. Eleven of the twelve aids are
+The layer costs zero tokens. Eleven of the twelve aids are
 deterministic Python with no model call; `support`'s NLI model, like the
 embedding model of `verbatim`'s tier 3, scores rather than generates.
 Those two are the only ones with a real wall-clock and memory floor, and

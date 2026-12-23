@@ -77,8 +77,8 @@ written at all.
 | `carries/<id>.json` | the carry record: the snapshot, each file written or created with its digest after the carry, the `rejected.md` rows taken out, and the choices taken | nothing | |
 
 Beyond the dossiers a carry writes the drafts, the figure and image files
-named above, and with `--add-to-spec` the book's outline. Nothing else:
-project files such as `acronyms.toml` are not touched.
+named above, and with `--add-to-spec` the book's outline. It does not
+touch project files such as `acronyms.toml`.
 
 The carry record is written only by `draft carry --apply` and its webapp
 route, and the agent's file tools may not write it, so a record always

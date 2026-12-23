@@ -4,9 +4,9 @@
 
 Status: **reference.**
 
-How to keep earlier versions of a draft and see what changed between
-them, for example before sending it to a supervisor and again when it
-comes back. This page assumes a draft with a dossier
+Keep earlier versions of a draft and see what changed between them, for
+example before you send it to a supervisor and again when it comes back.
+This page assumes a draft with a dossier
 ([WRITING-PROCESS.md](WRITING-PROCESS.md#-phase-2-write-a-first-draft)).
 Every flag and exit code is in [CLI.md](CLI.md#-chitragupta-draft-diff).
 

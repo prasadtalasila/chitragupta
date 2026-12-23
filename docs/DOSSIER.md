@@ -388,12 +388,12 @@ that are code, and `## Symbols`. Their format and rules are in
 [WRITING-STANDARDS.md](WRITING-STANDARDS.md) §12.
 
 **May:** add, re-key or drop a row as the quantity is added, reworded or
-cut. **May not:** borrow another unit's row; each unit's maths resolves
-through its own mapping. **Missing or stale:** a draft and its dossier are
-tied by **path alone**, and there is no `dossier rename`, so moving a
-draft orphans its mapping; `render` refuses when a `<!-- math -->` marker
-has no mapping, and lists rewording gaps and orphans among its `[math]`
-warnings.
+cut. **May not:** borrow another unit's row; each unit's mathematics
+resolves through its own mapping. **Missing or stale:** a draft and its
+dossier are tied by **path alone**, and there is no `dossier rename`, so
+moving a draft orphans its mapping; `render` refuses when a
+`<!-- math -->` marker has no mapping, and lists rewording gaps and
+orphans among its `[math]` warnings.
 
 ### `style.md`: the style learnt from example papers
 
@@ -628,11 +628,11 @@ migration, but waits out a writer's commit rather than report drift
 against an empty corpus.
 
 **Drift is not itself a reason to redraft.** A corpus that *grew* is a
-reason to re-search only if the change being made touches a sub-theme
-the new papers could bear on. A corpus that *lost* a paper the draft
-cites has produced a broken citation, which is fixed whether or not
-anyone asked
-([Drift across every dossier](DRAFT-ITERATION.md#-drift-across-every-dossier)).
+reason to re-search only if the change being made touches a sub-theme the
+new papers could bear on. A corpus that *lost* a paper the draft cites
+leaves a broken citation, which is fixed whether or not anyone asked
+([Drift across every
+dossier](DRAFT-ITERATION.md#-drift-across-every-dossier)).
 
 `init` writes the fingerprint. Only a
 [re-grounding pass](DRAFT-ITERATION.md#-re-grounding-after-the-corpus-moves)
@@ -677,9 +677,9 @@ A changed digest only says *that* the draft moved, so only then does
 | a `math.md` row appearing nowhere in the draft or its glossary | a revision reworded or deleted its equation (`render` warns of the same orphan) |
 
 `draft-reviser` offers each finding to you one at a time and acts only on
-what you agree to. It never applies a repair unasked, and never blocks
-the revision on one going unanswered. A digest never stamped is not drift
-to chase.
+what you agree to. It never applies a repair unasked, and never blocks the
+revision on one going unanswered. A digest never stamped is not drift to
+follow up.
 
 The digest is the first 12 characters of a sha256 of the text.
 
@@ -703,7 +703,7 @@ A never-stamped dossier gets none of the five classes. `review agenda`
 reports the same state **ungated**, as a surfaced `recorded-but-uncited`
 item, over `sections.md` as well as `evidence.md`. `status` keeps its
 gate because, unconditional, these classes fire on almost any real
-dossier and become a wall nobody reads.
+dossier, and nobody would read them.
 
 ### 🔁 The fingerprint as a retrieval trigger (FEATURE-ROADMAP.md's E4)
 

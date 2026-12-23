@@ -5,9 +5,9 @@
 
 Status: **reference.**
 
-The order the phases of writing happen in, and which document has the
-detail for each. If your corpus is already synced, skip to whichever
-phase you're at.
+This page gives the order the phases of writing happen in, and which
+document has the detail for each. If your corpus is already synced, skip
+to the phase you are at.
 
 ## 📚 Phase 1: set up your corpus
 
