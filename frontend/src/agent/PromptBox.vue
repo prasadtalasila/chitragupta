@@ -7,7 +7,7 @@ import { useAgentStore } from "@/stores/agent";
 
 import { PROMPT_ID } from "./keys";
 
-// Loaded once the agent lists its models, to keep it out of the initial JS (the 150 KB budget).
+// Loaded once the agent lists its models, to keep it out of the initial JS (the 170 KB budget).
 const ModelControl = defineAsyncComponent(() => import("./ModelControl.vue"));
 
 const agent = useAgentStore();

@@ -8,7 +8,7 @@ import IconButton from "@/shell/IconButton.vue";
 import { useAgentStore } from "@/stores/agent";
 import { useShellStore } from "@/stores/shell";
 
-// Loaded on first open, to keep it out of the initial JS (the 150 KB budget).
+// Loaded on first open, to keep it out of the initial JS (the 170 KB budget).
 const NewConversationDialog = defineAsyncComponent(() => import("./NewConversationDialog.vue"));
 
 const agent = useAgentStore();

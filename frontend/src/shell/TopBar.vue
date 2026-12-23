@@ -15,7 +15,7 @@ import PlaceSwitcher from "./PlaceSwitcher.vue";
 import SearchBox from "./SearchBox.vue";
 import ThemeToggle from "./ThemeToggle.vue";
 
-// Loaded on first open, to keep it out of the initial JS (the 150 KB budget).
+// Loaded on first open, to keep it out of the initial JS (the 170 KB budget).
 const MenuSheet = defineAsyncComponent(() => import("./MenuSheet.vue"));
 
 const connection = useConnectionStore();

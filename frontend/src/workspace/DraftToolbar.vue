@@ -22,7 +22,7 @@ import { type Mode, NEEDS_WIDTH } from "./modes";
 import HandMoveDialog from "./HandMoveDialog.vue";
 import { useHand } from "./useHand";
 
-// Loaded on first open, to keep it out of the initial JS (the 150 KB budget).
+// Loaded on first open, to keep it out of the initial JS (the 170 KB budget).
 const AuthorToggles = defineAsyncComponent(() => import("./AuthorToggles.vue"));
 const RollbackDialog = defineAsyncComponent(() => import("@/shell/RollbackDialog.vue"));
 

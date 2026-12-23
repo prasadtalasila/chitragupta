@@ -15,7 +15,7 @@ const current = computed<Place>(() => placeOf(route.meta.screen as Screen | unde
 const label = computed(() => PLACES.find((place) => place.id === current.value)!.label);
 // The Activity badge: drafts with a review older than the draft, hidden while unknown or none.
 const badge = computed(() => (landing.staleDrafts ? landing.staleDrafts : null));
-// Below 1200px only, so loaded on first use, to keep the popover out of the initial JS (the 150 KB budget).
+// Below 1200px only, so loaded on first use, to keep the popover out of the initial JS (the 170 KB budget).
 const PlaceMenu = defineAsyncComponent(() => import("./PlaceMenu.vue"));
 
 // Home's Continue list reads the index itself; elsewhere the badge reads it again on each move to another screen.

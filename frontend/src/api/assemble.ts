@@ -29,7 +29,7 @@ export async function stopAssembly(id: string): Promise<AssembleJob> {
   return (await postJson<CurrentJob>(`/api/jobs/${id}/cancel`, {}, validateCurrent))!.job as AssembleJob;
 }
 
-// The last assembly's status file. Loaded on first use, to keep its validator out of the initial JS (the 150 KB budget).
+// The last assembly's status file. Loaded on first use, to keep its validator out of the initial JS (the 170 KB budget).
 export async function assemblyOf(book: string): Promise<BookStatusPayload> {
   const { default: validate } = await import("@/api/generated/draft/book/status.validate.js");
   return getPayload(at("/api/draft/book/status", { book }), validate);

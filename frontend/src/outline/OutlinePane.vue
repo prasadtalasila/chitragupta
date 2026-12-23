@@ -12,6 +12,7 @@ import DraftDocument from "@/workspace/DraftDocument.vue";
 import { type Mode, NEEDS_WIDTH } from "@/workspace/modes";
 
 import DiscardOutline from "./DiscardOutline.vue";
+import { missing, NOT_IN_LEDGER, OUTLINE_MD } from "./folds";
 import type { Outline } from "./useOutline";
 
 type View = "sections" | Mode;
@@ -23,6 +24,8 @@ const landing = useLandingStore();
 const view = ref<View>("sections");
 const mode = ref<Mode>("read");
 const opened = ref(false);
+// The sections whose picks are shown, by heading.
+const unfolded = ref(new Set<string>());
 const shown = ref<InstanceType<typeof DraftDocument> | null>(null);
 
 const draft = computed(() => props.outline.draft.value);
@@ -37,8 +40,12 @@ function show(next: View): void {
   opened.value = true;
 }
 
-function outside(citekey: string): boolean {
-  return ledger.keys !== null && !ledger.keys.has(citekey);
+function absent(picks: readonly { citekey: string }[]): number {
+  return missing(picks.map(({ citekey }) => citekey), ledger.keys);
+}
+
+function fold(heading: string): void {
+  if (!unfolded.value.delete(heading)) unfolded.value.add(heading);
 }
 
 onMounted(() => void ledger.load());
@@ -52,6 +59,7 @@ watch(
 watch(draft, () => {
   view.value = "sections";
   opened.value = false;
+  unfolded.value.clear();
 });
 // A pick or a query wrote the file, which both allow only with no unsaved edits: an open copy loads it again.
 watch(
@@ -100,25 +108,37 @@ watch(
             class="rounded-md border p-2 text-sm"
             :class="found.heading === outline.section.value && 'border-primary ring-primary ring-1'"
           >
-            <button
-              type="button"
-              data-section
-              :aria-current="found.heading === outline.section.value || undefined"
-              class="focus-visible:ring-ring flex w-full items-baseline gap-2 rounded-sm text-start outline-none focus-visible:ring-2"
-              @click="outline.setSection(found.heading)"
-            >
-              <span class="font-semibold">{{ found.heading }}</span>
-              <span class="text-muted-foreground ms-auto shrink-0 text-xs">{{ plural(found.picks.length, "pick") }}</span>
-            </button>
+            <div class="flex items-start gap-2">
+              <button
+                type="button"
+                data-section
+                :aria-current="found.heading === outline.section.value || undefined"
+                class="focus-visible:ring-ring min-w-0 flex-1 rounded-sm text-start font-semibold outline-none focus-visible:ring-2"
+                @click="outline.setSection(found.heading)"
+              >
+                {{ found.heading }}
+              </button>
+              <button
+                v-if="found.picks.length"
+                type="button"
+                data-picks-fold
+                :aria-expanded="unfolded.has(found.heading)"
+                class="bg-background hover:border-foreground focus-visible:ring-ring shrink-0 rounded-md border px-2 py-0.5 text-xs outline-none focus-visible:ring-2"
+                @click="fold(found.heading)"
+              >
+                {{ plural(found.picks.length, "pick") }}<strong v-if="absent(found.picks)" class="text-destructive font-semibold"> · {{ absent(found.picks) }} not in the ledger</strong>
+                <span aria-hidden="true" class="ms-1">{{ unfolded.has(found.heading) ? "▾" : "▸" }}</span>
+              </button>
+              <span v-else class="text-muted-foreground shrink-0 text-xs">0 picks</span>
+            </div>
             <p v-if="found.brief" class="text-muted-foreground mt-1">{{ found.brief }}</p>
             <ul v-if="found.claims.length" aria-label="Claims" class="mt-1 list-disc ps-5">
               <li v-for="claim in found.claims" :key="claim">{{ claim }}</li>
             </ul>
             <p v-if="found.queries.length" class="text-muted-foreground mt-1 text-xs">Queries: {{ found.queries.join("; ") }}</p>
-            <ul v-if="found.picks.length" aria-label="Picks" class="mt-1 flex flex-col gap-1">
+            <ul v-if="found.picks.length" v-show="unfolded.has(found.heading)" aria-label="Picks" class="mt-1 flex flex-col gap-1">
               <li v-for="each in found.picks" :key="`${each.citekey} ${each.page} ${each.span}`" data-pick-entry class="text-xs">
-                <code>{{ each.citekey }}</code>, p. {{ each.page ?? "?" }}: {{ each.span }}
-                <span v-if="outside(each.citekey)" data-not-in-ledger class="text-destructive font-semibold">Not in the ledger</span>
+                <code>{{ each.citekey }}</code><span v-if="absent([each])" data-not-in-ledger class="text-destructive mx-1 rounded-md border border-current px-1 font-semibold">{{ NOT_IN_LEDGER }}</span>, p. {{ each.page ?? "?" }}: {{ each.span }}
               </li>
             </ul>
             <p v-if="found.heading === outline.section.value" class="text-primary mt-1 text-xs">Picks land in this section.</p>
@@ -131,7 +151,7 @@ watch(
       v-show="view !== 'sections'"
       ref="shown"
       :draft="draft"
-      name="outline.md"
+      :name="OUTLINE_MD"
       :mode="mode"
       class="min-h-0 flex-1"
       @mode="show"
