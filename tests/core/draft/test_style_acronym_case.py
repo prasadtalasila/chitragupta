@@ -129,3 +129,23 @@ def test_tolerated_first_use_does_not_hide_a_later_wrong_one(monkeypatch, tmp_pa
     cap = "Supervisory control and data acquisition (SCADA)"
     found = _run(tmp_path, f"{cap} is old.\n\nWe use {cap}.\n")
     assert [f["line"] for f in found] == [3]
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        ("d.md", 'It says "we use Supervisory Control and Data Acquisition (SCADA)".\n'),
+        ("d.md", "> We use Supervisory Control and Data Acquisition (SCADA).\n"),
+        ("d.tex", "It says ``we use Supervisory Control and Data Acquisition (SCADA)''.\n"),
+    ],
+)
+def test_a_quotation_keeps_its_sources_case(monkeypatch, tmp_path, name, text):
+    _vocab(monkeypatch, tmp_path, SCADA=SCADA)
+    assert _run(tmp_path, text, name) == []
+
+
+def test_a_quoted_expansion_does_not_hide_the_drafts_own(monkeypatch, tmp_path):
+    _vocab(monkeypatch, tmp_path, SCADA=SCADA)
+    own = "We use Supervisory Control and Data Acquisition (SCADA)."
+    found = _run(tmp_path, f'It says "{own}"\n\n{own}\n')
+    assert [f["line"] for f in found] == [3]

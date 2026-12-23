@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from chitragupta.cli.draft import spec as spec_cli
@@ -20,6 +22,13 @@ def test_init_writes_a_template_that_parses_and_reports_its_own_problems(book, c
     assert parsed["problems"] == []
     assert parsed["title"] == "twins"
     assert "spec.md" in capsys.readouterr().out
+
+
+def test_init_writes_no_title_that_repeats_the_number_latex_prints(book):
+    spec_cli.main(["init", str(book)])
+    units = spec.parse(spec.spec_path(book).read_text(encoding="utf-8"))["units"]
+    assert {"part-i", "ch-1"} <= {entry["id"] for entry in units}
+    assert not [e["title"] for e in units if re.match(r"(Part|Chapter) ([IVX]+|\d+)\b", e["title"])]
 
 
 def test_init_takes_the_title_when_one_is_given(book):

@@ -124,9 +124,11 @@ def build(book, assume_accepted: frozenset[str] = frozenset()) -> dict:
         ),
         "solutions_policy": unit.solutions_policy(book),
     }
-    # Every outline id, so "see Chapter 1" resolves, less the generated pages, which have no label.
+    # Every outline id, so "see Chapter 1" resolves, less the generated pages and the reserved
+    # parts, which get no label.
+    unlabelled = (*spec.GENERATED, *spec.PARTS)
     anchors: dict[str, list[str]] = {
-        entry["id"]: [] for entry in outline if entry["id"] not in spec.GENERATED
+        entry["id"]: [] for entry in outline if entry["id"] not in unlabelled
     }
     # Only files are accepted; a section may be a heading inside a chapter file.
     for entry in unit.acceptance_units(book):
@@ -171,6 +173,15 @@ def label_findings(built: dict) -> list[tuple[str, str]]:
     ]
 
 
+def _unresolved(edge: dict) -> str:
+    where = f"{edge['from']} points at `{edge['target']}`, "
+    if edge["target"] in spec.PARTS:
+        return where + (
+            "a reserved part, which prints no page to link to: link to one of its chapters"
+        )
+    return where + "which no unit or outline entry defines"
+
+
 def findings(built: dict) -> list[tuple[str, str]]:
     """Evidence for a human, never a verdict, so the caller exits 0."""
     found = _terms.findings(built) + _symbols.findings(built) + _apparatus.findings(built)
@@ -182,13 +193,7 @@ def findings(built: dict) -> list[tuple[str, str]]:
         found.append(("claim", f'the same claim is made in {units}: "{rows[0]["claim"]}"'))
     for edge in built["xrefs"]:
         if not edge["resolves"]:
-            found.append(
-                (
-                    "xref",
-                    f"{edge['from']} points at `{edge['target']}`, "
-                    "which no unit or outline entry defines",
-                )
-            )
+            found.append(("xref", _unresolved(edge)))
     return found
 
 

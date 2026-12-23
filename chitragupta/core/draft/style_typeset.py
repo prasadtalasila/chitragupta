@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from chitragupta.core import _code_regions, references_section
-from chitragupta.core.draft import citation_gate, style_elements
+from chitragupta.core.draft import citation_gate, style_elements, style_quotes
 from chitragupta.core.draft.render_output import _paths
 from chitragupta.core.draft.render_output._tables import line_of
 
@@ -30,9 +30,8 @@ _URL_ONLY_SPAN_RE = re.compile(r"`(https?://[^`\s]+)`")
 _LINK_TARGET_RE = re.compile(r"\]\([^)]*\)")
 _LINK_DEFINITION_RE = re.compile(r"^[ \t]*\[[^\]]+\]:[ \t]*\S+", re.MULTILINE)
 
-# In step with `vale.ini`'s `BlockIgnores`: block quotations are the source's, and reference-list
-# URLs come from the ledger. "Further reading" is this check's own addition.
-_BLOCKQUOTE_RE = re.compile(r"(?sm)^(> .*?)(?:\n\n+|\Z)")
+# In step with `vale.ini`'s `BlockIgnores`: reference-list URLs come from the ledger. "Further
+# reading" is this check's own addition.
 _REFERENCES_RE = re.compile(
     rf"(?ism)^(#{{1,6}}[ \t]*(?:{references_section.REFERENCE_TITLE}|Further[ \t]+reading)"
     r"[ \t]*$.*?)(?:\n#+ |\Z)"
@@ -53,9 +52,12 @@ def _blank(pattern: "re.Pattern", text: str) -> str:
 
 def _bare_urls(text: str) -> "list[dict]":
     scannable = _blank(_LINK_DEFINITION_RE, _blank(_LINK_TARGET_RE, text))
-    scannable = _blank(_REFERENCES_RE, _blank(_BLOCKQUOTE_RE, scannable))
+    scannable = _blank(_REFERENCES_RE, scannable)
+    quotes = style_quotes.spans(text, latex=False)
     found = []
     for match in _URL_RE.finditer(scannable):
+        if style_quotes.inside(match.start(), quotes):
+            continue
         url = match.group(0)
         found.append(
             _finding(

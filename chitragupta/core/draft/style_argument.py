@@ -5,8 +5,8 @@ is for a person: each repair rewrites the argument. Quoted text is exempt, as fo
 import re
 from pathlib import Path
 
-from chitragupta.core import quote_spans, references_section
-from chitragupta.core.draft import citation_gate, dossier, style_elements
+from chitragupta.core import references_section
+from chitragupta.core.draft import citation_gate, dossier, style_elements, style_quotes
 from chitragupta.core.draft.render_output._tables import line_of
 
 RULES = {
@@ -41,7 +41,6 @@ _WEAK_ENDING_RE = re.compile(
 
 _MARKDOWN_SECTION_RE = re.compile(r"^##(?!#)[ \t]")
 _LATEX_SECTION_RE = re.compile(r"^\\section\*?\{")
-_BLOCKQUOTE_RE = re.compile(r"(?m)^[ \t]*>.*$")
 
 
 def _blank(text: str, start: int, end: int) -> str:
@@ -52,9 +51,7 @@ def _prose(draft: Path, text: str) -> str:
     """Every offset is unchanged."""
     latex = citation_gate.is_latex(draft)
     prose = citation_gate._blank_code(text, latex=latex)
-    for match in _BLOCKQUOTE_RE.finditer(prose):
-        prose = _blank(prose, match.start(), match.end())
-    for start, end in quote_spans.double_quoted(prose):
+    for start, end in style_quotes.spans(prose, latex=latex):
         prose = _blank(prose, start, end)
     lines = prose.splitlines(keepends=True)
     first = references_section.section_start(lines)

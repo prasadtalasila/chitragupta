@@ -12,7 +12,7 @@ from pathlib import Path
 from chitragupta.core.draft import _markdown_inert, _pandoc_cites, citation_gate
 from chitragupta.core.corpus import ledger
 from chitragupta.core import references_section
-from chitragupta.core.draft import style_elements
+from chitragupta.core.draft import style_elements, style_quotes
 from chitragupta.core.ledger_citable import unparsed_citekeys
 from chitragupta.core.draft.render_output import _paths
 from chitragupta.core.draft.render_output._tables import line_of
@@ -79,6 +79,13 @@ def _finding(key: str, line: int, where: str, unparsed: dict, latex: bool) -> di
             "(WRITING-STANDARDS.md §16)."
         )
         return style_elements.finding(RULES, "bare-citekey", key, line, message, "review")
+    if where == "quoted" and key not in unparsed:
+        message = (
+            f"`{key}` is a ledger citekey printed raw inside a quotation. Leave it if the "
+            f"source prints it; otherwise write {cite} outside the quoted words "
+            "(WRITING-STANDARDS.md §16)."
+        )
+        return style_elements.finding(RULES, "bare-citekey", key, line, message, "review")
     if key not in unparsed:
         message = (
             f"`{key}` is a ledger citekey written as plain text, so it prints raw. "
@@ -106,8 +113,16 @@ def _tokens(scan: str, pattern: "re.Pattern", keys: set) -> "list[tuple[int, str
     return found
 
 
+def _prose_hits(prose: str, keys: set, latex: bool) -> "list[tuple[int, str, str]]":
+    quotes = style_quotes.spans(prose, latex=latex)
+    return [
+        (at, key, "quoted" if style_quotes.inside(at, quotes) else "prose")
+        for at, key in _tokens(prose, _TEX_TOKEN_RE if latex else _MD_TOKEN_RE, keys)
+    ]
+
+
 def _tex_hits(text: str, keys: set) -> "list[tuple[int, str, str]]":
-    """(offset, key, "prose" | "code"): comments, verbatim and every citation command are
+    """(offset, key, "prose" | "quoted" | "code"): comments, verbatim and every citation command are
     blanked.
     """
     prose = citation_gate._blank_code(text, latex=True, prose_only=True)
@@ -118,14 +133,14 @@ def _tex_hits(text: str, keys: set) -> "list[tuple[int, str, str]]":
         if key in keys:
             hits.append((match.start(), key, "code"))
         prose = _blank(prose, *match.span())
-    return hits + [(at, key, "prose") for at, key in _tokens(prose, _TEX_TOKEN_RE, keys)]
+    return hits + _prose_hits(prose, keys, latex=True)
 
 
 def _markdown_hits(text: str, keys: set) -> "list[tuple[int, str, str]]":
     """`text` has its References blanked."""
     prose, labels = citation_gate.markdown_prose(text)
     prose = _without_citations(prose, labels, text, latex=False)
-    hits = [(at, key, "prose") for at, key in _tokens(prose, _MD_TOKEN_RE, keys)]
+    hits = _prose_hits(prose, keys, latex=False)
     for start, end in _markdown_inert.non_prose_spans(text, code_only=True):
         match = _CODE_SPAN_RE.fullmatch(text[start:end])
         if match and match.group(2) in keys:

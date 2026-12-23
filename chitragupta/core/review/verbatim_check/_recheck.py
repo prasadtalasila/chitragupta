@@ -14,6 +14,7 @@ from chitragupta.core.review.verbatim_check._baseline import _BASELINE_FIELDS, l
 from chitragupta.core.review.verbatim_check._scan import (
     VerbatimFinding,
     published,
+    require_ledger,
     scan_findings,
 )
 
@@ -133,6 +134,7 @@ def build_verbatim_recheck(
     path = str(review.reviewable(draft))
     try:
         loaded = load_baseline(baseline)
+        require_ledger()
         resolved, persisting, new, before, after, warnings = recheck_findings(path, loaded)
     except ValueError as exc:
         # An unusable baseline, or a floor the index cannot honour: a usage error.

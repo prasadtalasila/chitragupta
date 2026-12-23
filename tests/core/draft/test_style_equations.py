@@ -1,3 +1,5 @@
+import pytest
+
 from chitragupta.core.draft import style_equations
 from tests.conftest import REPO_ROOT, draft_with
 
@@ -186,3 +188,12 @@ class TestTexMathDelimiters:
 
     def test_the_committed_sample_chapter_is_clean(self):
         assert delimiter_findings(style_equations.findings(SAMPLE_CHAPTER)) == []
+
+
+class TestTexMathInsideAQuotation:
+    @pytest.mark.parametrize(
+        "body", ['It says "at \\(s = 2\\) it fails" here.\n', "> At \\(s = 2\\) it fails.\n"]
+    )
+    def test_is_left_to_a_person(self, tmp_path, body):
+        (finding,) = delimiter_findings(style_equations.findings(draft_with(body, tmp_path)))
+        assert (finding["match"], finding["repair"]) == ("\\(s = 2\\)", "review")

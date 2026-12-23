@@ -11,7 +11,7 @@ import re
 FRONT = "front"
 APPENDICES = "appendices"
 BACK = "back"
-_PARTS = (FRONT, APPENDICES, BACK)
+PARTS = (FRONT, APPENDICES, BACK)
 
 # In the order `spec init` writes them under `{#back}`.
 GENERATED = ("glossary", "symbols", "figures", "tables", "solutions", "index")
@@ -55,7 +55,7 @@ def policy(stated: str | None) -> str:
 def matter(entry: dict) -> str | None:
     """None for the main matter."""
     top = entry["ancestors"][0] if entry["ancestors"] else entry["id"]
-    return top if top in _PARTS else None
+    return top if top in PARTS else None
 
 
 def _misplaced_parts(parts: list[str]) -> list[str]:
@@ -81,7 +81,7 @@ def _misplaced_parts(parts: list[str]) -> list[str]:
 
 
 def _misplaced_id(entry: dict) -> str | None:
-    if entry["id"] in _PARTS and entry["kind"] != "part":
+    if entry["id"] in PARTS and entry["kind"] != "part":
         return (
             f"`{entry['id']}` is reserved for a part (a `##` heading): "
             f"`{entry['title']}` is a {entry['kind']}."

@@ -6,9 +6,17 @@ from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, get_args
 
 from chitragupta.core import overlap_index
+from chitragupta.core.corpus import ledger
 from chitragupta.core.review.verbatim_check import _lexical
 from chitragupta.core.review.verbatim_check._embed import _embed_tier_findings
 from chitragupta.core.review.verbatim_check._names import names_heavy
+
+
+def require_ledger() -> None:
+    """With no ledger every tier compares nothing: `scan` would read as a checked draft, and
+    `recheck` as every finding resolved.
+    """
+    ledger.read_connection().close()
 
 
 def scan_findings(

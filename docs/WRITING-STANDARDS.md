@@ -367,10 +367,10 @@ four is `review`.
 | A numbered equation's id is unique and kebab-case, and every `equationref` resolves | §12 | yes | `EquationMalformedId`, `EquationDuplicateId`, `EquationUnknownRef`, `EquationRefOutsideSection`, `EquationOrphanMarker`: yes |
 | Some sentence refers to each numbered equation | §12 | yes; whether that sentence explains the equation is not | `EquationUnreferenced`: yes, for the reference only |
 | Whether an equation should have been numbered at all | §12 | **no** | not checked: there is no mechanical proxy |
-| A Markdown draft writes math as `$…$` or `$$…$$`, never `\(…\)` or `\[…\]` | §12 | yes | `TexMathDelimiter`: yes |
+| A Markdown draft writes math as `$…$` or `$$…$$`, never `\(…\)` or `\[…\]` | §12 | yes | `TexMathDelimiter`: yes, except inside a quotation (`review`) |
 | A matrix with two or more columns is displayed, not set inline | §12 | yes | not checked: whether one overflows depends on the math font ([§12](writing-standards/mathematics.md#-what-is-checked-and-what-you-still-have-to-look-for)) |
 | A URL is written as a `[text](https://…)` link rather than printed raw | §14 | yes | `BareUrl`: yes |
-| A citekey is cited as a marker, never printed as the key itself | §16 | yes | `BareCitekey`: yes for a parsed key in prose (the repair is `[@key]`); no (`review`) for a key set as code, or one with no parsed PDF ([§16](#-16-a-citation-is-always-a-marker)) |
+| A citekey is cited as a marker, never printed as the key itself | §16 | yes | `BareCitekey`: yes for a parsed key in prose (the repair is `[@key]`); no (`review`) for a key set as code or inside a quotation, or one with no parsed PDF ([§16](#-16-a-citation-is-always-a-marker)) |
 | A code line fits the page's column limit | §14 | yes | `WideCodeLine`: no (`review`): a wide line may be deliberate ([§14](writing-standards/page.md#-keep-a-code-block-inside-the-page)) |
 | A heading does not state its own chapter number | §15 | yes | `ChapterSelfNumbered`, `.tex` units only: yes ([§15](#-15-a-heading-does-not-number-itself)) |
 | A very long token has a breakable form | §14 | yes | not checked: the proxy found no repair that was not a worse word ([§14](writing-standards/page.md#-prefer-a-breakable-form-for-a-very-long-token)) |
@@ -395,12 +395,13 @@ be reported but never optimised ([HOUSE-STYLE.md](HOUSE-STYLE.md)).
 
 **Quoted spans are exempt from every row**: "simply" inside a quoted
 abstract and an `-ize` inside a cited title are correct. That holds for a
-block quotation and for a quotation inside a sentence (`"..."`, curly
+block quotation (Markdown's `>`, or LaTeX's `quote`, `quotation` and
+`displayquote`) and for a quotation inside a sentence (`"..."`, curly
 quotes, or LaTeX's ``` ``...'' ```), except for the acronym rule, since an
-expansion the reader saw inside a quotation still counts. Three rules
-report inside quotations all the same: `BareUrl` (inside a sentence's
-quotation, not a block one), `BareCitekey` and `AcronymCase`. Such a
-finding is not a reason to change quoted words. No rule here
+expansion the reader saw inside a quotation still counts. Two rules
+report inside quotations all the same, because what they find prints
+wrong there too: `BareCitekey` and `TexMathDelimiter`. Both are `review`
+there, and neither is a reason to change quoted words. No rule here
 has a zero-exception form, which is also why none may become a gate
 ([ARCHITECTURE.md](ARCHITECTURE.md)'s "Layer 4";
 [SOUL.md](../SOUL.md)).
