@@ -1,5 +1,6 @@
 import markdownIt, { type Env as MarkdownEnv, type MarkdownIt, type StateBlock, type StateCore, type StateInline, type Token } from "markdown-it";
 
+import { NOT_EMAIL, PANDOC_KEY, stopped } from "./bareCites";
 import { locateCites, metaOf } from "./citePlaces";
 import { lineAttr, mathPlugin } from "./math";
 
@@ -29,8 +30,7 @@ const ALIGN = /^text-align:(left|center|right)$/;
 const MARKER = /^<!--\s*figure:\s*(\S+?)\s*-->\s*$/;
 // Pandoc's citekey characters, less a trailing punctuation mark.
 const CITEKEY = /@([\w:.#$%&+?<>~/-]*\w)/g;
-// The core's rule for a citekey, in `core/draft/_pandoc_cites.py`; after a letter or digit it is an email address.
-const BARE = /(?<![\p{L}\p{N}])@([\p{L}\p{N}_](?:[\p{L}\p{N}_]|-+(?=[\p{L}\p{N}_])|[:.#$%&+?<>~/](?=[\p{L}\p{N}_])|[:/](?=\/))*)/uy;
+const BARE = new RegExp(`${NOT_EMAIL}@(${PANDOC_KEY})`, "uy");
 const EXPLICIT = /\s*\{#([^\s}]+)[^}]*\}\s*$/;
 
 export function twinOf(path: string): string {
@@ -73,18 +73,12 @@ function citations(state: StateInline, silent: boolean): boolean {
   return true;
 }
 
-// The core's rule for a full stop before the @: none, unless it is escaped or ends an ellipsis.
-function afterStop(src: string, pos: number): boolean {
-  const [, slashes, stops] = /(\\*)(\.*)$/.exec(src.slice(0, pos))!;
-  return (stops!.length - (slashes!.length % 2)) % 3 !== 0;
-}
-
 // An escaped @ never comes here: the escape rule has taken it.
 function bareCitation(state: StateInline, silent: boolean): boolean {
   const { src, pos } = state;
   BARE.lastIndex = pos;
   const found = hosted(state) ? BARE.exec(src) : null;
-  if (!found || (src[pos - 1] === "." && afterStop(src, pos))) return false;
+  if (!found || (src[pos - 1] === "." && stopped(src.slice(0, pos)))) return false;
   if (!silent) {
     const token = state.push("draft_cite", "", 0);
     token.content = found[1]!;

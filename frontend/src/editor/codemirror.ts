@@ -8,12 +8,13 @@ import { Decoration, EditorView, gutter, GutterMarker, keymap, lineNumbers } fro
 
 import type { LedgerKeys } from "@/outline/folds";
 
+import { type CiteApi, citeEditing } from "./cited";
 import type { Choice, Finding, Level, Mode, StyleFinding } from "./findings";
 import { heldSelection } from "./heldSelection";
 import { foldPicks, markLedger, outlineFolding } from "./outline";
 import { baseField, type ClaimSpan, topOf, trackedApi, rangeHistory, trackedField } from "./tracked";
 
-export interface Editor {
+export interface Editor extends CiteApi {
   text(): string;
   replace(text: string): void;
   show(findings: readonly Finding[]): void;
@@ -155,6 +156,7 @@ export function createEditor(
   outline = false,
 ): Editor {
   let opener: () => void;
+  const cites = citeEditing(mode === "latex");
   const view = new EditorView({
     parent,
     state: EditorState.create({
@@ -180,6 +182,7 @@ export function createEditor(
         baseField,
         trackedField,
         rangeHistory,
+        cites.extension,
         heldSelection,
         underlines,
         ...(outline ? [outlineFolding] : []),
@@ -270,6 +273,7 @@ export function createEditor(
     topLine: () => topLineOf(view),
     scrollToLine: (line) => scrollViewTo(view, line),
     ...trackedApi(view),
+    ...cites.api(view),
     scroller: view.scrollDOM,
     destroy: () => view.destroy(),
   };

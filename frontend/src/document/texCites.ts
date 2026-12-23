@@ -32,9 +32,13 @@ export function keysIn(braced: string): { key: string; from: number }[] {
   });
 }
 
-export function texCites(doc: Text): TexCite[] {
-  const text = doc.toString();
-  const live = text.replace(VERBATIM, blank).replace(INERT, (found, _delimiter, kept) => (kept ? found : blank(found)));
+// What is read as text, the rest blanked in place. Markdown has only the verbatim environments of LaTeX's inert parts.
+export function liveText(text: string, latex: boolean): string {
+  const live = text.replace(VERBATIM, blank);
+  return latex ? live.replace(INERT, (found, _delimiter, kept) => (kept ? found : blank(found))) : live;
+}
+
+export function texCites(doc: Text, live = liveText(doc.toString(), true)): TexCite[] {
   const cites: TexCite[] = [];
   for (const command of live.matchAll(COMMAND)) {
     const groups = command.index + command[0].length - command[1]!.length;
