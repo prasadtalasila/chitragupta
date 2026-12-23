@@ -86,8 +86,8 @@ flowchart TB
 
 Layers 1-3 are a fixed cost on every turn, whatever the skill. Layers
 5-6 arrive as the numbered steps need them (step 0 pulls in
-`acronyms.toml`, step 3 a retrieval call). Layer 7 is the only one that
-changes between invocations.
+`acronyms.toml`, step 3 a retrieval call). Only layers 6 and 7 differ
+between one draft and the next.
 
 ## 🔎 2. A multi-agent skill: `deep-research`
 
@@ -211,8 +211,8 @@ Three roles fill that shape differently:
 
 | Role | Defined in | Gets (step 3) | Returns (step 4) |
 | --- | --- | --- | --- |
-| `deep-research-interviewer` (Phase 2, one per persona, parallel) | `.claude/agents/deep-research-interviewer.md` | `TOPIC`, `PERSPECTIVE`, `ROUNDS`, `DRAFT PATH` (for `--log`) | Core position, cited claims, one unique insight, citekeys consulted **and** discarded with query and reason |
-| `deep-research-writer` (Phase 5, one per section, parallel) | `.claude/agents/deep-research-writer.md` | `TOPIC`, `READER`, `GLOSSARY`, its outline fragment, and a `dossier brief --section` command instead of evidence | The section's cited prose, plus `### Sources added` / `### Candidates discarded` blocks |
+| `deep-research-interviewer` (Phase 2, one per persona, parallel) | `.claude/agents/deep-research-interviewer.md` | `TOPIC`, `PERSPECTIVE`, `ROUNDS`, `DRAFT PATH` (for `--log`), and its section's declared queries when there is an `outline.md` | Core position, cited claims, one unique insight, citekeys consulted **and** discarded with query and reason |
+| `deep-research-writer` (Phase 5, one per section, parallel) | `.claude/agents/deep-research-writer.md` | `TOPIC`, `READER`, `GLOSSARY`, its outline fragment, any `objections:` entry naming its section, and a `dossier brief --section` command instead of evidence | The section's cited prose, plus `### Sources added` / `### Candidates discarded` blocks |
 | `peer-reviewer` (Phase 7a, one per role, parallel, `standard`/`deep` only) | `.claude/agents/peer-reviewer.md` | The assembled draft, `DRAFT PATH`, and one lens (`domain-accuracy`, `methodology-rigor`, `clarity-completeness`, `devils-advocate`); never another critique | A verdict (`ready` / `needs revision` / `reject`) plus severity-rated concerns |
 
 `SKILL.md` forbids any subagent to write to `content/dossiers/`. A

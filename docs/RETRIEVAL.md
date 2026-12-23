@@ -13,6 +13,9 @@ systems in
 [RAG.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/RAG.md).
 Every sweep behind the defaults below, with its full tables, is in
 [bench/RESULTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/bench/RESULTS.md).
+Two ground truths recur, both on this project's 497 parsed papers: 256
+queries made of a paper's own author keywords, which should find that
+paper, and 96 queries logged in real drafting sessions.
 
 ## 🔭 The short answer
 
@@ -25,7 +28,7 @@ Every sweep behind the defaults below, with its full tables, is in
 | Unit of a hit | a whole document, or **one paragraph**; the caller picks ([below](#-the-passage-unit)) | a 200-word chunk | a whole document |
 | Corpus | parsed ledger rows only, so every hit is citable | *the same* | every ledger row with text |
 | Needs | stdlib, bare `python` | venv + `enrich` extra + a model download | venv + `enrich` extra |
-| Used by | every genre skill, by default | `deep-research`'s agents and `draft-reviser`, only if built | **no genre skill**; the `converge` stage and `corpus discover` read it |
+| Used by | every genre skill, by default; `draft query` and the webapp's [Query page](web/QUERY.md) | `deep-research`'s agents and `draft-reviser`, only if built; `draft query run --semantic` and the Query page's **Semantic** switch | **no genre skill**; the `converge` stage and `corpus discover` read it |
 
 <!-- diagram: retrieval-short-answer -->
 ```mermaid
@@ -233,8 +236,9 @@ swapped with its neighbour. The rules:
 - The draft prose `search --y-prev` adds to its second round is **never
   corrected**. It is full of LaTeX commands and words the corpus lacks.
 
-`retrieve` and `discover search` print each correction on stderr, and
-`--log` records it as `strucutral ~> structural`. The citation coverage
+`retrieve`, `draft query run` and the paper search of `corpus discover`
+print each correction on stderr, and `retrieve`'s `--log` records it as
+`strucutral ~> structural`. The citation coverage
 report lists them per query.
 
 ```text
@@ -377,6 +381,13 @@ It is opt-in because it trades recall for quotability
 
 No genre skill switches to it, and none should on this evidence alone.
 
+`draft query run` and the webapp's [Query page](web/QUERY.md) do neither.
+They rank papers as whole documents, then show up to three passages of
+each, the ones this same BM25 scores highest. A paper with no passage that
+matches shows its `evidence` windows instead, with no page. These passages
+come from the enrichment layer's sidecar where there is one, so an
+`enrich` run can change which passages are shown, but not which papers.
+
 ### 🔁 What it actually changes: one criterion instead of two
 
 On the document unit, BM25 over the whole document decides which sources
@@ -504,7 +515,8 @@ Corpus: 42 doc(s) from papers/bibliography.bib
 `deep-research`'s subagents and `draft-reviser` use it where it has been
 built, and run it with `.venv-full/bin/python`, since a bare `python`
 usually cannot import the enrich stack. Every other skill searches with
-BM25.
+BM25. `draft query run --semantic` and the webapp's Query page use it too
+([CORPUS-SEARCH.md](CORPUS-SEARCH.md#-on-the-query-page)).
 
 ## 🗂 Topic model -- a different question
 

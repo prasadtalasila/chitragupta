@@ -342,7 +342,7 @@ A collection limits stage 1 itself, so the pool is filled from its papers
 alone. Filtering the pool afterwards could leave a small collection with
 no results.
 
-The first search in the webapp loads the models. One helper process
+The first semantic search in the webapp loads the models. One helper process
 keeps them, and ends after ten idle minutes, when a sync or enrich
 starts, and with the server.
 

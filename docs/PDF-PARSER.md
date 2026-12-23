@@ -35,7 +35,7 @@ always uses docling, whatever `[parser].backend` says, and writes
 | --- | --- | --- |
 | The fastest parse and the smallest install | `backend = "pdftotext"` (the default) | It needs only poppler-utils, and its output is byte-identical across runs |
 | A quotable paragraph with its page from a search (`retrieve search --unit passage`), `weight_abstract`, or the reference-list cut in BM25 | `backend = "docling"` | All three read the corpus layer's passage sidecar, which only docling writes ([RETRIEVAL.md](RETRIEVAL.md#-the-passage-unit)) |
-| Quotable passages in the review reports, or better chunks for embeddings and topics, without changing what BM25 ranks | `pdftotext`, plus `python -m chitragupta.enrich --stages docling` | Both read `content/docling/` first when it exists |
+| Quotable passages in the review reports, the webapp's reader and its [Query page](web/QUERY.md), or better chunks for embeddings and topics, without changing what BM25 ranks | `pdftotext`, plus `python -m chitragupta.enrich --stages docling` | All of them read `content/docling/` first when it exists |
 | Title, authors, year and DOI | either | `papers/bibliography.bib` is the source of truth for metadata ([CONFIG.md](CONFIG.md)); no parser re-derives it |
 
 ### 🧱 What `docling` costs
@@ -289,6 +289,7 @@ rm content/docling_cache.json
 python -m chitragupta.enrich --stages docling
 ```
 
-With `[parser].backend = "docling"`, do both in that order and with both
-keys on, because the enrichment stage copies the corpus layer's parse
-where it can ([LADDERS.md](LADDERS.md#-scoping-a-run-to-one-draft)).
+With `[parser].backend = "docling"` and both keys on, do both in that
+order, because the enrichment stage then copies the corpus layer's parse
+where it can. With only `[enrich].docling_formulas` on, it parses each PDF
+itself ([LADDERS.md](LADDERS.md#-scoping-a-run-to-one-draft)).
