@@ -40,6 +40,7 @@ export const same = (score: number): SourceSupport => ({ score, same_passage: tr
 export function card(fields: Partial<SourceCard> = {}): SourceCard {
   return {
     id: "id-factory",
+    key: "id-factory:14:0",
     line: 14,
     citekey: FACTORY,
     claim: "Most surveyed systems were described as twins but are very often considered shadows.",

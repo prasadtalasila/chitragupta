@@ -44,7 +44,9 @@ const same = (score: number) => ({ score, same_passage: true, passage: null, pas
 
 function card(citekey: string, line: number, claim: string, fields: Partial<SourceCard>): SourceCard {
   const sentence = SENTENCES[citekey]!;
-  return { id: `id-${citekey}`, line, citekey, claim, band: "supported", state: "supported", passage: null, support: null, note: null, span: spanOf(sentence), agenda_ids: [], accepted_ids: [], ...fields };
+  const span = spanOf(sentence);
+  const id = `id-${citekey}`;
+  return { id, key: `${id}:${span.from_line}:${span.from_col}`, line, citekey, claim, band: "supported", state: "supported", passage: null, support: null, note: null, span, agenda_ids: [], accepted_ids: [], ...fields };
 }
 
 export const CARDS: SourceCard[] = [

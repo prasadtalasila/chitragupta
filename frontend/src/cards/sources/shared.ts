@@ -59,7 +59,7 @@ const OFFLINE = "The server is not answering.";
 const SHOWN = 5000;
 
 // One card per citation and line: two sentences with the same words share a finding id.
-export const keyOf = (card: SourceCard) => `${card.id}:${card.line}`;
+export const keyOf = (card: SourceCard) => card.key;
 export const SOURCES_NAME = "Sources";
 
 // Each view places the cards against its own text: spans read from other text are placed nowhere, and every card
