@@ -156,6 +156,16 @@
         },
         "citekey": {
           "type": "string"
+        },
+        "before": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [

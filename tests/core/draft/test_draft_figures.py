@@ -8,6 +8,7 @@ from chitragupta.core import config
 from chitragupta.core.draft import draft_figures
 from chitragupta.core.envelope import version
 from chitragupta.core.refusals import NotFound
+from tests._ledger_items import plant_sidecar
 
 
 RECORDS = [
@@ -121,6 +122,37 @@ class TestBuildFigures:
         with pytest.raises(NotFound, match="^'nosuchkey_2024 is not in the ledger'$"):
             draft_figures.build_figures("nosuchkey_2024")
 
+    def test_each_figure_says_which_passage_it_comes_before(self, figured_paper):
+        figured_paper.execute("UPDATE items SET status = 'parsed'")
+        figured_paper.commit()
+        _write_index(RECORDS)
+        plant_sidecar(
+            "a2024",
+            [
+                {"text": "Before it", "label": "text", "page": 7},
+                {"text": "After it", "label": "text", "page": 7},
+                {"text": "The end", "label": "text", "page": 9},
+            ],
+        )
+        (config.DOCLING_DIR / "a2024.md").write_text(
+            f"Before it\n\n![Image]({RECORDS[0]['image']})\n\nAfter it\n", encoding="utf-8"
+        )
+        found = draft_figures.build_figures("a2024")["figures"]
+        assert [figure["before"] for figure in found] == [1, 3]
+
+    def test_a_missing_markdown_leaves_figures_at_the_end_of_their_page(self, figured_paper):
+        figured_paper.execute("UPDATE items SET status = 'parsed'")
+        figured_paper.commit()
+        _write_index(RECORDS)
+        plant_sidecar("a2024", [{"text": "Before it", "label": "text", "page": 7}])
+        found = draft_figures.build_figures("a2024")["figures"]
+        assert [figure["before"] for figure in found] == [1, 1]
+
+    def test_a_paper_with_no_passages_places_no_figure(self, figured_paper):
+        _write_index(RECORDS)
+        found = draft_figures.build_figures("a2024")["figures"]
+        assert [figure["before"] for figure in found] == [None, None]
+
 
 @pytest.fixture
 def evidenced_draft(figured_paper, drafts_survey):
@@ -144,6 +176,7 @@ class TestSectionFigures:
         assert [(f["citekey"], f["cite"]) for f in payload["figures"]] == [
             ("a2024", "Figure 3 of [@a2024], p.7")
         ]
+        assert "before" not in payload["figures"][0]
         assert payload["unmatched"] == ["Figure 8 of [@a2024], p.9"]
         assert (payload["citekey"], payload["section"]) == (None, "2. Layers")
 
