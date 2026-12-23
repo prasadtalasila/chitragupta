@@ -2,8 +2,8 @@
 
 Status: **design, awaiting the owner's approval.** Written 2026-12-23 for issue
 [#1489](https://github.com/prasadtalasila/chitragupta/issues/1489) (CW-7), on
-branch `1489-style-preferences` from `main` at 9.40.0. One PR, a MINOR bump.
-Built after #1484 merges, because both change the draft's Save.
+branch `1489-style-preferences`, on `main` with #1484 merged. One PR, a MINOR
+bump.
 
 **Written for** whoever plans and builds #1489. **Assumed:** the Style cards
 ([1479-style-findings-inline-design.md](1479-style-findings-inline-design.md)),
@@ -62,10 +62,16 @@ Tell the skills to write "decide"?
 
 - **Show the places** lists each draft, its date, its reason if one was given,
   and the start of its sentence when it was recorded.
-- **Yes** saves the preference. A silenced finding's cards go at once.
+- **Yes** saves the preference. A silenced finding's cards and underlines go at
+  once, and a line says so, with **Undo**.
 - **Not now** hides the proposal until 5 more such choices are made.
 - **Preferences (3)**, in the same place, lists those in force, each with
   **Remove**. It is there whenever there is one.
+- **Remove** also counts as Not now, or the same evidence would propose it again
+  at once. **Undo** straight after a Yes does the same.
+
+Wireframes on the real webapp are made from a mock and are not in this branch.
+The builder adds them to `issue-assets/webapp-layout`, as #1484's were.
 
 `draft style` says what was left out, so a clean report is never mistaken for a
 clean draft: `4 findings not shown: your preferences`.
@@ -88,15 +94,18 @@ the like. `LongWord` ("utilization") has no button, so it cannot.
 
 ### The standards always win
 
-- A **write** preference repeats a rule's own fix, so it cannot disagree with the
-  standards. It makes a skill attend to what this author keeps correcting.
+- A **write** preference repeats a rule's own fix. It makes a skill attend to
+  what this author keeps correcting. A fix whose new words another rule reports is
+  never proposed: `Nonwords` offers "undoubtedly", which `DefectMarkers` reports.
 - A **silence** preference stops the report only. The standard still stands, and
   the skills still write to it.
 - Only rules whose findings a person must judge (`review`, §9) can be silenced.
   An `edit` rule cannot, since the standards call every match wrong.
 - Rules about evidence can never be silenced: every §7 rule (`Prove`,
-  `Significant`, `Placeholder`, `KnowledgeLimit`, `VagueGap`, `EffectSize`) and
-  `AttributedMetadiscourse`, whose repair is a citation.
+  `Significant`, `Placeholder`, `KnowledgeLimit`, `VagueGap`, `EffectSize`);
+  `AttributedMetadiscourse` and `BorrowedAuthority`, whose repair is a citation;
+  `Amplifiers`, whose repair is the number; and the rules on how a number is
+  reported (`PValueZero`, `PValueCase`, `PValues`, `UnitSpacing`, `UnitSymbols`).
 - Only Vale's rules are counted. The dialect rules are not, since `scope.md`
   sets the dialect. Nor are the Python checks on tables, figures and citekeys,
   nor a dossier's learnt style.
@@ -110,8 +119,13 @@ A choice recurs when there are at least **5** of it, across at least **2** draft
 - Words are compared ignoring case.
 - For a whole rule, the 5 leave out words already proposed or silenced, and
   must include at least 3 different matches.
-- A restored dismissal is not counted; its row is gone. An undone fix is not
-  counted either.
+- Opposite choices cancel. For one word under one rule, dismissals less fixes
+  must reach 5 to propose silence, and fixes less dismissals to propose writing.
+  With two possible replacements, each counts against the other.
+- Accepting one replaces any preference already held for the same word and rule.
+- A restored dismissal is not counted; its row is gone. Nor is a fix undone before
+  the Save. A fix reversed later still counts, since the choice was made. A
+  rollback restores or leaves these files as it does the dossier's others.
 - Choices an agent made are not counted. An agent may run `draft style fix` and
   `dismiss` on its own draft, so each row now says who made it.
 
@@ -148,7 +162,7 @@ damaged file, or one from a later version, is an error and never read as empty.
 | File | Holds | Change |
 | --- | --- | --- |
 | `style-dismissed.md` | each dismissal | gains a `by` column: `person` or `agent`. A row without one is the person's |
-| `style-fixed.md` | each applied fix: `id`, `rule`, `match`, `replacement`, `date`, `by` | new |
+| `style-fixed.md` | each applied fix: `id`, `rule`, `match`, `replacement`, `sentence`, `date`, `by`. The server fills `sentence` from the text before the fix | new |
 
 An agent writes neither file directly; both are commands only.
 
@@ -176,8 +190,9 @@ draft preferences decline <id>       Not now
 draft preferences remove <id>
 ```
 
-An agent may list. The other three are the person's, asked every time. The webapp
-has a route for each, over the same core. Policy rows start after #1484's 148.
+An agent may list. If it runs one of the other three, the person is asked every
+time and that approval is their Yes, as for `draft actions save`. The webapp has a
+route for each, over the same core. Policy rows start at 149.
 
 ## How the skills read them
 
@@ -216,6 +231,8 @@ has a route for each, over the same core. Policy rows start after #1484's 148.
 4. A whole rule can be silenced, but only a `review` rule not about evidence.
 5. Proposals show above the Style cards, not on a screen of their own.
 6. Deleting a draft removes its evidence, not a preference already accepted.
+7. Dismissing and fixing the same word cancel each other out.
+8. Removing a preference counts as Not now.
 
 ## Left to the builder
 
@@ -229,9 +246,10 @@ each skill.
 - [ ] Five fixes to "decide" across two drafts do the same, made in either.
 - [ ] Nothing changes before Yes. After it, "very" is gone from `draft style`, the
       cards and the agenda, and the report says how many findings it left out.
-- [ ] An agent's dismissals and fixes give no proposal, and an agent cannot accept.
+- [ ] An agent's dismissals and fixes give no proposal, and an agent cannot accept
+      one without the person's approval.
 - [ ] No evidence rule and no `edit` rule can be silenced.
 - [ ] A fix undone before the Save is not recorded.
 - [ ] A skill told to write "decide" is shown the line before it drafts.
-- [ ] Remove brings the findings back.
+- [ ] Remove brings the findings back, and does not propose the same thing at once.
 - [ ] 100 % line and branch coverage.
