@@ -29,6 +29,20 @@ names it.
 pip install chitragupta-cli
 ```
 
+If you installed the other project into the same environment, remove
+both, then install this one again:
+
+```bash
+python -m pip uninstall -y chitragupta chitragupta-cli
+python -m pip install chitragupta-cli
+```
+
+Shorter repairs do not work. `pip install chitragupta-cli` alone finds
+the requirement already satisfied and copies nothing. Uninstalling only
+`chitragupta` deletes the files the two share. Adding
+`--force-reinstall` leaves the other project installed, so uninstalling
+it later breaks this one again.
+
 A coding agent that runs shell commands (Claude Code, Codex, OpenCode)
 can do the whole install for you:
 [INSTALL-WITH-AN-AGENT.md](INSTALL-WITH-AN-AGENT.md) has the prompt to
