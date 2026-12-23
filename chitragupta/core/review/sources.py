@@ -13,10 +13,10 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.mtime import iso_at
-from chitragupta.core.review import _sources_cards, _support_run
+from chitragupta.core.review import _filed_reports, _sources_cards, _support_run
 from chitragupta.core.review._citing import Citing, citing
+from chitragupta.core.review._filed_reports import ReportState
 from chitragupta.core.review._sources_cards import (
-    ReportState,
     SourceCard,
     SourcePassage,
     SourceState,
@@ -60,10 +60,10 @@ def _ids(claims: list[Citing]) -> set[str]:
 
 def _support_state(draft: Path, claims: list[Citing]) -> tuple[int, ReportState]:
     """Independent of whether provenance has been filed."""
-    support = _sources_cards.filed(draft, "support")
+    support = _filed_reports.filed(draft, "support")
     if support is None:
         return 0, "missing"
-    scored = _sources_cards.by_id(support.get("findings", []))
+    scored = _filed_reports.by_id(support.get("findings", []))
     changed = len(_ids(claims) - set(scored))
     return changed, "stale" if changed else "current"
 
@@ -85,7 +85,7 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
     # Lines end as the re-check's `read_text` ends them, or a report could never read as current.
     text = _as_read_text(data)
     claims = citing(text, latex=citation_gate.is_latex(draft))
-    filed = _sources_cards.filed(draft, "provenance")
+    filed = _filed_reports.filed(draft, "provenance")
     found: list[SourceCard] = []
     if filed is not None:
         found, _ = _sources_cards.cards(
@@ -94,7 +94,7 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
     changed, support = _support_state(draft, claims)
     return SourcesPayload(
         **review.placed(envelope, review.envelope(draft, "provenance", envelope["command"])),
-        provenance_report=_sources_cards.report_state(draft, "provenance", filed, _ids(claims)),
+        provenance_report=_filed_reports.report_state(draft, "provenance", filed, _ids(claims)),
         support_report=support,
         changed_since_support=changed,
         support_modified=_support_modified(draft, support),

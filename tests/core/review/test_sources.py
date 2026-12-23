@@ -306,7 +306,7 @@ class TestSupport:
         draft = _draft()
         _provenance(draft)
         _support(draft, monkeypatch, {(MATCHED, MIRROR): 0.1, (WEATHER, MIRROR): 0.88})
-        filed = sources._sources_cards.filed(draft, "support")
+        filed = sources._filed_reports.filed(draft, "support")
         for finding in filed["findings"]:
             del finding["passage"]
         review.write_json(draft, "support", filed)

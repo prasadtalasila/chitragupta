@@ -18,7 +18,7 @@ from chitragupta.core.draft.dossier._retrieval import (
 )
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
-from chitragupta.core.review import _coverage_run, _sources_cards
+from chitragupta.core.review import _coverage_run, _filed_reports
 from chitragupta.core.review._coverage_passage import CoveragePassage
 from chitragupta.core.review._coverage_place import Heading, Method, place_queries
 from chitragupta.core.review._coverage_findings import (
@@ -94,7 +94,7 @@ def _state(draft: Path, filed: dict | None) -> ReportState:
 
 
 def report_state(draft: Path) -> ReportState:
-    return _state(draft, _sources_cards.filed(draft, "coverage"))
+    return _state(draft, _filed_reports.filed(draft, "coverage"))
 
 
 def _genre(draft: Path) -> str | None:
@@ -216,7 +216,7 @@ def build_candidates(draft: Path, *, envelope: Envelope) -> CandidatesPayload:
     judge.
     """
     draft = review.reviewable(draft)
-    filed = _sources_cards.filed(draft, "coverage")
+    filed = _filed_reports.filed(draft, "coverage")
     return CandidatesPayload(
         **review.placed(envelope, review.envelope(draft, "coverage", envelope["command"])),
         report=_state(draft, filed),

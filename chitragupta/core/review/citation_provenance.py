@@ -18,6 +18,7 @@ from chitragupta.core.draft.passages import Passage, distinctive, source_passage
 from chitragupta.core.review import (
     _blocks,
     _citation_provenance_render,
+    _filed_reports,
     _sources_cards,
 )
 from chitragupta.core.review._citing import citing
@@ -178,7 +179,7 @@ def build_provenance(
     it already has.
     """
     draft_path = review.reviewable(draft)
-    known = _known(_sources_cards.filed(draft_path, "provenance")) if recheck else None
+    known = _known(_filed_reports.filed(draft_path, "provenance")) if recheck else None
     report = build_report(draft_path, known)
     payload = review.placed(
         envelope, _citation_provenance_render.provenance_payload(report, envelope["command"])
@@ -212,7 +213,7 @@ def _line_cards(draft_path: Path, findings: list[dict], line: int) -> list:
 def _known(filed: dict | None) -> dict[str, dict] | None:
     if filed is None:
         return None
-    found = _sources_cards.by_id(filed.get("findings"))
+    found = _filed_reports.by_id(filed.get("findings"))
     return {finding_id: rows[-1] for finding_id, rows in found.items()}
 
 
@@ -243,6 +244,6 @@ def recheck(draft: Path) -> Report:
     report.
     """
     draft_path = review.reviewable(draft)
-    report = build_report(draft_path, _known(_sources_cards.filed(draft_path, "provenance")))
+    report = build_report(draft_path, _known(_filed_reports.filed(draft_path, "provenance")))
     _refiled(draft_path, report)
     return report
