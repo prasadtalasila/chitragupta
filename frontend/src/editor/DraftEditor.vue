@@ -13,8 +13,9 @@ import SeeCoverage from "@/cards/coverage/SeeCoverage.vue";
 import { useCoverageType } from "@/cards/coverageType";
 import SeeSource from "@/cards/sources/SeeSource.vue";
 import FeedbackAsk from "@/cards/feedback/FeedbackAsk.vue";
-import { saveCrediting } from "@/cards/feedback/save";
 import { useFeedbackType } from "@/cards/feedbackType";
+import { useRewriteType } from "@/cards/rewriteType";
+import { saveCrediting } from "@/cards/save";
 import { useStyleType } from "@/cards/styleType";
 import type { CardRow, CardType, Claim } from "@/cards/types";
 import { useUncitedType } from "@/cards/uncitedType";
@@ -67,7 +68,7 @@ const key = bufferKey(props.draft, props.name);
 const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect, dirty,
   claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
 const dossier = computed(() => Boolean(props.name));
-const types = [useFeedbackType(source), useSourcesType(source), useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
+const types = [useRewriteType(source), useFeedbackType(source), useSourcesType(source), useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
 function setDirty(now: boolean): void {

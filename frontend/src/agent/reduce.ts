@@ -7,6 +7,7 @@ import type {
   GateEvent,
   ModelsEvent,
   RefusalEvent,
+  RewriteEvent,
   RollbackEvent,
   SessionEvent,
   SummaryEvent,
@@ -55,6 +56,8 @@ export interface Conversation {
   closed: ClosedEvent["why"] | null;
   // An agent's comments not yet taken by the editor of the draft they are on.
   feedback: FeedbackEvent[];
+  // What the agent said of the rewrites asked for, not yet taken by the editor of the draft they are on.
+  rewrites: RewriteEvent[];
   // Each summary asked for, by its id, as last told.
   summaries: Record<string, SummaryEvent>;
 }
@@ -63,7 +66,7 @@ type Of<K extends AgentEvent["kind"]> = Extract<AgentEvent, { kind: K }>;
 type Handlers = { [K in AgentEvent["kind"]]: (state: Conversation, event: Of<K>) => void };
 
 export function emptyConversation(): Conversation {
-  return { session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null, feedback: [], summaries: {} };
+  return { session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null, feedback: [], rewrites: [], summaries: {} };
 }
 
 function base(event: AgentEvent): Base {
@@ -202,7 +205,9 @@ const HANDLERS: Handlers = {
   summary(state, event) {
     state.summaries[event.id] = event;
   },
-  rewrite() {},
+  rewrite(state, event) {
+    state.rewrites.push(event);
+  },
   closed(state, event) {
     state.closed = event.why;
     loseSummaries(state);
