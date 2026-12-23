@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, inject } from "vue";
+import { computed } from "vue";
 
-import type { UncitedCard } from "@/api/generated/review/uncited-cards";
 import { Button } from "@/components/ui/button";
 
-import { keyOf, UNCITED } from "./context";
+import type { SourceFinder } from "./findSource";
 
-const props = defineProps<{ card: UncitedCard }>();
-const uncited = inject(UNCITED)!;
-const found = computed(() => uncited.found[keyOf(props.card)]);
+// `of`: what the sentence was searched for under.
+const props = defineProps<{ finder: SourceFinder; of: string }>();
+const found = computed(() => props.finder.found[props.of]);
 </script>
 
 <template>
@@ -23,12 +22,12 @@ const found = computed(() => uncited.found[keyOf(props.card)]);
           <span class="font-semibold">{{ index + 1 }}. {{ hit.title ?? hit.citekey }}</span>
           <span data-hit-key class="text-muted-foreground">{{ hit.citekey }}<template v-if="hit.page !== null"> · p. {{ hit.page }}</template></span>
           <blockquote class="italic">“{{ hit.text }}”</blockquote>
-          <Button size="xs" variant="outline" class="self-start" @click="uncited.copy(hit.citekey)">{{ uncited.copied === hit.citekey ? "Copied" : "Copy citation" }}</Button>
+          <Button size="xs" variant="outline" class="self-start" @click="finder.copy(hit.citekey)">{{ finder.copied === hit.citekey ? "Copied" : "Copy citation" }}</Button>
         </li>
       </ol>
-      <p v-if="uncited.copyProblem" role="alert" class="text-destructive">{{ uncited.copyProblem }}</p>
+      <p v-if="finder.copyProblem" role="alert" class="text-destructive">{{ finder.copyProblem }}</p>
       <p class="bg-muted/60 rounded px-1.5 py-1">
-        Nothing is inserted. Copy citation copies <code>{{ uncited.citation(found.hits[0]!.citekey) }}</code>; paste it where you want it.
+        Nothing is inserted. Copy citation copies <code>{{ finder.citation(found.hits[0]!.citekey) }}</code>; paste it where you want it.
       </p>
     </template>
   </section>

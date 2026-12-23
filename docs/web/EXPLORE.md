@@ -108,8 +108,8 @@ few, under an Inflation slider at
 2.0](../images/discovery/disagreement.png)
 
 **Disagreements** shows where the two families' stored MCL partitions
-split. Two topics in one semantic cluster that share no papers are a
-literature that has not met itself, which a survey wants to open with.
+split. Two topics in one semantic cluster that share no papers are close
+in meaning, but no paper of yours joins them: a gap to open a survey with.
 The **Inflation** slider reads another stored partition; the
 [plain-terms
 section](../TOPIC-DISCOVERY.md#-in-plain-terms-the-two-families-and-the-inflation-dial)
@@ -125,7 +125,7 @@ With exactly two pins, **Path** offers **Path · shares papers** and
 **Path · semantic**, never fused into one weight. The answer lists every
 hop with its evidence (the shared citekeys, or the bridging pair), each
 linking to the reader, and the Graph draws the path. "No path over
-shared papers" is a real answer, and often the interesting one. A path
+shared papers" is a valid answer, and often the interesting one. A path
 is walked over the whole graph whatever the Nodes choice, and a hop that
 leaves the filter says so.
 
@@ -299,8 +299,8 @@ Ticks in one list mean *or*. Different attributes mean *and*. Each
 filter shows as a chip whose ✕ removes it, and **Clear filters** removes
 them all.
 
-**Unknown values.** OpenAlex does not have every value for every paper.
-A missing value is unknown, shown as —, and never counts as zero. The
+OpenAlex does not have every value for every paper. A missing value is
+unknown, shown as —, and never counts as zero. The
 panel gives, under each name, how many papers have a value. A filter
 hides the papers whose value is unknown, and the line above the table
 counts them, as in "1 hidden: Cited by count unknown". To keep them,

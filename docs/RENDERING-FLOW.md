@@ -2,8 +2,8 @@
 
 Status: **reference.**
 
-How `python -m chitragupta.draft render` turns a draft into
-`.md`/`.tex`/`.pdf`/`.docx`, for someone changing
+This page describes how `python -m chitragupta.draft render` turns a draft
+into `.md`/`.tex`/`.pdf`/`.docx`, for someone changing
 `chitragupta/core/draft/render_output/` or tracing where a rendered
 file's bibliography or figure came from. The flags are in
 [CLI.md](CLI.md), the TikZ rules in [TIKZ-STYLE.md](TIKZ-STYLE.md) and a
@@ -24,7 +24,8 @@ book's single `bibtex` pass in [WRITE-A-BOOK.md](WRITE-A-BOOK.md).
    figure, image or `\input` that is a symlink out of the draft's
    directory), then goes through pandoc against `config.BIB_FILE_PATH`
    and, for `pdf`, LuaLaTeX. A missing program, font or `tikz.sty` is a
-   `[missing-binary]` refusal, never a poorer output.
+   `[missing-binary]` refusal, never a poorer output. A `--format` pandoc
+   does not know is refused too, and leaves no file behind.
 
 The Markdown path is citation numbering, not conversion:
 `references.write_numbered` renumbers `[@key]` markers and appends an
@@ -91,7 +92,7 @@ Devanagari and CJK SC, Unifont and Unifont Upper; the code font's chain
 puts DejaVu Sans Mono first). The shipped header
 `assets/latex/chitragupta-lualatex.tex` sets the chain, because older
 pandoc templates (Ubuntu 24.04's pandoc 3.1.3) silently drop pandoc's
-`mainfontfallback`. It prints every one of the 1,873 characters
+`mainfontfallback`. It prints every one of the 1,909 characters
 `chitragupta-unicode.sty` prints under pdflatex
 (`tests/core/draft/test_render_output_fonts.py`), plus Telugu, Devanagari
 and Chinese.
@@ -142,12 +143,11 @@ Two conditions fail a render that reaches pandoc, because the output
 would carry verbatim text where the author said an equation goes: a
 `<!-- math -->` marker with no row or no fenced block, and one with no
 `math.md` at all (what renaming a draft looks like, since a dossier is
-found by path). Heuristic
-gaps print `[math]` warnings and carry on (none for a review report,
-which has no `math.md`), as do the `## Symbols` findings: a symbol with
-no meaning, a meaning with no row, a malformed row. `## Symbols` is cut
-out before the mapping is read; glossary spans count as uses of a row,
-though substitution never touches the glossary.
+found by path). Heuristic gaps only print `[math]` warnings (none for a
+review report, which has no `math.md`), and so do the `## Symbols`
+findings: a symbol with no meaning, a meaning with no row, a malformed
+row. `## Symbols` is cut out before the mapping is read; glossary spans
+count as uses of a row, though substitution never touches the glossary.
 
 ## 🗂 Five places a rendered bibliography can live
 
@@ -263,7 +263,7 @@ written; `python -m chitragupta.draft style`
 does not fail. A `.tex` fragment carries neither marker: it hand-authors
 a real `\begin{figure}`, which the thesis's own counter numbers.
 
-**The renderer never scales a figure, and is not to gain a way to.** It
+**The renderer never scales a figure, and must not gain a way to.** It
 `\input`s a figure bare, at its natural size, with no `\resizebox`,
 `\scalebox` or width option. A scaled figure prints its type at whatever
 the factor happens to be: six figures wrapped in

@@ -32,6 +32,7 @@ function serve() {
     if (path.startsWith("/api/draft/text?")) return answer({ draft: SURVEY, text: texts.length > 1 ? texts.shift() : texts[0], expect: "e".repeat(64) });
     if (path === "/api/draft/text") return answer({ draft: SURVEY, expect: "f".repeat(64), snapshot: null, gate: GATE, agent_bound: false });
     if (path.startsWith("/api/draft/style")) return answer({ command: "c", version: "1", notes: [], verb: "draft style", notice: "n", view: "live", warnings: [], drafts: [] });
+    if (path === "/api/draft/actions/list") return answer({ command: "c", version: "1", notes: [], verb: "draft actions list", actions: [] });
     if (path.startsWith("/api/draft/dossier/file?")) return answer({ draft: SURVEY, name: "scope.md", text: "# Scope\n\n## Reader\n", expect: "e".repeat(64), editable: true });
     if (path.startsWith("/api/draft/carry/targets")) return respond({ body: targets() });
     if (path.startsWith("/api/draft/carry/plan")) return respond({ body: plan({ target: OTHER }) });

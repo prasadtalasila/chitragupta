@@ -7,6 +7,7 @@ import argparse
 import sys
 
 from chitragupta.cli.draft import (
+    actions,
     book,
     carry,
     diff,
@@ -54,6 +55,7 @@ VERBS = {
         "tokens": tokens,
         "carry": carry,
         "query": query,
+        "actions": actions,
     }.items()
 }
 

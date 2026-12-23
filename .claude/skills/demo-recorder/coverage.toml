@@ -7,6 +7,9 @@
 # the draft steps from the sources the webapp is built from.
 
 [excluded]
+"draft actions list" = "no tour selects text to rewrite yet; tests and the webapp run it"
+"draft actions save" = "no tour selects text to rewrite yet; tests and the webapp run it"
+"draft actions delete" = "no tour selects text to rewrite yet; tests and the webapp run it"
 "draft query run" = "no tour shows the Query page yet; tests and the webapp run it"
 "draft query list" = "no tour shows the Query page yet; tests and the webapp run it"
 "draft query show" = "no tour shows the Query page yet; tests and the webapp run it"

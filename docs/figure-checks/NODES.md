@@ -117,7 +117,8 @@ carries the head.
 **Catches.** More than one accented node: `cgkey`, `cgkeystate` on a
 state, or `cgfocus` on a timeline tick. It is read from the source, so
 an accent reached only through the figure's own style is not seen. The
-accent says what the figure is about; two accents say nothing.
+accent marks what the figure is about, and two of them leave that
+unclear.
 
 Faulty: both the first and the last stage are accented.
 

@@ -73,13 +73,22 @@ chitragupta corpus sync
 chitragupta corpus ledger
 ```
 
-Or clone the repository and `cp config.toml.example config.toml` instead
-of the first two lines.
+Or, instead of the first three lines, clone the repository, run
+`bash scripts/install_full_pipeline.sh all` on Debian or Ubuntu, or
+`bash scripts/install_full_pipeline.sh python-deps` elsewhere, and
+activate the `.venv-full` it creates. It writes `config.toml` too, and
+`all` also installs the system packages, as root.
+
+Keep the `-cli`: `chitragupta` on PyPI is another project, and
+installing it in the same environment breaks this one. For the system
+packages (poppler, Pandoc, TeX Live), `chitragupta doctor` says which are
+missing. On Debian or Ubuntu, `chitragupta install os-deps` installs
+them, as root.
 
 A textbook chapter can be written against a small corpus. You need
 enough to motivate the topic and point students onward, not a full
 literature map. If you have no library at all, the chapter can still be
-drafted; it simply cites nothing, and the gate has nothing to check.
+drafted; it cites nothing, and the gate has nothing to check.
 
 > Every command here also works as `python -m chitragupta.<layer> ...`.
 
@@ -287,14 +296,17 @@ chitragupta draft dossier outline \
 "Textbook chapter", "lecture notes", "course reader" or "worked-examples
 handout" selects `textbook-chapter-writer`.
 
-What it does: establishes the objectives, states scope and
-prerequisites, motivates the need before the mechanism, writes worked
-then faded examples, writes exercises with hints or solutions, closes the
-loop with a summary, and reads the whole thing back as the student before
-handing it over. Where a diagram would teach better than prose, it hands
-the drawing to `figure-drawer`, which writes the TikZ file and its ASCII
-twin ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)). Where it cites, it cites
-real citekeys from your corpus only.
+What it does: establishes the objectives, writes a short background on
+the concepts the chapter relies on, motivates the need before the
+mechanism, writes worked then faded examples, writes exercises with hints
+or solutions, closes each section that introduces a glossary term with a
+"check yourself" question, ends with a summary tied to the objectives,
+and reads the whole thing back as the student before handing it over. The
+chapter does not print its scope; that stays in `scope.md`. Where a
+diagram would teach better than prose, it hands the drawing to
+`figure-drawer`, which writes the TikZ file and its ASCII twin
+([FIGURE-DRAWER.md](FIGURE-DRAWER.md)). Where it cites, it cites real
+citekeys from your corpus only.
 
 ## ✅ Step 5: gate, references, render
 
@@ -368,8 +380,8 @@ covers the `[unattended]`/`[surfaced]` classes, `--baseline` and
 `--accept`. What follows is the part specific to a textbook chapter.
 
 A chapter that cites lightly produces a short agenda, and that is the
-expected shape here (the fixed "How to read this" paragraph is left
-out):
+expected shape here (the fixed "How to read this" paragraph and the
+matched words under the `verbatim-run` are left out):
 
 ```markdown
 # Agenda: content/drafts/course/ch3-state-estimation.md
@@ -400,37 +412,38 @@ out):
 
 ## Summary
 
-- 3 prose
 - 1 verbatim-run
+- 3 prose
 
 ## Findings
-
-### prose
-
-- `5a8bf91ec244` [unattended] (2. Why a raw measurement is not enough):
-  chitragupta.Acronyms: 'RMS' (1x)
-- `c14d0b7e9a33` [unattended] (5. When the assumptions fail):
-  chitragupta.DefectMarkers: 'obviously' (1x)
-- `7e2a55c1b09d` [unattended] (6. Exercises): chitragupta.DialectGB:
-  'analyze' (1x)
 
 ### verbatim-run
 
 - `1561cffaa101` [unattended] (2. Why a raw measurement is not enough):
   10-word verbatim run citing `bar_shalom_estimation_2001`
+
+### prose
+
+- `5a8bf91ec244` [unattended] (2. Why a raw measurement is not enough):
+  chitragupta.Acronyms: `RMS` (1x)
+- `c14d0b7e9a33` [unattended] (5. When the assumptions fail):
+  chitragupta.DefectMarkers: `obviously` (1x)
+- `7e2a55c1b09d` [unattended] (6. Exercises): chitragupta.DialectGB:
+  `analyze` (1x)
 ```
 
-Reading that as the author: all four are `[unattended]`, which
-is typical for a chapter whose content is mostly your own: an acronym a
-student meets before its expansion, a hedge word, a US spelling in a
-chapter that declared `en-GB`, and one phrase that matches a textbook you
-cited. Hand them off: ask to "work the review agenda" and
-`agenda-reviser` repairs them one at a time, re-running the gate after
-each and logging every attempt in `revisions.md`.
+All four are `[unattended]`, which is typical for a chapter whose content
+is mostly your own: an acronym a student meets before its expansion, a
+defect marker, a US spelling in a chapter that declared `en-GB`, and one
+phrase that matches a textbook you cited. Hand them off: ask to "work the
+review agenda" and `agenda-reviser` repairs them one at a time,
+re-running the gate after each and logging every attempt in
+`revisions.md`.
 
-The `DialectGB` finding is only possible because `scope.md` records
+The `DialectGB` finding is `[unattended]` because `scope.md` records
 `language: en-GB`. Leave that line unset and this whole class of finding
-does not exist.
+does not exist, unless `[style].language` in `config.toml` names a
+dialect; the findings are then `[surfaced]`.
 
 ## 📝 Step 7: change something
 

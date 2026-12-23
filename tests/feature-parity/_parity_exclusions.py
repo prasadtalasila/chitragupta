@@ -36,6 +36,9 @@ SAVE_PROOF = "tests/webapp/test_webapp_draft_text.py::test_a_save_is_written_as_
 SUMMARY_PROOF = (
     "tests/webapp/agent/test_summary.py::test_the_agent_gets_the_prompt_and_the_page_one_line"
 )
+REWRITE_PROOF = (
+    "tests/webapp/agent/test_rewrite.py::test_the_agent_gets_the_prompt_and_the_page_one_line"
+)
 SCOPE_PROOF = (
     "tests/webapp/agent/test_draft_binding.py::"
     "test_binding_a_draft_again_reuses_its_first_snapshot_and_inline_runs_in_place"
@@ -89,6 +92,21 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
         "SESSION",
         "asks the agent for a summary; `draft query run --prompt` prints the same prompt",
         SUMMARY_PROOF,
+    ),
+    ("POST", "/api/agent/rewrite"): Only(
+        "SESSION",
+        "asks the agent to rewrite selected words; a terminal asks for it in words, through the "
+        "section-feedback skill",
+        REWRITE_PROOF,
+    ),
+    ("POST", "/api/agent/rewrite/refine"): Only(
+        "SESSION", "a follow-up on a rewrite, which a terminal types in the conversation"
+    ),
+    ("POST", "/api/agent/rewrite/state"): Only(
+        "SESSION", "where the rewrites a page holds are; a terminal's are in the conversation"
+    ),
+    ("POST", "/api/agent/rewrite/forget"): Only(
+        "SESSION", "drops a rewrite a person rejected, of which nothing is on disk"
     ),
     ("POST", "/api/agent/approval"): Only("SESSION", CONVERSATION),
     ("POST", "/api/agent/interrupt"): Only("SESSION", CONVERSATION),

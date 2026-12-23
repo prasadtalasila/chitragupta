@@ -93,3 +93,61 @@ def test_an_acceptance_of_another_shape_is_422_and_saves_nothing(project, client
     answer = save(client, "# Mine\n", found["expect"], accepted=[{**TAKEN, **change}])
     assert answer.status_code == 422
     assert tree_state(project) == before
+
+
+def revisions(project):
+    return (project / "content/dossiers/dt-overview/survey/revisions.md").read_text("utf-8")
+
+
+def test_a_save_logs_a_rewrite_that_names_its_action(project, client):
+    found = read(client)
+    text = found["text"].replace(QUOTE, REWRITE)
+    before = revisions(project)
+    named = {**TAKEN, "action": "tighten", "label": "Tighten"}
+    assert save(client, text, found["expect"], accepted=[named]).status_code == 200
+    added = revisions(project).removeprefix(before)
+    assert "1 rewrite accepted in the webapp" in added
+    assert f'- Tighten: "{QUOTE}"' in added
+
+
+def test_an_old_page_that_names_no_action_logs_nothing(project, client):
+    found = read(client)
+    before = revisions(project)
+    text = found["text"].replace(QUOTE, REWRITE)
+    assert save(client, text, found["expect"], accepted=[TAKEN]).status_code == 200
+    assert revisions(project) == before
+
+
+def test_a_log_that_cannot_be_written_does_not_fail_the_save(project, client, monkeypatch, caplog):
+    def refuse(*_args):
+        raise PermissionError("read-only")
+
+    monkeypatch.setattr("chitragupta.webapp._routes.draft_text.log_accepted", refuse)
+    found = read(client)
+    text = found["text"].replace(QUOTE, REWRITE)
+    named = {**TAKEN, "action": "own", "label": "Own"}
+    assert save(client, text, found["expect"], accepted=[named]).status_code == 200
+    assert (project / SURVEY).read_text("utf-8") == text
+    assert "were not logged" in caplog.text
+
+
+@pytest.mark.parametrize("change", [{"action": "shout"}, {"label": "x" * 541}])
+def test_an_action_or_label_out_of_bounds_is_422(project, client, change):
+    found = read(client)
+    assert (
+        save(client, "# Mine\n", found["expect"], accepted=[{**TAKEN, **change}]).status_code == 422
+    )
+
+
+def test_a_revisions_file_that_is_not_utf8_leaves_its_bytes_and_the_save_answers(
+    project, client, caplog
+):
+    path = project / "content/dossiers/dt-overview/survey/revisions.md"
+    path.write_bytes(b"# Revisions\n\xff\xfe caf\xe9\n")
+    found = read(client)
+    text = found["text"].replace(QUOTE, REWRITE)
+    named = {**TAKEN, "action": "tighten", "label": "Tighten"}
+    assert save(client, text, found["expect"], accepted=[named]).status_code == 200
+    assert path.read_bytes() == b"# Revisions\n\xff\xfe caf\xe9\n"
+    assert (project / SURVEY).read_text("utf-8") == text
+    assert "were not logged" in caplog.text

@@ -2,13 +2,11 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
 import { noticeOf } from "@/agent/problems";
-import { Refusal } from "@/api/client";
+import { askedOnceMore, notReady, showAgent } from "@/agent/ready";
 import type { SummaryEvent } from "@/api/generated/webapp/agent-event";
 import { askSummary } from "@/api/query";
 import { passagesOf } from "@/query/words";
 import { useAgentStore } from "@/stores/agent";
-import { useConnectionStore } from "@/stores/connection";
-import { useLayoutStore } from "@/stores/layout";
 import { type SavedSummary, useQueryStore } from "@/stores/query";
 
 // The agent's summary of the query on screen: asked for here, told by the agent's stream, or held by the saved file.
@@ -37,34 +35,23 @@ export const useQuerySummaryStore = defineStore("querySummary", () => {
   const saved = computed(() => query.kept && (filed.value || told.value!.state !== "done"));
 
   const cannotAsk = computed<string | null>(() => {
-    if (useConnectionStore().link !== "connected" || (agent.view !== "empty" && agent.view !== "conversation")) return "The agent is not connected.";
-    if (agent.waiting) return "Answer the agent's question first.";
-    if (agent.running || agent.sending || asking.value) return "The agent is busy. Wait for it, or stop it.";
-    return agent.session!.binding ? "The conversation is handed a draft. Take it back first." : null;
+    return notReady(asking.value) ?? (agent.session!.binding ? "The conversation is handed a draft. Take it back first." : null);
   });
 
-  async function ask(once: boolean): Promise<void> {
+  async function ask(): Promise<void> {
     const { query: q, mode, collection } = query.result!;
     // Only a file that holds these results takes their summary.
     const into = query.kept ? { saved: query.held!.id } : {};
-    try {
-      await askSummary(agent.tab, { query: q, mode, ...(collection && { collection: collection.slug }), refs: query.chosenRefs(), ...into }, agent.choice);
-    } catch (error) {
-      // The server let the tab's session go: attach afresh, then ask once more, as a prompt does.
-      if (!once || !(error instanceof Refusal) || error.code !== "404") throw error;
-      await agent.attach();
-      await ask(false);
-    }
+    await askSummary(agent.tab, { query: q, mode, ...(collection && { collection: collection.slug }), refs: query.chosenRefs(), ...into }, agent.choice);
   }
 
   async function summarise(): Promise<void> {
     if (cannotAsk.value !== null) return;
     asking.value = true;
     query.notice = null;
-    const layout = useLayoutStore();
-    if (layout.tier !== "narrow") layout.setCollapsed("agent", false);
+    showAgent();
     try {
-      await ask(true);
+      await askedOnceMore(ask);
     } catch (error) {
       query.notice = noticeOf(error);
     }

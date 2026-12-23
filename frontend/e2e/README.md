@@ -1,6 +1,6 @@
 # The webapp's end-to-end test
 
-Thirty-two files, each starting its own `chitragupta webapp` and its own
+Thirty-six files, each starting its own `chitragupta webapp` and its own
 headless browser through `harness.ts`, and seven more that skip unless run
 by hand (below): `pdf-facts.test.ts` and the six
 `docs-*screenshots.test.ts`:
@@ -23,6 +23,7 @@ by hand (below): `pdf-facts.test.ts` and the six
 | `uncited.test.ts` | the Uncited cards on a copy of the sample project's survey with all five papers seeded: the bare sentence at line 16 beside the Sources and Style chips, Find a source listing only ledger keys, Accept once the filed report is current writing the acceptance record and its Undo emptying it, and Edit here from Read view switching to Edit with the sentence selected |
 | `verbatim.test.ts` | the Verbatim cards on a copy of the sample project's survey with three papers seeded and, by `verbatim-plant.ts`, given the sentences the survey copies: the copied passage at line 7 beside its line, a cited restatement shown by the Cited filter, See source on the copied words, its first focus off Accept so that `Enter` pressed twice accepts nothing, and `Esc` giving focus back, Accept re-filing a report that lacks the passage and Undo emptying the record, each card level with its line while the panel is dragged, `axe-core` in both themes with the Filters menu closed and open, Quote it changing the buffer alone and the save taking the card away, and Read view's Rephrase selecting the passage in Edit |
 | `feedback.test.ts` | feedback on one section on a copy of the sample project's survey: the form filling the agent's prompt, a stand-in agent writing the handoff file and running the real `review feedback` with an approval for each, the checked comments beside the text and the one naming an unknown citekey nowhere, Accept changing the buffer alone, the Save crediting the agent's run, and no comment after a reload |
+| `rewrite.test.ts` | rewriting selected words on a copy of the sample project, with a stand-in agent: Tighten from the bar, the reply beside its sentence with both word counts and a follow-up that folds the first, the file unchanged until the Save, the Save crediting the agent only with the new words and logging the action in `revisions.md`, an accepted reply undone getting no line, no card after a reload, part of a sentence in a LaTeX draft, and `axe-core` on the card |
 | `carry.test.ts` | carrying a section between drafts on a copy of the sample project: the Carry button beside its heading and on the narrow tier, the target and gap chosen, the review of what travels, the carried section with Undo, the Carries step, an Edit-mode selection, and a book's chapters |
 | `usage.test.ts` | a Usage answer's links on a copy of the sample project: a citation opened with its chip marked, and the way back to the same answer |
 | `codex.test.ts` | the server run with `--agent codex`: a card answered Once, then the command's result, and the header's resume command |

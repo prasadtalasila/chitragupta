@@ -43,9 +43,8 @@ it when *disagreement in the corpus* is what you want to find:
 
 If you want a topic-clustered map of a field, you want
 [a survey](WRITE-A-SURVEY.md), which is faster, single-pass, and the
-right default. Tell the difference this way: a survey answers *what has been
-written*; deep research answers *what is in tension, and what nobody has
-asked*.
+right default. A survey answers *what has been written*; deep research
+answers *what is in tension, and what nobody has asked*.
 
 It is adapted from Stanford OVAL's STORM method, retooled so every claim
 cites a real citekey from your own corpus instead of a live web source.
@@ -59,6 +58,8 @@ For a report you decide to call `deep-research-fidelity`:
 | `content/drafts/deep-research-fidelity.md` | the report (the canonical copy) |
 | `content/dossiers/deep-research-fidelity/` | the reader, scope, kept evidence per perspective, what was rejected, and where the corpus disagreed with itself |
 | `content/rendered/deep-research-fidelity.pdf` | the typeset report |
+| `content/rendered/deep-research-fidelity.tex` | the same, as LaTeX |
+| `content/rendered/deep-research-fidelity.md` | a numbered Markdown copy |
 | `content/rendered/deep-research-fidelity.evidence.pdf` | the evidence sidecar |
 
 The dossier matters more in this genre than any other: without it,
@@ -79,7 +80,17 @@ chitragupta corpus sync
 chitragupta corpus ledger
 ```
 
-Or clone the repository and `cp config.toml.example config.toml`.
+Or clone the repository, run
+`bash scripts/install_full_pipeline.sh all` on Debian or Ubuntu, or
+`bash scripts/install_full_pipeline.sh python-deps` elsewhere, and
+activate the `.venv-full` it creates. It writes `config.toml` too, and
+`all` also installs the system packages, as root.
+
+Keep the `-cli`: `chitragupta` on PyPI is another project, and
+installing it in the same environment breaks this one. For the system
+packages (poppler, Pandoc, TeX Live), `chitragupta doctor` says which are
+missing. On Debian or Ubuntu, `chitragupta install os-deps` installs
+them, as root.
 
 **This genre needs a real corpus.** Perspectives that cannot find
 sources produce thin interviews, and the contradiction map needs enough
@@ -222,8 +233,7 @@ dossier you just made instead of creating a second one.
 "Deep research", "multi-perspective analysis" or "in-depth report with
 contradiction mapping" selects the `deep-research` skill.
 
-It tells you up front that this is a heavy run. It says that for every
-question.
+It tells you up front, for every question, that this is a heavy run.
 
 ## 🔭 Step 4: the seven phases, and what you do during them
 
@@ -279,6 +289,9 @@ chitragupta review quotation content/drafts/deep-research-fidelity.md --write
 chitragupta review uncited content/drafts/deep-research-fidelity.md --write
 ```
 
+`review support` needs the enrichment layer (`chitragupta install enrich`,
+several GB). Without it the command says so, exits 0 and files no report.
+
 | Aid | Reads for | Why it matters in this genre |
 | --- | --- | --- |
 | `review synthesis` | paragraphs that summarise sources in sequence instead of synthesising them | a report assembled from parallel section writers is exactly where this creeps in: each writer summarises its own sources honestly, and the seams show |
@@ -302,8 +315,10 @@ covers the `[unattended]`/`[surfaced]` classes, `--baseline` and
 `--accept`. What follows is the part specific to a deep-research report.
 
 This genre produces the longest agendas, because it makes the most
-claims. For the fidelity report (the fixed "How to read this" paragraph
-is left out):
+claims. For the fidelity report (the fixed "How to read this" paragraph,
+the `claim-support` items, one per scored citation, and the matched words
+under each `verbatim-run` are left out, and the findings list is an
+excerpt):
 
 ```markdown
 # Agenda: content/drafts/deep-research-fidelity.md
@@ -334,31 +349,13 @@ is left out):
 
 ## Summary
 
-- 9 unsupported-claim
+- 1 recorded-but-uncited
 - 6 verbatim-run
+- 9 unsupported-claim
 - 4 uncited-claim
 - 2 misquoted
-- 1 recorded-but-uncited
 
 ## Findings
-
-### unsupported-claim
-
-- `401e348db58b` [surfaced] (3. Where the corpus contradicts itself):
-  `[@tao_digital_2019]` scores no support found: Papers treating
-  fidelity as tunable do not describe their deployment context
-- `289df3c9be7c` [surfaced] (5. The question that would settle it):
-  `[@grieves_origins_2017]` scores weak: no paper in this corpus
-  reports a case where the decision itself changed
-- `3df8a2924fc8` [surfaced] (2. What each perspective found -- the
-  Skeptic): `[@wright_how_2020]` scores weak: the evidence for runtime
-  adaptation rests on a single simulation study
-
-### misquoted
-
-- `9f04b1e7c3a2` [surfaced] (3. Where the corpus contradicts itself):
-  `[@tao_digital_2019]`'s quoted span was not found in its source:
-  fidelity must be fixed by the decision
 
 ### recorded-but-uncited
 
@@ -368,15 +365,33 @@ is left out):
 ### verbatim-run
 
 - `3e716e1cee1c` [unattended] (2. What each perspective found -- the
-  Academic): 17-word skip-gram match citing `tao_digital_2019`, 8 matched
+  Academic): 17-word skip-gram match citing `tao_digital_2019`, 8
+  matched
+
+### unsupported-claim
+
+- `401e348db58b` [surfaced] (3. Where the corpus contradicts itself):
+  `[@tao_digital_2019]` scores no support found: `Papers treating
+  fidelity as tunable do not describe their deployment context`
+- `3df8a2924fc8` [surfaced] (2. What each perspective found -- the
+  Skeptic): `[@wright_how_2020]` scores weak: `the evidence for runtime
+  adaptation rests on a single simulation study`
+- `289df3c9be7c` [surfaced] (5. The question that would settle it):
+  `[@grieves_origins_2017]` scores weak: `no paper in this corpus
+  reports a case where the decision itself changed`
 
 ### uncited-claim
 
-- `a1971eb28d62` [surfaced] (6. The blind spot): No published work
-  examines what happens when the twin's decision is itself revised
+- `a1971eb28d62` [surfaced] (6. The blind spot): `No published work
+  examines what happens when the twin's decision is itself revised`
+
+### misquoted
+
+- `9f04b1e7c3a2` [surfaced]: `[@tao_digital_2019]`'s quoted span was not
+  found in its source: `fidelity must be fixed by the decision`
 ```
 
-As the author, look at three items before anything else:
+Look at three items before anything else:
 
 - The `misquoted` item changes a source's meaning: "must be fixed"
   is a much stronger claim than the source's "is typically fixed", and

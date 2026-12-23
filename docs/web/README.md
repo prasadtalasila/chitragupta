@@ -35,9 +35,11 @@ only, and the link carries the token every request needs
 ([SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md)).
 
 Each button runs one of the CLI's commands ([where each
-lives](../CLI.md#-where-each-command-lives-in-the-webapp)), except
-handing a draft to the agent and saving a file you edited, which have
-none.
+lives](../CLI.md#-where-each-command-lives-in-the-webapp)). Handing a
+draft to the agent, saving a file you edited, and asking the agent for a
+[summary](QUERY.md#-step-2-summarise) or a
+[rewrite](DRAFT-ITERATION.md#-rewriting-words-you-select) have no CLI
+command.
 
 ## 🧭 The shape of every screen
 
@@ -206,9 +208,10 @@ table with Open paper, Ask agent and Copy
 citekey](../images/web/corpus-search-desktop.png)
 
 Find and Ledger filter by **Status** and by **Collection**. Choosing a
-row shows its details beside the table. **Open paper**, or a
-double-click on the row, opens the reader, `#/paper/<citekey>`: the
-results on the left, the paper's passages, and an outline to [pick
+row shows its details beside the table, with a link to each draft that
+cites the paper. **Open paper**, or a double-click on the row, opens the
+reader, `#/paper/<citekey>`: the results on the left, the paper's
+passages, and an outline to [pick
 into](OUTLINE-AND-RETRIEVAL.md#-picking-from-the-reader). **← Results**
 or `Esc` goes back to the table as you left it.
 

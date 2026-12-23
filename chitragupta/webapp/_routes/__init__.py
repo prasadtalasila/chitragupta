@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from chitragupta.core.draft.authorship import drain
 from chitragupta.webapp import _spare
 from chitragupta.webapp._routes import (
+    actions,
     _authored,
     _reads,
     _writes,
@@ -34,6 +35,7 @@ from chitragupta.webapp._routes import (
     review_reads,
     retrieve_authored,
     review_writes,
+    rewrite,
     style_authored,
     topic_graph,
     topic_reads,
@@ -74,6 +76,8 @@ def add(app: FastAPI) -> None:
         _authored.add(app, module.ROUTES, module.__name__)
     picks.add(app)
     query.add(app)
+    rewrite.add(app)
+    actions.add(app)
     carry.add(app)
     topic_graph.add(app)
     draft_text.add(app)

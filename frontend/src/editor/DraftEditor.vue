@@ -13,8 +13,9 @@ import SeeCoverage from "@/cards/coverage/SeeCoverage.vue";
 import { useCoverageType } from "@/cards/coverageType";
 import SeeSource from "@/cards/sources/SeeSource.vue";
 import FeedbackAsk from "@/cards/feedback/FeedbackAsk.vue";
-import { saveCrediting } from "@/cards/feedback/save";
 import { useFeedbackType } from "@/cards/feedbackType";
+import { useRewriteType } from "@/cards/rewriteType";
+import { saveCrediting } from "@/cards/save";
 import { useStyleType } from "@/cards/styleType";
 import type { CardRow, CardType, Claim } from "@/cards/types";
 import { useUncitedType } from "@/cards/uncitedType";
@@ -30,6 +31,7 @@ import { bufferKey, buffers } from "./buffers";
 import type { Editor } from "./codemirror";
 import DiscardButton from "./DiscardButton.vue";
 import { type Finding, gateFindings, modeOf, type StyleFinding, styleFindings } from "./findings";
+import MovedChoice from "./MovedChoice.vue";
 import { useOutlineMarks } from "./outlineMarks";
 
 const MOVED = /changed on disk since you opened it/;
@@ -57,8 +59,6 @@ const dirty = ref(false);
 // The version on disk after a refused save: what Compare shows and Keep mine replaces.
 const theirs = ref<{ text: string; expect: string } | null>(null);
 const mine = ref("");
-const comparing = ref(false);
-const replacing = ref(false);
 const fill = useFillPrompt();
 const titles = useDraftTitlesStore();
 const outline = useOutlineMarks(props.name, view);
@@ -68,7 +68,7 @@ const key = bufferKey(props.draft, props.name);
 const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect, dirty,
   claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
 const dossier = computed(() => Boolean(props.name));
-const types = [useFeedbackType(source), useSourcesType(source), useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
+const types = [useRewriteType(source), useFeedbackType(source), useSourcesType(source), useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
 function setDirty(now: boolean): void {
@@ -145,7 +145,7 @@ async function save(over?: string): Promise<void> {
       agentBound.value = answered.agent_bound;
       emit("saved", text, null, answered.expect);
     } else {
-      saved.value = await saveCrediting(editor!, props.draft, text, over ?? expect.value);
+      saved.value = await saveCrediting(props.draft, text, over ?? expect.value);
       expect.value = saved.value.expect;
       agentBound.value = saved.value.agent_bound;
       emit("saved", text, saved.value.gate as GatePayload, saved.value.expect);
@@ -163,7 +163,6 @@ async function save(over?: string): Promise<void> {
     }
   } finally {
     busy.value = false;
-    replacing.value = false;
   }
 }
 
@@ -222,6 +221,12 @@ defineExpose({
   drop,
   goto,
   selected: () => editor?.selected() ?? null,
+  selection: () => editor!.selection(),
+  text: () => editor!.text(),
+  unsaved: () => dirty.value,
+  fingerprint: () => expect.value,
+  deselect: () => editor!.deselect(),
+  focus: () => editor!.focus(),
   cursorLine: () => editor?.cursorLine() ?? null,
   topLine: () => editor?.topLine() ?? 1,
   scrollToLine: (line: number) => editor?.scrollToLine(line),
@@ -243,20 +248,7 @@ defineExpose({
     <SeeCoverage />
     <SeeVerbatim />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
-    <div v-if="theirs" data-moved class="flex flex-wrap gap-2">
-      <Button variant="outline" size="sm" @click="comparing = !comparing">Compare</Button>
-      <Button variant="outline" size="sm" @click="discard">Discard mine</Button>
-      <Button v-if="!replacing" variant="outline" size="sm" @click="replacing = true">Keep mine</Button>
-      <template v-else>
-        <span class="text-sm">This replaces the version on disk.</span>
-        <Button size="sm" data-replace @click="save(theirs.expect)">Replace it</Button>
-        <Button variant="outline" size="sm" @click="replacing = false">Cancel</Button>
-      </template>
-    </div>
-    <div v-if="theirs && comparing" class="grid grid-cols-2 gap-2 text-xs" aria-label="Compare">
-      <pre class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="Yours">{{ mine }}</pre>
-      <pre class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="On disk">{{ theirs.text }}</pre>
-    </div>
+    <MovedChoice v-if="theirs" :mine="mine" :theirs="theirs.text" @discard="discard" @keep="save(theirs.expect)" />
     <div v-if="saved || agentBound" role="status" class="flex flex-col gap-1 text-sm">
       <template v-if="saved">
         <p>{{ gateSaid }}</p>

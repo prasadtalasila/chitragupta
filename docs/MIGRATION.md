@@ -23,7 +23,10 @@ working project to a new directory, computer or container.
 
 A project is the directory that holds `config.toml`, and everything
 chitragupta reads or writes is under it unless `config.toml` points
-elsewhere. `content/` here means whatever `[content].dir` (or the
+elsewhere. The webapp also keeps a few files per project, its security
+log among them, in `~/.local/state/chitragupta/`
+(`%LOCALAPPDATA%\chitragupta\` on Windows); a moved project starts new
+ones. `content/` here means whatever `[content].dir` (or the
 `CONTENT_DIR` environment variable) names. The ledger stores relative
 paths, so a moved project finds every file without re-parsing. The table
 sorts the contents by what losing them costs.
@@ -34,11 +37,12 @@ sorts the contents by what losing them costs.
 | `papers/bibliography.bib` and its PDF folder | Your reference manager's export, the source of truth for every citekey | Export it again. chitragupta never writes it |
 | `papers/citation-network.gexf`, `papers/openalex.lock` | The optional citation network, and the OpenAlex ID of each citekey | [Build it again](ZOTERO.md#-building-the-citation-network-optional); IDs you pinned by hand in the lock are lost |
 | `content/drafts/` | Your drafts | Lost, without a bundle or backup |
-| `content/dossiers/` | Each draft's scope, kept evidence, rejected candidates and revision log | Lost. A reviser no longer knows how the draft was made |
+| `content/dossiers/` | Each draft's scope, kept evidence, rejected candidates, revision log, snapshots and authorship record | Lost. A reviser no longer knows how the draft was made |
 | `content/specs/` | A book's outline and sign-off record | Lost; not in a dossier bundle |
 | `content/review/` | Review reports and accepted agenda items | Rerun the review aids; accepted items come back open |
-| `content/acronyms.toml`, `content/seed_topics.toml`, `content/verbatim_allowlist.toml`, `content/style_exceptions.toml`, `content/tldr/`, `content/style-notes/` | Files you wrote or approved by hand | Lost; not in a dossier bundle |
+| `content/acronyms.toml`, `content/seed_topics.toml`, `content/verbatim_allowlist.toml`, `content/style_exceptions.toml`, `content/unicode-extra.tex`, `content/tldr/`, `content/style-notes/` | Files you wrote or approved by hand | Lost; not in a dossier bundle |
 | `content/queries/` | The queries you saved, with their passages and summaries ([web/QUERY.md](web/QUERY.md)) | Lost; not in a dossier bundle, since a query belongs to no draft |
+| `content/actions.json` | The actions you saved or changed for rewriting selected words ([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-rewriting-words-you-select)) | Lost, and the built-in ones get their first wording back; not in a dossier bundle |
 | `content/tokens.jsonl` | Each session's token total per draft ([TOKENS.md](TOKENS.md)) | A dossier bundle carries the lines that name its drafts, and `dossier restore` appends those the project's log lacks. Lines naming no draft are lost |
 | `content/rendered/` | PDFs and `.tex` built from your drafts | Run `chitragupta draft render` again |
 | `content/ledger.sqlite` | What `sync` knows about each paper | Run `chitragupta corpus sync` |
@@ -94,7 +98,8 @@ compared](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared).
   reference manager's backup.
 - `content/specs/`, `content/acronyms.toml`, `content/seed_topics.toml`,
   `content/verbatim_allowlist.toml`, `content/style_exceptions.toml`,
-  `content/tldr/`, `content/style-notes/`, `content/queries/`, the lines of
+  `content/unicode-extra.tex`, `content/tldr/`, `content/style-notes/`,
+  `content/queries/`, `content/actions.json`, the lines of
   `content/tokens.jsonl` that name no bundled draft, and `config.toml`.
   Keep these with a [full backup](#-a-full-backup).
 

@@ -6,6 +6,7 @@ the comments, and nothing acts on one.
 
 import json
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple, TypedDict
 
@@ -16,12 +17,13 @@ from chitragupta.core.draft.dossier._runs import run_session
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
-from chitragupta.core.invocation import Invocation, Positional
+from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.review import _feedback_checks
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
 from chitragupta.core.review._feedback_checks import FeedbackComment, Said
 from chitragupta.core.review._feedback_sections import lines_of
+from chitragupta.core.review._rewrite_evidence import kept_keys
 
 MAX_COMMENTS = 20
 MAX_TEXT = 2000
@@ -44,6 +46,8 @@ class FeedbackPayload(Envelope, results.Noted):
     fingerprint: str
     comments: list[FeedbackComment]
     dropped: list[str]
+    # A rewrite could cite the draft's kept evidence too.
+    ground: bool
     run: FeedbackRun | None
 
 
@@ -112,10 +116,12 @@ def _read(draft: Path) -> tuple[bytes, str]:
         raise UsageRefused(f"{draft_relpath(draft)} is not UTF-8 text.") from exc
 
 
-def check(draft: Path, asked: Asked) -> Checked:
+def check(draft: Path, asked: Asked, ground: bool = False) -> Checked:
     data, text = _read(draft)
     first, last = lines_of(text, draft.suffix, asked.section, asked.line)
     place = _feedback_checks.Place(draft, text, first, last, citation_gate.citable()[0])
+    if ground:
+        place = replace(place, also=kept_keys(draft))
     kept: dict[str, FeedbackComment] = {}
     dropped = []
     for number, said in enumerate(asked.comments, 1):
@@ -161,16 +167,18 @@ def _taken(draft: Path) -> object:
         raise UsageRefused(f"{FEEDBACK_JSON} is not JSON: {exc}") from exc
 
 
-INVOCATION = Invocation("review feedback", Positional("draft", kind="path"))
+INVOCATION = Invocation(
+    "review feedback", Positional("draft", kind="path"), Flag("ground", "--ground")
+)
 
 
 @results.command(INVOCATION)
-def build_feedback(draft: str) -> FeedbackPayload:
+def build_feedback(draft: str, *, ground: bool = False) -> FeedbackPayload:
     path = review.reviewable(Path(draft))
     # Before the handoff is taken: a refusal here must not cost the comments.
     _read(path)
     asked = asked_of(_taken(path))
-    found = check(path, asked)
+    found = check(path, asked, ground)
     where = run_session()
     payload = FeedbackPayload(
         draft=draft_relpath(path),
@@ -179,6 +187,7 @@ def build_feedback(draft: str) -> FeedbackPayload:
         fingerprint=found.fingerprint,
         comments=found.comments,
         dropped=found.dropped,
+        ground=ground,
         run=None if where is None else FeedbackRun(**authorship.run_now(path, where)),
     )
     if len(json.dumps(payload, indent=2)) > MAX_PRINTED:

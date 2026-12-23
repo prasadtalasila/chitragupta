@@ -130,6 +130,7 @@ content/specs/twins/spec.md           the outline -- step 1
 content/specs/twins/copyright.tex     your copyright page, from a template -- step 1
 content/specs/twins/index.toml        your index's exceptions, from a template -- step 1
 content/specs/twins/signoff.md        your approval -- step 2
+content/specs/twins/spec.signed.md    the outline as you signed it -- step 2
 content/specs/twins/units/*.json      one acceptance record -- step 4
 content/specs/twins/registries/*.md   terminology, claims, xrefs -- step 5
 content/specs/twins/preamble.tex      your own LaTeX, optional -- step 6

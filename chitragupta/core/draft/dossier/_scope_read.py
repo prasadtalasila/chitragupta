@@ -1,4 +1,4 @@
-"""Which of the fields `fill_scope` sets hold a real value in `scope.md`."""
+"""What a person filled in `scope.md`, without the template's comments."""
 
 import re
 from pathlib import Path
@@ -10,14 +10,19 @@ from chitragupta.core.draft.style_language import language_of
 _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
-def _section_filled(text: str, heading: str) -> bool:
+def uncommented(text: str) -> str:
+    return _COMMENT.sub("", text).strip()
+
+
+def section_text(text: str, heading: str) -> str:
+    """`""` when it is missing or unfilled."""
     pattern = rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)"
     found = re.search(pattern, text, re.DOTALL | re.MULTILINE)
-    return bool(found and _COMMENT.sub("", found.group(1)).strip())
+    return uncommented(found.group(1)) if found else ""
 
 
 def filled_fields(text: str, draft: Path) -> set[str]:
-    found = {name for name, heading in _SECTIONS.items() if _section_filled(text, heading)}
+    found = {name for name, heading in _SECTIONS.items() if section_text(text, heading)}
     header = _fields(_header(text))
 
     def held(key: str) -> list[str]:

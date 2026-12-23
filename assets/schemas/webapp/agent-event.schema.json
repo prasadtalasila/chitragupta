@@ -49,6 +49,9 @@
       "$ref": "#/$defs/SummaryEvent"
     },
     {
+      "$ref": "#/$defs/RewriteEvent"
+    },
+    {
       "$ref": "#/$defs/ClosedEvent"
     }
   ],
@@ -161,7 +164,8 @@
             "expansion",
             "above_private",
             "moved",
-            "secret_file"
+            "secret_file",
+            "rewriting"
           ],
           "type": "string"
         },
@@ -534,6 +538,31 @@
         "section",
         "comments",
         "run"
+      ],
+      "additionalProperties": false
+    },
+    "FeedbackPlace": {
+      "title": "FeedbackPlace",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "span": {
+          "$ref": "#/$defs/ClaimSpan"
+        },
+        "quote": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "line",
+        "span",
+        "quote"
       ],
       "additionalProperties": false
     },
@@ -977,6 +1006,163 @@
       ],
       "additionalProperties": false
     },
+    "RewriteEvent": {
+      "title": "RewriteEvent",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "rewrite",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "writing",
+            "done",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "asked": {
+          "type": "string"
+        },
+        "selected": {
+          "type": "string"
+        },
+        "place": {
+          "$ref": "#/$defs/FeedbackPlace"
+        },
+        "reply": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rewritten"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kept": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "run": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FeedbackRun"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "why": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "id",
+        "draft",
+        "action",
+        "label",
+        "state",
+        "asked",
+        "selected",
+        "place",
+        "reply",
+        "kept",
+        "run",
+        "why"
+      ],
+      "additionalProperties": false
+    },
+    "Rewritten": {
+      "title": "Rewritten",
+      "type": "object",
+      "description": "`comment` holds whole sentences, `words` the reply alone, and `lead` and `trail` what the draft keeps round it: joined, the three are the comment's text. `counts` is words before and after, citations left out.",
+      "properties": {
+        "comment": {
+          "$ref": "#/$defs/FeedbackComment"
+        },
+        "words": {
+          "type": "string"
+        },
+        "lead": {
+          "type": "string"
+        },
+        "trail": {
+          "type": "string"
+        },
+        "counts": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "support": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Support"
+          }
+        }
+      },
+      "required": [
+        "comment",
+        "words",
+        "lead",
+        "trail",
+        "counts",
+        "support"
+      ],
+      "additionalProperties": false
+    },
     "RollbackEvent": {
       "title": "RollbackEvent",
       "type": "object",
@@ -1255,6 +1441,31 @@
         "check",
         "why",
         "saved"
+      ],
+      "additionalProperties": false
+    },
+    "Support": {
+      "title": "Support",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "quote",
+            "claim"
+          ],
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "citekey",
+        "kind",
+        "text"
       ],
       "additionalProperties": false
     },

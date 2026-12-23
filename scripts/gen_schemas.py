@@ -121,6 +121,9 @@ class Walker:
             return literal(args)
         if origin is list:
             return {"type": "array", "items": self.schema(args[0])}
+        if origin is tuple and len(set(args)) == 1:
+            size = {"minItems": len(args), "maxItems": len(args)}
+            return {"type": "array", "items": self.schema(args[0]), **size}
         if origin is dict and args[0] is str:
             return {"type": "object", "additionalProperties": self.schema(args[1])}
         raise TypeError(f"No JSON Schema for {origin!r}{list(args)!r}")

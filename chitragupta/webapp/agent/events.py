@@ -9,7 +9,8 @@ from chitragupta.core.draft.citation_gate import GateFile
 from chitragupta.core.draft.query._passages import Mode, PassageRef
 from chitragupta.core.draft.query._summary import SummaryCheck
 from chitragupta.core.policy.cards import Answer, Reason
-from chitragupta.core.review.feedback import FeedbackComment, FeedbackRun
+from chitragupta.core.review.feedback import FeedbackComment, FeedbackPlace, FeedbackRun
+from chitragupta.core.review.rewrite import Rewritten
 
 Harness = Literal["claude", "codex", "opencode"]
 
@@ -223,6 +224,42 @@ class SummaryEvent(TypedDict):
     saved: str | None
 
 
+class RewriteThread(TypedDict):
+    """The latest round of one rewrite the page asked for."""
+
+    kind: Literal["rewrite"]
+    agent: str | None
+    id: str
+    draft: str
+    # What the authorship journal groups by.
+    action: str
+    label: str
+    state: Literal["writing", "done", "failed"]
+    # The line shown for this round.
+    asked: str
+    # The words selected, as the draft has them.
+    selected: str
+    # The whole sentences holding them.
+    place: FeedbackPlace
+    # With `done`, as `run` is.
+    reply: Rewritten | None
+    # How many kept papers were sent, and how many the draft has, for Ground it.
+    kept: tuple[int, int] | None
+    run: FeedbackRun | None
+    # With `failed`.
+    why: str | None
+
+
+class _RewriteHead(TypedDict):
+    kind: Literal["rewrite"]
+    seq: int
+    agent: str | None
+
+
+class RewriteEvent(_RewriteHead, RewriteThread):
+    pass
+
+
 class ClosedEvent(TypedDict):
     kind: Literal["closed"]
     seq: int
@@ -246,6 +283,7 @@ AgentEvent = (
     | RollbackEvent
     | FeedbackEvent
     | SummaryEvent
+    | RewriteEvent
     | ClosedEvent
 )
 

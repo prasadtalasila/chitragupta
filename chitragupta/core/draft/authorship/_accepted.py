@@ -18,6 +18,17 @@ class Accepted(NamedTuple):
     run: str
     harness: str
     session: str
+    action: str = ""
+    label: str = ""
+
+
+ACTIONS = ("tighten", "clarify", "ground", "own")
+_REQUIRED = Accepted._fields[:6]
+
+
+def _optional(one: dict[str, Any], name: str) -> str:
+    value = one.get(name, "")
+    return value if isinstance(value, str) and (name != "action" or value in ACTIONS) else ""
 
 
 def accepted_of(raw: Any) -> list[Accepted]:
@@ -26,9 +37,9 @@ def accepted_of(raw: Any) -> list[Accepted]:
         return []
     found = []
     for one in raw:
-        values = [one.get(name) for name in Accepted._fields] if isinstance(one, dict) else []
+        values = [one.get(name) for name in _REQUIRED] if isinstance(one, dict) else []
         if values and all(isinstance(value, str) for value in values):
-            found.append(Accepted(*values))
+            found.append(Accepted(*values, _optional(one, "action"), _optional(one, "label")))
     return [one for one in found if RUN_ID.fullmatch(one.run)]
 
 

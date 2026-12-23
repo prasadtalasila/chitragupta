@@ -188,3 +188,18 @@ export async function filterReads(page: Page, side: string, type: string, key: s
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.querySelector("[data-cards-menu]") && document.activeElement?.hasAttribute("data-cards-filters-toggle"));
 }
+
+export async function tooltip(page: Page, said: string): Promise<void> {
+  await page.waitForFunction(
+    (pick, words) => {
+      if ([...document.querySelectorAll('[role="tooltip"]')].some((found) => found.textContent === words)) return true;
+      const button = document.querySelector<HTMLElement>(pick);
+      button?.blur();
+      button?.focus();
+      return false;
+    },
+    { polling: 200 },
+    "article[data-passage][aria-current] [data-pick]",
+    said,
+  );
+}

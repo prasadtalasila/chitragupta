@@ -90,6 +90,7 @@ version.
 | `tldr`, `style-notes` | `write`, `show` |
 | `tokens` | `mark`, `show` |
 | `query` | `run`, `list`, `show`, `summary`, `delete`, `send` |
+| `actions` | `list`, `save`, `delete` |
 
 ### 🔍 `review` -- read-only aids, no gate
 
@@ -106,9 +107,9 @@ one section.
 `chitragupta enrich` runs all seven stages, or the ones `--stages`
 names.
 
-That is 4 layers and 43 verbs and aids (5 + 19 + 18 + 1), plus 4
+That is 4 layers and 44 verbs and aids (5 + 20 + 18 + 1), plus 4
 package-level commands beside `webapp`, giving
-**97 invocable leaf commands**: 7 + 5 + (9 + 54) + (17 + 4) + 1. A test
+**100 invocable leaf commands**: 7 + 5 + (9 + 57) + (17 + 4) + 1. A test
 pins these counts by walking the live parsers, so a verb added without
 its name here fails the suite.
 

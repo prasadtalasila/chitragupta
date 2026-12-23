@@ -5,6 +5,7 @@ The check informs a person and blocks nothing.
 import re
 from typing import TypedDict
 
+from chitragupta.core.draft._fenced import fenced
 from chitragupta.core.draft.citation_gate import extract_citekeys
 from chitragupta.core.draft.query._passages import QueryPassage
 
@@ -13,7 +14,6 @@ MAX_WORDS = 200
 _BRACKETED = re.compile(r"\[[^\[\]]*@[^\[\]]*\]")
 _BARE = re.compile(r"(?<!\w)-?@\S+")
 _WORD = re.compile(r"\S*\w\S*")
-_BACKTICKS = re.compile("`+")
 
 _ASK = """\
 Summarise what the passages below say about this query: {query}
@@ -40,13 +40,8 @@ def cited(passage: QueryPassage) -> str:
 
 
 def summary_prompt(query: str, shown: list[QueryPassage]) -> str:
-    longest = max(
-        (len(run) for each in shown for run in _BACKTICKS.findall(each["text"])), default=0
-    )
-    # Longer than any run inside, so no passage can end its own quotation.
-    fence = "`" * max(3, longest + 1)
     ask = _ASK.format(query=" ".join(query.split()), limit=MAX_WORDS)
-    quoted = [f"{cited(each)}\n{fence}\n{each['text']}\n{fence}" for each in shown]
+    quoted = [f"{cited(each)}\n{fenced(each['text'])}" for each in shown]
     return "\n\n".join([ask, *quoted])
 
 

@@ -13,6 +13,9 @@ systems in
 [RAG.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/RAG.md).
 Every sweep behind the defaults below, with its full tables, is in
 [bench/RESULTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/bench/RESULTS.md).
+Two ground truths recur, both on this project's 497 parsed papers: 256
+queries made of a paper's own author keywords, which should find that
+paper, and 96 queries logged in real drafting sessions.
 
 ## 🔭 The short answer
 
@@ -25,7 +28,7 @@ Every sweep behind the defaults below, with its full tables, is in
 | Unit of a hit | a whole document, or **one paragraph**; the caller picks ([below](#-the-passage-unit)) | a 200-word chunk | a whole document |
 | Corpus | parsed ledger rows only, so every hit is citable | *the same* | every ledger row with text |
 | Needs | stdlib, bare `python` | venv + `enrich` extra + a model download | venv + `enrich` extra |
-| Used by | every genre skill, by default | `deep-research`'s agents and `draft-reviser`, only if built | **no genre skill**; the `converge` stage and `corpus discover` read it |
+| Used by | every genre skill, by default; `draft query` and the webapp's [Query page](web/QUERY.md) | `deep-research`'s agents and `draft-reviser`, only if built; `draft query run --semantic` and the Query page's **Semantic** switch | **no genre skill**; the `converge` stage and `corpus discover` read it |
 
 <!-- diagram: retrieval-short-answer -->
 ```mermaid
@@ -162,10 +165,9 @@ what makes it live. `weight_title` always applies to the document unit,
 because a title comes from the ledger; neither applies to the passage
 unit.
 
-Both ship at 1.0 because no value was supported by both ground truths:
-title weighting at 2.0 gained one drafting query in 96, and abstract
-weighting left recall unchanged on one arm and cost 1–4 queries on the
-other.
+Both ship at 1.0 because no value was supported by both ground truths: title
+weighting at 2.0 gained one drafting query in 96, and abstract weighting
+left recall unchanged on one arm and cost 1 to 4 queries on the other.
 
 There is no `weight_caption`, because the sidecar leaves figure captions
 out so that a claim cannot "match" a journal name repeated on every page,
@@ -233,8 +235,9 @@ swapped with its neighbour. The rules:
 - The draft prose `search --y-prev` adds to its second round is **never
   corrected**. It is full of LaTeX commands and words the corpus lacks.
 
-`retrieve` and `discover search` print each correction on stderr, and
-`--log` records it as `strucutral ~> structural`. The citation coverage
+`retrieve`, `draft query run` and the paper search of `corpus discover`
+print each correction on stderr, and `retrieve`'s `--log` records it as
+`strucutral ~> structural`. The citation coverage
 report lists them per query.
 
 ```text
@@ -309,8 +312,8 @@ Ranking barely moves: recall@5 is flat or slightly up on the two ground
 truths and nDCG@5 slips by up to 0.02. Of 1,760 top-five hits, not one
 matched only in its reference list. What changes is the text handed back:
 without the cut, 18.9% and 9.2% of those snippets on the two arms were
-author lists, DOIs and journal titles offered as evidence; with it, none
-are where the cut applies.
+author lists, DOIs and journal titles offered as evidence. With it, no
+snippet is, in the papers the cut applies to.
 
 ### 🪟 One window chooser, shared and deterministic
 
@@ -345,10 +348,10 @@ python -m chitragupta.draft retrieve evidence "<query>" --citekey <key>
 ```
 
 Returns the passages of that one document which bear on the query:
-2 x 600 characters by default. It is a lookup, not a stage. Use it when a
+2 x 600 characters by default. It is not a step of every search. Use it when a
 snippet is not enough to judge a source you are minded to cite, to make an
-*acceptance* more careful; [REJECTION.md](REJECTION.md) has why the
-reverse (using a cheap read to reject more) was tried and withdrawn.
+*acceptance* more careful; [REJECTION.md](REJECTION.md) has why the reverse
+(using a cheap read to reject more) was tried and withdrawn.
 
 Both subcommands take `--log <draft>`, which appends the call and the
 size of its payload to that draft's dossier (`retrieval.md`; see
@@ -376,6 +379,15 @@ It is opt-in because it trades recall for quotability
 | Your corpus is parsed with `[parser].backend = "docling"` | Any part of your corpus was parsed with `pdftotext`; those sources are [unreachable here](#-what-this-unit-structurally-cannot-return) |
 
 No genre skill switches to it, and none should on this evidence alone.
+
+`draft query run` and the webapp's [Query page](web/QUERY.md) do neither.
+By keywords, they rank papers as whole documents, then show up to three
+passages of each, the ones this same BM25 scores highest. A paper with no
+passage that matches shows its `evidence` windows instead, with no page.
+These passages come from the enrichment layer's sidecar where there is
+one, so an `enrich` run can change which passages a keyword search shows,
+but not which papers. A semantic search ranks by the embedding index
+instead ([CORPUS-SEARCH.md](CORPUS-SEARCH.md#-on-the-query-page)).
 
 ### 🔁 What it actually changes: one criterion instead of two
 
@@ -482,8 +494,7 @@ model, so switching models starts a fresh one.
 
 `embed_index.search(query, k, snippet_chars)` takes BM25's arguments,
 though it returns dicts and takes a set of `citekeys` where BM25 takes a
-`collection`. Nothing here
-fuses the two; a skill uses one or the other.
+`collection`. Nothing here fuses the two; a skill uses one or the other.
 [CORPUS-SEARCH.md](CORPUS-SEARCH.md) follows one such call: the over-fetch,
 the optional rerank and the cap per source.
 
@@ -504,7 +515,8 @@ Corpus: 42 doc(s) from papers/bibliography.bib
 `deep-research`'s subagents and `draft-reviser` use it where it has been
 built, and run it with `.venv-full/bin/python`, since a bare `python`
 usually cannot import the enrich stack. Every other skill searches with
-BM25.
+BM25. `draft query run --semantic` and the webapp's Query page use it too
+([CORPUS-SEARCH.md](CORPUS-SEARCH.md#-on-the-query-page)).
 
 ## 🗂 Topic model -- a different question
 
@@ -516,8 +528,7 @@ topic each document is about. It needs at least two documents with text.
 
 - **No genre skill reads `content/topics.json`.** The `converge`
   stage and `corpus discover` do, for topic terms. It is
-  written for you to read when deciding what a survey should even be
-  about.
+  written for you to read when deciding what a survey should be about.
 - **All-outliers is a correct answer on a small corpus.** HDBSCAN will
   legitimately put every document in topic `-1` when there are few of
   them. Don't force clusters by lowering

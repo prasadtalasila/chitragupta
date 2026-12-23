@@ -65,7 +65,7 @@ there are chapters.
 **Sign the outline…** sits in the bar above the text. It runs `draft
 spec sign` after a confirmation, where you may give a name to sign as.
 It is disabled while the box holds an edit you have not saved or
-discarded. The sign-off is yours and only yours.
+discarded. The sign-off is yours alone.
 
 **Diff since sign-off** shows what changed in `spec.md` since the text
 you signed. Signing keeps a copy of that text (`spec.signed.md`); where
@@ -109,6 +109,11 @@ button:
 | `drafted, not accepted` | **Accept** | runs `draft unit accept` after a confirmation |
 | `changed since accepted` | **Re-accept** | the same |
 | `accepted` | **Open** | shows the rendered chapter in an overlay, with **Re-render**, and its gate and agenda |
+
+An accepted chapter also reads `changed since accepted` when the
+outline's sections no longer match its headings. **Re-accept** is refused
+until they do, and **Align check** on the Outline stage names the
+differences.
 
 The dialog of **Accept** lists the chapter's sources as grounding
 papers, and none is ticked until you tick it.
@@ -191,8 +196,8 @@ twin, and `draft book status` prints what the last run did.
 ## 📖 Step 8: read the book
 
 The **Read** stage shows what the assembly built. It records nothing and
-has nothing to sign: reading the book is the second human gate, and your
-own judgement.
+has nothing to sign. Reading the book is the second human gate, and it
+rests on your own judgement.
 
 - **Show** picks what to read: **Entire book**, then the front matter,
   each part's chapters and the appendices, each with its page range in

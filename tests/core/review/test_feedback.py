@@ -10,6 +10,7 @@ from chitragupta.core.draft.dossier._archive import bundle_members
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.review import feedback
+from chitragupta.core.review._rewrite_evidence import MAX_EVIDENCE
 from tests.conftest import add_citable
 
 SYNC, SURVEY = "sample_dt_sync_2023", "sample_dt_overview_2024"
@@ -226,6 +227,70 @@ def test_a_rewrite_is_one_line_and_warns_of_what_it_loses_and_adds():
     (one,) = built(made(), rewrite("It matched\nthat volume by 71 or 80.5 percent."))["comments"]
     assert one["text"] == "It matched that volume by 71 or 80.5 percent."
     assert one["warnings"] == [f"Drops the citation [@{SYNC}]", "Adds the number 80.5"]
+
+
+def test_a_number_after_a_citation_is_read():
+    text = f"By 71 percent [@{SYNC}], 80 on a bad day."
+    (one,) = built(made(), rewrite(text))["comments"]
+    assert one["warnings"] == ["Adds the number 80"]
+
+
+def test_a_kept_paper_may_be_cited_with_ground_and_not_without():
+    draft = made()
+    kept = f"# Kept evidence\n\n## `{SURVEY}`\n\nclaim: twins drift\n"
+    (dossier_dir(draft) / "evidence.md").write_text(kept, encoding="utf-8")
+    comment = rewrite(f"It matched 71 percent [@{SYNC}; @{SURVEY}].")
+    without = built(draft, comment)
+    assert (without["ground"], without["comments"]) == (False, [])
+    raw = {"section": "Keeping it true", "comments": [comment]}
+    handoff(draft).write_text(json.dumps(raw), encoding="utf-8")
+    found = feedback.build_feedback(str(draft), ground=True)
+    assert (found["ground"], found["dropped"], len(found["comments"])) == (True, [], 1)
+
+
+def test_ground_allows_every_kept_paper_however_long_the_evidence_is():
+    draft = made()
+    long = f"# Kept evidence\n\n## `{SURVEY}`\n\nclaim: {'x' * MAX_EVIDENCE}\n"
+    (dossier_dir(draft) / "evidence.md").write_text(long, encoding="utf-8")
+    comment = rewrite(f"It matched 71 percent [@{SYNC}; @{SURVEY}].")
+    asked = feedback.asked_of({"section": "Keeping it true", "comments": [comment]})
+    found = feedback.check(draft, asked, ground=True)
+    assert (found.dropped, len(found.comments)) == ([], 1)
+
+
+BRACES = r"""\section{One}
+
+It \emph{drifts} slowly, by 5\%. % a { brace
+It lags \emph{here. It stays} so.
+"""
+UNPAIRED = (
+    "Comment 1 of those given was left out: its rewrite leaves a LaTeX brace without its pair."
+)
+
+
+@pytest.mark.parametrize(
+    "quote, text, dropped",
+    [
+        (r"It \emph{drifts} slowly", r"It \emph{drifts", True),
+        (r"It \emph{drifts} slowly", "It drifts} slowly", True),
+        (r"It \emph{drifts} slowly", r"It }drifts{", True),
+        (r"It \emph{drifts} slowly", r"It drifts \{", False),
+        (r"It \emph{drifts} slowly", r"It drifts \\{", True),
+        (r"It \emph{drifts} slowly", r"It \textbf{\emph{drifts}}", False),
+        (r"It lags \emph{here.", r"It lags \emph{there.", False),
+        (r"It lags \emph{here.", "It lags here.", True),
+        ("slowly, by 5\\%. % a { brace\nIt lags", "slowly. It lags", False),
+    ],
+)
+def test_a_latex_rewrites_braces_balance_as_its_quotes_do(quote, text, dropped):
+    draft = made(BRACES, "ch.tex")
+    found = built(draft, {"kind": "rewrite", "quote": quote, "text": text}, section="One")
+    assert found["dropped"] == ([UNPAIRED] if dropped else [])
+
+
+def test_a_markdown_rewrite_may_hold_a_lone_brace():
+    found = built(made(), rewrite(f"It matched a {{ by 71 percent [@{SYNC}]."))
+    assert found["dropped"] == []
 
 
 def test_no_section_is_the_text_above_the_first():

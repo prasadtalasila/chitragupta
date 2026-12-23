@@ -24,7 +24,7 @@ function run(...events: AgentEvent[]): Conversation {
 
 describe("applyEvent", () => {
   it("starts empty", () => {
-    expect(emptyConversation()).toEqual({ session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null, feedback: [], summaries: {} });
+    expect(emptyConversation()).toEqual({ session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null, feedback: [], rewrites: [], summaries: {} });
   });
 
   it("keeps the session event and its running state", () => {
@@ -138,6 +138,10 @@ describe("applyEvent", () => {
     expect(state.lastSeq).toBe(1);
     expect(applyEvent(state, { kind: "text", seq: 2, agent: null, delta: "x" })).toBe(true);
     expect(state.items.map((item) => item.kind)).toEqual(["prompt", "text"]);
+  });
+
+  it("adds no line for a rewrite, whose words are beside the text", () => {
+    expect(run(session(), event({ kind: "rewrite" })).items).toEqual([]);
   });
 
   it("clears the conversation when the session id changes, as after New conversation", () => {

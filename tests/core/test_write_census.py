@@ -149,6 +149,7 @@ REGISTER = {
     "draft/render_output/__init__.py::_split_solutions": RENDERS,
     "draft/render_output/__init__.py::_with_solution_marks": RENDERS,
     "draft/render_output/_assets.py::_copy_beside": RENDERS,
+    "draft/actions.py::_write": (147, 148),
     "draft/query/_store.py::_write": (139, 142),
     "draft/query/_store.py::delete": (143,),
     "draft/render_output/_assets.py::_copy_book_bibliography": RENDERS,

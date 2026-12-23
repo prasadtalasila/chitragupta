@@ -16,11 +16,10 @@ citekeys are not in the ledger. [REVIEW.md](REVIEW.md) covers the layer.
 
 ## ❗ The problem
 
-You are reading a draft. A sentence carries a citation. The gate answers
-"is this citekey real?". The harder question is: **does the cited paper
-actually say this?** Answering it by hand means reading the PDF until you
-find the passage, which in practice does not get done, so a claim that
-drifted from its source ships.
+For each citation in a draft, the gate answers "is this citekey real?".
+The harder question is: **does the cited paper say this?** Answering it by
+hand means reading the PDF until you find the passage. In practice that
+does not get done, so a claim that drifted from its source ships.
 
 ### 💡 Why the existing tools don't cover it
 
@@ -35,8 +34,8 @@ scores zero, like a claim the source never made.
 
 ## 🎯 What it is for
 
-A report that walks every citation of a draft and shows what in the
-source supports it, worst match first, so a human can go straight to the
+The report goes through every citation of a draft and shows what in the
+source supports it, worst match first, so you can go straight to the
 doubtful ones.
 
 ## 🏗 What it does
@@ -77,8 +76,8 @@ what it can check exactly: ledger membership.
 
 **Lexical overlap, not exact n-grams.** A paraphrase keeps most of its
 content words, so counting the claim's distinctive words (stopwords
-dropped by `passages.distinctive()`) degrades gracefully where n-gram
-matching falls off a cliff.
+dropped by `passages.distinctive()`) lowers the score gradually, where
+n-gram matching would drop it to zero.
 
 **Source text and pages come from the passage ladder.**
 `passages.source_passages()` picks the best text available for each
@@ -165,8 +164,8 @@ end at "no sidecar", never at last week's sentences attributed to
 today's document.
 
 **Which backend to choose, then.** Choose `docling` if you want quotable
-passages without running the enrichment layer; that is the whole reason
-to pay the slower parse
+passages without running the enrichment layer; that is the only reason to
+accept the slower parse
 ([PERFORMANCE.md](PERFORMANCE.md#-parserworkers----document-level-parallelism)).
 `pdftotext` (the default) suits page-level locating and the fastest sync:
 it reports a real page and refuses to quote.

@@ -129,6 +129,8 @@ scans the draft against the whole corpus:
 | **Overlap** | the Text overlap step, for one source |
 | **Locate…** | takes a citekey and a phrase, and gives the PDF page the phrase is on |
 | **Recheck** | compares the draft with a filed report |
+| **Re-file the verbatim report** | runs the scan again and replaces the filed report |
+| **Verbatim cards** | prints what the cards beside the text show |
 
 An **Accept** on a Verbatim card, and **Run verbatim…** beside the
 cards, can replace the filed scan report. Copy the report before you use
@@ -146,7 +148,8 @@ No aid says whether a section works for its reader. **Feedback…**, beside
 Save in Edit, asks the agent for that: questions, notes and suggested
 rewrites, as cards beside the sentences
 ([Iterating on a draft](DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is)).
-Nothing keeps them.
+Nothing keeps them. For new words in place of a passage you choose, [select
+it in Edit](DRAFT-ITERATION.md#-rewriting-words-you-select).
 
 ## ⏱ What the review costs
 

@@ -20,8 +20,8 @@ it finds something or not. The agenda and `agenda-reviser` read reports
 to build a worklist, but no draft is blocked by what one says.
 
 So **an aid that finds nothing is not a clean bill of health, and an aid
-that finds something is not an accusation** ([SOUL.md](../SOUL.md)). They
-take no lock, so any of them runs while `chitragupta corpus sync` is
+that finds something is not an accusation** ([SOUL.md](../SOUL.md)). The
+aids take no lock, so any of them runs while `chitragupta corpus sync` is
 rebuilding the corpus.
 
 ## 🧩 The twelve aids
@@ -176,18 +176,20 @@ an agent's rewrite of your sentence is the agent's words. Citekeys,
 comments and inline code are not counted.
 
 It reads the record in the dossier's `authorship/` folder and writes
-nothing there. The record grows by one entry when an agent run starts or
-ends, at a Save in the webapp, a snapshot, a rollback or a carry. A
-change is an agent's only when its run's start and end were both
-recorded, so text of unknown origin, such as an agent edit made outside
-any skill, counts as yours until you say who wrote it with `draft dossier
-declare-author` ([CLI.md](CLI.md#-declaring-an-author)); a line under the
-table then says how much was declared. The opposite error has one case: what you
-type in another editor while a run is open counts as that run's. An older
-draft's record is worked out from its snapshots the first time something
-is recorded. Several people are told apart once each has set
-`[author].id` in their own `config.toml`; words recorded with no name set
-stay in a row named `person`
+nothing there. The draft's changes are recorded when an agent run starts
+or ends, at a Save in the webapp, a snapshot, a rollback, a carry, or an
+export of a draft that already has a record. A change is an agent's only
+when its run's start and end were both recorded, or when it is an
+agent's rewrite you accepted in the webapp. So text of unknown origin,
+such as an agent edit made outside any skill, counts as yours until you
+say who wrote it with `draft dossier declare-author`
+([CLI.md](CLI.md#-declaring-an-author)); a line under the table then
+says how much was declared. The opposite error has one case: what you
+type in another editor while a run is open counts as that run's. An
+older draft's record is worked out from its snapshots the first time
+something is recorded. Several people are told apart once each has set
+`[author].id` in their own `config.toml`; words recorded with no name
+set stay in a row named `person`
 ([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)). The
 webapp's Read view can tint each author's text
 ([web/REVIEW.md](web/REVIEW.md#-who-wrote-what)). The rules and the file
@@ -216,8 +218,9 @@ someone coming back after weeks away, one row per draft:
 - **last change**: the newer of the latest dated entry in the dossier's
   `revisions.md` and the draft file's own date (marked `*` when it is the
   file's);
-- **step**: where the draft stands in its genre's workflow, as Draft ›
-  Steps shows it, or *done* when every step is;
+- **step**: the current stage of the draft's genre, as [`dossier status
+  --steps`](DOSSIER.md#-the-drafts-steps-dossier-status---steps) prints
+  it, or *done* when every stage is;
 - **gate**: pass, or how many distinct citekeys fail it, checked on the
   call;
 - **agenda**: how many items the filed agenda holds, marked stale when
@@ -416,7 +419,8 @@ each tied to a sentence. You can say what it should look for, such as
 `python -m chitragupta.review feedback <draft>` checks those comments and
 prints them. It is not an aid, files no report and is never on the
 agenda. A comment that names a citekey the ledger does not hold is never
-shown, and a rewrite may cite only what its section already cites.
+shown, and a rewrite may cite only what its section already cites. With
+`--ground` it may also cite a paper the draft's `evidence.md` keeps.
 
 **The comments are temporary.** They are kept nowhere: the agent hands
 them over in a file the command deletes, and no snapshot or export holds
@@ -430,6 +434,18 @@ A rewrite you accept is your decision and the agent's wording, so [`review
 authorship`](#-the-twelve-aids) credits its new words to the agent's
 run and what you type over it to you.
 [CLI.md](CLI.md#-chitragupta-review-feedback) has the flags and the JSON.
+
+### 🪄 Rewriting one passage
+
+You can also ask for one rewrite and no critique. In the webapp, select the
+words in Edit and press **Tighten**, **Clarify**, **Ground it** or an action
+of your own
+([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-rewriting-words-you-select)).
+In a terminal, ask in words, such as "tighten the second sentence of section
+2": the same skill reads the action's instruction from [`draft
+actions`](CLI.md#-chitragupta-draft-actions), writes one rewrite and has
+`review feedback` check it. Say "again, and lead with the result" to refine
+it, and "accept" to have `draft-reviser` put it in the draft.
 
 ## 📋 What every report looks like
 
@@ -461,10 +477,12 @@ content/rendered/<book>/book.tex
 `review provenance`, `review agenda` and `review digest` write by
 default; the rest print, and write only under `--write`.
 
-Three other files sit beside them: `<stem>.accepted.json`, the acceptance
-record ([AGENDA.md](AGENDA.md#-accepting-a-citation-from-its-card)), and
+Other files sit beside them: `<stem>.accepted.json`, the acceptance
+record ([AGENDA.md](AGENDA.md#-accepting-a-citation-from-its-card));
 `<stem>.<aid>.run.json` for `verbatim` (its last full scan), `support`
-and `coverage`, which holds how long the last filed run took.
+and `coverage`, which holds how long the last filed run took; and the
+`<stem>.diff.*` files of `draft diff`
+([REVIEWER-COPY.md](REVIEWER-COPY.md#-compare-two-versions)).
 
 `docs/examples/sample-project/content/review/dt-overview/` holds the
 `.md` and `.json` reports of four real drafts, from every draft-reading
@@ -486,7 +504,7 @@ md` leaves older renders in place.
 
 ## ⏱ What the layer costs
 
-The layer costs zero tokens, always. Eleven of the twelve aids are
+The layer costs zero tokens. Eleven of the twelve aids are
 deterministic Python with no model call; `support`'s NLI model, like the
 embedding model of `verbatim`'s tier 3, scores rather than generates.
 Those two are the only ones with a real wall-clock and memory floor, and

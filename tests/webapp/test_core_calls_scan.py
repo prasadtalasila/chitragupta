@@ -29,6 +29,7 @@ CARRIED = "inside _carry, _undone or _list, which the carry routes run only on t
 FEEDBACK = "inside _place or rechecked, which the route and the relay run only on the executor"
 QUERIES = "inside _save, _copy or _send, which the query routes run only on the executor"
 SUMMARY = "pure: words, checks or names a summary from its arguments, and reads no project file"
+REWRITE = "inside _new, prepared or checked_reply, run only on the executor"
 STARTED = "at start-up, before the server takes a request, so nothing else is running"
 DOSSIER_SAVED = (
     "inside _list, _read or _save, which the dossier-file routes run only on the executor"
@@ -109,6 +110,11 @@ REGISTER = {
     ): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.citation_gate.build_gate"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.authorship.saved"): SAVED,
+    ("_routes/draft_text.py", "chitragupta.core.draft.dossier._revision_log.log_accepted"): SAVED,
+    (
+        "_routes/draft_text.py",
+        "chitragupta.core.draft.dossier._versions_figures._as_read_text",
+    ): SAVED,
     ("_routes/dossier_file.py", "chitragupta.core._atomic_write.write_atomically"): DOSSIER_SAVED,
     (
         "_routes/dossier_file.py",
@@ -150,6 +156,12 @@ REGISTER = {
     ("agent/_summary.py", "chitragupta.core.draft.query._summary.check_summary"): SUMMARY,
     ("agent/_summary.py", "chitragupta.core.draft.query._summary.summary_label"): SUMMARY,
     ("agent/_summary.py", "chitragupta.core.draft.query._summary.summary_prompt"): SUMMARY,
+    ("_routes/rewrite.py", "chitragupta.core.draft.actions.action_of"): REWRITE,
+    ("_routes/rewrite.py", "chitragupta.core.fingerprint.fingerprint"): REWRITE,
+    ("_routes/rewrite.py", "chitragupta.core.review._rewrite_place.selected_at"): REWRITE,
+    ("_routes/rewrite.py", "chitragupta.core.review.feedback._read"): REWRITE,
+    ("agent/_rewrite_rounds.py", "chitragupta.core.review.rewrite.asked_now"): REWRITE,
+    ("agent/_rewrite_rounds.py", "chitragupta.core.review.rewrite.reply_of"): REWRITE,
     ("agent/_feedback.py", "chitragupta.core.policy.scope.draft_problem"): FEEDBACK,
     ("agent/_feedback.py", "chitragupta.core.review.feedback.check"): FEEDBACK,
     ("agent/_feedback.py", "chitragupta.core.review.feedback.asked_of"): FEEDBACK,

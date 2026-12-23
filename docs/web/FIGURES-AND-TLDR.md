@@ -30,20 +30,20 @@ The reader (`#/paper/<citekey>`) shows each of a paper's figures, with
 its caption and page, where it sits in the text, and typesets its
 equations. `draft figures <citekey>` prints the same figures.
 
-- **Figures need the enrichment layer** with
+- Figures need the enrichment layer with
   [`[enrich].docling_images`](../CONFIG.md#-docling_images) on. Without
   it the reader says why it shows none.
-- **A figure is only to look at.** It cannot be picked: having a paper
-  grants no right to reproduce its figures.
-- **A figure's place is matched**, from the text around it on its own
-  page. One that matches nothing comes at the end of its page. A
-  publisher's logo shows too where it is large enough to be indexed.
-- **A figure the parse kept no image of** shows its caption and says so.
-- **An equation the parser misread shows its LaTeX**, and so does one
-  that holds a search match, so that the match can be marked. Picking an
+- You can look at a figure but not pick it: having a paper grants no
+  right to reproduce its figures.
+- A figure is placed by matching the text around it on its own page. One
+  that matches nothing comes at the end of its page. A publisher's logo
+  shows too where it is large enough to be indexed.
+- A figure the parse kept no image of shows its caption and says so.
+- An equation the parser misread shows its LaTeX, and so does one that
+  holds a search match, so that the match can be marked. Picking an
   equation picks its LaTeX.
-- **Symbols inside a sentence stay plain text**: the parser records only
-  an equation that stands on its own.
+- Symbols inside a sentence stay plain text, because the parser records
+  only an equation that stands on its own.
 
 ## 🎨 Figures: the Figures step
 

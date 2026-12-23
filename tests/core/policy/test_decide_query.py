@@ -1,9 +1,9 @@
 import pytest
 
-from chitragupta.core.policy import cards
 from chitragupta.core.policy.actions import Command
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
+from tests.core.policy.conftest import asks_every_time
 
 PY = "python -m chitragupta.draft query"
 SCOPES = [READ, Scope("content/drafts/rag/survey.md")]
@@ -30,6 +30,4 @@ def test_an_agent_reads_without_a_card(layout, scope, line):
 @pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
 @pytest.mark.parametrize("row", sorted(ASKS))
 def test_a_write_asks_every_time_and_says_what_it_does(layout, scope, row):
-    decision = decide(Command(f"{PY} {ASKS[row]}"), scope, layout)
-    assert (decision.verdict, decision.reason, decision.grant) == ("ask", "every_time", None)
-    assert decision.card == f"{cards.why('every_time')} {cards.ROW_NOTES[row]}"
+    asks_every_time(f"{PY} {ASKS[row]}", row, scope, layout)

@@ -2,11 +2,11 @@
 
 Status: **how-to.**
 
-Which coding agent, and which model, to draft with. chitragupta itself
-calls no language model: the agent reads a skill, drives the model, and
-runs the pipeline's commands. The citekey rule ([SOUL.md](../SOUL.md)) is
-the same on every agent; they differ in how early they catch a broken
-key.
+This page is about which coding agent, and which model, to draft with.
+chitragupta itself calls no language model: the agent reads a skill, drives
+the model, and runs the pipeline's commands. The citekey rule
+([SOUL.md](../SOUL.md)) is the same on every agent; they differ in how early
+they catch a broken key.
 
 ## 🛡 The three checks
 

@@ -76,7 +76,17 @@ chitragupta init my-thesis
 cd my-thesis
 ```
 
-or clone the repository and `cp config.toml.example config.toml`.
+or clone the repository, run
+`bash scripts/install_full_pipeline.sh all` on Debian or Ubuntu, or
+`bash scripts/install_full_pipeline.sh python-deps` elsewhere, and
+activate the `.venv-full` it creates. It writes `config.toml` too, and
+`all` also installs the system packages, as root.
+
+Keep the `-cli`: `chitragupta` on PyPI is another project, and
+installing it in the same environment breaks this one. For the system
+packages (poppler, Pandoc, TeX Live), `chitragupta doctor` says which are
+missing. On Debian or Ubuntu, `chitragupta install os-deps` installs
+them, as root.
 
 **2. Export your library to BibTeX**, at `papers/bibliography.bib`, with
 the PDF file paths attached:
@@ -299,7 +309,7 @@ Ask in ordinary words, in a session in this project directory:
 
 "Thesis chapter", "dissertation section" or "RQ-driven chapter" is what
 selects `thesis-chapter-writer`. Give it the RQ in the same message,
-because the RQ is the spine of everything it writes.
+because everything it writes argues toward the RQ.
 
 What it then does: clarifies the RQ if you did not give one, retrieves
 broadly and filters, re-searches thin concepts, checks for disagreement
@@ -391,6 +401,9 @@ chitragupta review quotation content/drafts/thesis/methods.tex --write
 chitragupta review support content/drafts/thesis/methods.tex --write
 ```
 
+`review support` needs the enrichment layer (`chitragupta install enrich`,
+several GB). Without it the command says so, exits 0 and files no report.
+
 For a thesis chapter, three are worth more than the rest:
 
 - **`review verbatim`.** Reuse of a source's wording is the failure with
@@ -423,7 +436,9 @@ covers the `[unattended]`/`[surfaced]` classes, `--baseline` and
 `--accept`. What follows is the part specific to a thesis chapter.
 
 For the methods chapter we have been building, the report reads like
-this (the fixed "How to read this" paragraph is left out):
+this (the fixed "How to read this" paragraph, the `claim-support` items,
+one per scored citation, and the matched words under each `verbatim-run`
+are left out, and the findings list is an excerpt):
 
 ```markdown
 # Agenda: content/drafts/thesis/methods.tex
@@ -454,47 +469,46 @@ this (the fixed "How to read this" paragraph is left out):
 
 ## Summary
 
-- 5 unsupported-claim
 - 3 verbatim-run
+- 5 unsupported-claim
 - 2 uncited-claim
 - 1 misquoted
 
 ## Findings
 
-### unsupported-claim
-
-- `b7c2109af441` [surfaced] (4.3 Why the existing bounds do not
-  transfer): `[@benner_survey_2015]` scores weak: The available
-  a-priori bounds assume a linearity the water-network model does not
-- `1c9e77d0a2b8` [surfaced] (4.2 Methods that bound the error):
-  `[@rozza_reduced_2008]` scores no support found: and the bound
-  degrades gracefully outside the training envelope
-
 ### verbatim-run
 
-- `3e716e1cee1c` [unattended] (4.1 What "faithful enough" has meant):
+- `3e716e1cee1c` [unattended] (What "faithful enough" has meant):
   17-word skip-gram match citing `benner_survey_2015`, 8 matched
-- `dc32161a46ac` [unattended] (4.2 Methods that bound the error):
-  13-word verbatim run citing `rozza_reduced_2008`
+- `dc32161a46ac` [unattended] (Methods that bound the error): 13-word
+  verbatim run citing `rozza_reduced_2008`
 
-### misquoted
+### unsupported-claim
 
-- `9f04b1e7c3a2` [surfaced] (4.1 What "faithful enough" has meant):
-  `[@benner_survey_2015]`'s quoted span was not found in its source: a
-  computable error bound
+- `1c9e77d0a2b8` [surfaced] (Methods that bound the error):
+  `[@rozza_reduced_2008]` scores no support found: `and the bound
+  degrades gracefully outside the training envelope`
+- `b7c2109af441` [surfaced] (Why the existing bounds do not transfer):
+  `[@benner_survey_2015]` scores weak: `The available a-priori bounds
+  assume a linearity the water-network model does not`
 
 ### uncited-claim
 
-- `a1971eb28d62` [surfaced] (4.4 What this chapter establishes):
-  Projection-based reduction is the only family with a-priori guarantees
+- `a1971eb28d62` [surfaced] (What this chapter establishes):
+  `Projection-based reduction is the only family with a-priori
+  guarantees`
+
+### misquoted
+
+- `9f04b1e7c3a2` [surfaced]: `[@benner_survey_2015]`'s quoted span was
+  not found in its source: `a computable error bound`
 ```
 
-Reading that as the author: the `misquoted` item is the one to fix
-first. A quotation that says "bound" where the source said "estimate" is
-the error this chapter's own glossary exists to prevent, and an examiner who
-spots it will doubt the rest. The two `unsupported-claim` items are the
-sentences where your argument outruns your sources: either soften them,
-or find the source that carries them.
+Fix the `misquoted` item first. A quotation that says "bound" where the
+source said "estimate" is the error this chapter's own glossary exists to
+prevent, and an examiner who spots it will doubt the rest. The two
+`unsupported-claim` items are the sentences where your argument outruns
+your sources: either soften them, or find the source that carries them.
 The `uncited-claim` in the closing section is a claim you have made on
 your own authority in a place the chapter said it would not.
 

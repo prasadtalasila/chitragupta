@@ -50,7 +50,7 @@ containing them, so it finds no citations to check. The real checks are
 each unit's own gate at accept time, and the search for dropped citations
 in the built PDF's log.
 
-**The whole composition is one table:**
+Each entry of the outline becomes this in `book.tex`:
 
 | Outline | LaTeX | Label |
 | --- | --- | --- |
@@ -227,9 +227,9 @@ chitragupta review agenda content/drafts/twins/ch-fidelity.md
 
 The assembly reports what it composed and stops. **It does not say the
 book is finished**, and neither does anything else in this pipeline. The
-checks establish that a book is grounded, consistent and complete, not
-that its argument is any good. That judgement is the second human gate,
-and it is yours. Read the book in the webapp's
+checks establish that a book is grounded, consistent and complete.
+Whether its argument is any good is for you to judge, and that is the
+second human gate. Read the book in the webapp's
 [Read stage](../web/WRITING-A-BOOK.md#-step-8-read-the-book), which shows
 the book and each chapter and records nothing, or open `book.pdf`.
 

@@ -239,19 +239,19 @@ export async function paneFocused(page: Page, pane: string): Promise<void> {
 }
 
 // Through page.evaluate, never addScriptTag, which script-src 'self' would refuse.
-export async function seriousViolations(page: Page): Promise<string[]> {
+export async function seriousViolations(page: Page, within = "html"): Promise<string[]> {
   await page.evaluate(readFileSync(AXE, "utf8"));
-  const result = await page.evaluate(async (still) => {
+  const result = await page.evaluate(async (still, part) => {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(still);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     try {
-      return await (window as unknown as { axe: { run(): Promise<AxeResult> } }).axe.run();
+      return await (window as unknown as { axe: { run(part: string): Promise<AxeResult> } }).axe.run(part);
     } finally {
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((kept) => kept !== sheet);
     }
-  }, STILL);
+  }, STILL, within);
   return result.violations
     .filter((violation) => violation.impact === "serious" || violation.impact === "critical")
     .map((violation) => `${violation.id} (${violation.impact}): ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);

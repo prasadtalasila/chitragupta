@@ -31,7 +31,7 @@ The outline's header has **Sections**, **⫼ Side by side**, **Read** and
 **Edit**. You edit `outline.md` like any other dossier file, and it is
 checked again after each save.
 
-**Picks start folded**, so the sections stay in view:
+Picks start folded, so the sections stay in view:
 
 - Click the count, such as **10 picks**, to show or hide them. This works
   in Sections, Read and Edit.

@@ -21,17 +21,17 @@ Keywords work better than a question. A paper's title opens it in the
 reader with your words marked; `F3` and `Shift+F3` step through them and
 `Esc` clears them.
 
-![Corpus › Query: a query with its collection menu and Semantic
-switch, the Save, Copy, Send
-to section and Summarise with agent buttons, the agent's summary, and
-one paper with its passage and page](../images/web/query-desktop.png)
+![Corpus › Query: a query with its collection menu and Semantic switch,
+the Save, Copy, Send to section and Summarise with agent buttons, the
+agent's summary, and one paper with its passage and
+page](../images/web/query-desktop.png)
 
 Each paper shows up to three passages, with their pages. **Semantic**
 ranks by meaning instead of by words. It needs the embedding index that
 `chitragupta enrich --stages embed` builds; without one the switch is
 off and the page says why. The first semantic search loads its models
-and takes about ten seconds, and the ones after it about one. It waits
-while a sync or enrich runs.
+and takes about ten seconds, and the ones after it about one. A semantic
+search waits while a sync or enrich runs.
 
 **All collections** holds the query to one collection of your `.bib`, and
 to the ones beneath it, with Semantic on or off. The menu is missing when
@@ -50,8 +50,8 @@ answer the query.
 
 Check it against the passages. The page points out a citekey the agent
 was not given and a summary that is too long, and still shows both. The
-summary is the agent's text, so nothing here ever writes it into a
-draft or an outline.
+summary is the agent's text, so nothing here writes it into a draft or
+an outline.
 
 The button is off while the agent is busy, and while a draft is
 [handed to it](WRITING-A-DRAFT.md#-step-4-hand-it-to-the-agent). While
@@ -71,9 +71,8 @@ Delete](../images/web/query-saved-desktop.png)
 - **Open** shows the results and summary as they were saved, even after
   a paper was parsed again.
 - **Run again** searches now and lists the papers that are new and gone.
-  The saved copy changes only if you press Save.
-  When the query's collection has left your `.bib`, it says so and
-  searches nothing.
+  The saved copy changes only if you press Save. When the query's
+  collection has left your `.bib`, it says so and searches nothing.
 - **Corpus changed since** means that a paper was added, removed or
   parsed again after you saved, whether or not it matches the query. For
   a query held to a collection, it also means that a paper joined or left
@@ -95,4 +94,5 @@ The query goes under `queries:`, without its collection, and the
 passages under `picks:`
 ([OUTLINE-AND-RETRIEVAL.md](OUTLINE-AND-RETRIEVAL.md)). It only adds
 lines, sending the same thing twice adds nothing, and `claim:` is never
-written. When nothing in the result can be ticked, the query goes alone.
+written. When nothing in the result can be ticked, the query goes alone. A
+draft with no outline gets one first, built from its headings.

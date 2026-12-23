@@ -1,0 +1,192 @@
+import json
+
+import pytest
+
+from chitragupta.core import _file_lock, config
+from chitragupta.core.draft import actions
+from chitragupta.core.draft.actions import (
+    BUILT_IN,
+    action_of,
+    build_actions_delete,
+    build_actions_list,
+    build_actions_save,
+)
+from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
+
+IDS = ["tighten", "clarify", "ground"]
+
+
+@pytest.fixture(autouse=True)
+def _project(isolated_config):
+    return isolated_config
+
+
+def _ids(payload):
+    return [row["id"] for row in payload["actions"]]
+
+
+def test_the_three_built_in_ones_come_first_with_no_file():
+    payload = build_actions_list()
+    assert _ids(payload) == IDS
+    assert [(r["label"], r["built_in"], r["changed"]) for r in payload["actions"]] == [
+        ("Tighten", True, False),
+        ("Clarify", True, False),
+        ("Ground it", True, False),
+    ]
+    assert payload["actions"][0]["instruction"] == "Say the same in fewer words."
+    said = "Make this clear to this draft's reader, in words they know."
+    assert payload["actions"][1]["instruction"] == said
+    assert BUILT_IN["ground"][0] == "Ground it"
+    assert not config.ACTIONS_PATH.exists()
+
+
+def test_a_saved_one_follows_the_built_in_ones_and_is_kept_in_the_file():
+    payload = build_actions_save("Plain  words", instruction="  Use plain words.  ")
+    assert _ids(payload) == [*IDS, "Plain words"]
+    row = payload["actions"][-1]
+    assert (row["label"], row["instruction"], row["built_in"], row["changed"]) == (
+        "Plain words",
+        "Use plain words.",
+        False,
+        False,
+    )
+    assert json.loads(config.ACTIONS_PATH.read_text("utf-8")) == {
+        "v": 1,
+        "actions": [{"name": "Plain words", "instruction": "Use plain words."}],
+    }
+    assert _ids(build_actions_list()) == [*IDS, "Plain words"]
+
+
+def test_saving_under_a_name_that_matches_but_for_case_and_spacing_changes_it():
+    build_actions_save("Plain words", instruction="One.")
+    payload = build_actions_save("  PLAIN\tWORDS ", instruction="Two.")
+    assert [(r["id"], r["instruction"]) for r in payload["actions"][3:]] == [
+        ("Plain words", "Two.")
+    ]
+
+
+def test_saving_under_a_built_in_id_or_label_changes_that_one_and_keeps_its_id_and_label():
+    build_actions_save("tighten", instruction="Cut it by half.")
+    payload = build_actions_save("GROUND  IT", instruction="Cite it.")
+    assert _ids(payload) == IDS
+    assert [(r["label"], r["instruction"], r["changed"]) for r in payload["actions"]] == [
+        ("Tighten", "Cut it by half.", True),
+        ("Clarify", BUILT_IN["clarify"][1], False),
+        ("Ground it", "Cite it.", True),
+    ]
+
+
+def test_saving_a_built_in_with_its_own_words_restores_it():
+    build_actions_save("tighten", instruction="Cut it by half.")
+    payload = build_actions_save("Tighten", instruction=BUILT_IN["tighten"][1])
+    assert payload["actions"][0]["changed"] is False
+    assert json.loads(config.ACTIONS_PATH.read_text("utf-8"))["actions"] == []
+
+
+def test_deleting_a_changed_built_in_restores_it_and_deleting_a_saved_one_removes_it():
+    build_actions_save("clarify", instruction="Be clear.")
+    build_actions_save("Mine", instruction="Mine.")
+    assert _ids(build_actions_delete("CLARIFY")) == [*IDS, "Mine"]
+    assert build_actions_list()["actions"][1]["changed"] is False
+    assert _ids(build_actions_delete(" mine ")) == IDS
+
+
+def test_deleting_one_that_is_not_there_is_not_found_even_a_built_in_never_changed():
+    for name in ("nothing", "tighten"):
+        with pytest.raises(NotFound):
+            build_actions_delete(name)
+
+
+def test_action_of_finds_a_row_by_id_and_refuses_an_unknown_one():
+    build_actions_save("Mine", instruction="Mine.")
+    assert action_of("tighten")["label"] == "Tighten"
+    assert action_of("Mine")["instruction"] == "Mine."
+    with pytest.raises(NotFound):
+        action_of("nothing")
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["x" * 25, "", "   ", "two\nlines", "two\rlines", "own", "OWN", "  Own "],
+)
+def test_a_name_that_is_too_long_empty_broken_over_lines_or_own_is_refused(name):
+    with pytest.raises(UsageRefused):
+        build_actions_save(name, instruction="Fine.")
+    assert not config.ACTIONS_PATH.exists()
+
+
+def test_a_name_of_24_characters_and_an_instruction_of_500_are_kept():
+    payload = build_actions_save("x" * 24, instruction="y" * 500)
+    assert len(payload["actions"][-1]["instruction"]) == 500
+
+
+@pytest.mark.parametrize("instruction", ["z" * 501, "", "  \n "])
+def test_an_instruction_that_is_too_long_or_empty_is_refused(instruction):
+    with pytest.raises(UsageRefused):
+        build_actions_save("Fine", instruction=instruction)
+
+
+def test_a_21st_saved_action_is_refused_but_changing_one_or_a_built_in_is_not():
+    for number in range(20):
+        build_actions_save(f"Own {number}", instruction="Words.")
+    with pytest.raises(UsageRefused):
+        build_actions_save("One more", instruction="Words.")
+    build_actions_save("own 3", instruction="Other words.")
+    build_actions_save("tighten", instruction="Other words.")
+    assert len(build_actions_list()["actions"]) == 23
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "not json",
+        "[]",
+        '{"v": 1}',
+        '{"v": 1, "actions": [1]}',
+        '{"v": 1, "actions": [{"name": 1, "instruction": "x"}]}',
+        '{"v": "1", "actions": []}',
+        '{"v": 0, "actions": []}',
+    ],
+)
+def test_a_damaged_file_is_refused_naming_it_and_is_never_overwritten(text):
+    config.ACTIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    config.ACTIONS_PATH.write_text(text, encoding="utf-8")
+    for call in (
+        build_actions_list,
+        lambda: build_actions_save("Mine", instruction="Mine."),
+        lambda: build_actions_delete("Mine"),
+    ):
+        with pytest.raises(Conflict, match="actions.json"):
+            call()
+    assert config.ACTIONS_PATH.read_text("utf-8") == text
+
+
+def test_a_file_of_a_later_version_is_refused_and_left_alone():
+    text = '{"v": 2, "actions": []}'
+    config.ACTIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    config.ACTIONS_PATH.write_text(text, encoding="utf-8")
+    with pytest.raises(Conflict, match="later version"):
+        build_actions_save("Mine", instruction="Mine.")
+    assert config.ACTIONS_PATH.read_text("utf-8") == text
+
+
+def test_a_second_writer_gets_a_conflict_while_the_first_holds_the_lock():
+    with _file_lock.held(actions.lock_path()):
+        with pytest.raises(Conflict):
+            build_actions_save("Mine", instruction="Mine.")
+        with pytest.raises(Conflict):
+            build_actions_delete("Mine")
+        assert _ids(build_actions_list()) == IDS
+
+
+def test_the_lock_file_sits_beside_the_actions_and_is_not_named_like_content():
+    build_actions_save("Mine", instruction="Mine.")
+    assert actions.lock_path().parent == config.ACTIONS_PATH.parent
+    assert actions.lock_path().name.startswith(".")
+
+
+def test_changing_a_saved_one_keeps_its_place():
+    for name in ("One", "Two", "Three"):
+        build_actions_save(name, instruction="Words.")
+    payload = build_actions_save("two", instruction="Other.")
+    assert _ids(payload)[3:] == ["One", "Two", "Three"]

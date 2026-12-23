@@ -5,10 +5,12 @@ import { getDossierFile } from "@/api/dossierFile";
 import { getDraftText } from "@/api/draftText";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
+import type { AskEditor } from "@/cards/rewrite/asks";
 import type { Claim } from "@/cards/types";
 import ReadOverlay from "@/carry/ReadOverlay.vue";
 import SelectionBar from "@/carry/SelectionBar.vue";
 import { useCarry } from "@/carry/useCarry";
+import { useRewritePart } from "@/carry/useRewritePart";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useShellWidth } from "@/composables/useShellWidth";
 import type { Focus } from "@/document/focus";
@@ -42,7 +44,7 @@ type ReaderApi = Scrolling & {
   topAt(line: number): number;
   scroller(): HTMLElement;
 };
-type EditorApi = Scrolling & { goto(line: number): void; drop(): Promise<void>; selected(): { first: number; last: number } | null; cursorLine(): number | null };
+type EditorApi = Scrolling & AskEditor & { goto(line: number): void; drop(): Promise<void>; selected(): { first: number; last: number } | null; cursorLine(): number | null };
 
 // `name`: one of the dossier's own files; none is the draft. `readOnly`: a file the pipeline writes, never edited.
 const props = defineProps<{ draft: string; name?: string | null; mode: Mode; readOnly?: boolean; focus?: Focus | null }>();
@@ -77,6 +79,8 @@ const readShown = computed(() => props.mode === "read" || (props.mode === "split
 const sideBySide = computed(() => props.mode === "split" && !tabbed.value);
 const carryable = computed(() => !props.name && !tex.value);
 const carry = useCarry({ draft: () => props.draft, text, dirty, reader, editor, editShown, readShown });
+const rewrite = useRewritePart(() => opened.value && !props.readOnly && !props.name, () => carry.editLines.value !== null);
+const barLines = computed(() => (editShown.value && rewrite.settled.value && (!tex.value || rewrite.part.value) ? carry.editLines.value : null));
 
 // The pane's own width, padding and all: the halves split the pane, as two panes would.
 const measured = computed(() => root.value?.closest<HTMLElement>("[data-pane]") ?? root.value);
@@ -180,7 +184,17 @@ function outdated(fingerprint: string): void {
   void load(true);
 }
 
+// From the editor's text, Tab goes to the bar over it, past the cards that come first in the page.
+function toBar(event: KeyboardEvent): void {
+  if (event.shiftKey || !(event.target as Element).closest(".cm-content")) return;
+  const first = root.value!.querySelector<HTMLElement>("[data-selection-bar] button:enabled");
+  if (!first) return;
+  event.preventDefault();
+  first.focus();
+}
+
 function onKeydown(event: KeyboardEvent): void {
+  if (event.key === "Tab") toBar(event);
   if (event.key === "Escape" && props.mode === "edit" && !dirty.value) emit("mode", "read");
 }
 
@@ -252,16 +266,21 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
         </ReadCards>
       </div>
       <SelectionBar
-        v-if="carryable && text !== null"
+        v-if="!name && text !== null"
+        :alone="tex"
         :root="carry.root.value"
         :text="text"
-        :edit-lines="editShown ? carry.editLines.value : null"
+        :edit-lines="barLines"
         :pick-edit="() => editor?.selected() ?? null"
         :blocked="carry.blocked.value"
         :move-blocked="carry.moveBlocked.value"
         :narrow="layout.tier === 'narrow'"
         @carry="carry.carry"
-      />
+        @leave="editor!.focus()"
+        :rewrites="rewrite.part.value !== null"
+      >
+        <component :is="rewrite.part.value" v-if="rewrite.part.value && editor && barLines" :draft="draft" :editor="editor" :lines="barLines" />
+      </SelectionBar>
     </div>
     <CarryDialog v-if="carry.asked.value" :key="carry.asked.value.id" v-model:open="carry.open.value" :source="draft" :picked="carry.asked.value.picked" :move="carry.asked.value.move" :move-blocked="carry.moveBlocked.value" @done="carry.done" />
   </div>

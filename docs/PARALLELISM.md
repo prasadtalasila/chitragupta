@@ -2,8 +2,8 @@
 
 Status: **implemented.**
 
-How the parse path schedules its work, for someone changing it. Which
-worker count to choose on your own machine is in
+This page describes how the parse path schedules its work, for someone
+changing it. Which worker count to choose on your own machine is in
 [PERFORMANCE.md](PERFORMANCE.md), and the rules behind this design are in
 [DESIGN.md](DESIGN.md#-parallelism-and-resource-design).
 
@@ -35,16 +35,22 @@ nothing below applies to it:
 
 - Core calls run on one thread, in arrival order.
 - The slow verbs (`review verbatim scan`, `review verbatim-cards`,
-  `review agenda`, `review support`, `draft render`), the every-dossier
-  drift read behind the status bar, and the authorship record's
-  catch-up each run in a fresh process, at most two at once with eight
-  waiting (`chitragupta/webapp/_spare.py`).
+  `review agenda`, `review support`, `draft render`,
+  `draft dossier declare-author`), the every-dossier drift read behind
+  the status bar, and the authorship record's catch-up each run in a
+  fresh process, at most two at once with eight waiting
+  (`chitragupta/webapp/_spare.py`).
+- The confirmation `declare-author` asks for first is slow too. It runs
+  in the same kind of process, in two slots of its own, so a dialog never
+  waits behind a slow verb. The same one asked for again while it runs is
+  joined, not run twice.
 - `corpus sync` and `enrich` share one job lane, and
   `draft book assemble` has another: one child process each
   (`chitragupta/webapp/_jobs.py`).
 - Semantic searches from the Query page share one process that keeps the
-  models loaded, one search at a time
-  (`chitragupta/webapp/_searcher.py`).
+  models loaded, one search at a time. It ends after ten idle minutes,
+  and when a `corpus sync` or `enrich` starts, which frees the GPU for
+  the parse (`chitragupta/webapp/_searcher.py`).
 
 ## 🔄 The parse path, end to end
 
@@ -141,13 +147,14 @@ off and 1.8x with it on, but it finishes.
 
 ### 🛟 CUDA-OOM fallback in `_extract_docling()`
 
-The backstop, in `sync` only, for a card filled between the check and the
-model load. A parse that fails with `CUDA out of memory` (torch's
+The backstop for a card filled between the check and the model load. A
+parse that fails with `CUDA out of memory` (torch's
 allocator) or `CUDA error: out of memory` (the driver; 240 of the 334
 failures above) demotes that worker to `cpu` for the rest of the run,
 with a warning, and retries the document at once. An OOM that survives
-the CPU retry is `transient`. **The enrichment pool has no such
-fallback**: there the document fails, and the next run tries it again.
+the CPU retry is `transient`. **Enrichment falls back the same way**
+(`_convert()` in `enrich/docling_parse.py`), in its pool and in a serial
+run; a document that still fails there is tried again by the next run.
 
 ### 🔢 `gpu_count(docling)`
 
@@ -160,7 +167,7 @@ need not import torch.
 
 Yields futures as they complete, abandoning the run if the **whole pool**
 goes silent for `[parser].stall_timeout` (default 1800 s), with a warning
-at half of it. Deliberately not a per-document deadline: pool-wide silence
+at half of it. It is not a per-document deadline, because pool-wide silence
 separates a hung worker from a slow document (the slowest legitimate one
 takes 246s) better than any per-document number. `sync` and the enrichment
 stage's pool both use it.
@@ -254,10 +261,9 @@ Ordered by measured benefit over risk. Figures in
 The largest known win, at ~1.4x. A docling worker occupies closer to one
 CPU than four, and the target is a region: 32 and 48 workers land within
 0.9% of each other over three runs each, so the fix is "a much smaller
-divisor". What blocks it is generality: it was validated on one machine
-and one corpus, and a CPU-only machine would likely want a different
-value. It needs a per-backend measured default, or a short calibration
-run.
+divisor". It is blocked because it was validated on one machine and one
+corpus, and a CPU-only machine would likely want a different value. It
+needs a per-backend measured default, or a short calibration run.
 
 ### ▶ 2. Selective OCR
 

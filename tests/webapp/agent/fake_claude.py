@@ -55,6 +55,11 @@ def apply(tool, given):
     path.write_text(text.replace(given["old_string"], given["new_string"], 1), encoding="utf-8")
 
 
+def planned():
+    path = os.environ.get("FAKE_CLAUDE_STEPS")
+    return json.loads(Path(path).read_text(encoding="utf-8")) if path else None
+
+
 def arguments():
     argv = sys.argv[1:]
     resume = argv[argv.index("--resume") + 1] if "--resume" in argv else None
@@ -326,7 +331,7 @@ class Session:
         try:
             steps = json.loads(text)
         except ValueError:
-            steps = [{"text": os.environ.get("FAKE_CLAUDE_REPLY", text)}]
+            steps = planned() or [{"text": os.environ.get("FAKE_CLAUDE_REPLY", text)}]
         later = [step for step in steps if "later" in step]
         for step in [step for step in steps if "later" not in step]:
             stopped = self.step(step)

@@ -63,10 +63,10 @@ other 180 report `none` or `unknown`.
 
 A regex over the flattened text has the same recall (337 of 498 against
 342), but "stop at the next `section_header`" is a structural fact where
-"stop after N words" is a guess. That precision is the whole value, and
-why the shipped 318 is *lower* than the regex's 337: the gap is what the
-guards withhold. The enrichment sidecar is read first, then the one a
-sync wrote.
+"stop after N words" is a guess. The sidecar is read for that precision,
+which is also why the shipped 318 is *lower* than the regex's 337: the
+gap is what the guards withhold. The enrichment sidecar is read first,
+then the one a sync wrote.
 
 ### 🏷 Docling has no abstract label
 

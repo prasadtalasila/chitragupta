@@ -262,9 +262,9 @@ never becomes a `\texttt{}`.
 ### 📖 Symbols: what each mapped symbol means
 
 The mapping says how a symbol is set; `math.md`'s `## Symbols` says
-what it means, and since #1143 it is the only place a symbol's meaning
-is written. The glossary keeps terms, never symbols, and a symbol list
-in `scope.md`'s House style is read by nothing.
+what it means, and is the only place a symbol's meaning is written. The
+glossary keeps terms, never symbols, and a symbol list in `scope.md`'s
+House style is read by nothing.
 
 ```markdown
 ## Symbols

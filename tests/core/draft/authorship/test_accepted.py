@@ -4,7 +4,7 @@ import pytest
 
 from chitragupta.core.draft import authorship
 from chitragupta.core.draft.authorship import _record
-from chitragupta.core.draft.authorship._accepted import replays
+from chitragupta.core.draft.authorship._accepted import accepted_of, replays
 from chitragupta.core.draft.dossier._rollback import rollback
 from chitragupta.core.draft.dossier._versions import take
 from tests.core.draft.authorship.helpers import by_author, journal, labelled, make_draft, write
@@ -132,3 +132,45 @@ def test_a_cut_is_replayed_and_an_undone_cut_is_not():
 def test_a_rewrite_whose_words_are_elsewhere_too_is_replayed():
     before = "It lags behind slowly. " + OLD
     assert len(list(replays(before, "It lags behind slowly. " + NEW, [accepted()]))) == 1
+
+
+def test_the_entry_names_the_action_that_opened_the_thread_and_never_its_label():
+    draft = begun()
+    one = accepted()._replace(action="own", label='Own instruction, "x"')
+    save(draft, NEW, one)
+    authorship.drain(str(draft))
+    entry = journal(draft)[-1]
+    assert entry["action"] == "own"
+    assert "label" not in json.dumps(entry) and "Own instruction" not in json.dumps(entry)
+
+
+def test_a_comment_from_an_earlier_feedback_has_no_action_in_its_entry():
+    draft = begun()
+    save(draft, NEW, accepted())
+    authorship.drain(str(draft))
+    assert "action" not in journal(draft)[-1]
+
+
+def waiting_with(draft, mend):
+    save(draft, NEW, accepted())
+    (waiting,) = _record.pending(draft).glob("*.json")
+    raw = json.loads(waiting.read_text(encoding="utf-8"))
+    mend(raw["accepted"][0])
+    waiting.write_text(json.dumps(raw), encoding="utf-8")
+    authorship.drain(str(draft))
+
+
+def test_a_waiting_save_written_before_action_and_label_existed_keeps_its_credit():
+    draft = begun()
+    waiting_with(draft, lambda held: [held.pop("action"), held.pop("label")])
+    assert by_author(labelled(draft, [])) == {"person": 9, RUN: 2}
+    assert "action" not in journal(draft)[-1]
+
+
+@pytest.mark.parametrize("action", [7, None, "shout", ["own"]])
+def test_an_action_that_makes_no_sense_costs_only_itself(action):
+    draft = begun()
+    waiting_with(draft, lambda held: held.update(action=action, label=7))
+    assert by_author(labelled(draft, [])) == {"person": 9, RUN: 2}
+    assert "action" not in journal(draft)[-1]
+    assert accepted_of([{**accepted()._asdict(), "label": 7}])[0].label == ""

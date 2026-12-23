@@ -2,16 +2,17 @@
 
 Status: **reference.**
 
-The shape of the six genre skills, for anyone reading or changing one.
-[GENRE.md](GENRE.md) says which skill to use; the skill files and the
-references they cite are the source of truth.
+This page describes the shape of the six genre skills, for anyone reading or
+changing one. [GENRE.md](GENRE.md) says which skill to use; the skill files
+and the references they cite are the source of truth.
 
 Six skills write a new draft: `survey-writer`,
 `thesis-chapter-writer`, `textbook-chapter-writer`, `tutorial-writer`,
 `deep-research` and `review-digest`. `figure-drawer` draws the figures
 they hand it, and the revisers (`draft-reviser`, `corpus-reviser`,
-`agenda-reviser`) change a draft once it exists. A genre skill is never
-re-run to change its own output.
+`agenda-reviser`) change a draft once it exists. `section-feedback`
+comments on one section, or suggests new words for one passage, and never
+edits the draft. A genre skill is never re-run to change its own output.
 
 ## 🗂 Four layers
 

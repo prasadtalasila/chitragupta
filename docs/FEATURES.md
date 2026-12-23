@@ -2,8 +2,8 @@
 
 Status: **reference.**
 
-Everything chitragupta does, on one page, for someone deciding whether
-it does what they need. Each feature names the document that owns its
+This page lists everything chitragupta does, for someone deciding
+whether it does what they need. Each feature names the document that owns its
 detail; [CLI.md](CLI.md) has every command and flag,
 [DIAGRAMS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/DIAGRAMS.md)
 draws the workflow, and [ARCHITECTURE.md](ARCHITECTURE.md) and
@@ -95,7 +95,7 @@ needs it. [ARCHITECTURE.md](ARCHITECTURE.md) explains the split.
 flowchart TB
   L1["<b>Layer 1 · Corpus</b> — deterministic, safe unattended<br/><small>sync · ledger · topics · discover · citations</small>"]:::flow
   L3["<b>Layer 3 · Enrichment</b> — optional, extends the corpus<br/><small>docling · embeddings · topic model · seed topics · topic graph</small>"]:::absent
-  L2["<b>Layer 2 · Drafting</b> — generative, you review it<br/><small>13 skills · dossier · retrieval · references · evidence · render · style · book pipeline</small>"]:::flow
+  L2["<b>Layer 2 · Drafting</b> — generative, you review it<br/><small>14 skills · dossier · retrieval · references · evidence · render · style · book pipeline</small>"]:::flow
   GATE{{"<b>chitragupta draft gate</b><br/><small>this layer's only exit</small>"}}:::key
   OUT["rendered document"]:::alt
   L4["<b>Layer 4 · Review</b> — advisory, never a gate<br/><small>12 aids, each exits 0 whatever it finds</small>"]:::flow
@@ -189,7 +189,7 @@ Asking in ordinary words selects one ([GENRE.md](GENRE.md)).
 | `figure-drawer` | one TikZ figure and its ASCII twin, for a draft | [FIGURE-DRAWER.md](FIGURE-DRAWER.md) |
 | `ai-images` | one PNG from a text prompt, and optionally reference images, made on your GPU with FLUX.2 klein 4B (Apache-2.0); the PNG records its settings, so any run can be repeated | someone who wants a picture, such as a cover; no draft, no citekey |
 | `dossier-explorer` | nothing: it answers questions from the dossiers | someone asking which drafts cite a paper, or why it was rejected |
-| `section-feedback` | nothing: it comments on one section's sentences | an author who wants critique before revising |
+| `section-feedback` | nothing: it comments on one section's sentences, or suggests new words for one passage | an author who wants critique, or a rewrite to look at, before revising |
 
 Never re-run a genre skill to change a draft that exists; it is the most
 expensive mistake here
@@ -246,8 +246,8 @@ flowchart TB
   classDef absent fill:#FFFFFF,stroke:#8C8C8C,stroke-width:1.2px,stroke-dasharray:4 3,color:#1A1A1A
 ```
 
-One path, mirrored four ways, so everything belonging to a draft is
-findable from the draft's own path. [DOSSIER.md](DOSSIER.md) explains
+All four folders mirror the same path, so everything belonging to a draft
+can be found from the draft's own path. [DOSSIER.md](DOSSIER.md) explains
 each file. `chitragupta draft dossier` works with one by hand:
 
 - `status` names citekeys new to the corpus apart from cited ones that
@@ -301,7 +301,7 @@ into a book: an outline you sign off, a generation contract and a
 recorded acceptance per chapter, and terminology, claim and
 cross-reference checks over the accepted units. `draft book assemble`
 then builds the book, its PDF cut per chapter and each chapter's Markdown
-and Word, in ten steps. Two human sign-offs, not one.
+and Word, in ten steps. A book needs two human sign-offs.
 [WRITE-A-BOOK.md](WRITE-A-BOOK.md) has the workflow, and
 [the webapp's book guide](web/WRITING-A-BOOK.md) the Book screen's four
 stages.
@@ -425,6 +425,21 @@ actions each allows ([REVIEW.md](REVIEW.md)).
 suggested rewrites an agent wrote on one section you chose. Nothing is
 applied unless you accept it, and no comment is kept
 ([REVIEW.md](REVIEW.md#-feedback-on-one-section-review-feedback)).
+
+### 🪄 Rewriting a passage you choose
+
+Select words in the webapp's Edit view, and one click asks the agent for
+a rewrite: **Tighten**, **Clarify** for the draft's reader, or **Ground
+it**, which cites evidence the draft already keeps. **Ask for…** takes
+your own instruction, and saves it as an action when you want it again.
+Markdown and LaTeX drafts both work.
+
+You refine the suggestion in follow-ups, then accept or reject it. It is
+checked before you see it, the agent's tools are off while it writes, and
+the file changes only when you accept and save
+([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-rewriting-words-you-select)).
+`draft actions` lists, saves and deletes the actions from a terminal
+([CLI.md](CLI.md#-chitragupta-draft-actions)).
 
 ## 🧠 Enrichment layer: optional depth
 

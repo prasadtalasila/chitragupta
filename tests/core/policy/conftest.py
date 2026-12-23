@@ -1,6 +1,14 @@
 import pytest
 
-from chitragupta.core.policy.actions import Layout
+from chitragupta.core.policy import cards
+from chitragupta.core.policy.actions import Command, Layout
+from chitragupta.core.policy.decide import decide
+
+
+def asks_every_time(line, row, scope, layout):
+    decision = decide(Command(line), scope, layout)
+    assert (decision.verdict, decision.reason, decision.grant) == ("ask", "every_time", None)
+    assert decision.card == f"{cards.why('every_time')} {cards.ROW_NOTES[row]}"
 
 
 @pytest.fixture

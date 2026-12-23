@@ -2,8 +2,8 @@
 
 Status: **reference.**
 
-How the corpus's topics are related, found and read. How they come to
-exist is in
+This page explains how the corpus's topics are related, found and read. How
+they come to exist is in
 [TOPIC-MODELLING.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOPIC-MODELLING.md).
 Read the worked session first; the passages on how each number is computed
 are safe to skim.
@@ -93,7 +93,7 @@ chance predicts that, and the gate described below withheld the edge
 (p = 1.00). `corpus discover --why` prints the reason. On a real corpus
 that keeps two large topics from being linked merely for being large.
 
-The inverse question, and the machine-readable form:
+The same command answers the inverse question, and prints JSON:
 
 ```console
 $ chitragupta corpus discover --paper sample_dt_sync_2023
@@ -330,8 +330,8 @@ after changing it.
   similar things*, even if no paper belongs to both. Its evidence is the
   closest pair of papers across the gap.
 
-Two topics that sound alike but share no papers are a literature that
-has not met itself yet.
+Two topics that sound alike but share no papers mark a connection that no
+paper in your corpus makes yet.
 
 **MCL, the grouping method.** Markov CLustering lets a random walker
 step along edges, preferring strong ones; it gets trapped in densely

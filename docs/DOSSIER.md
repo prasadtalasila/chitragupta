@@ -229,7 +229,8 @@ deliberately, the commonest way a revised draft comes back subtly wrong.
 **Written** by every reviser, one entry per session, newest last, naming
 what changed, which sections and why, including attempts that failed:
 `agenda-reviser` logs every attempt, refusals and reverts included.
-`dossier apply-renames` and a carry add their own entry. **Read** by the
+`dossier apply-renames` and a carry add their own entry, and so does a Save
+in the webapp that holds rewrites you accepted. **Read** by the
 next reviser, by you, and by `draft diff`, which needs the entry's shape
 ([Reviewing a revision](DRAFT-ITERATION.md#-reviewing-a-revision)).
 
@@ -239,6 +240,22 @@ next reviser, by you, and by `draft diff`, which needs the entry's shape
 Drafted from the five kept evidence blocks; all three declared queries
 answered. Gate passed on first run.
 ```
+
+A Save's entry has a line for each rewrite of selected words, with the
+action or the instruction in your words and how the replaced sentence began:
+
+```markdown
+## 2026-12-23 -- 2 rewrites accepted in the webapp
+
+Sections: 2. Keeping the twin true
+- Tighten: "Comparing periodic pull, threshold push and event-driven sync…"
+- Own instruction, "lead with the staleness result": "Trust is behavioural as much as it is…"
+```
+
+The `Sections:` line names a section by its number alone when its title
+holds a comma, and leaves it out when it has no number. An accepted
+Feedback comment adds no line. If the log cannot be written, the draft is
+saved all the same.
 
 **May:** append. **May not:** edit history. `dossier prune` and
 `dossier sections --write` log nothing, so the step that runs one logs
@@ -323,12 +340,13 @@ This is advisory, and **binary**: one attempt that returned results
 counts as answered.
 
 **Picks: passages you chose, filed under their section.** You pick one in
-the webapp's Paper pane (**Pick ▾**, a draft then a section) or with
-`draft dossier pick --apply` (a passage's index and digest as `draft
-paper` prints them), or several at once, with their query under
+the webapp, with **Pick** beside a passage
+([where](web/OUTLINE-AND-RETRIEVAL.md#-step-2-pick-passages-from-a-paper)),
+or with `draft dossier pick --apply` (a passage's index and digest as
+`draft paper` prints them), or several at once, with their query under
 `queries:`, by [sending a query](web/QUERY.md#-step-4-send-it-to-a-draft).
-Each is one line: a backticked citekey, its page or
-`?`, and the passage verbatim, its line breaks folded to spaces.
+Each is one line: a backticked citekey, its page or `?`, and the passage
+verbatim, its line breaks folded to spaces.
 
 ```markdown
 ## Keeping the twin true
@@ -350,12 +368,12 @@ drops none.
 
 **The skeleton.** With no `outline.md`, a person's first pick on a draft
 writes one first (an agent's pick there is refused, and an agent's pick
-anywhere asks the person first): the draft's title as the level-1 line
-and one heading per section, References left out, with nothing declared.
-`draft dossier skeleton <draft>` writes the same file, and the draft's
-Outline step offers it as **Outline from draft**. It refuses when
-`outline.md` exists: an outline is never regenerated. It is a person's
-command, always denied to the agent.
+anywhere asks the person first): the draft's title as the level-1 line and
+one heading per section, References left out, with nothing declared.
+`draft dossier skeleton <draft>` writes the same file, and so does
+**Prepare › Skeleton** in the webapp. It refuses when `outline.md` exists:
+an outline is never regenerated. It is a person's command, always denied
+to the agent.
 
 ### `math.md`: how the draft's mathematics is set, and what each symbol means
 
@@ -370,12 +388,12 @@ that are code, and `## Symbols`. Their format and rules are in
 [WRITING-STANDARDS.md](WRITING-STANDARDS.md) §12.
 
 **May:** add, re-key or drop a row as the quantity is added, reworded or
-cut. **May not:** borrow another unit's row; each unit's maths resolves
-through its own mapping. **Missing or stale:** a draft and its dossier are
-tied by **path alone**, and there is no `dossier rename`, so moving a
-draft orphans its mapping; `render` refuses when a `<!-- math -->` marker
-has no mapping, and lists rewording gaps and orphans among its `[math]`
-warnings.
+cut. **May not:** borrow another unit's row; each unit's mathematics
+resolves through its own mapping. **Missing or stale:** a draft and its
+dossier are tied by **path alone**, and there is no `dossier rename`, so
+moving a draft orphans its mapping; `render` refuses when a
+`<!-- math -->` marker has no mapping, and lists rewording gaps and
+orphans among its `[math]` warnings.
 
 ### `style.md`: the style learnt from example papers
 
@@ -610,11 +628,11 @@ migration, but waits out a writer's commit rather than report drift
 against an empty corpus.
 
 **Drift is not itself a reason to redraft.** A corpus that *grew* is a
-reason to re-search only if the change being made touches a sub-theme
-the new papers could bear on. A corpus that *lost* a paper the draft
-cites has produced a broken citation, which is fixed whether or not
-anyone asked
-([Drift across every dossier](DRAFT-ITERATION.md#-drift-across-every-dossier)).
+reason to re-search only if the change being made touches a sub-theme the
+new papers could bear on. A corpus that *lost* a paper the draft cites
+leaves a broken citation, which is fixed whether or not anyone asked
+([Drift across every
+dossier](DRAFT-ITERATION.md#-drift-across-every-dossier)).
 
 `init` writes the fingerprint. Only a
 [re-grounding pass](DRAFT-ITERATION.md#-re-grounding-after-the-corpus-moves)
@@ -659,9 +677,9 @@ A changed digest only says *that* the draft moved, so only then does
 | a `math.md` row appearing nowhere in the draft or its glossary | a revision reworded or deleted its equation (`render` warns of the same orphan) |
 
 `draft-reviser` offers each finding to you one at a time and acts only on
-what you agree to. It never applies a repair unasked, and never blocks
-the revision on one going unanswered. A digest never stamped is not drift
-to chase.
+what you agree to. It never applies a repair unasked, and never blocks the
+revision on one going unanswered. A digest never stamped is not drift to
+follow up.
 
 The digest is the first 12 characters of a sha256 of the text.
 
@@ -685,7 +703,7 @@ A never-stamped dossier gets none of the five classes. `review agenda`
 reports the same state **ungated**, as a surfaced `recorded-but-uncited`
 item, over `sections.md` as well as `evidence.md`. `status` keeps its
 gate because, unconditional, these classes fire on almost any real
-dossier and become a wall nobody reads.
+dossier, and nobody would read them.
 
 ### 🔁 The fingerprint as a retrieval trigger (FEATURE-ROADMAP.md's E4)
 
@@ -764,7 +782,8 @@ draft: in one git repository, or with `dossier export` and
 2. **Take a snapshot before you share**, unless you wrote in the webapp:
    `chitragupta draft dossier snapshot <draft> --label "to ben"`. Text
    typed in another editor is otherwise credited to whoever records next.
-   `dossier export` does this for a draft that already has a record.
+   `dossier export` records such text itself, for a draft that already has
+   a record.
 3. **Merge the draft as you would any text.** Only the draft can conflict,
    not its `authorship/` folder. The next Save, snapshot or agent run
    records the merge, and every word keeps its author.

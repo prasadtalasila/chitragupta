@@ -10,7 +10,7 @@ a chapter is in that genre's own tutorial, linked in step 3.
 ## ▶ Step 3: hand each chapter to its author
 
 The outline owns the book's structure; the genre skills own its content.
-This is the handover:
+`spec seed` hands the structure over:
 
 ```bash
 chitragupta draft spec seed content/drafts/twins --genre textbook-chapter
@@ -214,7 +214,7 @@ chitragupta draft unit status content/drafts/twins
 | `unwritten` | no draft on disk |
 | `drafted` | prose exists, nobody accepted it (or its record cannot be read) |
 | `accepted` | the record matches both the contract and the prose |
-| `stale: inputs changed` | the unit's title, brief or part changed in the outline, or its chapter's sections no longer match its headings |
+| `stale: inputs changed` | the unit's title or brief changed in the outline, or it moved to another part, or its chapter's sections no longer match its headings |
 | `stale: draft changed since accepted` | the prose changed after acceptance |
 
 It exits 0 only when every unit is accepted and current. A section

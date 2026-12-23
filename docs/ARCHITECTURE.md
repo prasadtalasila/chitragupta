@@ -190,6 +190,16 @@ builds the prompt from passages the core read, keeps the agent's text
 after its last command, checks it, and files it with a saved query. The
 page names passages and summaries by reference only.
 
+**A rewrite of selected words is the server's too.** The page names the
+words by their place in the saved draft. `core/review/rewrite.py` widens
+them to whole sentences, builds the prompt and checks the reply with the
+same rules as `review feedback`. `webapp/agent/_rewrite.py` sends the
+prompt, has every tool call of that turn refused, holds back the reply's
+text until it passes, and keeps the latest reply for follow-ups in memory,
+until the tab's session ends. `core/draft/actions.py` holds the named
+instructions, and a Save adds what was accepted to `revisions.md` through
+`core/draft/dossier/_revision_log.py`.
+
 ### 🛂 The approval policy's modules
 
 Each module of `core/policy/`, by what it decides:
@@ -255,9 +265,9 @@ three revise an existing one, `book-assembler` composes a book from
 accepted units, `figure-drawer` draws the figures the others ask for,
 `ai-images` makes a picture from a prompt, `dossier-explorer` answers
 read-only questions from the dossiers, and `section-feedback` comments on
-one section of a draft; the last three draft nothing and run none of the
-chain below. [GENRE.md](GENRE.md) says what each
-produces.
+one section of a draft or suggests new words for one passage; the last
+three draft nothing and run none of the chain below. [GENRE.md](GENRE.md)
+says what each produces.
 
 Each skill retrieves from the corpus layer, drafts into
 `content/drafts/`, then runs the same chain on its own output:

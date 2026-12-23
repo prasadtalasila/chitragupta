@@ -233,7 +233,7 @@ corpus chunks at the shipped path's snippet length (~110-130 tokens):
 - **Licence.** The library is Apache-2.0 but **the weights it downloads
   are CC-BY-SA-4.0**. A ShareAlike obligation reaching a project that
   ships a release archive is disqualifying on its own.
-- **2.2x is not free, and the advantage shrinks toward our shape.**
+- **2.2x is not free, and the advantage shrinks at the length used here.**
   From 512 to 128 tokens the torch baseline falls 7.6x and FlashRank
   only 1.9x; its "best" model is *slower than what already ships*.
 - **The fast model is materially worse:** NDCG@10 69.84 against 74.30,
@@ -342,7 +342,7 @@ A collection limits stage 1 itself, so the pool is filled from its papers
 alone. Filtering the pool afterwards could leave a small collection with
 no results.
 
-The first search in the webapp loads the models. One helper process
+The first semantic search in the webapp loads the models. One helper process
 keeps them, and ends after ten idle minutes, when a sync or enrich
 starts, and with the server.
 

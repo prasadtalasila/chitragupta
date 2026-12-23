@@ -178,6 +178,7 @@ def isolated_config(tmp_path, monkeypatch):
         "SPECS_DIR": "specs",
         "TLDR_DIR": "tldr",
         "QUERIES_DIR": "queries",
+        "ACTIONS_PATH": "actions.json",
         "STYLE_NOTES_DIR": "style-notes",
         "RETRIEVAL_INDEX_PATH": "retrieval_index.json",
         "RETRIEVAL_PASSAGE_INDEX_PATH": "retrieval_passage_index.json",

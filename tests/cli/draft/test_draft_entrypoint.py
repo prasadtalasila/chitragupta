@@ -27,6 +27,7 @@ BACKING_MODULES = {
     "tokens": "tokens",
     "carry": "carry",
     "query": "query",
+    "actions": "actions",
 }
 
 LOCATED = {

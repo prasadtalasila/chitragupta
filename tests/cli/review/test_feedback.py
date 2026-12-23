@@ -54,6 +54,19 @@ def test_the_json_and_the_text_hold_the_same_comments(draft, capsys):
     )
 
 
+def test_ground_allows_the_kept_papers(draft, ledger_con, capsys):
+    kept = "sample_dt_overview_2024"
+    add_citable(ledger_con, kept, title="o")
+    body = f"## `{kept}`\n\nclaim: twins stop\n"
+    (dossier_dir(draft) / "evidence.md").write_text(body, encoding="utf-8")
+    comment = {"kind": "rewrite", "quote": "It stops.", "text": f"It halts [@{kept}]."}
+    for flags, count in (([], 0), (["--ground"], 1)):
+        hand_over(draft, comment)
+        assert review_main.main(["feedback", str(draft), "--json", *flags]) == 0
+        said = json.loads(capsys.readouterr().out)
+        assert (said["ground"], len(said["comments"])) == (bool(flags), count)
+
+
 def test_text_above_the_first_section_is_named_so(draft, capsys):
     draft.write_text("Opening words.\n", encoding="utf-8")
     hand_over(draft, {"kind": "note", "quote": "Opening words.", "text": "x"}, section=None)

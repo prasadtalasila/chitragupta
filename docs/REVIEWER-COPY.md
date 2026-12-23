@@ -4,9 +4,9 @@
 
 Status: **reference.**
 
-How to keep earlier versions of a draft and see what changed between
-them, for example before sending it to a supervisor and again when it
-comes back. This page assumes a draft with a dossier
+Keep earlier versions of a draft and see what changed between them, for
+example before you send it to a supervisor and again when it comes back.
+This page assumes a draft with a dossier
 ([WRITING-PROCESS.md](WRITING-PROCESS.md#-phase-2-write-a-first-draft)).
 Every flag and exit code is in [CLI.md](CLI.md#-chitragupta-draft-diff).
 
@@ -37,7 +37,8 @@ top-level files to
   3), and must not repeat an earlier label.
 - **Others are taken for you**: an unlabelled one by every
   `dossier mark-revision` when the draft or its dossier changed, and
-  others by the webapp, carries and finished skills
+  others by the webapp, carries, rollbacks, `draft style fix` and
+  finished skills
   ([which, and when](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared)).
 
 List what you have, newest first:

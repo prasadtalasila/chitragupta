@@ -104,6 +104,8 @@ class _Recorder:
         self.fresh = False
         for one, text in replays(before, after, accepted):
             told = {"suggestion": one.id, "accepted_by": by["person"]}
+            if one.action:
+                told["action"] = one.action
             self.step(text, _by_run(one.run, one.harness, one.session), told)
         self.step(after, by)
 

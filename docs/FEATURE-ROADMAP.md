@@ -61,8 +61,7 @@ one from it, when the item is picked up.
 | An edited-volume genre: "Edited by" on the title page, each chapter's authors under its title and in the contents, one bibliography per chapter, a List of Contributors, and the shared parts of `book-assembler` moved into references both skills read ([#1157](https://github.com/prasadtalasila/chitragupta/issues/1157)) | Books | Several PRs: the shared references first, then the skill | `book-assembler`'s outline and front/back matter ([#1137](https://github.com/prasadtalasila/chitragupta/issues/1137), shipped) |
 | **WA-12**: tighten the webapp's Content-Security-Policy: `default-src 'none'`, scripts, styles and fonts only from `/assets/`, no inline handlers or style attributes, Trusted Types with one sanitising HTML entry point, no `data:` images, `fetch` only to `/api/`, plus COOP and a `Permissions-Policy` ([#1284](https://github.com/prasadtalasila/chitragupta/issues/1284)) | Webapp security | One PR | None |
 | The terminal policy's known gaps under Codex and OpenCode: setters later in a command, git-relevant variables on a line without git, a bare repository's config, the unmeasured M1 and M4 harness measurements and `\|\| exit 2` on a Windows hook shell; each closed with a test or recorded in SECURITY.md as an accepted residual ([#1409](https://github.com/prasadtalasila/chitragupta/issues/1409)) | Security | One PR per gap | Real Codex and OpenCode sessions, and a Windows runner, for the measurements |
-| **CW-2**: actions on a selection (Tighten, Clarify for the reader, Ground it, or the author's own instruction), editable and saveable, refined in a thread anchored to the span; no Elaborate action ([#1484](https://github.com/prasadtalasila/chitragupta/issues/1484)) | Co-writing | One PR | None |
-| **CW-7**: standing preferences proposed from the author's repeated accept and dismiss decisions, applied only when the author accepts; the writing standards win ([#1489](https://github.com/prasadtalasila/chitragupta/issues/1489)) | Co-writing | One PR | CW-2 for evidence: CW-1's comments are kept nowhere |
+| **CW-7**: standing preferences proposed from the author's repeated accept and dismiss decisions, applied only when the author accepts; the writing standards win ([#1489](https://github.com/prasadtalasila/chitragupta/issues/1489)) | Co-writing | One PR | None. For evidence, the authorship journal keeps each accepted rewrite with the action asked for (CW-2, [#1484](https://github.com/prasadtalasila/chitragupta/issues/1484), shipped); a rejected one, and CW-1's comments, are kept nowhere |
 | **CW-8**: a read-through of a finished draft by a model of the dossier's reader, optionally with the `peer-reviewer` roles, for any genre ([#1490](https://github.com/prasadtalasila/chitragupta/issues/1490)) | Co-writing | One PR | None |
 | **CW-9**: a structured first pass (claim, citekey, one sentence per paragraph) instead of polished prose ([#1491](https://github.com/prasadtalasila/chitragupta/issues/1491)) | Co-writing | One PR, or closed with the numbers | First-draft numbers from the authorship journal (CW-5, shipped) on this project's drafts |
 | A `carry:` field in `outline.md`, declaring that a section comes from another draft. Today's parser reports a lone `carry:` line as unrecognised and folds one after `brief:` or `claim:` into that text | Carry | One PR: the parser, `--check`, `dossier status`, every genre skill that drafts from `outline.md`, and the help bundle | `draft carry` ([#1470](https://github.com/prasadtalasila/chitragupta/issues/1470), shipped) |
@@ -91,11 +90,12 @@ item comes from one study of trained writers co-writing with an LLM
 it rewrote a passage the writer selected or critiqued the draft, and
 least as a source of ideas. Writers kept little of its first drafts, and
 they asked for feedback on one section rather than the whole. The `draft
-style` cards the epic builds on, CW-1, CW-4 and CW-5 shipped, and CW-3 and
-CW-6 are below under closed without building. The suggested order is CW-2,
-then CW-7 and CW-8, and CW-9 only if the authorship journal's numbers call
-for it. Each ships in the webapp and the CLI over one core, and each new
-check is a review aid, never a gate.
+style` cards the epic builds on, CW-1, CW-2 (rewriting selected words,
+[#1484](https://github.com/prasadtalasila/chitragupta/issues/1484)), CW-4
+and CW-5 shipped, and CW-3 and CW-6 are below under closed without
+building. The suggested order is CW-7 and CW-8, and CW-9 only if the
+authorship journal's numbers call for it. Each ships in the webapp and the
+CLI over one core, and each new check is a review aid, never a gate.
 
 Check a new proposal against two rules before costing it. An item that
 makes something run without a person asking needs the amendment in
@@ -214,7 +214,7 @@ Recorded so each is not re-proposed as an oversight.
 | Copying from zotero-arxiv-daily | AGPLv3, and excluded by the project owner |
 | Agent help that generates ideas, plot or an argument's structure | The co-writing study behind #1482 found planning output the least kept: 7 of the 10 least-retained instruction types were planning (§5.3) |
 | Rewriting a passage in a named author's style | The same study's writers found the result shallow, "a shallow campy weird facsimile" (§7.2); learnt style from example papers already serves the need |
-| An "Elaborate selection" action | It adds text with nothing behind it, which in a cited draft is the uncited claim the gate exists to stop; CW-2 offers Ground it instead |
+| An "Elaborate selection" action | It adds text with nothing behind it, which in a cited draft is the uncited claim the gate exists to stop; the bar over selected words offers Ground it instead |
 | A tone control or a random-outcome mode | Asked for by fiction writers in the same study (§6.2); the house style fixes a draft's register |
 | Positional `[n]` citation numbering | Upstream's scheme; reordering the passage list silently changes every citation's meaning. This project has real citekeys |
 | OpenScholar's dead code paths | Its LLM reranker (`process_ranking_results`), `final_processing`, and `--use_abstract` are defined and never called; its `--norm_cite` adds a bounded `[0,1]` bonus to an unbounded cross-encoder logit |

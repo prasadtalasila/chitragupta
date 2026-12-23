@@ -1,0 +1,572 @@
+{
+  "unit": "from and to count characters (code points), not UTF-16 units; words is the server's count, null where refused",
+  "cases": [
+    {
+      "name": "words in one sentence",
+      "type": "md",
+      "text": "It drifts slowly. It ends here.\n",
+      "from": 3,
+      "to": 16,
+      "reason": null,
+      "words": 2
+    },
+    {
+      "name": "words over two sentences",
+      "type": "md",
+      "text": "It drifts slowly. It ends here.\n",
+      "from": 10,
+      "to": 25,
+      "reason": null,
+      "words": 3
+    },
+    {
+      "name": "a hard-wrapped sentence with its citation",
+      "type": "md",
+      "text": "Push matched\nthat volume by 71 percent [@sample_dt_sync_2023].\n",
+      "from": 5,
+      "to": 62,
+      "reason": null,
+      "words": 6
+    },
+    {
+      "name": "a bare citation and an address",
+      "type": "md",
+      "text": "Ask a@b.org, as @sample_dt_sync_2023 says.\n",
+      "from": 0,
+      "to": 41,
+      "reason": null,
+      "words": 4
+    },
+    {
+      "name": "only a citation",
+      "type": "md",
+      "text": "It drifts [@sample_dt_sync_2023].\n",
+      "from": 10,
+      "to": 32,
+      "reason": null,
+      "words": 0
+    },
+    {
+      "name": "a hyphen, an apostrophe and a dash are not words",
+      "type": "md",
+      "text": "The state-of-the-art twin's lag \u2014 small.\n",
+      "from": 0,
+      "to": 40,
+      "reason": null,
+      "words": 5
+    },
+    {
+      "name": "words after an emoji",
+      "type": "md",
+      "text": "Emoji \ud83d\ude00 first. Then a second one.\n",
+      "from": 8,
+      "to": 19,
+      "reason": null,
+      "words": 2
+    },
+    {
+      "name": "words with an emoji in them on a later line",
+      "type": "md",
+      "text": "One.\n\nTwo \ud83d\ude00 \ud83d\ude80 three.\n",
+      "from": 10,
+      "to": 19,
+      "reason": null,
+      "words": 1
+    },
+    {
+      "name": "white space at both ends is left out of the reason",
+      "type": "md",
+      "text": "One here.\n\nTwo here.\n",
+      "from": 0,
+      "to": 11,
+      "reason": null,
+      "words": 2
+    },
+    {
+      "name": "nothing selected",
+      "type": "md",
+      "text": "It drifts.\n",
+      "from": 3,
+      "to": 3,
+      "reason": "Select some words first.",
+      "words": null
+    },
+    {
+      "name": "only white space selected",
+      "type": "md",
+      "text": "One.\n\nTwo.\n",
+      "from": 4,
+      "to": 6,
+      "reason": "Select some words first.",
+      "words": null
+    },
+    {
+      "name": "only a list marker",
+      "type": "md",
+      "text": "- One item here.\n",
+      "from": 0,
+      "to": 1,
+      "reason": "Select some words first.",
+      "words": null
+    },
+    {
+      "name": "words in a list item",
+      "type": "md",
+      "text": "- One item, wrapped\n  over two lines.\n- Next item.\n",
+      "from": 22,
+      "to": 30,
+      "reason": null,
+      "words": 2
+    },
+    {
+      "name": "words after a list marker",
+      "type": "md",
+      "text": "- One item here.\n",
+      "from": 0,
+      "to": 10,
+      "reason": null,
+      "words": 2
+    },
+    {
+      "name": "a numbered item",
+      "type": "md",
+      "text": "1. First item.\n2) Second item.\n",
+      "from": 18,
+      "to": 24,
+      "reason": null,
+      "words": 1
+    },
+    {
+      "name": "two list items",
+      "type": "md",
+      "text": "- One item.\n- Next item.\n",
+      "from": 6,
+      "to": 18,
+      "reason": "Select words within one paragraph.",
+      "words": null
+    },
+    {
+      "name": "two paragraphs",
+      "type": "md",
+      "text": "It ends here.\n\nThen more words.\n",
+      "from": 8,
+      "to": 19,
+      "reason": "Select words within one paragraph.",
+      "words": null
+    },
+    {
+      "name": "three paragraphs",
+      "type": "md",
+      "text": "One.\n\nTwo.\n\nThree.\n",
+      "from": 0,
+      "to": 17,
+      "reason": "Select words within one paragraph.",
+      "words": null
+    },
+    {
+      "name": "a heading",
+      "type": "md",
+      "text": "## Keeping it true\n\nWords.\n",
+      "from": 3,
+      "to": 13,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a paragraph and a heading",
+      "type": "md",
+      "text": "Words here.\n\n## Next\n",
+      "from": 6,
+      "to": 20,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "an underlined heading",
+      "type": "md",
+      "text": "Title in words\n=====\n\nWords.\n",
+      "from": 0,
+      "to": 5,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a table cell",
+      "type": "md",
+      "text": "| One | two |\n|---|---|\n",
+      "from": 2,
+      "to": 5,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a list item and a table",
+      "type": "md",
+      "text": "- Item.\n\n| One | two |\n",
+      "from": 2,
+      "to": 14,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a code block",
+      "type": "md",
+      "text": "Words.\n\n```sh\nrun one\n\nrun two\n```\n",
+      "from": 23,
+      "to": 30,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a code block in tildes with an attribute",
+      "type": "md",
+      "text": "~~~ {.python}\nrun one\n~~~\n",
+      "from": 14,
+      "to": 21,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a code block in a list item",
+      "type": "md",
+      "text": "- Item:\n\n  ```\n  run one\n  ```\n",
+      "from": 17,
+      "to": 24,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "words after a closed code block",
+      "type": "md",
+      "text": "```\nrun\n```\n\nWords here.\n",
+      "from": 13,
+      "to": 18,
+      "reason": null,
+      "words": 1
+    },
+    {
+      "name": "a code fence that is never closed is prose",
+      "type": "md",
+      "text": "```\nWords here.\n",
+      "from": 4,
+      "to": 9,
+      "reason": null,
+      "words": 1
+    },
+    {
+      "name": "a longer fence closes a code block",
+      "type": "md",
+      "text": "```\nrun one\n````\n\nWords.\n",
+      "from": 4,
+      "to": 11,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "two words after the backticks open no code",
+      "type": "md",
+      "text": "``` one two\n\nWords here.\n\n```\n",
+      "from": 13,
+      "to": 18,
+      "reason": null,
+      "words": 1
+    },
+    {
+      "name": "a raw LaTeX fence is prose",
+      "type": "md",
+      "text": "```{=latex}\nWords here.\n```\n",
+      "from": 12,
+      "to": 17,
+      "reason": null,
+      "words": 1
+    },
+    {
+      "name": "code in a sentence, with words around it",
+      "type": "md",
+      "text": "Run `chitragupta gate` now.\n",
+      "from": 0,
+      "to": 26,
+      "reason": null,
+      "words": 4
+    },
+    {
+      "name": "only code in a sentence",
+      "type": "md",
+      "text": "Run `chitragupta gate` now.\n",
+      "from": 4,
+      "to": 22,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a displayed equation",
+      "type": "md",
+      "text": "Words.\n\n$$\na = b\n$$\n",
+      "from": 11,
+      "to": 16,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "an inline equation",
+      "type": "md",
+      "text": "The lag $t < 2$ holds.\n",
+      "from": 4,
+      "to": 21,
+      "reason": null,
+      "words": 4
+    },
+    {
+      "name": "two dollar signs inside code are no equation",
+      "type": "md",
+      "text": "Write `$$` here. Then `$$` again.\n",
+      "from": 11,
+      "to": 21,
+      "reason": null,
+      "words": 2
+    },
+    {
+      "name": "only a comment",
+      "type": "md",
+      "text": "Words <!-- a note --> here.\n",
+      "from": 6,
+      "to": 21,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a figure's marker",
+      "type": "md",
+      "text": "<!-- figure: figures/loop -->\nThe loop of a twin.\n",
+      "from": 5,
+      "to": 38,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a figure's caption",
+      "type": "md",
+      "text": "<!-- figure: figures/loop -->\nThe loop of a twin.\n",
+      "from": 30,
+      "to": 38,
+      "reason": null,
+      "words": 2
+    },
+    {
+      "name": "an HTML-like environment in a paragraph",
+      "type": "md",
+      "text": "Text \\begin{center} here.\n",
+      "from": 20,
+      "to": 24,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a block quotation",
+      "type": "md",
+      "text": "> Quoted one here.\n> second line.\n",
+      "from": 21,
+      "to": 27,
+      "reason": "A block quotation cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a quotation in a list item",
+      "type": "md",
+      "text": "- > Quoted in an item.\n",
+      "from": 4,
+      "to": 10,
+      "reason": "A block quotation cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a quotation and the paragraph after it",
+      "type": "md",
+      "text": "> Quoted.\n\nAfter it.\n",
+      "from": 2,
+      "to": 16,
+      "reason": "A block quotation cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "structure is named before a quotation",
+      "type": "md",
+      "text": "> Quoted.\n\n## Head\n",
+      "from": 2,
+      "to": 18,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "words in a paragraph",
+      "type": "tex",
+      "text": "It drifts slowly \\citep{sample_dt_sync_2023}. It ends here.\n",
+      "from": 10,
+      "to": 53,
+      "reason": null,
+      "words": 3
+    },
+    {
+      "name": "a citation with a note, written over two lines",
+      "type": "tex",
+      "text": "It lags \\citet[see][p. 2]\n{sample_dt_sync_2023} today.\n",
+      "from": 3,
+      "to": 53,
+      "reason": null,
+      "words": 2
+    },
+    {
+      "name": "words in an item",
+      "type": "tex",
+      "text": "\\begin{itemize}\n\\item First item here.\n\\item Next item.\n\\end{itemize}\n",
+      "from": 22,
+      "to": 32,
+      "reason": null,
+      "words": 2
+    },
+    {
+      "name": "only the item command",
+      "type": "tex",
+      "text": "\\item First item here.\n",
+      "from": 0,
+      "to": 5,
+      "reason": "Select some words first.",
+      "words": null
+    },
+    {
+      "name": "two items",
+      "type": "tex",
+      "text": "\\item First item.\n\\item Next item.\n",
+      "from": 12,
+      "to": 28,
+      "reason": "Select words within one paragraph.",
+      "words": null
+    },
+    {
+      "name": "two paragraphs",
+      "type": "tex",
+      "text": "One here.\n\nTwo here.\n",
+      "from": 4,
+      "to": 14,
+      "reason": "Select words within one paragraph.",
+      "words": null
+    },
+    {
+      "name": "a section's title",
+      "type": "tex",
+      "text": "\\section{Keeping it true}\n\nWords.\n",
+      "from": 9,
+      "to": 19,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a paragraph and an environment",
+      "type": "tex",
+      "text": "Words here.\n\n\\begin{itemize}\n\\item One.\n\\end{itemize}\n",
+      "from": 6,
+      "to": 28,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "verbatim text",
+      "type": "tex",
+      "text": "\\begin{verbatim}\ncode one\n\ncode two\n\\end{verbatim}\n",
+      "from": 27,
+      "to": 35,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a numbered equation",
+      "type": "tex",
+      "text": "\\begin{equation}\na = b\n\\end{equation}\n",
+      "from": 17,
+      "to": 22,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a displayed equation",
+      "type": "tex",
+      "text": "Words.\n\n\\[\na = b\n\\]\n",
+      "from": 11,
+      "to": 16,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a table",
+      "type": "tex",
+      "text": "\\begin{tabular}{ll}\n\nleft & right\n\n\\end{tabular}\n",
+      "from": 21,
+      "to": 25,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a line ended by hand",
+      "type": "tex",
+      "text": "First line \\\\\nSecond line.\n",
+      "from": 0,
+      "to": 5,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "only a comment",
+      "type": "tex",
+      "text": "Words. % a note\n",
+      "from": 7,
+      "to": 15,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "words after a percent sign",
+      "type": "tex",
+      "text": "It fell by 71\\% today.\n",
+      "from": 11,
+      "to": 21,
+      "reason": null,
+      "words": 2
+    },
+    {
+      "name": "only \\verb code",
+      "type": "tex",
+      "text": "Run \\verb|gate x| now.\n",
+      "from": 10,
+      "to": 16,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "an included figure",
+      "type": "tex",
+      "text": "\\input{figures/loop}\n% figure: figures/loop\n",
+      "from": 7,
+      "to": 20,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a figure's marker over its caption",
+      "type": "tex",
+      "text": "% figure: figures/loop\nThe loop of a twin.\n",
+      "from": 2,
+      "to": 31,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "an angle bracket is no quotation",
+      "type": "tex",
+      "text": "If a\n> b then it holds.\n",
+      "from": 17,
+      "to": 22,
+      "reason": null,
+      "words": 1
+    }
+  ]
+}

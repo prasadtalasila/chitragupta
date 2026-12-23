@@ -37,6 +37,14 @@ class SummaryRuns(RuntimeError):
     pass
 
 
+class RewriteRuns(RuntimeError):
+    pass
+
+
+class HandingOver(RuntimeError):
+    pass
+
+
 class Starting(Busy):
     pass
 

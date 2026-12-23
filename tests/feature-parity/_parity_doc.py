@@ -14,6 +14,7 @@ WRITES = {
     4: "authored content, after a confirmation",
     "X": "--",
 }
+AT_ONCE = ("draft actions save", "draft actions delete")
 
 
 def _where(
@@ -59,5 +60,6 @@ def render(table: Iterable[Row], cases: Iterable, jobs: Iterable[JobCase], no_ro
     for number in sorted(found):
         row = found[number]
         where = _where(row, routes, no_route, found)
-        lines.append(f"| `{label(row)}` | {WRITES[row.tier]} | {where} |")
+        writes = "authored content, at once" if label(row) in AT_ONCE else WRITES[row.tier]
+        lines.append(f"| `{label(row)}` | {writes} | {where} |")
     return "\n".join(lines) + "\n"

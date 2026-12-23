@@ -2,11 +2,12 @@
 
 Status: **reasoning document.**
 
-Why this pipeline refuses what it refuses: the rules to check a change
-against when you add a stage, a failure mode or a form of concurrency.
-What runs and what it writes is in [ARCHITECTURE.md](ARCHITECTURE.md),
-what it costs in [PERFORMANCE.md](PERFORMANCE.md), and how the parse path
-is built in [PARALLELISM.md](PARALLELISM.md).
+This page explains why the pipeline refuses what it refuses. It gives the
+rules to check a change against when you add a stage, a failure mode or a
+form of concurrency. What runs and what it writes is in
+[ARCHITECTURE.md](ARCHITECTURE.md), what it costs in
+[PERFORMANCE.md](PERFORMANCE.md), and how the parse path is built in
+[PARALLELISM.md](PARALLELISM.md).
 
 ## 🎯 Repository constraints and operating model
 
@@ -23,7 +24,7 @@ is built in [PARALLELISM.md](PARALLELISM.md).
    variable may override any key. Stages must probe for binaries and
    services rather than assume availability. Missing dependencies should
    degrade to honest reporting, not crashes or silent success.
-4. **Incremental processing is a load-bearing design goal.**
+4. **Incremental processing is a central design goal.**
    `ledger_upsert.py` uses stat-before-hash skipping, `retrieval_cache.py`
    caches term statistics, `embed_index.py` skips documents whose text is
    unchanged, `doc_vectors.py` caches the topic model's document
@@ -153,9 +154,9 @@ Five distinct failure modes:
   watchdog. It warns at half of `[parser].stall_timeout` without a
   finished document, and gives up at the whole of it, terminating the
   workers so that none writes files for a document already reported
-  failed. It is deliberately not a per-document
-  deadline: no threshold separates a hung worker from the legitimate 246s
-  document, but pool-wide silence does. The enrichment stage does not
+  failed. It is deliberately not a per-document deadline: no threshold
+  separates a hung worker from the legitimate 246s document, but
+  pool-wide silence does. The enrichment stage does not
   rebuild a pool that stalled, since each try would cost the whole timeout
   again, and reports `error`.
 - **A slow document.** `[parser].document_timeout` is a real kill for

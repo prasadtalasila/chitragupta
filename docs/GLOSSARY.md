@@ -2,9 +2,9 @@
 
 Status: **reference.**
 
-What each term means *to you*, the person writing a draft, and the
-document that owns the detail. Terms are grouped by when you first meet
-them.
+This page says what each term means *to you*, the person writing a draft,
+and names the document that owns the detail. Terms are grouped by when
+you first meet them.
 
 ## 📚 Your library, inside the pipeline
 
@@ -29,9 +29,10 @@ them.
 
 - **Genre skill**: one of the six drafting skills (survey, thesis
   chapter, textbook chapter, tutorial, deep research, verbatim digest).
-  You ask in ordinary words and the right one answers. Seven more skills
-  revise drafts, assemble a book, draw figures, make a picture and
-  answer questions about your dossiers ([GENRE.md](GENRE.md)).
+  You ask in ordinary words and the right one answers. Eight more skills
+  revise drafts, give feedback on a section, assemble a book, draw
+  figures, make a picture and answer questions about your dossiers
+  ([GENRE.md](GENRE.md)).
 - **Draft**: the document being written, under `content/drafts/`.
 - **Dossier**: the folder beside a draft holding the judgment that
   produced it: scope, reader, sources kept and turned down, and a
@@ -88,7 +89,7 @@ them.
   ([CITATION-PROVENANCE.md](CITATION-PROVENANCE.md)).
 - **Verbatim scan**: the aid answering "how much of this wording came
   from my sources?" ([PLAGIARISM.md](PLAGIARISM.md)).
-- **Agenda**: `chitragupta review agenda`, which merges the other aids'
+- **Agenda**: `chitragupta review agenda`, which merges eight other aids'
   reports into one ranked, deduplicated worklist ([AGENDA.md](AGENDA.md)).
 - **Unattended** and **surfaced**: the two kinds of agenda item. An
   unattended item is one `agenda-reviser` may repair without asking; a

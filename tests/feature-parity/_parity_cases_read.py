@@ -743,6 +743,7 @@ QUERY_CASES = (
         {"q": "twin", "collection": "twins"},
         *("draft", "query", "run", "twin", "--collection", "twins"),
     ),
+    _get(146, "/api/draft/actions/list", {}, "draft", "actions", "list"),
     _get(140, "/api/draft/query/list", {}, "draft", "query", "list"),
     _get(140, "/api/draft/query/list", {"find": "x"}, "draft", "query", "list", "--find", "x"),
 )

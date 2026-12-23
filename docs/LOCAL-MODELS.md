@@ -2,14 +2,14 @@
 
 Status: **measurements.**
 
-What a real local model did with chitragupta's checks: one survey
-drafted end to end through Codex and one through OpenCode, each committed
-whole with its inputs, script and outputs
+This page records what a real local model did with chitragupta's checks. One
+survey was drafted end to end through Codex and one through OpenCode, each
+committed whole with its inputs, script and outputs
 ([`examples/codex/`](examples/codex/README.md),
-[`examples/opencode/`](examples/opencode/README.md)), plus a probe of
-Continue. Each record is one run on one model over the five-paper sample
-corpus, so it makes no general quality claim.
-[LLM-AGENTS.md](LLM-AGENTS.md) turns these runs into setup advice.
+[`examples/opencode/`](examples/opencode/README.md)), and Continue was
+probed. Each record is one run on one model over the five-paper sample
+corpus, so it makes no general quality claim. [LLM-AGENTS.md](LLM-AGENTS.md)
+turns these runs into setup advice.
 
 ## 🧪 The setup both runs shared
 

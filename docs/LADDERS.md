@@ -2,13 +2,13 @@
 
 Status: **reference.**
 
-For anyone who has hit a fallback and wants to know what they lost by it.
-The commands named here are in [CLI.md](CLI.md).
+This page is for anyone who has hit a fallback and wants to know what they
+lost by it. The commands named here are in [CLI.md](CLI.md).
 
-This page covers the six places where the repository does *one job two
-ways* and something has to pick. Three pick for you at run time and carry
-on with less. Three you pick yourself, in a config file or on a command
-line, and those stop and name what is missing.
+There are six places where the repository does *one job two ways* and
+something has to pick. Three pick for you at run time and carry on with
+less. Three you pick yourself, in a config file or on a command line, and
+those stop and name what is missing.
 
 ## 🏷 The terms
 
@@ -113,9 +113,9 @@ flowchart TB
 ```
 
 A ladder always reaches an answer, and the output of its worst rung still
-looks like output. That is the failure this repository worries about most,
-which is why each ladder below states what its bottom rung costs and what,
-if anything, tells you it was reached.
+looks like output. This repository worries about that failure most, so each
+ladder below states what its bottom rung costs and what, if anything, tells
+you it was reached.
 
 ## 🔭 The pipeline in one pass
 
@@ -235,8 +235,10 @@ supports it, and may it be quoted?
 
 **Where:** `chitragupta/core/draft/passages.py`, whose
 `source_passages()` serves the review aids `provenance`, `support`,
-`quotation` and `digest`, `verbatim scan`'s embedding tier, and
-`draft paper` with the webapp's reader.
+`quotation` and `digest`, `verbatim scan`'s embedding tier, `draft paper`
+with the webapp's reader, and `draft figures`, which places a figure
+among a paper's passages. `draft query` and the webapp's
+[Query page](web/QUERY.md) show passages from rungs 1 and 2 only.
 `chitragupta.draft retrieve` reads **rung 2 alone**, to find where a
 document's reference list starts
 ([RETRIEVAL.md](RETRIEVAL.md#-a-papers-own-bibliography-is-not-indexed))
@@ -316,9 +318,9 @@ re-encodes the corpus.
 | 1 | one CUDA device per worker, round-robin | the device raises CUDA out-of-memory |
 | 2 | that worker on the CPU, permanently for the run | -- |
 
-**Only `sync`'s parse has rung 2.** In the enrichment layer's `docling`
-stage, a document that runs out of GPU memory is reported as a failure and
-the stage as `partial`.
+`sync`'s parse and the enrichment layer's `docling` stage both walk it. The
+document that ran out of memory is parsed again on the CPU, and is
+reported as a failure only if that fails too.
 
 Two checks run *before* the ladder, for both layers:
 
@@ -380,7 +382,7 @@ document purely through `getattr` and never imports the library.
 | --- | --- | --- |
 | `md` from a `.md`/`.markdown` draft | nothing | done in-process ([RENDERING-FLOW.md](RENDERING-FLOW.md)) |
 | `md` from a `.tex` draft | pandoc | a real conversion |
-| `tex`, `docx` | pandoc | |
+| `tex`, `docx`, `html`, or another format pandoc writes | pandoc | |
 | `pdf` | pandoc + LuaLaTeX ([what it needs](CLI.md#-chitragupta-draft-render)) | |
 
 **If a binary is missing:** reported as `missing-binary`, never a

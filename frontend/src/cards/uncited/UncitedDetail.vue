@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
 
+import FindSource from "@/cards/FindSource.vue";
 import { Button } from "@/components/ui/button";
 
-import { type UncitedRow, UNCITED } from "./context";
-import FindSource from "./FindSource.vue";
+import { keyOf, type UncitedRow, UNCITED } from "./context";
 
 const props = defineProps<{ row: UncitedRow }>();
 const uncited = inject(UNCITED)!;
@@ -37,6 +37,6 @@ const where = computed(() => {
       <Button v-else size="xs" variant="outline" :disabled="uncited.busy" @click="uncited.unaccept(card.id)">Unaccept</Button>
       <Button size="xs" variant="outline" @click="uncited.editHere(card)">Edit here</Button>
     </div>
-    <FindSource v-if="row.state !== 'accepted'" :card="card" />
+    <FindSource v-if="row.state !== 'accepted'" :finder="uncited.finder" :of="keyOf(card)" />
   </div>
 </template>

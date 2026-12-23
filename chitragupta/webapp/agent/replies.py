@@ -4,6 +4,8 @@ the webapp's dependencies.
 
 from typing import Literal, TypedDict
 
+from chitragupta.webapp.agent.events import RewriteThread
+
 
 class PromptAccepted(TypedDict):
     turn: int
@@ -11,6 +13,14 @@ class PromptAccepted(TypedDict):
 
 class SummaryAsked(TypedDict):
     id: str
+
+
+class RewriteAsked(TypedDict):
+    id: str
+
+
+class RewriteThreads(TypedDict):
+    threads: list[RewriteThread]
 
 
 class ApprovalAnswered(TypedDict):

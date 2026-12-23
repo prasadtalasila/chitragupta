@@ -1,0 +1,204 @@
+"""The named actions a person runs on selected text: three built in, the rest saved for the
+project in `content/actions.json`, which holds only what differs from the built-in ones.
+"""
+
+import json
+from pathlib import Path
+from typing import Any, TypedDict
+
+from chitragupta.core import _file_lock, config, results
+from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.invocation import Option, Positional
+from chitragupta.core.invocation import Invocation
+from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
+
+ActionId = str
+
+BUILT_IN: dict[str, tuple[str, str]] = {
+    "tighten": ("Tighten", "Say the same in fewer words."),
+    "clarify": ("Clarify", "Make this clear to this draft's reader, in words they know."),
+    "ground": (
+        "Ground it",
+        "Support this claim with the kept evidence, rewording it only as far as the evidence "
+        "needs.",
+    ),
+}
+MAX_NAME = 24
+MAX_INSTRUCTION = 500
+MAX_SAVED = 20
+VERSION = 1
+# The authorship journal keeps its own words under this name.
+RESERVED = "own"
+
+DAMAGED = "{path} is damaged and cannot be read. Fix or delete it; nothing was changed."
+LATER = "{path} was written by a later version of chitragupta. Update chitragupta to read it."
+BUSY = "Another change to the actions is under way. Try again in a moment."
+
+
+class ActionRow(TypedDict):
+    id: str
+    label: str
+    instruction: str
+    built_in: bool
+    changed: bool
+
+
+class ActionsPayload(Envelope, results.Noted):
+    actions: list[ActionRow]
+
+
+def lock_path() -> Path:
+    return config.ACTIONS_PATH.with_name(".actions.lock")
+
+
+def _fold(name: str) -> str:
+    return " ".join(name.split()).casefold()
+
+
+def _sound(held: Any) -> bool:
+    return (
+        isinstance(held, dict)
+        and isinstance(held.get("v"), int)
+        and isinstance(held.get("actions"), list)
+        and all(
+            isinstance(each, dict)
+            and isinstance(each.get("name"), str)
+            and isinstance(each.get("instruction"), str)
+            for each in held["actions"]
+        )
+    )
+
+
+def _read() -> list[dict[str, str]]:
+    path = config.ACTIONS_PATH
+    try:
+        held = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError) as exc:
+        raise Conflict(DAMAGED.format(path=path)) from exc
+    if isinstance(held, dict) and isinstance(held.get("v"), int) and held["v"] > VERSION:
+        raise Conflict(LATER.format(path=path))
+    if not _sound(held) or held["v"] != VERSION:
+        raise Conflict(DAMAGED.format(path=path))
+    return held["actions"]
+
+
+def _built_in_id(folded: str) -> str | None:
+    for ident, (label, _) in BUILT_IN.items():
+        if folded in (ident, label.casefold()):
+            return ident
+    return None
+
+
+def _key(name: str) -> str:
+    return _built_in_id(_fold(name)) or _fold(name)
+
+
+def _rows(stored: list[dict[str, str]]) -> list[ActionRow]:
+    changed = {_key(each["name"]): each["instruction"] for each in stored}
+    rows = [
+        ActionRow(
+            id=ident,
+            label=label,
+            instruction=changed.get(ident, default),
+            built_in=True,
+            changed=ident in changed,
+        )
+        for ident, (label, default) in BUILT_IN.items()
+    ]
+    rows += [
+        ActionRow(
+            id=" ".join(each["name"].split()),
+            label=" ".join(each["name"].split()),
+            instruction=each["instruction"],
+            built_in=False,
+            changed=False,
+        )
+        for each in stored
+        if _built_in_id(_fold(each["name"])) is None
+    ]
+    return rows
+
+
+def _write(stored: list[dict[str, str]]) -> None:
+    config.ACTIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps({"v": VERSION, "actions": stored}, indent=2, ensure_ascii=False) + "\n"
+    write_atomically(config.ACTIONS_PATH, text)
+
+
+def _locked(change) -> ActionsPayload:
+    try:
+        with _file_lock.held(lock_path()):
+            stored = change(_read())
+            _write(stored)
+            return ActionsPayload(actions=_rows(stored))
+    except _file_lock.Busy:
+        raise Conflict(BUSY) from None
+
+
+def _checked(name: str, instruction: str) -> tuple[str, str]:
+    if "\n" in name or "\r" in name:
+        raise UsageRefused("An action's name is one line.")
+    name, instruction = " ".join(name.split()), instruction.strip()
+    if not name or name.casefold() == RESERVED or len(name) > MAX_NAME:
+        raise UsageRefused(
+            f"An action's name is 1 to {MAX_NAME} characters, and is not `{RESERVED}`."
+        )
+    if not instruction or len(instruction) > MAX_INSTRUCTION:
+        raise UsageRefused(f"An action's instruction is 1 to {MAX_INSTRUCTION} characters.")
+    return name, instruction
+
+
+def _saved_count(stored: list[dict[str, str]]) -> int:
+    return len([each for each in stored if _built_in_id(_fold(each["name"])) is None])
+
+
+@results.command(Invocation("draft actions list"))
+def build_actions_list() -> ActionsPayload:
+    return ActionsPayload(actions=_rows(_read()))
+
+
+@results.command(
+    Invocation("draft actions save", Positional("name"), Option("instruction", "--instruction"))
+)
+def build_actions_save(name: str, *, instruction: str) -> ActionsPayload:
+    name, instruction = _checked(name, instruction)
+    key = _key(name)
+    ident = _built_in_id(key)
+
+    def change(stored: list[dict[str, str]]) -> list[dict[str, str]]:
+        at = next((i for i, each in enumerate(stored) if _key(each["name"]) == key), None)
+        restored = ident is not None and instruction == BUILT_IN[ident][1]
+        if ident is None and at is None and _saved_count(stored) >= MAX_SAVED:
+            raise UsageRefused(f"A project keeps at most {MAX_SAVED} saved actions.")
+        spelled = name if at is None else stored[at]["name"]
+        entry = {"name": ident or spelled, "instruction": instruction}
+        rest = [each for i, each in enumerate(stored) if i != at]
+        if restored:
+            return rest
+        return [*stored[:at], entry, *stored[at + 1 :]] if at is not None else [*rest, entry]
+
+    return _locked(change)
+
+
+@results.command(Invocation("draft actions delete", Positional("name")))
+def build_actions_delete(name: str) -> ActionsPayload:
+    key = _key(name)
+
+    def change(stored: list[dict[str, str]]) -> list[dict[str, str]]:
+        kept = [each for each in stored if _key(each["name"]) != key]
+        if len(kept) == len(stored):
+            raise NotFound(f"There is no saved or changed action called `{name}`.")
+        return kept
+
+    return _locked(change)
+
+
+def action_of(ident: str) -> ActionRow:
+    key = _key(ident)
+    for row in _rows(_read()):
+        if _key(row["id"]) == key:
+            return row
+    raise NotFound(f"There is no action called `{ident}`.")

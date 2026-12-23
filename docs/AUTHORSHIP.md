@@ -2,10 +2,11 @@
 
 Status: **partly built.** #1533 built the journal, the sidecar and `review
 authorship`, #1545 the labels on carried text, and #1537 named co-authors and
-the merge of their work. #1530 and #1541 built declared authors, and #1483
-accepted suggestions from the webapp. #1539 stopped taking `agent-run`
-snapshots. Suggestions kept in a thread (#1484) are designed here and not
-built.
+the merge of their work. #1530 and #1541 built declared authors, #1483
+accepted suggestions from the webapp, and #1484 rewrites of selected words;
+since #1539 no `agent-run` snapshot is taken. What later issues need from the
+record is under [the open co-writing
+issues](#-how-the-open-co-writing-issues-meet-this-design).
 The design was discussed on
 [#1530](https://github.com/prasadtalasila/chitragupta/issues/1530),
 [#1532](https://github.com/prasadtalasila/chitragupta/issues/1532) and
@@ -205,6 +206,7 @@ author. Entries are JSON objects, one per line.
 | `covers` | Only on a `declare`: the ids of the entries whose author it names |
 | `inferred` | `true` only on an entry worked out later, from old snapshots or from text found with no record |
 | `suggestion`, `accepted_by` | Only on a step replayed from an accepted suggestion: its id, and the person who accepted it |
+| `action` | Optional, and only beside `suggestion`: what the person asked for when the suggestion is a rewrite of selected words. `tighten`, `clarify` or `ground` for a built-in action, `own` for a saved one or a typed instruction. It names the first request, whatever follow-ups came after |
 | `carried_from` | Only on a step a carry wrote in its target: the source draft |
 | `carried_to` | Only on a step a move wrote in its source: the target draft |
 | `agents` | Only on a step a carry wrote in its target: each run the carried labels name, with its skill, harness and session |
@@ -339,7 +341,6 @@ entry, and moves `head` and the sidecar forward.
 | A skill or an agent turn ends | One, if the draft changed | That run, if the core saw it start; otherwise the person |
 | Save in the webapp | One, just after the Save returns | The person at this machine |
 | Save that carries accepted suggestions | One for each suggestion replayed, then one for the remainder | The run that wrote each suggestion, then the person |
-| A suggestion accepted from the CLI, which writes the file (#1484; not built) | One | The run that wrote the suggestion |
 | A carry | One in each draft it changes | Nobody new: see [a carry](#-text-carried-between-drafts). |
 | A snapshot is taken by the open run's own session | One first, if the draft differs from `head` | That run |
 | Any other snapshot is taken | One first, if the draft differs from `head` | The person at this machine |
@@ -390,15 +391,14 @@ two cases:
 No text is compared in the browser in either case.
 
 **A suggestion's author is the run that wrote it, whenever it is
-accepted.** So whatever holds a suggestion holds the run that produced
-it: the page, for `review feedback`'s comments, which are kept nowhere
-else. A store that keeps suggestions for days, as #1484's threads need,
-must keep the run too. In a terminal, feedback has no accept command: the
-agent applies the rewrite itself, and the run that applies it is
-credited. Text a person changes before
-accepting is the person's: the suggestion is replayed as written, and
-the rest is the remainder. A suggestion that is rejected or dismissed
-never reaches the draft and leaves no entry.
+accepted.** So whatever holds a suggestion holds the run that produced it:
+the page, for `review feedback`'s comments and for the rewrites of selected
+words, which are kept nowhere else. A reload ends both, so no suggestion
+waits on disk. In a terminal nothing accepts one by id: the agent applies
+the rewrite itself, and the run that applies it is credited. Text a person
+changes before accepting is the person's: the suggestion is replayed as
+written, and the rest is the remainder. A suggestion that is rejected or
+dismissed never reaches the draft and leaves no entry.
 
 **A fix the core builds without a model is the person's.** A `draft
 style` fix, or putting a flagged run in quotation marks, is a
@@ -621,7 +621,7 @@ epic onwards.
 | --- | --- | --- |
 | [#1482](https://github.com/prasadtalasila/chitragupta/issues/1482), the epic | "Measures of what is kept" are `review authorship`'s | Nothing |
 | [#1483](https://github.com/prasadtalasila/chitragupta/issues/1483), feedback as margin comments | Built: a rewrite accepted in the webapp is credited to the run that wrote it. In a terminal the agent applies it, and that run is credited | Each comment carries its run, and its id goes in `suggestion` |
-| [#1484](https://github.com/prasadtalasila/chitragupta/issues/1484), rewrite a selection in a thread | The same, for each accepted reply. Retention can then be reported per action (Tighten, Clarify, Ground it, own instruction) by following `suggestion` to the thread | Each reply stores its run. The action stays in the thread's record and is not copied into the entry |
+| [#1484](https://github.com/prasadtalasila/chitragupta/issues/1484), rewrite selected words | Built: each accepted reply is credited to the run that wrote it, and the entry's `action` names what was asked for. `review authorship` has no column for it; a report of what is kept per action can read the field | The page holds each reply with its run and its action, and the Save names both |
 | [#1485](https://github.com/prasadtalasila/chitragupta/issues/1485), paragraph findings (closed unbuilt, 23 December) | Nothing. A `cut-candidate` a person acts on is a deletion, counted in `removed` | Nothing |
 | [#1489](https://github.com/prasadtalasila/chitragupta/issues/1489), learnt preferences | A signal it lacks: whether an accepted suggestion's words were still there later. An accepted rewrite the person then rewrote is weak evidence of a preference | Its decision record uses the same suggestion ids. Dismissals stay in that record; they never reach this one |
 | [#1490](https://github.com/prasadtalasila/chitragupta/issues/1490), a reader's read-through | Nothing: it changes no text. A finding turned into an accepted rewrite is #1483's case | Nothing |

@@ -9,7 +9,8 @@ Status: **how-to.**
 Keep earlier versions of a draft, see what changed between them, and
 bundle drafts up. This page assumes a draft with a dossier ([Write a
 draft](WRITING-A-DRAFT.md)). **Declare author**, **Mark revision** and
-**Export** are under Advanced; the other steps of the **Backup** group are guided.
+**Export** are under Advanced; the other steps of the **Backup** group
+are guided.
 
 ## 🎯 Why keep snapshots at all
 
@@ -27,7 +28,7 @@ A snapshot lives inside the project; an export is a backup you keep
 elsewhere. The terminal twin's table ([Snapshot, mark-revision and
 export
 compared](../DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared))
-says exactly what each one keeps.
+says what each one keeps.
 
 ## 📸 Take a snapshot
 

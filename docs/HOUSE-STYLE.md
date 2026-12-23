@@ -2,9 +2,9 @@
 
 Status: **reference.**
 
-Prose is the axis an unattended loop can improve *best*. This page says
-why, what the objective function is, and which of a user's preferences
-outlive the draft that prompted them.
+Prose is the axis an unattended loop can improve best. This page
+says why, what the objective function is, and which of a user's
+preferences outlive the draft that prompted them.
 
 [AUTO-IMPROVEMENT.md](AUTO-IMPROVEMENT.md) owns the loop's machinery,
 [WRITING-STANDARDS.md](WRITING-STANDARDS.md) the standard being checked
@@ -73,10 +73,9 @@ Every deterministic part of that loop costs zero tokens, which is why the
 language half sits on the cheap rungs of
 [the cost ladder](AUTO-IMPROVEMENT.md#-the-cost-ladder).
 
-One caution: §2's list is English literals and §4's voice rules are an
-Anglophone convention. A non-English draft needs them adapted, not
-transliterated, so none of this generalises to the multilingual track
-for free.
+§2's list is English literals and §4's voice rules are an Anglophone
+convention. A non-English draft needs them adapted, not transliterated,
+so the multilingual track cannot reuse them as they are.
 
 ## ⚖ What is binary, and what only looks it
 
@@ -86,12 +85,12 @@ overlap, **§9 is the one that governs**.
 
 | Property | Binary? | Unattended? |
 | --- | --- | --- |
-| Dialect conformance against `scope.md`'s `language:` | yes | yes when the dialect comes from `scope.md` or `--language`; a person decides when it comes from `config.toml` |
+| Dialect conformance against `scope.md`'s `language:` | yes | yes when the dialect comes from `scope.md` or `--language`; a person decides when it comes from `config.toml`, or when the word starts with a capital and may be a name |
 | §2's defect markers other than "just" | yes | yes |
 | "just" | no: the adjective ("a just outcome") is correct prose | no; a person decides |
 | §4's fixed phrases with one rewrite that cannot change the claim: "it is worth noting that", "end result", "make a decision", "from 45–50" | yes, for a fixed list | yes |
 | §4's and §7's other fixed phrases: clichés, hype, machine-prose habits, statistics reporting | yes, for a fixed list | no; a person decides |
-| Acronym expanded at first use, and matching the vocabulary | yes | yes |
+| Acronym expanded at first use, and matching the vocabulary | yes | yes; a person decides about a second expansion, or one whose letter case differs from the vocabulary's |
 | A plain term defined once and used consistently | yes, given the dossier glossary | not checked |
 | Terminology and notation used consistently | yes, given a registry | no: the book-scale `registry check` reports for a person, and no agenda class carries it |
 | Cross-references resolve | yes | no for a book's registries (as above); yes for table, figure and equation references inside one draft (`draft style`) |
@@ -151,7 +150,7 @@ may not write the preference file itself.
 the same rule: it writes `content/acronyms.toml` only when a person types
 `--apply` or confirms it in the webapp, for the draft they named, in that
 one run, and never on a schedule, inside a revision loop or because a
-threshold was crossed. That act *is* the acceptance.
+threshold was crossed. The person's act is the acceptance.
 
 ## 🗺 Relationship to the language roadmap
 

@@ -5,9 +5,9 @@
 
 Status: **reference.**
 
-The order the phases of writing happen in, and which document has the
-detail for each. If your corpus is already synced, skip to whichever
-phase you're at.
+This page gives the order the phases of writing happen in, and which
+document has the detail for each. If your corpus is already synced, skip
+to the phase you are at.
 
 ## 📚 Phase 1: set up your corpus
 
@@ -95,6 +95,9 @@ offers each finding one at a time and never applies a repair unasked
 Before you decide a draft is finished, [REVIEW.md](REVIEW.md) is the
 human-facing check: twelve advisory aids (verbatim overlap, citation
 provenance, uncited claims, and more) that only report and never block.
+Whether a section works for its reader is a separate question: ask an
+agent for [feedback on
+it](REVIEW.md#-feedback-on-one-section-review-feedback).
 
 ## 📕 Phase 4: write book chapters
 

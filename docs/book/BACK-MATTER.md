@@ -28,7 +28,8 @@ the Glossary and List of Symbols, and how to fix an entry, is in
 
 The book prints them in that order, after the last chapter and any
 [appendices](APPENDICES.md), with the bibliography directly before the
-index, which is always last.
+index, which is always last. A book that cites nothing has no
+bibliography.
 
 ## ⚙ Generated pages
 
@@ -50,7 +51,7 @@ prints is listed in the table of contents.
 
 ## ✂ Changing the order, or dropping a page
 
-The outline is the switch:
+Edit the back-matter lines of the outline:
 
 - **Drop a page:** delete its line. The Solutions page goes only with a
   `- solutions: chapter-end` or `none` line, since the default policy
@@ -65,7 +66,7 @@ The outline is the switch:
   write and accept ("About the author", "Further reading"). It prints
   where you put it, unnumbered.
 
-Each is an edit to the outline, so re-sign it afterwards
+Then re-sign the outline
 ([changing the outline](CHANGING-THE-OUTLINE.md)).
 
 ## 🔢 Back-matter pages carry no number
