@@ -7,8 +7,6 @@ the whole block.
 from collections.abc import Callable
 from typing import TypedDict
 
-from chitragupta.core import sentences
-from chitragupta.core.draft import citation_gate
 from chitragupta.core.review import _blocks
 
 
@@ -53,23 +51,6 @@ def _block(start: int, end: int, lines: list[str]) -> ClaimSpan:
         to_line=end,
         to_col=len(lines[end - 1].rstrip()),
     )
-
-
-def span_of(lines: list[str], line: int, citekey: str) -> ClaimSpan:
-    block = next(((s, e) for s, e, _ in _blocks.spans(lines) if s <= line <= e), None)
-    if block is None:
-        width = len(lines[line - 1].rstrip()) if 0 < line <= len(lines) else 0
-        return ClaimSpan(from_line=line, from_col=0, to_line=line, to_col=width)
-    start, end = block
-    raw = lines[start - 1 : end]
-    if not _blocks._is_plain_paragraph(raw):  # pylint: disable=protected-access
-        return _block(start, end, lines)
-    text = _blocks.text_of(raw)
-    for first, last in sentences.spans(text):
-        if citekey in citation_gate.extract_citekeys_from_line(text[first:last]):
-            (from_line, from_col), (to_line, to_col) = _at(start, raw, first), _at(start, raw, last)
-            return ClaimSpan(from_line=from_line, from_col=from_col, to_line=to_line, to_col=to_col)
-    return _block(start, end, lines)
 
 
 def sentence_span(

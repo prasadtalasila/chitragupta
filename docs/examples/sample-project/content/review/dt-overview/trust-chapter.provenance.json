@@ -1,9 +1,10 @@
 {
   "notice": "Review aid, not a gate. This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's \"Layer 4: the review layer\".",
   "aid": "provenance",
+  "verb": "review provenance",
   "draft": "content/drafts/dt-overview/trust-chapter.tex",
-  "command": "python -m chitragupta.review provenance content/drafts/dt-overview/trust-chapter.tex",
-  "version": "7.3.40",
+  "command": "python -m chitragupta.review provenance content/drafts/dt-overview/trust-chapter.tex --json",
+  "version": "9.40.1",
   "unreadable": {},
   "findings": [
     {
@@ -27,6 +28,20 @@
       "claim": "In comparative trials, explicit staleness marking -- returning every value with its age, so a twin that has stopped tracking reality says so -- roughly halved operator mistrust incidents without any change to the underlying model.",
       "score": 0.4583333333333333,
       "band": "weak",
+      "passage": {
+        "page": 2,
+        "quotable": false,
+        "text": null
+      },
+      "note": null
+    },
+    {
+      "id": "24c91b165c50",
+      "line": 38,
+      "citekey": "sample_dt_factory_2022",
+      "claim": "The two failures that record contains were both \\emph{silent} divergences between plant and model, and the study's operational recommendation is to treat any such divergence as a severity-one defect.",
+      "score": 0.55,
+      "band": "supported",
       "passage": {
         "page": 2,
         "quotable": false,
@@ -61,20 +76,7 @@
         "text": null
       },
       "note": null
-    },
-    {
-      "id": "09e4f12bb314",
-      "line": 38,
-      "citekey": "sample_dt_factory_2022",
-      "claim": "The packaging line twin of [...] gained scheduling authority station by station, and each extension was argued from a published override log -- supervisors observed agreeing with the twin in over ninety-five percent of cases -- not from validation statistics.",
-      "score": 0.7391304347826086,
-      "band": "supported",
-      "passage": {
-        "page": 1,
-        "quotable": false,
-        "text": null
-      },
-      "note": null
     }
-  ]
+  ],
+  "notes": []
 }

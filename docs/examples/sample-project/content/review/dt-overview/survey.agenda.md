@@ -4,13 +4,13 @@
 
 - Draft: `content/drafts/dt-overview/survey.md`
 - Command: `python -m chitragupta.review agenda content/drafts/dt-overview/survey.md --formats md --json`
-- chitragupta 9.23.0
+- chitragupta 9.40.1
 
 ## How to read this
 
 This is a **review aid, not a gate**: every item below is evidence
 for a human judgement, ranked by class and then severity, never a
-verdict. `unattended` items are ones a future `agenda-reviser` may
+verdict. `unattended` items are ones the `agenda-reviser` skill may
 act on without asking first; every other item is surfaced for a
 person to decide.
 
@@ -25,7 +25,7 @@ person to decide.
 - Quotation integrity: read
 - Claim support: read
 - Prose (style_check): read
-- Dossier drift: read, but the corpus ledger is unavailable
+- Dossier drift: read
 - Recorded-but-uncited citekeys: read
 - Accepted items: none recorded for this draft
 

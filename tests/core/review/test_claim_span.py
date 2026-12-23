@@ -1,6 +1,7 @@
 import pytest
 
-from chitragupta.core.review import _claim_span, citation_provenance
+from chitragupta.core.review import _claim_span
+from chitragupta.core.review._citing import citing
 
 SYNC = "sample_dt_sync_2023"
 FACTORY = "sample_dt_factory_2022"
@@ -29,9 +30,8 @@ def _slice(lines, span):
 def test_each_claim_the_core_builds_has_a_span_holding_its_sentence(name):
     text, latex = FIXTURES[name]
     lines = text.splitlines()
-    [(line, citekey, _claim)] = citation_provenance.claims(text, latex=latex)
-    span = _claim_span.span_of(lines, line, citekey)
-    assert _slice(lines, span) == lines[0]
+    [entry] = citing(text, latex=latex)
+    assert _slice(lines, entry.span) == lines[0]
 
 
 def test_a_wrapped_sentence_spans_its_lines_and_leaves_its_neighbours_out():
@@ -40,35 +40,17 @@ def test_a_wrapped_sentence_spans_its_lines_and_leaves_its_neighbours_out():
         f">   with quantum annealers [@{FACTORY}]. Lines run [@{SYNC}].\n"
     )
     lines = text.splitlines()
-    span = _claim_span.span_of(lines, 2, FACTORY)
+    factory, sync = citing(text)
+    assert (factory.citekey, sync.citekey) == (FACTORY, SYNC)
+    span = factory.span
     assert span == {"from_line": 1, "from_col": 19, "to_line": 2, "to_col": 53}
     assert _slice(lines, span).endswith(f"annealers [@{FACTORY}].")
-    assert _slice(lines, _claim_span.span_of(lines, 2, SYNC)) == f"Lines run [@{SYNC}]."
+    assert _slice(lines, sync.span) == f"Lines run [@{SYNC}]."
 
 
 def test_a_block_that_is_not_plain_prose_gives_the_whole_block():
-    lines = ["Intro.", "", f"- Twins drift. They resync [@{SYNC}]", "  every hour."]
-    span = _claim_span.span_of(lines, 3, SYNC)
-    assert span == {"from_line": 3, "from_col": 0, "to_line": 4, "to_col": 13}
-
-
-def test_a_citation_outside_every_block_gives_its_line():
-    assert _claim_span.span_of(["  ", f"[@{SYNC}]"], 9, SYNC) == {
-        "from_line": 9,
-        "from_col": 0,
-        "to_line": 9,
-        "to_col": 0,
-    }
-
-
-def test_a_sentence_holding_no_key_falls_back_to_the_block():
-    lines = ["Twins drift. Twins resync."]
-    assert _claim_span.span_of(lines, 1, SYNC) == {
-        "from_line": 1,
-        "from_col": 0,
-        "to_line": 1,
-        "to_col": 26,
-    }
+    [entry] = citing(f"Intro.\n\n- Twins drift. They resync [@{SYNC}]\n  every hour.")
+    assert entry.span == {"from_line": 3, "from_col": 0, "to_line": 4, "to_col": 13}
 
 
 @pytest.mark.parametrize("passage", ["Twins", "drift. They", "end.\nNext\u2028line"])

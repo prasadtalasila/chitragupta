@@ -55,7 +55,7 @@ without its banner and most of its items:
 
 - Draft: `content/drafts/dt-overview/survey.md`
 - Command: `python -m chitragupta.review agenda content/drafts/dt-overview/survey.md --formats md --json`
-- chitragupta 9.23.0
+- chitragupta 9.40.1
 
 ## Sources
 
@@ -68,7 +68,7 @@ without its banner and most of its items:
 - Quotation integrity: read
 - Claim support: read
 - Prose (style_check): read
-- Dossier drift: read, but the corpus ledger is unavailable
+- Dossier drift: read
 - Recorded-but-uncited citekeys: read
 - Accepted items: none recorded for this draft
 

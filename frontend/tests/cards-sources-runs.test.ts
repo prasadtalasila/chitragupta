@@ -173,6 +173,14 @@ describe("the re-check and the support run, and changes made elsewhere", () => {
     expect(shown()).toHaveLength(4);
   });
 
+  it("re-checks a stale report once and stops when it stays stale", async () => {
+    vi.mocked(getSources).mockImplementation(async () => sources({ provenance_report: "stale" }));
+    await opened();
+    await settle();
+    await settle();
+    expect(recheckSources).toHaveBeenCalledTimes(1);
+  });
+
   it("stops waiting on a re-check that stays busy, and says so", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     vi.mocked(recheckSources).mockRejectedValue(BUSY);

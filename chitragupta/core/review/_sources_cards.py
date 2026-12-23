@@ -14,7 +14,8 @@ from chitragupta.core.draft.dossier._sections import Section
 from chitragupta.core.draft.paper_passages import PaperPassage, paper_passages, passage_digest
 from chitragupta.core.refusals import NotFound, Refusal
 from chitragupta.core.review._citation_provenance_render import finding_id
-from chitragupta.core.review._claim_span import ClaimSpan, span_of
+from chitragupta.core.review._citing import Citing
+from chitragupta.core.review._claim_span import ClaimSpan
 from chitragupta.core.review.agenda import _accept
 from chitragupta.core.review.agenda._identity import item_id, section_anchor
 
@@ -49,6 +50,8 @@ class SourceSupport(TypedDict):
 
 class SourceCard(TypedDict):
     id: str
+    # Unique in a payload, where identical sentences share an `id`; set while edited too.
+    key: str
     line: int
     citekey: str
     claim: str
@@ -73,18 +76,26 @@ def filed(draft: Path, aid: str) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
-def report_state(draft: Path, aid: str, filed_report: dict | None) -> ReportState:
-    """`filed_report` is what `filed(draft, aid)` read, so the state and its content agree."""
+def report_state(
+    draft: Path, aid: str, filed_report: dict | None, ids: set[str] | None = None
+) -> ReportState:
+    """`filed_report` is what `filed(draft, aid)` read, so the state and its content agree. `ids`
+    are the draft's own: a report lacking one is stale however new it is.
+    """
     if filed_report is None:
         return "missing"
+    if ids is not None and not ids <= by_id(filed_report.get("findings")).keys():
+        return "stale"
     path = review.report_path(draft, aid, "json")
     return "stale" if path.stat().st_mtime < draft.stat().st_mtime else "current"
 
 
-def by_id(findings: list[dict]) -> dict[str, list[dict]]:
+def by_id(findings: object) -> dict[str, list[dict]]:
+    """A row a filed report should not hold is left out."""
     found: dict[str, list[dict]] = {}
-    for finding in findings:
-        found.setdefault(finding["id"], []).append(finding)
+    for finding in findings if isinstance(findings, list) else []:
+        if isinstance(finding, dict) and isinstance(finding.get("id"), str):
+            found.setdefault(finding["id"], []).append(finding)
     return found
 
 
@@ -138,7 +149,6 @@ class Evidence:
     provenance: dict[str, list[dict]]
     support: dict[str, list[dict]] | None
     accepted: set[str]
-    lines: list[str]
     papers: Papers = field(default_factory=Papers)
 
 
@@ -149,7 +159,6 @@ def evidence(draft: Path, text: str, provenance: list[dict]) -> Evidence:
         provenance=by_id(provenance),
         support=None if support is None else by_id(support.get("findings", [])),
         accepted=_accept.accepted_ids(_accept.load(draft)),
-        lines=text.splitlines(),
     )
 
 
@@ -200,12 +209,14 @@ class Built:
     support_id: str | None = None
 
 
-def build(line: int, citekey: str, claim: str, ev: Evidence) -> Built:
+def build(cited: Citing, ev: Evidence) -> Built:
+    line, citekey, claim = cited.line, cited.citekey, cited.claim
     card_id = finding_id(citekey, claim)
     found = _pick(ev.provenance.get(card_id), line)
     scored = _pick(ev.support.get(card_id), line) if ev.support is not None else None
     card = SourceCard(
         id=card_id,
+        key=f"{card_id}:{cited.span['from_line']}:{cited.span['from_col']}",
         line=line,
         citekey=citekey,
         claim=claim,
@@ -228,7 +239,7 @@ def build(line: int, citekey: str, claim: str, ev: Evidence) -> Built:
         passage=shown,
         support=_support(citekey, scored, shown, ev),
         note=found.get("note"),
-        span=span_of(ev.lines, line, citekey),
+        span=cited.span,
         agenda_ids=[
             *([unsupported] if found.get("band") != "supported" else []),
             *([support_id] if support_id else []),
@@ -267,7 +278,7 @@ def settle(built: Built, checked: set[str], accepted: set[str]) -> SourceState:
 
 def cards(
     draft: Path,
-    claims: list[tuple[int, str, str]],
+    claims: list[Citing],
     provenance: list[dict],
     count: int,
     text: str | None = None,
@@ -275,12 +286,7 @@ def cards(
     """In line order; `text` is the draft as `claims` read it, so every span is in that one text."""
     text = draft.read_text(encoding="utf-8") if text is None else text
     ev = evidence(draft, text, provenance)
-    seen: set[tuple[int, str]] = set()
-    built = []
-    for line, citekey, claim in sorted(claims, key=lambda each: each[0]):
-        if (line, citekey) not in seen:
-            seen.add((line, citekey))
-            built.append(build(line, citekey, claim, ev))
+    built = [build(each, ev) for each in sorted(claims, key=lambda each: each.line)]
     checked = check_ids([each.card for each in built], count)
     for each in built:
         each.card["state"] = settle(each, checked, ev.accepted)

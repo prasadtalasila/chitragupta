@@ -47,7 +47,7 @@ export function sourcesContext(source: SourcesSource) {
   }
 
   watch(() => source.enabled && source.reads, (reads) => reads && shared.join(source), { immediate: true });
-  watch(() => source.saves, shared.saved);
+  watch(() => source.saves, () => shared.saved(source.expect));
   watch(() => source.eager, (eager) => eager && shared.state.payload && shared.nudge());
 
   // Read view, which hands the claim on, cannot tell whether the sentence is still there.

@@ -18,9 +18,9 @@ from chitragupta.core.draft.passages import Passage, distinctive, source_passage
 from chitragupta.core.review import (
     _blocks,
     _citation_provenance_render,
-    _claim_sentence,
     _sources_cards,
 )
+from chitragupta.core.review._citing import citing
 
 
 class ProvenancePassage(TypedDict):
@@ -69,20 +69,11 @@ class Report:
 
 
 def claims(draft_text: str, *, latex: bool = False) -> list[tuple[int, str, str]]:
-    """The text is the citing sentence, table row, list item or heading. Not the raw line, since
-    drafts are hard-wrapped, nor the whole paragraph, which would score all its citations
-    identically.
+    """One per citekey per sentence. The text is the citing sentence, table row, list item or
+    heading. Not the raw line, since drafts are hard-wrapped, nor the whole paragraph, which would
+    score all its citations identically.
     """
-    lines = draft_text.splitlines()
-    spans = _blocks.spans(lines)
-    out = []
-    for line_no, citekey in citation_gate.extract_citekeys(draft_text, latex=latex):
-        block = next(
-            (text for start, end, text in spans if start <= line_no <= end),
-            lines[line_no - 1] if 0 < line_no <= len(lines) else "",
-        )
-        out.append((line_no, citekey, _claim_sentence.sentence_around(block, citekey)))
-    return out
+    return [(each.line, each.citekey, each.claim) for each in citing(draft_text, latex=latex)]
 
 
 def score_claim(claim: str, passages: list[Passage]) -> tuple[float, Passage | None]:
@@ -209,9 +200,9 @@ def _line_cards(draft_path: Path, findings: list[dict], line: int) -> list:
     was.
     """
     text = draft_path.read_text(encoding="utf-8")
-    found = claims(text, latex=citation_gate.is_latex(draft_path))
+    found = citing(text, latex=citation_gate.is_latex(draft_path))
     cards, _ = _sources_cards.cards(draft_path, found, findings, config.REVIEW_CHECK_COUNT)
-    blocks = [(start, end) for start, end, _ in _blocks.spans(text.splitlines())]
+    blocks = [(start, end) for start, end, _ in _blocks.spans(text.split("\n"))]
     near = {
         cited for start, end in blocks if start <= line <= end for cited in range(start, end + 1)
     }
@@ -221,9 +212,8 @@ def _line_cards(draft_path: Path, findings: list[dict], line: int) -> list:
 def _known(filed: dict | None) -> dict[str, dict] | None:
     if filed is None:
         return None
-    found = filed.get("findings")
-    rows = found if isinstance(found, list) else []
-    return {row["id"]: row for row in rows if isinstance(row, dict) and "id" in row}
+    found = _sources_cards.by_id(filed.get("findings"))
+    return {finding_id: rows[-1] for finding_id, rows in found.items()}
 
 
 def _refiled(draft_path: Path, report: Report) -> dict[str, Path]:

@@ -50,7 +50,9 @@ draft's path, with a `.json` sibling, and `.tex` and `.pdf` renders when
 `pandoc` (and, for `.pdf`, LuaLaTeX) are available. It needs a synced
 ledger and no venv. The sample project's
 [`survey.provenance.md`](examples/sample-project/content/review/dt-overview/survey.provenance.md)
-is one such report. For each citation it gives:
+is one such report. A finding is one citekey in one sentence: a paper
+cited in two sentences is scored against each, and one cited twice in a
+sentence is scored once. Each finding gives:
 
 | Field | Meaning |
 | --- | --- |

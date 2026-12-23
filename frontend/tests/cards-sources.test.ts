@@ -4,9 +4,9 @@ import * as client from "@/api/client";
 import { acceptSources, getSources, recheckSources, unacceptSources } from "@/api/sources";
 import { usePaperStore } from "@/stores/paper";
 
-import { FACTORY, INTEROP, OVERVIEW, SYNC } from "./corpus-data";
-import { by, DRAFT, sources } from "./sources-data";
-import { button, buttons, chip, chips, click, menu, open, opened, row, setUp, shown, tearDown, text, view } from "./sources-dom";
+import { ANOMALY, FACTORY, INTEROP, OVERVIEW, SYNC } from "./corpus-data";
+import { by, CARDS, DRAFT, sources, spanOf, TEXT } from "./sources-data";
+import { button, buttons, chip, chips, click, disk, menu, open, opened, row, setUp, shown, tearDown, text, view } from "./sources-dom";
 import { settle } from "./landing-dom";
 
 vi.mock("@/api/sources", () => ({
@@ -142,5 +142,26 @@ describe("Source cards beside the draft", () => {
     await click(button(await open(FACTORY), "Rephrase"));
     const { from, to } = view().state.selection.main;
     expect(view().state.sliceDoc(from, to)).toBe(`Factories schedule maintenance\nwith quantum annealers [@${FACTORY}].`);
+  });
+
+  it("draws two rows for two sentences citing one paper on one line", async () => {
+    const first = `Anomalies are rare [@${ANOMALY}].`;
+    const second = `Anomalies stay rare [@${ANOMALY}].`;
+    const draft = TEXT.replace(first, `${first} ${second}`);
+    const base = CARDS.find((one) => one.citekey === ANOMALY)!;
+    const card = (sentence: string, claim: string) => {
+      const span = spanOf(sentence, draft);
+      return { ...base, claim, span, key: `${base.id}:${span.from_line}:${span.from_col}`, state: "weak" as const, accepted_ids: [] };
+    };
+    const cards = [...CARDS.filter((one) => one.citekey !== ANOMALY), card(first, "Anomalies are rare."), card(second, "Anomalies stay rare.")];
+    Object.assign(disk, { text: draft });
+    vi.mocked(getSources).mockImplementation(async () => sources({ cards }));
+    await opened();
+    const rows = [...document.querySelectorAll<HTMLElement>("[data-source-card]")].filter((found) => found.textContent!.includes(ANOMALY));
+    expect(rows).toHaveLength(2);
+    await click(rows[1]!.querySelector<HTMLElement>("[data-row-toggle]")!);
+    await click(button(rows[1]!, "Rephrase"));
+    const { from, to } = view().state.selection.main;
+    expect(view().state.sliceDoc(from, to)).toBe(second);
   });
 });

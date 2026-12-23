@@ -4,7 +4,7 @@
   "verb": "review agenda",
   "draft": "content/drafts/dt-overview/survey.md",
   "command": "python -m chitragupta.review agenda content/drafts/dt-overview/survey.md --formats md --json",
-  "version": "9.23.0",
+  "version": "9.40.1",
   "view": "report",
   "sources": {
     "aids": {
@@ -63,7 +63,7 @@
     },
     "drift": {
       "available": true,
-      "corpus_available": false
+      "corpus_available": true
     },
     "accepted": {
       "available": false,

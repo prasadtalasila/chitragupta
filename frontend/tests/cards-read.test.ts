@@ -177,7 +177,7 @@ describe("Source cards in Read view", () => {
     vi.mocked(fetch).mockImplementation((path, init) => (String(path).startsWith("/api/draft/text?") ? held.promise.then(() => served(path, init)) : served(path, init)));
     await click(button(await open(SYNC), "Rephrase"));
     expect(again.mode.value).toBe("edit");
-    vi.mocked(getSources).mockImplementation(async () => sources({ cards: by(SYNC, { id: "id-gone" }) }));
+    vi.mocked(getSources).mockImplementation(async () => sources({ cards: by(SYNC, { id: "id-gone", key: "id-gone:4:0" }) }));
     Object.assign(disk, { modified: "2026-12-15T00:00:00Z" });
     window.dispatchEvent(new Event("focus"));
     await settle();
@@ -193,7 +193,7 @@ describe("Source cards in Read view", () => {
     await reading("edit");
     await click(button(await open(SYNC), "See source"));
     await vi.waitFor(() => expect(document.querySelector("[data-overlay-footer]")).not.toBeNull());
-    vi.mocked(getSources).mockImplementation(async () => sources({ cards: by(SYNC, { id: "id-gone" }) }));
+    vi.mocked(getSources).mockImplementation(async () => sources({ cards: by(SYNC, { id: "id-gone", key: "id-gone:4:0" }) }));
     Object.assign(disk, { modified: "2026-12-15T00:00:00Z" });
     window.dispatchEvent(new Event("focus"));
     await settle();

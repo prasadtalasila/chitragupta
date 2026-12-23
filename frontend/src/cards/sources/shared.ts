@@ -58,8 +58,7 @@ export interface Accepted {
 const OFFLINE = "The server is not answering.";
 const SHOWN = 5000;
 
-// One card per citation and line: two sentences with the same words share a finding id.
-export const keyOf = (card: SourceCard) => `${card.id}:${card.line}`;
+export const keyOf = (card: SourceCard) => card.key;
 export const SOURCES_NAME = "Sources";
 
 // Each view places the cards against its own text: spans read from other text are placed nowhere, and every card
@@ -99,6 +98,7 @@ function createShared(draft: string, enabled: boolean) {
       views.forEach((view) => place(view, found, true));
       state.payload = found;
       state.trouble = null;
+      if (found.fingerprint !== runs.checked[draft]) runs.checked[draft] = null;
       if (found.provenance_report === "current") runs.checkProblems[draft] = null;
       if (found.recheck_running) {
         if (!checking.value) void follow("checking", (later) => !later.recheck_running, false);
@@ -118,10 +118,13 @@ function createShared(draft: string, enabled: boolean) {
     await load(fresh);
   }
 
-  // A re-check of a report that is not current, unless one is running or no view shown wants one.
+  // A re-check of a report that is missing, or stale and not re-checked for this text yet, unless one is running or
+  // no view shown wants one.
   function nudge(): void {
     const eager = [...views].some((view) => view.eager);
-    if (eager && state.payload!.provenance_report !== "current" && !checking.value) void runs.recheck(draft);
+    const { provenance_report, fingerprint } = state.payload!;
+    const wanted = provenance_report === "missing" || (provenance_report === "stale" && runs.checked[draft] !== fingerprint);
+    if (eager && wanted && !checking.value) void runs.recheck(draft, fingerprint);
   }
 
   // A view that holds the file again: placed on the cards in hand, which are asked for again when they were read
@@ -187,9 +190,9 @@ function createShared(draft: string, enabled: boolean) {
   }
 
   // A save moves the text the cards are placed against: an answer asked for before it is dropped.
-  function saved(): void {
+  function saved(fingerprint: string): void {
     asked++;
-    void runs.recheck(draft);
+    void runs.recheck(draft, fingerprint);
   }
 
   watch(() => runs.finished[draft], () => enabled && void load(true));

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.review import _blocks, _citation_provenance_render, _claim_sentence
+from chitragupta.core.review import _blocks, _citation_provenance_render
 from chitragupta.core.review import citation_provenance as cp
 from chitragupta.core import config, events, review
 from chitragupta.core.policy import scope
@@ -571,19 +571,12 @@ class TestEdgeShapes:
         ((_, _, claim),) = cp.claims(path.read_text())
         assert claim == "The hysteresis relay matters."
 
-    def test_citekey_not_in_any_sentence_falls_back_to_the_paragraph(self, isolated_config):
-        assert (
-            _claim_sentence.sentence_around("no marker here at all", "ghost_2024")
-            == "no marker here at all"
-        )
-
     def test_a_suffixed_sibling_does_not_match_the_bare_key(self, isolated_config):
         text = "First one [@smith2020a]. Second one [@smith2020]."
-        assert _claim_sentence.sentence_around(text, "smith2020") == "Second one."
-
-    def test_the_suffixed_sibling_itself_still_matches(self, isolated_config):
-        text = "First one [@smith2020a]. Second one [@smith2020]."
-        assert _claim_sentence.sentence_around(text, "smith2020a") == "First one."
+        assert cp.claims(text) == [
+            (1, "smith2020a", "First one."),
+            (1, "smith2020", "Second one."),
+        ]
 
     def test_claim_with_no_matching_words_reports_no_passage(self, isolated_config):
         add_item("a_2024", parsed_text="ontology metamodel\fresilience safety")
@@ -829,6 +822,18 @@ class TestRecheck:
         calls = self._counted(monkeypatch)
         cp.recheck(path)
         assert len(calls) == 3
+
+    def test_a_filed_row_whose_id_is_not_a_string_is_skipped(self, isolated_config, monkeypatch):
+        path = self._draft()
+        cp.recheck(path)
+        filed = self._filed(path)
+        intact = [row["claim"] for row in filed["findings"]]
+        filed["findings"].insert(0, {"id": ["a_2024"]})
+        review.write_json(path, "provenance", filed)
+        calls = self._counted(monkeypatch)
+        cp.recheck(path)
+        assert calls == ["Nothing is parsed for this one."]
+        assert [row["claim"] for row in self._filed(path)["findings"]] == intact
 
     def test_recheck_files_report(self, isolated_config):
         path = self._draft()
