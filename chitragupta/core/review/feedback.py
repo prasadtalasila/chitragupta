@@ -23,7 +23,7 @@ from chitragupta.core.review import _feedback_checks
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
 from chitragupta.core.review._feedback_checks import FeedbackComment, Said
 from chitragupta.core.review._feedback_sections import lines_of
-from chitragupta.core.review._rewrite_evidence import kept_for
+from chitragupta.core.review._rewrite_evidence import kept_keys
 
 MAX_COMMENTS = 20
 MAX_TEXT = 2000
@@ -121,8 +121,7 @@ def check(draft: Path, asked: Asked, ground: bool = False) -> Checked:
     first, last = lines_of(text, draft.suffix, asked.section, asked.line)
     place = _feedback_checks.Place(draft, text, first, last, citation_gate.citable()[0])
     if ground:
-        section = "\n".join(text.split("\n")[first - 1 : last])
-        place = replace(place, also=frozenset(kept_for(draft, section, place.cited).blocks))
+        place = replace(place, also=kept_keys(draft))
     kept: dict[str, FeedbackComment] = {}
     dropped = []
     for number, said in enumerate(asked.comments, 1):

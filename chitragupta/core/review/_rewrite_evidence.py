@@ -9,7 +9,7 @@ from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._citekeys import evidence_blocks
 from chitragupta.core.draft.dossier._evidence_check import fields, quotes
 
-# In UTF-8 bytes.
+# What one prompt is sent, in UTF-8 bytes.
 MAX_EVIDENCE = 24_576
 
 _WORD = re.compile(r"\w+")
@@ -30,6 +30,11 @@ class Support(TypedDict):
 
 def _words(text: str) -> set[str]:
     return set(_WORD.findall(text.casefold()))
+
+
+def kept_keys(draft: Path) -> frozenset[str]:
+    """The papers `evidence.md` keeps, however long it is."""
+    return frozenset(evidence_blocks(dossier_dir(draft)).keys() & citation_gate.citable()[0])
 
 
 def kept_for(draft: Path, sentence: str, cited: set[str]) -> Kept:

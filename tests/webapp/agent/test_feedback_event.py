@@ -8,6 +8,7 @@ from chitragupta.core import config
 from chitragupta.core.draft import authorship
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.review import feedback
+from chitragupta.core.review._rewrite_evidence import MAX_EVIDENCE
 from chitragupta.webapp.agent import _feedback
 from chitragupta.webapp.agent._feedback import rechecked
 from chitragupta.webapp.agent.draft_binding import inline
@@ -112,6 +113,14 @@ def test_a_kept_paper_the_section_lacks_is_shown_when_the_payload_says_ground(pr
     assert len(rechecked(json.dumps(document), WHERE)["comments"]) == 1
     for ground in (False, "true", None):
         assert rechecked(json.dumps({**document, "ground": ground}), WHERE) is None
+
+
+def test_a_kept_paper_past_what_a_prompt_holds_is_shown_too(project):  # noqa: F811
+    evidence = dossier_dir(config.PROJECT_ROOT / SURVEY) / "evidence.md"
+    long = f"# Kept evidence\n\n## `sample_dt_overview_2024`\n\nclaim: {'x' * MAX_EVIDENCE}\n"
+    evidence.write_text(long, encoding="utf-8")
+    document = grounded("sample_dt_overview_2024")
+    assert len(rechecked(json.dumps(document), WHERE)["comments"]) == 1
 
 
 def test_a_forged_ground_shows_no_key_the_dossier_does_not_keep(project):  # noqa: F811

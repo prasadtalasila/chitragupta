@@ -28,6 +28,7 @@ _TEX_STRUCTURE = re.compile(
 )
 _SETEXT_UNDERLINE = re.compile(r"\s*(?:=+|-+)\s*$")
 _TEX_COMMENT = re.compile(r"(?<!\\)%")
+_TEX_INERT = re.compile(r"\\.|%[^\n]*", re.DOTALL)
 _TEX_TABLE = re.compile(r"\\begin\{(tabular|tabularx|longtable)(\*?)\}.*?\\end\{\1\2\}", re.DOTALL)
 # A key no citation marks: in backticks, or bare in the text.
 _KEY_SHAPED = re.compile(r"(?<![\w@])[A-Za-z][\w:-]*_(?:(?:19|20)\d\d[a-z]?|nodate)(?!\w)")
@@ -55,6 +56,12 @@ class Said(TypedDict):
 
 class LeftOut(ValueError):
     """Why a comment is not shown."""
+
+
+class CitesAnother(LeftOut):
+    def __init__(self, citekey: str) -> None:
+        super().__init__(f"its rewrite cites {citekey}, which the section does not cite.")
+        self.citekey = citekey
 
 
 def _comment_id(kind: str, quote: str, text: str) -> str:
@@ -156,10 +163,23 @@ def _placed(quote: str, place: Place) -> tuple[int, int, ClaimSpan]:
     return start, end, span
 
 
+def _unpaired(text: str) -> tuple[int, int]:
+    """How many braces of `text` close, and open, without their pair in it."""
+    closing = opening = 0
+    for char in _TEX_INERT.sub("", text):
+        if char == "{":
+            opening += 1
+        elif char == "}" and opening:
+            opening -= 1
+        elif char == "}":
+            closing += 1
+    return closing, opening
+
+
 def _check_rewrite(quote: str, text: str, place: Place) -> None:
     for key in named(text):
         if key not in place.cited and key not in place.also:
-            raise LeftOut(f"its rewrite cites {key}, which the section does not cite.")
+            raise CitesAnother(key)
     if text == " ".join(quote.split()):
         raise LeftOut("its rewrite changes nothing.")
     if _STARTS_A_BLOCK.match(text) or _TEX_STRUCTURE.search(text):
@@ -168,6 +188,8 @@ def _check_rewrite(quote: str, text: str, place: Place) -> None:
         )
     if place.latex and _TEX_COMMENT.search(text):
         raise LeftOut("its rewrite holds a % that would start a LaTeX comment.")
+    if place.latex and _unpaired(text) != _unpaired(quote):
+        raise LeftOut("its rewrite leaves a LaTeX brace without its pair.")
 
 
 def _warnings(quote: str, text: str, place: Place) -> Iterator[str]:
