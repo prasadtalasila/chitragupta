@@ -15,5 +15,5 @@ defineProps<{ reply: NonNullable<Round["reply"]> }>();
     <p v-if="one.kind === 'quote'" class="italic">“{{ one.text }}”</p>
     <p v-else>{{ one.text }}</p>
   </div>
-  <p v-for="warning in reply.comment.warnings" :key="warning" data-warning class="bg-accent rounded px-1.5 py-1 wrap-anywhere"><span aria-hidden="true">⚠ </span>{{ warning }}</p>
+  <p v-for="warning in reply.comment.warnings" :key="warning" data-warning class="bg-accent text-foreground rounded px-1.5 py-1 wrap-anywhere"><span aria-hidden="true">⚠ </span>{{ warning }}</p>
 </template>

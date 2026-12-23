@@ -12,7 +12,7 @@ import { useAgentStore } from "@/stores/agent";
 import { useConnectionStore } from "@/stores/connection";
 import { useShellStore } from "@/stores/shell";
 
-import { drop, end, type HeldThread, hold, keep, latest, take, threadsOf } from "./held";
+import { drop, end, type HeldThread, hold, keep, latest, shortOf, take, threadsOf } from "./held";
 import { useRewriteStore } from "./store";
 
 export const REWRITE_NAME = "Rewrite";
@@ -31,7 +31,7 @@ export interface RewriteRow extends CardRow {
 }
 
 function saidOf({ state, label, reply, why }: RewriteThread): string {
-  if (state === "writing") return `${label}: the agent is writing. The card is beside the text.`;
+  if (state === "writing") return `${shortOf(label)}: the agent is writing. The card is beside the text.`;
   return reply ? `Suggested: ${reply.words}` : `No rewrite: ${why}`;
 }
 
@@ -71,7 +71,7 @@ export function rewriteContext(source: FollowSource) {
     const unmoved = (id: string) => threadsOf(source.draft).find((one) => one.id === id)?.rounds === before.find((one) => one.id === id)?.rounds;
     const news = told.filter((one) => unmoved(one.id));
     for (const one of news) hold(one, agent.lastSeq);
-    end(source.draft, ids.filter((id) => !told.some((one) => one.id === id)));
+    end(source.draft, ids.filter((id) => unmoved(id) && !told.some((one) => one.id === id)));
     const missed = news.findLast((one) => one.state !== "writing" && before.some((held) => held.id === one.id && writing(held)));
     if (missed) void say(saidOf(missed));
     if (news.length) void place();

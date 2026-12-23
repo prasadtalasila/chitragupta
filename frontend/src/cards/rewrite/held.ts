@@ -42,6 +42,9 @@ export function threadsOf(draft: string): HeldThread[] {
   return held.get(draft) ?? [];
 }
 
+// An instruction is given in full in the thread alone.
+export const shortOf = (label: string) => (label.startsWith("Own instruction,") ? "Own instruction" : label);
+
 const open = (round: Round | undefined) => round !== undefined && !round.reply && round.why === null;
 export const unsupported = (thread: HeldThread) => thread.rounds.at(-1)!.why === NO_SUPPORT;
 

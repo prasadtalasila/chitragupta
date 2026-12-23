@@ -25,7 +25,7 @@ function stop(): void {
     <blockquote class="border-foreground/30 border-s-2 ps-2 wrap-anywhere">{{ thread.selected }}</blockquote>
   </div>
   <template v-for="(round, index) in thread.rounds" :key="index">
-    <p data-asked class="bg-accent ms-6 rounded px-2 py-1 wrap-anywhere">{{ index ? round.asked : thread.label }}</p>
+    <p data-asked class="bg-accent text-foreground ms-6 rounded px-2 py-1 wrap-anywhere">{{ index ? round.asked : thread.label }}</p>
     <ReplyPart v-if="round.reply && index === shown" :reply="round.reply" />
     <details v-else-if="round.reply" class="text-muted-foreground">
       <summary class="truncate">Earlier: {{ round.reply.words }}</summary>

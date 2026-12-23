@@ -67,6 +67,21 @@ describe("the rewrites a page holds across its stream and its editors", () => {
     expect(card()!.querySelector("[data-ended]")).toBeNull();
   });
 
+  it("does not end a thread that began while the question was on its way", async () => {
+    await ready();
+    useRewriteStore().asked.push({ id: ID, draft: DRAFT });
+    const slow = deferred();
+    vi.mocked(rewriteState).mockImplementationOnce(async () => (await slow.promise, []));
+    useConnectionStore().link = "offline";
+    await settle();
+    useConnectionStore().link = "connected";
+    await settle();
+    await tell(event());
+    slow.done();
+    await settle();
+    expect(card()!.querySelector("[data-ended]")).toBeNull();
+  });
+
   it("keeps the cards of a new conversation and of a closed editor, and shows no other draft's", async () => {
     const { wrapper, router } = await ready();
     await answered();
