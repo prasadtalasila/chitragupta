@@ -1,3 +1,5 @@
+import pytest
+
 from chitragupta.core.draft import dossier, style_argument
 from tests.conftest import content_draft
 
@@ -126,3 +128,15 @@ def test_every_finding_is_for_a_person(tmp_path):
     assert len(found) == 2
     assert {f["repair"] for f in found} == {"review"}
     assert all("WRITING-STANDARDS.md §" in f["message"] for f in found)
+
+
+@pytest.mark.parametrize(
+    "quoted",
+    [
+        "The paper closes ``more research is needed''.",
+        "\\begin{quote}\nMore research is needed.\n\\end{quote}",
+    ],
+)
+def test_latex_quotations_are_exempt(tmp_path, quoted):
+    draft = write(tmp_path, f"\\section{{End}}\n\n{quoted}\n", "d.tex")
+    assert rules(draft) == []

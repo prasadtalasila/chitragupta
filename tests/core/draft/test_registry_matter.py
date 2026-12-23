@@ -57,3 +57,20 @@ def test_a_term_defined_in_unnumbered_matter_is_a_finding(book):
         "glossary definition's \\Cref to it prints no chapter: define "
         "`digital twin` in a numbered chapter or appendix",
     ) in found
+
+
+@pytest.mark.parametrize("part", ["front", "appendices", "back"])
+def test_a_link_to_a_reserved_part_is_a_finding(book, part):
+    accept(book, "ch-cost", f"See [there](#{part}).\n")
+    built = registry.build(book)
+    assert (
+        "xref",
+        f"ch-cost points at `{part}`, a reserved part, which prints no page to link to: "
+        "link to one of its chapters",
+    ) in registry.findings(built)
+    assert part not in built["anchors"]
+
+
+def test_a_link_to_an_ordinary_part_or_a_front_matter_chapter_resolves(book):
+    accept(book, "ch-cost", "See [there](#part-i) and [there](#preface).\n")
+    assert not [text for kind, text in registry.findings(registry.build(book)) if kind == "xref"]

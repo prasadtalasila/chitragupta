@@ -406,7 +406,8 @@ naive `-ise`/`-ize` rule gets every one of them wrong:
 ## What is not obvious about the config
 
 **A quotation inside a sentence is exempted after Vale runs**, by
-`chitragupta/core/draft/style_quotes.py`, not here. A block quotation is exempted
+`chitragupta/core/draft/style_quotes.py`, not here, and so is a LaTeX `quote`,
+`quotation` or `displayquote` environment. A Markdown block quotation is exempted
 by `BlockIgnores` below, but a `TokenIgnores` pattern for `"..."`,
 curly quotes or LaTeX's ``` ``...'' ``` has to span lines, and measured
 on the bench drafts it lost three real findings outside any quote; it

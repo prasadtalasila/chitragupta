@@ -8,7 +8,7 @@ pandoc's Markdown reader prints them as plain text.
 import re
 from pathlib import Path
 
-from chitragupta.core.draft import citation_gate, style_elements
+from chitragupta.core.draft import citation_gate, style_elements, style_quotes
 from chitragupta.core.draft.render_output import _equation_captions, _paths
 
 RULES = {
@@ -32,8 +32,8 @@ _TEX_MATH = (
 _MATH_SIGN_RE = re.compile(r"[\\_^=<>{}+]")
 
 
-def _finding(rule: str, match: str, line: int, message: str) -> dict:
-    return style_elements.finding(RULES, rule, match, line, message)
+def _finding(rule: str, match: str, line: int, message: str, repair: str = "edit") -> dict:
+    return style_elements.finding(RULES, rule, match, line, message, repair)
 
 
 def _orphaned(text: str) -> "list[dict]":
@@ -60,6 +60,7 @@ def _orphaned(text: str) -> "list[dict]":
 
 def _tex_delimited(text: str) -> "list[dict]":
     prose = citation_gate._blank_code(text, prose_only=True)
+    quotes = style_quotes.spans(prose, latex=False)
     found = []
     for pattern, dollars in _TEX_MATH:
         for pair in pattern.finditer(prose):
@@ -76,6 +77,8 @@ def _tex_delimited(text: str) -> "list[dict]":
                     "Markdown reader reads LaTeX's math delimiters as escaped "
                     "punctuation, so the pdf prints the math as plain text "
                     "(docs/writing-standards/mathematics.md §12).",
+                    # Still reported in a quotation: the pdf prints it as plain text there too.
+                    repair="review" if style_quotes.inside(pair.start(), quotes) else "edit",
                 )
             )
     return found

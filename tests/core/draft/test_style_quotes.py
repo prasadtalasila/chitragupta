@@ -120,3 +120,36 @@ def test_draft_style_reports_the_draft_and_not_its_source(tmp_path):
     found = style_check.check(draft, override="en-GB", propose=False)["findings"]
     wordy = [f for f in found if f["rule"] == "Microsoft.Wordiness"]
     assert [(f["line"], f["count"]) for f in wordy] == [(1, 1)]
+
+
+@pytest.mark.parametrize("environment", ["quote", "quotation", "displayquote"])
+def test_a_finding_in_a_latex_quotation_environment_is_dropped(environment):
+    text = f"\\begin{{{environment}}}\nWe act in order to scale.\n\\end{{{environment}}}\n"
+    start = "We act in order to".index("in order to") + 1
+    assert _kept(text, _finding(2, start, start + 10)) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "latex", "quoted"),
+    [
+        ('He said "a b" here.\n', False, ['"a b"']),
+        ("He said \u201ca b\u201d here.\n", False, ["\u201ca b\u201d"]),
+        ("Own.\n\n> a\nb wrapped\n\nOwn.\n", False, ["> a\nb wrapped"]),
+        ("- item\n\n  > a\n  > b\n", False, ["  > a\n  > b"]),
+        ("He said ``a b'' here.\n", True, ["``a b''"]),
+        (
+            "\\begin{quote}\na\n\nb\n\\end{quote}\nB\n",
+            True,
+            ["\\begin{quote}\na\n\nb\n\\end{quote}"],
+        ),
+        ("$a\n> b$ holds.\n", True, []),
+    ],
+)
+def test_spans_covers_every_way_a_draft_quotes(text, latex, quoted):
+    assert [text[start:end] for start, end in style_quotes.spans(text, latex=latex)] == quoted
+
+
+@pytest.mark.parametrize("opener", ["``", "`` ", "\\begin{quote}\n"])
+def test_a_long_run_of_unclosed_openers_is_scanned_in_linear_time(opener):
+    text = opener * 200_000
+    assert len(style_quotes.spans(text, latex=True)) == 0

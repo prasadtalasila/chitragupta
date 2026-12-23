@@ -147,7 +147,7 @@ def _place(finding: dict) -> tuple[int, int, str]:
 
 def group(findings: list[dict], text: str) -> "list[StyleFinding]":
     """One per (rule, match), its `line` the first occurrence's, most-repeated first, then by
-    line.
+    line. One occurrence for a person makes the group theirs: the agenda acts on a whole group.
     """
     lines = text.split("\n")
     spans = cache(lambda: style_edits.citation_spans(text))
@@ -157,6 +157,8 @@ def group(findings: list[dict], text: str) -> "list[StyleFinding]":
         common = _common(finding)
         key = (common["rule"], common["match"])
         entry = groups.setdefault(key, _start(common))
+        if common.get("repair") == "review" and entry["repair"] == "edit":
+            entry["repair"], entry["message"] = "review", common["message"]
         place = _occurrence(finding, common["line"], _fix(finding, common["match"], lines, spans))
         sentence = _sentence(lines, place["line"], place.get("column"))
         index = seen.get((*key, sentence), 0)

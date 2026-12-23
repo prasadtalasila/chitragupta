@@ -192,7 +192,7 @@ settled by no re-run, so no loop may close it for you.
 | --- | --- | --- |
 | `missing-citekey` | always | |
 | `verbatim-run` | severity `short` (under 15 matched words), from the `exact` or `skip-gram` tier | severity `long`, an `embedding`-tier run, or one marked `names` (mostly proper names) |
-| `prose` | the rest | findings marked `repair: "review"`: a rule whose right repair may be to leave the text (`WideCodeLine` and `AcronymCase` among many), a `BareCitekey` set as code or naming a key with no parsed PDF, and a dialect finding whose dialect came from `config.toml` or whose match starts with a capital |
+| `prose` | the rest | findings marked `repair: "review"`: a rule whose right repair may be to leave the text (`WideCodeLine` and `AcronymCase` among many), a `BareCitekey` set as code, inside a quotation or naming a key with no parsed PDF, a `TexMathDelimiter` inside a quotation, and a dialect finding whose dialect came from `config.toml` or whose match starts with a capital |
 | the other five | | always |
 
 `draft style --json` gives each finding's `repair`.

@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from chitragupta.core.draft import style_typeset
 from tests.conftest import draft_with
 
@@ -146,3 +148,21 @@ class TestScope:
         found = style_typeset.findings(draft_with(body, tmp_path))
         assert [f["line"] for f in found] == sorted(f["line"] for f in found)
         assert len(found) == 2
+
+
+class TestAUrlTheSourceWrote:
+    @pytest.mark.parametrize(
+        "body",
+        [
+            f'The paper says "see {URL} for details" here.\n',
+            f"The paper says \u201cfor details see {URL}\u201d here.\n",
+            f'It says "see\n{URL} for details" here.\n',
+            f"- A point.\n\n  > As they say, {URL}\n",
+        ],
+    )
+    def test_is_not_reported(self, tmp_path, body):
+        assert style_typeset.findings(draft_with(body, tmp_path)) == []
+
+    def test_one_beside_a_quotation_still_is(self, tmp_path):
+        body = f'The paper says "see for details" at {URL} here.\n'
+        assert rules(style_typeset.findings(draft_with(body, tmp_path))) == ["chitragupta.BareUrl"]

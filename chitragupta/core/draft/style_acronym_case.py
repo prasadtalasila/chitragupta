@@ -6,7 +6,7 @@ the vocabulary or the draft is wrong is a person's call.
 import re
 from pathlib import Path
 
-from chitragupta.core.draft import acronyms, citation_gate, style_elements
+from chitragupta.core.draft import acronyms, citation_gate, style_elements, style_quotes
 from chitragupta.core.draft.render_output._tables import line_of
 
 RULES = {"acronym-case": "chitragupta.AcronymCase"}
@@ -48,8 +48,11 @@ def _prose(draft: Path) -> str:
 
 
 def findings(draft: Path) -> list[dict]:
-    """One per distinct (acronym, phrase), at its first line."""
+    """One per distinct (acronym, phrase), at its first line; a quotation keeps its source's
+    case.
+    """
     text = _prose(draft)
+    quotes = style_quotes.spans(text, latex=citation_gate.is_latex(draft))
     found: list[dict] = []
     seen: set[tuple[str, str]] = set()
     for acronym, expansion in acronyms.load_vocabulary().items():
@@ -57,7 +60,7 @@ def findings(draft: Path) -> list[dict]:
             written = " ".join(match.group(1).split())
             if written == " ".join(expansion.split()) or (acronym, written) in seen:
                 continue
-            if _tolerated(text, match, expansion):
+            if style_quotes.inside(match.start(), quotes) or _tolerated(text, match, expansion):
                 continue
             seen.add((acronym, written))
             message = (

@@ -9,17 +9,14 @@ on purpose.
 import re
 from pathlib import Path
 
-from chitragupta.core import quote_spans
-from chitragupta.core.draft import style_elements
+from chitragupta.core.draft import citation_gate, style_elements, style_quotes
 from chitragupta.core.draft.render_output._tables import line_of
 from chitragupta.core.draft.style_acronym_case import _prose
-from chitragupta.core.draft.style_quotes import LATEX_QUOTED
 
 RULES = {"acronym-repeat": "chitragupta.AcronymRepeat"}
 
 _ACRONYM = re.compile(r"\(([A-Z]{2,6})\)")
 _LOOK_BACK = 200
-_BLOCK_QUOTE = re.compile(r"^[ \t]*>.*$", re.MULTILINE)
 # Up to eight words. A blank line, a table cell or punctuation ends the
 # phrase; a hard wrap does not.
 _WORDS_BEFORE = re.compile(r"(?:\b[^\W\d_][\w'-]*(?:[ \t]+|[ \t]*\n[ \t]*)){2,8}\Z")
@@ -37,18 +34,12 @@ def _expansion(before: str, acronym: str) -> str | None:
     return None
 
 
-def _quotes(text: str) -> list[tuple[int, int]]:
-    """Quoted words are the source's, so a repeat inside them stands."""
-    spans = [match.span() for match in LATEX_QUOTED.finditer(text)]
-    spans += [match.span() for match in _BLOCK_QUOTE.finditer(text)]
-    return spans + list(quote_spans.double_quoted(text))
-
-
 def findings(draft: Path) -> list[dict]:
     """One finding per acronym, at its second expansion, however the two
-    are worded."""
+    are worded. Quoted words are the source's, so a repeat inside them
+    stands."""
     text = _prose(draft)
-    quotes = _quotes(text)
+    quotes = style_quotes.spans(text, latex=citation_gate.is_latex(draft))
     first: dict[str, int] = {}
     found: dict[str, dict] = {}
     for match in _ACRONYM.finditer(text):
@@ -60,7 +51,7 @@ def findings(draft: Path) -> list[dict]:
         if acronym not in first:
             first[acronym] = line
             continue
-        if any(start <= match.start() < end for start, end in quotes):
+        if style_quotes.inside(match.start(), quotes):
             continue
         message = (
             f"'{written} ({acronym})' expands {acronym} again; line {first[acronym]} already "

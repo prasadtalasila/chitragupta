@@ -33,7 +33,7 @@ Consistency check -- evidence for a judgement, not a verdict.
 | --- | --- | --- |
 | terminology and notation (`terms.md`, `symbols.md`) | each unit's `scope.md` `## Glossary` (`- **Term** -- definition`) and its `math.md` `## Symbols` table | a term defined more than once, a symbol naming two things or typeset two ways, a symbol link or `see` pointer that resolves to nothing, a mapped symbol with no meaning, a glossary span that is mathematics with no row, a glossary bullet in another shape, a unit with no glossary |
 | claims (`claims.md`) | every sentence that cites something | the same claim made in more than one unit |
-| cross-references (`xrefs.md`) | `[text](#id)`, `{#id}`, `\ref{id}`/`\cref{id}` and `\label{id}` | a reference no unit or outline entry defines, and, as `[label]`, one defined in more than one unit |
+| cross-references (`xrefs.md`) | `[text](#id)`, `{#id}`, `\ref{id}`/`\cref{id}` and `\label{id}` | a reference no unit or outline entry defines, or one to `front`, `appendices` or `back`, which print no page to link to, and, as `[label]`, one defined in more than one unit |
 
 - **They read accepted units only**, and print how many, naming the ones
   they could not read. A registry over half a book claims less than one

@@ -1,7 +1,7 @@
 import pytest
 
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import style_bare_citekeys
+from chitragupta.core.draft import style_bare_citekeys, style_check
 from tests.conftest import add_citable, draft_with, make_reference
 
 RULE = "chitragupta.BareCitekey"
@@ -124,3 +124,38 @@ class TestATexUnit:
 class TestNoLedger:
     def test_no_ledger_gives_no_findings(self, isolated_config, tmp_path):
         assert found(draft_with("Frameworks gil_survey_2024 evaluates.\n", tmp_path)) == []
+
+
+class TestAKeyInsideAQuotation:
+    @pytest.mark.parametrize(
+        "body",
+        [
+            'It says "as gil_survey_2024 shows" here.\n',
+            "> It says gil_survey_2024\n> shows.\n",
+        ],
+    )
+    def test_is_left_to_a_person(self, corpus, tmp_path, body):
+        draft = draft_with(body, tmp_path)
+        assert found(draft) == [(1, "gil_survey_2024", "review")]
+        assert "quotation" in style_bare_citekeys.findings(draft)[0]["message"]
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "It says ``as gil\\_survey\\_2024 shows'' here.\n",
+            "\\begin{quote}as gil\\_survey\\_2024 shows\\end{quote}\n",
+        ],
+    )
+    def test_is_left_to_a_person_in_latex(self, corpus, tmp_path, body):
+        draft = tmp_path / "chapter.tex"
+        draft.write_text(body, encoding="utf-8")
+        assert found(draft) == [(1, "gil_survey_2024", "review")]
+
+    def test_the_same_key_outside_one_does_not_hand_it_to_an_agent(self, corpus, tmp_path):
+        draft = draft_with(
+            'As gil_survey_2024 shows.\n\nIt says "as gil_survey_2024 shows" here.\n', tmp_path
+        )
+        report = style_check.check(draft, override="en-GB", propose=False)
+        (finding,) = [f for f in report["findings"] if f["rule"] == RULE]
+        assert (finding["count"], finding["line"], finding["repair"]) == (2, 1, "review")
+        assert "quotation" in finding["message"]

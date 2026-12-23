@@ -179,9 +179,9 @@ chapters:
 
 Why this book exists and who it is for. You write this page yourself.
 
-## Part I {#part-i}
+## Part title {#part-i}
 
-### Chapter 1 {#ch-1}
+### Chapter title {#ch-1}
 
 #### First section {#sec-1}
 
