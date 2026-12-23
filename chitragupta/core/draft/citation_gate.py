@@ -12,7 +12,7 @@ import re
 import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Literal, NamedTuple, TypedDict
 
 from chitragupta.core import _code_regions
 from chitragupta.core import config, events, results
@@ -117,9 +117,23 @@ def extract_citekeys_from_line(line: str, *, latex: bool = False) -> list[str]:
     return [key for _, key in extract_citekeys(flush, latex=latex)]
 
 
+class CitationPlace(NamedTuple):
+    line: int
+    start: int
+    end: int
+    citekey: str
+
+
 def extract_citekeys(text: str, *, latex: bool = False) -> list[tuple[int, str]]:
     """(1-based line number, key). Scans the whole document, so a citation wrapped across lines is
     still caught. Pass `latex=True` for `.tex` input.
+    """
+    return [(place.line, place.citekey) for place in citation_places(text, latex=latex)]
+
+
+def citation_places(text: str, *, latex: bool = False) -> list[CitationPlace]:
+    """In `extract_citekeys`' order. `text[start:end]` is the key as written: `@key` or `-@key`
+    in Markdown, the bare key inside a LaTeX command. Blanking keeps offsets.
     """
     source = text
     if latex:
@@ -127,29 +141,35 @@ def extract_citekeys(text: str, *, latex: bool = False) -> list[tuple[int, str]]
     else:
         text, labels = markdown_prose(text)
 
-    matches: list[tuple[int, str]] = []
+    matches: list[tuple[int, int, int, str]] = []
     for match in _LATEX_CITE_RE.finditer(text):
         # The first group reports the command's own line; later groups take their own offset.
         for group in _CITE_KEYS_RE.finditer(match.group(1)):
             if group.group(1) is None:
                 continue
-            start = match.start() if group.start() == 0 else match.start(1) + group.start()
-            matches.extend((start, k.strip()) for k in group.group(1).split(",") if k.strip())
+            reported = match.start() if group.start() == 0 else match.start(1) + group.start()
+            cursor = match.start(1) + group.start(1)
+            for part in group.group(1).split(","):
+                key = part.strip()
+                if key:
+                    start = cursor + len(part) - len(part.lstrip())
+                    matches.append((reported, start, start + len(key), key))
+                cursor += len(part) + 1
     matches.extend(
-        (start, key)
-        for start, _, key in _pandoc_cites.citations(text, labels, latex=latex, source=source)
+        (start, start, end, key)
+        for start, end, key in _pandoc_cites.citations(text, labels, latex=latex, source=source)
     )
-    matches.sort(key=lambda m: m[0])
+    matches.sort(key=lambda m: m[:2])
 
     # One forward sweep, not a count from 0 per match.
-    keys: list[tuple[int, str]] = []
+    places: list[CitationPlace] = []
     line_no = 1
     pos = 0
-    for start, key in matches:
-        line_no += text.count("\n", pos, start)
-        pos = start
-        keys.append((line_no, key))
-    return keys
+    for reported, start, end, key in matches:
+        line_no += text.count("\n", pos, reported)
+        pos = reported
+        places.append(CitationPlace(line_no, start, end, key))
+    return places
 
 
 def check_text(
