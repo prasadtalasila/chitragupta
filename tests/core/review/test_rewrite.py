@@ -327,7 +327,7 @@ def test_the_prompt_says_the_text_around_part_of_a_sentence_stays():
     for words, held in [("that volume", True), ("It drifts", True), ("It drifts slowly.", False)]:
         assert (note in prompt_of(draft, asking(draft, words))) is held
     cited = "Threshold push matched\nthat volume by 71 percent"
-    assert note not in prompt_of(draft, asking(draft, cited))
+    assert note in prompt_of(draft, asking(draft, cited))
 
 
 def test_another_action_sends_no_evidence_and_no_word_of_support():
@@ -371,3 +371,62 @@ def test_again_asks_for_other_words_and_a_follow_up_needs_no_answer_before_it():
     assert "a different wording from this one" in again and "It creeps." in again
     first = prompt_of(draft, asking(draft, "It drifts slowly.", refine="Shorter."))
     assert "Shorter." in first and "different wording" not in first
+
+
+CITED = f"""# Twins
+
+## Keeping it true
+
+Threshold push matched it [@{SYNC}], and it drifts slowly [@{SURVEY}].
+"""
+CITED_TEX = rf"""\section{{Keeping it true}}
+
+Threshold push matched it \citep{{{SYNC}}}, and it drifts slowly \citep{{{SURVEY}}}.
+"""
+
+
+@pytest.mark.parametrize(
+    "text, name, words, said",
+    [
+        (CITED, "a.md", "Threshold push matched it", f"Push equalled it [@{SYNC}]."),
+        (CITED, "a.md", "Threshold push matched it", f"Push equalled it [@{SYNC}]"),
+        (CITED, "a.md", "and it drifts slowly", f"[@{SYNC}] it creeps"),
+        (CITED_TEX, "a.tex", "Threshold push matched it", rf"Push equalled it \citep{{{SYNC}}}."),
+        (CITED_TEX, "a.tex", "and it drifts slowly", rf"\citep{{{SYNC}}} it creeps"),
+    ],
+)
+def test_a_reply_adding_the_citation_beside_the_selected_words_is_refused(text, name, words, said):
+    draft = made(text, name, evidence=KEPT)
+    with pytest.raises(RewriteRefused) as why:
+        reply_of(draft, asking(draft, words), said)
+    assert str(why.value) == MORE
+
+
+@pytest.mark.parametrize(
+    "words, said",
+    [
+        ("Threshold push matched it", f"Push equalled [@{SYNC}] it"),
+        ("Threshold push matched it", "Push equalled it."),
+        ("Threshold push matched it", f"Push equalled it [@{SURVEY}]."),
+        ("and it drifts slowly", f"[@{SURVEY}] it creeps"),
+    ],
+)
+def test_a_reply_citing_the_same_paper_elsewhere_is_allowed(words, said):
+    draft = made(CITED, evidence=KEPT)
+    assert reply_of(draft, asking(draft, words), said)["words"] == said
+
+
+def test_a_citation_the_selected_words_already_had_beside_them_is_not_refused():
+    text = f"## One\n\nIt is so [@{SYNC}] [@{SYNC}], it drifts.\n"
+    draft = made(text, evidence=KEPT)
+    said = f"It is thus [@{SYNC}]"
+    assert reply_of(draft, asking(draft, f"It is so [@{SYNC}]"), said)["words"] == said
+    late = f"## One\n\nIt is so, [@{SYNC}] [@{SYNC}] it drifts.\n"
+    draft = made(late, evidence=KEPT)
+    said = f"[@{SYNC}] thus it"
+    assert reply_of(draft, asking(draft, f"[@{SYNC}] it drifts"), said)["words"] == said
+
+
+def test_the_prompt_says_the_text_around_stays_for_a_citation_alone():
+    draft = made(f"## One\n\nIt drifts slowly [@{SYNC}].\n")
+    assert "Do not repeat it" in prompt_of(draft, asking(draft, "It drifts slowly"))

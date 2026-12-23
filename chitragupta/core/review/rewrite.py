@@ -20,6 +20,7 @@ from chitragupta.core.review._feedback_checks import (
     checked,
     without_citations,
 )
+from chitragupta.core.review import _rewrite_cites
 from chitragupta.core.review._rewrite_evidence import Kept, Support, kept_for, support_of
 from chitragupta.core.review._rewrite_place import CannotRewrite, Selected, again, whole
 from chitragupta.core.review.feedback import MAX_TEXT, _read
@@ -134,7 +135,10 @@ def prompt_of(draft: Path, ask: Ask) -> str:
     }
     parts = [f"Rewrite words a person selected in a draft: {_line(ask.instruction)}"]
     parts += [f"{label}\n{fenced(text)}" for label, text in quoted.items() if text]
-    if _spoken(ask.selected.lead) or _spoken(ask.selected.trail):
+    if any(
+        _spoken(side) or _rewrite_cites.holds(side)
+        for side in (ask.selected.lead, ask.selected.trail)
+    ):
         parts.append(_AROUND)
     parts += _followed(ask)
     if kept.blocks:
@@ -159,8 +163,10 @@ def _count(text: str) -> int:
 
 def _repeats(held: Selected, reply: str) -> bool:
     lead, trail, said = map(_spoken, (held.lead, held.trail, reply))
-    return (len(lead) >= _REPEATED_WORDS and said[: len(lead)] == lead) or (
-        len(trail) >= _REPEATED_WORDS and said[-len(trail) :] == trail
+    return (
+        (len(lead) >= _REPEATED_WORDS and said[: len(lead)] == lead)
+        or (len(trail) >= _REPEATED_WORDS and said[-len(trail) :] == trail)
+        or _rewrite_cites.repeats(held.words, reply, held.lead, held.trail)
     )
 
 
