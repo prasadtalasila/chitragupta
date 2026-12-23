@@ -229,8 +229,8 @@ written thinly.
 ```
 
 The second exclusion records a **corpus** finding, not a preference. Six
-months later that sentence is the difference between "we decided not
-to" and "we could not", and only one of those is worth revisiting.
+months later that sentence tells you "we could not" from "we decided not
+to", and only the first is worth revisiting.
 
 Check it any time with:
 
@@ -271,16 +271,15 @@ Three rules to know before you write one:
 - **A section needs at least a `brief:`, a `claim:`, a `queries:` list
   or a `picks:` line.** `--check` exits 1 if one has none of these.
 - **`queries:` is optional alongside a brief or a claim.** A framing or
-  gap-analysis section usually has nothing to retrieve, and leaving it out
-  is correct, not lazy.
+  gap-analysis section usually has nothing to retrieve, so leave it out
+  there.
 - **A `#` level-1 line is the file's title** and is passed over; sections
   start at `##`.
 
 Declared queries **bind**: the skill runs yours instead of inventing
 sub-themes. If a section comes up thin it may add its own, logged
 distinctly, so `dossier status` can later tell you whether the draft ran
-what you declared. "Did this draft follow my outline?" then has an
-answer.
+what you declared.
 
 Here is a worked example for a survey of digital-twin literature. The
 whole file is at
@@ -604,8 +603,8 @@ whole corpus and write a different draft. Ask for a revision instead:
 
 That selects `draft-reviser`, which reads the dossier, edits only the
 affected sections, and logs what it changed in `revisions.md`. It is
-cheap. Re-running the genre skill is the most expensive mistake available
-here ([TOKENS.md](TOKENS.md)).
+cheap, while re-running the genre skill is the most expensive mistake
+available here ([TOKENS.md](TOKENS.md)).
 
 After a hand edit of your own, re-stamp so later drift reports know what
 they are comparing against:

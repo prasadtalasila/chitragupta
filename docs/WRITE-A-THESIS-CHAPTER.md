@@ -307,7 +307,7 @@ Ask in ordinary words, in a session in this project directory:
 
 "Thesis chapter", "dissertation section" or "RQ-driven chapter" is what
 selects `thesis-chapter-writer`. Give it the RQ in the same message,
-because the RQ is the spine of everything it writes.
+because everything it writes argues toward the RQ.
 
 What it then does: clarifies the RQ if you did not give one, retrieves
 broadly and filters, re-searches thin concepts, checks for disagreement
@@ -502,12 +502,11 @@ are left out, and the findings list is an excerpt):
   not found in its source: `a computable error bound`
 ```
 
-Reading that as the author: the `misquoted` item is the one to fix
-first. A quotation that says "bound" where the source said "estimate" is
-the error this chapter's own glossary exists to prevent, and an examiner who
-spots it will doubt the rest. The two `unsupported-claim` items are the
-sentences where your argument outruns your sources: either soften them,
-or find the source that carries them.
+Fix the `misquoted` item first. A quotation that says "bound" where the
+source said "estimate" is the error this chapter's own glossary exists to
+prevent, and an examiner who spots it will doubt the rest. The two
+`unsupported-claim` items are the sentences where your argument outruns
+your sources: either soften them, or find the source that carries them.
 The `uncited-claim` in the closing section is a claim you have made on
 your own authority in a place the chapter said it would not.
 

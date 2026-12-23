@@ -86,7 +86,7 @@ them, as root.
 A textbook chapter can be written against a small corpus. You need
 enough to motivate the topic and point students onward, not a full
 literature map. If you have no library at all, the chapter can still be
-drafted; it simply cites nothing, and the gate has nothing to check.
+drafted; it cites nothing, and the gate has nothing to check.
 
 > Every command here also works as `python -m chitragupta.<layer> ...`.
 
@@ -298,11 +298,11 @@ What it does: establishes the objectives, writes a short background on
 the concepts the chapter relies on, motivates the need before the
 mechanism, writes worked then faded examples, writes exercises with hints
 or solutions, closes each section that introduces a glossary term with a
-"check yourself" question, closes the loop with a summary, and reads the
-whole thing back as the student before handing it over. The chapter does
-not print its scope; that stays in `scope.md`. Where a diagram would
-teach better than prose, it hands the drawing to `figure-drawer`, which
-writes the TikZ file and its ASCII twin
+"check yourself" question, ends with a summary tied to the objectives,
+and reads the whole thing back as the student before handing it over. The
+chapter does not print its scope; that stays in `scope.md`. Where a
+diagram would teach better than prose, it hands the drawing to
+`figure-drawer`, which writes the TikZ file and its ASCII twin
 ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)). Where it cites, it cites real
 citekeys from your corpus only.
 
@@ -430,13 +430,13 @@ matched words under the `verbatim-run` are left out):
   `analyze` (1x)
 ```
 
-Reading that as the author: all four are `[unattended]`, which
-is typical for a chapter whose content is mostly your own: an acronym a
-student meets before its expansion, a defect marker, a US spelling in a
-chapter that declared `en-GB`, and one phrase that matches a textbook you
-cited. Hand them off: ask to "work the review agenda" and
-`agenda-reviser` repairs them one at a time, re-running the gate after
-each and logging every attempt in `revisions.md`.
+All four are `[unattended]`, which is typical for a chapter whose content
+is mostly your own: an acronym a student meets before its expansion, a
+defect marker, a US spelling in a chapter that declared `en-GB`, and one
+phrase that matches a textbook you cited. Hand them off: ask to "work the
+review agenda" and `agenda-reviser` repairs them one at a time,
+re-running the gate after each and logging every attempt in
+`revisions.md`.
 
 The `DialectGB` finding is `[unattended]` because `scope.md` records
 `language: en-GB`. Leave that line unset and this whole class of finding

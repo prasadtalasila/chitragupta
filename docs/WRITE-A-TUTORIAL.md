@@ -209,9 +209,6 @@ two-column table:
 The prose can only show the path you kept. Without this table a revision
 re-argues every branch you already decided.
 
-Command output and file contents keep whatever spelling the tool
-emits; they are quoted material, not your prose.
-
 ## 🗺 Step 3: write an outline (optional)
 
 Most tutorials do not need one: the steps *are* the outline, and they

@@ -43,9 +43,8 @@ it when *disagreement in the corpus* is what you want to find:
 
 If you want a topic-clustered map of a field, you want
 [a survey](WRITE-A-SURVEY.md), which is faster, single-pass, and the
-right default. Tell the difference this way: a survey answers *what has been
-written*; deep research answers *what is in tension, and what nobody has
-asked*.
+right default. A survey answers *what has been written*; deep research
+answers *what is in tension, and what nobody has asked*.
 
 It is adapted from Stanford OVAL's STORM method, retooled so every claim
 cites a real citekey from your own corpus instead of a live web source.
@@ -232,8 +231,7 @@ dossier you just made instead of creating a second one.
 "Deep research", "multi-perspective analysis" or "in-depth report with
 contradiction mapping" selects the `deep-research` skill.
 
-It tells you up front that this is a heavy run. It says that for every
-question.
+It tells you up front, for every question, that this is a heavy run.
 
 ## 🔭 Step 4: the seven phases, and what you do during them
 
@@ -391,7 +389,7 @@ excerpt):
   found in its source: `fidelity must be fixed by the decision`
 ```
 
-As the author, look at three items before anything else:
+Look at three items before anything else:
 
 - The `misquoted` item changes a source's meaning: "must be fixed"
   is a much stronger claim than the source's "is typically fixed", and
