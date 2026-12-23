@@ -62,8 +62,16 @@ chitragupta init my-project
 cd my-project
 ```
 
-or clone the repository and `cp config.toml.example config.toml`.
+or clone the repository, run
+`bash scripts/install_full_pipeline.sh all`, which creates `.venv-full`
+and `config.toml`, and activate `.venv-full`.
 Nothing on this page differs by which you chose.
+
+Keep the `-cli`: `chitragupta` on PyPI is another project, and
+installing it in the same environment breaks this one. For the system
+packages (poppler, Pandoc, TeX Live), `chitragupta doctor` says which are
+missing. On Debian or Ubuntu, `chitragupta install os-deps` installs
+them, as root.
 
 **2. Export your library to BibTeX**, at `papers/bibliography.bib`:
 
@@ -220,7 +228,7 @@ written thinly.
   *on the quantities the twin's decision depends on*, never in general.
 ```
 
-The third exclusion records a **corpus** finding, not a preference. Six
+The second exclusion records a **corpus** finding, not a preference. Six
 months later that sentence is the difference between "we decided not
 to" and "we could not", and only one of those is worth revisiting.
 
@@ -327,7 +335,7 @@ chitragupta draft dossier outline content/drafts/dt/survey.md --check
 ```
 
 It exits 1 if a section declares nothing (no `brief:`, `claim:`, `queries:` or
-`picks:`).
+`picks:`), has two `brief:` blocks, or holds a line it cannot read.
 
 ## 🗣 Step 4: ask for the draft
 
@@ -438,6 +446,9 @@ chitragupta review coverage content/drafts/dt/survey.md --write \
     --query "digital twin validation verification"
 ```
 
+`review support` needs the enrichment layer (`chitragupta install enrich`,
+several GB). Without it the command says so, exits 0 and files no report.
+
 What each is for, and what a finding from it means:
 
 | Aid | Reads for | A finding means |
@@ -473,13 +484,14 @@ whether it is `unattended` or `surfaced`.
 
 | | Meaning | Classes |
 | --- | --- | --- |
-| `[unattended]` | safe for an automated pass to repair without asking | `prose`, the short runs a verbatim scan finds, `missing-citekey` |
-| `[surfaced]` | a judgement only you can make | `unsupported-claim`, `claim-support`, `uncited-claim`, `recorded-but-uncited`, `misquoted` |
+| `[unattended]` | safe for an automated pass to repair without asking | most `prose`, the short runs a verbatim scan finds, `missing-citekey` |
+| `[surfaced]` | a judgement only you can make | `unsupported-claim`, `claim-support`, `uncited-claim`, `recorded-but-uncited`, `misquoted`; also a long verbatim run, a restatement or a run of proper names, and a `prose` finding whose right repair may be to leave the text |
 
 This is what the report looks like for the survey we have been building,
-in the shape and with the counts and ids a real run produces (the fixed
-"How to read this" paragraph is left out, and the findings list is an
-excerpt):
+in the shape a real run produces. The fixed "How to read this" paragraph,
+the `claim-support` items (one per scored citation) and the matched words
+under each `verbatim-run` are left out, and the findings list is an
+excerpt:
 
 ```markdown
 # Agenda: content/drafts/dt/survey.md
@@ -511,9 +523,9 @@ excerpt):
 ## Summary
 
 - 6 verbatim-run
+- 2 prose
 - 4 unsupported-claim
 - 3 uncited-claim
-- 2 prose
 
 ## Findings
 
@@ -523,28 +535,28 @@ excerpt):
   13-word verbatim run citing `rasheed_dt_2020`
 - `84cebc824e5b` [unattended] (2. Fidelity is chosen, not maximised):
   15-word skip-gram match citing `rasheed_dt_2020`, 6 matched
-- `15443321c043` [unattended] (3. Keeping the twin in step):
-  9-word verbatim run citing `jones_characterising_2020`
-
-### unsupported-claim
-
-- `401e348db58b` [surfaced] (6. Gaps and what would close them):
-  `[@tao_digital_2019]` scores no support found: No study in this
-  corpus measures the cost of a fidelity increase against the
-- `289df3c9be7c` [surfaced] (5. Validation, and why it is mostly
-  absent): `[@grieves_origins_2017]` scores weak: Most validation here
-  compares model against model rather than against the asset
-
-### uncited-claim
-
-- `a1971eb28d62` [surfaced] (1. What the field means by "digital twin"):
-  Practitioners routinely use the term for what this survey calls a
-  shadow
+- `15443321c043` [unattended] (3. Keeping the twin in step): 9-word
+  verbatim run citing `jones_characterising_2020`
 
 ### prose
 
 - `5a8bf91ec244` [unattended] (4. Comparison of the surveyed
-  approaches): chitragupta.DefectMarkers: 'obviously' (1x)
+  approaches): chitragupta.DefectMarkers: `obviously` (1x)
+
+### unsupported-claim
+
+- `401e348db58b` [surfaced] (6. Gaps and what would close them):
+  `[@tao_digital_2019]` scores no support found: `No study in this
+  corpus measures the cost of a fidelity increase against the`
+- `289df3c9be7c` [surfaced] (5. Validation, and why it is mostly
+  absent): `[@grieves_origins_2017]` scores weak: `Most validation here
+  compares model against model rather than against the asset`
+
+### uncited-claim
+
+- `a1971eb28d62` [surfaced] (1. What the field means by "digital twin"):
+  `Practitioners routinely use the term for what this survey calls a
+  shadow`
 ```
 
 The `[surfaced]` items are the ones worth your time. In the excerpt
@@ -620,8 +632,8 @@ yourself:
 chitragupta draft dossier export dt/survey
 ```
 
-That writes a `.tar.gz` holding the draft and its dossier. Add
-`--with-rendered` to include the PDFs.
+That writes a `.tar.gz` holding the draft, its figures, its dossier and
+its review reports. Add `--with-rendered` to include the PDFs.
 
 ## 🚑 When something goes wrong
 

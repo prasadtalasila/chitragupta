@@ -79,7 +79,15 @@ cp /path/to/your-library.bib papers/bibliography.bib
 chitragupta corpus sync
 ```
 
-Or clone the repository and `cp config.toml.example config.toml`.
+Or clone the repository, run
+`bash scripts/install_full_pipeline.sh all`, which creates `.venv-full`
+and `config.toml`, and activate `.venv-full`.
+
+Keep the `-cli`: `chitragupta` on PyPI is another project, and
+installing it in the same environment breaks this one. For the system
+packages (poppler, Pandoc, TeX Live), `chitragupta doctor` says which are
+missing. On Debian or Ubuntu, `chitragupta install os-deps` installs
+them, as root.
 
 A tutorial needs the smallest corpus of any genre, because it cites only
 in its closing section, if at all. You can write one against an almost empty
@@ -403,9 +411,10 @@ out):
 ### prose
 
 - `5a8bf91ec244` [surfaced] (Step 1 -- Install and check):
-  chitragupta.WideCodeLine: 'python -m tanksim --seed 42 --rate 1 --noise' (1x)
+  chitragupta.WideCodeLine: `python -m tanksim --seed 42 --rate 1
+  --noise` (1x)
 - `c14d0b7e9a33` [unattended] (Step 4 -- Watch it correct itself):
-  chitragupta.Acronyms: 'RMS' (1x)
+  chitragupta.Acronyms: `RMS` (1x)
 ```
 
 The wide line is `[surfaced]`: its rule leaves the call to you, because a long
