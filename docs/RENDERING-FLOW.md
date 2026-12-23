@@ -24,7 +24,8 @@ book's single `bibtex` pass in [WRITE-A-BOOK.md](WRITE-A-BOOK.md).
    figure, image or `\input` that is a symlink out of the draft's
    directory), then goes through pandoc against `config.BIB_FILE_PATH`
    and, for `pdf`, LuaLaTeX. A missing program, font or `tikz.sty` is a
-   `[missing-binary]` refusal, never a poorer output.
+   `[missing-binary]` refusal, never a poorer output. A `--format` pandoc
+   does not know is refused too, and leaves no file behind.
 
 The Markdown path is citation numbering, not conversion:
 `references.write_numbered` renumbers `[@key]` markers and appends an
@@ -91,7 +92,7 @@ Devanagari and CJK SC, Unifont and Unifont Upper; the code font's chain
 puts DejaVu Sans Mono first). The shipped header
 `assets/latex/chitragupta-lualatex.tex` sets the chain, because older
 pandoc templates (Ubuntu 24.04's pandoc 3.1.3) silently drop pandoc's
-`mainfontfallback`. It prints every one of the 1,873 characters
+`mainfontfallback`. It prints every one of the 1,909 characters
 `chitragupta-unicode.sty` prints under pdflatex
 (`tests/core/draft/test_render_output_fonts.py`), plus Telugu, Devanagari
 and Chinese.

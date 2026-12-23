@@ -86,12 +86,12 @@ overlap, **§9 is the one that governs**.
 
 | Property | Binary? | Unattended? |
 | --- | --- | --- |
-| Dialect conformance against `scope.md`'s `language:` | yes | yes when the dialect comes from `scope.md` or `--language`; a person decides when it comes from `config.toml` |
+| Dialect conformance against `scope.md`'s `language:` | yes | yes when the dialect comes from `scope.md` or `--language`; a person decides when it comes from `config.toml`, or when the word starts with a capital and may be a name |
 | §2's defect markers other than "just" | yes | yes |
 | "just" | no: the adjective ("a just outcome") is correct prose | no; a person decides |
 | §4's fixed phrases with one rewrite that cannot change the claim: "it is worth noting that", "end result", "make a decision", "from 45–50" | yes, for a fixed list | yes |
 | §4's and §7's other fixed phrases: clichés, hype, machine-prose habits, statistics reporting | yes, for a fixed list | no; a person decides |
-| Acronym expanded at first use, and matching the vocabulary | yes | yes |
+| Acronym expanded at first use, and matching the vocabulary | yes | yes; a person decides about a second expansion, or one whose letter case differs from the vocabulary's |
 | A plain term defined once and used consistently | yes, given the dossier glossary | not checked |
 | Terminology and notation used consistently | yes, given a registry | no: the book-scale `registry check` reports for a person, and no agenda class carries it |
 | Cross-references resolve | yes | no for a book's registries (as above); yes for table, figure and equation references inside one draft (`draft style`) |

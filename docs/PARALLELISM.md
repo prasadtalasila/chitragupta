@@ -35,16 +35,22 @@ nothing below applies to it:
 
 - Core calls run on one thread, in arrival order.
 - The slow verbs (`review verbatim scan`, `review verbatim-cards`,
-  `review agenda`, `review support`, `draft render`), the every-dossier
-  drift read behind the status bar, and the authorship record's
-  catch-up each run in a fresh process, at most two at once with eight
-  waiting (`chitragupta/webapp/_spare.py`).
+  `review agenda`, `review support`, `draft render`,
+  `draft dossier declare-author`), the every-dossier drift read behind
+  the status bar, and the authorship record's catch-up each run in a
+  fresh process, at most two at once with eight waiting
+  (`chitragupta/webapp/_spare.py`).
+- The confirmation `declare-author` asks for first is slow too. It runs
+  in the same kind of process, in two slots of its own, so a dialog never
+  waits behind a slow verb. The same one asked for again while it runs is
+  joined, not run twice.
 - `corpus sync` and `enrich` share one job lane, and
   `draft book assemble` has another: one child process each
   (`chitragupta/webapp/_jobs.py`).
 - Semantic searches from the Query page share one process that keeps the
-  models loaded, one search at a time
-  (`chitragupta/webapp/_searcher.py`).
+  models loaded, one search at a time. It ends after ten idle minutes,
+  and when a `corpus sync` or `enrich` starts, which frees the GPU for
+  the parse (`chitragupta/webapp/_searcher.py`).
 
 ## 🔄 The parse path, end to end
 
@@ -141,13 +147,14 @@ off and 1.8x with it on, but it finishes.
 
 ### 🛟 CUDA-OOM fallback in `_extract_docling()`
 
-The backstop, in `sync` only, for a card filled between the check and the
-model load. A parse that fails with `CUDA out of memory` (torch's
+The backstop for a card filled between the check and the model load. A
+parse that fails with `CUDA out of memory` (torch's
 allocator) or `CUDA error: out of memory` (the driver; 240 of the 334
 failures above) demotes that worker to `cpu` for the rest of the run,
 with a warning, and retries the document at once. An OOM that survives
-the CPU retry is `transient`. **The enrichment pool has no such
-fallback**: there the document fails, and the next run tries it again.
+the CPU retry is `transient`. **Enrichment falls back the same way**
+(`_convert()` in `enrich/docling_parse.py`), in its pool and in a serial
+run; a document that still fails there is tried again by the next run.
 
 ### 🔢 `gpu_count(docling)`
 

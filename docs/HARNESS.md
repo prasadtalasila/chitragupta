@@ -793,7 +793,8 @@ What is left is optional commands that run in some runs and not others,
 and timeouts on the two longest skills. A command missing from every
 after run is a real signal on the local harnesses too.
 
-**The baselines**, 3 runs of every user skill's task:
+**The baselines**, 3 runs of the task of each of the eleven user skills
+that had one then:
 
 | Harness | Arm | Usable runs | Gate passed | Named commands run | Median run |
 | --- | --- | ---: | ---: | ---: | ---: |
