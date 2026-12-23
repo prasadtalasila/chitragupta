@@ -118,12 +118,13 @@ function createShared(draft: string, enabled: boolean) {
     await load(fresh);
   }
 
-  // A re-check of a report that is not current, unless one is running, one has ended for this text, or no view shown
-  // wants one.
+  // A re-check of a report that is missing, or stale and not re-checked for this text yet, unless one is running or
+  // no view shown wants one.
   function nudge(): void {
     const eager = [...views].some((view) => view.eager);
     const { provenance_report, fingerprint } = state.payload!;
-    if (eager && provenance_report !== "current" && !checking.value && runs.checked[draft] !== fingerprint) void runs.recheck(draft, fingerprint);
+    const wanted = provenance_report === "missing" || (provenance_report === "stale" && runs.checked[draft] !== fingerprint);
+    if (eager && wanted && !checking.value) void runs.recheck(draft, fingerprint);
   }
 
   // A view that holds the file again: placed on the cards in hand, which are asked for again when they were read

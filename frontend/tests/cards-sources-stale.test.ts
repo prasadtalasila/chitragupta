@@ -95,6 +95,15 @@ describe("a report that stays stale however often it is re-checked", () => {
     expect(recheckSources).toHaveBeenCalledTimes(2);
   });
 
+  it("is re-checked once more when it is deleted", async () => {
+    await opened();
+    expect(recheckSources).toHaveBeenCalledTimes(1);
+    vi.mocked(getSources).mockResolvedValueOnce(sources({ provenance_report: "missing", fingerprint, cards: [] }));
+    Object.assign(disk, { modified: "deleted" });
+    for (let looks = 0; looks < 4; looks++) await look();
+    expect(recheckSources).toHaveBeenCalledTimes(2);
+  });
+
   it("is re-checked again after a re-check that failed", async () => {
     vi.mocked(recheckSources).mockRejectedValueOnce(new client.Refusal("no answer"));
     await opened();
