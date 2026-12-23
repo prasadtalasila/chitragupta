@@ -1,0 +1,237 @@
+# Style preferences learned from the cards
+
+Status: **design, awaiting the owner's approval.** Written 2026-12-23 for issue
+[#1489](https://github.com/prasadtalasila/chitragupta/issues/1489) (CW-7), on
+branch `1489-style-preferences` from `main` at 9.40.0. One PR, a MINOR bump.
+Built after #1484 merges, because both change the draft's Save.
+
+**Written for** whoever plans and builds #1489. **Assumed:** the Style cards
+([1479-style-findings-inline-design.md](1479-style-findings-inline-design.md)),
+what `draft style` checks
+([WRITING-STANDARDS.md](../docs/WRITING-STANDARDS.md) §9), and how a Save names
+what was accepted in it
+([1483-section-feedback-design.md](1483-section-feedback-design.md)).
+
+## Why
+
+An author dismisses the same style finding, or clicks the same fix, in draft
+after draft. Chakrabarty et al. (C&C '24, §7.3) propose inferring a writer's
+preferences from what they did before. Here the project counts those choices,
+asks once, and remembers the answer.
+
+**Goals.** Count dismissals and fixes across drafts. Propose a preference when
+one recurs. Apply it only after a **Yes**. Let the author see and remove each one.
+
+**Non-goals.** Technical content. What was typed in chat (`steering.md`). Rejected
+rewrites and discarded comments, which are kept nowhere (#1483, #1484). Sentences
+the author rewrites by hand. Preferences shared between projects.
+
+**Anti-goals.** Nothing is applied without a Yes. An agent's choice never counts
+as the author's. A preference never changes a writing standard, and never hides
+a finding about evidence.
+
+## Decided by the owner, 2026-12-23
+
+1. Evidence is style and language choices made on the cards, not `steering.md`.
+2. Dismissals **and** applied fixes are counted (approach B).
+3. The button says **Yes**, not Add.
+
+## Approaches considered
+
+| | Trade-off | |
+| --- | --- | --- |
+| A. Count dismissals only | smallest; drafts are written as before | |
+| **B. Count dismissals and fixes** | skills also learn what is always fixed; touches the Save | **chosen** |
+| C. B, and an agent reads the reasons | finer rules; costs tokens and can guess wrong | |
+
+## What a person sees
+
+One proposal at a time, above the Style cards in Edit view:
+
+```text
+You dismissed "very" 7 times in 3 drafts.
+Stop reporting "very"?
+(Yes) (Not now)   Show the 7 places
+```
+
+```text
+You fixed "make a decision" → "decide" 6 times in 2 drafts.
+Tell the skills to write "decide"?
+(Yes) (Not now)   Show the 6 places
+```
+
+- **Show the places** lists each draft, its date, its reason if one was given,
+  and the start of its sentence when it was recorded.
+- **Yes** saves the preference. A silenced finding's cards go at once.
+- **Not now** hides the proposal until 5 more such choices are made.
+- **Preferences (3)**, in the same place, lists those in force, each with
+  **Remove**. It is there whenever there is one.
+
+`draft style` says what was left out, so a clean report is never mistaken for a
+clean draft: `4 findings not shown: your preferences`.
+
+## The two kinds
+
+| Kind | Comes from | What Yes does |
+| --- | --- | --- |
+| **silence** | dismissals | `draft style`, the cards and the review agenda no longer report it |
+| **write** | fixes | the skills are told "write *decide*, not *make a decision*" before they draft or revise |
+
+**Silence** names a word under one rule ("very" under `proselint.Very`), or a
+whole rule. A whole rule is proposed when no single word accounts for it, as with
+`DashOveruse`, whose match is a different stretch of text each time.
+
+**Write** names the matched words and what replaced them, or "leave out" where
+the fix removes them. Only the 14 rules with a fix button can teach one:
+`LightVerbs`, `Redundancy`, `WordyPhrases`, `DefectMarkers`, `Metadiscourse` and
+the like. `LongWord` ("utilization") has no button, so it cannot.
+
+### The standards always win
+
+- A **write** preference repeats a rule's own fix, so it cannot disagree with the
+  standards. It makes a skill attend to what this author keeps correcting.
+- A **silence** preference stops the report only. The standard still stands, and
+  the skills still write to it.
+- Only rules whose findings a person must judge (`review`, §9) can be silenced.
+  An `edit` rule cannot, since the standards call every match wrong.
+- Rules about evidence can never be silenced: every §7 rule (`Prove`,
+  `Significant`, `Placeholder`, `KnowledgeLimit`, `VagueGap`, `EffectSize`) and
+  `AttributedMetadiscourse`, whose repair is a citation.
+- Only Vale's rules are counted. The dialect rules are not, since `scope.md`
+  sets the dialect. Nor are the Python checks on tables, figures and citekeys,
+  nor a dossier's learnt style.
+
+A test lists every Vale rule as silenceable or not, so a new rule must be placed.
+
+## When a proposal is made
+
+A choice recurs when there are at least **5** of it, across at least **2** drafts.
+
+- Words are compared ignoring case.
+- For a whole rule, the 5 leave out words already proposed or silenced, and
+  must include at least 3 different matches.
+- A restored dismissal is not counted; its row is gone. An undone fix is not
+  counted either.
+- Choices an agent made are not counted. An agent may run `draft style fix` and
+  `dismiss` on its own draft, so each row now says who made it.
+
+Counting reads the live dossiers' two files each time, never the copies in
+`versions/`. Nothing else is stored, so there is no index to go stale. No model
+is called.
+
+## Where things are stored
+
+**The preferences: `content/preferences.json`.** One file for the project, so it
+covers every draft in it. It is written atomically under a lock, like #1484's
+`content/actions.json`, and never by hand.
+
+```json
+{
+  "v": 1,
+  "preferences": [
+    {"id": "p3fa9c21", "kind": "silence", "rule": "proselint.Very",
+     "match": "very", "date": "2026-12-23", "count": 7, "drafts": 3},
+    {"id": "p81c0d4e", "kind": "write", "rule": "chitragupta.LightVerbs",
+     "match": "make a decision", "replacement": "decide",
+     "date": "2026-12-23", "count": 6, "drafts": 2}
+  ],
+  "declined": [{"id": "p77ab012", "date": "2026-12-23", "count": 5}]
+}
+```
+
+`match` is absent when a whole rule is silenced. An id hashes the kind, the rule,
+the match and the replacement, so a proposal keeps its id between runs. A
+damaged file, or one from a later version, is an error and never read as empty.
+
+**The evidence stays with each draft**, in its dossier:
+
+| File | Holds | Change |
+| --- | --- | --- |
+| `style-dismissed.md` | each dismissal | gains a `by` column: `person` or `agent`. A row without one is the person's |
+| `style-fixed.md` | each applied fix: `id`, `rule`, `match`, `replacement`, `date`, `by` | new |
+
+An agent writes neither file directly; both are commands only.
+
+**Not `style_exceptions.toml`**, which the issue suggests. A term there is hidden
+from every rule, and the plagiarism scan treats it as boilerplate. Silencing
+"very" must do neither. That file stays the author's own list of names and terms.
+
+## Recording a fix
+
+- **In a terminal,** `draft style fix` adds a row for each place it changed.
+- **In the webapp,** a fix changes only the unsaved text. The Save names the fixes
+  it carries, beside the accepted rewrites. The server records one only when the
+  saved text has fewer of the matched words than the file had, so a fix undone
+  before the Save leaves nothing.
+- It is recorded after the draft is written. A failure is a note, never a refused
+  Save.
+- A draft with no dossier records nothing, as it cannot be dismissed in either.
+
+## Commands
+
+```text
+draft preferences list [--json]      proposals, then the preferences in force
+draft preferences accept <id>        Yes
+draft preferences decline <id>       Not now
+draft preferences remove <id>
+```
+
+An agent may list. The other three are the person's, asked every time. The webapp
+has a route for each, over the same core. Policy rows start after #1484's 148.
+
+## How the skills read them
+
+- **Silence** needs nothing: the skills already run `draft style`.
+- **Write:** the five genre skills and both revisers run `draft preferences list`
+  where they read the dossier. One sentence in each says to follow the `write`
+  lines, that the standards win, and that a preference never supports a claim.
+  `deep-research` passes the lines to its section writers.
+- **#1484's rewrite prompt** includes the `write` lines, since that agent may run
+  no command.
+
+`skill-bench` runs before and after on one genre skill and `draft-reviser`.
+
+## What it touches
+
+- **Core:** a preferences module (store, counting, proposals); `style_check` to
+  leave out what is silenced, after overlapping rules are settled so a hidden rule
+  does not bring back the one it beat; `style_dismissed`'s column; the fix record;
+  the rewrite prompt.
+- **A dismissal of a finding now silenced** is not reported as lapsed.
+- **Webapp:** four routes, and the fixes in the Save body.
+- **Page:** the proposal and the list above the Style cards. They load with the
+  workspace, not on first load.
+- **CLI and policy:** the verbs, their rows, parity entries.
+- **Skills:** the five genre skills and two revisers.
+- **Docs:** CLI.md, DOSSIER.md, WRITING-STANDARDS.md §9, HOUSE-STYLE.md,
+  MIGRATION.md's table of `content/`, CARRY-TEXT.md (a fix record is not carried,
+  as a dismissal is not), the webapp help, the roadmap row, and INSPIRATION.md's
+  credit to the paper.
+
+## Calls made here, open to correction
+
+1. The threshold is 5 choices in 2 drafts, fixed in the code.
+2. Preferences belong to the project, not to a person. Co-authors share them.
+3. **Not now** asks again after 5 more choices; there is no "never".
+4. A whole rule can be silenced, but only a `review` rule not about evidence.
+5. Proposals show above the Style cards, not on a screen of their own.
+6. Deleting a draft removes its evidence, not a preference already accepted.
+
+## Left to the builder
+
+Module names, exact wording, the list's layout, and where the sentence goes in
+each skill.
+
+## Success
+
+- [ ] Five dismissals of "very" across two drafts give a proposal in the webapp
+      and the CLI; four, or five in one draft, give none.
+- [ ] Five fixes to "decide" across two drafts do the same, made in either.
+- [ ] Nothing changes before Yes. After it, "very" is gone from `draft style`, the
+      cards and the agenda, and the report says how many findings it left out.
+- [ ] An agent's dismissals and fixes give no proposal, and an agent cannot accept.
+- [ ] No evidence rule and no `edit` rule can be silenced.
+- [ ] A fix undone before the Save is not recorded.
+- [ ] A skill told to write "decide" is shown the line before it drafts.
+- [ ] Remove brings the findings back.
+- [ ] 100 % line and branch coverage.
