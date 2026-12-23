@@ -109,6 +109,7 @@ ARGV = {
     "review candidates": [DRAFT],
     "review uncited-cards": [DRAFT],
     "review verbatim-cards": [DRAFT],
+    "review feedback": [DRAFT],
 }
 
 SPECIAL = {

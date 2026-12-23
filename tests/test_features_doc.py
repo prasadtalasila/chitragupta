@@ -27,6 +27,7 @@ _NUMBER_WORDS = {
     11: "Eleven",
     12: "Twelve",
     13: "Thirteen",
+    14: "Fourteen",
 }
 
 

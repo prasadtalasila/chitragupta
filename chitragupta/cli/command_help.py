@@ -86,6 +86,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "candidates": "each section's uncited candidates, from the filed coverage report",
             "uncited-cards": "each uncited sentence, with a source search and an accept command",
             "verbatim-cards": "each copied or restated passage, with its accept command",
+            "feedback": "an agent's comments on one section, checked, printed and kept nowhere",
         },
     ),
     "enrich": (

@@ -15,8 +15,9 @@ export function getDraftText(draft: string): Promise<DraftText> {
   return getPayload(at("/api/draft/text", { draft }), validateText);
 }
 
-export async function saveDraftText(draft: string, text: string, expect: string): Promise<DraftSaved> {
-  return (await postJson("/api/draft/text", { draft, text, expect }, validateSaved))!;
+// `accepted`: the agent's rewrites in this text, so its words are credited to it.
+export async function saveDraftText(draft: string, text: string, expect: string, accepted: readonly object[] = []): Promise<DraftSaved> {
+  return (await postJson("/api/draft/text", { draft, text, expect, ...(accepted.length ? { accepted } : {}) }, validateSaved))!;
 }
 
 export function getStyle(draft: string): Promise<StylePayload> {

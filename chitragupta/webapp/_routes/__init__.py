@@ -19,6 +19,7 @@ from chitragupta.webapp._routes import (
     dossier_file,
     draft_figure,
     draft_text,
+    feedback,
     draft_writes,
     jobs,
     init_draft_authored,
@@ -73,6 +74,7 @@ def add(app: FastAPI) -> None:
     carry.add(app)
     topic_graph.add(app)
     draft_text.add(app)
+    feedback.add(app)
     dossier_file.add(app)
     review_files.add(app)
     render_files.add(app)

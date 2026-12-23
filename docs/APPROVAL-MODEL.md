@@ -446,8 +446,9 @@ shared by every draft there; its mirrors are its directory under
 
 **A file tool may write less than a command:** the draft; in its
 dossier, `evidence.md`, `rejected.md`, `sections.md`, `steering.md`,
-`revisions.md`, `retrieval.md`, `paper.md`, `math.md`, `style.md` and
-`figure-conventions.md`; and a `.tex` or `.txt` directly in `figures/`. In the webapp
+`revisions.md`, `retrieval.md`, `paper.md`, `math.md`, `style.md`,
+`figure-conventions.md` and `feedback.json`, which `review feedback`
+deletes; and a `.tex` or `.txt` directly in `figures/`. In the webapp
 `scope.md` asks, as `set-language` and `stamp` write it; in the
 terminal a file tool may write it like the others (owner, #1433).
 Only commands write `outline.md`
@@ -478,7 +479,7 @@ links, `~`, `$HOME` and the expanded home.
 - **Commands:** `corpus sync`, `enrich`, `init`, `install`, `webapp`,
   the `outline.md` generator `draft dossier skeleton` (row 98),
   `draft unit accept-many` (row 131) and `draft dossier declare-author`
-  (row 136), which says who gets the credit for a text. Spelled with
+  (row 137), which says who gets the credit for a text. Spelled with
   `python -P -m` too.
 - **The network**, from the agent's shell.
 - **Writes** to a `.bib` file, `papers/`, the ledger and its `-wal`,

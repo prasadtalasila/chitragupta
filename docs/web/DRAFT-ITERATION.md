@@ -81,10 +81,11 @@ the gate's result](../images/web/draft-edit-desktop.png)
 
 Edit and Read put what the checks found in a margin, each card beside
 its line. The margin is shown in Edit and hidden in Read until you open
-it from its strip. There are five kinds:
+it from its strip. There are six kinds:
 
 | Kind | One card for | From |
 | --- | --- | --- |
+| **Feedback** | each comment an agent made when you asked, in Edit only | `review feedback` |
 | **Sources** | each citation | `review sources` |
 | **Style** | each style finding, in Edit only | `draft style` |
 | **Coverage** | each section heading | `review candidates` |
@@ -236,6 +237,28 @@ verbatim…** asks first and runs it in the background. It needs the
 Accept and **Run verbatim…** can replace the filed verbatim report, so
 copy it first if it is your `recheck` baseline
 ([PLAGIARISM.md](../PLAGIARISM.md#-verbatim-cards)).
+
+#### Feedback
+
+**Feedback…**, beside Save, asks the agent's opinion of one section. The
+form starts on the section your cursor is in, and "What should it look
+for?" takes a request in your own words, or nothing. **Add to prompt**
+puts it in the agent's box; read it and press Send. Save first, since the
+agent reads the saved file. If the draft is not handed to the agent, it
+asks you twice on the way.
+
+Each card is a **question**, a **note** or a **rewrite**, and the filters
+are **All**, **Queries**, **Notes** and **Rewrites**.
+
+- **Accept**, on a rewrite, puts its words in place of the sentence, in
+  the editor only and as one line. The Save credits the new words to the
+  agent, and what you type over them to you. A rewrite that drops a
+  citation or adds a number says so.
+- **Edit here** selects the sentence.
+- **Discard** and **Discard all** take cards away at once, with no undo.
+
+Feedback is never saved. A card also goes when a Save leaves its sentence
+changed, and all of them go when the page reloads.
 
 ## 🗂 Step 2: leave the dossier alone
 

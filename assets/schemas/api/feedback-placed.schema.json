@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/feedback-placed",
+  "title": "FeedbackPlaced",
+  "type": "object",
+  "properties": {
+    "fingerprint": {
+      "type": "string"
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FeedbackPlace"
+      }
+    }
+  },
+  "required": [
+    "fingerprint",
+    "places"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "ClaimSpan": {
+      "title": "ClaimSpan",
+      "type": "object",
+      "properties": {
+        "from_line": {
+          "type": "integer"
+        },
+        "from_col": {
+          "type": "integer"
+        },
+        "to_line": {
+          "type": "integer"
+        },
+        "to_col": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from_line",
+        "from_col",
+        "to_line",
+        "to_col"
+      ],
+      "additionalProperties": false
+    },
+    "FeedbackPlace": {
+      "title": "FeedbackPlace",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "span": {
+          "$ref": "#/$defs/ClaimSpan"
+        },
+        "quote": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "line",
+        "span",
+        "quote"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

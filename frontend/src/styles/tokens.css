@@ -35,6 +35,9 @@
   /* An Uncited card: its sentence carries no citation. */
   --uncited: light-dark(oklch(0.95 0.04 165), oklch(0.32 0.06 165));
   --uncited-foreground: light-dark(oklch(0.42 0.11 165), oklch(0.88 0.08 165));
+  /* A Feedback card: an agent's comment on a sentence. */
+  --feedback: light-dark(oklch(0.95 0.045 75), oklch(0.32 0.06 70));
+  --feedback-foreground: light-dark(oklch(0.43 0.11 60), oklch(0.88 0.08 75));
   /* A Verbatim card: the draft copies or restates a paper's words. */
   --verbatim: light-dark(oklch(0.95 0.035 330), oklch(0.32 0.08 330));
   --verbatim-foreground: light-dark(oklch(0.42 0.15 330), oklch(0.88 0.08 330));

@@ -8,4 +8,5 @@
 
 [excluded]
 "draft dossier declare-author" = "a person says who wrote unrecorded text; the tour project has none"
+"review feedback" = "only an agent's handoff file feeds it, and a tour runs no agent"
 "review verbatim-cards" = "no tour shows the Verbatim cards yet; tests and the webapp run it"

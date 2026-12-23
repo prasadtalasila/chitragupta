@@ -49,7 +49,7 @@ def _said(arguments: dict[str, Any]) -> Confirmation:
 ROUTES = (
     AuthoredRoute(
         "/api/draft/dossier/declare-author",
-        136,
+        137,
         Declaration,
         build_dossier_declare_author,
         _arguments,

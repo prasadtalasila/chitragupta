@@ -170,7 +170,7 @@ are worked tours of the terminal and the app.
 
 ## ✍ Drafting layer: writing something grounded
 
-### 🤖 Thirteen skills
+### 🤖 Fourteen skills
 
 Asking in ordinary words selects one ([GENRE.md](GENRE.md)).
 
@@ -189,6 +189,7 @@ Asking in ordinary words selects one ([GENRE.md](GENRE.md)).
 | `figure-drawer` | one TikZ figure and its ASCII twin, for a draft | [FIGURE-DRAWER.md](FIGURE-DRAWER.md) |
 | `ai-images` | one PNG from a text prompt, and optionally reference images, made on your GPU with FLUX.2 klein 4B (Apache-2.0); the PNG records its settings, so any run can be repeated | someone who wants a picture, such as a cover; no draft, no citekey |
 | `dossier-explorer` | nothing: it answers questions from the dossiers | someone asking which drafts cite a paper, or why it was rejected |
+| `section-feedback` | nothing: it comments on one section's sentences | an author who wants critique before revising |
 
 Never re-run a genre skill to change a draft that exists; it is the most
 expensive mistake here
@@ -405,6 +406,11 @@ Five more commands read what the aids filed and file nothing themselves:
 
 The webapp draws the cards beside the text they are about, with the
 actions each allows ([REVIEW.md](REVIEW.md)).
+
+`review feedback` is critique and not a check: questions, notes and
+suggested rewrites an agent wrote on one section you chose. Nothing is
+applied unless you accept it, and no comment is kept
+([REVIEW.md](REVIEW.md#-feedback-on-one-section-review-feedback)).
 
 ## 🧠 Enrichment layer: optional depth
 

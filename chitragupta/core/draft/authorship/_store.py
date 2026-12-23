@@ -176,8 +176,8 @@ def step(
     state: State, text: str, tex: bool, by: dict[str, Any], told: dict[str, Any] | None = None
 ) -> tuple[State, dict[str, Any] | None]:
     """The state after `by` made the draft read `text`, and the entry that
-    says so; none when nothing changed. `told` is `{"inferred": True}` or
-    `{"declared_by": <id>}` for a step nobody observed."""
+    says so; none when nothing changed. `told` is what the entry
+    says besides: `inferred` or `declared_by` for a step nobody observed."""
     told = told or {}
     fingerprint = digest(text)
     if fingerprint == state.fingerprint and _agree(state):

@@ -655,20 +655,20 @@ code from either is copied.
 
 ## 🤝 Co-writing support
 
-- **Chakrabarty, Padmakumar, Brahman and Muresan, "Creativity Support in
-  the Age of Large Language Models: An Empirical Study Involving
-  Professional Writers"** (C&C '24,
-  <https://doi.org/10.1145/3635636.3656201>): the co-writing epic
-  ([#1482](https://github.com/prasadtalasila/chitragupta/issues/1482))
-  takes every item from it. **`review retention`** (CW-5, now `review
-  authorship`) was the first to ship, and the Source cards (CW-4) the
-  second. The study measured how much of the model's text writers kept,
-  first draft and per instruction, with Rouge-L recall (§5.3, Fig. 7),
-  and found writers kept under 35 % of the first draft in half their
-  stories; its participants also felt they went along with the model's
-  narrative rather than reinsert themselves (§6.3). Taken: measuring
-  survival of agent text per run, and showing a writer where the agent's
-  untouched prose still stands.
+- **Chakrabarty, Padmakumar, Brahman and Muresan, "Creativity Support in the
+  Age of Large Language Models: An Empirical Study Involving Professional
+  Writers"** (C&C '24, <https://doi.org/10.1145/3635636.3656201>): the
+  co-writing epic
+  ([#1482](https://github.com/prasadtalasila/chitragupta/issues/1482)) takes
+  every item from it. **`review retention`** (CW-5, now `review authorship`)
+  was the first to ship, the Source cards (CW-4) the second, and feedback on
+  one section (CW-1) the third. The study measured how much of the model's
+  text writers kept, first draft and per instruction, with Rouge-L recall
+  (§5.3, Fig. 7), and found writers kept under 35 % of the first draft in half
+  their stories; its participants also felt they went along with the model's
+  narrative rather than reinsert themselves (§6.3). Taken: measuring survival
+  of agent text per run, and showing a writer where the agent's untouched
+  prose still stands.
 
   *Not taken:* Rouge-L itself. It gives one number per run but cannot
   say which words to tint, and it credits a run with words it inherited.
@@ -692,6 +692,18 @@ code from either is copied.
   lowest scores for a second look rather than failing those under a
   threshold, since `support` is ranked, never banded
   ([REVIEW.md](REVIEW.md#-the-evidence-beside-each-sentence-review-sources)).
+
+  **Feedback on one section** (CW-1,
+  [#1483](https://github.com/prasadtalasila/chitragupta/issues/1483))
+  comes from §6.1 and §6.2: Get Feedback was the template every writer
+  valued, and many wanted it on one section and not the whole story.
+  Taken: critique of a section the writer picks, with the writer's own
+  words for what to look for, tied to its sentences and acted on in place.
+
+  *Not taken:* free-form feedback as one block of text, and feedback the
+  tool keeps. Each comment is a question, a note or a rewrite on one
+  sentence, a rewrite may cite only what its section cites, and a comment
+  is gone once it is discarded.
 
 ## 🔑 The rule on borrowing
 

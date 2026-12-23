@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 
 
 import { Refusal } from "@/api/client";
 import { getDossierFile, saveDossierFile } from "@/api/dossierFile";
-import { getDraftText, getStyle, saveDraftText } from "@/api/draftText";
+import { getDraftText, getStyle } from "@/api/draftText";
 import type { DraftSaved } from "@/api/generated/api/draft-saved";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
@@ -12,6 +12,9 @@ import { useSourcesType } from "@/cards/sourcesType";
 import SeeCoverage from "@/cards/coverage/SeeCoverage.vue";
 import { useCoverageType } from "@/cards/coverageType";
 import SeeSource from "@/cards/sources/SeeSource.vue";
+import FeedbackAsk from "@/cards/feedback/FeedbackAsk.vue";
+import { saveCrediting } from "@/cards/feedback/save";
+import { useFeedbackType } from "@/cards/feedbackType";
 import { useStyleType } from "@/cards/styleType";
 import type { CardRow, CardType, Claim } from "@/cards/types";
 import { useUncitedType } from "@/cards/uncitedType";
@@ -60,10 +63,10 @@ const titles = useDraftTitlesStore();
 let editor: Editor | null = null;
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
-const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect,
+const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect, dirty,
   claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
 const dossier = computed(() => Boolean(props.name));
-const types = [useSourcesType(source), useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
+const types = [useFeedbackType(source), useSourcesType(source), useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
 function setDirty(now: boolean): void {
@@ -140,7 +143,7 @@ async function save(over?: string): Promise<void> {
       agentBound.value = answered.agent_bound;
       emit("saved", text, null, answered.expect);
     } else {
-      saved.value = await saveDraftText(props.draft, text, over ?? expect.value);
+      saved.value = await saveCrediting(editor!, props.draft, text, over ?? expect.value);
       expect.value = saved.value.expect;
       agentBound.value = saved.value.agent_bound;
       emit("saved", text, saved.value.gate as GatePayload, saved.value.expect);
@@ -231,6 +234,7 @@ defineExpose({
       <Button size="sm" data-editor-save :disabled="busy" @click="save()">Save</Button>
       <DiscardButton v-if="dirty && !theirs" :what="named" @discard="drop" />
       <span class="text-muted-foreground text-xs">{{ dirty ? "Unsaved changes" : "Saved on disk" }}</span>
+      <FeedbackAsk v-if="view && !dossier" :draft="draft" :dirty="dirty" :cursor="view.cursorLine" />
     </div>
     <CardPanel view="edit" :types="types" :anchor="anchor" :revision="revision" :scroller="view?.scroller ?? null" @dots="(dots, reopen) => view!.dots(dots, reopen)">
       <div ref="host" data-editor class="min-h-40 min-w-0 flex-1 overflow-hidden rounded-md border" />

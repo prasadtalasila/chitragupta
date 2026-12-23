@@ -121,20 +121,20 @@ CASES = (
         differs="rollback",
     ),
     _dossier(
-        136,
+        137,
         "declare-author",
         {"draft": SURVEY, "author": "agents"},
         *("declare-author", SURVEY, "--author", "agents"),
     ),
     _dossier(
-        136,
+        137,
         "declare-author",
         {"draft": SURVEY, "author": "ben", "at": "{version}"},
         *("declare-author", SURVEY, "--author", "ben", "--at", "{version}"),
         setup="held",
     ),
     _dossier(
-        136,
+        137,
         "declare-author",
         {"draft": SURVEY, "author": "ben", "unrecorded": True},
         *("declare-author", SURVEY, "--author", "ben", "--unrecorded"),

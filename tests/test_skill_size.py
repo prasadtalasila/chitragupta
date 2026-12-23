@@ -48,6 +48,7 @@ BUDGET = {
     ),
     "demo-recorder": (6_200, None),
     "dossier-explorer": (4_000, None),
+    "section-feedback": (4_000, None),
     "draft-reviser": (
         24_500,
         "#1460: +500 for the closing step that records the session's tokens against the draft. "

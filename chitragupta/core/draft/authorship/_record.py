@@ -9,7 +9,7 @@ import contextlib
 import json
 import secrets
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -17,6 +17,7 @@ from typing import Any
 from chitragupta.core import _file_lock, config, events
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.config_author import is_author_id
+from chitragupta.core.draft.authorship._accepted import Accepted, accepted_of, replays
 from chitragupta.core.draft.authorship._backfill import from_snapshots
 from chitragupta.core.draft.authorship._shared import write_git_files
 from chitragupta.core.draft.authorship._files import (
@@ -92,7 +93,7 @@ class _Recorder:
         try:
             save = json.loads(waiting.read_text(encoding="utf-8"))
             before, after = str(save["before"]), str(save["after"])
-            who = save.get("person")
+            who, accepted = save.get("person"), accepted_of(save.get("accepted"))
         except (ValueError, KeyError, TypeError):
             events.note(f"[warning] a waiting Save of {self.draft.name} could not be read")
             return
@@ -102,6 +103,9 @@ class _Recorder:
         by = {"person": who} if is_author_id(who) else me()
         self.step(before, by)
         self.fresh = False
+        for one, text in replays(before, after, accepted):
+            told = {"suggestion": one.id, "accepted_by": by["person"]}
+            self.step(text, _by_run(one.run, one.harness, one.session), told)
         self.step(after, by)
 
     def step(self, text: str, by: dict[str, Any], told: dict[str, Any] | None = None) -> None:
@@ -180,6 +184,13 @@ def _new_id() -> str:
     return f"r{secrets.token_hex(6)}"
 
 
+def run_now(draft: Path, where: Where) -> dict[str, str]:
+    """The run `where`'s session has open on the draft, or a new one's name."""
+    held = read_open(draft)
+    run_id = held["id"] if held is not None and _same_session(held, where) else _new_id()
+    return {"id": run_id, "harness": where[0], "session": where[1]}
+
+
 def _where(run: Run) -> Where | None:
     return (run.harness, run.session) if run.session else None
 
@@ -244,18 +255,22 @@ def at_snapshot(draft: Path, where: Where | None, *, ends_run: bool) -> None:
 
 
 @contextlib.contextmanager
-def saved(draft: Path, before: bytes, after: bytes) -> Iterator[None]:
+def saved(
+    draft: Path, before: bytes, after: bytes, accepted: Sequence[Accepted] = ()
+) -> Iterator[None]:
     """Around a webapp Save's own write: leaves the Save for `drain` in a file,
     first, so no run that ends meanwhile can claim its words and no crash loses
     it. Withdrawn if the write fails. Never diffs."""
     path = pending(draft) / f"{time.time_ns():020d}-{secrets.token_hex(3)}.json"
 
     def work() -> None:
-        texts = {
+        texts: dict[str, Any] = {
             "before": _as_read_text(before),
             "after": _as_read_text(after),
             "person": config.AUTHOR_ID,
         }
+        if accepted:
+            texts["accepted"] = [one._asdict() for one in accepted]
         path.parent.mkdir(parents=True, exist_ok=True)
         write_atomically(path, json.dumps(texts).encode("utf-8"))
 

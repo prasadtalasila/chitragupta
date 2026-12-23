@@ -43,12 +43,13 @@ is not a defect.
 | `figure-conventions.md` | per section that gets a figure, what the source figures its kept evidence references share: components and names, flow, grouping, edges, notation, disagreements, what not to carry over. Its presence is the opt-in, written by `dossier init --figure-conventions`; `figure-drawer` writes its blocks ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)) |
 | `provenance.json` | for each section and citekey, why that source supports the claim. Written by `thesis-chapter-writer` and `deep-research` ([why it is separate](#-why-not-merge-the-provenance-json-into-the-rest-of-the-dossier)) |
 | `authorship/` | who wrote each word, equation, code block and figure, for `review authorship`: a journal with one line a step and one file a person (`journal/<id>.jsonl`), and the labels and text it gives now (`labels.json`, `head.*`), which are written again when missing. Commands write it, never a person or an agent. The formats are in [AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md) |
+| `feedback.json` | an agent's comments on the way to `review feedback`, which deletes the file as it reads it ([CLI.md](CLI.md#-chitragupta-review-feedback)). In no snapshot or export |
 | `versions/` | numbered snapshots: the draft, both forms of its figures, and in a `dossier/` folder the dossier's top-level files, which `dossier rollback` writes back and `draft diff` ignores ([when each is taken](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared)) |
 | `carries/` | one record per `draft carry` into this draft, which Undo reads ([CARRY-TEXT.md](CARRY-TEXT.md)) |
 
-A snapshot copies only top-level files, so it holds none of the three
-folders and a rollback does not rewind them. `dossier export` bundles
-them all, less the open run and the lock in `authorship/`.
+A snapshot copies only top-level files (never `feedback.json`), so it holds
+none of the three folders and a rollback does not rewind them. `dossier
+export` bundles them all, less the open run and the lock in `authorship/`.
 
 Four dossiers written by real drafting runs are committed under
 `docs/examples/sample-project/content/dossiers/dt-overview/`. The

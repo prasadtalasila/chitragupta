@@ -19,7 +19,7 @@ reports, merges, carries and rollbacks need no rules of their own.
 ## Global constraints
 
 - Branch `1530-declare-author`, one PR for #1530 and #1541, one MINOR bump:
-  9.35.0, or the next free MINOR.
+  9.36.0, or the next free MINOR.
 - No journal line is rewritten or deleted. `v` stays 1.
 - A draft with no declaration reports exactly as today, apart from new JSON
   fields and the corrected sentence about `corpus-reviser`.
@@ -197,7 +197,7 @@ the number of entries covered, or 1 for an `--unrecorded` step. The payload is
     003.` The last clause appears only with `--at`.
   - `--author` is required. `--at` and `--unrecorded` reach the builder.
   - The recorded `command` reproduces every flag given.
-  - `Row(136, "draft dossier declare-author", 4, refused=True)`. The spellings
+  - `Row(137, "draft dossier declare-author", 4, refused=True)`. The spellings
     in `test_decide_tier4.py:59-65` are denied for this verb too.
 - [ ] **Step 2:** Run them. Expected: argparse rejects `declare-author`.
 - [ ] **Step 3:** Implement, following `skeleton` in each file. Regenerate the
@@ -214,7 +214,7 @@ the number of entries covered, or 1 for an `--unrecorded` step. The payload is
 `frontend/tests/versions-declare.test.ts`,
 `frontend/tests/authorship-tint.test.ts`.
 
-**Produces:** `POST /api/draft/dossier/declare-author`, row 136, body
+**Produces:** `POST /api/draft/dossier/declare-author`, row 137, body
 `{draft, author, at?, unrecorded?}`, confirmed like every tier-4 route; and
 the step `declare-author`, group `backup`, label "Declare author".
 
@@ -244,7 +244,7 @@ the step `declare-author`, group `backup`, label "Declare author".
 - [ ] **Step 1:** Update the docs. State that `code/` and solution folders are
   not covered, and that a paste must be declared before it is recorded. Remove
   the claim that `corpus-reviser` marks no start.
-- [ ] **Step 2:** Bump to 9.35.0. Run `scripts/check_local.sh`. Expected: every
+- [ ] **Step 2:** Bump to 9.36.0. Run `scripts/check_local.sh`. Expected: every
   check passes, coverage 100%.
 - [ ] **Step 3:** Review the branch, fix what it finds, push, open one PR that
   closes #1530 and #1541.

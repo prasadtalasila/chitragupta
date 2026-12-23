@@ -50,9 +50,10 @@ LINES = {
     129: f"{PY}.draft carry {{d}} {OTHER} --section Intro --apply --add-to-spec",
     130: f"{PY}.draft spec write {BOOK}",
     131: f"{PY}.draft unit accept-many {BOOK} ch-one ch-two",
-    136: f"{PY}.draft dossier declare-author {{d}} --author agents",
+    136: f"{PY}.review feedback {{d}} --json",
+    137: f"{PY}.draft dossier declare-author {{d}} --author agents",
 }
-BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117}
+BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117, 136}
 LOGGED = {34, 36}
 HUMAN = {25, 27, 32, 41, 47, 83, 112, 119, 120, 123, 126, 127, 129, 130}
 SIGN_OFF = {43, 49}
@@ -90,11 +91,11 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 36
-    assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98, 131, 136} == OURS
+    assert len(OURS) == 37
+    assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98, 131, 137} == OURS
 
 
-@pytest.mark.parametrize("number", sorted(OURS - {91, 98, 131, 136}))
+@pytest.mark.parametrize("number", sorted(OURS - {91, 98, 131, 137}))
 def test_every_tier_4_row_but_the_generator_asks_under_read(layout, number):
     assert _decided(layout, number, READ).verdict == "ask"
 
@@ -157,7 +158,7 @@ def test_a_declared_author_is_denied_in_every_spelling_and_scope(layout, scope, 
 
 
 def test_row_136_is_tier_4_and_always_denied_and_runs_no_entry():
-    row = rows.BY_NUMBER[136]
+    row = rows.BY_NUMBER[137]
     assert (row.verb, row.tier, row.always_denied, row.entry) == (DECLARE, 4, True, None)
 
 

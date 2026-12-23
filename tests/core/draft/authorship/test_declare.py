@@ -4,6 +4,7 @@ import pytest
 
 from chitragupta.core import _file_lock, _journal_steps, config, events
 from chitragupta.core.draft.authorship import (
+    Accepted,
     Claim,
     Declared,
     Run,
@@ -394,6 +395,19 @@ def test_the_payload():
     }
     assert "dossier declare-author" in found["command"]
     assert "--author agents --at 1" in found["command"]
+
+
+def test_an_accepted_suggestion_stays_its_runs_beside_declared_text():
+    draft = _recorded()
+    after = "one two 3 three four five\n"
+    accepted = [Accepted("E1", "two three", "two 3 three", "r0123456789ab", "codex", "s1")]
+    with saved(draft, draft.read_bytes(), after.encode("utf-8"), accepted):
+        write(draft, after)
+
+    assert declare(draft, AGENTS) == Declared(4, 1, None)
+    assert _authors(draft) == {"declared": 4, "r0123456789ab": 1, "ana": 1}
+    [suggested] = [entry for entry in journal(draft, "ana") if "suggestion" in entry]
+    assert (suggested["suggestion"], suggested["accepted_by"]) == ("E1", "ana")
 
 
 def _no_draft():

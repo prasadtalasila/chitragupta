@@ -2,9 +2,10 @@
 
 Status: **partly built.** #1533 built the journal, the sidecar and `review
 authorship`, #1545 the labels on carried text, and #1537 named co-authors and
-the merge of their work. #1530 and #1541 built declared authors. Accepted
-suggestions (#1483 and #1484) and the removal of `agent-run` snapshots (#1539)
-are designed here and not built. The design was discussed on
+the merge of their work. #1530 and #1541 built declared authors, and #1483
+accepted suggestions from the webapp. Suggestions kept in a thread (#1484) and
+the removal of `agent-run` snapshots (#1539) are designed here and not built.
+The design was discussed on
 [#1530](https://github.com/prasadtalasila/chitragupta/issues/1530),
 [#1532](https://github.com/prasadtalasila/chitragupta/issues/1532) and
 [#1533](https://github.com/prasadtalasila/chitragupta/issues/1533).
@@ -337,7 +338,7 @@ entry, and moves `head` and the sidecar forward.
 | A skill or an agent turn ends | One, if the draft changed | That run, if the core saw it start; otherwise the person |
 | Save in the webapp | One, just after the Save returns | The person at this machine |
 | Save that carries accepted suggestions | One for each suggestion replayed, then one for the remainder | The run that wrote each suggestion, then the person |
-| A suggestion accepted from the CLI, which writes the file | One | The run that wrote the suggestion |
+| A suggestion accepted from the CLI, which writes the file (#1484; not built) | One | The run that wrote the suggestion |
 | A carry | One in each draft it changes | Nobody new: see [a carry](#-text-carried-between-drafts). |
 | A snapshot is taken by the open run's own session | One first, if the draft differs from `head` | That run |
 | Any other snapshot is taken | One first, if the draft differs from `head` | The person at this machine |
@@ -375,19 +376,23 @@ two cases:
 - *The agent wrote the file during a turn.* The turn's end already wrote
   the agent's entry, so the later Save diffs against the text the agent
   left and sees only the person's changes.
-- *The agent's suggestion was applied to the unsaved text.* The core
-  holds that suggestion, so the Save names the accepted ones by id. The
+- *The agent's suggestion was applied to the unsaved text.* The page
+  holds that suggestion, and nothing else does, so the Save carries each
+  accepted one: its id, the words it replaces, its own, and its run. The
   core replays each on `head` and journals it as its run's step, then
   diffs the result against the saved text and journals the remainder as
   the person's. A suggestion that no longer applies, because the person
-  had changed that region first, counts as the person's.
+  had changed that region first or undid it, counts as the person's.
 
 No text is compared in the browser in either case.
 
 **A suggestion's author is the run that wrote it, whenever it is
-accepted.** A suggested rewrite may be accepted days later, in another
-session, from the webapp or the CLI. So whatever stores a suggestion
-must store the run that produced it. Text a person changes before
+accepted.** So whatever holds a suggestion holds the run that produced
+it: the page, for `review feedback`'s comments, which are kept nowhere
+else. A store that keeps suggestions for days, as #1484's threads need,
+must keep the run too. In a terminal, feedback has no accept command: the
+agent applies the rewrite itself, and the run that applies it is
+credited. Text a person changes before
 accepting is the person's: the suggestion is replayed as written, and
 the rest is the remainder. A suggestion that is rejected or dismissed
 never reaches the draft and leaves no entry.
@@ -612,7 +617,7 @@ epic onwards.
 | Issue | What it needs from this design | What this design needs from it |
 | --- | --- | --- |
 | [#1482](https://github.com/prasadtalasila/chitragupta/issues/1482), the epic | "Measures of what is kept" are `review authorship`'s | Nothing |
-| [#1483](https://github.com/prasadtalasila/chitragupta/issues/1483), feedback as margin comments | An accepted suggested rewrite is credited to the run that wrote it, from the webapp and from the CLI's apply verb | Each comment stores the run that produced it, and its id goes in `suggestion` |
+| [#1483](https://github.com/prasadtalasila/chitragupta/issues/1483), feedback as margin comments | Built: a rewrite accepted in the webapp is credited to the run that wrote it. In a terminal the agent applies it, and that run is credited | Each comment carries its run, and its id goes in `suggestion` |
 | [#1484](https://github.com/prasadtalasila/chitragupta/issues/1484), rewrite a selection in a thread | The same, for each accepted reply. Retention can then be reported per action (Tighten, Clarify, Ground it, own instruction) by following `suggestion` to the thread | Each reply stores its run. The action stays in the thread's record and is not copied into the entry |
 | [#1485](https://github.com/prasadtalasila/chitragupta/issues/1485), paragraph findings | Nothing. A `cut-candidate` a person acts on is a deletion, counted in `removed` | Nothing |
 | [#1489](https://github.com/prasadtalasila/chitragupta/issues/1489), learnt preferences | A signal it lacks: whether an accepted suggestion's words were still there later. An accepted rewrite the person then rewrote is weak evidence of a preference | Its decision record uses the same suggestion ids. Dismissals stay in that record; they never reach this one |
@@ -859,7 +864,7 @@ can be replayed from the first entry.
   record, a Save, a snapshot, an agent run's end, a rollback, a carry or an
   export names a change's author for good. Declare a pasted text before any
   of them.
-- **Co-authors must upgrade together.** Releases before 9.35.0 refuse a
+- **Co-authors must upgrade together.** Releases before 9.36.0 refuse a
   journal that holds a `declare` entry. One that holds only `--unrecorded`
   steps they read, and show as recorded instead of declared. One that
   received a declared person's words by a carry they call damaged.
@@ -877,9 +882,6 @@ can be replayed from the first entry.
 - **Releases from 9.30.0 to 9.32.1** gave `inferred` entries random ids.
   Two co-authors who both opened one old draft in them get its `written`
   counts doubled; who wrote each word, and `kept`, are right.
-- **Which webapp actions change the unsaved text** and which write the
-  file has not been listed; it decides how much the replay of accepted
-  suggestions must cover.
 - **An assembled book** is composed from its chapters. Whether it reads
   its chapters' labels or has none of its own is not decided.
 - **Whether a core-built fix is the person's** is a choice made on this

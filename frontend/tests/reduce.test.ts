@@ -24,7 +24,7 @@ function run(...events: AgentEvent[]): Conversation {
 
 describe("applyEvent", () => {
   it("starts empty", () => {
-    expect(emptyConversation()).toEqual({ session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null });
+    expect(emptyConversation()).toEqual({ session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null, feedback: [] });
   });
 
   it("keeps the session event and its running state", () => {

@@ -186,6 +186,7 @@ REGISTER = {
     "review/__init__.py::write": REPORTS,
     "review/__init__.py::_drop_earlier": REPORTS,
     "review/_support_run.py::record": (78,),
+    "review/feedback.py::_taken": (136,),
     "review/_coverage_run.py::record": (68,),
     "review/_verbatim_run.py::record": (64,),
     "review/_coverage_reject.py::reject": (126,),
