@@ -84,8 +84,8 @@ gen.py "the same lighthouse at night under a starry sky" \
   --ref ~/art/lighthouse.png --out ~/art/lighthouse-night.png
 ```
 
-The model looks at the references while it draws, so it is not limited to
-small changes to one picture.
+The model looks at the references while it draws, so it can make more
+than small changes to one picture.
 
 - **References outweigh the prompt.** With four references, two of them
   a night scene, a prompt asking for winter snow reached only the rocks.
@@ -97,8 +97,8 @@ small changes to one picture.
 
 ## 🪜 Refining a picture in rounds
 
-`--from` and a flag together repeat a run with that one thing changed.
-That is how a picture is refined:
+`--from` and a flag together repeat a run with that one thing changed, so
+you can refine a picture step by step:
 
 1. Make a first picture, or pick one you like.
 2. Copy the prompt round 1 records and edit only what should change.

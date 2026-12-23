@@ -28,7 +28,7 @@ twins instead of images.
 
 **Catches.** No `<name>.txt` beside the figure. Target: `figure`. The
 three comparisons below are then listed under "not measured". This rule
-cannot be allowed: a figure without a twin is fixed, never excused.
+cannot be allowed: the only fix is to write the twin.
 
 Faulty: `faulty.tex` has no `faulty.txt` beside it.
 

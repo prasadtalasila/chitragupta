@@ -10,7 +10,7 @@ a chapter is in that genre's own tutorial, linked in step 3.
 ## ▶ Step 3: hand each chapter to its author
 
 The outline owns the book's structure; the genre skills own its content.
-This is the handover:
+`spec seed` hands the structure over:
 
 ```bash
 chitragupta draft spec seed content/drafts/twins --genre textbook-chapter
