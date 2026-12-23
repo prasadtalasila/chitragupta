@@ -82,6 +82,7 @@ CODES = {
     "chitragupta.core.draft.draft_diff._command.DiffRefused": (1, 422),
     "chitragupta.core.draft.carry.CarryRefused": (1, 422),
     "chitragupta.core._journal_steps.NotWritten": (1, 500),
+    "chitragupta.core.review._rewrite_place.CannotRewrite": (2, 400),
 }
 
 REASONS = {
@@ -97,6 +98,7 @@ REASONS = {
     "chitragupta.core.refusals.UsageRefused": "usage",
     "chitragupta.core.draft.retrieve.YPrevRefused": "usage",
     "chitragupta.core.review.agenda._accept.NotAcceptable": "usage",
+    "chitragupta.core.review._rewrite_place.CannotRewrite": "usage",
     "chitragupta.core.review.agenda._accept.RecordUnreadable": "record_unreadable",
     "chitragupta.core.draft.query._store.QueryFromLater": "record_unreadable",
     "chitragupta.core.draft.query._store.QueryUnreadable": "record_unreadable",
