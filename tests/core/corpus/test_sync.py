@@ -360,15 +360,15 @@ class TestTheWatchdogClock:
     def _record_terminate(self, monkeypatch):
         monkeypatch.setattr(config, "PARSER_STALL_TIMEOUT", 10.0)
         monkeypatch.setattr(
-            pdf_text, "terminate_workers", lambda ex: ex.calls.append(("terminate",))
+            pdf_text._stall, "terminate_workers", lambda ex: ex.calls.append(("terminate",))
         )
 
     @staticmethod
     def _run(monkeypatch, script):
         wait = _ScriptedWait(script)
-        monkeypatch.setattr(sync_pool, "wait", wait)
+        monkeypatch.setattr(pdf_text._stall, "wait", wait)
         executor, stalled = _RecordingExecutor(), []
-        landed = list(sync_pool._as_they_land(range(6), executor, stalled))
+        landed = list(pdf_text.as_they_land(range(6), executor, stalled, sync_pool.logger.warning))
         return landed, executor, stalled, wait
 
     def test_a_completion_after_the_warning_resets_it(self, monkeypatch, caplog):

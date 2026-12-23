@@ -10,7 +10,7 @@ from pathlib import Path
 
 from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.page import ARTICLE
-from chitragupta.core.figure._advisory import advise
+from chitragupta.core.figure._advisory import UNRECORDED, advise
 from chitragupta.core.figure._allow import Allow, Malformed, parse_allows, settle
 
 from chitragupta.core.figure._connector_check import CONNECTOR, connector_rules
@@ -27,6 +27,7 @@ from chitragupta.core.review.figure_layout import (
     MAX_NODE_WORDS,
     FigureResult,
     check_figure,
+    has_extent,
 )
 
 _HFUZZ_PT = 0.1
@@ -201,6 +202,9 @@ def _size(
     is spacing, not stray space.
     """
     pictures = _pictures(source)
+    if pictures == 1 and not has_extent(figure.boxes):
+        rules = ("size-width", "size-stray", "content-protrusion")
+        return [], [(rule, UNRECORDED) for rule in rules]
     x1, _, x2, _ = figure.boxes[BBOX_NAME]
     picture = x2 - x1
     found, not_measured = [], []

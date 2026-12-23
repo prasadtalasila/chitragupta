@@ -95,12 +95,18 @@ def _area(box: Box) -> float:
     return (x2 - x1) * (y2 - y1)
 
 
+def has_extent(boxes: dict[str, Box]) -> bool:
+    """Whether TikZ recorded a bounding box. `transform canvas` updates none,
+    which leaves the placeholder of 16000pt either side of the origin."""
+    return BBOX_NAME in boxes and not all(abs(edge) >= 16000 for edge in boxes[BBOX_NAME])
+
+
 def protrudes(boxes: dict[str, Box]) -> bool:
     """The largest empty horizontal band, not bbox against the node union: the protruding element is
     usually a node, so the union already contains it. The bbox is a boundary so stray non-node
     content counts too. Vertical only: horizontal gaps make up pipelines and hub-and-spoke layouts.
     """
-    if BBOX_NAME not in boxes:
+    if not has_extent(boxes):
         return False
     _, by1, _, by2 = boxes[BBOX_NAME]
     height = by2 - by1
@@ -121,7 +127,7 @@ def emptiness(boxes: dict[str, Box]) -> float | None:
     acceptable because `overlaps()` reports them. `None` when the picture has no extent (0.0 would
     read as "perfectly packed") or names no nodes.
     """
-    if BBOX_NAME not in boxes:
+    if not has_extent(boxes):
         return None
     nodes = _without_bbox(boxes)
     if not nodes:

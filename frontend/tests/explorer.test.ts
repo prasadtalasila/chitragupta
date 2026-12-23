@@ -178,7 +178,9 @@ describe("the explorer at 1440px", () => {
     expect(document.querySelector("[data-detail-summary]")?.textContent).toBe("AbstractAn abstract.");
     expect(asked(fetcher, "/api/draft/figures")).toEqual([`/api/draft/figures?citekey=${SYNC}`]);
     expect(asked(fetcher, "/api/draft/tldr")).toHaveLength(1);
-    expect(document.body.textContent).toContain("Not yet available in the webapp");
+    const cited = document.querySelector("[data-detail-cited]")!;
+    expect([...cited.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toContain("#/drafts/dt-overview/survey");
+    expect(asked(fetcher, "/api/draft/dossier/discover")).toHaveLength(1);
   });
 
   it("asks nothing for an unparsed paper's text, and says its status", async () => {

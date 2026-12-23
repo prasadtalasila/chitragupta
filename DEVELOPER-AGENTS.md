@@ -355,8 +355,8 @@ topic graph) in one script for both host and Docker. Each stage probes its
 own prerequisites (docling importable, an upstream artefact present) and
 reports what it found (`ok`/`partial`/`skipped`/`error`) rather than
 assuming the target implies availability. Without the `enrich` extra,
-`docling` reports that it was skipped, and the stages that need Chroma or
-BERTopic report `error`, so the run exits 1. Don't "fix" a skip by
+every stage that needs a package from it reports `skipped`, naming the
+install step, and the run exits 0. Don't "fix" a skip by
 hardcoding target-specific behaviour; fix the probe if it's wrong. Which of
 the four words changes the run's exit code is
 [docs/LADDERS.md](docs/LADDERS.md)'s to state, not this file's. `--target

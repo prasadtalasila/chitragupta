@@ -9,6 +9,7 @@ import pytest
 from chitragupta.core import chroma_paging
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger, reranker
+from chitragupta.core.corpus.enrich._index_reader import IndexNotBuilt
 from chitragupta.core.corpus.enrich import _index_reader, _rerank, embed_index
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 from tests.conftest import add_citable, reported
@@ -719,26 +720,27 @@ class TestSearchIsAReader:
         self.seed()
         embed_index.search("query", k=1)
         monkeypatch.setattr(config, "EMBEDDING_MODEL", "another/model")
-        embed_index.search("query", k=1)
+        with pytest.raises(IndexNotBuilt):
+            embed_index.search("query", k=1)
         assert fake_enrich_deps.model_cls.instances[-1].model_name == "another/model"
 
-    def test_no_index_directory_is_an_empty_result_and_creates_nothing(
-        self, isolated_config, fake_enrich_deps, caplog
+    def test_no_index_directory_is_refused_and_creates_nothing(
+        self, isolated_config, fake_enrich_deps
     ):
         assert not config.CHROMA_DIR.exists()
-        assert embed_index.search("query") == []
+        with pytest.raises(IndexNotBuilt, match="nothing was searched.*`embed` stage"):
+            embed_index.search("query")
         assert not config.CHROMA_DIR.exists()
-        assert "embed" in caplog.text
 
-    def test_a_missing_collection_is_an_empty_result_and_is_not_created(
-        self, isolated_config, fake_enrich_deps, caplog
+    def test_a_missing_collection_is_refused_and_is_not_created(
+        self, isolated_config, fake_enrich_deps
     ):
         config.CHROMA_DIR.mkdir(parents=True)
-        assert embed_index.search("query") == []
+        with pytest.raises(IndexNotBuilt, match=embed_index.collection_name()):
+            embed_index.search("query")
         assert embed_index.collection_name() not in fake_enrich_deps.client_cls._stores_by_path.get(
             str(config.CHROMA_DIR), {}
         )
-        assert embed_index.collection_name() in caplog.text
 
     def test_a_missing_enrich_stack_raises_naming_the_interpreter(
         self, isolated_config, fake_enrich_deps, monkeypatch

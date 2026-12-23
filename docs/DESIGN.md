@@ -149,13 +149,15 @@ Five distinct failure modes:
   documents back to it**, up to twice, narrower each time and
   smallest-document-first, so a dead worker costs only the document it
   held (without the rebuild, one death failed 460 of 642 documents).
-- **A hung pool.** `sync`'s stall watchdog warns at half of
-  `[parser].stall_timeout` without a finished document, and gives up at
-  the whole of it, terminating the workers so that none writes files for a
-  document already reported failed. It is deliberately not a per-document
+- **A hung pool.** `sync` and the enrichment stage share a stall
+  watchdog. It warns at half of `[parser].stall_timeout` without a
+  finished document, and gives up at the whole of it, terminating the
+  workers so that none writes files for a document already reported
+  failed. It is deliberately not a per-document
   deadline: no threshold separates a hung worker from the legitimate 246s
-  document, but pool-wide silence does. The enrichment stage's pool has no
-  watchdog.
+  document, but pool-wide silence does. The enrichment stage does not
+  rebuild a pool that stalled, since each try would cost the whole timeout
+  again, and reports `error`.
 - **A slow document.** `[parser].document_timeout` is a real kill for
   `pdftotext` and a cooperative between-stages check for `docling`. It
   is reported apart from an unreadable document, citekey by citekey,

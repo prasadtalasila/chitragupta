@@ -320,7 +320,7 @@ instead:
 
 | Symptom | Likely stage | What to change |
 | --- | --- | --- |
-| The embedding search returns `[]` for everything | before stage 1 | There is no index for this project and `embedding_model`. Run `enrich --stages embed`. Called through `python -c`, the search prints no warning |
+| The embedding search raises `IndexNotBuilt` | before stage 1 | There is no index for this project and `embedding_model`. Run `enrich --stages embed` |
 | You phrased the query as a question | **before stage 1** | Re-phrase as keywords; on BM25 that changes over half the result ([above](#-before-stage-1-the-shape-of-the-query)) |
 | The corpus says "twins" and you searched "twin" | **before stage 1** | BM25 does not stem ([below](#-what-bm25-does-instead)); search the corpus's form, or both |
 | The paper has no parsed text | before stage 1 | It is not citable. Re-run `sync` and check the PDF parsed |

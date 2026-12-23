@@ -35,6 +35,7 @@ def _load_cache() -> dict:
         or data.get("ocr") != config.PARSER_OCR
         or data.get("image_scale") != config.DOCLING_IMAGE_SCALE
         or data.get("formulas") != config.DOCLING_FORMULAS
+        or _copied_without_formulas(data)
     ):
         return {}
     items = data.get("items")
@@ -45,6 +46,17 @@ def _load_cache() -> dict:
         for citekey, fp in items.items()
         if isinstance(fp, list) and len(fp) == 2 and all(isinstance(n, int) for n in fp)
     }
+
+
+def _copied_without_formulas(data: dict) -> bool:
+    """A cache from before #1557, whose entries may be the corpus layer's
+    parse copied with its formulas undecoded."""
+    return (
+        config.DOCLING_FORMULAS
+        and config.PARSER == "docling"
+        and not config.PARSER_FORMULAS
+        and "formulas_parsed_here" not in data
+    )
 
 
 def _save_cache(cache: dict) -> None:
@@ -60,6 +72,7 @@ def _save_cache(cache: dict) -> None:
             "ocr": config.PARSER_OCR,
             "image_scale": config.DOCLING_IMAGE_SCALE,
             "formulas": config.DOCLING_FORMULAS,
+            "formulas_parsed_here": True,
             "items": cache,
         }
         tmp_path.write_text(json.dumps(payload), encoding="utf-8")

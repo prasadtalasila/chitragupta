@@ -146,6 +146,7 @@ from chitragupta.core.corpus.pdf_text._sizing import (
     resolve_workers,
     worker_ceiling,
 )
+from chitragupta.core.corpus.pdf_text._stall import as_they_land, stall_reason
 from chitragupta.core.corpus.pdf_text._startup import (
     _PRELOAD_MODULES,
     preload_modules,
@@ -153,6 +154,7 @@ from chitragupta.core.corpus.pdf_text._startup import (
     start_method,
 )
 from chitragupta.core.corpus.pdf_text._worker import (
+    _demote_to_cpu,
     _reset_worker_device,
     init_worker,
     is_cuda_oom,

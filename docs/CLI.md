@@ -1353,7 +1353,7 @@ has what this does and does not cover.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--format FORMAT` | `pdf` | Output format, e.g. `pdf`, `tex`, `docx`, `md`. Exactly one; a comma-separated list exits 2. A review aid's plural `--formats` is the one that takes a list |
+| `--format FORMAT` | `pdf` | Output format: `pdf`, `tex`, `docx`, `md`, `html`, or another extension pandoc writes. One it does not know is refused. Exactly one; a comma-separated list exits 2. A review aid's plural `--formats` is the one that takes a list |
 | `--documentclass CLASS` | `article` | LaTeX documentclass |
 | `--fontsize SIZE` | `12pt` | LaTeX font size |
 | `--papersize SIZE` | `a4` | LaTeX paper size, **without** the `paper` suffix pandoc appends itself, so `a4`, `letter` |
@@ -1452,6 +1452,7 @@ maps every rule, Vale's included, to its standard):
 | `chitragupta.SectionNoCheck` | `review`. A textbook section where a `## Glossary` term first appears that closes with no Check yourself block (`::: {.check}`) |
 | `chitragupta.ResearchNarrative`, `CitationAsSubject`, `WeakEnding` | `review`. A "First I searched, then I read" narrative; a paragraph whose sentences keep opening with a citation as their subject; a draft whose last section closes on a gesture instead of a concrete next question (§4, §7, §11) |
 | `chitragupta.AcronymCase` | `review`. An acronym's expansion written in a different case from `content/acronyms.toml`. A capital at a sentence, line or heading start is accepted |
+| `chitragupta.AcronymRepeat` | `review`. An acronym expanded a second time, as in "digital twin (DT)" twice. One finding per acronym; an expansion inside a quotation is not counted as the repeat (§2) |
 | `chitragupta.BareCitekey` | A ledger citekey a reader would see printed raw. A parsed key in prose without its `@` may be repaired unattended to `[@key]`; a key set as code, or with no parsed PDF, is `review` (§16) |
 | `chitragupta.BareUrl` | A URL printed raw where a `[text](https://…)` link would read better. A code span that is *only* a URL counts; one holding a command that contains a URL does not |
 | `chitragupta.WideCodeLine` | `review`. A code line wider than the page. In a Markdown draft the render wraps it; in a `.tex` fragment it runs into the margin |

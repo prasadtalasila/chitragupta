@@ -2,6 +2,7 @@
 
 from chitragupta.core.draft.style_acronym_case import findings as acronym_case_findings
 from chitragupta.core.draft.style_acronym_drift import findings as acronym_drift_findings
+from chitragupta.core.draft.style_acronym_repeat import findings as acronym_repeat_findings
 from chitragupta.core.draft.style_argument import findings as argument_findings
 from chitragupta.core.draft.style_bare_citekeys import findings as bare_citekey_findings
 from chitragupta.core.draft.style_check_blocks import findings as check_block_findings
@@ -18,6 +19,7 @@ from chitragupta.core.draft.style_vendored import SECTIONS
 PYTHON_CHECKS = (
     acronym_drift_findings,
     acronym_case_findings,
+    acronym_repeat_findings,
     table_findings,
     figure_findings,
     equation_findings,

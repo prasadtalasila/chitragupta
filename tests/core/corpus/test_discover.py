@@ -326,6 +326,18 @@ class TestOverviewFile:
         assert "# bare" in text
         assert "none above the graph's floors" in text
 
+    def test_every_line_of_a_snippet_is_in_the_block_quote(self, isolated_config):
+        from chitragupta.core.corpus.discover import _overview
+
+        data = {
+            "topic": {"label": "bare", "provenance": "seed", "size": 1, "terms": []},
+            "members": [],
+            "linked": {"overlap": [], "semantic": []},
+        }
+        quoted = [{"sentence": "One line,\n\nand another.", "citekey": "p1"}]
+        text = _overview.build_markdown(data, quoted=quoted)
+        assert "> One line,\n>\n> and another.\n>   -- `p1`\n" in text
+
     def test_snippets_with_no_members_touch_no_sql(self, isolated_config):
         from chitragupta.core.corpus.discover import _overview
 

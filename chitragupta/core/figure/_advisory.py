@@ -14,6 +14,7 @@ from chitragupta.core.review.figure_layout import (
     FigureResult,
     ambiguous_edges,
     edge_gap,
+    has_extent,
     leaves,
 )
 
@@ -23,6 +24,7 @@ SQUASH_PT = 3 * 72.27 / 25.4
 GEOMETRY = ("size-height", "size-slack", "size-squash")
 
 NO_AREA = "the picture has no area"
+UNRECORDED = "TikZ recorded no extent for the picture, as with `transform canvas`"
 _NO_NODES = "the figure names no node"
 
 # `[xshift=2mm]a.south`: a shifted point on node `a`, so the node is what the arrow leaves.
@@ -76,6 +78,8 @@ def _measured(
     # axes.
     if width <= 0 or height <= 0:
         not_measured += [("size-height", NO_AREA), ("size-slack", NO_AREA)]
+    elif not has_extent(boxes):
+        not_measured += [("size-height", UNRECORDED), ("size-slack", UNRECORDED)]
     else:
         share = height / height_pt
         reports.append(

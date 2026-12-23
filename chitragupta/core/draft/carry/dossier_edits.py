@@ -212,11 +212,14 @@ def source_edits(keys: list[str], source: Path, new_text: str) -> Edits:
 
 
 def sections_file(draft: Path, old_text: str, new_text: str, warnings: list[str]) -> tuple:
-    """Derived from the new text; a hand-edited one is overwritten, and said so."""
+    """Derived from the new text; one that did not match the old text is overwritten, and said so."""
     path = dossier_dir(draft) / SECTIONS_MD
     held = read(path)
     if path.is_file() and lf(held) != sections_markdown(lf(old_text)):
-        warnings.append(f"{draft.name}'s sections.md had been edited by hand; it is regenerated.")
+        warnings.append(
+            f"{draft.name}'s sections.md did not match the draft (out of date, or edited "
+            "by hand); it is regenerated."
+        )
     return path, relined(sections_markdown(lf(new_text)), newline(held, newline(new_text)))
 
 

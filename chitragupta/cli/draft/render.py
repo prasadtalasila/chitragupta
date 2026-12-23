@@ -36,7 +36,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     parser = ClickParser(
         prog=f"{prog_for('draft')} render",
-        description="Render a Pandoc-markdown or LaTeX draft to tex/pdf/docx.",
+        description="Render a Pandoc-markdown or LaTeX draft to pdf, tex, docx, md or html.",
     )
     parser.add_argument("input", help="Path to the draft file (Markdown or LaTeX)")
     parser.add_argument(
@@ -44,7 +44,8 @@ def _build_parser() -> argparse.ArgumentParser:
         dest="output_format",
         default="pdf",
         type=_format_arg,
-        help="Output format (default: pdf)",
+        help="Output format: pdf, tex, docx, md, html, or another extension pandoc "
+        "writes (default: pdf)",
     )
     parser.add_argument(
         "--documentclass",

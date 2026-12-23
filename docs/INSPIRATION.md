@@ -604,7 +604,7 @@ Mechanisms taken **as concept only**:
 | Markdown files stay the source of truth; the index is derived from them | `draft dossier discover` parses every dossier and draft into an in-memory SQLite with FTS5 on each call, then discards it | Building; [#1450](https://github.com/prasadtalasila/chitragupta/issues/1450) |
 | Typed relations between notes | Kept, rejected and cited, read from the dossier's existing `evidence.md`, `rejected.md` and the draft's citations; no new syntax | Building; #1450 |
 | Building context by following a note's relations | The `--paper` and `--draft` views, one hop across every draft | Building; #1450 |
-| MCP tools marked read-only or destructive | Read-only dossier tools for harnesses without hooks | Not built; [#901](https://github.com/prasadtalasila/chitragupta/issues/901) |
+| MCP tools marked read-only or destructive | Read-only dossier tools for harnesses without hooks | Not built: [#901](https://github.com/prasadtalasila/chitragupta/issues/901) was closed as not planned |
 
 Two of those are **inversions**. Upstream keeps its index on disk and
 runs a file watcher to keep it current. Here the index is rebuilt on

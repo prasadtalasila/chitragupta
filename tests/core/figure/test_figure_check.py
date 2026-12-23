@@ -47,6 +47,18 @@ class TestSizeWidth:
         [finding] = findings
         assert finding.measurement == "470.0pt wide (whole input, 2 pictures), target 453.0pt"
 
+    def test_a_picture_tikz_recorded_no_extent_for_is_not_measured(self):
+        figure = _measured()
+        figure.boxes[BBOX_NAME] = (-16000.0, -16000.0, 16000.0, 16000.0)
+
+        findings, not_measured = _evaluate(figure=figure)
+
+        assert findings == []
+        assert not_measured[:3] == [
+            (rule, _check.UNRECORDED) for rule in ("size-width", "size-stray", "content-protrusion")
+        ]
+        assert figure.empty_fraction is None
+
     def test_a_file_with_no_picture_is_not_measured(self):
         figure = FigureResult(path=Path("fig.tex"), skipped=_check.NO_PICTURE)
         findings, not_measured = _evaluate("\\tikz \\node (a) {A};\n", figure)

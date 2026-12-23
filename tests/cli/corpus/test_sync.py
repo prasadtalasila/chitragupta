@@ -1284,7 +1284,7 @@ class TestStallWatchdog:
         blocked = threading.Event()
         killed = []
         monkeypatch.setattr(config, "PARSER_STALL_TIMEOUT", 0.3)
-        monkeypatch.setattr(pdf_text, "terminate_workers", lambda ex: killed.append(ex))
+        monkeypatch.setattr(pdf_text._stall, "terminate_workers", lambda ex: killed.append(ex))
         monkeypatch.setattr(pdf_text, "extract_one", lambda job: blocked.wait(30))
         try:
             sync.run()

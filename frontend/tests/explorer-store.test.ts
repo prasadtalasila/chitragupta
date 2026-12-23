@@ -59,7 +59,11 @@ describe("the explorer store", () => {
     explorer.show(parseQuery({ q: "twin" }));
     await rested();
     expect(useConsoleStore().last).toMatchObject({ command: "corpus ledger", failed: false });
-    expect(useConsoleStore().last!.text).toContain("Find: twin");
+    expect(useConsoleStore().last!.text).toBe("Find: twin\nPapers: 5");
+    explorerServer({ absent: true });
+    explorer.show(parseQuery({ q: "none" }));
+    await rested();
+    expect(useConsoleStore().last!.text).toContain("View: no_ledger");
     explorerServer({ fail: 500 });
     explorer.show(parseQuery({ q: "sync" }));
     await rested();

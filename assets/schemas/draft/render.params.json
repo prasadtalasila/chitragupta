@@ -1,6 +1,6 @@
 {
   "leaf": "draft render",
-  "help": "Render a Pandoc-markdown or LaTeX draft to tex/pdf/docx.",
+  "help": "Render a Pandoc-markdown or LaTeX draft to pdf, tex, docx, md or html.",
   "parameters": [
     {
       "dest": "input",
@@ -22,7 +22,7 @@
       "choices": null,
       "default": "pdf",
       "default_from": null,
-      "help": "Output format (default: pdf)"
+      "help": "Output format: pdf, tex, docx, md, html, or another extension pandoc writes (default: pdf)"
     },
     {
       "dest": "documentclass",
