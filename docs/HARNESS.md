@@ -2,9 +2,7 @@
 
 Status: **implemented** for all three, in a terminal and in the webapp's
 Agent pane. Continue has no hook, plugin or webapp support here, and
-none is planned
-([issue 901](https://github.com/prasadtalasila/chitragupta/issues/901)):
-`init` writes nothing for it.
+none is planned: `init` writes nothing for it.
 
 This page records how the gate is enforced on each agent harness, what
 it cannot see, the measured facts the code relies on, and which designs

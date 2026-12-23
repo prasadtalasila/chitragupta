@@ -280,10 +280,8 @@ with 6.x needs four things, once:
    so once while either is there.
 3. **Port every draft scoped by a `groups` path** (`- collection: Digital
    twins > Modelling` in its `scope.md`). `dossier status` lists it under
-   `unresolved_collections`, and its next `--collection` exits 2.
-   [chitragupta#1252](https://github.com/prasadtalasila/chitragupta/issues/1252)
-   has an agent prompt that ports them; draft-reviser does the same for
-   one draft when it re-grounds.
+   `unresolved_collections`, and its next `--collection` exits 2. Ask an
+   agent to re-ground each one: draft-reviser ports the scope as it does.
 4. **Stop using `scripts/populate_bib_groups.py`.** The importer replaces
    it.
 
