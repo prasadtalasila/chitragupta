@@ -214,7 +214,8 @@ finish, not a slow one. A split PDF gives each piece
 ## 📖 A long PDF, split across workers
 
 `python -m chitragupta.corpus sync`, 2026-12-23, on 96 CPUs and 6 A40s
-with docling 2.152.0, OCR and formulas on, 24 workers, one run each:
+with docling 2.152.0, OCR and formulas on, one run each. `"auto"` gave the
+split runs 24 workers, and the whole one 2, a worker for each document:
 
 | Documents | Whole | Split |
 | --- | --- | --- |
