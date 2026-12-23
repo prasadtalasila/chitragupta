@@ -5,6 +5,7 @@ import { getDossierFile } from "@/api/dossierFile";
 import { getDraftText } from "@/api/draftText";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
+import type { AskEditor } from "@/cards/rewrite/asks";
 import type { Claim } from "@/cards/types";
 import ReadOverlay from "@/carry/ReadOverlay.vue";
 import SelectionBar from "@/carry/SelectionBar.vue";
@@ -27,6 +28,7 @@ const TexRead = defineAsyncComponent(() => import("@/document/TexRead.vue"));
 const DraftEditor = defineAsyncComponent(() => import("@/editor/DraftEditor.vue"));
 // The Source cards beside Read view's text load with it, from the editor's chunk.
 const ReadCards = defineAsyncComponent(() => import("@/cards/ReadCards.vue"));
+const RewriteBar = defineAsyncComponent(() => import("@/cards/rewrite/RewriteBar.vue"));
 const CarryDialog = defineAsyncComponent(() => import("@/carry/CarryDialog.vue"));
 // Shown only after a carry: it and its Undo stay out of the initial JS.
 const CarryBanner = defineAsyncComponent(() => import("@/carry/CarryBanner.vue"));
@@ -42,7 +44,7 @@ type ReaderApi = Scrolling & {
   topAt(line: number): number;
   scroller(): HTMLElement;
 };
-type EditorApi = Scrolling & { goto(line: number): void; drop(): Promise<void>; selected(): { first: number; last: number } | null; cursorLine(): number | null };
+type EditorApi = Scrolling & AskEditor & { goto(line: number): void; drop(): Promise<void>; selected(): { first: number; last: number } | null; cursorLine(): number | null };
 
 // `name`: one of the dossier's own files; none is the draft. `readOnly`: a file the pipeline writes, never edited.
 const props = defineProps<{ draft: string; name?: string | null; mode: Mode; readOnly?: boolean; focus?: Focus | null }>();
@@ -180,7 +182,17 @@ function outdated(fingerprint: string): void {
   void load(true);
 }
 
+// From the editor's text, Tab goes to the bar over it, past the cards that come first in the page.
+function toBar(event: KeyboardEvent): void {
+  if (event.shiftKey || !(event.target as Element).closest(".cm-content")) return;
+  const first = root.value!.querySelector<HTMLElement>("[data-selection-bar] button:enabled");
+  if (!first) return;
+  event.preventDefault();
+  first.focus();
+}
+
 function onKeydown(event: KeyboardEvent): void {
+  if (event.key === "Tab") toBar(event);
   if (event.key === "Escape" && props.mode === "edit" && !dirty.value) emit("mode", "read");
 }
 
@@ -252,7 +264,8 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
         </ReadCards>
       </div>
       <SelectionBar
-        v-if="carryable && text !== null"
+        v-if="!name && text !== null"
+        :alone="tex"
         :root="carry.root.value"
         :text="text"
         :edit-lines="editShown ? carry.editLines.value : null"
@@ -261,7 +274,9 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
         :move-blocked="carry.moveBlocked.value"
         :narrow="layout.tier === 'narrow'"
         @carry="carry.carry"
-      />
+      >
+        <RewriteBar v-if="editor && editShown && carry.editLines.value" :draft="draft" :editor="editor" :lines="carry.editLines.value" :dirty="dirty" />
+      </SelectionBar>
     </div>
     <CarryDialog v-if="carry.asked.value" :key="carry.asked.value.id" v-model:open="carry.open.value" :source="draft" :picked="carry.asked.value.picked" :move="carry.asked.value.move" :move-blocked="carry.moveBlocked.value" @done="carry.done" />
   </div>

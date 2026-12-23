@@ -353,9 +353,11 @@ def test_again_finds_a_sentence_only_rewrapped_since():
     assert rp.whole(found, "x") == "It x."
 
 
-CASES = json.loads((
-    Path(__file__).parents[2] / "fixtures" / "rewrite_place_cases.json"
-).read_text(encoding="utf-8"))["cases"]
+CASES = json.loads(
+    (Path(__file__).parents[2] / "fixtures" / "rewrite_place_cases.json").read_text(
+        encoding="utf-8"
+    )
+)["cases"]
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: f"{case['type']}: {case['name']}")

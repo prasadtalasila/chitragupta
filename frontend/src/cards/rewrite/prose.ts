@@ -12,7 +12,7 @@ export interface Prose {
 }
 
 const OPENER = /^((?:[ \t>]|[-*+][ \t]|\d+[.)][ \t])*)(`{3,}|~{3,})[ \t]*(\{[^}\n]*\}|\S+)?[ \t]*$/;
-const RAW_TEX = /^\{=(?:latex|tex)\}$/;
+const RAW_TEX = /^`*[ \t]*\{=(?:latex|tex)\}/;
 const INLINE_CODE = /(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)\1(?!`)/g;
 const COMMENT = /<!--[\s\S]*?-->/g;
 const FIGURE = /^[ \t]*<!--[ \t]*figure:[ \t]*\S+[ \t]*-->[ \t]*$/gm;
@@ -69,7 +69,7 @@ function fences(text: string): Range[] {
 function markdown(text: string): Prose {
   const code = fences(text);
   const unfenced = blanked(text, code);
-  const read = unfenced.replace(INLINE_CODE, blank).replace(COMMENT, blank);
+  const read = unfenced.replace(INLINE_CODE, (all: string) => (RAW_TEX.test(all) ? all : blank(all))).replace(COMMENT, blank);
   return { structure: [...code, ...rangesOf(unfenced, FIGURE), ...displayed(read, MATH)], read };
 }
 

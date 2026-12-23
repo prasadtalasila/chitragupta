@@ -9,6 +9,7 @@ import { Decoration, EditorView, gutter, GutterMarker, keymap, lineNumbers } fro
 import type { LedgerKeys } from "@/outline/folds";
 
 import type { Choice, Finding, Level, Mode, StyleFinding } from "./findings";
+import { heldSelection } from "./heldSelection";
 import { foldPicks, markLedger, outlineFolding } from "./outline";
 import { baseField, type ClaimSpan, topOf, trackedApi, rangeHistory, trackedField } from "./tracked";
 
@@ -32,6 +33,11 @@ export interface Editor {
   scrollToLine(line: number): void;
   // The lines a non-empty selection touches, the last not counted when the selection stops at its very start.
   selected(): { first: number; last: number } | null;
+  // Offsets of a non-empty selection, in the text's UTF-16 units.
+  selection(): { from: number; to: number } | null;
+  // The cursor goes to the selection's end.
+  deselect(): void;
+  focus(): void;
   cursorLine(): number;
   // A coloured dot beside the line holding each offset, the first given per line, which `open` answers when clicked.
   dots(dots: readonly { at: number; tone: string }[], open: () => void): void;
@@ -166,13 +172,15 @@ export function createEditor(
         EditorView.updateListener.of((update) => {
           if (update.docChanged) onChange();
           if (update.docChanged || update.geometryChanged || update.heightChanged) onLayout();
-          if (update.selectionSet) onSelect();
+          // An edit elsewhere moves the selection without setting it.
+          if (update.selectionSet || update.docChanged) onSelect();
         }),
         lintGutter(),
         spansField,
         baseField,
         trackedField,
         rangeHistory,
+        heldSelection,
         underlines,
         ...(outline ? [outlineFolding] : []),
         ...(nonce ? [EditorView.cspNonce.of(nonce)] : []),
@@ -245,6 +253,12 @@ export function createEditor(
       const end = view.state.doc.lineAt(to);
       return { first, last: to === end.from && end.number > first ? end.number - 1 : end.number };
     },
+    selection() {
+      const { from, to, empty } = view.state.selection.main;
+      return empty ? null : { from, to };
+    },
+    deselect: () => view.dispatch({ selection: { anchor: view.state.selection.main.to } }),
+    focus: () => view.focus(),
     cursorLine: () => view.state.doc.lineAt(view.state.selection.main.head).number,
     dots(dots, open) {
       opener = open;

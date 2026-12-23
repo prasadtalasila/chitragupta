@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { blocksOf, type Lines, type Picked, readLines, splitLines, touched } from "./where";
 
 // Shown for a non-empty selection in the draft panel, and never changes it: the blocks it touches are worked out
-// again when a button is clicked, and pressing one keeps the selection and the focus where they were.
-const props = defineProps<{ root: HTMLElement | null; text: string; editLines: Lines | null; pickEdit: () => Lines | null; blocked: string | null; moveBlocked: string | null; narrow: boolean }>();
+// again when a button is clicked, and pressing one keeps the selection and the focus where they were. The slot stands
+// first for a selection in the editor. `alone`: nothing else is offered, as for a LaTeX draft.
+const props = defineProps<{ root: HTMLElement | null; text: string; editLines: Lines | null; pickEdit: () => Lines | null; blocked: string | null; moveBlocked: string | null; narrow: boolean; alone?: boolean }>();
 const emit = defineEmits<{ carry: [picked: Picked, move: boolean] }>();
 const read = ref<{ lines: Lines; top: number } | null>(null);
 
@@ -50,13 +51,19 @@ function carry(move: boolean): void {
     data-selection-bar
     role="toolbar"
     aria-label="Selection"
-    :class="['bg-foreground text-background absolute z-10 flex flex-wrap items-center gap-2 rounded-md px-3 py-1.5 text-sm shadow-md', pinned ? 'inset-x-2 bottom-2 justify-center' : 'left-4']"
+    :class="['bg-foreground text-background absolute z-10 flex flex-wrap items-center gap-2 rounded-md px-3 py-1.5 text-sm shadow-md [&_button]:focus-visible:outline-background!', pinned ? 'inset-x-2 bottom-2 justify-center' : 'left-4']"
     :style="pinned ? undefined : { top: `${read!.top}px` }"
     @mousedown.prevent
   >
-    <span data-selection-count>{{ label }}</span>
-    <Button size="sm" variant="secondary" data-carry-copy :disabled="blocked !== null" :title="blocked ?? undefined" @click="carry(false)">Copy to…</Button>
-    <Button size="sm" variant="secondary" data-carry-move :disabled="(blocked ?? moveBlocked) !== null" :title="(blocked ?? moveBlocked) ?? undefined" @click="carry(true)">Move to…</Button>
-    <span v-if="blocked ?? moveBlocked" class="text-xs opacity-80">{{ blocked ?? `Move: ${moveBlocked}` }}</span>
+    <template v-if="!read">
+      <slot />
+      <span v-if="$slots.default && !alone" aria-hidden="true" class="bg-background/40 h-5 w-px" />
+    </template>
+    <template v-if="!alone">
+      <span data-selection-count>{{ label }}</span>
+      <Button size="sm" variant="secondary" data-carry-copy :disabled="blocked !== null" :title="blocked ?? undefined" @click="carry(false)">Copy to…</Button>
+      <Button size="sm" variant="secondary" data-carry-move :disabled="(blocked ?? moveBlocked) !== null" :title="(blocked ?? moveBlocked) ?? undefined" @click="carry(true)">Move to…</Button>
+      <span v-if="blocked ?? moveBlocked" class="text-xs opacity-80">{{ blocked ?? `Move: ${moveBlocked}` }}</span>
+    </template>
   </div>
 </template>

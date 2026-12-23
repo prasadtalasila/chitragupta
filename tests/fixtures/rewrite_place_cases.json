@@ -272,6 +272,15 @@
       "words": 1
     },
     {
+      "name": "a raw LaTeX fence is prose",
+      "type": "md",
+      "text": "```{=latex}\nWords here.\n```\n",
+      "from": 12,
+      "to": 17,
+      "reason": null,
+      "words": 1
+    },
+    {
       "name": "code in a sentence, with words around it",
       "type": "md",
       "text": "Run `chitragupta gate` now.\n",

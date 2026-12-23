@@ -30,6 +30,7 @@ import { bufferKey, buffers } from "./buffers";
 import type { Editor } from "./codemirror";
 import DiscardButton from "./DiscardButton.vue";
 import { type Finding, gateFindings, modeOf, type StyleFinding, styleFindings } from "./findings";
+import MovedChoice from "./MovedChoice.vue";
 import { useOutlineMarks } from "./outlineMarks";
 
 const MOVED = /changed on disk since you opened it/;
@@ -57,8 +58,6 @@ const dirty = ref(false);
 // The version on disk after a refused save: what Compare shows and Keep mine replaces.
 const theirs = ref<{ text: string; expect: string } | null>(null);
 const mine = ref("");
-const comparing = ref(false);
-const replacing = ref(false);
 const fill = useFillPrompt();
 const titles = useDraftTitlesStore();
 const outline = useOutlineMarks(props.name, view);
@@ -163,7 +162,6 @@ async function save(over?: string): Promise<void> {
     }
   } finally {
     busy.value = false;
-    replacing.value = false;
   }
 }
 
@@ -222,6 +220,11 @@ defineExpose({
   drop,
   goto,
   selected: () => editor?.selected() ?? null,
+  selection: () => editor!.selection(),
+  text: () => editor!.text(),
+  fingerprint: () => expect.value,
+  deselect: () => editor!.deselect(),
+  focus: () => editor!.focus(),
   cursorLine: () => editor?.cursorLine() ?? null,
   topLine: () => editor?.topLine() ?? 1,
   scrollToLine: (line: number) => editor?.scrollToLine(line),
@@ -243,20 +246,7 @@ defineExpose({
     <SeeCoverage />
     <SeeVerbatim />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
-    <div v-if="theirs" data-moved class="flex flex-wrap gap-2">
-      <Button variant="outline" size="sm" @click="comparing = !comparing">Compare</Button>
-      <Button variant="outline" size="sm" @click="discard">Discard mine</Button>
-      <Button v-if="!replacing" variant="outline" size="sm" @click="replacing = true">Keep mine</Button>
-      <template v-else>
-        <span class="text-sm">This replaces the version on disk.</span>
-        <Button size="sm" data-replace @click="save(theirs.expect)">Replace it</Button>
-        <Button variant="outline" size="sm" @click="replacing = false">Cancel</Button>
-      </template>
-    </div>
-    <div v-if="theirs && comparing" class="grid grid-cols-2 gap-2 text-xs" aria-label="Compare">
-      <pre class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="Yours">{{ mine }}</pre>
-      <pre class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="On disk">{{ theirs.text }}</pre>
-    </div>
+    <MovedChoice v-if="theirs" :mine="mine" :theirs="theirs.text" @discard="discard" @keep="save(theirs.expect)" />
     <div v-if="saved || agentBound" role="status" class="flex flex-col gap-1 text-sm">
       <template v-if="saved">
         <p>{{ gateSaid }}</p>
