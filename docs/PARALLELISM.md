@@ -153,14 +153,14 @@ applying `CUDA_VISIBLE_DEVICES` by hand since nvidia-smi ignores it, and
 falls back to torch only where the driver's CLI is absent, so the parent
 need not import torch.
 
-### ⏱ `_as_they_land()` in `chitragupta/core/corpus/sync_pool.py`
+### ⏱ `as_they_land()` in `chitragupta/core/corpus/pdf_text/_stall.py`
 
 Yields futures as they complete, abandoning the run if the **whole pool**
 goes silent for `[parser].stall_timeout` (default 1800 s), with a warning
 at half of it. Deliberately not a per-document deadline: pool-wide silence
 separates a hung worker from a slow document (the slowest legitimate one
-takes 246s) better than any per-document number. **The enrichment pool has
-no watchdog**, so a hung worker there holds the run until Ctrl+C.
+takes 246s) better than any per-document number. `sync` and the enrichment
+stage's pool both use it.
 
 ## ♻ Worker lifecycle
 

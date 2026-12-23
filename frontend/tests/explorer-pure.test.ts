@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ariaSort, COLUMNS, countLine, nextSort } from "@/explorer/columns";
-import { figuresLine, parseLine, summaryOf } from "@/explorer/lines";
+import { citedIn, figuresLine, parseLine, summaryOf } from "@/explorer/lines";
 
 import { ROWS } from "./corpus-data";
 
@@ -62,5 +62,20 @@ describe("the detail lines", () => {
     expect(summaryOf(line("ready", { source: "none", summary: null, notes: [] })).text).toBe("No abstract, and no summary recorded.");
     expect(summaryOf(line("ready", { source: "unknown", summary: null, notes: [] })).text).toContain("parsed with Docling");
     expect(summaryOf(undefined)).toEqual({ heading: null, text: "Loading…" });
+  });
+});
+
+describe("the drafts that cite a paper", () => {
+  const cites = (draft: string, count = 1) => ({ draft, citations: Array(count).fill({}) });
+
+  it("names each draft once, and not one that only keeps the paper", () => {
+    expect(citedIn(line("ready", { rows: [cites("a", 2), cites("a"), cites("b", 0)], truncated: false }))).toEqual({ drafts: ["a"], text: null });
+  });
+
+  it("says when there is none, when the answer was cut short, and why it is not there", () => {
+    expect(citedIn(line("ready", { rows: [cites("b", 0)], truncated: false }))).toEqual({ drafts: [], text: "No draft" });
+    expect(citedIn(line("ready", { rows: [cites("a")], truncated: true }))).toEqual({ drafts: ["a"], text: "and perhaps more: see Usage" });
+    expect(citedIn(line("ready", { rows: [cites("b", 0)], truncated: true })).text).toBe("None in the first 100 uses: see Usage");
+    expect(citedIn(undefined)).toEqual({ drafts: [], text: "Loading…" });
   });
 });

@@ -43,6 +43,9 @@ NO_PDF_SKIP = "skipped: no PDF to parse -- a URL-only bibliography entry"
 # (#584).
 POOL_DEATH_ERROR = "error: parse worker died before this document was parsed"
 
+# How the status of a document abandoned by a silent pool starts; escalated the same way.
+STALL_ERROR = "error: abandoned: "
+
 
 def _failure_status(doc: CorpusDoc, exc: Exception) -> str:
     # Decided from the document, not by matching `exc`'s message, so it cannot drift from
@@ -99,8 +102,15 @@ def _is_cached(doc: CorpusDoc, cache: dict) -> bool:
 
 def _convert(doc: CorpusDoc, converter) -> "object":
     if converter is None:
-        converter = _build_converter()
-    result = converter.convert(doc.pdf_path)
+        converter = _LazyConverter()
+    # A GPU with no memory left moves this process to the CPU for good, as `sync` does.
+    try:
+        result = converter.convert(doc.pdf_path)
+    except Exception as exc:
+        if not pdf_text.is_cuda_oom(exc) or pdf_text.worker_device() == "cpu":
+            raise
+        pdf_text._demote_to_cpu()
+        result = converter.convert(doc.pdf_path)
     # A PARTIAL_SUCCESS written as complete would let a claim silently pass against a truncated
     # source. Raised before writing, so it is retried.
     pdf_text.check_docling_status(result)

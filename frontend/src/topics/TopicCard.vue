@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { FamilyBrokerage } from "@/api/generated/corpus/discover";
 import { useTopicsStore } from "@/stores/topics";
 
+import EntryText from "./EntryText.vue";
 import { FAMILIES, type Family } from "./query";
 
 const READING: Readonly<Record<string, string>> = {
@@ -58,7 +59,7 @@ function stats(family: Family): FamilyBrokerage {
       <ul class="mt-1 flex flex-col gap-2">
         <li v-for="member in view.members" :key="member.citekey" class="text-xs">
           <RouterLink :to="`/paper/${member.citekey}`" class="font-mono underline underline-offset-4">{{ member.citekey }}</RouterLink>
-          <p class="text-muted-foreground">{{ member.entry }}</p>
+          <EntryText class="text-muted-foreground" :entry="member.entry" />
         </li>
       </ul>
     </section>

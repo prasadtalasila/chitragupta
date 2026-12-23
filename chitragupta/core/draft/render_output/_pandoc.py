@@ -9,7 +9,7 @@ from pathlib import Path
 from chitragupta.core import config
 from chitragupta.core import events, install, pdf_fonts, programs, tex_engine
 from chitragupta.core.draft.render_output._csl import _collapsed_csl, _resolve_csl
-from chitragupta.core.draft.render_output._errors import MissingBinary, _require
+from chitragupta.core.draft.render_output._errors import ConversionError, MissingBinary, _require
 from chitragupta.core.draft.render_output import (
     _check_blocks,
     _floats,
@@ -251,6 +251,10 @@ def _require_tex_readable_tmpdir() -> None:
         )
 
 
+# What pandoc warns, exiting 0, before it writes HTML under an unknown extension.
+_UNKNOWN_FORMAT = "Could not deduce format from file extension"
+
+
 def _run_pandoc(cmd: list[str], env: dict[str, str] | None) -> None:
     """Forwards any stderr pandoc printed even though it exited 0: citeproc's "citation not found"
     and missing images exit 0.
@@ -263,6 +267,13 @@ def _run_pandoc(cmd: list[str], env: dict[str, str] | None) -> None:
         engine = argv.index("--pdf-engine") + 1
         argv[engine] = programs.require_program(argv[engine])
     result = subprocess.run(argv, check=True, capture_output=True, text=True, env=env)
+    if _UNKNOWN_FORMAT in result.stderr:
+        out_path = Path(argv[argv.index("-o") + 1])
+        out_path.unlink(missing_ok=True)
+        raise ConversionError(
+            f"pandoc writes no format named {out_path.suffix[1:]!r}, so nothing was "
+            "rendered. Use one it knows, such as pdf, tex, docx, md or html."
+        )
     if result.stderr.strip():
         for line in result.stderr.splitlines():
             events.note(f"[pandoc] {line}")

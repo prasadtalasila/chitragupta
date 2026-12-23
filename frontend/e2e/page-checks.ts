@@ -9,7 +9,10 @@ const LEAVING = "chitragupta-e2e: leaving";
 export function asked(expected: readonly string[], status: string | number | undefined, at: string | undefined): boolean {
   const url = at ? new URL(at) : null;
   if (url?.pathname === VERBATIM_READ && String(status) === "503") return true;
-  return url !== null && expected.includes(`${status} ${url.pathname}${url.search}`);
+  if (url === null) return false;
+  // The core's answer for a paper no dossier or draft mentions, which the details and Usage panes draw as "none".
+  if (String(status) === "404" && url.pathname === "/api/draft/dossier/discover" && url.searchParams.has("paper")) return true;
+  return expected.includes(`${status} ${url.pathname}${url.search}`);
 }
 
 // A CSP refusal becomes a console error. Firefox reports an Error argument as "JSHandle@error", and a reload can

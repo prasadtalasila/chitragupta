@@ -4,6 +4,7 @@ import type { LedgerFound } from "@/api/generated/corpus/ledger";
 
 import { ABSENT, answer, collections, items, ROWS, summary } from "./corpus-data";
 import { PAPERS } from "./paper-dom";
+import usage from "./usage-data.json";
 
 const ENVELOPE = { verb: "corpus ledger" as const, command: "corpus ledger --json", version: "7.7.9", notes: [] as string[] };
 
@@ -46,6 +47,7 @@ export function explorerServer(plan: Explorer = {}) {
     }
     if (path.startsWith("/api/draft/figures")) return answer(plan.figures ?? { ...ENVELOPE, verb: "draft figures", citekey: query.get("citekey"), figures: null, reason: `no figure index for ${query.get("citekey")}`, draft: null, section: null, unmatched: [] });
     if (path.startsWith("/api/draft/tldr/show")) return answer(plan.tldr ?? { verb: "draft tldr show", command: "x", version: "1", notes: [], citekey: query.get("citekey"), summary: "An abstract.", source: "abstract", stale: false });
+    if (path.startsWith("/api/draft/dossier/discover")) return answer(usage.paper);
     if (path.startsWith("/api/paper")) return answer(PAPERS[query.get("citekey") as string] ?? { ...PAPERS.sample_dt_overview_2024!, citekey: query.get("citekey") });
     return new Promise(() => undefined);
   });

@@ -26,6 +26,13 @@ function listingOf(payload: LedgerPayload): Listing {
   return { rows: (payload as LedgerItems).rows, absent: null };
 }
 
+// The rows are in the table; printed whole, each one shows its PDF's full path on this machine.
+function listed(payload: LedgerPayload): string | undefined {
+  if (payload.view !== "items") return undefined;
+  const { find, rows } = payload as LedgerItems;
+  return `Find: ${find}\nPapers: ${rows.length}`;
+}
+
 export const useExplorerStore = defineStore("explorer", () => {
   const query = ref<ExplorerQuery>(emptyQuery());
   const listings = ref<Record<string, Listing>>({});
@@ -56,7 +63,7 @@ export const useExplorerStore = defineStore("explorer", () => {
   // Only a search the person typed is a run of theirs; the table's own listing is not.
   function log(at: string, outcome: Outcome<LedgerPayload>): void {
     if (!asked.get(at)!.q.trim()) return;
-    if (outcome.ok) useConsoleStore().payload(outcome.value);
+    if (outcome.ok) useConsoleStore().payload(outcome.value, true, listed(outcome.value));
     else useConsoleStore().refused("corpus ledger", outcome.error);
   }
 

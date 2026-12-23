@@ -97,6 +97,8 @@ class FakeDocumentConverter:
     def convert(self, pdf_path):
         FakeDocumentConverter.last_convert_path = pdf_path
         FakeDocumentConverter.call_count += 1
+        if "cudaoom" in str(pdf_path) and pdf_text.worker_device() != "cpu":
+            raise RuntimeError("CUDA out of memory. Tried to allocate 20.00 MiB")
         if "explode" in str(pdf_path):
             raise RuntimeError("simulated docling failure")
         return FakeConversionResult(
@@ -541,6 +543,16 @@ class TestReusingTheCorpusLayersParse:
         docling_parse.parse_doc(doc)
         assert FakeDocumentConverter.call_count == 0
 
+    @pytest.mark.parametrize("corpus_formulas, parses", [(False, 1), (True, 0)])
+    def test_formulas_wanted_here_are_not_copied_from_a_parse_without_them(
+        self, isolated_config, fake_docling, tmp_path, monkeypatch, corpus_formulas, parses
+    ):
+        monkeypatch.setattr(config, "DOCLING_FORMULAS", True)
+        monkeypatch.setattr(config, "PARSER_FORMULAS", corpus_formulas)
+        doc = self._corpus_parsed(tmp_path)
+        assert docling_parse.parse_corpus([doc])["a2024"].startswith("ok:")
+        assert FakeDocumentConverter.call_count == parses
+
     def test_the_markdown_drops_the_form_feeds(self, isolated_config, fake_docling, tmp_path):
         doc = self._corpus_parsed(tmp_path, pages=("page one", "page two"))
         out = docling_parse.parse_doc(doc)
@@ -953,6 +965,18 @@ class TestCacheLoading:
         )
         assert _docling_cache._load_cache() == {}
 
+    def test_a_cache_that_may_hold_copies_without_formulas_is_invalidated(
+        self, isolated_config, monkeypatch
+    ):
+        monkeypatch.setattr(isolated_config, "PARSER", "docling")
+        monkeypatch.setattr(isolated_config, "PARSER_FORMULAS", False)
+        monkeypatch.setattr(isolated_config, "DOCLING_FORMULAS", True)
+        self._write_cache(isolated_config, {"good2024": [123, 456]})
+        assert _docling_cache._load_cache() == {}
+
+        _docling_cache._save_cache({"good2024": [123, 456]})
+        assert _docling_cache._load_cache() == {"good2024": [123, 456]}
+
     def test_toggling_image_scale_invalidates_whole_cache(self, isolated_config, monkeypatch):
         self._write_cache(isolated_config, {"good2024": [123, 456]})
         assert _docling_cache._load_cache() == {"good2024": [123, 456]}
@@ -1247,6 +1271,87 @@ class TestParseCorpusParallelBrokenPool:
         assert status["d2"].startswith("ok:")
         assert status["d1"].startswith("error:")
         assert status["d0"].startswith("ok:")
+
+
+class TestAStalledPoolIsGivenUpOn:
+    def test_its_documents_are_reported_and_the_stage_is_an_error(
+        self, isolated_config, fake_docling, tmp_path, monkeypatch, thread_executor, emitted
+    ):
+        from chitragupta.core.corpus.enrich import stages
+
+        monkeypatch.setattr(config, "PARSER_WORKERS", 2)
+        monkeypatch.setattr(config, "PARSER_STALL_TIMEOUT", 0.3)
+        monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
+        pools = []
+        monkeypatch.setattr(
+            _docling_pool,
+            "_executor_for",
+            lambda workers: pools.append(workers) or thread_executor(workers),
+        )
+        blocked = threading.Event()
+        monkeypatch.setattr(_docling_pool, "parse_one", lambda job: blocked.wait(30))
+        docs = []
+        for name in ("a", "b"):
+            pdf = tmp_path / f"{name}.pdf"
+            pdf.write_bytes(b"%PDF")
+            docs.append(CorpusDoc(citekey=name, title="t", pdf_path=str(pdf)))
+        try:
+            result = stages.stage_docling(docs, None)
+        finally:
+            blocked.set()
+
+        assert result["status"] == "error"
+        assert all("[parser].stall_timeout" in found for found in result["detail"].values())
+        assert set(result["detail"]) == {"a", "b"}
+        assert pools == [2]
+
+
+class TestAGpuWithNoMemoryLeft:
+    @pytest.fixture(autouse=True)
+    def _reset(self):
+        pdf_text._reset_worker_device()
+        _docling_pool._reset_worker_converter()
+        yield
+        pdf_text._reset_worker_device()
+        _docling_pool._reset_worker_converter()
+
+    @staticmethod
+    def _doc(tmp_path, name="cudaoom"):
+        pdf = tmp_path / f"{name}.pdf"
+        pdf.write_bytes(b"%PDF")
+        return CorpusDoc(citekey=name, title="t", pdf_path=str(pdf))
+
+    @staticmethod
+    def _device():
+        options = FakeDocumentConverter.last_format_options["pdf"].pipeline_options
+        return options.accelerator_options.device
+
+    def test_a_worker_falls_back_to_the_cpu_and_parses(
+        self, isolated_config, fake_docling, tmp_path, monkeypatch
+    ):
+        monkeypatch.setattr(pdf_text._worker, "_WORKER_DEVICE", "cuda:0")
+        _citekey, status, cache = _docling_pool.parse_one((self._doc(tmp_path), 2))
+        assert status.startswith("ok:")
+        assert "cudaoom" in cache
+        assert self._device() == "cpu"
+
+    def test_a_serial_run_does_too_and_stays_there(self, isolated_config, fake_docling, tmp_path):
+        status = docling_parse.parse_corpus([self._doc(tmp_path), self._doc(tmp_path, "next")])
+        assert all(found.startswith("ok:") for found in status.values())
+        assert pdf_text.worker_device() == "cpu"
+        assert self._device() == "cpu"
+
+    def test_an_oom_on_the_cpu_is_that_documents_failure(
+        self, isolated_config, fake_docling, tmp_path, monkeypatch
+    ):
+        monkeypatch.setattr(pdf_text._worker, "_WORKER_DEVICE", "cpu")
+
+        def full(_self, _path):
+            raise RuntimeError("CUDA out of memory")
+
+        monkeypatch.setattr(FakeDocumentConverter, "convert", full)
+        with pytest.raises(RuntimeError, match="out of memory"):
+            docling_parse.parse_doc(self._doc(tmp_path))
 
 
 class TestABrokenPoolIsRebuiltRatherThanAbandoned:

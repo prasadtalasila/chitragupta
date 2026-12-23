@@ -26,10 +26,11 @@ def stage_docling(docs, args) -> dict:
     if status and all(value.startswith("skipped") for value in status.values()):
         return {"status": "skipped", "detail": next(iter(status.values()))}
     errors = {k: v for k, v in status.items() if v.startswith("error")}
-    # `error` when a pool that kept dying abandoned documents (#584), since only `error` exits
+    # `error` when a dying (#584) or silent pool abandoned documents, since only `error` exits
     # nonzero for cron. An ordinary parse failure stays `partial`, or one unreadable PDF would fail
     # every nightly run.
-    if docling_parse.POOL_DEATH_ERROR in errors.values():
+    abandoned = (docling_parse.POOL_DEATH_ERROR, docling_parse.STALL_ERROR)
+    if any(value.startswith(abandoned) for value in errors.values()):
         return {"status": "error", "detail": status}
     return {"status": "ok" if not errors else "partial", "detail": status}
 

@@ -309,7 +309,7 @@ four is `review`.
 | No defect markers: "obviously", "simply", "of course", "clearly", "easy", "undoubtedly", "there is no question that" | §2 | yes | `DefectMarkers`: yes |
 | "just", specifically | §2 | no: the adverb ("just add the flag") and the adjective ("a just outcome") are not separable by string match | `Just`: no (`review`). The finding asks which one it is; only the adverb is a defect, so a person decides |
 | Each term defined once, then used consistently | §2 | yes, given the dossier's glossary | not checked for a plain term; only acronyms are (next two rows) |
-| Acronym expanded at first use, then not re-expanded | §2 | first use: yes, since it is computable; re-expansion: **no** | `Acronyms`: yes, for the first use |
+| Acronym expanded at first use, then not re-expanded | §2 | yes, since both are computable | `Acronyms`: yes, for the first use. `AcronymRepeat`: no (`review`) for a second expansion, which an abstract and its body may each need |
 | An acronym's expansion is written in the case the vocabulary gives it | §2 | yes, given `[style].acronyms` | `AcronymCase`: no (`review`). Whether the vocabulary or the draft has the wrong case is a person's call |
 | A glossary's acronym expansion still matches the current acronym vocabulary | §2 | yes, given the dossier's glossary and `[style].acronyms`; only the glossary is compared, not the draft's prose | `AcronymDrift`: yes |
 | Active voice by default, the passive for topic continuity or a repeatable method | §4 | detectable | not checked: whether a passive is justified is a judgement |

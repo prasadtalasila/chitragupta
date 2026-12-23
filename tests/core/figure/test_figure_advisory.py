@@ -282,6 +282,15 @@ class TestWhatCannotBeMeasured:
         assert "size-height" not in [r.rule for r in reports]
         assert ("size-height", _advisory.NO_AREA) in not_measured
 
+    def test_a_picture_with_no_recorded_extent_says_so(self):
+        figure = _figure(boxes={}, declared=[], picture=(-16000.0, -16000.0, 16000.0, 16000.0))
+
+        reports, not_measured = _advise(figure)
+
+        assert "size-height" not in [r.rule for r in reports]
+        assert ("size-height", _advisory.UNRECORDED) in not_measured
+        assert ("size-slack", _advisory.UNRECORDED) in not_measured
+
     def test_no_geometry_leaves_the_counts_only(self):
         figure = FigureResult(path=Path("fig.tex"), declared=["a"], edges=[("a", "b")])
 

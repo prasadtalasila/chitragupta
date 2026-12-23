@@ -201,7 +201,7 @@ def test_a_hand_edited_sections_file_is_regenerated_with_a_warning_and_a_missing
     dossier = sample.dossier(sample.chapter)
     (dossier / "sections.md").write_text("by hand\n", encoding="utf-8", newline="\n")
     plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO))
-    assert any("edited by hand" in w for w in plan.warnings)
+    assert any("out of date, or edited by hand" in w for w in plan.warnings)
     (dossier / "sections.md").unlink()
     plan = plan_carry(sample.survey, sample.chapter, Request(section=TWO))
     assert dossier / "sections.md" in plan.created

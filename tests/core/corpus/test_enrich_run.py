@@ -1,4 +1,5 @@
 import logging
+import sys
 import types
 from pathlib import Path
 
@@ -52,6 +53,35 @@ class TestStageEmbed:
         monkeypatch.setattr(embed_index, "build_index", lambda docs: {"a": 3})
         result = stages.stage_embed([], make_args())
         assert result == {"status": "ok", "detail": {"a": 3}}
+
+
+class TestAStageWithoutTheEnrichExtra:
+    @staticmethod
+    def _run(monkeypatch, name, exc):
+        def stage(docs, args):
+            raise exc
+
+        monkeypatch.setitem(stages.STAGE_FUNCS, name, stage)
+        return run._run_stage(name, [], make_args())
+
+    @pytest.mark.parametrize(
+        "name, module",
+        [("embed", "chromadb"), ("bertopic", "bertopic"), ("topic-graph", "scipy.stats")],
+    )
+    def test_is_skipped_and_names_the_install_step(self, monkeypatch, name, module):
+        outcome = self._run(monkeypatch, name, ModuleNotFoundError("gone", name=module))
+        assert outcome["status"] == "skipped"
+        assert module in outcome["detail"]["reason"]
+        assert "chitragupta install enrich" in outcome["detail"]["reason"]
+
+    @pytest.mark.parametrize("module", ["onnxruntime", None])
+    def test_a_broken_install_is_still_an_error(self, monkeypatch, module):
+        outcome = self._run(monkeypatch, "embed", ModuleNotFoundError("gone", name=module))
+        assert outcome["status"] == "error"
+
+    def test_the_real_embed_stage_is_skipped(self, isolated_config, monkeypatch):
+        monkeypatch.setitem(sys.modules, "chromadb", None)
+        assert run._run_stage("embed", [], make_args())["status"] == "skipped"
 
 
 class TestStageBertopic:
