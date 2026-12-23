@@ -11,6 +11,7 @@ export interface Placed {
   anchor: Anchor;
 }
 
+// `key`: kept while the card holds any row it held, or the card is drawn anew and a control in it loses focus or a click.
 export interface Group {
   key: string;
   top: number;
@@ -18,9 +19,11 @@ export interface Group {
   title?: string;
 }
 
+let drawn = 0;
+
 // Runs of nearby rows in the text's order, each run's rows worst first and otherwise in the text's order. Rows that
-// name a `group` keep to their own card, whatever is near.
-export function groupRows(placed: readonly Placed[]): Group[] {
+// name a `group` keep to their own card, whatever is near. `before`: the cards shown until now, whose keys are kept.
+export function groupRows(placed: readonly Placed[], before: readonly Group[] = []): Group[] {
   const sorted = [...placed].sort((one, other) => one.anchor.top - other.anchor.top || one.anchor.at - other.anchor.at);
   const groups: Group[] = [];
   const named = new Map<string, Group>();
@@ -34,10 +37,17 @@ export function groupRows(placed: readonly Placed[]): Group[] {
       named.set(name, made);
       groups.push(made);
     } else if (near && one.anchor.top - near.top < NEAR) near.rows.push(one);
-    else groups.push((near = { key: one.key, top: one.anchor.top, rows: [one] }));
+    else groups.push((near = { key: "", top: one.anchor.top, rows: [one] }));
   }
   for (const group of groups) group.rows.sort((one, other) => other.row.worst - one.row.worst);
-  return groups.sort((one, other) => one.top - other.top);
+  groups.sort((one, other) => one.top - other.top);
+  const held = new Map(before.flatMap((group) => group.rows.map((one) => [one.key, group.key] as const)));
+  const taken = new Set(groups.map((group) => group.key));
+  for (const group of groups.filter((each) => !each.key)) {
+    group.key = group.rows.map((one) => held.get(one.key)).find((key) => key && !taken.has(key)) ?? `card:${drawn++}`;
+    taken.add(group.key);
+  }
+  return groups;
 }
 
 export function linesOf(group: Group): string {

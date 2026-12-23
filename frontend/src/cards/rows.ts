@@ -1,6 +1,6 @@
 import { computed } from "vue";
 
-import { groupRows, type Placed } from "./groups";
+import { type Group, groupRows, type Placed } from "./groups";
 import type { CardsState } from "./state";
 import type { Anchor, CardFilter, CardRow, CardType, Status, View } from "./types";
 
@@ -47,7 +47,7 @@ export function useCardRows(props: RowSource, state: CardsState) {
     void props.revision;
     return shown.value.flatMap((type) => shownOf(type).map((row) => ({ key: `${type.name}:${row.id}`, row, type, anchor: props.anchor(row, type) })));
   });
-  const groups = computed(() => groupRows(placed.value));
+  const groups = computed<Group[]>((before) => groupRows(placed.value, before));
   const dots = computed<Dot[]>(() => (state.hidden ? placed.value.filter((one) => one.row.line > 0).map((one) => ({ at: one.anchor.at, tone: one.type.tone })) : []));
 
   // The default clears the others; in a multi-select type the rest toggle, and none left means the default. In an
