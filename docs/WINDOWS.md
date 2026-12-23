@@ -55,6 +55,11 @@ to nothing.
    chitragupta init
    ```
 
+   Keep the `-cli` in the name: `chitragupta` on PyPI is a different
+   project, and installing it in the same venv breaks this one.
+   [PACKAGING.md](PACKAGING.md#-three-names-one-of-them-registered) has
+   the two commands that recover from it.
+
    For a git checkout instead, install Git for Windows, which provides
    Git Bash, and run this in a Git Bash prompt:
 
