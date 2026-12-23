@@ -55,7 +55,7 @@ def test_a_citation_after_the_full_stop_has_an_empty_claim():
 
 @pytest.mark.parametrize("ending", ["\r\n", "\n"])
 def test_lines_end_at_a_newline_only(ending):
-    text = f"One two.{ending}{ending}Twins drift [@{SYNC}].{ending}"
+    text = f"One{chr(0x2028)}two.{ending}{ending}Twins drift [@{SYNC}].{ending}"
     [only] = citing(text)
     assert (only.line, only.span["from_line"], only.span["from_col"]) == (3, 3, 0)
 
