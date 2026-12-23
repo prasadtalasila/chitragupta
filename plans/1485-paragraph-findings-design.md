@@ -1,9 +1,11 @@
 # Paragraph-level repetition findings in `draft style`
 
-Status: **design, approved by the owner 2026-12-22.** Written that day for issue
-[#1485](https://github.com/prasadtalasila/chitragupta/issues/1485) (CW-3), on
-branch `1485-paragraph-findings` from `main` at 9.32.1. One PR, a MINOR bump.
-Reviewed by a Fable subagent the same day; its blocker and majors are folded in.
+Status: **not built. Closed by the owner on 2026-12-23.** `LaboredPoint` was
+built and measured on this branch and not merged: 11 useful findings in 24
+drafts, 5 of 16 wrong, and half the labelled repeats missed. `review feedback`
+(#1483), which merged meanwhile, already covers the agent's rewrite. The design
+below was approved on 2026-12-22 for issue
+[#1485](https://github.com/prasadtalasila/chitragupta/issues/1485) (CW-3).
 
 **Written for** whoever plans and builds #1485. **Assumed:** style findings,
 their ids and dismissals (`chitragupta/core/draft/style_occurrences.py`,
