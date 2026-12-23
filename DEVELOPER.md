@@ -122,7 +122,7 @@ chitragupta/              the package
                             the `chitragupta`/`cg` console scripts, and `sync.py`, which refuses with
                             exit 64
   cli/                      every parser and everything that prints: main.py's command tree, one
-                            module per verb under corpus/ (five verbs), draft/ (eighteen), review/
+                            module per verb under corpus/ (five verbs), draft/ (twenty), review/
                             (twelve aids and five verbs that only read) and figure/ (four).
                             command_help.py holds each one-line help, read without importing a layer.
                             cli/corpus/ imports only the verb it was given, so `ledger` never pays for

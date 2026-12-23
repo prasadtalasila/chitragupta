@@ -81,10 +81,11 @@ the gate's result](../images/web/draft-edit-desktop.png)
 
 Edit and Read put what the checks found in a margin, each card beside
 its line. The margin is shown in Edit and hidden in Read until you open
-it from its strip. There are six kinds:
+it from its strip. There are seven kinds:
 
 | Kind | One card for | From |
 | --- | --- | --- |
+| **Rewrite** | each request to rewrite words you selected, in Edit only | [the bar over the text](#-rewriting-words-you-select) |
 | **Feedback** | each comment an agent made when you asked, in Edit only | `review feedback` |
 | **Sources** | each citation | `review sources` |
 | **Style** | each style finding, in Edit only | `draft style` |
@@ -260,6 +261,81 @@ are **All**, **Queries**, **Notes** and **Rewrites**.
 
 Feedback is never saved. A card also goes when a Save leaves its sentence
 changed, and all of them go when the page reloads.
+
+### 🪄 Rewriting words you select
+
+Select words in Edit and a bar offers to have the agent rewrite them. One
+click sends the request, with no Send to press. You may select part of a
+sentence.
+
+| Button | What it asks for |
+| --- | --- |
+| **Tighten** | the same in fewer words |
+| **Clarify** | words this draft's reader knows |
+| **Ground it** | the same claim, citing a paper from the draft's kept evidence, and reworded only as far as that evidence needs |
+| **My actions ▾** | an action you saved; the button shows once there is one |
+| **Ask for…** | what you type, up to 500 characters. **Save as my action** also keeps it under a name |
+| **✎** | nothing: it opens the list of actions, to change them |
+
+A **Rewrite** card opens beside the text, with your words, the suggestion
+and how many words each has. It warns when the suggestion drops a citation
+or adds a number the section does not have. A suggestion that cites a paper
+it may not is never shown: the card says why instead.
+
+- **Accept** puts the suggestion in the editor only. **Save** then writes
+  the draft and adds an entry to the dossier's `revisions.md`. The agent is
+  credited with the new words, and the words it kept stay with whoever
+  wrote them. If you undo an accepted suggestion before you save, it gets
+  no credit and no entry.
+- **Refine it…** with **Send** asks for a change to the latest suggestion,
+  and **Again** for another wording. Earlier suggestions fold to one line
+  each, and only the latest can be accepted.
+- **Reject** takes the card away at once and records nothing. **Stop**,
+  while the agent writes, ends its turn.
+
+**Ground it** shows the `quote:` your evidence keeps for each paper it adds,
+or the `claim:`, marked as a summary, when there is no quote. When it finds
+no support, the card says "No kept evidence supports this." and offers
+**Find a source**, which searches the corpus as an Uncited card does. "12 of
+40 kept papers were read" means that the rest were not sent: the evidence
+was too long, or the paper is not parsed.
+
+**When the bar gives a reason instead of the buttons**, that reason is what
+to put right:
+
+- "Save first: the agent reads the saved file". Save an accepted suggestion
+  too before you ask for the next.
+- "Select words within one paragraph."
+- "Headings, tables, equations and code cannot be rewritten here.", or "A
+  block quotation cannot be rewritten here."
+- "The agent is busy. Wait for it, or stop it." The agent answers one
+  request at a time. Cards on other words may stay open.
+
+**From the keyboard**, select the words, press `Tab` to reach the bar and
+`Enter` to press a button. `Esc`, or `Shift+Tab` on the first button, goes
+back to the text.
+
+**Saved actions** belong to the project, not to one draft. Under **✎**,
+**Save** changes an action's instruction, **Save as new** keeps it under
+another name, **Restore built-in** gives a built-in one its first wording
+back, and **Delete** removes one of yours. Each happens at once, without a
+second question. Changing Ground it changes its wording, never what it may
+cite. In a terminal, use [`draft
+actions`](../CLI.md#-chitragupta-draft-actions).
+
+**What is not kept.** The page holds the cards and nothing else does. They
+go when you reload, and a card goes when a Save or another writer changes
+its sentence. The Agent pane shows a line for each request and never the
+suggestion. The evidence that Ground it sent stays in the agent's
+conversation.
+
+The agent can use no tool while it writes a rewrite, so it cannot change a
+file or ask you anything, even with the draft handed to it. Its tools come
+back with your next message. A draft cannot be handed over until the rewrite
+is done.
+
+On a `.tex` draft the bar offers these buttons alone, and in Read it offers
+only [Copy to… and Move to…](#-carrying-a-section-to-another-draft).
 
 ## 🗂 Step 2: leave the dossier alone
 

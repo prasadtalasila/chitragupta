@@ -229,7 +229,8 @@ deliberately, the commonest way a revised draft comes back subtly wrong.
 **Written** by every reviser, one entry per session, newest last, naming
 what changed, which sections and why, including attempts that failed:
 `agenda-reviser` logs every attempt, refusals and reverts included.
-`dossier apply-renames` and a carry add their own entry. **Read** by the
+`dossier apply-renames` and a carry add their own entry, and so does a Save
+in the webapp that holds rewrites you accepted. **Read** by the
 next reviser, by you, and by `draft diff`, which needs the entry's shape
 ([Reviewing a revision](DRAFT-ITERATION.md#-reviewing-a-revision)).
 
@@ -239,6 +240,22 @@ next reviser, by you, and by `draft diff`, which needs the entry's shape
 Drafted from the five kept evidence blocks; all three declared queries
 answered. Gate passed on first run.
 ```
+
+A Save's entry has a line for each rewrite of selected words, with the
+action or the instruction in your words and how the replaced sentence began:
+
+```markdown
+## 2026-12-23 -- 2 rewrites accepted in the webapp
+
+Sections: 2. Keeping the twin true
+- Tighten: "Comparing periodic pull, threshold push and event-driven sync…"
+- Own instruction, "lead with the staleness result": "Trust is behavioural as much as it is…"
+```
+
+The `Sections:` line names a section by its number alone when its title
+holds a comma, and leaves it out when it has no number. An accepted
+Feedback comment adds no line. If the log cannot be written, the draft is
+saved all the same.
 
 **May:** append. **May not:** edit history. `dossier prune` and
 `dossier sections --write` log nothing, so the step that runs one logs

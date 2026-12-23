@@ -416,7 +416,8 @@ each tied to a sentence. You can say what it should look for, such as
 `python -m chitragupta.review feedback <draft>` checks those comments and
 prints them. It is not an aid, files no report and is never on the
 agenda. A comment that names a citekey the ledger does not hold is never
-shown, and a rewrite may cite only what its section already cites.
+shown, and a rewrite may cite only what its section already cites. With
+`--ground` it may also cite a paper the draft's `evidence.md` keeps.
 
 **The comments are temporary.** They are kept nowhere: the agent hands
 them over in a file the command deletes, and no snapshot or export holds
@@ -430,6 +431,18 @@ A rewrite you accept is your decision and the agent's wording, so [`review
 authorship`](#-the-twelve-aids) credits its new words to the agent's
 run and what you type over it to you.
 [CLI.md](CLI.md#-chitragupta-review-feedback) has the flags and the JSON.
+
+### 🪄 Rewriting one passage
+
+You can also ask for one rewrite and no critique. In the webapp, select the
+words in Edit and press **Tighten**, **Clarify**, **Ground it** or an action
+of your own
+([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-rewriting-words-you-select)).
+In a terminal, ask in words, such as "tighten the second sentence of section
+2": the same skill reads the action's instruction from [`draft
+actions`](CLI.md#-chitragupta-draft-actions), writes one rewrite and has
+`review feedback` check it. Say "again, and lead with the result" to refine
+it, and "accept" to have `draft-reviser` put it in the draft.
 
 ## 📋 What every report looks like
 

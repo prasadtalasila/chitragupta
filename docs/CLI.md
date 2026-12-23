@@ -64,7 +64,7 @@ hooks as `python` ([HOOKS.md](HOOKS.md#-the-launcher-contract)).
 
 | Tier | Interpreter | Commands |
 | --- | --- | --- |
-| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all eighteen commands), `chitragupta.review` (all seventeen; `support` needs the `enrich` extra and exits 0 with a notice without it), `chitragupta.figure`, `chitragupta doctor`, `chitragupta.corpus ledger`, `topics`, `citations` and `discover` (its semantic rung upgrades itself when tier 3 is installed) |
+| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all twenty commands), `chitragupta.review` (all eighteen; `support` needs the `enrich` extra and exits 0 with a notice without it), `chitragupta.figure`, `chitragupta doctor`, `chitragupta.corpus ledger`, `topics`, `citations` and `discover` (its semantic rung upgrades itself when tier 3 is installed) |
 | 2 | **`.venv-full/bin/python`**: venv with the base install | `chitragupta.corpus sync` (`bibtexparser`), `chitragupta webapp` (`fastapi`, `uvicorn`) |
 | 3 | **`.venv-full/bin/python`**: venv with the `enrich` extra | `chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
@@ -1780,6 +1780,38 @@ instead, with `p.?`: those cannot be sent.
 An agent may run the reading forms. `--save`, `summary`, `delete` and
 `send --apply` ask you every time.
 
+### 🪄 `chitragupta draft actions`
+
+**Webapp twin:** [Rewriting words you
+select](web/DRAFT-ITERATION.md#-rewriting-words-you-select).
+
+The named instructions you run on selected text. Three are built in:
+`tighten`, `clarify` and `ground` (shown as "Ground it"). The rest are
+yours. The command keeps the instructions; the webapp's bar and the
+`section-feedback` skill use them.
+
+| Command | Does | Exit |
+| --- | --- | --- |
+| `list` | print each action with its instruction: the built-in ones, then yours | 0 |
+| `save <name> --instruction "TEXT"` | save an action, or change the one of that name, built-in ones included. Case and extra spaces in a name do not count | 2 for a name over 24 characters or on two lines, the name `own`, an instruction over 500 characters, or a 21st saved action |
+| `delete <name>` | delete one of yours, or give a built-in one its first wording back | 1 when no saved or changed action has that name |
+
+```bash
+chitragupta draft actions save "Lead with the result" --instruction "Put the finding first."
+```
+
+They belong to the project and are kept in `content/actions.json`, which
+holds only what differs from the built-in ones. Each command exits 1 when
+that file is damaged or a later version wrote it, and changes nothing.
+Changing `ground` changes its wording, never what it may cite.
+
+An agent may run `list`. `save` and `delete` ask you every time. In the
+webapp your click is the confirmation.
+
+**`--json`**: the shared envelope plus `actions`, the whole list after the
+change. Each has `id`, `label`, `instruction`, `built_in` and `changed`,
+which is true for a built-in action whose wording you replaced.
+
 ### 🔀 `chitragupta draft diff`
 
 What changed in a draft since a snapshot of it. The output is a review
@@ -2398,11 +2430,13 @@ the text
 | --- | --- | --- |
 | `-h`, `--help` | -- | Show help and exit, with the handoff file's shape |
 | `<draft>` | required | The draft |
+| `--ground` | off | Let a rewrite also cite the papers the draft's `evidence.md` keeps |
 | `--json` | off | Print the comments as JSON, which the webapp reads |
 
 ```bash
 chitragupta review feedback content/drafts/survey.md
 chitragupta review feedback content/drafts/survey.md --json
+chitragupta review feedback content/drafts/survey.md --ground --json
 ```
 
 It reads `feedback.json` in the draft's dossier, and deletes it whatever
@@ -2422,19 +2456,25 @@ the quote's place. At most 20 comments, each quote and text at most 2,000
 characters, and 12,000 bytes printed.
 
 A comment is left out, with the reason, when its quote is not in the draft
-exactly once, is outside the section, or is not words of one paragraph or list
-item; and when it names a citekey that is not a parsed paper in the ledger. A
-rewrite is also left out when it cites a paper the section does not cite,
-changes nothing, holds LaTeX structure, or would start a heading, list, table
-or code block. A rewrite that drops a citation or adds a number is printed
-with a warning.
+exactly once, is outside the section, or is not words of one paragraph or
+list item; and when it names a citekey that is not a parsed paper in the
+ledger. A rewrite is also left out when it cites a paper the section does
+not cite (with `--ground`, one the kept evidence does not hold either),
+changes nothing, holds LaTeX structure, or would start a heading, list,
+table or code block. A rewrite that drops a citation or adds a number is
+printed with a warning.
+
+`--ground` allows at most 24 KB of `evidence.md`: the papers the section
+cites first, then those whose notes share the most words with it. A longer
+file leaves some out.
 
 **`--json`**: the shared envelope plus `section`, `section_line`,
 `fingerprint` (the draft text the comments were checked against),
-`comments`, `dropped` (each comment left out, and why) and `run` (the
-agent run that wrote them, or `null` outside a session). Each comment has
-`id`, `kind`, `line`, `span`, `quote` (as the draft spells it), `text` and
-`warnings`. The id is the same for the same comment.
+`comments`, `dropped` (each comment left out, and why), `ground` (whether
+`--ground` was given) and `run` (the agent run that wrote them, or `null`
+outside a session). Each comment has `id`, `kind`, `line`, `span`, `quote`
+(as the draft spells it), `text` and `warnings`. The id is the same for the
+same comment.
 
 ### 🎨 `chitragupta figure sync`
 

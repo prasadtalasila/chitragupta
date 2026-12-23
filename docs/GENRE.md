@@ -13,7 +13,7 @@ existing one, one assembles a book from units the others wrote, and one
 draws the figures the others hand it. The last three draft nothing:
 `ai-images` makes a picture from a prompt, `dossier-explorer` answers
 questions from the dossiers, and `section-feedback` comments on one
-section of a draft.
+section of a draft or suggests new words for one passage.
 
 Each genre has a start-to-finish tutorial with every command from
 `dossier init` to a gated, rendered draft, and an example outline:

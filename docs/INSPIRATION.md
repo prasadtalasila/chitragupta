@@ -655,20 +655,21 @@ code from either is copied.
 
 ## 🤝 Co-writing support
 
-- **Chakrabarty, Padmakumar, Brahman and Muresan, "Creativity Support in the
-  Age of Large Language Models: An Empirical Study Involving Professional
-  Writers"** (C&C '24, <https://doi.org/10.1145/3635636.3656201>): the
-  co-writing epic
-  ([#1482](https://github.com/prasadtalasila/chitragupta/issues/1482)) takes
-  every item from it. **`review retention`** (CW-5, now `review authorship`)
-  was the first to ship, the Source cards (CW-4) the second, and feedback on
-  one section (CW-1) the third. The study measured how much of the model's
-  text writers kept, first draft and per instruction, with Rouge-L recall
-  (§5.3, Fig. 7), and found writers kept under 35 % of the first draft in half
-  their stories; its participants also felt they went along with the model's
-  narrative rather than reinsert themselves (§6.3). Taken: measuring survival
-  of agent text per run, and showing a writer where the agent's untouched
-  prose still stands.
+- **Chakrabarty, Padmakumar, Brahman and Muresan, "Creativity Support in
+  the Age of Large Language Models: An Empirical Study Involving
+  Professional Writers"** (C&C '24,
+  <https://doi.org/10.1145/3635636.3656201>): the co-writing epic
+  ([#1482](https://github.com/prasadtalasila/chitragupta/issues/1482))
+  takes every item from it. **`review retention`** (CW-5, now `review
+  authorship`) was the first to ship, the Source cards (CW-4) the second,
+  feedback on one section (CW-1) the third, and rewriting selected words
+  (CW-2) the fourth. The study measured how much of the model's text
+  writers kept, first draft and per instruction, with Rouge-L recall (§5.3,
+  Fig. 7), and found writers kept under 35 % of the first draft in half
+  their stories; its participants also felt they went along with the
+  model's narrative rather than reinsert themselves (§6.3). Taken:
+  measuring survival of agent text per run, and showing a writer where the
+  agent's untouched prose still stands.
 
   *Not taken:* Rouge-L itself. It gives one number per run but cannot
   say which words to tint, and it credits a run with words it inherited.
@@ -704,6 +705,19 @@ code from either is copied.
   tool keeps. Each comment is a question, a note or a rewrite on one
   sentence, a rewrite may cite only what its section cites, and a comment
   is gone once it is discarded.
+
+  **Rewriting selected words** (CW-2,
+  [#1484](https://github.com/prasadtalasila/chitragupta/issues/1484))
+  comes from §5.3: nine of the ten outputs writers kept most were rewrites
+  of text they had selected. Writers refined them in follow-ups (Table 11)
+  and turned the templates into their own (Table 5). Taken: actions on a
+  selection, each with an instruction the writer can change or save, and
+  follow-ups on the same words.
+
+  *Not taken:* an Elaborate action, which adds text with nothing behind it.
+  Ground it cites evidence the draft already keeps instead. A suggestion
+  is checked before it is shown, and one that is not accepted is kept
+  nowhere.
 
 ## 🔑 The rule on borrowing
 

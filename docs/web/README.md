@@ -36,7 +36,9 @@ only, and the link carries the token every request needs
 
 Each button runs one of the CLI's commands ([where each
 lives](../CLI.md#-where-each-command-lives-in-the-webapp)), except
-handing a draft to the agent and saving a file you edited, which have
+handing a draft to the agent, saving a file you edited, and asking the
+agent for a [summary](QUERY.md#-step-2-summarise) or a
+[rewrite](DRAFT-ITERATION.md#-rewriting-words-you-select), which have
 none.
 
 ## 🧭 The shape of every screen

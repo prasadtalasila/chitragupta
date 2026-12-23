@@ -433,7 +433,9 @@ left to the guard.
 (refused outright while the draft has no outline: only a person starts
 one); `draft query run --save`, `query summary`, `query delete` and
 `query send --apply` (rows 139, 142, 143 and 145: what a person keeps, and
-the outline again, so `send` is refused with no outline too); and the
+the outline again, so `send` is refused with no outline too); `draft
+actions save` and `delete` (rows 147 and 148: the actions are the whole
+project's, not one draft's; `draft actions list`, row 146, is a read); and the
 book track's `draft spec init` and `seed`, `draft registry
 build` (every mode) and `index`, `draft book assemble` (row 132: it
 writes only regenerable outputs, but it runs the TeX toolchain for
@@ -467,12 +469,23 @@ its text, so it files only words the parse holds.
 one, asks with the reason `first_write` under `read` or `other_draft`
 under `draft:`, and offers *For this draft* for it.
 
-**Summarise with agent** on the [Query page](web/QUERY.md) is the one
-button that starts a turn by itself. The server writes the prompt, with
-the passages marked as quoted material, and keeps the agent's text. A
-passage could still carry instructions, so the button is refused while a
-draft is handed to the agent, and no draft can be handed over until that
-turn, and every subagent it started, has ended.
+**Two kinds of button start a turn by themselves.** The server writes the
+prompt for each, with quoted material marked as such.
+
+- **Summarise with agent** on the [Query page](web/QUERY.md). The server
+  keeps the agent's text. A passage could still carry instructions, so the
+  button is refused while a draft is handed to the agent, and no draft can
+  be handed over until that turn, and every subagent it started, has ended.
+- **The rewrite actions** on [words you select in
+  Edit](web/DRAFT-ITERATION.md#-rewriting-words-you-select). Every tool call
+  is refused, reads included, with the reason `rewriting` and before the
+  scope or an earlier answer is looked at, on all three harnesses. So a
+  rewrite never shows a card and never changes a file, and it works while a
+  draft is handed over. No draft can be handed over during one. The tools
+  come back with your next prompt, not when the turn ends: a harness can
+  begin another turn by itself, and nothing says which turn answered the
+  rewrite. [SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md#local-webapp)
+  has what this leaves open under Codex.
 
 ### The always-denied list
 

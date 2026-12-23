@@ -218,8 +218,8 @@ enrichment layer is optional and nothing above it needs it.
   run, and keeps no repair unless `python -m chitragupta.draft gate`
   passes and the `python -m chitragupta.review agenda --baseline`
   recheck lists it as resolved with no new objective finding. When you
-  want an opinion on one section and not a change, `section-feedback`
-  comments on its sentences through
+  want an opinion on one section, or new words for one passage to look at
+  before any change, `section-feedback` writes them through
   `python -m chitragupta.review feedback` and edits nothing; a rewrite
   you like goes to `draft-reviser`. Never
   re-run a genre skill to change an existing draft; see docs/DRAFT-ITERATION.md.

@@ -189,7 +189,7 @@ Asking in ordinary words selects one ([GENRE.md](GENRE.md)).
 | `figure-drawer` | one TikZ figure and its ASCII twin, for a draft | [FIGURE-DRAWER.md](FIGURE-DRAWER.md) |
 | `ai-images` | one PNG from a text prompt, and optionally reference images, made on your GPU with FLUX.2 klein 4B (Apache-2.0); the PNG records its settings, so any run can be repeated | someone who wants a picture, such as a cover; no draft, no citekey |
 | `dossier-explorer` | nothing: it answers questions from the dossiers | someone asking which drafts cite a paper, or why it was rejected |
-| `section-feedback` | nothing: it comments on one section's sentences | an author who wants critique before revising |
+| `section-feedback` | nothing: it comments on one section's sentences, or suggests new words for one passage | an author who wants critique, or a rewrite to look at, before revising |
 
 Never re-run a genre skill to change a draft that exists; it is the most
 expensive mistake here
@@ -425,6 +425,21 @@ actions each allows ([REVIEW.md](REVIEW.md)).
 suggested rewrites an agent wrote on one section you chose. Nothing is
 applied unless you accept it, and no comment is kept
 ([REVIEW.md](REVIEW.md#-feedback-on-one-section-review-feedback)).
+
+### 🪄 Rewriting a passage you choose
+
+Select words in the webapp's Edit view and one click asks the agent to
+**Tighten** them, **Clarify** them for the draft's reader, or **Ground**
+them in evidence the draft already keeps. **Ask for…** takes your own
+instruction, and saves it as an action when you want it again. Markdown and
+LaTeX drafts both work.
+
+You refine the suggestion in follow-ups, then accept or reject it. It is
+checked before you see it, the agent's tools are off while it writes, and
+the file changes only when you accept and save
+([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-rewriting-words-you-select)).
+`draft actions` lists, saves and deletes the actions from a terminal
+([CLI.md](CLI.md#-chitragupta-draft-actions)).
 
 ## 🧠 Enrichment layer: optional depth
 

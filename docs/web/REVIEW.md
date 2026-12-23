@@ -146,7 +146,8 @@ No aid says whether a section works for its reader. **Feedback…**, beside
 Save in Edit, asks the agent for that: questions, notes and suggested
 rewrites, as cards beside the sentences
 ([Iterating on a draft](DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is)).
-Nothing keeps them.
+Nothing keeps them. For new words in place of a passage you choose, [select
+it in Edit](DRAFT-ITERATION.md#-rewriting-words-you-select).
 
 ## ⏱ What the review costs
 

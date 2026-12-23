@@ -588,27 +588,29 @@ printed for them:
   and under every scope, before any card is drawn, and the routes need
   the token, which is outside the project tree.
 - **A person's own writes ask first, and check again** (#1272). Every
-  tier-4 row of the tier table, the writes to what the person authored
-  or signs off, has one authenticated `POST` under
-  `chitragupta/webapp/_routes/` that runs only with an `expect`: a
-  SHA-256 over each file the write may change and its bytes, or its
-  absence. The page gets it only from `POST /api/confirm`, which
-  validates the route's own body, writes nothing, and answers with the
-  dialog's title and words, written by the server. The route takes the
-  fingerprint again just before the builder runs, in the same call: on
-  the core thread, or for a slow verb (accepting an agenda finding) in
-  the one child that then writes, so nothing can change between the
-  check and the write. It answers `409` when anything moved, so a
-  file the agent or a terminal changed while the dialog was open is
-  never overwritten unseen. A body without `expect` is `422`; no body takes a selector
-  of another row (`apply`, `force`, `check`, `outline`, `write`). A
-  write that rewrites a draft or its evidence (`apply-renames`, `prune
-  --apply`, `references`, `restore --force`) first takes a snapshot of
-  the draft with its dossier, and the ones that change a draft gate it
-  after and return the gate's result; a failing gate is shown, never
-  undone. The two sign-offs' words are the agent's sign-off card's,
-  made by the same function. The page posts each of these only through
-  its one confirmation dialog, whose focus starts on Cancel.
+  tier-4 row of the tier table, the writes to what the person authored or
+  signs off, has one authenticated `POST` under
+  `chitragupta/webapp/_routes/` that runs only with an `expect`: a SHA-256
+  over each file the write may change and its bytes, or its absence. The
+  page gets it only from `POST /api/confirm`, which validates the route's
+  own body, writes nothing, and answers with the dialog's title and words,
+  written by the server. The route takes the fingerprint again just before
+  the builder runs, in the same call: on the core thread, or for a slow
+  verb (accepting an agenda finding) in the one child that then writes, so
+  nothing can change between the check and the write. It answers `409` when
+  anything moved, so a file the agent or a terminal changed while the
+  dialog was open is never overwritten unseen. A body without `expect` is
+  `422`; no body takes a selector of another row (`apply`, `force`,
+  `check`, `outline`, `write`). A write that rewrites a draft or its
+  evidence (`apply-renames`, `prune --apply`, `references`, `restore
+  --force`) first takes a snapshot of the draft with its dossier, and the
+  ones that change a draft gate it after and return the gate's result; a
+  failing gate is shown, never undone. `draft actions save` and `delete`
+  take no `expect`: they change only `content/actions.json`, under a lock,
+  and the click in the form is the confirmation. The two sign-offs' words
+  are the agent's sign-off card's, made by the same function. The page
+  posts each of these only through its one confirmation dialog, whose focus
+  starts on Cancel.
 - **A pick names a passage, never its text.** `POST
   /api/draft/dossier/pick` takes the citekey, the passage's index and a
   SHA-256 of the text the page was shown: the core reads the passage
@@ -635,6 +637,32 @@ printed for them:
   meanwhile: every write asks again. The passages stay in the
   conversation afterwards, as any search result does. Start a new
   conversation before you hand over a draft if that matters to you.
+- **A rewrite of selected words is asked for by place, never by text.**
+  `POST /api/agent/rewrite` takes the draft, its fingerprint, where the
+  selection starts and ends, and an action's name or the person's
+  instruction (at most 500 characters). The server answers `409` when the
+  draft has changed, reads the words itself and builds the prompt.
+  `/refine` takes a rewrite's id and the next instruction, `/state` and
+  `/forget` take ids alone. The replies are held in the server's memory, at
+  most 50 rewrites a tab, and are written to no file.
+- **An agent writing a rewrite has no tools.** From the rewrite's prompt to
+  the person's next one, the server refuses every tool call, before it
+  looks at the draft handed over or at an earlier answer. So a passage in
+  the draft or its evidence cannot have the agent change a file or ask for
+  anything. The evidence sent for Ground it stays in the conversation
+  afterwards. Codex starts and steers subagents without asking, so the
+  server cannot refuse that. It refuses every call of such a subagent and
+  hides its text, until a new conversation. **Not measured:** whether Codex
+  always asks before it sends input to a shell the person approved earlier
+  (`write_stdin`). The server refuses the request when there is one. If
+  Codex sent input without asking, only the tripwire below would stop the
+  turn, after the input had gone.
+- **A rewrite is checked before anyone sees it.** The reply's text is kept
+  out of the Agent pane, the replay buffer and the logs. The server runs
+  `review feedback`'s check on it, and the page gets the reply only when it
+  passes. One that cites a paper it may not cite is never shown; its card
+  gives the reason. A refused tool call's own line is shown and logged, as
+  for any refusal.
 - **A draft save is refused when it would lose someone's work.** `POST
   /api/draft/text` writes the person's text as sent, UTF-8, under the 1
   MiB body cap. It is `409` when the file moved since the editor read
@@ -642,8 +670,9 @@ printed for them:
   first save of a session, and the first after an outside write, takes
   a snapshot first. Every save is gated and its result returned. The
   body may name rewrites of an agent's that the person accepted, each
-  with the run that wrote it: these only decide whom the authorship
-  journal credits, never what is written. The
+  with the run that wrote it, and the action asked for when it rewrites
+  selected words: these decide whom the authorship journal credits and what
+  `revisions.md` lists, never what the draft holds. The
   editor, CodeMirror, is loaded only when it opens, and passes its
   runtime styles this page load's style nonce.
 - **An agent's feedback is checked twice.** What a command printed is the
