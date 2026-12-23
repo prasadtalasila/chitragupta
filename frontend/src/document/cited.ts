@@ -1,0 +1,128 @@
+import type { InjectionKey } from "vue";
+
+import type { CitedSentence } from "@/api/generated/review/sources";
+
+// Lines from 1, columns from 0 in characters, as the core counts them. No column: the key is somewhere on the lines.
+export interface At {
+  line: number;
+  column: number | null;
+  toLine?: number;
+}
+
+export interface Pointed {
+  citekey: string;
+  at: At;
+  rect: DOMRect;
+}
+
+export interface CiteHost {
+  readonly active: boolean;
+  point(pointed: Pointed): void;
+  leave(): void;
+  open(pointed: Pointed): void;
+}
+
+export const CITE: InjectionKey<CiteHost> = Symbol("cite");
+
+// The key of its Source card, or null when more than one could be meant: the wrong sentence's passage is never opened.
+export function cardAt(sentences: readonly CitedSentence[], citekey: string, { line, column, toLine = line }: At): string | null {
+  const cited = sentences.flatMap((sentence) => sentence.citekeys).filter((each) => each.citekey === citekey);
+  const holding = column === null ? undefined : cited.find((each) => each.places.some((place) => place.line === line && place.from_col <= column && column < place.to_col));
+  if (holding) return holding.card;
+  const near = cited.filter((each) => each.places.some((place) => place.line >= line && place.line <= toLine));
+  const cards = new Set(near.map((each) => each.card));
+  return cards.size === 1 ? near[0]!.card : null;
+}
+
+const AT = /^(\d+)(?::(\d+))?(?:-(\d+))?$/;
+
+export function placeOf(at: string): At {
+  const [, line, column, toLine] = AT.exec(at)!;
+  return { line: Number(line), column: column === undefined ? null : Number(column), ...(toLine && { toLine: Number(toLine) }) };
+}
+
+function chipOf(target: EventTarget | null): Pointed | null {
+  const chip = (target as Element).closest<HTMLElement>(".draft-cite[data-at]");
+  return chip && { citekey: chip.dataset.citekey!, at: placeOf(chip.dataset.at!), rect: chip.getBoundingClientRect() };
+}
+
+function same(one: Pointed | null, other: Pointed | null): boolean {
+  return one?.citekey === other?.citekey && one?.at.line === other?.at.line && one?.at.column === other?.at.column;
+}
+
+export type KeyAt = (x: number, y: number) => Pointed | null;
+
+// The listeners of a read view's root, for `v-on`; none without a host. `keyAt` finds a key drawn as plain text.
+export function citeListeners(host: CiteHost | null, keyAt?: KeyAt): Record<string, (event: never) => void> {
+  if (!host) return {};
+  let over: Pointed | null = null;
+  // Focused, or tapped: a finger lifted is no pointer leaving.
+  let held: Pointed | null = null;
+  let shown: Pointed | null = null;
+
+  function show(): void {
+    const next = host!.active ? (over ?? held) : null;
+    if (same(shown, next)) return;
+    if (shown) host!.leave();
+    shown = next;
+    if (next) host!.point(next);
+  }
+  function under(event: MouseEvent): Pointed | null {
+    if ((event.target as Element).closest(".draft-cite")) return chipOf(event.target);
+    return keyAt?.(event.clientX, event.clientY) ?? null;
+  }
+  function hover(event: PointerEvent): void {
+    if (event.pointerType === "touch") return;
+    over = host!.active ? under(event) : null;
+    show();
+  }
+  function shifted(event: MouseEvent): Pointed | null {
+    return host!.active && event.shiftKey && event.button === 0 ? under(event) : null;
+  }
+
+  return {
+    pointerover: hover,
+    ...(keyAt && { pointermove: hover }),
+    pointerleave() {
+      over = null;
+      show();
+    },
+    pointerup(event: PointerEvent) {
+      if (event.pointerType !== "touch") return;
+      held = under(event);
+      show();
+    },
+    focusin(event: FocusEvent) {
+      const chip = chipOf(event.target);
+      // Focused by the click of the pointer already on it: it is let go when the pointer leaves.
+      if (chip && same(chip, over)) return;
+      // Off a chip: a redraw took a focused chip away. A tapped text key is kept, as its tap focuses the text.
+      if (!chip && keyAt) return;
+      held = chip;
+      show();
+    },
+    focusout(event: FocusEvent) {
+      if (!same(held, chipOf(event.target))) return;
+      held = null;
+      show();
+    },
+    // On the way down, before the browser or CodeMirror extends the selection to the key.
+    mousedownCapture(event: MouseEvent) {
+      if (shifted(event)) event.preventDefault();
+    },
+    clickCapture(event: MouseEvent) {
+      const pointed = shifted(event);
+      if (!pointed) return;
+      event.preventDefault();
+      event.stopPropagation();
+      host.open(pointed);
+    },
+    keydown(event: KeyboardEvent) {
+      if (event.key !== "Enter" || event.ctrlKey || event.metaKey || event.altKey || !host.active) return;
+      const pointed = chipOf(event.target);
+      if (!pointed) return;
+      event.preventDefault();
+      host.open(pointed);
+    },
+  };
+}

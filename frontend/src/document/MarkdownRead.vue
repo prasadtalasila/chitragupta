@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, inject, onMounted, reactive, ref, watch } from "vue";
 
 import { dataUrlOf, getFigure } from "@/api/dossierFile";
 import { step } from "@/lib/roving";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 
+import { CITE, citeListeners } from "./cited";
 import { citedLinesIn, type Focus, keepOnly, targetIn } from "./focus";
 import { patchChildren } from "./patch";
 import { createReadFolds } from "./outlineFolds";
@@ -26,12 +27,14 @@ const props = defineProps<{
 const emit = defineEmits<{ edit: [line: number]; scrolled: []; matched: [count: number] }>();
 const ledger = useLedgerTitlesStore();
 const md = createRenderer();
+const citeHost = inject(CITE, null);
+const cites = citeListeners(citeHost);
 const figures = reactive<Record<string, Figure>>({});
 const asked = new Set<string>();
 const root = ref<HTMLElement | null>(null);
 const folds = props.outline ? createReadFolds(() => root.value!) : null;
 
-const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures, marked: props.marked }));
+const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures, marked: props.marked, bare: !!citeHost, untitled: citeHost?.active }));
 const aimed = ref<Focus | null>(null);
 
 async function fetchFigure(path: string): Promise<void> {
@@ -191,5 +194,5 @@ defineExpose({ topLine, scrollToLine, citedLines: (key: string) => citedLinesIn(
 </script>
 
 <template>
-  <div ref="root" data-read class="help-article draft-read relative h-full overflow-y-auto px-4 py-2" @click="onClick" @dblclick="onDblclick" @keydown="onKeydown" @scroll="emit('scrolled')" />
+  <div ref="root" data-read class="help-article draft-read relative h-full overflow-y-auto px-4 py-2" @click="onClick" @dblclick="onDblclick" @keydown="onKeydown" @scroll="emit('scrolled')" v-on="cites" />
 </template>
