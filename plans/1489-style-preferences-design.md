@@ -95,8 +95,9 @@ the like. `LongWord` ("utilization") has no button, so it cannot.
 ### The standards always win
 
 - A **write** preference repeats a rule's own fix. It makes a skill attend to
-  what this author keeps correcting. A fix whose new words another rule reports is
-  never proposed: `Nonwords` offers "undoubtedly", which `DefectMarkers` reports.
+  what this author keeps correcting. A fix whose new words another rule reports
+  is never proposed: `Nonwords` offers "undoubtedly", which `DefectMarkers`
+  reports.
 - A **silence** preference stops the report only. The standard still stands, and
   the skills still write to it.
 - Only rules whose findings a person must judge (`review`, §9) can be silenced.
@@ -191,8 +192,8 @@ draft preferences remove <id>
 ```
 
 An agent may list. If it runs one of the other three, the person is asked every
-time and that approval is their Yes, as for `draft actions save`. The webapp has a
-route for each, over the same core. Policy rows start at 149.
+time and that approval is their Yes, as for `draft actions save`. The webapp
+has a route for each, over the same core. Policy rows start at 149.
 
 ## How the skills read them
 
