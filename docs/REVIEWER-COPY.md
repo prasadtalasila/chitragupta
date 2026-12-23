@@ -37,7 +37,8 @@ top-level files to
   3), and must not repeat an earlier label.
 - **Others are taken for you**: an unlabelled one by every
   `dossier mark-revision` when the draft or its dossier changed, and
-  others by the webapp, carries and finished skills
+  others by the webapp, carries, rollbacks, `draft style fix` and
+  finished skills
   ([which, and when](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared)).
 
 List what you have, newest first:

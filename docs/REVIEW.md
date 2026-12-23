@@ -176,20 +176,21 @@ an agent's rewrite of your sentence is the agent's words. Citekeys,
 comments and inline code are not counted.
 
 It reads the record in the dossier's `authorship/` folder and writes
-nothing there. The record grows by one entry when an agent run starts or
-ends, at a Save in the webapp, a snapshot, a rollback or a carry. A
-change is an agent's only when its run's start and end were both
-recorded, so text of unknown origin, such as an agent edit made outside
-any skill, counts as yours until you say who wrote it with `draft dossier
+nothing there. The draft's changes are recorded when an agent run starts
+or ends, at a Save in the webapp, a snapshot, an export, a rollback or a
+carry. A change is an agent's only when its run's start and end were both
+recorded, or when it is an agent's rewrite you accepted in the webapp. So
+text of unknown origin, such as an agent edit made outside any skill,
+counts as yours until you say who wrote it with `draft dossier
 declare-author` ([CLI.md](CLI.md#-declaring-an-author)); a line under the
-table then says how much was declared. The opposite error has one case: what you
-type in another editor while a run is open counts as that run's. An older
-draft's record is worked out from its snapshots the first time something
-is recorded. Several people are told apart once each has set
+table then says how much was declared. The opposite error has one case:
+what you type in another editor while a run is open counts as that run's.
+An older draft's record is worked out from its snapshots the first time
+something is recorded. Several people are told apart once each has set
 `[author].id` in their own `config.toml`; words recorded with no name set
 stay in a row named `person`
-([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)). The
-webapp's Read view can tint each author's text
+([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)). The webapp's
+Read view can tint each author's text
 ([web/REVIEW.md](web/REVIEW.md#-who-wrote-what)). The rules and the file
 formats are in
 [AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md),
@@ -216,8 +217,9 @@ someone coming back after weeks away, one row per draft:
 - **last change**: the newer of the latest dated entry in the dossier's
   `revisions.md` and the draft file's own date (marked `*` when it is the
   file's);
-- **step**: where the draft stands in its genre's workflow, as Draft ›
-  Steps shows it, or *done* when every step is;
+- **step**: the current stage of the draft's genre, as [`dossier status
+  --steps`](DOSSIER.md#-the-drafts-steps-dossier-status---steps) prints
+  it, or *done* when every stage is;
 - **gate**: pass, or how many distinct citekeys fail it, checked on the
   call;
 - **agenda**: how many items the filed agenda holds, marked stale when
@@ -474,10 +476,12 @@ content/rendered/<book>/book.tex
 `review provenance`, `review agenda` and `review digest` write by
 default; the rest print, and write only under `--write`.
 
-Three other files sit beside them: `<stem>.accepted.json`, the acceptance
-record ([AGENDA.md](AGENDA.md#-accepting-a-citation-from-its-card)), and
+Other files sit beside them: `<stem>.accepted.json`, the acceptance
+record ([AGENDA.md](AGENDA.md#-accepting-a-citation-from-its-card));
 `<stem>.<aid>.run.json` for `verbatim` (its last full scan), `support`
-and `coverage`, which holds how long the last filed run took.
+and `coverage`, which holds how long the last filed run took; and the
+`<stem>.diff.*` files of `draft diff`
+([REVIEWER-COPY.md](REVIEWER-COPY.md#-compare-two-versions)).
 
 `docs/examples/sample-project/content/review/dt-overview/` holds the
 `.md` and `.json` reports of four real drafts, from every draft-reading

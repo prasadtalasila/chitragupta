@@ -48,7 +48,7 @@ every run.
 
 The sample project's
 [`survey.agenda.md`](examples/sample-project/content/review/dt-overview/survey.agenda.md),
-without its banner and most of its items:
+without its banner, its "How to read this" note and most of its items:
 
 ```markdown
 # Agenda: content/drafts/dt-overview/survey.md

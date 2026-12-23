@@ -340,12 +340,13 @@ This is advisory, and **binary**: one attempt that returned results
 counts as answered.
 
 **Picks: passages you chose, filed under their section.** You pick one in
-the webapp's Paper pane (**Pick ▾**, a draft then a section) or with
-`draft dossier pick --apply` (a passage's index and digest as `draft
-paper` prints them), or several at once, with their query under
+the webapp, with **Pick** beside a passage
+([where](web/OUTLINE-AND-RETRIEVAL.md#-step-2-pick-passages-from-a-paper)),
+or with `draft dossier pick --apply` (a passage's index and digest as
+`draft paper` prints them), or several at once, with their query under
 `queries:`, by [sending a query](web/QUERY.md#-step-4-send-it-to-a-draft).
-Each is one line: a backticked citekey, its page or
-`?`, and the passage verbatim, its line breaks folded to spaces.
+Each is one line: a backticked citekey, its page or `?`, and the passage
+verbatim, its line breaks folded to spaces.
 
 ```markdown
 ## Keeping the twin true
@@ -367,12 +368,12 @@ drops none.
 
 **The skeleton.** With no `outline.md`, a person's first pick on a draft
 writes one first (an agent's pick there is refused, and an agent's pick
-anywhere asks the person first): the draft's title as the level-1 line
-and one heading per section, References left out, with nothing declared.
-`draft dossier skeleton <draft>` writes the same file, and the draft's
-Outline step offers it as **Outline from draft**. It refuses when
-`outline.md` exists: an outline is never regenerated. It is a person's
-command, always denied to the agent.
+anywhere asks the person first): the draft's title as the level-1 line and
+one heading per section, References left out, with nothing declared.
+`draft dossier skeleton <draft>` writes the same file, and so does
+**Prepare › Skeleton** in the webapp. It refuses when `outline.md` exists:
+an outline is never regenerated. It is a person's command, always denied
+to the agent.
 
 ### `math.md`: how the draft's mathematics is set, and what each symbol means
 
@@ -781,7 +782,8 @@ draft: in one git repository, or with `dossier export` and
 2. **Take a snapshot before you share**, unless you wrote in the webapp:
    `chitragupta draft dossier snapshot <draft> --label "to ben"`. Text
    typed in another editor is otherwise credited to whoever records next.
-   `dossier export` does this for a draft that already has a record.
+   `dossier export` records such text itself, for a draft that already has
+   a record.
 3. **Merge the draft as you would any text.** Only the draft can conflict,
    not its `authorship/` folder. The next Save, snapshot or agent run
    records the merge, and every word keeps its author.
