@@ -24,8 +24,8 @@ your own, refine the reply, accept it. Save an instruction as your own action.
 across paragraphs. No learning from decisions (#1489).
 
 **Anti-goals.** The draft never changes before Accept, nor the file before
-Save. No reply is stored unless it is accepted. No rewrite citing a paper it may
-not cite is shown. Nothing in `chitragupta/core/` calls a model.
+Save. No reply is written to a file unless it is accepted. No rewrite citing a
+paper it may not cite is shown. Nothing in `chitragupta/core/` calls a model.
 
 ## Decided by the owner, 2026-12-23
 
@@ -113,7 +113,8 @@ sentence.
 At most 24 KB of evidence is sent, since `evidence.md` can pass 70 KB. The blocks
 of papers the section cites go first, then those sharing the most words with the
 sentence. When some are left out the card says how many: "12 of 40 kept papers
-were read". Only the papers sent may be cited.
+were read". Only the papers sent may be cited. The limit is the prompt's:
+`review feedback --ground` allows every kept paper.
 
 ## The request
 
@@ -140,16 +141,19 @@ does not.
 
 **Whole sentences underneath.** A person may select part of a sentence. The
 server widens the quote to the sentences that hold it, and puts the reply back
-inside them. The checks, the tracked span and the credit all work on those whole
-sentences, which must be in the draft exactly once, as for #1483. The card shows
-only the words selected. The word diff leaves the untouched words' authors
-alone.
+inside them, without a closing mark the selected words did not end with when the
+sentence goes on. The checks, the tracked span and the credit all work on those
+whole sentences, which must be in the draft exactly once, as for #1483. The card
+shows the words selected, with the rest of the sentence dimmed round them. The
+word diff leaves the untouched words' authors alone.
 
 ## The reply
 
 The server takes the text after the agent's last tool call, as the summary does,
 strips one pair of surrounding quotation marks or one code fence, and joins it
-to one line. It then runs `_feedback_checks.checked` on it as a `rewrite`. The
+to one line when the selected words were wrapped over several. Otherwise a reply
+of more than one line is refused, as is one that repeats the text round the
+words. It then runs `_feedback_checks.checked` on it as a `rewrite`. The
 citekeys allowed are the section's, and for Ground it also the kept evidence's.
 
 A reply that fails a check is not shown. The card gives the check's reason.
@@ -280,8 +284,8 @@ state is held after its card goes, and the wording of refusals.
 - [ ] A follow-up refines the same words, also after a new conversation.
 - [ ] A tool call during a rewrite's turn is refused, on all three harnesses, also
       with the draft handed over.
-- [ ] The file does not change before Save. Nothing of a rejected reply is on
-      disk.
+- [ ] The file does not change before Save. chitragupta writes nothing of a
+      rejected reply to disk; the agent's own history keeps the conversation.
 - [ ] A rewrite with a citekey it may not cite is never shown, on
       the card or in the Agent pane.
 - [ ] Actions can be edited, saved, restored and deleted from the webapp and the

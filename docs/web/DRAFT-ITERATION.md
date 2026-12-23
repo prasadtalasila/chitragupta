@@ -278,9 +278,12 @@ sentence.
 | **✎** | nothing: it opens the list of actions, to change them |
 
 A **Rewrite** card opens beside the text, with your words, the suggestion
-and how many words each has. It warns when the suggestion drops a citation
-or adds a number the section does not have. A suggestion that cites a paper
-it may not is never shown: the card says why instead.
+and how many words each has. When you select part of a sentence, the rest
+of it is shown dimmed round both, as it will stand after **Accept**, and a
+long rest is shortened with "…". A full stop or comma the agent adds where
+your sentence goes on is taken off. The card warns when the suggestion drops
+a citation or adds a number the section does not have. A suggestion that
+cites a paper it may not is never shown: the card says why instead.
 
 - **Accept** puts the suggestion in the editor only. **Save** then writes
   the draft and adds an entry to the dossier's `revisions.md`. The agent is
@@ -323,16 +326,17 @@ second question. Changing Ground it changes its wording, never what it may
 cite. In a terminal, use [`draft
 actions`](../CLI.md#-chitragupta-draft-actions).
 
-**What is not kept.** The page holds the cards and nothing else does. They
-go when you reload, and a card goes when a Save or another writer changes
-its sentence. The Agent pane shows a line for each request and never the
-suggestion. The evidence that Ground it sent stays in the agent's
-conversation.
+**What is not kept.** The cards go when you reload, and a card goes when a
+Save or another writer changes its sentence. chitragupta writes a rejected
+suggestion to no file. The agent's own history does keep the conversation,
+with every suggestion it wrote and the evidence that Ground it sent. The
+Agent pane shows a line for each request and never the suggestion.
 
-The agent can use no tool while it writes a rewrite, so it cannot change a
-file or ask you anything, even with the draft handed to it. Its tools come
-back with your next message. A draft cannot be handed over until the rewrite
-is done.
+The webapp refuses every tool the agent asks for while it writes a rewrite,
+so it cannot change a file or ask you anything, even with the draft handed
+to it. [SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md#local-webapp)
+has what this leaves open under Codex. Its tools come back with your next
+message. A draft cannot be handed over until the rewrite is done.
 
 On a `.tex` draft the bar offers these buttons alone, and in Read it offers
 only [Copy to… and Move to…](#-carrying-a-section-to-another-draft).
