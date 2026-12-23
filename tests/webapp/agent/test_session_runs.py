@@ -3,9 +3,9 @@ import asyncio
 import pytest
 
 from chitragupta.core.draft.authorship import joined
-from chitragupta.core.draft.dossier._checkpoints import checkpoint
+from chitragupta.core.draft.dossier._runs import mark_run
 from chitragupta.webapp.agent._session_kit import Busy, Working
-from chitragupta.webapp.agent._turn_checkpoints import TurnCheckpoints
+from chitragupta.webapp.agent._turn_runs import TurnRuns
 from tests.webapp.agent.test_session import _drained
 from tests.webapp.agent.test_session_tokens import DRAFT, END, FATAL, _made
 
@@ -19,7 +19,7 @@ class Taken:
     async def __call__(self, fn, *args):
         if fn is joined:
             self.calls.append((args[0].name, "joined", args[1:]))
-        if fn is not checkpoint:
+        if fn is not mark_run:
             return None
         self.turns.append(args[4])
         self.calls.append((args[0].name, args[1], args[3]))
@@ -40,7 +40,7 @@ def _turns(found, adapter, items, run):
     asyncio.run(body())
 
 
-def test_a_turn_with_a_bound_draft_checkpoints_start_then_end(tmp_path):
+def test_a_turn_with_a_bound_draft_marks_start_then_end(tmp_path):
     run = Taken()
     found, adapter, _ = _made(tmp_path, run=run)
 
@@ -92,7 +92,7 @@ def test_a_session_named_mid_turn_joins_it_once(tmp_path):
     ]
 
 
-def test_a_fatal_error_checkpoints_the_end(tmp_path):
+def test_a_fatal_error_marks_the_end(tmp_path):
     run = Taken()
     found, adapter, _ = _made(tmp_path, run=run)
 
@@ -101,7 +101,7 @@ def test_a_fatal_error_checkpoints_the_end(tmp_path):
     assert [phase for _name, phase, _where in run.calls] == ["start", "end"]
 
 
-def test_no_binding_checkpoints_nothing(tmp_path):
+def test_no_binding_marks_nothing(tmp_path):
     run = Taken()
     found, adapter, _ = _made(tmp_path, draft=None, run=run)
 
@@ -119,7 +119,7 @@ def test_an_unknown_session_id_is_recorded_empty(tmp_path):
     assert {where for _name, _phase, where in run.calls} == {("codex", "")}
 
 
-def test_a_failing_checkpoint_does_not_break_the_turn(tmp_path):
+def test_a_failing_mark_does_not_break_the_turn(tmp_path):
     run = Taken(fails=True)
     found, adapter, _ = _made(tmp_path, run=run)
 
@@ -138,7 +138,7 @@ def test_the_start_waits_for_the_previous_end():
         order.append(phase)
 
     async def body():
-        turns = TurnCheckpoints(run)
+        turns = TurnRuns(run)
         turns.end(DRAFT, "codex", "s1")
         starting = asyncio.create_task(turns.start(DRAFT, "codex", "s1"))
         await asyncio.sleep(0)
@@ -154,7 +154,7 @@ def test_a_second_prompt_or_a_rollback_is_refused_while_the_start_is_taken(tmp_p
     gate = asyncio.Event()
 
     async def run(fn, *args):
-        if fn is checkpoint and args[1] == "start":
+        if fn is mark_run and args[1] == "start":
             await gate.wait()
 
     found, adapter, _ = _made(tmp_path, run=run)

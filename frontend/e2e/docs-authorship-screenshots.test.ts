@@ -7,11 +7,11 @@ import { writeAsAnaAndBen } from "./authors-kit";
 import { go, launchSample, openWide, OVERVIEW, PAPERS, READ, ROOT, SECOND, shot, SHOTS, SLOW, SURVEY, TOOLBAR, WEB } from "./docs-shots";
 import { type App, pythonPath } from "./harness";
 
-// A person's mark-revision, an agent run that wrote section 2, a milestone, then a person's edit in that section.
+// A person's mark-revision, a skill that wrote section 2, a milestone, then a person's edit in that section.
 const HISTORY = `
 import sys
 from pathlib import Path
-from chitragupta.core.draft.dossier._checkpoints import checkpoint
+from chitragupta.core.draft.dossier._runs import finish_skill, mark_run
 from chitragupta.core.draft.dossier._versions import MANUAL, MARK_REVISION, take
 AGENT = ("claude-code", "docs")
 draft, heading = Path(sys.argv[1]), sys.argv[2]
@@ -20,9 +20,9 @@ start = full.index("## " + heading)
 end = full.index("\\n## ", start) + 1
 take(draft, trigger=MARK_REVISION, revision_label="re-ground after the sync", with_dossier=True)
 draft.write_text(full[:start] + full[end:], encoding="utf-8")
-checkpoint(draft, "start", None, AGENT)
+mark_run(draft, "start", None, AGENT)
 draft.write_text(full, encoding="utf-8")
-checkpoint(draft, "end", "draft-reviser", AGENT)
+finish_skill(draft, "draft-reviser", AGENT)
 take(draft, trigger=MANUAL, label="sent to supervisor", with_dossier=True)
 body = full.index("\\n\\n", start) + 2
 sentence = full.index(". ", body) + 2
@@ -47,7 +47,7 @@ describe.skipIf(!SHOTS)("the docs' Versions and agent-text screenshots, on a cop
 
   afterAll(() => app?.close());
 
-  it("Backup › Versions, agent-run checkpoints hidden behind the box", { timeout: SLOW }, async () => {
+  it("Backup › Versions", { timeout: SLOW }, async () => {
     await go(page, "#/drafts/dt-overview/survey?step=versions", "[data-versions] [data-version]");
     await shot(page, WEB, "versions-desktop");
   });

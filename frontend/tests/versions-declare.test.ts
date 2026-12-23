@@ -1,13 +1,7 @@
-import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { tintOf, toggleTint } from "@/document/tint";
-import { fieldsOf } from "@/runs/fields";
-import { resolve } from "@/runs/runs";
-import { specFor } from "@/runs/specs";
-import CommandForm from "@/runs/CommandForm.vue";
-import { setShowsAgentRuns } from "@/versions/format";
 import { stepOf } from "@/workspace/catalogue";
 
 import { stubResizeObserver, unmountAll } from "./helpers";
@@ -22,7 +16,7 @@ const HISTORY = [versionEntry(1, { label: "sent" }), agentRun(2, "end", "draft-r
 let observer: ReturnType<typeof stubResizeObserver>;
 
 function versions(entries = HISTORY) {
-  return { verb: "draft dossier versions", command: "c", version: "9", dossier_versions: entries, hidden: 1, notes: [] };
+  return { verb: "draft dossier versions", command: "c", version: "9", dossier_versions: entries, notes: [] };
 }
 
 function box(name: string): HTMLInputElement {
@@ -69,7 +63,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  setShowsAgentRuns(DRAFT, false);
   tintOf(DRAFT).on = false;
   unmountAll();
   document.body.innerHTML = "";
@@ -90,7 +83,7 @@ describe("Declare author… on the Versions screen", () => {
   it("opens it with the row's folder filled in, on a row with no dossier too", async () => {
     const { router } = await stepsAt(observer, 1440, { versions: versions() }, "?step=versions");
     const buttons = document.querySelectorAll<HTMLButtonElement>("[data-version-declare]");
-    expect([...buttons].map((button) => button.textContent)).toEqual(["Declare author…", "Declare author…"]);
+    expect([...buttons].map((button) => button.textContent)).toEqual(["Declare author…", "Declare author…", "Declare author…"]);
     buttons[0]!.click();
     await formShown();
     expect(router.currentRoute.value.query).toMatchObject({ step: "declare-author", at: "003-plain" });
@@ -123,21 +116,13 @@ describe("the Declare author step", () => {
     expect(JSON.parse(String(asked.body))).toMatchObject({ route: DECLARE, body: { author: "ben" } });
   });
 
-  it("lists the snapshots in its At field as Against does, agent runs under the draft's setting", async () => {
+  it("lists the snapshots in its At field as Against does", async () => {
     setActivePinia(createPinia());
     await stepsAt(observer, 1440, { versions: versions() }, "?step=declare-author");
     await formShown();
     const offered = () => [...document.querySelectorAll("#command-field-at-suggest option")].map((option) => option.getAttribute("value"));
-    await vi.waitFor(() => expect(offered()).toEqual(["003-plain", "001-sent"]));
-    expect(document.querySelector('label[for="command-field-at"]')!.textContent).toBe("Up to snapshot");
-    setShowsAgentRuns(DRAFT, true);
-    const { view } = resolve(`POST ${DECLARE}`);
-    const fields = fieldsOf(await specFor(view.leaf), view).filter((field) => field.name === "at");
-    unmountAll();
-    const wrapper = mount(CommandForm, { props: { fields, problems: {}, busy: false, draft: DRAFT, modelValue: { at: "" } }, attachTo: document.body, global: { plugins: [createPinia()] } });
-    await flushPromises();
     await vi.waitFor(() => expect(offered()).toEqual(["003-plain", "002", "001-sent"]));
-    wrapper.unmount();
+    expect(document.querySelector('label[for="command-field-at"]')!.textContent).toBe("Up to snapshot");
   });
 
   it("takes the author tint off once the declaration is written, and not when it is cancelled", async () => {

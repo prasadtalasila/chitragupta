@@ -37,11 +37,10 @@ top-level files to
   3), and must not repeat an earlier label.
 - **Others are taken for you**: an unlabelled one by every
   `dossier mark-revision` when the draft or its dossier changed, and
-  others by the webapp, carries and agent runs
+  others by the webapp, carries and finished skills
   ([which, and when](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared)).
 
-List what you have, newest first. Agent-run checkpoints are counted but
-hidden without `--all`:
+List what you have, newest first:
 
 ```bash
 chitragupta draft dossier versions content/drafts/dt-overview/survey.md

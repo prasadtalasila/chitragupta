@@ -7,7 +7,6 @@ import * as book from "@/api/book";
 import * as drafts from "@/api/drafts";
 import CommandForm from "@/runs/CommandForm.vue";
 import { blank, type Field, fieldsOf, type Values } from "@/runs/fields";
-import { setShowsAgentRuns } from "@/versions/format";
 
 import { dossierList, SPEC, VIEW } from "./runs-data";
 import { agentRun, versionEntry } from "./versions-data";
@@ -139,15 +138,11 @@ describe("CommandForm", () => {
     expect(wrapper.findAll("#command-field-against-suggest option").map((option) => option.attributes("value"))).toEqual(["003-sent", "002-old"]);
   });
 
-  it("leaves agent-run checkpoints out of the pickers until the draft shows them", async () => {
+  it("offers every snapshot in the pickers, newest first", async () => {
     vi.mocked(drafts.listVersions).mockResolvedValue({ dossier_versions: [versionEntry(1), agentRun(2, "end", "survey-writer")] } as never);
     const against: Field = { name: "against", label: "Against", kind: "str", many: false, required: false, choices: null, help: "", hint: "" };
-    const hidden = await form([against], {}, false, "content/drafts/survey.md");
-    expect(hidden.wrapper.findAll("#command-field-against-suggest option").map((option) => option.attributes("value"))).toEqual(["001"]);
-    setShowsAgentRuns("content/drafts/survey.md", true);
-    const shown = await form([against], {}, false, "content/drafts/survey.md");
-    setShowsAgentRuns("content/drafts/survey.md", false);
-    expect(shown.wrapper.findAll("#command-field-against-suggest option").map((option) => option.attributes("label"))).toEqual([
+    const { wrapper } = await form([against], {}, false, "content/drafts/survey.md");
+    expect(wrapper.findAll("#command-field-against-suggest option").map((option) => option.attributes("label"))).toEqual([
       "002 · 14 Dec 2026 10:05 · agent-run · end · survey-writer",
       "001 · 14 Dec 2026 10:05 · manual",
     ]);

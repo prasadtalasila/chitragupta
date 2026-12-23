@@ -6,7 +6,7 @@ import { listDrafts, listVersions } from "@/api/drafts";
 import type { SpecBooksPayload } from "@/api/generated/draft/spec/status";
 import { Button } from "@/components/ui/button";
 import { useDraftTitlesStore } from "@/stores/draftTitles";
-import { folderOf, listed, versionLine } from "@/versions/format";
+import { folderOf, versionLine } from "@/versions/format";
 
 import FieldControl from "./FieldControl.vue";
 import type { Field, Values } from "./fields";
@@ -65,7 +65,7 @@ onMounted(() => {
   const draft = props.draft;
   if (!draft) return;
   const versions = (rollable: boolean) => async () => {
-    const shown = listed((await listVersions(draft)).dossier_versions, draft).filter((entry) => !rollable || entry.has_dossier);
+    const shown = (await listVersions(draft)).dossier_versions.filter((entry) => !rollable || entry.has_dossier);
     labels.value = { ...labels.value, ...Object.fromEntries(shown.map((entry) => [folderOf(entry), versionLine(entry)])) };
     return shown.reverse().map(folderOf);
   };

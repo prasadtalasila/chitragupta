@@ -156,7 +156,6 @@ class TestStdoutIsWhatThePayloadRenders:
             "command",
             "version",
             "dossier_versions",
-            "hidden",
             "notes",
         ]
         (entry,) = document["dossier_versions"]

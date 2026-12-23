@@ -24,14 +24,14 @@ def of_this_machine(path: Path) -> bool:
 def record_authors(members: list[tuple[Path, str]]) -> None:
     """Unrecorded text would elsewhere be credited to whoever records next."""
     from chitragupta.core.draft import authorship
-    from chitragupta.core.draft.dossier import _checkpoints
+    from chitragupta.core.draft.dossier import _runs
 
     for path, name in members:
         root, _, relative = name.partition("/")
         if root != "drafts" or not a_draft(PurePosixPath(relative)):
             continue
         if authorship.journal_files(path):
-            authorship.at_snapshot(path, _checkpoints.run_session(), ends_run=False)
+            authorship.at_snapshot(path, _runs.run_session(), ends_run=False)
 
 
 def is_journal(name: str) -> bool:

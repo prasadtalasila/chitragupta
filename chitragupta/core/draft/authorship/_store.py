@@ -117,6 +117,10 @@ def _loaded(draft: Path) -> State:
     return State(entries, labels, found, last["to"])
 
 
+def recorded(draft: Path) -> bool:
+    return bool(load(draft).entries)
+
+
 def _entry_id() -> str:
     return secrets.token_hex(6)
 

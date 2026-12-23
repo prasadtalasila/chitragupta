@@ -65,7 +65,7 @@ def test_versions_command_lists_and_json(isolated_config, capsys):
 
     assert dossier_cli.main(["versions", str(draft), "--json"]) == 0
     document = json.loads(capsys.readouterr().out)
-    assert list(document) == ["verb", "command", "version", "dossier_versions", "hidden", "notes"]
+    assert list(document) == ["verb", "command", "version", "dossier_versions", "notes"]
     listed = document["dossier_versions"]
     assert [entry["number"] for entry in listed] == [1, 2]
     assert listed[1]["label"] == "sent to supervisor"

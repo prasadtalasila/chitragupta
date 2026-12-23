@@ -24,6 +24,7 @@ from chitragupta.core.draft.authorship._record import (
     saved,
     start,
 )
+from chitragupta.core.draft.authorship._store import recorded
 from chitragupta.core.draft.authorship._shared import MACHINE_FILES, join_lines
 from chitragupta.core.draft.authorship._files import AUTHORSHIP_DIR, PERSON, journal_files
 
@@ -49,6 +50,7 @@ __all__ = [
     "labelled",
     "person_step",
     "planned",
+    "recorded",
     "run_now",
     "run_open",
     "saved",

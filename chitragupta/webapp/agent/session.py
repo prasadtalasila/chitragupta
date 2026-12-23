@@ -14,7 +14,7 @@ from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._approvals import BY_CLOSED, Approvals
 from chitragupta.webapp.agent._feedback import FeedbackRelay
 from chitragupta.webapp.agent._model_choice import ModelChoice
-from chitragupta.webapp.agent._turn_checkpoints import TurnCheckpoints
+from chitragupta.webapp.agent._turn_runs import TurnRuns
 from chitragupta.webapp.agent._session_kit import Busy, Starting, Subscriber, Working
 from chitragupta.webapp.agent._turn_marks import TurnMarks
 from chitragupta.webapp.agent.adapter import (
@@ -67,7 +67,7 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
         self._marks: set[asyncio.Task] = set()
         self._feedback_calls: set[str] = set()
         self._last_mark: asyncio.Task | None = None
-        self._checkpoints = TurnCheckpoints(run)
+        self._runs = TurnRuns(run)
         self.models = ModelChoice(self._tell_models)
 
     async def start(self, resume: str | None = None) -> None:
@@ -142,7 +142,7 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
         self._still(adapter)
         binding = self.binder.state()
         if binding is not None:
-            await self._checkpoints.start(binding["draft"], *self._where())
+            await self._runs.start(binding["draft"], *self._where())
             self._still(adapter)
 
     # Closed or renewed during an await: a prompt would start the old agent again.
@@ -165,7 +165,7 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
             raise Working
         self._rolling = True
         try:
-            await self._checkpoints.settled()
+            await self._runs.settled()
             rolled = await self.binder.rollback()
         finally:
             self._rolling = False
@@ -213,7 +213,7 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
         await self.adapter.stop()
         await self._reading
         await asyncio.gather(*self._marks)
-        await self._checkpoints.settled()
+        await self._runs.settled()
         await self.binder.release()
         self.background = ()
         for nonce in self._once.values():
@@ -250,7 +250,7 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
 
     async def _item(self, item: Item) -> None:
         if self.running:
-            self._checkpoints.joined(self.adapter.session_id)
+            self._runs.joined(self.adapter.session_id)
         if isinstance(item, ApprovalRequest):
             await self._judge(item)
         elif isinstance(item, Withdrawn):

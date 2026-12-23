@@ -126,6 +126,7 @@ REGISTER = {
     "draft/dossier/_style_scope.py::record_style": (11, 100, 103),
     "draft/dossier/_style.py::remeasure": (100, 103),
     "draft/dossier/_sections.py::_sections_citekeys": (20,),
+    "draft/dossier/_runs.py::_delete_old": "authorship",
     "draft/dossier/_versions.py::_copy_dossier": "person",
     "draft/dossier/_versions.py::_place": (16,),
     "draft/dossier/_versions.py::_write": (16,),

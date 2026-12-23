@@ -20,9 +20,8 @@ dossier's top-level files.
 The webapp also takes snapshots of its own, before something is
 overwritten: when you hand a draft to the agent, before a rollback,
 before a Save over a file someone else changed, before a confirmed write
-to the draft or its dossier, and before a carry or its Undo. Agent runs
-also leave **agent-run checkpoints**, at the start and end of each turn
-and of each skill.
+to the draft or its dossier, and before a carry or its Undo. A skill
+leaves one when it finishes. An agent turn leaves none.
 
 A snapshot lives inside the project; an export is a backup you keep
 elsewhere. The terminal twin's table ([Snapshot, mark-revision and
@@ -62,14 +61,12 @@ snapshot with no dossier copy is refused.
 snapshot, newest first: its number, when it was taken, who took it and
 its label. *Taken by* reads `manual` or `mark-revision` for yours, and
 names the webapp's own, such as `webapp-bind`, `webapp-edit` or
-`before-rollback`. **Show agent-run checkpoints** adds those, greyed;
-the number beside it says how many there are. Each row's **Diff** opens
-Reviewer copy, and **Roll back…** opens Roll back, with that version
-filled in.
+`before-rollback`, or the skill that finished, such as
+`skill-draft-reviser`. Each row's **Diff** opens Reviewer copy, and
+**Roll back…** opens Roll back, with that version filled in.
 
 ![Versions: two snapshots, newest first, each with who took it, its
-label, Diff, Roll back and Declare author, and two agent-run checkpoints hidden behind a
-box](../images/web/versions-desktop.png)
+label, Diff, Roll back and Declare author](../images/web/versions-desktop.png)
 
 **Declare author…** runs `draft dossier declare-author`: it says who
 wrote text that nothing recorded
