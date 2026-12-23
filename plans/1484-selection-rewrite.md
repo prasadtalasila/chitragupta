@@ -154,7 +154,7 @@ The built-in ones, in this order:
 | id | label | instruction |
 | --- | --- | --- |
 | `tighten` | Tighten | Say the same in fewer words. |
-| `clarify` | Clarify | Make this clear to the reader named above, in words they know. |
+| `clarify` | Clarify | Make this clear to this draft's reader, in words they know. |
 | `ground` | Ground it | Support this claim with the kept evidence, rewording it only as far as the evidence needs. |
 
 `config.ACTIONS_PATH = CONTENT_DIR / "actions.json"`, holding
