@@ -17,9 +17,11 @@ from chitragupta.webapp.agent._session_kit import (
     CardMoved,
     ChoiceFixed,
     DraftBound,
+    HandingOver,
     NoRequest,
     NotListed,
     NotOffered,
+    RewriteRuns,
     Starting,
     SummaryRuns,
     Subscriber,
@@ -73,6 +75,8 @@ SUMMARISING = (
     "The agent is summarising quoted passages, so no draft can be handed to it. "
     "Wait for the summary, or stop the turn."
 )
+REWRITING = "The agent is writing a rewrite. Wait for it, or stop the turn."
+HANDING_OVER = "The draft is being handed over or taken back. Try again in a moment."
 
 REFUSALS = {
     NoSession: (404, "this tab has no agent session; open one first"),
@@ -89,6 +93,8 @@ REFUSALS = {
     CardMoved: (409, "what this sign-off records has changed; read the new card"),
     DraftBound: (409, BOUND),
     SummaryRuns: (409, SUMMARISING),
+    RewriteRuns: (409, REWRITING),
+    HandingOver: (409, HANDING_OVER),
     DraftHeld: (409, "This draft is open for writing in another tab"),
     Working: (
         409,

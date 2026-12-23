@@ -202,6 +202,7 @@ const HANDLERS: Handlers = {
   summary(state, event) {
     state.summaries[event.id] = event;
   },
+  rewrite() {},
   closed(state, event) {
     state.closed = event.why;
     loseSummaries(state);

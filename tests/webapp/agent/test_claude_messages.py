@@ -6,7 +6,14 @@ from jsonschema import Draft202012Validator
 
 from chitragupta.core.policy.actions import Command, Network, ReadFile, Tool, WriteFile
 from chitragupta.webapp.agent import _claude_messages as cm
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Reported, Withdrawn
+from chitragupta.webapp.agent.adapter import (
+    ApprovalRequest,
+    Background,
+    Reported,
+    Unprompted,
+    Withdrawn,
+    mapping,
+)
 from scripts.gen_schemas import ROOT
 
 STREAMS = Path(__file__).resolve().parents[2] / "fixtures" / "harness_payloads" / "claude_stream"
@@ -38,6 +45,8 @@ def _convert(name):
             for item in reader.read(record["msg"]):
                 if not isinstance(item, cm.Listed | Reported):
                     (replies if isinstance(item, cm.Reply) else items).append(item)
+        elif record["dir"] == "sent" and mapping(record["msg"]).get("type") == "user":
+            reader.running = True
         elif record["dir"] == "exit" and record["msg"]["code"] != 0:
             items.extend(reader.lost("error"))
     return reader, items, replies
@@ -52,6 +61,8 @@ def _summary(items):
             found.append(("withdrawn",))
         elif isinstance(item, Background):
             found.append(("background", len(item.tasks)))
+        elif isinstance(item, Unprompted):
+            found.append(("unprompted",))
         elif item["kind"] == "text":
             sub = item["agent"] is not None
             if found and found[-1][:2] == ("text", sub):
@@ -122,6 +133,7 @@ EVERY_TOOL = [
     *_asked(True, "Bash", "pwd", Command("pwd"), True),
     ("text", True, "sub done"),
     ("background", 0),
+    ("unprompted",),
     ("text", False, "sub done"),
     DONE,
 ]
@@ -186,6 +198,7 @@ EXPECTED = {
         *_asked(True, "Bash", LINE_SUB, Command(LINE_SUB), True),
         ("text", True, "sub done"),
         ("background", 0),
+        ("unprompted",),
         ("text", False, "sub done"),
         DONE,
     ],
@@ -200,6 +213,7 @@ EXPECTED = {
         *_asked(True, "Edit", TWIN, WriteFile(TWIN), True),
         ("text", True, "sub done"),
         ("background", 0),
+        ("unprompted",),
         ("text", False, "parent done"),
         DONE,
     ],

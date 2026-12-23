@@ -140,6 +140,10 @@ describe("applyEvent", () => {
     expect(state.items.map((item) => item.kind)).toEqual(["prompt", "text"]);
   });
 
+  it("adds no line for a rewrite, whose words are beside the text", () => {
+    expect(run(session(), event({ kind: "rewrite" })).items).toEqual([]);
+  });
+
   it("clears the conversation when the session id changes, as after New conversation", () => {
     const state = run(session({ session_id: "s1" }), event({ kind: "prompt", text: "go", turn: 1 }));
     applyEvent(state, session({ session_id: null }));

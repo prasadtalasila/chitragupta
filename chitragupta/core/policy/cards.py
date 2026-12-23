@@ -34,6 +34,7 @@ Reason = Literal[
     "above_private",
     "moved",
     "secret_file",
+    "rewriting",
 ]
 
 Answer = Literal["once", "draft", "conversation", "deny"]
@@ -63,6 +64,7 @@ WHY: dict[str, str] = {
 }
 
 MESSAGES: dict[str, str] = {
+    "rewriting": "Answer with the replacement words alone. Tools are off for this request.",
     "scope_file": "Refused: the webapp's own files, its scope variable, `CODEX_HOME`, "
     "the person's Codex home, the person's OpenCode data and config, and the OpenCode "
     "server's password are not the agent's to read, name or change.",

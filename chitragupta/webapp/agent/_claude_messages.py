@@ -11,6 +11,7 @@ from chitragupta.webapp.agent.adapter import (
     Background,
     Item,
     Reported,
+    Unprompted,
     Withdrawn,
     mapping,
 )
@@ -125,7 +126,8 @@ class Reader:
     def _system(self, message: Mapping) -> list[Item | Reply]:
         if message.get("subtype") == "init":
             self.session_id = _text(message.get("session_id")) or self.session_id
-            self.running = True
+            asked, self.running = self.running, True
+            return [] if asked else [Unprompted()]
         if message.get("subtype") != "background_tasks_changed":
             return []
         tasks = message.get("tasks")

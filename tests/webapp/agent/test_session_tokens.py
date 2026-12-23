@@ -29,6 +29,9 @@ class Bound:
     async def release(self):
         pass
 
+    def forget(self):
+        pass
+
 
 class Recorder:
     def __init__(self, fails=False, ends=()):

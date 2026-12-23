@@ -109,10 +109,14 @@ class TestSchema:
         with pytest.raises(TypeError, match="Annotated"):
             Walker().schema(Annotated[str, "something else"])
 
-    @pytest.mark.parametrize("hint", [tuple[int, int], dict[int, str], set, bytes])
+    @pytest.mark.parametrize("hint", [tuple[int, str], tuple[int, ...], dict[int, str], set, bytes])
     def test_a_type_with_no_json_form_is_refused(self, hint):
         with pytest.raises(TypeError, match="No JSON Schema"):
             Walker().schema(hint)
+
+    def test_a_pair_of_one_type_is_a_list_of_two(self):
+        two = {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2}
+        assert Walker().schema(tuple[int, int]) == two
 
     @pytest.mark.parametrize("hint", [list, dict, Any, object])
     def test_an_untyped_region_allows_anything(self, hint):
@@ -312,6 +316,7 @@ class TestRender:
             "rollback",
             "feedback",
             "summary",
+            "rewrite",
             "closed",
         ]
         for kind in kinds:

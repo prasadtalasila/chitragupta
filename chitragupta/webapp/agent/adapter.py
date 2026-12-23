@@ -40,12 +40,17 @@ class Background:
 
 
 @dataclass(frozen=True)
+class Unprompted:
+    """The harness began a turn of its own, as Claude Code does when a subagent ends."""
+
+
+@dataclass(frozen=True)
 class Reported:
     # The model the main agent says it runs.
     model: str
 
 
-Item = AgentEvent | ApprovalRequest | Withdrawn | Background | Reported
+Item = AgentEvent | ApprovalRequest | Withdrawn | Background | Unprompted | Reported
 
 
 def mapping(value: object) -> Mapping:

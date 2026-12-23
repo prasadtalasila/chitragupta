@@ -8,9 +8,10 @@ import logging
 import uuid
 from collections.abc import Callable, Coroutine
 from pathlib import Path
+from typing import Any
 
 from chitragupta.core import config
-from chitragupta.core.draft.authorship import joined
+from chitragupta.core.draft.authorship import joined, run_now
 from chitragupta.core.draft.dossier._runs import mark_run
 from chitragupta.webapp.agent.draft_binding import Run
 
@@ -43,13 +44,17 @@ class TurnRuns:
         self._unnamed = None
         return self._chain(self._mark(draft, "end", harness, session))
 
-    def _chain(self, work: Coroutine[None, None, None]) -> asyncio.Task:
+    def now(self, draft: str, harness: str, session: str | None) -> asyncio.Task:
+        """The journal's name for the run, or None. Call it before `end`, which closes the run."""
+        return self._chain(self._quietly(run_now, draft, (harness, session or "")))
+
+    def _chain(self, work: Coroutine[None, None, Any]) -> asyncio.Task:
         previous = self._last
 
-        async def after() -> None:
+        async def after() -> Any:
             if previous is not None:
                 await previous
-            await work
+            return await work
 
         self._last = asyncio.create_task(after())
         return self._last
@@ -61,8 +66,9 @@ class TurnRuns:
     async def _mark(self, draft: str, phase: str, harness: str, session: str | None) -> None:
         await self._quietly(mark_run, draft, phase, None, (harness, session or ""), self._turn)
 
-    async def _quietly(self, fn: Callable[..., object], draft: str, *args: object) -> None:
+    async def _quietly(self, fn: Callable[..., object], draft: str, *args: object) -> Any:
         try:
-            await self._run(fn, config.PROJECT_ROOT / Path(draft), *args)
+            return await self._run(fn, config.PROJECT_ROOT / Path(draft), *args)
         except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
             log.warning("marking an agent run failed (%s)", type(exc).__name__)
+            return None

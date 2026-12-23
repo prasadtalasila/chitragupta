@@ -39,6 +39,7 @@ class Approvals:
     _publish: Callable[..., dict]
     choose: Callable[[str | None], Awaitable[None]]
     _reads_quotes: Callable[[], bool]
+    _tools_refused: Callable[[ApprovalRequest], Decision | None]
 
     async def answer(self, request: str, answer: str) -> str:
         found = self.pending.get(request)
@@ -72,7 +73,9 @@ class Approvals:
             return
         try:
             started = time.monotonic()
-            decision = decide_all(request.actions, self.scope_file.scope, self.layout)
+            decision = self._tools_refused(request) or decide_all(
+                request.actions, self.scope_file.scope, self.layout
+            )
             self._log_decision(request, decision, started)
             if decision.verdict == "ask" and self._held(decision):
                 await self._allow(request, None, False)

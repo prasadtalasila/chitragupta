@@ -1,0 +1,307 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/agent-rewrite-state",
+  "title": "RewriteThreads",
+  "type": "object",
+  "properties": {
+    "threads": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RewriteThread"
+      }
+    }
+  },
+  "required": [
+    "threads"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "ClaimSpan": {
+      "title": "ClaimSpan",
+      "type": "object",
+      "properties": {
+        "from_line": {
+          "type": "integer"
+        },
+        "from_col": {
+          "type": "integer"
+        },
+        "to_line": {
+          "type": "integer"
+        },
+        "to_col": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from_line",
+        "from_col",
+        "to_line",
+        "to_col"
+      ],
+      "additionalProperties": false
+    },
+    "FeedbackComment": {
+      "title": "FeedbackComment",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "question",
+            "note",
+            "rewrite"
+          ],
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "span": {
+          "$ref": "#/$defs/ClaimSpan"
+        },
+        "quote": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "line",
+        "span",
+        "quote",
+        "text",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "FeedbackPlace": {
+      "title": "FeedbackPlace",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "span": {
+          "$ref": "#/$defs/ClaimSpan"
+        },
+        "quote": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "line",
+        "span",
+        "quote"
+      ],
+      "additionalProperties": false
+    },
+    "FeedbackRun": {
+      "title": "FeedbackRun",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "harness": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "harness",
+        "session"
+      ],
+      "additionalProperties": false
+    },
+    "RewriteThread": {
+      "title": "RewriteThread",
+      "type": "object",
+      "description": "The latest round of one rewrite the page asked for.",
+      "properties": {
+        "kind": {
+          "const": "rewrite",
+          "type": "string"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "writing",
+            "done",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "asked": {
+          "type": "string"
+        },
+        "selected": {
+          "type": "string"
+        },
+        "place": {
+          "$ref": "#/$defs/FeedbackPlace"
+        },
+        "reply": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rewritten"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kept": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "run": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FeedbackRun"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "why": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "agent",
+        "id",
+        "draft",
+        "action",
+        "label",
+        "state",
+        "asked",
+        "selected",
+        "place",
+        "reply",
+        "kept",
+        "run",
+        "why"
+      ],
+      "additionalProperties": false
+    },
+    "Rewritten": {
+      "title": "Rewritten",
+      "type": "object",
+      "description": "`comment` holds whole sentences, `words` the reply alone. `counts` is words before and after, citations left out.",
+      "properties": {
+        "comment": {
+          "$ref": "#/$defs/FeedbackComment"
+        },
+        "words": {
+          "type": "string"
+        },
+        "counts": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "support": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Support"
+          }
+        }
+      },
+      "required": [
+        "comment",
+        "words",
+        "counts",
+        "support"
+      ],
+      "additionalProperties": false
+    },
+    "Support": {
+      "title": "Support",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "quote",
+            "claim"
+          ],
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "citekey",
+        "kind",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

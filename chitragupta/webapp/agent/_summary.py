@@ -14,7 +14,7 @@ from chitragupta.core.draft.query._store import QuerySummary, attach_summary, no
 from chitragupta.core.draft.query._summary import check_summary, summary_label, summary_prompt
 from chitragupta.core.refusals import NotFound
 from chitragupta.webapp.agent._model_choice import ModelChoice
-from chitragupta.webapp.agent._session_kit import DraftBound, SummaryRuns
+from chitragupta.webapp.agent._session_kit import DraftBound, RewriteRuns, SummaryRuns
 from chitragupta.webapp.agent.adapter import Adapter
 from chitragupta.webapp.agent.draft_binding import Binder, Run
 from chitragupta.webapp.agent.events import Choice
@@ -86,6 +86,7 @@ class SummaryRelay:
     _asking: Asked | None = None
     _choosing: int = 0
     _read_passages: bool = False
+    _writes_rewrite: Callable[[], bool]
     background: tuple[str, ...]
 
     async def summarise(
@@ -121,6 +122,8 @@ class SummaryRelay:
         """
         if draft is not None and self._reads_quotes():
             raise SummaryRuns
+        if draft is not None and self._writes_rewrite():
+            raise RewriteRuns
         self._choosing += 1
         try:
             await self.binder.bind(draft)

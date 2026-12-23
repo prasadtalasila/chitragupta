@@ -52,6 +52,8 @@ SHAPES: dict[str, Any] = {
     "api/rendered-markdown": RenderedMarkdown,
     "api/topic-graph": TopicGraph,
     "api/agent-summary": replies.SummaryAsked,
+    "api/agent-rewrite": replies.RewriteAsked,
+    "api/agent-rewrite-state": replies.RewriteThreads,
     "api/query-state": SemanticState,
     "api/query-copied": QueryCopied,
     "api/query-sent": QuerySent,
