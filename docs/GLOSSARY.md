@@ -2,9 +2,9 @@
 
 Status: **reference.**
 
-What each term means *to you*, the person writing a draft, and the
-document that owns the detail. Terms are grouped by when you first meet
-them.
+This page says what each term means *to you*, the person writing a draft,
+and names the document that owns the detail. Terms are grouped by when
+you first meet them.
 
 ## 📚 Your library, inside the pipeline
 

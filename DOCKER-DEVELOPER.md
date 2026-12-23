@@ -1,7 +1,7 @@
 # 🐳 Docker: how these images are built and verified
 
-How the two images (`docker/Dockerfile`, the toolchain image;
-`docker/Dockerfile.claude`, the agent image) are verified before a
+This page says how the two images (`docker/Dockerfile`, the toolchain
+image; `docker/Dockerfile.claude`, the agent image) are verified before a
 release, for someone changing either Dockerfile. Building and running
 them is in [DOCKER.md](DOCKER.md).
 
@@ -12,9 +12,9 @@ What CI does and does not build:
 | `docker/Dockerfile` | **Yes**: `ci.yml`'s `docker-build` job runs `docker build --build-arg TORCH_VARIANT=cpu` on every push and PR | No. It builds and is thrown away; nothing execs into it |
 | `docker/Dockerfile.claude` | No; no workflow builds it | No |
 
-So a break in the toolchain image's *build* is caught automatically; a
-break in anything it does at runtime is not, and nothing about the agent
-image is. The only other automated check that runs on this directory is
+So a break in the toolchain image's *build* is caught automatically. A
+break in what it does at runtime is not, and neither is any break in the
+agent image. The only other automated check that runs on this directory is
 the `lint` job's `shellcheck`, over `entrypoint.sh` and `rc-daemon.sh`.
 
 Because CI only builds the `cpu` variant, the toolchain image is also

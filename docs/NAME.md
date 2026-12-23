@@ -9,7 +9,7 @@ A divine record keeper who keeps the ledger of deeds and audits souls against it
 Chitragupta is the registrar of the Hindu cosmos: the deity who
 maintains the complete record of every action of every being, from
 birth to death. When a soul arrives in Yama's court, Chitragupta
-produces the itemized account, and judgment is passed on the strength
+produces the itemised account, and judgment is passed on the strength
 of it.
 
 He is depicted holding a pen (*lekhani*), an inkpot, and the ledger

@@ -2,8 +2,8 @@
 
 Status: **reference.**
 
-Everything chitragupta does, on one page, for someone deciding whether
-it does what they need. Each feature names the document that owns its
+This page lists everything chitragupta does, for someone deciding
+whether it does what they need. Each feature names the document that owns its
 detail; [CLI.md](CLI.md) has every command and flag,
 [DIAGRAMS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/DIAGRAMS.md)
 draws the workflow, and [ARCHITECTURE.md](ARCHITECTURE.md) and
@@ -246,8 +246,8 @@ flowchart TB
   classDef absent fill:#FFFFFF,stroke:#8C8C8C,stroke-width:1.2px,stroke-dasharray:4 3,color:#1A1A1A
 ```
 
-One path, mirrored four ways, so everything belonging to a draft is
-findable from the draft's own path. [DOSSIER.md](DOSSIER.md) explains
+All four folders mirror the same path, so everything belonging to a draft
+can be found from the draft's own path. [DOSSIER.md](DOSSIER.md) explains
 each file. `chitragupta draft dossier` works with one by hand:
 
 - `status` names citekeys new to the corpus apart from cited ones that
@@ -301,7 +301,7 @@ into a book: an outline you sign off, a generation contract and a
 recorded acceptance per chapter, and terminology, claim and
 cross-reference checks over the accepted units. `draft book assemble`
 then builds the book, its PDF cut per chapter and each chapter's Markdown
-and Word, in ten steps. Two human sign-offs, not one.
+and Word, in ten steps. A book needs two human sign-offs.
 [WRITE-A-BOOK.md](WRITE-A-BOOK.md) has the workflow, and
 [the webapp's book guide](web/WRITING-A-BOOK.md) the Book screen's four
 stages.

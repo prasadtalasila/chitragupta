@@ -2,7 +2,7 @@
 
 Status: **reference.**
 
-Every setting, what values it accepts, and what it defaults to.
+This page lists every setting, the values it accepts and its default.
 [PERFORMANCE.md](PERFORMANCE.md) measures what each one *costs*, and
 [DESIGN.md](DESIGN.md) says why the defaults are what they are.
 
@@ -367,8 +367,8 @@ over-fetch (k x multiplier)  ->  [rerank]  ->  cap per citekey  ->  keep k
 - **`embed_overfetch_multiplier`**: how much deeper than `k` Chroma is
   asked, so that dropping a dominant paper's excess chunks *promotes*
   another paper's chunk instead of only shortening the list. Raise it
-  when the right paper never comes back at all. It is the expensive knob
-  when `rerank` is on, since the reranker scores the whole pool.
+  when the right paper never comes back at all. It is expensive when
+  `rerank` is on, since the reranker scores the whole pool.
 
 **`rerank`** turns on a cross-encoder that reorders the over-fetched
 passages **before** the cap. Off by default because it leaves recall@5
@@ -484,8 +484,8 @@ may run on**, and for `docling` divides it by 4:
 **1.41x faster** than the 12 it allows on 48 CPUs, and 48 are no worse
 ([PERFORMANCE.md](PERFORMANCE.md#-parserworkers----document-level-parallelism)).
 
-Asking for more than the machine allows is **clamped and said out loud
-on stderr**. docling's internal thread count is divided down to match.
+A request for more than the machine allows is **clamped, and stderr says
+so**. docling's internal thread count is divided down to match.
 **The clamp cannot see** a cgroup CPU *quota* (`docker --cpus=2`) or RAM;
 set an explicit number for either.
 
@@ -666,8 +666,8 @@ machine.
 
 **`facebook/bart-large-mnli` and the `MoritzLaurer/*` zero-shot-MNLI
 models** are `transformers.pipeline("zero-shot-classification")` models,
-not `CrossEncoder` ones. This is an API-shape rejection; no claim is made
-about their accuracy.
+not `CrossEncoder` ones. They are ruled out by that API alone; their
+accuracy was not judged.
 
 ### 🔄 Switching entailment models
 

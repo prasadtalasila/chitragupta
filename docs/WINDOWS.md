@@ -27,8 +27,8 @@ Two things make Windows different. First, a git checkout installs
 through a bash script, `scripts/install_full_pipeline.sh`, so a checkout
 needs Git Bash. The published package needs only `pip`.
 
-Second, the hook launcher name. Every hook starts as `python`, which a
-virtual environment creates on every platform
+Second, the hooks depend on the launcher's name. Every hook starts as
+`python`, which a virtual environment creates on every platform
 ([HOOKS.md](HOOKS.md#-the-launcher-contract) has why). A hook whose
 launcher does not resolve produces **nothing at all**: no error, no log
 line. The citation gate is one of those hooks, so drafts would land
@@ -149,6 +149,6 @@ the webapp runs the same steps first.
 `DEVELOPER-AGENTS.md` forbids a second install path: there is one place
 a dependency fact can be written, so a fix lands once and every target
 picks it up. The gap on Windows is three OS packages with no apt behind
-them, and scripting `winget` would not close it: the useful part is
-knowing which binaries matter and what stops working without them, which
-is what this page and `chitragupta doctor` are for.
+them, and scripting `winget` would not close it. What helps is knowing
+which binaries matter and what stops working without them, and this page
+and `chitragupta doctor` say that.
