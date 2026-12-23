@@ -77,16 +77,9 @@ def _add_snapshot_parser(sub) -> None:
 def _add_versions_parser(sub) -> None:
     p_versions = sub.add_parser(
         "versions",
-        help="Every snapshot of the draft the dossier holds, newest first; "
-        "agent-run checkpoints only with --all",
+        help="Every snapshot of the draft the dossier holds, newest first",
     )
     p_versions.add_argument("draft", help=_DRAFT_PATH_HELP)
-    p_versions.add_argument(
-        "--all",
-        dest="show_all",
-        action="store_true",
-        help="Also list the agent-run checkpoints",
-    )
     p_versions.add_argument(
         "--json", action="store_true", help="Machine-readable list, every snapshot included"
     )

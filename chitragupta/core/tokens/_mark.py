@@ -5,7 +5,7 @@ import sqlite3
 from pathlib import Path
 
 from chitragupta.core import config, events, results
-from chitragupta.core.draft.dossier._checkpoints import checkpoint
+from chitragupta.core.draft.dossier._runs import finish_skill
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound
@@ -49,7 +49,7 @@ def build_tokens_mark(draft: str, skill: str | None) -> MarkPayload:
     if not path.is_file():
         raise NotFound(f"No such draft: {draft}")
     found = _session.current(os.environ, config.PROJECT_ROOT)
-    checkpoint(path, "end", skill, None if found is None else (found.harness, found.id))
+    finish_skill(path, skill, None if found is None else (found.harness, found.id))
     if found is None:
         return _nothing(NO_SESSION)
     if isinstance(found, _session.Lost):

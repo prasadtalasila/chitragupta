@@ -22,6 +22,7 @@ from chitragupta.core.draft.dossier._versions import (
     Snapshot,
     VersionError,
     dossier_files,
+    label_slug,
     resolve,
     take,
 )
@@ -64,6 +65,19 @@ def take_webapp_snapshot(draft: Path, kind: str, *, records: bool = True) -> Sna
 
 def take_cli_snapshot(draft: Path, kind: str) -> Snapshot:
     return take(draft, trigger=MANUAL, label=_label(kind, None, prefix="cli-"), with_dossier=True)
+
+
+def take_skill_snapshot(draft: Path, skill: str | None) -> Snapshot | None:
+    """After the run's end is recorded. None when nothing changed since the latest."""
+    kind = f"skill-{label_slug(skill or '')}".rstrip("-")
+    return take(
+        draft,
+        trigger=MANUAL,
+        label=_label(kind, None, prefix=""),
+        with_dossier=True,
+        records=False,
+        skips_unchanged=True,
+    )
 
 
 def _held(snap: Snapshot, draft: Path) -> dict[Path, Path]:

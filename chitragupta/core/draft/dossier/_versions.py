@@ -29,9 +29,9 @@ DOSSIER_COPY = "dossier"
 
 MARK_REVISION = "mark-revision"
 MANUAL = "manual"
+TRIGGERS = (MARK_REVISION, MANUAL)
+# No longer taken; one an older release took is still read.
 AGENT_RUN = "agent-run"
-TRIGGERS = (MARK_REVISION, MANUAL, AGENT_RUN)
-PHASES = ("start", "end")
 
 _RUN_FIELDS = ("phase", "skill", "harness", "session")
 
@@ -41,16 +41,6 @@ _VERSION_DIR_RE = re.compile(r"^(\d{3,})(?:-|$)")
 
 class VersionError(Refusal, ValueError):
     pass
-
-
-@dataclass(frozen=True)
-class RunMark:
-    """`phase` only for `agent-run`."""
-
-    phase: str | None = None
-    skill: str | None = None
-    harness: str | None = None
-    session: str | None = None
 
 
 @dataclass(frozen=True)
@@ -65,6 +55,7 @@ class Snapshot:
     # Not written into the manifest: an absolute path would not survive `dossier export` to another
     # machine.
     path: Path = field(compare=False)
+    # Only in a manifest an older release wrote.
     phase: str | None = None
     skill: str | None = None
     harness: str | None = None
@@ -198,24 +189,22 @@ def _place(draft: Path, raw: bytes, snap: Snapshot, with_dossier: bool) -> None:
         raise
 
 
-def _checked(trigger: str, label: str, run: RunMark) -> None:
+def _checked(trigger: str, label: str) -> None:
     if trigger not in TRIGGERS:
         raise VersionError(f"Unknown snapshot trigger {trigger!r}; expected one of {TRIGGERS}.")
     if trigger != MANUAL and label:
         raise VersionError(
             "An automatic snapshot is numbered only; pass the label as revision_label."
         )
-    if (trigger == AGENT_RUN) != (run.phase in PHASES):
-        raise VersionError(
-            f"An {AGENT_RUN} snapshot needs a phase, one of {PHASES}; no other trigger takes one."
-        )
 
 
 def _unchanged(draft: Path, versions: list[Snapshot], fingerprint: str, with_dossier: bool) -> bool:
+    # An `agent-run` snapshot is deleted later, so it cannot stand in for the one skipped here.
+    kept = [snap for snap in versions if snap.trigger != AGENT_RUN]
     return (
-        bool(versions)
-        and versions[-1].fingerprint == fingerprint
-        and (not with_dossier or _same_dossier(versions[-1], draft))
+        bool(kept)
+        and kept[-1].fingerprint == fingerprint
+        and (not with_dossier or _same_dossier(kept[-1], draft))
     )
 
 
@@ -226,33 +215,31 @@ def take(
     label: str = "",
     revision_label: str = "",
     with_dossier: bool = False,
-    run: RunMark = RunMark(),
     ends_run: bool = True,
     in_session: bool = True,
     records: bool = True,
+    skips_unchanged: bool = False,
 ) -> Snapshot | None:
-    """`mark-revision` and an `agent-run` end are skipped (None) when unchanged since the latest;
-    `manual` and an `agent-run` start are always taken (an absent draft is kept as empty text).
-    `with_dossier` also keeps the dossier's files, for a rollback.
-    The draft's authorship is recorded first, unless the caller marked a run's start or end itself.
-    `in_session` is false for the webapp, whatever session it was started from. A webapp Save, which
-    records itself, passes `records=False`.
+    """`mark-revision` is skipped (None) when unchanged since the latest, and `manual` only with
+    `skips_unchanged`. `with_dossier` also keeps the dossier's files, for a rollback.
+    The draft's authorship is recorded first; a caller that records it itself passes
+    `records=False`. `in_session` is false for the webapp, whatever session it was started from.
     """
     # Deferred for `_draft_fingerprint.stamp`'s reason: `chitragupta.core.draft.spec`
     # imports from this package, which re-exports this module.
     from chitragupta.core.draft import authorship
-    from chitragupta.core.draft.dossier import _checkpoints
+    from chitragupta.core.draft.dossier import _runs
     from chitragupta.core.draft.spec import digest
 
-    _checked(trigger, label, run)
-    if records and trigger != AGENT_RUN and not run.session:
-        where = _checkpoints.run_session() if in_session else None
+    _checked(trigger, label)
+    if records:
+        where = _runs.run_session() if in_session else None
         authorship.at_snapshot(draft, where, ends_run=ends_run)
-    raw = b"" if run.phase == "start" and not draft.exists() else draft.read_bytes()
+    raw = draft.read_bytes()
     fingerprint = digest(_as_read_text(raw))
     versions = list_versions(draft)
     slug = _checked_slug(label, versions) if trigger == MANUAL else ""
-    skippable = trigger == MARK_REVISION or run.phase == "end"
+    skippable = skips_unchanged or trigger == MARK_REVISION
     if skippable and _unchanged(draft, versions, fingerprint, with_dossier):
         return None
     numbered = _numbered_dirs(draft)
@@ -268,7 +255,6 @@ def take(
         fingerprint=fingerprint,
         draft_name=draft.name,
         path=root / name,
-        **asdict(run),
     )
     _place(draft, raw, snap, with_dossier)
     return snap

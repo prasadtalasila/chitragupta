@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { setShowsAgentRuns } from "@/versions/format";
-
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { settle, stubLanding } from "./landing-dom";
-import { DRAFT } from "./steps-data";
 import { stepsAt } from "./steps-dom";
 import { agentRun, versionEntry } from "./versions-data";
 
@@ -20,15 +17,11 @@ const HISTORY = [
 ];
 
 function versions(entries = HISTORY) {
-  return { verb: "draft dossier versions", command: "c", version: "9", dossier_versions: entries, hidden: entries.filter((entry) => entry.trigger === "agent-run").length, notes: [] };
+  return { verb: "draft dossier versions", command: "c", version: "9", dossier_versions: entries, notes: [] };
 }
 
 function rows(): string[][] {
   return [...document.querySelectorAll("[data-version]")].map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent!.replace(/\s+/g, " ").trim()));
-}
-
-function box(): HTMLInputElement {
-  return document.querySelector<HTMLInputElement>("[data-versions-show]")!;
 }
 
 beforeEach(() => {
@@ -36,39 +29,22 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  setShowsAgentRuns(DRAFT, false);
   unmountAll();
 });
 
 describe("the Versions step", () => {
-  it("lists versions newest first with the year and minute, agent runs hidden and counted", async () => {
+  it("lists every version newest first with the year and minute, and offers to hide none", async () => {
     await stepsAt(observer, 1440, { versions: versions() }, "?step=versions");
     expect(document.querySelector('[data-step-view="versions"]')).not.toBeNull();
-    expect(box().checked).toBe(false);
-    expect(document.querySelector("[data-versions-hidden]")?.textContent).toBe("2");
+    expect(document.querySelector("[data-versions] input")).toBeNull();
     expect(rows()).toEqual([
       ["006", "14 Dec 2026 10:05", "manual", "plain (no dossier)", "DiffDeclare author…"],
       ["005", "14 Dec 2026 11:02", "manual", "sent to supervisor", "DiffRoll back…Declare author…"],
+      ["004", "14 Dec 2026 10:05", "agent-run", "end · webapp turn (claude-code)", "DiffRoll back…Declare author…"],
       ["003", "14 Dec 2026 09:58", "webapp-bind", "", "DiffRoll back…Declare author…"],
+      ["002", "14 Dec 2026 10:05", "agent-run", "end · draft-reviser", "DiffRoll back…Declare author…"],
       ["001", "10 Dec 2026 12:38", "mark-revision", "“re-ground”", "DiffRoll back…Declare author…"],
     ]);
-    expect(document.querySelector("[data-versions-note]")?.textContent).toContain("2 agent-run checkpoints hidden");
-  });
-
-  it("shows every checkpoint, greyed, once the box is ticked", async () => {
-    await stepsAt(observer, 1440, { versions: versions() }, "?step=versions");
-    box().click();
-    await settle();
-    expect(rows().map((row) => row.slice(0, 4))).toEqual([
-      ["006", "14 Dec 2026 10:05", "manual", "plain (no dossier)"],
-      ["005", "14 Dec 2026 11:02", "manual", "sent to supervisor"],
-      ["004", "14 Dec 2026 10:05", "agent-run", "end · webapp turn (claude-code)"],
-      ["003", "14 Dec 2026 09:58", "webapp-bind", ""],
-      ["002", "14 Dec 2026 10:05", "agent-run", "end · draft-reviser"],
-      ["001", "10 Dec 2026 12:38", "mark-revision", "“re-ground”"],
-    ]);
-    expect(document.querySelectorAll("[data-agent-run]")).toHaveLength(2);
-    expect(document.querySelector("[data-versions-note]")).toBeNull();
   });
 
   it("opens the reviewer copy with the version as against, and the rollback with it as version", async () => {
@@ -86,7 +62,6 @@ describe("the Versions step", () => {
   it("says how to take a first snapshot when there is none", async () => {
     await stepsAt(observer, 1440, { versions: versions([]) }, "?step=versions");
     expect(document.querySelector("[data-versions-none]")?.textContent).toContain("No snapshots yet");
-    expect(document.querySelector("[data-versions-hidden]")?.textContent).toBe("0");
   });
 
   it("names the problem when the list cannot be read", async () => {

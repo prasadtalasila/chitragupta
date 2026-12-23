@@ -3,8 +3,9 @@
 Status: **partly built.** #1533 built the journal, the sidecar and `review
 authorship`, #1545 the labels on carried text, and #1537 named co-authors and
 the merge of their work. #1530 and #1541 built declared authors, and #1483
-accepted suggestions from the webapp. Suggestions kept in a thread (#1484) and
-the removal of `agent-run` snapshots (#1539) are designed here and not built.
+accepted suggestions from the webapp. #1539 stopped taking `agent-run`
+snapshots. Suggestions kept in a thread (#1484) are designed here and not
+built.
 The design was discussed on
 [#1530](https://github.com/prasadtalasila/chitragupta/issues/1530),
 [#1532](https://github.com/prasadtalasila/chitragupta/issues/1532) and
@@ -159,7 +160,7 @@ for a person.
 | Author | Identity | Where it comes from |
 | --- | --- | --- |
 | A person | A short id, such as `ana` | The config key `[author].id`, naming the person at this machine: lowercase letters, digits and hyphens, at most 32. Without it, the id is `person` |
-| An agent run | A run id, with its skill, harness and session | What an `agent-run` checkpoint already records (`RunMark` in `core/draft/dossier/_versions.py`), plus `for`: the person at the machine that ran it |
+| An agent run | A run id, with its skill, harness and session | The harness session the command or the webapp turn runs in, plus `for`: the person at the machine that ran it |
 
 **The journal logs each run; a report shows one row for all agents.**
 An entry names the run that wrote it, with its skill and the person it
@@ -765,8 +766,8 @@ draft has more than seven snapshots. The simulated entry had no `id` or
 
 ## 🔁 What it replaces, and what can be removed
 
-The replacements in the first table are #1533's, and built. The removals
-in the second are #1539's, and not.
+The replacements in the first table are #1533's and the removals in the
+second are #1539's. Both are built.
 
 **Replaced: `review retention`, in how it finds its labels and in what
 it reports.** A report on who wrote the draft is still needed, with its
@@ -793,19 +794,28 @@ are the owner's decisions.
 `_retention_words.py` (what a word is) becomes the unit splitter, since
 it skips mathematics and code today, and `_retention_render.py` gains
 the count of each kind. `attribute` is kept for one job, computing the
-first entries of a draft that has snapshots and no journal, and can go
-once that is done.
+first entries of a draft that has snapshots and no journal
+(`core/draft/authorship/_backfill.py`). It stays while such a draft can
+still turn up, in an old project or a restored archive.
 
-**Removable: `agent-run` snapshots.** Their purpose was to mark the
+**Removed: `agent-run` snapshots.** Their purpose was to mark the
 start and end of a run for retention. Entries do that.
 
-| Code | What happens to it |
+| Code | What happened to it |
 | --- | --- |
-| `core/draft/dossier/_checkpoints.py` | Its `checkpoint` becomes a journal write; `run_session` stays |
-| The callers: `dossier init` (`_init_style.py`), `mark-revision` (`_retrieval.py`), `draft tokens mark` (`core/tokens/_mark.py`) | Call the journal instead |
-| `webapp/agent/_turn_checkpoints.py` | Keeps its ordering of start and end; writes entries, not snapshots |
-| `AGENT_RUN`, `PHASES` and `RunMark.phase` in `_versions.py` | Removed for new snapshots; still read for snapshots already on disk |
-| `dossier versions --all` and its "checkpoints hidden" count (`_versions_commands.py`, `cli/draft/_dossier_versions.py`, the webapp's Versions view) | Nothing is left to hide once old checkpoints are migrated. It goes with the rename, in the same MINOR version |
+| `core/draft/dossier/_checkpoints.py` | Now `_runs.py`: `mark_run` writes to the journal only |
+| The callers: `dossier init` (`_init_style.py`), `mark-revision` (`_retrieval.py`), `draft tokens mark` (`core/tokens/_mark.py`) | Call `mark_run`. `draft tokens mark` also keeps one ordinary snapshot, `skill-<name>-*`, so a first draft stays recoverable after edits no snapshot saw |
+| `webapp/agent/_turn_checkpoints.py` | Now `_turn_runs.py`. Keeps its ordering of start and end; writes entries, not snapshots |
+| `PHASES` and `RunMark` in `_versions.py` | Removed. `AGENT_RUN` and the manifest's run fields are still read from snapshots already on disk |
+| `dossier versions --all` and its "checkpoints hidden" count (`_versions_commands.py`, `cli/draft/_dossier_versions.py`, the webapp's Versions view) | Removed, in a MINOR version by the owner's decision. An old snapshot not yet deleted is listed like any other |
+
+The `agent-run` snapshots already on disk are deleted, by the owner's
+decision, at the start or end of the next agent run on the draft
+(`_delete_old`). A draft's journal is written from its snapshots before
+any of them goes, since a deleted snapshot can no longer be read or
+rolled back to. No other command deletes them: a rollback takes a
+snapshot before it reads its version, so a deletion there could remove
+the version it is going back to.
 
 **Gaps that close without their own fix:**
 

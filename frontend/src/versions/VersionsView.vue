@@ -7,7 +7,7 @@ import type { VersionEntry } from "@/api/generated/draft/dossier/versions";
 import { loadProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
 
-import { aboutOf, folderOf, isAgentRun, listed, refOf, setShowsAgentRuns, showsAgentRuns, whenOf } from "./format";
+import { aboutOf, folderOf, refOf, whenOf } from "./format";
 
 const props = defineProps<{ draft: string }>();
 const router = useRouter();
@@ -15,12 +15,7 @@ const entries = ref<VersionEntry[] | null>(null);
 const problem = ref("");
 
 // Read only under `v-else-if="entries"`, once the list has come.
-const hidden = computed(() => entries.value!.filter(isAgentRun).length);
-const rows = computed(() => listed(entries.value!, props.draft).reverse());
-const showing = computed({
-  get: () => showsAgentRuns(props.draft),
-  set: (value: boolean) => setShowsAgentRuns(props.draft, value),
-});
+const rows = computed(() => [...entries.value!].reverse());
 
 onMounted(async () => {
   try {
@@ -39,12 +34,7 @@ function open(step: string, field: string, entry?: VersionEntry): void {
   <div data-versions class="flex min-h-0 flex-col gap-3 overflow-y-auto text-sm">
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
     <template v-else-if="entries">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <label class="flex items-center gap-2">
-          <input v-model="showing" data-versions-show type="checkbox" class="size-4" />
-          Show agent-run checkpoints
-          <span data-versions-hidden class="bg-muted rounded-full border px-2 text-xs tabular-nums">{{ hidden }}</span>
-        </label>
+      <div class="flex justify-end">
         <Button data-versions-declare size="sm" variant="outline" @click="open('declare-author', 'at')">Declare author…</Button>
       </div>
       <p v-if="!entries.length" data-versions-none class="text-muted-foreground">No snapshots yet. Mark a revision, take a snapshot, or hand the draft to the agent.</p>
@@ -60,7 +50,7 @@ function open(step: string, field: string, entry?: VersionEntry): void {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="entry in rows" :key="entry.path" data-version :data-agent-run="isAgentRun(entry) || undefined" class="border-b last:border-b-0" :class="isAgentRun(entry) ? 'bg-muted/50 text-muted-foreground' : ''">
+            <tr v-for="entry in rows" :key="entry.path" data-version class="border-b last:border-b-0">
               <td class="font-mono tabular-nums">{{ refOf(entry) }}</td>
               <td class="whitespace-nowrap tabular-nums">{{ whenOf(entry.taken_at) }}</td>
               <td class="whitespace-nowrap">{{ entry.taken_by }}</td>
@@ -74,9 +64,6 @@ function open(step: string, field: string, entry?: VersionEntry): void {
           </tbody>
         </table>
       </div>
-      <p v-if="hidden && !showing" data-versions-note class="text-muted-foreground text-xs">
-        {{ hidden }} agent-run checkpoints hidden.
-      </p>
     </template>
   </div>
 </template>

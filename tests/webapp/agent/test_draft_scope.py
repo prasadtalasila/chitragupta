@@ -51,12 +51,7 @@ def _versions(draft):
     found = config.DOSSIERS_DIR / stem / "versions"
     if not found.is_dir():
         return []
-    manifests = {
-        path.name: json.loads((path / "snapshot.json").read_text()) for path in found.iterdir()
-    }
-    return sorted(
-        name for name, manifest in manifests.items() if manifest["trigger"] != "agent-run"
-    )
+    return sorted(path.name for path in found.iterdir())
 
 
 def test_for_this_draft_snapshots_first_then_binds_and_the_call_runs_in_the_same_session(agent):
@@ -332,7 +327,7 @@ def test_first_turn_of_a_new_conversation_is_the_agents(agent):
             await choose(client, PASSING)
             await prompt(client, steps(edit(new="# Agent heading here")))
             await stream.until(turn_end)
-            await agent.sessions.session(TAB)._checkpoints.settled()
+            await agent.sessions.session(TAB)._runs.settled()
 
     asyncio.run(body())
 

@@ -1,9 +1,12 @@
 import json
 
+import pytest
+
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core.draft.dossier import dossier_dir
-from chitragupta.core.draft.dossier._versions import AGENT_RUN, MANUAL, MARK_REVISION, RunMark, take
+from chitragupta.core.draft.dossier._versions import MANUAL, MARK_REVISION, take
 from tests.conftest import versioned_draft
+from tests.old_snapshots import old_agent_run
 
 TAKEN = "2026-12-14T10:05:00"
 
@@ -18,14 +21,10 @@ def _history():
     (dossier_dir(draft) / "scope.md").write_text("scope\n", encoding="utf-8")
     take(draft, trigger=MARK_REVISION, revision_label="re-ground", with_dossier=True)
     _edit(draft, 2)
-    take(
-        draft, trigger=AGENT_RUN, with_dossier=True, run=RunMark(phase="end", skill="draft-reviser")
-    )
+    old_agent_run(draft, "end", "draft-reviser")
     take(draft, trigger=MANUAL, label="webapp-bind-20261214-095800-a3f1", with_dossier=True)
     _edit(draft, 3)
-    take(
-        draft, trigger=AGENT_RUN, with_dossier=True, run=RunMark(phase="end", harness="claude-code")
-    )
+    old_agent_run(draft, "end", harness="claude-code")
     take(draft, trigger=MANUAL, label="sent to supervisor", with_dossier=True)
     for path in (dossier_dir(draft) / "versions").iterdir():
         manifest = json.loads((path / "snapshot.json").read_text())
@@ -34,23 +33,10 @@ def _history():
     return draft
 
 
-def test_default_hides_agent_runs_newest_first(isolated_config, capsys):
+def test_every_version_is_listed_newest_first(isolated_config, capsys):
     draft = _history()
 
     assert dossier_cli.main(["versions", str(draft)]) == 0
-
-    assert capsys.readouterr().out == (
-        "005  2026-12-14 10:05  manual         sent to supervisor\n"
-        "003  2026-12-14 10:05  webapp-bind\n"
-        '001  2026-12-14 10:05  mark-revision  "re-ground"\n'
-        "2 agent-run checkpoints hidden; --all shows them.\n"
-    )
-
-
-def test_all_lists_every_version(isolated_config, capsys):
-    draft = _history()
-
-    assert dossier_cli.main(["versions", str(draft), "--all"]) == 0
 
     assert capsys.readouterr().out == (
         "005  2026-12-14 10:05  manual         sent to supervisor\n"
@@ -61,13 +47,20 @@ def test_all_lists_every_version(isolated_config, capsys):
     )
 
 
-def test_json_lists_everything_with_the_hidden_count(isolated_config, capsys):
+def test_there_is_no_all_flag(isolated_config, capsys):
+    draft = versioned_draft()
+
+    with pytest.raises(SystemExit):
+        dossier_cli.main(["versions", str(draft), "--all"])
+
+
+def test_json_lists_everything_and_hides_nothing(isolated_config, capsys):
     draft = _history()
 
     assert dossier_cli.main(["versions", str(draft), "--json"]) == 0
 
     document = json.loads(capsys.readouterr().out)
-    assert document["hidden"] == 2
+    assert "hidden" not in document
     assert [entry["taken_by"] for entry in document["dossier_versions"]] == [
         "mark-revision",
         "agent-run",
@@ -76,12 +69,3 @@ def test_json_lists_everything_with_the_hidden_count(isolated_config, capsys):
         "manual",
     ]
     assert document["dossier_versions"][1]["skill"] == "draft-reviser"
-
-
-def test_no_hidden_line_without_agent_runs(isolated_config, capsys):
-    draft = versioned_draft()
-    take(draft, trigger=MANUAL, label="only")
-
-    assert dossier_cli.main(["versions", str(draft)]) == 0
-
-    assert "hidden" not in capsys.readouterr().out

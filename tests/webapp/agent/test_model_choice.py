@@ -362,7 +362,7 @@ def test_a_session_closed_during_the_checkpoint_sends_nothing(made, monkeypatch)
             await session.close()
 
         monkeypatch.setattr(session.binder, "state", lambda: bound)
-        monkeypatch.setattr(session._checkpoints, "start", closing)
+        monkeypatch.setattr(session._runs, "start", closing)
         await session.start()
         with pytest.raises(Busy):
             await session.prompt("one")

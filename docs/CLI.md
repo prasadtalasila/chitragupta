@@ -1125,7 +1125,7 @@ read-only.
 | `mark-revision <draft> [--label TEXT]` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and snapshot the draft (skipped when nothing changed since the latest snapshot) |
 | `apply-renames <draft>` | Swap every citekey sync recorded as renamed for its replacement, in the draft, `evidence.md`, `sections.md` and `rejected.md`, and log it in `revisions.md`. Writes every file or none. A key whose renames form a cycle, or whose replacement is not citable, is left and named, and the command **exits 1** ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-swapping-a-renamed-citekey)) |
 | `snapshot <draft> --label TEXT` | Keep the draft, its figures and its dossier's top-level files as a named version (`002-sent-to-supervisor`) for `draft diff --against` and `rollback`. Always taken |
-| `versions <draft> [--all]` | Every snapshot, newest first: number, time, who took it, its label, and `(no dossier)` for one that cannot be rolled back to. `agent-run` checkpoints, taken at each agent run's start and end, are hidden and counted unless `--all` |
+| `versions <draft>` | Every snapshot, newest first: number, time, who took it, its label, and `(no dossier)` for one that cannot be rolled back to |
 | `rollback <draft> <version> [--force]` | Put the draft, its figures and its dossier's top-level files back as a version holds them, after a `before-rollback-*` snapshot of the present state. **Dry run unless `--force`**. Refuses a version with no dossier copy |
 | `declare-author <draft> --author WHO` | Say who wrote the text that nothing recorded. Writes to the dossier's `authorship/` folder and never to the draft. Only a person can run it ([Declaring an author](#-declaring-an-author)) |
 | `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before |
@@ -1196,9 +1196,11 @@ Undo still has a file they would write to place; the refusal names the
 journal, and the next carry or Undo on the draft, or the next webapp
 start, finishes it.
 
-**Who took a version** is `mark-revision`, `manual`, `agent-run`, or the
-kind of write it was taken before: `before-rollback`, `carry-before`,
-`undo-carry-before`, `cli-style-fix`, or `webapp-` and the kind of write.
+**Who took a version** is `mark-revision`, `manual`, `skill-` and the
+skill that finished, or the kind of write it was taken before:
+`before-rollback`, `carry-before`, `undo-carry-before`, `cli-style-fix`,
+or `webapp-` and the kind of write. `agent-run` is one an older release
+took ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-reviewing-a-revision)).
 
 Under `--json`:
 
@@ -1212,8 +1214,6 @@ Under `--json`:
   the id of each carry or Undo left unfinished.
 - `status --all` gives each entry a `clean`, true when the text would
   say "no drift" (`reconsider` alone leaves it clean).
-- `versions` lists every snapshot, checkpoints included, and counts in
-  `hidden` those the text hides without `--all`.
 
 #### 📣 Declaring an author
 
@@ -1792,7 +1792,7 @@ chitragupta draft tokens mark content/drafts/survey.md --skill draft-reviser
 It reads the total from the harness's own log, so a model cannot type a
 wrong number. Outside any session, or when that log cannot be read, it
 writes no line and prints a note saying why. It also records the end of
-the run for `review authorship`, and takes its `agent-run` checkpoint
+the run for `review authorship`, and keeps a snapshot of what it wrote
 ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-reviewing-a-revision)). Each
 harness's end-of-turn hook writes a `checkpoint` line the same way
 ([HARNESS.md](HARNESS.md#-the-end-of-turn-token-hook)).

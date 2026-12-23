@@ -20,9 +20,6 @@
         "$ref": "#/$defs/VersionEntry"
       }
     },
-    "hidden": {
-      "type": "integer"
-    },
     "notes": {
       "type": "array",
       "items": {
@@ -35,7 +32,6 @@
     "command",
     "version",
     "dossier_versions",
-    "hidden",
     "notes"
   ],
   "additionalProperties": false,

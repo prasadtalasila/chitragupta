@@ -4,7 +4,7 @@ from chitragupta.core.draft import authorship
 from chitragupta.core.draft.authorship import _store
 from chitragupta.core.draft.authorship._read import labelled
 from chitragupta.core.draft.dossier import dossier_dir
-from chitragupta.core.draft.dossier._versions import MANUAL, MARK_REVISION, RunMark, take
+from chitragupta.core.draft.dossier._versions import MANUAL, take
 from tests.core.draft.authorship import old_labelling
 from tests.core.draft.authorship.helpers import (
     PERSON,
@@ -16,6 +16,7 @@ from tests.core.draft.authorship.helpers import (
     tree,
     write,
 )
+from tests.old_snapshots import old_mark_revision
 
 BODY = f"# S\n\n{TEN}\n"
 
@@ -30,8 +31,7 @@ def _manual(draft, label):
 
 
 def _marked(draft, session):
-    run = RunMark(harness="codex", session=session) if session else RunMark()
-    return take(draft, trigger=MARK_REVISION, with_dossier=True, run=run)
+    return old_mark_revision(draft, session)
 
 
 def test_a_new_draft_by_a_run(isolated_config):

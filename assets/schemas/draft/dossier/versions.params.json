@@ -1,6 +1,6 @@
 {
   "leaf": "draft dossier versions",
-  "help": "Every snapshot of the draft the dossier holds, newest first; agent-run checkpoints only with --all",
+  "help": "Every snapshot of the draft the dossier holds, newest first",
   "parameters": [
     {
       "dest": "draft",
@@ -12,17 +12,6 @@
       "default": null,
       "default_from": null,
       "help": "Path to the draft under content/drafts/"
-    },
-    {
-      "dest": "show_all",
-      "flag": "--all",
-      "kind": "bool",
-      "many": false,
-      "required": false,
-      "choices": null,
-      "default": false,
-      "default_from": null,
-      "help": "Also list the agent-run checkpoints"
     }
   ]
 }
