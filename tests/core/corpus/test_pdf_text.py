@@ -1660,6 +1660,18 @@ class TestInterruptGuard:
         assert procs[0].terminated
         assert exits == [130]
 
+    def test_what_a_finally_would_have_removed_is_removed_after_the_workers_end(self, monkeypatch):
+        process = _FakeProcess()
+        cleaned = []
+        monkeypatch.setattr(pdf_text._interrupt.os, "_exit", lambda _code: None)
+        guard = pdf_text.interrupt_guard(
+            types.SimpleNamespace(_processes={0: process}),
+            lambda: "1/2",
+            lambda: cleaned.append(process.terminated),
+        )
+        guard._on_sigint(signal.SIGINT, None)
+        assert cleaned == [True]
+
 
 class TestDocumentTimeout:
     def test_pdftotext_gets_a_subprocess_timeout(self, isolated_config, monkeypatch, tmp_path):

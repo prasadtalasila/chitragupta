@@ -13,8 +13,9 @@ from chitragupta.core import config
 _SHARE_OF_TIMEOUT = 4
 
 # Asked again in case the first landed where Python discards exceptions (a `__del__`). Longer than
-# docling's 15s stage shutdown, so it does not cut that cleanup short.
-_ASK_AGAIN_SECONDS = 30.0
+# docling's cleanup, 15s for each stuck stage in turn, or a second one would leave its threads
+# running and the worker unable to exit.
+_ASK_AGAIN_SECONDS = 120.0
 
 
 class Overran(BaseException):

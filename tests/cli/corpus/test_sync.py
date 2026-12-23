@@ -1601,6 +1601,18 @@ class TestTimeoutReporting:
         line = next(ln for ln in out.splitlines() if "hit the 5.0s" in ln)
         assert line.count("doc_") == 10
 
+    def test_with_no_document_timeout_the_page_limit_is_named(
+        self, basic_corpus, monkeypatch, capsys
+    ):
+        monkeypatch.setattr(config, "PARSER_DOCUMENT_TIMEOUT", None)
+        monkeypatch.setattr(
+            pdf_text, "extract_text", timing_out_extract_text_factory({"doe_broken_2023"})
+        )
+        sync.run()
+        out = capsys.readouterr().out
+        assert "hit the page limit for a long PDF, a quarter of [parser].stall_timeout, and" in out
+        assert "None" not in out
+
     def test_an_ordinary_failure_produces_no_timeout_line(self, basic_corpus, monkeypatch, capsys):
         monkeypatch.setattr(
             pdf_text, "extract_text", fake_extract_text_factory(fail_citekeys={"doe_broken_2023"})

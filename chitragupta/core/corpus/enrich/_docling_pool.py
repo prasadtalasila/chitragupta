@@ -7,11 +7,10 @@ one-tuple function.
 import logging
 import os
 from concurrent.futures import ProcessPoolExecutor
-from concurrent.futures.process import BrokenProcessPool
 from typing import Any, Literal, TypedDict
 
 from chitragupta.core import config, events
-from chitragupta.core.corpus import logging_setup, pdf_text
+from chitragupta.core.corpus import logging_setup, pdf_split, pdf_text
 from chitragupta.core.corpus.enrich._docling_cache import _save_cache
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
@@ -96,20 +95,45 @@ def _reset_worker_converter() -> None:
     _WORKER_CONVERTER_KEY = None
 
 
-def parse_one(job: tuple) -> tuple:
+def parse_one(job: tuple, converter: Any = None) -> tuple:
     """(doc, threads) in, (citekey, status, cache) out. Exception-free so both sides pickle. The
     cache dict travels back so the *parent* owns every cache write, using the fingerprint parse_doc
     took *before* converting (a PDF replaced mid-parse isn't recorded against old text).
+    `converter` stands in for docling's when a split PDF's pieces are already parsed.
     """
     from chitragupta.core.corpus.enrich.docling_parse import parse_doc
 
     doc, threads = job
     cache: dict = {}
     try:
-        out_path = parse_doc(doc, cache=cache, converter=_WorkerConverter(threads))
+        out_path = parse_doc(doc, cache=cache, converter=converter or _WorkerConverter(threads))
         return doc.citekey, f"ok: {out_path}", cache
     except Exception as exc:  # noqa: BLE001  # report per-doc, don't abort the batch
-        return doc.citekey, f"error: {exc}", cache
+        return _failed(doc.citekey, exc)
+
+
+def _failed(citekey: str, exc: Exception) -> tuple:
+    return citekey, f"error: {exc}", {}
+
+
+def _parse_joined(work: tuple) -> tuple:
+    job, joined = work
+    return parse_one(job, joined)
+
+
+def _say(message: str) -> None:
+    logging_setup.say(logger, message)
+
+
+def _layer() -> pdf_split.Layer:
+    return pdf_split.Layer(
+        whole=parse_one,
+        finish=_parse_joined,
+        converter_for=_worker_converter,
+        key=lambda job: job[0].citekey,
+        failed=_failed,
+        say=_say,
+    )
 
 
 def _warn(message: str) -> None:
@@ -148,23 +172,44 @@ def _adopt_cached(
             status[doc.citekey] = _failure_status(doc, exc)
 
 
-def _submit_jobs(executor, jobs: list[tuple]) -> tuple[list, Exception | None]:
-    """One job at a time, so a `BrokenProcessPool` partway through doesn't discard futures already
-    submitted, which `_drain` must collect.
-    """
-    futures = []
-    broken = None
+def _books(
+    jobs: list[tuple], workers: int, long: dict[str, int]
+) -> tuple[list[pdf_split.Book], list[tuple]]:
+    """The jobs to split, and the rest."""
+    if workers == 1:
+        return [], jobs
+    books: list[pdf_split.Book] = []
+    whole = []
     for job in jobs:
+        doc, threads = job
+        if doc.citekey not in long:
+            whole.append(job)
+            continue
         try:
-            futures.append(executor.submit(parse_one, job))
-        except BrokenProcessPool as pool_exc:
-            broken = pool_exc
-            break
-    return futures, broken
+            books.append(
+                pdf_split.new_book(
+                    doc.citekey,
+                    job,
+                    doc.pdf_path,
+                    long[doc.citekey],
+                    threads,
+                    pdf_split.piece_limit(),
+                )
+            )
+        except OSError:
+            # Parsed whole instead, which meets the same fault and reports it.
+            whole.append(job)
+    return books, whole
 
 
 def _drain(
-    executor, jobs: list[tuple], cache: dict, status: dict[str, str], stalled: list
+    executor,
+    whole: list[tuple],
+    books: list[pdf_split.Book],
+    cache: dict,
+    status: dict[str, str],
+    stalled: list,
+    workers: int,
 ) -> Exception | None:
     """Returns the pool's break (if any); mutates `status` and `cache` in place, and `stalled` when
     the pool went silent.
@@ -173,23 +218,25 @@ def _drain(
     lands (#50). Each fingerprint is saved immediately, since interrupt_guard's os._exit skips any
     `finally`. Not `with executor`: it would drain the whole corpus on Ctrl+C.
     """
-    broken = None
     done = 0
+    total = len(whole) + len(books)
+    dispatch = pdf_split.Dispatch(executor, workers, whole, books, _layer())
     try:
-        with pdf_text.interrupt_guard(executor, lambda: f"{done}/{len(jobs)} document(s) parsed"):
-            futures, broken = _submit_jobs(executor, jobs)
-            for future in pdf_text.as_they_land(futures, executor, stalled, _warn):
-                try:
-                    citekey, doc_status, worker_cache = future.result()
-                except BrokenProcessPool as pool_exc:
-                    broken = pool_exc
+        with pdf_text.interrupt_guard(
+            executor, lambda: f"{done}/{total} document(s) parsed", dispatch.close
+        ):
+            futures = dispatch.top_up()
+            for future in pdf_text.as_they_land(futures, executor, stalled, _warn, dispatch.top_up):
+                landed = dispatch.land(future)
+                if landed is None:
                     continue
+                citekey, doc_status, worker_cache = landed
                 status[citekey] = doc_status
                 if worker_cache:
                     cache.update(worker_cache)
                     _save_cache(cache)
                 done += 1
-                progress(done, len(jobs), citekey)
+                progress(done, total, citekey)
     except KeyboardInterrupt:
         # Before shutdown, which sets executor._processes = None, leaving nothing to kill: a wedged
         # worker would hang interpreter exit (#698).
@@ -197,14 +244,15 @@ def _drain(
         executor.shutdown(wait=False, cancel_futures=True)
         logging_setup.say(
             logger,
-            f"\n  interrupted after {done}/{len(jobs)} document(s) -- "
+            f"\n  interrupted after {done}/{total} document(s) -- "
             "parsed output is kept; re-run to continue.",
             level=logging.WARNING,
         )
         raise
     finally:
+        dispatch.close()
         executor.shutdown(wait=False)
-    return broken
+    return dispatch.broken
 
 
 # Pool builds before giving up on what is left: a BrokenProcessPool doesn't name the fatal PDF, so
@@ -241,6 +289,7 @@ def _parse_with_pool(
     cache: dict,
     status: dict[str, str],
     workers: int,
+    long: dict[str, int] | None = None,
 ) -> None:
     """Mutates `status` and `cache` in place."""
     threads = pdf_text.docling_threads(workers)
@@ -251,7 +300,8 @@ def _parse_with_pool(
     stalled: list = []
     for attempt in range(_MAX_POOL_REBUILDS + 1):
         landed_before = len(status)
-        broken = _drain(_executor_for(workers), remaining, cache, status, stalled)
+        books, whole = _books(remaining, workers, long or {})
+        broken = _drain(_executor_for(workers), whole, books, cache, status, stalled, workers)
         remaining = [job for job in remaining if job[0].citekey not in status]
         # `attempt and` exempts the first round, which legitimately lands nothing if the largest
         # document kills it; a *rebuilt* pool that lands nothing will do so again. A stall is not
