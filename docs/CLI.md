@@ -2071,10 +2071,11 @@ Who wrote the words, displayed equations, code blocks and figures of a
 draft: one row for each person, one for all agents. A person reads it,
 and no agenda, baseline or loop acts on it. It reads the record in the
 dossier's `authorship/` folder and writes nothing there. A change is an
-agent's only when its run's start and end were both recorded; every other
-change, unknown origin included, counts as the person's until its author
-is [declared](#-declaring-an-author). Citekeys, comments and inline code are not counted; mathematics between `$` signs
-is one word. [AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)
+agent's only when its run's start and end were both recorded; every
+other change, unknown origin included, counts as the person's until its
+author is [declared](#-declaring-an-author). Citekeys, comments and
+inline code are not counted; mathematics between `$` signs is one word.
+[AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)
 has the rules.
 
 ```text
