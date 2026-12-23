@@ -1,6 +1,6 @@
 # Figures and Equations in the Paper Reader Implementation Plan
 
-Status: **approved design, not built.** Written 2026-12-23.
+Status: **built, in review.** Written 2026-12-23.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use
 > superpowers:subagent-driven-development (recommended) or

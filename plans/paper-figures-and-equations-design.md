@@ -1,6 +1,6 @@
 # Figures and equations in the paper reader: design
 
-Status: **approved, not built.** Written 2026-12-23. The owner approved
+Status: **built, in review.** Written 2026-12-23. The owner approved
 the approach in conversation; the numbers and the "Builder's calls"
 below were added while writing it up.
 
