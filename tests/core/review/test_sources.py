@@ -248,6 +248,19 @@ class TestCards:
             != payload["fingerprint"]
         )
 
+    @pytest.mark.parametrize("ending, last_line", [("\r\r\n", 3), ("\r", 2), ("\r\n", 2)])
+    def test_a_draft_with_other_line_endings_is_current_after_a_recheck(self, ending, last_line):
+        draft = _draft()
+        text = f"A twin keeps its state in step\nwith the asset [@{SYNC}].\n"
+        draft.write_bytes(text.replace("\n", ending).encode("utf-8"))
+        cp.recheck(draft)
+        payload = sources.build_sources(draft)
+        assert payload["provenance_report"] == "current"
+        [card] = payload["cards"]
+        assert card["state"] != "edited"
+        assert card["span"]["to_line"] == last_line
+        assert payload["fingerprint"] == fingerprint([draft])
+
     def test_a_draft_outside_content_is_refused(self, tmp_path):
         outside = tmp_path / "loose.md"
         outside.write_text(DRAFT, encoding="utf-8")

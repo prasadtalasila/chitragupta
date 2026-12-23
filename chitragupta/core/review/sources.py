@@ -8,6 +8,7 @@ from pathlib import Path
 
 from chitragupta.core import config, results, review
 from chitragupta.core.draft import citation_gate
+from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Invocation, Positional
@@ -81,7 +82,8 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
     """
     draft = review.reviewable(draft)
     data = draft.read_bytes()
-    text = data.decode("utf-8")
+    # Lines end as the re-check's `read_text` ends them, or a report could never read as current.
+    text = _as_read_text(data)
     claims = citing(text, latex=citation_gate.is_latex(draft))
     filed = _sources_cards.filed(draft, "provenance")
     found: list[SourceCard] = []

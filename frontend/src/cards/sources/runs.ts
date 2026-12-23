@@ -28,7 +28,10 @@ export const useSourceRuns = defineStore("source-runs", {
   state: () => ({
     checking: {} as Record<string, boolean>,
     running: {} as Record<string, boolean>,
-    again: {} as Record<string, boolean>,
+    // The fingerprint of the text a re-check waiting for the running one was asked for.
+    again: {} as Record<string, string | null>,
+    // The text last re-checked without failing, by fingerprint: another re-check of it would change nothing.
+    checked: {} as Record<string, string | null>,
     finished: {} as Record<string, number>,
     problems: {} as Record<string, string | null>,
     // The re-check's own, which a current report answers.
@@ -76,24 +79,26 @@ export const useSourceRuns = defineStore("source-runs", {
       }
     },
     // Never awaited by a save; one asked for while one runs follows it.
-    async recheck(draft: string): Promise<void> {
+    async recheck(draft: string, fingerprint: string): Promise<void> {
       if (this.checking[draft]) {
-        this.again[draft] = true;
+        this.again[draft] = fingerprint;
         return;
       }
       this.checking[draft] = true;
       this.checkProblems[draft] = null;
       try {
         await this.rechecked(draft);
+        this.checked[draft] = fingerprint;
       } catch (error) {
         this.checkProblems[draft] = error instanceof Refusal ? (loadProblem(error, "list") ?? OFFLINE) : WAITED;
       } finally {
         this.checking[draft] = false;
         this.finished[draft] = (this.finished[draft] ?? 0) + 1;
       }
-      if (!this.again[draft]) return;
-      this.again[draft] = false;
-      await this.recheck(draft);
+      const next = this.again[draft];
+      if (!next) return;
+      this.again[draft] = null;
+      await this.recheck(draft, next);
     },
     dismiss(draft: string): void {
       this.problems[draft] = null;
