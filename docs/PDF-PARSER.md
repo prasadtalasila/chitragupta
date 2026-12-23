@@ -2,8 +2,8 @@
 
 Status: **reasoning document.**
 
-For someone choosing `[parser].backend`, or revisiting that choice.
-[CONFIG.md](CONFIG.md) says how to set it and
+This page is for someone choosing `[parser].backend`, or revisiting that
+choice. [CONFIG.md](CONFIG.md) says how to set it and
 [PERFORMANCE.md](PERFORMANCE.md) what each backend costs.
 
 ## 🔭 Short summary

@@ -4,10 +4,10 @@
 
 Status: **how-to.**
 
-What is my corpus about, and where should the next draft start? You need
-a synced corpus and the graph that `chitragupta enrich` builds.
-[TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) says how every number here is
-computed and [CLI.md](CLI.md#-chitragupta-corpus-discover) documents
+These commands show what your corpus is about and where the next draft could
+start. You need a synced corpus and the graph that `chitragupta enrich`
+builds. [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) says how every number here
+is computed and [CLI.md](CLI.md#-chitragupta-corpus-discover) documents
 every flag. Every view takes `--json`, and none writes anything unless you
 give `--out`. To ask about a subject in your own words, use
 [`draft query`](CLI.md#-chitragupta-draft-query).
@@ -26,11 +26,11 @@ $ chitragupta corpus discover
   ...
 ```
 
-Every topic with its provenance (`seed` or `emergent`) and size, the top
-terms where it has them, and an `uncovered by any topic:` line naming the
-papers no topic holds. `--origins` keeps only topics
-from [the files you name](TOPIC-DISCOVERY.md#-a-worked-session); it works
-with every view but `--path`.
+This lists every topic with its provenance (`seed` or `emergent`) and size,
+the top terms where it has them, and an `uncovered by any topic:` line
+naming the papers no topic holds. `--origins` keeps only topics from [the
+files you name](TOPIC-DISCOVERY.md#-a-worked-session); it works with every
+view but `--path`.
 
 ## 🔍 One topic
 
@@ -38,11 +38,11 @@ with every view but `--path`.
 chitragupta corpus discover "digital twin"
 ```
 
-The topic's papers with full ledger entries and each paper's *other*
-topics, both linked-topic families with their evidence, and the stored
-brokerage numbers per family. Any free phrase resolves through [the
-ladder](TOPIC-DISCOVERY.md#-the-resolution-ladder). `--out overview.md`
-also writes it as [Markdown with verbatim
+This prints the topic's papers with full ledger entries and each paper's
+*other* topics, both linked-topic families with their evidence, and the
+stored brokerage numbers per family. Any free phrase resolves through [the
+ladder](TOPIC-DISCOVERY.md#-the-resolution-ladder). `--out overview.md` also
+writes it as [Markdown with verbatim
 snippets](TOPIC-DISCOVERY.md#-the-overview-file---out).
 
 The view closes with the stored brokerage numbers, which say whether a
@@ -88,9 +88,9 @@ topic-23 +23
   ...
 ```
 
-The stored merge tree cut into as close to eight groups as it allows: the
-webapp's **Groups** slider, with the same labels (the biggest member
-leads, the rest are counted).
+This cuts the stored merge tree into as close to eight groups as it allows,
+like the webapp's **Groups** slider and with the same labels (the biggest
+member leads, the rest are counted).
 
 ## 🤝 Where the families disagree
 
@@ -107,11 +107,12 @@ talk alike, do not share papers (one semantic cluster, different paper-sharing c
   ...
 ```
 
-Both families' stored clusterings, and the pairs they disagree about,
-sharpest first: topics that talk alike but share few papers, then topics
-that share papers but talk differently. Each list stops at 200 pairs and
-says how many it left out. `--inflation` takes 1.2 to 4.0 in steps of 0.1
-([what it means](TOPIC-DISCOVERY.md#-in-plain-terms-the-two-families-and-the-inflation-dial)).
+This prints both families' stored clusterings, and the pairs they disagree
+about, sharpest first: topics that talk alike but share few papers, then
+topics that share papers but talk differently. Each list stops at 200 pairs
+and says how many it left out. `--inflation` takes 1.2 to 4.0 in steps of
+0.1 ([what it
+means](TOPIC-DISCOVERY.md#-in-plain-terms-the-two-families-and-the-inflation-dial)).
 
 ## 🛤 The path between two topics
 
@@ -123,7 +124,7 @@ path over shared papers: model-driven engineering -> topic-60 -> physical twin
   topic-60 -> physical twin  (strength 0.31, via: combemale_model-based_2023, ...)
 ```
 
-The strongest chain over one family, each hop with its evidence.
+This is the strongest chain over one family, each hop with its evidence.
 `--family` is required, because the two families are never fused into one
 weight. "No path over this family" is a real answer, and exits 0.
 
@@ -161,7 +162,7 @@ the edges among them. It takes two to six topics, and refuses more.
 chitragupta corpus discover --paper kritzinger_digital_2018
 ```
 
-Every topic the paper belongs to, with scores.
+This prints every topic the paper belongs to, with scores.
 
 ## 🗒 The command map
 

@@ -2,13 +2,13 @@
 
 Status: **reference.**
 
-For anyone who has hit a fallback and wants to know what they lost by it.
-The commands named here are in [CLI.md](CLI.md).
+This page is for anyone who has hit a fallback and wants to know what they
+lost by it. The commands named here are in [CLI.md](CLI.md).
 
-This page covers the six places where the repository does *one job two
-ways* and something has to pick. Three pick for you at run time and carry
-on with less. Three you pick yourself, in a config file or on a command
-line, and those stop and name what is missing.
+There are six places where the repository does *one job two ways* and
+something has to pick. Three pick for you at run time and carry on with
+less. Three you pick yourself, in a config file or on a command line, and
+those stop and name what is missing.
 
 ## 🏷 The terms
 
@@ -113,9 +113,9 @@ flowchart TB
 ```
 
 A ladder always reaches an answer, and the output of its worst rung still
-looks like output. That is the failure this repository worries about most,
-which is why each ladder below states what its bottom rung costs and what,
-if anything, tells you it was reached.
+looks like output. This repository worries about that failure most, so each
+ladder below states what its bottom rung costs and what, if anything, tells
+you it was reached.
 
 ## 🔭 The pipeline in one pass
 

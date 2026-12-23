@@ -1,9 +1,9 @@
 # 🤖 PROMPTS.md
 
-The text the model sees when a genre skill runs, for two skills at
-opposite ends of the pipeline's complexity: `textbook-chapter-writer`, a
-single-context skill, and `deep-research`, a multi-agent one. Files are
-named so that you can verify a claim.
+This page shows the text the model sees when a genre skill runs, for two
+skills at opposite ends of the pipeline's complexity:
+`textbook-chapter-writer`, a single-context skill, and `deep-research`, a
+multi-agent one. Files are named so that you can verify a claim.
 
 ## 🏷 Vocabulary this document assumes
 

@@ -165,10 +165,9 @@ what makes it live. `weight_title` always applies to the document unit,
 because a title comes from the ledger; neither applies to the passage
 unit.
 
-Both ship at 1.0 because no value was supported by both ground truths:
-title weighting at 2.0 gained one drafting query in 96, and abstract
-weighting left recall unchanged on one arm and cost 1–4 queries on the
-other.
+Both ship at 1.0 because no value was supported by both ground truths: title
+weighting at 2.0 gained one drafting query in 96, and abstract weighting
+left recall unchanged on one arm and cost 1 to 4 queries on the other.
 
 There is no `weight_caption`, because the sidecar leaves figure captions
 out so that a claim cannot "match" a journal name repeated on every page,
@@ -313,8 +312,8 @@ Ranking barely moves: recall@5 is flat or slightly up on the two ground
 truths and nDCG@5 slips by up to 0.02. Of 1,760 top-five hits, not one
 matched only in its reference list. What changes is the text handed back:
 without the cut, 18.9% and 9.2% of those snippets on the two arms were
-author lists, DOIs and journal titles offered as evidence; with it, none
-are where the cut applies.
+author lists, DOIs and journal titles offered as evidence. With it, no
+snippet is, in the papers the cut applies to.
 
 ### 🪟 One window chooser, shared and deterministic
 
@@ -349,10 +348,10 @@ python -m chitragupta.draft retrieve evidence "<query>" --citekey <key>
 ```
 
 Returns the passages of that one document which bear on the query:
-2 x 600 characters by default. It is a lookup, not a stage. Use it when a
+2 x 600 characters by default. It is not a step of every search. Use it when a
 snippet is not enough to judge a source you are minded to cite, to make an
-*acceptance* more careful; [REJECTION.md](REJECTION.md) has why the
-reverse (using a cheap read to reject more) was tried and withdrawn.
+*acceptance* more careful; [REJECTION.md](REJECTION.md) has why the reverse
+(using a cheap read to reject more) was tried and withdrawn.
 
 Both subcommands take `--log <draft>`, which appends the call and the
 size of its payload to that draft's dossier (`retrieval.md`; see
@@ -493,8 +492,7 @@ model, so switching models starts a fresh one.
 
 `embed_index.search(query, k, snippet_chars)` takes BM25's arguments,
 though it returns dicts and takes a set of `citekeys` where BM25 takes a
-`collection`. Nothing here
-fuses the two; a skill uses one or the other.
+`collection`. Nothing here fuses the two; a skill uses one or the other.
 [CORPUS-SEARCH.md](CORPUS-SEARCH.md) follows one such call: the over-fetch,
 the optional rerank and the cap per source.
 
@@ -528,8 +526,7 @@ topic each document is about. It needs at least two documents with text.
 
 - **No genre skill reads `content/topics.json`.** The `converge`
   stage and `corpus discover` do, for topic terms. It is
-  written for you to read when deciding what a survey should even be
-  about.
+  written for you to read when deciding what a survey should be about.
 - **All-outliers is a correct answer on a small corpus.** HDBSCAN will
   legitimately put every document in topic `-1` when there are few of
   them. Don't force clusters by lowering

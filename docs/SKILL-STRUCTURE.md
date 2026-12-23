@@ -2,9 +2,9 @@
 
 Status: **reference.**
 
-The shape of the six genre skills, for anyone reading or changing one.
-[GENRE.md](GENRE.md) says which skill to use; the skill files and the
-references they cite are the source of truth.
+This page describes the shape of the six genre skills, for anyone reading or
+changing one. [GENRE.md](GENRE.md) says which skill to use; the skill files
+and the references they cite are the source of truth.
 
 Six skills write a new draft: `survey-writer`,
 `thesis-chapter-writer`, `textbook-chapter-writer`, `tutorial-writer`,
