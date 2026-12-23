@@ -212,7 +212,7 @@ def source_edits(keys: list[str], source: Path, new_text: str) -> Edits:
 
 
 def sections_file(draft: Path, old_text: str, new_text: str, warnings: list[str]) -> tuple:
-    """Derived from the new text; one that did not match the old text is overwritten, and said so."""
+    """Derived from the new text; one that did not match the old is overwritten, and said so."""
     path = dossier_dir(draft) / SECTIONS_MD
     held = read(path)
     if path.is_file() and lf(held) != sections_markdown(lf(old_text)):

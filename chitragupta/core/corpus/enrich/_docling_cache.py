@@ -35,8 +35,9 @@ def _load_cache() -> dict:
         or data.get("ocr") != config.PARSER_OCR
         or data.get("image_scale") != config.DOCLING_IMAGE_SCALE
         or data.get("formulas") != config.DOCLING_FORMULAS
-        or _copied_without_formulas(data)
     ):
+        return {}
+    if _copied_without_formulas(data):
         return {}
     items = data.get("items")
     if not isinstance(items, dict):
