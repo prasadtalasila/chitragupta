@@ -129,6 +129,8 @@ scans the draft against the whole corpus:
 | **Overlap** | the Text overlap step, for one source |
 | **Locate…** | takes a citekey and a phrase, and gives the PDF page the phrase is on |
 | **Recheck** | compares the draft with a filed report |
+| **Re-file the verbatim report** | runs the scan again and replaces the filed report |
+| **Verbatim cards** | prints what the cards beside the text show |
 
 An **Accept** on a Verbatim card, and **Run verbatim…** beside the
 cards, can replace the filed scan report. Copy the report before you use

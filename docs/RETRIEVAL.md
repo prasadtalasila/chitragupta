@@ -381,11 +381,13 @@ It is opt-in because it trades recall for quotability
 No genre skill switches to it, and none should on this evidence alone.
 
 `draft query run` and the webapp's [Query page](web/QUERY.md) do neither.
-They rank papers as whole documents, then show up to three passages of
-each, the ones this same BM25 scores highest. A paper with no passage that
-matches shows its `evidence` windows instead, with no page. These passages
-come from the enrichment layer's sidecar where there is one, so an
-`enrich` run can change which passages are shown, but not which papers.
+By keywords, they rank papers as whole documents, then show up to three
+passages of each, the ones this same BM25 scores highest. A paper with no
+passage that matches shows its `evidence` windows instead, with no page.
+These passages come from the enrichment layer's sidecar where there is
+one, so an `enrich` run can change which passages a keyword search shows,
+but not which papers. A semantic search ranks by the embedding index
+instead ([CORPUS-SEARCH.md](CORPUS-SEARCH.md#-on-the-query-page)).
 
 ### 🔁 What it actually changes: one criterion instead of two
 

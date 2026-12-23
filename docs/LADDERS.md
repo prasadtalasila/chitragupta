@@ -319,8 +319,8 @@ re-encodes the corpus.
 | 2 | that worker on the CPU, permanently for the run | -- |
 
 `sync`'s parse and the enrichment layer's `docling` stage both walk it. The
-document that ran out of memory is parsed again on the CPU, so it is not
-reported as a failure.
+document that ran out of memory is parsed again on the CPU, and is
+reported as a failure only if that fails too.
 
 Two checks run *before* the ladder, for both layers:
 

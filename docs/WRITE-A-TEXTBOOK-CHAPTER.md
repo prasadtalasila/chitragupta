@@ -74,8 +74,10 @@ chitragupta corpus ledger
 ```
 
 Or, instead of the first three lines, clone the repository, run
-`bash scripts/install_full_pipeline.sh all`, which creates `.venv-full`
-and `config.toml`, and activate `.venv-full`.
+`bash scripts/install_full_pipeline.sh all` on Debian or Ubuntu, or
+`bash scripts/install_full_pipeline.sh python-deps` elsewhere, and
+activate the `.venv-full` it creates. It writes `config.toml` too, and
+`all` also installs the system packages, as root.
 
 Keep the `-cli`: `chitragupta` on PyPI is another project, and
 installing it in the same environment breaks this one. For the system

@@ -177,20 +177,21 @@ comments and inline code are not counted.
 
 It reads the record in the dossier's `authorship/` folder and writes
 nothing there. The draft's changes are recorded when an agent run starts
-or ends, at a Save in the webapp, a snapshot, an export, a rollback or a
-carry. A change is an agent's only when its run's start and end were both
-recorded, or when it is an agent's rewrite you accepted in the webapp. So
-text of unknown origin, such as an agent edit made outside any skill,
-counts as yours until you say who wrote it with `draft dossier
-declare-author` ([CLI.md](CLI.md#-declaring-an-author)); a line under the
-table then says how much was declared. The opposite error has one case:
-what you type in another editor while a run is open counts as that run's.
-An older draft's record is worked out from its snapshots the first time
+or ends, at a Save in the webapp, a snapshot, a rollback, a carry, or an
+export of a draft that already has a record. A change is an agent's only
+when its run's start and end were both recorded, or when it is an
+agent's rewrite you accepted in the webapp. So text of unknown origin,
+such as an agent edit made outside any skill, counts as yours until you
+say who wrote it with `draft dossier declare-author`
+([CLI.md](CLI.md#-declaring-an-author)); a line under the table then
+says how much was declared. The opposite error has one case: what you
+type in another editor while a run is open counts as that run's. An
+older draft's record is worked out from its snapshots the first time
 something is recorded. Several people are told apart once each has set
-`[author].id` in their own `config.toml`; words recorded with no name set
-stay in a row named `person`
-([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)). The webapp's
-Read view can tint each author's text
+`[author].id` in their own `config.toml`; words recorded with no name
+set stay in a row named `person`
+([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)). The
+webapp's Read view can tint each author's text
 ([web/REVIEW.md](web/REVIEW.md#-who-wrote-what)). The rules and the file
 formats are in
 [AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md),

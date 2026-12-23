@@ -25,7 +25,7 @@ it by hand. `tests/test_unicode_sty.py` fails when the two disagree.
 
 **Who it is for, since #996.** chitragupta's own `pdf` renders run
 LuaLaTeX, which prints these characters from its font chain
-(`tests/core/draft/test_render_output_fonts.py` renders all 1,873), so a pdf render
+(`tests/core/draft/test_render_output_fonts.py` renders all 1,909), so a pdf render
 no longer loads this file. It is kept because a `.tex` output or a
 `--fragment` is compiled later by someone else's document, and many
 university thesis templates are pdflatex. Since #1037 it is the opt-in

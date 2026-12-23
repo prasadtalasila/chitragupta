@@ -96,8 +96,8 @@ to nothing.
 Without step 3, `corpus sync` with the default parser records each paper
 but parses none and says so, `draft render` reports a missing binary, and
 about 30 of the test suite's render and PDF tests
-skip themselves. The citation gate, every genre skill and the other
-review aids need no OS package.
+skip themselves. The citation gate, every genre skill and every review
+aid but `figure` need no OS package.
 
 **The `figure` aid is the one to watch**, because it does not refuse:
 five of its nine checks need `lualatex`, including node overlap and

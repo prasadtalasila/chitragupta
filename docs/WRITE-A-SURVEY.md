@@ -63,8 +63,10 @@ cd my-project
 ```
 
 or clone the repository, run
-`bash scripts/install_full_pipeline.sh all`, which creates `.venv-full`
-and `config.toml`, and activate `.venv-full`.
+`bash scripts/install_full_pipeline.sh all` on Debian or Ubuntu, or
+`bash scripts/install_full_pipeline.sh python-deps` elsewhere, and
+activate the `.venv-full` it creates. It writes `config.toml` too, and
+`all` also installs the system packages, as root.
 Nothing on this page differs by which you chose.
 
 Keep the `-cli`: `chitragupta` on PyPI is another project, and
@@ -478,8 +480,9 @@ The agenda **reads the aids' filed JSON and never runs an aid**, so run
 the aids you want included first, as above, then the agenda. It names
 any aid whose report is absent instead of silently omitting it.
 
-Every item carries three things: a **class**, a **section anchor**, and
-whether it is `unattended` or `surfaced`.
+Every item carries three things: a **class**, a **section anchor** where
+the finding has a place in the draft, and whether it is `unattended` or
+`surfaced`.
 
 | | Meaning | Classes |
 | --- | --- | --- |
