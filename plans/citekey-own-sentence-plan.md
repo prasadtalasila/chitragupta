@@ -82,6 +82,110 @@ def test_each_place_slices_back_to_the_key_as_written(text, latex, written):
     assert [text[each.start : each.end] for each in found] == written
 
 def test_a_wrapped_latex_command_keeps_the_commands_line_and_the_keys_own_offset():
+    text = f"One.\n\\citep{{{OVERVIEW},\n  {SYNC}}}"
+    first, second = citation_places(text, latex=True)
+    assert (first.line, second.line) == (2, 2)
+    assert text[second.start : second.end] == SYNC
+
+@pytest.mark.parametrize("draft", sorted(SAMPLE_DRAFTS), ids=lambda path: path.name)
+def test_the_places_are_the_citations_the_gate_counts(draft):
+    text, latex = draft.read_text(encoding="utf-8"), is_latex(draft)
+    assert [(p.line, p.citekey) for p in citation_places(text, latex=latex)] == extract_citekeys(text, latex=latex)
+```
+
+`SAMPLE_DRAFTS` is every `.md` and `.tex` under
+`docs/examples/sample-project/content/drafts`.
+
+- [ ] **Step 2: Run them and see them fail**
+
+Run: `/workspace/.venv-full/bin/python -m pytest
+tests/core/draft/test_citation_places.py -v`
+Expected: FAIL, `cannot import name 'citation_places'`
+
+- [ ] **Step 3: Implement `citation_places`, and make `extract_citekeys`
+  return `[(p.line, p.citekey) for p in citation_places(...)]`**
+
+Blanking keeps every offset, so offsets in the blanked text are offsets in the
+draft. Sort by today's sort key (the command's start for a first LaTeX group),
+then by `start`.
+
+- [ ] **Step 4: Run the new tests and the gate's own**
+
+Run: `/workspace/.venv-full/bin/python -m pytest tests/core/draft -k
+"citation" -n auto`
+Expected: PASS
+
+- [ ] **Step 5: Commit**: `Report where each citekey is in a draft`
+
+### Task 2: One entry per citekey per sentence
+
+**Files:**
+
+- Create: `chitragupta/core/review/_citing.py`
+- Modify: `chitragupta/core/review/citation_provenance.py` (`claims`)
+- Modify: `chitragupta/core/review/_claim_sentence.py` (delete
+  `sentence_around`; rename `_tidy` to `tidy`)
+- Test: `tests/core/review/test_citing.py` (create); modify
+  `test_citation_provenance.py`
+
+**Interfaces:**
+
+- Consumes: `citation_places` (Task 1), `_blocks.spans`, `_blocks.text_of`,
+  `sentences.spans`, `_claim_span.sentence_span`.
+- Produces:
+
+```python
+@dataclass(frozen=True)
+class Citing:
+    line: int                          # the first place's line
+    citekey: str
+    claim: str                         # tidied, as `claims()` quotes it
+    span: ClaimSpan                    # the sentence; the whole block when it is not plain prose
+    sentence: tuple[int, int]          # (block's first line, sentence index): equal for one sentence's keys
+    places: tuple[CitationPlace, ...]
+
+def citing(text: str, *, latex: bool = False) -> list[Citing]: ...
+```
+
+- `claims(draft_text, *, latex=False) -> list[tuple[int, str, str]]` keeps its
+  shape and is built from `citing`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```python
+def _claims(text, latex=False):
+    return [(each.line, each.citekey, each.claim) for each in citing(text, latex=latex)]
+
+def test_each_citation_in_a_paragraph_takes_its_own_sentence():
+    text = f"Models mirror assets [@{OVERVIEW}].\nShadows only observe [@{OVERVIEW}].\n"
+    assert _claims(text) == [(1, OVERVIEW, "Models mirror assets."), (2, OVERVIEW, "Shadows only observe.")]
+
+def test_two_sentences_on_one_line_are_two_entries():
+    text = f"Models mirror [@{OVERVIEW}]. Shadows observe [@{OVERVIEW}]."
+    assert _claims(text) == [(1, OVERVIEW, "Models mirror."), (1, OVERVIEW, "Shadows observe.")]
+
+def test_one_key_twice_in_a_sentence_is_one_entry_with_two_places():
+    [only] = citing(f"Twins mirror assets [@{OVERVIEW}] and states [@{OVERVIEW}].")
+    assert len(only.places) == 2
+
+def test_two_keys_in_one_sentence_share_its_sentence_and_claim():
+    first, second = citing(f"Twins drift [@{OVERVIEW}; @{SYNC}].")
+    assert (first.citekey, second.citekey) == (OVERVIEW, SYNC)
+    assert (first.sentence, first.claim, first.span) == (second.sentence, second.claim, second.span)
+
+def test_a_list_items_second_sentence_is_its_own_claim():
+    text = f"- Item one [@{OVERVIEW}]. Then two\n  wrapped [@{OVERVIEW}]."
+    assert [claim for _, _, claim in _claims(text)] == ["Item one.", "Then two wrapped."]
+
+def test_identical_sentences_in_one_list_item_are_one_entry():
+    [only] = citing(f"- Twins drift [@{SYNC}]. Twins drift [@{SYNC}].")
+    assert len(only.places) == 2
+
+def test_a_citation_after_the_full_stop_has_an_empty_claim():
+    assert _claims(f"Twins drift. [@{SYNC}]") == [(1, SYNC, "")]
+
+@pytest.mark.parametrize("ending", ["\r\n", "\n"])
+def test_lines_end_at_a_newline_only(ending):
     text = f"One{chr(0x2028)}two.{ending}{ending}Twins drift [@{SYNC}].{ending}"
     [only] = citing(text)
     assert (only.line, only.span["from_line"], only.span["from_col"]) == (3, 3, 0)
