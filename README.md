@@ -110,6 +110,16 @@ chitragupta install images            # optional: the ai-images skill; its model
                                       # downloads into ~/.cache/huggingface on first use
 ```
 
+**Keep the `-cli` in the name.** `chitragupta` on PyPI is a different
+project, and installing it in the same environment breaks this one. To
+recover, remove both and install again
+([why](docs/PACKAGING.md#-three-names-one-of-them-registered)):
+
+```bash
+python -m pip uninstall -y chitragupta chitragupta-cli
+python -m pip install chitragupta-cli
+```
+
 ```bash
 # git checkout: for working on the pipeline itself -- see DEVELOPER-AGENTS.md.
 # The script creates .venv-full and config.toml if they are absent.
