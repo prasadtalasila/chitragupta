@@ -263,7 +263,9 @@ class Session:
     def reply(self, step, call, answer):
         agent = step.get("agent")
         if answer["behavior"] == "allow" and step.get("run"):
-            self.result(call, run(answer["updatedInput"]["command"], step["run"]), False, agent)
+            ran = run(answer["updatedInput"]["command"], step["run"])
+            ran = json.loads(ran)[0]["stdout"] if step.get("raw") else ran
+            self.result(call, ran, False, agent)
         elif answer["behavior"] == "allow":
             if step.get("apply"):
                 apply(step["tool"], answer["updatedInput"])

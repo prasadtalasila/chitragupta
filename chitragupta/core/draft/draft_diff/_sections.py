@@ -33,32 +33,42 @@ class Section:
     last_line: int = field(default=1, compare=False)
 
 
-def _cuts(text: str, suffix: str, lines: list[str]) -> list[tuple[str, int]]:
+@dataclass(frozen=True)
+class Cut:
+    title: str
+    level: int
+    line: int
+
+
+def cuts(text: str, suffix: str) -> list[Cut]:
+    """Each heading that starts a section, in order."""
+    text = text.translate(OTHER_BREAKS)
+    lines = text.split("\n")
     markdown = suffix in _MARKDOWN_SUFFIXES
     found = []
     for heading in sections(text):
         is_md = lines[heading.start - 1].lstrip().startswith("#")
         if markdown and is_md and heading.level >= 2:
-            found.append((heading.title, heading.start))
+            found.append(Cut(heading.title, heading.level, heading.start))
         elif not markdown and not is_md and heading.level <= _TEX_DEEPEST:
-            found.append((heading.title, heading.start))
+            found.append(Cut(heading.title, heading.level, heading.start))
     return found
 
 
 def split(text: str, suffix: str) -> list[Section]:
     """`text` as its sections, in order, with the text above the first one
     as a section of its own when it holds anything but whitespace."""
-    flat = text.translate(OTHER_BREAKS)
     lines = text.split("\n")
-    cuts = _cuts(flat, suffix, flat.split("\n"))
-    starts = [start for _, start in cuts]
+    headings = cuts(text, suffix)
+    starts = [heading.line for heading in headings]
     found = []
     first = starts[0] if starts else len(lines) + 1
     leading = "\n".join(lines[: first - 1]).strip()
     if leading:
         found.append(Section(LEADING, 0, leading, 1, first - 1))
     seen: dict[str, int] = {}
-    for (title, start), end in zip(cuts, [*starts[1:], len(lines) + 1]):
+    for heading, end in zip(headings, [*starts[1:], len(lines) + 1]):
+        title, start = heading.title, heading.line
         occurrence = seen.get(title, 0)
         seen[title] = occurrence + 1
         body = "\n".join(lines[start : end - 1]).strip("\n")

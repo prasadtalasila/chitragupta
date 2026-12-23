@@ -484,7 +484,7 @@ A release's version is the highest class among all its changes.
 
 ## 🌐 Where each command lives in the webapp
 
-123 of the 133 commands and modes have a route in the webapp; 10 do not,
+123 of the 134 commands and modes have a route in the webapp; 11 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -628,6 +628,7 @@ Book screen).
 | `draft book status` | nothing | `GET /api/draft/book/status` |
 | `corpus citations` | nothing | `GET /api/corpus/citations` |
 | `review verbatim-cards` | nothing | `GET /api/review/verbatim-cards` |
+| `review feedback` | authored content, after a confirmation | agent only: an agent hands its comments over, and the page shows what the command printed |
 
 ## ⌨ Every command and flag
 
@@ -2284,6 +2285,56 @@ A card's `cites_source` is true when its paragraph cites any paper the
 passage matches, `cites_shown` when it cites the paper shown. `source`
 is `null` on a copied card, whose words are the draft's. `note` says why
 a review digest has no cards.
+
+### 💬 `chitragupta review feedback`
+
+Checks and prints an agent's comments on one section of a draft. Not an
+aid: it files nothing and keeps nothing. The `section-feedback` skill
+writes the comments and runs it; the webapp shows what it printed beside
+the text
+([REVIEW.md](REVIEW.md#-feedback-on-one-section-review-feedback)).
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `-h`, `--help` | -- | Show help and exit, with the handoff file's shape |
+| `<draft>` | required | The draft |
+| `--json` | off | Print the comments as JSON, which the webapp reads |
+
+```bash
+chitragupta review feedback content/drafts/survey.md
+chitragupta review feedback content/drafts/survey.md --json
+```
+
+It reads `feedback.json` in the draft's dossier, and deletes it whatever
+comes of it:
+
+```json
+{"section": "2. Keeping the twin true",
+ "comments": [
+   {"kind": "question", "quote": "The exact sentence.", "text": "Why?"}]}
+```
+
+`section` is a heading's title, with its subsections, or `null` for the
+text above the first section. A Markdown `#` title is no section. When
+two headings share a title, `line` gives the one meant. `kind` is
+`question`, `note` or `rewrite`, and a rewrite's `text` is what goes in
+the quote's place. At most 20 comments, each quote and text at most 2,000
+characters, and 12,000 bytes printed.
+
+A comment is left out, with the reason, when its quote is not in the draft
+exactly once, is outside the section, or is not words of one paragraph or list
+item; and when it names a citekey that is not a parsed paper in the ledger. A
+rewrite is also left out when it cites a paper the section does not cite,
+changes nothing, holds LaTeX structure, or would start a heading, list, table
+or code block. A rewrite that drops a citation or adds a number is printed
+with a warning.
+
+**`--json`**: the shared envelope plus `section`, `section_line`,
+`fingerprint` (the draft text the comments were checked against),
+`comments`, `dropped` (each comment left out, and why) and `run` (the
+agent run that wrote them, or `null` outside a session). Each comment has
+`id`, `kind`, `line`, `span`, `quote` (as the draft spells it), `text` and
+`warnings`. The id is the same for the same comment.
 
 ### 🎨 `chitragupta figure sync`
 

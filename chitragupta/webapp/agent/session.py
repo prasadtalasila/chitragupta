@@ -12,6 +12,7 @@ from chitragupta.core import tokens
 from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._approvals import BY_CLOSED, Approvals
+from chitragupta.webapp.agent._feedback import FeedbackRelay
 from chitragupta.webapp.agent._model_choice import ModelChoice
 from chitragupta.webapp.agent._turn_checkpoints import TurnCheckpoints
 from chitragupta.webapp.agent._session_kit import Busy, Starting, Subscriber, Working
@@ -36,7 +37,7 @@ TEXT_KEPT = 8192
 Spawn = Callable[[ScopeFile], Adapter]
 
 
-class Session(TurnMarks, Approvals):
+class Session(TurnMarks, FeedbackRelay, Approvals):
     def __init__(
         self,
         spawn: Spawn,
@@ -64,6 +65,7 @@ class Session(TurnMarks, Approvals):
         self._log_at = self._marked_to = 0
         self._resume: str | None = None
         self._marks: set[asyncio.Task] = set()
+        self._feedback_calls: set[str] = set()
         self._last_mark: asyncio.Task | None = None
         self._checkpoints = TurnCheckpoints(run)
         self.models = ModelChoice(self._tell_models)
@@ -283,4 +285,5 @@ class Session(TurnMarks, Approvals):
             self.binder.boundary("poll")
             self._mark_turn()
             self.models.retry(self.adapter)
+        self._relay(event)
         self._publish(event)

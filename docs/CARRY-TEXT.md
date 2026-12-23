@@ -72,6 +72,7 @@ written at all.
 | `authorship/` | one entry: the carried words, equations, code blocks and figures keep the authors they had in the source, as its record or its snapshots give them ([AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)) | one entry: the words went to the target, and nobody cut them | a copy writes nothing in the source |
 | `figure-conventions.md` | nothing | nothing | blocks `figure-drawer` wrote for the target's own sections |
 | `style-dismissed.md` | nothing | nothing | a dismissal names a finding in that draft's own sentence, so a finding dismissed in the source shows again in the target |
+| `feedback.json` | nothing | nothing | an agent's comments on the way to `review feedback`, which deletes it |
 | `versions/` | a `carry-before-…` snapshot | the same, on a move | |
 | `carries/<id>.json` | the carry record: the snapshot, each file written or created with its digest after the carry, the `rejected.md` rows taken out, and the choices taken | nothing | |
 

@@ -7,7 +7,7 @@ import { type ChangeDesc, EditorState, RangeSet, StateEffect, StateField } from 
 import { Decoration, EditorView, gutter, GutterMarker, keymap, lineNumbers } from "@codemirror/view";
 
 import type { Choice, Finding, Level, Mode, StyleFinding } from "./findings";
-import { baseField, type ClaimSpan, topOf, trackedApi, trackedField } from "./tracked";
+import { baseField, type ClaimSpan, topOf, trackedApi, rangeHistory, trackedField } from "./tracked";
 
 export interface Editor {
   text(): string;
@@ -44,6 +44,8 @@ export interface Editor {
   selectClaim(owner: string, id: string): boolean;
   // `text` in place of the span's words while they still read as `match`; false, and nothing changed, once they do not.
   replaceClaim(owner: string, id: string, match: string, text: string): boolean;
+  // Whether the span's words are `match` now.
+  reads(owner: string, id: string, match: string): boolean;
   readonly scroller: HTMLElement;
   destroy(): void;
 }
@@ -164,6 +166,7 @@ export function createEditor(
         spansField,
         baseField,
         trackedField,
+        rangeHistory,
         underlines,
         ...(nonce ? [EditorView.cspNonce.of(nonce)] : []),
       ],

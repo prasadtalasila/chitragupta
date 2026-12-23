@@ -76,6 +76,9 @@ STYLE_MD = "style.md"
 # `style-dismissed.md`: the style findings a person dismissed (#1479).
 # Outside `FILES`, as `style.md` is. See `style_dismissed.py`.
 STYLE_DISMISSED_MD = "style-dismissed.md"
+# An agent's comments on their way into `review feedback`, which deletes it (#1483):
+# never in a snapshot or an export, since a comment is kept nowhere.
+FEEDBACK_JSON = "feedback.json"
 
 FIGURE_CONVENTIONS_MD = "figure-conventions.md"
 

@@ -43,6 +43,9 @@
       "$ref": "#/$defs/RollbackEvent"
     },
     {
+      "$ref": "#/$defs/FeedbackEvent"
+    },
+    {
       "$ref": "#/$defs/ClosedEvent"
     }
   ],
@@ -290,6 +293,31 @@
       ],
       "additionalProperties": false
     },
+    "ClaimSpan": {
+      "title": "ClaimSpan",
+      "type": "object",
+      "properties": {
+        "from_line": {
+          "type": "integer"
+        },
+        "from_col": {
+          "type": "integer"
+        },
+        "to_line": {
+          "type": "integer"
+        },
+        "to_col": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from_line",
+        "from_col",
+        "to_line",
+        "to_col"
+      ],
+      "additionalProperties": false
+    },
     "ClosedEvent": {
       "title": "ClosedEvent",
       "type": "object",
@@ -402,6 +430,128 @@
         "agent",
         "message",
         "fatal"
+      ],
+      "additionalProperties": false
+    },
+    "FeedbackComment": {
+      "title": "FeedbackComment",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "question",
+            "note",
+            "rewrite"
+          ],
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "span": {
+          "$ref": "#/$defs/ClaimSpan"
+        },
+        "quote": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "line",
+        "span",
+        "quote",
+        "text",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "FeedbackEvent": {
+      "title": "FeedbackEvent",
+      "type": "object",
+      "description": "An agent's comments on one section of `draft`, checked by the server.",
+      "properties": {
+        "kind": {
+          "const": "feedback",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "draft": {
+          "type": "string"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FeedbackComment"
+          }
+        },
+        "run": {
+          "$ref": "#/$defs/FeedbackRun"
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "draft",
+        "section",
+        "comments",
+        "run"
+      ],
+      "additionalProperties": false
+    },
+    "FeedbackRun": {
+      "title": "FeedbackRun",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "harness": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "harness",
+        "session"
       ],
       "additionalProperties": false
     },

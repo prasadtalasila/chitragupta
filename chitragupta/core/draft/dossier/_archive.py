@@ -11,6 +11,7 @@ from chitragupta.core import config, results
 from chitragupta.core._journal_steps import journal_debris, refuse_in_flight
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import (
+    FEEDBACK_JSON,
     DossierError,
     _archive_authorship,
     _archive_tokens,
@@ -93,6 +94,8 @@ def _root_members(
     members: dict[Path, str] = {}
     for path in sorted(root.rglob("*")):
         if not path.is_file() or journal_debris(path) or _archive_authorship.of_this_machine(path):
+            continue
+        if label == "dossiers" and path.name == FEEDBACK_JSON:
             continue
         if label == "review" and not with_rendered and path.suffix.lower() not in (".md", ".json"):
             continue

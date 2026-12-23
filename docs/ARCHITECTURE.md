@@ -169,6 +169,13 @@ kinds of work go elsewhere, so that no quick call waits behind them:
   command the server starts and can stop (`_jobs.py`): one at a time for
   a sync or enrich, and one for an assembly.
 
+**An agent's feedback reaches the page checked twice.** `review feedback`
+checks the comments an agent handed over and prints them.
+`webapp/agent/_feedback.py` takes only that command's output, runs the
+same check on each comment again, and tells the page once. The page holds
+the comments in memory and asks `_routes/feedback.py` where each quote now
+is.
+
 ### 🛂 The approval policy's modules
 
 Each module of `core/policy/`, by what it decides:
@@ -229,12 +236,13 @@ outside the corpus keeps its OpenAlex ID and never gets a citekey.
 
 ## ✍ Layer 2: the drafting layer
 
-Thirteen user-facing skills in `.claude/skills/`: six write a new draft,
+Fourteen user-facing skills in `.claude/skills/`: six write a new draft,
 three revise an existing one, `book-assembler` composes a book from
 accepted units, `figure-drawer` draws the figures the others ask for,
-`ai-images` makes a picture from a prompt, and `dossier-explorer`
-answers read-only questions from the dossiers; the last two draft nothing
-and run none of the chain below. [GENRE.md](GENRE.md) says what each
+`ai-images` makes a picture from a prompt, `dossier-explorer` answers
+read-only questions from the dossiers, and `section-feedback` comments on
+one section of a draft; the last three draft nothing and run none of the
+chain below. [GENRE.md](GENRE.md) says what each
 produces.
 
 Each skill retrieves from the corpus layer, drafts into

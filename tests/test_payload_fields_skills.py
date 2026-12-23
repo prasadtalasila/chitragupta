@@ -74,6 +74,20 @@ DOSSIER_EXPLORERS = (
     ".agents/skills/dossier-explorer/SKILL.md",
     ".opencode/skills/dossier-explorer-opencode/SKILL.md",
 )
+SECTION_FEEDBACKS = (
+    ".claude/skills/section-feedback/SKILL.md",
+    ".agents/skills/section-feedback/SKILL.md",
+    ".opencode/skills/section-feedback-opencode/SKILL.md",
+)
+FEEDBACK_PATHS = (
+    "comments",
+    "comments[].line",
+    "comments[].kind",
+    "comments[].quote",
+    "comments[].text",
+    "comments[].warnings",
+    "dropped",
+)
 DISCOVER_PATHS = (
     "view",
     "rows",
@@ -139,6 +153,7 @@ ROWS = (
     *(Row(REPAIR_VERBATIM, "review verbatim scan", p) for p in VERBATIM_FINDING_PATHS),
     *(Row(RE_GROUNDING, "draft dossier status", p) for p in DOSSIER_PATHS),
     *(Row(r, "draft dossier discover", p) for r in DOSSIER_EXPLORERS for p in DISCOVER_PATHS),
+    *(Row(r, "review feedback", p) for r in SECTION_FEEDBACKS for p in FEEDBACK_PATHS),
     *(Row(r, "draft paper", p) for r in DIGESTS for p in ("source", "passages[].label")),
     *(Row(r, "draft paper", "passages[].text") for r in DIGESTS),
     Row(DIGEST_COPYING, "draft paper", "passages[].label"),

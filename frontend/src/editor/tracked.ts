@@ -1,3 +1,4 @@
+import { invertedEffects } from "@codemirror/commands";
 import { ChangeSet, type ChangeDesc, StateEffect, StateField, type Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
@@ -30,6 +31,10 @@ export interface ClaimSpan {
 
 const setBase = StateEffect.define<boolean>();
 const setTracked = StateEffect.define<Map<string, Tracked>>();
+// A replacement moves its claim onto the new words, where mapping alone would leave it an empty range.
+const setRange = StateEffect.define<{ key: string; from: number; to: number }>({
+  map: ({ key, from, to }, changes) => ({ key, from: changes.mapPos(from, 1), to: changes.mapPos(to, -1) }),
+});
 
 export const baseField = StateField.define<Base>({
   create: (state) => ({ doc: state.doc, changes: ChangeSet.empty(state.doc.length), unknown: false }),
@@ -53,12 +58,24 @@ export const trackedField = StateField.define<Map<string, Tracked>>({
     if (set) return set.value;
     let next = tracked;
     if (transaction.docChanged) next = new Map([...next].map(([id, one]) => [id, moved(one, transaction.changes)]));
+    for (const effect of transaction.effects) {
+      const one = effect.is(setRange) && next.get(effect.value.key);
+      if (one) next = new Map(next).set(effect.value.key, { ...one, from: effect.value.from, to: effect.value.to });
+    }
     if (transaction.effects.some((effect) => effect.is(setBase) && !effect.value)) {
       next = new Map([...next].map(([id, one]) => [id, { ...one, saved: one.saved || one.unsaved, unsaved: false }]));
     }
     return next;
   },
 });
+
+// Undo puts the claim back on the words it had, and Redo on the new ones.
+export const rangeHistory = invertedEffects.of((transaction) =>
+  transaction.effects.flatMap((effect) => {
+    const one = effect.is(setRange) && transaction.startState.field(trackedField).get(effect.value.key);
+    return one ? [setRange.of({ key: effect.value.key, from: one.from, to: one.to })] : [];
+  }),
+);
 
 function offset(doc: Text, line: number, column: number): number {
   if (line > doc.lines) return doc.length;
@@ -113,8 +130,13 @@ export function trackedApi(view: EditorView) {
     replaceClaim(owner: string, id: string, match: string, text: string): boolean {
       const one = of(owner, id);
       if (!one || view.state.sliceDoc(one.from, one.to) !== match) return false;
-      view.dispatch({ changes: { from: one.from, to: one.to, insert: text } });
+      const range = setRange.of({ key: `${owner}:${id}`, from: one.from, to: one.from + text.length });
+      view.dispatch({ changes: { from: one.from, to: one.to, insert: text }, effects: range });
       return true;
+    },
+    reads(owner: string, id: string, match: string): boolean {
+      const one = of(owner, id);
+      return one !== undefined && view.state.sliceDoc(one.from, one.to) === match;
     },
   };
 }

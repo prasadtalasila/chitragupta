@@ -8,11 +8,11 @@ it is recorded after the answer, in the spare lane, since that diffs."""
 import hashlib
 import logging
 from pathlib import Path
-from typing import Annotated, TypedDict
+from typing import Annotated, Literal, TypedDict
 
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import StringConstraints
+from pydantic import Field, StringConstraints
 
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft import authorship
@@ -20,11 +20,13 @@ from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.refusals import Conflict, NotFound
+from chitragupta.core.review.feedback import MAX_TEXT as MAX_COMMENT
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
 from chitragupta.webapp._routes._authored import Expect, dossier_files, fingerprint
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import DraftPath
+from chitragupta.webapp._routes.feedback import MAX_HELD, CommentId, Quote
 
 # The body cap is the middleware's 1 MiB; the text's own bound sits inside it.
 MAX_TEXT = 1_000_000
@@ -49,10 +51,35 @@ class DraftSaved(TypedDict):
     agent_bound: bool
 
 
+class FeedbackRunBody(Body):
+    id: Annotated[str, StringConstraints(pattern=r"^r[0-9a-f]{12}$")]
+    harness: Literal["claude-code", "codex", "opencode"]
+    session: Annotated[str, StringConstraints(max_length=200)]
+
+
+class AcceptedBody(Body):
+    """An agent's rewrite the person accepted into this text."""
+
+    id: CommentId
+    quote: Quote
+    text: Annotated[str, StringConstraints(min_length=1, max_length=MAX_COMMENT)]
+    run: FeedbackRunBody
+
+
 class SaveBody(Body):
     draft: DraftPath
     text: Annotated[str, StringConstraints(max_length=MAX_TEXT)]
     expect: Expect
+    accepted: Annotated[tuple[AcceptedBody, ...], Field(max_length=MAX_HELD)] = ()
+
+
+def _accepted(body: SaveBody) -> list[authorship.Accepted]:
+    return [
+        authorship.Accepted(
+            one.id, one.quote, one.text, one.run.id, one.run.harness, one.run.session
+        )
+        for one in body.accepted
+    ]
 
 
 def _digest(path: Path) -> str:
@@ -74,7 +101,7 @@ def _save(saved: dict[str, str], body: SaveBody, draft: str, bound: bool) -> Dra
     if path.is_file() and saved.get(draft) != _digest(path) and dossier_files(draft)[1:]:
         label = take_webapp_snapshot(path, "edit", records=False).label
     before, after = path.read_bytes() if path.is_file() else b"", body.text.encode("utf-8")
-    with authorship.saved(path, before, after):
+    with authorship.saved(path, before, after, _accepted(body)):
         write_atomically(path, after)
     saved[draft] = _digest(path)
     return DraftSaved(

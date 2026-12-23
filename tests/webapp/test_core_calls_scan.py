@@ -26,6 +26,7 @@ AUTHORED = "inside confirming or perform, run only on the executor or, if slow, 
 PICKS = "inside _targets or _pick, which the pick routes run only on the executor"
 SAVED = "inside _save, which the draft save runs only on the executor"
 CARRIED = "inside _carry, _undone or _list, which the carry routes run only on the executor"
+FEEDBACK = "inside _place or rechecked, which the route and the relay run only on the executor"
 STARTED = "at start-up, before the server takes a request, so nothing else is running"
 DOSSIER_SAVED = (
     "inside _list, _read or _save, which the dossier-file routes run only on the executor"
@@ -124,6 +125,11 @@ REGISTER = {
     ("_routes/carry.py", "chitragupta.core.draft.carry.undo.undo_carry"): CARRIED,
     ("_routes/carry.py", "chitragupta.core.draft.carry.listing.carry_records"): CARRIED,
     ("_routes/carry.py", "chitragupta.core.draft.dossier._status.unfinished_carries"): CARRIED,
+    ("_routes/feedback.py", "chitragupta.core.review.feedback.place"): FEEDBACK,
+    ("agent/_feedback.py", "chitragupta.core.policy.scope.draft_problem"): FEEDBACK,
+    ("agent/_feedback.py", "chitragupta.core.review.feedback.check"): FEEDBACK,
+    ("agent/_feedback.py", "chitragupta.core.review.feedback.asked_of"): FEEDBACK,
+    ("agent/_feedback.py", "chitragupta.core.draft.authorship.run_now"): FEEDBACK,
     ("_executor.py", "chitragupta.core._journal.recover"): STARTED,
     ("_executor.py", "chitragupta.core._journal_recovery.findings"): STARTED,
     ("_routes/output_files.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): CONTAINMENT,

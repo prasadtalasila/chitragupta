@@ -27,7 +27,7 @@ def frontmatter(path: Path) -> dict[str, str]:
 
 
 def test_every_copy_of_every_skill_is_found():
-    assert len(SKILL_FILES) == 45
+    assert len(SKILL_FILES) == 48
 
 
 def test_the_digest_skill_exists_on_every_harness():

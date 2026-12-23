@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/feedback",
+  "title": "FeedbackPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "review feedback",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "section": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "section_line": {
+      "type": "integer"
+    },
+    "fingerprint": {
+      "type": "string"
+    },
+    "comments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FeedbackComment"
+      }
+    },
+    "dropped": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "run": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FeedbackRun"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "draft",
+    "section",
+    "section_line",
+    "fingerprint",
+    "comments",
+    "dropped",
+    "run",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "ClaimSpan": {
+      "title": "ClaimSpan",
+      "type": "object",
+      "properties": {
+        "from_line": {
+          "type": "integer"
+        },
+        "from_col": {
+          "type": "integer"
+        },
+        "to_line": {
+          "type": "integer"
+        },
+        "to_col": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from_line",
+        "from_col",
+        "to_line",
+        "to_col"
+      ],
+      "additionalProperties": false
+    },
+    "FeedbackComment": {
+      "title": "FeedbackComment",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "question",
+            "note",
+            "rewrite"
+          ],
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "span": {
+          "$ref": "#/$defs/ClaimSpan"
+        },
+        "quote": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "line",
+        "span",
+        "quote",
+        "text",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "FeedbackRun": {
+      "title": "FeedbackRun",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "harness": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "harness",
+        "session"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

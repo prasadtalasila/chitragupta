@@ -1,3 +1,5 @@
+import { redo, undo } from "@codemirror/commands";
+import { Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -144,5 +146,20 @@ describe("a cited sentence's place in the editor, from the span the core sent", 
     made.track("Verbatim", []);
     expect(made.selectClaim("Verbatim", "p")).toBe(false);
     expect(view.state.selection.main.empty).toBe(true);
+  });
+
+  it("follows a replaced passage through Undo and Redo, past a change that is not in the history", () => {
+    const { made, view } = editor();
+    made.track("Feedback", [{ id: "p", line: 4, span: spanOf(STEP) }]);
+    made.replaceClaim("Feedback", "p", STEP, "A shorter one.");
+    expect(made.reads("Feedback", "p", "A shorter one.")).toBe(true);
+    view.dispatch({ changes: { from: 0, insert: "New. " }, annotations: Transaction.addToHistory.of(false) });
+    undo(view);
+    expect(made.reads("Feedback", "p", STEP)).toBe(true);
+    redo(view);
+    expect(made.reads("Feedback", "p", "A shorter one.")).toBe(true);
+    made.track("Feedback", []);
+    undo(view);
+    expect(made.reads("Feedback", "p", STEP)).toBe(false);
   });
 });

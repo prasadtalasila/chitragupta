@@ -7,4 +7,5 @@
 # the draft steps from the sources the webapp is built from.
 
 [excluded]
+"review feedback" = "only an agent's handoff file feeds it, and a tour runs no agent"
 "review verbatim-cards" = "no tour shows the Verbatim cards yet; tests and the webapp run it"

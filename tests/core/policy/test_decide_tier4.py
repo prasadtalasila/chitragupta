@@ -50,8 +50,9 @@ LINES = {
     129: f"{PY}.draft carry {{d}} {OTHER} --section Intro --apply --add-to-spec",
     130: f"{PY}.draft spec write {BOOK}",
     131: f"{PY}.draft unit accept-many {BOOK} ch-one ch-two",
+    136: f"{PY}.review feedback {{d}} --json",
 }
-BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117}
+BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117, 136}
 LOGGED = {34, 36}
 HUMAN = {25, 27, 32, 41, 47, 83, 112, 119, 120, 123, 126, 127, 129, 130}
 SIGN_OFF = {43, 49}
@@ -78,7 +79,7 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 35
+    assert len(OURS) == 36
     assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98, 131} == OURS
 
 

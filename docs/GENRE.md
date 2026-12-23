@@ -8,11 +8,12 @@ survey section on X", "draft a thesis chapter on Y") selects it. In the
 webapp, a **Start a draft** card on the Home screen picks the genre
 ([web/QUICKSTART.md](web/QUICKSTART.md)).
 
-A project has thirteen skills: six write a new draft, three change an
+A project has fourteen skills: six write a new draft, three change an
 existing one, one assembles a book from units the others wrote, and one
-draws the figures the others hand it. The last two draft nothing:
-`ai-images` makes a picture from a prompt, and `dossier-explorer` answers
-questions from the dossiers.
+draws the figures the others hand it. The last three draft nothing:
+`ai-images` makes a picture from a prompt, `dossier-explorer` answers
+questions from the dossiers, and `section-feedback` comments on one
+section of a draft.
 
 Each genre has a start-to-finish tutorial with every command from
 `dossier init` to a gated, rendered draft, and an example outline:
@@ -230,9 +231,9 @@ file**, because the gate does not follow `\input`.
 
 ## 🔑 What all eleven have in common
 
-`ai-images` and `dossier-explorer` are outside this list: neither writes
-a draft, so the rules have nothing to act on. A skill that breaks one has
-a bug. `book-assembler` writes nothing of its own and `figure-drawer`
+`ai-images`, `dossier-explorer` and `section-feedback` are outside this list:
+none writes a draft, so the rules have nothing to act on. A skill that breaks
+one has a bug. `book-assembler` writes nothing of its own and `figure-drawer`
 presents no draft, so for them the prose rules, the checks and the stamp
 belong to the skill that owns the text.
 
