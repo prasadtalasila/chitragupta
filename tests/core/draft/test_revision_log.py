@@ -199,3 +199,11 @@ def test_a_draft_outside_the_drafts_folder_is_refused(tmp_path):
 
     with pytest.raises(Refusal):
         log_accepted(tmp_path / "x.md", BEFORE, BEFORE, [one("It ends.", "It stops.")])
+
+
+def test_a_revisions_path_that_is_a_folder_writes_nothing():
+    draft = drafted(log=None)
+    (dossier_dir(draft) / "revisions.md").mkdir()
+    log_accepted(
+        draft, BEFORE, BEFORE.replace("It ends.", "It stops."), [one("It ends.", "It stops.")]
+    )

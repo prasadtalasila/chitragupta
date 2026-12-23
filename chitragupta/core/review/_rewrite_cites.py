@@ -28,11 +28,6 @@ def _last(text: str) -> str | None:
     return None
 
 
-def _first(text: str) -> str | None:
-    found = _found(text)
-    return text[slice(*found[0])] if found else None
-
-
 def _opening(text: str) -> str | None:
     found = _found(text)
     return text[slice(*found[0])] if found and not text[: found[0][0]].strip() else None
@@ -43,9 +38,9 @@ def _mine(words: str, reply: str, lead: str, trail: str) -> tuple[bool, bool]:
         _last(reply) is not None
         and _last(reply) == _opening(trail)
         and _last(words) != _last(reply),
-        _first(reply) is not None
-        and _first(reply) == _last(lead)
-        and _first(words) != _first(reply),
+        _opening(reply) is not None
+        and _opening(reply) == _last(lead)
+        and _opening(words) != _opening(reply),
     )
 
 

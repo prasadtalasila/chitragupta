@@ -391,6 +391,7 @@ Threshold push matched it \citep{{{SYNC}}}, and it drifts slowly \citep{{{SURVEY
         (CITED, "a.md", "Threshold push matched it", f"Push equalled it [@{SYNC}]."),
         (CITED, "a.md", "Threshold push matched it", f"Push equalled it [@{SYNC}]"),
         (CITED, "a.md", "and it drifts slowly", f"[@{SYNC}] it creeps"),
+        (CITED, "a.md", "and it drifts slowly", f"  [@{SYNC}], it creeps"),
         (CITED_TEX, "a.tex", "Threshold push matched it", rf"Push equalled it \citep{{{SYNC}}}."),
         (CITED_TEX, "a.tex", "and it drifts slowly", rf"\citep{{{SYNC}}} it creeps"),
     ],
@@ -409,6 +410,7 @@ def test_a_reply_adding_the_citation_beside_the_selected_words_is_refused(text, 
         ("Threshold push matched it", "Push equalled it."),
         ("Threshold push matched it", f"Push equalled it [@{SURVEY}]."),
         ("and it drifts slowly", f"[@{SURVEY}] it creeps"),
+        ("and it drifts slowly", f"It creeps, as [@{SYNC}] shows."),
     ],
 )
 def test_a_reply_citing_the_same_paper_elsewhere_is_allowed(words, said):
@@ -430,3 +432,9 @@ def test_a_citation_the_selected_words_already_had_beside_them_is_not_refused():
 def test_the_prompt_says_the_text_around_stays_for_a_citation_alone():
     draft = made(f"## One\n\nIt drifts slowly [@{SYNC}].\n")
     assert "Do not repeat it" in prompt_of(draft, asking(draft, "It drifts slowly"))
+
+
+def test_a_latex_reply_citing_the_leads_paper_mid_sentence_is_allowed():
+    draft = made(CITED_TEX, "a.tex", evidence=KEPT)
+    said = rf"It creeps, as \citep{{{SYNC}}} shows."
+    assert reply_of(draft, asking(draft, "and it drifts slowly"), said)["words"] == said

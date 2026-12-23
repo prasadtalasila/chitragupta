@@ -109,7 +109,7 @@ def _log_accepted(
 ) -> None:
     try:
         log_accepted(path, _as_read_text(before), _as_read_text(after), accepted)
-    except (OSError, Refusal) as why:
+    except (OSError, ValueError, Refusal) as why:
         log.warning("the rewrites accepted in %s were not logged: %s", path.name, why)
 
 

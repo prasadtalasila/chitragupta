@@ -137,3 +137,17 @@ def test_an_action_or_label_out_of_bounds_is_422(project, client, change):
     assert (
         save(client, "# Mine\n", found["expect"], accepted=[{**TAKEN, **change}]).status_code == 422
     )
+
+
+def test_a_revisions_file_that_is_not_utf8_leaves_its_bytes_and_the_save_answers(
+    project, client, caplog
+):
+    path = project / "content/dossiers/dt-overview/survey/revisions.md"
+    path.write_bytes(b"# Revisions\n\xff\xfe caf\xe9\n")
+    found = read(client)
+    text = found["text"].replace(QUOTE, REWRITE)
+    named = {**TAKEN, "action": "tighten", "label": "Tighten"}
+    assert save(client, text, found["expect"], accepted=[named]).status_code == 200
+    assert path.read_bytes() == b"# Revisions\n\xff\xfe caf\xe9\n"
+    assert (project / SURVEY).read_text("utf-8") == text
+    assert "were not logged" in caplog.text
