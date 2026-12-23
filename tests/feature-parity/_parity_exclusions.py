@@ -137,6 +137,9 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
         "a carry undone from its record, as an editor's undo; no command rolls a carry back",
         UNDO_PROOF,
     ),
+    ("GET", "/api/paper/figure"): Only(
+        "SUPPORT", "an image of a paper, which a terminal opens from the path `draft figures` prints"
+    ),
     ("GET", "/api/draft/figure"): Only(
         "EDITOR", "an image a draft references, which a terminal opens in a viewer", FIGURE_PROOF
     ),

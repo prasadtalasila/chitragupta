@@ -462,6 +462,12 @@ printed for them:
   the ledger read-only, so a missing ledger is refused and never
   created, and a test compares the whole project tree before and after
   it serves every rung of the passage ladder.
+- **A paper's image is served only when its own index names it.** `GET
+  /api/paper/figure` looks the requested name up in that paper's
+  `content/docling/<citekey>.figures.json` and never joins it to a path.
+  It refuses a name the index does not hold, an index entry or a link
+  that leads outside `content/docling/`, a file that is not an image,
+  and one over 10 MB. It writes nothing.
 - **The corpus routes read the ledger read-only.** `GET
   /api/corpus/ledger` writes nothing, and `GET
   /api/draft/retrieve/search` writes only its named search cache when
