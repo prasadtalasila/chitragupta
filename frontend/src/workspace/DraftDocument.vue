@@ -10,6 +10,7 @@ import type { Claim } from "@/cards/types";
 import ReadOverlay from "@/carry/ReadOverlay.vue";
 import SelectionBar from "@/carry/SelectionBar.vue";
 import { useCarry } from "@/carry/useCarry";
+import { useRewritePart } from "@/carry/useRewritePart";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useShellWidth } from "@/composables/useShellWidth";
 import type { Focus } from "@/document/focus";
@@ -28,7 +29,6 @@ const TexRead = defineAsyncComponent(() => import("@/document/TexRead.vue"));
 const DraftEditor = defineAsyncComponent(() => import("@/editor/DraftEditor.vue"));
 // The Source cards beside Read view's text load with it, from the editor's chunk.
 const ReadCards = defineAsyncComponent(() => import("@/cards/ReadCards.vue"));
-const RewriteBar = defineAsyncComponent(() => import("@/cards/rewrite/RewriteBar.vue"));
 const CarryDialog = defineAsyncComponent(() => import("@/carry/CarryDialog.vue"));
 // Shown only after a carry: it and its Undo stay out of the initial JS.
 const CarryBanner = defineAsyncComponent(() => import("@/carry/CarryBanner.vue"));
@@ -79,6 +79,8 @@ const readShown = computed(() => props.mode === "read" || (props.mode === "split
 const sideBySide = computed(() => props.mode === "split" && !tabbed.value);
 const carryable = computed(() => !props.name && !tex.value);
 const carry = useCarry({ draft: () => props.draft, text, dirty, reader, editor, editShown, readShown });
+const rewrite = useRewritePart(() => opened.value && !props.readOnly && !props.name, () => carry.editLines.value !== null);
+const barLines = computed(() => (editShown.value && rewrite.settled.value && (!tex.value || rewrite.part.value) ? carry.editLines.value : null));
 
 // The pane's own width, padding and all: the halves split the pane, as two panes would.
 const measured = computed(() => root.value?.closest<HTMLElement>("[data-pane]") ?? root.value);
@@ -268,15 +270,16 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
         :alone="tex"
         :root="carry.root.value"
         :text="text"
-        :edit-lines="editShown ? carry.editLines.value : null"
+        :edit-lines="barLines"
         :pick-edit="() => editor?.selected() ?? null"
         :blocked="carry.blocked.value"
         :move-blocked="carry.moveBlocked.value"
         :narrow="layout.tier === 'narrow'"
         @carry="carry.carry"
         @leave="editor!.focus()"
+        :rewrites="rewrite.part.value !== null"
       >
-        <RewriteBar v-if="editor && editShown && carry.editLines.value" :draft="draft" :editor="editor" :lines="carry.editLines.value" />
+        <component :is="rewrite.part.value" v-if="rewrite.part.value && editor && barLines" :draft="draft" :editor="editor" :lines="barLines" />
       </SelectionBar>
     </div>
     <CarryDialog v-if="carry.asked.value" :key="carry.asked.value.id" v-model:open="carry.open.value" :source="draft" :picked="carry.asked.value.picked" :move="carry.asked.value.move" :move-blocked="carry.moveBlocked.value" @done="carry.done" />

@@ -1,3 +1,4 @@
+import { RectangleMarker } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useRewriteStore } from "@/cards/rewrite/store";
@@ -194,12 +195,17 @@ describe("the rewrite actions in the selection bar", () => {
     expect(document.activeElement).toBe(button(bar(), "Tighten"));
   });
 
-  it("keep the words marked while the focus is elsewhere", async () => {
+  it("keep the words marked while the focus is elsewhere, and leave the browser's own selection as it was", async () => {
     await opened();
     await select("ends here");
+    const held = vi.spyOn(RectangleMarker, "forRange").mockReturnValue([new RectangleMarker("cm-held", 0, 0, 10, 10)]);
+    const line = [...document.querySelectorAll(".cm-line")].find((found) => found.textContent!.includes("ends here"))!;
+    const before = line.innerHTML;
     expect(document.querySelector(".cm-held")).toBeNull();
     button(bar(), "Tighten").focus();
-    await vi.waitFor(() => expect(text(document.querySelector(".cm-held"))).toBe("ends here"));
+    await vi.waitFor(() => expect(document.querySelector(".cm-held")).not.toBeNull());
+    expect(held.mock.lastCall![2]).toMatchObject({ from: view().state.doc.toString().indexOf("ends here") });
+    expect(line.innerHTML).toBe(before);
     view().focus();
     await vi.waitFor(() => expect(document.querySelector(".cm-held")).toBeNull());
   });

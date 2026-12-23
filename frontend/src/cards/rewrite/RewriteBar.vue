@@ -41,7 +41,8 @@ const heard = ref(false);
 let timer: ReturnType<typeof setTimeout>;
 onMounted(() => {
   timer = setTimeout(() => (heard.value = true), 100);
-  void store.load();
+  // With none held, they would come into the open bar: useRewritePart reads them again once it has closed.
+  if (store.rows.length) void store.load();
 });
 onBeforeUnmount(() => clearTimeout(timer));
 watch(
