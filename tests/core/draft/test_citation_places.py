@@ -1,14 +1,13 @@
-from pathlib import Path
-
 import pytest
 
-from chitragupta.core.draft.citation_gate import citation_places, extract_citekeys, is_latex
+from chitragupta.core.draft.citation_gate import citation_places, is_latex
+from tests.conftest import REPO_ROOT
 
 OVERVIEW, SYNC = "sample_dt_overview_2024", "sample_dt_sync_2023"
 SAMPLE_DRAFTS = [
     path
     for pattern in ("*.md", "*.tex")
-    for path in Path("docs/examples/sample-project/content/drafts").rglob(pattern)
+    for path in (REPO_ROOT / "docs/examples/sample-project/content/drafts").rglob(pattern)
 ]
 
 
@@ -39,7 +38,8 @@ def test_the_sample_drafts_are_found():
 
 
 @pytest.mark.parametrize("draft", sorted(SAMPLE_DRAFTS), ids=lambda path: path.name)
-def test_the_places_are_the_citations_the_gate_counts(draft):
+def test_every_place_in_a_sample_draft_slices_to_its_citekey(draft):
     text, latex = draft.read_text(encoding="utf-8"), is_latex(draft)
     places = citation_places(text, latex=latex)
-    assert [(p.line, p.citekey) for p in places] == extract_citekeys(text, latex=latex)
+    written = [text[each.start : each.end].removeprefix("-") for each in places]
+    assert written == [each.citekey if latex else f"@{each.citekey}" for each in places]

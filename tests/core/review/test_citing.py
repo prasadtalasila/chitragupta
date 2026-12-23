@@ -67,12 +67,20 @@ def test_the_sample_survey_gives_each_citation_its_own_sentence():
     assert found[(14, OVERVIEW)].startswith("The distinction is one of data flow")
 
 
-def test_a_key_on_a_wrapped_latex_commands_later_line_takes_its_own_sentence():
-    text = f"Models mirror.\nTwins drift \\citep{{{OVERVIEW},\n  {SYNC}}}. They end."
+def test_a_key_on_a_wrapped_latex_commands_later_line_takes_that_lines_block():
+    text = f"\\section{{Twins drift \\citep{{{OVERVIEW},\n  {SYNC}}}}}\nModels mirror. They end."
     first, second = citing(text, latex=True)
-    assert (first.line, second.line) == (2, 2)
-    assert first.claim == second.claim == "Twins drift."
-    assert second.span == {"from_line": 2, "from_col": 0, "to_line": 3, "to_col": 23}
+    assert (first.line, second.line) == (1, 1)
+    assert (first.sentence, second.sentence) == ((1, 0), (2, 0))
+    assert second.claim.endswith("Models mirror.")
+    assert second.span == {"from_line": 2, "from_col": 2, "to_line": 3, "to_col": 14}
+
+
+def test_a_key_that_opens_a_block_takes_its_own_sentence():
+    text = f"@{OVERVIEW} shows drift. Then twins resync [@{OVERVIEW}]."
+    first, second = citing(text)
+    assert (first.sentence, second.sentence) == ((1, 0), (1, 1))
+    assert "Then" not in first.claim
 
 
 def test_a_key_in_dropped_latex_markup_takes_the_whole_block():

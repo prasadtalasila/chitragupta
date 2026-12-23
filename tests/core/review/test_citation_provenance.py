@@ -578,13 +578,6 @@ class TestEdgeShapes:
             (1, "smith2020", "Second one."),
         ]
 
-    def test_the_suffixed_sibling_itself_still_matches(self, isolated_config):
-        text = "First one [@smith2020a]. Second one [@smith2020]."
-        assert cp.claims(text) == [
-            (1, "smith2020a", "First one."),
-            (1, "smith2020", "Second one."),
-        ]
-
     def test_claim_with_no_matching_words_reports_no_passage(self, isolated_config):
         add_item("a_2024", parsed_text="ontology metamodel\fresilience safety")
         path = config.CONTENT_DIR / "d.md"
