@@ -284,7 +284,7 @@ class TestMend:
         model = pytest.importorskip("docling.models.stages.reading_order.readingorder_model")
         rule = inspect.getsource(order.ReadingOrderPredictor.predict_merges)
         assert _mend._RUNS_ON.pattern in rule and _mend._CONTINUES.pattern in rule
-        skipped = rule[rule.index("skip_labels = [") : rule.index("]")]
+        skipped = rule.split("skip_labels = [")[1].split("]")[0]
         assert {name.lower() for name in re.findall(r"DocItemLabel\.(\w+)", skipped)} == (
             _mend._BETWEEN
         )
