@@ -484,7 +484,7 @@ A release's version is the highest class among all its changes.
 
 ## 🌐 Where each command lives in the webapp
 
-131 of the 143 commands and modes have a route in the webapp; 12 do not,
+134 of the 146 commands and modes have a route in the webapp; 12 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -638,6 +638,9 @@ Book screen).
 | `draft query delete` | authored content, after a confirmation | `POST /api/draft/query/delete` |
 | `draft query send` | nothing | shown as the confirmation of `draft query send --apply` |
 | `draft query send --apply` | authored content, after a confirmation | `POST /api/draft/query/send` |
+| `draft actions list` | nothing | `GET /api/draft/actions/list` |
+| `draft actions save` | authored content, after a confirmation | `POST /api/draft/actions/save` |
+| `draft actions delete` | authored content, after a confirmation | `POST /api/draft/actions/delete` |
 
 ## ⌨ Every command and flag
 

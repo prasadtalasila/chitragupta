@@ -72,5 +72,8 @@ def main(argv: list[str] | None = None) -> int:
     from chitragupta.cli._run import run
 
     return run(
-        f"draft actions {args.command}", partial(_build, args), RENDERS[args.command], as_json=args.json
+        f"draft actions {args.command}",
+        partial(_build, args),
+        RENDERS[args.command],
+        as_json=args.json,
     )
