@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { away, begin, chip, editing, end, fire, hover, keyButton, openPaper, opened, overlay, part, pass, press, preview, reading, reason, reread } from "./cite-preview-dom";
+import { away, begin, chip, editing, end, fire, hover, keyButton, openPaper, opened, overlay, part, pass, press, preview, reading, reason, reread, tap } from "./cite-preview-dom";
 import { cited, mouse } from "./cited-grid";
 import { OVERVIEW, SYNC } from "./corpus-data";
 import { unmountAll } from "./helpers";
@@ -88,6 +88,18 @@ describe("the preview and the focus", () => {
     expect(keyButton(OVERVIEW).hasAttribute("aria-describedby")).toBe(false);
   });
 
+  it("describes a citekey focused while the pointer already rests on it, and no other", async () => {
+    await reading();
+    await hover(OVERVIEW);
+    expect(keyButton(OVERVIEW).hasAttribute("aria-describedby")).toBe(false);
+    keyButton(OVERVIEW).focus();
+    await pass(0);
+    expect(document.getElementById(keyButton(OVERVIEW).getAttribute("aria-describedby")!)!.textContent).toContain("Digital twins mirror");
+    keyButton(SYNC).focus();
+    await pass(0);
+    expect([OVERVIEW, SYNC].map((citekey) => keyButton(citekey).hasAttribute("aria-describedby"))).toEqual([false, false]);
+  });
+
   it("stays while the focus is in it, lets Tab out, and gives the citekey the focus back without opening again", async () => {
     await reading();
     keyButton(OVERVIEW).focus();
@@ -119,6 +131,24 @@ describe("the preview and the focus", () => {
     host.enter("focus");
     host.close();
     await pass(0);
+    expect(preview()).toBeNull();
+  });
+});
+
+describe("the preview on a touch screen", () => {
+  it("stays after a tap on its text, and closes after a tap elsewhere", async () => {
+    await reading();
+    tap(chip(OVERVIEW));
+    await pass(350);
+    const text = preview()!.querySelector("[data-preview-says]")!;
+    tap(text);
+    await pass(1000);
+    expect(preview()).not.toBeNull();
+    tap(text);
+    await pass(1000);
+    expect(preview()).not.toBeNull();
+    tap(document.querySelector("[data-read] h1")!);
+    await pass(200);
     expect(preview()).toBeNull();
   });
 });

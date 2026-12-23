@@ -62,8 +62,8 @@ export function previewSays(card: SourceCard | null, state: SourceState | null, 
   return passageSays(card) ?? card.passage.text!;
 }
 
-// Why a paper opened with no card's evidence starts at its beginning.
-export const bareReason = (state: SourceState | null, read: boolean) => `${state === "edited" ? CHANGED : noCard(read)} ${FROM_START}`;
+// Why a paper opened with no card's evidence starts at its beginning: `edited`, its card's sentence is.
+export const bareReason = (edited: boolean, read: boolean) => `${edited ? CHANGED : noCard(read)} ${FROM_START}`;
 
 export function quoted(passage: SourcePassage): string {
   return `p. ${passage.page} · “${passage.text}”`;

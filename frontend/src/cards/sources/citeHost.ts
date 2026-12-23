@@ -1,5 +1,5 @@
 import { useEventListener } from "@vueuse/core";
-import { computed, onScopeDispose, shallowRef, useId, watch } from "vue";
+import { computed, onScopeDispose, type Ref, shallowRef, useId, watch } from "vue";
 
 import { type At, cardAt, type CiteHost, focusedChip, type Pointed } from "@/document/cited";
 import type { Cited } from "@/editor/cited";
@@ -88,14 +88,22 @@ function evidence(sources: SourcesContext) {
   return { about, preview };
 }
 
-// A focused citekey is described by its preview, as a tooltip's trigger is.
-function describing(id: string): (next: Element | null) => void {
+// A focused citekey is described by its preview, as a tooltip's trigger is; also when it takes the focus with the
+// pointer already on it, of which its view says nothing new.
+function describing(id: string, target: Ref<Target | null>): void {
   let chip: Element | null = null;
-  return (next) => {
+  function describe(): void {
+    const shown = target.value;
     chip?.removeAttribute("aria-describedby");
-    chip = next;
+    chip = shown?.at ? focusedChip({ ...shown, at: shown.at }) : null;
     chip?.setAttribute("aria-describedby", id);
-  };
+  }
+  watch(target, describe);
+  useEventListener(document, "focusin", describe);
+}
+
+function scrolled(element: HTMLElement | null): [number, number] {
+  return [element?.scrollLeft ?? 0, element?.scrollTop ?? 0];
 }
 
 // One view's citekeys: the preview beside the one pointed at, and the paper opened from it. `scroller`: the element
@@ -106,20 +114,20 @@ export function useCiteHost(sources: SourcesContext, scroller: () => HTMLElement
   const id = useId();
   const target = shallowRef<Target | null>(null);
   const shown = computed(() => target.value && { ...preview(target.value), id, open: () => go(target.value!) });
-  const describe = describing(id);
+  describing(id, target);
   const holders = new Set<Holder>();
   let waiting: Target | null = null;
   let opening: Timer, closing: Timer;
   let pointed = false;
   // What had the focus before it entered the preview.
   let back: HTMLElement | null = null;
+  // The focus is being given back: a citekey that gets it is not one the author turned to.
   let returning = false;
 
   function show(next: Target): void {
     close();
     target.value = next;
     pointed = true;
-    describe(next.at && focusedChip({ ...next, at: next.at }));
   }
 
   function close(): void {
@@ -132,11 +140,9 @@ export function useCiteHost(sources: SourcesContext, scroller: () => HTMLElement
   function hide(): void {
     clearTimeout(closing);
     target.value = null;
-    describe(null);
     const inside = holders.has("focus");
     holders.clear();
     if (!inside) return;
-    // A citekey given the focus back is not one the author turned to.
     returning = true;
     back?.focus();
     returning = false;
@@ -156,20 +162,15 @@ export function useCiteHost(sources: SourcesContext, scroller: () => HTMLElement
     }
     clearTimeout(opening);
     waiting = next;
-    const [left, top] = scrolled();
+    const [left, top] = scrolled(scroller());
     opening = setTimeout(() => {
       // An overlay still loading has not covered the text yet.
       if (sources.seeing?.by === sources.view || sources.bare?.by === sources.view) return;
       // Focus moved to a key out of sight scrolls to it.
-      const [nowLeft, nowTop] = scrolled();
+      const [nowLeft, nowTop] = scrolled(scroller());
       const { x, y, width, height } = next.rect;
       show({ ...next, rect: new DOMRect(x + left - nowLeft, y + top - nowTop, width, height) });
     }, OPENS_MS);
-  }
-
-  function scrolled(): [number, number] {
-    const element = scroller();
-    return [element?.scrollLeft ?? 0, element?.scrollTop ?? 0];
   }
 
   function go(next: Target): void {
@@ -180,7 +181,7 @@ export function useCiteHost(sources: SourcesContext, scroller: () => HTMLElement
     }
     close();
     if (card && state !== "edited") sources.seeSource(card);
-    else sources.bare = { citekey: next.citekey, reason: bareReason(state, read), by: sources.view };
+    else sources.bare = { citekey: next.citekey, reason: bareReason(card !== null, read), by: sources.view };
   }
 
   // On the document, so the shell's own keys, on the window, still come first; the view's never see it.
@@ -198,6 +199,16 @@ export function useCiteHost(sources: SourcesContext, scroller: () => HTMLElement
     { capture: true },
   );
   useEventListener(scroller, "scroll", () => target.value && close(), { capture: true, passive: true });
+  // After the flush that takes a closed overlay away: its dialog then gives the focus back in a task of its own.
+  watch(
+    () => sources.seeing ?? sources.bare,
+    (overlay) => {
+      close();
+      returning = overlay === null;
+      setTimeout(() => (returning = false));
+    },
+    { flush: "post" },
+  );
   watch(() => [source.draft, source.expect, source.enabled], close);
   // Edit view names a card of the cards it had: with new ones, the key's card is no longer known here.
   watch(

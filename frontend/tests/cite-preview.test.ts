@@ -100,7 +100,7 @@ describe("the preview at a citekey in Read view", () => {
     expect(part("says")).toBe("the shown text is out of date · reloading…");
     openPaper()!.click();
     await opened();
-    expect(reason()).toBe("This sentence changed since the last check: no passage is matched to it. Showing the paper from its start.");
+    expect(reason()).toBe("Not checked yet. Showing the paper from its start.");
   });
 
   it("takes up newer cards while it is open", async () => {
@@ -171,26 +171,61 @@ describe("opening the paper from a citekey", () => {
     expect(overlay()).toBeNull();
   });
 
-  it("opens from a focused citekey with Enter, and gives it the focus back", async () => {
+  it.each([
+    ["Enter on it", () => void press("Enter")],
+    [
+      "Open paper reached from the keyboard",
+      () => {
+        openPaper()!.focus();
+        openPaper()!.click();
+      },
+    ],
+  ])("gives a citekey the focus back after %s, with no preview until it is left and turned to again", async (_case, open) => {
     await reading({ sentences: [] });
     keyButton(FACTORY).focus();
     await pass(350);
     expect(document.activeElement).toBe(keyButton(FACTORY));
-    press("Enter");
+    open();
     await opened();
     press("Escape");
-    await pass(10);
-    expect(document.activeElement).toBe(keyButton(FACTORY));
+    await pass(1000);
+    expect([overlay(), preview(), document.activeElement]).toEqual([null, null, keyButton(FACTORY)]);
+    keyButton(FACTORY).blur();
+    keyButton(FACTORY).focus();
+    await pass(350);
+    expect(preview()).not.toBeNull();
+    keyButton(FACTORY).blur();
+    await pass(200);
+    await hover(FACTORY);
+    expect(preview()).not.toBeNull();
+  });
+
+  it("closes the preview for an overlay opened from anywhere, and for one that waits", async () => {
+    const { context } = await reading();
+    await hover(OVERVIEW);
+    context.seeSource(card(OVERVIEW));
+    await pass(0);
+    expect(preview()).toBeNull();
+    context.seeing = null;
+    await pass(0);
+    away();
+    await hover(OVERVIEW);
+    expect(preview()).not.toBeNull();
+    context.bare = { citekey: OVERVIEW, reason: "r", by: Symbol("other view") };
+    await pass(0);
+    expect(preview()).toBeNull();
   });
 
   it("shows no preview over an overlay that is still loading", async () => {
     const { context } = await reading();
     context.bare = { citekey: OVERVIEW, reason: "r", by: context.view };
+    await pass(0);
     await hover(INTEROP);
     expect(preview()).toBeNull();
     context.bare = null;
     context.seeSource(card(OVERVIEW));
     away();
+    await pass(0);
     await hover(INTEROP);
     expect(preview()).toBeNull();
   });

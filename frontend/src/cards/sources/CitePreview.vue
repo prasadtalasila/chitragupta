@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useEventListener } from "@vueuse/core";
 import { computed } from "vue";
 
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,19 @@ const anchor = computed(() => {
   const { rect } = shown.value!;
   return { getBoundingClientRect: () => rect };
 });
+
+// A finger lifted has not left: the next one put down elsewhere has.
+function left(event: PointerEvent): void {
+  if (event.pointerType !== "touch") props.host.exit("pointer");
+}
+useEventListener(
+  document,
+  "pointerdown",
+  (event: PointerEvent) => {
+    if (!(event.target as Element).closest("[data-cite-preview]")) props.host.exit("pointer");
+  },
+  { capture: true },
+);
 </script>
 
 <template>
@@ -28,7 +42,7 @@ const anchor = computed(() => {
       @open-auto-focus.prevent
       @mousedown.prevent
       @pointerenter="host.enter('pointer')"
-      @pointerleave="host.exit('pointer')"
+      @pointerleave="left"
       @focusin="host.enter('focus', $event.relatedTarget)"
       @focusout="host.exit('focus')"
     >

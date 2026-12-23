@@ -126,6 +126,15 @@ export async function hover(citekey: string): Promise<void> {
   await pass(350);
 }
 
+export function tap(target: Element): void {
+  const touch = (type: string, on: Element, bubbles = true) => on.dispatchEvent(new PointerEvent(type, { bubbles, cancelable: true, pointerType: "touch" }));
+  const box = target.closest("[data-cite-preview]");
+  if (box) touch("pointerenter", box, false);
+  touch("pointerdown", target);
+  touch("pointerup", target);
+  if (box) touch("pointerleave", box, false);
+}
+
 export const away = () => fire(document.querySelector("[data-read]")!, "pointerleave", { bubbles: false });
 
 export async function opened(): Promise<HTMLElement> {
