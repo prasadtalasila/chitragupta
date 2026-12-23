@@ -1,15 +1,9 @@
-"""A draft's `## Glossary` in `scope.md`: its entries, and the bullets
-that are not in the shape.
+"""A draft's `## Glossary` in `scope.md`, the one parser the acronym checks and the book registries
+share. The shape is `- **Term** -- definition`.
 
-The one parser shared by the acronym checks (`glossary_terms()`) and
-the book registries (`glossary_entries()`, `glossary_problems()`). The
-shape is `- **Term** -- definition`. Symbols moved to `math.md`'s
-`## Symbols` (#1143); the old spellings are still recognised so each
-problem names the row to write instead. A definition continues on
-indented lines and ends at a blank or margin line, so an off-format
-bullet is never read into the definition above it. Not detectable: a
-qualifier inside a well-formed bold term, or a definition reading "as
-before".
+Retired symbol spellings are still recognised so each problem names the row to write instead. A
+definition continues on indented lines and ends at a blank or margin line, so an off-format bullet
+is never read into the definition above it.
 """
 
 import re
@@ -22,28 +16,25 @@ from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
 from chitragupta.core.draft.dossier._draft_fingerprint import _DRAFT_DIGEST_LINE
 from chitragupta.core.draft.render_output._math_symbols import glossary_section
 
-# The symbol group stays optional after #1143 so a retired slot can be
-# reported with its replacement, and so registry's `_prose()` still drops
-# every definition bullet.
+# The symbol group stays optional so a retired slot can be reported with its replacement, and so
+# registry's `_prose()` still drops every definition bullet.
 _GLOSSARY_TERM = re.compile(
     r"^-\s*\*\*(?P<term>[^*]+)\*\*(?:\s*\(`(?P<symbol>[^`]+)`\))?\s*--\s*", re.MULTILINE
 )
 
-# The other retired symbol spelling: a backticked parenthetical in bold.
+# The other retired symbol spelling.
 _BOLD_SYMBOL = re.compile(r"^(?P<name>.*?)\s*\(`(?P<symbol>[^`]+)`\)$")
 
 _BULLET = re.compile(r"^[-*+]\s")
 
-# A bold phrase followed by a separator inside a definition: a second
-# term in the same bullet. Bold that defines nothing passes.
+# A second term in the same bullet. Bold that defines nothing passes.
 _SECOND_TERM = re.compile(r"\*\*[^*]+\*\*(?:\s*\(`[^`]+`\))?\s*(?:--|:)")
 
 _SHAPE = "not in the `- **Term** -- definition` shape"
 
 
 class Entry(NamedTuple):
-    """One glossary bullet: the bold term (minus a retired symbol slot),
-    its definition and its line in `scope.md`."""
+    """`line` is in `scope.md`."""
 
     term: str
     definition: str
@@ -63,11 +54,7 @@ class Problem(NamedTuple):
 
 
 def _section(draft: Path) -> "tuple[int, str] | None":
-    """`(line of the heading, body)` of `## Glossary`, or `None`.
-
-    Shares `render_output._math_symbols`' section reader, so `render`
-    counts the same spans.
-    """
+    """Shares `render_output._math_symbols`' section reader, so `render` counts the same spans."""
     scope = dossier_dir(draft) / SCOPE_MD
     if not overlay.is_file(scope):
         return None
@@ -81,8 +68,8 @@ def has_glossary(draft: Path) -> bool:
 class _Bullet(NamedTuple):
     line: int
     text: str
-    # A lazy continuation at the margin: valid Markdown that would
-    # otherwise silently cut the definition at its first line.
+    # A lazy continuation at the margin: valid Markdown that would otherwise silently cut the
+    # definition at its first line.
     lazy: bool
 
 
@@ -94,8 +81,7 @@ def _bullets(draft: Path) -> "list[_Bullet]":
     found: list[list] = []
     in_bullet = False
     for offset, line in enumerate(body.splitlines()):
-        # `dossier stamp` may append its digest line inside `## Glossary`,
-        # the last section: metadata, not a term.
+        # `dossier stamp` may append its digest line inside `## Glossary`: metadata, not a term.
         if _DRAFT_DIGEST_LINE.match(line) or not line.strip():
             in_bullet = False
         elif _BULLET.match(line):
@@ -127,8 +113,9 @@ def _is_symbol_only(parsed: _Parsed) -> bool:
 
 
 def glossary_entries(draft: Path) -> "list[Entry]":
-    """Every term bullet with a definition, in file order. A bullet that
-    is only a symbol names no term, so it is a problem and not here."""
+    """In file order. A bullet that is only a symbol names no term, so it is a problem and not
+    here.
+    """
     parsed = (_parse(bullet.line, bullet.text) for bullet in _bullets(draft))
     return [
         found.entry
@@ -138,7 +125,6 @@ def glossary_entries(draft: Path) -> "list[Entry]":
 
 
 def _retired(parsed: _Parsed) -> str:
-    """The `## Symbols` row a retired symbol spelling becomes (#1143)."""
     if _is_symbol_only(parsed):
         row = f"| `{parsed.symbol}` | <its meaning in words> |"
         return f"symbols live in math.md now: add {row} under its ## Symbols and drop this bullet"
@@ -178,10 +164,7 @@ def glossary_problems(draft: Path) -> "list[Problem]":
 
 
 def glossary_terms(draft: Path) -> dict[str, str]:
-    """Recorded `term -> definition` pairs from the draft's `## Glossary`.
-
-    `{}` with no dossier, heading or well-shaped bullet; raises
-    `DossierError` outside `content/drafts/`. A term defined twice keeps
-    its last definition; `glossary_entries()` keeps every one.
+    """`{}` with no dossier, heading or well-shaped bullet. A term defined twice keeps its last
+    definition; `glossary_entries()` keeps every one.
     """
     return {entry.term: entry.definition for entry in glossary_entries(draft)}

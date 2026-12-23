@@ -1,22 +1,9 @@
-"""Does each run of a verbatim digest stand on its own? (#1172)
+"""Whether each run of a verbatim digest stands on its own: a copied run pointing at something the
+digest lacks is a pointer to nothing.
 
-A digest is read without its sources open, so a copied run pointing at
-something the digest lacks is a pointer to nothing. Three
-`dangling-reference` shapes:
-
-- **cross-reference** ("Fig. 5.13", "Eq. (5.1)", "Chapter 7"), except a
-  figure the digest shows as `Figure N of [@key]`, for a run citing it.
-- **reference-marker**: a bracketed `[2]` left in the text; the matcher
-  drops these from the source, so removing them costs nothing.
-- **opener**: a run whose first word refers back ("where", "this") with
-  nothing before it from the same source. A drafter's `[see @a; @b]`
-  sentence is a fine antecedent, and "where" after a displayed equation
-  is fine.
-
-Cross-references and openers are read in copied runs only: the drafter's
-own "Section 2" or "This" usually points within the digest, which nothing
-here can tell apart. Markers are read everywhere. The word list is the
-anaphors #1172's sample opened on; advisory, never a gate.
+Cross-references and openers are read in copied runs only: the drafter's own "Section 2" or "This"
+usually points within the digest, which nothing here can tell apart. Reference markers are read
+everywhere. Advisory, never a gate.
 """
 
 import re

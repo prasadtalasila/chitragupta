@@ -1,5 +1,6 @@
-"""What `decide`'s reasons say: the card a person reads on *ask*, the message
-the model gets on *deny*, and the subject of a sign-off's card."""
+"""What `decide`'s reasons say: the card a person reads on *ask*, and the message the model gets on
+*deny*.
+"""
 
 from dataclasses import dataclass
 from typing import Literal
@@ -101,7 +102,6 @@ MESSAGES: dict[str, str] = {
 SHOWN_WORD = 80
 
 
-# A sentence a row adds to its card, after the reason's.
 ROW_NOTES: dict[int, str] = {
     106: "It is refused if the draft has no outline yet: only a person starts one.",
 }
@@ -115,8 +115,7 @@ def message(reason: str, word: str = "") -> str:
 
 
 def why(reason: str, bind: str | None = None, draft: str | None = None) -> str:
-    """A card's text: `bind` is the draft *for this draft* would bind, and
-    `draft` the one the scope binds now."""
+    """`bind` is the draft *for this draft* would bind, `draft` the one the scope binds now."""
     return WHY[reason].format(bind=bind, draft=draft)
 
 
@@ -128,8 +127,6 @@ def answers(grants: tuple[tuple[str, ...], ...], bind: str | None = None) -> tup
 
 
 def several(why: str, verdicts: list[tuple[str, str]]) -> str:
-    """The card of one request that makes several calls: why it asks, then
-    each call's subject and verdict."""
     listed = (f"- `{subject}`: {'allowed' if v == 'allow' else 'asks'}" for subject, v in verdicts)
     return "\n".join([why, "", *listed])
 
@@ -142,7 +139,6 @@ class SignOff:
     by: str | None
 
 
-# Per sign-off verb: its positionals, and each option's kind.
 _SHAPES = {
     "draft spec sign": (("book",), {"--by": "once", "--json": "flag"}),
     "draft unit accept": (("book", "unit"), {"--source": "many", "--json": "flag"}),
@@ -174,7 +170,7 @@ def _parse(rest: tuple[str, ...], options: dict[str, str]) -> tuple[list, dict] 
 
 
 def sign_off_subject(line: str) -> SignOff | None:
-    """What a sign-off line records, or None when its words cannot be read."""
+    """None when its words cannot be read."""
     words = lines.command(line)
     entry = lines.entry(words) if words else None
     verb = rows.ENTRIES[entry] if entry else None

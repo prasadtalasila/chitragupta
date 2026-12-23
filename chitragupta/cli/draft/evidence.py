@@ -12,7 +12,6 @@ from chitragupta.core.refusals import NotFound, Refusal
 
 BUILD = build_evidence  # pylint: disable=invalid-name
 
-# As cli/draft/render.py: skills warn on `[error]` and carry on.
 CATCH = (NotFound, OutsideContentDir, MissingBinary, PandocFailed)
 REFUSALS = {MissingBinary: ("[missing-binary] ", "stderr"), Refusal: ("[error] ", "stderr")}
 
@@ -57,7 +56,6 @@ def main(argv: list[str] | None = None) -> int:
 
 def render_text(payload: EvidencePayload) -> str:
     if payload["path"] is None:
-        # Exit 0: nothing to show is expected (tutorial-writer, legacy
-        # `support:` dossiers); a refusal would teach skills a workaround.
+        # Exit 0: nothing to show is expected, and a refusal would teach skills a workaround.
         return f"{payload['input']}: no quoted evidence recorded -- no sidecar written\n"
     return f"{payload['path']}\n"

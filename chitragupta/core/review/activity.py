@@ -1,7 +1,6 @@
-"""`review activity`: one row per draft, for a person returning after weeks
-away (#1452). Every row is derived on the call from files on disk, so it is
-read-only and takes no lock. Not a review aid: it files no report, so it is
-not in `review.AIDS`."""
+"""`review activity`: one row per draft. Every row is derived on the call from files on disk, so it
+is read-only and takes no lock. Not a review aid: it files no report, so it is not in `review.AIDS`.
+"""
 
 import re
 from datetime import date

@@ -1,12 +1,8 @@
-"""A textbook chapter's Check yourself blocks: `::: {.check}` divs that
-`assets/pandoc/check_blocks.lua` draws as a `checkbox` (from
-`assets/latex/chitragupta-check.tex`) in LaTeX-bound output only.
+"""A textbook chapter's Check yourself blocks, `::: {.check}` divs drawn as a box in LaTeX-bound
+output only.
 
-Wired like `_floats`: a standalone render gets the definition by
-`--include-in-header`, a fragment gets a copy beside it and a note naming
-the `\\input` its book needs. The filter runs only when `has_check_block`
-finds a block, so a div pandoc accepts but this misses stays unboxed
-instead of naming an undefined environment.
+The filter runs only when `has_check_block` finds a block, so a div pandoc accepts but this misses
+stays unboxed instead of naming an undefined environment.
 """
 
 import re
@@ -31,7 +27,7 @@ def path() -> Path:
 
 
 def has_check_block(text: str) -> bool:
-    """Whether `text` opens a check div outside fenced code."""
+    """Outside fenced code."""
     return bool(_OPENING.search(citation_gate._blank_code(text, latex=False)))
 
 

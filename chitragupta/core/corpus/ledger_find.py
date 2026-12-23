@@ -1,6 +1,6 @@
-"""`corpus ledger --find`, `--author`, `--sort` and `--grouped` over the
-rows a ledger view has already read. Standard library only, like
-`ledger_view`, so the command keeps its bare-python3 rung."""
+"""`corpus ledger`'s find, sort and grouping over rows a view has already read. Standard library
+only, so the command keeps its bare-python3 rung.
+"""
 
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
@@ -67,8 +67,9 @@ _FIELD_VALUES: dict[str, Callable[[Row], list[str]]] = {
 
 
 def find(rows: Iterable[Row], text: str, field: str) -> list[Any]:
-    """The rows where every word of `text` is a substring of `field`, after
-    case folding and with braces removed; `all` takes each word from any."""
+    """Every word of `text` must be a substring of `field`, after case folding and with braces
+    removed; `all` takes each word from any.
+    """
     wanted = words(text)
     return [row for row in rows if _matches(row, wanted, field)]
 
@@ -102,8 +103,9 @@ def resolved_sort(sort: str | None, text: str | None) -> str:
 
 
 def ordered(rows: Iterable[Row], sort: str, desc: bool, text: str | None) -> list[Any]:
-    """Ascending ties fall to the citekey and `desc` reverses that order; a
-    missing value sorts last either way."""
+    """Ascending ties fall to the citekey and `desc` reverses that order; a missing value sorts last
+    either way.
+    """
     by_key = sorted(rows, key=lambda row: row["citekey"])
     if sort == "match":
         query = " ".join(words(text))
@@ -125,8 +127,7 @@ def _found_authors(rows: list[Row], wanted: list[str]) -> list[FoundAuthor]:
 
 
 def grouped(rows: Iterable[Row], text: str, limit: int) -> dict[str, Any]:
-    """Quick-find's three groups, each in rank order and cut to `limit`;
-    `counts` holds each group's full size."""
+    """Each group is in rank order and cut to `limit`; `counts` holds each group's full size."""
     rows = list(rows)
     citekeys = ordered(find(rows, text, "citekey"), "match", False, text)
     titles = ordered(find(rows, text, "title"), "match", False, text)

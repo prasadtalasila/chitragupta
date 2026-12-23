@@ -1,8 +1,9 @@
-"""`unit accept-many`: several units accepted in one call, each on its own
-record. A unit that is already accepted keeps the grounding recorded with it;
-a first acceptance records none. A unit the gate or the contract refuses is
-reported and the rest go on. A refusal that stops the call (no ledger) after
-some units were recorded still returns those rows, the rest marked with it."""
+"""`unit accept-many`: several units accepted in one call, each on its own record.
+
+A unit already accepted keeps the grounding recorded with it; a first acceptance records none. A
+refused unit is reported and the rest go on. A refusal that stops the call after some units were
+recorded still returns those rows, the rest marked with it.
+"""
 
 from typing import TypedDict
 

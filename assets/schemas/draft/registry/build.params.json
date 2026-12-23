@@ -1,6 +1,6 @@
 {
   "leaf": "draft registry build",
-  "help": "Rebuild the three registries from accepted units",
+  "help": "Rebuild the four registries from accepted units",
   "parameters": [
     {
       "dest": "book",

@@ -9,7 +9,7 @@ from chitragupta.core.policy.actions import Layout
 
 # A bare stem, a subset of what `figure new` accepts: never a path or option.
 FIGURE_NAME = re.compile(r"\w[\w-]*")
-# A `draft style` group or occurrence id, which names no path.
+# Names no path.
 STYLE_ID = re.compile(r"[0-9a-f]{7}(?:\.[0-9a-f]{4})?")
 STYLE_VERBS = frozenset({"draft style fix", "draft style dismiss", "draft style restore"})
 
@@ -20,7 +20,6 @@ def kept(layout: Layout, bind: str | None, words: tuple[str, ...]) -> bool:
 
 
 def after_id(row: rows.Row, words: tuple[str, ...]) -> tuple[str, ...]:
-    """`words` after a draft, less the finding id a style verb takes."""
     if row.verb in STYLE_VERBS and words and STYLE_ID.fullmatch(words[0]):
         return words[1:]
     return words

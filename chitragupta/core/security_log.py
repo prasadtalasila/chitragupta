@@ -1,5 +1,6 @@
-"""The security log: every approval decision, answer, run and hook failure,
-one JSON line each, in the project's private runtime folder (#1435)."""
+"""The security log: every approval decision, answer, run and hook failure, one JSON line each, in
+the project's private runtime folder.
+"""
 
 import json
 import os

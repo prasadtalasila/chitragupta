@@ -1,12 +1,11 @@
-"""Writing a planned carry: refuse if anything it read has moved, snapshot
-each draft it writes, then write every file in one redo-journal transaction
-(`core/_journal.py`): the plan's files in its order (the target's files and
-draft, then a move's source draft and its dossier), the carry record, then
-each `revisions.md` whole with its entry. A failure or interrupt before the
-commit writes nothing and leaves no record; the snapshots stay. After it the
-carry stands, and a file not yet placed is named in `unplaced` for the next
-carry or Undo on these drafts, or the next webapp start, to place. A file
-the plan creates that exists by the commit is refused, never overwritten."""
+"""Writing a planned carry: refuse if anything it read has moved, snapshot each draft it writes,
+then write every file in one redo-journal transaction.
+
+The order is the plan's files, the carry record, then each `revisions.md`. A failure before the
+commit writes nothing; the snapshots stay. After it the carry stands, and a file not yet placed is
+named in `unplaced`. A file the plan creates that exists by the commit is refused, never
+overwritten.
+"""
 
 import hashlib
 import json
@@ -52,8 +51,7 @@ def _stale(plan: CarryPlan) -> list[str]:
 
 
 def snapshot(draft: Path, stamp: str, prefix: str = SNAPSHOT_PREFIX) -> str:
-    """The unconditional snapshot of `draft`, its figures and its dossier,
-    labelled alike whichever front end carries."""
+    """Labelled alike whichever front end carries."""
     label = f"{prefix}{stamp}-{secrets.token_hex(2)}"
     taken = take(draft, trigger=MANUAL, label=label, with_dossier=True, ends_run=False)
     return taken.path.name  # type: ignore[union-attr]

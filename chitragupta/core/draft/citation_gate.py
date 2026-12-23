@@ -1,22 +1,12 @@
-"""Citation verification gate.
+"""Citation verification gate: a citekey with no parsed row in the ledger is treated as fabricated
+and blocks the draft.
 
-Every genre skill MUST run this on its own output before presenting a
-draft. It is a hard gate: a citekey that does not resolve to something
-`sync` pulled from the bib file is treated as fabricated and blocks the
-draft.
-
-Usage:
-    python -m chitragupta.draft gate <file> [<file> ...]
-
-Recognizes any LaTeX command whose name contains "cite" and Pandoc
-citation syntax ([@key], bare @key, -@key, @{key}). Everything pandoc
-does not read as prose, and in LaTeX verbatim environments, `%` comments
-and \\verb, is blanked before scanning (see _blank_code).
+Everything pandoc does not read as prose, and LaTeX's inert regions, are blanked before scanning
+(see _blank_code).
 """
 
-# Known over-reporting (#834): a brace group adjacent to a citation reads
-# as a multicite group, and `\newcommand{\mc}[1]{\citep{#1}}` offers `#1`.
-# Both fail a sound draft rather than pass a fabricated key.
+# Known over-reporting: a brace group adjacent to a citation reads as a multicite group, and a
+# macro definition offers `#1`. Both fail a sound draft rather than pass a fabricated key.
 
 import re
 import sqlite3
@@ -33,66 +23,46 @@ from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
 from chitragupta.core.config_path import require_files
 
-# Matched by substring ("contains cite"), not an enumerated list: ordered
-# alternation silently missed \citealp, \footcite, \Textcite..., and a
-# missed command reads a fabricated key as "0 citations". Err toward
-# matching too much.
-# _WS allows at most one newline between a command and its arguments, as
-# TeX does: a blank line is \par, and unbounded \s* could bridge a
-# blanked-out code block into a fake citation. Its shape admits exactly
-# one parse, so a run of `[...]` groups cannot backtrack exponentially and
-# time out the hook (#635).
+# Matched by substring ("contains cite"), not an enumerated list: a missed command reads a
+# fabricated key as "0 citations", so err toward matching too much. _WS allows at most one newline,
+# as TeX does: more could bridge a blanked-out code block into a fake citation. Its shape admits
+# exactly one parse, so a run of `[...]` groups cannot backtrack exponentially and time out the
+# hook.
 _WS = r"[ \t]*(?:\n[ \t]*)?"
-# Group 1 is the whole run of {key} groups: biblatex multicites take one
-# group per citation. Trailing groups count only when directly adjacent,
-# so `\citep{a} {\bfseries x}` does not invent a key.
-#
-# No two _WS atoms are ever adjacent, which keeps matching linear (#635)
-# and the single-newline cap real.
+# Group 1 is the whole run of {key} groups: biblatex multicites take one group per citation.
+# Trailing groups count only when directly adjacent.
+# No two _WS atoms are ever adjacent, which keeps matching linear and the single-newline cap real.
 _LATEX_CITE_RE = re.compile(
     r"\\[A-Za-z]*[Cc]ite[A-Za-z]*"
     rf"(?:{_WS}\*)?(?:{_WS}\[[^\]]*\])*{_WS}"
     r"(\{[^}]+\}(?:(?:\[[^\]]*\]){0,2}\{[^}]+\})*)"
 )
-# Bracket alternative first, so a note like [\emph{cf}] is not read as a
-# key group. Only matches with group(1) set are keys.
+# Bracket alternative first, so a note like [\emph{cf}] is not read as a key group. Only matches
+# with group(1) set are keys.
 _CITE_KEYS_RE = re.compile(r"\[[^\]]*\]|\{([^}]+)\}")
-# The Pandoc grammar is `_pandoc_cites`'s, shared with every module that
-# finds a Pandoc citation (#1021).
 
-# Code in teaching genres holds @-tokens (@dataclass) that look like
-# citations, and a FAIL blocks the PostToolUse hook, pushing the agent to
-# delete valid code. So code is blanked (not deleted: offsets give line
-# numbers) before extraction; verbatim environments are paired by a
-# linear scan in _code_regions (#824).
-# The regex below scans LaTeX's other inert regions left to right, so
-# whichever opens first wins, as in TeX (#834):
-# - `\verb` first, or the escape pair eats the `\v`; its delimiter is any
-#   non-letter, non-space character (`(\S)` would misread
-#   `\verbatiminput` and `\verb*`).
-# - `\url`/`\href` arguments are returned unchanged: `%` is literal there,
-#   and blanking to end of line would *hide* a following citation.
-# - The escape pair tracks backslash parity, so `\%` is literal but `\\%`
-#   starts a comment; a one-character lookbehind lets a commented-out
-#   citekey through.
+# Code is blanked, not deleted: offsets give line numbers. The regex scans LaTeX's inert regions
+# left to right, so whichever opens first wins, as in TeX:
+# - `\verb` first, or the escape pair eats the `\v`; its delimiter is any non-letter, non-space
+# character.
+# - `\url`/`\href` arguments are returned unchanged: `%` is literal there, and blanking to end of
+# line would *hide* a following citation.
+# - The escape pair tracks backslash parity, so `\%` is literal but `\\%` starts a comment; a
+# one-character lookbehind lets a commented-out citekey through.
 _LATEX_INERT_RE = re.compile(
-    r"\\verb\*?([^A-Za-z\s])[^\n]*?\1"  # \verb<d>...<d>, \verb*<d>...<d>
+    r"\\verb\*?([^A-Za-z\s])[^\n]*?\1"
     r"|(?P<esc>\\(?:url|href)\{[^}\n]*\}"  # a URL argument: `%` is ordinary there
     r"|\\[\s\S])"  # an escaped character: not a comment start
-    r"|%[^\n]*"  # a comment, to the end of the line
+    r"|%[^\n]*"
 )
 
 
 def _blank_code(text: str, *, latex: bool = False, prose_only: bool = False) -> str:
-    """Blank code to spaces, preserving every offset.
-
-    `prose_only=True` also blanks what pandoc does not read as prose (HTML
-    comments, link targets, reference definitions), which citation
-    extraction needs; other callers read image paths or markers there.
-
-    `latex=True` applies LaTeX's inert regions and none of Markdown's: a
-    backtick is an open quote in LaTeX, and the inline-code rule blanked
-    citations between two quoted phrases, passing a fabricated key.
+    """Every offset is preserved.
+    `prose_only=True` also blanks what pandoc does not read as prose, which citation extraction
+    needs; other callers read image paths or markers there. `latex=True` applies LaTeX's inert
+    regions and none of Markdown's: a backtick is an open quote in LaTeX, and the inline-code rule
+    would blank citations between two quoted phrases, passing a fabricated key.
     """
 
     def _blank_match(m: re.Match) -> str:
@@ -108,11 +78,8 @@ def _blank_code(text: str, *, latex: bool = False, prose_only: bool = False) -> 
 
 
 def markdown_prose(text: str) -> tuple[str, set[str]]:
-    """`_blank_code(text, prose_only=True)` for Markdown, plus the
-    example-list labels the document defines.
-
-    Labels are read after LaTeX verbatim blanking, so a `(@label)` inside
-    one defines nothing and cannot hide `@label` citations from the gate.
+    """Also returns the example-list labels the document defines. Labels are read after LaTeX
+    verbatim blanking, so one inside a verbatim block cannot hide `@label` citations from the gate.
     """
     return _markdown_inert.prose(_code_regions.blank_latex_verbatim(text))
 
@@ -122,7 +89,7 @@ class GateResult:
     path: Path
     unknown: list[tuple[int, str]] = field(default_factory=list)  # (line_no, citekey)
     total_citations: int = 0
-    # unresolved key -> status, for keys with a ledger row but no parsed PDF (#1118)
+    # unresolved key -> status, for keys with a ledger row but no parsed PDF
     unparsed: dict[str, str] = field(default_factory=dict)
 
     @property
@@ -131,40 +98,28 @@ class GateResult:
 
 
 def is_latex(path: "str | Path") -> bool:
-    """Whether `path` is read with LaTeX's rules rather than Markdown's.
-
-    The one place the suffix rule lives (#957);
-    `tests/core/draft/test_citation_gate_pandoc.py` fails a caller that derives it.
+    """The one place the suffix rule lives; `tests/core/draft/test_citation_gate_pandoc.py` fails a
+    caller that derives it.
     """
     return Path(path).suffix.lower() == ".tex"
 
 
 def extract_citekeys_for(path: "str | Path", text: str) -> list[tuple[int, str]]:
-    """`extract_citekeys(text)` with the LaTeX flag taken from `path`."""
     return extract_citekeys(text, latex=is_latex(path))
 
 
 def extract_citekeys_from_line(line: str, *, latex: bool = False) -> list[str]:
-    """The keys extract_citekeys() finds in a fragment, without line numbers.
-
-    Each line's leading whitespace is dropped first: a fragment has lost
-    its list item, so an indented continuation would read as code.
-
-    A caller that splits a document into lines loses multi-line fences
-    (false positives) and `\\citep\n{key}` across lines (false negatives).
-    Acceptable for informational callers; prefer extract_citekeys() when
-    the whole document is available.
+    """For a fragment. Leading whitespace is dropped first, or an indented continuation would read
+    as code. A caller that splits a document into lines loses multi-line fences and wrapped
+    citations; prefer extract_citekeys() when the whole document is available.
     """
     flush = "\n".join(part.lstrip() for part in line.split("\n"))
     return [key for _, key in extract_citekeys(flush, latex=latex)]
 
 
 def extract_citekeys(text: str, *, latex: bool = False) -> list[tuple[int, str]]:
-    """Every citekey in `text` as (1-based line number, key).
-
-    Scans the whole document, not line by line, so a `\\citep{...}`
-    wrapped across lines is still caught. Pass `latex=True` for `.tex`
-    input (see `_blank_code`).
+    """(1-based line number, key). Scans the whole document, so a citation wrapped across lines is
+    still caught. Pass `latex=True` for `.tex` input.
     """
     source = text
     if latex:
@@ -172,13 +127,11 @@ def extract_citekeys(text: str, *, latex: bool = False) -> list[tuple[int, str]]
     else:
         text, labels = markdown_prose(text)
 
-    # Both regexes' matches, sorted into document order for the report.
     matches: list[tuple[int, str]] = []
     for match in _LATEX_CITE_RE.finditer(text):
-        # The first group reports the command's own line (pinned for
-        # \citep\n{key}); later groups take their own offset.
+        # The first group reports the command's own line; later groups take their own offset.
         for group in _CITE_KEYS_RE.finditer(match.group(1)):
-            if group.group(1) is None:  # a between-group bracket note, not keys
+            if group.group(1) is None:
                 continue
             start = match.start() if group.start() == 0 else match.start(1) + group.start()
             matches.extend((start, k.strip()) for k in group.group(1).split(",") if k.strip())
@@ -188,7 +141,7 @@ def extract_citekeys(text: str, *, latex: bool = False) -> list[tuple[int, str]]
     )
     matches.sort(key=lambda m: m[0])
 
-    # One forward sweep, not a count from 0 per match (O(N*M)).
+    # One forward sweep, not a count from 0 per match.
     keys: list[tuple[int, str]] = []
     line_no = 1
     pos = 0
@@ -202,12 +155,8 @@ def extract_citekeys(text: str, *, latex: bool = False) -> list[tuple[int, str]]
 def check_text(
     path: Path, text: str, citable: set[str], unparsed: "dict[str, str] | None" = None
 ) -> GateResult:
-    """Gate `text`, attributed to `path` for reporting.
-
-    `citable` holds keys whose PDF parsed; `unparsed` only explains why a
-    key with a ledger row failed. Split from `check_document` so a caller
-    can gate and act on the same bytes: `unit accept` re-read the file and
-    recorded prose the gate never saw (#506). `path` is not read here.
+    """`citable` holds keys whose PDF parsed; `unparsed` only explains why a key with a ledger row
+    failed. `path` is not read here, so a caller gates and acts on the same bytes.
     """
     result = GateResult(path=path)
     for line_no, key in extract_citekeys_for(path, text):
@@ -226,7 +175,7 @@ def check_document(path: Path, citable: set[str], unparsed=None) -> GateResult:
 class GateKey(TypedDict):
     line: int
     citekey: str
-    status: str | None  # its ledger status when it has a row but no parsed PDF (#1118)
+    status: str | None  # set when it has a row but no parsed PDF
 
 
 class GateFile(TypedDict):
@@ -268,16 +217,12 @@ INVOCATION = Invocation(
 
 @results.command(INVOCATION)
 def build_gate(paths: list[str]) -> GatePayload:
-    """Each file's result leaves as a `gate_checked` event as it is checked.
-
-    Raises `NotFound` with exit code 2 before anything else when a path
-    names no file, and `StaleLedger` or `UnreadableLedger` with exit code 3
-    before any draft, so "I could not check" never shares the verdict's
-    code 1 (#1066, #1302).
+    """Raises `NotFound` before anything else when a path names no file, and `StaleLedger` or
+    `UnreadableLedger` with exit code 3 before any draft, so "I could not check" never shares the
+    verdict's code 1.
     """
     require_files("gate", paths)
-    # Here, and only here, can it be said whether the automatic gate runs
-    # at all (gate_liveness.py).
+    # Only here can it be said whether the automatic gate runs at all (gate_liveness.py).
     gate_liveness.observe(paths)
     known, unparsed, problem = citable()
     if not known:
@@ -291,8 +236,8 @@ def build_gate(paths: list[str]) -> GatePayload:
 
 
 def citable() -> tuple[set[str], dict[str, str], str]:
-    # No ledger fails closed like an empty one; a citation-free draft
-    # still passes, which the session-start probe relies on. Read-only (#843).
+    # No ledger fails closed like an empty one; a citation-free draft still passes, which the
+    # session-start probe relies on.
     try:
         with ledger.reading() as con:
             known, unparsed = citable_citekeys(con), unparsed_citekeys(con)
@@ -314,8 +259,7 @@ def _check(p: str, known: set[str], unparsed: dict[str, str]) -> GateFile:
     try:
         checked = config.require_inside_content(Path(p))
     except config.OutsideContentDir as exc:
-        # Per document, exit 1 not 2: one bad path must not hide the
-        # verdict on the rest.
+        # Per document, exit 1 not 2: one bad path must not hide the verdict on the rest.
         return GateFile(path=p, ok=False, citations=0, unknown=[], outside=str(exc))
     return file_result(p, check_document(checked, known, unparsed))
 

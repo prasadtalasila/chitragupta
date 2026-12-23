@@ -1,17 +1,11 @@
-"""How a citation-coverage report reads: the Markdown document.
-
-Takes `CoverageResult` as an argument from `citation_coverage.py` (#441)
-and never imports it back, keeping the dependency one-way rather than a
-cycle behind a deferred import.
+"""A citation-coverage report as Markdown. Never imports `citation_coverage`, keeping the dependency
+one-way.
 """
 
 from chitragupta.core import review
 
 
 def render_markdown(draft_path, queries: list[str], k: int, result, command: str) -> str:
-    """The report as Markdown, so a kept file looks like the other review
-    reports; stdout's plain form is `cli/review/coverage.py`'s.
-    """
     lines = review.header(draft_path, "coverage", command)
     lines += [
         "## How to read this",

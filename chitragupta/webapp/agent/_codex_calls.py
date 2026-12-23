@@ -41,7 +41,6 @@ class Calls:
         return bool(key[1]) and self.verdicts.get(key) == ACCEPTED
 
     def finished(self, key: Key, status: object) -> bool:
-        """Whether a call that completed with `status` ran as judged."""
         verdict = self.verdicts.pop(key, None) if key[1] else None
         return verdict == ACCEPTED or (verdict == DECLINED and status == "declined")
 

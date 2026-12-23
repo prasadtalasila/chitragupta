@@ -1,8 +1,5 @@
-"""Stored brokerage for the topic graph (#713).
-
-The four per-edge-family numbers a topic's Role reads, computed and
-stored here. `tests/core/corpus/cases/brokerage_cases.json` pins them. Per
-family, never pooled: brokering over papers and over vocabulary differ.
+"""Stored brokerage for the topic graph, pinned by brokerage_cases.json. Per edge family, never
+pooled: brokering over papers and over vocabulary differ.
 """
 
 import itertools
@@ -11,9 +8,7 @@ _WEIGHT_KEY = {"overlap": "overlap_coeff", "semantic": "similarity"}
 
 
 def _family_stats(graph, label) -> dict:
-    """One ego's four numbers over one family's graph. None wherever the
-    arithmetic has no answer, as egoStats does, because NaN passes every
-    is-a-number guard."""
+    """None wherever the arithmetic has no answer, because NaN passes every is-a-number guard."""
     import networkx as nx
 
     alters = list(graph[label])
@@ -30,9 +25,9 @@ def _family_stats(graph, label) -> dict:
 
 
 def brokerage(labels: list, edges_overlap: list, edges_semantic: list) -> dict:
-    """`{label: {"overlap": {...}, "semantic": {...}}}` for every topic:
-    the `analysis` block docs/TOPIC-DISCOVERY-GRAPH.md §2 describes, in
-    its key names."""
+    """`{label: {"overlap": {...}, "semantic": {...}}}`: the `analysis` block
+    docs/TOPIC-DISCOVERY-GRAPH.md §2 describes.
+    """
     import networkx as nx
 
     out: dict = {label: {} for label in labels}

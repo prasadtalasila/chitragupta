@@ -1,16 +1,13 @@
-r"""Getting a figure's real geometry out of TeX.
-
-A compile is needed because a node's box depends on fonts and TikZ's
-layout, which do not exist until TeX runs. It is instrumented because the
-PDF keeps no node names (its content stream is anonymous operators), so
-the injected `\typeout` records name-to-box while TikZ still knows it.
+r"""Getting a figure's real geometry out of TeX: a node's box depends on fonts and TikZ's layout,
+and the PDF keeps no node names, so an injected `\typeout` records name-to-box while TikZ still
+knows it.
 """
 
 import re
 from dataclasses import dataclass
 
-# `_run` is this module's one patch point for external launches (#854):
-# patching the global `subprocess.run` reached every launch in the process.
+# This module's one patch point for external launches (#854): patching the global `subprocess.run`
+# reaches every launch in the process.
 from subprocess import run as _run
 import tempfile
 from pathlib import Path
@@ -29,33 +26,23 @@ _CGBOX_RE = re.compile(
     re.MULTILINE,
 )
 
-# The boxed scaffold's width of the box the whole figure was set in.
 _CGWIDTH_RE = re.compile(r"^CGWIDTH (?P<wd>-?[\d.]+)pt\s*$", re.MULTILINE)
 
 
 class FigureCompileError(RuntimeError):
-    """One figure's own TikZ did not compile.
-
-    Unlike `MissingBinary` (the host cannot compile anything, reported
-    once), this is per figure: the caller catches it and checks the rest.
-    """
+    """One figure's own TikZ did not compile: the caller catches it and checks the rest."""
 
 
 def node_names(source: str) -> list[str]:
-    """Every node name the figure defines, in source order.
-
-    Wrong in either direction fails badly, hence comment stripping and
-    `child` (#404): a spurious name makes `\\pgfpointanchor` kill the
-    compile; a missed one reads its band as empty, a false protrusion.
-    Names holding `#` sit in a macro definition and are skipped (#1012).
-    The name may follow the position (#1112).
+    r"""In source order. Wrong in either direction fails badly: a spurious name makes
+    `\pgfpointanchor` kill the compile; a missed one reads its band as empty. Names holding `#` sit
+    in a macro definition and are skipped. The name may follow the position.
     """
     return [name for name, _ in named_nodes(source) if "#" not in name]
 
 
-# A node's box as min/max over its four side anchors: corners lie on the
-# curve for a circle (~30% too small, #1054), and a quarter-turned node's
-# `west`/`east` share an x (#1064). `cg-figure-probe.tex` uses it too.
+# Side anchors, not corners: corners lie on the curve for a circle (#1054), and a quarter-turned
+# node's `west`/`east` share an x (#1064). `cg-figure-probe.tex` uses it too.
 _SIDES = (
     "\\def\\cgside#1#2{\\pgfpointanchor{#1}{#2}\\pgfgetlastxy{\\cgpx}{\\cgpy}%\n"
     "  \\ifdim\\cgpx<\\cgx\\relax\\let\\cgx\\cgpx\\fi\n"
@@ -69,29 +56,20 @@ _SIDES = (
 
 
 def scaffold(source: str, names: list[str], *, boxed: bool = False) -> str:
-    """A minimal document that compiles `source` and prints its geometry.
+    r"""`boxed` preloads the figure's libraries and sets it in a box; together, or a library's load
+    spaces count as width (#1046). The box is `\setbox...\hbox{}`: `\sbox` freezes `&`'s catcode,
+    and `lrbox` trims the trailing space a stray would set. It is shipped because LuaTeX refuses a
+    run with PDF objects and no page.
 
-    `boxed` (`figure check`, #1053) preloads the figure's libraries as the
-    renderer does (#781) and sets it in a box printed as `CGWIDTH`;
-    together, or a library's load spaces count as width (#1046). The box
-    is `\\setbox...\\hbox{}`: `\\sbox` freezes `&`'s catcode (breaks
-    `matrix`), and `lrbox` trims the trailing space a stray would set. It
-    is shipped because LuaTeX refuses a run with PDF objects and no page
-    (#1037). `boxed` also inlines the drawing hook (#1054).
+    `article`, not `standalone`, whose package `_require_tikz()` does not check. Coordinates via
+    public `\pgfgetlastxy`: `\pgf@x` without `\makeatletter` silently prints literal text while
+    exiting 0. Fonts and 12pt must match the pdf render, since a box is its label's width.
 
-    `article`, not `standalone`: `standalone.cls` is in
-    `texlive-latex-extra`, a dependency `_require_tikz()` does not check
-    (#226). Coordinates via public `\\pgfgetlastxy`: `\\pgf@x` without
-    `\\makeatletter` silently prints literal text while exiting 0.
-    Fonts and 12pt match the pdf render (#1037), via
-    `pdf_fonts.latex_fonts()`, since a box is its label's width.
-
-    **Probes go inside the figure's own `tikzpicture`**: node anchors
-    survive into a later picture, but `current bounding box` there is
-    TikZ's empty sentinel (+-16000pt), which read as "100% empty".
+    Probes go inside the figure's own `tikzpicture`: in a later picture `current bounding box` is
+    TikZ's empty sentinel.
     """
-    # A macro-spelled name (`(s\i)`) is undefined after the loop and kills
-    # the compile (#1072): left out here, kept in `names` as unmeasured.
+    # A macro-spelled name (`(s\i)`) is undefined after the loop and kills the compile (#1072):
+    # left out here, kept in `names` as unmeasured.
     probes = "\n".join(
         f"\\cgsides{{{name}}}%\n"
         f"\\typeout{{CGBOX {name} \\cgx\\space\\cgy\\space\\cgxx\\space\\cgyy}}%"
@@ -125,20 +103,18 @@ def scaffold(source: str, names: list[str], *, boxed: bool = False) -> str:
 
 
 def _drawing_hook() -> str:
-    """`assets/latex/cg-figure-probe.tex`, inlined: the probe compiles
-    behind the `openin_any=p` read fence (#823), so it cannot `\\input`
-    a file outside its own directory (#1054)."""
+    r"""Inlined: the probe compiles behind the `openin_any=p` read fence (#823), so it cannot
+    `\input` a file outside its own directory.
+    """
     return config.shipped("assets", "latex", "cg-figure-probe.tex").read_text(encoding="utf-8")
 
 
-# Before the last `\end{tikzpicture}`, while that picture is still open.
 _PICTURE_END_RE = re.compile(r"\\end\{tikzpicture\}")
 
 
 def _with_probes_inside(source: str, probes: str) -> str:
-    """`source` with `probes` spliced in before its final picture ends,
-    so a multi-picture figure is measured whole. With no `tikzpicture`,
-    the probes are appended and honestly find nothing.
+    """Before its final picture ends, so a multi-picture figure is measured whole. With no
+    `tikzpicture`, the probes are appended and find nothing.
     """
     matches = list(_PICTURE_END_RE.finditer(source))
     if not matches:
@@ -148,7 +124,6 @@ def _with_probes_inside(source: str, probes: str) -> str:
 
 
 def parse_boxes(log: str) -> dict[str, Box]:
-    """`{node name: (x1, y1, x2, y2)}` from the scaffold's own output."""
     return {
         match.group("name"): (
             float(match.group("x1")),
@@ -161,33 +136,28 @@ def parse_boxes(log: str) -> dict[str, Box]:
 
 
 def parse_input_width(log: str) -> float | None:
-    """The boxed scaffold's `CGWIDTH`, or `None` where it printed none."""
+    """`None` where the scaffold printed none."""
     match = _CGWIDTH_RE.search(log)
     return float(match.group("wd")) if match else None
 
 
 @dataclass
 class Measurement:
-    """One compile's node boxes, and the width of the box the file was
-    set in (`None` unless `boxed`)."""
+    """`input_width` is `None` unless `boxed`."""
 
     boxes: dict[str, Box]
     input_width: float | None = None
-    # What TikZ drew (#1054), from the boxed compile's hook only.
+    # From the boxed compile's hook only.
     drawn: Drawn | None = None
 
 
 def node_boxes(figure_path: Path) -> dict[str, Box]:
-    """`measure(figure_path)`'s boxes: what `review figure` reads."""
     return measure(figure_path).boxes  # pragma: no cover-windows
 
 
 def measure(figure_path: Path, *, boxed: bool = False) -> Measurement:
-    """Compile `figure_path` in a temp directory and return its geometry.
-
-    Every artefact stays in the `TemporaryDirectory`, so a review never
-    litters beside a draft. Raises `FigureCompileError` for a figure that
-    does not compile: a finding, not a crash.
+    """Every artefact stays in the `TemporaryDirectory`, so a review never litters beside a draft.
+    Raises `FigureCompileError` for a figure that does not compile.
     """
     # Needs a real lualatex, which CI's Windows leg does not install.
     source = figure_path.read_text(encoding="utf-8")  # pragma: no cover-windows
@@ -206,8 +176,8 @@ def measure(figure_path: Path, *, boxed: bool = False) -> Measurement:
             capture_output=True,
             text=True,
             check=False,
-            # Draft text may be someone else's (#823): the pdf render's
-            # flags, read fence and env; `max_print_line` keeps CGBOX whole (#496).
+            # Draft text may be someone else's (#823): the pdf render's flags, read fence and env;
+            # `max_print_line` keeps CGBOX whole.
             env=tex_engine.engine_env(),
         )
         if result.returncode != 0:
@@ -218,7 +188,6 @@ def measure(figure_path: Path, *, boxed: bool = False) -> Measurement:
 
 
 def _compile_error_detail(log: str) -> str:
-    """The first TeX error line (`!`) from a failed run, for the report."""
     for line in log.splitlines():
         if line.startswith("!"):
             return line.strip()

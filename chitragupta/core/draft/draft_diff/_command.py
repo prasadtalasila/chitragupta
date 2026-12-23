@@ -1,10 +1,8 @@
 """`draft diff`'s builder: the change report, filed, then the redline.
 
-The report is written before any PDF work, so a failed redline still
-leaves `<stem>.diff.md` and `.diff.json`, and leaves as a `REPORT` event
-before it. The review directory rule is restated, not imported: the
-drafting layer does not reach into the review layer. Each redline side
-is still gated by `render()` (plans/1194-draft-diff.md, decision 14).
+The report is written before any PDF work, so a failed redline still leaves it. The review directory
+rule is restated, not imported: the drafting layer does not reach into the review layer. Each
+redline side is still gated by `render()`.
 """
 
 import json
@@ -46,7 +44,7 @@ _STILL_CITABLE = "still citable"
 
 
 class DiffRefused(Refusal):
-    """A diff this command will not make, or a redline that failed."""
+    pass
 
 
 class DiffPayload(Envelope, DiffReport, results.Noted):
@@ -62,7 +60,7 @@ INVOCATION = Invocation(
 
 
 def _review_dir(draft: Path) -> Path:
-    """`content/review/<topic>/` for `draft`, which must be under `content/drafts/`."""
+    """`draft` must be under `content/drafts/`."""
     if not draft.is_file():
         raise DiffRefused(f"No such draft: {draft}")
     mirrored = config.mirrored_dir(draft, config.DRAFTS_DIR, config.REVIEW_DIR)
@@ -76,15 +74,16 @@ def _review_dir(draft: Path) -> Path:
 
 
 def _baseline(draft: Path, ref: str | None) -> VersionView:
-    """The version `ref` names; an existing file wins over a snapshot ref."""
+    """An existing file wins over a snapshot ref."""
     if ref is not None and Path(ref).is_file():
         return from_file(Path(ref))
     return from_snapshot(resolve(draft, ref))
 
 
 def _key_status(draft: Path, old: VersionView, new: VersionView) -> Callable[[str], str]:
-    """Each key's standing now, read from the ledger only if either side
-    cites one, so a citation-free draft diffs before the first sync."""
+    """Read from the ledger only if either side cites a key, so a citation-free draft diffs before
+    the first sync.
+    """
     if not any(citation_gate.extract_citekeys_for(draft, v.text) for v in (old, new)):
         # Never consulted: neither side has a key to ask about.
         return lambda key: _STILL_CITABLE
@@ -95,8 +94,6 @@ def _key_status(draft: Path, old: VersionView, new: VersionView) -> Callable[[st
 def _report(
     draft: Path, old: VersionView, new: VersionView
 ) -> "tuple[ChangeReport, Callable[[str], str]]":
-    """The change report, its log entries, hand-edit flag and key-status
-    function."""
     status = _key_status(draft, old, new)
     report = compare(old, new, status)
     revisions = dossier_dir(draft) / REVISIONS_MD
@@ -109,7 +106,6 @@ def _report(
 def _write_report(
     report: ChangeReport, review_dir: Path, stem: str, envelope: Envelope, notes: list[str]
 ) -> dict:
-    # The stem is an existing draft's, so it names no other directory.
     name = f"{stem}.diff"
     review_dir.mkdir(parents=True, exist_ok=True)
     (review_dir / f"{name}.md").write_text(to_markdown(report), encoding="utf-8")
@@ -132,10 +128,9 @@ def _redline_pdf(
     old_src, new_src = prepare(
         report.old, report.new, work, lambda key: status(key) == _STILL_CITABLE, stem
     )
-    # No `math.md` mirrors into the review directory, so both sides take
-    # the draft's own; figures show as they are now (decision 12).
+    # No `math.md` mirrors into the review directory, so both sides take the draft's own.
     mapping = math_mapping_path(draft)
-    # And the draft's preamble, which a `.tex` preview loads beside it (#1164).
+    # A `.tex` preview loads it beside the draft.
     preamble = preamble_file(draft)
     for src in (old_src, new_src) if preamble else ():
         shutil.copyfile(preamble, src.with_name(f"{src.stem}.preamble.tex"))
@@ -177,8 +172,6 @@ def build_diff(
     envelope: Envelope,
     notes: list[str],
 ) -> DiffPayload:
-    """Raises `DiffRefused`, `VersionError`, `DossierError`, `OutsideContentDir`
-    and render's `MissingBinary`; `NoLedger` for a cited draft with no ledger."""
     path = Path(draft)
     review_dir = _review_dir(path)
     old, new = _baseline(path, against), from_draft(path)

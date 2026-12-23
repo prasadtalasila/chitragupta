@@ -16,7 +16,6 @@ BUILD = build_provenance  # pylint: disable=invalid-name
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
     if parser is None:
         parser = ClickParser(
             description="Report what in each cited source supports the claim citing it.",
@@ -52,8 +51,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def run(args: argparse.Namespace) -> int:
-    """`--json` only decides stdout, moving the written-files summary to
-    stderr so `provenance --json > findings.json` stays valid JSON."""
+    """Under `--json` the written-files summary moves to stderr, so stdout stays valid JSON."""
     return _emit.run(
         args.draft,
         partial(

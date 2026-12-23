@@ -1,5 +1,6 @@
-"""`dossier outline`, `brief` and `skeleton`'s parsers: the leaves that
-read or write `outline.md` and the kept evidence a section draws on."""
+"""`dossier outline`, `brief` and `skeleton`'s parsers: the leaves that read or write `outline.md`
+and the kept evidence a section draws on.
+"""
 
 DRAFT_PATH_HELP = "Path to the draft under content/drafts/"
 JSON_HELP = "Print the result as JSON instead of as text"

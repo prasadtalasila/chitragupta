@@ -1,7 +1,6 @@
-"""One card per copied or restated passage: the source's wording marked
-against the draft's, every paper it matches, and whether a person accepted
-it. Built from the scan's findings, which are arguments: `verbatim_check`
-builds one line's cards from here, so nothing here may import it back."""
+"""One card per copied or restated passage. The scan's findings are arguments: `verbatim_check`
+builds one line's cards from here, so nothing here may import it back.
+"""
 
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
@@ -83,9 +82,9 @@ def _shown_first(finding: dict, scanned: "Scanned") -> tuple:
 
 
 def _passages(findings: Sequence[dict], scanned: "Scanned") -> list[list[dict]]:
-    """The findings of each passage, the shown one first. Lexical runs that
-    contain one another are one passage; mere overlap is two, and a
-    restatement is always its own."""
+    """The shown finding first. Lexical runs that contain one another are one passage; mere overlap
+    is two, and a restatement is always its own.
+    """
     lexical = [f for f in findings if f["tier"] != "embedding"]
     groups: list[list[dict]] = []
     for finding in sorted(lexical, key=lambda f: _shown_first(f, scanned)):
@@ -109,7 +108,6 @@ def _also(group: list[dict]) -> Iterator[AlsoIn]:
 
 
 def _agenda_ids(group: list[dict], sections: list[Section]) -> list[str]:
-    """`verbatim_run_items`' ids for these findings, each once."""
     return list(
         dict.fromkeys(
             item_id(
@@ -125,8 +123,9 @@ def _agenda_ids(group: list[dict], sections: list[Section]) -> list[str]:
 
 
 def _acceptable(filed: dict | None, sections: list[Section], text: str) -> set[str]:
-    """The ids `agenda --accept` resolves: the filed report's, less the
-    runs the agenda refuses as stale."""
+    """The ids `agenda --accept` resolves: the filed report's, less the runs the agenda refuses as
+    stale.
+    """
     if filed is None or not isinstance(filed.get("findings"), list):
         return set()
     items = verbatim_run_items(AidSource(available=True, data=filed), sections)
@@ -157,9 +156,9 @@ def _state(finding: dict, accepted: bool) -> VerbatimState:
 def cards(
     draft: Path, scanned: "Scanned", findings: Sequence[Mapping], filed: dict | None
 ) -> list[VerbatimCard]:
-    """One card per passage of `findings`, as `published` gives them, in
-    draft order. `scanned` is the scan their positions are in, and `filed`
-    the report `agenda --accept` would read."""
+    """In draft order. `scanned` is the scan the findings' positions are in, and `filed` the report
+    `agenda --accept` would read.
+    """
     sections = dossier.sections(scanned.text)
     recorded = _accept.accepted_ids(_accept.load(draft))
     acceptable = _acceptable(filed, sections, scanned.text)
@@ -206,8 +205,7 @@ def line_cards(
     filed: dict | None,
     line: int,
 ) -> list[VerbatimCard]:
-    """The cards touching the block holding `line`, as `uncited --line`
-    reads a block; none when no block holds it."""
+    """Empty when no block holds `line`."""
     blocks = [(start, end) for start, end, _ in _blocks.spans(scanned.text.splitlines())]
     held = [(start, end) for start, end in blocks if start <= line <= end]
     return [

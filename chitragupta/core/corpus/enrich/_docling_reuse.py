@@ -1,6 +1,5 @@
-"""Adopting the corpus layer's own Docling parse instead of repeating
-it, and checking that every output this stage is supposed to write is
-actually present.
+"""Adopting the corpus layer's own Docling parse instead of repeating it, and checking that every
+output this stage should write is present.
 """
 
 import json
@@ -15,11 +14,8 @@ from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
 
 def _outputs_present(stem: str) -> bool:
-    """Every file this stage writes for `stem`, not just the .md.
-
-    The fingerprint watches only the PDF, so a missing sidecar would
-    otherwise stay missing forever. The passage sidecar is asked whether
-    it *reads*, not whether it exists (#967).
+    """The fingerprint watches only the PDF, so a missing sidecar would otherwise stay missing
+    forever. The passage sidecar is asked whether it *reads*, not whether it exists (#967).
     """
     expected = [citekey_path(config.DOCLING_DIR, stem, ".md")]
     if config.DOCLING_IMAGES:
@@ -29,13 +25,9 @@ def _outputs_present(stem: str) -> bool:
 
 
 def _corpus_parse_available(doc: CorpusDoc) -> bool:
-    """Whether the corpus layer has already Docling-parsed this document.
-
-    Signalled by its passage sidecar, which only a Docling parse writes.
-    Refused with no parsed text, with `config.DOCLING_IMAGES` (the corpus
-    layer writes no figures), or when artefacts are older than the PDF.
-    Cannot tell which `[parser].ocr` produced it; that staleness already
-    exists in `content/parsed/`, fixed by `sync --reparse` either way.
+    """Signalled by its passage sidecar, which only a Docling parse writes. Refused with
+    `config.DOCLING_IMAGES` (the corpus layer writes no figures) or when artefacts are older than
+    the PDF. Cannot tell which `[parser].ocr` produced it; `sync --reparse` fixes that.
     """
     if config.DOCLING_IMAGES or not doc.text_path:
         return False
@@ -45,23 +37,17 @@ def _corpus_parse_available(doc: CorpusDoc) -> bool:
         pdf_mtime = os.stat(doc.pdf_path).st_mtime_ns
         return min(parsed.stat().st_mtime_ns, sidecar.stat().st_mtime_ns) >= pdf_mtime
     except OSError:
-        # Either artefact missing, or an unreadable PDF: parse it.
         return False
 
 
 def _reuse_corpus_parse(doc: CorpusDoc, out_path: Path, stem: str) -> bool:
-    """Write this stage's outputs from the corpus layer's, without parsing.
-
-    Enrichment reads corpus artefacts, never the reverse. Both converters
-    use the same settings, so the sidecar is the same records and the
-    Markdown differs only by form feeds, removed here. Saves a full second
-    parse (6.65s per PDF serial, docs/PERFORMANCE.md).
+    """Enrichment reads corpus artefacts, never the reverse. Both converters use the same settings,
+    so the sidecar is the same records and the Markdown differs only by form feeds, removed here.
     """
     if not _corpus_parse_available(doc):
         return False
-    # Both reads before either write; a damaged one declines rather than
-    # raises (#967): a torn sidecar would be stamped with a fingerprint no
-    # later sync moves, and declining costs only one parse.
+    # Both reads before either write; a damaged one declines rather than raises (#967): a torn
+    # sidecar would be stamped with a fingerprint no later sync moves.
     try:
         markdown = Path(doc.text_path).read_text(encoding="utf-8", errors="replace")
         records = passages.read_records(passages.sidecar_path(doc.citekey))
@@ -70,9 +56,8 @@ def _reuse_corpus_parse(doc: CorpusDoc, out_path: Path, stem: str) -> bool:
     if records is None:
         # Cleared since `_corpus_parse_available` looked.
         return False
-    # A form feed becomes the paragraph break it sits in, or a flush one
-    # would fuse two pages' words. Explicit encoding on write: the
-    # platform default fails on non-ASCII under a C locale.
+    # A form feed becomes the paragraph break it sits in, or a flush one would fuse two pages'
+    # words. Explicit encoding on write: the platform default fails on non-ASCII under a C locale.
     out_path.write_text(re.sub(r"\n{3,}", "\n\n", markdown.replace("\f", "\n\n")), encoding="utf-8")
     citekey_path(config.DOCLING_DIR, stem, ".passages.json").write_text(
         json.dumps(records, indent=2), encoding="utf-8"

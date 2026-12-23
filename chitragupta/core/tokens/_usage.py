@@ -26,7 +26,7 @@ def text(value: object) -> str | None:
 
 
 def json_lines(path: Path) -> Iterator[dict]:
-    """Yield each JSON-object line; a line that is not one (a write in flight) is skipped."""
+    """A line that is not a JSON object (a write in flight) is skipped."""
     with path.open(encoding="utf-8", errors="replace") as handle:
         for raw in handle:
             try:

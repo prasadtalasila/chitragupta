@@ -1,8 +1,7 @@
-"""Which occurrences an id's fix reaches, and the edits `draft style`
-attached to them (#1479). Pure: the caller reads and writes the draft.
+"""Which occurrences an id's fix reaches, and their edits.
 
-A group fix runs only on `repair="edit"` groups: a person fixing one
-occurrence is its reviewer, an agent fixing a whole group is not.
+A group fix runs only on `repair="edit"` groups: a person fixing one occurrence is its reviewer, an
+agent fixing a whole group is not.
 """
 
 from typing import TYPE_CHECKING, NamedTuple
@@ -81,8 +80,7 @@ def _meets(before: FixEdit, after: FixEdit) -> bool:
 
 
 def _apart(edits: list[Edit]) -> tuple[list[Edit], list[Skipped]]:
-    """`edits` less each whose range overlaps or touches the one kept
-    before it on its line: made together, the later range would be stale."""
+    """Made together, an overlapping later range would be stale, so it is skipped."""
     kept: list[Edit] = []
     met: list[Skipped] = []
     for edit in sorted(edits, key=lambda e: (e.edit["line"], e.edit["column"])):
@@ -97,8 +95,7 @@ def _apart(edits: list[Edit]) -> tuple[list[Edit], list[Skipped]]:
 def plan(
     findings: "list[StyleFinding]", ident: str, with_: str | None = None
 ) -> tuple[list[Edit], list[Skipped]]:
-    """The edits fixing `ident`, an occurrence id or a group id, and the
-    live occurrences of a group it leaves, each with why."""
+    """Also returns the live occurrences of a group it leaves, each with why."""
     if "." in ident:
         return [_one(findings, ident, with_)], []
     finding = _group(findings, ident)

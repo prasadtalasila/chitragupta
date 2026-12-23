@@ -1,10 +1,8 @@
-"""`registry index`: turn a typeset book's `book.idx` into its index (#1168).
+"""`registry index`: turn a typeset book's `book.idx` into its index.
 
-Rewrites each id in `book.idx` to its printed entry as `book-index.idx`,
-writes `book.ist` and runs `upmendex` for `book.ind`. **Only the key
-changes**: hyperref's page suffix is copied verbatim, and `book.idx` is
-untouched, so it reruns safely. **A stale build refuses** (unknown id,
-missing or outdated sidecar): it would put pages under the wrong term.
+Only the key of each entry changes: hyperref's page suffix is copied verbatim, and `book.idx` is
+untouched, so it reruns safely. A stale build (unknown id, missing or outdated sidecar) refuses: it
+would put pages under the wrong term.
 """
 
 import hashlib
@@ -24,8 +22,7 @@ STYLE = config.shipped("assets", "latex", "chitragupta-index.ist")
 
 @dataclass
 class Result:
-    """What one run did: problems refuse; `dangling` cross-references are
-    reported and left out."""
+    """`problems` refuse; `dangling` cross-references are reported and left out."""
 
     problems: "list[str]" = field(default_factory=list)
     dangling: "list[str]" = field(default_factory=list)
@@ -35,13 +32,12 @@ class Result:
 
 
 def digest(path: Path) -> str:
-    """The SHA-1 the filter records of the term table it read."""
+    """Must match what the filter records of the term table it read."""
     return hashlib.sha1(Path(path).read_bytes()).hexdigest()
 
 
 def _argument(text: str, start: int) -> "tuple[str, int] | None":
-    """The brace-balanced argument opening at `text[start]`, and the
-    index after it."""
+    """Brace-balanced; also the index after it."""
     if start >= len(text) or text[start] != "{":
         return None
     depth = 0
@@ -53,7 +49,7 @@ def _argument(text: str, start: int) -> "tuple[str, int] | None":
 
 
 def parse(text: str) -> "list[tuple[str, str, str]]":
-    """`(id, encap, page)` for each `\\indexentry` line of a `.idx`."""
+    """`(id, encap, page)` per line."""
     found = []
     for line in text.splitlines():
         key = _argument(line, len("\\indexentry")) if line.startswith("\\indexentry") else None
@@ -91,8 +87,7 @@ def midsentence(sidecars: dict) -> "dict[str, dict[str, int]]":
 
 
 def _inputs(idx: Path, units: "list[str]", result: Result) -> "list[tuple[str, str, str]]":
-    """The parsed `.idx`, with `result` holding the table, the sidecars
-    and every reason the build is stale."""
+    """`result` gains the table, the sidecars and every reason the build is stale."""
     terms = idx.parent / TERMS_JSON
     if not terms.is_file():
         result.problems.append(
@@ -135,8 +130,8 @@ def _upmendex(idx: Path, rewritten: Path, data: dict, run, result: Result) -> No
     letter = ["-l"] if data["sort"] == "letter" else []
     ind, log = idx.with_suffix(".ind"), idx.with_suffix(".ilg")
     ind.unlink(missing_ok=True)
-    # Relative names: TeX Live's `openout_any = p` makes upmendex refuse
-    # an absolute output path and exit 0, printing to stdout instead.
+    # Relative names: TeX Live's `openout_any = p` makes upmendex refuse an absolute output path
+    # and exit 0, printing to stdout instead.
     argv = [program, "-q", *letter, "-s", style.name, "-o", ind.name, "-t", log.name]
     completed = run(
         [*argv, rewritten.name], cwd=idx.parent, capture_output=True, text=True, check=False
@@ -149,9 +144,7 @@ def _upmendex(idx: Path, rewritten: Path, data: dict, run, result: Result) -> No
 
 
 def finish(idx: Path, units: "list[str]", convert, run=None) -> Result:
-    """Write `book-index.idx`, `book.ist` and, through `upmendex`,
-    `book.ind`, from `idx` and the sidecars of `units`. `convert` is
-    `markdown_to_latex`."""
+    """`convert` is `markdown_to_latex`."""
     idx, result, run = Path(idx), Result(), run or subprocess.run
     entries = _inputs(idx, units, result)
     if result.problems:

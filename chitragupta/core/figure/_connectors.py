@@ -1,8 +1,5 @@
-"""Connectors: the drawn lines that run between two nodes (#1054).
-
-A line TikZ drew is a connector when its ends touch two different nodes.
-Other strokes (axes, curves, self-loops) are returned too, so the report
-counts what went unchecked. Coordinates are pt, as the probe reports them.
+"""Connectors: the drawn lines whose ends touch two different nodes. Other strokes are returned too,
+so the report counts what went unchecked. Coordinates are pt.
 """
 
 import math
@@ -19,15 +16,13 @@ from chitragupta.core.review.figure_layout import (
 
 MM = 72.27 / 25.4
 
-# How close an end must be to a node's box to attach: TikZ ends lines on the
-# border to rounding, and 1.5pt covers the half line width a border anchor sits out.
+# TikZ ends lines on the border to rounding, and a border anchor sits out by half the line width.
 ATTACH_PT = 1.5
 
-# Below this, in either dimension, a box is a point or a hairline: a
-# `coordinate`, or a node with no text and no minimum size.
+# A box below this in either dimension is a point or a hairline.
 _DEGENERATE_PT = 0.5
 
-# TikZ's unnamed nodes, named by the probe: labels and stray text, never connected.
+# The probe's name for TikZ's unnamed nodes: labels and stray text, never connected.
 LABEL_PREFIX = "cgu-"
 
 
@@ -40,7 +35,6 @@ class Connector:
 
 
 def solid(drawn: Drawn) -> dict[str, DrawnNode]:
-    """The nodes a line can connect: named, not a coordinate, not degenerate."""
     return {
         name: node
         for name, node in drawn.nodes.items()
@@ -52,8 +46,9 @@ def solid(drawn: Drawn) -> dict[str, DrawnNode]:
 
 
 def attach(point: Point, nodes: dict[str, DrawnNode]) -> str | None:
-    """The node `point` ends on: the smallest box within `ATTACH_PT`, so an
-    end inside a zone card attaches to the member, not the card."""
+    """The smallest box within `ATTACH_PT`, so an end inside a zone card attaches to the member, not
+    the card.
+    """
     hits = [node for node in nodes.values() if _within(point, node.box, ATTACH_PT)]
     if not hits:
         return None
@@ -61,7 +56,7 @@ def attach(point: Point, nodes: dict[str, DrawnNode]) -> str | None:
 
 
 def connectors(drawn: Drawn) -> tuple[list[Connector], list[DrawnLine]]:
-    """`(connectors, every other stroked line)`, in drawing order."""
+    """In drawing order."""
     nodes = solid(drawn)
     found, loose = [], []
     for line in drawn.lines:
@@ -75,8 +70,7 @@ def connectors(drawn: Drawn) -> tuple[list[Connector], list[DrawnLine]]:
 
 
 def shown_as(name: str, node: DrawnNode) -> str:
-    """A node's name in a finding: its own, or its centre for an unnamed or
-    TikZ-named (`tikz@f@<n>`) node (#1087)."""
+    """Its own name, or its centre for an unnamed or TikZ-named (`tikz@f@<n>`) node."""
     if not name.startswith(LABEL_PREFIX) and "@" not in name:
         return name
     x = (node.box[0] + node.box[2]) / 2
@@ -85,8 +79,7 @@ def shown_as(name: str, node: DrawnNode) -> str:
 
 
 def zones(nodes: dict[str, DrawnNode]) -> set[str]:
-    """The nodes that contain another: zone cards and `fit` groups. A
-    `coordinate` never counts as a member (#1064)."""
+    """The nodes that contain another; a `coordinate` never counts as a member."""
     return {
         name
         for name, node in nodes.items()
@@ -127,7 +120,7 @@ def point_segment(c: Point, p: Point, q: Point) -> float:
 
 
 def _clips(p: Point, q: Point, box: Box) -> bool:
-    """Whether segment `pq` meets `box` (Liang-Barsky)."""
+    """Liang-Barsky."""
     low, high = 0.0, 1.0
     dx, dy = q[0] - p[0], q[1] - p[1]
     for step, gap in (

@@ -1,10 +1,6 @@
-"""The Uncited cards a draft's webapp views show beside each sentence that
-carries no citation: where it is, whether its block cites anything, and
-whether a person accepted it.
-
-Runs the aid in-process on the saved draft, so the cards are as current
-as the file. `report` says whether the filed `uncited.json` is, since
-`agenda --accept` resolves ids against that filed report, not this run.
+"""The Uncited cards shown beside each sentence that carries no citation. Runs the aid in-process on
+the saved draft. `report` says whether the filed `uncited.json` is as current, since `agenda
+--accept` resolves ids against that filed report, not this run.
 """
 
 from pathlib import Path
@@ -44,8 +40,7 @@ class UncitedCardsPayload(review.AidEnvelope, results.Noted):
 
 
 def filed_genre(draft: Path) -> str | None:
-    """The genre the filed report was read under when an author gave it with
-    `--genre`, so a re-file never silently drops their override."""
+    """So a re-file never silently drops an author's `--genre` override."""
     return _override(_sources_cards.filed(draft, "uncited"))
 
 
@@ -71,7 +66,7 @@ INVOCATION = Invocation(
 def build_uncited_cards(
     draft: Path, *, genre: str | None = None, envelope: Envelope
 ) -> UncitedCardsPayload:
-    """Every uncited sentence's card, in the aid's order: bare blocks first."""
+    """In the aid's order: bare blocks first."""
     draft = review.reviewable(draft)
     data = draft.read_bytes()
     text = data.decode("utf-8")

@@ -24,9 +24,9 @@ def _plural(count: int, word: str) -> str:
 
 
 def breakdown(counts: Mapping[str, int]) -> str:
-    """`2 parts, 4 chapters, 4 sections`: not "N unit(s)", since `unit
-    status` counts only draftable units and one word read as two counts
-    (#1165)."""
+    """Not "N unit(s)": `unit status` counts only draftable units, so one word read as two
+    counts.
+    """
     return ", ".join(_plural(count, kind) for kind, count in counts.items())
 
 

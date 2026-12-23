@@ -1,28 +1,23 @@
-"""Ordering: class first (the item-class table's own fixed order), then
-#128's severity bucket within that class, then position in the draft.
-
-The aids share no severity vocabulary, so ranking within a class is a
-small per-class lookup, not one shared enum.
+"""Ordering: class first (the item-class table's own fixed order), then the severity bucket within
+that class, then position in the draft. The aids share no severity vocabulary, so ranking within a
+class is a per-class lookup.
 """
 
 from chitragupta.core.review.agenda._items import CLASSES, Item
 
-# Worse first, as #129's bucket order.
+# Worse first.
 _VERBATIM_RANK = {"long": 0, "short": 1}
 
-# Worse first, as citation_provenance.
+# Worse first.
 _PROVENANCE_RANK = {"no support found": 0, "weak": 1}
 
-# Bare-first, as uncited_prose.findings()'s sort key.
+# Bare-first.
 _UNCITED_CLAIM_RANK = {False: 0, True: 1}
 
 
 def severity_rank(item: Item) -> int | float:
-    """Where `item` falls within its own class's severity ordering.
-
-    Classes with no severity notion rank 0. `prose` is one bucket: Vale's
-    `severity` is no documented urgency scale. `claim-support` ranks on its
-    raw score, since a bucket would reintroduce the threshold `support`
+    """Classes with no severity notion rank 0; Vale's `severity` is no documented urgency scale.
+    `claim-support` ranks on its raw score, since a bucket would reintroduce the threshold `support`
     refuses to draw.
     """
     if item.cls == "verbatim-run":
@@ -37,8 +32,8 @@ def severity_rank(item: Item) -> int | float:
 
 
 def sort_key(item: Item) -> tuple:
-    """A total order: class, severity, line (lineless items after the
-    positioned ones), citekey, then `id`, since the earlier keys tie.
+    """Must be a total order, hence `id` last: the earlier keys tie. Lineless items follow the
+    positioned ones.
     """
     line = item.line if item.line is not None else 10**9
     return (CLASSES.index(item.cls), severity_rank(item), line, item.citekey or "", item.id)

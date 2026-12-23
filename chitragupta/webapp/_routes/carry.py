@@ -1,11 +1,8 @@
-"""Carrying a section or blocks between drafts (#1470): where a carry can
-go, its dry run, the carry itself, the carries into a draft, and Undo.
-
-The apply re-plans on the server from the selection and answers, never
-from text the page sends, and is refused (409) when any file it reads was
-not read unchanged by the plan shown, or when it would do anything other
-than that plan. Neither it nor Undo runs while an agent turn is writing
-a draft it would write."""
+"""Carrying a section or blocks between drafts. The apply re-plans on the server from the selection
+and answers, never from text the page sends, and is refused (409) when any file it reads changed
+since the plan shown, or when it would do anything other than that plan. Neither it nor Undo runs
+while an agent turn is writing a draft it would write.
+"""
 
 from pathlib import Path
 from typing import Annotated, Literal, TypedDict
@@ -73,7 +70,6 @@ class PlanBody(Body):
     on_left_ref: Literal["keep", "cut", "refuse"] = "keep"
     on_duplicate_figure: Literal["drop", "keep"] = "drop"
     on_math_conflict: Literal["target", "skip"] = "target"
-    # The review step's ticks: a brought block's name and its own answer.
     refs: Annotated[dict[Text, Literal["bring", "cut", "leave"]], Field(max_length=MAX_ITEMS)] = {}
 
 

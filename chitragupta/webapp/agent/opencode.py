@@ -1,8 +1,7 @@
-"""One `opencode serve` per tab, over HTTP on `127.0.0.1` with a password.
-
-Every tool call reaches the server as a `permission.asked` event, answered
-`once` or `reject` and never anything else; the home's config and the
-session's ruleset, both checked, make every call ask."""
+"""One `opencode serve` per tab, over HTTP on `127.0.0.1` with a password. Every tool call reaches
+the server as a `permission.asked` event, answered `once` or `reject` and never anything else; the
+home's config and the session's ruleset, both checked, make every call ask.
+"""
 
 import asyncio
 import contextlib
@@ -72,8 +71,9 @@ class OpenCodeAdapter:
     environment = property(lambda self: opencode_home.serving(self._home))
 
     async def start(self, resume: str | None = None) -> None:
-        """Starts the server in the background: `note` is set until it is
-        ready, and a `session` item follows."""
+        """Returns before the server is ready: `note` is set until then, and a `session` item
+        follows.
+        """
         self._stopping = False
         self.note = NOTE
         if self._pumping is None:

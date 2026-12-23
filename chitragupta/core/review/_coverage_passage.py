@@ -1,6 +1,6 @@
-"""The parsed passage a coverage search snippet came from, so See source
-opens the paper there. Chosen when the report is filed, in `/api/paper`'s
-passage order, and named by digest so the overlay finds it again."""
+"""The parsed passage a coverage search snippet came from. Chosen when the report is filed, in
+`/api/paper`'s passage order, and named by digest so the overlay finds it again.
+"""
 
 import re
 from typing import TypedDict
@@ -27,8 +27,9 @@ def _words(text: str) -> set[str]:
 
 
 def snippet_passage(citekey: str, snippet: str, title: str) -> CoveragePassage | None:
-    """The passage sharing the most of the snippet's words, or None when no
-    passage shares at least half of them or the paper has no passages."""
+    """None when no passage shares at least half of the snippet's words or the paper has no
+    passages.
+    """
     text = _clean(snippet)
     if title and text.startswith(_clean(title)):
         text = text[len(_clean(title)) :]

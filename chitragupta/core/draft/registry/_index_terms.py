@@ -1,11 +1,7 @@
-"""The index's term table: `registry build --index` (#1168).
+"""The index's term table, `index-terms.json`, read by the pandoc filter and `_index_finish.py`.
 
-Validates `content/specs/<book>/index.toml` and writes
-`index-terms.json`, read by the pandoc filter and `_index_finish.py`.
-**An id is a hash of the term's key, not a position**, so an earlier
-rendered chapter's `\\index{<id>}` names the same term or nothing.
-**A bad `index.toml` refuses the build**, listing every problem;
-judgement calls belong to `_index_report.py`.
+An id is a hash of the term's key, not a position, so an earlier rendered chapter's entry names the
+same term or nothing. A bad `index.toml` refuses the build, listing every problem.
 """
 
 import hashlib
@@ -20,21 +16,22 @@ TERMS_JSON = "index-terms.json"
 
 _EDGES = string.punctuation + "\u201c\u201d\u2018\u2019\u00ab\u00bb"
 
-# A trailing "(DT)": an abbreviation, which gets a "see" entry. Capitals
-# and digits only (a plural `s` allowed), so "(also called X)" is not one.
+# A trailing "(DT)" gets a "see" entry. Capitals and digits only (a plural `s` allowed), so "(also
+# called X)" is not one.
 _ABBREVIATION = re.compile(r"\(([A-Z][A-Z0-9&/]*s?)\)$")
 
 _TERM_LISTS = ("variants", "restrict", "always", "see_also")
 
 
 def term_id(key: str) -> str:
-    """The id a term carries through `\\index{}`: stable across rebuilds."""
+    """Stable across rebuilds."""
     return "t" + hashlib.sha1(key.encode("utf-8")).hexdigest()[:8]
 
 
 def spelling(text: str) -> str:
-    """A spelling as `assets/pandoc/index_terms.lua` tokenises prose. The
-    two must agree word for word, or a term never matches."""
+    """Must agree word for word with how `assets/pandoc/index_terms.lua` tokenises prose, or a term
+    never matches.
+    """
     words = []
     for raw in text.split():
         for part in re.split(r"[-\u2013\u2014]", re.sub(r"[\u2019']s$", "", raw)):
@@ -45,8 +42,9 @@ def spelling(text: str) -> str:
 
 
 def _glossary_terms(rows: "list[dict]") -> "dict[str, dict]":
-    """Term key -> its glossary form, the chapters defining it in outline
-    order, and its abbreviation if it carries one."""
+    """Term key -> its glossary form, the chapters defining it in outline order, and its
+    abbreviation if any.
+    """
     terms: dict[str, dict] = {}
     for row in rows:
         entry = terms.setdefault(
@@ -136,14 +134,14 @@ def _target_problems(doc: dict, unholdable: "set[str]") -> "list[str]":
 
 
 def _parent_only(doc: dict) -> "list[str]":
-    """`[parent_only]`'s parents, each named as `[parent]` writes it."""
     wanted = {term_key(name) for name in doc.get("parent_only", {})}
     return sorted(name for name in doc.get("parent", {}) if term_key(name) in wanted)
 
 
 def _spellings(key: str, doc: dict) -> "list[str]":
-    """What counts as the term in prose: its `[restrict]` phrases alone,
-    or its own key (unless it holds maths) and its `[variants]`."""
+    """Its `[restrict]` phrases alone, or its own key (unless it holds maths) and its
+    `[variants]`.
+    """
     restrict = _keyed(doc, "restrict").get(key)
     if restrict:
         return sorted({spelling(phrase) for phrase in restrict})
@@ -196,8 +194,7 @@ def _see(doc: dict, glossary: dict, indexed: "set[str]") -> "dict[str, str]":
 def table(
     rows: "list[dict]", linked: dict, accepted: "list[str]", doc: dict
 ) -> "tuple[dict, list[str]]":
-    """The term table `index-terms.json` holds, and every problem that
-    refuses it. `linked` maps `(unit, term key)` to symbols."""
+    """Also returns every problem that refuses it. `linked` maps `(unit, term key)` to symbols."""
     glossary = _glossary_terms(rows)
     problems = _reference_problems(doc, glossary, accepted)
     for term in doc.get("add", {}).get("terms", []):
@@ -229,6 +226,5 @@ def table(
 
 
 def dumps(data: dict) -> str:
-    """`index-terms.json`'s text: sorted, so a rebuild over unchanged
-    units is byte-identical."""
+    """Sorted, so a rebuild over unchanged units is byte-identical."""
     return json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True) + "\n"

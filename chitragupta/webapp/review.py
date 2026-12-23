@@ -1,5 +1,6 @@
-"""`GET /api/review/synthesis`: `review synthesis --json`'s document for a
-draft, never filed: the route takes neither `write` nor `formats`."""
+"""`review synthesis --json`'s document for a draft, never filed: the route takes neither `write`
+nor `formats`.
+"""
 
 from pathlib import Path
 from typing import Annotated, Literal

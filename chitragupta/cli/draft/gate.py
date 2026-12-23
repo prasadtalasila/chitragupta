@@ -1,7 +1,5 @@
-"""`draft gate`: the hard citation gate every genre skill loops on.
-
-Standard library only, with its builder, so it runs under a bare python3
-with no venv (the hooks call it that way).
+"""`draft gate`: the hard citation gate every genre skill loops on. Standard library only, with its
+builder: hooks run it under a bare python3 with no venv.
 """
 
 import sys
@@ -42,8 +40,7 @@ Options:
 
 
 def main(argv: list[str] | None = None) -> int:
-    # Not argparse: a stdlib-only gate whose one option is --json. -h/--help
-    # must still be answered rather than read as a filename.
+    # By hand, but -h/--help must still be answered rather than read as a filename.
     argv = sys.argv[1:] if argv is None else argv
     as_json = "--json" in argv
     argv = [arg for arg in argv if arg != "--json"]

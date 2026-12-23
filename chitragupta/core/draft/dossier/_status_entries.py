@@ -96,9 +96,8 @@ class StepStage(TypedDict):
     filled: bool
 
 
-# The keys of a filed `review agenda` item the steps view carries, copied
-# unchanged; tests/core/draft/test_dossier_steps.py pins them to the review
-# layer's `AgendaItem`, which this layer may not import.
+# Copied unchanged from a filed `review agenda` item; tests/core/draft/test_dossier_steps.py pins
+# the keys to the review layer's `AgendaItem`, which this layer may not import.
 AgendaItemEntry = TypedDict(
     "AgendaItemEntry",
     {

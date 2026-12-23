@@ -1,4 +1,4 @@
-"""The three fields every `--json` document carries (#1275). Standard library only."""
+"""The three fields every `--json` document carries."""
 
 import functools
 import tomllib
@@ -42,7 +42,6 @@ def envelope(verb: str, command: str) -> Envelope:
 
 
 def enveloped(env: Envelope, payload: Mapping[str, object]) -> dict:
-    """`env`'s keys first, then `payload`'s in its own order."""
     clash = [key for key in env if key in payload]
     if clash:
         raise ValueError(f"The payload already carries {clash}, which the envelope adds.")

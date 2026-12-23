@@ -1,7 +1,5 @@
-"""A refusal: the command could not do its work, so nothing it was asked for exists.
-
-Never a verdict. `cli/` prints one and exits with `exit_code`; the webapp
-answers with `http_status`. Standard library only.
+"""A refusal: the command could not do its work, so nothing it was asked for exists. Never a
+verdict.
 """
 
 from collections.abc import Mapping
@@ -9,17 +7,13 @@ from typing import ClassVar
 
 
 class Refusal(Exception):
-    """The command could not do its work. Never a verdict."""
-
-    # A refusal document's `reason` (#1275 D1): a subclass that declares
-    # none is its nearest declaring base's kind.
+    # A subclass that declares none has its nearest declaring base's kind.
     REASON: ClassVar[str] = "refused"
-    # Per instance, so a raise site that exits otherwise today passes its
-    # code; the HTTP status is the class's alone.
+    # Per instance, so a raise site can pass its own code; the HTTP status is the class's alone.
     exit_code: int = 1
     http_status: ClassVar[int] = 422
-    # `core/envelope.py`'s fields, set by `results.command()` when raised
-    # inside a builder, so a `--json` caller can print it as a document.
+    # Set by `results.command()` when raised inside a builder, so a `--json` caller can print it as
+    # a document.
     envelope: Mapping[str, str] | None = None
     notes: tuple[str, ...] = ()
 

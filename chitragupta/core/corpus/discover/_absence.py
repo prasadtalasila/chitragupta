@@ -1,15 +1,11 @@
-"""`discover --why A B`: why there is *no* overlap edge here.
-
-The hypergeometric tail, plus the gate's own threshold. The tail must
-match `enrich/topic_graph.py`'s `hypergeom.sf(k - 1, n_docs, |A|, |B|)`:
-`tests/core/corpus/cases/hypergeometric_cases.json` holds both to it.
-stdlib `math.lgamma`, not scipy, so it answers on a base install.
+"""`discover --why A B`: why there is no overlap edge here. The tail must match
+`enrich/topic_graph.py`'s `hypergeom.sf(k - 1, n_docs, |A|, |B|)`; hypergeometric_cases.json holds
+both to it. stdlib `math.lgamma`, not scipy, so it answers on a base install.
 """
 
 from math import exp, inf, lgamma
 
-# The gate's documented default (docs/TOPIC-DISCOVERY.md), only for an
-# artefact predating stored `p_value`, as absence.js assumes.
+# The gate's documented default, only for an artefact predating stored `p_value`.
 DEFAULT_THRESHOLD = 0.01
 
 
@@ -20,9 +16,7 @@ def _log_choose(n: int, k: int) -> float:
 
 
 def survival(k: int, docs: int, a: int, b: int) -> float:
-    """P(X >= k) for X hypergeometric: the chance that topics of size
-    `a` and `b` share at least `k` of `docs` papers at random. Log space,
-    because 171! overflows a double."""
+    """P(X >= k) for X hypergeometric. Log space, because 171! overflows a double."""
     least = max(0, a + b - docs)
     most = min(a, b)
     if k <= least:
@@ -51,10 +45,7 @@ def _stored_withheld(graph: dict, a: str, b: str) -> dict | None:
 
 
 def explain(graph: dict, topic_set: dict, a: str, b: str) -> dict:
-    """The verdict for one pair, in absence.js's `explain` shape plus the
-    stored threshold and a named verdict. A drawn edge reports its stored
-    `p`: the stage's number is the claim, and recomputing could only
-    agree or lie."""
+    """A drawn edge reports its stored `p`: the stage's number is the claim."""
     members = {t["label"]: {m["citekey"] for m in t["members"]} for t in topic_set["topics"]}
     shared = sorted(members[a] & members[b])
     sizes = {"a": len(members[a]), "b": len(members[b])}
@@ -68,8 +59,7 @@ def explain(graph: dict, topic_set: dict, a: str, b: str) -> dict:
         p = None
         verdict = "nothing-shared"
     else:
-        # Prefer the stored number (#710); recompute only for older
-        # artefacts, as absence.js does.
+        # Prefer the stored number; recompute only for older artefacts.
         withheld = _stored_withheld(graph, a, b)
         p = withheld["p_value"] if withheld else survival(len(shared), docs, sizes["a"], sizes["b"])
         verdict = "withheld-chance" if p >= threshold else "withheld-unexplained"
@@ -84,7 +74,7 @@ def explain(graph: dict, topic_set: dict, a: str, b: str) -> dict:
         "threshold": threshold,
         "verdict": verdict,
     }
-    # The verdict in words, in the payload so every view says the same sentence.
+    # In the payload, so every view says the same sentence.
     data["says"] = _says(data)
     return data
 
@@ -94,8 +84,6 @@ def render(data: dict) -> str:
 
 
 def _says(data: dict) -> str:
-    """The panel's three sentences (panel.js absenceHtml), plus the
-    drawn case, kept separate so the readings are not run together."""
     count = f"{len(data['shared'])} paper{'s' if len(data['shared']) != 1 else ''}"
     citekeys = ", ".join(data["shared"])
     if data["verdict"] == "drawn":

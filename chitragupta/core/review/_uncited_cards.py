@@ -1,7 +1,6 @@
-"""Each uncited sentence's card: where it is, whether its block cites
-anything, whether a person accepted it, and the commands that search the
-corpus for it or record that acceptance. Built from the aid's findings;
-`uncited_prose` builds one line's cards from here without importing back."""
+"""Each uncited sentence's card, built from the aid's findings, so `uncited_prose` builds one line's
+cards from here without importing back.
+"""
 
 import shlex
 from collections.abc import Sequence
@@ -48,8 +47,9 @@ def _state(finding: "UncitedFinding", accepted: set[str]) -> UncitedCardState:
 
 
 def cards(draft: Path, findings: Sequence["UncitedFinding"]) -> list[UncitedCard]:
-    """One card per finding, in the aid's order; two equal sentences in one
-    section share an id, so accepting it accepts both."""
+    """In the aid's order; two equal sentences in one section share an id, so accepting it accepts
+    both.
+    """
     accepted = _accept.accepted_ids(_accept.load(draft))
     return [
         UncitedCard(
@@ -70,8 +70,7 @@ def cards(draft: Path, findings: Sequence["UncitedFinding"]) -> list[UncitedCard
 def line_cards(
     draft: Path, text: str, findings: Sequence["UncitedFinding"], line: int
 ) -> list[UncitedCard]:
-    """The cards of every uncited sentence in the block holding `line`; none
-    when no block holds it, since every sentence the aid reads is in one."""
+    """Empty when no block holds `line`."""
     blocks = [(start, end) for start, end, _ in _blocks.spans(text.splitlines())]
     near = {n for start, end in blocks if start <= line <= end for n in range(start, end + 1)}
     return [card for card in cards(draft, findings) if card["line"] in near]

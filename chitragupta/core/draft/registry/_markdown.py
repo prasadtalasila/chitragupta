@@ -4,8 +4,7 @@ from pathlib import Path
 
 from chitragupta.core.draft.registry import registry_dir
 
-# The review layer's rule: a file found on disk months later cannot rely
-# on its reader having read the documentation.
+# A file found on disk months later cannot rely on its reader having read the documentation.
 _BANNER = (
     "<!-- Derived from the accepted units by a deterministic pass. "
     "Evidence for a judgement, not a verdict: nothing here blocks "
@@ -21,8 +20,7 @@ _FILES = {
 
 
 def _cell(value) -> str:
-    """A table cell, with any `|` escaped as the dossier's `_ROW_SPLIT`
-    expects."""
+    """A `|` is escaped as the dossier's `_ROW_SPLIT` expects."""
     return str(value).replace("|", r"\|")
 
 

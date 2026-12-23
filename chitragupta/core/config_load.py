@@ -1,10 +1,7 @@
 """How a setting is read: the TOML load and the typed getters.
 
-Split from `chitragupta/core/config.py` (#848), which keeps the settings.
-Imports nothing from `chitragupta`, so it cannot join an import cycle.
-`_toml` lives here because the getters read it from their own globals:
-tests patch `config_load._toml`, and `config.py` calls `load()` on every
-import, so `importlib.reload(config)` still re-reads the file.
+Imports nothing from `chitragupta`, so it cannot join an import cycle. The getters read `_toml` from
+this module's globals, which tests patch.
 """
 
 import math
@@ -17,11 +14,9 @@ _toml: dict = {}
 
 
 def help_requested(argv: list[str]) -> bool:
-    """Whether `argv` asks for `-h`/`--help` before any `--`.
-
-    `gate` parses its own arguments and reads only its first one as help,
-    so a later `--help` is a file name there: with no config.toml that gate
-    must fail closed, never print OK on default settings.
+    """Whether `argv` asks for `-h`/`--help` before any `--`. `gate` reads only its first argument
+    as help, so a later `--help` is a file name there: with no config.toml that gate must fail
+    closed, never print OK on default settings.
     """
     flags = argv[1:]
     if "--" in flags:
@@ -33,14 +28,12 @@ def help_requested(argv: list[str]) -> bool:
 
 
 def is_checkout() -> bool:
-    """A git checkout or editable install, as against an installed wheel,
-    which ships `config.toml.example` but never `pyproject.toml`."""
+    """An installed wheel never ships `pyproject.toml`."""
     return (Path(__file__).resolve().parents[2] / "pyproject.toml").is_file()
 
 
 class NoProjectError(FileNotFoundError):
-    """No `config.toml` to read. `fix` is the clause the advice ends with,
-    so a caller can name the same fix on its own line."""
+    """`fix` is the clause the advice ends with, so a caller can name it on its own line."""
 
     def __init__(self, config_path: Path, *, checkout: bool | None = None) -> None:
         checkout = is_checkout() if checkout is None else checkout
@@ -72,12 +65,8 @@ def _where(config_path: Path) -> str:
 
 
 def load(config_path: Path, *, missing_ok: bool = False) -> None:
-    """Read `config_path` into `_toml`, the source every getter reads.
-
-    A hard failure, not a fallback to config.toml.example: a host quietly
-    running settings its owner never chose is worse than one that refuses
-    to start. `missing_ok` is for `--help` alone, which runs nothing and so
-    chooses nothing: the defaults stand and `_toml` is emptied.
+    """A hard failure, not a fallback to config.toml.example: running settings its owner never chose
+    is worse than refusing to start. `missing_ok` is for `--help` alone.
     """
     global _toml
     try:
@@ -91,8 +80,7 @@ def load(config_path: Path, *, missing_ok: bool = False) -> None:
 
 
 def _get(env_var: str, *toml_path: str, default: str = "") -> str:
-    """A string setting. Raises if the TOML node is present with a
-    non-string type instead of silently falling back to `default`."""
+    """Raises on a non-string TOML node instead of falling back to `default`."""
     raw = _raw_setting(env_var, toml_path)
     if raw is None:
         return default
@@ -102,8 +90,6 @@ def _get(env_var: str, *toml_path: str, default: str = "") -> str:
 
 
 def _get_float(env_var: str, *toml_path: str, default: float) -> float:
-    """A numeric setting. Raises if the TOML node is present with a
-    non-numeric type."""
     raw = _raw_setting(env_var, toml_path)
     if raw is None:
         return default
@@ -119,11 +105,8 @@ def _get_float(env_var: str, *toml_path: str, default: float) -> float:
 
 
 def _get_int(env_var: str, *toml_path: str, default: int) -> int:
-    """A whole-number setting, exact. Rejects a fractional value instead
-    of silently truncating it (`min_tokens = 0.5` became 0).
-
-    A string is parsed with `int()`, not `float()`: `"3.0"`/`"1e3"` are
-    rejected and a large integer string never loses precision.
+    """Rejects a fractional value instead of truncating it. A string goes through `int()`, not
+    `float()`, so a large integer never loses precision.
     """
     raw = _raw_setting(env_var, toml_path)
     if raw is None:
@@ -144,11 +127,8 @@ def _get_int(env_var: str, *toml_path: str, default: int) -> int:
 
 
 def _get_positive_int(env_var: str, *toml_path: str, default: int) -> int:
-    """A whole number of at least 1, validated at load.
-
-    Its settings size `embed_index.search()`'s stages, where a 0 fails as
-    a quietly empty result rather than an error. `bool` is rejected
-    because TOML `true` is an int subclass and would mean 1.
+    """A 0 here would fail later as a quietly empty result. `bool` is rejected because TOML `true`
+    is an int subclass and would mean 1.
     """
     raw = _raw_setting(env_var, toml_path)
     if raw is None:
@@ -165,37 +145,28 @@ def _get_positive_int(env_var: str, *toml_path: str, default: int) -> int:
     return value
 
 
-# Off by an explicit word, not 0, as `_get_optional_float`: `= 0` would
-# read as "score zero premises". Absent means None too. A wrapper so the
-# bool/float/parse rules of `_get_positive_int` are not copied.
+# Off is an explicit word, not 0, which would read as "score zero premises". Absent means None.
 def _get_optional_positive_int(env_var: str, *toml_path: str) -> "int | None":
-    """A whole number of at least 1, or None for "no cap"."""
     raw = _raw_setting(env_var, toml_path)
     if isinstance(raw, str) and raw.strip().lower() in ("", "off", "none", "false"):
         return None
-    # `default=0` can only come back from absence: every written value
-    # below 1 is rejected.
+    # `default=0` can only come back from absence: a written value below 1 is rejected.
     return _get_positive_int(env_var, *toml_path, default=0) or None
 
 
 def _get_optional_float(
     env_var: str, *toml_path: str, default: "float | None" = None
 ) -> "float | None":
-    """A positive duration in seconds, or None for "no limit".
-
-    Off is an explicit word ("", "off", "none", "false"); 0 would read as
-    "zero seconds" and is rejected. `default` applies only when absent, so
-    a setting with a non-None default can still be switched off.
+    """A positive duration in seconds, or None for "no limit". Off is an explicit word; 0 is
+    rejected. `default` applies only when absent, so a non-None default can still be switched off.
     """
     raw = _raw_setting(env_var, toml_path)
     if raw is None:
         return default
-    # Both sources: config.toml.example itself writes `= "off"`.
     if isinstance(raw, str):
         raw = raw.strip()
         if raw.lower() in ("", "off", "none", "false"):
             return None  # explicitly off, regardless of `default`
-    # Built once, raised from three places, so the message cannot drift.
     complaint = ValueError(
         f"{'/'.join(toml_path)} (or {env_var}) must be a positive number of "
         f'seconds, or "off", not {raw!r}.'
@@ -212,8 +183,6 @@ def _get_optional_float(
 
 
 def _raw_setting(env_var: str, toml_path: tuple[str, ...]) -> Any:
-    """The unparsed value of one setting: the env var if set, else the
-    TOML node at `toml_path`, else None."""
     if env_var in os.environ:
         return os.environ[env_var]
     node = _toml
@@ -225,16 +194,12 @@ def _raw_setting(env_var: str, toml_path: tuple[str, ...]) -> Any:
 
 
 def _get_bool(env_var: str, *toml_path: str, default: bool) -> bool:
-    """A bool setting. Env strings "false"/"0"/"no" read as False, since
-    bool("false") is True.
-
-    A non-bool TOML node raises: `collapse_citations = "false"` silently
-    meant the default."""
+    """A non-bool TOML node raises, and so does an environment typo: neither may silently mean the
+    default.
+    """
     raw = _raw_setting(env_var, toml_path)
     if raw is None:
         return default
-    # The environment is held to the same bar (#968): `PARSER_OCR=ture`
-    # raises rather than reading as False. Empty is False.
     if env_var in os.environ:
         word = raw.strip().lower()
         if word in ("1", "true", "yes", "on"):
@@ -247,11 +212,7 @@ def _get_bool(env_var: str, *toml_path: str, default: bool) -> bool:
 
 
 def _get_workers(env_var: str, *toml_path: str, default: int) -> "int | str":
-    """A positive int, or the literal "auto".
-
-    Validated at load, since "0 workers" would surface far from its cause.
-    `bool` is rejected: TOML `workers = true` would quietly mean 1.
-    """
+    """Validated at load. `bool` is rejected: TOML `workers = true` would quietly mean 1."""
     raw = _raw_setting(env_var, toml_path)
     if raw is None:
         return default
@@ -259,7 +220,6 @@ def _get_workers(env_var: str, *toml_path: str, default: int) -> "int | str":
         if raw.strip().lower() == "auto":
             return "auto"
         raw = raw.strip()
-    # Built once, as in `_get_optional_float`.
     complaint = ValueError(
         f'{"/".join(toml_path)} (or {env_var}) must be a positive integer or "auto", not {raw!r}.'
     )
@@ -275,13 +235,7 @@ def _get_workers(env_var: str, *toml_path: str, default: int) -> "int | str":
 
 
 def _get_choice(env_var: str, *toml_path: str, default: str, choices: tuple[str, ...]) -> str:
-    """One of `choices`, matched ignoring case and surrounding space, and
-    returned as `choices` spells it.
-
-    A typo is reported here with the alternatives, not later from
-    `multiprocessing.get_context()` or logging. The one loader for every
-    enum setting (#847, #848).
-    """
+    """Matched ignoring case and surrounding space, and returned as `choices` spells it."""
     raw = _get(env_var, *toml_path, default=default).strip()
     for choice in choices:
         if choice.lower() == raw.lower():

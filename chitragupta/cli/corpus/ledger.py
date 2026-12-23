@@ -1,9 +1,5 @@
-"""Read-only ledger inspection: `python -m chitragupta.corpus ledger`.
-
-Not a `sync --inspect` flag: `sync` holds the write lock (an inspect would
-exit 2 mid-run) and needs bibtexparser, while this takes no lock and runs
-under bare python3. No argument is a filesystem path, so no content
-confinement is needed.
+"""`corpus ledger`: read-only ledger inspection. Takes no lock and runs under bare python3, so it
+works during a sync. No argument is a filesystem path, so no content confinement is needed.
 """
 
 from chitragupta.core.corpus.ledger_find import DEFAULT_LIMIT, FIELDS, SORTS

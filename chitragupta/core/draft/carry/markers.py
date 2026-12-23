@@ -1,7 +1,6 @@
-"""Figure, table and equation ids: which a text declares, which it cites,
-and the renames that keep a carried table's or equation's id unique in its
-target. Every pattern is the renderer's own, so each reads the text as
-the renderer does, line by line with no `\r`."""
+"""Figure, table and equation ids: which a text declares, which it cites, and the renames that keep
+a carried one unique in its target. Every pattern is the renderer's own.
+"""
 
 from pathlib import PurePosixPath
 
@@ -54,8 +53,7 @@ def _renamed(text: str, kind: str, old: str, new: str) -> str:
 
 
 def unique(text: str, target_text: str) -> tuple[str, list[str]]:
-    """`text` with each table and equation id the target already declares
-    given the first free `-N`, and the references inside `text` following."""
+    """The references inside `text` follow."""
     taken = set(declared(target_text))
     carried = declared(text)
     renames = []

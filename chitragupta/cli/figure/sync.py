@@ -1,4 +1,4 @@
-"""`figure sync`'s parser and text, and the report `new` ends with."""
+"""`figure sync`'s parser and text; `new` ends with the same report."""
 
 import argparse
 from collections import Counter
@@ -29,8 +29,6 @@ def add_parser(verbs) -> None:
 
 
 def report(outcomes: list[SyncOutcome]) -> str:
-    """One line per file that is not current, its detail indented under
-    it, then a count of each action."""
     lines = []
     for outcome in outcomes:
         if outcome["action"] != "current":

@@ -1,6 +1,6 @@
-"""How a job's process group starts and stops on each platform (#1271,
-plan E). Both classes are importable everywhere, so each is tested on
-every leg with fakes; `platform_group` picks the one that runs."""
+"""How a job's process group starts and stops on each platform. Both classes must import everywhere,
+so each is tested on every platform with fakes.
+"""
 
 import contextlib
 import os
@@ -10,7 +10,7 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
-# Named by value as well: the constants exist only on their own platform.
+# Named by value: the constants exist only on their own platform.
 SIGKILL = getattr(signal, "SIGKILL", 9)
 CTRL_BREAK_EVENT = getattr(signal, "CTRL_BREAK_EVENT", 1)
 CREATE_NEW_PROCESS_GROUP = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)

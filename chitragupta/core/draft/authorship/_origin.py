@@ -21,7 +21,6 @@ class Origin:
 
 
 def _known(source: Path) -> State:
-    """The source's labels as a report reads them. Writes nothing."""
     with reading(source):
         state = load(source)
         fresh = not state.entries

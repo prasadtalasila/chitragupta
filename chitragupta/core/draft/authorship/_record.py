@@ -1,8 +1,8 @@
 """Recording who changed a draft, at each moment one writer's changes end.
 
-Unknown origin is the person's: a run is credited only with changes made
-between its own start and its own end. A failure to record is a note, never
-a refusal: the command that triggered it has its own work to finish.
+Unknown origin is the person's: a run is credited only with changes made between its own start and
+its own end. A failure to record is a note, never a refusal: the command that triggered it has its
+own work to finish.
 """
 
 import contextlib
@@ -46,13 +46,12 @@ from chitragupta.core.draft.spec import digest
 
 Where = tuple[str, str]
 
-# From here on, working an old draft out takes long enough to say so.
 MANY_SNAPSHOTS = 10
 
 
 @dataclass(frozen=True)
 class Run:
-    """An agent run; `turn` is a webapp turn's own id, known before its session is."""
+    """`turn` is a webapp turn's own id, known before its session is."""
 
     harness: str
     session: str | None
@@ -185,7 +184,6 @@ def _new_id() -> str:
 
 
 def run_now(draft: Path, where: Where) -> dict[str, str]:
-    """The run `where`'s session has open on the draft, or a new one's name."""
     held = read_open(draft)
     run_id = held["id"] if held is not None and _same_session(held, where) else _new_id()
     return {"id": run_id, "harness": where[0], "session": where[1]}
@@ -297,7 +295,7 @@ def drain(draft: str) -> None:
 
 
 def joined(draft: Path, turn: str, session: str) -> None:
-    """The session of a webapp turn that started before its harness named one."""
+    """For a webapp turn that started before its harness named a session."""
 
     def work() -> None:
         with locked(draft):

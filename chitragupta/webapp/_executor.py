@@ -1,7 +1,7 @@
-"""The one core executor: every in-process core call runs on its single
-thread, in arrival order. Never add a second, and never raise
-`max_workers`: core reads assume one caller at a time. A slow verb runs in
-a process of its own instead (`_spare.py`)."""
+"""The one core executor: every in-process core call runs on its single thread, in arrival order.
+Never add a second, and never raise `max_workers`: core reads assume one caller at a time. A slow
+verb runs in a process of its own instead (`_spare.py`).
+"""
 
 import asyncio
 import hashlib
@@ -58,10 +58,9 @@ def stamp(path: Path) -> Stamp | None:
     return None if digest is None else Stamp(info.st_size, info.st_mtime_ns, digest)
 
 
-# The core read config.toml once, at import; the CLI reads it on every run.
-# A changed file would make the two answer differently, so a call refuses.
-# The digest keeps a rewrite of the same bytes from counting as a change, and
-# the stamp then takes the new stat, so later calls need not hash again.
+# The core read config.toml once, at import; the CLI reads it on every run. A changed file would
+# make the two answer differently, so a call refuses. The digest keeps a rewrite of the same bytes
+# from counting as a change.
 def recheck(taken: Stamp | None, path: Path) -> tuple[bool, Stamp | None]:
     try:
         info = path.stat()
@@ -109,8 +108,7 @@ def finish_journals() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    # Before any request, so nothing else runs: not on the core thread, which a
-    # restarted lifespan has shut down, and not refused for a changed config.toml.
+    # Before any request, and not on the core thread, which a restarted lifespan has shut down.
     finish_journals()
     app.state.spares.prime()
     try:
@@ -127,9 +125,9 @@ def refuse_if_moved(core: Core) -> None:
 
 
 def begin(core: Core, fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> "asyncio.Future[T]":
-    """The call's own future, unshielded: it ends when the call does,
-    whether or not its caller is still waiting. A slow verb's builder never
-    runs here (#1420): it would hold every other call behind it."""
+    """Unshielded: it ends when the call does, whether or not its caller is still waiting. Never run
+    a slow verb's builder here: it would hold every other call behind it.
+    """
     if results.slow(fn):
         raise ValueError(SLOW.format(name=fn.__qualname__))
     refuse_if_moved(core)

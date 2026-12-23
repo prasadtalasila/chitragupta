@@ -1,6 +1,7 @@
-"""The terminal line rule for Codex and OpenCode, which cannot ask: a line
-`decide` asks about is refused when a word may reach a protected path, a
-directory holding one, or when the line moves where the rule cannot follow."""
+"""The terminal line rule for Codex and OpenCode, which cannot ask: a line `decide` asks about is
+refused when a word may reach a protected path or a directory holding one, or when the line moves
+where the rule cannot follow.
+"""
 
 import fnmatch
 import glob
@@ -45,9 +46,6 @@ def _person_git(layout: Layout) -> list[Path]:
 
 
 def git_config(path: Path, layout: Layout) -> bool:
-    """Whether a resolved path is in any `.git` directory, is a
-    `.gitattributes`, `.gitmodules` or `.gitconfig`, or is the person's or
-    the system's git config."""
     folded = Path(str(path).casefold())
     if ".git" in folded.parts or folded.name in _GIT_FILES:
         return True
@@ -124,8 +122,7 @@ def _tokens(pattern: str) -> list[str]:
     return re.findall(r"\[!?\]?[^\]]*\]|.", pattern, re.DOTALL)
 
 
-# Whether some name the pattern matches ends in `.bib`: its tokens, read
-# from the end, can consume the suffix, and what is left matches anything.
+# Its tokens, read from the end, can consume the suffix, and what is left matches anything.
 def _may_be_bib(pattern: str) -> bool:
     tokens, suffix = _tokens(pattern.casefold()), ".bib"
 
@@ -173,8 +170,6 @@ def _read(part: str) -> bool:
 
 
 def refusal(line: str, layout: Layout) -> str | None:
-    """Why a line `decide` asks about is refused under a harness that cannot
-    ask, or None."""
     parts = re.split(r"\|\||&&|[;&|\r\n]", line.replace("\\\r\n", "").replace("\\\n", ""))
     git = terminal_git.refusal(line, [_words(part) for part in parts])
     if git is not None:

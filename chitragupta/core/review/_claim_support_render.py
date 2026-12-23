@@ -1,12 +1,8 @@
-"""How a claim-support report reads: the Markdown document and the same
-findings as a JSON payload.
+"""A claim-support report as Markdown and as JSON.
 
-One paragraph of the report is load-bearing and must not be trimmed: a
-low score is not a fact-check and a high one is not proof, since retrieval
-already selected these passages by similarity (docs/REVIEW.md's "Three
-limits"). An unscoreable finding (`note` set) is never printed with a
-percentage: its `score=0.0` is for sorting, and "0%" would read as
-"checked and scored zero".
+The report must keep saying that a low score is not a fact-check and a high one is not proof
+(docs/REVIEW.md's "Three limits"). An unscoreable finding (`note` set) is never printed with a
+percentage: its `score=0.0` is for sorting, and "0%" would read as "checked and scored zero".
 """
 
 import hashlib
@@ -41,8 +37,6 @@ _HOW_TO_READ = [
 
 
 def _scored(found: list[dict]) -> list[dict]:
-    """The findings an entailment model actually scored; others still list
-    under Findings, without a percentage."""
     return [f for f in found if f["note"] is None]
 
 
@@ -65,8 +59,7 @@ def _summary(report, found: list[dict]) -> list[str]:
 
 
 def _status(finding: dict) -> str:
-    """A real score, or the reason there is none; never a "0%" standing in
-    for "checked and found wanting"."""
+    """Never a "0%" standing in for "not scored"."""
     if finding["note"]:
         return f"not scored -- {finding['note']}"
     return f"{finding['score']:.0%}"
@@ -93,22 +86,18 @@ def render_markdown(report, command: str, found: list[dict]) -> str:
 
 
 def finding_id(citekey: str, claim: str) -> str:
-    """A finding's identity, stable across runs (R2), on the same
-    (citekey, claim) pair as provenance's; defined locally because every
-    aid owns its own finding_id."""
+    """Stable across runs, on the same (citekey, claim) pair as provenance's."""
     digest = hashlib.sha256(f"{citekey}\x00{claim}".encode())
     return digest.hexdigest()[:12]
 
 
 def _scored_passage(passage) -> dict | None:
-    """The premise the score is for, named as `draft paper` names it."""
     if passage is None:
         return None
     return {"page": passage.page, "digest": passage_digest(passage.text)}
 
 
 def findings(report) -> list[dict]:
-    """One object per citation, worst-scoring first (the Report's order)."""
     return [
         {
             "id": finding_id(f.citekey, f.claim),
@@ -124,12 +113,10 @@ def findings(report) -> list[dict]:
 
 
 def support_payload(report, command: str) -> dict:
-    """The same findings the report prints, as data.
-
-    `"scored"` counts findings with `note is None`, as `_scored` does, not
-    findings minus `report.unscoreable`: that is keyed by citekey, so a
-    repeated unscoreable citation would overcount. `"unscoreable"` counts
-    citekeys, deliberately, matching `_summary`."""
+    """`"scored"` counts findings, not findings minus `report.unscoreable`, which is keyed by
+    citekey, so a repeated unscoreable citation would overcount. `"unscoreable"` counts citekeys,
+    deliberately, matching `_summary`.
+    """
     payload = review.envelope(report.draft, "support", command)
     payload.update(
         {

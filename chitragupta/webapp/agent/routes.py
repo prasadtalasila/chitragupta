@@ -1,7 +1,6 @@
-"""The agent's routes. GuardMiddleware runs every check before them
-(loopback, Host, Origin, token, body size). Only an answer or a choice the
-page posts changes the scope file; an answer must name a request this
-tab's session holds."""
+"""The agent's routes; GuardMiddleware runs every check before them. Only an answer or a choice the
+page posts changes the scope file; an answer must name a request this tab's session holds.
+"""
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable

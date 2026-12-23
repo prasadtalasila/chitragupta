@@ -11,7 +11,7 @@ __all__ = ["Reading", "Usage", "checkpoint", "log_size", "mark_run"]
 
 
 def checkpoint(harness: str, session_id: str, transcript: str | None, root: Path) -> None:
-    """Append a checkpoint line; swallows every failure, since a hook must never block."""
+    """Swallows every failure, since a hook must never block."""
     try:
         found = _session.named(harness, session_id, transcript, root, os.environ)
         if found is None:

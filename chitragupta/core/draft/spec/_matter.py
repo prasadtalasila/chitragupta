@@ -1,17 +1,9 @@
 """Front matter, appendices and back matter: the outline's reserved ids.
 
-Three part ids and five chapter ids are reserved (#1137, #1168):
-
-- `{#front}`, `{#appendices}` and `{#back}` print no `\\part` page and
-  each has one legal position: `\\frontmatter`, `\\appendix` and
-  `\\backmatter` are switches, so a misplaced `{#back}` would unnumber
-  every later chapter.
-- `glossary`, `symbols`, `figures`, `tables`, `solutions` and `index`
-  are generated pages: no unit, no sections, front or back matter only
-  (the index back only, after the bibliography; `solutions` back only,
-  directly before the index, and only under a `back-matter` policy).
-
-Imports nothing from `core/draft/spec/__init__.py`, so it can be imported at its top.
+Each reserved part has one legal position: LaTeX's matter commands are switches, so a misplaced
+`{#back}` would unnumber every later chapter. A generated page is no unit and has no sections; the
+index comes last, `solutions` directly before it. Imports nothing from
+`core/draft/spec/__init__.py`, which imports it at its top.
 """
 
 import re
@@ -31,17 +23,13 @@ BACK_MATTER = "back-matter"
 NO_SOLUTIONS = "none"
 POLICIES = (CHAPTER_END, BACK_MATTER, NO_SOLUTIONS)
 
-# The `- author:` line under the book's `#` title, beside `- reader:` and
-# `- scope:`.
 _AUTHOR = re.compile(r"^-\s*author:\s*(.*?)\s*$")
 
 _SOLUTIONS = re.compile(r"^-\s*solutions:\s*(.*?)\s*$")
 
 
 def author(title_lines: list[str]) -> str | None:
-    """The book's author, from the lines under its `#` title, or None.
-
-    Only those lines: an `- author:` in a chapter brief is about that
+    """Only the lines under the book's `#` title: an `- author:` in a chapter brief is about that
     chapter.
     """
     for line in title_lines:
@@ -52,8 +40,7 @@ def author(title_lines: list[str]) -> str | None:
 
 
 def solutions(title_lines: list[str]) -> str | None:
-    """The `- solutions:` value under the book's `#` title, as written, or
-    None for no line. Only those lines, as for `author`."""
+    """As written, or None for no line. Only the title's lines, as for `author`."""
     for line in title_lines:
         match = _SOLUTIONS.match(line)
         if match:
@@ -62,14 +49,11 @@ def solutions(title_lines: list[str]) -> str | None:
 
 
 def policy(stated: str | None) -> str:
-    """The book's solutions policy: `back-matter` unless a line says
-    otherwise."""
     return stated if stated is not None else BACK_MATTER
 
 
 def matter(entry: dict) -> str | None:
-    """`front`, `appendices` or `back` for an entry in one of those parts
-    (the part itself included), None for the main matter."""
+    """None for the main matter."""
     top = entry["ancestors"][0] if entry["ancestors"] else entry["id"]
     return top if top in _PARTS else None
 

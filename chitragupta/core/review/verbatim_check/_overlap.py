@@ -13,9 +13,7 @@ from chitragupta.core.review.verbatim_check._corpus import norm, pages, sentence
 
 
 def _gram_hit_runs(draft_hashes: list[int], grams: dict[int, int]) -> list[list[tuple[int, int]]]:
-    """Consecutive-index runs of `draft_hashes` entries present in `grams`,
-    as `[(index, posting), ...]` runs -- broken wherever a hash is absent.
-    """
+    """Broken wherever a hash is absent."""
     run: list[tuple[int, int]] = []
     runs: list[list[tuple[int, int]]] = []
     for j, gh in enumerate(draft_hashes):
@@ -72,13 +70,7 @@ LOCATE = Invocation("review verbatim locate", Positional("citekey"), Positional(
 # Only the 25 longest runs are kept: all the report ever shows.
 @results.command(OVERLAP)
 def build_verbatim_overlap(draft: Path, citekey: str, n: int = 8) -> VerbatimOverlapPayload:
-    """Verbatim word-n-gram overlap between `draft`'s paragraphs citing
-    `citekey` and that source's ledger-parsed text, fingerprinted and
-    cached by chitragupta/core/overlap_index.py.
-
-    The ledger's parsed text, not `pdftotext`: the text every other reader
-    sees, and the only text a `docling` corpus has.
-    """
+    """Compares the ledger's parsed text, not `pdftotext`: the only text a `docling` corpus has."""
     draft_path = review.reviewable(draft)
     item = overlap_index.ledger_item(citekey)
     if item is None:
@@ -87,8 +79,8 @@ def build_verbatim_overlap(draft: Path, citekey: str, n: int = 8) -> VerbatimOve
     grams = overlap_index.grams_for_citekey(citekey, pdf_hash, parsed_path, n)
     hits = []
     for s in sentences_citing(str(draft_path), citekey):
-        # A space, not "" (#516/m-53): deleting the marker welds its
-        # neighbours into one token and can drop a run below the floor.
+        # A space, not "": deleting the marker welds its neighbours into one token and can drop a
+        # run below the floor.
         w = norm(re.sub(r"\[@[^\]]+\]", " ", s))
         draft_hashes = overlap_index.gram_hashes(w, n)
         for r in _gram_hit_runs(draft_hashes, grams):
@@ -105,7 +97,6 @@ def build_verbatim_overlap(draft: Path, citekey: str, n: int = 8) -> VerbatimOve
 
 @results.command(LOCATE)
 def build_verbatim_locate(citekey: str, phrases: Sequence[str]) -> VerbatimLocatePayload:
-    """Which pages of `citekey` each phrase's distinctive words are on, best four first."""
     src_pages = pages(citekey)
     found = []
     for phrase in phrases:

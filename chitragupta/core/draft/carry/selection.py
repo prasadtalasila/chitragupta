@@ -1,9 +1,7 @@
-"""What a `--section` or `--blocks` selection is, where `--after`,
-`--before` or `--end` puts it, and the line edits that carry it.
+"""What a `--section` or `--blocks` selection is, where it goes, and the line edits that carry it.
 
-Lines are `str.splitlines(keepends=True)`, the split `_sections.sections`
-numbers by, so a heading's line number indexes these lines and joining
-them gives back the text byte for byte.
+Lines are `str.splitlines(keepends=True)`, the split `_sections.sections` numbers by, so a heading's
+line number indexes these lines and joining them gives back the text byte for byte.
 """
 
 import re
@@ -39,20 +37,21 @@ def lines_of(text: str) -> list[str]:
 
 
 def lf(text: str) -> str:
-    """`text` as the renderer reads a file, every line ending `\n`: its
-    patterns anchor at `$`, which a `\r` before the `\n` defeats."""
+    """As the renderer reads a file: its patterns anchor at the end of a line, which a carriage
+    return defeats.
+    """
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def offsets(text: str, span: Span) -> tuple[int, int]:
-    """Where `span` begins and ends in `lf(text)`."""
+    """Offsets into `lf(text)`."""
     lines = lines_of(text)
     start = len(lf("".join(lines[: span.start - 1])))
     return start, start + len(lf("".join(lines[span.start - 1 : span.end])))
 
 
 def by_line(change: Callable[[str], str]) -> Callable[[str], str]:
-    """`change` applied to each line without its ending, the ending kept."""
+    """The ending is kept."""
 
     def changed(text: str) -> str:
         return _LINE.sub(lambda m: change(m.group(1)) + m.group(2), text)
@@ -61,8 +60,7 @@ def by_line(change: Callable[[str], str]) -> Callable[[str], str]:
 
 
 def newline(text: str, fallback: str = "\n") -> str:
-    """The ending of `text`'s first line, which every line a carry adds to
-    that file takes; `fallback` when no line ends."""
+    """Every line a carry adds to a file takes this ending."""
     first = lines_of(text)[:1]
     if not first or not first[0].endswith(("\n", "\r")):
         return fallback
@@ -70,7 +68,6 @@ def newline(text: str, fallback: str = "\n") -> str:
 
 
 def relined(text: str, ending: str) -> str:
-    """`text` with every line ending `ending`."""
     return "".join(line.rstrip("\r\n") + ending for line in lines_of(text))
 
 
@@ -91,8 +88,7 @@ def _joined_captions(lines: list[str], found: list[Span]) -> list[Span]:
 
 
 def blocks(lines: list[str]) -> list[Span]:
-    """Blank-line-separated blocks; a blank line inside a code fence or a
-    `$$` display does not end one."""
+    """A blank line inside a code fence or a `$$` display does not end a block."""
     found: list[Span] = []
     start: int | None = None
     fenced = dollars = False
@@ -127,8 +123,7 @@ def _heading(outline: list[Section], heading: str, name: str) -> Section:
 
 
 def section_span(text: str, heading: str, name: str) -> Span:
-    """The heading's line to the line before the next heading of the same or
-    a higher level, so its subsections come with it."""
+    """Subsections come with it."""
     outline = sections(text)
     found = _heading(outline, heading, name)
     later = [s for s in outline if s.start > found.start and s.level <= found.level]
@@ -146,7 +141,7 @@ def _bounds(spec: str, count: int) -> tuple[int, int]:
 
 
 def blocks_span(lines: list[str], spec: str) -> Span:
-    """Lines `A-B`, widened to the edges of every block they touch."""
+    """Widened to the edges of every block they touch."""
     first, last = _bounds(spec, len(lines))
     touched = [span for span in blocks(lines) if span.start <= last and span.end >= first]
     if not touched:
@@ -171,7 +166,7 @@ def select(text: str, name: str, section: str | None, block_range: str | None) -
 
 
 def insertion(text: str, name: str, after: str | None, before: str | None) -> int:
-    """The 0-based line index the carried lines go in front of."""
+    """0-based."""
     if after is not None and before is not None:
         raise UsageRefused("Give at most one of --after, --before and --end.")
     if after is not None:
@@ -186,7 +181,7 @@ def _newline(lines: list[str]) -> str:
 
 
 def inserted(lines: list[str], at: int, chunk: list[str]) -> list[str]:
-    """`chunk` placed at `at`, with one blank line on each side it touches text."""
+    """One blank line on each side it touches text."""
     newline = _newline(lines)
     head, tail, body = lines[:at], lines[at:], list(chunk)
     if head and not head[-1].endswith(("\n", "\r")):
@@ -199,7 +194,7 @@ def inserted(lines: list[str], at: int, chunk: list[str]) -> list[str]:
 
 
 def removed(lines: list[str], span: Span) -> list[str]:
-    """`lines` without `span`, leaving no doubled blank line where it was."""
+    """Leaves no doubled blank line where it was."""
     kept = lines[: span.start - 1] + lines[span.end :]
     at = span.start - 1
     if at == len(kept):

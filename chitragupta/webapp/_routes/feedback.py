@@ -1,5 +1,6 @@
-"""Where an agent's comments now are in the saved draft (#1483): the page holds
-them, and asks after each load and Save. Reads the draft and writes nothing."""
+"""Where an agent's comments now are in the saved draft: the page holds them. Reads the draft and
+writes nothing.
+"""
 
 from pathlib import Path
 from typing import Annotated
@@ -15,7 +16,7 @@ from chitragupta.webapp._paths import DRAFTS, confined
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import DraftPath
 
-# Several rounds of comments can be held at once; one command prints at most 20.
+# Several rounds of comments can be held at once.
 MAX_HELD = 200
 
 CommentId = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{8}$")]

@@ -1,17 +1,13 @@
-"""Every figure of a draft just rendered to pdf: its look, and a picture
-of the page it printed on (#1052).
+"""Every figure of a draft just rendered to pdf: its look, and a picture of the page it printed on.
 
-Called after a successful pdf render. Looks are rebuilt only when the figure
-changed; page pictures every time, since any text edit can move a figure.
-**Nothing here can fail the render**: every outcome is data for a note.
-Pages come from `render_output._figure_anchor`'s marks; a figure without one
-gets no page picture and its old one is deleted so it cannot pass as current.
-Output follows the PDF, below any `--output-dir` (#1114).
+Nothing here can fail the render: every outcome is data for a note. Page pictures are remade every
+time, since any text edit can move a figure; a figure without a page mark has its old one deleted so
+it cannot pass as current.
 """
 
 import tempfile
 
-# This module's one patch point for its external launches (#854).
+# This module's one patch point for its external launches.
 from subprocess import run as _run
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -38,7 +34,7 @@ class Page:
 
 @dataclass(frozen=True)
 class DraftFigure:
-    """One figure's look and page; `note` says what is missing and why."""
+    """`note` says what is missing and why."""
 
     figure: Path
     look: Look | None = None
@@ -48,15 +44,14 @@ class DraftFigure:
 
 @dataclass(frozen=True)
 class Refresh:
-    """Every figure's outcome, and why a whole step was skipped."""
+    """`skipped` says why a whole step was skipped."""
 
     figures: list[DraftFigure] = field(default_factory=list)
     skipped: str = ""
 
 
 def draft_figures(draft: Path) -> dict[str, Path]:
-    """`{marker base: figure file}` for every TikZ figure `draft` names that
-    resolves inside the draft's own directory."""
+    """Only figures that resolve inside the draft's own directory."""
     found = {}
     for ref in _figure_refs(draft.read_text(encoding="utf-8")):
         base = ref.removesuffix(".tex")
@@ -95,7 +90,7 @@ def _dir(figure: Path, look_dir: Path | None) -> Path:
 
 
 def _drop_page(figure: Path, look_dir: Path | None) -> None:
-    """Delete `figure`'s stale page picture; failing to is no failure."""
+    """Failing to delete it is no failure."""
     try:
         (_dir(figure, look_dir) / f"{figure.stem}.page.png").unlink(missing_ok=True)
     except (OSError, OutsideContentDir):
@@ -115,8 +110,7 @@ def _page_of(
 def _one(
     base: str, figure: Path, pdf: Path, marks: dict[str, int] | None, look_dir: Path | None
 ) -> DraftFigure:
-    """The look and the page are independent: one failing is no reason
-    to go without the other."""
+    """The look and the page are independent: one failing is no reason to go without the other."""
     notes = []
     try:
         result = look(figure, look_dir)
@@ -139,12 +133,9 @@ def _one(
 
 
 def look_dir(draft: Path, figure: Path, output_dir: Path | None) -> Path | None:
-    """Where `figure`'s look and page go for a render into `output_dir`: its
-    mirrored place below the draft's directory, or `output_dir` itself for a
-    figure outside it; `None` (the default) without one.
-
-    Absolute, not resolved, so paths match the render's and symlink spellings
-    are kept."""
+    """The figure's mirrored place below the draft's directory, or `output_dir` itself for a figure
+    outside it. Absolute, not resolved, so paths match the render's.
+    """
     if output_dir is None:
         return None
     try:
@@ -154,8 +145,7 @@ def look_dir(draft: Path, figure: Path, output_dir: Path | None) -> Path | None:
 
 
 def refresh(draft: Path, pdf: Path, output_dir: Path | None = None) -> Refresh:
-    """Every figure `draft` names: its look refreshed, its page pictured.
-    `output_dir` is already confined to `content/` by `render`."""
+    """`output_dir` is already confined to `content/` by `render`."""
     try:
         found = draft_figures(draft)
     except (OSError, UnicodeDecodeError):
@@ -176,7 +166,6 @@ def refresh(draft: Path, pdf: Path, output_dir: Path | None = None) -> Refresh:
 
 
 def notes(refreshed: Refresh) -> list[str]:
-    """The `[figure-look]` lines a pdf render prints to stderr."""
     if not refreshed.figures:
         return [f"[figure-look] skipped: {refreshed.skipped}"] if refreshed.skipped else []
     actions = [item.look.action for item in refreshed.figures if item.look]

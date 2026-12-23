@@ -1,22 +1,11 @@
-"""Builds the *evidence sidecar*: a standalone document beside a draft
-listing each cited source and the verbatim spans its dossier recorded as
-quotable, grouped by draft section (plans/a4-evidence-appendix.md).
+"""The evidence sidecar: each cited source and the verbatim spans its dossier recorded as quotable,
+by draft section.
 
-A sidecar, not a section inside the draft: the quotes are from
-copyrighted PDFs, and drafts are tracked while a sidecar can be
-gitignored by pattern.
-
-Only `quote:` is printed. A legacy `support:` is a raw 600-character
-retrieval window, so printing it as a quotation would publish source
-wording; `claim:` is the drafter's own words.
-
-Two properties held as shapes, not checks (#313): a sidecar never
-introduces a citekey (its universe is `references.used_citekeys()`), and
-contributes zero citations (every key sits in a code span, which the
-gate blanks). No dossier or no `quote:` means no file.
-
-Usage:
-    python -m chitragupta.draft evidence <file.md> [--format md|tex|pdf]
+A separate file, since the quotes are from copyrighted PDFs: drafts are tracked, a sidecar is
+gitignored by pattern. Only `quote:` is printed: a legacy `support:` is a raw retrieval window,
+never a quotation.
+It never introduces a citekey (`references.used_citekeys()` is its universe) and contributes no
+citation (every key sits in a code span).
 """
 
 import subprocess
@@ -34,13 +23,10 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, Refusal
 
-# Where a cited key that `sections.md` files nowhere is collected: named,
-# never dropped or misfiled.
+# Named, never dropped or misfiled.
 UNASSIGNED = "Unassigned"
 
-# Also stripped by core/draft/dossier/_archive.py and excluded in .gitignore so a
-# quoted span never reaches a commit; tests/core/test_evidence_appendix.py
-# checks the gitignore agrees.
+# Also in core/draft/dossier/_archive.py and .gitignore, so a quoted span never reaches a commit.
 SUFFIX = "evidence"
 
 _PREAMBLE = (
@@ -51,10 +37,8 @@ _PREAMBLE = (
 
 
 def quoted_spans(draft_text: str, dossier: Path, *, latex: bool = False) -> dict[str, list[str]]:
-    """citekey -> its `quote:` lines, for keys the draft cites and the
-    dossier quotes, in first-appearance order. A block may carry several
-    (#1174); a key with none is omitted. `support:` is never read (see the
-    module docstring).
+    """citekey -> its `quote:` lines, for keys the draft cites and the dossier quotes, in
+    first-appearance order. `support:` is never read.
     """
     blocks = evidence_blocks(dossier)
     found: dict[str, list[str]] = {}
@@ -66,9 +50,7 @@ def quoted_spans(draft_text: str, dossier: Path, *, latex: bool = False) -> dict
 
 
 def grouped(spans: dict[str, list[str]], dossier: Path) -> list[tuple[str, list[str]]]:
-    """(section, its quoted citekeys) in `sections.md`'s row order, with
-    anything unfiled last under `UNASSIGNED`; empty sections are omitted.
-    """
+    """In `sections.md`'s row order, with anything unfiled last under `UNASSIGNED`."""
     by_section = citekeys_by_section(dossier)
     groups = [
         (title, [k for k in citekeys if k in spans]) for title, citekeys in by_section.items()
@@ -83,21 +65,14 @@ def grouped(spans: dict[str, list[str]], dossier: Path) -> list[tuple[str, list[
 
 
 def _blockquote(quote: str) -> str:
-    """One `quote:` value as a Markdown blockquote, in quotation marks.
-
-    Already normalised by `_evidence_check.quotes`; a surviving outer mark
-    belongs to a quoted word, so nothing is stripped.
-    """
+    """A surviving outer quotation mark belongs to a quoted word, so nothing is stripped."""
     lines = f'"{quote.strip()}"'.splitlines()
     return "\n".join(f"> {line}" for line in lines)
 
 
 def build(draft_text: str, dossier: Path, con, *, latex: bool = False) -> str | None:
-    """The sidecar's Markdown for `draft_text`, or None if there is none.
-
-    A cited citekey with no ledger row raises `KeyError` (AGENTS.md's
-    citekey invariant): a source this cannot name is never printed as an
-    unattributed quotation.
+    """None if there is nothing to quote. A cited citekey with no ledger row raises `KeyError`: a
+    source this cannot name is never printed as an unattributed quotation.
     """
     spans = quoted_spans(draft_text, dossier, latex=latex)
     if not spans:
@@ -109,8 +84,7 @@ def build(draft_text: str, dossier: Path, con, *, latex: bool = False) -> str | 
         out.append(f"## {title}")
         out.append("")
         for citekey in citekeys:
-            # A code span, as references.py labels an entry: ties the stanza
-            # to the draft, and is invisible to citation_gate.
+            # A code span is invisible to citation_gate.
             out.append(f"### {attributions[citekey]} `{citekey}`")
             out.append("")
             for quote in spans[citekey]:
@@ -120,26 +94,22 @@ def build(draft_text: str, dossier: Path, con, *, latex: bool = False) -> str | 
 
 
 def sidecar_path(draft: Path, out_dir: Path, output_format: str = "md") -> Path:
-    """`<stem>.evidence.<format>` in `out_dir`; the writer, `_archive.py`
-    and `.gitignore` must agree on it."""
+    """The writer, `_archive.py` and `.gitignore` must agree on this name."""
     return out_dir / f"{draft.stem}.{SUFFIX}.{output_format}"
 
 
 def write(draft: Path, out_dir: Path, draft_text: str | None = None) -> Path | None:
-    """Writes `draft`'s Markdown sidecar into `out_dir`, or None if the
-    draft has no quoted evidence to show. `draft_text` overrides the disk
-    read, so the caller's copy and this one cannot disagree.
+    """None if the draft has no quoted evidence. `draft_text` overrides the disk read, so the
+    caller's copy and this one cannot disagree.
     """
     if draft_text is None:
         draft_text = draft.read_text(encoding="utf-8")
-    # Checked before the ledger opens: nothing quoted needs no ledger.
     latex = citation_gate.is_latex(draft)
     if not quoted_spans(draft_text, dossier_dir(draft), latex=latex):
         return None
     with ledger.reading() as con:
         text = build(draft_text, dossier_dir(draft), con, latex=latex)
-    # A quote copies the source's text layer, so its private-use
-    # characters would stop the sidecar's PDF (#1125).
+    # A private-use character from the source would stop the sidecar's PDF.
     text, markers = _private_use.mark(text)
     if markers:
         events.note(_private_use.note(markers))
@@ -151,19 +121,12 @@ def write(draft: Path, out_dir: Path, draft_text: str | None = None) -> Path | N
 
 
 def emit(draft: Path, output_format: str = "md", out_dir: Path | None = None) -> Path | None:
-    """The sidecar for `draft` in `output_format`, or None if there is
-    nothing to emit.
-
-    Non-Markdown formats go through `render_output.render()`, safe because
-    a sidecar carries no citations: no citeproc or biblatex is involved,
-    which is also why a thesis fragment can have one.
-    """
-    # Deferred to avoid an import cycle with render_output (as cli/draft/render.py does).
+    """`render_output.render()` is safe here because a sidecar carries no citations."""
+    # Deferred to avoid an import cycle with render_output.
     from chitragupta.core.draft.render_output import _target_dir, render
 
     draft = config.require_inside_content(draft)
-    # _target_dir confines --output-dir to content/: the sidecar is
-    # copyrighted text.
+    # _target_dir confines --output-dir to content/: the sidecar is copyrighted text.
     target = _target_dir(draft, out_dir)
     markdown = write(draft, target)
     if markdown is None or output_format == "md":
@@ -172,7 +135,7 @@ def emit(draft: Path, output_format: str = "md", out_dir: Path | None = None) ->
 
 
 class PandocFailed(Refusal):
-    """Pandoc could not convert the sidecar; its Markdown is already on disk."""
+    """The Markdown is already on disk."""
 
 
 class EvidencePayload(Envelope, results.Noted):
@@ -192,9 +155,9 @@ EVIDENCE = Invocation(
 def build_evidence(
     draft: str, output_format: str = "md", output_dir: str | None = None
 ) -> EvidencePayload:
-    """Raises `NotFound` with exit code 2 when `draft` names no file, then
-    `NotFound` for a cited key the ledger lacks, `OutsideContentDir`,
-    render's `MissingBinary` and `PandocFailed`."""
+    """Raises `NotFound` with exit code 2 when `draft` names no file, and `NotFound` for a cited key
+    the ledger lacks.
+    """
     require_files("evidence", [draft])
     try:
         written = emit(Path(draft), output_format, output_dir)

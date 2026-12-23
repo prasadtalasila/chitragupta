@@ -1,21 +1,11 @@
-"""Tier 3 of the overlap scan: embedding-based paraphrase detection, by
-local alignment over sentence embeddings (docs/PLAGIARISM-DESIGN.md,
-#134, #164).
+"""The embedding tier of the overlap scan: paraphrase detection by local alignment
+(docs/PLAGIARISM-DESIGN.md).
 
-Tiers 1 and 2 match on token position, so a moved qualifier or spliced
-sentence escapes both; cosine similarity does not care about position.
-
-**Advisory only, permanently.** Vectors change with
-`[enrich].embedding_model`, so a finding is not reproducible and may
-never block; `bench/bench_overlap_gate.py::eligible()` admits only
-`exact` and its self-test asserts an embedding finding is ineligible.
-
-Never searches the corpus: each section is scoped to the citekeys its
-dossier records, shortlisted (`overlap_chroma.shortlist`) and aligned.
-A corpus-wide threshold would re-detect the pipeline's own retrieval.
-`report` ranks rather than thresholds. When the stack, chroma, ledger
-or dossier is missing, `unavailable_reason()` says which, since an
-unbuilt tier and a clean one would otherwise look identical.
+Advisory only, permanently: vectors change with `[enrich].embedding_model`, so a finding is not
+reproducible and may never block. Never searches the corpus: each section is scoped to the citekeys
+its dossier records, as a corpus-wide threshold would re-detect the pipeline's own retrieval.
+`unavailable_reason()` says what is missing, since an unbuilt tier and a clean one would otherwise
+look identical.
 """
 
 from dataclasses import dataclass
@@ -23,7 +13,6 @@ from dataclasses import dataclass
 from chitragupta.core.review import overlap_align, overlap_segments
 from chitragupta.core import overlap_chroma
 
-# Re-exported so existing `overlap_embed.Scope` callers keep resolving.
 from chitragupta.core.review.overlap_embed_scope import Scope, open_scope, unavailable_reason
 
 __all__ = [
@@ -37,20 +26,16 @@ __all__ = [
     "unavailable_reason",
 ]
 
-# Cited sources aligned per section after the shortlist ranks them; a
-# constant, not config, as overlap_align explains.
+# Cited sources aligned per section after the shortlist ranks them.
 SHORTLIST_SOURCES = 5
 
-# Alignments reported per *section*, a cap not a threshold. Per section
-# because scores are not comparable across sections: a draft-wide cap of
-# 12 dropped the one hand-verified paraphrase in a real chapter.
+# A cap, not a threshold. Per section because scores are not comparable across sections.
 SECTION_LIMIT = 1
 
 
 @dataclass(frozen=True)
 class SectionAlignment:
-    """One aligned passage pair. `section` is the draft heading it was
-    found under, which `report` ranks within."""
+    """`section` is the draft heading it was found under, which `report` ranks within."""
 
     section: str
     citekey: str
@@ -66,17 +51,11 @@ class SectionAlignment:
 def align_draft(
     scope: Scope, sections: list[overlap_segments.DraftSection]
 ) -> list[SectionAlignment]:
-    """Every alignment across `sections`, strongest first.
-
-    Each source is encoded once per draft, each section once for all its
-    sources. Returned unnarrowed, because verbatim_check's
-    `_cites_source` needs every citekey that matched before `report`
-    drops any.
+    """Strongest first. Returned unnarrowed, because `_cites_source` needs every citekey that
+    matched before `report` drops any.
     """
-    # No lexical-overlap ceiling, though #134 asks for one: `scan_findings`
-    # drops alignments a real exact/skip-gram finding overlaps instead.
-    # A 0.55 ceiling discarded the strongest alignment in
-    # bench/fixtures/graded-paraphrase-of-singh-offload-2022.md (0.83).
+    # No lexical-overlap ceiling: `scan_findings` drops alignments a real exact/skip-gram finding
+    # overlaps instead, and a ceiling would discard strong alignments.
     sources: dict[str, tuple[list[overlap_segments.SourceSentence], object]] = {}
     found = []
     for section in sections:
@@ -104,13 +83,8 @@ def _encoded_source(
 
 
 def report(alignments: list[SectionAlignment]) -> list[SectionAlignment]:
-    """The alignments a report shows: strongest first, one per draft
-    span, capped at `SECTION_LIMIT`.
-
-    A ranking, not a verdict (#134): on a real hand-verified pair the
-    restatement scored 0.62 while an incidental clause scored 0.74, so no
-    cutoff means anything. One per span, since one passage matching four
-    sources is one place to look.
+    """Strongest first, one per draft span, capped at `SECTION_LIMIT`. A ranking, not a verdict: an
+    incidental clause can outscore a real restatement, so no cutoff means anything.
     """
     kept: list[SectionAlignment] = []
     per_section: dict[str, int] = {}
@@ -134,7 +108,6 @@ def _align_section(
     citekey: str,
     encoded: tuple[list[overlap_segments.SourceSentence], object],
 ) -> list[SectionAlignment]:
-    """`section` against one source, as reportable alignments."""
     source, source_vectors = encoded
     if not source:
         return []

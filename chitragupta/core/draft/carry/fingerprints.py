@@ -1,5 +1,6 @@
-"""The SHA-256 fingerprints a carry plan holds: of each file it read, and
-of the plan itself, so an apply can refuse a plan other than the one shown."""
+"""The fingerprints of each file a carry plan read and of the plan itself, so an apply can refuse a
+plan other than the one shown.
+"""
 
 import hashlib
 import json
@@ -20,8 +21,8 @@ from chitragupta.core.draft.dossier import (
 if TYPE_CHECKING:
     from chitragupta.core.draft.carry.plan import CarryPlan
 
-# A `revisions.md` entry's date is the day it is written, so a plan shown
-# before midnight and applied after it is still the plan shown.
+# Left out of the digest: a plan shown before midnight and applied after it is still the plan
+# shown.
 _DATED = re.compile(r"^## \d{4}-\d{2}-\d{2} -- ", re.MULTILINE)
 
 
@@ -34,8 +35,6 @@ def digest(path: Path) -> str:
 
 
 def plan_digest(plan: "CarryPlan") -> str:
-    """One digest of everything the plan would do, so an apply can refuse
-    a plan that is not the one the person was shown."""
     held = {
         "text": plan.text,
         "writes": {draft_relpath(p): digest_of(raw) for p, raw in plan.writes.items()},

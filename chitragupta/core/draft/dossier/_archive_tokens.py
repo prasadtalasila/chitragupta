@@ -1,9 +1,7 @@
-"""A bundle's `tokens.jsonl`: the token-log lines naming its drafts (#1495).
+"""A bundle's `tokens.jsonl`: the token-log lines naming its drafts.
 
-`content/tokens.jsonl` lives outside every dossier so a rollback cannot
-rewind it, which also kept it out of every bundle. Export now carries the
-lines of the drafts it bundles; restore appends the ones the project's log
-does not already hold, and never extracts the member over the log.
+`content/tokens.jsonl` lives outside every dossier so a rollback cannot rewind it. Restore appends
+the lines the project's log does not already hold, and never extracts the member over the log.
 """
 
 import io

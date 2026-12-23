@@ -1,9 +1,6 @@
-"""Whether each figure a draft names carries the current house block (#1013).
-
-Reports; never writes: a render-time rewrite would make the rendered
-source differ from the reviewed one. `figure sync` is the writer.
-Only a `.tex` directly inside `figures/` is a figure (WRITING-STANDARDS §10).
-An unreadable figure is skipped: an advisory must never stop a render.
+"""Whether each figure a draft names carries the current house block. Never writes: a render-time
+rewrite would make the rendered source differ from the reviewed one. An unreadable figure is
+skipped: an advisory must never stop a render.
 """
 
 from pathlib import Path, PurePosixPath
@@ -18,7 +15,6 @@ def _figure_sources(text: str) -> list[str]:
 
 
 def warnings(text: str, input_path: Path) -> list[str]:
-    """One `<ref>: <finding>` line per referenced figure that is not current."""
     refs = _figure_sources(text)
     if not refs:
         return []

@@ -1,6 +1,6 @@
-"""`outline.md` entries a carry copies: a carried heading's entry, only if
-the source has one and the target has an `outline.md` (one is never
-created), and taken out of the source on a move."""
+"""`outline.md` entries a carry copies: only if the source has one and the target has an
+`outline.md` (one is never created), and taken out of the source on a move.
+"""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,7 +20,7 @@ class OutlineEdit:
 
 
 def _entries(text: str) -> dict[str, tuple[int, int]]:
-    """Each heading's entry as a line range, its trailing blank lines left out."""
+    """Trailing blank lines are left out."""
     lines, parser, starts = lines_of(text), _Parser(), []
     for index, line in enumerate(lines):
         found = None if parser.consume_comment(line.rstrip()) else _HEADING.match(line.rstrip())

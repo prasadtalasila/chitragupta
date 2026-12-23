@@ -1,6 +1,6 @@
-"""The server's private scope directory, one scope file per session, and the
-one-shot entries a person approved. Only the server writes them; no route
-lets the agent change one."""
+"""The server's private scope directory, one scope file per session, and the one-shot entries a
+person approved. Only the server writes them; no route lets the agent change one.
+"""
 
 import json
 import os
@@ -51,8 +51,7 @@ class ScopeFile:
         write_private(self.path, self.text)
 
     def bind(self, draft: str | None) -> None:
-        """Line 1 becomes `draft:<draft>`, or `read` for None; a command
-        already past the guard's check finishes under the old one."""
+        """A command already past the guard's check finishes under the old scope."""
         old, self.first = self.first, READ if draft is None else f"draft:{draft}"
         try:
             self.write()

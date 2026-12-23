@@ -1,10 +1,6 @@
-"""How a citekey-union report reads: the Markdown document and the same
-findings as a JSON payload.
-
-Takes the result as an argument (one-way dependency, as the other
-`_*_render.py` modules). Every form says what it could not look at: "none
-lost" for a book whose units are all unaccepted would be a clean bill of
-health for work never opened.
+"""A citekey-union report as Markdown and as JSON. Every form says what it could not look at: "none
+lost" for a book whose units are all unaccepted would be a clean bill of health for work never
+opened.
 """
 
 import hashlib
@@ -13,8 +9,7 @@ from chitragupta.core import review
 
 
 def _unchecked_lines(result, bullet: str) -> list[str]:
-    """The unassessed units, with the disqualifying state and whether the
-    assembly included it: omitted and unbelievable want different fixes."""
+    """Omitted and unbelievable units want different fixes, so both are named."""
     return [
         f"{bullet}{entry.unit} -- {entry.state}"
         + ("" if entry.included else "; also not included in the assembly")
@@ -23,7 +18,6 @@ def _unchecked_lines(result, bullet: str) -> list[str]:
 
 
 def _coverage_lines(result, bullet: str) -> list[str]:
-    """What the run read besides the units, and what it could not find."""
     lines = []
     if result.outside_units:
         lines.append(f"{bullet}read outside the units: {', '.join(result.outside_units)}")
@@ -93,9 +87,6 @@ def _coverage_section(result) -> list[str]:
 
 
 def render_markdown(result, command: str) -> str:
-    """The same report as the printed text, as Markdown: stdout wants no
-    syntax, while a kept file should look like the other review reports.
-    """
     lines = review.header(result.assembled, "union", command)
     lines += [
         "## How to read this",
@@ -125,14 +116,12 @@ def render_markdown(result, command: str) -> str:
 
 
 def finding_id(citekey: str, status: str) -> str:
-    """A finding's name, stable across runs and position-free, as
-    `verbatim_check.finding_id`."""
+    """Stable across runs and position-free."""
     return hashlib.sha256(f"{citekey}\x00{status}".encode()).hexdigest()[:12]
 
 
 def _findings(result) -> list[dict]:
-    """One object per itemised citekey, dropped first: the direction that
-    is always answerable, and the one a reader acts on."""
+    """Dropped first: the direction that is always answerable."""
     findings = [
         {
             "id": finding_id(key, "dropped"),
@@ -150,9 +139,7 @@ def _findings(result) -> list[dict]:
 
 
 def union_payload(result, command: str) -> dict:
-    """The same findings the report prints, as data. `appeared_determinable`
-    is explicit, since "none appeared" and "could not tell" differ.
-    """
+    """`appeared_determinable` is explicit, since "none appeared" and "could not tell" differ."""
     payload = review.envelope(result.assembled, "union", command)
     payload.update(
         {

@@ -48,7 +48,6 @@ _MADE_LABEL = re.compile(r"^(.+?)-\d{8}-\d{6}-[0-9a-f]{4}$")
 
 
 def taken_by(snap: Snapshot) -> str:
-    """Who took `snap`, as the version lists name it."""
     made = _MADE_LABEL.match(snap.label) if snap.trigger == MANUAL else None
     return made.group(1) if made else snap.trigger
 
@@ -89,8 +88,9 @@ VERSIONS = Invocation(
 def build_dossier_versions(
     draft: str, *, as_json: bool = False, show_all: bool = False
 ) -> DossierVersionsPayload:
-    """`as_json`: a version directory resolving outside `content/` raises,
-    as `--json` always did; text never read that path."""
+    """With `as_json` a version directory resolving outside `content/` raises; the text never reads
+    that path.
+    """
     path = Path(draft)
     entries = [_version_entry(snap, strict=as_json) for snap in list_versions(path)]
     return DossierVersionsPayload(

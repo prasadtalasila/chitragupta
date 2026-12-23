@@ -1,8 +1,6 @@
-"""citekey -> formatted IEEE entry, straight from the ledger.
+"""citekey -> formatted IEEE entry, straight from the ledger, never `bibliography.bib`.
 
-Below `references`, `evidence_appendix` and the corpus-layer `discover`
-so none imports another (#853). Reads only the ledger, never
-`bibliography.bib` (AGENTS.md: `bib_reader.py` is the sole bib reader).
+Below `references`, `evidence_appendix` and the corpus-layer `discover` so none imports another.
 """
 
 import json
@@ -13,9 +11,9 @@ from chitragupta.core.references_ieee import format_entry
 
 
 class MissingCitekey(KeyError):
-    """A cited citekey with no ledger row (m-60). A `KeyError` subclass, so
-    existing handlers still catch it, but nameable on its own. `citekeys`
-    lets a caller that is not reading a draft word its own refusal."""
+    """A `KeyError` subclass, so existing handlers still catch it. `citekeys` lets a caller word its
+    own refusal.
+    """
 
     def __init__(self, *args, citekeys: Iterable[str] = ()) -> None:
         super().__init__(*args)
@@ -23,12 +21,8 @@ class MissingCitekey(KeyError):
 
 
 def entries(citekeys: list[str], con) -> dict[str, str]:
-    """citekey -> its IEEE entry, without a number, for every key given.
-
-    The one place citekeys become entries and the one place a key with no
-    ledger row is refused, so a reference list and an evidence sidecar name
-    sources identically. A missing row is a hard error (AGENTS.md's citekey
-    invariant), never a silently dropped entry.
+    """A key with no ledger row is a hard error (the citekey invariant), never a silently dropped
+    entry.
     """
     rows = {
         citekey: (title, year, bib_fields)
@@ -49,8 +43,7 @@ def entries(citekeys: list[str], con) -> dict[str, str]:
     built = {}
     for key in citekeys:
         title, year, bib_fields = rows[key]
-        # A pre-bib_fields row stores NULL, and bad JSON means a hand-edited
-        # ledger; both fall back to title/year, and the next sync repopulates.
+        # NULL or bad JSON falls back to title and year; the next sync repopulates it.
         try:
             fields = json.loads(bib_fields) if bib_fields else {}
         except (TypeError, ValueError):

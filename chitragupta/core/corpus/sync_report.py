@@ -1,6 +1,5 @@
-"""A sync run's report: the up-front bibliography-quality warnings,
-emitted, and the one-line summary, a function of the payload that both
-the log and `cli/` print. No ledger writes (#441).
+"""A sync run's report: the up-front bibliography-quality warnings, emitted, and the one-line
+summary, a function of the payload that both the log and `cli/` print.
 """
 
 from chitragupta.core import events
@@ -8,7 +7,6 @@ from chitragupta.core.corpus import bib_reader, dedup
 
 
 def preflight_warnings(references) -> None:
-    """The two bibliography-quality warnings a sync leads with."""
     incomplete = [r for r in references if not r.authors]
     if incomplete:
         events.report(
@@ -36,18 +34,17 @@ def preflight_warnings(references) -> None:
 
 
 def summary_line(payload) -> str:
-    """The one-line run summary `sync.sync_verdict` has to agree with."""
+    """Must agree with `sync.sync_verdict`."""
     summary = (
         f"Sync complete: {payload['parsed']} parsed, {payload['skipped']} unchanged, "
         f"{payload['no_pdf']} without a PDF attachment, {payload['failed']} failed, "
         f"{payload['stale_count']} {payload['stale_label']}."
     )
     kinds = payload["failures"]
-    # A deterministic failure is not retried but keeps every later run
-    # exiting nonzero, so say what it is and what to do.
+    # A deterministic failure is not retried but keeps every later run exiting nonzero, so say what
+    # to do.
     if kinds["deterministic"]:
-        # "Fix or remove the PDF" is wrong for a timeout, so defer to the
-        # per-cause WARNING below whenever this run produced one.
+        # "Fix or remove the PDF" is wrong for a timeout, so defer to the per-cause WARNING below.
         remedy = (
             "see the WARNING below for the fix, or re-run with --reparse"
             if payload["timed_out"]
@@ -58,14 +55,11 @@ def summary_line(payload) -> str:
         summary += f" {kinds['transient']} will be retried next run."
     if payload["backend_unavailable"]:
         summary += f" {payload['backend_unavailable']} skipped ({payload['parser']} unavailable)."
-    # Each makes the run exit EXIT_BIB_INTEGRITY (issue 841), so it is
-    # named on the last line, where a reader looks for why.
+    # Named on the last line, where a reader looks for why the run exited EXIT_BIB_INTEGRITY.
     if payload["bib_problems"]:
         summary += (
             f" Bib file: {bib_reader.listed(payload['bib_problems'])} -- see the WARNING above."
         )
-    # Skipped when nothing was parsed, where "0 pages/s" means nothing.
-    # `workers` and the backend ride along, as a bare rate has no tuning value.
     pages, elapsed = payload["total_pages"], payload["parse_elapsed"]
     if payload["parsed"] and elapsed > 0:
         summary += (

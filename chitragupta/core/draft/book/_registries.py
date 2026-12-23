@@ -1,5 +1,6 @@
-"""Steps 2 and 3: the registry check, which only reports, and the
-registries and back-matter pages the book prints."""
+"""Steps 2 and 3: the registry check, which only reports, and the registries and back-matter pages
+the book prints.
+"""
 
 from pathlib import Path
 

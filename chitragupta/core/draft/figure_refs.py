@@ -1,9 +1,5 @@
-"""Which of a paper's indexed figures a piece of its own text references.
-
-Reads `Fig. 3`, `Figs. 5 and 6`, `Figures 2-4`, `FIGURE 7`, `Fig. 4(b)` and
-`Fig. 14.3`, and resolves each number against the caption numbers in
-`<citekey>.figures.json`. A number no caption carries is reported, never
-guessed.
+"""Which of a paper's indexed figures a piece of its own text references. A number no caption
+carries is reported, never guessed.
 """
 
 import re
@@ -42,8 +38,7 @@ def _too_far(start: str, end: str) -> bool:
 
 
 def _between(start: str, end: str, budget: int) -> list[str] | None:
-    """The numbers after `start` up to `end`, at most `budget` of them,
-    bounded before they are built: a range's end is untrusted text."""
+    """At most `budget` of them, bounded before they are built: a range's end is untrusted text."""
     if "." in start or "." in end or int(end) <= int(start):
         return None
     return [str(n) for n in range(int(start) + 1, min(int(end), int(start) + budget) + 1)]
@@ -76,7 +71,7 @@ def _items(match: re.Match) -> list[FigureRef]:
 
 
 def references(text: str) -> list[FigureRef]:
-    """Every figure `text` references, in order, a repeated number once."""
+    """In order, a repeated number once."""
     seen: set[str] = set()
     found: list[FigureRef] = []
     for match in _REFERENCE.finditer(text):
@@ -88,13 +83,12 @@ def references(text: str) -> list[FigureRef]:
 
 
 def caption_number(caption: str | None) -> str | None:
-    """The figure number a caption opens with, or None."""
     match = _CAPTION.match(caption or "")
     return match.group("number") if match else None
 
 
 class Resolver:
-    """Resolves references, reading each citekey's figure index once."""
+    """Reads each citekey's figure index once."""
 
     def __init__(self) -> None:
         self._indexes: dict[str, dict[str, str] | None] = {}
@@ -104,8 +98,8 @@ class Resolver:
             try:
                 records, _reason = draft_figures.figures(citekey)
             except (KeyError, draft_figures.FigureIndexError):
-                # One paper's missing row or tampered index must not
-                # sink a search over all of them.
+                # One paper's missing row or tampered index must not sink a search over all of
+                # them.
                 records = None
             if records is None:
                 self._indexes[citekey] = None
@@ -135,5 +129,4 @@ class Resolver:
 
 
 def resolve(citekey: str, text: str) -> FigureRefs:
-    """`text`'s references resolved against `citekey`'s figure index."""
     return Resolver().resolve(citekey, text)

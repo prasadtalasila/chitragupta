@@ -1,15 +1,12 @@
-"""`discover --groups N`: the merge-tree cut's terminal twin (#709).
-
-Cuts the *stored* tree, so it derives no partition.
-`tests/core/corpus/cases/cut_cases.json` pins it.
+"""`discover --groups N`: cuts the *stored* merge tree, so it derives no partition. cut_cases.json
+pins it.
 """
 
 from collections.abc import Callable
 
 
 def group_label(members: list, sizes: dict) -> str:
-    """The topic carrying the most papers leads and the rest are
-    counted, never an invented name; ties alphabetical, as graph.js."""
+    """The topic carrying the most papers leads and the rest are counted, never an invented name."""
     if len(members) == 1:
         return members[0]
     lead = min(members, key=lambda label: (-sizes.get(label, 0), label))
@@ -17,9 +14,9 @@ def group_label(members: list, sizes: dict) -> str:
 
 
 def _join_below(hierarchy: list, labels: list, threshold: float) -> Callable[[str], str]:
-    """Union-find over the merges at or below `threshold`; returns the
-    find function. A known topic label is always a leaf, since a label
-    like "node-3" can collide with an internal id (as graph.js)."""
+    """A known topic label is always a leaf, since a label like "node-3" can collide with an
+    internal id.
+    """
     is_leaf = set(labels)
     parent = {label: label for label in labels}
 
@@ -46,9 +43,6 @@ def _join_below(hierarchy: list, labels: list, threshold: float) -> Callable[[st
 
 
 def cut_tree(hierarchy: list, topics: list, threshold: float) -> dict:
-    """The cut: which group each topic lands in, with group ids and
-    labels. The ids stay internal, so a fixed `cluster-` prefix is enough
-    (#859)."""
     find = _join_below(hierarchy, [t["label"] for t in topics], threshold)
     by_root: dict = {}
     group_of: dict = {}
@@ -68,8 +62,7 @@ def cut_tree(hierarchy: list, topics: list, threshold: float) -> dict:
 
 
 def threshold_for_groups(hierarchy: list, topics: list, target: int) -> float:
-    """The threshold yielding as close to `target` groups as the tree
-    allows; an unreachable target returns the nearest cut honestly."""
+    """An unreachable target returns the nearest cut the tree allows."""
     best = 0.0
     best_miss = abs(len(topics) - target)
     for merge in hierarchy:
@@ -80,8 +73,6 @@ def threshold_for_groups(hierarchy: list, topics: list, target: int) -> float:
 
 
 def build_groups(graph: dict, target: int) -> dict:
-    """The cut nearest `target` groups: target, count actually reached,
-    distance cut at, and the groups with their labels."""
     topics = graph["topics"]
     threshold = threshold_for_groups(graph["hierarchy"], topics, target)
     cut = cut_tree(graph["hierarchy"], topics, threshold)

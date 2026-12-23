@@ -1,4 +1,4 @@
-"""The journal files on disk: where they are, their lock, and reading them."""
+"""The journal files on disk."""
 
 import contextlib
 import json
@@ -42,7 +42,7 @@ _FIELDS = {
 
 
 class JournalRefused(Refusal, ValueError):
-    """An authorship journal this version cannot read; `str()` says why."""
+    pass
 
 
 def folder(draft: Path) -> Path:
@@ -54,7 +54,6 @@ def me() -> dict[str, str]:
 
 
 def journal_path(draft: Path) -> Path:
-    """The one file this machine appends to."""
     return folder(draft) / "journal" / f"{config.AUTHOR_ID}.jsonl"
 
 
@@ -67,7 +66,7 @@ def pending(draft: Path) -> Path:
 
 
 def pending_files(draft: Path) -> list[Path]:
-    """The Saves the journal does not hold yet, oldest first."""
+    """Oldest first."""
     return sorted(pending(draft).glob("*.json"))
 
 
@@ -106,7 +105,7 @@ def locked(draft: Path) -> Iterator[None]:
 
 
 def _known(entry: Any) -> bool:
-    """Whether this version can read `entry`; raises on one missing a field."""
+    """Raises on an entry missing a field."""
     if entry["v"] != FORMAT or entry["kind"] not in _FIELDS:
         return False
     for name in ("id", "prev", "to", "by", *_FIELDS[entry["kind"]]):
@@ -115,15 +114,13 @@ def _known(entry: Any) -> bool:
 
 
 def impossible(credited: set, runs: set) -> bool:
-    """Whether a name is neither a run nor one a person can have. A journal may
-    be a co-author's, and its names are printed in reports."""
+    """A journal may be a co-author's, and its names are printed in reports."""
     names = credited - runs
     return any(not isinstance(name, str) or not is_author_id(plain(name)) for name in names)
 
 
 def _by_someone(entry: dict[str, Any]) -> bool:
-    """Whether the people `entry` itself names are ones a person can be: only
-    a carried run may hold a declared label."""
+    """Only a carried run may hold a declared label."""
     names = [entry["declared_by"]] if "declared_by" in entry else []
     if entry["kind"] != RESTORE and "agent" not in entry["by"]:
         names.append(entry["by"]["person"])

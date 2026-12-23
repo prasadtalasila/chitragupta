@@ -1,8 +1,6 @@
-"""`draft carry`: a dry run of carrying a section or blocks from one draft
-to another, and with `--apply` the carry itself. The webapp's plan and
-apply routes run the same builder, its review ticks sent as `--ref`
-answers, adding the `expect` fingerprints and `plan_digest` of the plan
-the person saw."""
+"""`draft carry`: a dry run, and with `--apply` the carry itself. The webapp runs the same builder,
+adding the `expect` fingerprints and `plan_digest` of the plan the person saw.
+"""
 
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -120,7 +118,7 @@ def _unfinished(plan: CarryPlan) -> list[str]:
 
 
 def _ticks(refs: list[str] | None) -> tuple[tuple[str, str], ...]:
-    """Each `--ref BLOCK=ANSWER`, the block named as the plan names it, once."""
+    """The block is named as the plan names it, once."""
     ticks: dict[str, str] = {}
     for ref in refs or []:
         block, _, answer = (part.strip() for part in ref.partition("="))
@@ -158,7 +156,7 @@ def build_carry(
     if end and (after is not None or before is not None):
         raise UsageRefused("Give at most one of --after, --before and --end.")
     ticks = _ticks(refs)
-    # The command reproduces the ticks as read: trimmed, each block once.
+    # The command reproduces the ticks as read.
     said = INVOCATION.command({**given, "refs": [f"{block}={answer}" for block, answer in ticks]})
     answers = Answers(on_clash, on_ref, on_left_ref, on_duplicate_figure, on_math_conflict, ticks)
     request = Request(section, blocks, after, before, move, add_to_spec, answers)

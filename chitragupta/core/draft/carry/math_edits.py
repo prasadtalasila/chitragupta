@@ -1,6 +1,6 @@
-"""What carrying mapped mathematics does to each draft's `math.md`, and
-the two warnings it owes: one form of mathematics per draft, and the
-target's own spans the new rows turn into `[math]` gaps."""
+"""What carrying mapped mathematics does to each draft's `math.md`, and the two warnings it owes:
+one form of mathematics per draft, and the target's own spans the new rows turn into `[math]` gaps.
+"""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -59,8 +59,7 @@ def _gaps(target_text: str, draft: Path, before: Table, after: Table) -> list[st
 
 
 def target_edit(text: str, drafts: tuple[Path, Path], target_text: str) -> MathEdit:
-    """The source rows `text` uses and the target lacks, appended; a row the
-    target holds, the same or not, is left as the target wrote it."""
+    """A row the target holds, the same or not, is left as the target wrote it."""
     source, target = math_rows.of(drafts[0]), math_rows.of(drafts[1])
     edit = MathEdit()
     keys = math_rows.used(text, source)

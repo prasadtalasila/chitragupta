@@ -1,6 +1,6 @@
-"""A parsed paper as the webapp's reader shows it: the passage ladder's
-passages, unchanged and in its order. Reads the ledger read-only and
-writes nothing. Standard library and core only."""
+"""A parsed paper as the webapp's reader shows it: the passage ladder's passages, unchanged and in
+its order. Writes nothing.
+"""
 
 import hashlib
 import re
@@ -63,11 +63,11 @@ def paper_passages(citekey: str) -> PaperPayload:
     )
 
 
-# Not on `PaperPayload`: `/api/paper` keeps its shape, and its validator
-# sits in the page's initial bundle.
+# Not on `PaperPayload`: `/api/paper` keeps its shape, and its validator sits in the page's initial
+# bundle.
 class PaperDocument(PaperPayload, Envelope, results.Noted):
-    # Only with `--passage`: the named passage's index in the whole paper,
-    # and the index of `passages[0]`, so a window keeps a pick's indexes.
+    # Only with `--passage`: the named passage's index in the whole paper, and the index of
+    # `passages[0]`, so a window keeps a pick's indexes.
     focus: NotRequired[int]
     first: NotRequired[int]
 
@@ -81,7 +81,7 @@ GONE = (
 
 
 def passage_digest(text: str) -> str:
-    """What a pick names a passage's text by, and checks it against."""
+    """What a pick names a passage's text by."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 

@@ -1,8 +1,7 @@
-"""One `codex app-server` process over stdio, and its JSON-RPC.
-
-Every command and patch reaches the server as an approval request: the
-thread runs with `approvalPolicy: "untrusted"`, and the home's config,
-checked through `config/read`, turns off what would run without one."""
+"""One `codex app-server` process over stdio, and its JSON-RPC. Every command and patch reaches the
+server as an approval request: the thread runs with `approvalPolicy: "untrusted"`, and the home's
+config, checked through `config/read`, turns off what would run without one.
+"""
 
 import asyncio
 import contextlib

@@ -1,5 +1,6 @@
-"""Which harness `chitragupta webapp` runs, and whether it is installed.
-Both checks run before the server binds."""
+"""Which harness `chitragupta webapp` runs, and whether it is installed. Both checks run before the
+server binds.
+"""
 
 import os
 import re
@@ -63,7 +64,6 @@ def _chosen(root: Path) -> str:
 
 
 def resolve(root: Path, requested: str | None = None) -> Harness:
-    """The harness named by `--agent`, else the one `root` is set up for."""
     name = requested or _chosen(root)
     title = TITLES[name]
     if name in FLOORS:

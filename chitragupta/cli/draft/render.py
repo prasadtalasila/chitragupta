@@ -12,19 +12,15 @@ from chitragupta.core.refusals import NotFound, Refusal, ToolMissing
 
 BUILD = build_render  # pylint: disable=invalid-name
 
-# Each printed as the `[error]` or `[missing-binary]` line on stdout a skill
-# reacts to: skills warn and carry on, as the draft is fine. A draft path
-# that names no file is bad usage instead: stderr, exit 2 (`_run.py`).
+# Each prints on stdout as the `[error]` or `[missing-binary]` line a skill reacts to: skills warn
+# and carry on. A draft path that names no file is bad usage instead (`_run.py`).
 CATCH = (*REFUSED, NotFound)
 REFUSALS = {ToolMissing: ("[missing-binary] ", "stdout"), Refusal: ("[error] ", "stdout")}
 
 
 def _format_arg(value: str) -> str:
-    """argparse `type=` for `--format`: one format, not a list.
-
-    A comma list once wrote `<stem>.md,tex,pdf` and exited 0 (#389). Not an
-    allowlist: pandoc's `-o` infers many writers from the extension, and a
-    comma is never part of one.
+    """Refuses a comma list, which would become one file named `<stem>.md,tex,pdf` (#389). Not an
+    allowlist: pandoc's `-o` infers many writers from the extension.
     """
     if "," in value:
         raise argparse.ArgumentTypeError(
@@ -37,7 +33,6 @@ def _format_arg(value: str) -> str:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    """This command's flags, and nothing else."""
 
     parser = ClickParser(
         prog=f"{prog_for('draft')} render",
@@ -134,10 +129,7 @@ def _options(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entry point -- deliberately independent of chitragupta/cli/enrich.py.
-
-    That one drags in the multi-GB `.venv-full`; this must run under bare `python`.
-    """
+    """Independent of chitragupta/cli/enrich.py: this must run under bare `python`."""
     parser = _build_parser()
     args = parser.parse_args(argv)
     if args.index_terms and not args.fragment:

@@ -46,9 +46,8 @@ _JSON_HELP = "Print the result as JSON instead of as text."
 
 
 def _bounded_int(minimum: int, name: str) -> Callable[[str], int]:
-    """An argparse `type` that rejects an out-of-range value as a usage
-    error: `--limit 0` and a negative `--gap` otherwise degrade silently
-    into "nothing to report".
+    """An out-of-range value is a usage error: `--limit 0` or a negative `--gap` would otherwise
+    degrade silently into "nothing to report".
     """
 
     def parse(raw: str) -> int:
@@ -117,7 +116,6 @@ def _add_scan(sub) -> None:
 
 
 def build_parser(parser: argparse.ArgumentParser | None = None) -> argparse.ArgumentParser:
-    """The `verbatim` aid's four modes, declared once for __main__."""
     if parser is None:
         parser = ClickParser(
             description="Report how much wording a draft shares with the sources it cites.",
@@ -155,16 +153,13 @@ def build_parser(parser: argparse.ArgumentParser | None = None) -> argparse.Argu
     p_locate.add_argument("phrases", nargs="+", help="Phrases to locate")
     p_locate.add_argument("--json", action="store_true", help=_JSON_HELP)
 
-    # The entry point's `verbatim` subparser is a different parser object,
-    # so run() needs this one to print help when no mode was given.
+    # The entry point's `verbatim` subparser is a different parser object, so run() needs this one
+    # to print help when no mode was given.
     parser.set_defaults(_parser=parser)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    """No mode prints the usage and exits 0: the same request as `--help`,
-    not an error.
-    """
     parser = build_parser()
     return run(parser.parse_args(sys.argv[1:] if argv is None else argv))
 
@@ -207,8 +202,6 @@ def _scan(args: argparse.Namespace) -> int:
 
 
 def run(args: argparse.Namespace) -> int:
-    """Exits 0 findings or not; 1 for a draft the layer will not read; 2
-    for a malformed invocation."""
     if args.mode is None:
         args._parser.print_help()
         return 0
@@ -222,7 +215,6 @@ def run(args: argparse.Namespace) -> int:
         build = partial(build_verbatim_overlap, Path(args.draft), args.citekey, args.n)
     else:
         build = partial(build_verbatim_recheck, Path(args.draft), args.baseline)
-    # Only the draft check is a refusal here, as in `_emit.run`.
     try:
         review.reviewable(Path(args.draft))
     except Refusal as exc:

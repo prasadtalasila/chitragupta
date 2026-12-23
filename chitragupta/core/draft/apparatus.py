@@ -1,9 +1,7 @@
-"""A textbook chapter's apparatus: objectives, summary, exercises and the
-`### Solutions and hints` subsection under its exercises (#1139).
+"""A textbook chapter's apparatus, and the solutions subsection under its exercises.
 
-One matcher for `registry check`, `registry build --solutions` and
-`render --omit-solutions`, so what is reported, collected and hidden is
-the same span.
+One matcher for `registry check`, `registry build --solutions` and `render --omit-solutions`, so
+what is reported, collected and hidden is the same span.
 """
 
 import re
@@ -57,8 +55,9 @@ def _span(lines: list[str]) -> tuple[int, int] | None:
 
 
 def _span_end(rest: "list[tuple[int, int, str]]", level: int, total: int) -> int:
-    """Where the span ends: the next heading as high, unless it is a sibling
-    Solutions or Hints heading, which joins the span."""
+    """The next heading as high, unless it is a sibling Solutions or Hints heading, which joins the
+    span.
+    """
     for index, depth, text in rest:
         if depth < level or (depth == level and not text.startswith(_SOLUTION_STARTS)):
             return index
@@ -66,8 +65,7 @@ def _span_end(rest: "list[tuple[int, int, str]]", level: int, total: int) -> int
 
 
 def is_textbook(draft: Path) -> bool:
-    """Whether `draft` is a Markdown unit whose dossier says it is a
-    textbook chapter: the only kind whose solutions a book moves or hides."""
+    """The only kind whose solutions a book moves or hides."""
     if Path(draft).suffix != ".md":
         return False
     try:
@@ -77,9 +75,7 @@ def is_textbook(draft: Path) -> bool:
 
 
 def solutions_span(text: str) -> tuple[int, int] | None:
-    """The 0-based line range `[start, end)` of the solutions subsection.
-
-    Only a heading inside an Exercises section counts: elsewhere a
+    """0-based, `[start, end)`. Only a heading inside an Exercises section counts: elsewhere a
     "Solutions to ..." heading is prose, and hiding it would cut prose.
     """
     return _span(text.splitlines())
@@ -100,9 +96,9 @@ def pieces(text: str) -> set[str]:
 
 
 def marked(text: str, begin: str, end: str) -> str | None:
-    """`text` with the solutions heading dropped and its body between the
-    `begin` and `end` lines, or None when there is no span. The body stays
-    in place, so a converter still sees one document."""
+    """The solutions heading is dropped and its body put between the `begin` and `end` lines; None
+    when there is no span. The body stays in place, so a converter still sees one document.
+    """
     lines = text.splitlines()
     span = _span(lines)
     if span is None:

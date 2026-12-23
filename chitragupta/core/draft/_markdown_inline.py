@@ -1,9 +1,5 @@
-"""Inline non-prose inside one paragraph, for `chitragupta/core/draft/_markdown_inert.py`.
-
-Code spans, HTML comments, autolinks and link targets, scanned left to
-right so whichever opens first wins: a comment inside a code span stays
-code, and a backtick inside a comment stays comment. Split out of
-`_markdown_inert` for size; nothing else uses it. Standard library only.
+"""Inline non-prose inside one paragraph, scanned left to right so whichever opens first wins: a
+comment inside a code span stays code, and a backtick inside a comment stays comment.
 """
 
 import bisect
@@ -14,12 +10,11 @@ from chitragupta.core.draft._markdown_lines import Finder, matching_environments
 _AUTOLINK_RE = re.compile(r"<[A-Za-z][A-Za-z0-9+.\-]{1,31}:[^\s<>]*>")
 _BACKTICKS_RE = re.compile(r"`+")
 _EMPTY_COMMENT_RE = re.compile(r"-?>")
-# `\\citet{k}`{=latex} is raw LaTeX, live in a LaTeX render, not code.
+# Raw LaTeX is live in a LaTeX render, not code.
 _RAW_TEX_RE = re.compile(r"\{=(?:latex|tex)\}")
 
 
 def _backtick_runs(text: str) -> tuple[list, list]:
-    """Every backtick run, and for each the next run of its length."""
     runs = [(m.start(), m.end() - m.start()) for m in _BACKTICKS_RE.finditer(text)]
     following: list = [None] * len(runs)
     seen: dict = {}
@@ -30,11 +25,6 @@ def _backtick_runs(text: str) -> tuple[list, list]:
 
 
 class InlineScanner:
-    """One container's inline indexes, and the paragraph scan over them.
-
-    `container` supplies the joined text and the line geometry, marks
-    what is blanked, and says where a paragraph ends."""
-
     def __init__(self, container) -> None:
         self._box = container
         self._runs, self._next_run = _backtick_runs(container.text)
@@ -43,9 +33,9 @@ class InlineScanner:
         self._environments: "dict[int, int] | None" = None
 
     def scan(self, row: int, end_row: int) -> int:
-        """Blank inline non-prose in the paragraph `row`..`end_row`, and
-        return the row after it -- later than `end_row` when a comment
-        ran on past it."""
+        """Returns the row after the paragraph, later than `end_row` when a comment ran on past
+        it.
+        """
         box = self._box
         text = box.text
         pos = box.offsets[row]
@@ -70,13 +60,12 @@ class InlineScanner:
         return box.row_of(end) + 1 if end < len(text) else len(box.lines)
 
     def _code_span(self, pos: int, end: int) -> int:
-        """Blank the code span the backtick run at `pos` opens, if it
-        closes inside the paragraph; return where scanning resumes."""
+        """Only if it closes inside the paragraph; returns where scanning resumes."""
         run = bisect.bisect_right(self._runs, (pos, len(self._box.text))) - 1
         start, length = self._runs[run]
         if start < pos:
-            # Landing inside a run (an escaped backtick began it) leaves
-            # the rest of the run literal.
+            # Landing inside a run (an escaped backtick began it) leaves the rest of the run
+            # literal.
             return start + length
         closing = self._next_run[run]
         if closing is None or self._runs[closing][0] >= end:
@@ -90,10 +79,10 @@ class InlineScanner:
         return stop
 
     def _comment(self, pos: int, end: int) -> tuple[int, int]:
-        """Blank the comment opening at `pos`, which runs to its `-->`
-        even past a blank line, as pandoc's does: the paragraph then
-        carries on from the line that closed it. Unclosed, it is prose,
-        and `<!-->` / `<!--->` close themselves."""
+        """It runs to its `-->` even past a blank line, as pandoc's does, and the paragraph carries
+        on from the line that closed it. Unclosed, it is prose; `<!-->` and `<!--->` close
+        themselves.
+        """
         box = self._box
         empty = _EMPTY_COMMENT_RE.match(box.text, pos + 4)
         if empty:
@@ -108,10 +97,10 @@ class InlineScanner:
         return found.end(), end
 
     def _environment(self, pos: int, end: int) -> tuple[int, int]:
-        """Step over a raw TeX environment, unblanked: pandoc passes it to
-        LaTeX whole, blank lines and indented lines included, so a
-        `\\citet{}` inside it is live -- and reading its indented lines
-        as code would hide that from the gate. Unmatched, it is prose."""
+        """Unblanked: pandoc passes a raw TeX environment to LaTeX whole, so a citation inside it is
+        live, and reading its indented lines as code would hide that from the gate. Unmatched, it is
+        prose.
+        """
         if self._environments is None:
             self._environments = matching_environments(self._box.text)
         stop = self._environments.get(pos)
@@ -123,7 +112,6 @@ class InlineScanner:
         return stop, end
 
     def _autolink(self, pos: int) -> int:
-        """Blank the target of an autolink `<scheme:...>` at `pos`."""
         link = _AUTOLINK_RE.match(self._box.text, pos)
         if link is None:
             return pos + 1
@@ -131,10 +119,9 @@ class InlineScanner:
         return link.end()
 
     def _bracket(self, pos: int, brackets: list[int]) -> int:
-        """Track `[`; at the `]` closing one, blank a link target after it.
-
-        A `]` closing `[^...` is a footnote reference, never link text:
-        `[^1](@b)` is a reference followed by a live citation."""
+        """A `]` closing `[^...` is a footnote reference, never link text: `[^1](@b)` is a reference
+        followed by a live citation.
+        """
         if self._box.text[pos] == "[":
             brackets.append(pos)
             return pos + 1
@@ -143,10 +130,9 @@ class InlineScanner:
         return self._destination(pos + 1)
 
     def _destination(self, pos: int) -> int:
-        """Blank a link target `(...)` straight after a `]` that closed a
-        `[`: balanced parentheses, on one line. Pandoc's own target
-        grammar is looser (`[t](a b)` is a link), and anything this
-        declines stays prose."""
+        """Balanced parentheses, on one line. Pandoc's own target grammar is looser, and anything
+        this declines stays prose.
+        """
         if not self._box.text.startswith("(", pos):
             return pos
         if self._parens is None:

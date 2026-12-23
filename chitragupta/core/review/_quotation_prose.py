@@ -1,12 +1,7 @@
-"""The draft's own quotations: which spans `review quotation` checks
-beside the dossier's `quote:` lines, and how several cited keys combine.
-
-A quotation is a double-quoted or LaTeX ``` ``...'' ``` span of `WORDS` or
-more words in a sentence that cites, or a block quotation whose paragraph
-or introducing sentence cites. Fewer words is a scare quote or a quoted
-term, and an inline quotation ending in "?" is the author's own question;
-neither is checked. Code, comments and link targets are blanked first
-(`citation_gate._blank_code`), so a string literal is not a quotation.
+"""The draft's own quotations, and how several cited keys combine. A span shorter than `WORDS` words
+is a scare quote or a quoted term, and an inline quotation ending in "?" is the author's own
+question; neither is checked. Code, comments and link targets are blanked first, so a string literal
+is not a quotation.
 """
 
 import re
@@ -21,8 +16,6 @@ from chitragupta.core.review._quotation_match import Checked
 
 WORDS = 4
 
-# Terminal punctuation (and any closing marks after it) before whitespace,
-# or a blank line: where a sentence ends.
 _SENTENCE_END = re.compile(r"[.!?][\"”')\]]*(?=\s)|\n[ \t]*\n")
 _TERMINAL = re.compile(r"[.!?][\"”')\]]*\s*$")
 _QUESTION = re.compile(r"\?[\"”’')\]]*\s*$")
@@ -37,8 +30,7 @@ _MARKS = re.compile(r"[\"“”‘’`']")
 
 
 def normalised(quote: str) -> str:
-    """`quote` with quote marks dropped and whitespace collapsed: the
-    equality under which a prose quotation is a dossier `quote:`."""
+    """The equality under which a prose quotation is a dossier `quote:`."""
     return " ".join(_MARKS.sub("", quote).split())
 
 
@@ -50,15 +42,15 @@ def _cleaned(quote: str, latex: bool) -> str:
 
 
 def _last(ends: list[int], at: int, *, inclusive: bool = True) -> int:
-    """The last sentence end at or before `at` (before, if not inclusive)."""
+    """At or before `at` (before, if not inclusive)."""
     index = (bisect_right if inclusive else bisect_left)(ends, at)
     return ends[index - 1] if index else 0
 
 
 def _sentence_stop(text: str, at: int, quote: str) -> int:
-    """Where the sentence around a span closing at `at` stops. A quotation
-    that ends its own sentence owns only the citation straight after it,
-    never the next sentence's."""
+    """A quotation that ends its own sentence owns only the citation straight after it, never the
+    next sentence's.
+    """
     if _TERMINAL.search(quote):
         return _TRAILING_CITATION.match(text, at).end()
     found = _SENTENCE_END.search(text, at)
@@ -68,7 +60,7 @@ def _sentence_stop(text: str, at: int, quote: str) -> int:
 def _inline(
     text: str, prose: str, latex: bool, ends: list[int], blocks: list[tuple[int, int]]
 ) -> Iterator[tuple[int, str, list[str]]]:
-    """(offset, inner text, keys) for each inline quotation outside a block."""
+    """(offset, inner text, keys)."""
     spans = [(start, end, 1) for start, end in quote_spans.double_quoted(prose)]
     if latex:
         spans += [(m.start(), m.end(), 2) for m in LATEX_QUOTED.finditer(prose)]
@@ -85,7 +77,7 @@ def _inline(
 def _blocks(
     text: str, prose: str, latex: bool, ends: list[int]
 ) -> Iterator[tuple[int, int, str, list[str]]]:
-    """(offset, end, inner text, keys) for each block quotation."""
+    """(offset, end, inner text, keys)."""
     if latex:
         found = [(m.start(), m.end(), m.group(2)) for m in _LATEX_BLOCK.finditer(prose)]
     else:
@@ -94,18 +86,17 @@ def _blocks(
             for m in _MARKDOWN_BLOCK.finditer(prose)
         ]
     for start, end, inner in found:
-        # Strictly before: the end of the introducing sentence itself must
-        # not start the context, or its citation is lost.
+        # Strictly before: the end of the introducing sentence itself must not start the context,
+        # or its citation is lost.
         intro = len(prose[:start].rstrip())
         context = text[_last(ends, intro, inclusive=False) : end]
         yield start, end, inner, references.used_citekeys(context, latex=latex)
 
 
 def prose_quotes(text: str, latex: bool) -> list[tuple[str, tuple[str, ...]]]:
-    """(quotation, its cited keys) for each quotation the draft writes in
-    a citing sentence, in document order. A quotation written twice is one
-    entry with every key either sentence cites, so one error is one
-    finding id."""
+    """(quotation, its cited keys), in document order. A quotation written twice is one entry with
+    every key either sentence cites, so one error is one finding id.
+    """
     prose = citation_gate._blank_code(text, latex=latex, prose_only=True)
     ends = [m.end() for m in _SENTENCE_END.finditer(prose)]
     blocks = list(_blocks(text, prose, latex, ends))
@@ -121,9 +112,9 @@ def prose_quotes(text: str, latex: bool) -> list[tuple[str, tuple[str, ...]]]:
 
 
 def combine(checks: list[Checked]) -> Checked:
-    """One verdict over every key a quotation cites: `found` if any key
-    has it, else `absent` if any checkable key lacks it, else
-    `unverifiable`. The deciding key's `Checked` is returned."""
+    """`found` if any key has it, else `absent` if any checkable key lacks it, else `unverifiable`.
+    The deciding key's `Checked` is returned.
+    """
     for verdict in ("found", "absent"):
         for one in checks:
             if one.verdict == verdict:

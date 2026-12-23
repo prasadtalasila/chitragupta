@@ -1,5 +1,4 @@
-"""How `decide` reads a command line: the plain-line test, the programs in
-command position, the chitragupta invocations, and entry matching."""
+"""How `decide` reads a command line."""
 
 import re
 import shlex
@@ -57,8 +56,9 @@ def _metachar(line: str) -> bool:
 
 
 def plain(line: str) -> tuple[str, ...] | None:
-    """The words of one plain command, or None: no operator, substitution,
-    redirect, expansion, newline or leading environment assignment."""
+    """None for any operator, substitution, redirect, expansion, newline or leading environment
+    assignment.
+    """
     if LINE_BREAKS & set(line) or _metachar(line):
         return None
     try:
@@ -73,12 +73,10 @@ def plain(line: str) -> tuple[str, ...] | None:
 # `-P` only keeps the working directory off `sys.path`, and every skill
 # spells it; no other interpreter option is read as this form.
 def module_form(words: tuple[str, ...]) -> tuple[str, ...]:
-    """`python -P -m <module> ...` as `python -m <module> ...`; other words as given."""
     return ("python", *words[2:]) if words[:3] == ("python", "-P", "-m") else words
 
 
 def command(line: str) -> tuple[str, ...] | None:
-    """`plain`'s words, in `module_form`."""
     words = plain(line)
     return None if words is None else module_form(words)
 
@@ -147,7 +145,7 @@ def _head(words: list[str]) -> list[str]:
 
 
 def programs(line: str) -> list[tuple[str, list[str]]]:
-    """Each command's program and arguments, through `sh -c` and `env`."""
+    """Seen through `sh -c` and `env`."""
     found = []
     for words in _commands(line):
         head = _head(words)
@@ -157,8 +155,7 @@ def programs(line: str) -> list[tuple[str, list[str]]]:
 
 
 def bare_prefixes(line: str) -> list[tuple[str, ...]]:
-    """The names in each command that runs nothing after its prefixes, such
-    as `env` alone, which prints the environment."""
+    """Such as `env` alone, which prints the environment."""
     return [
         tuple(n for word in words for n in names(word))
         for words in _commands(line)
@@ -167,9 +164,7 @@ def bare_prefixes(line: str) -> list[tuple[str, ...]]:
 
 
 def invocations(line: str) -> list[list[str]]:
-    """The words after each chitragupta invocation, read loosely, a module's
-    parts after `chitragupta` first: `-m chitragupta.corpus sync` gives
-    `corpus sync`."""
+    """Read loosely: `-m chitragupta.corpus sync` gives `corpus sync`."""
     found = []
     for raw in _commands(line):
         words = [_unescaped(word) for word in raw]
@@ -190,15 +185,15 @@ def invocations(line: str) -> list[list[str]]:
 
 
 def abbreviates(word: str, option: str) -> bool:
-    """Whether argparse could read `word` as `option`: a prefix from `--` and
-    one letter, alone or before `=`."""
+    """A prefix from `--` and one letter, alone or before `=`."""
     head = word.partition("=")[0]
     return len(head) >= 3 and head.startswith("--") and option.startswith(head)
 
 
 def carried(row: rows.Row, rest: tuple[str, ...]) -> str | None:
-    """The first of `row`'s flags carried in `rest`, when the row writes:
-    a `when_any` row on any one of its flags, a `when` row only on all."""
+    """Only when the row writes: a `when_any` row on any one of its flags, a `when` row only on
+    all.
+    """
     found = [flag for flag in row.flags if any(abbreviates(word, flag) for word in rest)]
     whole = bool(row.when_any) or len(found) == len(row.flags)
     return found[0] if found and whole else None
@@ -211,8 +206,6 @@ _COMMAND_PATHS = frozenset(key[:size] for key in rows.ENTRIES for size in range(
 # argparse answers `--help` before it reads any other word, so only words of
 # a listed command's own path may come before it.
 def help_line(words: tuple[str, ...]) -> bool:
-    """Whether `module_form` words are `python -m chitragupta.<layer>
-    [<verb words>...] --help` (or `-h`), with nothing else."""
     return bool(words) and words[-1] in _HELP and words[:-1] in _COMMAND_PATHS
 
 
@@ -223,12 +216,10 @@ def entry(words: tuple[str, ...]) -> tuple[str, ...] | None:
     return None
 
 
-# A shell read line is spelled so that a POSIX shell, PowerShell and shlex
-# agree on every word: bare words of these characters, or wholly quoted
-# ones holding no quote, backtick, dollar or non-ASCII, and a backslash
-# only before `|`, `(`, `)` or `.`, which all three keep as written; a
-# dollar only in single quotes, where all three keep it too. A path word
-# also holds no glob, comma, tilde, dollar or backslash.
+# A shell read line is spelled so that a POSIX shell, PowerShell and shlex agree on every word:
+# bare words of these characters, or wholly quoted ones holding no quote, backtick or non-ASCII, a
+# dollar only in single quotes, and a backslash only before `|`, `(`, `)` or `.`. A path word also
+# holds no glob, comma, tilde, dollar or backslash.
 _BARE = r"[A-Za-z0-9._/-]+"
 _TEXT = r"(?:[^'\"\\`$\x00-\x1f\x7f-\U0010ffff]|\\[|().])*"
 _SINGLE = r"(?:[^'\"\\`\x00-\x1f\x7f-\U0010ffff]|\\[|().])*"
@@ -253,8 +244,7 @@ _READERS: dict[str, tuple[frozenset[str], dict[str, re.Pattern[str]]]] = {
     "grep": _SEARCH,
 }
 
-# Letters a program takes bundled in one word, as `ls -laR`.
-# A grep bundle must recurse, so `-in` stays refused as before.
+# Letters a program takes bundled in one word. A grep bundle must recurse, so `-in` stays refused.
 _BUNDLED = {"ls": frozenset("la1thSrdFR"), "grep": frozenset("rRnilwF")}
 _MUST_BUNDLE = {"grep": frozenset("rR")}
 _GREPS = frozenset({"grep", "egrep", "fgrep"})
@@ -300,13 +290,11 @@ def _recursive(word: str) -> bool:
 
 
 def searches(words: tuple[str, ...]) -> bool:
-    """Whether a command is a `grep` that may recurse."""
     return bool(set(names(words[0])) & _GREPS) and any(_recursive(w) for w in words[1:])
 
 
 def read_line(line: str) -> tuple[str, tuple[str, ...]] | None:
-    """A plain read line's program and the paths it reads, or None when the
-    line is not one: another program or option, or no path."""
+    """None when the line is not one: another program or option, or no path."""
     words = _spelled(line)
     if words is None or words[0] not in _READERS:
         return None

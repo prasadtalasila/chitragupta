@@ -1,8 +1,7 @@
-"""One Claude Code process in stream-json mode, and its control protocol.
-
-Every tool call reaches the server as a `can_use_tool` request: the
-settings file's hook answers *ask* for every call, and nothing here ever
-passes `--dangerously-skip-permissions` or `--allowedTools`."""
+"""One Claude Code process in stream-json mode, and its control protocol. Every tool call reaches
+the server as a `can_use_tool` request: the settings file's hook answers *ask* for every call, and
+nothing here may ever pass `--dangerously-skip-permissions` or `--allowedTools`.
+"""
 
 import asyncio
 import contextlib
@@ -108,8 +107,7 @@ class ClaudeAdapter:
         return self._options
 
     async def choose(self, choice: Choice) -> None:
-        """Restarts the process, which takes both only as flags, so an
-        interrupt of the first prompt finds it alive."""
+        """Restarts the process, which takes both only as flags."""
         self._choice = choice
         if self._process is not None:
             self._stopping = True

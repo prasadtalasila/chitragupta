@@ -1,7 +1,7 @@
-"""A session's bound draft: one tab per draft, the bind snapshot taken
-before the scope widens, the gate watch, and the rollback to the snapshot.
-Only a person's answer or choice reaches `bind`; nothing the agent sends
-does."""
+"""A session's bound draft: one tab per draft, the bind snapshot taken before the scope widens, the
+gate watch, and the rollback to the snapshot. Only a person's answer or choice reaches `bind`;
+nothing the agent sends does.
+"""
 
 import asyncio
 from collections.abc import Awaitable, Callable

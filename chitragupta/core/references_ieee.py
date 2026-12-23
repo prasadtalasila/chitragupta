@@ -1,7 +1,5 @@
-"""One IEEE-style bibliography entry, from a ledger row's fields (#441).
-
-Takes only a citekey, title, year and `bib_fields`; nothing here touches
-the ledger or imports back from `references.py`.
+"""One IEEE-style bibliography entry, from a ledger row's fields. Nothing here touches the
+ledger.
 """
 
 import re
@@ -10,22 +8,18 @@ from chitragupta.core.corpus import bib_names
 
 
 def _initials(first: str) -> str:
-    """A given-name field as IEEE initials: `Jane Mary` -> `J. M.`,
-    `J.-P.` -> `J.-P.`, `` -> ``."""
+    """`Jane Mary` -> `J. M.`, `J.-P.` -> `J.-P.`."""
     out = []
     for part in first.replace(".", " ").split():
-        # A hyphenated given name initializes on both halves, IEEE's rule.
         out.append("-".join(f"{seg[0]}." for seg in part.split("-") if seg))
     return " ".join(out)
 
 
 def _format_name(name: str) -> str:
-    """One BibTeX author name in IEEE order: "Doe, Jane" -> "J. Doe".
-    The given/family grammar is `bib_names`', shared with `bib_reader`.
-    """
+    """IEEE order: "Doe, Jane" -> "J. Doe"."""
     name = name.strip()
-    # Braced corporate authors are one unit. Kept here, not in the shared
-    # helper, which would change what the ledger records.
+    # Braced corporate authors are one unit. Kept here: in the shared helper it would change what
+    # the ledger records.
     if name.startswith("{") and name.endswith("}"):
         return name[1:-1].strip()
     first, last = bib_names.split_name(name)
@@ -34,11 +28,7 @@ def _format_name(name: str) -> str:
 
 
 def _format_authors(field: str) -> str:
-    """A BibTeX author/editor field as an IEEE author list.
-
-    "et al." past six names. BibTeX's "and others" renders as "et al.",
-    never as an author named "others".
-    """
+    """Past six names, "et al.". BibTeX's "and others" is never an author named "others"."""
     names, truncated = bib_names.split_authors(field)
     if not names:
         return ""
@@ -52,24 +42,17 @@ def _format_authors(field: str) -> str:
     return ", ".join(formatted[:-1]) + f", and {formatted[-1]}"
 
 
-# The container's name field, in preference order: an @inbook can carry
-# both, and there "booktitle" is the right one.
+# In preference order: an @inbook can carry both, and there "booktitle" is right.
 _VENUE_FIELDS = ("booktitle", "journaltitle", "journal")
 
 
 def _md_escape(text: str) -> str:
-    """Neutralizes Markdown emphasis in a value pasted into an entry, so
-    "The C_str_ Problem" cannot silently italicize the reference list.
-    """
+    """So a title's underscores cannot italicize the reference list."""
     return re.sub(r"([*_`\[\]])", r"\\\1", text)
 
 
 def format_entry(citekey: str, title: str, year: str, fields: dict[str, str]) -> str:
-    """One IEEE-style bibliography entry, without its "[n] " number.
-
-    `fields` may be empty (an old row, or a title-only entry); the entry
-    then degrades to title and year: thinner but true, and `sync` fixes it.
-    """
+    """`fields` may be empty; the entry then degrades to title and year."""
     fields = {k.lower(): v for k, v in fields.items()}
     parts = [
         _authors_part(fields),
@@ -84,12 +67,10 @@ def format_entry(citekey: str, title: str, year: str, fields: dict[str, str]) ->
     entry = _join(parts)
     if not entry:
         return f"{citekey}."
-    # "n.d." already ends the sentence; avoid "n.d..".
     return entry if entry.endswith(".") else f"{entry}."
 
 
 def _authors_part(fields: dict[str, str]) -> str:
-    """Authors, or the editors marked as such when there are none."""
     authors = _format_authors(fields.get("author", ""))
     if not authors and fields.get("editor"):
         authors = f"{_format_authors(fields['editor'])}, Eds."
@@ -97,19 +78,15 @@ def _authors_part(fields: dict[str, str]) -> str:
 
 
 def _strip_trailing_period(title: str) -> str:
-    """Drops one trailing sentence-ending period, but not an abbreviation's
-    ("U.S." would become "U.S," after the appended comma)."""
+    """Not an abbreviation's ("U.S.")."""
     if not title.endswith(".") or re.search(r"(?:^|\.)[A-Za-z]\.$", title):
         return title
     return title[:-1]
 
 
 def _title_part(title: str, fields: dict[str, str]) -> str:
-    """The title, quoted or italicised by IEEE's container rule.
-
-    Quoted when the work sits inside a container, italicised when it is
-    the publication. Decided by a container field, not the entry type:
-    this corpus's exports use @misc for preprints and books alike.
+    """Quoted when the work sits inside a container, italicised when it is the publication. Decided
+    by a container field, not the entry type: exports use @misc for preprints and books alike.
     """
     title = _md_escape(_strip_trailing_period((title or "").strip()))
     if not title:
@@ -123,13 +100,11 @@ def _venue_part(fields: dict[str, str]) -> str:
     if not field_name:
         return ""
     venue = _md_escape(fields[field_name].strip())
-    # "in" only for a paper in a proceedings or edited volume (booktitle).
     prefix = "in " if field_name == "booktitle" else ""
     return f"{prefix}*{venue}*"
 
 
 def _locator_parts(fields: dict[str, str]) -> list[str]:
-    """Volume, number and pages, each only when present."""
     parts = []
     if fields.get("volume"):
         parts.append(f"vol. {_md_escape(fields['volume'])}")
@@ -144,7 +119,7 @@ def _locator_parts(fields: dict[str, str]) -> list[str]:
 
 
 def _publisher_part(fields: dict[str, str]) -> str:
-    """The most specific issuing body the entry names, and only one."""
+    """Only the most specific one."""
     for field_name in ("school", "institution", "publisher", "organization"):
         if fields.get(field_name):
             return _md_escape(fields[field_name].strip())
@@ -152,9 +127,7 @@ def _publisher_part(fields: dict[str, str]) -> str:
 
 
 def _join(parts: list[str]) -> str:
-    """Comma-joins entry parts without doubling punctuation: a quoted
-    title carries its comma inside (`"Title,"`), so a space follows.
-    """
+    """A quoted title carries its comma inside (`"Title,"`), so a space follows."""
     out = ""
     for part in (p for p in parts if p):
         if not out:

@@ -1,21 +1,13 @@
-"""Personalised PageRank over the topic graph: rank a neighbourhood by
-topology instead of concatenating per-topic lists.
-
-Used when the hybrid rung places a phrase near *several* topics (a
-singular one already has its linked lists): MiniRAG's topology scoring
-without its LLM step. Both families feed the walk, an edge weighing its
-stronger reading; the walk is the one consumer wanting "any relation".
+"""Personalised PageRank over the topic graph, used when the hybrid rung places a phrase near
+*several* topics. Both edge families feed the walk, an edge weighing its stronger reading.
 """
 
-# Not a config knob: at a few dozen nodes the ranking is insensitive to
-# it, and an untunable knob is documentation debt.
+# Not a config knob: at a few dozen nodes the ranking is insensitive to it.
 _DAMPING = 0.85
 _ITERATIONS = 50
 
 
 def _weights(graph: dict) -> dict:
-    """Undirected adjacency `{label: {other: weight}}`, an edge weighing
-    the stronger of its overlap and semantic readings."""
     adjacency: dict = {topic["label"]: {} for topic in graph["topics"]}
     for edge in graph["edges_overlap"]:
         weight = edge["overlap_coeff"]
@@ -29,18 +21,15 @@ def _weights(graph: dict) -> dict:
 
 
 def personalised_pagerank(graph: dict, seeds: list) -> list:
-    """`[(label, score), ...]` best first, scores summing to 1.
-
-    Power iteration with the teleport vector uniform over the seeds;
-    a node with no edges hands its whole rank back to the seeds, so
-    disconnected topics keep only what teleporting gives them.
+    """Best first, scores summing to 1. A node with no edges hands its whole rank back to the seeds,
+    so disconnected topics keep only what teleporting gives them.
     """
     adjacency = _weights(graph)
     nodes = sorted(adjacency)
     if not nodes:
         return []
-    # dict.fromkeys: a duplicated seed would inflate the divisor and break
-    # the scores-sum-to-1 contract.
+    # dict.fromkeys: a duplicated seed would inflate the divisor and break the scores-sum-to-1
+    # contract.
     seed_set = list(dict.fromkeys(seed for seed in seeds if seed in adjacency)) or nodes
     teleport = {node: (1.0 / len(seed_set) if node in seed_set else 0.0) for node in nodes}
     rank = dict(teleport)

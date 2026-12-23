@@ -1,7 +1,6 @@
-"""The journal as a graph: every person's file read together.
-
-Order comes from the links between entries, never from a file, a line or a
-clock, so every machine that holds the same entries reads the same history.
+"""The journal as a graph: every person's file read together. Order comes from the links between
+entries, never from a file, a line or a clock, so every machine that holds the same entries reads
+the same history.
 """
 
 from heapq import heapify, heappop, heappush
@@ -11,7 +10,7 @@ Entry = dict[str, Any]
 
 
 class Broken(ValueError):
-    """Entries that do not form a history; `missing` is an id nothing holds."""
+    """`missing` is an id nothing holds."""
 
     def __init__(self, missing: str | None = None) -> None:
         super().__init__(missing)
@@ -23,7 +22,6 @@ def _place(entry: Entry) -> tuple[str, str]:
 
 
 def _followers(known: dict[str, Entry]) -> tuple[dict[str, list[str]], dict[str, int]]:
-    """Who follows each entry, and how many entries each one waits for."""
     after: dict[str, list[str]] = {name: [] for name in known}
     waits: dict[str, int] = {}
     for name, entry in known.items():
@@ -37,7 +35,7 @@ def _followers(known: dict[str, Entry]) -> tuple[dict[str, list[str]], dict[str,
 
 
 def ordered(entries: list[Entry]) -> list[Entry]:
-    """Each entry once, after all it follows; ties by time, then id."""
+    """Each entry after all it follows; ties by time, then id."""
     known: dict[str, Entry] = {}
     for entry in entries:
         known.setdefault(entry["id"], entry)
@@ -58,7 +56,7 @@ def ordered(entries: list[Entry]) -> list[Entry]:
 
 
 def heads(entries: list[Entry]) -> list[str]:
-    """The entries no other follows, by time, then id."""
+    """By time, then id."""
     followed = {name for entry in entries for name in entry["prev"]}
     ends = sorted(_place(entry) for entry in entries if entry["id"] not in followed)
     return [name for _, name in ends]

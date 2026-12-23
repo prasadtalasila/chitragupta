@@ -1,5 +1,4 @@
-"""One job a child process runs for the runner (#1271): its state, its
-numbered lines and the readers it relays them to."""
+"""One job a child process runs for the runner: its state, its numbered lines and its readers."""
 
 import asyncio
 import json

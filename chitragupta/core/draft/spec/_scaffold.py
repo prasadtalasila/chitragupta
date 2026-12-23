@@ -1,9 +1,5 @@
-"""The three files a new book starts with that its author, not the
-outline, owns: a preface and a copyright page (#1137), and the index's
-exceptions, `index.toml` (#1168).
-
-Copied once and never overwritten, so nothing here costs an author
-their words. `spec sign` stamps the copyright year once, on first
+"""The files a new book starts with that its author owns: a preface, a copyright page and the
+index's exceptions. Copied once and never overwritten. The copyright year is stamped once, on first
 approval: a year following the build date would change every rebuild.
 """
 
@@ -31,9 +27,7 @@ def _copy_once(source: Path, target: Path) -> bool:
 
 
 def scaffold(book: Path, specs: Path) -> list[str]:
-    """Copy the preface into `book`, and the copyright page and the
-    index's exceptions into `specs`, skipping any that already exists;
-    one line per file written."""
+    """One line per file written."""
     written = []
     preface = Path(book) / PREFACE_MD
     if _copy_once(config.shipped("assets", "book", PREFACE_MD), preface):
@@ -48,8 +42,7 @@ def scaffold(book: Path, specs: Path) -> list[str]:
 
 
 def stamp_year(specs: Path) -> str | None:
-    """Write this year over the copyright page's placeholder, if the page
-    exists and still has one; the line to print, or None."""
+    """None when the page is absent or has no placeholder left."""
     copyright_page = specs / COPYRIGHT_TEX
     if not copyright_page.is_file():
         return None

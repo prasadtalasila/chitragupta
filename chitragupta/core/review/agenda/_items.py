@@ -1,7 +1,4 @@
-"""`Item`, the worklist-entry type, plus the two dossier-based
-extractors (`missing-citekey`, `recorded-but-uncited`) and `all_items`.
-The aid-reading extractors are `_items_findings.py`.
-"""
+"""`Item`, the worklist-entry type, plus the two dossier-based extractors and `all_items`."""
 
 from dataclasses import dataclass, field
 from typing import get_args
@@ -12,13 +9,9 @@ from chitragupta.core.review.agenda._identity import item_id
 from chitragupta.core.review.agenda._payload import AgendaClass
 from chitragupta.core.review.agenda._sources import RecordedSource
 
-# The item-class table's own order (docs/AUTO-IMPROVEMENT.md).
-#
-# `uncited-source` and `candidate` were removed: not citing a surfaced
-# paper is the common, correct outcome, and that volume cost a person
-# triage every cycle. Coverage and `dossier status` still report them.
-# `recorded-but-uncited` stays: it is an inconsistency between dossier and
-# draft, not a paper someone declined.
+# In the item-class table's own order (docs/AUTO-IMPROVEMENT.md). Not citing a surfaced paper is
+# the common, correct outcome, so it is no class here; `recorded-but-uncited` is an inconsistency
+# between dossier and draft.
 CLASSES = get_args(AgendaClass)
 
 
@@ -32,14 +25,13 @@ class Item:
     unattended: bool
     summary: str
     detail: dict = field(default_factory=dict)
-    # The exact draft text this finding came from, or None; never
-    # serialised, it lets `_stale.partition` refuse rewritten passages.
+    # The exact draft text this finding came from, or None; never serialised, it lets
+    # `_stale.partition` refuse rewritten passages.
     span: str | None = None
 
 
 def missing_citekey_items(drift: Drift | None) -> list[Item]:
-    """One unattended item per cited citekey the corpus no longer has,
-    anchored on the first citing section; all of them stay in `detail`."""
+    """Anchored on the first citing section; all of them stay in `detail`."""
     if drift is None:
         return []
     items = []
@@ -61,13 +53,8 @@ def missing_citekey_items(drift: Drift | None) -> list[Item]:
 
 
 def recorded_but_uncited_items(source: RecordedSource) -> list[Item]:
-    """One item per citekey the dossier records and the draft no longer
-    cites, `missing-citekey` in reverse (#701).
-
-    Surfaced, never unattended: `recorded - cited` cannot tell a deleted
-    citation from a never-cited candidate, and deleting evidence unattended
-    would trade staleness for loss, so the repair is a confirmed
-    `dossier prune`.
+    """Surfaced, never unattended: `recorded - cited` cannot tell a deleted citation from a
+    never-cited candidate, and deleting evidence unattended would trade staleness for loss.
     """
     items = []
     for citekey, surfaces in sorted(source.data.items()):
@@ -79,8 +66,7 @@ def recorded_but_uncited_items(source: RecordedSource) -> list[Item]:
                 citekey=citekey,
                 line=None,
                 unattended=False,
-                # Suffixed per surface, so no "evidence, sections.md" names
-                # a nonexistent file.
+                # Suffixed per surface, so no "evidence, sections.md" names a nonexistent file.
                 summary=f"`{citekey}` is recorded in "
                 f"{', '.join(f'{name}.md' for name in surfaces)} "
                 "but the draft no longer cites it",
@@ -91,7 +77,7 @@ def recorded_but_uncited_items(source: RecordedSource) -> list[Item]:
 
 
 def all_items(sources, sections: list[Section]) -> list[Item]:
-    """Every item from every class, unordered and undeduplicated."""
+    """Unordered and undeduplicated."""
     from chitragupta.core.review.agenda import _items_findings as f
 
     return [

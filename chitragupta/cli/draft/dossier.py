@@ -1,9 +1,5 @@
-"""`python -m chitragupta.draft dossier`'s argparse tree; every
-subcommand builds in the core and prints through `_dossier_run`.
-
-No `__main__.py`: `python -m chitragupta.draft dossier`
-is the layer's one front door (`docs/ARCHITECTURE.md`), and a package
-`__main__.py` would quietly open a second.
+"""`python -m chitragupta.draft dossier`'s argparse tree. No `__main__.py` here: it would quietly
+open a second front door (docs/ARCHITECTURE.md).
 """
 
 import argparse
@@ -24,7 +20,6 @@ from chitragupta.cli.draft._dossier_run import BUILDS, RENDERS, run
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
 
-# BUILDS and RENDERS are the help-tree census's view of the split commands.
 __all__ = ["BUILDS", "RENDERS", "build_parser", "main"]
 
 

@@ -1,8 +1,4 @@
-"""The merged corpus-wide n-gram index: `index.bin`/`index.json`, built
-by merging every document's own fingerprint (#441). Imports
-`overlap_index_doc` and `overlap_index_ledger`, neither of which imports
-this.
-"""
+"""The merged corpus-wide n-gram index, `index.bin`/`index.json`."""
 
 import hashlib
 import json
@@ -44,8 +40,7 @@ def _index_bin_path() -> Path:
 
 
 def _corpus_key(doc_keys: list[tuple[str, list]]) -> str:
-    """sha256 over every (citekey, per-document key) pair, sorted by
-    citekey; changes if any fingerprint would, or a document comes or goes."""
+    """Changes if any fingerprint would, or a document comes or goes."""
     payload = json.dumps(sorted(doc_keys), sort_keys=True).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
 
@@ -53,7 +48,6 @@ def _corpus_key(doc_keys: list[tuple[str, list]]) -> str:
 def _checked_corpus_index_header(
     header: object, corpus_key: str, n: int, tokenizer_version: int, header_version: int
 ) -> "tuple[list, int] | None":
-    """`(citekeys, count)` if `header` is fresh, else `None`."""
     if not isinstance(header, dict):
         return None
     if (
@@ -71,10 +65,7 @@ def _checked_corpus_index_header(
 
 
 def _unpack_index_arrays(raw: bytes, count: int) -> "tuple[array, array, array, array] | None":
-    """`(grams, citekey_ids, pages, positions)` unpacked from the `.bin`
-    contents, or `None` if the length doesn't match `count`: rebuild
-    rather than misread a truncated file. 'Q' is 8 bytes, 'I' 4.
-    """
+    """`None` if the length doesn't match `count`: rebuild rather than misread a truncated file."""
     expected_len = count * (8 + 4 + 4 + 4)
     if len(raw) != expected_len:
         return None
@@ -100,12 +91,8 @@ def _parse_corpus_index_binary(
     header_version: int,
     bin_path: Path,
 ) -> "tuple[list, array, array, array, array] | None":
-    """Header-and-binary validation shared with `overlap_skipgram.py`,
-    parameterized on the two version constants so each tier keeps its own
-    cache-invalidation rule.
-
-    Returns `(citekeys, grams, citekey_ids, pages, positions)`, or `None`
-    for any cache miss.
+    """Shared with `overlap_skipgram.py`; the version constants are parameters so each tier keeps
+    its own cache invalidation. `None` for any cache miss.
     """
     checked = _checked_corpus_index_header(header, corpus_key, n, tokenizer_version, header_version)
     if checked is None:
@@ -160,8 +147,8 @@ def _save_corpus_index(index: CorpusIndex, corpus_key: str) -> None:
         "citekeys": index.citekeys,
         "count": len(index.grams),
     }
-    # Written after index.bin: a crash between leaves a key mismatch,
-    # which the loader reads as a cache miss and rebuilds.
+    # Written after index.bin: a crash between leaves a key mismatch, which the loader reads as a
+    # cache miss.
     _atomic_write_json(_index_header_path(), header)
 
 
@@ -175,13 +162,7 @@ def _merge_corpus_index(
     index_cls: Callable[..., _IndexT],
     save_fn: Callable[[_IndexT, str], None],
 ) -> _IndexT:
-    """The merge-and-cache algorithm both tiers' `build_corpus_index`
-    share; the caller supplies what differs per tier.
-
-    A full cache hit costs one JSON and one binary read. Otherwise only
-    documents whose `(pdf_hash, parsed-file stat)` changed are
-    re-fingerprinted, and the index is re-merged from every `.fpr`.
-    """
+    """Shared by both tiers. Only documents whose key changed are re-fingerprinted."""
     items = _ledger_items()
     corpus_key = _corpus_key(
         [
@@ -197,8 +178,7 @@ def _merge_corpus_index(
     citekeys_sorted = sorted(by_citekey)
     id_by_citekey = {citekey: i for i, citekey in enumerate(citekeys_sorted)}
 
-    # Typed arrays, not 4-tuples: at ~7,000,000 grams boxed tuples near a
-    # gigabyte, the four columns under 200MB.
+    # Typed arrays, not 4-tuples: at millions of grams boxed tuples near a gigabyte.
     unsorted_grams, unsorted_citekey_ids, unsorted_pages, unsorted_positions = (
         array("Q"),
         array("I"),
@@ -215,7 +195,6 @@ def _merge_corpus_index(
             unsorted_pages.append(page)
             unsorted_positions.append(position)
 
-    # Sorted via an index permutation over the arrays, for the same reason.
     order = sorted(range(len(unsorted_grams)), key=unsorted_grams.__getitem__)
 
     index = index_cls(
@@ -231,7 +210,6 @@ def _merge_corpus_index(
 
 
 def build_corpus_index(n: int = DEFAULT_N) -> CorpusIndex:
-    """The merged corpus-wide index over every parsed, on-disk ledger item."""
     return _merge_corpus_index(
         n, _load_corpus_index, fingerprint_document, CorpusIndex, _save_corpus_index
     )

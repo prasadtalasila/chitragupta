@@ -1,5 +1,6 @@
-"""What the coverage report's findings are made of, shared by the report,
-its cards and its rejections without importing one another."""
+"""What the coverage report's findings are made of, apart so the report, its cards and its
+rejections need not import one another.
+"""
 
 from pathlib import Path
 from typing import TypedDict

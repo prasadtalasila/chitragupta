@@ -1,9 +1,6 @@
-"""`enrich`'s work: the selected stages over the ledger's corpus, as a payload.
-
-Every line printed while the run works leaves as an event, in the order
-it was printed before; the summary, printed after the work, is `cli/`'s,
-from the payload. Each stage self-probes and reports `ok`, `partial`,
-`skipped` or `error`; a stage that raises is an `error`, never an abort.
+"""`enrich`'s work: the selected stages over the ledger's corpus, as a payload. Each stage
+self-probes and reports `ok`, `partial`, `skipped` or `error`; a stage that raises is an `error`,
+never an abort.
 """
 
 import json
@@ -23,8 +20,7 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.events import Interrupted, Notice, OnEvent, ignore
 from chitragupta.core.invocation import Invocation, Option
 
-# A fixed name, not __name__: logs/pipeline.log lines carry this name, and
-# docs/CONFIG.md tells readers to grep for it.
+# A fixed name, not __name__: docs/CONFIG.md tells readers to grep logs/pipeline.log for it.
 logger = logging.getLogger("chitragupta.enrich")
 
 STAGE_ORDER = [
@@ -88,14 +84,15 @@ def build_enrich(
     on_event: OnEvent = ignore,
     configure_logging: bool = False,
 ) -> EnrichPayload:
-    """Raises `ScopeRefused` (3) before the lock, `runlock.AlreadyRunning`
-    (2), and `ledger.NoLedger` (1) or `ScopeRefused` inside it."""
+    """Raises `ScopeRefused` (3) before the lock, `runlock.AlreadyRunning` (2), and
+    `ledger.NoLedger` (1) or `ScopeRefused` inside it.
+    """
     options = SimpleNamespace(target=target, stages=stages, for_draft=for_draft)
     with events.sink(on_event):
         selected = selected_stages(stages, for_draft)
         scope = resolve_scope(for_draft, selected) if for_draft else None
-        # Same lock as sync: a sync re-parsing a document mid-run would hand
-        # this run two versions of its .txt. The overlap is any-writer-vs-any.
+        # Same lock as sync: a sync re-parsing a document mid-run would hand this run two versions
+        # of its .txt.
         with runlock.pipeline_lock():
             # Inside the lock: see logging_setup's module docstring.
             if configure_logging:
@@ -104,16 +101,13 @@ def build_enrich(
 
 
 def selected_stages(stages: str | None, for_draft: str | None) -> set[str]:
-    """The stage names this run will attempt, warned but not filtered.
-
-    Strips and drops blanks, so "'embed, bertopic'" and a trailing comma work.
-    """
+    """Unknown names are warned about, not filtered."""
     if stages is None:
         # Just docling with a scope: the other stages are refused with one.
         stages = "docling" if for_draft else ",".join(STAGE_ORDER)
     selected = {name.strip() for name in stages.split(",") if name.strip()}
 
-    # An unrecognized name would be a silent no-op (e.g. a removed stage).
+    # An unrecognized name would otherwise be a silent no-op.
     unknown = sorted(selected - set(STAGE_ORDER))
     if unknown:
         # Not logged: no log file may be opened before the lock.
@@ -161,15 +155,14 @@ def _run_stage(name: str, docs: list, options: SimpleNamespace) -> StageOutcome:
 
 
 def _jsonable(detail: object) -> StageDetail:
-    # What `json.dumps(detail, default=str)` prints, as JSON values, so the
-    # rendered text is the same before and after a round trip.
+    # JSON values, so the rendered text is the same before and after a round trip.
     return detail if isinstance(detail, str) else json.loads(json.dumps(detail, default=str))
 
 
 def _log_result(outcome: StageOutcome) -> None:
-    """One record per stage: the JSON on one line, since a multi-line record
-    has only its first line timestamped. A failed stage logs at WARNING:
-    the stage swallowed the exception, so this is its only trace."""
+    """One line, since a multi-line record has only its first line timestamped. A failed stage logs
+    at WARNING: the stage swallowed the exception, so this is its only trace.
+    """
     detail = outcome["detail"]
     shown = detail if isinstance(detail, str) else json.dumps(detail, default=str)
     level = logging.WARNING if outcome["status"] == ERROR else logging.INFO
@@ -177,7 +170,7 @@ def _log_result(outcome: StageOutcome) -> None:
 
 
 def _log_summary(payload: EnrichPayload) -> None:
-    """The summary, file only: `cli/` prints it from the payload."""
+    """File only: `cli/` prints it from the payload."""
     logging_setup.log_only(logger, "\n=== Summary ===")
     for outcome in payload["stages"]:
         logging_setup.log_only(logger, f"  {outcome['name']:10s} {outcome['status']}")
@@ -186,7 +179,6 @@ def _log_summary(payload: EnrichPayload) -> None:
         logging_setup.log_only(logger, f"\n{len(errored)} stage(s) errored: {', '.join(errored)}")
 
 
-# Nonzero if any stage errored (#509/m-39): stages don't abort the run,
-# but cron cannot read the summary.
+# Nonzero if any stage errored: stages don't abort the run, but cron cannot read the summary.
 def enrich_verdict(payload: EnrichPayload) -> int:
     return 1 if payload["errored"] else 0

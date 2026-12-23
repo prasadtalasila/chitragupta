@@ -1,21 +1,10 @@
-"""What a `.tex` draft's own preview changes, so it shows what the thesis
-will show (#1164, #1120; plans/1120-1164-tex-preview.md).
+"""What a `.tex` draft's own preview changes, so it shows what the thesis will show where pandoc's
+LaTeX reader loses things: figures, absolute column widths, heading numbers and the references
+heading.
 
-Pandoc's LaTeX reader silently lost four things, fixed here:
-
-- **the figure**: `latex+raw_tex` leaves `\\input` for LuaLaTeX (LaTeX-bound
-  output only; other formats get the ASCII twin).
-- **absolute column widths**: `p{2.6cm}` became `l`, so widths are rewritten as
-  fractions of `\\linewidth` first, only where every column is `p`/`m`/`b`
-  (pandoc zero-widths `l`/`c`/`r` beside a width column).
-- **heading numbers**: `--number-sections` matches LaTeX's `\\ref` numbers.
-- **the references heading**, which a fragment lacks.
-
-`raw_tex` costs, accepted by the owner: a thesis-only command stops the pdf
-(remedy: `preamble_file`); and grouped declarations (`\\centering`, `\\small`)
-leak to every later paragraph (pandoc 3.1.11), so the preview drops those
-inside groups. `em`/`ex` widths, `*{n}{...}`, Markdown drafts and `--fragment`
-renders are left alone.
+Keeping raw TeX costs, accepted by the owner: a thesis-only command stops the pdf (remedy:
+`preamble_file`), and grouped declarations leak to every later paragraph, so the preview drops those
+inside groups. Markdown drafts and `--fragment` renders are left alone.
 """
 
 import re
@@ -28,8 +17,7 @@ from chitragupta.core.draft.render_output._paths import _MARKDOWN_SUFFIXES
 
 _TITLE = ["--metadata", "reference-section-title=References"]
 
-# A table environment, and how many braced arguments come before its
-# column spec: `tabular*` and `tabularx` take a width first.
+# `tabular*` and `tabularx` take a width argument before the column spec.
 _TABLE_RE = re.compile(r"\\begin\{(tabular\*?|tabularx|longtable)\}")
 _WIDTH_FIRST = {"tabular*", "tabularx"}
 _COLUMN_RE = re.compile(r"([pmb])\{\s*(\d+(?:\.\d+)?|\.\d+)\s*(cm|mm|in|pt|bp)\s*\}")
@@ -42,8 +30,7 @@ _DECLARATIONS = frozenset(
 _CONTROL_RE = re.compile(r"\\([A-Za-z]+|.)", re.DOTALL)
 _DECORATION = "<>@!"
 
-# TeX's undefined-command report; the next line's last control sequence is the
-# culprit: `l.4 Plain \\todo`, or `<argument> see \\citep` inside an argument.
+# The next line's last control sequence is the culprit.
 _UNDEFINED_RE = re.compile(r"! Undefined control sequence\.[ \t]*\n(?P<line>[^\n]*)")
 _NAME_RE = re.compile(r"\\([A-Za-z@]+)")
 _CITE_COMMANDS = frozenset({"cite", "citep", "citet", "citealp", "citeauthor"})
@@ -54,11 +41,8 @@ def is_tex_draft(input_path: Path) -> bool:
 
 
 def preamble_file(input_path: Path) -> Path | None:
-    """The author's preamble for this preview: `<stem>.preamble.tex`, else a
-    shared `preamble.tex` in its directory, else `None`.
-
-    Raises `OutsideContentDir` for a symlink out of the draft's directory:
-    pandoc inlines it unfenced, so the #823 rule applies here too.
+    """`<stem>.preamble.tex`, else a shared `preamble.tex` in its directory, else `None`. Raises
+    `OutsideContentDir` for a symlink out of the draft's directory: pandoc inlines it unfenced.
     """
     for candidate in (
         input_path.with_name(f"{input_path.stem}.preamble.tex"),
@@ -77,7 +61,6 @@ def preamble_file(input_path: Path) -> Path | None:
 
 
 def rewrite(text: str, input_path: Path, output_format: str, fragment: bool) -> str:
-    """The text pandoc reads for a `.tex` non-fragment render; else `text`."""
     if fragment or not is_tex_draft(input_path):
         return text
     text = widths_as_fractions(text, ARTICLE.text_width_pt)
@@ -101,7 +84,7 @@ def pandoc_args(input_path: Path, output_format: str, fragment: bool) -> list[st
 
 
 def widths_as_fractions(text: str, text_width_pt: float) -> str:
-    """Absolute `p`/`m`/`b` column widths as fractions of `\\linewidth`."""
+    """Only `p`/`m`/`b` columns."""
     out, done = [], 0
     for match in _TABLE_RE.finditer(text):
         span = _spec_span(text, match.end(), match.group(1) in _WIDTH_FIRST)
@@ -117,8 +100,9 @@ def widths_as_fractions(text: str, text_width_pt: float) -> str:
 
 
 def without_grouped_declarations(text: str) -> str:
-    """Every grouped alignment or size declaration removed, with trailing spaces
-    but never a newline. Top-level ones, escapes and comments are kept."""
+    """Trailing spaces go too, but never a newline. Top-level ones, escapes and comments are
+    kept.
+    """
     out, depth, i = [], 0, 0
     while i < len(text):
         char = text[i]
@@ -145,11 +129,8 @@ def without_grouped_declarations(text: str) -> str:
 
 
 def undefined_command_hint(stderr: str | None, input_arg: str) -> str:
-    r"""Where to define the command a `.tex` preview stopped on, or "".
-
-    The remedy is the author's preamble file, which no skill writes, so the
-    line says so. A citation command is the exception: kept raw it is never
-    resolved, so the hint says to move it.
+    r"""The remedy is the author's preamble file, which no skill writes, so the line says so. A
+    citation command is the exception: kept raw it is never resolved, so the hint says to move it.
     """
     path = Path(input_arg)
     if "Undefined control sequence" not in (stderr or "") or not is_tex_draft(path):
@@ -171,7 +152,7 @@ def undefined_command_hint(stderr: str | None, input_arg: str) -> str:
 
 
 def _only_paragraph_columns(spec: str) -> bool:
-    """Whether every column is `p`, `m` or `b`; a `*{n}{...}` repeat reads as not."""
+    """A `*{n}{...}` repeat reads as not."""
     columns, i = set(), 0
     while i < len(spec):
         char = spec[i]
@@ -192,8 +173,7 @@ def _fraction(match: re.Match[str], text_width_pt: float) -> str:
 
 
 def _spec_span(text: str, i: int, width_first: bool) -> tuple[int, int] | None:
-    """The column spec's content span after `\\begin{env}`, past a width
-    argument and `[pos]`; `None` if open or missing."""
+    """Past a width argument and `[pos]`; `None` if open or missing."""
     if width_first:
         i = _skip_group(text, i, "{", "}")
     i = _skip_group(text, i, "[", "]")
@@ -218,7 +198,7 @@ def _skip_space(text: str, i: int | None) -> int | None:
 
 
 def _group_end(text: str, i: int, opener: str, closer: str) -> int | None:
-    """The offset just past the group opening at `i`, or `None`."""
+    """`None` when it is never closed."""
     depth = 0
     for j in range(i, len(text)):
         depth += (text[j] == opener) - (text[j] == closer)

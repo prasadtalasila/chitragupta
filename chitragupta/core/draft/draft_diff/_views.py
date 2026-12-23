@@ -1,7 +1,5 @@
-"""The three things `draft diff` can compare, made to look alike.
-
-Figures are read with the snapshot store's and renderer's sibling rule,
-so a path escaping the draft's directory is never read.
+"""The three things `draft diff` can compare, made to look alike. Figures are read with the
+renderer's sibling rule, so a path escaping the draft's directory is never read.
 """
 
 from dataclasses import dataclass
@@ -14,7 +12,7 @@ from chitragupta.core.draft.render_output._figures import _resolve_sibling
 
 @dataclass(frozen=True)
 class FigureForms:
-    """A figure's TikZ (`.tex`) and ASCII (`.txt`) text, None where absent."""
+    """None where absent."""
 
     tikz: str | None
     ascii: str | None
@@ -63,5 +61,5 @@ def from_draft(draft: Path) -> VersionView:
 
 
 def from_file(path: Path) -> VersionView:
-    """Any file; its figures are read only if a `figures/` sits beside it."""
+    """Its figures are read only if a `figures/` sits beside it."""
     return _view(path, path.name, "", "", figures=(path.parent / "figures").is_dir())

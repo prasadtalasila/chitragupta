@@ -1,11 +1,7 @@
-"""The resolution ladder: from a free phrase to a topic that exists.
-
-Four rungs, best first, and `resolved_via` names which fired: exact,
-fuzzy (`difflib`), hybrid (BM25 over each topic's vocabulary fused with
-centroid cosine by Reciprocal Rank Fusion, which is rank-based so the
-scores need no calibration), then search (paper fallback, labelled).
-Without the enrich extra or a loadable model (#977) a tier degrades with
-a note, never a silent substitution.
+"""The resolution ladder, from a free phrase to a topic that exists, best rung first: exact, fuzzy
+(`difflib`), hybrid (BM25 and centroid cosine fused by Reciprocal Rank Fusion), then paper search.
+Without the enrich extra or a loadable model (#977) a tier degrades with a note, never a silent
+substitution.
 """
 
 import difflib
@@ -17,20 +13,16 @@ from chitragupta.core.corpus import reranker
 from chitragupta.core.draft import retrieval
 from chitragupta.core.corpus.discover import _data
 
-# The standard RRF constant: each ranking contributes 1/(k + rank), so
-# agreement dominates without either raw scale mattering.
+# The standard RRF constant: each ranking contributes 1/(k + rank).
 RRF_K = 60
 
-# difflib's 0.6 accepts wrong matches ("digital twin" for "digital
-# signal"); 0.75 keeps the lexical rung to typos and near-forms.
+# difflib's 0.6 accepts wrong matches ("digital twin" for "digital signal").
 _FUZZY_CUTOFF = 0.75
 
 
 @dataclass
 class Resolution:
-    """What the ladder decided: the winning label (None means fall back
-    to paper search), the rung, ranked runners-up, the rung's score and
-    a note when a rung degraded."""
+    """`label` None means fall back to paper search; `note` is set when a rung degraded."""
 
     label: "str | None"
     via: str
@@ -51,8 +43,7 @@ def fuzzy_match(phrase: str, labels) -> "str | None":
 
 
 def topic_vocabulary(topic_set: dict, terms: dict) -> dict:
-    """One small BM25 document per topic: its label (what a human calls
-    it) plus its c-TF-IDF terms (what the corpus calls it)."""
+    """One small BM25 document per topic: its label plus its c-TF-IDF terms."""
     return {
         topic["label"]: " ".join([topic["label"], *terms.get(topic["label"], [])])
         for topic in topic_set["topics"]
@@ -60,9 +51,7 @@ def topic_vocabulary(topic_set: dict, terms: dict) -> dict:
 
 
 def bm25_ranking(phrase: str, vocab: dict) -> list:
-    """`[(label, score), ...]` best first, positive scores only, with the
-    retrieval layer's tokenizer and BM25, so topic and paper matching
-    agree."""
+    """Uses the retrieval layer's tokenizer and BM25, so topic and paper matching agree."""
     index = {
         label: {"term_freqs": _freqs(text), "length": len(retrieval._tokenize(text))}
         for label, text in vocab.items()
@@ -79,30 +68,28 @@ def _freqs(text: str) -> dict:
 
 
 def _load_model() -> "Any":
-    """Isolated so tests fake it and the import cost is paid only at the
-    semantic rung."""
     from sentence_transformers import SentenceTransformer  # pylint: disable=import-outside-toplevel
 
     return SentenceTransformer(config.EMBEDDING_MODEL)
 
 
 def _load_reranker() -> "Any":
-    """The embed index's cross-encoder loader: one model, one cache, one
-    config key (`[enrich].rerank_model`)."""
+    """The embed index's cross-encoder: one model, one cache, one config key
+    (`[enrich].rerank_model`).
+    """
     return reranker.load_reranker(config.RERANK_MODEL)
 
 
-# Loaders that already failed in this process (#1023): `lru_cache` caches
-# no exception, so offline runs paid a Hub timeout per phrase. Keyed by
-# loader and tier so tests start clean and the note names the right tier.
+# Loaders that already failed in this process (#1023): `lru_cache` caches no exception, so offline
+# runs would pay a Hub timeout per phrase. Keyed by loader and tier so the note names the right
+# tier.
 _FAILED: dict = {}
 
 
 def optional_model(load, tier: str) -> "tuple[Any, str | None]":
-    """`(model, None)`, or `(None, note)` naming `tier` when the model
-    cannot be had (#977): `OSError` or `RuntimeError` from a missing
-    checkpoint, not just `ImportError`, must not end `discover`. A
-    failure is remembered for the process."""
+    """`(None, note)` when the model cannot be had (#977): `OSError` or `RuntimeError` from a
+    missing checkpoint, not just `ImportError`, must not end `discover`.
+    """
     key = (load, tier)
     if key in _FAILED:
         return None, _FAILED[key]
@@ -120,12 +107,8 @@ def optional_model(load, tier: str) -> "tuple[Any, str | None]":
 
 
 def _rescored(phrase: str, fused: list, vocab: dict) -> "tuple[list, str | None]":
-    """The fused candidate labels, reordered by a cross-encoder over
-    (phrase, topic-vocabulary) pairs (a recall-then-precision cascade).
-
-    Reorders only, never adds. With `[enrich].rerank` off the model is
-    never loaded (docs/CONFIG.md); unavailable, the fused order stands
-    with a note.
+    """Reorders only, never adds. With `[enrich].rerank` off the model is never loaded; unavailable,
+    the fused order stands with a note.
     """
     if not config.RERANK:
         return fused, None
@@ -139,8 +122,7 @@ def _rescored(phrase: str, fused: list, vocab: dict) -> "tuple[list, str | None]
 
 
 def semantic_ranking(phrase: str, graph: dict, model: "Any") -> list:
-    """`[(label, cosine), ...]` against the stored centroids, in the
-    graph stage's mean-centred space via the stored `corpus_mean`."""
+    """In the graph stage's mean-centred space, via the stored `corpus_mean`."""
     vector = model.encode(phrase, show_progress_bar=False)
     scored = [
         (topic["label"], _data.centred_cosine(vector, graph["corpus_mean"], topic["centroid"]))
@@ -151,8 +133,6 @@ def semantic_ranking(phrase: str, graph: dict, model: "Any") -> list:
 
 
 def rrf_fuse(rankings: list) -> list:
-    """Reciprocal Rank Fusion over plain label rankings:
-    `score(l) = sum over rankings of 1/(RRF_K + rank)`."""
     fused: dict = {}
     for ranking in rankings:
         for rank, label in enumerate(ranking):
@@ -167,9 +147,9 @@ def resolve(
     terms: dict,
     min_similarity: "float | None" = None,
 ) -> Resolution:
-    """Walk the ladder. `label is None` tells the caller to fall back to
-    paper search, which the ladder never does itself so it stays
-    visibly different."""
+    """`label is None` tells the caller to fall back to paper search, which the ladder never does
+    itself so it stays visibly different.
+    """
     floor = config.DISCOVER_MIN_SIMILARITY if min_similarity is None else min_similarity
     labels = [topic["label"] for topic in topic_set["topics"]]
 
@@ -188,8 +168,8 @@ def resolve(
         note += "; matched on topic vocabulary alone"
 
     best_cosine = semantic[0][1] if semantic else None
-    # The floor gates only the semantic evidence; a lexical hit on the
-    # topic's own vocabulary is direct evidence regardless of geometry.
+    # The floor gates only the semantic evidence; a lexical hit on the topic's own vocabulary is
+    # direct evidence.
     semantically_placed = best_cosine is not None and best_cosine >= floor
     if not lexical and not semantically_placed:
         return Resolution(None, "search", [], note=note)

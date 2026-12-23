@@ -107,8 +107,8 @@ ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
 
 NOT_YET_PRINTED = {"status": STATUS_NOT_YET_PRINTED, "versions": VERSIONS_NOT_YET_PRINTED}
 
-# `[error]` on stderr is how the dossier dispatcher printed these two
-# before the split; each command's own refusals keep their stream.
+# `[error]` on stderr, as the dossier dispatcher prints them; each command's own refusals keep
+# their stream.
 _ERROR = ("[error] ", "stderr")
 _BARE = ("", "stderr")
 REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {

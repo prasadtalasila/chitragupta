@@ -1,6 +1,4 @@
-"""The project's read views: the seed topics, the toolchain, and the
-figures' house block and size check. `figure sync` runs only as
-`--check`, which writes nothing."""
+"""The project's read views. `figure sync` runs only as `--check`, which writes nothing."""
 
 from pathlib import Path
 from typing import Annotated, Literal

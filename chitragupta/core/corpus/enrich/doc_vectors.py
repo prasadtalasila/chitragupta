@@ -1,8 +1,6 @@
-"""How a document becomes one vector, and the cache that keeps it.
-
-topic_model.py clusters these vectors and topic_seeding.py scores seed
-phrases against them; they must be the same vectors, or a seed report's
-similarity would not explain the topic assignment beside it.
+"""How a document becomes one vector, and the cache that keeps it. topic_model.py and
+topic_seeding.py must use the same vectors, or a seed report's similarity would not explain the
+topic assignment beside it.
 """
 
 import json
@@ -15,8 +13,6 @@ from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
 
 def _is_embed_entry(entry) -> bool:
-    """What `document_embeddings` reads off an entry without a `.get`: a
-    text hash to compare and a vector to return."""
     return (
         isinstance(entry, dict)
         and isinstance(entry.get("hash"), str)
@@ -25,9 +21,9 @@ def _is_embed_entry(entry) -> bool:
 
 
 def _load_embed_cache() -> dict:
-    """Load the cache; corrupt or unexpected-shape data reads as empty
-    (#504, M-24), costing one re-embed rather than failing every topic
-    stage. A malformed entry is dropped alone, as a miss (#979)."""
+    """Corrupt or unexpected-shape data reads as empty (#504), costing one re-embed rather than
+    failing every topic stage. A malformed entry is dropped alone, as a miss (#979).
+    """
     try:
         data = json.loads(config.TOPIC_EMBED_CACHE_PATH.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
@@ -38,8 +34,9 @@ def _load_embed_cache() -> dict:
 
 
 def _save_embed_cache(cache: dict) -> None:
-    """Atomic write-then-replace, so a killed write leaves the previous
-    cache rather than a torn file."""
+    """Atomic write-then-replace, so a killed write leaves the previous cache rather than a torn
+    file.
+    """
     config.TOPIC_EMBED_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = config.TOPIC_EMBED_CACHE_PATH.with_suffix(".json.tmp")
     tmp_path.write_text(json.dumps(cache), encoding="utf-8")
@@ -47,8 +44,7 @@ def _save_embed_cache(cache: dict) -> None:
 
 
 def corpus_texts(docs: list[CorpusDoc]) -> dict:
-    """Every doc that has text at all, by citekey. Empty docs are dropped,
-    or they would cluster on their emptiness into an invented topic."""
+    """Empty docs are dropped, or they would cluster on their emptiness into an invented topic."""
     doc_texts = {}
     for doc in docs:
         text = embed_index.get_text(doc)
@@ -57,12 +53,9 @@ def corpus_texts(docs: list[CorpusDoc]) -> dict:
     return doc_texts
 
 
-# Headings that mean "the paper is over", matched at the *last*
-# occurrence: related work may say "References", and appendices follow.
+# Matched at the *last* occurrence: related work may say "References", and appendices follow.
 BACK_MATTER = re.compile(r"(?im)^\s*#{1,6}\s*\**\s*(references|bibliography|works cited)\b")
 
-# Lines with no topical content: contact details, retrieval boilerplate,
-# bare page numbers and running heads.
 NOISE_LINE = re.compile(
     r"(?im)^\s*(?:"
     r"\S+@\S+\.\S+"  # an email address on its own
@@ -75,15 +68,10 @@ NOISE_LINE = re.compile(
 
 
 def content_text(text: str) -> str:
-    """A document with its back matter and boilerplate removed.
-
-    Removes only what is provably not about the paper and keeps every
-    technical token (no stop-words, lowercasing or frequency filtering),
-    which domain-specific topic modelling guidance warns would destroy
-    multiword domain terms. The reference list must go: it made papers
-    similar for citing the same work (one topic was an author cluster),
-    and is a median 15% of a document. With no detectable heading (9%),
-    the whole text is kept rather than guessing a boundary.
+    """A document with its back matter and boilerplate removed: a reference list makes papers
+    similar for citing the same work. Keeps every technical token (no stop-words, lowercasing or
+    frequency filtering), which would destroy multiword domain terms. With no detectable heading the
+    whole text is kept rather than guessing a boundary.
     """
     match = None
     for match in BACK_MATTER.finditer(text):
@@ -93,20 +81,15 @@ def content_text(text: str) -> str:
     return "\n".join(line for line in text.splitlines() if not NOISE_LINE.match(line))
 
 
-# Bumped when the document-to-vector arithmetic changes: the text hash and
-# model id don't notice such a change, so old vectors would be served.
+# Bump when the document-to-vector arithmetic changes: the text hash and model id don't notice, so
+# old vectors would be served.
 EMBED_METHOD = "chunk-mean-content-v2"
 
 
 def pooled_embedding(text: str, model) -> list[float] | None:
-    """One vector for a whole document: the mean of its chunk vectors.
-
-    **Not `model.encode(text)`**: it truncates at 512 word pieces, about
-    2% of a paper here, so topics formed from front matter. A prefix is
-    the wrong 2% for long documents, whose salient content is scattered
-    (Koh et al., ACM Computing Surveys 55:8, 2022, Finding 4). Chunked
-    with `embed_index.chunk_text`, so the split matches the Chroma index;
-    unweighted mean, since chunks are near-uniform in length.
+    """The mean of the document's chunk vectors, not `model.encode(text)`, which truncates at 512
+    word pieces so topics would form from front matter. Chunked with `embed_index.chunk_text`, so
+    the split matches the Chroma index.
     """
     import numpy as np
 
@@ -117,15 +100,13 @@ def pooled_embedding(text: str, model) -> list[float] | None:
 
 
 def document_embeddings(doc_texts: dict, model) -> dict:
-    """One whole-document vector per citekey, re-encoding only what changed.
-
-    Shared with topic_seeding.py so seed scores and clusters use the same
-    vectors. See `pooled_embedding` for what the vector means.
+    """Re-encodes only what changed. Shared with topic_seeding.py so seed scores and clusters use
+    the same vectors.
     """
     cache = _load_embed_cache()
     doc_hashes = {citekey: embed_index.hash_text(text) for citekey, text in doc_texts.items()}
-    # Cached per model and EMBED_METHOD as well as text hash: a model swap
-    # changes dimensionality, and mixed dimensions break BERTopic outright.
+    # Cached per model and EMBED_METHOD as well as text hash: a model swap changes dimensionality,
+    # and mixed dimensions break BERTopic outright.
     stale_citekeys = [
         citekey
         for citekey in doc_texts
@@ -146,6 +127,6 @@ def document_embeddings(doc_texts: dict, model) -> dict:
         }
     if stale_citekeys:
         _save_embed_cache(cache)
-    # No vector for a document that chunked to nothing: a zero row would
-    # cluster with every empty document into an invented topic.
+    # No vector for a document that chunked to nothing: a zero row would cluster with every empty
+    # document into an invented topic.
     return {citekey: cache[citekey]["embedding"] for citekey in doc_texts if citekey in cache}

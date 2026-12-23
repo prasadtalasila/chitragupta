@@ -1,8 +1,7 @@
-"""The slow verbs' lane (#1403, #1420): each call runs in a fresh process
-that serves it and exits, so a quick call on the core executor never waits
-behind it and no memo outlives a call. One process is always started ahead,
-ready for the next slow call. The lane's threads only wait on children:
-never run a core call on them."""
+"""The slow verbs' lane: each call runs in a fresh process that serves it and exits, so a quick call
+on the core executor never waits behind it and no memo outlives a call. The lane's threads only wait
+on children: never run a core call on them.
+"""
 
 import asyncio
 import functools
@@ -49,8 +48,8 @@ class Ended(RuntimeError):
 
 
 class Dropped(Conflict):
-    # The owner's choice (#1420): a dropped duplicate is 503, a full queue 409.
-    # The reason stays `conflict`, so the closed reason set is unchanged.
+    # A dropped duplicate is 503, a full queue 409. The reason stays `conflict`, so the closed
+    # reason set is unchanged.
     http_status = 503
 
 
@@ -79,7 +78,6 @@ def modules_of(builders: Iterable[Callable[..., Any]]) -> tuple[str, ...]:
 
 
 def key(mode: str, fn: Callable[..., Any], kwargs: dict[str, Any]) -> tuple[str, str, str]:
-    """What makes two calls identical: the mode, the builder (its verb) and the arguments."""
     named = f"{fn.__module__}.{fn.__qualname__}"
     return mode, named, json.dumps(kwargs, sort_keys=True, default=str)
 
@@ -137,9 +135,9 @@ class Spares:
         return value
 
     def submit(self, called: Hashable, fn: Callable[..., T], kwargs: dict[str, Any]) -> Future:
-        """`fn` queued for a slot, refused while an identical call (`called`)
-        runs or waits, and refused past the bound. Cancelling the future
-        before its slot frees drops it unrun."""
+        """Refused while an identical call (`called`) runs or waits, and past the bound. Cancelling
+        the future before its slot frees drops it unrun.
+        """
         with self._lock:
             if self._closed:
                 raise Conflict(STOPPED)
@@ -192,10 +190,10 @@ async def _left(request: Request) -> None:
 
 
 async def waited(request: Request, queued: Future, answer: "asyncio.Future[T]") -> T:
-    """`answer`, the wrapped `queued`, once its call ends. A client that
-    leaves first drops the call if it has not started; a started call
-    finishes and its answer is dropped. Never cancel `answer` itself: a
-    write's bookkeeping must last until the call does."""
+    """A client that leaves first drops the call if it has not started; a started call finishes and
+    its answer is dropped. Never cancel `answer` itself: a write's bookkeeping must last until the
+    call does.
+    """
     answer.add_done_callback(_retrieved)
     left = asyncio.ensure_future(_left(request))
     try:

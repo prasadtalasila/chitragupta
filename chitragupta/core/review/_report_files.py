@@ -1,7 +1,6 @@
-"""A draft's review reports on disk, each marked stale when it is older than
-the draft (#1452). Stale compares modification times, as Render's files do
-(#1456): a report older than the draft's last save may describe text that is
-gone."""
+"""A draft's review reports on disk, each marked stale when it is older than the draft: it may
+describe text that is gone.
+"""
 
 import glob
 import re

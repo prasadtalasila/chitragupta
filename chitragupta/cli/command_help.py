@@ -1,13 +1,8 @@
-"""Every layer's one-line help, and its verbs', in one import-light table.
-
-`chitragupta --help` prints every layer's verbs (#1230) without
-importing the layers, which would be slow or fail without the enrich
-extra. Dispatchers read their lists back from here, so tree and layers
-cannot drift. Data only, standard library only.
+"""Every layer's one-line help, and its verbs', in one table. Data only, standard library only:
+`chitragupta --help` prints it without importing a layer, which fails without the enrich extra.
 """
 
-# `{name: (one_line, {verb: help})}`, in the front door's dispatch order
-# and each layer's own registration order, which is the order printed.
+# `{name: (one_line, {verb: help})}`; its order is the order printed.
 HELP: dict[str, tuple[str, dict[str, str]]] = {
     "corpus": (
         "bring the ledger up to date, or read what it recorded",
@@ -127,5 +122,4 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
 
 
 def verbs(name: str) -> dict[str, str]:
-    """One layer's `{verb: help}`, empty for a command that has none."""
     return HELP[name][1]

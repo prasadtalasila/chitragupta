@@ -1,8 +1,5 @@
-"""Hooks scaffolded by an older version import `hook_launchers` and
-`launcher_configs` from here, and session_start_hook re-raises the
-ImportError, so `__getattr__` resolves those names lazily to their
-`core/` modules. Kept for good. token_hook imports `tokens` the same way,
-since hook files may not name an internal module.
+"""Old scaffolded hooks import `hook_launchers`, `launcher_configs` and `tokens` from here, and
+session_start_hook re-raises an ImportError, so `__getattr__` keeps those names resolving for good.
 """
 
 import importlib

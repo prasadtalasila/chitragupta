@@ -1,9 +1,5 @@
-"""The index report (#1168): `content/specs/<book>/registries/index.md` and
-`index.json`, beside the other registries.
-
-Each finding ends with the `index.toml` line that answers it. Nothing
-refuses: these are author judgements, unlike `_index_terms.py`'s
-validation. Then the whole index as a table for review.
+"""The index report beside the other registries. Each finding ends with the `index.toml` line that
+answers it. Nothing refuses: these are author judgements, unlike `_index_terms.py`'s validation.
 """
 
 import json
@@ -43,8 +39,9 @@ def _chapters(sidecars: dict) -> "dict[str, dict[str, dict]]":
 
 
 def _q(text: str) -> str:
-    """`text` as a TOML string: JSON's escaping is TOML's, so a key holding
-    `\\` or `"` (a maths term) still pastes as valid `index.toml`."""
+    """JSON's escaping is TOML's, so a key holding a backslash or a quote still pastes as valid
+    `index.toml`.
+    """
     return json.dumps(text, ensure_ascii=False)
 
 

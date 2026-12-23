@@ -1,5 +1,4 @@
-"""Which file paths and which words of a line reach a private directory, read
-by `decide` under every harness."""
+"""Which file paths and words of a line reach a private directory, under every harness."""
 
 import glob
 import os
@@ -12,9 +11,7 @@ from chitragupta.core.policy import homes, lines, opencode, private, scope, stat
 SKILL_HOMES = (".claude", ".agents", ".opencode")
 CONFIG = "config.toml"
 
-# No ordinary command comes near either bound, and a path is at most 4096
-# bytes on Linux; past them the line is refused unread, so no rule's cost
-# grows with what the agent sends.
+# Past either bound the line is refused unread, so no rule's cost grows with what the agent sends.
 MAX_LINE = 16 * 1024
 MAX_WORD = 4 * 1024
 
@@ -28,21 +25,16 @@ def _folded(path: Path) -> Path:
 
 
 def read_roots(layout) -> list[Path]:
-    """The directories every scope may read a named file in."""
     return [layout.root]
 
 
 def search_roots(layout) -> list[Path]:
-    """The directories every scope may search."""
     return [layout.content, *(layout.root / home / "skills" for home in SKILL_HOMES)]
 
 
-# Folded, and by inode too: a hard link to a secret cannot be traced back to
-# it, so any file in the project with a second link is refused alike.
+# Folded, and by inode too: a hard link to a secret cannot be traced back to it, so any file in the
+# project with a second link is refused alike.
 def secret_file(path: Path, layout) -> bool:
-    """Whether a resolved path is the root's `config.toml`, a `.env` file or
-    anything at or under a `.git` entry in the project, or a file in the
-    project with more than one hard link: each can hold keys."""
     config = (layout.root / CONFIG).resolve()
     if _folded(path) == _folded(config):
         return True
@@ -62,11 +54,9 @@ def secret_file(path: Path, layout) -> bool:
         return False
 
 
-# The `.codex` segment rule's counterpart: an `opencode` segment with an
-# `auth.json` after it is the person's key, wherever their data directory is.
+# An `opencode` segment with an `auth.json` after it is the person's key, wherever their data
+# directory is.
 def private_path(path: Path, layout) -> bool:
-    """Whether a resolved path is in a private directory or is an OpenCode
-    `auth.json`."""
     folded = _folded(path)
     if any(folded.is_relative_to(_folded(d.resolve())) for d in private.owned(layout)):
         return True
@@ -77,8 +67,6 @@ def private_path(path: Path, layout) -> bool:
 # Walked as `opencode.search_reaches` walks, hidden names and links
 # followed, capped alike; a link out of the project fails it, wherever to.
 def search_stays(path: Path, layout) -> bool:
-    """Whether a recursive search from the resolved `path` reads only inside
-    the project root, and no secret file or private path."""
     root = layout.root.resolve()
     tree = os.path.join(glob.escape(str(path)), "**")
     for count, match in enumerate(glob.iglob(tree, recursive=True, include_hidden=True), 1):
@@ -91,7 +79,6 @@ def search_stays(path: Path, layout) -> bool:
 
 
 def oversized(line: str) -> bool:
-    """Whether the line, or a word of it, is longer than the policy reads."""
     return len(line) > MAX_LINE or any(len(word) > MAX_WORD for word in line.split())
 
 
@@ -123,8 +110,6 @@ def _candidates(words: Iterable[str]) -> Iterator[str]:
 # a path, and whether it recurses, is not parsed. The root and its read
 # roots keep their own rules.
 def blocked_word(line: str, layout) -> tuple[str, str] | None:
-    """The first word, in line order, at or above a private directory or holding
-    an expansion, with its reason."""
     hidden = [_folded(d.resolve()) for d in private.owned(layout)]
     exempt = {_folded(d.resolve()) for d in (layout.root, *search_roots(layout))}
     words = dict.fromkeys(w for text in lines.spellings(line) for w in _WORDS.split(text) if w)
@@ -138,8 +123,7 @@ def blocked_word(line: str, layout) -> tuple[str, str] | None:
 
 
 def names_above(line: str, layout) -> bool:
-    """Whether a word of the line, or an option's value, names a directory
-    at or above a private one, or holds an expansion that could."""
+    """An option's value counts, and so does an expansion that could name one."""
     return oversized(line) or blocked_word(line, layout) is not None
 
 

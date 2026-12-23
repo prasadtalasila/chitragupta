@@ -1,6 +1,6 @@
-"""Per registered verb, the options that select no row of the tier table
-in `rows.py`: they change what is printed, or where a row's write lands,
-never whether it writes."""
+"""Per verb, the options that select no row in `rows.py`: they change what is printed, or where a
+row's write lands, never whether it writes.
+"""
 
 _FORMATS_ONLY = "agenda authorship digest figure provenance quotation support union".split()
 

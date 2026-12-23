@@ -1,8 +1,5 @@
-"""`python -m chitragupta.draft registry`'s four commands and their argparse tree.
-
-The builders are in `chitragupta/core/draft/registry/_commands.py` and
-`_index_command.py`. No `__main__.py`: `python -m chitragupta.draft
-registry` is the one front door.
+"""`python -m chitragupta.draft registry`'s argparse tree. No `__main__.py` here: it would open a
+second front door.
 """
 
 import argparse
@@ -97,7 +94,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_build = sub.add_parser("build", help="Rebuild the three registries from accepted units")
+    p_build = sub.add_parser("build", help="Rebuild the four registries from accepted units")
     p_build.add_argument("book", help=_BOOK_HELP)
     p_build.add_argument(
         "--glossary", metavar="PATH", help="Also write the book's Glossary as LaTeX to PATH"

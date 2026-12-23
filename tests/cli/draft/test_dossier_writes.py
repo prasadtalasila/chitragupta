@@ -6,6 +6,7 @@ import pytest
 
 from chitragupta.cli.draft import _dossier_reads, _dossier_run, _dossier_writes
 from chitragupta.cli.draft import dossier as dossier_cli
+from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _versions
 from chitragupta.core.refusals import NotFound
@@ -279,3 +280,20 @@ class TestExportJson:
         refusal_in(captured.out, "draft dossier export", "refused", 1)
         assert captured.err == text.err == "[error] Nothing to export matching nothing.\n"
         assert not (tmp_path / "b.tar.gz").exists()
+
+
+@pytest.mark.parametrize("as_json", [False, True])
+def test_style_from_an_unknown_collection_is_refused(draft, capsys, as_json):
+    ledger.connect().close()
+    dossier.init(draft, "survey")
+    argv = ["style", str(draft), "--from", 'collection "nope"', *(["--json"] if as_json else [])]
+
+    assert dossier_cli.main(argv) == 2
+
+    out, err = capsys.readouterr()
+    assert err.startswith("[error] ")
+    assert "no collection 'nope'" in err
+    if as_json:
+        refusal_in(out, "draft dossier style", "usage", 2)
+    else:
+        assert out == ""

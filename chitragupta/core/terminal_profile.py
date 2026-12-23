@@ -1,4 +1,4 @@
-"""The terminal policy `chitragupta init` and the release zip write for each harness (#1332)."""
+"""The terminal policy `chitragupta init` and the release zip write for each harness."""
 
 import copy
 import json

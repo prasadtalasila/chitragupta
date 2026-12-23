@@ -1,7 +1,7 @@
-"""What `decide` keeps from the agent for OpenCode: the server's password,
-which answers the server's permission requests, the lines that could print
-it with the rest of the environment, and the project's root config files,
-which the next `opencode serve` loads."""
+"""What `decide` keeps from the agent for OpenCode: the server's password, which answers the
+server's permission requests, the lines that could print it with the rest of the environment, and
+the project's root config files, which the next `opencode serve` loads.
+"""
 
 import fnmatch
 import glob
@@ -44,7 +44,6 @@ def _opencode_segment(word: str) -> bool:
 # Fails closed, as the `.codex` segment rule does: a path segment that is, or
 # could glob to, `opencode`, or an XDG variable.
 def names_person_dirs(line: str, layout) -> bool:
-    """Whether the line could reach the person's OpenCode data or config."""
     if not layout.opencode_dirs:
         return False
     for text in lines.spellings(line):
@@ -122,7 +121,6 @@ def recursive(program: str, args: list[str]) -> bool:
 
 
 def searches(line: str) -> bool:
-    """Whether a program of the line is a recursive search."""
     return any(recursive(program, args) for program, args in lines.programs(line))
 
 
@@ -158,13 +156,10 @@ def _search_names(word: str) -> set[str]:
     return {name.partition(".")[0] for name in lines.names(word.lstrip("!'\"\\"))}
 
 
-# The owner's rules (2026-12-03), failing closed: a search program named
-# anywhere, behind a runner the policy cannot read or in a quoted string,
-# searches from every word after it and from the cwd, and one named more
-# often than a program the line runs is refused wherever it would start.
+# Fails closed: a search program named anywhere, behind a runner the policy cannot read or in a
+# quoted string, searches from every word after it and from the cwd, and one named more often than
+# a program the line runs is refused wherever it would start.
 def unplaced_search(line: str, layout) -> bool:
-    """Whether a word anywhere in the line names a recursive search that is
-    not a program the line runs, or that could reach a private directory."""
     hidden = private.owned(layout)
     placed = sum(recursive(program, args) for program, args in lines.programs(line))
     for text in lines.spellings(line):
@@ -236,14 +231,12 @@ def secrets_reason(line: str, layout) -> str | None:
 
 
 def names_password(line: str) -> bool:
-    """Whether the line names the password in any spelling or case."""
     return any(PASSWORD.casefold() in text.casefold() for text in lines.spellings(line))
 
 
 # Resolved, so a write through a link to it, or to the file it links to,
 # is the same write; folded, for a case-insensitive file system.
 def root_config(path: Path, root: Path) -> bool:
-    """Whether a resolved path is one of the root's config files."""
     folded = str(path).casefold()
     return any(folded == str((root / name).resolve()).casefold() for name in ROOT_CONFIGS)
 
@@ -291,7 +284,6 @@ def _expansion_reaches(root: Path, word: str, hidden: Sequence[Path], secret=Fal
 # Fails closed: a glob passes only when it is relative and plain, the line
 # stays in the root, and its expansion now reaches nothing private.
 def glob_word(line: str, root: Path, private: Sequence[Path]) -> str | None:
-    """The first glob in the line that could reach a private directory."""
     globs = dict.fromkeys(
         w for text in lines.spellings(line) for w in _WORDS.split(text) if _GLOB & set(w)
     )
@@ -306,8 +298,7 @@ def glob_word(line: str, root: Path, private: Sequence[Path]) -> str | None:
 # Walked as a recursive search reads the tree, hidden names and links
 # included, so a private directory linked in, or any `.codex`, is found.
 def search_reaches(path: Path, hidden: Sequence[Path], secret: bool = False) -> bool:
-    """Whether a recursive search from the resolved `path` could read a private
-    directory, or with `secret` a `.env` file or `.git` entry, at, below or through it."""
+    """At, below or through `path`; with `secret`, a `.env` file or `.git` entry counts too."""
     folded = Path(str(path).casefold())
     if any(Path(str(d.resolve()).casefold()).is_relative_to(folded) for d in hidden):
         return True
@@ -321,7 +312,6 @@ def _ps_environment(args: list[str]) -> bool:
 
 
 def prints_environment(line: str) -> bool:
-    """Whether the line could print the environment, the password with it."""
     if any(_ENVIRONMENT_TEXT.search(text.casefold()) for text in lines.spellings(line)):
         return True
     placed = spelling.programs_line(line)
@@ -336,8 +326,6 @@ def prints_environment(line: str) -> bool:
 # The shell glob rule's test, in every position: braces, a variable, `~`, a
 # backslash, a drive or an absolute start, or a `..` anywhere fails closed.
 def pattern_reaches(pattern: str, base: Path, private: Sequence[Path]) -> bool:
-    """Whether a search tool's glob, matched under the resolved `base`, could
-    leave it or reach a private directory or secret file once expanded."""
     if _UNSAFE_WORD.search(pattern):
         return True
     return _expansion_reaches(Path(glob.escape(str(base))), pattern, private, secret=True)

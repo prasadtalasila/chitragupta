@@ -1,6 +1,7 @@
-"""Gates the bound draft whenever its bytes change: at each boundary the
-session reports, and on a slow poll that catches a write by any route. At
-most one gate runs; changes while it runs cost one more, not one each."""
+"""Gates the bound draft whenever its bytes change: at each boundary the session reports, and on a
+slow poll that catches a write by any route. At most one gate runs; changes while it runs cost one
+more, not one each.
+"""
 
 import asyncio
 import contextlib
@@ -26,8 +27,7 @@ Sleep = Callable[[float], Awaitable[object]]
 
 
 def gate(root: Path, draft: str) -> GateOutcome:
-    """`draft gate` on one draft, as its verdict, each file named relative to
-    `root` as `draft` is; a refusal is a failure."""
+    """A refusal is a failure."""
     try:
         payload = build_gate([str(root / draft)], write_scope=READ)
     except Refusal as exc:
@@ -73,7 +73,6 @@ class DraftWatch:
         self._polling: asyncio.Task | None = None
 
     def start(self, trigger: Trigger) -> None:
-        """Gates the draft as it stands, then polls."""
         self._seen = self._gated = None
         self.check(trigger)
         if self._polling is None:

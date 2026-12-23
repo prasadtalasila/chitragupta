@@ -1,7 +1,7 @@
 """One step's operations: what to keep, move, delete and insert, in units.
 
-Words are diffed alone and untrimmed. Mixing the other units in, or
-trimming equal ends first, changes which repeated words count as new.
+Words are diffed alone and untrimmed. Mixing the other units in, or trimming equal ends first,
+changes which repeated words count as new.
 """
 
 from bisect import bisect_left
@@ -24,7 +24,7 @@ MOVED_WORDS = 5
 
 
 def _kept_words(old: list[str], new: list[str]) -> tuple[list[Pair], list[Pair]]:
-    """The word pairs in order: those in a run long enough to have moved, and the rest."""
+    """Those in a run long enough to have moved, and the rest."""
     long: list[Pair] = []
     short: list[Pair] = []
     for a, b, size in SequenceMatcher(None, old, new, autojunk=False).get_matching_blocks():
@@ -33,7 +33,7 @@ def _kept_words(old: list[str], new: list[str]) -> tuple[list[Pair], list[Pair]]
 
 
 def _same_runs(old: list[str], new: list[str], held: list[Pair]) -> list[list[Pair]]:
-    """Every run of at least `MOVED_WORDS` the texts share outside `held`, longest first."""
+    """Longest first."""
 
     def starts(words: list[str], taken: set[int]) -> dict[int, tuple[str, ...]]:
         found = {}
@@ -82,7 +82,6 @@ def _moved_words(old: list[str], new: list[str], held: list[Pair]) -> list[Pair]
 
 
 def _word_pairs(old: list[Unit], new: list[Unit]) -> tuple[list[Pair], list[Pair]]:
-    """The words that stayed in order, and those that moved."""
     here = [i for i, unit in enumerate(old) if unit.kind == WORD]
     there = [j for j, unit in enumerate(new) if unit.kind == WORD]
     before, after = [old[i].text for i in here], [new[j].text for j in there]
@@ -115,7 +114,6 @@ def _grouped(found: list[Unit], left: list[int], name) -> dict:
 
 
 def _in_order(pairs: list[Pair], words: list[Pair]) -> list[Pair]:
-    """The pairs that cross neither a word pair nor one another."""
     olds, news = [i for i, _ in words], [j for _, j in words]
     kept: list[Pair] = []
     for i, j in sorted(pairs):
@@ -174,7 +172,6 @@ def _inserted(found: list[tuple[int, Unit]], moved: dict[int, int]) -> list[Op]:
 
 
 def pairs(old: list[Unit], new: list[Unit]) -> dict[int, int]:
-    """For each unit of `new` that is one of `old`'s, which."""
     words, moved = _word_pairs(old, new)
     return {j: i for i, j in [*words, *moved, *_block_pairs(old, new, words)]}
 

@@ -11,7 +11,6 @@ from chitragupta.core.corpus.doi import bare_doi
 
 Scalar = str | int | float | bool
 
-# The importer's way of writing a list.
 SEPARATOR = "; "
 
 
@@ -63,7 +62,7 @@ def _counts(network: Network) -> dict[str, dict[str, int]]:
 
 
 def _ledger_text() -> dict[str, dict[str, str]]:
-    """Each citekey's known title, authors, venue and DOI; nothing without a ledger."""
+    """Empty without a ledger."""
     try:
         with ledger.unreadable_refused(), ledger.reading() as con:
             rows = con.execute("SELECT citekey, title, doi, bib_fields FROM items").fetchall()

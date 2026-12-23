@@ -1,21 +1,6 @@
-"""The drafting layer's single entry point: `python -m chitragupta.draft <verb>`.
-
-`gate` is the hard gate every genre skill loops on; the other verbs
-(dossier, retrieve, references, evidence, render, style, spec, unit,
-registry, tldr, style-notes, figures, paper, diff, tokens, carry) are
-listed in `VERBS`, with help text in chitragupta/cli/command_help.py.
-
-One entry point, one level deep, like `corpus` and `review`: no module
-under chitragupta/core/draft/ or chitragupta/cli/draft/ has a `__main__` block, so
-`python -m chitragupta.core.draft.dossier` runs no command
-(docs/ARCHITECTURE.md states the invariant). This parses
-only the verb and forwards the rest verbatim to the module's own
-`main(argv)`, so flags cannot drift between two parsers. `retrieve`, not
-`retrieval`, keeps verbs imperative or noun-like.
-
-Exit codes are each module's own (0 success, 1 refusal, 2 bad usage,
-`gate`'s 3 for an unreadable ledger); the one refusal said here is
-`ledger.NoLedger`, exit 1.
+"""The drafting layer's single entry point, `python -m chitragupta.draft <verb>`, one level deep
+(docs/ARCHITECTURE.md states the invariant). Parses only the verb and forwards the rest verbatim, so
+flags cannot drift between two parsers.
 """
 
 import argparse
@@ -46,7 +31,6 @@ from chitragupta.cli.command_help import verbs
 from chitragupta.cli.help_format import dispatcher_parser
 from chitragupta.core.progname import prog_for
 
-# Help strings live in command_help.py, readable without importing a layer.
 VERBS = {
     verb: (module, verbs("draft")[verb])
     for verb, module in {
@@ -72,7 +56,7 @@ VERBS = {
 }
 
 
-# Not the module docstring (#152); see cli/corpus/__init__.py's DESCRIPTION.
+# Deliberately not the module docstring (#152).
 DESCRIPTION = "The drafting layer: work on one draft -- gate it, cite it, render it."
 
 
@@ -82,15 +66,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None) -> int:
-    """No verb prints the usage and exits 0, as `review` does for a
-    missing aid."""
     parser = build_parser()
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     if args.verb is None:
         parser.print_help()
         return 0
-    # Every verb reads through `ledger.read_connection` (#843), which
-    # refuses rather than creates; said as an `[error]` line, not a traceback.
+    # The ledger refuses rather than creates (#843): said as an `[error]` line, not a traceback.
     from chitragupta.cli._run import notices
 
     with notices():

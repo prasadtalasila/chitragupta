@@ -1,6 +1,6 @@
-"""`decide`'s read rule: a file read, a search tool's root, and a plain
-shell read line, recursive or not, judged against the read and search
-roots."""
+"""`decide`'s read rule: a file read, a search tool's root and a plain shell read line, against the
+read and search roots.
+"""
 
 from pathlib import Path
 

@@ -1,6 +1,4 @@
-"""Tier 3: embedding-based paraphrase detection by local alignment over
-sentence embeddings.
-"""
+"""Tier 3: embedding-based paraphrase detection by local alignment over sentence embeddings."""
 
 from pathlib import Path
 
@@ -28,17 +26,10 @@ def _embed_tier_findings(
     allowlist: list[tuple[str, ...]],
     lexical_findings: list[dict],
 ) -> tuple[list[dict], int, list[dict]]:
-    """Tier 3 (`chitragupta/core/review/overlap_embed.py`, #134/#164): the tier
-    finders' shared contract plus a third return value, **what this run
-    does not cover**: `[{"reason": str, "partial": bool}, ...]`.
-
-    Tiers 1 and 2 always run; this one needs the enrich stack,
-    `content/chroma/`, passage sidecars and the dossier, any of which may
-    be absent (`partial: False`), and renamed headings or a grown corpus
-    can leave part of a draft uncompared (`partial: True`, #499).
-    `lexical_findings` (tiers 1 and 2) must be applied before
-    `report()`'s cap (#499). No `gap`: the alignment's
-    `overlap_align.GAP_PENALTY` is a cost in sentences, not a word count.
+    """The third return value is what this run does not cover, `[{"reason": str, "partial": bool},
+    ...]`: `partial: False` when the tier could not run, `True` when part of the draft was left
+    uncompared (#499). `lexical_findings` (the other two tiers) must be applied before `report()`'s
+    cap.
     """
     scope, reason = overlap_embed.open_scope(Path(draft))
     if scope is None:
@@ -56,7 +47,7 @@ def _embed_tier_findings(
             lexical_findings,
         )
     finally:
-        # Whoever acquired the scope releases it, on every path (#516/m-79).
+        # Whoever acquired the scope releases it, on every path (#516).
         scope.close()
 
 
@@ -71,13 +62,12 @@ def _findings_within(
     allowlist: list[tuple[str, ...]],
     lexical_findings: list[dict],
 ) -> tuple[list[dict], int, list[dict]]:
-    """`_embed_tier_findings`'s body, split so the caller owns the scope."""
+    """Split so the caller owns the scope."""
     sections, unmatched = overlap_segments.draft_sections(
         text, [(w.char, w.char_end) for w in words], scope.citekeys_by_section
     )
     if not sections:
-        # The dossier's sections match no heading here (renamed, or an
-        # older convention): say so rather than report a clean scan.
+        # The dossier's sections match no heading here: say so rather than report a clean scan.
         return (
             [],
             0,
@@ -96,15 +86,14 @@ def _findings_within(
     reasons = _partial_coverage_reasons(scope, sections, unmatched)
 
     alignments = overlap_embed.align_draft(scope, sections)
-    # Map from *every* alignment, before `report` drops the weaker sources
-    # matching the same passage, or a correctly cited paragraph would show
-    # `UNCITED SOURCE` whenever the strongest match is a paper it omits.
+    # Map from *every* alignment, before `report` drops the weaker sources matching the same
+    # passage, or a correctly cited paragraph would show `UNCITED SOURCE` whenever the strongest
+    # match is a paper it omits.
     citekeys_at_position = _embed_citekeys_at_positions(alignments)
 
-    # Drop tier 1/2 duplicates *before* `report()`'s per-section cap
-    # (#499), or a verbatim quote takes the cap slot and the paraphrase
-    # elsewhere is lost. Overlap, not containment: a tier-3 passage
-    # normally contains the lexical span.
+    # Drop the other tiers' duplicates *before* `report()`'s per-section cap (#499), or a verbatim
+    # quote takes the cap slot and the paraphrase elsewhere is lost. Overlap, not containment: an
+    # embedding passage normally contains the lexical span.
     alignments = [
         a
         for a in alignments
@@ -147,14 +136,11 @@ def _findings_within(
 def _partial_coverage_reasons(
     scope: overlap_embed.Scope, sections: list[overlap_segments.DraftSection], unmatched: int
 ) -> list[dict]:
-    """The `partial: True` coverage gaps (#499), as separate entries
-    because a renamed heading and a grown corpus have different fixes.
-    """
+    """Separate entries because a renamed heading and a grown corpus have different fixes."""
     reasons = []
     if unmatched:
-        # Some sections matched, so the tier still ran. The denominator is
-        # `scope.citekeys_by_section`: `sections` omits matched headings
-        # with no usable prose.
+        # The denominator is `scope.citekeys_by_section`: `sections` omits matched headings with no
+        # usable prose.
         reasons.append(
             {
                 "reason": (
@@ -185,9 +171,8 @@ def _partial_coverage_reasons(
 def _embed_citekeys_at_positions(
     alignments: list[overlap_embed.SectionAlignment],
 ) -> dict[int, set[str]]:
-    """Tier 3's `_citekeys_at_positions`: each covered word position
-    mapped to the citekeys aligned there, so a paragraph citing any one
-    of several sources stating the same thing is correctly attributed.
+    """A paragraph citing any one of several sources stating the same thing is correctly
+    attributed.
     """
     at_position: dict[int, set[str]] = {}
     for alignment in alignments:
@@ -206,8 +191,6 @@ def _embed_finding(
     paragraph_citekeys: list[set[str]],
     citekeys_at_position: dict[int, set[str]],
 ) -> dict:
-    """The finding dict for one alignment, as `_exact_finding`, plus
-    `score`, the alignment's strength."""
     start, end = alignment.word_start, alignment.word_end
     run_words = words[start:end]
     char_start, char_end = run_words[0].char, run_words[-1].char_end
@@ -232,13 +215,11 @@ def _embed_finding(
         ),
         "quoted": _run_is_quoted(run_words),
         "tier": "embedding",
-        # 1-based, for people; a paragraph number survives edits above the
-        # run that move `line` and `char_start`.
+        # 1-based, for people; it survives edits above the run that move `line` and `char_start`.
         "paragraph": min(run_paragraphs) + 1,
         "end_paragraph": max(run_paragraphs) + 1,
-        # The source side: unlike tiers 1 and 2, `fragment` (the draft's
-        # words) differs from the source here, and showing both is what
-        # makes a restatement legible as one.
+        # Unlike the other tiers, `fragment` (the draft's words) differs from the source here, so
+        # both are shown.
         "source_text": alignment.source_text,
         # Rounded where built, so the JSON and Markdown agree.
         "score": round(alignment.score, 3),

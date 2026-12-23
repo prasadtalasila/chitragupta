@@ -1,6 +1,6 @@
-"""The outline text with sections a carry brought into a chapter declared in
-it. The outline changes, so the chapter's approval no longer holds: a person
-signs it again, never the carry."""
+"""The outline text with sections a carry brought into a chapter declared in it. The chapter's
+approval no longer holds: a person signs it again, never the carry.
+"""
 
 import re
 
@@ -21,8 +21,7 @@ def slug(title: str, taken: set[str]) -> str:
 
 
 def _end_of(text: str, chapter: str) -> int | None:
-    """The line index after the last line of `chapter`'s block, or None if no
-    chapter carries `chapter` as its id."""
+    """None if no chapter carries `chapter` as its id."""
     lines = text.splitlines()
     start = None
     for number, line in _prose_lines(lines):

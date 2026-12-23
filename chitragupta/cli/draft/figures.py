@@ -55,11 +55,10 @@ def main(argv: "list[str] | None" = None) -> int:
     if args.json:
         print(json.dumps(payload, indent=2))
     else:
-        # Written as it renders, so a record the text cannot show leaves
-        # the lines before it on stdout, as it did when they were printed.
+        # Written as it renders, so a record the text cannot show leaves the lines before it on
+        # stdout.
         sys.stdout.writelines(_chunks(payload))
-    # Zero either way: "not enriched" and "no figures" are true answers;
-    # read-only lookups never fail a caller for what the corpus contains.
+    # Zero either way: "not enriched" and "no figures" are true answers.
     return 0
 
 
@@ -68,8 +67,6 @@ def render_text(payload: FiguresPayload) -> str:
 
 
 def _chunks(payload: FiguresPayload) -> Iterator[str]:
-    """One block per figure, the citation string first: it belongs in a
-    draft, the image path does not."""
     if payload.get("section") is not None:
         yield from _section_chunks(payload)
         return

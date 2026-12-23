@@ -14,8 +14,8 @@ def add_parser(verbs) -> None:
     new = verbs.add_parser("new", help="start a figure from a layout's scaffold")
     new.add_argument("figures_dir", type=Path, help="the draft's figures/ directory")
     new.add_argument("name", help="the figure's file stem, e.g. flow for flow.tex")
-    # Not `choices=`: that reads every scaffold at parser build, so one unreadable
-    # file would break `sync` and `check` too. `figure new` refuses unknown ids itself.
+    # Not `choices=`: that reads every scaffold at parser build, so one unreadable file would break
+    # `sync` and `check` too.
     new.add_argument("--layout", required=True, help="the scaffold's layout id, e.g. pipeline")
     new.add_argument("--json", action="store_true", help="print the result as JSON")
 

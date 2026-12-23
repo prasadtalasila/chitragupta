@@ -1,9 +1,5 @@
-"""The parse-dispatch engine: fan a batch of documents out across a
-worker pool and collect each one's (out_path, exception) result (#441).
-
-No ledger or bib awareness. Tests patch `_executor_for` and
-`_parse_serial` here directly: a real process pool runs in a child
-interpreter where monkeypatches don't exist.
+"""The parse-dispatch engine: fan documents out across a worker pool and collect each one's result.
+No ledger or bib awareness.
 """
 
 import logging
@@ -24,11 +20,10 @@ from chitragupta.core.corpus import pdf_text
 
 logger = logging.getLogger("chitragupta.sync")
 
-# The (citekey, out_path, exception) triple both parse paths yield.
 _ParseResult = tuple[str, str | None, Exception | None]
 
-# Called the moment a result lands; `sync` writes the ledger row here
-# (#961), so Ctrl+C or a pool failure keeps every finished parse.
+# Called the moment a result lands; `sync` writes the ledger row here (#961), so Ctrl+C or a pool
+# failure keeps every finished parse.
 OnLanded = Callable[[str, str | None, Exception | None], None]
 
 Outcome = Literal["parsed", "failed", "backend_unavailable"]
@@ -56,17 +51,13 @@ def _progress(done: int, total: int, citekey: str, exc: Exception | None) -> Non
             kind="progress", done=done, total=total, citekey=citekey, outcome=_outcome(exc)
         )
     )
-    # Progress on stderr, so stdout stays diffable; otherwise a parallel
-    # run looks stuck for tens of minutes.
+    # On stderr, so stdout stays diffable.
     logger.info("[%d/%d] %s", done, total, citekey)
 
 
 def _executor_for(workers: int) -> ProcessPoolExecutor | ThreadPoolExecutor:
-    """Processes for docling, threads for pdftotext.
-
-    `pdftotext` is a subprocess that releases the GIL, so threads suffice;
-    docling holds the GIL, so it needs processes
-    (`pdf_text.docling_process_pool`, shared with `core/corpus/enrich/docling_parse.py`).
+    """Processes for docling, which holds the GIL; threads for pdftotext, a subprocess that releases
+    it.
     """
     if config.PARSER == "docling":
         return pdf_text.docling_process_pool(workers, logger.warning)
@@ -74,8 +65,7 @@ def _executor_for(workers: int) -> ProcessPoolExecutor | ThreadPoolExecutor:
 
 
 def _pdf_size(path: str) -> int:
-    """Bytes, or 0 if the file can't be stat'd; only used to sort, and the
-    parse reports the real error."""
+    """0 if the file can't be stat'd; only used to sort, and the parse reports the real error."""
     try:
         return os.path.getsize(path)
     except OSError:
@@ -83,18 +73,13 @@ def _pdf_size(path: str) -> int:
 
 
 def _as_they_land(futures, executor, stalled) -> Iterator[Future]:
-    """Yield futures as they complete, giving up if the whole pool goes
-    silent for config.PARSER_STALL_TIMEOUT.
-
-    `wait(FIRST_COMPLETED)`, not `as_completed(timeout=)`, which measures
-    total time: the signal is silence across the pool, since the slowest
-    legitimate document takes 246s. Workers are terminated on the way out,
-    or they would write parses for documents already reported failed and
+    """Gives up if the whole pool goes silent for config.PARSER_STALL_TIMEOUT.
+    `wait(FIRST_COMPLETED)`, not `as_completed(timeout=)`, which measures total time. Workers are
+    terminated on the way out, or they would write parses for documents already reported failed and
     hold GPU memory. The unfinished are retried next run.
     """
-    # A warning at half the budget, then the kill: biggest-first scheduling
-    # makes a long first gap normal on a slow host, and an unwarned kill
-    # would repeat every run.
+    # A warning at half the budget, then the kill: biggest-first scheduling makes a long first gap
+    # normal on a slow host, and an unwarned kill would repeat every run.
     pending = set(futures)
     half = config.PARSER_STALL_TIMEOUT / 2 if config.PARSER_STALL_TIMEOUT else None
     warned = False
@@ -117,12 +102,9 @@ def _as_they_land(futures, executor, stalled) -> Iterator[Future]:
             warned = False
         if not done:
             stalled.append(True)
-            # terminate_workers before shutdown: shutdown() nulls
-            # executor._processes even with wait=False, leaving nothing to
-            # signal, and the wedged worker then hangs the atexit join
-            # (issue #698; bench/bench_pool_rebuild.py --with-stall-arm).
-            # cancel_futures stops the thread pool's queue, which
-            # terminate_workers cannot reach.
+            # terminate_workers before shutdown, which nulls executor._processes even with
+            # wait=False: the wedged worker would then hang the atexit join (#698). cancel_futures
+            # stops the thread pool's queue, which terminate_workers cannot reach.
             pdf_text.terminate_workers(executor)
             executor.shutdown(wait=False, cancel_futures=True)
             logger.warning(
@@ -137,8 +119,7 @@ def _as_they_land(futures, executor, stalled) -> Iterator[Future]:
 
 
 def _parse_serial(refs, on_landed: OnLanded) -> Iterator[_ParseResult]:
-    """The path for [parser].workers == 1: no executor, no pickling, and
-    `pdf_text.extract_text` called exactly as before."""
+    """No executor and no pickling."""
     for ref in refs:
         try:
             result = ref.citekey, str(pdf_text.extract_text(ref.pdf_path, ref.citekey)), None
@@ -151,14 +132,10 @@ def _parse_serial(refs, on_landed: OnLanded) -> Iterator[_ParseResult]:
 
 
 def _drain_pool(executor, jobs, stalled, on_landed: OnLanded) -> tuple[dict, Exception | None]:
-    """Submit every job and collect (out_path, exc) per citekey as workers
-    finish. Returns what was collected plus the pool's break, if any.
-
-    Not `map()`, which yields in input order and would lose finished work
-    to a break. Not `with executor`, whose shutdown(wait=True) made Ctrl+C
-    drain the whole queue on a 501-document corpus. A future raising
-    something other than a broken pool is that document's failure
-    (`pdf_text.document_failure`), not the batch's.
+    """Returns what was collected plus the pool's break, if any. Not `map()`, which yields in input
+    order and would lose finished work to a break. Not `with executor`, whose shutdown(wait=True)
+    makes Ctrl+C drain the whole queue. A future raising something other than a broken pool is that
+    document's failure, not the batch's.
     """
     results = {}
     broken = None
@@ -183,9 +160,7 @@ def _drain_pool(executor, jobs, stalled, on_landed: OnLanded) -> tuple[dict, Exc
         # submit() itself raises once the pool is already known-broken.
         broken = pool_exc
     except KeyboardInterrupt:
-        # terminate_workers before shutdown (see _as_they_land, #698);
-        # cancel_futures drops unstarted jobs, and finished ones already
-        # reached `on_landed`.
+        # terminate_workers before shutdown (see _as_they_land, #698).
         pdf_text.terminate_workers(executor)
         executor.shutdown(wait=False, cancel_futures=True)
         logger.warning(
@@ -201,13 +176,9 @@ def _drain_pool(executor, jobs, stalled, on_landed: OnLanded) -> tuple[dict, Exc
 
 
 def _account_for_unfinished(refs, results: dict, broken, stalled, on_landed: OnLanded) -> None:
-    """Warn on a broken pool, then land a transient failure for every ref
-    without a result, mutating `results`. Transient, since they never got
-    a fair attempt and must be retried.
-    """
+    """Transient, since they never got a fair attempt and must be retried. Mutates `results`."""
     if broken is not None:
-        # A worker killed outright (OOM) takes the pool with it; reported
-        # per document, so the run still writes its ledger and exits nonzero.
+        # Reported per document, so the run still writes its ledger and exits nonzero.
         logger.warning(
             "WARNING a parse worker died (%s) -- the documents it had not "
             "finished are reported as failures below. A lower "
@@ -231,10 +202,8 @@ def _account_for_unfinished(refs, results: dict, broken, stalled, on_landed: OnL
 def _parse_parallel(
     refs, workers: int, threads: int | None, on_landed: OnLanded
 ) -> Iterator[_ParseResult]:
-    """Same triples as _parse_serial, produced by `workers` at once.
-
-    Submitted biggest-file-first (LPT): one 675-page document is 5% of the
-    corpus's pages. File size, as counting pages needs a PDF library.
+    """Submitted biggest-file-first, so the largest document does not start last. File size, as
+    counting pages needs a PDF library.
     """
     jobs = [
         (r.pdf_path, r.citekey, threads) for r in sorted(refs, key=lambda r: -_pdf_size(r.pdf_path))

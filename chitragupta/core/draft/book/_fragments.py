@@ -1,5 +1,6 @@
-r"""Step 4: each accepted unit as a fragment in the rendered folder, after
-a check that no table, figure or equation id is used by two units."""
+r"""Step 4: each accepted unit as a fragment, after a check that no table, figure or equation id is
+used by two units.
+"""
 
 import re
 import shutil

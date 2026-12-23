@@ -1,6 +1,7 @@
-"""The bound draft's paths, by the arithmetic of `dossier_dir`, the render
-and review mirrors and a figure's sibling rule, pinned to them by a test:
-`core/policy/` may not import the config, so the caller fills `Roots`."""
+"""The bound draft's paths, by the arithmetic of `dossier_dir`, the render and review mirrors and a
+figure's sibling rule, pinned to them by a test: `core/policy/` may not import the config, so the
+caller fills `Roots`.
+"""
 
 import os
 from dataclasses import dataclass
@@ -10,8 +11,7 @@ from chitragupta.core.policy import scope
 
 FIGURE_SUFFIXES = (".tex", ".txt")
 
-# Every dossier file the core names is decided here, and a test fails on a
-# new one. A file tool may write the drafting state the skills keep.
+# Every dossier file the core names is decided here, and a test fails on a new one.
 FILE_TOOL_DOSSIER = frozenset(
     {
         "evidence.md",
@@ -24,20 +24,14 @@ FILE_TOOL_DOSSIER = frozenset(
         "math.md",
         "style.md",
         "figure-conventions.md",
-        # `review feedback` reads it once and deletes it.
         "feedback.json",
     }
 )
-# `set-language`, which asks every time, and `stamp` write `scope.md`, and
-# the skills write it too: a file tool asks in the webapp, where a person
-# can answer, and may write it in the terminal.
+# `set-language`, which asks every time, writes `scope.md`, and so do the skills: a file tool asks
+# in the webapp and may write it in the terminal, where nobody can answer.
 ASKING_DOSSIER = frozenset({"scope.md"})
-# The person's picks, and what a rollback or a carry's Undo trusts: commands
-# only. The human may edit `outline.md` in the webapp as in a text editor,
-# while the pick route still names a passage and never carries its text. A
-# style dismissal is written by `draft style dismiss`, under its policy row;
-# a carry record in `carries/` only by `draft carry --apply` and its route.
-# `authorship/` is the record of who wrote what: never an agent's own claim.
+# The person's picks, and what a rollback or a carry's Undo trusts: commands only. `authorship/` is
+# the record of who wrote what, never an agent's own claim.
 COMMAND_DOSSIER = frozenset(
     {"outline.md", "versions", "style-dismissed.md", "carries", "authorship"}
 )
@@ -83,9 +77,7 @@ def of(roots: Roots, draft: str) -> DraftPaths | None:
 
 
 def file_writable(paths: DraftPaths, path: Path, terminal: bool = False) -> bool:
-    """Whether a file tool may write `path`, resolved: the draft, one of
-    `FILE_TOOL_DOSSIER` in its dossier (and `ASKING_DOSSIER` in the
-    terminal), or a figure's `.tex` or `.txt` directly in `figures/`."""
+    """`path` must be resolved. `ASKING_DOSSIER` is writable only in the terminal."""
     if path == paths.draft:
         return True
     if path.parent == paths.figures:
@@ -95,8 +87,7 @@ def file_writable(paths: DraftPaths, path: Path, terminal: bool = False) -> bool
 
 
 def draft_named(roots: Roots, path: Path) -> str | None:
-    """`path`, resolved, as a scope file's `draft:` line would name it, or
-    None when it is not a draft."""
+    """As a scope file's `draft:` line would name it, or None when it is not a draft."""
     try:
         relative = path.relative_to(real(roots.root)).as_posix()
     except ValueError:
@@ -119,9 +110,9 @@ def _dossier_draft(roots: Roots, path: Path) -> str | None:
 
 
 def terminal_draft(roots: Roots, path: Path) -> str | None:
-    """The draft a file write in the terminal scope is judged under: the
-    draft `path` is, the draft whose dossier holds it (whether or not the
-    draft exists yet), or a draft beside the `figures/` holding it."""
+    """The draft `path` is, or whose dossier holds it (whether or not the draft exists yet), or a
+    draft beside the `figures/` holding it.
+    """
     named = draft_named(roots, path)
     if named is not None:
         return named

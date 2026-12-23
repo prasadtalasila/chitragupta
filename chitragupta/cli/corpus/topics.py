@@ -53,8 +53,6 @@ def render_text(payload: TopicsPayload) -> str:
         known = ", ".join(payload["known"]) or "none"
         return f"No seed topic named {topic!r}. Recorded topics: {known}\n"
     lines = [line for entry in payload["topics"] for line in _topic_lines(entry)]
-    # Only when showing everything: a per-phrase view did not ask for
-    # corpus-wide coverage.
     if topic is None:
         lines.extend(_coverage(payload))
     return "\n".join(lines).rstrip() + "\n"
@@ -81,7 +79,6 @@ def _coverage(payload: TopicsPayload) -> list[str]:
         f"{len(payload['topics'])} seed topics, "
         f"{len(unmatched)} documents matched no topic."
     ]
-    # The unmatched list is what tells an author what to seed next.
     if unmatched:
         lines.append("Matched no topic: " + ", ".join(unmatched))
     return lines

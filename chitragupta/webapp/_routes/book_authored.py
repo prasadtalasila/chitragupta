@@ -1,6 +1,6 @@
-"""The book track's tier-4 routes: the two sign-offs. Each confirmation's
-words are the agent's sign-off card's, made by the same function, so a
-person reads the same sentence whichever way the record is asked for."""
+"""The book track's two sign-offs. Each confirmation's words come from the same function as the
+agent's sign-off card, so a person reads the same sentence whichever way the record is asked for.
+"""
 
 from collections.abc import Callable
 from pathlib import Path

@@ -1,6 +1,5 @@
-"""An agent's suggestions a person accepted, replayed as the agent's own steps.
-
-The page that held a suggestion names it in the Save; nothing else keeps it.
+"""An agent's suggestions a person accepted, replayed as the agent's own steps. The page that held a
+suggestion names it in the Save; nothing else keeps it.
 """
 
 import re

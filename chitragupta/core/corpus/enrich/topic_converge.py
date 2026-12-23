@@ -1,22 +1,9 @@
-"""Stage 6: one topic set, from the phrases you wrote and the topics the
-corpus turned out to have.
+"""One topic set, `content/topic_set.json`, from the seed phrases and the emergent topics.
 
-`content/topic_set.json` joins `content/topic_seeds.json` (seed phrases,
-deliberately kept out of clustering) and `content/topics.json` (emergent
-topics). A topic here has one shape whatever it came from::
-
-    {"label": ..., "provenance": "seed" | "emergent",
-     "topic_id": ... | None, "members": [{"citekey": ..., "score": ...}]}
-
-**Convergence is the human's name winning**: an emergent topic within
-`config.TOPIC_CONVERGE_SIMILARITY` of a seed is renamed by it. Several
-seeds on one topic: the closest wins, ties on phrase text. Several topics
-on one seed: only the closest takes the name, since letting all of them
-produced eight indistinguishable topics of one name. A seed matching no
-topic still appears with `topic_id: None`: the corpus doesn't separate it.
-
-**This stage re-runs nothing**: it recomputes only the descriptors from
-cached vectors, so the two halves cannot drift.
+Convergence is the human's name winning: an emergent topic within `config.TOPIC_CONVERGE_SIMILARITY`
+of a seed is renamed by it, and only the closest topic takes a seed's name. A seed matching no topic
+still appears with `topic_id: None`. This stage re-runs nothing: it recomputes only the descriptors
+from cached vectors, so the two halves cannot drift.
 """
 
 import json
@@ -27,10 +14,7 @@ from chitragupta.core.corpus.enrich import doc_vectors, embed_index, topic_model
 
 
 def converge(descriptors: dict, seed_vectors: dict, min_similarity: "float | None" = None) -> dict:
-    """`{emergent_topic_id: seed_phrase}` for every topic a seed names.
-
-    Free of the corpus and the model, so tests can use hand-picked vectors.
-    """
+    """`{emergent_topic_id: seed_phrase}` for every topic a seed names."""
     floor = config.TOPIC_CONVERGE_SIMILARITY if min_similarity is None else min_similarity
     # Sorting all pairs, best first, lets each phrase be claimed once.
     candidates = sorted(
@@ -52,10 +36,7 @@ def converge(descriptors: dict, seed_vectors: dict, min_similarity: "float | Non
 
 
 def build(memberships: dict, citekeys: list, named: dict, seed_report: dict) -> dict:
-    """The converged set: every topic, however it was found, in one shape.
-
-    Uses `memberships`, so a paper appears under every topic it is about.
-    """
+    """Uses `memberships`, so a paper appears under every topic it is about."""
     topics = []
     for topic_id in sorted({int(t) for row in memberships.values() for t in row}):
         members = sorted(
@@ -91,27 +72,22 @@ def build(memberships: dict, citekeys: list, named: dict, seed_report: dict) -> 
     covered = {member["citekey"] for topic in topics for member in topic["members"]}
     return {
         "model": config.EMBEDDING_MODEL,
-        # Stamped so the graph stage can refuse a mismatched space; the
-        # model alone doesn't identify it when pooling changes (#557).
+        # Stamped so the graph stage can refuse a mismatched space; the model alone doesn't
+        # identify it when pooling changes (#557).
         "embedding_method": doc_vectors.EMBED_METHOD,
         "converge_similarity": config.TOPIC_CONVERGE_SIMILARITY,
         "n_docs": len(citekeys),
         "n_seed_named": sum(1 for t in topics if t["provenance"] == "seed"),
         "n_emergent": sum(1 for t in topics if t["provenance"] == "emergent"),
         "topics": topics,
-        # The papers no topic covers: what an author planning a draft wants.
         "uncovered": sorted(set(citekeys) - covered),
     }
 
 
 def _memberships_of(found: dict) -> "tuple[dict, str]":
-    """`topics.json`'s many-to-many view, or a single-membership stand-in
-    for it, plus which of the two this is.
-
-    `memberships` is `None` with `[topics].topic_distribution` off, which
-    made every paper look uncovered (#509/m-43). `assignments` is used
-    instead and named via `membership_source`; the outlier topic (-1) is
-    left out, as in `topic_descriptors`.
+    """`memberships` is `None` with `[topics].topic_distribution` off, so `assignments` is used
+    instead and named via `membership_source`; otherwise every paper would look uncovered (#509).
+    The outlier topic (-1) is left out, as in `topic_descriptors`.
     """
     memberships = found.get("memberships")
     if memberships:
@@ -125,10 +101,7 @@ def _memberships_of(found: dict) -> "tuple[dict, str]":
 
 
 def run_topic_converge(docs, seed_phrases: tuple) -> dict:
-    """Join the two topic artefacts and write `content/topic_set.json`.
-
-    Raises when `content/topics.json` is absent: this stage re-runs nothing.
-    """
+    """Raises when `content/topics.json` is absent: this stage re-runs nothing."""
     if not config.TOPICS_PATH.exists():
         raise ValueError(
             f"No {config.TOPICS_PATH} to converge. Run the bertopic stage first; "
@@ -137,9 +110,8 @@ def run_topic_converge(docs, seed_phrases: tuple) -> dict:
     found = json.loads(config.TOPICS_PATH.read_text(encoding="utf-8"))
     memberships, membership_source = _memberships_of(found)
 
-    # Refuse if the embedding space changed since bertopic ran (#504,
-    # m-47): pairing topic ids with vectors they weren't clustered against
-    # gives a plausible, meaningless result.
+    # Refuse if the embedding space changed since bertopic ran (#504): pairing topic ids with
+    # vectors they weren't clustered against gives a plausible, meaningless result.
     if (
         found.get("embedding_model") != config.EMBEDDING_MODEL
         or found.get("embedding_method") != doc_vectors.EMBED_METHOD
@@ -174,10 +146,8 @@ def run_topic_converge(docs, seed_phrases: tuple) -> dict:
 
 
 def run_stage(docs, seed_phrases: tuple) -> dict:
-    """`run_topic_converge()` shaped as an enrichment-stage result.
-
-    `skipped`, not an error, when the topic model has not run: a
-    sequencing mistake, not a broken corpus.
+    """`skipped`, not an error, when the topic model has not run: a sequencing mistake, not a broken
+    corpus.
     """
     if not config.TOPICS_PATH.exists():
         return {

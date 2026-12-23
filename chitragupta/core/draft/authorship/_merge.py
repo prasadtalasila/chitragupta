@@ -1,7 +1,5 @@
-"""What a merge entry says: one text made from several lines of work.
-
-Stored as the change from the first line of work. What only another one
-holds is carried in with the labels it has there.
+"""What a merge entry says: one text made from several lines of work, stored as the change from the
+first. What only another one holds is carried in with the labels it has there.
 """
 
 from chitragupta.core.draft.authorship._diff import (
@@ -21,7 +19,6 @@ from chitragupta.core.draft.authorship._units import WORD, Unit
 
 
 def _run_lengths(found: dict[int, int]) -> dict[int, int]:
-    """For each new unit, how many stand together with it in the old text too."""
     lengths: dict[int, int] = {}
     for start in sorted(found):
         if start in lengths:
@@ -34,7 +31,6 @@ def _run_lengths(found: dict[int, int]) -> dict[int, int]:
 
 
 def _elsewhere(branches: list[Branch], new: list[Unit]) -> dict[int, Run]:
-    """The label of each unit of `new` that the first branch does not decide."""
     best: dict[int, tuple[int, int, Run]] = {}
     first: dict[int, str] = {}
     for at, branch in enumerate(branches):
@@ -56,7 +52,7 @@ def _carried(unit: Unit, run: Run) -> Op:
 
 
 def _single(ops: list[Op], new: list[Unit], runs: dict[int, Run]) -> list[Op]:
-    """`ops` one unit at a time, with each unit in `runs` carried in."""
+    """One unit at a time, with each unit in `runs` carried in."""
     out: list[Op] = []
     at = 0
     for op in ops:

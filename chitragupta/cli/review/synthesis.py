@@ -12,7 +12,6 @@ BUILD = build_synthesis  # pylint: disable=invalid-name
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, declared once for chitragupta/cli/review/__init__.py."""
     if parser is None:
         parser = ClickParser(
             description="Report how many sources each unit of a draft rests on.",

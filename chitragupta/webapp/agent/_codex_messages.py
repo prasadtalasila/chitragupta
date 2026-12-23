@@ -1,5 +1,6 @@
-"""Codex's app-server messages, read into the agent's items, and an approval
-request into the `Action`s `decide_all` judges. Pure: no I/O, no process."""
+"""Codex's app-server messages, read into the agent's items, and an approval request into the
+`Action`s `decide_all` judges. Pure.
+"""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -101,8 +102,7 @@ class Reader:
         found = getattr(self, handler)(params) if handler else []
         return [*found, *self.children.seen(method, params, self.thread_id)]
 
-    # What a process that ended leaves: its requests withdrawn, its spawned
-    # agents ended, and a running turn ended with `stop`.
+    # What a process that ended leaves.
     def lost(self, stop: str) -> list[Item]:
         found: list[Item] = [Withdrawn(key, "closed") for key in self.pending]
         found += self.children.lost()
@@ -278,7 +278,6 @@ class Reader:
         return [found]
 
     def take(self, key: str, allow: bool, message: str = "") -> object | None:
-        """The JSON-RPC id to answer, once; records the verdict, and for a
-        decline what the call was told."""
+        """Gives the JSON-RPC id to answer once only."""
         self.calls.answer(self.waiting.pop(key, ("", "")), allow, message)
         return self.pending.pop(key, None)

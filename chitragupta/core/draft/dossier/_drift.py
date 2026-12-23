@@ -1,11 +1,5 @@
-"""Whether a dossier's kept evidence and rejections still match what's
-currently in the corpus -- the data model and the computation, not its
-CLI report.
-
-`status <draft>` answers "did the corpus move under this draft?";
-`drift`/`drift_all` answer which drafts have gone stale and how.
-Read-only, lock-free and never fatal: missing or unparsable inputs are
-reported, not failed on.
+"""Whether a dossier's kept evidence and rejections still match the corpus. Read-only, lock-free and
+never fatal: missing or unparsable inputs are reported, not failed on.
 """
 
 import re
@@ -60,7 +54,6 @@ class DriftEntry(TypedDict):
     recorded: list[int | str] | None
     current: list[int | str] | None
     drifted: bool
-    # `is_clean`'s verdict, so a reader of the document need not copy it.
     clean: bool
     missing: dict[str, list[str]]
     unresolved_collections: list[str]
@@ -72,8 +65,9 @@ class DriftEntry(TypedDict):
 
 @dataclass
 class Candidate:
-    """A paper in the ledger that this dossier has never weighed, which
-    one of the dossier's own recorded queries would have surfaced."""
+    """A ledger paper this dossier has never weighed, which one of its own recorded queries would
+    have surfaced.
+    """
 
     citekey: str
     title: str
@@ -82,8 +76,7 @@ class Candidate:
 
 @dataclass
 class Reconsider:
-    """A paper this draft read and declined, which its queries still
-    reach -- carried with the reason it was declined."""
+    """A paper this draft declined, which its queries still reach."""
 
     citekey: str
     title: str
@@ -140,9 +133,9 @@ class Drift:
 
 
 def is_clean(entry: Mapping[str, Any]) -> bool:
-    """For a `Drift` or its `as_dict()`. `reconsider` is deliberately
-    excluded: a still-matching rejection would mark every dossier that
-    ever declined a paper permanently stale."""
+    """`reconsider` is deliberately excluded: a still-matching rejection would mark every dossier
+    that ever declined a paper permanently stale.
+    """
     return not (
         entry["missing"]
         or entry["candidates"]
@@ -152,11 +145,8 @@ def is_clean(entry: Mapping[str, Any]) -> bool:
 
 
 def drift(dossier: Path, corpus: "Corpus | None" = None) -> Drift:
-    """What has gone stale about one dossier since its draft was written.
-
-    A **missing** citekey is a defect to fix; a **candidate** is an
-    opportunity to decide on, and not itself a reason to redraft. Pass
-    `corpus` to share one ledger read across a sweep.
+    """A **missing** citekey is a defect to fix; a **candidate** is an opportunity to decide on, not
+    a reason to redraft. Pass `corpus` to share one ledger read across a sweep.
     """
     dossier = Path(dossier)
     if corpus is None:
@@ -175,18 +165,17 @@ def drift(dossier: Path, corpus: "Corpus | None" = None) -> Drift:
     report.corpus_available = True
     report.current = (len(corpus.citekeys), digest(corpus.citekeys))
 
-    # Plus declared `evidence.md` headings, or a departed separator-free
-    # key would be invisible (#506/M-28).
+    # Plus declared `evidence.md` headings, or a departed separator-free key would be invisible.
     known = corpus.citekeys | declared_citekeys(dossier) | set(corpus.renames)
 
     sections_citing = section_citekeys(dossier, known)
     cited = _citekeys_in(dossier, CITED_FILES, known)
-    # Only what the dossier *declares* can go missing (#1117): `cited`
-    # also matches backticked prose such as a skill's own name.
+    # Only what the dossier *declares* can go missing: `cited` also matches backticked prose such
+    # as a skill's own name.
     declared = declared_citekeys(dossier) | set(sections_citing)
     _missing_and_renamed(report, corpus, declared, sections_citing)
 
-    # Rejections included, so a declined paper is not re-offered as new.
+    # Included, so a declined paper is not re-offered as new.
     declined = rejected_reasons(dossier, known)
     mentioned = cited_citekeys(dossier, known) | set(declined)
     report.unconsidered = len(corpus.citekeys - mentioned)
@@ -200,8 +189,7 @@ def drift(dossier: Path, corpus: "Corpus | None" = None) -> Drift:
         for citekey, queries in matched
         if citekey not in mentioned
     ]
-    # A declined paper its queries still reach, with the reason. `cited`
-    # wins a tie: cited-and-rejected is a stale `rejected.md` row.
+    # `cited` wins a tie: cited-and-rejected is a stale `rejected.md` row.
     report.reconsider = [
         Reconsider(citekey, corpus.titles.get(citekey, ""), queries, declined[citekey])
         for citekey, queries in matched
@@ -211,11 +199,8 @@ def drift(dossier: Path, corpus: "Corpus | None" = None) -> Drift:
 
 
 def _missing_and_renamed(report: Drift, corpus: Corpus, declared, sections_citing) -> None:
-    """Fill `report.renamed` and `report.missing`.
-
-    A key sync found stale, or one only the draft's text cites, is
-    missing. A renamed key is not: `dossier apply-renames` swaps it
-    without a search (plans/1211).
+    """A key sync found stale, or one only the draft's text cites, is missing. A renamed key is not:
+    `dossier apply-renames` swaps it without a search.
     """
     live = corpus.citekeys - corpus.stale
     texts = [p.read_text(encoding="utf-8") for p in _texts_of(report.draft, report.dossier)]
@@ -227,7 +212,7 @@ def _missing_and_renamed(report: Drift, corpus: Corpus, declared, sections_citin
 
 
 def _scope_collection(dossier: Path) -> str:
-    """The collection `scope.md` records, or "" for none or the whole corpus."""
+    """Empty for none or the whole corpus."""
     scope = dossier / SCOPE_MD
     text = scope.read_text(encoding="utf-8") if scope.is_file() else ""
     match = re.search(r"^- collection:\s*(.*)$", text, re.MULTILINE)
@@ -241,7 +226,7 @@ def _texts_of(draft: Path | None, dossier: Path) -> list[Path]:
 
 
 def drift_all() -> list[Drift]:
-    """One drift report per dossier on this machine, nearest-first."""
+    """Nearest-first."""
     rows = _corpus_rows()
     corpus = Corpus(rows) if rows is not None else None
     with retrieval_cache.held_stats():

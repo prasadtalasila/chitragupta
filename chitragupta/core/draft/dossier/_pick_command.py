@@ -1,6 +1,6 @@
-"""`draft dossier pick`: where a pick on a draft can go, the line it would
-add, and with `--apply` the pick itself. The webapp's pick routes run the
-same two builders."""
+"""`draft dossier pick`: where a pick on a draft can go, and with `--apply` the pick itself. The
+webapp runs the same builders.
+"""
 
 from pathlib import Path
 from typing import Literal

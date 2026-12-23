@@ -1,8 +1,5 @@
-"""`draft retrieve`'s builders: `search` ranks, `evidence` zooms in.
-
-`search` ranks documents; `evidence` is an optional lookup inside one
-already worth attention (docs/REJECTION.md says why a mandatory `triage`
-pass was rejected). The ranking and `_windows` stay in `retrieval.py`.
+"""`draft retrieve`'s builders: `search` ranks documents; `evidence` looks inside one already worth
+attention.
 """
 
 import sqlite3
@@ -30,9 +27,9 @@ SHOWN = "retrieve_shown"
 
 
 class YPrevRefused(UsageRefused):
-    """`--y-prev` with `--unit passage`: refused, not ignored, since
-    `--y-prev` merges on citekey and passages make that key mean something
-    else. Exit 1, as before the split."""
+    """Refused, not ignored: `--y-prev` merges on citekey, and passages make that key mean something
+    else. Exit 1.
+    """
 
     exit_code = 1
 
@@ -61,33 +58,30 @@ class RetrieveEvidencePayload(Envelope, results.Noted):
     log_error: str | None
 
 
-# What was shown before `--log` writes, so a write that fails or is cut
-# short still follows the results it measures.
+# Emitted before `--log` writes, so a write that fails still follows the results it measures.
 class RetrieveShown(TypedDict):
     kind: Literal["retrieve_shown"]
     payload: RetrieveSearchPayload | RetrieveEvidencePayload
 
 
-# An unparsed citekey raises `KeyError`, like a missing one (#1118); a parsed
-# row whose text file is gone returns `[]`. Reads `parsed_path`, not
-# `passages.py`, so the text is what BM25 ranked.
+# An unparsed citekey raises `KeyError`, like a missing one; a parsed row whose text file is gone
+# returns `[]`. Reads `parsed_path`, not `passages.py`, so the text is what BM25 ranked.
 def evidence(
     citekey: str, query: str, chars: int = EVIDENCE_CHARS, windows: int = EVIDENCE_WINDOWS
 ) -> list[str]:
-    # The citekey is checked first, so an unknown key is reported even
-    # when the query tokenizes to nothing.
+    # The citekey is checked first, so an unknown key is reported even when the query tokenizes to
+    # nothing.
     with ledger.reading() as con:
-        # _full_text addresses columns by name; the connection closes after this read.
         con.row_factory = sqlite3.Row
         row = con.execute(
             "SELECT title, parsed_path, status FROM items WHERE citekey = ?", (citekey,)
         ).fetchone()
     if row is None:
         raise KeyError(f"{citekey} is not in the ledger")
-    if row["status"] != PARSED:  # not citable, and no text to read (#1118)
+    if row["status"] != PARSED:  # not citable, and no text to read
         raise KeyError(f"{citekey} has no parsed PDF (status {row['status']})")
-    # `search`'s own terms, added words included (#953, #1232): a paper
-    # ranked on "digital twin" for `DT` must have a window for `DT` too.
+    # `search`'s own terms, added words included: a paper ranked on "digital twin" for `DT` must
+    # have a window for `DT` too.
     terms = set(query_terms(query)[0])
     if not terms:
         return []
@@ -95,27 +89,22 @@ def evidence(
 
 
 def _announced(query: str) -> tuple[str, list[str]]:
-    """The notes every call starts with; returns what `--log` records as
-    `expanded`, and the terms the query is ranked on. The ledger is asked
-    first, so a missing or unsynced one is refused before any note."""
+    """Returns what `--log` records as `expanded`, and the terms the query is ranked on. The ledger
+    is asked first, so a missing one is refused before any note.
+    """
     ledger.read_connection().close()
-    # Names any single-character query word, which ranking can never see
-    # (the floor is 2 since #790), so an empty or thinned result is explained.
     dropped = short_query_terms(query)
     if dropped:
         events.note(f"  [note] too short to search on (dropped): {', '.join(dropped)}")
-    # A result surfacing on an untyped word is otherwise inexplicable (#789,
-    # #1232); the same string goes to `--log` (`query_terms`, #953).
+    # A result surfacing on an untyped word is otherwise inexplicable; the same string goes to
+    # `--log`.
     terms, added = query_terms(query)
     return retrieval_added.announce(added), terms
 
 
 def _logged(draft: str | None, entry: dict) -> tuple[str | None, str | None]:
-    """--log's dossier bookkeeping: (path, None) or (None, the error).
-
-    A measurement is worth less than the retrieval it measures, so a
-    failed write (OSError too: read-only content/, full disk) is reported,
-    never allowed to discard paid-for results.
+    """(path, None) or (None, the error). A failed write is reported, never allowed to discard the
+    results.
     """
     if not draft:
         return None, None
@@ -165,9 +154,7 @@ def build_retrieve_search(
     origin: str | None = None,
     section: str | None = None,
 ) -> RetrieveSearchPayload:
-    """Raises `NoLedger`, `UnreadableLedger` (a damaged page too), `YPrevRefused`,
-    and `UsageRefused` for a collection naming none or several. Emits the notes,
-    then the shown payload as `RetrieveShown`, before `--log` writes."""
+    """Emits the notes, then the shown payload as `RetrieveShown`, before `--log` writes."""
     expanded, terms = _announced(query)
     if unit == PASSAGE and y_prev:
         raise YPrevRefused("--y-prev is document-unit only; drop --unit passage.")
@@ -213,9 +200,9 @@ def build_retrieve_evidence(
     log: str | None = None,
     origin: str | None = None,
 ) -> RetrieveEvidencePayload:
-    """Raises `NoLedger`, `UnreadableLedger` (a damaged page too), and
-    `NotFound` for a citekey the ledger lacks or never parsed. Emits as
-    `build_retrieve_search` does."""
+    """Raises `NotFound` for a citekey the ledger lacks or never parsed. Emits as
+    `build_retrieve_search` does.
+    """
     expanded, _terms = _announced(query)
     try:
         passages = evidence(citekey, query, chars, windows)
@@ -232,8 +219,7 @@ def build_retrieve_evidence(
         log_error=None,
     )
     events.emit(RetrieveShown(kind=SHOWN, payload=shown))
-    # The logged `k` is how much was asked for: `windows`, as `evidence`
-    # has no `--k`; and no collection, which is `search`-only.
+    # The logged `k` is how much was asked for: `windows`, as `evidence` has no `--k`.
     entry = {
         "mode": "evidence",
         "query": query,

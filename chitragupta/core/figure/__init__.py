@@ -1,9 +1,4 @@
-"""The house figure-style block inside figure files (#1013).
-
-`_block` reads the installed block and classifies and stamps one file's
-region; `_sync` walks figure files and writes. `python -m chitragupta
-figure sync` is the command.
-"""
+"""The house figure-style block inside figure files."""
 
 from chitragupta.core.figure._block import (
     House,

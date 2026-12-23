@@ -1,6 +1,6 @@
-"""Where each of the draft scope's write rows writes, by argument, so the
-guard holds it to the bound draft's paths after argparse. A table and not
-every path argument, since some path arguments are read (`--baseline`)."""
+"""Where each of the draft scope's write rows writes, by argument, so the guard holds it to the
+bound draft's paths after argparse. A table, since some path arguments are only read (`--baseline`).
+"""
 
 import re
 from collections.abc import Mapping
@@ -61,9 +61,9 @@ def _single(role: Role, value: object, paths: DraftPaths) -> bool:
 def unbound(
     number: int, arguments: Mapping[str, object], paths: DraftPaths
 ) -> tuple[str, object] | None:
-    """The first argument of row `number` that leaves the draft's paths, as
-    `(name, value)` with `value` the offending item or None for unset; or
-    None when every argument keeps to them."""
+    """`(name, value)` of the first argument that leaves the draft's paths, `value` None when unset;
+    None when all keep to them.
+    """
     for name, role in ROLES[number].items():
         value = arguments.get(name)
         if role == "read" or (not value and role in _UNSET_ALLOWED):
@@ -102,7 +102,6 @@ def _writes(option: str) -> bool:
 # draft's paths unless it is an option's name, or a value with no path
 # character after an option that names no write.
 def words_kept(paths: DraftPaths, root, words: tuple[str, ...]) -> bool:
-    """Whether a command's words after its draft keep to the draft's paths."""
     after = ""
     for word in words:
         name, equals, value = word.partition("=")

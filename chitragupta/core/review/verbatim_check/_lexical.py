@@ -34,9 +34,9 @@ class Scanned:
 
 
 def _not_contained(skipgram: list[dict], exact: list[dict]) -> list[dict]:
-    """The skip-gram findings no exact finding for the same citekey fully
-    contains: mere overlap must not hide a verbatim island inside a
-    longer paraphrase."""
+    """Containment, not overlap: mere overlap must not hide a verbatim island inside a longer
+    paraphrase.
+    """
     return [
         f
         for f in skipgram
@@ -50,9 +50,7 @@ def _not_contained(skipgram: list[dict], exact: list[dict]) -> list[dict]:
 
 
 def scan(draft: Path, min_run: int | None, gap: int, text: str | None = None) -> Scanned:
-    """Tiers 1 and 2 over `text` (default: `draft`'s own), sharing one
-    tokenization, allowlist and newline map. Raises `ValueError` as
-    `scan_findings` documents."""
+    """Raises `ValueError` as `scan_findings` documents."""
     if min_run is None:
         min_run = overlap_index.DEFAULT_N
     if text is None:
@@ -62,8 +60,8 @@ def scan(draft: Path, min_run: int | None, gap: int, text: str | None = None) ->
     )
     word_strs = [w.text for w in words]
     newlines = _newline_offsets(text)
-    # Declared project terms (#1187) are allowlist phrases: a run they
-    # account for cannot be repaired by rewording, so it is not reported.
+    # A run declared project terms account for cannot be repaired by rewording, so it is not
+    # reported (#1187).
     terms = (tuple(norm(term)) for term in style_exceptions.terms())
     allowlist = _load_allowlist_phrases() + [t for t in terms if t]
     shared = (words, word_strs, paragraph_citekeys, newlines, text, min_run, gap, allowlist)
@@ -90,8 +88,7 @@ def filed_int(filed: dict | None, key: str, fallback: int) -> int:
 
 
 def filed_not_run(filed: dict) -> list[dict]:
-    """The filed report's `tiers_not_run`. Reports filed up to v6.53.38 say
-    no `partial`: they named only a tier that did not run at all."""
+    """Older reports say no `partial`: they named only a tier that did not run at all."""
     return [{"partial": False, **entry} for entry in filed.get("tiers_not_run") or []]
 
 
@@ -104,7 +101,7 @@ def filed_changed(filed: dict | None) -> int:
 def _occurrences(
     text: str, scanned: Scanned, firsts: dict[int, int], lasts: dict[int, int]
 ) -> list[int]:
-    """Where `text` stands in the draft starting and ending on a word."""
+    """Starting and ending on a word."""
     found = []
     at = scanned.text.find(text)
     while at != -1:
@@ -115,8 +112,9 @@ def _occurrences(
 
 
 def _assignment(starts: list[int], positions: list[int]) -> list[int | None]:
-    """One distinct position, in order, for each filed start, or `None`:
-    fewest dropped first, then the least total distance."""
+    """One distinct position, in order, for each filed start, or `None`: fewest dropped first, then
+    the least total distance.
+    """
     k, m = len(starts), len(positions)
     best = [[(i, 0)] + [(0, 0)] * m for i in range(k + 1)]
     best[0] = [(0, 0)] * (m + 1)
@@ -145,8 +143,9 @@ def _assignment(starts: list[int], positions: list[int]) -> list[int | None]:
 def _places(
     olds: list[dict], scanned: Scanned, firsts: dict[int, int], lasts: dict[int, int]
 ) -> list[tuple[int, int, int] | None]:
-    """Each filed finding's `(first word, last word + 1, offset)`, or
-    `None`. Findings sharing an id and words take distinct occurrences."""
+    """`(first word, last word + 1, offset)`, or `None`. Findings sharing an id and words take
+    distinct occurrences.
+    """
     groups: dict[tuple[str, str], list[int]] = {}
     for n, old in enumerate(olds):
         groups.setdefault((old["id"], old["draft_text"]), []).append(n)
@@ -205,11 +204,11 @@ def _overlapped(found: dict, lexical: list[dict]) -> bool:
 
 
 def kept_embedding(filed: list[dict], scanned: Scanned) -> tuple[list[dict], int]:
-    """The filed embedding findings whose exact words are still in the
-    draft, moved to where they now are, and how many were dropped because
-    their words changed. Never relocated by similarity. One that a lexical
-    finding for the same paper now overlaps is dropped, uncounted, as the
-    scan does."""
+    """The filed embedding findings whose exact words are still in the draft, moved to where they
+    now are, and how many were dropped because their words changed. Never relocated by similarity.
+    One that a lexical finding for the same paper now overlaps is dropped, uncounted, as the scan
+    does.
+    """
     firsts = {w.char: i for i, w in enumerate(scanned.words)}
     lasts = {w.char_end: i for i, w in enumerate(scanned.words)}
     olds = [f for f in filed if f.get("tier") == "embedding"]

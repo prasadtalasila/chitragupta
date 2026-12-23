@@ -1,9 +1,7 @@
-"""What `decide` keeps from the agent of the webapp's per-user runtime
-folders, whichever project's, beyond the resolved paths it compares: the
-variables that name the state directory, in any spelling, and a path that
-is, or could glob to, `state/chitragupta` or `AppData/Local/chitragupta`
-(`core/webapp_runtime.py`'s rule). Another application's folder beside
-it, such as `~/.local/state/<other>`, stays a read like any other."""
+"""What `decide` keeps from the agent of the webapp's per-user runtime folders
+(`core/webapp_runtime.py`): the variables that name the state directory, and a path that is, or
+could glob to, one. Another application's folder beside it stays an ordinary read.
+"""
 
 import fnmatch
 import re
@@ -20,8 +18,7 @@ _BRACES = re.compile(r"\{[^}]*\}")
 
 
 def names_variable(line: str) -> bool:
-    """Whether the line names a state variable in any spelling, assignments,
-    `$env:` and `%...%` included."""
+    """Assignments, `$env:` and `%...%` included."""
     folded = [text.casefold() for text in lines.spellings(line)]
     return any(name.casefold() in text for name in VARIABLES for text in folded)
 
@@ -42,8 +39,6 @@ def _reaches(segments: list[str]) -> bool:
 
 
 def names_folder(text: str) -> bool:
-    """Whether a path in `text` is, or could glob to, a runtime folder's
-    parent: `state/chitragupta` or `AppData/Local/chitragupta`, case-folded."""
     words = (word for spelled in lines.spellings(text) for word in _WORDS.split(spelled))
     return any(_reaches([p for p in _SEGMENTS.split(word.casefold()) if p]) for word in words)
 

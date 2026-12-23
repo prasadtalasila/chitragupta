@@ -1,19 +1,11 @@
 """Tier 2: deterministic light-paraphrase detection via stemmed skip-grams
-(the CoReMo 2.1 design, Torrejon & Ramos, PAN 2013 winner on quality and
-runtime -- discussion #115, docs/PLAGIARISM-DESIGN.md), catching the
-synonym swaps and inflection changes that break tier 1's exact n-grams.
+(docs/PLAGIARISM-DESIGN.md). Advisory only.
 
-The word stream is split into even and odd original positions first,
-then each family is stemmed and stopword-filtered and n-grammed on its
-own, so a lone substitution leaves one family intact. Splitting after
-filtering would shift every later word's family when a paraphrase swaps
-a stopword for a content word (as in tests/core/review/test_feature_workflows.py's
-fixture). Positions are original word indices, comparable with tier 1's.
-
-Caches mirror `overlap_index.py`'s but are separate files with their own
-version constants, so a stemmer change never rebuilds tier 1; the shared
-helpers take each tier's versions as arguments. Advisory only (#115;
-gating is #130's decision).
+The word stream is split into even and odd original positions before stemming and stopword
+filtering: splitting after would shift every later word's family when a paraphrase swaps a stopword
+for a content word. Positions are original word indices, comparable with tier 1's.
+Caches are separate files with their own version constants, so a stemmer change never rebuilds tier
+1.
 """
 
 from __future__ import annotations
@@ -40,27 +32,20 @@ from chitragupta.core.overlap_index import (
 )
 from chitragupta.core.porter_stemmer import stem
 
-# Counted in content words: roughly two in five running words survive
-# filtering, so 5 stems span about tier 1's 8 raw words.
+# Counted in content words: 5 stems span about tier 1's 8 raw words.
 DEFAULT_N = 5
 
-# Bumped when the stemmer, stopwords or family split change; it is the
-# whole cache migration. 2: #180's numeric windows; 3: #505's stemmer fix.
+# Bump when the stemmer, stopwords or family split change; it is the whole cache migration.
 _TOKENIZER_VERSION = 3
 _HEADER_VERSION = 1
 
-# A window counts only if fewer than this share of its stems are bare
-# numbers (at DEFAULT_N, at most 2 of 5). #180: 97 of 125 findings were
-# numeric tables matching by chance over a ~10-digit vocabulary.
-#
-# A window rule, not a token rule: `WORD` splits "48.2" into two tokens,
-# so only a window's company tells a real figure from a scoring grid, and
-# dropping numbers would lose genuine shared figures. `stem_filter` is
-# unchanged; it only normalizes allowlisted phrases.
+# A window counts only if fewer than this share of its stems are bare numbers: numeric tables match
+# by chance. A window rule, not a token rule: `WORD` splits "48.2" in two, and dropping numbers
+# would lose genuine shared figures.
 MAX_NUMERIC_SHARE = 0.5
 
-# A conservative function-word list: a leaked stopword only widens a
-# window, while a wrongly listed content word costs recall.
+# Conservative: a leaked stopword only widens a window, while a wrongly listed content word costs
+# recall.
 STOPWORDS = frozenset(
     """
 a an the and or but if then else when while as of to in on at by for
@@ -78,11 +63,8 @@ whom
 
 
 def stem_filter(words: list[str]) -> tuple[list[str], list[int]]:
-    """`words` (lowercase `[a-z0-9]+`) reduced to stemmed content words,
-    plus each one's index in `words`. Numeric tokens are kept as-is.
-
-    Whole-stream, not family-split: for normalizing allowlisted phrases
-    in `verbatim_check`, never for generating skip-grams.
+    """The stemmed content words, plus each one's index in `words`. Whole-stream, not family-split:
+    for normalizing allowlisted phrases, never for generating skip-grams.
     """
     stems: list[str] = []
     positions: list[int] = []
@@ -95,8 +77,6 @@ def stem_filter(words: list[str]) -> tuple[list[str], list[int]]:
 
 
 def _families(words: list[str]) -> tuple[list[tuple[str, int]], list[tuple[str, int]]]:
-    """`words` split into its even- and odd-original-index families, as
-    `(word, original_index)` pairs, before any filtering."""
     return (
         [(w, i) for i, w in enumerate(words) if i % 2 == 0],
         [(w, i) for i, w in enumerate(words) if i % 2 == 1],
@@ -115,13 +95,9 @@ def _stem_filter_family(pairs: list[tuple[str, int]]) -> tuple[list[str], list[i
 
 
 def skipgram_postings(words: list[str], n: int) -> list[tuple[int, int, int]]:
-    """`(gram_hash, start, end)` for every skip-gram in already-tokenized
-    `words`; `start`/`end` are original indices of the first and last
-    member, end-exclusive, matching tier 1's convention.
-
-    Windows with `MAX_NUMERIC_SHARE` or more bare numbers are not emitted
-    (#180); corpus and draft both go through here, so that is symmetric.
-    Ascending within each family, even family first; not globally sorted.
+    """`(gram_hash, start, end)`; `start`/`end` are original indices, end-exclusive, matching tier
+    1's convention. Even family first, not globally sorted. Corpus and draft both go through here,
+    so the numeric rule is symmetric.
     """
     postings = []
     for pairs in _families(words):
@@ -140,8 +116,7 @@ class DocSkipgramFingerprint:
     citekey: str
     key: list
     n: int
-    # (gram_hash, page, position), position the original index of the
-    # first stemmed word.
+    # `position` is the original index of the first stemmed word.
     postings: list[tuple[int, int, int]]
 
 
@@ -174,8 +149,6 @@ def _save_doc_cache(fp: DocSkipgramFingerprint) -> None:
 def _build_fingerprint(
     citekey: str, pdf_hash: str, parsed_path: str, n: int
 ) -> DocSkipgramFingerprint:
-    """Tier 1's `_build_fingerprint` page bookkeeping, with skip-gram
-    postings in place of contiguous grams."""
     page_words = [_norm(page_text) for page_text in _pages_from_parsed_text(parsed_path)]
     boundaries = list(accumulate(len(words) for words in page_words))
     words = [w for page in page_words for w in page]
@@ -183,8 +156,8 @@ def _build_fingerprint(
     postings: list[tuple[int, int, int]] = []
     num_pages = len(boundaries)
     for gh, position, _end in skipgram_postings(words, n):
-        # A bisect per posting, not tier 1's sweep: even postings precede
-        # odd ones, so `position` is not monotonic here.
+        # A bisect, not tier 1's sweep: even postings precede odd ones, so `position` is not
+        # monotonic.
         page_idx = bisect_right(boundaries, position)
         postings.append((gh, min(page_idx, max(num_pages - 1, 0)) + 1, position))
     return DocSkipgramFingerprint(
@@ -202,11 +175,6 @@ def fingerprint_document(
     fp = _build_fingerprint(citekey, pdf_hash, parsed_path, n)
     _save_doc_cache(fp)
     return fp
-
-
-# ---------------------------------------------------------------------
-# The merged corpus-wide skip-gram index: tier 1's shape, separate files.
-# ---------------------------------------------------------------------
 
 
 @dataclass
@@ -269,9 +237,6 @@ def _save_corpus_index(index: CorpusSkipgramIndex, corpus_key: str) -> None:
 
 
 def build_corpus_index(n: int = DEFAULT_N) -> CorpusSkipgramIndex:
-    """The skip-gram analogue of `overlap_index.build_corpus_index`, sharing
-    its merge algorithm (`overlap_index._merge_corpus_index`).
-    """
     return _merge_corpus_index(
         n, _load_corpus_index, fingerprint_document, CorpusSkipgramIndex, _save_corpus_index
     )

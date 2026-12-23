@@ -1,15 +1,9 @@
-"""Where a topic's phrase came from, and the filter over it (#742).
+"""Where a topic's phrase came from, and the filter over it (#742). The artefacts record only `seed`
+or `emergent`, so the phrase files are read again for four origins: `seed` (human only), `keyword`
+(extractor only), `corroborated` (both) and `emergent` (neither).
 
-The artefacts record only `seed` or `emergent`, because
-`stages._seed_phrases()` unions seed_topics.toml and keywords.toml
-before any stage runs. Reading the files again yields four origins:
-`seed` (human only), `keyword` (extractor only), `corroborated` (both)
-and `emergent` (neither).
-
-**Selection is a union of predicates, not a partition**: `--origins
-seed` still shows a corroborated topic, so agreement never hides a
-hand-written one. `keep` filters the artefacts, not one view, so every
-output agrees.
+Selection is a union of predicates, not a partition: `--origins seed` still shows a corroborated
+topic, so agreement never hides a hand-written one.
 """
 
 import copy
@@ -20,8 +14,8 @@ from chitragupta.core.corpus import seed_topics
 # Most human first; `--help`, the docs table and the Nodes picker follow it.
 CLASSES = ("seed", "keyword", "corroborated", "emergent")
 
-# Which selected classes show each origin; the corroborated row is the
-# whole "union of predicates" rule.
+# Which selected classes show each origin; the corroborated row is the whole "union of predicates"
+# rule.
 SHOWN_BY = {
     "seed": {"seed"},
     "keyword": {"keyword"},
@@ -31,10 +25,8 @@ SHOWN_BY = {
 
 
 def parse(value: "str | None") -> set:
-    """The `--origins` vocabulary. `None` (no flag) is every class.
-
-    Raises ValueError for an unknown class or an empty selection, since
-    an empty graph reads as an empty corpus rather than a filter.
+    """`None` (no flag) is every class. An empty selection raises, since an empty graph reads as an
+    empty corpus rather than a filter.
     """
     if value is None:
         return set(CLASSES)
@@ -52,10 +44,10 @@ def parse(value: "str | None") -> set:
 
 
 def classify(topic: dict, hand: set, extracted: set) -> str:
-    """This topic's origin. An emergent topic stays emergent (a label
-    colliding with a keyword is coincidence). A seed topic in neither
-    file degrades to "seed" rather than refusing. `.get`, since a node
-    with no provenance must not crash views that never asked."""
+    """An emergent topic stays emergent: a label colliding with a keyword is coincidence. A seed
+    topic in neither file degrades to "seed" rather than refusing. `.get`, since a node with no
+    provenance must not crash views that never asked.
+    """
     if topic.get("provenance") != "seed":
         return "emergent"
     key = topic["label"].casefold()
@@ -65,8 +57,7 @@ def classify(topic: dict, hand: set, extracted: set) -> str:
 
 
 def annotate(topics: list) -> list:
-    """Add `origin` to each topic in place and return the list; the files
-    are read once per run."""
+    """In place; the files are read once per run."""
     hand = {phrase.casefold() for phrase in seed_topics.load()}
     extracted = {phrase.casefold() for phrase in seed_topics.load(config.KEYWORDS_PATH)}
     for topic in topics:
@@ -75,18 +66,13 @@ def annotate(topics: list) -> list:
 
 
 def selected(origins: set) -> set:
-    """Which origins a selection shows; exposed for the graph route."""
     return {origin for origin in CLASSES if SHOWN_BY[origin] & origins}
 
 
 def keep(graph: dict, topic_set: dict, origins: set) -> tuple:
-    """The two artefacts with every unselected topic removed, plus the
-    edges that touched one (half an edge points at an invisible node).
-
-    Both filtered in step, since views refuse on drift between them.
-    `uncovered`, `edges_withheld` and the hierarchy are left as written:
-    rescaling or recutting would publish numbers no stage produced.
-    Copies, so the loaded artefacts are left as read.
+    """Both artefacts are filtered in step, since views refuse on drift between them. `uncovered`,
+    `edges_withheld` and the hierarchy are left as written: rescaling or recutting would publish
+    numbers no stage produced. Copies, so the loaded artefacts are left as read.
     """
     shown = selected(origins)
     graph = copy.deepcopy(graph)
@@ -94,8 +80,7 @@ def keep(graph: dict, topic_set: dict, origins: set) -> tuple:
     dropped = {t["label"] for t in annotate(graph["topics"]) if t["origin"] not in shown}
     for topic in graph["topics"]:
         del topic["origin"]
-    # Subtractive: a label the graph does not know is drift the views must
-    # still see and refuse on.
+    # Subtractive: a label the graph does not know is drift the views must still see and refuse on.
     kept = [i for i, t in enumerate(graph["topics"]) if t["label"] not in dropped]
     graph["topics"] = [t for t in graph["topics"] if t["label"] not in dropped]
     for family in ("edges_overlap", "edges_semantic"):
@@ -107,13 +92,9 @@ def keep(graph: dict, topic_set: dict, origins: set) -> tuple:
 
 
 def _refile_positional(graph: dict, kept: list) -> None:
-    """The two stored fields that are *positional* rather than named,
-    and so cannot survive a filter untouched.
-
-    `communities` is filtered to the kept positions, or every topic would
-    silently take another's cluster id. `paths` (next-hop indices whose
-    routes may cross removed topics) cannot be repaired without
-    recomputing, so it is dropped, and `--path` refuses `--origins`.
+    """`communities` is positional, so it is filtered to the kept positions, or every topic would
+    silently take another's cluster id. `paths` (next-hop indices whose routes may cross removed
+    topics) cannot be repaired without recomputing, so it is dropped.
     """
     for family in graph.get("communities", {}).values():
         for inflation, assignments in family.get("partitions", {}).items():

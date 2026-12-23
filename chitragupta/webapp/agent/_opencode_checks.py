@@ -1,6 +1,6 @@
-"""Whether an `opencode serve` runs under the webapp's policy: the home's
-fixed keys as `GET /config` reports them, and the session's ruleset as the
-server echoes it. Pure."""
+"""Whether an `opencode serve` runs under the webapp's policy: the home's fixed keys as `GET
+/config` reports them, and the session's ruleset as the server echoes it. Pure.
+"""
 
 import json
 from collections.abc import Mapping, Sequence
@@ -38,9 +38,6 @@ def _configured(permission: object) -> list[dict]:
 # Last match wins (OC3): asking first turns every configured allow into an
 # ask, and the denies after it keep every configured deny.
 def ruleset(config: Mapping, tool_ids: object, mcp: object) -> list[dict]:
-    """The session's rules: ask for everything, every deny the merged config
-    holds, the tools the webapp never offers, each MCP server, `task`, and
-    OpenCode's own skill."""
     rules = [ASK_ALL, *_configured(config.get("permission"))]
     rules += [_deny(tool) for tool in DENIED_TOOLS]
     others = tool_ids if isinstance(tool_ids, list) else []
@@ -77,8 +74,6 @@ def check(found: Sequence[str]) -> None:
 
 # `PATCH` appends the rules sent to the session's earlier ones (OC6).
 def echoed(sent: list[dict], session: Mapping, *, patched: bool) -> bool:
-    """Whether the session's echoed ruleset holds the rules sent: equal to
-    them, or, after a `PATCH`, ending with them."""
     found = session.get("permission") if isinstance(session, Mapping) else None
     if not isinstance(found, list):
         return False

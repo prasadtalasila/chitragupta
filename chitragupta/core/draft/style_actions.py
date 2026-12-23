@@ -1,5 +1,4 @@
-"""`draft style fix`, `dismiss` and `restore`: a person acting on one style
-finding by the id `draft style` prints beside it (#1479)."""
+"""`draft style fix`, `dismiss` and `restore`: a person acting on one style finding by its id."""
 
 from pathlib import Path
 from typing import TypedDict
@@ -68,7 +67,7 @@ RESTORE = Invocation(
 
 
 def _findings(draft: Path, ident: str) -> list[style_check.StyleFinding]:
-    """The draft's findings now; without Vale, an id is refused for that."""
+    """Without Vale, an id is refused for that."""
     try:
         report = style_check.check(draft, propose=False)
     except (OSError, ValueError) as exc:
@@ -104,8 +103,9 @@ def _changes(edits: list[style_fix.Edit], before: str, after: str) -> list[Style
 
 @results.command(FIX)
 def build_style_fix(draft: str, id: str, with_: str | None = None) -> StyleFixPayload:  # pylint: disable=redefined-builtin
-    """Writes the draft once, after a snapshot when it has a dossier, then
-    gates it; a failing gate is reported and the fix kept, as a save is."""
+    """Writes the draft once, after a snapshot when it has a dossier, then gates it; a failing gate
+    is reported and the fix kept, as a save is.
+    """
     path = Path(draft)
     findings = _findings(path, id)
     # Bytes, not `read_text`: a CRLF draft keeps its line endings.

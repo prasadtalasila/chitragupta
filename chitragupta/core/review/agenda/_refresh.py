@@ -1,11 +1,6 @@
-"""`agenda --baseline`'s refresh: re-run the eight aids over the draft
-before the rebuild, and say which of them actually refreshed.
-
-Refreshing first is the point of `--baseline`: re-running `agenda` alone
-reads pre-edit `.json` and silently reports unresolved findings resolved.
-`support` is included despite its ~21-60 s model-load floor
-(docs/REVIEW.md), or `claim-support` goes stale. Each aid's builder comes
-from `review._aids` (#850), loaded at call time.
+"""`agenda --baseline`'s refresh: re-run the aids over the draft before the rebuild, and say which
+of them actually refreshed. `support` is included despite its model-load cost, or `claim-support`
+goes stale.
 """
 
 import os
@@ -22,11 +17,8 @@ from chitragupta.core.review.agenda._sources import AID_NAMES
 
 
 def _coverage_queries(draft: Path) -> list[str]:
-    """The queries `coverage` is re-run with: the draft's `retrieval.md`
-    rows via `recorded_queries`, revision boundary rows excluded. Empty
-    when there is no dossier or no such row, and the caller then skips
-    `coverage`; fabricating a query would invent exactly what this
-    pipeline refuses.
+    """The draft's `retrieval.md` rows, revision boundary rows excluded. Empty when there is none,
+    and the caller then skips `coverage` rather than fabricate a query.
     """
     try:
         directory = dossier.dossier_dir(draft)
@@ -38,13 +30,8 @@ def _coverage_queries(draft: Path) -> list[str]:
 
 
 def _aid_options(aid: str, queries: list[str]) -> dict | None:
-    """One aid's refresh options, or `None` for one that must be skipped.
-
-    Everything files at `md` alone, saving ~2.5 s a cycle (Decision 6,
-    `plans/f3-agenda-reviser.md`); stale `.tex`/`.pdf` are acceptable as
-    reports are regenerable. `provenance` always files, so takes no
-    `write`, and `coverage` needs the recorded queries. A skipped aid's
-    existing `.json` is read as-is.
+    """`None` for an aid that must be skipped. Everything files at `md` alone; stale `.tex`/`.pdf`
+    are acceptable as reports are regenerable. `provenance` always files, so takes no `write`.
     """
     if aid == "provenance":
         return {"formats": ("md",)}
@@ -63,7 +50,6 @@ def _mtime_ns(path: Path) -> int | None:
 
 
 def _snapshot(path: Path) -> tuple[int | None, bytes | None]:
-    """`path`'s mtime and bytes before an aid runs, or `(None, None)`."""
     try:
         return path.stat().st_mtime_ns, path.read_bytes()
     except FileNotFoundError:
@@ -71,13 +57,9 @@ def _snapshot(path: Path) -> tuple[int | None, bytes | None]:
 
 
 def _restore(path: Path, snapshot: tuple[int | None, bytes | None]) -> None:
-    """Put back what `_snapshot` saw, if a raising aid changed it (#916).
-
-    A failed run's `.json` would otherwise be read as trusted by the next
-    bare `agenda`; the old bytes return with their own mtime so staleness
-    checks see their real age, and a file the run created is removed.
-    "Changed" is bytes or mtime, since a coarse-timestamp rewrite can keep
-    the old mtime.
+    """Undo what a raising aid changed (#916), or its `.json` would be read as trusted by the next
+    bare `agenda`. The old bytes return with their own mtime so staleness checks see their real age.
+    "Changed" is bytes or mtime, since a coarse-timestamp rewrite can keep the old mtime.
     """
     mtime, content = snapshot
     if _snapshot(path) == snapshot:
@@ -90,9 +72,8 @@ def _restore(path: Path, snapshot: tuple[int | None, bytes | None]) -> None:
 
 
 def _one_line(exc: Exception) -> str:
-    """`exc` as `Type: first line of its message`, or the bare type name.
-    One line for the report header; the first, since `NoLedger`'s second
-    line is the sync instruction `build_agenda_recheck` refuses with up front.
+    """First line only: `NoLedger`'s second line is the sync instruction `build_agenda_recheck`
+    refuses with up front.
     """
     lines = str(exc).strip().splitlines()
     return f"{type(exc).__name__}: {lines[0]}" if lines else type(exc).__name__
@@ -108,8 +89,7 @@ class AidNotRun(TypedDict):
 
 
 def _quiet(outer: events.OnEvent) -> events.OnEvent:
-    """`outer`, minus what an aid's command prints on stdout: its report
-    and report notices, which would otherwise corrupt `--json` output."""
+    """Minus an aid's report and report notices, which would corrupt `--json` output."""
 
     def forward(event: events.Event) -> None:
         if event.get("kind") == review.REPORT_READY or event.get("channel") == "report":
@@ -138,20 +118,13 @@ def _refresh_one(aid: str, build: Callable, draft: Path, options: dict, errors: 
 
 
 def refresh_aids(draft: Path) -> tuple[dict[str, bool | None], dict[str, str]]:
-    """Re-run the eight aids over `draft` and return
-    `({aid: refreshed}, {aid: error})`, the second only for aids that raised.
+    """Returns `({aid: refreshed}, {aid: error})`. `True` means this call (re)wrote the `.json`;
+    `False` is any other outcome, including a refusal, since the old `.json` would otherwise be
+    served as this edit's findings (#837); `None` is `coverage` with no recorded query. "Written" is
+    an `st_mtime_ns` change: a coarse filesystem can read a real refresh as not refreshed, the safe
+    direction.
 
-    `True` means the builder returned and the `.json` was (re)written by
-    this call; `False` is any other outcome, including a refusal its
-    command exits on (`_aids.NOT_RUN`: `support` without the enrich stack),
-    since the old `.json` would otherwise be served as this edit's findings
-    (#837). `None` is `coverage` with no recorded query. "Written" is an
-    `st_mtime_ns` change: a coarse filesystem can read a real refresh as
-    not refreshed, the safe direction.
-
-    Only `Exception` is caught (#893): what the aid wrote is undone
-    (`_restore`) and its reason goes to the map and a `[warn]` note.
-    `KeyboardInterrupt` stays loud.
+    Only `Exception` is caught (#893): `KeyboardInterrupt` stays loud.
     """
     queries = _coverage_queries(draft)
     refreshed: dict[str, bool | None] = {}

@@ -1,12 +1,8 @@
 """Write a file whole or not at all: a temp sibling, then `os.replace`.
 
-For the parsed text (#894) and the passage sidecar (#844): no torn file
-(a torn one would read as a finished parse and never be re-parsed), no
-collision between pool workers (unique temp name), and no debris read
-as output (the temp suffix differs, and is removed on any failure, an
-interrupt too). The `OSError` reaches the caller, which decides what it means (#842).
-`temp_sibling` alone serves all-or-none multi-file writers
-(`core/draft/dossier/_renames.py`).
+A torn parse would read as a finished one and never be re-parsed. Temp names are unique per call, so
+pool workers never collide, and are removed on any failure, an interrupt too. The `OSError` reaches
+the caller.
 """
 
 import os
@@ -15,14 +11,11 @@ from pathlib import Path
 
 
 def temp_sibling(path: Path) -> Path:
-    """A temp path beside `path`, unique per process and per call."""
     return path.with_name(f"{path.name}.tmp-{os.getpid()}-{uuid.uuid4().hex}")
 
 
 def write_atomically(path: Path, data: bytes | str) -> None:
-    """Write `data` to `path` through a temp sibling and `os.replace`.
-    Text is UTF-8, never the locale codec (cp1252 on Windows CI).
-    """
+    """Text is UTF-8, never the locale codec (cp1252 on Windows)."""
     tmp = temp_sibling(path)
     try:
         if isinstance(data, bytes):

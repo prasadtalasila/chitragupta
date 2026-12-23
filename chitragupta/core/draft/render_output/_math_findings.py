@@ -1,8 +1,5 @@
-"""`math.md`'s diagnostics: what the mapping and the draft disagree about.
-
-`_math` resolves mathematics; this module only reports. The dependency runs
-one way, `_math_findings` -> `_math`, so callers import this by name: a
-re-export from `_math` would close a cycle.
+"""`math.md`'s diagnostics: what the mapping and the draft disagree about. The dependency runs one
+way, `_math_findings` -> `_math`: a re-export from `_math` would close a cycle.
 """
 
 import re
@@ -24,12 +21,8 @@ from chitragupta.core.draft.render_output._math_shapes import rule_for, shape_ru
 
 
 def _fence_gaps(masked: str) -> "list[str]":
-    """Every untagged fence in `masked` that looks like a displayed equation.
-
-    `masked` has marked blocks blanked. A bare fence holding a relation is an
-    unmarked equation or a forgotten tag; both have one-word remedies. The span
-    scan cannot see this (it blanks fences first), nor can a post-render grep
-    (#406).
+    """`masked` has marked blocks blanked. A bare fence holding a relation is an unmarked equation
+    or a forgotten tag.
     """
     found = []
     for match in _FENCE_RE.finditer(masked):
@@ -39,8 +32,8 @@ def _fence_gaps(masked: str) -> "list[str]":
         lines = body.splitlines()
         if len(lines) > _MAX_EQUATION_LINES:
             continue
-        # `lines[0]` is reached only once the body has matched. Shape alone:
-        # a fence is not a span, so the draft's symbols and context rules have no say.
+        # `lines[0]` is reached only once the body has matched. Shape alone: a fence is not a span,
+        # so the draft's symbols and context rules have no say.
         if any(shape_rule(line.strip()) for line in lines) and not _SNAKE_CASE_RE.search(body):
             found.append(
                 f"`{lines[0]}` looks like a displayed equation but its fence has no "
@@ -49,11 +42,12 @@ def _fence_gaps(masked: str) -> "list[str]":
     return found
 
 
-# The kind exists so `dossier._draft_fingerprint._math_desync` can select orphans
-# without matching this module's message wording, which would break silently (#506).
+# The kind lets `dossier._draft_fingerprint._math_desync` select orphans without matching this
+# module's wording, which would break silently.
 class MathFinding(NamedTuple):
-    """A `warnings()` line and its kind: fence, gap, symbol, orphan,
-    unused-code (a "not mathematics" row matching nothing) or duplicate."""
+    """`kind` is fence, gap, symbol, orphan, unused-code (a "not mathematics" row matching nothing)
+    or duplicate.
+    """
 
     kind: str
     message: str
@@ -66,21 +60,15 @@ def findings(
     not_math: "frozenset[str]" = frozenset(),
     glossary: "frozenset[str]" = frozenset(),
 ) -> "list[MathFinding]":
-    """Every gap and orphan in `text`, each tagged with its kind.
-
-    `warnings()` is this reduced to strings; read this one to select a kind.
-    A *gap* is a span or untagged equation fence that should have a row; an
-    *orphan* is a row matching nothing, the tell of a reworded sentence.
-    Fences come first, as `substitute` rewrites them first.
-
-    `found_file` tells "no mathematics" from "mapping gone" (what a rename looks
-    like), and gates `_math_shapes`' context rules. `not_math` spans are never
-    gaps; nor are `glossary` spans (#1143), which `registry check` handles.
+    """A *gap* is a span or untagged equation fence that should have a row; an *orphan* is a row
+    matching nothing, the tell of a reworded sentence. Fences come first, as `substitute` rewrites
+    them first. `found_file` tells "no mathematics" from "mapping gone", and gates the context
+    rules.
     """
     masked = _BLOCK_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
     found = [MathFinding("fence", message) for message in _fence_gaps(masked)]
-    # m-56: `_fence_gaps` needs ordinary fences visible in `masked`, but the span
-    # scan must not walk into one: a token in a code example is code, not prose.
+    # `_fence_gaps` needs ordinary fences visible in `masked`, but a token in a code example is
+    # code, not prose.
     span_masked = _FENCE_RE.sub(lambda m: "\n" * m.group(0).count("\n"), masked)
     spans = {m.group("body").strip() for m in _SPAN_RE.finditer(span_masked)}
     symbols = _symbols_of(mapping)
@@ -97,11 +85,8 @@ def findings(
 
 
 def _used(bodies: "set[str]", mapping: "dict[str, str]") -> "set[str]":
-    """The mapping keys `bodies` (spans and blocks) use.
-
-    Since #1143 a symbol is also used as a whole token inside a *mapped* body
-    (`T_r` in `T_r = 10`). Mapped bodies only, so a code span like `range(n)`
-    keeps no single-letter row alive.
+    """A symbol is also used as a whole token inside a *mapped* body. Mapped bodies only, so a code
+    span like `range(n)` keeps no single-letter row alive.
     """
     used = set(bodies)
     mapped = [body for body in bodies if body in mapping]
@@ -142,8 +127,7 @@ def _unused_rows(orphans: "set[str]", unused_code: "frozenset[str]") -> "list[Ma
         )
         for orphan in sorted(orphans)
     ]
-    # Its own kind, not `orphan`: `_math_desync` reads an orphan as the
-    # mathematics having moved, and a stale code row says nothing of it.
+    # Its own kind, not `orphan`: `_math_desync` reads an orphan as the mathematics having moved.
     found.extend(
         MathFinding(
             "unused-code",
@@ -158,10 +142,8 @@ def _unused_rows(orphans: "set[str]", unused_code: "frozenset[str]") -> "list[Ma
 def duplicates(
     rows: "list[tuple[str, str]]", not_math: "frozenset[str]" = frozenset()
 ) -> "list[MathFinding]":
-    """Every key `rows` resolves two ways (#1116).
-
-    `load_mapping` silently keeps a repeated key's last row. Only differing
-    values are reported, plus a key both mapped and listed as not mathematics.
+    """Only differing values, plus a key both mapped and listed as not mathematics: `load_mapping`
+    silently keeps a repeated key's last row.
     """
     values: "dict[str, list[str]]" = {}
     for ascii_, latex in rows:
@@ -196,6 +178,5 @@ def warnings(
     not_math: "frozenset[str]" = frozenset(),
     glossary: "frozenset[str]" = frozenset(),
 ) -> "list[str]":
-    """`findings()` as lines a caller can print, in the same order."""
     found = findings(text, mapping, has_mapping_file, not_math, glossary)
     return [finding.message for finding in found]

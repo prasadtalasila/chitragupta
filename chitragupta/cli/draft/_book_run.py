@@ -1,5 +1,4 @@
-"""The book track's split modes (`spec`, `unit`, `registry`), run through
-`cli/_run.py`: what each prints as its events arrive, then its payload."""
+"""The book track's split modes (`spec`, `unit`, `registry`), run through `cli/_run.py`."""
 
 import argparse
 from collections.abc import Callable, Iterator, Mapping
@@ -21,7 +20,7 @@ class Mode:
     lines: LineSource
     refusals: Mapping[type[Refusal], tuple[str, str]]
     progress: Mapping[str, LineSource] = field(default_factory=dict)
-    # The three documents printed with sorted keys before #1275 keep them.
+    # The three documents that must keep printing with sorted keys set this.
     sort_keys: bool = False
 
 

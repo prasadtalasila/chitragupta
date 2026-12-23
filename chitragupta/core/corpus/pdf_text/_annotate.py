@@ -1,5 +1,5 @@
-"""Attributing everything a parser backend prints to the citekey it is
-currently parsing (#154). Only `annotated_output` is used from outside.
+"""Attributing everything a parser backend prints to the citekey it is currently parsing (#154).
+Only `annotated_output` is used from outside.
 """
 
 import contextlib
@@ -9,22 +9,20 @@ import threading
 from collections.abc import Iterator
 from typing import Any
 
-# A context variable, not a module global (#960): with pdftotext and
-# `[parser].workers > 1` the pool is threaded, so several documents are in
-# flight in one process. The main thread, which prints sync's own contract
-# lines, never sets it.
+# A context variable, not a module global (#960): with pdftotext and `[parser].workers > 1` several
+# documents are in flight in one process. The main thread, which prints sync's own contract lines,
+# never sets it.
 _ANNOTATED_CITEKEY: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "annotated_citekey", default=None
 )
 
 
-# Installed by the first document to open and removed by the last, not
-# swapped per document: under threads, swapping left sync's stdout wearing
-# another document's wrapper for the rest of the run.
+# Installed by the first document to open and removed by the last, not swapped per document: under
+# threads, swapping leaves sync's stdout wearing another document's wrapper.
 class _Installed:
-    """Which documents are open, and the streams the first one found.
-    `open_citekeys` is a tuple replaced whole under `lock`, so
-    `sole_citekey` can read it from any thread without one."""
+    """`open_citekeys` is a tuple replaced whole under `lock`, so `sole_citekey` can read it from
+    any thread without one.
+    """
 
     def __init__(self) -> None:
         self.lock = threading.Lock()
@@ -33,12 +31,8 @@ class _Installed:
         self.found_err: Any = None
 
     def sole_citekey(self) -> str | None:
-        """The one open document's citekey, for a thread with none of its own.
-
-        A thread a backend starts itself (docling runs its stages, OCR
-        included, in one) cannot see the starting document's context. With
-        several open, naming any would be the guess #154 removed; the main
-        thread never gets one.
+        """For a thread a backend starts itself, which cannot see the starting document's context.
+        With several open, naming any would be a guess; the main thread never gets one.
         """
         open_citekeys = self.open_citekeys
         if len(open_citekeys) != 1 or threading.current_thread() is threading.main_thread():
@@ -50,17 +44,13 @@ _INSTALLED = _Installed()
 
 
 class _AnnotatedStream:
-    """A text stream that puts the citekey being parsed *now* at the
-    start of every line, and writes through untouched between documents.
+    r"""The citekey is read at write time, not fixed at construction: libraries capture `sys.stderr`
+    once, inside the first parse, so a fixed prefix would label every later document with the first
+    one's citekey.
 
-    Read at write time, not fixed at construction: libraries capture
-    `sys.stderr` once, lazily inside the first parse, so a fixed prefix
-    would label every later document with the first one's citekey.
-
-    Line-oriented: prefixes only when a new line starts, so a line built
-    from several writes is not striped; `\\r` counts as ending a line, so
-    a redrawn progress bar is prefixed again. Everything else (isatty
-    included) is delegated, so docling's behaviour does not change.
+    Prefixes only when a new line starts; `\r` counts as ending a line, so a redrawn progress bar is
+    prefixed again. Everything else (isatty included) is delegated, so docling's behaviour does not
+    change.
     """
 
     def __init__(self, stream) -> None:
@@ -91,40 +81,30 @@ class _AnnotatedStream:
 
 
 def _wrapped(stream) -> Any:
-    """`stream`, annotated -- or `stream` itself if it already is, so the
-    citekey is never printed twice on one line."""
+    """Or `stream` itself if it is already annotated, so the citekey is never printed twice on one
+    line.
+    """
     return stream if isinstance(stream, _AnnotatedStream) else _AnnotatedStream(stream)
 
 
 @contextlib.contextmanager
 def annotated_output(citekey: str) -> Iterator[None]:
-    """Attribute everything a parser backend says to `citekey` (#154).
-
-    RapidOCR's empty-page complaints (a bare `print` and a `logging`
-    warning) name no document, and with several in flight sit under
-    whichever citekey sync announced last. The stream is where both
-    channels meet; also wrapping logging records was tried and printed the
-    citekey twice per logged line.
-
-    Handlers that resolved `sys.stderr` before the first parse are not
-    reached, which keeps `logs/pipeline.log` (grepped per docs/CLI.md)
-    unrewritten. Scoped to the backend call so sync's own stdout contract
-    never sees a prefix; restores what it found, not `sys.__stdout__`, so
-    it composes with pytest's capture.
+    """The stream is where a bare `print` and a `logging` warning meet, so logging records are not
+    wrapped too. Handlers that resolved `sys.stderr` before the first parse are not reached, which
+    keeps `logs/pipeline.log` unrewritten. Scoped to the backend call so sync's own stdout contract
+    never sees a prefix; restores what it found, not `sys.__stdout__`.
     """
     token = _ANNOTATED_CITEKEY.set(citekey)
     _open_document(citekey)
     try:
         yield
     finally:
-        # In `finally`, or one unreadable PDF would leave the rest of the
-        # run wearing its citekey.
+        # In `finally`, or one unreadable PDF would leave the rest of the run wearing its citekey.
         _close_document(citekey)
         _ANNOTATED_CITEKEY.reset(token)
 
 
 def _open_document(citekey: str) -> None:
-    """Count `citekey` open, wrapping the streams if it is the first."""
     with _INSTALLED.lock:
         if not _INSTALLED.open_citekeys:
             _INSTALLED.found_out, _INSTALLED.found_err = sys.stdout, sys.stderr
@@ -133,7 +113,6 @@ def _open_document(citekey: str) -> None:
 
 
 def _close_document(citekey: str) -> None:
-    """Count `citekey` finished, restoring the streams if it was the last."""
     with _INSTALLED.lock:
         remaining = list(_INSTALLED.open_citekeys)
         remaining.remove(citekey)

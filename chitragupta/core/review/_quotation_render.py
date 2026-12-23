@@ -1,12 +1,6 @@
-"""The quotation report's JSON payload, the Markdown that `--write` files
-under `content/review/` from it, and the `finding_id` both the payload and
-`quotation.findings()` key on.
-
-Absent findings lead: they answer the reader's one question. Confirmed
-and unverifiable counts still print, since "nineteen checked, all clean"
-and "nineteen not checked" differ; the `- Universe:` line says whether
-there was a dossier and a quote to check at all (#838), and `- Prose
-universe:` the same for the draft's own quotations, listed after.
+"""The quotation report as JSON and as Markdown. Absent findings lead. Confirmed and unverifiable
+counts still print, and the universe lines say whether there was anything to check at all (#838),
+since "all clean" and "nothing checked" differ.
 """
 
 import hashlib
@@ -31,8 +25,7 @@ def _tally(payload) -> list[str]:
 
 
 def which(index: int, of: int) -> str:
-    """The ` (quote N of M)` suffix for a block with several quotes, so two
-    quotes from one source never print as one line (#1174)."""
+    """Two quotes from one source must never print as one line (#1174)."""
     return f" (quote {index} of {of})" if of > 1 else ""
 
 
@@ -41,7 +34,6 @@ def _key(checked) -> str:
 
 
 def _where(checked) -> str:
-    """The page or pages a confirmed span sits on, and how it matched."""
     pages = ", ".join(f"p.{page}" for page in checked["pages"]) or "page unknown"
     return f"{pages} ({checked['tier']})"
 
@@ -110,8 +102,7 @@ _ALL_IN_DOSSIER = (
 
 
 def _clean(quotes: list) -> list[str]:
-    """The no-absent-span paragraph, which must not claim an unchecked
-    quote was found."""
+    """Must not claim an unchecked quote was found."""
     skipped = len(_of(quotes, "unverifiable"))
     if not skipped:
         return ["Every checked quote was found in its cited source."]
@@ -143,7 +134,6 @@ def _dossier_lines(payload) -> list[str]:
 
 
 def _prose_lines(payload) -> list[str]:
-    """The draft's own quotations, after the dossier's."""
     out = ["## Prose quotations", ""]
     if payload["prose_universe"] in _PROSE_EMPTY:
         return out + [_PROSE_EMPTY[payload["prose_universe"]], ""]
@@ -164,9 +154,9 @@ def _prose_lines(payload) -> list[str]:
 
 
 def body(payload) -> list[str]:
-    """Everything below the header, shared by the filed Markdown and the
-    printed text. The universe line leads, so `grep '^- Universe:'` tells
-    #838's three zero-findings cases apart."""
+    """The universe line leads, so `grep '^- Universe:'` tells the three zero-findings cases apart
+    (#838).
+    """
     out = [
         f"- Universe: `{payload['universe']}`",
         f"- Prose universe: `{payload['prose_universe']}`",
@@ -182,20 +172,15 @@ def render_markdown(payload) -> str:
 
 
 def finding_id(citekey: str, quote: str) -> str:
-    """A finding's name, stable across runs and position-free.
-
-    Keyed on (citekey, quote), the pair whose truth is in question: any
-    quote edit, a typo fix included, is a new unchecked assertion, and
-    keying on the citekey alone would let a repaired quote read as resolved
-    (R2).
+    """Keyed on (citekey, quote): any quote edit, a typo fix included, is a new unchecked assertion,
+    and keying on the citekey alone would let a repaired quote read as resolved.
     """
     return hashlib.sha256(f"{citekey}\n{quote}".encode()).hexdigest()[:12]
 
 
 def quotation_payload(report, command: str, found: list[dict]) -> dict:
-    """The same verdicts the report prints, as data. Every checked quote
-    appears, with its tier, and `universe` separates "no dossier", "no
-    quote" and "checked" when all have zero findings (#838).
+    """`universe` separates "no dossier", "no quote" and "checked" when all have zero findings
+    (#838).
     """
     payload = review.envelope(report.draft, "quotation", command)
     payload.update(

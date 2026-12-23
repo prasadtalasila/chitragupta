@@ -1,24 +1,11 @@
-"""What TikZ drew, as `figure check`'s probe reports it (#1054).
+r"""What TikZ drew, as `assets/latex/cg-figure-probe.tex` logs it in canvas pt. Read from TeX, not
+source: a source parser cannot see `\foreach`, `child`, `pic` or `(a.north |- b.south)` without
+re-implementing TikZ.
 
-`assets/latex/cg-figure-probe.tex` hooks `\\pgfusepath` and
-`\\pgfmultipartnode`, logging every path and node in canvas pt. Read from
-TeX, not source: a source parser cannot see `\\foreach`, `child`, `pic`
-or `(a.north |- b.south)` without re-implementing TikZ.
-
-Log lines (one `\\typeout` per item, under `max_print_line`):
-`CGNODE <wd> <ht> <dp> <shape>/<name>` (unnamed nodes become `cgu-<n>`);
-`CGPATH <index> <N|E> <start-tip> <end-tip> <action>` (`N` a node frame);
-`CGSEG <index> <op> <x> <y>` (op M, L, C, Z, R/S);
-`CGNB <w> <s> <e> <n> <tx> <ty> <b> <c> <name>` (box from four side
-anchors, #1064; a quarter turn is measured, other turns set aside);
-`CGLW` and `CGTIP` (line width, arrowhead hull, #1113); `CGPAINT`,
-`CGTEXT`, `CGTEXTCOLOR` (`_paint.py`). **Names come last** because a
-shape or node name may hold spaces (#1054's review crash).
-
-A node is framed when a painted `N` path follows its `CGNODE`; its colours
-are the last such path's (`cgsoft`'s shadow paths come first). A node
-logged before an `E` path is that path's label; a `\\node` statement's
-own empty `E` path consumes it, so it never tags the next line.
+Names come last on a log line because a shape or node name may hold spaces. A node is framed when a
+painted `N` path follows its `CGNODE`; its colours are the last such path's, since shadow paths come
+first. A node logged before an `E` path is that path's label; a `
+ode` statement's own empty `E` path consumes it, so it never tags the next line.
 """
 
 import re
@@ -44,7 +31,7 @@ class DrawnNode:
     framed: bool = True
     # Turned other than a quarter turn, so its boxes are not where it was set.
     rotated: bool = False
-    # Frame colours (#1055), `None` where not filled or not drawn.
+    # `None` where not filled or not drawn.
     fill: Paint | None = None
     stroke: Paint | None = None
     runs: tuple[TextRun, ...] = ()
@@ -53,9 +40,7 @@ class DrawnNode:
 
 @dataclass(frozen=True)
 class DrawnLine:
-    """One stroked subpath that is not part of a node; `labels` repeat on
-    each subpath of a path, since the geometry decides which a tag is by.
-    """
+    """`labels` repeat on each subpath of a path, since the geometry decides which a tag is by."""
 
     index: int
     points: tuple[Point, ...]
@@ -63,9 +48,9 @@ class DrawnLine:
     start_tip: bool
     end_tip: bool
     labels: tuple[str, ...]
-    # (#1055); `None` from a log without paint.
+    # `None` from a log without paint.
     stroke: Paint | None = None
-    # (#1113); 0 and none from a log without them.
+    # 0 and none from a log without them.
     width: float = 0.0
     heads: tuple[tuple[Point, ...], ...] = ()
 
@@ -92,8 +77,7 @@ class _Path:
 
 
 def parse_drawn(log: str) -> Drawn | None:
-    """The drawn figure from a probe log, or `None` where the hook did
-    not run (no `CGNODE`, `CGPATH` or `CGNB` line at all)."""
+    """`None` where the hook did not run (no `CGNODE`, `CGPATH` or `CGNB` line at all)."""
     found = _LINE_RE.findall(log)
     if not found:
         return None
@@ -109,8 +93,7 @@ def parse_drawn(log: str) -> Drawn | None:
 
 @dataclass
 class _Reader:
-    """The log's state as read in order: which nodes await the next path
-    as its labels."""
+    """The log's state as read in order."""
 
     paths: dict[int, _Path] = field(default_factory=dict)
     texts: dict[str, tuple[str, float, float, float]] = field(default_factory=dict)
@@ -146,7 +129,6 @@ class _Reader:
             self.colours.take(kind, rest)
 
     def _ink(self, kind: str, fields: list[str]) -> None:
-        """A path's line width, or one point of an arrowhead on it (#1113)."""
         path = self.paths[int(fields[0])]
         if kind == "CGLW":
             path.width = _pt(fields[1])
@@ -154,7 +136,6 @@ class _Reader:
             path.heads.setdefault(int(fields[1]), []).append((float(fields[2]), float(fields[3])))
 
     def _coloured(self, node: DrawnNode) -> DrawnNode:
-        """`node` with its frame's paint and its text's runs (#1055)."""
         frame = self.framed.get(node.name)
         stroke, fill = frame_paint(frame.paint, frame.action) if frame else (None, None)
         return replace(
@@ -208,15 +189,16 @@ def _node(
 
 
 def _quarter_turn(b: float, c: float) -> bool:
-    """`rotate=90` or `rotate=-90`, unscaled: the turns whose box the
-    probe's four side anchors give exactly (#1064)."""
+    """Unscaled `rotate=90` or `rotate=-90`: the turns whose box the probe's four side anchors give
+    exactly (#1064).
+    """
     return abs(abs(b) - 1.0) < 1e-4 and abs(b + c) < 1e-4
 
 
 def _lines(index: int, path: _Path) -> list[DrawnLine]:
-    """A path's open and closed subpaths as lines; rectangles dropped.
-    pgf sets a start tip on the first subpath and an end tip on the
-    last, so the heads go to the subpaths that carry a tip."""
+    """Rectangles are dropped. pgf sets a start tip on the first subpath and an end tip on the last,
+    so the heads go to the subpaths that carry a tip.
+    """
     pieces = subpaths(path.segments)
     heads = tuple(tuple(points) for points in path.heads.values())
     lines = []

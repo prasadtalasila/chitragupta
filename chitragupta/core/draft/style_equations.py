@@ -1,23 +1,8 @@
-"""The `python -m chitragupta.draft style` findings about equations.
+"""The `draft style` findings about equations. Advisory: an unreferenced equation still renders.
 
-Plain Python, like `style_tables.py`: an equation no sentence refers to
-is issue 457's checkable half. Which equations to number is an authoring
-judgement (WRITING-STANDARDS.md §12), not decidable here. Advisory, not
-part of `_math.py`'s `MathMappingError` gate: an unreferenced equation
-still renders. There is no caption or id companion; the nearest is
-`EquationOrphanMarker`, a marker with no `<!-- math -->` block below it.
-Marker syntax lives in `core/draft/render_output/_equation_captions.py`; `.tex`
-fragments are out of scope, as for tables.
-
-Fenced code is not blanked first, unlike tables and figures: an
-equation's block is a fence, so blanking would erase every real one. A
-tutorial showing equation markup as an example is therefore read as a
-real equation; accepted, as no fence pattern avoids that.
-
-`TexMathDelimiter` is the exception, scanning a blanked copy: `\\(…\\)`
-and `\\[…\\]` are math only in a `.tex` draft. Pandoc's default
-Markdown reader reads each backslash as an escape, so the pdf and the
-webapp's Read view print the math as plain text.
+Fenced code is not blanked first, unlike tables and figures: an equation's block is a fence.
+`TexMathDelimiter` is the exception, since backslash delimiters are math only in a `.tex` draft and
+pandoc's Markdown reader prints them as plain text.
 """
 
 import re
@@ -36,30 +21,24 @@ RULES = {
     "tex-delimiter": "chitragupta.TexMathDelimiter",
 }
 
-# One pair inside one paragraph: a blank line ends the search, so a lone
-# escaped `\(` never pairs with a closer paragraphs away.
+# One pair inside one paragraph, so a lone escaped `\(` never pairs with a closer paragraphs away.
 _PARAGRAPH_BODY = r"(?P<body>(?:[^\n]|\n(?![ \t]*\n))+?)"
 _TEX_MATH = (
     (re.compile(r"(?<!\\)\\\(" + _PARAGRAPH_BODY + r"\\\)"), "$"),
     (re.compile(r"(?<!\\)\\\[" + _PARAGRAPH_BODY + r"\\\]"), "$$"),
 )
-# `\[sic\]` is the escaped bracket Markdown needs to keep text from
-# reading as a link, so a bracket pair counts only with a math sign in it.
+# `\[sic\]` is the escaped bracket Markdown needs to keep text from reading as a link, so a bracket
+# pair counts only with a math sign in it.
 _MATH_SIGN_RE = re.compile(r"[\\_^=<>{}+]")
 
 
 def _finding(rule: str, match: str, line: int, message: str) -> dict:
-    """One finding in the shape `style_occurrences.group` merges, bound to `RULES`."""
     return style_elements.finding(RULES, rule, match, line, message)
 
 
 def _orphaned(text: str) -> "list[dict]":
-    """An `equation:` marker naming no `<!-- math -->` block directly
-    below it, so nothing numbers it.
-
-    Computed by subtraction from `_equation_captions.equations()`'s
-    matches. Separate from `_equation_captions.warnings`, which is a bare
-    render-time stderr line; this carries a §-anchor.
+    """An `equation:` marker with no `<!-- math -->` block directly below it, so nothing numbers it.
+    Computed by subtraction from `_equation_captions.equations()`'s matches.
     """
     declared_starts = {m.start() for m in _equation_captions._EQUATION_ASCII_RE.finditer(text)}
     found = []
@@ -80,7 +59,6 @@ def _orphaned(text: str) -> "list[dict]":
 
 
 def _tex_delimited(text: str) -> "list[dict]":
-    """Every `\\(…\\)` or `\\[…\\]` pair pandoc would print as text."""
     prose = citation_gate._blank_code(text, prose_only=True)
     found = []
     for pattern, dollars in _TEX_MATH:
@@ -104,9 +82,7 @@ def _tex_delimited(text: str) -> "list[dict]":
 
 
 def findings(draft: Path) -> "list[dict]":
-    """Every equation finding for `draft`, ordered by where it is."""
-    # `render`'s own Markdown test, so a draft is checked and rendered
-    # under the same contract.
+    # `render`'s own Markdown test, so a draft is checked and rendered under the same contract.
     if draft.suffix.lower() not in _paths._MARKDOWN_SUFFIXES:
         return []
     # Not blanked: see the module docstring.

@@ -1,10 +1,7 @@
-"""The project's list of terms no prose rule should report (#1187).
+"""The project's list of terms no prose rule should report, `content/style_exceptions.toml`.
 
-`content/style_exceptions.toml` holds `terms = [...]`, exact strings that
-no prose rule reports and the verbatim scan masks; acronym expansions are
-added by `terms()`. Absent means no terms, but a malformed file raises
-ValueError: silently loading as empty would turn suppressed findings back
-into unattended edits, the failure #1187 is about.
+Absent means no terms, but a malformed file raises ValueError: silently loading as empty would turn
+suppressed findings back into unattended edits.
 """
 
 import re
@@ -15,7 +12,7 @@ from chitragupta.core import config
 
 
 def file_terms() -> tuple[str, ...]:
-    """The file's terms, stripped, in file order; `()` when it is absent."""
+    """In file order; `()` when it is absent."""
     path = config.STYLE_EXCEPTIONS_PATH
     if not path.exists():
         return ()
@@ -37,8 +34,7 @@ def file_terms() -> tuple[str, ...]:
 
 
 def terms() -> tuple[str, ...]:
-    """File terms plus every acronym expansion, de-duplicated
-    case-insensitively (first spelling wins), longest first."""
+    """File terms plus every acronym expansion, de-duplicated case-insensitively, longest first."""
     seen: dict[str, str] = {}
     for term in (*file_terms(), *acronyms.load_vocabulary().values()):
         seen.setdefault(term.lower(), term)
@@ -46,13 +42,10 @@ def terms() -> tuple[str, ...]:
 
 
 def drop_exempt(findings: list[dict], text: str) -> list[dict]:
-    """`findings` minus those lying wholly inside a declared term (#1187).
-
-    Done here because Vale's `exceptions` are per-token and cannot see a
-    multi-word name. `chitragupta.Acronyms` is never dropped: it asks
-    whether an acronym was expanded, not about spelling. Vale's `Span`
-    columns are 1-based, inclusive and in characters (vale 3.26.0), so
-    they index the Python string directly.
+    """`findings` minus those lying wholly inside a declared term. Vale's `exceptions` are per-token
+    and cannot see a multi-word name. `chitragupta.Acronyms` is never dropped: it asks whether an
+    acronym was expanded, not about spelling. Vale's `Span` columns are 1-based, inclusive and in
+    characters.
     """
     lines = text.split("\n")  # vale counts lines by "\n" only
     pattern = "|".join(re.escape(t) for t in terms())
@@ -70,7 +63,6 @@ def drop_exempt(findings: list[dict], text: str) -> list[dict]:
 
 
 def _inside(finding: dict, lines: list[str], regex: re.Pattern) -> bool:
-    """Whether the finding's span lies wholly within one term occurrence."""
     number = finding.get("Line", 0)
     if not 1 <= number <= len(lines):
         return False

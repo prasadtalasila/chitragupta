@@ -1,5 +1,4 @@
-"""The project's tier-2 routes: a figure's look, and a topic's overview
-written by `corpus discover --out`."""
+"""The project's tier-2 routes."""
 
 from pathlib import Path
 from typing import Annotated, Literal

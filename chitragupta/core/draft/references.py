@@ -1,21 +1,10 @@
-"""Builds a "## References" section for a genre draft's Markdown source,
-from `content/ledger.sqlite` only. Stdlib-only, so it runs under bare
-`python`; never reads `bibliography.bib` (`bib_reader.py` is the sole
-reader, AGENTS.md), so entry fields travel through `bib_fields`.
+"""Builds a "## References" section for a draft's Markdown source, from the ledger only, never
+`bibliography.bib`.
 
-Lists only citekeys the draft already cites, found with `citation_gate`'s
-own extraction, so it can never introduce one; run it after the gate
-passes. A cited key with no ledger row is a hard error (AGENTS.md's
-citekey invariant), never dropped.
-
-Numbered IEEE-style by first appearance, as pandoc's citeproc does, so
-the list and the PDF agree on [1]. Each entry ends in its citekey in a
-code span, which the gate blanks, so listing a key never looks like
-citing it. `numbered_markdown` returns a derived copy with inline numbers;
-it is never the draft, which the gate could then no longer check.
-
-Usage:
-    python -m chitragupta.draft references <file.md> [--heading TEXT]
+Lists only citekeys the draft already cites, found with `citation_gate`'s own extraction, so it can
+never introduce one. Numbered by first appearance, as citeproc does, so the list and the PDF agree
+on [1]. Each entry ends in its citekey in a code span, which the gate blanks, so listing a key never
+looks like citing it.
 """
 
 import re
@@ -34,9 +23,7 @@ from chitragupta.core.refusals import NotFound
 
 
 def used_citekeys(text: str, *, latex: bool = False) -> list[str]:
-    """Every citekey cited in `text`, deduped, in order of first appearance,
-    the order citeproc numbers by (alphabetical would make [4] the PDF's [7]).
-    """
+    """Deduped, in order of first appearance, the order citeproc numbers by."""
     seen: dict[str, None] = {}
     for _, key in citation_gate.extract_citekeys(text, latex=latex):
         seen.setdefault(key, None)
@@ -46,10 +33,7 @@ def used_citekeys(text: str, *, latex: bool = False) -> list[str]:
 def build_section(
     citekeys: list[str], con, heading: str = "References", label_citekeys: bool = True
 ) -> str:
-    """The References section for `citekeys`, numbered in the given order.
-    `label_citekeys` appends each key in a code span; the numbered copy
-    turns it off, as its inline numbers already index the list.
-    """
+    """`label_citekeys` appends each key in a code span; the numbered copy turns it off."""
     built = entries(citekeys, con)
     lines = [f"## {heading}", ""]
     for number, key in enumerate(citekeys, start=1):
@@ -60,16 +44,12 @@ def build_section(
 
 
 def numbered_markdown(text: str, con, heading: str | None = None) -> str:
-    """`text` with its citekeys replaced by IEEE numbers, over a matching
-    reference list.
-
-    A derived copy: the draft keeps `[@citekey]` for the gate and pandoc.
-    An existing References section is rebuilt from the ledger so entries
-    match the numbering, reusing the draft's own heading text.
+    """A derived copy, never the draft, which the gate could then no longer check. An existing
+    References section is rebuilt from the ledger under the draft's own heading text.
     """
     keys = used_citekeys(text)
-    # A draft with no citations comes back unchanged, so a hand-written
-    # "References" of URLs is not silently deleted.
+    # A draft with no citations comes back unchanged, so a hand-written "References" of URLs is not
+    # silently deleted.
     if not keys:
         return text
 
@@ -79,8 +59,7 @@ def numbered_markdown(text: str, con, heading: str | None = None) -> str:
     if index is not None:
         if heading is None:
             heading = re.sub(r"^#+\s*", "", lines[index].strip())
-        # M-8: only the References section is dropped, not an appendix
-        # after it.
+        # Only the References section is dropped, not an appendix after it.
         tail = "".join(lines[section_end(lines, index) :])
         text = "".join(lines[:index]).rstrip() + "\n"
 
@@ -89,17 +68,12 @@ def numbered_markdown(text: str, con, heading: str | None = None) -> str:
     section = build_section(keys, con, heading or "References", label_citekeys=False)
     result = body.rstrip() + "\n\n" + section
     if tail.strip():
-        # A key cited only in the tail is already numbered, since
-        # `used_citekeys` read the whole original text.
         result = result.rstrip() + "\n\n" + renumber(tail, numbering).lstrip("\n")
     return result
 
 
 def write_numbered(path: Path, out_dir: Path, text: str | None = None) -> Path:
-    """Writes `path`'s numbered copy into `out_dir`, returning its path.
-    `text` lets `render_output`'s `--format md` path pass its
-    figure-substituted copy instead of the draft on disk.
-    """
+    """`text` lets a caller pass a figure-substituted copy instead of the draft on disk."""
     if text is None:
         text = path.read_text(encoding="utf-8")
     # A draft citing nothing never opens the ledger, so it renders unsynced.
@@ -128,9 +102,9 @@ INVOCATION = Invocation(
 
 @results.command(INVOCATION)
 def build_references(draft: str, heading: str = "References") -> ReferencesPayload:
-    """Raises `NotFound` with exit code 2 when `draft` names no file, then
-    `OutsideContentDir`, `NoLedger`, and `NotFound` for a cited key the
-    ledger lacks (AGENTS.md's citekey invariant)."""
+    """Raises `NotFound` with exit code 2 when `draft` names no file, and `NotFound` for a cited key
+    the ledger lacks.
+    """
     require_files("references", [draft])
     try:
         return _apply(Path(draft), heading)
@@ -153,8 +127,7 @@ def _apply(path: Path, heading: str) -> ReferencesPayload:
     if idx is None:
         head, tail = text, ""
     else:
-        # M-8: only the old References section is replaced; an appendix
-        # after it must survive.
+        # Only the old References section is replaced; an appendix after it must survive.
         head = "".join(lines[:idx])
         tail = "".join(lines[section_end(lines, idx) :])
     new_text = head.rstrip() + "\n\n" + section.rstrip() + "\n"

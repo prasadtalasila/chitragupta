@@ -1,5 +1,5 @@
-"""The Markdown report `scan --write` files: standing preamble prose plus
-the findings, grouped into severity buckets.
+"""The Markdown report `scan --write` files: standing preamble prose plus the findings, grouped
+into severity buckets.
 """
 
 from pathlib import Path
@@ -32,14 +32,10 @@ def render_scan_markdown(
     suppressed: int = 0,
     not_run: list[dict] | None = None,
 ) -> str:
-    """The same findings as a Markdown report, for `--write`, beside the
-    printed form (a terminal wants no syntax; a kept file should look
-    like its sibling reports). `command` is the envelope's, shared with
-    `scan_payload` so header and envelope agree.
-    """
+    """`command` is the envelope's, shared with `scan_payload` so header and envelope agree."""
     allowlist_path = config.VERBATIM_ALLOWLIST_PATH
-    # Shown relative to the project, as the draft is: an absolute path put
-    # the author's home directory into every committed report (#1167).
+    # Shown relative to the project: an absolute path would put the author's home directory into
+    # every committed report (#1167).
     shown = draft_relpath(allowlist_path)
     if not allowlist_path.exists():
         allowlist_line = f"- Allowlist: none configured (`{shown}` not found)"
@@ -71,8 +67,6 @@ def render_scan_markdown(
 
 
 def _bucketed_lines(findings: list[dict]) -> list[str]:
-    """The findings, grouped into `BUCKET_ORDER`'s severity sections
-    (split out for C1)."""
     buckets = {key: [] for key in BUCKET_ORDER}
     for f in findings:
         buckets[_bucket(f)].append(f)
@@ -91,7 +85,6 @@ def _bucketed_lines(findings: list[dict]) -> list[str]:
                 f"{_page_range(f)} ({_tier_note(f)}){flag_text}",
                 "",
             ]
-            # Locates the run in the draft; the heading has the source page.
             position = _draft_position(f)
             if position:
                 lines += [f"At draft {position}.", ""]
@@ -104,13 +97,8 @@ def _bucketed_lines(findings: list[dict]) -> list[str]:
 
 
 def _passage_lines(finding: dict) -> list[str]:
-    """The finding's text: one blockquote where the two sides are the
-    same words, two marked-up ones where they are not.
-
-    On tiers 2 and 3 a lone blockquote of the draft's normalised words
-    looked like an uncaught lift. Both sides are shown, differing words
-    marked and the overlap bare, since collating by eye is work readers
-    stop doing (`passage_diff.annotate`).
+    """One blockquote where the two sides are the same words, two marked-up ones where they are not:
+    the draft's words alone look like an uncaught lift.
     """
     if finding["source_text"] is None:
         return [f"> {finding['fragment']}", ""]

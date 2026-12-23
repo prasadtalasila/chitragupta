@@ -1,11 +1,5 @@
-"""`outline.md`: the human's own outline for a single-draft dossier
-(#455) -- a heading, a `brief:` and/or one or more `claim:` blocks, and
-optional declared `queries:` a genre skill runs verbatim instead of
-inventing sub-themes.
-
-Reads and validates only: retrieval and writing stay the skill's job
-(plans/outline-driven-drafting-and-manual-edits.md). A sibling to
-`scope.md`, not a second `spec.md`; it never applies to a book unit.
+"""`outline.md`: the human's own outline for a single-draft dossier. Its `queries:` are run verbatim
+by a genre skill. Reads and validates only; it never applies to a book unit.
 """
 
 import re
@@ -19,9 +13,7 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound
 
-# Level 2 or deeper, per `OutlineSection`'s contract: matching `#` gave a
-# leading `# Title` a bogus empty section (#506/m-64); it now falls to the
-# preamble branch.
+# Level 2 or deeper: matching `#` would give a leading title a bogus empty section.
 _HEADING = re.compile(r"^(#{2,6})\s+(.*)$")
 _BRIEF = re.compile(r"^brief:\s*(.*)$", re.IGNORECASE)
 _CLAIM = re.compile(r"^claim:\s*(.*)$", re.IGNORECASE)
@@ -41,9 +33,7 @@ class Pick:
 
 @dataclass
 class OutlineSection:
-    """One `##` heading's declared intent: steering (`brief`), content to
-    ground (`claim`, zero or more), and the queries a skill runs verbatim
-    for this section. `brief` and `claim` combine."""
+    """`brief` is steering, `claim` content to ground, and `queries` are run verbatim."""
 
     heading: str
     brief: str = ""
@@ -69,11 +59,7 @@ class Outline:
 
 
 class _Parser:
-    """One pass over `outline.md`'s lines as a small state machine.
-
-    `mode` is the label accumulating prose (`"brief"`, `"claim"`,
-    `"queries"` or `None`); `buffer` holds its lines until flushed.
-    """
+    """`mode` is the label accumulating prose; `buffer` holds its lines until flushed."""
 
     def __init__(self) -> None:
         self.result = Outline()
@@ -167,9 +153,9 @@ class _Parser:
             self.add_line(raw_line, line)
 
     def consume_comment(self, line: str) -> bool:
-        """True if `line` was swallowed as part of a (possibly multi-line)
-        HTML comment, so structure-shaped lines inside one never reach
-        dispatch."""
+        """True if swallowed as part of a (possibly multi-line) HTML comment, so structure-shaped
+        lines inside one never reach dispatch.
+        """
         if self.in_comment:
             if "-->" in line:
                 self.in_comment = False
@@ -190,12 +176,7 @@ class _Parser:
 
 
 def parse(text: str) -> Outline:
-    """`outline.md`'s text into one `OutlineSection` per `##`-or-deeper
-    heading, plus whatever's wrong with it.
-
-    Advisory about *shape*: a heading that declares nothing (no `brief:`,
-    `claim:`, `queries:` or `picks:`) is reported.
-    """
+    """Advisory about *shape*: a heading that declares nothing is reported."""
     parser = _Parser()
     for raw_line in text.splitlines():
         parser.dispatch(raw_line)

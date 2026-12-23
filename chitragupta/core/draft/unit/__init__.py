@@ -1,13 +1,8 @@
-"""The generation unit: one section's contract, and the record of its
-acceptance.
+"""The generation unit: one section's contract, and the record of its acceptance.
 
-The unit is fixed at the **section**, not the chapter (#137), so each
-unit fits a context budget and is independently regenerable.
-`input_digest` covers the inputs *only* (spec slice and sources), so it
-answers "does this unit need regenerating?". `accept` records digests
-of inputs and prose so `status` can tell unwritten, unaccepted and
-changed-since apart. `accept` runs the one citation gate rather than
-adding a second; nothing here blocks a write (docs/WRITE-A-BOOK.md).
+`input_digest` covers the inputs *only* (spec slice and sources). `accept` records digests of inputs
+and prose so `status` can tell unwritten, unaccepted and changed-since apart. It runs the one
+citation gate rather than adding a second.
 """
 
 import json
@@ -18,19 +13,16 @@ from chitragupta.core.draft import spec
 from chitragupta.core.draft.spec._align import chapters, section_described
 from chitragupta.core.refusals import Conflict
 
-# Records live beside the outline they are accepted against.
 UNITS_DIRNAME = "units"
 
 
 class UnitError(Conflict):
-    """A book with no readable outline, or a unit that outline does not hold."""
+    pass
 
 
 def _parsed_spec(book: Path) -> tuple[str, dict]:
-    """A book's outline text and its parse, refusing anything unusable.
-
-    Refused wholesale: a contract built from a half-parsed spec would
-    hash inputs nobody approved.
+    """Refused wholesale: a contract built from a half-parsed spec would hash inputs nobody
+    approved.
     """
     path = spec.spec_path(book)
     if not path.is_file():
@@ -47,11 +39,9 @@ def _parsed_spec(book: Path) -> tuple[str, dict]:
     return text, parsed
 
 
-# A unit id must stay one path component (#820): `..` ids once wrote
-# records outside content/. Two roots are checked: `units/` catches `..`,
-# the spec directory catches a `units/` symlinked out of the tree.
+# A unit id must stay one path component, or a record is written outside content/. Two roots are
+# checked: `units/` catches `..`, the spec directory catches a `units/` symlinked out of the tree.
 def _inside(path: Path, *roots: Path) -> Path:
-    """`path`, once it is certain it lands under every one of `roots`."""
     if all(config.resolves_inside(path, root) for root in roots):
         return path
     raise UnitError(
@@ -61,11 +51,7 @@ def _inside(path: Path, *roots: Path) -> Path:
 
 
 def draft_path(book: Path, unit_id: str) -> Path:
-    """Where unit `unit_id`'s prose lives: `.md`, or `.tex` if that exists.
-
-    Checked in `dossier.find_draft`'s order; the `.md` name is returned
-    when neither exists, so a caller can say where the prose should go.
-    """
+    """In `dossier.find_draft`'s order; the `.md` name when neither exists."""
     for suffix in (".md", ".tex"):
         candidate = _inside(Path(book) / f"{unit_id}{suffix}", Path(book))
         if candidate.is_file():
@@ -79,20 +65,15 @@ def record_path(book: Path, unit_id: str) -> Path:
 
 
 def acceptance_units(book: Path) -> list[dict]:
-    """What `accept` records, in outline order.
-
-    Not `sections()`: the outline declares **structure**, acceptance
-    records an **artifact** (a file the gate runs on and that is hashed).
-    Since #472 a chapter described at section level is the unit; one
-    described only at chapter level keeps its single section as the
-    unit; a chapter with no sections is its own unit (#1137). Alignment
-    only has content while the outline is finer than the file.
-    Unrelated to `chitragupta/core/review/_units.py`'s evidence-scale sense.
+    """What `accept` records, in outline order. Not `sections()`: the outline declares structure,
+    acceptance records a file the gate runs on. A chapter described at section level is the unit;
+    one described only at chapter level keeps its single section; a chapter with no sections is its
+    own unit.
     """
     _, parsed = _parsed_spec(book)
     found: list[dict] = []
     for chapter, declared in chapters(parsed):
-        # A generated page (#1137) is written by nobody, so it is no unit.
+        # A generated page is written by nobody, so it is no unit.
         if chapter["id"] in spec.GENERATED:
             continue
         found.extend(
@@ -119,23 +100,18 @@ def contract(book: Path, unit_id: str, sources: list[str]) -> dict:
         "brief": found["brief"],
         # Sorted and de-duplicated so the digest answers for the *set*.
         "sources": sorted(set(sources)),
-        # Registry excerpts deliberately stay out: a registry grows with
-        # every acceptance, so hashing it would mark every later unit
-        # stale. The empty labelled slot remains (docs/WRITE-A-BOOK.md).
+        # Registry excerpts deliberately stay out: a registry grows with every acceptance, so
+        # hashing it would mark every later unit stale.
         "registries": [],
-        # POSIX spelling: the hash must match on the Windows CI leg.
+        # POSIX spelling: the hash must match on Windows.
         "draft": draft_path(book, unit_id).as_posix(),
         "signed_off": _signed_off(book, text, found),
     }
 
 
 def _signed_off(book: Path, text: str, found: dict) -> bool:
-    """Whether the outline this unit is generated from is approved.
-
-    Asked of the unit's **chapter**, not the book, so revising one
-    chapter's brief does not block every other chapter (#465). Falls
-    back to the whole-book digest when `signoff.md` has no chapter lines,
-    so older books keep working without re-approval.
+    """Asked of the unit's **chapter**, not the book, so revising one chapter's brief does not block
+    every other chapter. Falls back to the whole-book digest when `signoff.md` has no chapter lines.
     """
     approved = spec.signed_off_chapters(book, text)
     if approved is None:
@@ -144,11 +120,8 @@ def _signed_off(book: Path, text: str, found: dict) -> bool:
 
 
 def chapter_of(found: dict) -> str:
-    """The chapter whose approval covers this unit.
-
-    A chapter's last ancestor is its **part**, which is never in the
-    approved set, so "last ancestor" would fail open in one place and
-    closed in another. Works on a contract too (hence its `kind`).
+    """A chapter's last ancestor is its **part**, which is never in the approved set, so "last
+    ancestor" would be wrong. Works on a contract too.
     """
     if found["kind"] != "chapter":
         return found["ancestors"][-1]
@@ -157,11 +130,9 @@ def chapter_of(found: dict) -> str:
 
 
 def input_digest(built: dict) -> str:
-    """A fingerprint of everything the unit is generated *from*.
-
-    Excludes `draft` and `signed_off`: neither is an input to the prose,
-    so either would make a unit look stale for no reason. Parts are
-    labelled so a citekey and a registry line cannot collide.
+    """Excludes `draft` and `signed_off`: neither is an input to the prose, so either would make a
+    unit look stale for no reason. Parts are labelled so a citekey and a registry line cannot
+    collide.
     """
     parts = [
         f"unit: {built['unit']}",
@@ -178,10 +149,7 @@ def input_digest(built: dict) -> str:
 
 
 def record_text(built: dict, draft_text: str, citekeys: list[str]) -> str:
-    """What `accept` writes.
-
-    No timestamp: accepting an unchanged unit twice is byte-identical.
-    """
+    """No timestamp: accepting an unchanged unit twice is byte-identical."""
     payload = {
         "unit": built["unit"],
         "input_digest": input_digest(built),
@@ -194,10 +162,7 @@ def record_text(built: dict, draft_text: str, citekeys: list[str]) -> str:
 
 
 def _record(book: Path, unit_id: str) -> dict | None:
-    """The acceptance record for a unit, or None if there is no readable one.
-
-    A half-written or hand-edited record is not evidence of acceptance.
-    """
+    """None for a half-written or hand-edited record: it is not evidence of acceptance."""
     path = record_path(book, unit_id)
     if not path.is_file():
         return None
@@ -213,10 +178,8 @@ def recorded_sources(book: Path, unit_id: str) -> list[str]:
 
 
 def state(book: Path, unit_id: str) -> str:
-    """Where one unit stands: what `status` prints and a harness branches on.
-
-    Rebuilt with the recorded sources, so "stale: inputs changed" means
-    the *outline* moved; changing sources is a re-accept, not drift.
+    """Rebuilt with the recorded sources, so "stale: inputs changed" means the *outline* moved;
+    changing sources is a re-accept, not drift.
     """
     path = draft_path(book, unit_id)
     if not path.is_file():
@@ -234,27 +197,20 @@ def state(book: Path, unit_id: str) -> str:
 
 
 def solutions_policy(book: Path) -> str:
-    """The book's solutions policy (#1139), `back-matter` by default."""
     _, parsed = _parsed_spec(book)
     return parsed["solutions"]
 
 
 def outline(book: Path) -> list[dict]:
-    """Every entry in a book's outline, parts and chapters included.
-
-    For which ids exist at all, what a cross-reference resolves
-    against (#138).
+    """Parts and chapters included: which ids exist at all, what a cross-reference resolves
+    against.
     """
     _, parsed = _parsed_spec(book)
     return parsed["units"]
 
 
-# Kept with no production caller (#515): `acceptance_units` and `outline`
-# are defined by contrast with it, and a #472 regression test pins it.
+# Kept with no production caller: `acceptance_units` and `outline` are defined by contrast with it,
+# and a regression test pins it.
 def sections(book: Path) -> list[dict]:
-    """Every `####` section the outline declares, in outline order.
-
-    The **structural** units: what a human approved and `spec align`
-    checks against.
-    """
+    """The **structural** units: what a human approved and `spec align` checks against."""
     return [entry for entry in outline(book) if entry["kind"] == "section"]

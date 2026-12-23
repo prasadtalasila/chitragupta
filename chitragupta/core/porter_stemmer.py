@@ -1,16 +1,7 @@
-"""The classic Porter stemming algorithm (Porter, 1980), vendored.
+"""The classic Porter stemming algorithm (Porter, 1980), written from the published rules. Input is
+lowercase `[a-z]+`.
 
-Tier 2 (`overlap_skipgram.py`, #133) stems before skip-gram hashing, as
-PAN 2013's CoReMo did (docs/PLAGIARISM-DESIGN.md). Reimplemented from
-the published rules rather than added as a dependency, and freshly
-written, not transcribed from a port: this feature exists to catch
-verbatim reuse. Input is assumed lowercased `[a-z]+`.
-
-Coupled to `overlap_skipgram._TOKENIZER_VERSION` by contract: a rule
-change alters cached stems and must bump it. tests/core/test_porter_stemmer.py
-pins enough output to catch an unintended change, which also guards
-`bench/RESULTS.md`'s 2026-09-15 comparison. Retrieval declined stemming
-(#787), so nothing on that path imports this.
+A rule change alters tier 2's cached stems and must bump `overlap_skipgram._TOKENIZER_VERSION`.
 """
 
 from __future__ import annotations
@@ -19,8 +10,7 @@ _VOWELS = "aeiou"
 
 
 def _is_consonant(word: str, i: int) -> bool:
-    """Porter's consonant: not a, e, i, o, u, and 'y' only when the letter
-    before it is not itself a consonant."""
+    """'y' is a consonant only when the letter before it is not."""
     ch = word[i]
     if ch in _VOWELS:
         return False
@@ -30,31 +20,28 @@ def _is_consonant(word: str, i: int) -> bool:
 
 
 def _cv_string(word: str) -> str:
-    """`word` as its raw per-letter C/V string, folded in `_measure`."""
     return "".join("c" if _is_consonant(word, i) else "v" for i in range(len(word)))
 
 
 def _measure(stem: str) -> int:
-    """Porter's `m` in `[C](VC){m}[V]`: "tree" -> 0, "trouble" -> 1,
-    "troubles" -> 2."""
+    """Porter's `m` in `[C](VC){m}[V]`."""
     cv = _cv_string(stem)
     cv = cv.lstrip("c")
     return cv.count("vc")
 
 
 def _ends_with_vowel(stem: str) -> bool:
-    """Porter's `*v*`: stem contains a vowel somewhere."""
+    """Porter's `*v*`."""
     return any(not _is_consonant(stem, i) for i in range(len(stem)))
 
 
 def _ends_double_consonant(stem: str) -> bool:
-    """Porter's `*d`: stem ends in two identical consonants."""
+    """Porter's `*d`."""
     return len(stem) >= 2 and stem[-1] == stem[-2] and _is_consonant(stem, len(stem) - 1)
 
 
 def _cvc(stem: str) -> bool:
-    """Porter's `*o`: stem ends consonant-vowel-consonant, the final one
-    not w, x or y."""
+    """Porter's `*o`: the final consonant is not w, x or y."""
     if len(stem) < 3:
         return False
     return (
@@ -66,7 +53,6 @@ def _cvc(stem: str) -> bool:
 
 
 def _split_suffix(word: str, suffix: str) -> "str | None":
-    """`word` with `suffix` removed, or `None` if it doesn't end that way."""
     if suffix and word.endswith(suffix):
         return word[: -len(suffix)]
     return None
@@ -94,9 +80,9 @@ def _step1b(word: str) -> str:
 
 
 def _step1b_restore(stem: str) -> str:
-    """1b's patch-up after stripping "ed"/"ing": restore a silent "e",
-    undouble a final consonant other than l/s/z, or give a short cvc stem
-    its "e" back ("hop" -> "hope")."""
+    """Restore a silent "e", undouble a final consonant other than l/s/z, or give a short cvc stem
+    its "e" back.
+    """
     if stem.endswith(("at", "bl", "iz")):
         return stem + "e"
     if _ends_double_consonant(stem) and stem[-1] not in "lsz":
@@ -113,7 +99,7 @@ def _step1c(word: str) -> str:
     return word
 
 
-# Step 2 (suffix, replacement) pairs, applied when the stem has m > 0.
+# (suffix, replacement), applied when the stem has m > 0.
 _STEP2_RULES = (
     ("ational", "ate"),
     ("tional", "tion"),
@@ -147,8 +133,7 @@ _STEP3_RULES = (
     ("ness", ""),
 )
 
-# Step 4 endings drop outright (m > 1); "ion" also needs a stem ending in
-# s or t, so "motion" survives a rule meant for "adoption".
+# "ion" also needs a stem ending in s or t.
 _STEP4_SUFFIXES = (
     "al",
     "ance",
@@ -172,9 +157,9 @@ _STEP4_SUFFIXES = (
 
 
 def _longest_matching_suffix(word: str, suffixes) -> "str | None":
-    """The longest entry of `suffixes` that `word` ends with, or `None`.
-    Steps 2-4 test one suffix's condition once, never falling through to
-    a shorter one when it fails."""
+    """Steps 2-4 test one suffix's condition once, never falling through to a shorter one when it
+    fails.
+    """
     longest = None
     for suffix in suffixes:
         if word.endswith(suffix) and (longest is None or len(suffix) > len(longest)):
@@ -229,8 +214,7 @@ def _step5b(word: str) -> str:
 
 
 def stem(word: str) -> str:
-    """`word`'s Porter stem. Words of two letters or fewer are returned
-    unchanged; stemming them would only erase stopwords."""
+    """Words of two letters or fewer are returned unchanged."""
     if len(word) <= 2:
         return word
     word = _step1a(word)

@@ -1,5 +1,6 @@
-"""What the OpenCode reader yields besides events, the events it builds,
-and how it names a call. Pure."""
+"""What the OpenCode reader yields besides events, the events it builds, and how it names a call.
+Pure.
+"""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -51,8 +52,6 @@ def error(message: str, agent: str | None = None) -> dict:
 
 
 def subject(tool: str, args: Mapping, root: Path) -> str:
-    """What a call's `command` and refusal events name: the line, the
-    paths relative to the root, the search, or the skill; else the tool."""
     return _named(tool, args, root) or tool
 
 
@@ -79,8 +78,6 @@ def refusal(agent, call, subject_: str, reason: str, message: str, by: str) -> d
 
 
 def options(found: object) -> list[ModelOption]:
-    """`GET /config/providers`' models, each named `provider/model` as
-    OpenCode's own config names it, with its variants as efforts."""
     listed: list[ModelOption] = []
     for provider in mapping(found).get("providers") or []:
         source = as_text(provider["id"])
@@ -98,7 +95,7 @@ def options(found: object) -> list[ModelOption]:
 
 
 def chosen(choice: Choice) -> dict:
-    """What a prompt's body carries for `choice`; a model's own id may hold a `/`."""
+    """A model's own id may hold a `/`."""
     if not choice["model"]:
         return {}
     provider, _, model = choice["model"].partition("/")
@@ -117,7 +114,6 @@ def call_key(props: Mapping) -> tuple[str, str]:
 
 
 def ran(info: Mapping) -> str | None:
-    """The model an assistant message ran on, named as `options` names it."""
     # A summary is written by OpenCode's compaction, which may use another model.
     if info.get("summary") or not info.get("modelID"):
         return None

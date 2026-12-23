@@ -1,5 +1,5 @@
-"""`dossier set-language`: recording a draft's dialect tag so
-`chitragupta.draft style` can check prose against it.
+"""`dossier set-language`: recording a draft's dialect tag so `chitragupta.draft style` can check
+prose against it.
 """
 
 import re
@@ -11,8 +11,8 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import NotFound, Refusal
 
-# A BCP-47 tag's shape, not the checker's list: a true declaration must
-# be recordable before any style rule exists for it.
+# A BCP-47 tag's shape, not the checker's list: a true declaration must be recordable before any
+# style rule exists for it.
 _LANGUAGE_TAG = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
 
 
@@ -27,11 +27,7 @@ def check_language(tag: str) -> None:
 
 
 def set_language(draft: Path, tag: str) -> Path:
-    """Record `tag` as the draft's dialect in its dossier `scope.md`.
-
-    Replaces the line (including `init`'s placeholder), else inserts it
-    after `- genre:`; older dossiers lack it, so the insert is common.
-    """
+    """Older dossiers lack the line, so it is then inserted after `- genre:`."""
     check_language(tag)
     scope = dossier_dir(draft) / SCOPE_MD
     if not scope.is_file():
@@ -65,7 +61,6 @@ SET_LANGUAGE = Invocation(
 
 @results.command(SET_LANGUAGE)
 def build_dossier_set_language(draft: str, language: str) -> DossierSetLanguagePayload:
-    """A bad tag, or a `scope.md` that is not UTF-8, is a `ValueError`."""
     try:
         scope = set_language(Path(draft), language)
     except ValueError as exc:

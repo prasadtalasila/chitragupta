@@ -1,6 +1,6 @@
-r"""Labels and the page marker a chapter file gets right after its
-`\chapter`, so the outline's ids resolve in the built book and the PDF can
-be cut by chapter."""
+r"""Labels and the page marker each chapter file gets, so the outline's ids resolve in the built
+book and the PDF can be cut by chapter.
+"""
 
 import re
 
@@ -26,11 +26,9 @@ def _closing(text: str, opened: int) -> int | None:
 def place_labels(
     text: str, unit: str, labels: list[str], *, wrapped: bool = False
 ) -> tuple[str, str | None]:
-    r"""`text` with `\label{...}` for each label not already defined, and the
-    unit's start marker, after the first `\chapter`; or `text` unchanged and
-    why it was left alone. `wrapped` is for a fragment pandoc wrote, which
-    wraps a long title across lines; an author's own `\chapter` is placed
-    only when it is on one line."""
+    r"""Both go after the first chapter command; or `text` unchanged and why it was left alone.
+    `wrapped` is for a fragment pandoc wrote, which wraps a long title across lines.
+    """
     found = _CHAPTER.search(text)
     if found is None:
         return text, r"it has no \chapter"

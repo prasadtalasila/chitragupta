@@ -1,10 +1,6 @@
-"""`corpus discover`: read the topic artefacts.
-
-The reader half of topic discovery (docs/TOPIC-DISCOVERY.md): one verb,
-many views (a topic, a paper's topics, groups, clusters, paths,
-comparisons, hop rings, and an extractive overview behind `--out`).
-It computes no topic and no edge: `chitragupta enrich` did that, and
-`_data`'s refusals name the stage to run when an artefact is missing.
+"""`corpus discover`: read the topic artefacts (docs/TOPIC-DISCOVERY.md). It computes no topic and
+no edge: `chitragupta enrich` did that, and `_data`'s refusals name the stage to run when an
+artefact is missing.
 """
 
 from collections.abc import Sequence
@@ -37,7 +33,6 @@ from chitragupta.core import results
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
 
-# Kept off --json's stdout: `out_error` prints on stderr.
 NOT_YET_PRINTED = ("out_error",)
 
 DiscoverPayload = (
@@ -89,10 +84,9 @@ def build_discover(
     k: int = 5,
     origins: str | None = None,
 ) -> DiscoverPayload:
-    """`phrase` is the words as given. Emits each `note:` line and then
-    the view as events, where they printed before the split. Raises
-    `NotFound` (an artefact missing, nothing matched) and `UsageRefused`;
-    a failed `--out` write is `out_error`, a verdict."""
+    """Raises `NotFound` (an artefact missing, nothing matched) and `UsageRefused`; a failed `--out`
+    write is `out_error`, a verdict.
+    """
     args = SimpleNamespace(
         phrase=list(phrase),
         paper=paper,
@@ -113,8 +107,8 @@ def build_discover(
     except ValueError as bad:
         raise UsageRefused(str(bad), exit_code=1) from bad
     if path and chosen != set(_origin.CLASSES):
-        # --path walks stored next-hop matrices indexed over the *whole*
-        # graph; a subset cannot be answered without recomputing.
+        # --path walks stored next-hop matrices indexed over the *whole* graph; a subset cannot be
+        # answered without recomputing.
         raise UsageRefused(
             "--path walks the stored next-hop matrices, which are indexed over the "
             "whole graph -- it does not compose with --origins."
@@ -123,7 +117,6 @@ def build_discover(
 
 
 def discover_verdict(payload: DiscoverPayload) -> int:
-    """1 when `--out` could not be written: the view printed regardless."""
     return 1 if payload.get("out_error") else 0
 
 
@@ -131,8 +124,8 @@ def _topic_view(args, resolution, graph, topic_set, terms) -> DiscoverTopic:
     label = resolution.label
     data = _render.build_topic(label, graph, topic_set, terms)
     data["resolved_via"] = resolution.via
-    # Only a plural hybrid resolution gets a PageRank-ranked
-    # neighbourhood; a singular one already has its linked-topics lists.
+    # Only a plural hybrid resolution gets a PageRank-ranked neighbourhood; a singular one already
+    # has its linked-topics lists.
     if resolution.via == "hybrid" and len(resolution.ranked) > 1:
         data["neighbourhood"] = [
             {"label": node, "score": score}
@@ -147,22 +140,19 @@ def _topic_view(args, resolution, graph, topic_set, terms) -> DiscoverTopic:
             with open(args.out, "w", encoding="utf-8") as handle:
                 handle.write(_overview.build_markdown(data, quoted))
         except OSError as failure:
-            # The view already showed; exit 1 naming the path beats a
-            # traceback. `cli/` prints it on stderr in both modes.
             payload["out_error"] = f"Could not write the overview to {args.out}: {failure}"
     return payload
 
 
 def _search_view(args, phrase: str, resolved_note, topic_set) -> DiscoverSearch:
     results = retrieval.search(phrase, k=args.k)
-    # Stderr, as `retrieve` does: a hit on a word the caller never typed
-    # must say so (#1232). Corrections only, no acronym expansion note.
+    # A hit on a word the caller never typed must say so (#1232).
     added = retrieval.query_terms(phrase)[1]
     retrieval_added.announce([entry for entry in added if entry.source == SPELLING])
     if not results:
         labels = ", ".join(t["label"] for t in topic_set["topics"])
-        # A refusal in both modes: a --json caller gets an empty document
-        # and a nonzero exit, never English in the payload.
+        # A refusal in both modes: a --json caller gets a nonzero exit, never English in the
+        # payload.
         raise NotFound(
             f"No topic matched {phrase!r} and paper search returned nothing.\n"
             f"Known topics: {labels}"
@@ -176,8 +166,8 @@ def _search_view(args, phrase: str, resolved_note, topic_set) -> DiscoverSearch:
 def _paper_view(args, topic_set) -> DiscoverPaper:
     data = _render.build_paper(args.paper, topic_set)
     if data is None:
-        # With --origins, "in no topic" is usually the filter's doing, so
-        # don't send the reader off to re-run enrich.
+        # With --origins, "in no topic" is usually the filter's doing, so don't send the reader off
+        # to re-run enrich.
         why = (
             f"none of its topics are of the origins you asked for ({args.origins})"
             if args.origins
@@ -188,8 +178,8 @@ def _paper_view(args, topic_set) -> DiscoverPaper:
 
 
 def _run(args, origins: set) -> DiscoverPayload:
-    # Filters the artefacts, not one view, so every view agrees and a
-    # filtered-out topic resolves like an unknown phrase.
+    # Filters the artefacts, not one view, so every view agrees and a filtered-out topic resolves
+    # like an unknown phrase.
     graph, topic_set = _origin.keep(_data.load_graph(), _data.load_topic_set(), origins)
     terms = _data.top_terms(topic_set)
 

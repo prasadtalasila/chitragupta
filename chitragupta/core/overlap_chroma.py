@@ -1,9 +1,5 @@
-"""The only module in tier 3 that reaches the optional embedding stack.
-
-`chromadb` and `sentence-transformers` come from the `enrich` extra. Every
-other part of tier 3 (overlap_align, overlap_segments, overlap_embed) is
-stdlib-only, so it is testable with no model present; only what is here
-has to be probed for.
+"""The only module in tier 3 that reaches the optional embedding stack, so every other part of it
+stays stdlib-only and testable with no model.
 """
 
 from typing import Any
@@ -13,11 +9,8 @@ from chitragupta.core import config
 
 
 def optional_stack() -> tuple[Any, Any] | None:
-    """`(chromadb, SentenceTransformer)`, or `None` if the enrich
-    extra is not installed.
-
-    `embed_index.get_client_and_model()` raises uncaught and `mkdir`s
-    `content/chroma/`, so it cannot serve as an availability probe.
+    """`None` if the enrich extra is not installed. `embed_index.get_client_and_model()` cannot
+    serve as this probe: it raises and creates `content/chroma/`.
     """
     try:
         import chromadb
@@ -28,13 +21,8 @@ def optional_stack() -> tuple[Any, Any] | None:
 
 
 def built_collection(chromadb_module) -> Any:
-    """The corpus collection for the configured embedding model, or
-    `None` when it does not exist or is empty.
-
-    Not `get_or_create_collection`: an empty collection would make "enrich
-    never ran" look like a tier that found nothing. Not a caught
-    `get_collection` either: chroma's not-found exception type has changed
-    across releases. Asking what exists needs neither.
+    """`None` when it does not exist or is empty. Never `get_or_create_collection`: an empty
+    collection would make "enrich never ran" look like a tier that found nothing.
     """
     if not config.CHROMA_DIR.is_dir():
         return None
@@ -43,9 +31,8 @@ def built_collection(chromadb_module) -> Any:
     return collection if collection is not None and collection.count() else None
 
 
-# chromadb keeps one open index per directory for the life of the process,
-# and it does not see what another process's `enrich` added since: a
-# long-running caller (the webapp) would query the index as it was (#1269 T2).
+# chromadb keeps one open index per directory for the life of the process and does not see what
+# another process's `enrich` added, so a long-running caller must drop it.
 def _forget_open_indexes() -> None:
     try:
         from chromadb.api.client import SharedSystemClient
@@ -55,23 +42,18 @@ def _forget_open_indexes() -> None:
 
 
 def existing_collection(client) -> Any:
-    """The configured model's collection through `client`, or `None`;
-    asked, never created. Shared with `embed_index.search()` (#853).
-    """
+    """Asked, never created. Shared with `embed_index.search()`."""
     from chitragupta.core.corpus.enrich import embed_index
 
     wanted = embed_index.collection_name()
-    # chromadb 0.5 lists objects, 1.0 bare names; both handled, no pin.
+    # chromadb 0.5 lists objects, 1.0 bare names; both handled.
     names = {getattr(existing, "name", existing) for existing in client.list_collections()}
     return client.get_collection(wanted) if wanted in names else None
 
 
 def corpus_key() -> str:
-    """The Chroma collection name tier 3 would read or write right now,
-    without importing `chitragupta/core/corpus/enrich/` directly.
-
-    Costs nothing and works without the enrich group; `recheck` records it
-    so a baseline can tell a model change from an edit.
+    """Works without the enrich group; `recheck` records it so a baseline can tell a model change
+    from an edit.
     """
     from chitragupta.core.corpus.enrich import embed_index
 
@@ -79,14 +61,8 @@ def corpus_key() -> str:
 
 
 class Embedder:
-    """The sentence-transformers model, loaded on first use.
-
-    Lazy: a scan with no dossier must not pay hundreds of MB to find it has
-    nothing to do. Encoding and comparing are separate calls so each source
-    is encoded once per draft, not once per citing section; they are also
-    the seams a test replaces. This module imports numpy only inside
-    functions and converts what it is given, so a fake may return plain
-    lists.
+    """Loaded on first use: a scan with nothing to do must not load the model. Each method is a seam
+    a test replaces with a fake that may return plain lists.
     """
 
     def __init__(self, model=None) -> None:
@@ -105,19 +81,15 @@ class Embedder:
         return self.model.encode(texts, show_progress_bar=False, normalize_embeddings=True)
 
     def encode_lists(self, texts: list[str]) -> list[list[float]]:
-        """`encode`, as plain lists -- what `collection.query` takes."""
         return self.encode(texts).tolist()
 
     def similarity(self, left, right) -> list[list[float]]:
-        """The cosine matrix between two already-encoded batches."""
         return (left @ right.T).tolist()
 
 
 def source_vectors(collection, citekey: str) -> Any:
-    """Every chunk vector `collection` holds for `citekey`, as an
-    `(n_chunks, dim)` float64 array; `(0, 0)` when it holds none.
-
-    Paged, and ended by an empty page rather than a short one (#583).
+    """`(n_chunks, dim)` float64, or `(0, 0)`. Paged, and ended by an empty page rather than a short
+    one.
     """
     import numpy as np
 
@@ -145,23 +117,15 @@ def shortlist(
     limit: int,
     vectors: dict[str, Any] | None = None,
 ) -> list[str]:
-    """`citekeys`, ranked by how close the collection's own chunks put
-    them to `text`, capped at `limit`.
-
-    The section is chunked and encoded once. Each source's chunk vectors
-    are fetched once into `vectors` (the caller keeps it for one scan) and
-    ranked here by squared L2, Chroma's own space for this collection, so
-    the order is the one a filtered query gives, computed exactly (#1529).
-    Each source is ranked on its own nearest chunk, so one long source
-    cannot take every slot (#954). Only distances are used: chunks carry no
-    page, so ranking documents is all this can honestly answer.
+    """`citekeys`, ranked by how close their nearest chunk is to `text`, capped at `limit`.
+    Ranked by squared L2, Chroma's own space, so the order is the one a filtered query gives.
+    `vectors` caches each source for one scan. Only distances are used: chunks carry no page.
     """
     import numpy as np
 
     from chitragupta.core.corpus.enrich import embed_index
 
     if len(citekeys) <= 1:
-        # Nothing to rank.
         return list(citekeys)
     chunks = embed_index.chunk_text(text)
     if not chunks:
@@ -179,22 +143,19 @@ def shortlist(
             squared = section_norms + (source**2).sum(axis=1)[None, :] - 2.0 * section @ source.T
             best[citekey] = float(squared.min())
     ranked = sorted(best, key=best.__getitem__)
-    # A citekey with no chunk (PDF never parsed) ranks last rather than
-    # vanishing, so it only takes a slot no embedded source wanted.
+    # A citekey with no chunk ranks last rather than vanishing.
     ranked += [key for key in citekeys if key not in best]
     return ranked[:limit]
 
 
 def absent_citekeys(collection, citekeys) -> set[str]:
-    """Which of `citekeys` own no chunk in `collection` at all.
-
-    A metadata-only `get`. `shortlist`'s capped list cannot answer this:
-    an unembedded source past the cap is silently absent (#499).
+    """`shortlist`'s capped list cannot answer this: an unembedded source past the cap is silently
+    absent.
     """
     if not citekeys:
         return set()
-    # Sorted, since a set's order is unstable across runs. Paged: SQLite's
-    # limit counts the chunks coming back, not the keys asked (#581).
+    # Sorted, since a set's order is unstable across runs. Paged: SQLite's limit counts the chunks
+    # coming back.
     hits = chroma_paging.all_rows(
         collection, where={"citekey": {"$in": sorted(citekeys)}}, include=["metadatas"]
     )

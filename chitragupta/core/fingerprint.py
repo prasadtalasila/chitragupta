@@ -1,6 +1,6 @@
-"""What a person saw of some files, as one hash: a write the webapp was
-asked for runs only while the files still match it, and a page knows
-whether text the core read is the text it holds. Standard library only."""
+"""What a person saw of some files, as one hash: a write the webapp was asked for runs only while
+the files still match it.
+"""
 
 import hashlib
 from collections.abc import Iterable, Mapping
@@ -10,8 +10,9 @@ ABSENT = b"absent"
 
 
 def fingerprint(paths: Iterable[Path], read: Mapping[Path, bytes] | None = None) -> str:
-    """Over each path and its bytes, or its absence. `read`: bytes already
-    read for a path, hashed instead of reading it again."""
+    """Over each path and its bytes, or its absence. `read`: bytes already read, hashed instead of
+    reading the path again.
+    """
     found = hashlib.sha256()
     for path in sorted({Path(path) for path in paths}):
         found.update(path.as_posix().encode("utf-8") + b"\0")

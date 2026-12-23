@@ -1,6 +1,7 @@
-"""A webapp turn's authorship and `agent-run` snapshots: its start before the prompt is
-sent, its end once the turn is over. Chained, so a fast next prompt's
-start never lands before the previous turn's end."""
+"""A webapp turn's authorship and `agent-run` snapshots: its start before the prompt is sent, its
+end once the turn is over. Chained, so a fast next prompt's start never lands before the previous
+turn's end.
+"""
 
 import asyncio
 import logging

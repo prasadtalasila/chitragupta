@@ -1,9 +1,7 @@
 """Each genre's steps, in six stages, as the genre's skill numbers them.
 
-tests/core/draft/test_dossier_steps_skills.py reads every genre's
-`SKILL.md` and fails when a step is named by no task, a task names a step
-the skill lacks, or a task's command is not in the skill: a skill edit
-that adds a step fails until this table follows it.
+tests/core/draft/test_dossier_steps_skills.py holds this table and every genre's `SKILL.md`
+together: a skill edit that adds a step fails until this table follows it.
 """
 
 from typing import Literal, NamedTuple
@@ -35,7 +33,7 @@ STAGES = (
     ("output", "Output"),
 )
 
-# The one task no writer skill numbers: agenda-reviser's.
+# The one task no writer skill numbers.
 AGENDA_SKILL = "agenda-reviser"
 
 

@@ -1,6 +1,4 @@
-"""The ledger snapshot one drift sweep shares: rows, collection names and
-a throwaway BM25 index (`Corpus`). `_drift` computes the report from it.
-"""
+"""The ledger snapshot one drift sweep shares: rows, collection names and a throwaway BM25 index."""
 
 import sqlite3
 
@@ -8,17 +6,13 @@ from chitragupta.core.corpus import bib_collections, ledger
 from chitragupta.core import ledger_tables
 from chitragupta.core.draft import retrieval_cache
 
-# Matches `survey-writer`'s `search(sub_theme, k=15)`, so a paper is
-# surfaced iff the draft's original search would have shown it.
+# Matches `survey-writer`'s `search(sub_theme, k=15)`, so a paper is surfaced iff the draft's
+# original search would have shown it.
 CANDIDATE_K = 15
 
 
 class Corpus:
-    """The ledger read once, plus the throwaway index built from it.
-
-    One object so a sweep pays for the read once; the index is built
-    lazily, so a sweep with no logged queries never builds it.
-    """
+    """A sweep pays for the read once; the index is built lazily."""
 
     def __init__(self, rows: list[sqlite3.Row]) -> None:
         self.rows = rows
@@ -33,7 +27,7 @@ class Corpus:
     @property
     def index(self) -> dict:
         if self._index is None:
-            # Read-only: a report must not write the cache it inspects.
+            # A report must not write the cache it inspects.
             from chitragupta.core.draft import retrieval
 
             self._index = retrieval_cache.read_only_index(self.rows, retrieval._tokenize_item)
@@ -41,8 +35,7 @@ class Corpus:
 
     @property
     def stale(self) -> set[str]:
-        """The keys the last sync found gone from the bib, whose rows still
-        wait for `--remove-stale`; none when the ledger cannot be read."""
+        """Their rows still wait for `--remove-stale`; none when the ledger cannot be read."""
         if self._stale is None:
             try:
                 with ledger.reading() as con:
@@ -53,8 +46,7 @@ class Corpus:
 
     @property
     def renames(self) -> dict[str, tuple[str, str, bool]]:
-        """The ledger's recorded citekey renames, read once; none when the
-        ledger cannot be read."""
+        """None when the ledger cannot be read."""
         if self._renames is None:
             try:
                 with ledger.reading() as con:
@@ -65,8 +57,7 @@ class Corpus:
 
     @property
     def names(self) -> dict[str, str]:
-        """The ledger's collection names, read once and only if a recorded
-        query was scoped; none when the ledger cannot be read."""
+        """Read only if a recorded query was scoped; none when the ledger cannot be read."""
         if self._names is None:
             try:
                 with ledger.reading() as con:
@@ -78,13 +69,9 @@ class Corpus:
     def resolve(
         self, queries: list[tuple[str, str]], fallback: str = ""
     ) -> tuple[list[tuple[str, str]], list[str]]:
-        """The queries with each recorded collection as a slug path, and
-        the recorded collections that no longer name one.
-
-        An unresolvable collection (pre-7.0.0 `groups` path, or renamed)
-        is reported, not filtered on, since an empty result reads as "no
-        drift". `fallback` is `scope.md`'s current collection: the log is
-        append-only, so after a re-scope the scope is used instead.
+        """Also returns the recorded collections that no longer name one: reported, not filtered on,
+        since an empty result reads as "no drift". `fallback` is `scope.md`'s current collection:
+        the log is append-only, so after a re-scope the scope is used instead.
         """
         paths = [path for paths in self.collections.values() for path in paths]
         resolved, unresolved = [], []
@@ -104,12 +91,8 @@ class Corpus:
         return resolved, unresolved
 
     def matches(self, queries: list[tuple[str, str]], k: int = CANDIDATE_K) -> dict[str, list[str]]:
-        """citekey -> the recorded queries whose top-k it would land in.
-
-        A scoped query (#254) is filtered *before* taking top-k, as
-        `retrieval.search()` does; filtering after reports the wrong k.
-        Collections are precomputed per sweep, hence not shared with
-        `search()`.
+        """A scoped query is filtered *before* taking top-k, as `retrieval.search()` does; filtering
+        after reports the wrong k.
         """
         from chitragupta.core.draft import retrieval
 

@@ -60,9 +60,10 @@ def build_citations(  # pylint: disable=too-many-arguments
     sort: str | None = None,
     desc: bool = False,
 ) -> CitationsPayload:
-    """Raises CitationNetworkError (a file that cannot be used), NotFound (a
-    `paper` the network lacks), UsageRefused and UnreadableLedger. No file is
-    the `no_network` view: a stage, not a fault."""
+    """Raises CitationNetworkError (a file that cannot be used), NotFound (a `paper` the network
+    lacks), UsageRefused and UnreadableLedger. No file is the `no_network` view: a stage, not a
+    fault.
+    """
     if missing and influential:
         raise UsageRefused("Give --missing or --influential, not both.")
     network = read_network(config.CITATION_NETWORK_PATH)

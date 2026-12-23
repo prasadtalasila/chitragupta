@@ -1,18 +1,7 @@
-"""The review layer's single entry point: `python -m chitragupta.review <aid>`.
-
-Eleven read-only aids over a finished draft; none is a gate, takes the
-write lock, or blocks a draft. Subcommands are the keys of `review.AIDS`,
-which are also the report suffixes (`survey.provenance.md`), so command and
-file share one vocabulary.
-
-One entry point, one level deep: the aid modules have no `__main__`, so
-`python -m chitragupta.core.review.verbatim_check` would import and exit 0
-doing nothing. docs/ARCHITECTURE.md states the invariant. Each aid owns its
-flags (`build_parser`) and work (`run`); this file never restates a flag.
-
-Exit codes are the aids' own: `0` on any successful run, findings or not;
-`1` for a draft the layer will not read (missing, or outside `content/`);
-`2` for a malformed invocation.
+"""The review layer's single entry point: `python -m chitragupta.review <aid>`. Read-only aids over
+a finished draft: none is a gate, takes the write lock, or blocks a draft. Subcommands are the keys
+of `review.AIDS`, which are also the report suffixes. No aid module has a `__main__`
+(docs/ARCHITECTURE.md states the invariant).
 """
 
 import argparse
@@ -24,8 +13,7 @@ from chitragupta.cli.review._registry import AIDS, VERBS
 from chitragupta.cli.help_format import ClickParser
 
 
-# What `--help` prints, deliberately not the module docstring (#152); see
-# chitragupta/cli/corpus/__init__.py's DESCRIPTION.
+# Deliberately not the module docstring (#152).
 DESCRIPTION = "The review layer: twelve read-only aids over a finished draft. No gate."
 
 
@@ -41,15 +29,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None) -> int:
-    """No aid prints the usage and exits 0: a request for help, not an
-    error, as each aid treats a missing mode."""
     parser = build_parser()
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     if args.aid is None:
         parser.print_help()
         return 0
-    # Aids read the ledger read-only (#843); none, or one needing a sync,
-    # stops here with the same refusal `python -m chitragupta.draft` gives.
+    # Aids read the ledger read-only (#843); none, or one needing a sync, stops here with a
+    # refusal.
     from chitragupta.cli._run import notices
 
     with notices():

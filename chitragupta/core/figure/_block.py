@@ -1,15 +1,9 @@
-r"""The house figure-style block as a region inside a figure file (#1013).
+r"""The house figure-style block as a region inside a figure file.
 
-A figure must compile alone (in a thesis, in the probe document), so it
-carries a copy of the block between marker lines instead of `\input`ing an
-install path; this keeps the copy current (docs/TIKZ-STYLE.md).
-
-States: `CURRENT` (installed bytes), `STALE` (a released block in
-`assets/tikz/cg-figstyle.versions.toml`, replaceable), `MODIFIED` (paired
-markers, unknown bytes), `MISSING`, `MALFORMED` (markers not pairing once).
-A modified region is never overwritten: it is someone's work, reported with
-a diff for a person to decide.
-
+A figure must compile alone, so it carries a copy of the block between marker lines instead of
+reading an install path. A `MODIFIED` region (paired markers, unknown bytes) is never overwritten:
+it is someone's work, reported with a diff for a person to decide. `STALE` means a released block,
+which is replaceable.
 Pure except `load_house`, so the writer and the renderer share the classifier.
 """
 
@@ -23,12 +17,11 @@ from pathlib import Path
 from chitragupta.core import config
 from chitragupta.core._tex_comments import strip_comments
 
-# Leading whitespace is tolerated when finding a marker, so a re-indented region
-# reads as modified, not missing (which would stamp a second copy).
+# Leading whitespace is tolerated, so a re-indented region reads as modified, not missing, which
+# would stamp a second copy.
 _START_RE = re.compile(r"^[ \t]*% >>> chitragupta figure style v(\d+)\b[^\n]*$", re.M)
 _END_RE = re.compile(r"^[ \t]*% >>> end chitragupta figure style <<<[ \t]*\r?$", re.M)
-# Where a missing block goes: above the first line that loads a library
-# or opens a picture, so the styles exist before anything uses them.
+# Above the first library or picture, so the styles exist before anything uses them.
 _ANCHOR_RE = re.compile(r"\\usetikzlibrary\b|\\begin\s*\{tikzpicture\}")
 _COMMAND = "python -m chitragupta figure sync"
 
@@ -43,8 +36,7 @@ class State(Enum):
 
 @dataclass(frozen=True)
 class House:
-    """The installed block (LF line endings), its version, and every
-    released block's digest mapped to its version."""
+    """`released` maps every released block's digest to its version. LF line endings."""
 
     text: str
     version: int
@@ -53,9 +45,7 @@ class House:
 
 @dataclass(frozen=True)
 class Region:
-    """One file's region: state, the version its start marker names, and
-    character offsets (`end` past the end marker's line break; `None`
-    without a single region)."""
+    """`end` is past the end marker's line break; `None` without a single region."""
 
     state: State
     marker_version: int | None = None
@@ -64,7 +54,7 @@ class Region:
 
 
 def digest(text: str) -> str:
-    """sha256 of a region, CRLF folded and one final newline ensured."""
+    """CRLF folded and one final newline ensured."""
     lf = text.replace("\r\n", "\n")
     if not lf.endswith("\n"):
         lf += "\n"
@@ -72,8 +62,7 @@ def digest(text: str) -> str:
 
 
 def load_house(block: Path | None = None, register: Path | None = None) -> House:
-    """The installed block and register. Raises `OSError` or `ValueError`
-    (`tomllib.TOMLDecodeError` is one) on a broken install."""
+    """Raises `OSError` or `ValueError` on a broken install."""
     block = block or config.shipped("assets", "tikz", "cg-figstyle.tex")
     register = register or config.shipped("assets", "tikz", "cg-figstyle.versions.toml")
     text = block.read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -87,7 +76,6 @@ def load_house(block: Path | None = None, register: Path | None = None) -> House
 
 
 def _line_end(text: str, offset: int) -> int:
-    """`offset` moved past its line's break; `_END_RE` already took a CRLF's `\r`."""
     return offset + 1 if text.startswith("\n", offset) else offset
 
 
@@ -118,9 +106,9 @@ def _anchor(text: str) -> int | None:
 
 
 def stamp(text: str, house: House) -> str | None:
-    """`text` with the current block in place: unchanged when current,
-    `None` when the region must not be touched or there is nowhere to
-    put one. The file's own line endings are kept."""
+    """`None` when the region must not be touched or there is nowhere to put one. The file's own
+    line endings are kept.
+    """
     region = classify(text, house)
     if region.state is State.CURRENT:
         return text
@@ -135,7 +123,7 @@ def stamp(text: str, house: House) -> str | None:
 
 
 def finding(text: str, house: House) -> str | None:
-    """One advisory sentence about `text`'s region, `None` when current."""
+    """`None` when current."""
     region = classify(text, house)
     if region.state is State.CURRENT:
         return None

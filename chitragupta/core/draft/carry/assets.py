@@ -1,8 +1,6 @@
 """Figure files and images that carried text names.
 
-Both drafts in one directory share the files, so nothing is copied. Across
-directories each is copied beside the target; identical bytes are reused
-and different bytes take the first free `-N`, so no file is overwritten.
+Identical bytes are reused and different bytes take the first free `-N`, so no file is overwritten.
 The target-side figure name is built from the id, never the source path.
 """
 
@@ -50,13 +48,14 @@ def _real(path: Path, directory: Path) -> Path:
 
 
 def anchored(path: Path) -> Path:
-    """`path` absolute and normalised, as the journal spells it when it places it."""
+    """As the journal spells it when it places it."""
     return Path(os.path.abspath(path))
 
 
 def canonical(path: Path) -> Path:
-    """`path` spelled from the project root even when the person spelled it
-    through a symlink to the project, so the journal can place it."""
+    """Spelled from the project root even through a symlink to the project, so the journal can place
+    it.
+    """
     here = anchored(path)
     root = config.PROJECT_ROOT.resolve()
     for above in here.parents:
@@ -66,10 +65,10 @@ def canonical(path: Path) -> Path:
 
 
 def confined(path: Path, directory: Path) -> Path:
-    """`path` if it lands inside `directory` with no symlink on the way,
-    whether or not it exists yet; a carry writes there. Every folder from
-    below `content/drafts/` or `content/dossiers/` is checked, so a symlinked
-    topic folder is refused; those two folders themselves may be symlinks."""
+    """Refused unless it lands inside `directory` with no symlink on the way, whether or not it
+    exists yet. Every folder from below `content/drafts/` or `content/dossiers/` is checked; those
+    two themselves may be symlinks.
+    """
     parts = path.relative_to(directory).parts if path.is_relative_to(directory) else ("..",)
     here, there = anchored(path), anchored(directory)
     tops = (anchored(config.DRAFTS_DIR), anchored(config.DOSSIERS_DIR))
@@ -86,8 +85,7 @@ def confined(path: Path, directory: Path) -> Path:
 
 
 def inside(path: Path, roots: list[Path]) -> Path:
-    """`path`, refused unless it lies in one of `roots`, the directories a
-    carry or its Undo writes in, with no symlink on the way."""
+    """Refused unless it lies in one of `roots`, with no symlink on the way."""
     held = [root for root in roots if path.is_relative_to(root)]
     if not held:
         raise CarryRefused(
@@ -108,8 +106,7 @@ def _held(path: Path, directory: Path, planned: dict[Path, bytes]) -> bytes | No
 def _free(
     directory: Path, base: PurePosixPath, wanted: dict[str, bytes], state: "Assets"
 ) -> tuple[PurePosixPath, bool]:
-    """The first of `base`, `base-2`, `base-3`, ... whose files are all free,
-    or all hold `wanted`'s bytes already (True); every file probed is read."""
+    """Free, or already holding `wanted`'s bytes (True)."""
     number = 1
     while True:
         name = base if number == 1 else base.with_name(f"{base.name}-{number}")
@@ -155,7 +152,7 @@ def _marker(line: str) -> str | None:
 
 
 def _dropped(text: str, ref: str) -> str:
-    """`text` without any marker naming `ref` and the caption line under each."""
+    """And without the caption line under each."""
     lines = lines_of(text)
     while (at := next((i for i, row in enumerate(lines) if _marker(row) == ref), -1)) >= 0:
         end = at + 1

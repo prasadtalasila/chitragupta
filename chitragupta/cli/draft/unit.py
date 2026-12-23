@@ -1,8 +1,5 @@
-"""`python -m chitragupta.draft unit`'s three commands and their argparse tree.
-
-The builders are in `chitragupta/core/draft/unit/_commands.py`. No
-`__main__.py`: `python -m chitragupta.draft unit` is the one front door
-(docs/ARCHITECTURE.md's one-entry-point-per-layer invariant).
+"""`python -m chitragupta.draft unit`'s argparse tree. No `__main__.py` here: it would open a second
+front door (docs/ARCHITECTURE.md).
 """
 
 import argparse

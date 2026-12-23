@@ -1,10 +1,7 @@
-"""Which draft section each recorded retrieval query belongs to, so the
-Coverage cards can sit beside the heading whose queries found a paper.
-
-Tried in order: the query's logged `section` cell, the `outline.md`
-section declaring it, a heading equal to it, then the section whose text
-it fits best by BM25 -- placed only when that score clearly beats the
-runner-up. Anything else belongs to the whole draft.
+"""Which draft section each recorded retrieval query belongs to. Tried in order: the query's logged
+`section` cell, the `outline.md` section declaring it, a heading equal to it, then the best BM25
+fit, placed only when that score clearly beats the runner-up. Anything else belongs to the whole
+draft.
 """
 
 import math
@@ -21,8 +18,8 @@ Method = Literal["exact", "outline", "heading", "text", "none"]
 
 RATIO = 1.2
 
-# Report apparatus a query never belongs to, by genre; `References` for all.
-# deep-research's list is pinned to its skill's report template by a test.
+# Report apparatus a query never belongs to, by genre; `References` for all. deep-research's list
+# must match its skill's report template.
 APPARATUS: dict[str, frozenset[str]] = {
     "deep-research": frozenset(
         {
@@ -56,8 +53,7 @@ _NUMBER = re.compile(r"^(?:chapter\s+)?(?:\d+(?:\.\d+)*|[ivx]+)[.:)]?\s+")
 
 
 def fold(title: str) -> str:
-    """A title compared loosely: case, punctuation and any leading section
-    number (`3.`, `3.2`, `Chapter 4:`) set aside."""
+    """Case, punctuation and any leading section number set aside."""
     folded = re.sub(r"[^a-z0-9.]+", " ", title.casefold()).strip()
     return re.sub(r"[^a-z0-9]+", " ", _NUMBER.sub("", folded)).strip()
 
@@ -73,9 +69,9 @@ def _level(line: str) -> tuple[int, str] | None:
 def draft_headings(
     text: str, genre: str | None, *, latex: bool = False
 ) -> list[tuple[Heading, str]]:
-    """Each level-two heading with its section's text (heading and body up
-    to the next level-two heading), apparatus left out. A heading-shaped
-    line inside a code block is not a heading."""
+    """Each level-two heading with its section's text, apparatus left out. A heading-shaped line
+    inside a code block is not a heading.
+    """
     skipped = {fold(t) for t in APPARATUS.get(genre or "", _ALWAYS) | _ALWAYS}
     found: list[tuple[Heading, list[str]]] = []
     in_code = citation_gate._blank_code(text, latex=latex).splitlines()

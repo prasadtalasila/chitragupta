@@ -1,8 +1,6 @@
-"""What `corpus ledger` shows, as data: one of five views of the ledger.
-
-Read-only, not `ledger.connect()`, which migrates and takes the write
-lock: inspecting must not interfere with a running sync. Standard
-library only, so the command keeps its bare-python3 rung.
+"""What `corpus ledger` shows, as data. Read-only, not `ledger.connect()`, which migrates and takes
+the write lock: inspecting must not interfere with a running sync. Standard library only, so the
+command keeps its bare-python3 rung.
 """
 
 import json
@@ -137,11 +135,10 @@ def build_ledger(  # pylint: disable=too-many-arguments
     grouped: bool = False,
     limit: int = ledger_find.DEFAULT_LIMIT,
 ) -> LedgerPayload:
-    """Raises UnreadableLedger (exit 3) and UsageRefused (a `collection`
-    naming none or several, or a search option out of bounds, exit 2). No
-    ledger, or one needing a sync, is the `no_ledger` view: a stage, not a
-    fault, and the session-start hook reads a non-zero exit as "will not
-    start"."""
+    """Raises UnreadableLedger and UsageRefused (a `collection` naming none or several, or a search
+    option out of bounds). No ledger, or one needing a sync, is the `no_ledger` view, not a fault:
+    the session-start hook reads a non-zero exit as "will not start".
+    """
     search = _Search(find, field, author, sort, desc, grouped, limit)
     search.check()
     try:
@@ -223,9 +220,9 @@ class _Search:  # pylint: disable=too-many-instance-attributes
 def _filtered(
     con: sqlite3.Connection, status: str | None, collection: str | None
 ) -> tuple[list[sqlite3.Row], str | None]:
-    """The collection filter runs in Python: a value resolves through the
-    name table, then matches a subtree. It resolves even when no row
-    matched, since the empty view names the resolved slug."""
+    """The collection filter runs in Python: a value resolves through the name table, then matches a
+    subtree. It resolves even when no row matched, since the empty view names the resolved slug.
+    """
     rows = con.execute(
         "SELECT * FROM items WHERE (? IS NULL OR status = ?) ORDER BY citekey",
         (status, status),

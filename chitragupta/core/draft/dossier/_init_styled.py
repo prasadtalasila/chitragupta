@@ -1,4 +1,4 @@
-"""`dossier init --style-from`: learn the style, write the skeleton, record it (#1181)."""
+"""`dossier init --style-from`: learn the style, write the skeleton, record it."""
 
 from pathlib import Path
 
@@ -17,17 +17,15 @@ def init_styled(
     style_from: str,
     learnt: tuple[str, str | None] | None = None,
 ) -> tuple[list[Path], str, str | None]:
-    """The files written, the `scope.md` source text (a kept `style.md`'s
-    own, so `scope.md` never names papers the file does not hold), and the
-    dialect filled in (None when one was declared or the papers read both
-    ways)."""
+    """The files written, the `scope.md` source text (a kept `style.md`'s own, so `scope.md` never
+    names papers the file does not hold), and the dialect filled in, or None.
+    """
     if genre == "digest":
         raise DossierError(
             "A digest copies the papers' own words and has no prose style to learn, "
             "so --style-from does not apply to it."
         )
-    # Every refusal (bad key, unparsed paper, Vale missing) comes from here,
-    # before `init` writes anything.
+    # Every refusal comes from here, before `init` writes anything.
     source, dialect = learnt_from(style_from) if learnt is None else learnt
     target = dossier_dir(draft) / STYLE_MD
     kept = source_line(read_doc(target)[1]) if target.exists() else None

@@ -1,10 +1,7 @@
-"""Rejecting a coverage candidate: one marked row in the dossier's
-`rejected.md`, where the next revision reads it, and removing or amending
-only rows written this way.
-
-An append keeps the file's own line ending and never fuses with a last
-row that lacks a newline; a rewrite goes through a temp file. No lock:
-dossier appends are lock-free (`_retrieval.log_retrieval` says why).
+"""Rejecting a coverage candidate: one marked row in the dossier's `rejected.md`, removing or
+amending only rows written this way. An append keeps the file's own line ending and never fuses with
+a last row that lacks a newline; a rewrite goes through a temp file. No lock: dossier appends are
+lock-free.
 """
 
 from datetime import date
@@ -36,8 +33,9 @@ def _marked(line: str) -> bool:
 
 
 def _rows(draft: Path, citekey: str) -> tuple[Path, list[str], list[int], list[int]]:
-    """The file, its lines, and the indexes of the card's rows and the
-    hand-written rows that name `citekey`."""
+    """The file, its lines, and the indexes of the card's rows and the hand-written rows that name
+    `citekey`.
+    """
     path = dossier_dir(draft) / REJECTED_MD
     lines: list[str] = []
     if path.is_file():
@@ -55,8 +53,7 @@ def _rows(draft: Path, citekey: str) -> tuple[Path, list[str], list[int], list[i
 
 
 def current_report(draft: Path) -> dict:
-    """The filed coverage report, refusing when there is none or it was
-    filed before findings kept their queries."""
+    """Refuses when there is no report or it was filed before findings kept their queries."""
     filed = _sources_cards.filed(draft, "coverage")
     findings = [] if filed is None else filed.get("findings", [])
     uncited = [f for f in findings if f.get("status") == UNCITED_CANDIDATES]
@@ -88,8 +85,9 @@ def _three_cells(line: str) -> bool:
 
 
 def _table_end(lines: list[str]) -> int | None:
-    """The index after the citekey table's last row: the `| citekey | ... |`
-    table, else the last run of three-cell rows; None when there is neither."""
+    """The `| citekey | ... |` table, else the last run of three-cell rows; None when there is
+    neither.
+    """
     for index, line in enumerate(lines):
         if line.strip().lower().startswith("| citekey |"):
             end = index + 1
@@ -131,8 +129,7 @@ def reject(draft: Path, citekey: str, reason: str | None, *, today: date) -> str
 def reject_or_amend(
     draft: Path, citekey: str, reason: str | None, *, today: date
 ) -> tuple[str, str]:
-    """`("rejected", row)`, or `("reasoned", row)` when a reason is given for
-    a key only this card has rejected: the toast's Add reason."""
+    """`("reasoned", row)` when a reason is given for a key only this card has rejected."""
     reason = reason if reason and _cell(reason) else None
     _, _, mine, theirs = _rows(draft, citekey)
     if reason and mine and not theirs:

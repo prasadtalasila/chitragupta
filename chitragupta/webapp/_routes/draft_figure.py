@@ -1,6 +1,6 @@
-"""`GET /api/draft/figure`: one image a draft references, or a TikZ
-figure's ASCII twin, behind the token. `path` is as the draft names it,
-relative to the draft's own folder, and the file must lie inside it."""
+"""`GET /api/draft/figure`: one image a draft references, or a TikZ figure's ASCII twin. `path` is
+relative to the draft's own folder, and the file must lie inside it.
+"""
 
 from pathlib import Path
 from typing import Annotated

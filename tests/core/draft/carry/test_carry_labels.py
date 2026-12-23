@@ -490,7 +490,6 @@ def test_the_authorship_lock_is_held_until_the_carry_is_placed(source, target, m
 
 
 def _twice(draft, text):
-    """Two people record one text, so the journal has two heads that agree."""
     apart(draft, ("ana", text), ("ben", text))
     draft.write_text(text, encoding="utf-8", newline="\n")
 

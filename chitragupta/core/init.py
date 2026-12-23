@@ -1,19 +1,10 @@
-"""`chitragupta init [DIR] [--force] [--dry-run]`: scaffold a project directory.
+"""`chitragupta init`: scaffold a project directory from an installed wheel, the same one the
+release zip ships.
 
-A wheel installs modules but no `config.toml`, skills, hooks (so no
-citation gate), `content/` or `AGENTS.md`; this writes the same project
-directory the release zip ships. It reads from `SOURCE_ROOT`, the seam
-`config.shipped()` already uses. The copied `assets/` are for finding
-and editing; the pipeline keeps reading the installed copies until
-`config.toml` is repointed (docs/CONFIG.md).
-
-Every harness's tree is written, each with chitragupta's terminal policy
-(`terminal_profile`) merged into its config. A config the person already
-had gets it only after `confirm` says yes, and keeps their own entries.
-
-`TOP_LEVEL` is an allowlist, `scripts/release.py`'s `EXCLUDE_TOP_LEVEL` a
-denylist, and two such lists drift (#208). `DELIBERATE_DIFFERENCES` is
-the named set `tests/core/test_init.py` checks both against.
+A harness config the person already had gets the terminal policy only after `confirm` says yes, and
+keeps their own entries.
+`TOP_LEVEL` is an allowlist and `scripts/release.py`'s `EXCLUDE_TOP_LEVEL` a denylist;
+`tests/core/test_init.py` checks both against `DELIBERATE_DIFFERENCES`.
 """
 
 import json
@@ -31,14 +22,12 @@ from chitragupta.core.developer_skills import developer_skills, is_developer_onl
 from chitragupta.core.policy import guard
 from chitragupta.core.refusals import Refusal
 
-# Not imported from chitragupta.core.config: it raises without a `config.toml`,
-# which is exactly the state `init` exists to fix.
+# Not imported from config: it raises without a `config.toml`, which is exactly the state `init`
+# fixes.
 PACKAGE_ROOT = Path(chitragupta.__file__).resolve().parent
 SOURCE_ROOT = PACKAGE_ROOT.parent
 
-# Copied verbatim, and each needed: skills cite AGENTS.md, .claude/
-# registers the gate hooks. assets/ is for the user to edit (nothing reads
-# the copy); DOCKER.md must reach pip users though `docker/` is not copied.
+# The copied assets/ are for the user to edit; the pipeline keeps reading the installed ones.
 COPY_VERBATIM = (
     ".claude",
     "docs",
@@ -51,45 +40,37 @@ COPY_VERBATIM = (
 )
 
 
-# Codex's and OpenCode's trees beside `.claude/`, which holds the hook
-# scripts all three harnesses launch (#812, #900). The skill copies are
-# kept in step by tests/test_skill_harness_copies.py.
+# `.claude/` holds the hook scripts all three harnesses launch.
 HARNESS_TREES = (".codex", ".agents", ".opencode")
 POLICY_FILE = ".opencode/chitragupta/policy.json"
 LEFT_OUT = "run chitragupta init again to add it"
 
 
 class ScaffoldSourceMissing(Refusal):
-    """An installation that cannot write a complete scaffold -- see
-    `scaffold`, which refuses rather than writing a partial one."""
+    pass
 
 
 class ScaffoldTargetUnsafe(Refusal):
-    """A target holding a `chitragupta` import the hooks would pick up."""
+    pass
 
 
-# A hook's child runs from the project root, first on `sys.path`, so
-# either name would shadow the installed package (#822). The hooks also
-# refuse it (.claude/hooks/safe_path.py); this is the louder half.
+# A hook's child runs from the project root, first on `sys.path`, so either name would shadow the
+# installed package. .claude/hooks/safe_path.py refuses it too.
 SHADOWING_NAMES = ("chitragupta", "chitragupta.py")
 
 
-# Scaffolded prose says `python -P`, so a `chitragupta/` planted in the
-# project after `init` is never imported in place of the install (#891).
-# A checkout keeps plain `-m`. HOOKS.md and PACKAGING.md explain `-m`'s
-# search order and CLI.md is the verbatim reference, so they stay as-is.
+# Scaffolded prose says `python -P`, so a `chitragupta/` planted in the project is never imported
+# in place of the install. These three document `-m` itself and stay as they are.
 KEEPS_PLAIN_M = ("docs/CLI.md", "docs/HOOKS.md", "docs/PACKAGING.md")
 MODULE_FORM = re.compile(r"\b(python3?)(\s+)(-m\s+chitragupta\b|-c\s)")
 
 
-# config.toml is gitignored per-user data, so init writes the user's copy
-# from the tracked template, as `cp config.toml.example config.toml` does.
+# config.toml is gitignored per-user data, so init writes it from the tracked template.
 CONFIG_EXAMPLE = "config.toml.example"
 CONFIG_DEST = "config.toml"
 
-# `[style].acronyms` ships pointing here with acronym expansion on, so
-# without the file a live setting reads nothing. A seed, not a vendored
-# asset: the vendored floor stays in the package and is merged under it.
+# `[style].acronyms` points here with acronym expansion on, so without the file a live setting
+# reads nothing. The vendored floor stays in the package.
 ACRONYMS_EXAMPLE = "assets/style/acronyms.toml.example"
 ACRONYMS_DEST = "content/acronyms.toml"
 
@@ -105,11 +86,10 @@ EMPTY_DIRS = (
 
 TOP_LEVEL = frozenset({CONFIG_DEST, *COPY_VERBATIM, *HARNESS_TREES} | {"papers", "content"})
 
-# What release.py's zip ships that `init` deliberately does not scaffold
-# (see the module docstring).
+# What release.py's zip ships that `init` deliberately does not scaffold.
 DELIBERATE_DIFFERENCES = frozenset(
     {
-        # Dev/checkout-only machinery, or version facts pip resolves itself.
+        # Checkout-only machinery, or version facts pip resolves itself.
         "uv.lock",
         "pyproject.toml",
         "scripts",
@@ -118,39 +98,27 @@ DELIBERATE_DIFFERENCES = frozenset(
         ".gitattributes",
         ".markdownlint.yaml",
         ".opencodereview",
-        # Ships for pipeline developers; an `init`-ed project has no
-        # `chitragupta/` or `scripts/` whose sizes it could describe.
         "code-standards-register.toml",
-        # An `init`-ed project has no workflows to lint, and setting a
-        # drafting user's `core.hooksPath` would be a surprise.
+        # Setting a drafting user's `core.hooksPath` would be a surprise.
         "git-hooks",
-        # For changing chitragupta's own source, which an init-ed project
-        # lacks (#267).
         "DEVELOPER-AGENTS.md",
         "DEVELOPER.md",
         "DOCKER-DEVELOPER.md",
-        # About the chitragupta *software itself*, not the user's own project.
         "LICENSE",
         "THIRD-PARTY-NOTICES.md",
         "licenses",
         "CITATION.cff",
-        # Already installed via pip.
         "chitragupta",
     }
 )
 
 
 def gets_dash_p(src: Path) -> bool:
-    """Is `src` prose whose commands `_copy` rewrites (`KEEPS_PLAIN_M`)?"""
     return src.suffix == ".md" and src.relative_to(SOURCE_ROOT).as_posix() not in KEEPS_PLAIN_M
 
 
 def _copy(src: Path, dst: Path) -> None:
-    """`shutil.copy2`, with a prose file's `python -m`/`-c` made `-P`.
-
-    Bytes in and out, so a file's own line endings and encoding survive;
-    the pattern is ASCII, so it cannot split a multi-byte character.
-    """
+    """Bytes in and out, so a file's own line endings and encoding survive."""
     shutil.copy2(src, dst)
     if gets_dash_p(src):
         text = dst.read_bytes().decode("utf-8")
@@ -158,10 +126,7 @@ def _copy(src: Path, dst: Path) -> None:
 
 
 def _write_one(src: Path, dst: Path, *, force: bool, dry_run: bool) -> str:
-    """One file: create, report-as-existing, or (with force) overwrite.
-
-    An existing file survives unless `force` names it as it overwrites.
-    """
+    """An existing file survives unless `force`."""
     if not dst.exists():
         verb = "would create" if dry_run else "created"
         if not dry_run:
@@ -177,16 +142,10 @@ def _write_one(src: Path, dst: Path, *, force: bool, dry_run: bool) -> str:
 
 
 def _write_tree(src: Path, dst: Path, *, force: bool, dry_run: bool) -> list[str]:
-    """`src` copied file by file, so `--force` never deletes a user's own
-    file in a tree.
-
-    `__pycache__` is skipped: `pip install` byte-compiles
-    `.claude/hooks/*.py` in site-packages (#263).
-    """
+    """Copied file by file, so `--force` never deletes a user's own file in a tree."""
     if src.is_file():
         return [_write_one(src, dst, force=force, dry_run=dry_run)]
-    # Developer-only skills (#1188), and `.claude/worktrees/`, which an
-    # editable install's checkout holds on disk.
+    # `.claude/worktrees/` exists only where the install is an editable checkout.
     skip = developer_skills(SOURCE_ROOT) | {".claude/worktrees"}
     return [
         _write_one(f, dst / f.relative_to(src), force=force, dry_run=dry_run)
@@ -281,10 +240,8 @@ def scaffold(
     dry_run: bool = False,
     confirm: Callable[[Path], bool] = _no,
 ) -> list[str]:
-    """Write (or, with `dry_run`, describe) the project scaffold into `dest`.
-
-    Returns the report in every mode, so `--dry-run` prints exactly the
-    tree a real run writes.
+    """Returns the report in every mode, so `--dry-run` prints exactly the tree a real run
+    writes.
     """
     missing = [
         name
@@ -292,9 +249,7 @@ def scaffold(
         if not (SOURCE_ROOT / name).exists()
     ]
     if missing:
-        # Refused before anything is written (#509): a scaffold missing the
-        # gate hook must never report success, and a partial one is worse
-        # than none.
+        # Before anything is written: a scaffold missing the gate hook must never report success.
         raise ScaffoldSourceMissing(
             f"this installation is missing {', '.join(missing)}, so the scaffold "
             f"it would write is incomplete. Expected under {SOURCE_ROOT}. "
@@ -302,8 +257,7 @@ def scaffold(
         )
     shadowing = [name for name in SHADOWING_NAMES if (dest / name).exists()]
     if shadowing:
-        # Ahead of `force` and `dry_run`: a dry run must not print a tree
-        # the real run refuses.
+        # Ahead of `force` and `dry_run`: a dry run must not print a tree the real run refuses.
         raise ScaffoldTargetUnsafe(
             f"{dest} already contains {', '.join(shadowing)}, which the hooks this "
             "would install could import in place of the installed chitragupta. "

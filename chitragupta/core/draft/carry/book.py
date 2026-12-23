@@ -1,5 +1,6 @@
-"""A carry's drafts as chapters of a book: where each stands, what the carry
-does to that, and what is left for the author (#1518)."""
+"""A carry's drafts as chapters of a book: where each stands, what the carry does to that, and what
+is left for the author.
+"""
 
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -66,7 +67,7 @@ def unit_of(book: Path, draft: Path) -> str | None:
 
 
 def refusal(draft: Path) -> str | None:
-    """Why a draft of a book whose outline cannot be read is no end of a carry."""
+    """A draft of a book whose outline cannot be read is no end of a carry."""
     book = book_of(draft)
     if book is None:
         return None
@@ -81,7 +82,7 @@ def refusal(draft: Path) -> str | None:
 
 
 def standing(draft: Path) -> tuple[Path, str | None, str | None] | None:
-    """`(book, unit id, state)` of a draft of a book, or None for any other."""
+    """`(book, unit id, state)`, or None for a draft of no book."""
     book = book_of(draft)
     if book is None:
         return None

@@ -1,4 +1,4 @@
-"""The terminal policy `chitragupta init` writes, as `doctor` reports it (#1332)."""
+"""The terminal policy `chitragupta init` writes, as `doctor` reports it."""
 
 import json
 import os
@@ -160,9 +160,8 @@ def _codex_trusted(root: Path) -> bool:
     )
 
 
-# This repository's own agent config is left unprofiled (decision 2a). A
-# release zip carries the same package and pyproject.toml, but neither
-# `tests/` nor `.github/`.
+# This repository's own agent config is left unprofiled. A release zip carries the same package and
+# pyproject.toml, but neither `tests/` nor `.github/`.
 def _source_checkout(root: Path) -> bool:
     try:
         project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]

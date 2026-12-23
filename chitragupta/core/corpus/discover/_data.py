@@ -1,7 +1,5 @@
-"""What the discovery reader loads, and the refusals when it cannot.
-
-It reads artefacts other layers wrote and computes nothing about
-topics, which is why `corpus discover` sits in the corpus layer.
+"""What the discovery reader loads, and the refusals when it cannot. It reads artefacts other layers
+wrote and computes nothing about topics, which is why `corpus discover` sits in the corpus layer.
 """
 
 import json
@@ -14,8 +12,7 @@ from chitragupta.core.refusals import NotFound
 
 
 class MissingArtefact(NotFound, ValueError):
-    """An artefact the reader needs has not been produced yet. The
-    message names the command that produces it, not just what is absent."""
+    """The message names the command that produces the artefact, not just what is absent."""
 
 
 def load_graph() -> dict:
@@ -37,11 +34,8 @@ def load_topic_set() -> dict:
 
 
 def top_terms(topic_set: dict) -> dict:
-    """`{label: [term, ...]}` from the topic model's own info records.
-
-    Keyed on labels via `topic_set`'s pairing (ids are unstable), so a
-    seed-renamed topic keeps its name. A missing `topics.json` is fine:
-    seed-only projects never ran bertopic.
+    """Keyed on labels, since ids are unstable, so a seed-renamed topic keeps its name. A missing
+    `topics.json` is fine: seed-only projects never ran bertopic.
     """
     if not config.TOPICS_PATH.exists():
         return {}
@@ -59,8 +53,7 @@ def members_of(topic_set: dict) -> dict:
 
 
 def topics_of(topic_set: dict) -> dict:
-    """The membership inverted: `{citekey: [{label, score}, ...]}`, in
-    the topic set's order, so every view agrees."""
+    """In the topic set's order, so every view agrees."""
     inverted: dict = {}
     for topic in topic_set["topics"]:
         for member in topic["members"]:
@@ -71,8 +64,6 @@ def topics_of(topic_set: dict) -> dict:
 
 
 def read_only_connection() -> sqlite3.Connection:
-    """The ledger through `ledger.read_connection`, its refusal re-raised
-    as this package's own."""
     try:
         return ledger.read_connection()
     except ledger.NoLedger as exc:
@@ -80,9 +71,9 @@ def read_only_connection() -> sqlite3.Connection:
 
 
 def centred_cosine(vector: list, mean: list, centroid: list) -> float:
-    """Cosine between a raw vector moved into centred space (by the
-    graph's stored corpus mean) and a stored centroid. Written once, as
-    the ladder and the overview both use it."""
+    """Cosine between a raw vector moved into centred space (by the graph's stored corpus mean) and
+    a stored centroid.
+    """
     centred = [float(v) - m for v, m in zip(vector, mean)]
     norm = sum(v * v for v in centred) ** 0.5 or 1.0
     c_norm = sum(v * v for v in centroid) ** 0.5 or 1.0
@@ -90,11 +81,7 @@ def centred_cosine(vector: list, mean: list, centroid: list) -> float:
 
 
 def entries_for(citekeys: list) -> dict:
-    """citekey -> formatted IEEE entry, via `reference_entries.entries`.
-
-    A member missing from the ledger means stale topic artefacts, so it
-    is re-raised as a refusal ("re-run the pipeline").
-    """
+    """A member missing from the ledger means stale topic artefacts, so it is a refusal."""
     if not citekeys:
         return {}
     con = read_only_connection()

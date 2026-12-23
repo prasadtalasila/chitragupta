@@ -8,8 +8,7 @@ from chitragupta.core.config_load import NoProjectError
 
 
 def check(root: Path) -> list[str]:
-    """The approval log's line, or the one line that says there is no
-    project; `config` raises at import when there is none."""
+    """`config` raises at import when there is no project, which is reported in one line."""
     try:
         importlib.import_module("chitragupta.core.config")
     except NoProjectError as exc:

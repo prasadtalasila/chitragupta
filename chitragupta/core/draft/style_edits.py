@@ -1,12 +1,8 @@
-"""The exact edit a style finding's fix makes, built once in the core:
-the CLI applies it to the file and the webapp splices it into its buffer
-(#1479). No edit may touch a citation, so a fix can never change what the
-gate checks.
+"""The exact edit a style finding's fix makes, built once in the core for the CLI and the webapp. No
+edit may touch a citation, so a fix can never change what the gate checks.
 
-A replacement keeps the match's initial capital. A removal eats one
-adjacent space and capitalises the next word on the line when the match
-began a sentence, which it does after a sentence end, a heading line or
-the start of the draft.
+A replacement keeps the match's initial capital. A removal eats one adjacent space and capitalises
+the next word on the line when the match began a sentence.
 """
 
 import re
@@ -76,8 +72,7 @@ def _removal(lines: list[str], line: int, start: int, end: int, match: str) -> F
 def edit_for(
     lines: list[str], line: int, column: int, end_column: int, match: str, replacement: str | None
 ) -> FixEdit:
-    """The edit replacing `match` at its span, or removing it when
-    `replacement` is None."""
+    """Removes `match` when `replacement` is None."""
     start, end = column - 1, end_column
     if replacement is None:
         return _removal(lines, line, start, end, match)
@@ -87,7 +82,7 @@ def edit_for(
 
 
 def applied(text: str, edits: list[FixEdit]) -> str:
-    """`text` with every edit made, last first, so each range still holds."""
+    """Last first, so each range still holds."""
     for edit in sorted(edits, key=lambda e: (e["line"], e["column"]), reverse=True):
         start = line_start(text.split("\n"), edit["line"])
         text = (

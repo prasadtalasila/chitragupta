@@ -1,7 +1,6 @@
 """How progress and notes leave the core without a `print`: `emit` to the sink.
 
-Every `cli/` entry point installs a sink that prints; with none, an event
-is dropped. Standard library only.
+Every `cli/` entry point installs a sink that prints; with none, an event is dropped.
 """
 
 from collections.abc import Callable, Iterator, Mapping
@@ -30,9 +29,8 @@ def ignore(_event: Event) -> None:
     pass
 
 
-# A context variable, so two threads or two asyncio tasks (two webapp
-# requests) never see each other's sink. It does not follow a call into a
-# ThreadPoolExecutor thread: emit only from the thread that installed it.
+# A context variable, so two threads or asyncio tasks never see each other's sink. It does not
+# follow a call into a ThreadPoolExecutor thread: emit only from the thread that installed it.
 _SINK: ContextVar[OnEvent] = ContextVar("chitragupta_event_sink", default=ignore)
 
 

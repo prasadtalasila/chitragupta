@@ -1,7 +1,7 @@
-"""The review layer's read views: the aids' reports, never filed. None takes
-`write`, `formats`, `accept` or `baseline` (`agenda`'s, `digest`'s); under
-the read scope the three aids that always file (`provenance`, `agenda`,
-`digest`) run with filing off."""
+"""The review layer's read views: the aids' reports, never filed. None takes `write`, `formats`,
+`accept` or `baseline`; under the read scope the three aids that always file (`provenance`,
+`agenda`, `digest`) run with filing off.
+"""
 
 from pathlib import Path
 from typing import Annotated, Literal
@@ -52,8 +52,8 @@ Genre = Literal[tuple(sorted(_units.UNCITED_PROSE))]  # type: ignore[valid-type]
 Gap = Annotated[int, Field(ge=0, le=MAX_COUNT)]
 
 
-# Every review aid's CLI hands its builder `Path(draft)`, which Windows
-# prints with backslashes; a route hands it the same, so the two agree.
+# Every review aid's CLI hands its builder `Path(draft)`, which Windows prints with backslashes; a
+# route must hand it the same.
 def aid_draft(model: Draft) -> Path:
     return Path(draft(model))
 
@@ -105,8 +105,8 @@ REFILE = "/api/review/uncited/refile"
 SCAN_WRITE = "/api/review/verbatim/scan/write"
 
 
-# A page that sent one of these from an earlier load must not send it again
-# while it runs: the write route drops a duplicate with a 503.
+# A page must not send one of these again while it runs: the write route drops a duplicate with a
+# 503.
 def _running(request: Request, arguments: dict) -> dict[str, bool]:
     draft = arguments["draft"]
     return {

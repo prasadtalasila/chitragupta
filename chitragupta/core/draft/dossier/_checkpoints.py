@@ -1,8 +1,7 @@
 """An agent run's start and end: an authorship entry and an `agent-run` snapshot.
 
-Taken only inside a harness session, so a person running the same
-command by hand starts no run. A failure is a note, never a refusal: the
-command that takes one has its own work to finish.
+Taken only inside a harness session, so a person running the same command by hand starts no run. A
+failure is a note, never a refusal: the command that takes one has its own work to finish.
 """
 
 import os
@@ -22,7 +21,7 @@ Where = tuple[str, str]
 
 
 def run_session(environ: Mapping[str, str] | None = None) -> Where | None:
-    # Deferred: `core.tokens` imports this package, so a top-level import would be a cycle.
+    # Deferred: `core.tokens` imports this package.
     from chitragupta.core.tokens import _session
 
     found = _session.current(os.environ if environ is None else environ, config.PROJECT_ROOT)

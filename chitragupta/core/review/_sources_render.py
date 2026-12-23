@@ -1,6 +1,6 @@
-"""How `review provenance --line` prints a line's Source cards. A score is
-never printed for an unscored citation, and never beside a passage it
-was not computed for."""
+"""How a line's Source cards print. A score is never printed for an unscored citation, and never
+beside a passage it was not computed for.
+"""
 
 CHECK = "Same words, different claim: read the passage before trusting this citation."
 

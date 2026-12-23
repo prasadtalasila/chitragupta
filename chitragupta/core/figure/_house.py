@@ -1,19 +1,8 @@
-"""The house vocabulary's rules (#1016): a figure that loads the house
-block and then writes past it.
+"""The house vocabulary's rules: a figure that loads the house block and then writes past it.
 
-- `type-below-floor`: text below body size, as TeX set it (`CGTEXT`); a math
-  run is exempt unless the node has nothing larger.
-- `colour-off-palette`: a colour the block does not define (white tints
-  excepted); a framed node with no `draw=` colour counts.
-- `tint-outside-band`: a texted node filled with a house hue outside 6-12%
-  white tint, or solid. Step badges and textless nodes are exempt.
-- `unnamed-pic`, from source: a `\\pic` not in a named `cgwell`.
-- `focal-count`: the accent is house vocabulary too.
-
-Colour rules read the colour pgf used, not the expression (`\\c Text` reaches
-the log unexpanded). A path fill outside a node is not logged, so `\\fill[red]`
-is not seen. These need no shared frame, so they run where the connector
-rules cannot; a line's name there is a best guess.
+Colour rules read the colour pgf used, not the expression. A path fill outside a node is not logged,
+so it is not seen. These need no shared frame, so they run where the connector rules cannot; a
+line's name there is a best guess.
 """
 
 import re
@@ -33,14 +22,12 @@ from chitragupta.core.review.figure_layout._paint import Paint
 HOUSE = ("type-below-floor", "colour-off-palette", "tint-outside-band")
 NO_BLOCK = "the figure carries no house block to read its palette from"
 
-# The probe document's body size (`[12pt]`); TeX's 11.96pt still counts as body.
+# The probe document's body size; TeX's 11.96pt still counts as body.
 FLOOR_PT = 12.0
 _ROUNDING_PT = 0.05
-# docs/TIKZ-STYLE.md's tint band. #1016 said 15; the block's darkest card is `cgWarm!12`.
+# docs/TIKZ-STYLE.md's tint band.
 BAND = (6, 12)
-# Channel tolerance for matching a house colour or tint: xcolor keeps five
-# decimals but this mixes from two-digit hex, so they differ by up to a hex
-# step (381 of 2,100 tints did, #1016's review).
+# xcolor keeps five decimals but this mixes from two-digit hex, so they differ by up to a hex step.
 _SAME = 1.5 / 255
 
 _PIC_RE = re.compile(r"\\pic\b")
@@ -51,8 +38,7 @@ _HUE_RE = re.compile(r"\\colorlet\{(\w+)Text\}")
 
 
 def house_check(source: str, figure: FigureResult) -> tuple[list[Finding], list[tuple[str, str]]]:
-    """The three rules that read the probe, or each listed as not measured:
-    all without drawn nodes, the colour rules without a house block."""
+    """Not measured: all without drawn nodes, the colour rules without a house block."""
     if figure.drawn is None:
         return [], [(rule, NO_DRAWN) for rule in HOUSE]
     found = type_floor(figure.drawn)
@@ -62,8 +48,7 @@ def house_check(source: str, figure: FigureResult) -> tuple[list[Finding], list[
 
 
 def source_rules(source: str) -> list[Finding]:
-    """`focal-count` and `unnamed-pic`, which hold whether or not the
-    figure compiled."""
+    """These hold whether or not the figure compiled."""
     keyed = cgkey_nodes(source)
     found = []
     if len(keyed) > 1:
@@ -88,7 +73,7 @@ def type_floor(drawn: Drawn) -> list[Finding]:
 
 
 class _Palette:
-    """The block's colours, each standing for every white tint of it."""
+    """Each colour stands for every white tint of it."""
 
     def __init__(self, block: str) -> None:
         self.hues = set(_HUE_RE.findall(block))
@@ -98,9 +83,7 @@ class _Palette:
         ]
 
     def find(self, colour: RGB) -> tuple[str, int] | None:
-        """`(name, share)` of the nearest house colour tint to `colour` within
-        xcolor's rounding, or `None`. Nearest, because a grey tint of `cgMute`
-        is also near some tint of `cgInk`."""
+        """Nearest, because a grey tint of `cgMute` is also near some tint of `cgInk`."""
         near = []
         for rgb, name in self.colours:
             share = _share(rgb, colour)
@@ -117,8 +100,7 @@ class _Palette:
         return self.find(colour) is not None
 
     def hue(self, colour: RGB) -> tuple[str, int] | None:
-        """`(name, share)` where `colour` is a hue or a shade of one, tinted
-        or not; `None` for anything else (white, paper, ink)."""
+        """`None` for anything but a hue or a shade of one (white, paper, ink)."""
         name, share = self.find(colour) or ("", 0)
         if name in self.hues or name.removesuffix("Line").removesuffix("Text") in self.hues:
             return name, share
@@ -126,8 +108,7 @@ class _Palette:
 
 
 def _share(base: RGB, colour: RGB) -> int:
-    """The whole-number white-tint share of `base` at `colour`, read on the
-    channel `base` sits farthest from white on."""
+    """Read on the channel `base` sits farthest from white on."""
     reach, channel = max((1 - value, i) for i, value in enumerate(base))
     if reach == 0:
         return 100
@@ -135,8 +116,7 @@ def _share(base: RGB, colour: RGB) -> int:
 
 
 def paint_rules(source: str, drawn: Drawn) -> list[Finding]:
-    """`colour-off-palette` and `tint-outside-band` over every node and
-    line the probe drew, each colour once per target."""
+    """Each colour once per target."""
     palette = _Palette(_block(source) or "")
     found = []
     for name, node in drawn.nodes.items():
@@ -191,12 +171,10 @@ def _tint(target: str, fill: Paint, palette: _Palette) -> list[Finding]:
 
 
 def unnamed_pics(source: str) -> list[Finding]:
-    """Every `\\pic` not placed `at` a declared `cgwell` node."""
     text = strip_comments(source)
     wells = set(styled_nodes(text, _WELL_RE))
     found = []
     for match in _PIC_RE.finditer(text):
-        # Read as a node is: options nested, name and `at` group skipped.
         end = declaration(text, match.end())[2]
         at = _AT_RE.search(text, match.end(), end)
         where = at.group(1).strip() if at else "0,0"
@@ -209,8 +187,6 @@ def unnamed_pics(source: str) -> list[Finding]:
 
 
 def _written(paint: Paint) -> str:
-    """How a finding names a colour: as written, `(current colour)` where
-    nothing was, and by its code where a macro wrote it."""
     if not paint.written:
         return "(current colour)"
     return paint.written if _readable(paint) else hex_code(paint.colour)

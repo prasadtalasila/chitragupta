@@ -1,6 +1,7 @@
-"""What `decide` keeps from the agent on every harness: the variables that
-name the scope file and the Codex home, the person's whole Codex home, and
-the root's instruction files, which every later session loads."""
+"""What `decide` keeps from the agent on every harness: the variables naming the scope file and the
+Codex home, the person's whole Codex home, and the root's instruction files, which every later
+session loads.
+"""
 
 import fnmatch
 import os
@@ -24,7 +25,6 @@ _SEGMENTS = re.compile(r"[\s/\\'\"=;&|()<>`:$]+")
 
 
 def names_variable(line: str, variable: str) -> bool:
-    """Whether the line names `variable` other than in a leading assignment."""
     folded = variable.casefold()
     named = max(text.casefold().count(folded) for text in lines.spellings(line))
     if not named:
@@ -39,15 +39,16 @@ def names_variable(line: str, variable: str) -> bool:
 
 
 def names_codex_variable(line: str) -> bool:
-    """Whether the line names `CODEX_HOME` in any spelling, assignments included."""
+    """Assignments included."""
     return any(CODEX_VARIABLE.casefold() in text.casefold() for text in lines.spellings(line))
 
 
 # Wherever the line runs from (a `cd`, `env -C`, `git -C`, a subshell), any
 # path segment that is, or could glob to, `.codex` may reach a Codex home.
 def codex_segment(line: str) -> str | None:
-    """`.codex` for a literal segment, in any case; else the first glob, more
-    than wildcards, that could match it."""
+    """`.codex` for a literal segment, in any case; else the first glob, more than wildcards, that
+    could match it.
+    """
     found = None
     for text in lines.spellings(line):
         for segment in _SEGMENTS.split(text.casefold()):
@@ -65,15 +66,13 @@ def codex_segment(line: str) -> str | None:
 
 
 def expanded(path: str, home: Path | None) -> str:
-    """`path` with a leading `~`, `$HOME` or `${HOME}` replaced by `home`."""
     if home is None:
         return path
     return _HOME_PREFIX.sub(lambda _: str(home), path, count=1)
 
 
 def unexpanded(path: str, home: Path | None) -> bool:
-    """Whether `path` still holds an expansion the shell would make, a `$`,
-    backtick, brace or `~`, once a leading home is replaced."""
+    """A `$`, backtick, brace or `~` left once a leading home is replaced."""
     rest = _HOME_PREFIX.sub("", path, count=1) if home is not None else path
     return bool(_EXPANSION.search(rest))
 
@@ -115,7 +114,6 @@ def _word_reaches(word: str, root: Path, home: Path | None, dirs: Sequence[Path]
 
 
 def names_codex_dirs(line: str, root: Path, home: Path | None, dirs: Sequence[Path]) -> bool:
-    """Whether a word of the line names, or could glob, a path in the Codex home."""
     for text in lines.spellings(line):
         for word in filter(None, _WORDS.split(text)):
             if any(_word_reaches(w, root, home, dirs) for w in (word, word.split("=", 1)[-1])):
@@ -124,6 +122,5 @@ def names_codex_dirs(line: str, root: Path, home: Path | None, dirs: Sequence[Pa
 
 
 def root_instructions(path: Path, root: Path) -> bool:
-    """Whether a resolved path is the root's `AGENTS.md` or `CLAUDE.md`."""
     folded = str(path).casefold()
     return any(folded == str((root / name).resolve()).casefold() for name in INSTRUCTIONS)

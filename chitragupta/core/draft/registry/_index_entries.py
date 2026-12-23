@@ -1,11 +1,9 @@
-"""How the index prints a term (#1168): casing, article, symbols, sort key,
-`upmendex` quoting, sub-entries and cross-references.
+"""How the index prints a term, decided after typesetting: the filter puts only an opaque id in the
+`.tex`.
 
-Presentation only, decided after typesetting; the filter puts only an
-opaque id in `\\index{}`. Casing follows the book's mid-sentence usage,
-since glossary lines start with a sentence capital; guesses are
-reported and `[print]` overrides. `upmendex` reads `! @ | "` as syntax,
-so each is quoted with `"`.
+Casing follows the book's mid-sentence usage, since glossary lines start with a sentence capital;
+guesses are reported and `[print]` overrides. `upmendex` reads `! @ | "` as syntax, so each is
+quoted with `"`.
 """
 
 import re
@@ -26,8 +24,9 @@ _TOKEN = re.compile(r"[^\s\-\u2013\u2014]+")
 def _votes(
     glossary: str, midsentence: "dict[str, int]"
 ) -> "tuple[list[re.Match], list[list[int]]]":
-    """`glossary`'s words, and for each `[lowercase, capitalised]`
-    mid-sentence counts. Another spelling's mention casts no vote."""
+    """Each word's counts are `[lowercase, capitalised]`. Another spelling's mention casts no
+    vote.
+    """
     tokens = list(_TOKEN.finditer(glossary))
     votes = [[0, 0] for _ in tokens]
     for surface, count in midsentence.items():
@@ -39,14 +38,14 @@ def _votes(
 
 
 def _plain(word: str) -> bool:
-    """A capital and then lowercase: "Stage", not "MODBUS" or "I2C"."""
+    """Such as "Stage", not "MODBUS" or "I2C"."""
     return len(word) > 1 and word[0].isupper() and word[1:] == word[1:].lower()
 
 
 def cased(glossary: str, midsentence: "dict[str, int]") -> str:
-    """`glossary`, each word cased as most of its mid-sentence mentions
-    are. With no evidence, or a tie, a plainly capitalised first word is
-    the glossary line's sentence capital, and is lowercased."""
+    """With no evidence, or a tie, a plainly capitalised first word is the glossary line's sentence
+    capital, and is lowercased.
+    """
     tokens, votes = _votes(glossary, midsentence)
     chars = list(glossary)
     for index, (token, (lower, upper)) in enumerate(zip(tokens, votes)):
@@ -61,14 +60,13 @@ def cased(glossary: str, midsentence: "dict[str, int]") -> str:
 
 
 def guessed(glossary: str, midsentence: "dict[str, int]") -> bool:
-    """Whether `cased` lowercased the first word on no evidence (wrong
-    for a proper noun), so the report names each one."""
+    """Wrong for a proper noun, so the report names each one."""
     tokens, votes = _votes(glossary, midsentence)
     return bool(tokens) and votes[0][0] == votes[0][1] and _plain(tokens[0].group())
 
 
 def inverted(text: str) -> str:
-    """ "The four criteria" as "four criteria, the"."""
+    """As in "The four criteria" -> "four criteria, the"."""
     words = text.split()
     if len(words) > 1 and words[0].lower() in ARTICLES:
         return f"{' '.join(words[1:])}, {words[0].lower()}"
@@ -76,8 +74,9 @@ def inverted(text: str) -> str:
 
 
 def printed(term: dict, midsentence: "dict[str, int]") -> str:
-    """A term's printed form, as Markdown: `[print]`, or its glossary form
-    in the book's casing with any article inverted; then its symbols."""
+    """`[print]`, or the glossary form in the book's casing with any article inverted; then its
+    symbols.
+    """
     text = term["print"] or inverted(cased(term["glossary"], midsentence))
     if term["symbols"]:
         return f"{text} ({', '.join(term['symbols'])})"
@@ -107,9 +106,7 @@ def quote(text: str) -> str:
 
 
 def child(text: str, parent: str) -> str:
-    """A sub-entry's text under `parent`: the parent's own words dropped
-    from its start or end ("Stage 0" under "stage" is "0"), unless that
-    would leave nothing."""
+    """The parent's own words are dropped from its start or end, unless that would leave nothing."""
     words, own = text.split(), parent.lower().split()
     if len(words) > len(own):
         if [word.lower() for word in words[: len(own)]] == own:
@@ -126,10 +123,10 @@ def _sort_of(term: dict) -> str:
 def keys(
     data: dict, midsentence: "dict[str, dict]", convert
 ) -> "tuple[dict[str, list[str]], dict[str, str]]":
-    """Term id -> its `sort@printed` keys, and term id -> its printed
-    LaTeX. Under a `[parent_only]` parent, one key per parent repeating
-    its whole key, or `upmendex` prints the parent twice. `convert` is
-    called once."""
+    """Term id -> its `sort@printed` keys, and term id -> its printed LaTeX. Under a `[parent_only]`
+    parent, one key per parent repeating its whole key, or `upmendex` prints the parent twice.
+    `convert` is called once.
+    """
     terms = data["terms"]
     own = {tid: printed(term, midsentence.get(tid, {})) for tid, term in terms.items()}
     under = {
@@ -168,10 +165,9 @@ def keys(
 def cross_references(
     data: dict, printed_latex: "dict[str, str]", pages: "dict[str, str]", convert
 ) -> "tuple[list[str], list[str]]":
-    """`.idx` lines for the see and see-also entries, and the name of every
-    target dropped because it has no page in the book. `printed_latex` is
-    each term's printed form as LaTeX, `pages` each indexed term's first
-    page."""
+    """Also returns every target dropped because it has no page in the book. `pages` is each indexed
+    term's first page.
+    """
     lines, dangling = [], []
     sources = sorted(data["see"])
     latex = dict(zip(sources, convert(sources)))

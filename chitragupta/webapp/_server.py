@@ -156,8 +156,8 @@ def serve(
     on_started: Callable[[], object] | None = None,
     on_stopping: Iterable[OnStopping] = (),
 ) -> None:
-    # Not before serving: webbrowser.open blocks for a $BROWSER command,
-    # and a browser waiting on its first page would wait on this server.
+    # Not before serving: webbrowser.open may block, and a browser waiting on its first page would
+    # wait on this server.
     server = make_server(app, on_stopping)
     _stop.watch(server)
     if on_started is not None:

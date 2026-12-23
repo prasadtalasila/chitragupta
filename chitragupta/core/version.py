@@ -2,9 +2,7 @@
 
 
 def installed_version() -> str:
-    """The installed distribution's version, via `importlib.metadata`
-    (an install has no `pyproject.toml`); "unknown" rather than raising.
-    """
+    """Returns "unknown" rather than raising."""
     try:
         from importlib.metadata import PackageNotFoundError, version
 

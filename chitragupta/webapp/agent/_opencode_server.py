@@ -1,5 +1,4 @@
-"""One `opencode serve` process: started on `127.0.0.1` with a new password
-in the webapp's home, its port read from stdout, and its stderr's tail kept."""
+"""One `opencode serve` process, started on `127.0.0.1` with a new password in the webapp's home."""
 
 import asyncio
 import contextlib
@@ -70,7 +69,7 @@ class Server:
             self.process.kill()
 
     async def end(self, grace: float) -> None:
-        """Terminates, waits `grace`, kills; there is no stdin to close."""
+        """No stdin to close, so it terminates at once."""
         with contextlib.suppress(ProcessLookupError):
             self.process.terminate()
         try:
@@ -128,8 +127,7 @@ async def _listening(server: Server) -> int:
 
 
 async def port(server: Server, timeout: float | None = None) -> int:
-    """The port from the first stdout line that names it; stdout is then
-    drained, so a later line never blocks the server."""
+    """Stdout is then drained, so a later line never blocks the server."""
     timeout = timeout or PORT_TIMEOUT
     try:
         server.port = await asyncio.wait_for(_listening(server), timeout)
@@ -142,9 +140,9 @@ async def port(server: Server, timeout: float | None = None) -> int:
 
 
 async def ready(client: Client, scope_file: Path, timeout: float) -> list[dict]:
-    """Waits for the project to load, checks the server runs under the home's
-    settings with the plugin loaded, deletes any saved grant, and gives the
-    session's rules."""
+    """Checks the server runs under the home's settings with the plugin loaded, and deletes any
+    saved grant.
+    """
     try:
         config = mapping(await client.call("GET", "/config", None, timeout))
     except TimeoutError:
@@ -168,8 +166,9 @@ async def ready(client: Client, scope_file: Path, timeout: float) -> list[dict]:
 
 
 async def open_session(client: Client, rules: list[dict], resume: str | None) -> tuple[bool, str]:
-    """Whether `resume` was found, and the session's id: the found one with
-    today's rules appended, else a new one."""
+    """Whether `resume` was found, and the session's id: the found one with today's rules appended,
+    else a new one.
+    """
     found = None
     if resume:
         with contextlib.suppress(HttpError):

@@ -1,5 +1,6 @@
-"""What `decide` judges and what it answers: one tool call's action, the
-project's layout it is judged against, and the decision."""
+"""What `decide` judges and what it answers: one tool call's action, the project's layout it is
+judged against, and the decision.
+"""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -52,30 +53,24 @@ class Layout:
     papers: Path
     bib: Path
     ledger: Path
-    # mkdtemp's: a line naming it is refused, so its name must be unique.
+    # A line naming it is refused, so its name must be unique (mkdtemp's).
     scope_dir: Path
     drafts: Path
     dossiers: Path
     rendered: Path
     review: Path
-    # The webapp's per-user runtime folder (`core/webapp_runtime.py`):
-    # denied like the scope directory, and so is every other project's
-    # beside it.
+    # Denied, and so is every other project's beside it.
     runtime_dir: Path
-    # The webapp's Codex home, named like the scope directory: its last part
-    # is unique too.
+    # Its last part must be unique too.
     codex_home: Path | None = None
-    # The person's home directory, for `~` and `$HOME`, and every Codex home
-    # it holds: each is denied whole, whichever project's it is.
+    # For `~` and `$HOME`, and every Codex home it holds: each is denied whole.
     home: Path | None = None
     codex_dirs: tuple[Path, ...] = ()
-    # The webapp's OpenCode home, one for every project: a line naming its
-    # last part is refused too.
+    # One for every project: a line naming its last part is refused too.
     opencode_home: Path | None = None
     # The person's OpenCode data and config directories, denied whole.
     opencode_dirs: tuple[Path, ...] = ()
-    # A terminal session's working directory, when it is not the root:
-    # relative words are read from it. The webapp never sets it.
+    # A terminal session's working directory; the webapp never sets it.
     cwd: Path | None = None
 
     @property
@@ -95,7 +90,7 @@ class Decision:
     card: str | None = None
     grant: tuple[str, ...] | None = None
     row: int | None = None
-    # `decide_all`'s, for several actions: each asking action's grant.
+    # One grant per asking action.
     joined: tuple[tuple[str, ...], ...] | None = None
     # The draft *for this draft* would bind; `decide` under it allows.
     bind: str | None = None

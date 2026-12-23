@@ -1,13 +1,5 @@
-"""The `python -m chitragupta.draft style` findings about how prose
-argues that a line pattern cannot see: a research narrative across two
-sentences, citations as the subject counted per paragraph, and a weak
-ending looked for in the last section only (WRITING-STANDARDS.md §4,
-§7, §11). Every finding is for a person: each repair rewrites the
-argument.
-
-Quoted text is exempt, as for Vale (`vale.ini`'s `BlockIgnores` and
-`style_quotes`): block quotations, inline double quotes, code and the
-references section are blanked or skipped before matching.
+"""The `draft style` findings about how prose argues that a line pattern cannot see. Every finding
+is for a person: each repair rewrites the argument. Quoted text is exempt, as for Vale.
 """
 
 import re
@@ -23,7 +15,7 @@ RULES = {
     "weak-ending": "chitragupta.WeakEnding",
 }
 
-# Tutorials narrate steps the reader follows, which is their structure.
+# Tutorials narrate steps the reader follows.
 _NARRATIVE_EXEMPT_GENRES = ("tutorial",)
 
 _NARRATIVE_RE = re.compile(
@@ -57,8 +49,7 @@ def _blank(text: str, start: int, end: int) -> str:
 
 
 def _prose(draft: Path, text: str) -> str:
-    """`text` with code, block quotations, inline quotations and the
-    references section blanked, every offset unchanged."""
+    """Every offset is unchanged."""
     latex = citation_gate.is_latex(draft)
     prose = citation_gate._blank_code(text, latex=latex)
     for match in _BLOCKQUOTE_RE.finditer(prose):
@@ -144,7 +135,6 @@ def _weak_ending(draft: Path, text: str, prose: str) -> "list[dict]":
 
 
 def findings(draft: Path) -> "list[dict]":
-    """Every argument-structure finding for `draft`, ordered by line."""
     text = draft.read_text(encoding="utf-8")
     prose = _prose(draft, text)
     found = (

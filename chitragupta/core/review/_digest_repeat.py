@@ -1,15 +1,6 @@
-"""Is any passage copied into a verbatim digest twice? (#1172)
-
-Every run can match its source and the digest still repeat one passage in
-three sections, which matching cannot see; this compares copied spans with
-each other. The unit is a sentence: one whose flattened text
-(`_quotation_match.flatten`) already appeared in an earlier span of the
-same citekey is `repeated-text` on the later one. Whole spans would miss
-copies that start or end a sentence apart.
-
-`MIN_CHARS` (about eight words, not tuned) keeps a stock sentence like
-"Thus." from matching. The finding counts in no fraction: the text is
-still the source's.
+"""Whether any passage is copied into a verbatim digest twice: copied spans compared with each
+other, by sentence, within one citekey. `MIN_CHARS` (not tuned) keeps a stock sentence like "Thus."
+from matching. The finding counts in no fraction: the text is still the source's.
 """
 
 from chitragupta.core import sentences
@@ -24,8 +15,6 @@ def _sentences(span: Span) -> list[str]:
 
 
 def repeats(spans: list[Span]) -> list[Finding]:
-    """One `repeated-text` finding per sentence copied again from the same
-    source, in document order."""
     first: dict[tuple[str, str], tuple[int, int]] = {}
     found = []
     for index, span in enumerate(spans):

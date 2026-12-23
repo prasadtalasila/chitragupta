@@ -1,59 +1,36 @@
-"""Tables: a caption in the draft, a number in every rendered format.
+"""Tables: a caption and an id marker in the draft, a number in every rendered format.
 
-§13 has a Markdown draft write a table, a pandoc caption line, and an id marker:
-
-    | Starting point | Core idea |
-    |---|---|
-    | DTaaS | One tenant-facing platform |
-
-    : Where to start when building a first twin.
-    <!-- table: start-here -->
-
-referred to by `<!-- tableref: start-here -->`. The caption is text (it may
-cite, and the gate must see it); only the id hides in a comment. The author
-writes no number, since none is right in every format (pandoc 3.1.11.1):
-
-- **LaTeX-bound**: a raw `\\label{}` survives into `\\caption{}`, so the
-  consuming document decides ("Table 3" in an article, "Table 2.1" or flat
-  numbering in a book, depending on its `secnumdepth`).
-- **`md`**: never reaches pandoc, so the caption becomes a bold paragraph
-  with a number counted here.
-- **Everything else**: pandoc's writers number nothing, so the number is
-  written into the caption.
-
-Not pandoc-crossref's `@tbl:id`: the gate would read it as a fabricated
-citekey. `.tex` fragments are untouched: their `\\begin{table}` is numbered
-by the thesis (§13's carve-out).
+The caption is text (it may cite, and the gate must see it); only the id hides in a comment.
+LaTeX-bound output carries a label, so the consuming document decides the number; elsewhere it is
+counted here. Not pandoc-crossref's `@tbl:id`: the gate would read it as a fabricated citekey.
+`.tex` fragments are untouched.
 """
 
 import re
 from typing import NamedTuple
 
 
-# Caption line and id marker directly under it. Adjacency is the contract that
-# tells a caption from a paragraph starting with a colon (as §11's markers do).
+# The marker must sit directly under the caption: adjacency tells a caption from a paragraph
+# starting with a colon.
 _TABLE_RE = re.compile(
     r"^[ \t]*:[ \t]*(?P<caption>\S.*?)[ \t]*\n"
     r"[ \t]*<!--[ \t]*table:[ \t]*(?P<id>\S+)[ \t]*-->[ \t]*$",
     re.MULTILINE,
 )
 
-# A marker with no caption line above it, matched separately so it is reported
-# as itself -- the same split `_math._LONE_MARKER_RE` makes.
+# A marker with no caption line above it, matched separately so it is reported as itself.
 _MARKER_RE = re.compile(r"^[ \t]*<!--[ \t]*table:[ \t]*(?P<id>\S+)[ \t]*-->[ \t]*$", re.MULTILINE)
 
 # Inline, because it stands in for a noun phrase inside a sentence.
 _REF_RE = re.compile(r"<!--[ \t]*tableref:[ \t]*(?P<id>\S+?)[ \t]*-->")
 
-# Formats with a LaTeX counter. Same set as `_figures._TEX_FORMATS`, kept separate:
-# figures care because TikZ draws nowhere else, a different reason that may change.
+# Same set as `_figures._TEX_FORMATS`, kept separate: figures care because TikZ draws nowhere else,
+# a different reason that may change.
 _LATEX_BOUND = {"tex", "latex", "pdf"}
 
 
 class Table(NamedTuple):
-    """One declared table. `line` is for `chitragupta/core/draft/style_tables.py`'s
-    reports; nothing in this module reads it.
-    """
+    """`line` is for `style_tables.py`'s reports; nothing in this module reads it."""
 
     id: str
     caption: str
@@ -66,9 +43,7 @@ def line_of(text: str, offset: int) -> int:
 
 
 def tables(text: str) -> "list[Table]":
-    """Every captioned, marked table in `text`, numbered in document order,
-    which is LaTeX's counting order, so md/docx and pdf numbers agree.
-    """
+    """In document order, which is LaTeX's counting order, so md/docx and pdf numbers agree."""
     return [
         Table(m.group("id"), m.group("caption"), number, line_of(text, m.start()))
         for number, m in enumerate(_TABLE_RE.finditer(text), start=1)
@@ -76,9 +51,7 @@ def tables(text: str) -> "list[Table]":
 
 
 def references(text: str) -> "list[tuple[str, int]]":
-    """Every `tableref` marker in `text`, as (id, 1-based line), for
-    `style_tables.py`'s section checks.
-    """
+    """(id, 1-based line)."""
     return [(m.group("id"), line_of(text, m.start())) for m in _REF_RE.finditer(text)]
 
 
@@ -91,11 +64,8 @@ def _caption_for(table: Table, output_format: str) -> str:
 
 
 def _reference_for(table: Table, output_format: str) -> str:
-    """The phrase a `tableref` marker expands to in `output_format`.
-
-    The LaTeX form is wrapped in a raw-attribute span: pandoc's reader owns `~`
-    (subscript) and would emit `Table\\textasciitilde{}\\ref{...}`. The
-    `\\label` survives bare.
+    """The LaTeX form is wrapped in a raw-attribute span: pandoc's reader owns `~` (subscript) and
+    would escape the reference.
     """
     if output_format in _LATEX_BOUND:
         return f"`Table~\\ref{{tab:{table.id}}}`{{=latex}}"
@@ -103,12 +73,9 @@ def _reference_for(table: Table, output_format: str) -> str:
 
 
 def substitute(text: str, output_format: str) -> str:
-    """`text` with every caption numbered and every reference resolved.
-
-    A reference to a missing table is left as is (deleting it would cut a noun
-    phrase from a sentence); `warnings` reports it. Captions are numbered by
-    position, so a reused id still numbers both; a reference to it takes the
-    last, and `warnings` reports the collision.
+    """A reference to a missing table is left as is (deleting it would cut a noun phrase from a
+    sentence); `warnings` reports it. Captions are numbered by position, so a reused id still
+    numbers both.
     """
     declared = tables(text)
     by_id = {table.id: table for table in declared}
@@ -127,14 +94,10 @@ def substitute(text: str, output_format: str) -> str:
 
 
 def warnings(text: str) -> "list[str]":
-    """Every marker and reference in `text` that cannot resolve.
-
-    Printed, never fatal: an unnumbered table is a smaller defect than a
-    refused render.
-    """
+    """Printed, never fatal."""
     ids = [table.id for table in tables(text)]
-    # Both patterns end at the same marker line's end, so the end offset (not
-    # the id) tells a captioned marker from an uncaptioned one reusing its id.
+    # Both patterns end at the same marker line's end, so the end offset (not the id) tells a
+    # captioned marker from an uncaptioned one reusing its id.
     captioned = {m.end() for m in _TABLE_RE.finditer(text)}
     found = [
         f"`{marker.group('id')}` has no caption line above its marker, so nothing numbers it"

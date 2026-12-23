@@ -1,6 +1,6 @@
-"""A webapp home's `auth.json`: a symbolic link to the person's, or a copy
-where a link cannot be made, copied back when only the webapp's changed.
-Shared by the Codex and OpenCode homes."""
+"""A webapp home's `auth.json`: a symbolic link to the person's, or a copy where a link cannot be
+made, copied back when only the webapp's changed.
+"""
 
 import contextlib
 import hashlib
@@ -47,8 +47,9 @@ def digest(path: Path) -> str:
 
 
 def settle(directory: Path, person: Path, title: str) -> str | None:
-    """Copies a changed copy of the login back, unless the person's changed
-    too since it was copied in; then keeps the person's and warns."""
+    """Copies a changed copy of the login back, unless the person's changed too since it was copied
+    in; then keeps the person's and warns.
+    """
     copy, theirs = directory / AUTH, person / AUTH
     if copy.is_symlink() or not copy.exists():
         return None

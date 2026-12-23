@@ -1,5 +1,4 @@
-"""The drafts a carry from one draft could go into: each eligible one with
-what the position picker offers, and each other draft with why not."""
+"""The drafts a carry from one draft could go into, and why each other draft cannot."""
 
 from pathlib import Path
 from typing import TypedDict
@@ -17,7 +16,7 @@ from chitragupta.core.refusals import NotFound
 
 class CarryUnwritten(TypedDict):
     heading: str
-    # The first written heading the outline declares after it; None: the end.
+    # None: the end.
     before: str | None
 
 
@@ -29,7 +28,6 @@ class CarryTarget(TypedDict):
     unit: str | None
     state: str | None
     headings: list[str]
-    # Sections the target's outline.md declares that its text has not written.
     unwritten: list[CarryUnwritten]
 
 

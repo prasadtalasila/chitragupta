@@ -1,6 +1,6 @@
-"""Each answer a route sends that no `--json` prints, by the path of its
-generated schema under `assets/schemas/`: scripts/gen_schemas.py writes
-one per entry, and the page validates each answer against it."""
+"""Each answer a route sends that no `--json` prints, by the path of its generated schema under
+`assets/schemas/`; the page validates each answer against it.
+"""
 
 from typing import Any
 

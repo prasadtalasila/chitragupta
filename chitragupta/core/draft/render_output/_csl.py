@@ -6,20 +6,15 @@ from pathlib import Path
 from chitragupta.core import config
 
 
-# The `<citation>` opening tag, matched textually: ElementTree would rewrite
-# namespaces and reflow the file, and the temp copy must stay a one-attribute diff.
+# Matched textually: ElementTree would rewrite namespaces and reflow the file, and the temp copy
+# must stay a one-attribute diff.
 _CSL_CITATION_TAG_RE = re.compile(r"<citation(\s[^>]*?)?(/?)>")
 
 
 def _resolve_csl(csl: str | Path) -> Path:
-    """Resolves a `--csl` value the way a shell-typed path should resolve.
-
-    The CWD first, like every other file argument. A relative path missing there
-    falls back to the project root (`[render] csl` is documented relative to it),
-    then the shipped assets, which are not under the project root once
-    pip-installed (docs/PACKAGING.md). Project first, so a user's own
-    `assets/csl/ieee.csl` wins. With no hit, returns the CWD path so the error
-    names what was typed.
+    """The CWD first, like every other file argument, then the project root, then the shipped
+    assets, so a user's own `assets/csl/ieee.csl` wins. With no hit, returns the CWD path so the
+    error names what was typed.
     """
     path = Path(csl)
     if path.is_absolute() or path.exists():
@@ -31,11 +26,8 @@ def _resolve_csl(csl: str | Path) -> Path:
 
 
 def _collapsed_csl(csl_path: Path, tmp_dir: Path) -> Path:
-    """Returns a CSL style path whose citations collapse consecutive runs.
-
-    IEEE's guide uses "[1]-[4]"; CSL's knob is `collapse="citation-number"`.
-    Added to a temp copy so `assets/csl/ieee.csl` stays byte-identical to
-    upstream. A style already setting `collapse` is returned unchanged.
+    """Added to a temp copy so `assets/csl/ieee.csl` stays byte-identical to upstream. A style
+    already setting `collapse` is returned unchanged.
     """
     text = csl_path.read_text(encoding="utf-8")
     match = _CSL_CITATION_TAG_RE.search(text)

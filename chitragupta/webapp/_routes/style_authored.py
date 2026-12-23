@@ -1,6 +1,4 @@
-"""The learnt style's tier-4 routes (#1181's rows): measuring example
-papers into a dossier's style.md, a dossier created with one, and a note on
-one paper's prose."""
+"""The learnt style's tier-4 routes."""
 
 from typing import Annotated, Literal
 

@@ -1,5 +1,4 @@
-"""`decide_all`: one answer for a request that makes several calls, such as
-a patch over several files."""
+"""`decide_all`: one answer for a request that makes several calls."""
 
 from collections.abc import Sequence
 from dataclasses import replace
@@ -31,8 +30,7 @@ def _subject(action: Action, layout: Layout) -> str:
     return action.name if isinstance(action, Tool) else action.tool
 
 
-# The strongest ask names the card, whatever the order of the calls; a tie
-# among the rest goes to the reason's name.
+# The strongest ask names the card, whatever the order of the calls.
 STRENGTH = ("sign_off", "every_time", "environment", "unknown_tool", "read_outside", "not_plain")
 JOINED_SIGN_OFF = (
     "Refused: a sign-off is made on its own. Make the sign-off call alone, so the "
@@ -57,11 +55,10 @@ def _bind(actions: Sequence[Action], asking: list[Decision], layout: Layout) -> 
 
 
 def decide_all(actions: Sequence[Action], scope: Scope, layout: Layout) -> Decision:
-    """Any *deny*, the first; a sign-off among several calls, *deny*; every
-    *allow*, *allow*; else *ask*, with the strongest asking reason, every
-    asking call's grant, or none when one of them has none, and the draft
-    every asking call would bind, or none when they differ. A line of plain
-    commands joined by `;` or `&&` is judged as those commands."""
+    """Any *deny*, the first; a sign-off among several calls, *deny*; every *allow*, *allow*; else
+    *ask*, with the strongest asking reason. A missing grant, or drafts that differ, leaves none to
+    offer.
+    """
     if not actions:
         raise ValueError("decide_all needs at least one action")
     decided = [_judged(action, scope, layout) for action in actions]
@@ -70,12 +67,10 @@ def decide_all(actions: Sequence[Action], scope: Scope, layout: Layout) -> Decis
     return _joined(actions, decided, scope, layout)
 
 
-# Each command is judged as if it ran alone, which holds only while those
-# before it change nothing: so every one but the last writes nothing, and
-# a line that asks for any part keeps the line's own card unless every
-# part before the asking last one is a plain read. A chitragupta command
-# that asks stays in an unplain ask too: its *once* is a one-shot scope
-# entry the guard matches against that command alone.
+# Each command is judged as if it ran alone, which holds only while those before it change nothing:
+# every one but the last writes nothing, and a line that asks keeps its own card unless every part
+# before the asking last one is a plain read. A chitragupta command that asks stays an unplain ask:
+# its *once* is a one-shot scope entry the guard matches against that command alone.
 def _judged(action: Action, scope: Scope, layout: Layout) -> Decision:
     decided = decide(action, scope, layout)
     if decided.reason != "not_plain" or not isinstance(action, Command):

@@ -1,10 +1,6 @@
-"""Acronyms the carried text uses that the target, with the carry in place,
-never expands, or expands only after that use. A warning and a checklist
-line, never a refusal: whether to expand is the author's call.
-
-An acronym is checked when either draft treats it as one to expand (it
-expands it in prose, or its glossary defines it) and the vocabulary does
-not list it as needing no expansion."""
+"""Acronyms the carried text uses that the target, with the carry in place, never expands, or
+expands only after that use. A warning, never a refusal: whether to expand is the author's call.
+"""
 
 import re
 from pathlib import Path
@@ -16,7 +12,6 @@ from chitragupta.core.draft.render_output._tables import line_of
 
 
 def carried_span(old_target: str, at: int, text: str, new_target: str) -> tuple[int, int]:
-    """Where the carried text sits in the composed target, by offset."""
     body = text.rstrip("\r\n")
     start = new_target.index(body, len("".join(lines_of(old_target)[:at])))
     return start, start + len(body)

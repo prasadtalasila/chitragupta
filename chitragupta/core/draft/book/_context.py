@@ -1,5 +1,4 @@
-"""What every step shares: the book, where it builds, and what earlier
-steps found for later ones."""
+"""What every step shares: the book, where it builds, and what earlier steps found for later."""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -16,7 +15,7 @@ from chitragupta.core.draft.book._types import (
 
 
 class Stop(Exception):
-    """A step the run cannot go past. `stage` names the Book stage that fixes it."""
+    """`stage` names the Book stage that fixes it."""
 
     def __init__(
         self, message: str, stage: Stage | None = None, lines: list[str] | None = None

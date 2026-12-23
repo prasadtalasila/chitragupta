@@ -1,12 +1,8 @@
-"""Hand a chapter's declared structure to whoever will draft it.
+"""Hand a chapter's declared structure to whoever will draft it: section names as bare `##` headings
+in its dossier's `outline.md`, never content.
 
-`spec seed` appends each section-described chapter's section names to
-its dossier's `outline.md` as bare `##` headings, and stops: writing
-`brief:`/`claim:` lines would be the book track writing content (#472).
-The write is delegated to `dossier.init`, which owns the tree and must
-never destroy what it protects. Existing headings are never rewritten,
-so re-running is a no-op. An unsigned outline is refused: unsettled
-names must not look decided.
+The write is delegated to `dossier.init`, which must never destroy what it protects. Existing
+headings are never rewritten. An unsigned outline is refused: unsettled names must not look decided.
 """
 
 from pathlib import Path
@@ -25,14 +21,9 @@ from chitragupta.core.refusals import Conflict
 
 
 def _existing_headings(path: Path) -> set[str]:
-    """What `outline.md` already names, normalised for comparison.
-
-    Reuses the outline parser, including its fence handling.
-    """
     if not path.is_file():
         return set()
-    # An unfilled heading is still a key (and reported as a problem by
-    # the parser, which is right for a seeded outline).
+    # An unfilled heading is still a key.
     return set(map(normalise, _parse_outline(path.read_text(encoding="utf-8")).sections))
 
 
@@ -72,17 +63,14 @@ def seed_chapter(
 
 
 def seed(book: Path, parsed: dict, genre: str, write: bool = True) -> list[SeededChapter]:
-    """Seed every chapter the outline describes at section level.
-
-    Chapter-granularity chapters are skipped, as `spec align` skips them.
-    """
+    """Chapters not described at section level are skipped, as `spec align` skips them."""
     described = [
         (chapter, declared)
         for chapter, declared in chapters(parsed)
         if section_described(chapter, declared)
     ]
-    # Confine every path *before* writing, so a refusal cannot leave
-    # earlier chapters seeded with no report.
+    # Confine every path *before* writing, so a refusal cannot leave earlier chapters seeded with
+    # no report.
     drafts = [chapter_draft(book, chapter["id"]) for chapter, _ in described]
     return [
         seed_chapter(chapter, declared, draft, genre, write)

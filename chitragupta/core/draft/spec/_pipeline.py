@@ -1,5 +1,6 @@
-"""`spec status --pipeline` and `--all`: a book's five stops, and every
-book a spec describes, each stop's state the core's to decide."""
+"""`spec status --pipeline` and `--all`: a book's five stops, each stop's state the core's to
+decide.
+"""
 
 from pathlib import Path
 

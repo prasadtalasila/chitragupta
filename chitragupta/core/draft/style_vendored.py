@@ -1,16 +1,10 @@
-"""The third-party Vale rules `draft style` runs, and how their findings
-meet the house rules' (#1183, #1186).
+"""The third-party Vale rules `draft style` runs, and how their findings meet the house rules'.
 
-The rule files under `assets/vale/styles/` (other than `chitragupta/`)
-are byte-identical copies of pinned releases, so what cannot be edited
-into them lives here: the WRITING-STANDARDS section each implements
-(appended to the message), that none is repaired unattended (they flag
-words a draft uses correctly), and which rule wins an overlap.
-tests/core/draft/test_style_vendored.py fails on an overlap not recorded here.
+The rule files are byte-identical copies of pinned releases, so what cannot be edited into them
+lives here: the section each implements, that none is repaired unattended, and which rule wins an
+overlap. tests/core/draft/test_style_vendored.py fails on an overlap not recorded here.
 """
 
-# Rule -> the section of docs/WRITING-STANDARDS.md it implements
-# (assets/vale/README.md has the reasons).
 SECTIONS = {
     "proselint.Cliches": 4,
     "proselint.Hedging": 4,
@@ -61,8 +55,7 @@ MESSAGES = {
     ),
 }
 
-# Rule -> the rules that win over it on an overlapping span, same line:
-# the more specific check, or the one that says what to write instead.
+# Rule -> the rules that win over it on an overlapping span, same line.
 SHADOWED_BY = {
     "proselint.Cliches": ("ai-tells.ConclusionMarkers", "Microsoft.Wordiness"),
     "proselint.Needless": ("proselint.Nonwords",),
@@ -100,10 +93,7 @@ def _shadowed(finding: dict, findings: list[dict]) -> bool:
 
 
 def reconcile(findings: list[dict]) -> list[dict]:
-    """Vale's alerts with each shadowed copy dropped and each vendored
-    message ending in its section. Judged against Vale's own alerts, so
-    each `SHADOWED_BY` pair is one decision, not a chain.
-    """
+    """Judged against Vale's own alerts, so each `SHADOWED_BY` pair is one decision, not a chain."""
     kept = [f for f in findings if not _shadowed(f, findings)]
     for finding in kept:
         check = finding.get("Check", "")

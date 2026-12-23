@@ -1,5 +1,4 @@
-"""`registry build --index` and `registry index`: the book index's two
-commands (#1168)."""
+"""`registry build --index` and `registry index`: the book index's two commands."""
 
 import subprocess
 from pathlib import Path
@@ -39,8 +38,9 @@ class RegistryIndexPayload(Envelope, results.Noted):
 
 
 def write_index(book, built: dict, target: Path) -> IndexTerms:
-    """`index-terms.json`, or problems and nothing written (#1168): a
-    nonexistent term in `index.toml` would index something unintended."""
+    """Problems mean nothing is written: a nonexistent term in `index.toml` would index something
+    unintended.
+    """
     doc, problems = _index_toml.read(spec.spec_dir(book))
     data: dict = {}
     if not problems:
@@ -60,9 +60,7 @@ INDEX = Invocation(
 
 @results.command(INDEX)
 def build_registry_index(book: str, idx: str) -> RegistryIndexPayload:
-    """The book's index from its typeset `.idx` (#1168): `book.ind`, or a
-    refusal that writes neither it nor the report. Front and back matter
-    are not indexed."""
+    """A refusal writes neither `book.ind` nor the report."""
     built = build(book)
     units = [unit for unit in built["accepted"] if unit not in built["unnumbered"]]
     try:

@@ -1,36 +1,5 @@
-"""Plagiarism / page-locator helper for reviewing a draft.
-
-A review aid, never a gate, no write lock; chitragupta/core/review/__init__.py
-owns where a written report goes. Reached only through
-chitragupta/cli/review/__init__.py: this package has no __main__ block, so
-`python -m chitragupta.core.review.verbatim_check` would exit 0 doing nothing
-(docs/ARCHITECTURE.md: command surfaces stay one level deep).
-
-Four modes:
-    python -m chitragupta.review verbatim overlap <draft.md> <citekey> [--n 8]
-        longest verbatim word-n-gram runs shared with one cited source.
-
-    python -m chitragupta.review verbatim scan <draft.md> [--min-run 8] [--gap 1]
-                                       [--limit N] [--json]
-                                       [--write] [--formats md,tex,pdf]
-        the whole draft against the whole corpus index
-        (chitragupta/core/overlap_index.py), catching reuse from uncited
-        sources and in uncited prose. --write files the report (and its
-        `.json` sibling, see `scan_payload`) under content/review/.
-
-    python -m chitragupta.review verbatim recheck <draft.md> --baseline <scan.json>
-                                          [--json]
-        re-scan at the baseline's floor and report findings gone, kept and
-        introduced: #129's acceptance test, decided deterministically
-        rather than by a model comparing reports. Still exits 0.
-
-    python -m chitragupta.review verbatim locate <citekey> "<phrase>" [more phrases...]
-        which PDF page each phrase (or its distinctive words) is on.
-
-Exits 0 findings or not; 1 for a draft the layer will not read; 2 for a
-malformed invocation. A package since #361; every name is re-exported
-so `vc.<name>` still reaches it. The modes' parsers and printing are
-chitragupta/cli/review/verbatim.py's.
+"""How much wording a draft shares with its sources, and on which page. Never a gate, no write lock.
+This package has no `__main__` block: command surfaces stay one level deep (docs/ARCHITECTURE.md).
 """
 
 from chitragupta.core.review.verbatim_check._allowlist import (

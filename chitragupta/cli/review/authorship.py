@@ -6,6 +6,7 @@ from functools import partial
 from chitragupta.cli._run import DEFAULT_STYLE
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
+from chitragupta.core.draft.authorship._files import JournalRefused
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review._authorship_render import declared_line, table
 from chitragupta.core.review.authorship import (
@@ -16,11 +17,10 @@ from chitragupta.core.review.authorship import (
 
 BUILD = build_authorship  # pylint: disable=invalid-name
 
-REFUSALS = {UsageRefused: DEFAULT_STYLE}
+REFUSALS = {UsageRefused: DEFAULT_STYLE, JournalRefused: DEFAULT_STYLE}
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
     if parser is None:
         parser = ClickParser(
             description="Report who wrote the words, equations, code and figures of a draft.",

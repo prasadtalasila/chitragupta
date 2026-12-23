@@ -1,11 +1,8 @@
-"""The change report between two versions of a draft, computed purely.
+"""The change report between two versions of a draft.
 
-Sections pair by (title, occurrence), so a rename is a removal plus an
-addition: guessed renames could mark unrelated sections "changed".
-Words are compared as whitespace tokens, so re-wrapping is no change.
-A generated References section is reported `regenerated`, outside the
-ratio and the log check (#1194). `key_status` is passed in so this
-never opens the ledger.
+Sections pair by (title, occurrence), so a rename is a removal plus an addition: guessed renames
+could mark unrelated sections "changed". Words are compared as whitespace tokens, so re-wrapping is
+no change. `key_status` is passed in so this never opens the ledger.
 """
 
 import difflib
@@ -84,10 +81,8 @@ def _words_changed(old: str, new: str) -> int:
 
 
 def _lcs(old: list, new: list) -> set:
-    """The keys of one longest common subsequence of `old` and `new`.
-
-    On a tie the walk drops from `old`, so of two swapped sections the
-    later in old order is reported moved.
+    """On a tie the walk drops from `old`, so of two swapped sections the later in old order is
+    reported moved.
     """
     table = [[0] * (len(new) + 1) for _ in range(len(old) + 1)]
     for i, a in enumerate(old):
@@ -112,10 +107,7 @@ def _key(section: Section) -> tuple[str, int]:
 
 
 def _generated(sections: list[Section], text: str) -> set[tuple[str, int]]:
-    """The key of `text`'s References section, if it has one.
-
-    Lines counted as `_sections.split` counts them (other breaks blanked).
-    """
+    """Lines are counted as `_sections.split` counts them."""
     flat = text.translate(_sections.OTHER_BREAKS)
     start = references_section.section_start(flat.splitlines(keepends=True))
     return {_key(s) for s in sections if start is not None and s.first_line == start + 1}
@@ -149,8 +141,9 @@ def _removed(
 def _compare_sections(
     old: list[Section], new: list[Section], generated: set[tuple[str, int]]
 ) -> list[SectionChange]:
-    """Every section, in the new order, each removed one after its old
-    predecessor; a change to a key in `generated` is `regenerated`."""
+    """In the new order, each removed one after its old predecessor; a change to a key in
+    `generated` is `regenerated`.
+    """
     old_index = {_key(s): index for index, s in enumerate(old)}
     new_keys = {_key(s) for s in new}
     common = [_key(s) for s in new if _key(s) in old_index]

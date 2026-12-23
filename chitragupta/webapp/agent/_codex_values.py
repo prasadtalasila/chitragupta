@@ -1,4 +1,4 @@
-"""What Codex's messages hold, as the webapp's own values. Pure."""
+"""What Codex's messages hold, as the webapp's own values."""
 
 from collections.abc import Mapping
 

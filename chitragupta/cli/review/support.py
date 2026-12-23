@@ -45,8 +45,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def run(args: argparse.Namespace) -> int:
-    """Exits 0 even when the enrichment layer is not installed: an unbuilt
-    optional check is not a failure."""
+    """Exits 0 even when the enrichment layer is not installed: an unbuilt optional check is not a
+    failure.
+    """
     return _emit.run(
         args.draft,
         partial(build_support, formats=_emit.formats(args), write=args.write),
@@ -70,8 +71,6 @@ def _finding_line(finding: SupportFinding) -> str:
 
 
 def render_report(report: SupportReport) -> str:
-    """A flat list, one line per citation; every unscoreable citekey
-    already has an `n/a` line, so the reasons are not listed again."""
     lines = [
         f"Claim support in {report['draft']}",
         f"{report['scored']} citations scored, {len(report['unscoreable'])} not scored",

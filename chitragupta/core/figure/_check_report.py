@@ -1,11 +1,8 @@
-"""`figure check`'s `--json` payload, serialised from what `_check.py` found,
-and its text report, rendered from that payload so the two never differ.
+"""`figure check`'s `--json` payload, and its text report rendered from that payload so the two
+never differ.
 
-One line per finding, `<rule-id> <target> <measurement>`, as an agent quotes it
-in a `% cg-allow:` line; a target with a space is double-quoted (#1058).
-Non-findings sit under their own headings and never change "No findings". The
-emptiness proportion keeps `review figure`'s label: R3 keeps a continuous score
-out of anything something could drive to zero.
+One line per finding, `<rule-id> <target> <measurement>`, as an agent quotes it in a `% cg-allow:`
+line. Non-findings sit under their own headings and never change "No findings".
 """
 
 from typing import TypedDict
@@ -116,8 +113,6 @@ def _row(rule: str, target: str, text: str) -> str:
 
 
 def _allow_rows(entries: list, said: str) -> list[str]:
-    """One row per allow: what it set aside, or why it is stale or
-    unchecked, then its own reason."""
     return [
         _row(
             entry["rule"],
@@ -129,8 +124,6 @@ def _allow_rows(entries: list, said: str) -> list[str]:
 
 
 def _quoted(target: str) -> str:
-    """`target` double-quoted when it has a space, unless its rule already
-    quoted it (w4's label text)."""
     return f'"{target}"' if " " in target and not target.startswith('"') else target
 
 
@@ -200,7 +193,6 @@ def _allow(allow: Allow) -> AllowEntry:
 
 
 def page_entry(on: Page, why: str) -> CheckedPage:
-    """The page a figure was checked against, and why that page (#1140)."""
     return {
         "name": on.name,
         "text_width_pt": on.text_width_pt,

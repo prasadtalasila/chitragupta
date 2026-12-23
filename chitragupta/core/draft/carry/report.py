@@ -1,6 +1,6 @@
-"""What a planned carry tells its reader: the `revisions.md` entry of each
-draft it writes, and the warnings and checklist lines no single dossier
-edit owns."""
+"""What a planned carry tells its reader: the `revisions.md` entry of each draft it writes, and the
+warnings and checklist lines no single dossier edit owns.
+"""
 
 from pathlib import Path
 from typing import TYPE_CHECKING

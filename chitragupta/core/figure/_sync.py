@@ -1,13 +1,8 @@
-"""Walk figure files and bring each one's house block up to date (#1013).
+"""Walk figure files and bring each one's house block up to date.
 
-A walk takes every `*.tex` directly inside a `figures` directory (§10): a
-draft's own `.tex` is not a figure, and its `verbatim` listings must not be
-stamped. A file named on the command line is taken as given
-(`assets/tikz/*.tex`).
-
-Read-only files are reported, not replaced (`os.replace` would swap them).
-Symlinks are skipped, since writes would land outside the named tree.
-Unreadable files are reported and the walk carries on.
+A walk takes only `*.tex` directly inside a `figures` directory: a draft's own `.tex` is not a
+figure, and its listings must not be stamped. Read-only files are reported, since `os.replace` would
+swap them. Symlinks are skipped, since writes would land outside the named tree.
 """
 
 import difflib
@@ -22,12 +17,7 @@ from chitragupta.core.figure._block import House, Region, State, classify, newer
 
 @dataclass(frozen=True)
 class Outcome:
-    """What `sync_file` did, or in `--check` mode would do, to one file.
-
-    `action` is one of `current`, `stamped`, `refreshed`, `missing`,
-    `stale` (the last two in check mode only), `modified`, `malformed`,
-    `no-picture` or `skipped`; `detail` says why, or carries the diff.
-    """
+    """`missing` and `stale` occur in check mode only. `detail` says why, or carries the diff."""
 
     path: Path
     action: str
@@ -35,10 +25,8 @@ class Outcome:
 
 
 def figure_files(paths: list[Path]) -> list[Path]:
-    """The figure files to sync, sorted and deduplicated.
-
-    No paths means every `figures/*.tex` under the drafts directory; a
-    directory contributes those beneath it; a file is taken as given.
+    """No paths means every `figures/*.tex` under the drafts directory; a named file is taken as
+    given.
     """
     found: set[Path] = set()
     for path in paths or [config.DRAFTS_DIR]:
@@ -60,7 +48,6 @@ def _diff(region: str, house: House, name: str) -> str:
 
 
 def _read(path: Path) -> str | Outcome:
-    """The file's text, or the `skipped` outcome that says why not."""
     if path.is_symlink():
         return Outcome(path, "skipped", "a symlink; sync the file it points to directly")
     try:
@@ -72,7 +59,6 @@ def _read(path: Path) -> str | Outcome:
 
 
 def _refusal(path: Path, text: str, region: Region, house: House) -> Outcome | None:
-    """The outcome for a region sync must not touch, else `None`."""
     if region.state is State.MALFORMED:
         return Outcome(path, "malformed", "markers unpaired or repeated; not touched")
     if region.state is State.MODIFIED:
@@ -84,9 +70,7 @@ def _refusal(path: Path, text: str, region: Region, house: House) -> Outcome | N
 
 
 def sync_file(path: Path, house: House, *, check: bool) -> Outcome:
-    """Stamp or refresh one file's block, or report why not; in check mode,
-    nothing is written and a change reports `missing` or `stale`.
-    """
+    """In check mode nothing is written."""
     text = _read(path)
     if isinstance(text, Outcome):
         return text

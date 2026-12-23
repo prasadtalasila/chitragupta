@@ -1,17 +1,7 @@
-"""Multi-source synthesis report: how many sources each unit of a draft
-rests on, at the unit its genre binds at.
-
-Prose fusing two or more sources cannot transcribe any one of them: the
-guarantee docs/WRITING-STANDARDS.md §11 asks for, made observable. The
-unit differs by genre (`_units.py`); the header names it so a tutorial's
-whole-document report is not read at paragraph scale. A thin corpus
-legitimately yields single-source units, so only counts are reported, no
-threshold or target (R3). A review aid, never a gate, no write lock. Its
-paragraph count need not agree with `verbatim_check`'s.
-
-Usage:
-    python -m chitragupta.review synthesis <draft.md>
-    python -m chitragupta.review synthesis <draft.md> --unit section --write
+"""How many sources each unit of a draft rests on, at the unit its genre binds at
+(docs/WRITING-STANDARDS.md §11). A thin corpus legitimately yields single-source units, so only
+counts are reported, no threshold or target. Never a gate, no write lock. Its paragraph count need
+not agree with `verbatim_check`'s.
 """
 
 import hashlib
@@ -26,9 +16,8 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.review import _synthesis_render, _units
 
-# Which section runs get their own line (every run is reported); not
-# tunable: `textbook-chapter-writer` step 4's "third time within one
-# section" rule.
+# Which section runs get their own line; not tunable: `textbook-chapter-writer` step 4's "third
+# time within one section" rule.
 RUN_REPORTED_AT = 3
 
 
@@ -94,18 +83,16 @@ class Report:
 
     @property
     def single_source_pct(self) -> float | None:
-        """Of the units that cite at all -- None when none do. Uncited
-        units are excluded: textbooks and tutorials are mostly original
-        prose, which would make the number meaningless there."""
+        """Of the units that cite at all; None when none do. Uncited units are excluded: textbooks
+        and tutorials are mostly original prose.
+        """
         if not self.citing:
             return None
         return 100.0 * self.single_source / len(self.citing)
 
 
 def resolve(draft: Path, override: str | None) -> tuple[str, str, str | None]:
-    """The unit, where it came from, and the genre it was read from; the
-    genre travels even when an override won, since the report says both.
-    """
+    """The genre travels even when an override won, since the report says both."""
     kind, source = _units.resolve_unit(draft, override)
     return kind, source, _units.genre_of(draft)
 
@@ -117,10 +104,8 @@ def build_report(draft: Path, kind: str, source: str, genre: str | None) -> Repo
 
 
 def finding_id(kind: str, text: str) -> str:
-    """A finding's name, stable across runs and position-free.
-
-    Keyed on the marker-stripped text, so declaring a unit does not rename
-    it, and on the kind, so one section's two findings stay distinct.
+    """Keyed on the marker-stripped text, so declaring a unit does not rename it, and on the kind,
+    so one section's two findings stay distinct.
     """
     digest = hashlib.sha256(f"{kind}\x00{text}".encode())
     return digest.hexdigest()[:12]
@@ -139,12 +124,9 @@ def _finding(unit: _units.Unit, kind: str) -> SynthesisFinding:
 
 
 def findings(report: Report) -> list[SynthesisFinding]:
-    """One object per unit where the guarantee did not bind.
-
-    `single_source` rests on one citekey; `single_key_run` spans several
-    but in blocks, which fuses nothing. A single-source unit is never also
-    reported for its run, and an uncited unit is never a finding
-    (`_units.UNCITED_PROSE`). Undeclared first, then by line.
+    """`single_source` rests on one citekey; `single_key_run` spans several but in blocks, which
+    fuses nothing. A single-source unit is never also reported for its run, and an uncited unit is
+    never a finding.
     """
     found = [_finding(unit, "single_source") for unit in report.citing if len(unit.citekeys) == 1]
     found += [

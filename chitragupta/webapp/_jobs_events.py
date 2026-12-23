@@ -1,5 +1,6 @@
-"""The job runner's own events and state (#1271). Their kinds stay outside
-both commands' JSON Lines unions, so a relayed line is never one of them."""
+"""The job runner's own events and state. Their kinds stay outside both commands' JSON Lines unions,
+so a relayed line is never one of them.
+"""
 
 from typing import Literal, TypedDict
 

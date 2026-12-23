@@ -1,7 +1,5 @@
-"""Which module implements each review aid: the one name->module map (#850).
-
-`review.AIDS` owns the names and suffixes and stays import-light for
-`dossier`; this maps each aid to its `cli/` module and `--help` line.
+"""The one map from each review aid to its `cli/` module. `review.AIDS` owns the names and stays
+import-light for `dossier`.
 """
 
 from chitragupta.core import review
@@ -27,9 +25,7 @@ from chitragupta.cli.review import (
     verbatim_cards,
 )
 
-# Keyed by review.AIDS, so no aid appears without its report suffix. Help
-# strings live in chitragupta/cli/command_help.py, so `chitragupta --help`
-# imports no aid.
+# Keyed by review.AIDS, so no aid appears without its report suffix.
 AIDS = {
     aid: (module, verbs("review")[aid])
     for aid, module in {
@@ -48,8 +44,8 @@ AIDS = {
     }.items()
 }
 
-# Verbs beside the aids: they file no report, so they have no suffix in
-# review.AIDS and the drift check below leaves them out.
+# Verbs beside the aids: they file no report, so they have no suffix in review.AIDS and the drift
+# check below leaves them out.
 VERBS = {
     "activity": (activity, verbs("review")["activity"]),
     "sources": (sources, verbs("review")["sources"]),
@@ -59,8 +55,7 @@ VERBS = {
     "feedback": (feedback, verbs("review")["feedback"]),
 }
 
-# A raise, not an assert, which `python -O` strips: this alone stops a
-# report being filed under a name the layer cannot find.
+# A raise, not an assert, which `python -O` strips.
 if set(AIDS) != set(review.AIDS):
     raise RuntimeError(
         "the entry point's subcommands and review.AIDS have drifted apart: "

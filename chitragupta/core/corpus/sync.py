@@ -1,10 +1,5 @@
-"""`corpus sync`'s work: bib file -> ledger -> parsed text, as a payload.
-
-The parse pool, the ledger-vs-bib decisions, the report and the residue
-scan live in `sync_pool`, `sync_decide`, `sync_report` and `sync_residue`.
-Every line printed while the run works leaves as an event, in the order
-it was printed before; what prints after the work is `cli/`'s, from the
-payload.
+"""`corpus sync`'s work: bib file -> ledger -> parsed text, as a payload. Every line printed while
+the run works leaves as an event.
 """
 
 import logging
@@ -30,13 +25,12 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.events import Interrupted, Notice, OnEvent, ignore
 from chitragupta.core.invocation import Flag, Invocation
 
-# A fixed name, not __name__: it is the string in every logs/pipeline.log
-# line and in the grep docs/CLI.md gives schedulers.
+# A fixed name, not __name__: it is the string in every logs/pipeline.log line and in the grep
+# docs/CLI.md gives schedulers.
 logger = logging.getLogger("chitragupta.sync")
 
-# A completed run's two nonzero codes, split by remedy (#696): with one
-# code, a caller could not tell a clean parse with a bibliography problem
-# from lost documents. 3, because 2 is EXIT_ALREADY_RUNNING.
+# Split by remedy (#696): a bibliography problem is not lost documents. 3, because 2 is
+# EXIT_ALREADY_RUNNING.
 EXIT_PARSE_FAILURE = 1
 EXIT_BIB_INTEGRITY = 3
 
@@ -108,8 +102,6 @@ class SyncPayload(Envelope, results.Noted):
 
 @dataclass
 class _Tally:
-    """One sync run's counters, mutated by each phase and read into the payload."""
-
     parsed: int = 0
     failed: int = 0
     skipped: int = 0
@@ -121,7 +113,6 @@ class _Tally:
     low_quality: list = field(default_factory=list)
     timed_out: list = field(default_factory=list)
     no_pdf_reasons: Counter = field(default_factory=Counter)
-    # `bib_reader.Library.integrity_problems`: what the bib read lost.
     bib_problems: dict = field(default_factory=dict)
 
 
@@ -168,7 +159,7 @@ def _run(remove_stale: bool, reparse: bool) -> SyncPayload:
         pruned, stale, suspicious = sync_decide._record_and_report(con, library, remove_stale, had)
         kinds = ledger.failure_counts(con)
 
-    # A lossy bib read turns --remove-stale into a report (issue 841).
+    # A lossy bib read turns --remove-stale into a report (#841).
     pruning = remove_stale and not library.unread
     payload = _payload(tally, kinds, len(references), remove_stale, suspicious)
     payload["stale_count"] = len(pruned) if pruning else len(stale)
@@ -206,8 +197,7 @@ def _payload(tally, kinds, found, remove_stale, suspicious) -> SyncPayload:
 
 
 def _log_summary(payload: SyncPayload) -> None:
-    """The summary, file only (stdout carries it), so a rotated log is a
-    self-contained run history; the level uses the exit code's counters."""
+    """File only: stdout carries it."""
     logger.log(
         logging.WARNING if _parse_trouble(payload) else logging.INFO,
         "%s",
@@ -217,10 +207,7 @@ def _log_summary(payload: SyncPayload) -> None:
 
 
 def _dispatch_and_apply(con, to_parse, tally) -> None:
-    """The parse half: fan the documents out, then apply every result.
-
-    `tally.workers` keeps the *resolved* count for the pages/s figure.
-    """
+    """`tally.workers` keeps the *resolved* count for the pages/s figure."""
     workers, complaint = pdf_text.resolve_workers(
         len(to_parse), docling=(config.PARSER == "docling")
     )
@@ -239,16 +226,16 @@ def _dispatch_and_apply(con, to_parse, tally) -> None:
     else:
         results = sync_pool._parse_serial(to_parse, commit)
 
-    # Reported in bib order, so two identical runs print identically. The
-    # ledger already has each row: `commit` wrote it on arrival (#961). The
-    # serial path is a generator, so each line follows its own parse.
+    # Reported in bib order, so two identical runs print identically. The ledger already has each
+    # row: `commit` wrote it on arrival (#961). The serial path is a generator, so each line
+    # follows its own parse.
     for _ref, (citekey, out_path, exc) in zip(to_parse, results):
         _report_result(citekey, out_path, exc, tally)
     tally.parse_elapsed = time.monotonic() - parse_started
 
 
 def _commit_result(con, citekey, out_path, exc) -> None:
-    """One document's outcome, written to the ledger the moment it lands."""
+    """Written the moment it lands."""
     if exc is None:
         ledger.mark_parsed(con, citekey, Path(out_path))
     elif not isinstance(exc, pdf_text.BackendUnavailable):
@@ -257,35 +244,30 @@ def _commit_result(con, citekey, out_path, exc) -> None:
 
 
 def _report_result(citekey, out_path, exc, tally) -> None:
-    """One document's outcome, counted and reported."""
     if exc is None:
         out_path = Path(out_path)
         tally.parsed += 1
         events.emit(DocParsed(kind="parsed", citekey=citekey))
         text = out_path.read_text(encoding="utf-8", errors="replace")
         tally.total_pages += pdf_text.page_count(text)
-        # Per document: which citekeys trip it tells a bad scan from the
-        # wrong backend.
         warning = pdf_text.quality_warning(text)
         if warning:
             tally.low_quality.append(citekey)
             logger.warning("WARNING %s: %s", citekey, warning)
     elif isinstance(exc, pdf_text.BackendUnavailable):
-        # The backend vanished after the up-front probe passed: count it
-        # like the up-front case rather than crash.
+        # The backend vanished after the up-front probe passed: count it like the up-front case
+        # rather than crash.
         tally.backend_unavailable += 1
         logger.warning("no-%s  %s: %s", config.PARSER, citekey, exc)
     else:
         tally.failed += 1
-        # Not marked transient: a timeout is a setting and would recur on
-        # every retry. The summary names the fix instead.
+        # Not marked transient: a timeout is a setting and would recur on every retry.
         if getattr(exc, "timed_out", False):
             tally.timed_out.append(citekey)
         logger.error("FAILED  %s: %s", citekey, exc)
 
 
 def _parser_available() -> bool:
-    """Probe the parse backend once, warning up front when it is absent."""
     available = pdf_text.is_available()
     if not available:
         events.report(
@@ -302,18 +284,12 @@ def _parse_trouble(payload: SyncPayload) -> bool:
     )
 
 
-# Nonzero until resolved, on every run:
-# - a deterministic failure: never retried, so `failed` is zero for it.
-# - `suspicious` (0 references against a non-empty ledger): a broken export
-#   must not read as clean.
-# - a PDF in `bib_reader.PDF_LOST_REASONS` (#556): a hole in the corpus.
-#   The other no-PDF reasons are an ordinary bibliography, not a hole.
-# - `bib_problems` (840, 841): a duplicated citekey, a dropped entry or an
-#   unusable filename; papers the bib holds and this run did not read.
-# A parse failure wins when both apply: it is the more actionable one, so
-# EXIT_BIB_INTEGRITY also asserts that every requested parse succeeded.
+# Nonzero until resolved, on every run: a deterministic failure is never retried, so `failed` is
+# zero for it; `suspicious` (0 references against a non-empty ledger) must not read as clean; a PDF
+# in `bib_reader.PDF_LOST_REASONS` is a hole in the corpus (#556), and the other no-PDF reasons are
+# not; `bib_problems` are papers this run did not read (#841). A parse failure wins when both
+# apply, so EXIT_BIB_INTEGRITY also asserts that every requested parse succeeded.
 def sync_verdict(payload: SyncPayload) -> int:
-    """What a completed run reports, split by remedy (issue #696)."""
     if _parse_trouble(payload):
         return EXIT_PARSE_FAILURE
     reasons = payload["no_pdf_reasons"]

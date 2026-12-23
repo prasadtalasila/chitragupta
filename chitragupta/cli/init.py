@@ -16,7 +16,7 @@ from chitragupta.core.refusals import Refusal
 
 BUILD = build_init  # pylint: disable=invalid-name
 
-# Not `description=__doc__` (#152, tests/cli/test_cli_help_is_short.py).
+# Deliberately not the module docstring (#152).
 DESCRIPTION = (
     "Scaffold a project directory -- config.toml, .claude/, "
     "papers/, content/, assets/, the prose docs, and every harness's launcher "

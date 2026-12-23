@@ -22,11 +22,11 @@ class DossierEntry(TypedDict):
     draft_missing: bool
     draft: str | None
     genre: str | None
-    # The draft's mtime, ISO 8601 UTC.
+    # ISO 8601 UTC.
     modified: str | None
     folders: list[str]
     title: str | None
-    # `scope.md`'s `- style:` text, None when no style was learnt.
+    # None when no style was learnt.
     style: str | None
 
 

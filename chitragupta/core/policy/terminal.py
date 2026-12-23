@@ -1,5 +1,6 @@
-"""One answer for a terminal harness's call: Claude Code, Codex or OpenCode,
-from `decide_all`, or only its *deny* inside a webapp session."""
+"""One answer for a terminal harness's call, from `decide_all`, or only its *deny* inside a webapp
+session.
+"""
 
 import fnmatch
 import os

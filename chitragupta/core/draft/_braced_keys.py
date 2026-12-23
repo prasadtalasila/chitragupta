@@ -1,23 +1,15 @@
-"""Pandoc's braced citation form, `@{key}`, for `chitragupta/core/draft/citation_gate.py`.
-
-`_pandoc_cites` finds where each `@{` starts; this finds where it ends.
-Standard library only.
-"""
+"""Where pandoc's braced citation form, `@{key}`, ends; `_pandoc_cites` finds where it starts."""
 
 import bisect
 import re
 
-# `@{key}` takes any brace-balanced key without whitespace, which
-# `PANDOC_KEY` cannot spell, so `[@{fabricated_2026}]` once passed the gate
-# as 0 citations (#944). Past this length a scan reports what it has as a
-# key no ledger holds: fail closed, and stay linear.
+# Past this length a scan reports what it has, as a key no ledger holds: fail closed, and stay
+# linear.
 BRACED_KEY_LIMIT = 512
 
 
 def _brace_index(text: str) -> tuple[dict, list]:
-    """Each `{`'s matching `}` within its run of non-space characters,
-    and where every whitespace character sits: one pass, so each `@{`
-    then costs a lookup rather than a scan."""
+    """One pass, so each `@{` then costs a lookup rather than a scan."""
     closes: dict[int, int] = {}
     stack: list[int] = []
     spaces = []
@@ -35,8 +27,7 @@ def _brace_index(text: str) -> tuple[dict, list]:
 
 
 def braced_keys(text: str, starts: list) -> "list[tuple[int, int, str]]":
-    """(start, end, key) for every `@{key}` pandoc would read as a
-    citation, given each one's (start, offset just past its `{`)."""
+    """(start, end, key), given each one's (start, offset just past its `{`)."""
     if not starts:
         return []
     closes, spaces = _brace_index(text)

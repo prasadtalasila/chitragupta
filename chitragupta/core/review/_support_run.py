@@ -1,7 +1,6 @@
-"""How long the last filed `review support` run on a draft took, so the
-webapp's Run support… can say what to expect. Kept beside the reports as
-`<stem>.support.run.json`, a name `review files` does not list, since the
-support report itself must stay byte-identical across runs."""
+"""How long the last filed `review support` run on a draft took. Kept in its own file, a name
+`review files` does not list, since the support report itself must stay byte-identical across runs.
+"""
 
 import json
 from pathlib import Path

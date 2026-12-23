@@ -49,8 +49,8 @@ def add_parser(verbs) -> None:
 
 
 def _rendering(event: Mapping[str, Any]) -> None:
-    # `--draft` has always gone through `draft render`'s parser, which reads a
-    # path starting with "-" as a flag: its usage error or help ends the run here.
+    # `--draft` goes through `draft render`'s parser, which reads a path starting with "-" as a
+    # flag: its usage error or help ends the run here.
     elsewhere = [] if event["output_dir"] is None else ["--output-dir", event["output_dir"]]
     _render_parser().parse_args([event["draft"], "--format", "pdf", *elsewhere])
 
@@ -79,7 +79,6 @@ def _tail(payload: FigureLookPayload) -> str:
 
 
 def render_text(payload: FigureLookPayload) -> str:
-    """All `figure look` itself prints on stdout; a refused render's line is render's."""
     rendered = f"wrote    {payload['pdf']}\n" if payload["pdf"] else ""
     return rendered + _tail(payload)
 

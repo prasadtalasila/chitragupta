@@ -1,6 +1,6 @@
-"""The whole topic graph as one payload, which the webapp's topic view
-draws. One join of the artefacts the terminal views read, so it cannot
-disagree with `--json`."""
+"""The whole topic graph as one payload, which the webapp's topic view draws. One join of the
+artefacts the terminal views read, so it cannot disagree with `--json`.
+"""
 
 from typing import Literal, NotRequired, TypedDict
 
@@ -58,13 +58,10 @@ class TopicGraph(TypedDict):
 
 
 def build_topic_graph(graph: dict, topic_set: dict, terms: dict) -> dict:
-    """Each graph node with its members (citekey, ledger title, score),
-    its terms, its linked topics and its `origin` (#742), plus both edge
-    lists, the stored hierarchy and the uncovered papers."""
     titles = _titles(topic_set)
     members_by_label = _data.members_of(topic_set)
-    # A node the topic set does not know is artefact drift: refuse, as the
-    # terminal views do, rather than draw a plausible empty graph.
+    # A node the topic set does not know is artefact drift: refuse rather than draw a plausible
+    # empty graph.
     strays = [n["label"] for n in graph["topics"] if n["label"] not in members_by_label]
     if strays:
         raise _data.MissingArtefact(
@@ -97,7 +94,7 @@ def build_topic_graph(graph: dict, topic_set: dict, terms: dict) -> dict:
         "edges_overlap": graph["edges_overlap"],
         "edges_semantic": graph["edges_semantic"],
         "hierarchy": graph["hierarchy"],
-        # Papers no topic holds (#717). .get for older artefacts.
+        # .get for older artefacts.
         "uncovered": topic_set.get("uncovered", []),
     }
 
@@ -114,9 +111,9 @@ def _titles(topic_set: dict) -> dict:
 
 
 def topic_graph_of(origins: set) -> dict:
-    """The joined graph of the topics `origins` selects. `origins` in the
-    payload names the classes that can appear, so a view can disable a
-    picker row and say why."""
+    """`origins` in the payload names the classes that can appear, so a view can disable a picker
+    row and say why.
+    """
     graph, topic_set = _origin.keep(_data.load_graph(), _data.load_topic_set(), origins)
     payload = build_topic_graph(graph, topic_set, _data.top_terms(topic_set))
     payload["origins"] = [name for name in _origin.CLASSES if name in _origin.selected(origins)]
@@ -124,8 +121,7 @@ def topic_graph_of(origins: set) -> dict:
 
 
 def read_topic_graph(origins: str | None = None) -> TopicGraph:
-    """`GET /api/corpus/discover/graph`: refuses an `origins` the CLI's
-    `--origins` refuses, in the same words."""
+    """Refuses an `origins` the CLI's `--origins` refuses, in the same words."""
     try:
         chosen = _origin.parse(origins)
     except ValueError as bad:

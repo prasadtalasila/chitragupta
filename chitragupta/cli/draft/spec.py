@@ -1,8 +1,5 @@
-"""`python -m chitragupta.draft spec`'s seven commands and their argparse tree.
-
-The builders are in `chitragupta/core/draft/spec/`. No `__main__.py`:
-`python -m chitragupta.draft spec` is this layer's one front door
-(docs/ARCHITECTURE.md's one-entry-point-per-layer invariant).
+"""`python -m chitragupta.draft spec`'s argparse tree. No `__main__.py` here: it would open a second
+front door (docs/ARCHITECTURE.md).
 """
 
 import argparse

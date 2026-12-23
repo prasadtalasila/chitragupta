@@ -1,7 +1,7 @@
-"""`dossier skeleton`: a skeleton `outline.md` built from a draft's own
-headings, its title and one heading per section and nothing else. A
-person's command, never an agent's (tier-table row 98): the outline
-holds the person's picks, and an existing one is never regenerated."""
+"""`dossier skeleton`: a skeleton `outline.md` built from a draft's own headings. A person's
+command, never an agent's: the outline holds the person's picks, and an existing one is never
+regenerated.
+"""
 
 from pathlib import Path
 from typing import TypedDict
@@ -25,9 +25,9 @@ def _kept(text: str, found: list[Section]) -> list[Section]:
 
 
 def skeleton_text(draft: Path) -> str:
-    """The draft's first level-1 heading, or its file name's stem, as the
-    title, then each other heading at `##` and one `#` per level below the
-    shallowest, capped at six. The References heading is left out."""
+    """The draft's first level-1 heading, or its file name's stem, is the title; each other heading
+    goes at `##` and below, capped at six. The References heading is left out.
+    """
     text = draft.read_text(encoding="utf-8")
     found = _kept(text, sections(text))
     title = next((section for section in found if section.level == 1), None)
@@ -44,8 +44,7 @@ def outline_of(draft: Path) -> Path:
 
 
 def write_skeleton(draft: Path) -> Path:
-    """Writes the skeleton beside the draft's dossier; refuses a missing
-    draft or dossier, and an outline that already exists."""
+    """Refuses a missing draft or dossier, and an outline that already exists."""
     if not draft.is_file():
         raise NotFound(f"No such draft: {draft_relpath(draft)}")
     outline = outline_of(draft)

@@ -1,12 +1,8 @@
-"""A2's self-check (#306, plans/a2-claim-quote-split.md): does a
-`claim:` in evidence.md merely restate its own `quote:` with the words
-moved? Advisory only, and the similarity number is *reported, never
-optimised*: it must not become an acceptance criterion.
+"""Does a `claim:` in evidence.md merely restate its own `quote:` with the words moved? Advisory
+only, and the similarity number is *reported, never optimised*: it must not become an acceptance
+criterion.
 
-Reuses `overlap_skipgram.stem_filter` (stemming survives rewording) but
-not its family split or `DEFAULT_N=5`: a claim/quote pair is a sentence,
-and at n=5 a short pair never forms a gram. Legacy `support:`-only
-blocks have no `claim:` and are skipped.
+Legacy `support:`-only blocks have no `claim:` and are skipped.
 """
 
 import re
@@ -22,36 +18,28 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound
 
-# A bigram (tests/core/draft/test_dossier.py TestOverlapScore): reworded quotes score
-# 0.5-0.75 at n=2, genuine restatements ~0.08; n=3 collapses a short
-# reworded fixture to 0.33, so n=2 is the width that separates every one.
+# Reworded quotes score 0.5-0.75 at n=2, genuine restatements ~0.08; a larger n loses short pairs
+# (tests/core/draft/test_dossier.py TestOverlapScore).
 _NGRAM = 2
 
-# Inside the 0.08-0.5 gap, nearer the reworded side, so a restatement
-# drifting toward its source's wording still passes.
 _OVERLAP_THRESHOLD = 0.5
 
-# `[ \t]*`, not `\s*`: a swallowed newline let an empty `quote:` read the
-# next note as the quote.
+# `[ \t]*`, not `\s*`: swallowing a newline would let an empty `quote:` read the next note as the
+# quote.
 _FIELD = re.compile(r"^-?\s*(?P<field>claim|quote|relevance|support):[ \t]*", re.MULTILINE)
 
-# Stripped from a `quote:` value (#1174): a trailing page locator, which
-# leaves `p24` behind that no source contains, and one pair of double
-# quotation marks. A hand-written page is dropped, not compared. A dot or
-# space must follow `p`/`pp`, so a study label like `(P1)` stays.
+# A trailing page locator, which leaves a `p24` behind that no source contains, and one pair of
+# double quotation marks. A dot or space must follow `p`/`pp`, so a study label like `(P1)` stays.
 _LOCATOR = re.compile(
     r"\s*[(\[]\s*(?:pages?\s+|pp?\.\s*|pp?\s+)\d+(?:\s*[-\u2013]\s*\d+)?\s*[)\]]\s*\.?\s*$",
     re.IGNORECASE,
 )
 _DOUBLE_MARKS = '"\u201c\u201d'
 
-# A margin line shaped like another field (lowercase, up to three words,
-# colon) ends the value above, or a note under a `quote:` was checked as
-# the quotation. Indented continuations and capitalised wraps continue.
-# Cost: a margin wrap like "as follows: ..." reads as a field; quotes are
-# one line, and on the owner's 122 quotes this cut none.
-# A `figures (<section>):` line also ends the value above: its section
-# heading may hold any characters, so it cannot match the shape above.
+# A margin line shaped like another field (lowercase, up to three words, colon) ends the value
+# above, or a note under a `quote:` is checked as the quotation. Indented continuations and
+# capitalised wraps continue. Cost: a margin wrap like "as follows: ..." reads as a field. A
+# `figures (<section>):` line also ends the value above.
 _OTHER_FIELD = re.compile(
     r"^(?:- )?(?:[a-z][a-z0-9_-]*(?: [a-z0-9_-]+){0,2}:(?:\s|$)|figures \()", re.MULTILINE
 )
@@ -59,8 +47,7 @@ _FIGURES = re.compile(r"^-?\s*figures \((?P<rest>.*?)\r?$", re.MULTILINE)
 
 
 def _values(block: str) -> list[tuple[str, str]]:
-    """Every non-empty `field: value` in `block`, in file order; the one
-    reading `fields`, `quotes` and `repeated_fields` share."""
+    """In file order; the one reading every field accessor shares."""
     matches = list(_FIELD.finditer(block))
     found = []
     for i, match in enumerate(matches):
@@ -74,12 +61,7 @@ def _values(block: str) -> list[tuple[str, str]]:
 
 
 def fields(block: str) -> dict[str, str]:
-    """`block`'s fields, keyed by name, the first value of each.
-
-    The one `evidence.md` field parser. `quote:` may repeat (#1174), so
-    callers read `quotes()`; repeats of the other fields are what
-    `repeated_fields` warns about.
-    """
+    """The first value of each. `quote:` may repeat, so callers read `quotes()`."""
     found: dict[str, str] = {}
     for name, value in _values(block):
         found.setdefault(name, value)
@@ -87,13 +69,9 @@ def fields(block: str) -> dict[str, str]:
 
 
 def normalise_quote(value: str) -> str:
-    """`value` without a trailing page locator or one surrounding pair of
-    double quotation marks, repeated until neither is left.
-
-    The pair comes off only when no other double mark is inside it, so
-    `\u201cTwin\u201d is used loosely, as is \u201cshadow\u201d` -- which
-    opens and closes with a mark that belongs to a quoted word -- keeps
-    every mark it has.
+    """Repeated until neither a trailing page locator nor a surrounding pair of double marks is
+    left. The pair comes off only when no other double mark is inside it, so a sentence that opens
+    and closes on quoted words keeps every mark.
     """
     text = value.strip()
     while True:
@@ -112,8 +90,7 @@ def normalise_quote(value: str) -> str:
 
 
 def quotes(block: str) -> list[str]:
-    """Every `quote:` in `block`, normalised (`normalise_quote`), in file
-    order, an identical repeat counted once."""
+    """Normalised, in file order, an identical repeat counted once."""
     found: list[str] = []
     for name, value in _values(block):
         quote = normalise_quote(value) if name == "quote" else ""
@@ -123,9 +100,9 @@ def quotes(block: str) -> list[str]:
 
 
 def figure_fields(block: str) -> list[tuple[str, str]]:
-    """`(section, cite)` for each cite on a `- figures (<section>): ...`
-    line, in file order. The section ends at the last `): ` before the
-    first cite, so a heading holding `(` `)` or `:` stays whole."""
+    """`(section, cite)`, in file order. The section ends at the last `): ` before the first cite,
+    so a heading holding `(` `)` or `:` stays whole.
+    """
     found = []
     for match in _FIGURES.finditer(block):
         rest = match.group("rest")
@@ -143,9 +120,7 @@ def figure_fields(block: str) -> list[tuple[str, str]]:
 
 
 def repeated_fields(block: str) -> dict[str, int]:
-    """field -> count, for each single-valued field written more than
-    once in `block`. Only the first is ever read, so the rest would
-    otherwise be dropped without a word."""
+    """Only the first is ever read, so the rest would otherwise be dropped without a word."""
     counts: dict[str, int] = {}
     for name, _ in _values(block):
         counts[name] = counts.get(name, 0) + 1
@@ -153,12 +128,8 @@ def repeated_fields(block: str) -> dict[str, int]:
 
 
 def overlap_score(claim: str, quote: str) -> "float | None":
-    """The share of `quote`'s stemmed content-word bigrams that also
-    appear in `claim`, order-blind so a pure rewording still scores near 1.0.
-
-    `None` if `quote` forms no bigram: a zero would claim the pair was
-    checked and found clean. Normalised by the quote, so it catches "the
-    quote with its words moved", not paste-then-summarize.
+    """Order-blind, so a pure rewording still scores near 1.0. `None` if `quote` forms no bigram: a
+    zero would claim the pair was checked and found clean.
     """
     quote_stems, _ = stem_filter(_norm(quote))
     if len(quote_stems) < _NGRAM:
@@ -170,10 +141,7 @@ def overlap_score(claim: str, quote: str) -> "float | None":
 
 
 def reworded_claims(dossier: Path) -> dict[str, list[tuple[int, int, float]]]:
-    """citekey -> (quote's position, quotes in its block, overlap score),
-    for every `quote:` whose block's `claim:` scores at or above
-    `_OVERLAP_THRESHOLD` against it.
-    """
+    """citekey -> (quote's position, quotes in its block, overlap score)."""
     found: dict[str, list[tuple[int, int, float]]] = {}
     for citekey, block in evidence_blocks(dossier).items():
         claim = fields(block).get("claim")
@@ -222,7 +190,7 @@ CHECK_EVIDENCE = Invocation(
 
 @results.command(CHECK_EVIDENCE)
 def build_dossier_check_evidence(draft: str, *, score: bool = False) -> DossierCheckEvidencePayload:
-    """Advisory, never a verdict: it exits 0 whatever it finds."""
+    """Advisory: exits 0 whatever it finds."""
     target = _resolve_dossier(Path(draft))
     if not target.is_dir():
         raise NotFound(

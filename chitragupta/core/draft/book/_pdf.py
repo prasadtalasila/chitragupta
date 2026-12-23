@@ -1,5 +1,6 @@
-"""Step 7: `book.pdf` by LuaLaTeX and `bibtexu`, then the index, with the
-log read before the PDF is believed."""
+"""Step 7: `book.pdf` by LuaLaTeX and `bibtexu`, then the index, with the log read before the PDF is
+believed.
+"""
 
 import re
 
@@ -36,8 +37,8 @@ def _read(folder: Path, suffix: str) -> str:
 
 
 def _launch(ctx: Context, program: str, *args: str) -> CompletedProcess[bytes]:
-    # A chapter is someone else's text (#823): every TeX start behind the
-    # project's read fence and environment, `max_print_line` included (#496).
+    # A chapter is someone else's text: every TeX start is behind the project's read fence and
+    # environment.
     return _run(
         [programs.require_program(program), *args],
         cwd=ctx.folder,

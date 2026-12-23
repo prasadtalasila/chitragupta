@@ -2,6 +2,7 @@ import pytest
 
 from chitragupta.cli.review import coverage
 from chitragupta.core.draft import dossier
+from tests.cli._refusal import refusal_in
 from tests.core.review.test_candidates import (
     ANOMALY,
     DRAFT,
@@ -61,3 +62,45 @@ def test_a_section_with_nothing_rejected_lists_only_its_rows(isolated_config, ca
     _filed(draft)
     assert coverage.main([str(draft), "--section", "Using the state stream"]) == 0
     assert "Already rejected" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("flags", "code", "reason", "said"),
+    [
+        (["--section", "Nowhere"], 2, "usage", "has no section 'Nowhere'"),
+        (["--reject", "not_a_candidate"], 2, "usage", "is not a coverage candidate"),
+    ],
+)
+@pytest.mark.parametrize("as_json", [False, True])
+def test_an_unknown_section_or_key_is_refused_in_one_line(
+    isolated_config, capsys, flags, code, reason, said, as_json
+):
+    draft = _draft()
+    _filed(draft)
+    capsys.readouterr()
+    _refused([str(draft), *flags], capsys, as_json, (code, reason, said))
+
+
+@pytest.mark.parametrize("as_json", [False, True])
+def test_no_recorded_queries_is_refused_in_one_line(isolated_config, capsys, as_json):
+    draft = _draft()
+    (dossier.dossier_dir(draft) / "retrieval.md").unlink()
+    _refused([str(draft)], capsys, as_json, (1, "not_found", "no recorded retrieval queries"))
+
+
+@pytest.mark.parametrize("as_json", [False, True])
+def test_a_reject_with_no_filed_report_is_refused_in_one_line(isolated_config, capsys, as_json):
+    draft = _draft()
+    _refused([str(draft), "--reject", INTEROP], capsys, as_json, (1, "not_found", "--write"))
+
+
+def _refused(argv, capsys, as_json, expected):
+    code, reason, said = expected
+    assert coverage.main([*argv, *(["--json"] if as_json else [])]) == code
+    out, err = capsys.readouterr()
+    assert said in err
+    assert err.count("\n") == 1
+    if as_json:
+        refusal_in(out, "review coverage", reason, code)
+    else:
+        assert out == ""

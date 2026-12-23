@@ -22,7 +22,7 @@ def _digest(subject: cards.SignOff, root: Path) -> str:
 
 
 def subject_card(subject: cards.SignOff, root: Path) -> str:
-    """The agent's sign-off card and the webapp's confirmation say this, word for word."""
+    """The agent's sign-off card and the webapp's confirmation must say this, word for word."""
     return cards.sign_off_card(subject, _digest(subject, root))
 
 

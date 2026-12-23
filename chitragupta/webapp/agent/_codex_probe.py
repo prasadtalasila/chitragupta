@@ -1,7 +1,7 @@
-"""Whether Codex asks before a command it counts as safe, checked at every
-start before any prompt (CX10): an ephemeral thread whose model is a
-stand-in on 127.0.0.1 that calls `ls` once, then answers. No setting turns
-off Codex's own list of safe commands, so this is how it is pinned."""
+"""Whether Codex asks before a command it counts as safe, checked at every start before any prompt
+(CX10): an ephemeral thread whose model is a stand-in on 127.0.0.1 that calls `ls` once. No setting
+turns off Codex's own list of safe commands, so this is how it is pinned.
+"""
 
 import asyncio
 import contextlib
@@ -106,8 +106,7 @@ def _reply(count: int) -> bytes:
 
 @contextlib.asynccontextmanager
 async def standin() -> AsyncIterator[int]:
-    """A stand-in model on a free local port, for the probe's thread only:
-    its first answer calls `ls`, every later one says "done"."""
+    """For the probe's thread only: its first answer calls `ls`, every later one says "done"."""
     posts = 0
 
     async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
@@ -149,9 +148,9 @@ async def standin() -> AsyncIterator[int]:
 async def run(
     call: Callable[[str, dict], Awaitable[dict]], root: Path, keep: Callable[[Probe], None]
 ) -> None:
-    """Probes through `call`, handing the probe to `keep` before its turn
-    starts, so the turn's messages reach it; raises `Refused` unless Codex
-    asked."""
+    """Hands the probe to `keep` before its turn starts, so the turn's messages reach it; raises
+    `Refused` unless Codex asked.
+    """
     async with standin() as port:
         started = await call("thread/start", params(root, port))
         found = Probe(str((started.get("thread") or {}).get("id") or ""))

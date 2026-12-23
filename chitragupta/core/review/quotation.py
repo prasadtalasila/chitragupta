@@ -1,29 +1,11 @@
-"""Quotation-integrity report: does each quoted span actually appear in
-the source it is attributed to?
+"""Whether each quoted span appears in the source it is attributed to. Checks exactly what the
+evidence sidecar publishes, via `evidence_appendix.quoted_spans`, so the two never disagree; and the
+draft's own quotations, against the keys their sentence cites. Never a gate, no write lock.
 
-A quote attributed to a source that lacks it is the fabricated-citekey
-failure with a real citekey, which `citation_gate.py` cannot see. It
-checks exactly what the evidence sidecar publishes, via
-`evidence_appendix.quoted_spans` (cited keys only, `quote:` only, each
-quote numbered in its block, #1174), so the two never disagree.
-
-The page is derived, not a contract field (plans/c3-quotation-integrity.md).
-**Three outcomes**: `found`, `absent`, and `unverifiable` where only
-`pdftotext -layout` text exists, whose spliced columns would make a
-correct quote look absent. That third outcome is why this can never be a
-gate (docs/ARCHITECTURE.md's Layer 4). The report also says which
-`UNIVERSES` it checked (#838), so checking nothing never reads as clean.
-
-A second universe, `PROSE_UNIVERSES`, is the draft's own quotations
-(`_quotation_prose`), checked against the keys their sentence cites, with
-or without a dossier. A digest is skipped: `review digest` checks its
-copied text. A prose quotation equal to a dossier `quote:` of one of its
-keys is checked once, as the dossier's, so one error is one finding.
-A review aid, never a gate, no write lock.
-
-Usage:
-    python -m chitragupta.review quotation <draft.md>
-    python -m chitragupta.review quotation <draft.md> --json --write
+`unverifiable` is its own outcome: where only `pdftotext -layout` text exists, spliced columns would
+make a correct quote look absent. A digest's prose is skipped: `review digest` checks it. A prose
+quotation equal to a dossier `quote:` of one of its keys is checked once, so one error is one
+finding.
 """
 
 from collections.abc import Sequence
@@ -42,8 +24,8 @@ from chitragupta.core.review import _quotation_prose, _quotation_render, _units
 from chitragupta.core.review._quotation_match import Checked, check_one
 
 
-# What `build_report` could see (#838); only "checked" is a clean bill.
-# agenda/_render.py's `_QUOTATION_UNIVERSE_NOTES` is pinned against it.
+# Only "checked" is a clean bill (#838). agenda/_render.py's `_QUOTATION_UNIVERSE_NOTES` is pinned
+# against it.
 UNIVERSES = ("no-dossier", "no-quotes", "checked")
 PROSE_UNIVERSES = ("no-prose-quotes", "checked", "digest")
 
@@ -98,15 +80,13 @@ class Report:
 
 
 def _dossier_spans(draft: Path, text: str, latex: bool) -> tuple[str, dict[str, list[str]]]:
-    """The dossier universe and the `quote:` lines it publishes."""
     try:
         directory = dossier_dir(draft)
     except DossierError:
-        # Under content/ but not content/drafts/ (#496): like every sibling
-        # aid, an empty report rather than a raise.
+        # Under content/ but not content/drafts/: an empty report rather than a raise.
         return "no-dossier", {}
     if not directory.is_dir():
-        # `dossier_dir` does not check existence; agenda agrees (#838).
+        # `dossier_dir` does not check existence.
         return "no-dossier", {}
     spans = evidence_appendix.quoted_spans(text, directory, latex=latex)
     return ("checked" if spans else "no-quotes"), spans
@@ -115,8 +95,7 @@ def _dossier_spans(draft: Path, text: str, latex: bool) -> tuple[str, dict[str, 
 def _prose_quotes(
     draft: Path, text: str, latex: bool, spans: dict[str, list[str]]
 ) -> tuple[str, list[tuple[str, tuple[str, ...]]]]:
-    """The prose universe and its quotations, minus any a dossier `quote:`
-    of one of its keys already checks."""
+    """Minus any quotation a dossier `quote:` of one of its keys already checks."""
     if _units.genre_of(draft) == "digest":
         return "digest", []
     found = _quotation_prose.prose_quotes(text, latex)
@@ -136,8 +115,6 @@ def _prose_quotes(
 
 
 def build_report(draft: Path) -> Report:
-    """Every published quote in `draft`'s dossier and every quotation in
-    its prose, checked, over one ledger connection."""
     draft = Path(draft)
     text = draft.read_text(encoding="utf-8")
     latex = citation_gate.is_latex(draft)
@@ -150,7 +127,6 @@ def build_report(draft: Path) -> Report:
     with ledger.reading() as con:
 
         def source(citekey: str) -> tuple:
-            # Once per source, not per quote: a digest may carry many.
             if citekey not in sources:
                 sources[citekey] = passages.source_passages(con, citekey)
             return sources[citekey]
@@ -168,8 +144,7 @@ def build_report(draft: Path) -> Report:
 
 
 def findings(report: Report) -> list[QuotationFinding]:
-    """One object per `absent` quote -- never per `unverifiable` one --
-    worst near-miss first."""
+    """Never one per `unverifiable` quote. Worst near-miss first."""
     found = [
         {
             "id": _quotation_render.finding_id(c.citekey, c.quote),

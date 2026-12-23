@@ -1,4 +1,4 @@
-"""Claude Code's stream-json, read into the agent's items. Pure: no I/O, no process."""
+"""Claude Code's stream-json, read into the agent's items. Pure."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -109,8 +109,7 @@ class Reader:
         return handler(message) if handler else []
 
     def lost(self, stop: str) -> list[Item]:
-        """What a process that ended mid-turn leaves: its requests withdrawn,
-        its subagents ended, and the turn ended with `stop`."""
+        """What a process that ended mid-turn leaves."""
         found: list[Item] = [Withdrawn(request, "closed") for request in self.pending]
         self.pending.clear()
         if self.background:

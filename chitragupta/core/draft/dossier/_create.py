@@ -1,6 +1,4 @@
-"""Everything `dossier init` writes: the seven per-dossier template
-files and the logic that decides which of them are still missing.
-"""
+"""Everything `dossier init` writes, and which of it is still missing."""
 
 from datetime import date
 from pathlib import Path
@@ -58,9 +56,8 @@ See `docs/DRAFT-ITERATION.md`.
 
 
 def _scope(draft: Path, genre: str, corpus: tuple[int, str] | None) -> str:
-    # `language` ships as "not recorded": the dialect is settled with the
-    # reader later, and an invented `en-US` would silently steer every
-    # revision. Same policy as `corpus_line`.
+    # `language` ships as "not recorded": an invented `en-US` would silently steer every revision.
+    # Same policy as `corpus_line`.
     corpus_line = (
         f"- corpus: {corpus[0]} citekeys, digest `{corpus[1]}`"
         if corpus
@@ -272,11 +269,8 @@ _TEMPLATES = {
 def init(
     draft: Path, genre: str, outline: bool = False, style_from: str | None = None
 ) -> list[Path]:
-    """Create the dossier skeleton for `draft`. Returns what it wrote.
-
-    Only ever creates missing files: `init` runs before a skill knows what
-    it will find and must not destroy what it protects. `outline` is
-    opt-in (#455). Stdlib-only and ledger-read-only.
+    """Returns what it wrote. Only ever creates missing files: `init` must not destroy what it
+    protects.
     """
     if style_from is not None:
         # Deferred: _init_styled imports this module.

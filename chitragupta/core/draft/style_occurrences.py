@@ -1,12 +1,8 @@
-"""Where each `draft style` finding occurs, and the ids a person fixes
-or dismisses one by (#1479).
+"""Where each `draft style` finding occurs, and the ids a person fixes or dismisses one by.
 
-Findings group per (rule, match), as a chapter never expanding "AI" gave
-45 identical findings; each group lists its occurrences in draft order.
-An occurrence id hashes the normalised sentence around it, not its line,
-so an edit elsewhere keeps it and an edit to that sentence changes it.
-Python-side findings have no columns, so their "sentence" is their whole
-line, and line 0 (a finding about another file) hashes "".
+An occurrence id hashes the normalised sentence around it, not its line, so an edit elsewhere keeps
+it. Python-side findings have no columns, so their "sentence" is their whole line, and line 0 (a
+finding about another file) hashes "".
 """
 
 import hashlib
@@ -55,15 +51,16 @@ def group_id(rule: str, match: str) -> str:
 
 
 def occurrence_id(group: str, sentence: str, index: int) -> str:
-    """`index` is the occurrence's place among its group's matches in
-    `sentence`, so two in one sentence differ."""
+    """`index` is the occurrence's place among its group's matches in `sentence`, so two in one
+    sentence differ.
+    """
     return f"{group}.{_digest(f'{sentence}\x00{index}', 4)}"
 
 
 def sentence_at(text: str, line: int, column: int | None) -> str:
-    """The normalised sentence holding `column` of `line` (both 1-based,
-    lines split on "\\n" as Vale counts them): the whole line when
-    `column` is None, "" for a line outside the text."""
+    """The whole line when `column` is None, "" for a line outside the text. Lines split on the
+    newline alone, as Vale counts them.
+    """
     return _sentence(text.split("\n"), line, column)
 
 
@@ -90,8 +87,7 @@ def _normalised(text: str) -> str:
 
 
 def _kind(action: dict | None) -> tuple[str, list[str | None]] | None:
-    """Vale's `replace` with its `Params`, or `remove`; None for `edit`,
-    `suggest`, no action, or a replace with nothing to put in."""
+    """None for `edit`, `suggest`, no action, or a replace with nothing to put in."""
     action = action or {}
     if action.get("Name") == "remove":
         return "remove", [None]
@@ -101,8 +97,7 @@ def _kind(action: dict | None) -> tuple[str, list[str | None]] | None:
 
 
 def _fix(finding: dict, match: str, lines: list[str], spans) -> Fix | None:
-    """The fix with its exact edits; None as well when the span no longer
-    reads `match` or an edit would touch a citation."""
+    """None as well when the span no longer reads `match` or an edit would touch a citation."""
     kind, span = _kind(finding.get("Action")), finding.get("Span")
     line = finding.get("Line", 0)
     if not kind or not span or not 1 <= line <= len(lines):
@@ -123,8 +118,7 @@ def _fix(finding: dict, match: str, lines: list[str], spans) -> Fix | None:
 
 
 def _common(finding: dict) -> dict:
-    """`finding` in the shared lower-case shape, from Vale's keys or a
-    Python-side check's, which keeps its own extra keys (`repair`, ...)."""
+    """Accepts Vale's keys or a Python-side check's, which keeps its own extra keys."""
     if "Check" not in finding and "rule" in finding:
         return {k: v for k, v in finding.items() if k != "count"}
     return {
@@ -152,9 +146,9 @@ def _place(finding: dict) -> tuple[int, int, str]:
 
 
 def group(findings: list[dict], text: str) -> "list[StyleFinding]":
-    """One `StyleFinding` per (rule, match), its `line` the first
-    occurrence's, most-repeated first, then by line. `findings` are
-    Vale's dicts or a Python-side check's; `text` is the draft's own."""
+    """One per (rule, match), its `line` the first occurrence's, most-repeated first, then by
+    line.
+    """
     lines = text.split("\n")
     spans = cache(lambda: style_edits.citation_spans(text))
     groups: dict[tuple[str, str], dict] = {}

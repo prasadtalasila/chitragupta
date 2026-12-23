@@ -1,6 +1,6 @@
-"""A rendered Markdown file as a reader should see it: the draft's `math.md`
-spans and marked blocks turned into `$...$`, as a pdf or tex render turns
-them, since the md render keeps them ASCII on purpose."""
+"""A rendered Markdown file as a reader should see it: `math.md` spans and marked blocks turned into
+`$...$`, which the md render keeps ASCII on purpose.
+"""
 
 from pathlib import Path
 

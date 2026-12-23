@@ -1,5 +1,6 @@
-"""Bounds on a route's path and query, checked before the core runs: a
-route holds no other logic (#1269)."""
+"""Bounds on a route's path and query, checked before the core runs. A route holds no other
+logic.
+"""
 
 import os
 from collections.abc import Callable, Collection
@@ -66,9 +67,8 @@ def _inside(joined: str, within: Area) -> bool:
         return False
 
 
-# The core resolves a relative path against the working directory, which the
-# server never moves: the check is made on the root-joined path, and the
-# builder gets that same path as seen from where it will resolve it.
+# The core resolves a relative path against the working directory, which the server never moves:
+# the check is on the root-joined path, and the builder gets that same path as seen from there.
 def confined(value: str, field: str, within: Area = PROJECT) -> str:
     joined = os.path.normpath(config.PROJECT_ROOT / value)
     if not _inside(joined, within):
@@ -79,15 +79,14 @@ def confined(value: str, field: str, within: Area = PROJECT) -> str:
         return joined
 
 
-# A job's subject is what the page knows the book by, so it is read from the
-# project root and not from the directory the server happens to run in.
+# Read from the project root, not from the directory the server happens to run in.
 def project_relative(value: str) -> str:
     joined = os.path.normpath(config.PROJECT_ROOT / value)
     return Path(os.path.relpath(joined, config.PROJECT_ROOT)).as_posix()
 
 
-# Only the parts below the root are looked at, so a project whose root sits
-# behind a symlink still works; `value` is as `confined` returns it.
+# Only the parts below the root are looked at, so a project whose root sits behind a symlink still
+# works.
 def unlinked(value: str, field: str) -> None:
     joined = Path(os.path.abspath(value))
     found = config.PROJECT_ROOT

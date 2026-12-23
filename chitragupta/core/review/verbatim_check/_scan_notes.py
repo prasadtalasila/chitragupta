@@ -1,10 +1,4 @@
-"""The short per-finding notes both report forms print: flags, the word
-count, the tier-and-score parenthesis, the page range, and the coverage
-gaps a scan could not close.
-
-Shared by both renderers so the two forms cannot disagree. `_bucket` and
-friends stay in `_scan.py`: severity is part of the payload contract.
-"""
+"""The short per-finding notes both report forms print, shared so the two forms cannot disagree."""
 
 
 def _flags(finding: dict) -> list[str]:
@@ -23,11 +17,8 @@ def _matched_note(finding: dict) -> str:
 
 
 def _words_note(finding: dict) -> str:
-    """The word count at the head of a finding, in units true for its tier.
-
-    Tier 3's `matched_words` is the aligned sentences' width, not shared
-    wording, so it says `aligned`, or a bare "31 words" would read as a
-    wording overlap like tiers 1 and 2.
+    """On the embedding tier `matched_words` is the aligned sentences' width, not shared wording, so
+    it says `aligned`.
     """
     if finding["tier"] != "embedding":
         return f"{finding['span_words']} words{_matched_note(finding)}"
@@ -39,8 +30,8 @@ def _words_note(finding: dict) -> str:
 
 
 def _tier_note(finding: dict) -> str:
-    """`tier=exact`, or `tier=embedding, score=0.41`. The score sits in the
-    tier's parenthesis: shifted-cosine units, comparable to nothing else.
+    """The score sits in the tier's parenthesis: shifted-cosine units, comparable to nothing
+    else.
     """
     if finding["score"] is None:
         return f"tier={finding['tier']}"
@@ -48,20 +39,14 @@ def _tier_note(finding: dict) -> str:
 
 
 def _page_range(finding: dict) -> str:
-    """`p.N`, or `p.N-M` for postings starting on several pages (#131).
-    A remainder shorter than the n-gram size can reach a page without
-    moving `end_page`."""
+    """A remainder shorter than the n-gram size can reach a page without moving `end_page`."""
     page, end_page = finding["page"], finding["end_page"]
     return f"p.{page}" if page == end_page else f"p.{page}-{end_page}"
 
 
 def _draft_position(finding: dict) -> str:
-    """Where in the *draft* the run sits: `line 35, paragraph 9`.
-
-    `line` is what an editor jumps to; `paragraph` survives revision.
-    Degrades key by key, since `recheck` reads older baselines. Not shared
-    with `review/agenda/_render.py`, which imports no aid module
-    (`_items_findings.py`); tests keep the two in step.
+    """Degrades key by key, since `recheck` reads older baselines. Not shared with
+    `review/agenda/_render.py`, which imports no aid module; tests keep the two in step.
     """
     parts = []
     if finding.get("line") is not None:
@@ -73,9 +58,7 @@ def _draft_position(finding: dict) -> str:
 
 
 def _not_run_lines(not_run: list[dict]) -> list[str]:
-    """One line per coverage gap, shared by both forms. "did not run" only
-    for `partial: False`, so neither contradicts `_scan_render.py` (#499).
-    """
+    """ "did not run" only for `partial: False` (#499)."""
     return [_not_run_line(entry) for entry in not_run]
 
 

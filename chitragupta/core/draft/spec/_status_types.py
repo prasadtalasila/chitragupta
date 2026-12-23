@@ -42,8 +42,8 @@ StopState = Literal[
 BookState = Literal["signed", "unsigned", "changed", "problems"]
 
 
-# `spec status --json`'s document, whole, inside `--pipeline`'s: its own
-# name, since one schema may not define `SpecStatusPayload` twice.
+# `spec status --json`'s document inside `--pipeline`'s: its own name, since one schema may not
+# define `SpecStatusPayload` twice.
 SpecStatusPart = TypedDict("SpecStatusPart", SpecStatusPayload.__annotations__)
 
 

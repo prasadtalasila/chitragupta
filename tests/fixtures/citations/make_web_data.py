@@ -1,10 +1,4 @@
-"""Write frontend/tests/citations-data.json, the core's own answers for the sample
-project with network.gexf. Rerun, from the repository root, in the dev venv:
-
-python -m tests.fixtures.citations.make_web_data
-"""
-
-import json
+import json  # rerun: python -m tests.fixtures.citations.make_web_data
 import os
 import shutil
 import tempfile

@@ -1,11 +1,9 @@
-"""Clearance rules over a figure's connectors (#1054): `c2-tag-clearance`,
-`c5-transit` and `c6-tag-covered`.
+"""Clearance rules over a figure's connectors: `c2-tag-clearance`, `c5-transit` and
+`c6-tag-covered`.
 
-A tag is an unnamed node on a connector's path (a named one is a node in its
-own right). It is measured by its text box: its node box touches the line by
-construction (141 of 160 tags measured 0.0mm, plans/fig-xii-figure-drawer-v3.md).
-The gap is to the ink (#1113): the stroke's edge and any arrowhead outline,
-not the centreline, which passed tags whose glyphs touched the stroke.
+A tag is an unnamed node on a connector's path, measured by its text box, since its node box touches
+the line by construction. The gap is to the ink (the stroke's edge and any arrowhead outline), not
+the centreline.
 """
 
 import math
@@ -33,23 +31,18 @@ from chitragupta.core.review.figure_layout import (
     intersects,
 )
 
-# c2: closer than this to its line's ink reads as on it, farther as belonging to
-# nothing. The house `cgtag` sits ~1.35mm off a 0.85pt stroke.
+# Closer than this to its line's ink reads as on it, farther as belonging to nothing.
 _ON_LINE_MM = 1.0
 _FLOATING_MM = 3.0
 
-# c5: how far a line may reach into a box before it crosses it (grazing is not a
-# transit). c6 uses `review figure`'s `intersects` and its 1pt tolerance.
+# How far a line may reach into a box before it crosses it: grazing is not a transit.
 _TRANSIT_PT = 1.0
 
-# c5: a node under this in both dimensions is a marker on the line (a dot on a
-# number line), not a box it crosses.
+# A node under this in both dimensions is a marker on the line, not a box it crosses.
 _MARKER_MM = 2.0
 
 
 def tag_clearance(cons: list[Connector], drawn: Drawn) -> list[Finding]:
-    """`c2-tag-clearance`: a tag's text under 1mm or over 3mm from its
-    own line's ink."""
     found = []
     for con in cons:
         for box, how in _tags(con, drawn):
@@ -64,8 +57,7 @@ def tag_clearance(cons: list[Connector], drawn: Drawn) -> list[Finding]:
 
 
 def transit(cons: list[Connector], drawn: Drawn, layout: str | None = None) -> list[Finding]:
-    """`c5-transit`: a connector crossing a node that is neither of its ends,
-    excluding zones containing an end, tags, and exempt layouts."""
+    """Excluded: zones containing an end, tags, and exempt layouts."""
     if layout in RULES["c5-transit"].exempt:
         return []
     nodes = solid(drawn)
@@ -88,8 +80,7 @@ def transit(cons: list[Connector], drawn: Drawn, layout: str | None = None) -> l
 
 
 def tag_covered(cons: list[Connector], drawn: Drawn) -> list[Finding]:
-    """`c6-tag-covered`: a connector's tag overlapping a node. A zone holding the
-    tag is not counted, but a card is, since it hides the tag (#1163)."""
+    """A zone holding the tag is not counted, but a card is, since it hides the tag."""
     nodes = solid(drawn)
     groups = zones(nodes)
     hidden = _unframed_zones(nodes)
@@ -105,9 +96,9 @@ def tag_covered(cons: list[Connector], drawn: Drawn) -> list[Finding]:
 
 
 def _ink_gap(line: DrawnLine, box: Box) -> float:
-    """From `box` to `line`'s nearest ink: the stroke's edge or an arrowhead the
-    tag sits *beside* (sharing a stretch of line), so a corner near a barb on a
-    short edge does not count (#1113)."""
+    """An arrowhead counts only where the tag sits beside it, so a corner near a barb on a short
+    edge does not.
+    """
     pieces = segments(line.points)
     stroke = min(segment_box_gap(p, q, box) for p, q in pieces)
     gaps = [max(0.0, stroke - line.width / 2)]
@@ -119,8 +110,7 @@ def _ink_gap(line: DrawnLine, box: Box) -> float:
 
 
 def _beside(box: Box, outline: list[Point], pieces: list[tuple[Point, Point]]) -> bool:
-    """Whether `box` and the head `outline` overlap along the stretch of
-    line the head sits on: both projected onto that segment's direction."""
+    """Both are projected onto the segment the head sits on."""
     cx = sum(x for x, _ in outline) / len(outline)
     cy = sum(y for _, y in outline) / len(outline)
     p, q = min(pieces, key=lambda piece: point_segment((cx, cy), *piece))
@@ -133,8 +123,7 @@ def _beside(box: Box, outline: list[Point], pieces: list[tuple[Point, Point]]) -
 
 
 def _hull(points: tuple[Point, ...]) -> list[Point]:
-    """The closed convex hull of `points` (Andrew's monotone chain): pgf logs a
-    tip's hull points in no promised order."""
+    """pgf logs a tip's hull points in no promised order."""
     ordered = sorted(set(points))
     if len(ordered) < 3:
         return ordered + ordered[:1]
@@ -156,9 +145,9 @@ def _turn(o: Point, a: Point, b: Point) -> float:
 
 
 def _tags(con: Connector, drawn: Drawn) -> list[tuple[Box, str]]:
-    """`(box, note)` per tag: its text box, or its node box (noted) without a
-    `text` anchor. Tags turned other than a quarter are skipped, as their boxes
-    read square to the page are wrong (#1064)."""
+    """`(box, note)` per tag. Tags turned other than a quarter are skipped, as their boxes read
+    square to the page are wrong.
+    """
     tags = []
     for name in con.line.labels:
         node = drawn.nodes.get(name)
@@ -169,7 +158,7 @@ def _tags(con: Connector, drawn: Drawn) -> list[tuple[Box, str]]:
 
 
 def _unframed_zones(nodes: dict[str, DrawnNode]) -> set[str]:
-    """Unframed groups (an undrawn `fit`), which nothing is hidden behind."""
+    """Nothing is hidden behind an undrawn `fit`."""
     return {name for name in zones(nodes) if not nodes[name].framed}
 
 

@@ -5,8 +5,8 @@ import re
 from chitragupta.core import config_load
 
 _AUTHOR_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
-# Row names of the authorship report, the shapes of a run's id, and names
-# Windows keeps: an id is a file name and shares its journal with run ids.
+# An id is a file name and shares its journal with run ids, so report row names, run id shapes and
+# Windows' reserved names are refused.
 _NOT_AN_AUTHOR = re.compile(
     r"agents|declared|r[0-9a-f]{12}|snapshot-.*|con|prn|aux|nul|(com|lpt)[0-9]"
 )

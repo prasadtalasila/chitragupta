@@ -1,17 +1,6 @@
-"""Citation provenance report: for each citation in a draft, what in the
-cited source supports it, and where.
-
-`citation_gate` answers "is this citekey real?" exactly; this answers
-"does the cited paper say this?", which a drifted claim with a real
-citekey passes. Not a gate: lexical matching cannot tell "the source
-doesn't say this" from "it says it in other words", and a check blocking
-on that would train people to work around it. Passages come from
-`chitragupta/core/draft/passages.py`'s ladder, which also decides when a source
-reports a page rather than a quotation. Stdlib only.
-
-Usage:
-    python -m chitragupta.review provenance content/drafts/<slug>.md
-    python -m chitragupta.review provenance <draft.md> --formats md,tex,pdf
+"""For each citation in a draft, what in the cited source supports it, and where. Not a gate:
+lexical matching cannot tell "the source doesn't say this" from "it says it in other words", and a
+check blocking on that would train people to work around it. Stdlib only.
 """
 
 from collections.abc import Sequence
@@ -80,13 +69,9 @@ class Report:
 
 
 def claims(draft_text: str, *, latex: bool = False) -> list[tuple[int, str, str]]:
-    """(line number, citekey, the text carrying it) for every citation.
-
-    The text is the citing sentence, table row, list item or heading: the
-    block (`_blocks.spans`), then the sentence in it
-    (`_claim_sentence.sentence_around`). The raw line was tried and yields
-    fragments, since drafts are hard-wrapped; the whole paragraph was
-    tried and scores all its citations identically.
+    """The text is the citing sentence, table row, list item or heading. Not the raw line, since
+    drafts are hard-wrapped, nor the whole paragraph, which would score all its citations
+    identically.
     """
     lines = draft_text.splitlines()
     spans = _blocks.spans(lines)
@@ -101,10 +86,8 @@ def claims(draft_text: str, *, latex: bool = False) -> list[tuple[int, str, str]
 
 
 def score_claim(claim: str, passages: list[Passage]) -> tuple[float, Passage | None]:
-    """Best lexical-overlap score over `passages`, and the passage that
-    achieved it. Overlap rather than verbatim n-grams: a correct paraphrase
-    keeps its content words but scores zero on `verbatim_check`'s exact
-    runs, and paraphrase is the normal case.
+    """Overlap rather than verbatim n-grams: a correct paraphrase keeps its content words but shares
+    no exact run.
     """
     wanted = distinctive(claim)
     if not wanted or not passages:
@@ -128,9 +111,9 @@ def _passages(report: Report, con, cache: dict, citekey: str) -> list[Passage]:
 
 
 def _reused(filed: dict, line_no: int, citekey: str, claim: str, passages: list) -> Finding | None:
-    """The filed finding for an unchanged sentence, at its line now; None
-    unless it quoted a passage the paper still holds and carries no note,
-    since anything else may score differently now."""
+    """The filed finding for an unchanged sentence, at its line now; None unless it quoted a passage
+    the paper still holds and carries no note, since anything else may score differently now.
+    """
     shown, score = filed.get("passage"), filed.get("score")
     text = shown.get("text") if isinstance(shown, dict) else None
     if filed.get("note") is not None or isinstance(score, bool):
@@ -142,11 +125,12 @@ def _reused(filed: dict, line_no: int, citekey: str, claim: str, passages: list)
 
 
 def build_report(draft_path: Path, known: "dict[str, dict] | None" = None) -> Report:
-    """`known`: filed findings by id, reused for each sentence still in
-    the draft instead of scoring it again."""
+    """`known`: filed findings by id, reused for each sentence still in the draft instead of scoring
+    it again.
+    """
     text = draft_path.read_text(encoding="utf-8")
-    # The path, not `.name`: two topics' `survey.md` would otherwise share
-    # a header, and the recorded command would not re-run.
+    # The path, not `.name`: two topics' `survey.md` would otherwise share a header, and the
+    # recorded command would not re-run.
     report = Report(draft=Path(draft_path))
     with ledger.reading() as con:
         cache: dict[str, list[Passage]] = {}
@@ -159,7 +143,6 @@ def build_report(draft_path: Path, known: "dict[str, dict] | None" = None) -> Re
                 reused = Finding(line_no, citekey, claim, score, passage)
                 reused.note = report.unreadable.get(citekey)
             report.findings.append(reused)
-    # Worst first, so the report opens on what deserves attention.
     report.findings.sort(key=lambda f: (f.score, f.line))
     return report
 
@@ -173,14 +156,11 @@ INVOCATION = Invocation(
 )
 
 
-# Shared with `build_provenance` (#515/m-90), which passes its already-built `report`
-# to avoid walking every source twice. It must be `build_report(draft_path)`
-# for this same draft, built now: a foreign one would file a report on the
-# wrong draft, the very shape this aid exists to catch.
+# `report` must be `build_report(draft_path)` for this same draft, built now: a foreign one would
+# file a report on the wrong draft.
 def write_report(
     draft_path: Path, formats: list[str], report: "dict | None" = None
 ) -> dict[str, Path]:
-    """Writes the report and returns {format: path} for what succeeded."""
     command = INVOCATION.command({"draft": draft_path, "formats": formats})
     return review.write(
         draft_path,
@@ -203,8 +183,9 @@ def build_provenance(
     envelope: Envelope,
     notes: list[str],
 ) -> ProvenancePayload:
-    """`recheck`: score only the sentences the filed report lacks, and file
-    it again in the formats it already has."""
+    """`recheck`: score only the sentences the filed report lacks, and file it again in the formats
+    it already has.
+    """
     draft_path = review.reviewable(draft)
     known = _known(_sources_cards.filed(draft_path, "provenance")) if recheck else None
     report = build_report(draft_path, known)
@@ -224,9 +205,9 @@ def build_provenance(
 
 
 def _line_cards(draft_path: Path, findings: list[dict], line: int) -> list:
-    """The Source cards of every citation whose block holds `line`, from
-    this run's findings rather than the filed report, which a read-only
-    run leaves as it was."""
+    """From this run's findings rather than the filed report, which a read-only run leaves as it
+    was.
+    """
     text = draft_path.read_text(encoding="utf-8")
     found = claims(text, latex=citation_gate.is_latex(draft_path))
     cards, _ = _sources_cards.cards(draft_path, found, findings, config.REVIEW_CHECK_COUNT)
@@ -246,9 +227,7 @@ def _known(filed: dict | None) -> dict[str, dict] | None:
 
 
 def _refiled(draft_path: Path, report: Report) -> dict[str, Path]:
-    """The `.md`, each render already beside it, and the `.json`, filed
-    again; a render that fails is removed by `review.write`, and its note
-    kept in the `.json`."""
+    """A render that fails is removed by `review.write`, and its note kept in the `.json`."""
     formats = review.filed_formats(draft_path, "provenance")
     notes: list[str] = []
     outer = events.current()
@@ -270,9 +249,9 @@ def _refiled(draft_path: Path, report: Report) -> dict[str, Path]:
 
 
 def recheck(draft: Path) -> Report:
-    """Re-score only the sentences missing from the filed report, reuse the
-    rest, and file the report again in every format it has: one filed
-    report, so the cards, `--line` and `agenda --accept` read one evidence."""
+    """Filed again in every format it has: the cards, `--line` and `agenda --accept` must read one
+    report.
+    """
     draft_path = review.reviewable(draft)
     report = build_report(draft_path, _known(_sources_cards.filed(draft_path, "provenance")))
     _refiled(draft_path, report)

@@ -1,5 +1,4 @@
-"""`python -m chitragupta.draft carry`: copy or move a section or blocks
-between two Markdown drafts. A dry run unless `--apply`."""
+"""`python -m chitragupta.draft carry`: a dry run unless `--apply`."""
 
 import argparse
 from collections.abc import Iterator
@@ -180,8 +179,6 @@ def _warn(payload: CarryPayload) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Exit 0 when planned or carried, 3 when carried with a file still to
-    be placed, 1 on a refusal, 2 for bad usage."""
     args = build_parser().parse_args(argv)
     from chitragupta.cli._run import run
 

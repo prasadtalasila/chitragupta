@@ -1,8 +1,7 @@
 """A redo journal: a multi-file write lands whole, even across a crash.
 
-The commit point is the rename of `<id>.pending.json` to
-`<id>.committed.json`: before it, every failure removes what was staged;
-after it, the staged temps are always placed. Imports nothing from
+The commit point is the rename of `<id>.pending.json` to `<id>.committed.json`: before it, every
+failure removes what was staged; after it, the staged temps are always placed. Imports nothing from
 `core/draft/`.
 """
 
@@ -244,8 +243,9 @@ def run(
     guard: Callable[[Path], None],
     before_commit: Callable[[], None],
 ) -> Outcome:
-    """Steps run in the order given. Once the pending journal is renamed to
-    committed, nothing is rolled back: what cannot be placed is reported."""
+    """Steps run in the order given. After the commit nothing is rolled back: what cannot be placed
+    is reported.
+    """
     _refuse_bad_id(txid)
     _refuse_twice_named(steps)
     folder = journal_dir()

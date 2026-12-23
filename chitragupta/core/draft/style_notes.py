@@ -1,16 +1,8 @@
-"""Per-citekey style notes (#1181): what one example paper's prose does,
-written by the drafting skill in its own words and cached in
-`content/style-notes/<citekey>.md` beside a fingerprint of the paper's
-parsed text, as `tldr` caches a summary.
+"""Per-citekey style notes: what one example paper's prose does, in the drafting skill's own words,
+beside a fingerprint of the paper's parsed text.
 
-A note may never carry an 8-word run of the paper's text: `write` refuses
-one, and `dossier style --check` looks for the same runs in `style.md`.
-Staleness is re-derived on every read; an uncomputable fingerprint counts
-as stale.
-
-Usage:
-    echo "<note>" | python -m chitragupta.draft style-notes write <citekey>
-    python -m chitragupta.draft style-notes show <citekey> [--json]
+A note may never carry an 8-word run of the paper's text: `write` refuses one. Staleness is
+re-derived on every read; an uncomputable fingerprint counts as stale.
 """
 
 from pathlib import Path
@@ -30,8 +22,7 @@ FINGERPRINT = "- fingerprint: "
 
 
 class StyleNotesError(Refusal):
-    """A citekey the ledger doesn't hold, one with no parsed text yet, an
-    empty note, or a note that copies the paper."""
+    pass
 
 
 def note_path(citekey: str) -> Path:
@@ -42,8 +33,7 @@ def note_path(citekey: str) -> Path:
 
 
 def copied_runs(citekey: str, text: str, n: int = N) -> list[str]:
-    """Each maximal run of `n` or more words `text` shares with `citekey`'s
-    parsed text, as the lower-cased words."""
+    """Each maximal run, as the lower-cased words."""
     item = overlap_index.ledger_item(citekey)
     if item is None:
         raise StyleNotesError(f"cannot compare against {citekey}: it has no parsed text.")
@@ -90,7 +80,6 @@ def write(con, citekey: str, note: str) -> Path:
 
 
 def _read_file(citekey: str) -> tuple[str, str] | None:
-    """`(fingerprint, note)` as `write` stored them, or None."""
     try:
         text = note_path(citekey).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):

@@ -1,6 +1,6 @@
-"""The read-only planner: every file a carry would write, composed in
-memory and gated there, with what it read fingerprinted so an apply can
-refuse when anything moved since."""
+"""The read-only planner: every file a carry would write, composed in memory and gated there, with
+what it read fingerprinted so an apply can refuse when anything moved since.
+"""
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -86,8 +86,7 @@ class CarryPlan:
     reopened: list[Reopened] = field(default_factory=list)
     files: list[CarriedFile] = field(default_factory=list)
     brought: list[Ref] = field(default_factory=list)
-    # Offsets into LF text: the parts the source gave, where they sit in the new
-    # target, and the selection in the source.
+    # Offsets into LF text.
     pieces: list[tuple[int, int]] = field(default_factory=list)
     placed: tuple[int, int] = (0, 0)
     chosen: tuple[int, int] = (0, 0)
@@ -103,7 +102,7 @@ class CarryPlan:
 
 
 def why_not(draft: Path) -> str | None:
-    """Why `draft` can be neither end of a carry, or None."""
+    """None when it can be an end of a carry."""
     if draft.suffix.lower() != ".md":
         return f"{draft.name} is not a Markdown draft; a carry moves Markdown only."
     folder = dossier_dir(draft)
@@ -218,9 +217,7 @@ def _started(source: Path, target: Path, request: Request, chosen: Selected, at:
 def _composed(
     plan: CarryPlan, old: tuple[str, str], chosen: Selected, answers: Answers
 ) -> tuple[assets.Assets, Callable[[str], bool]]:
-    """The carried text: the selection, the blocks it cites brought along,
-    math conflicts skipped if asked, files placed, table and equation ids
-    made unique in the target; and what a move may not take with it."""
+    """Also returns what a move may not take with it."""
     carried = closure.carried(old[0], chosen, answers, old[1])
     text, math_choices, skipped = math_rows.skipped(
         carried.text, (plan.source, plan.target), answers

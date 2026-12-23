@@ -1,5 +1,6 @@
-"""`registry build`, `check` and `excerpt`: each builds its payload here;
-`cli/draft/registry.py` prints it."""
+"""`registry build`, `check` and `excerpt`: each builds its payload here; `cli/draft/registry.py`
+prints it.
+"""
 
 import subprocess
 from pathlib import Path
@@ -14,8 +15,8 @@ from chitragupta.core.draft.render_output._markdown_to_latex import markdown_to_
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 
-# Each leaves as soon as its files are on disk, so a later write that
-# fails still has the lines before it printed.
+# Emitted as soon as its files are on disk, so a later write that fails still has the lines before
+# it printed.
 WRITTEN = "registries_written"
 INDEX_TERMS = "registry_index_terms"
 PAGE = "registry_page"
@@ -73,12 +74,7 @@ class RegistryExcerptPayload(Envelope, results.Noted):
 
 
 def _write_pages(built: dict, glossary: str | None, notation: str | None) -> list[PageEntry]:
-    """The Glossary and List of Symbols, or a refusal that writes neither.
-
-    A *build* refusing, not a check blocking (`registry check` exits 0):
-    a page would silently drop terms or print a symbol as code (SOUL.md,
-    "Atomic, or not at all").
-    """
+    """A refusal writes neither: a page would silently drop terms or print a symbol as code."""
     problems = _terms.problem_findings(built) + _symbols.blocking(built)
     if problems:
         raise RegistryProblems(
@@ -102,7 +98,7 @@ def _write_pages(built: dict, glossary: str | None, notation: str | None) -> lis
 
 
 def _write_solutions(built: dict, target: str) -> PageEntry:
-    """The Solutions page, or a refusal that writes nothing."""
+    """A refusal writes nothing."""
     problems = _apparatus.problems(built)
     if problems:
         raise RegistryProblems(problems, f"{len(problems)} problem(s); no Solutions page written.")
@@ -169,9 +165,7 @@ CHECK = Invocation("draft registry check", Positional("book", kind="path"))
 
 @results.command(CHECK)
 def build_registry_check(book: str) -> RegistryCheckPayload:
-    """Reports, whatever it finds: a machine's reading of prose "reports and
-    never blocks" (docs/ARCHITECTURE.md, Layer 4); the human sign-off
-    decides (docs/WRITE-A-BOOK.md)."""
+    """Reports, whatever it finds; the human sign-off decides."""
     built = build(book)
     found = [[kind, message] for kind, message in findings(built)]
     return RegistryCheckPayload(**_coverage_of(built), findings=found)

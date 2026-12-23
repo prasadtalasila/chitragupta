@@ -1,9 +1,6 @@
-"""Turning checked figures into a JSON payload, and that into the lines
-the printed and the filed report share.
-
-Nothing here checks anything. The emptiness proportion is labelled
-advisory everywhere and kept out of `findings` (R3): a number in a
-findings array is one something will try to drive to zero.
+"""Turning checked figures into a JSON payload, and that into the lines the printed and the filed
+report share. The emptiness proportion is labelled advisory everywhere and kept out of `findings`: a
+number in a findings array is one something will try to drive to zero.
 """
 
 from pathlib import Path
@@ -13,10 +10,9 @@ from chitragupta.core import review
 from chitragupta.core.review.figure_layout._result import FigureResult
 from chitragupta.core.review.figure_layout._source import MAX_NODE_WORDS
 
-# Said the same way in all three formats.
 EMPTINESS_LABEL = "advisory, human-read only -- nothing consumes this"
 
-# #405: "nothing here to check" used to print the same as "fine".
+# "Nothing here to check" must not print the same as "fine" (#405).
 UNMEASURABLE = (
     "names no node, so nothing was measured -- the overlap, protrusion "
     "and emptiness checks did not run"
@@ -102,14 +98,13 @@ def _finding_lines(found: list[dict]) -> list[str]:
 
 
 def figure_lines(shown: dict, index: int) -> list[str]:
-    """What the report says about figure `index` of `shown`, the payload
-    with `extras()` added; shared by the printed and the filed report."""
+    """Index `index` of `shown`, the payload with `extras()` added."""
     figure = shown["figures"][index]
     found = [f for f, at in zip(shown["findings"], shown["finding_figure"]) if at == index]
     lines = _finding_lines(found)
     if figure["names_unmeasured"]:
-        # A diagnostic, not a finding: it makes a protrusion untrustworthy.
-        # Named, not counted: a ratio is something to drive (R3).
+        # A diagnostic, not a finding: it makes a protrusion untrustworthy. Named, not counted: a
+        # ratio is something to drive.
         named = ", ".join(f"`{name}`" for name in figure["names_unmeasured"])
         lines.append(
             f"  - declared but not measured: {named} "
@@ -129,7 +124,6 @@ def figure_lines(shown: dict, index: int) -> list[str]:
 
 
 def render_markdown(shown: dict) -> str:
-    """The findings as a Markdown document, filed and read later."""
     lines = review.header(Path(shown["draft"]), "figure", shown["command"])
     lines += [
         "## How to read this",
@@ -152,8 +146,7 @@ def render_markdown(shown: dict) -> str:
     for index, figure in enumerate(shown["figures"]):
         lines += ["## " + figure["path"], ""]
         said = [f"- {line.strip().removeprefix('- ')}" for line in figure_lines(shown, index)]
-        # Every figure keeps its heading here: a filed record must show
-        # what was checked.
+        # Every figure keeps its heading here: a filed record must show what was checked.
         lines += said or ["Nothing to report for this figure."]
         lines.append("")
     return "\n".join(lines)
@@ -187,19 +180,16 @@ def _result_findings(result: FigureResult) -> list[FigureFinding]:
 
 
 def _findings(results: list[FigureResult]) -> list[FigureFinding]:
-    """One object per binary finding.
-
-    `empty_fraction` and the unmeasured names ride per-figure instead
-    (R3: a score among findings is a target). `nothing-measurable` is
-    binary with one fix, so it is a finding.
+    """One object per binary finding; `empty_fraction` and the unmeasured names ride per-figure
+    instead.
     """
     return [finding for result in results for finding in _result_findings(result)]
 
 
 def extras(results: list[FigureResult]) -> dict:
-    """What the printed and filed text need beyond the JSON document: the
-    host's reason geometry was skipped (one per run), and the index into
-    `figures` of each finding, since one figure can be named twice."""
+    """What the text needs beyond the JSON document. Findings carry an index into `figures`, since
+    one figure can be named twice.
+    """
     return {
         "geometry_skipped": results[0].skipped if results else "",
         "finding_figure": [
@@ -209,7 +199,7 @@ def extras(results: list[FigureResult]) -> dict:
 
 
 def payload(draft_path: Path, results: list[FigureResult], command: str) -> dict:
-    """The findings as data: a serialisation, never a second computation."""
+    """A serialisation, never a second computation."""
     body = review.envelope(draft_path, "figure", command)
     body.update(
         {
@@ -220,9 +210,7 @@ def payload(draft_path: Path, results: list[FigureResult], command: str) -> dict
                     "edges": [list(edge) for edge in result.edges],
                     "empty_fraction": result.empty_fraction,
                     "empty_fraction_note": EMPTINESS_LABEL,
-                    # True because a compile happened, not because anything
-                    # was checked (#405); a shipped key, so the two fields
-                    # beside it carry the fix.
+                    # True because a compile happened, not because anything was checked (#405).
                     "geometry_checked": result.boxes is not None,
                     "names_declared": result.declared,
                     "names_unmeasured": result.unmeasured,

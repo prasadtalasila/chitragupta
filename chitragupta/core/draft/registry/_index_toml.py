@@ -1,7 +1,5 @@
-"""`content/specs/<book>/index.toml`: read it and check its shape (#1168).
-
-Shape only (docs/book/BOOK-INDEX.md); whether named terms exist is
-`core/draft/registry/_index_terms.py`'s question, which needs the glossary.
+"""The shape of `content/specs/<book>/index.toml`; whether named terms exist is `_index_terms.py`'s
+question, which needs the glossary.
 """
 
 import tomllib
@@ -29,8 +27,7 @@ _SHAPES = {
 
 
 def read(specs: Path) -> "tuple[dict, list[str]]":
-    """`index.toml` from `specs`, and every problem with its shape. A
-    missing file is no exceptions, not a problem."""
+    """A missing file is no exceptions, not a problem."""
     path = Path(specs) / INDEX_TOML
     if not path.is_file():
         return {}, []

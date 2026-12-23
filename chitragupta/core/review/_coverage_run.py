@@ -1,6 +1,6 @@
-"""How long the last filed `review coverage` run on a draft took, so the
-webapp's Run coverage… can say what to expect. Kept beside the reports as
-`<stem>.coverage.run.json`, a name `review files` does not list."""
+"""How long the last filed `review coverage` run on a draft took. Kept beside the reports as
+`<stem>.coverage.run.json`, a name `review files` does not list.
+"""
 
 import json
 from pathlib import Path

@@ -52,7 +52,7 @@ def _listed(target: Path, record: dict) -> CarryListed:
 
 
 def _unreadable(target: Path, carry: str, reason: str) -> CarryListed:
-    """A record Undo cannot read, listed by its file name so it is seen."""
+    """Listed by its file name so it is seen."""
     day, time = carry[:8], carry[9:15]
     at = f"{day[:4]}-{day[4:6]}-{day[6:]}T{time[:2]}:{time[2:4]}:{time[4:]}"
     nothing = CarryPosition(kind="end", heading=None, line=0)
@@ -80,7 +80,7 @@ def _unreadable(target: Path, carry: str, reason: str) -> CarryListed:
 
 
 def carry_records(target: Path) -> list[CarryListed]:
-    """The carries into `target`, newest first, each with whether Undo holds."""
+    """Newest first."""
     target = live_path(draft_relpath(target))
     folder = dossier_dir(target) / CARRIES_DIR
     found = []

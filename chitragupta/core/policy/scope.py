@@ -1,5 +1,6 @@
-"""What the agent may currently change: `read`, or one draft, and the
-one-shot entries a person approved. The webapp server owns the file."""
+"""What the agent may currently change: `read`, or one draft, and the one-shot entries a person
+approved. The webapp server owns the file.
+"""
 
 import json
 import os
@@ -33,7 +34,7 @@ class Scope:
     unrestricted: bool = False
     terminal: bool = False
     once: tuple[Once, ...] = field(default=(), compare=False)
-    # The scope file, beside which a used one-shot entry leaves its marker.
+    # A used one-shot entry leaves its marker beside it.
     file: str | None = field(default=None, compare=False)
 
 
@@ -51,10 +52,9 @@ _OVERRIDE: ContextVar[Scope | None] = ContextVar("chitragupta_write_scope", defa
 
 
 def draft_problem(path: str) -> str | None:
-    """Why `path` cannot be the bound draft, or None. The parser and the
-    bind route share it: a POSIX path under `content/drafts/`, free of
-    empty, `.` and `..` parts, outside every `figures/`, ending in `.md`
-    or `.tex` as `find_draft` tries."""
+    """Shared by the parser and the bind route: a POSIX path under `content/drafts/`, free of empty,
+    `.` and `..` parts, outside every `figures/`, ending in `.md` or `.tex`.
+    """
     parts = path.split("/")
     if "\\" in path or parts[:2] != ["content", "drafts"] or len(parts) < 3:
         return f"`{path}` is not a path under `content/drafts/`."
@@ -101,9 +101,9 @@ def parse(text: str, file: str | None = None) -> Scope:
 
 
 def load() -> Scope:
-    """The current scope, read afresh on every call: an override, else
-    `UNRESTRICTED` with the variable unset, else the file it names; anything
-    but a readable regular file is `READ`."""
+    """Read afresh on every call. `UNRESTRICTED` only with the variable unset; a file that is not a
+    readable regular one is `READ`.
+    """
     overridden = _OVERRIDE.get()
     if overridden is not None:
         return overridden

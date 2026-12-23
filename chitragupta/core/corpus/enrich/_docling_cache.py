@@ -1,10 +1,7 @@
-"""The incremental-parse cache: a per-citekey (size, mtime_ns)
-fingerprint, keyed against the settings that change what a cached
-entry means.
-
-Not shared with `chitragupta/core/draft/retrieval_cache.py`'s look-alike: that one
-needs a per-writer-unique temp name for concurrent subagents; this stage
-runs from a single process.
+"""The incremental-parse cache: a per-citekey (size, mtime_ns) fingerprint, keyed against the
+settings that change what a cached entry means. Not shared with `core/draft/retrieval_cache.py`'s
+look-alike, which needs a per-writer-unique temp name for concurrent subagents; this stage runs
+from a single process.
 """
 
 import json
@@ -16,22 +13,16 @@ from chitragupta.core.corpus import logging_setup
 
 logger = logging.getLogger("chitragupta.enrich.docling_parse")
 
-# Bump when what parse_doc() *writes* changes: the fingerprint sees only
-# the input, so an option change would serve last run's files forever.
-# config.DOCLING_IMAGES is stored beside it as a runtime toggle.
-# 2: added <stem>.passages.json. 3: sidecars carry table and formula
-# records (#627).
+# Bump when what parse_doc() *writes* changes: the fingerprint sees only the input, so an option
+# change would serve last run's files forever.
 _CACHE_VERSION = 3
 
 
 def _load_cache() -> dict:
-    """Load the cache; corrupt or unexpected-shape data reads as empty,
-    costing one re-parse per doc rather than the whole run.
-
-    A version, image-setting or image-scale mismatch invalidates the
-    whole cache, since it changes every .md; scale was once omitted and
-    kept serving old bitmaps (#504, m-46). `UnicodeDecodeError` too: a
-    write killed inside a multi-byte character fails before json (#967)."""
+    """Corrupt or unexpected-shape data reads as empty, costing one re-parse per doc. A version,
+    image-setting or image-scale mismatch invalidates the whole cache, since it changes every .md.
+    `UnicodeDecodeError` too: a write killed inside a multi-byte character fails before json (#967).
+    """
     try:
         data = json.loads(config.DOCLING_CACHE_PATH.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
@@ -57,10 +48,9 @@ def _load_cache() -> dict:
 
 
 def _save_cache(cache: dict) -> None:
-    """Atomic write-then-replace, so a killed save leaves the previous
-    cache. A failure to persist is reported, not raised (PR #10 review):
-    Docling has already succeeded, and a re-parse next call is cheaper
-    than failing the parse."""
+    """Atomic write-then-replace, so a killed save leaves the previous cache. A failure to persist
+    is reported, not raised: Docling has already succeeded.
+    """
     try:
         config.DOCLING_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
         tmp_path = config.DOCLING_CACHE_PATH.with_suffix(".json.tmp")

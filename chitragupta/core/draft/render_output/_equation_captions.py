@@ -1,22 +1,8 @@
-"""Issue 457: an opt-in equation number, and the `equationref` that reads it.
+"""An opt-in equation number (`<!-- equation: id -->` directly above the `<!-- math -->` marker),
+and the `equationref` that reads it. Unmarked blocks are untouched.
 
-§12 keeps most displayed equations unnumbered on purpose. A draft opts one in
-with a marker directly above `_math.py`'s `<!-- math -->` marker:
-
-    <!-- equation: energy -->
-    <!-- math -->
-    ```
-    E = m * c^2
-    ```
-
-and refers to it with `<!-- equationref: energy -->`. Unmarked blocks are untouched.
-
-Runs after `_math.substitute`, as the last pass in `_substitution.py`, so it
-sees `$$...$$` on every format but `md` (which keeps the ascii-plus-fence
-shape), and document order is unchanged, so no `declared` list is needed.
-On `md` the number is written as `**Equation N:**`, the one deliberate
-exception to §12's "md is a no-op for math". Unresolvable markers are
-reported by `chitragupta/core/draft/style_equations.py`; `warnings()` shares the checks.
+Runs after `_math.substitute`, as the last pass in `_substitution.py`, so it sees `$$...$$` on every
+format but `md`. On `md` the number is written as `**Equation N:**`.
 """
 
 import itertools
@@ -25,12 +11,11 @@ from typing import NamedTuple
 
 from chitragupta.core.draft.render_output._tables import line_of
 
-# Formats with a LaTeX `equation` counter: a deliberate third copy of
-# `_tables._LATEX_BOUND` (see that module for why they are not shared).
+# A deliberate third copy of `_tables._LATEX_BOUND` (see that module).
 _LATEX_BOUND = {"tex", "latex", "pdf"}
 
-# The pristine, pre-`_math.substitute` shape (and the `md` path's). `block`
-# captures marker-plus-fence whole so the `md` substitution reuses it byte-for-byte.
+# The shape before `_math.substitute`, and the `md` path's. `block` captures marker-plus-fence
+# whole so the `md` substitution reuses it byte-for-byte.
 _EQUATION_ASCII_RE = re.compile(
     r"^(?P<indent>[ \t>]*)<!--[ \t]*equation:[ \t]*(?P<id>\S+)[ \t]*-->[ \t]*\n"
     r"(?P<block>(?P=indent)<!--[ \t]*math[ \t]*-->[ \t]*\n"
@@ -38,33 +23,29 @@ _EQUATION_ASCII_RE = re.compile(
     re.M | re.S,
 )
 
-# The block after `_math.substitute`: `latex` is the bare content for an
-# `equation` environment; `block` is the whole `$$...$$` for non-LaTeX formats.
+# After `_math.substitute`: `latex` is the bare content for an `equation` environment; `block` is
+# the whole `$$...$$` for other formats.
 _EQUATION_DOLLAR_RE = re.compile(
     r"^(?P<indent>[ \t>]*)<!--[ \t]*equation:[ \t]*(?P<id>\S+)[ \t]*-->[ \t]*\n"
     r"(?P<block>(?P=indent)\$\$\n(?P<latex>.*?)\n(?P=indent)\$\$)[ \t]*$",
     re.M | re.S,
 )
 
-# A marker with no valid block after it, matched separately so it is reported
-# as itself, as `_math._LONE_MARKER_RE`/`_tables._MARKER_RE` do.
+# A marker with no valid block after it, matched separately so it is reported as itself.
 _MARKER_RE = re.compile(r"^[ \t>]*<!--[ \t]*equation:[ \t]*(?P<id>\S+)[ \t]*-->[ \t]*$", re.M)
 
 _REF_RE = re.compile(r"<!--[ \t]*equationref:[ \t]*(?P<id>\S+?)[ \t]*-->")
 
 
 class Equation(NamedTuple):
-    """One marked, declared equation: its id, number, and marker position."""
-
     id: str
     number: int
     line: int
 
 
 def equations(text: str) -> "list[Equation]":
-    """Every marked equation in `text`, numbered in document order.
-
-    Matches the pristine shape, shared by `style_equations.py` and the `md` path.
+    """In document order. Matches the shape before substitution, shared by `style_equations.py` and
+    the `md` path.
     """
     return [
         Equation(m.group("id"), number, line_of(text, m.start()))
@@ -73,14 +54,13 @@ def equations(text: str) -> "list[Equation]":
 
 
 def references(text: str) -> "list[tuple[str, int]]":
-    """Every `equationref` marker in `text`, as (id, 1-based line)."""
+    """(id, 1-based line)."""
     return [(m.group("id"), line_of(text, m.start())) for m in _REF_RE.finditer(text)]
 
 
 def _substitute_ascii(text: str) -> str:
-    """`text` on the `md` path: a numbered label above each untouched block."""
-    # m-57: numbered by position, not a dict keyed on id, so two equations
-    # sharing an id do not both render the last-written number.
+    # Numbered by position, not a dict keyed on id, so two equations sharing an id do not both
+    # render the last-written number.
     counter = itertools.count(1)
 
     def _replace(match: "re.Match[str]") -> str:
@@ -92,10 +72,8 @@ def _substitute_ascii(text: str) -> str:
 
 
 def _substitute_dollar(text: str, output_format: str) -> str:
-    """`text` after `_math.substitute`: an `equation` environment for a
-    LaTeX-bound format, a written number beside `$$...$$` for the rest."""
-    # m-57: numbered by position as above. A shared id still makes a duplicate
-    # \label, which `warnings` reports as an authoring error.
+    # Numbered by position as above. A shared id still makes a duplicate label, which `warnings`
+    # reports.
     counter = itertools.count(1)
 
     def _replace(match: "re.Match[str]") -> str:
@@ -112,7 +90,7 @@ def _substitute_dollar(text: str, output_format: str) -> str:
 
 
 def _reference_for(number: "int | None", eq_id: str, raw: str, output_format: str) -> str:
-    """The phrase an `equationref` expands to, or `raw` if the id is undeclared."""
+    """`raw` if the id is undeclared."""
     if number is None:
         return raw
     if output_format in _LATEX_BOUND:
@@ -121,9 +99,7 @@ def _reference_for(number: "int | None", eq_id: str, raw: str, output_format: st
 
 
 def substitute(text: str, output_format: str) -> str:
-    """`text` with every marked equation numbered and every `equationref`
-    resolved for `output_format`; must run after mathematics substitution.
-    """
+    """Must run after mathematics substitution."""
     is_md = output_format == "md"
     pattern = _EQUATION_ASCII_RE if is_md else _EQUATION_DOLLAR_RE
     numbers = {m.group("id"): n for n, m in enumerate(pattern.finditer(text), start=1)}
@@ -137,10 +113,7 @@ def substitute(text: str, output_format: str) -> str:
 
 
 def warnings(text: str) -> "list[str]":
-    """Every equation marker and reference in `text` that cannot resolve.
-
-    Printed to stderr; none of these stops a render.
-    """
+    """None of these stops a render."""
     ids = [equation.id for equation in equations(text)]
     declared_starts = {m.start() for m in _EQUATION_ASCII_RE.finditer(text)}
     found = [

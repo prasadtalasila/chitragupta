@@ -1,10 +1,7 @@
-"""`figure check`'s advisory size reports (#1057): height, emptiness, node and
-edge counts beside the layout's reference range, and any arrow too short to read.
+"""`figure check`'s advisory size reports: height, emptiness, node and edge counts beside the
+layout's reference range, and any arrow too short to read.
 
-**Read, never resolved, allowed or capped** (FIGURE-ROADMAP VI.3): a range
-"does not authorise a finding when a figure exceeds it", so reports describe
-and never judge. Only `size-squash` names a pair, since a too-short arrow is a
-defect of that pair.
+Reports describe and never judge: a range does not authorise a finding when a figure exceeds it.
 """
 
 import re
@@ -20,21 +17,17 @@ from chitragupta.core.review.figure_layout import (
     leaves,
 )
 
-# An arrow under 3mm reads as a tick, not a direction; measured edge to edge
-# (benched in plans/1057).
+# An arrow under 3mm reads as a tick, not a direction; measured edge to edge.
 SQUASH_PT = 3 * 72.27 / 25.4
 
-# Rules needing the compiled boxes, listed as not measured when there are none.
 GEOMETRY = ("size-height", "size-slack", "size-squash")
 
 NO_AREA = "the picture has no area"
 _NO_NODES = "the figure names no node"
 
-# A leading option group on a path coordinate, `[xshift=2mm]a.south`: a
-# shifted point on node `a`, so the node is what the arrow leaves.
+# `[xshift=2mm]a.south`: a shifted point on node `a`, so the node is what the arrow leaves.
 _LEADING_OPTION_RE = re.compile(r"^\[[^\]]*\]\s*")
 
-# A perpendicular or calc coordinate: a point derived from two nodes.
 _BUILT_POINT_MARKS = ("|-", "-|", "$")
 
 
@@ -47,11 +40,10 @@ def advise(
     *,
     height_pt: float,
 ) -> tuple[list[Finding], list[tuple[str, str]]]:
-    """`(reports, not_measured)` for one figure, in registry order.
-
-    `rows` is `None` where the layout has no reference; `unmeasurable` says why
-    boxes cannot be read (or `""`). `height_pt` is the page's text height for
-    `size-height`. Counts come from source, so they print either way."""
+    """`(reports, not_measured)`, in registry order. `rows` is `None` where the layout has no
+    reference; `unmeasurable` says why boxes cannot be read (or `""`). Counts come from source, so
+    they print either way.
+    """
     reports: list[Finding] = []
     not_measured: list[tuple[str, str]] = []
     if unmeasurable:
@@ -80,8 +72,8 @@ def _measured(
     x1, y1, x2, y2 = boxes[BBOX_NAME]
     width, height = x2 - x1, y2 - y1
     reports, not_measured = [], []
-    # Both sides, not their product: an empty picture's placeholder
-    # extent is (16000,16000,-16000,-16000), negative on both axes.
+    # Both sides, not their product: an empty picture's placeholder extent is negative on both
+    # axes.
     if width <= 0 or height <= 0:
         not_measured += [("size-height", NO_AREA), ("size-slack", NO_AREA)]
     else:
@@ -110,8 +102,9 @@ def _measured(
 def _squash(
     figure: FigureResult, ambiguous: list[tuple[str, str]], reports: list[Finding]
 ) -> list[tuple[str, str]]:
-    """Append each squashed pair to `reports`, and return the edges squash
-    could not read (pairs not a path's ends, or ends that are no measured node)."""
+    """Returns the edges squash could not read: not a path's ends, or ends that are no measured
+    node.
+    """
     plain = [edge for edge in figure.edges if edge not in ambiguous]
     on_path = [edge for edge in figure.edges if edge in ambiguous]
     found, unreadable = _squashed(figure.boxes, plain)
@@ -137,8 +130,9 @@ def _squash(
 
 
 def slack(boxes: dict[str, Box]) -> float:
-    """The share of the picture no leaf node fills, zone cards excluded, as
-    the reference tables define it. Overlapping leaves are double-counted."""
+    """The share of the picture no leaf node fills, zone cards excluded, as the reference tables
+    define it.
+    """
     x1, y1, x2, y2 = boxes[BBOX_NAME]
     filled = sum(_area(boxes[name]) for name in leaves(boxes))
     return 1 - filled / ((x2 - x1) * (y2 - y1))
@@ -147,8 +141,7 @@ def slack(boxes: dict[str, Box]) -> float:
 def _squashed(
     boxes: dict[str, Box], edges: list[tuple[str, str]]
 ) -> tuple[list[Finding], list[tuple[str, str]]]:
-    """Each joined pair under `SQUASH_PT` apart, once, and the edges
-    with an end that names no measured node."""
+    """Each pair once, and the edges with an end that names no measured node."""
     gaps: dict[tuple[str, str], float] = {}
     unreadable = []
     for one, other in edges:
@@ -170,8 +163,7 @@ def _squashed(
 
 
 def _node(token: str, boxes: dict[str, Box]) -> str | None:
-    """The measured node a path coordinate names, anchor and leading option
-    aside, or `None`; a point built from two nodes is neither."""
+    """A point built from two nodes is neither, so `None`."""
     if any(mark in token for mark in _BUILT_POINT_MARKS):
         return None
     token = _LEADING_OPTION_RE.sub("", token)

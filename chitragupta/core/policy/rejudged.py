@@ -1,6 +1,6 @@
-"""The lines `decide` judges again in another spelling: a `~/` path as the
-path it names, and a line before its trailer. Each takes the judge, so
-the rules stay `decide`'s."""
+"""The lines `decide` judges again in another spelling. Each takes the judge, so the rules stay
+`decide`'s.
+"""
 
 from collections.abc import Callable
 from pathlib import PurePath
@@ -15,8 +15,6 @@ Judge = Callable[[str], Decision]
 # Only an allow or a deny carries over, so no grant is offered on a line
 # the person never saw.
 def home_spelled(line: str, home: PurePath | None, judge: Judge) -> Decision | None:
-    """The verdict of the line with its `~/` paths expanded, when it allows
-    or denies; else None."""
     spelled = spelling.home_expanded(line, home)
     if spelled is None:
         return None
@@ -29,9 +27,6 @@ def home_spelled(line: str, home: PurePath | None, judge: Judge) -> Decision | N
 # since a write the pipe cuts short would still exit 0. A bare `2>&1`
 # cuts nothing.
 def trailed(line: str, scope: Scope, judge: Judge) -> Decision | None:
-    """The deny of the plain line before a trailer; its allow, when the
-    trailer is a bare `2>&1` or the line writes and files nothing under
-    `scope`; else None."""
     bare = spelling.untrailed(line)
     words = None if bare is None else lines.command(bare)
     if bare is None or words is None:
@@ -66,8 +61,6 @@ def _held(entry: tuple[str, ...], words: tuple[str, ...], scope: Scope) -> list[
 # A write only into the draft the command names moves no link, scope or
 # path that a later command's answer reads.
 def draft_bound(words: tuple[str, ...], scope: Scope) -> bool:
-    """Is `words` a chitragupta command whose every row that may hold
-    writes only into the draft it names?"""
     entry = lines.entry(words)
     if entry is None:
         return False
@@ -77,10 +70,9 @@ def draft_bound(words: tuple[str, ...], scope: Scope) -> bool:
     )
 
 
-# A flag row holds as `decide` reads it: a `when_any` row on any one of
-# its flags, any other on all; a row asking for a flag's absence holds
-# unless it is carried and no `--` could make it an operand; any other
-# row is taken to hold.
+# A `when_any` row holds on any one of its flags, any other flag row on all; a row asking for a
+# flag's absence holds unless it is carried and no `--` could make it an operand; any other row is
+# taken to hold.
 def _may_hold(row: rows.Row, rest: tuple[str, ...]) -> bool:
     if row.flags:
         return lines.carried(row, rest) is not None

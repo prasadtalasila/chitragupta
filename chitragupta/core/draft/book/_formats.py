@@ -1,6 +1,6 @@
-"""Step 9: each chapter's Markdown and Word by the standalone render, with
-the chapter's own reference list. A chapter whose inputs are the ones its
-files were last built from is left as it is."""
+"""Step 9: each chapter's Markdown and Word by the standalone render. A chapter whose inputs are
+unchanged is left as it is.
+"""
 
 import hashlib
 from pathlib import Path

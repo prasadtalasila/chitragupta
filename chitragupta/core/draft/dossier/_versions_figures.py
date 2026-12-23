@@ -14,10 +14,8 @@ _FIGURE_FORMS = (".tex", ".txt")
 
 
 def figure_names(text: str, suffix: str) -> list[str]:
-    """Every figure `text` names, as its marker spells it (`figures/<base>`).
-
-    A `.tex` fragment names it twice (TikZ input and ASCII comment); both
-    are read, since a fragment with only one still has that figure.
+    """As its marker spells it (`figures/<base>`). A `.tex` fragment names it twice; both are read,
+    since a fragment with only one still has that figure.
     """
     if suffix in _MARKDOWN_SUFFIXES:
         names = _FIGURE_MARKER_MD_RE.findall(text)
@@ -28,7 +26,6 @@ def figure_names(text: str, suffix: str) -> list[str]:
 
 
 def figure_files(draft: Path, text: str) -> list[tuple[str, Path]]:
-    """(marker reference with its form, file) for each drawn figure `text` names."""
     found = []
     for name in figure_names(text, draft.suffix):
         for form in _FIGURE_FORMS:
@@ -40,10 +37,8 @@ def figure_files(draft: Path, text: str) -> list[tuple[str, Path]]:
 
 
 def _as_read_text(raw: bytes) -> str:
-    """`raw` as `Path.read_text(encoding="utf-8")` returns it, newlines and all.
-
-    Universal newlines, so the fingerprint matches `dossier stamp`'s.
-    From the bytes already read, so copy and fingerprint agree even if
-    the draft is saved in between.
+    """As `Path.read_text(encoding="utf-8")` returns it, so the fingerprint matches `dossier
+    stamp`'s. From the bytes already read, so copy and fingerprint agree even if the draft is saved
+    in between.
     """
     return raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")

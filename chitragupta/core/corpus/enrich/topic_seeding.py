@@ -1,16 +1,7 @@
-"""Stage: match the run's seed phrases against the corpus -- the
-author's own topic list unioned with the extracted keywords (#605;
-chitragupta/core/corpus/enrich/stages.py owns the union).
-
-Writes a many-to-many artefact: for each phrase, every citekey whose
-document embedding reaches `config.SEED_TOPIC_MIN_SIMILARITY`, since a
-library files papers under several collections and one topic per paper
-throws that away. **A phrase is embedded whole** with `model.encode()`:
-BERTopic's `seed_topic_list` tokenises on whitespace, so a multi-word
-phrase fell apart into unrelated unigrams. `chitragupta/core/corpus/seed_topics.py`'s
-`report()` reads the result (#192), and its `unmatched` list says which
-papers the author's own list fails to describe. Uses the same model as
-the documents, or the similarity means nothing.
+"""Match the run's seed phrases against the corpus, many-to-many: one topic per paper would throw
+away a library's own multiple filing. A phrase is embedded whole with `model.encode()`: BERTopic's
+`seed_topic_list` tokenises on whitespace, so a multi-word phrase would fall apart. Must use the
+same model as the documents, or the similarity means nothing.
 """
 
 import json
@@ -21,18 +12,13 @@ from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
 
 def cosine(left, right) -> float:
-    """Cosine similarity of two vectors, as a plain float.
-
-    Not `util.cos_sim`: vectors are plain lists from the cache, and a
-    torch round trip would tie the stage to its serialisation.
-    """
+    """Not `util.cos_sim`: vectors are plain lists from the cache."""
     import numpy as np
 
     left_vec = np.asarray(left, dtype=float)
     right_vec = np.asarray(right, dtype=float)
     denominator = float(np.linalg.norm(left_vec) * np.linalg.norm(right_vec))
-    # Zero-norm: no direction, so 0.0 ("matches nothing") rather than
-    # failing a whole corpus run.
+    # Zero-norm: no direction, so 0.0 ("matches nothing") rather than failing a whole corpus run.
     if denominator == 0.0:
         return 0.0
     return float(np.dot(left_vec, right_vec) / denominator)
@@ -44,15 +30,9 @@ def assign(
     min_similarity: "float | None" = None,
     max_papers: "int | None" = None,
 ) -> dict:
-    """The many-to-many map, as `content/topic_seeds.json`'s payload.
-
-    **Each phrase is ranked against its own scores, then truncated**; the
-    absolute floor is only a noise gate. Per-phrase score scales barely
-    overlap (one real collection peaked at 0.295, another's median was
-    0.338), so no global cutoff serves both. The floor keeps a meaningless
-    seed (a stray name) from returning its nearest neighbours. Free of the
-    model and corpus for hand-picked test vectors. Ties break on citekey,
-    so the report doesn't shuffle between runs.
+    """Each phrase is ranked against its own scores, then truncated; the absolute floor is only a
+    noise gate. Per-phrase score scales barely overlap, so no global cutoff serves two phrases. Ties
+    break on citekey, so the report doesn't shuffle between runs.
     """
     floor = config.SEED_TOPIC_MIN_SIMILARITY if min_similarity is None else min_similarity
     limit = config.SEED_TOPIC_MAX_PAPERS if max_papers is None else max_papers
@@ -68,8 +48,7 @@ def assign(
         scored.sort(key=lambda match: (-match["score"], match["citekey"]))
         matches = scored[:limit]
         matched.update(match["citekey"] for match in matches)
-        # `considered` is what the floor left before the limit: "25 shown"
-        # reads the same whether the 26th was close or absent.
+        # `considered` is what the floor left before the limit, so a truncated list is visibly one.
         topics.append({"phrase": phrase, "considered": len(scored), "matches": matches})
 
     return {
@@ -78,17 +57,13 @@ def assign(
         "max_papers": limit,
         "n_docs": len(doc_embeddings),
         "topics": topics,
-        # Sorted so a person can compare one run with the next.
         "unmatched": sorted(set(doc_embeddings) - matched),
     }
 
 
 def run_topic_seeding(docs: list[CorpusDoc], seed_phrases: tuple) -> dict:
-    """Embed the seed phrases, score every document against each, write
-    `content/topic_seeds.json`.
-
-    Raises on an empty phrase list: an empty report looks like every
-    phrase matched nothing, which calls for the opposite response.
+    """Raises on an empty phrase list: an empty report would look like every phrase matched
+    nothing.
     """
     if not seed_phrases:
         raise ValueError(
@@ -103,10 +78,7 @@ def run_topic_seeding(docs: list[CorpusDoc], seed_phrases: tuple) -> dict:
     _client, model = embed_index.get_client_and_model()
     doc_embeddings = doc_vectors.document_embeddings(doc_texts, model)
 
-    # One encode() for all phrases, no cache: tens of short strings are
-    # the cheap side.
     phrase_vecs = model.encode(list(seed_phrases), show_progress_bar=False)
-    # .tolist() unguarded, as topic_model.py's cache-write assumes too.
     phrase_embeddings = {phrase: vec.tolist() for phrase, vec in zip(seed_phrases, phrase_vecs)}
 
     result = assign(doc_embeddings, phrase_embeddings)
@@ -116,15 +88,9 @@ def run_topic_seeding(docs: list[CorpusDoc], seed_phrases: tuple) -> dict:
 
 
 def run_stage(docs: list[CorpusDoc], seed_phrases: tuple) -> dict:
-    """`run_topic_seeding()` shaped as an enrichment-stage result.
-
-    Shaping lives here, not stages.py (docs/TECHNICAL-DEBT.md, R14).
-    `skipped`, not an error, for no phrases: most libraries have no seed
-    file, and a clean run must not look broken.
-    """
+    """`skipped`, not an error, for no phrases: most libraries have no seed file."""
     if not seed_phrases:
-        # Both sources by name (#605), so an empty keywords.toml isn't
-        # blamed on the author's file.
+        # Both sources by name, so an empty keywords.toml isn't blamed on the author's file.
         return {
             "status": "skipped",
             "detail": {
@@ -132,7 +98,6 @@ def run_stage(docs: list[CorpusDoc], seed_phrases: tuple) -> dict:
             },
         }
     result = run_topic_seeding(docs, seed_phrases)
-    # Counts only: the papers live in content/topic_seeds.json.
     return {
         "status": "ok",
         "detail": {

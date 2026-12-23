@@ -49,7 +49,7 @@ def document_hits(query: str, k: int, chars: int, collection, y_prev) -> dict:
 
 
 def passage_hits(query: str, k: int, collection) -> dict:
-    # Imported here so the default unit never pays for this ranker.
+    # So the default unit never pays for this ranker.
     from chitragupta.core.draft import retrieval_passages
 
     found = retrieval_passages.search_passages(query, k=k, collection=collection)

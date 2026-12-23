@@ -1,19 +1,13 @@
-"""The citation gate's PASS/FAIL lines for one file, in one formatter.
-
-So `draft gate`, `render`'s pre-gate and `unit accept` report in the same
-words (#1118). Standard library only.
+"""The citation gate's PASS/FAIL lines for one file, so `draft gate`, `render`'s pre-gate and `unit
+accept` report in the same words.
 """
 
 from collections.abc import Mapping
 
 
 def format_file(checked: Mapping) -> str:
-    """One `citation_gate.GateFile` in the gate's own shape, each line ending
-    in a newline.
-
-    An unresolved key either has no ledger row (as good as fabricated) or
-    is a real `.bib` entry whose PDF never parsed (#1118); the line names
-    the status, so the fix is on it.
+    """An unresolved key either has no ledger row (as good as fabricated) or is a real `.bib` entry
+    whose PDF never parsed; the line names the status.
     """
     label = checked["path"]
     if checked["outside"] is not None:

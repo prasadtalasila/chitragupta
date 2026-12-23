@@ -1,11 +1,8 @@
 """The redline: latexdiff over two deferred renders, compiled to a PDF.
 
-Citations stay `\\citep{key}` so latexdiff marks only added or dropped
-ones. Markup is redefined with `lua-ul` after latexdiff's preamble:
-its default `ulem` is not in `texlive-luatex`, and `--preamble` needs a
-missing Perl module (plans/1194-draft-diff.md, "Spike findings").
-Redrawn figures and moved sections are invisible to latexdiff, so they
-are flagged in the margin from the change report.
+Citations stay `citep{key}` so latexdiff marks only added or dropped ones. Markup is redefined with
+`lua-ul` after latexdiff's preamble: its default `ulem` is not in `texlive-luatex`. Redrawn figures
+and moved sections are invisible to latexdiff, so they are flagged in the margin.
 """
 
 import re
@@ -23,7 +20,7 @@ from chitragupta.core.draft.draft_diff._report import header
 from chitragupta.core.draft.draft_diff._titles import group_end, plain_title, report_title
 from chitragupta.core.draft.render_output._errors import MissingBinary
 
-# The spike's settings, measured: a 1 in margin wraps a note a word per line.
+# A 1 in margin wraps a note a word per line.
 _HOUSE_MARKUP = r"""%DIF chitragupta house markup: lua-ul
 \usepackage{lua-ul}
 \usepackage{marginnote}
@@ -39,17 +36,15 @@ _HOUSE_MARKUP = r"""%DIF chitragupta house markup: lua-ul
 
 _BEGIN_DOCUMENT = "\\begin{document}"
 
-# latexdiff's UNDERLINE preamble: the `ulem` load and the AMSMATHULEM block
-# (up to the next `%DIF <NAME> PREAMBLE`). Listings `\sout`/`\uwave` keep
-# their colour and lose the rule.
+# The `ulem` load and the AMSMATHULEM block. Listings `\sout`/`\uwave` keep their colour and lose
+# the rule.
 _ULEM_LOAD = re.compile(r"^\\RequirePackage\[[^]\n]*\]\{ulem\}.*\n", re.MULTILINE)
 _AMSMATHULEM = re.compile(
     r"^%DIF AMSMATHULEM PREAMBLE.*\n(?:(?!%DIF [A-Z_]+ PREAMBLE).*\n)*", re.MULTILINE
 )
 _LISTINGS_ULEM = re.compile(r"\\(?:sout|uwave)\]")
 
-# What bibtex prints last when it met an error, and only then: an error
-# count, or the line a fatal error stops it with.
+# What bibtex prints last when it met an error, and only then.
 _BIBTEX_ERRORS = re.compile(
     r"^\((There (?:was|were) \d+ error messages?|That was a fatal error)\)", re.MULTILINE
 )
@@ -65,7 +60,7 @@ _LATEXDIFF_HINT = (
 
 
 class RedlineFailed(RuntimeError):
-    """The redline did not compile, even with `--math-markup=whole`."""
+    pass
 
 
 def _heading_ends(tex: str) -> dict[str, list[int]]:
@@ -118,8 +113,6 @@ def _banner(report: ChangeReport) -> str:
 
 
 def patch(diff_tex: str, report: ChangeReport) -> str:
-    """latexdiff's output with the house markup, the header and legend,
-    the project's bibliography and the change report's margin notes."""
     tex = _ULEM_LOAD.sub("", diff_tex)
     tex = _AMSMATHULEM.sub("", tex)
     tex = _LISTINGS_ULEM.sub("]", tex)
@@ -160,11 +153,8 @@ def _lualatex(lualatex: str, work: Path, name: str) -> bool:
 
 
 def _compile(lualatex: str, bibtexu: str, work: Path, name: str) -> bool:
-    """lualatex, bibtexu, lualatex twice; False on a LuaLaTeX failure.
-
-    bibtexu runs only if a `\\citation` was written (none counts as an
-    error). It exits 1 on warnings alone, so only the `.blg`'s closing
-    error count is read, as book-assembler does.
+    """bibtexu runs only if a citation was written (none counts as an error). It exits 1 on warnings
+    alone, so only the `.blg`'s closing error count is read.
     """
     for leftover in (".aux", ".bbl", ".blg"):
         (work / f"{name}{leftover}").unlink(missing_ok=True)
@@ -190,20 +180,15 @@ def _bibtex(bibtexu: str, work: Path, name: str) -> None:
 
 
 def _bibliography_as_patched(work: Path) -> None:
-    """Gives the render's copy of the project's `.bib` the name `patch`
-    points `\\bibliography` at: bibtex cannot open a name with a space,
-    such as Zotero's default "My Library.bib"."""
+    """bibtex cannot open a name with a space, such as Zotero's default "My Library.bib"."""
     rendered = work / config.BIB_FILE_PATH.name
     if rendered.is_file() and rendered.name != _BIB_FILE:
         shutil.copyfile(rendered, work / _BIB_FILE)
 
 
 def redline(old_tex: Path, new_tex: Path, report: ChangeReport, out_dir: Path, stem: str) -> Path:
-    """Compiles `<stem>.diff.pdf` from two deferred renders; returns its path in `out_dir`.
-
-    Works in `new_tex`'s directory. A LuaLaTeX failure is retried once
-    with `--math-markup=whole`; a second raises `RedlineFailed` naming
-    the `.diff.tex` and `.log` left behind.
+    """Works in `new_tex`'s directory. A LuaLaTeX failure is retried once with
+    `--math-markup=whole`; a second raises `RedlineFailed` naming the files left behind.
     """
     latexdiff = programs.resolve_program("latexdiff")
     lualatex = programs.resolve_program("lualatex")

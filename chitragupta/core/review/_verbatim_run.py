@@ -1,7 +1,6 @@
-"""When the last filed full `review verbatim scan` ran and how long it
-took, so the webapp's Run verbatim... can say what to expect and how old
-the restatements are. Kept beside the reports as `<stem>.verbatim.run.json`,
-a name `review files` does not list."""
+"""When the last filed full `review verbatim scan` ran and how long it took. Kept beside the reports
+as `<stem>.verbatim.run.json`, a name `review files` does not list.
+"""
 
 import json
 from datetime import datetime, timezone

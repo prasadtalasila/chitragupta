@@ -1,6 +1,6 @@
-"""`dossier declare-author`: a person says who wrote the text of a draft that
-nothing recorded. A person's command, never an agent's: it says who gets
-the credit."""
+"""`dossier declare-author`: a person says who wrote the text of a draft that nothing recorded.
+Never an agent's command: it says who gets the credit.
+"""
 
 from pathlib import Path
 
@@ -28,7 +28,7 @@ DECLARE_AUTHOR = Invocation(
     Option("author", "--author"),
     Option("at", "--at"),
     Flag("unrecorded", "--unrecorded"),
-    # An old draft's history is worked out from every snapshot: seconds with many.
+    # An old draft's history is worked out from every snapshot.
     slow=True,
 )
 

@@ -1,8 +1,5 @@
-"""Walking the stored path matrices (#714): the reader half.
-
-Turns `enrich/topic_paths.py`'s `next[i][j]` (an index into one
-family's edge list) into hops, each with its edge's evidence.
-`labels: None` means no path in *this* family, which is an answer.
+"""Walking the stored path matrices: `enrich/topic_paths.py`'s `next[i][j]` is an index into one
+family's edge list. `labels: None` means no path in *this* family, which is an answer.
 """
 
 _WEIGHT_KEY = {"overlap": "overlap_coeff", "semantic": "similarity"}
@@ -10,8 +7,9 @@ _EVIDENCE_KEY = {"overlap": "shared", "semantic": "bridge"}
 
 
 def walk_path(graph: dict, family: str, start: str, goal: str) -> "dict | None":
-    """None when the artefact stores no matrices (an older run); the
-    no-path answer when it does and says so."""
+    """None when the artefact stores no matrices (an older run); the no-path answer when it does and
+    says so.
+    """
     held = graph.get("paths", {}).get(family)
     if held is None:
         return None

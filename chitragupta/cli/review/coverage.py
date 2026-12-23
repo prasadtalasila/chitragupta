@@ -3,8 +3,10 @@
 import argparse
 from functools import partial
 
+from chitragupta.cli._run import DEFAULT_STYLE
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
+from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.review.candidates import CoverageCard, best_query
 from chitragupta.core.review.citation_coverage import (
     CITED_OUTSIDE_CANDIDATES,
@@ -16,9 +18,10 @@ from chitragupta.core.review.citation_coverage import (
 
 BUILD = build_coverage  # pylint: disable=invalid-name
 
+REFUSALS = {UsageRefused: DEFAULT_STYLE, NotFound: DEFAULT_STYLE}
+
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
     if parser is None:
         parser = ClickParser(
             description="Report whether a draft cites the sources retrieval surfaces for a query.",
@@ -92,6 +95,7 @@ def run(args: argparse.Namespace) -> int:
         ),
         render_report,
         as_json=args.json,
+        refusals=REFUSALS,
     )
 
 

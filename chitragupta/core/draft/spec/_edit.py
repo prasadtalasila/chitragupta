@@ -1,8 +1,5 @@
-"""`spec write`, and the copy of the signed text that a diff reads.
-
-`spec sign` keeps the text it signed beside `signoff.md`, because the
-sign-off records only digests. The copy is trusted only while its digest is
-the recorded one. `spec write` never signs.
+"""`spec write`, and the copy of the signed text that a diff reads, as the sign-off records only
+digests. The copy is trusted only while its digest is the recorded one. `spec write` never signs.
 """
 
 import difflib

@@ -10,11 +10,8 @@ from chitragupta.core.draft.dossier._retrieval import recorded_queries_with_evid
 
 @dataclass
 class SectionDrift:
-    """One `outline.md` section's declared queries, split by whether
-    `retrieval.md` shows them actually run verbatim (`origin=declared`).
-
-    `run_empty` is a **subset of `run`** (#480): issued, but every row
-    returned nothing. `run` still means issued (#470).
+    """`run` means issued verbatim; `run_empty` is a **subset of `run`** whose every row returned
+    nothing.
     """
 
     heading: str
@@ -25,12 +22,8 @@ class SectionDrift:
 
 @dataclass
 class OutlineDrift:
-    """ "Did this draft follow its declared outline?", read from
-    `retrieval.md`'s `origin` column rather than trusted.
-
-    `extended` is flat: `retrieval.md` records no section for a call.
-    `regrounded` (E4's `--y-prev` rounds) is also counted in `run`, since
-    the declared query did execute, and listed so `status` can say so.
+    """`extended` is not split by section. `regrounded` (`--y-prev` rounds) is also counted in
+    `run`, since the declared query did execute.
     """
 
     sections: "dict[str, SectionDrift]" = field(default_factory=dict)
@@ -39,17 +32,12 @@ class OutlineDrift:
 
 
 def _normalised(query: str) -> str:
-    """Whitespace-collapsed as `log_retrieval` does, or differently spaced
-    queries read as never run."""
+    """Collapsed as `log_retrieval` does, or differently spaced queries read as never run."""
     return " ".join(query.split())
 
 
 def declared_vs_actual(dossier: Path, outline: "Outline | None" = None) -> OutlineDrift:
-    """Compares `outline.md`'s declared queries against what
-    `retrieval.md` actually shows ran, by whitespace-normalised text.
-
-    With no `outline.md`, every section is empty: nothing to drift from.
-    """
+    """With no `outline.md`, every section is empty: nothing to drift from."""
     if outline is None:
         path = dossier / OUTLINE_MD
         outline = parse(path.read_text(encoding="utf-8")) if path.is_file() else Outline()

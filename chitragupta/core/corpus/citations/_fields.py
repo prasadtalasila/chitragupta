@@ -1,4 +1,4 @@
-"""What the network can be filtered and sorted by, deduced from its attributes."""
+"""What the network can be filtered and sorted by, deduced from its attributes, never hardcoded."""
 
 from collections import Counter
 from collections.abc import Collection, Mapping

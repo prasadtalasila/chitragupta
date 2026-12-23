@@ -1,7 +1,5 @@
-"""Pandoc's Markdown citation grammar, for `chitragupta/core/draft/citation_gate.py`.
-
-The one definition every module that finds a Pandoc citation uses
-(#1021), so they all agree. Standard library only, like the gate.
+"""Pandoc's Markdown citation grammar, the one definition every module that finds a Pandoc citation
+uses.
 """
 
 import bisect
@@ -9,30 +7,22 @@ import re
 
 from chitragupta.core.draft._braced_keys import braced_keys
 
-# Pandoc's citekey grammar: `:.#$%&-+?<>~/` only *between* key characters,
-# so a sentence-final `.` is not eaten. A narrower body made the gate check
-# a prefix (a key with a `:` passed on the part before it, and pandoc
-# rendered `[?]`) and
-# refused real Better-BibTeX keys.
-# Letters and digits are Unicode's, as pandoc's (#1021). `*` may start a
-# key: `@*` cites everything, so it is reported as key `*` and fails. A
-# `:` or `/` may precede `/`, so URL-shaped keys read whole.
-# A hyphen *run* is matched whole, unlike pandoc: bibtexparser produces
-# `--` keys, and core/draft/render_output/_citeproc.py aliases them for pandoc using
-# this pattern. Matching pandoc here would refuse the key and drop it.
+# `:.#$%&-+?<>~/` only *between* key characters, so a sentence-final `.` is not eaten. A narrower
+# body makes the gate check only a prefix of the key. Letters and digits are Unicode's. `*` may
+# start a key: `@*` cites everything, so it is reported as key `*` and fails. A hyphen *run* is
+# matched whole, unlike pandoc: bibtexparser produces `--` keys, and
+# core/draft/render_output/_citeproc.py aliases them for pandoc using this pattern.
 PANDOC_KEY = r"[\w*](?:\w|-+(?=\w)|[:.#$%&+?<>~/](?=\w)|[:/](?=/))*"
 
-# Every `@` that could open a citation, with a suppressed-author `-`.
 # What stands before decides, which a lookbehind cannot express (`_opens`).
 _AT_RE = re.compile(rf"(-?)@(?:({PANDOC_KEY})|\{{)")
-# Brackets unless escaped; a blank line (or a lone `>`) closes them. Blank
-# in the *original* text: a blanked code line is still in its paragraph.
+# A blank line (or a lone `>`) closes them. Blank in the *original* text: a blanked code line is
+# still in its paragraph.
 _BRACKET_RE = re.compile(r"\\[\s\S]|[\[\]]|\n[ \t>]*(?=\n)")
 
 
 def _unescaped(text: str, slash: int) -> bool:
-    """Whether the backslash at `slash` is itself unescaped: the run of
-    backslashes ending there has odd length."""
+    """The run of backslashes ending there has odd length."""
     run = slash
     while run and text[run - 1] == "\\":
         run -= 1
@@ -40,12 +30,10 @@ def _unescaped(text: str, slash: int) -> bool:
 
 
 def _escaped_char(text: str, at: int) -> bool:
-    """Whether the character at `at` follows an unescaped backslash."""
     return at > 0 and text[at - 1] == "\\" and _unescaped(text, at - 1)
 
 
 def _dot_run(text: str, pos: int) -> int:
-    """How many unescaped `.` stand directly before `pos`."""
     start = pos
     while start and text[start - 1] == "." and not _escaped_char(text, start - 1):
         start -= 1
@@ -53,10 +41,10 @@ def _dot_run(text: str, pos: int) -> int:
 
 
 def _after_tex_command(text: str, pos: int) -> bool:
-    """Whether `pos` follows a raw TeX command, `\\name` or `\\name12`.
-
-    Pandoc versions disagree on whether `@` after one opens a citation;
-    reading all as citations covers both and can only over-report.
+    """`
+    ame` or `
+    ame12`. Pandoc versions disagree on whether `@` after one opens a citation; reading all as
+    citations covers both and can only over-report.
     """
     end = pos
     while end and text[end - 1] in "0123456789":
@@ -68,14 +56,10 @@ def _after_tex_command(text: str, pos: int) -> bool:
 
 
 def _opens(text: str, pos: int, latex: bool) -> bool:
-    """Whether a citation may start at `pos`, by what stands before it.
-
-    Anything but a letter, digit or `.` may (pandoc's rule); that alone
-    keeps email addresses out. Excluding `_%+-` too hid real citations
-    (#1021). An odd backslash run escapes the `@`, which keeps LaTeX's
-    `\\@ifundefined` out of a gated `.tex`; an escaped `.` or one ending a
-    three-dot ellipsis does not block. A raw TeX command before `@` counts
-    only in Markdown: in `.tex`, `\\c@page` is a counter.
+    """Anything but a letter, digit or `.` may stand before (pandoc's rule), which keeps email
+    addresses out; excluding more hides real citations. An odd backslash run escapes the `@`. An
+    escaped `.` or one ending a three-dot ellipsis does not block. A raw TeX command before `@`
+    counts only in Markdown.
     """
     if pos == 0:
         return True
@@ -90,10 +74,8 @@ def _opens(text: str, pos: int, latex: bool) -> bool:
 
 
 def _inside_brackets(text: str, source: str) -> tuple[list[int], list[bool]]:
-    """Each offset where bracket depth turns zero or non-zero, and which.
-
-    Depth never goes below zero, erring towards "inside", where a label
-    is a citation: the safe direction.
+    """Depth never goes below zero, erring towards "inside", where a label is a citation: the safe
+    direction.
     """
     changes, inside = [0], [False]
     depth = 0
@@ -118,11 +100,8 @@ def citations(
     latex: bool = False,
     source: "str | None" = None,
 ) -> list:
-    """(start, end, key) of every citation pandoc reads in `text`, in order.
-
-    `text` is already blanked from `source`; `latex` marks a `.tex` file.
-    `labels` (example-list labels) are references, not citations, except
-    inside a bracketed citation, where they still cite.
+    """(start, end, key), in order. `text` is already blanked from `source`. `labels` are
+    references, not citations, except inside a bracketed citation.
     """
     found = []
     braced = []

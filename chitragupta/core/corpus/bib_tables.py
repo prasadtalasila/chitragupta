@@ -1,9 +1,5 @@
-"""What chitragupta-importer writes into a bib besides the entries.
-
-The importer's two `@comment` tables (via `bib_comments`) and notices
-for a bib or config still set up for the `groups` field 7.0.0 stopped
-reading (plans/1211-cg-collections-and-renames.md). Warnings are
-reported here, during sync, so each problem is named once per run.
+"""What chitragupta-importer writes into a bib besides the entries, and notices for a bib or config
+still set up for the `groups` field, which is no longer read.
 """
 
 from __future__ import annotations
@@ -24,9 +20,9 @@ class Tables:
     unknown: dict[str, str] = field(default_factory=dict)
 
     def problems(self) -> dict[str, int]:
-        """An unknown table version as a bib-integrity problem, so sync
-        exits EXIT_BIB_INTEGRITY: its rows were read, but a column may now
-        mean something this code does not know."""
+        """An unknown table version is a bib-integrity problem: its rows were read, but a column may
+        now mean something this code does not know.
+        """
         return {
             f"{name} table {version or '(no version)'} (this chitragupta reads "
             f"{bib_comments.KNOWN_VERSION})": 1
@@ -36,8 +32,7 @@ class Tables:
 
 COLLECTIONS_FIELD = "cg-collections"
 RENAMES_TABLE = "cg-renames"
-# What a Better BibTeX export with JabRef fields wrote collections into,
-# read until 7.0.0. Only looked for so sync can say it is no longer read.
+# Looked for only so sync can say it is no longer read.
 LEGACY_GROUPS_FIELD = "groups"
 
 
@@ -46,7 +41,6 @@ def _is_citekey(value: str) -> bool:
 
 
 def _table(blocks, name, bib_name, unknown, valid_key, valid_value=None) -> dict[str, str]:
-    """One importer table as a dict, warning about what it could not use."""
     table = bib_comments.read_tables(blocks, name, valid_key)
     if table is None:
         return {}
@@ -70,7 +64,6 @@ def _table(blocks, name, bib_name, unknown, valid_key, valid_value=None) -> dict
 
 
 def _warn_legacy_collections(entries, bib_name) -> None:
-    """Say once that `groups` and `collections_field` are no longer read."""
     if config.LEGACY_COLLECTIONS_FIELD:
         events.report(
             "  config: [bib] collections_field is no longer read (collections now "
@@ -86,12 +79,10 @@ def _warn_legacy_collections(entries, bib_name) -> None:
 
 
 def collections(entry: dict) -> tuple[str, ...]:
-    """One entry's slug paths, from its `cg-collections` field."""
     return bib_collections.parse(entry.get(COLLECTIONS_FIELD))
 
 
 def read(raw_text: str, entries: list[dict], bib_name: str) -> Tables:
-    """Both importer tables from the raw bib text, with every warning."""
     _warn_legacy_collections(entries, bib_name)
     blocks = bib_comments.comment_blocks(raw_text)
     unknown: dict[str, str] = {}

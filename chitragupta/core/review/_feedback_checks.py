@@ -1,6 +1,6 @@
-"""One comment of a round of feedback: whether it may be shown, and what a
-person is warned of. A comment naming a citekey the ledger does not hold is
-never shown, however the key is written."""
+"""One comment of a round of feedback: whether it may be shown, and what a person is warned of. A
+comment naming a citekey the ledger does not hold is never shown, however the key is written.
+"""
 
 import hashlib
 import re
@@ -67,7 +67,7 @@ def _keys(text: str, latex: bool) -> list[str]:
 
 
 def named(text: str) -> list[str]:
-    """Every citekey `text` names, in either format's citation or in none."""
+    """In either format's citation or in none."""
     plain = text.replace("\\_", "_")
     found = [*_keys(text, False), *_keys(text, True), *_KEY_SHAPED.findall(plain)]
     return list(dict.fromkeys(found))
@@ -81,8 +81,6 @@ def _numbers(text: str) -> list[str]:
 
 @dataclass(frozen=True)
 class Place:
-    """The section a comment must be about, in the draft it was read from."""
-
     draft: Path
     text: str
     first: int
@@ -105,7 +103,7 @@ class Place:
 
     @cached_property
     def _read(self) -> str:
-        """The text with what no reader sees as prose blanked, offsets kept."""
+        """Offsets kept."""
         return citation_gate._blank_code(self.text, latex=self.latex, prose_only=True)  # pylint: disable=protected-access
 
     @cached_property
@@ -175,7 +173,7 @@ def _warnings(quote: str, text: str, place: Place) -> Iterator[str]:
 
 
 def checked(said: Said, place: Place) -> FeedbackComment:
-    """`said` as it may be shown, or `LeftOut`."""
+    """Raises `LeftOut` when `said` may not be shown."""
     start, end, span = _placed(said["quote"], place)
     quote, text = place.text[start:end], said["text"].strip()
     for key in named(text):

@@ -1,11 +1,7 @@
-"""Where a Source card's citing sentence is in the draft as written, so the
-webapp can follow it through edits and select it without matching text.
-
-The same block and sentence `citation_provenance.claims()` quotes: the
-block from `_blocks.spans`, then the first sentence holding the key, as
-`_claim_sentence.sentence_around` picks it. Exact only in a plain
-paragraph, where `text_of` joins lines with one space; anywhere else the
-whole block, which still holds the sentence.
+"""Where a Source card's citing sentence is in the draft as written, so the webapp can follow it
+through edits without matching text. The same block and sentence `citation_provenance.claims()`
+quotes. Exact only in a plain paragraph, where `text_of` joins lines with one space; anywhere else
+the whole block.
 """
 
 from collections.abc import Callable
@@ -25,8 +21,7 @@ class ClaimSpan(TypedDict):
 
 
 def span_at(text: str, start: int, end: int) -> ClaimSpan:
-    """The characters `text[start:end]`, whose lines end at `\\n` only, as
-    the verbatim scan's do."""
+    """Lines end at a newline character only, as the verbatim scan's do."""
     return ClaimSpan(
         from_line=text.count("\n", 0, start) + 1,
         from_col=start - (text.rfind("\n", 0, start) + 1),
@@ -36,13 +31,12 @@ def span_at(text: str, start: int, end: int) -> ClaimSpan:
 
 
 def _content(raw: str) -> tuple[int, str]:
-    """Where a line's words start, and the words, as `text_of` joins them."""
+    """As `text_of` joins them."""
     unquoted = _blocks._QUOTE_MARKER.sub("", raw)  # pylint: disable=protected-access
     return len(raw) - len(unquoted.lstrip()), unquoted.strip()
 
 
 def _at(start: int, block: list[str], offset: int) -> tuple[int, int]:
-    """An offset into `text_of(block)` as a line and column."""
     cursor = 0
     for index, raw in enumerate(block[:-1]):
         lead, words = _content(raw)
@@ -86,9 +80,8 @@ def sentence_span(
     last: int,
     column: Callable[[str, int, bool], int],
 ) -> ClaimSpan:
-    """Offsets `first`..`last` of `text_of(raw)`, `raw` being the processed
-    lines from `start`; `column` maps a processed column back to the
-    draft's own line `lines[n]`, which differs where a marker was replaced.
+    """Offsets are into `text_of(raw)`; `column` maps a processed column back to the draft's own
+    line, which differs where a marker was replaced.
     """
     end = start + len(raw) - 1
     if not _blocks._is_plain_paragraph(raw):  # pylint: disable=protected-access

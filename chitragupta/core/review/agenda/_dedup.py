@@ -1,15 +1,11 @@
-"""R2's cross-signal merge: two distinct rules, not a fuzzy matcher, since
-the aids' outputs hold one true-duplicate case and one
-correlated-but-distinct case.
-"""
+"""The cross-signal merge: two distinct rules, not a fuzzy matcher."""
 
 from chitragupta.core.review.agenda._items import Item
 
 
 def _suppress_missing_citekey_duplicates(items: list[Item]) -> list[Item]:
-    """A citekey that left the ledger also scores 0.0 in provenance, an
-    `unsupported-claim` that is a symptom, not new evidence. Drop it,
-    folding its claim text into the `missing-citekey` item.
+    """A citekey that left the ledger also scores 0.0 in provenance, a symptom, not new evidence.
+    Its claim text is folded into the `missing-citekey` item.
     """
     missing_by_citekey = {item.citekey: item for item in items if item.cls == "missing-citekey"}
     kept = []
@@ -23,8 +19,8 @@ def _suppress_missing_citekey_duplicates(items: list[Item]) -> list[Item]:
 
 
 def _cross_link_shared_lines(items: list[Item]) -> list[Item]:
-    """Items of different classes on one line are two defects with two
-    fixes: both survive, each naming the other in `detail["also_flagged"]`.
+    """Items of different classes on one line are two defects with two fixes: both survive, each
+    naming the other in `detail["also_flagged"]`.
     """
     by_line: dict[int, list[Item]] = {}
     for item in items:
@@ -39,8 +35,7 @@ def _cross_link_shared_lines(items: list[Item]) -> list[Item]:
 
 
 def merge(items: list[Item]) -> list[Item]:
-    """Suppress true duplicates, cross-link correlated findings, then a
-    defensive within-class dedup by `id` against a future extractor bug."""
+    """The within-class dedup by `id` is defensive."""
     items = _suppress_missing_citekey_duplicates(items)
     items = _cross_link_shared_lines(items)
     seen: dict[str, Item] = {}

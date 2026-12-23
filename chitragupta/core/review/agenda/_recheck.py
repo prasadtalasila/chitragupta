@@ -1,13 +1,6 @@
-"""`agenda --baseline`: this agenda against a recorded one, over freshly
-re-run aids (`_refresh.py`); the deterministic half of the R4 cycle
-(docs/AUTO-IMPROVEMENT.md).
-
-Items match by stable `id` into `resolved`/`persisting`/`new`, with
-objective counts before and after, so a driver reads fields rather than
-diffing JSON. An aid whose refresh failed (#837) is named in
-`not_refreshed` and its items sit out both: they are an earlier run's.
-The payload mirrors `verbatim_check/_recheck.py` key for key; "objective"
-here means `unattended`.
+"""`agenda --baseline`: this agenda against a recorded one, over freshly re-run aids. An aid whose
+refresh failed (#837) is named in `not_refreshed` and its items sit out both sides: they are an
+earlier run's. "objective" here means `unattended`.
 """
 
 from pathlib import Path
@@ -17,26 +10,20 @@ from chitragupta.core.review.agenda._sources import AID_NAMES, unverified_classe
 
 
 def load_baseline(path: str | Path) -> dict:
-    """A previously written `agenda` payload, refused if it cannot serve.
-    Lighter than `verbatim_check/_baseline.py`, whose scan hazards do not
-    arise; the two refusals (unreadable JSON, another aid's payload) live
-    in `review.read_baseline`.
-    """
+    """Refuses unreadable JSON and another aid's payload (`review.read_baseline`)."""
     return review.read_baseline(path, "agenda", "an agenda payload")
 
 
 def not_refreshed(payload: dict) -> list[str]:
-    """The aids an agenda payload marks `refreshed: false`, in `AID_NAMES`
-    order. A payload with no refresh state names none: absence is not
-    evidence of failure.
+    """In `AID_NAMES` order. A payload with no refresh state names none: absence is not evidence of
+    failure.
     """
     aids = (payload.get("sources") or {}).get("aids") or {}
     return [aid for aid in AID_NAMES if (aids.get(aid) or {}).get("refreshed") is False]
 
 
 def refresh_errors(payload: dict) -> dict[str, str]:
-    """`{aid: one-line reason}` for each aid whose refresh raised (#893),
-    in `AID_NAMES` order; empty for older payloads."""
+    """In `AID_NAMES` order; empty for older payloads."""
     aids = (payload.get("sources") or {}).get("aids") or {}
     errors = {aid: (aids.get(aid) or {}).get("refresh_error") for aid in AID_NAMES}
     return {aid: error for aid, error in errors.items() if error}
@@ -48,18 +35,13 @@ def compare(
     accepted_ids: "set[str] | frozenset[str]" = frozenset(),
     unverified: "set[str] | frozenset[str]" = frozenset(),
 ) -> tuple[list[dict], list[dict], list[dict], list[dict], int, int]:
-    """`(resolved, persisting, new, accepted, before, after)`, one agenda against another.
-
-    Matching is on the content-addressed `id` alone, so an edit above an
-    item does not read as resolved-and-new. `objective_*` counts
-    `unattended` items, exactly `Agenda.objective_class_count`'s
-    definition, so `pass_bound` is read without a second definition.
+    """`(resolved, persisting, new, accepted, before, after)`. Matching is on the content-addressed
+    `id` alone, so an edit above an item does not read as resolved-and-new. `before` and `after`
+    count exactly as `Agenda.objective_class_count` does.
     """
-    # `accepted_ids` (only this run's suppressions) keeps an accepted item
-    # from reading as resolved by set difference; one genuinely gone still
-    # lands in `resolved`. Aids unrefreshed on either side leave both lists
-    # first (#837): dropping only the new side would show progress nobody
-    # made.
+    # `accepted_ids` keeps an accepted item from reading as resolved by set difference; one
+    # genuinely gone still lands in `resolved`. Aids unrefreshed on either side leave both lists
+    # first (#837): dropping only the new side would show progress nobody made.
     skipped = unverified_classes(unverified)
     new_items = [item for item in new_items if item["class"] not in skipped]
     baseline_items = [item for item in baseline_items if item["class"] not in skipped]
@@ -75,7 +57,7 @@ def compare(
 
 
 def _unattended(items: list[dict]) -> int:
-    """How many of `items` are `unattended`: the one "objective" definition."""
+    """The one "objective" definition."""
     return sum(1 for item in items if item["unattended"])
 
 
@@ -89,9 +71,7 @@ def recheck_payload(
     *,
     command: str,
 ) -> dict:
-    """The comparison as data: `verbatim recheck`'s shape plus `accepted`,
-    `not_refreshed` and `refresh_errors`, and the baseline's path, since a
-    verdict needs its basis recorded."""
+    """The baseline's path is recorded, since a verdict needs its basis."""
     resolved, persisting, appeared, accepted = groups
     before, after = counts
     payload = review.envelope(Path(draft), "agenda", command)
@@ -102,18 +82,16 @@ def recheck_payload(
             "objective_before": before,
             "objective_after": after,
             "objective_delta": after - before,
-            # Unattended items in `new` (#839): a total holds level when an
-            # edit swaps one finding for another. Must be 0 to keep a repair.
+            # Must be 0 to keep a repair: a total holds level when an edit swaps one finding for
+            # another (#839).
             "objective_new": _unattended(appeared),
             "resolved": resolved,
             "persisting": persisting,
             "new": appeared,
-            # Last, so earlier groups keep their place.
             "accepted": accepted,
-            # Failed refreshes (#837): a driver must stop or surface them.
+            # A driver must stop or surface these (#837).
             "not_refreshed": refresh_failed,
-            # Reasons for those (#893), as a map beside the list, so
-            # membership checks on `not_refreshed` keep matching.
+            # A map beside the list, so membership checks on `not_refreshed` keep matching.
             "refresh_errors": refresh_errors or {},
         }
     )
@@ -123,11 +101,8 @@ def recheck_payload(
 def recheck(
     draft: str | Path, baseline_path: str | Path, report: dict, baseline: dict, command: str
 ) -> dict:
-    """`report` (this run's filed agenda) against `baseline`, as
-    `recheck_payload`'s comparison."""
-    # Suppressed ids come off the report just filed: without them an
-    # accepted item would read as resolved. A failed refresh unverifies that
-    # aid's items on either side (#837); only this run's failures are named.
+    # Suppressed ids come off the report just filed: without them an accepted item would read as
+    # resolved. Only this run's failed refreshes are named.
     suppressed_ids = {row["id"] for row in report["accepted"] if row["suppressed"]}
     failed, errors = not_refreshed(report), refresh_errors(report)
     unverified = {*failed, *not_refreshed(baseline)}

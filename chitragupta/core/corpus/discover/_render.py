@@ -1,6 +1,6 @@
-"""The three discovery views, each built once as data and rendered
-twice (terminal prose and `--json`) so the outputs cannot disagree.
-Rendering derives no relation; every number comes from an artefact.
+"""The three discovery views, each built once as data and rendered twice (terminal prose and
+`--json`) so the outputs cannot disagree. Rendering derives no relation; every number comes from an
+artefact.
 """
 
 from chitragupta.core.corpus.discover import _data
@@ -37,8 +37,7 @@ def render_list(data: dict) -> str:
 
 
 def _linked(graph: dict, label: str) -> dict:
-    """Both edge families touching `label`, each keeping its own
-    evidence and never merged into a single score."""
+    """The two edge families are never merged into a single score."""
     overlap = [
         {
             "label": edge["b"] if edge["a"] == label else edge["a"],
@@ -62,8 +61,7 @@ def _linked(graph: dict, label: str) -> dict:
 
 
 def _graph_node(graph: dict, label: str) -> dict:
-    """The graph's node for a topic-set label, or the refusal that names
-    the drift (one stage re-run without the other)."""
+    """Refuses on drift (one stage re-run without the other)."""
     node = next((t for t in graph["topics"] if t["label"] == label), None)
     if node is None:
         raise _data.MissingArtefact(
@@ -98,8 +96,7 @@ def build_topic(label: str, graph: dict, topic_set: dict, terms: dict) -> dict:
             for m in members
         ],
         "linked": _linked(graph, label),
-        # Stored brokerage (#713); absent for an
-        # older artefact, since this view recomputes nothing.
+        # Absent for an older artefact, since this view recomputes nothing.
         **({"brokerage": node["analysis"]} if "analysis" in node else {}),
     }
 
@@ -152,8 +149,7 @@ READINGS = {
 
 
 def role(stats: dict) -> str:
-    """One family's reading of the stored brokerage: the terminal and the
-    webapp's topic table both read it from here."""
+    """The terminal and the webapp's topic table both read it from here."""
     if not stats["degree"]:
         return "none"
     if stats["ego_density"] is None:
@@ -162,7 +158,6 @@ def role(stats: dict) -> str:
 
 
 def _brokerage_line(stats: dict) -> str:
-    """One family's four numbers with the panel's own reading."""
     if not stats["degree"]:
         return "no neighbours in this family"
     reading = READINGS[role(stats)]
@@ -194,8 +189,7 @@ def render_paper(data: dict) -> str:
 
 
 def build_search(phrase: str, results: list, topic_set: dict) -> dict:
-    """The fallback view, labelled as paper search, not topic membership,
-    with each hit annotated by its topics."""
+    """Labelled as paper search, not topic membership."""
     by_paper = _data.topics_of(topic_set)
     return {
         "resolved_via": "search",

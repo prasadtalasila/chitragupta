@@ -1,4 +1,4 @@
-"""Attribute each session's cumulative log lines to drafts (a mark takes what came before it)."""
+"""Attribute each session's cumulative log lines to drafts: a mark takes what came before it."""
 
 import json
 from collections.abc import Iterator
@@ -73,7 +73,6 @@ def _entry(row: dict) -> Entry:
 
 
 def read(path: Path) -> tuple[list[Entry], int]:
-    """Every readable line, and how many non-blank lines were not."""
     found: list[Entry] = []
     skipped = 0
     if not path.is_file():

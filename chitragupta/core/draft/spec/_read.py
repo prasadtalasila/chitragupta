@@ -1,8 +1,5 @@
-"""Read a book's outline, and refuse one that does not parse.
-
-Its own module so `_align.py` and `_seed.py` can reach it without
-importing `_commands.py`; a plain dependency instead of function-level
-imports to break the cycle.
+"""Read a book's outline, and refuse one that does not parse. Its own module so `_align.py` and
+`_seed.py` can reach it without a cycle through `_commands.py`.
 """
 
 from pathlib import Path
@@ -14,8 +11,6 @@ from chitragupta.core.refusals import Conflict
 
 
 class SpecProblems(Conflict):
-    """An outline that does not parse: every problem, then their count."""
-
     def __init__(self, problems: list[str], path: Path) -> None:
         lines = [f"[spec] {problem}" for problem in problems]
         super().__init__("\n".join([*lines, f"{len(problems)} problem(s) in {path}."]))
