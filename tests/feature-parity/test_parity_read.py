@@ -30,6 +30,7 @@ from fastapi.testclient import TestClient
 
 from chitragupta.core import config
 from chitragupta.core.policy import scope
+from chitragupta.webapp import _spare
 from chitragupta.webapp._routes.read_views import VIEWS
 from tests.webapp.conftest import AUTH
 
@@ -147,7 +148,10 @@ async def _all_at_once(app, cases):
 
 
 @pytest.mark.timeout(300)
-def test_every_case_sent_at_once_answers_as_the_cli_one_call_at_a_time(project, recorder, tmp_path):
+def test_every_case_sent_at_once_answers_as_the_cli_one_call_at_a_time(
+    project, recorder, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(_spare, "QUEUED", len(CASES))
     app = app_for(tmp_path)
     try:
         answers = asyncio.run(_all_at_once(app, CASES))

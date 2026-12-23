@@ -157,6 +157,8 @@ class TierNotRun(TypedDict):
     # On the `earlier` entry: that run's restatements dropped by every
     # re-file since, which no later read can count again.
     changed: NotRequired[int]
+    # On the `earlier` entry: the `--limit` that may have cut that run's restatements.
+    capped: NotRequired[int]
 
 
 def published(finding: dict) -> VerbatimFinding:

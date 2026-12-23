@@ -2254,7 +2254,7 @@ misses, severity buckets, cost, every field of a finding, repair, and
 | `--gap N` | `1` | Tolerate that many non-matching words inside a run |
 | `--limit N` | all | How many findings to report |
 | `--line N` | unset | Also print the [cards](#-chitragupta-review-verbatim-cards) of each flagged passage in the block holding line `N`; a review digest has none, and prints the reason |
-| `--lexical` | off | With `--write` only: re-run only the exact and skip-gram tiers and file the report again, keeping the filed restatements whose words are still in the draft. It takes its floor and formats from the filed report, so `--min-run`, `--gap`, `--limit` or `--formats` with it exits 2 |
+| `--lexical` | off | With `--write` only: re-run only the exact and skip-gram tiers and file the report again, keeping the filed restatements whose words are still in the draft and that no allowlist phrase now covers. If `--limit` may have cut restatements from the filed scan, the report says so and is refused as a `recheck` baseline, as that scan was. It takes its floor and formats from the filed report, so `--min-run`, `--gap`, `--limit` or `--formats` with it exits 2 |
 
 ```bash
 chitragupta review verbatim overlap content/drafts/survey.md talasila_composable_2025 --n 12

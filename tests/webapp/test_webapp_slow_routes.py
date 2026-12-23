@@ -363,3 +363,102 @@ def test_a_save_answers_while_a_provenance_recheck_is_held_in_a_child(recheck_ap
     assert saved.status_code == 200, saved.text
     assert held
     assert recheck.status_code == 200 and recheck.json()["pid"] != os.getpid()
+
+
+async def _ponder(client, draft):
+    return await client.post(
+        "/api/confirm", json={"route": builders.PONDER, "body": {"draft": str(draft)}}
+    )
+
+
+async def _pondering(gate, count):
+    ran = Path(f"{gate}.ran")
+    while not ran.exists() or len(ran.read_text(encoding="utf-8").split()) < count:
+        await asyncio.sleep(0.02)
+
+
+@pytest.fixture
+def ponder(tmp_path, gates, monkeypatch):
+    draft = tmp_path / "d.md"
+    draft.write_text("x\n", encoding="utf-8")
+    gate = gates / "ponder"
+    monkeypatch.setenv("PONDER_GATE", str(gate))
+    yield draft, gate
+    gate.write_text("go", encoding="utf-8")
+
+
+def test_a_cancelled_confirmation_asked_again_at_once_is_answered_from_the_same_run(
+    slow_app, ponder
+):
+    draft, gate = ponder
+
+    async def body():
+        async with posting_client(slow_app) as client:
+            first = asyncio.create_task(_ponder(client, draft))
+            await _pondering(gate, 1)
+            first.cancel()
+            await asyncio.gather(first, return_exceptions=True)
+            again = asyncio.create_task(_ponder(client, draft))
+            while not any(one.asking for one in slow_app.app.state.spares._shared.values()):
+                await asyncio.sleep(0.02)
+            gate.write_text("go", encoding="utf-8")
+            return await again
+
+    again = asyncio.run(body())
+    assert again.status_code == 200
+    assert again.json()["expect"] == _authored.fingerprint([draft])
+    assert len(Path(f"{gate}.ran").read_text(encoding="utf-8").split()) == 1
+
+
+def test_a_confirmation_of_a_draft_that_changed_meanwhile_is_worked_out_afresh(slow_app, ponder):
+    draft, gate = ponder
+
+    async def body():
+        async with posting_client(slow_app) as client:
+            first = asyncio.create_task(_ponder(client, draft))
+            await _pondering(gate, 1)
+            draft.write_text("changed\n", encoding="utf-8")
+            again = asyncio.create_task(_ponder(client, draft))
+            await _pondering(gate, 2)
+            gate.write_text("go", encoding="utf-8")
+            return await first, await again
+
+    first, again = asyncio.run(body())
+    assert (first.status_code, again.status_code) == (200, 200)
+    assert again.json()["expect"] == _authored.fingerprint([draft]) != first.json()["expect"]
+
+
+def test_a_confirmation_does_not_wait_for_slow_commands_that_hold_every_slot(
+    slow_app, gates, tmp_path
+):
+    draft = tmp_path / "d.md"
+    draft.write_text("x\n", encoding="utf-8")
+
+    async def body():
+        async with posting_client(slow_app) as client:
+            busy = [asyncio.create_task(client.get(SCAN, params={"draft": d})) for d in "ab"]
+            await _started(slow_app.app.state.spares, _spare.SLOTS)
+            said = await _ponder(client, draft)
+            waiting = not any(one.done() for one in busy)
+            for name in "ab":
+                (gates / name).write_text("go", encoding="utf-8")
+            await asyncio.gather(*busy)
+            return said, waiting
+
+    said, waiting = asyncio.run(body())
+    assert said.status_code == 200 and waiting
+
+
+def test_a_change_between_a_slow_confirmation_and_the_click_is_still_refused(slow_app, tmp_path):
+    draft = tmp_path / "d.md"
+    draft.write_text("x\n", encoding="utf-8")
+    with TestClient(slow_app, base_url=BASE, headers=HEADERS) as client:
+        said = client.post(
+            "/api/confirm", json={"route": builders.PONDER, "body": {"draft": str(draft)}}
+        )
+        draft.write_text("changed\n", encoding="utf-8")
+        answer = client.post(
+            builders.PONDER, json={"draft": str(draft), "expect": said.json()["expect"]}
+        )
+    assert answer.status_code == 409
+    assert answer.json()["refusal"]["message"] == _authored.CHANGED

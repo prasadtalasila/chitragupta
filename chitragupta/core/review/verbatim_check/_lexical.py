@@ -7,7 +7,10 @@ from pathlib import Path
 
 from chitragupta.core import overlap_index
 from chitragupta.core.draft import citation_gate, style_exceptions
-from chitragupta.core.review.verbatim_check._allowlist import _load_allowlist_phrases
+from chitragupta.core.review.verbatim_check._allowlist import (
+    _load_allowlist_phrases,
+    _mask_allowlisted,
+)
 from chitragupta.core.review.verbatim_check._citekeys import _known_citekeys
 from chitragupta.core.review.verbatim_check._corpus import norm
 from chitragupta.core.review.verbatim_check._exact import _exact_tier_findings
@@ -31,6 +34,7 @@ class Scanned:
     newlines: list[int]
     text: str
     allowlist: list[tuple[str, ...]]
+    min_run: int
 
 
 def _not_contained(skipgram: list[dict], exact: list[dict]) -> list[dict]:
@@ -79,6 +83,7 @@ def scan(draft: Path, min_run: int | None, gap: int, text: str | None = None) ->
         newlines,
         text,
         allowlist,
+        min_run,
     )
 
 
@@ -96,6 +101,19 @@ def filed_changed(filed: dict | None) -> int:
     """The restatements earlier re-files dropped since the last full scan."""
     entries = filed_not_run(filed or {})
     return sum(filed_int(entry, "changed", 0) for entry in entries if entry.get("earlier"))
+
+
+def filed_cap(filed: dict | None) -> int | None:
+    """The `--limit` that may have cut restatements from the last full scan, which its re-files
+    keep on their `earlier` entry. A scan with fewer findings than its limit was not cut.
+    """
+    for entry in filed_not_run(filed or {}):
+        if entry.get("earlier"):
+            return filed_int(entry, "capped", 0) or None
+    limit = filed_int(filed, "limit", 0)
+    findings = (filed or {}).get("findings")
+    cut = isinstance(findings, list) and len(findings) >= limit
+    return limit if limit and cut else None
 
 
 def _occurrences(
@@ -221,3 +239,16 @@ def kept_embedding(filed: list[dict], scanned: Scanned) -> tuple[list[dict], int
         if not _overlapped(found, scanned.findings):
             kept.append(found)
     return kept, changed
+
+
+def not_allowlisted(kept: list[dict], scanned: Scanned) -> tuple[list[dict], int]:
+    """As the full scan reports, and how many the allowlist, which may have grown since that scan,
+    now accounts for.
+    """
+    left = []
+    for found in kept:
+        words = scanned.word_strs[found["start"] : found["start"] + found["span_words"]]
+        covered = sum(_mask_allowlisted(words, scanned.allowlist))
+        if not covered or len(words) - covered >= scanned.min_run:
+            left.append(found)
+    return left, len(kept) - len(left)

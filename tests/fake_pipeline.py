@@ -17,9 +17,8 @@ from chitragupta.core.invocation import Invocation, Option
 INVOCATION = Invocation("fake pipeline", Option("script", "--script"))
 
 
-def _held(path):
-    with open(path, "a", encoding="utf-8") as found:
-        found.write(f"{os.getpid()}\n")
+def _held(folder):
+    (Path(folder) / str(os.getpid())).touch()
     while True:
         time.sleep(1)
 
@@ -30,10 +29,11 @@ def _wait_for(path):
 
 
 def _pool(spec):
+    pids = Path(spec["pids"])
+    pids.mkdir()
     executor = ProcessPoolExecutor(max_workers=spec["workers"])
     futures = [executor.submit(_held, spec["pids"]) for _ in range(spec["workers"])]
-    pids = Path(spec["pids"])
-    while not pids.exists() or len(pids.read_text(encoding="utf-8").split()) < spec["workers"]:
+    while len(list(pids.iterdir())) < spec["workers"]:
         time.sleep(0.02)
     with interrupt_guard(executor, lambda: "fake pool"):
         events.emit({"kind": "notice", "channel": "report", "text": "pool running"})

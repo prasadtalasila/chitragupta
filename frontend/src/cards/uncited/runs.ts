@@ -3,7 +3,7 @@ import { defineStore } from "pinia";
 import { Refusal } from "@/api/client";
 import { loadProblem } from "@/api/problems";
 import { getUncitedCards, refileUncited } from "@/api/uncited";
-import { busy, later, TRIES } from "@/cards/sources/runs";
+import { busy, full, later, TRIES } from "@/cards/sources/runs";
 
 const POLLS = 1200;
 export const WAITED = "Another re-file of this draft's uncited report is still running; Accept waits for the next save.";
@@ -36,8 +36,8 @@ export const useUncitedRuns = defineStore("uncited-runs", {
         try {
           return await refileUncited(draft);
         } catch (error) {
-          if (!busy(error)) throw error;
-          if (tries >= TRIES) throw new Waited(WAITED, { cause: error });
+          if (!busy(error) && !full(error)) throw error;
+          if (tries >= TRIES) throw full(error) ? error : new Waited(WAITED, { cause: error });
         }
         await later();
       }

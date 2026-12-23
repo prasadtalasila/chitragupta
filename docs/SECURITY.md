@@ -512,7 +512,10 @@ printed for them:
   drift read (`GET /api/draft/dossier/status?all=true`) runs in the
   same lane under the same scope (#1467), but its identical duplicate
   is waited out and then run, never answered `503`, and the wait ends
-  when its client leaves. A test fails
+  when its client leaves. A confirmation that is slow to work out runs in
+  such a child too, in two slots of its own with eight waiting; an
+  identical one on unchanged files is joined, never dropped, which is safe
+  because it writes nothing (#1564). A test fails
   when a route accepts a field that selects one of the command's write
   rows in the tier table. The three
   review aids that always file (`provenance`, `agenda`, `digest`) run

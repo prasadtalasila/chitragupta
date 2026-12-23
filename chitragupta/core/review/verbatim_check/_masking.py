@@ -13,13 +13,24 @@ from chitragupta.core.review.verbatim_check._corpus import WORD
 
 _LATEX_QUOTED = re.compile(r"``(?:(?!\n[ \t]*\n).)*?''", re.DOTALL)
 # A prime in it, `f''(x)`, is no closing quotation mark.
-_LATEX_MATHS = re.compile(r"(?<!\\)(\$\$?)(?:\\.|[^$\\])+\1|\\\(.*?\\\)", re.DOTALL)
+# `(?:\\\\)*`: a line break, `\\\\`, escapes nothing that follows it.
+_LATEX_MATHS = re.compile(
+    r"(?<!\\)(?:\\\\)*(?:(\$\$?)(?:\\.|[^$\\])+\1|\\\(.*?\\\)|\\\[.*?\\\]"
+    r"|\\begin\{((?:equation|align|alignat|flalign|gather|multline|eqnarray|displaymath|math)\*?)\}"
+    r".*?\\end\{\2\})",
+    re.DOTALL,
+)
+
+
+def _veiled(m: re.Match) -> str:
+    # Never spaces: an equation on its own line would read as the blank line no quotation crosses.
+    return re.sub(r"[^\n]", "x", m.group(0))
 
 
 def _quote_char_spans(text: str, *, latex: bool = False) -> list[tuple[int, int]]:
     spans = quote_spans.double_quoted(text)
     if latex:
-        prose = _LATEX_MATHS.sub(_blank_span, text)
+        prose = _LATEX_MATHS.sub(_veiled, text)
         spans += [(m.start(), m.end()) for m in _LATEX_QUOTED.finditer(prose)]
     pos = 0
     for line in text.splitlines(keepends=True):

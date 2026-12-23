@@ -66,6 +66,7 @@ def _built(draft: Path, text: str, filed: dict | None) -> tuple[list[VerbatimCar
         raise UsageRefused(str(exc)) from exc
     before = (filed or {}).get("findings")
     kept, changed = _lexical.kept_embedding(before if isinstance(before, list) else [], scanned)
+    kept, _ = _lexical.not_allowlisted(kept, scanned)
     findings = [published(finding) for finding in scanned.findings + kept]
     changed += _lexical.filed_changed(filed)
     return _verbatim_cards.cards(draft, scanned, findings, filed), changed

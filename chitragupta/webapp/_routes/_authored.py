@@ -49,8 +49,8 @@ class AuthoredRoute(WriteRoute):
     watch: Callable[[dict[str, Any]], Iterable[Path]]
     snapshot: Drafts = _none
     gate: Drafts = _none
-    # Whether `confirm` itself takes seconds: it then leaves the core thread as a slow verb's write
-    # does.
+    # Whether `confirm` itself takes seconds: it then leaves the core thread for a slot kept for
+    # confirmations, and an identical one still running is joined, not refused.
     slow_confirm: bool = False
     mode = "authored"
 
@@ -128,6 +128,10 @@ def _named(home: str, path: str) -> AuthoredRoute:
     return next(route for route in importlib.import_module(home).ROUTES if route.path == path)
 
 
+def watched(route: AuthoredRoute, arguments: dict[str, Any]) -> str:
+    return fingerprint(route.watch(arguments))
+
+
 def performed(home: str, path: str, values: dict[str, Any], expect: str) -> AuthoredResult:
     return perform(_named(home, path), values, expect)
 
@@ -176,7 +180,8 @@ async def confirm(request: Request, body: ConfirmBody) -> JSONResponse:
     arguments = route.arguments(_validated(route, body.body))
     if route.slow_confirm:
         named = {"home": home, "path": route.path, "values": arguments}
-        return JSONResponse(await _spare.call(request, "confirm", asked, **named))
+        seen = await _executor.call(request, watched, route, arguments)
+        return JSONResponse(await _spare.confirm(request, seen, asked, **named))
     return JSONResponse(await _executor.call(request, confirming, route, arguments))
 
 
