@@ -17,8 +17,8 @@ from chitragupta.core.draft.dossier import (
 from chitragupta.core.draft.dossier._create import _RETRIEVAL_TEMPLATE
 from chitragupta.core.draft.dossier._outline import parse
 from chitragupta.core.draft.dossier._retrieval_queries import _retrieval_rows
-from chitragupta.core.draft.dossier._checkpoints import checkpoint, run_session
-from chitragupta.core.draft.dossier._versions import MARK_REVISION, RunMark, VersionError, take
+from chitragupta.core.draft.dossier._runs import mark_run, run_session
+from chitragupta.core.draft.dossier._versions import MARK_REVISION, VersionError, take
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 
@@ -79,24 +79,19 @@ def mark_revision(draft: Path, label: str = "") -> Path:
     discipline as `log_retrieval`. Also snapshots the draft first; an unreadable store is warned
     about, never allowed to stop the pass.
     """
-    # Deferred: `core.draft.authorship` imports this package.
-    from chitragupta.core.draft import authorship
-
     where = run_session()
     if draft.is_file():
-        run = RunMark()
-        if where is not None:
-            run = RunMark(harness=where[0], session=where[1])
-            authorship.start(draft, authorship.Run(*where))
+        mark_run(draft, "start", None, where)
         try:
-            taken = take(
-                draft, trigger=MARK_REVISION, revision_label=label, with_dossier=True, run=run
+            take(
+                draft,
+                trigger=MARK_REVISION,
+                revision_label=label,
+                with_dossier=True,
+                records=where is None,
             )
         except VersionError as error:
             events.note(f"[warning] {error}; no snapshot taken")
-        else:
-            if taken is None:
-                checkpoint(draft, "start", None, where)
     target = dossier_dir(draft)
     target.mkdir(parents=True, exist_ok=True)
     path = target / RETRIEVAL_MD

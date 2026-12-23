@@ -2,8 +2,8 @@ import pytest
 
 from chitragupta.core.draft.authorship import _files, _store
 from chitragupta.core.draft.authorship._read import labelled
-from chitragupta.core.draft.dossier import _checkpoints, _retrieval
-from chitragupta.core.draft.dossier._checkpoints import checkpoint
+from chitragupta.core.draft.dossier import _retrieval, _runs
+from chitragupta.core.draft.dossier._runs import mark_run
 from chitragupta.core.draft.dossier._retrieval import mark_revision
 from chitragupta.core.draft.dossier._rollback import (
     rollback,
@@ -26,7 +26,7 @@ HERE = ("codex", "s1")
 @pytest.fixture
 def shell(monkeypatch):
     def be(where):
-        for module in (_checkpoints, _retrieval):
+        for module in (_runs, _retrieval):
             monkeypatch.setattr(module, "run_session", lambda environ=None: where)
 
     be(HERE)
@@ -37,18 +37,18 @@ def _snapshot(draft, label="kept"):
     return take(draft, trigger=MANUAL, label=label, with_dossier=True)
 
 
-def test_checkpoints_record(isolated_config, shell):
+def test_marked_runs_record(isolated_config, shell):
     draft = make_draft("one\n")
-    checkpoint(draft, "start", None, HERE)
+    mark_run(draft, "start", None, HERE)
     write(draft, "one two\n")
-    checkpoint(draft, "end", "survey-writer", HERE)
+    mark_run(draft, "end", "survey-writer", HERE)
 
     assert shares_of(draft) == (1, 1)
 
 
-def test_a_checkpoint_outside_a_session_records_nothing(isolated_config):
+def test_a_run_outside_a_session_records_nothing(isolated_config):
     draft = make_draft("one\n")
-    checkpoint(draft, "start", None, None)
+    mark_run(draft, "start", None, None)
 
     assert not _files.folder(draft).exists()
 
@@ -62,29 +62,29 @@ def test_mark_revision_in_a_session_starts_a_run(isolated_config, shell, snapsho
         shell(HERE)
     mark_revision(draft, "again")
     write(draft, "one two\n")
-    checkpoint(draft, "end", "draft-reviser", HERE)
+    mark_run(draft, "end", "draft-reviser", HERE)
 
     assert shares_of(draft) == (1, 1)
 
 
 def test_mark_revision_by_hand_ends_a_run(isolated_config, shell):
     draft = make_draft("one\n")
-    checkpoint(draft, "start", None, HERE)
+    mark_run(draft, "start", None, HERE)
     shell(None)
     mark_revision(draft, "mine")
     write(draft, "one two\n")
-    checkpoint(draft, "end", "draft-reviser", HERE)
+    mark_run(draft, "end", "draft-reviser", HERE)
 
     assert shares_of(draft) == (2, 0)
 
 
 def test_the_agents_own_snapshot_keeps_the_run(isolated_config, shell):
     draft = make_draft("one\n")
-    checkpoint(draft, "start", None, HERE)
+    mark_run(draft, "start", None, HERE)
     write(draft, "one two\n")
     _snapshot(draft)
     write(draft, "one two three\n")
-    checkpoint(draft, "end", "survey-writer", HERE)
+    mark_run(draft, "end", "survey-writer", HERE)
 
     assert shares_of(draft) == (1, 2)
 
@@ -100,11 +100,11 @@ def test_the_agents_own_snapshot_keeps_the_run(isolated_config, shell):
 )
 def test_the_webapps_snapshots_are_never_the_runs(isolated_config, shell, taken, shares):
     draft = make_draft("one\n")
-    checkpoint(draft, "start", None, HERE)
+    mark_run(draft, "start", None, HERE)
     write(draft, "one two\n")
     taken(draft)
     write(draft, "one two three\n")
-    checkpoint(draft, "end", "survey-writer", HERE)
+    mark_run(draft, "end", "survey-writer", HERE)
 
     assert shares_of(draft) == shares
 
@@ -115,23 +115,23 @@ def test_rollback_in_the_agents_shell_is_the_persons(isolated_config, shell):
     _snapshot(draft)
     write(draft, "base\n")
     shell(HERE)
-    checkpoint(draft, "start", None, HERE)
+    mark_run(draft, "start", None, HERE)
     write(draft, "base agent\n")
 
     rollback(draft, "kept")
 
     assert shares_of(draft) == (2, 0)
     write(draft, "mine again later\n")
-    checkpoint(draft, "end", "survey-writer", HERE)
+    mark_run(draft, "end", "survey-writer", HERE)
     assert shares_of(draft) == (2, 1)
     assert _store.load(draft).entries[-2]["kind"] == "restore"
 
 
 def test_a_rollback_brings_an_agents_words_back_as_its_own(isolated_config, shell):
     draft = make_draft("one\n")
-    checkpoint(draft, "start", None, HERE)
+    mark_run(draft, "start", None, HERE)
     write(draft, "one two three\n")
-    checkpoint(draft, "end", "survey-writer", HERE)
+    mark_run(draft, "end", "survey-writer", HERE)
     shell(None)
     _snapshot(draft)
     write(draft, "gone\n")

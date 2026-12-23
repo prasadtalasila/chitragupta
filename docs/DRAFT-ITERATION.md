@@ -222,18 +222,21 @@ merged the two synchronisation paragraphs; no citation changed.
 Sections: 2. Background, 4.1 Synchronisation
 ```
 
-**`agent-run` checkpoints.** A skill takes a snapshot when it opens
-(`dossier init`, or `mark-revision` when nothing changed since the latest
-one) and when it closes (`draft tokens mark`); the webapp takes one when
-each agent turn starts and ends. Each is taken only inside a harness
-session, so the same command run by hand starts no run; an end with
-nothing changed is skipped. `versions` hides and counts them; `--all`
-lists them, and `--json` always does. `diff --against` and a rollback
-take them like any other.
+**When a skill finishes**, its last command (`draft tokens mark`) keeps
+one snapshot, `skill-<name>-*`, unless nothing changed since the latest.
+So you can still go back to a first draft after editing it in your own
+editor. A webapp turn keeps none. To go back past a turn, roll back to an
+earlier snapshot, or take one yourself with `dossier snapshot --label`
+when you like a result.
 
-**Who wrote what.** The same moments, every other snapshot, a Save, a
-rollback, a carry and its Undo add to the record in the dossier's
-`authorship/` folder, which `review authorship` reads
+**`agent-run` snapshots from an older release** are listed until the next
+agent run on that draft. That run first records who wrote what in them,
+then deletes them, and says how many. To keep one, `dossier export` the
+draft before you run an agent on it.
+
+**Who wrote what.** The start and end of a skill or a webapp turn, every
+snapshot, a Save, a rollback, a carry and its Undo add to the record in
+the dossier's `authorship/` folder, which `review authorship` reads
 ([REVIEW.md](REVIEW.md)). A run whose start was not recorded counts as
 yours, and a snapshot you take while a run is open ends it: what the run
 writes after that counts as yours. A rollback gives each word back to
@@ -408,8 +411,8 @@ project**; an export is a **backup outside it**.
 
 | | `dossier mark-revision` | `dossier snapshot --label` | Automatic snapshots | `dossier export` |
 | --- | --- | --- | --- | --- |
-| What it is for | Starts a revision pass: a boundary in `retrieval.md` and a version to compare against | A named milestone you choose | A safety copy before something is overwritten | A backup you can keep elsewhere and restore from |
-| Who runs it | A reviser skill, once per pass; you can run it too | You | The webapp, a carry or a rollback, on its own | You |
+| What it is for | Starts a revision pass: a boundary in `retrieval.md` and a version to compare against | A named milestone you choose | A safety copy before something is overwritten, or a skill's result | A backup you can keep elsewhere and restore from |
+| Who runs it | A reviser skill, once per pass; you can run it too | You | The webapp, a carry, a rollback or a finished skill, on its own | You |
 | When it is taken | Skipped if the draft and the dossier's files (`retrieval.md` aside) are unchanged since the latest snapshot, and it holds the dossier | Always | See below | When you run it |
 | Figure `.tex` and `.txt` | Those a marker in the draft names, at that moment | Same | Same | Naming a draft: those its markers name. Naming a topic or nothing: every file under `drafts/` |
 | Dossier top-level files | Yes | Yes | Yes | Yes |
@@ -429,6 +432,9 @@ The automatic ones, by label:
 | `before-rollback-*` | a rollback |
 | `carry-before-*`, `undo-carry-before-*` | a carry or its Undo, in each draft it writes |
 | `cli-style-fix-*` | `draft style fix` |
+
+One is taken after instead of before: `skill-<name>-*`, when a skill
+finishes.
 
 What follows:
 
@@ -470,6 +476,23 @@ one of the files to place.
 person every time an agent runs it, as for `dossier restore --force`.
 In the webapp it is **Backup › Roll back**, whose confirmation lists
 each file it overwrites.
+
+### 🔁 Rollback and restore compared
+
+A rollback undoes changes to one draft inside the project. A restore
+unpacks a backup file into the project.
+
+| | `dossier rollback` | `dossier restore` |
+| --- | --- | --- |
+| Reads | A snapshot in the dossier's `versions/` | A `.tar.gz` that `dossier export` made |
+| Writes | One draft, its figures and its dossier's top-level files | Everything in the archive: one draft or many, whole dossiers, review reports |
+| Safety copy of what it overwrites | A `before-rollback-*` snapshot, always | None from the command. The webapp first takes a snapshot of each overwritten draft that has a dossier |
+| Who wrote each word | Goes back to what it was at that version | Adds the archive's authorship entries that the project lacks |
+| After the project is lost | No help: the snapshots are lost with it | Works, if the archive is kept elsewhere |
+
+Both are a dry run unless `--force`, and neither deletes a file made
+since. `draft style restore` is unrelated: it brings back a style finding
+you dismissed.
 
 ## 📦 Carrying a section to another draft
 

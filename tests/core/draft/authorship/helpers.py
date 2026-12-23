@@ -7,7 +7,7 @@ from unittest import mock
 from chitragupta.core import config
 from chitragupta.core.draft.authorship import _files, labelled, person_step
 from chitragupta.core.draft.dossier import dossier_dir
-from chitragupta.core.draft.dossier._versions import AGENT_RUN, RunMark, take
+from tests.old_snapshots import old_agent_run
 
 TEN = "one two three four five six seven eight nine ten"
 PERSON = {"person": "person"}
@@ -32,8 +32,7 @@ def write(draft, text):
 
 
 def old_checkpoint(draft, phase, skill=None, session="s1"):
-    run = RunMark(phase=phase, skill=skill, harness="codex", session=session)
-    return take(draft, trigger=AGENT_RUN, with_dossier=True, run=run)
+    return old_agent_run(draft, phase, skill, session=session)
 
 
 def by_author(found):

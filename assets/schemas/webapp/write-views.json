@@ -630,8 +630,7 @@
     "optional": [],
     "files": [],
     "unprinted": [
-      "draft_name",
-      "show_all"
+      "draft_name"
     ],
     "beside": false,
     "confirm": true

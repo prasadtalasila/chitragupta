@@ -2,7 +2,7 @@ import pytest
 
 from chitragupta.core.draft.authorship import Run, _files, _store, finish, labelled, start
 from chitragupta.core.draft.carry.undo import undo_carry
-from chitragupta.core.draft.dossier import _checkpoints
+from chitragupta.core.draft.dossier import _runs
 from tests.core.draft.carry.test_carry_undo import TWO, _carried
 
 SESSION = Run("codex", "s1")
@@ -14,7 +14,7 @@ def _agents(draft):
 
 @pytest.mark.parametrize("move", [False, True])
 def test_carry_in_the_agents_shell_is_the_persons(sample, elsewhere, monkeypatch, move):
-    monkeypatch.setattr(_checkpoints, "run_session", lambda environ=None: ("codex", "s1"))
+    monkeypatch.setattr(_runs, "run_session", lambda environ=None: ("codex", "s1"))
     start(elsewhere, SESSION)
     before = _store.load(elsewhere)
 

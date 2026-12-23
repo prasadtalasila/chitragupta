@@ -4,7 +4,7 @@ import asyncio
 import logging
 
 from chitragupta.core import config, tokens
-from chitragupta.webapp.agent._turn_checkpoints import TurnCheckpoints
+from chitragupta.webapp.agent._turn_runs import TurnRuns
 from chitragupta.webapp.agent.adapter import Adapter
 from chitragupta.webapp.agent.draft_binding import Binder, Run
 
@@ -19,7 +19,7 @@ class TurnMarks:
     adapter: Adapter
     binder: Binder
     _run: Run
-    _checkpoints: TurnCheckpoints
+    _runs: TurnRuns
     _log_at: int
     _marked_to: int
     _marks: set[asyncio.Task]
@@ -31,7 +31,7 @@ class TurnMarks:
     def _mark_turn(self) -> None:
         binding, session_id = self.binder.state(), self.adapter.session_id
         if binding is not None:
-            self._checkpoints.end(binding["draft"], *self._where())
+            self._runs.end(binding["draft"], *self._where())
         if binding is None or session_id is None:
             return
         args = (

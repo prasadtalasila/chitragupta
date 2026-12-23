@@ -8,7 +8,6 @@ from typing import TypedDict
 from chitragupta.core import config, results
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier._versions import (
-    AGENT_RUN,
     DOSSIER_COPY,
     MANUAL,
     Snapshot,
@@ -16,7 +15,7 @@ from chitragupta.core.draft.dossier._versions import (
     take,
 )
 from chitragupta.core.envelope import Envelope
-from chitragupta.core.invocation import Flag, Invocation, Option, Positional
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound
 
 
@@ -72,33 +71,22 @@ class VersionEntry(TypedDict):
 class DossierVersionsPayload(Envelope, results.Noted):
     draft_name: str
     dossier_versions: list[VersionEntry]
-    hidden: int
-    show_all: bool
 
 
-# `--json` prints every snapshot; the name and `--all` are the text's.
-NOT_YET_PRINTED = ("draft_name", "show_all")
+# The name is the text's.
+NOT_YET_PRINTED = ("draft_name",)
 
-VERSIONS = Invocation(
-    "draft dossier versions", Positional("draft", kind="path"), Flag("show_all", "--all")
-)
+VERSIONS = Invocation("draft dossier versions", Positional("draft", kind="path"))
 
 
 @results.command(VERSIONS)
-def build_dossier_versions(
-    draft: str, *, as_json: bool = False, show_all: bool = False
-) -> DossierVersionsPayload:
+def build_dossier_versions(draft: str, *, as_json: bool = False) -> DossierVersionsPayload:
     """With `as_json` a version directory resolving outside `content/` raises; the text never reads
     that path.
     """
     path = Path(draft)
     entries = [_version_entry(snap, strict=as_json) for snap in list_versions(path)]
-    return DossierVersionsPayload(
-        draft_name=path.name,
-        dossier_versions=entries,
-        hidden=sum(entry["trigger"] == AGENT_RUN for entry in entries),
-        show_all=show_all,
-    )
+    return DossierVersionsPayload(draft_name=path.name, dossier_versions=entries)
 
 
 def _version_entry(snap: Snapshot, *, strict: bool) -> VersionEntry:

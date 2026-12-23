@@ -23,14 +23,12 @@ from chitragupta.core.draft.carry.command import build_carry
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.carry.undo import undo_carry
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
-from chitragupta.core.draft.dossier._versions import AGENT_RUN, RunMark, take
 from chitragupta.core.refusals import Conflict
 from tests.core.draft.authorship.helpers import apart, journal, tree, writing_as
+from tests.old_snapshots import old_agent_run
 
 PERSON = "person"
 A, B = Run("codex", "s1", "survey-writer"), Run("codex", "s2", "draft-reviser")
-OLD_RUN = RunMark(phase="start", skill=None, harness="codex", session="s1")
-OLD_END = RunMark(phase="end", skill="survey-writer", harness="codex", session="s1")
 
 
 def _draft(name, text):
@@ -144,10 +142,10 @@ def test_a_move_records_that_the_words_left_the_source_not_that_they_were_cut(so
 
 def _snapshotted(name, words):
     draft = _draft(name, f"# {name}\n\n## {name} part\n\nDigital twins mirror assets.\n")
-    take(draft, trigger=AGENT_RUN, with_dossier=True, run=OLD_RUN)
+    old_agent_run(draft, "start")
     base = draft.read_text(encoding="utf-8")
     draft.write_text(base + f"\n{words}\n", encoding="utf-8")
-    take(draft, trigger=AGENT_RUN, with_dossier=True, run=OLD_END)
+    old_agent_run(draft, "end", "survey-writer")
     draft.write_text(base + f"\n{words} near\n", encoding="utf-8")
     return draft
 

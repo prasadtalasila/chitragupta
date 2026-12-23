@@ -42,14 +42,10 @@ def test_export_and_snapshots_skip_the_journal_folder_and_temps(isolated_config,
 def test_a_temp_does_not_count_as_a_dossier_change(isolated_config):
     draft = _draft()
     dossier.init(draft, "survey")
-    first = _versions.take(
-        draft, trigger=_versions.AGENT_RUN, with_dossier=True, run=_versions.RunMark(phase="start")
-    )
+    first = _versions.take(draft, trigger=_versions.MARK_REVISION, with_dossier=True)
     _crashed(draft)
 
-    again = _versions.take(
-        draft, trigger=_versions.AGENT_RUN, with_dossier=True, run=_versions.RunMark(phase="end")
-    )
+    again = _versions.take(draft, trigger=_versions.MARK_REVISION, with_dossier=True)
 
     assert first is not None
     assert again is None
