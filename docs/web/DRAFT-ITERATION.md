@@ -64,7 +64,7 @@ gate on it:
 - Save is refused while the agent bound to the draft has a turn running.
 - Save is refused when the file changed on disk since Edit read it.
   **Compare** shows both texts, **Discard mine** loads the one on disk,
-  and **Keep mine** replaces it.
+  and **Keep mine**, then **Replace it**, replaces it.
 - When the file on disk is not what the webapp last saved (a skill or
   your own editor wrote it), Save takes a snapshot first.
 
@@ -87,7 +87,7 @@ it from its strip. There are seven kinds:
 | --- | --- | --- |
 | **Rewrite** | each request to rewrite words you selected, in Edit only | [the bar over the text](#-rewriting-words-you-select) |
 | **Feedback** | each comment an agent made when you asked, in Edit only | `review feedback` |
-| **Sources** | each citation | `review sources` |
+| **Sources** | each paper a sentence cites | `review sources` |
 | **Style** | each style finding, in Edit only | `draft style` |
 | **Coverage** | each section heading | `review candidates` |
 | **Uncited** | each sentence with no citation | `review uncited-cards` |
@@ -98,7 +98,8 @@ open it in place. The header above the cards holds:
 
 - **Filters ▾**: for each kind, its filters with their counts, and its
   report's state with its **Run…** button, where it has one. *Done*, in
-  every kind, holds what you accepted, dismissed or rejected.
+  every kind but Rewrite and Feedback, holds what you accepted,
+  dismissed or rejected.
 - **Hide ▸**, or `Ctrl+Shift+7`: folds the margin to a strip and, in
   Edit, puts a dot beside each line with a card. Click the strip or a
   dot to bring it back.
@@ -109,9 +110,10 @@ open it in place. The header above the cards holds:
 
 Edit and Read share one set of cards, so accepting in one shows in the
 other. **Rephrase** and **Edit here** select the words in the editor,
-and from Read switch to Edit first. After an **Accept** or a **Reject**,
-**Undo** shows for a few seconds. The browser remembers each view's
-filters, kinds, width and whether its margin is hidden.
+and from Read switch to Edit first. After an **Accept** or a **Reject**
+on a Sources, Coverage, Uncited or Verbatim card, **Undo** shows for a
+few seconds. The browser remembers each view's filters, kinds, width and
+whether its margin is hidden.
 
 **The margin's width.** Drag the line between the text and the cards, or
 focus it and press `←` to widen the cards and `→` to narrow them, all
@@ -338,8 +340,9 @@ to it. [SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/doc
 has what this leaves open under Codex. Its tools come back with your next
 message. A draft cannot be handed over until the rewrite is done.
 
-On a `.tex` draft the bar offers these buttons alone, and in Read it offers
-only [Copy to… and Move to…](#-carrying-a-section-to-another-draft).
+On a Markdown draft the bar also offers [Copy to… and Move
+to…](#-carrying-a-section-to-another-draft), and in Read it offers those
+alone. On a `.tex` draft it has only the rewrite buttons, and only in Edit.
 
 ## 🗂 Step 2: leave the dossier alone
 

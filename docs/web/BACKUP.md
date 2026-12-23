@@ -9,7 +9,8 @@ Status: **how-to.**
 Keep earlier versions of a draft, see what changed between them, and
 bundle drafts up. This page assumes a draft with a dossier ([Write a
 draft](WRITING-A-DRAFT.md)). **Declare author**, **Mark revision** and
-**Export** are under Advanced; the other steps of the **Backup** group are guided.
+**Export** are under Advanced; the other steps of the **Backup** group
+are guided.
 
 ## 🎯 Why keep snapshots at all
 

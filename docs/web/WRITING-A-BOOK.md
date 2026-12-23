@@ -110,6 +110,11 @@ button:
 | `changed since accepted` | **Re-accept** | the same |
 | `accepted` | **Open** | shows the rendered chapter in an overlay, with **Re-render**, and its gate and agenda |
 
+An accepted chapter also reads `changed since accepted` when the
+outline's sections no longer match its headings. **Re-accept** is refused
+until they do, and **Align check** on the Outline stage names the
+differences.
+
 The dialog of **Accept** lists the chapter's sources as grounding
 papers, and none is ticked until you tick it.
 

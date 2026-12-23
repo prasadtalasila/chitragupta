@@ -95,4 +95,5 @@ The query goes under `queries:`, without its collection, and the
 passages under `picks:`
 ([OUTLINE-AND-RETRIEVAL.md](OUTLINE-AND-RETRIEVAL.md)). It only adds
 lines, sending the same thing twice adds nothing, and `claim:` is never
-written. When nothing in the result can be ticked, the query goes alone.
+written. When nothing in the result can be ticked, the query goes alone. A
+draft with no outline gets one first, built from its headings.
