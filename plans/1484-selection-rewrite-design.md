@@ -64,6 +64,9 @@ as #1483's were.
   - the editor has unsaved changes: "Save first: the agent reads the saved file";
   - the agent is busy or not ready: "The agent is working".
 - In Read view the bar is as it is today.
+- **LaTeX drafts** (open question for the owner; written here as yes): the bar
+  does not open for a `.tex` draft today, because Copy and Move read Markdown
+  only. It opens there with the rewrite actions alone.
 
 Clicking an action clears the selection and opens a **Rewrite** card beside the
 text, a new card type:
@@ -86,7 +89,8 @@ Suggested  "Across nine simulated production cells…"   31 → 23 words
 - A failed request says why on its card and offers **Again**. The earlier
   replies stay.
 - The Agent pane shows one line for each request, such as "Tighten “Comparing
-  periodic pull…”", and the agent's reply, as for a summary.
+  periodic pull…”", then "The rewrite is beside the text" or why there is none.
+  It never shows the reply itself, which no check has passed while it streams.
 - Several threads may be open, on different words. The agent answers one
   request at a time.
 
@@ -97,11 +101,17 @@ reload. It is dimmed as "edited" while its sentence has unsaved changes.
 ### Ground it
 
 It asks for the same claim, reworded only as far as needed, citing a paper from
-the draft's kept evidence. The card shows the kept `quote:` beside the
-suggestion. When nothing kept supports the claim, the agent says so, the card
-shows "No kept evidence supports this", and nothing can be accepted. The card
-then points to the sentence's **Uncited** card, which already offers Find a
-source and Accept as uncited. No new "uncited" mark is added.
+the draft's kept evidence. For each paper the reply cites that the selected words did not, the
+card shows its kept `quote:`, or its `claim:` labelled as a summary when it has no
+quote. When nothing kept supports the claim, the agent says so, the card shows
+"No kept evidence supports this", and nothing can be accepted. The card then
+offers **Find a source**, the Uncited card's own corpus search. No new "uncited"
+mark is added: `review uncited` already lists such a sentence.
+
+At most 24 KB of evidence is sent, since `evidence.md` can pass 70 KB. The blocks
+of papers the section cites go first, then those sharing the most words with the
+sentence. When some are left out the card says how many: "12 of 40 kept papers
+were read". Only the papers sent may be cited.
 
 ## The request
 
@@ -119,7 +129,12 @@ the person may have started a new conversation between two rounds:
 - the rules: answer with the replacement words alone, keep every claim, number
   and citation, cite only the papers listed, run no command, open no file.
 
-An instruction cannot lift those rules, because the server checks the reply.
+An instruction cannot lift those rules. The server checks the reply, and **refuses
+every tool call it is asked about during a rewrite's turn**, whatever the draft
+handed over or an earlier answer would allow. So a rewrite never changes a file
+and never raises an approval prompt. A subagent still running from an earlier turn
+is judged as before where the harness tells the two apart, and refused where it
+does not.
 
 **Whole sentences underneath.** A person may select part of a sentence. The
 server widens the quote to the sentences that hold it, and puts the reply back
@@ -138,18 +153,18 @@ citekeys allowed are the section's, and for Ground it also the kept evidence's.
 A reply that fails a check is not shown. The card gives the check's reason.
 "No support" is a fixed first line the prompt asks for.
 
-A `rewrite` event tells the page. The server holds a thread's latest reply for
+A `rewrite` event tells the page, with the state `writing`, `done` or `failed`. The server holds a thread's latest reply for
 follow-ups, in memory, for as long as the tab's session lives: a new conversation
 keeps it, a reload or a closed tab ends it. The event is not kept for a
-replay, as `feedback` is not. The cost: a reply that arrives while the page is
-disconnected is seen only in the Agent pane.
+replay, as `feedback` is not. A page that reconnects asks for the state of the
+threads it still holds, so a reply that came meanwhile is not lost and a rejected
+one does not come back.
 
 **With a draft handed over.** A summary is refused then, because a passage from
-a paper could tell the agent to write the draft. A rewrite is allowed. Tighten,
-Clarify and an own instruction send only the draft and its dossier. Ground it
-sends kept evidence, which a person has kept and which the agent already reads
-from `evidence.md` in any revision. Handing a draft over while a rewrite is
-being written is allowed too.
+a paper could tell the agent to write the draft. A rewrite is allowed,
+because its turn can call no tool. The evidence Ground it sends stays in the
+conversation afterwards; the agent reads the same text from `evidence.md` in any
+revision. A draft can be handed over between rewrites, and not during one.
 
 ## Actions
 
@@ -179,7 +194,9 @@ which gains a short part on rewriting one passage: read the action with
 `draft-reviser`, which edits, gates and logs. So there are no commands to list,
 reply to, accept or reject a thread by id: a temporary thread has nothing on
 disk for them to read. For Ground it, `review feedback` gains `--ground`, which
-allows the kept evidence's citekeys.
+allows the kept evidence's citekeys. The payload says it was used, and the
+webapp's own re-check then allows them too, so a comment the agent makes that way
+in the webapp still gets its Feedback card.
 
 ## Who is credited
 
@@ -189,8 +206,9 @@ allows the kept evidence's citekeys.
 - A rejected or replaced reply: no entry.
 
 This is #1483's replay. The journal entry gains one optional field, `action`:
-a built-in action's id, or `own` for anything else, so the name a person gave an
-action is not written to a journal co-authors share. `review authorship` prints
+a built-in action's id, or `own` for a saved action and an instruction, so a
+report has four groups. It is the action that **opened** the thread, however many
+follow-ups came after. `review authorship` prints
 no new column here; a per-action report can read the field later.
 
 In a terminal, the run that applies the rewrite is credited, as today.
@@ -204,8 +222,12 @@ A Save that carries accepted rewrites from a thread adds one entry:
 
 Sections: 2. Keeping the twin true
 - Tighten: "Comparing periodic pull, threshold push…"
-- Own instruction: "lead with the staleness result"
+- Own instruction, "lead with the staleness result": "Trust is behavioural as…"
 ```
+
+Each line names the action that opened the thread and starts the replaced words.
+A saved action is named by its name; an instruction is given in its own words,
+since this file exists to say why a section changed.
 
 It is written after the draft, and a failure to write it is a note, never a
 refused Save. A rewrite undone before the Save is left out, by the replay's own
@@ -233,11 +255,15 @@ test. A #1483 rewrite is not logged, as today.
 2. Part of a sentence may be selected; the whole sentence is what is checked.
 3. Actions are per project, not per draft or per person.
 4. Ground it works while the draft is handed over.
-5. "No support" points to the Uncited card instead of adding a mark.
-6. The journal records `own`, not the name of a person's action.
+5. "No support" offers Find a source instead of adding a mark.
+6. A thread counts under the action that opened it; the journal groups every
+   saved action and instruction as `own`.
 7. The terminal uses `section-feedback`, not a new skill.
 8. Unsaved changes block a request, so an accepted rewrite must be saved before
    the next one.
+9. The Agent pane never shows a rewrite's text.
+10. Ground it reads at most 24 KB of kept evidence, and says when it left some
+    out.
 
 ## Left to the builder
 
@@ -250,9 +276,12 @@ state is held after its card goes, and the wording of refusals.
       on Claude Code, Codex and OpenCode, handed over or not, with no approval
       prompt.
 - [ ] A follow-up refines the same words, also after a new conversation.
+- [ ] A tool call during a rewrite's turn is refused, on all three harnesses, also
+      with the draft handed over.
 - [ ] The file does not change before Save. Nothing of a rejected reply is on
       disk.
-- [ ] A rewrite with a citekey it may not cite is never shown.
+- [ ] A rewrite with a citekey it may not cite is never shown, on
+      the card or in the Agent pane.
 - [ ] Actions can be edited, saved, restored and deleted from the webapp and the
       CLI.
 - [ ] `review authorship` credits an accepted reply to its run and kept words to
