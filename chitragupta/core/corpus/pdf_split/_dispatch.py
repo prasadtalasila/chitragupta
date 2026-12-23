@@ -147,6 +147,7 @@ class Dispatch:
         return self._piece_landed(running.book, running.piece, result)
 
     def _piece_landed(self, book: Book, piece: Pages, result: PieceResult) -> Any:
+        self._overran = self._overran or result.overran
         if book.failed:
             return None
         pages = f"page {piece[0]}" if piece[0] == piece[1] else f"pages {piece[0]}-{piece[1]}"
@@ -156,7 +157,6 @@ class Dispatch:
             # For an overrun this is a lower bound, but it is what makes the next pieces smaller.
             book.timed(piece, result.seconds)
         if result.overran:
-            self._overran = True
             if not book.halve(piece):
                 return self._give_up(book, pages, _page_overran(book.limit, result.demoted))
             self._layer.say(

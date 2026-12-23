@@ -544,7 +544,9 @@ class TestDispatch:
         run = Run(tmp_path, {"book": 41})
         book = run.dispatch._books[0]
         book.failed = True
-        assert run.dispatch._piece_landed(book, (1, 10), _piece.PieceResult(1.0)) is None
+        late = _piece.PieceResult(1.0, overran=True)
+        assert run.dispatch._piece_landed(book, (1, 10), late) is None
+        assert run.dispatch._overran
         run.dispatch.close()
 
     def test_a_whole_document_that_raises_is_its_own_failure(self, tmp_path):
