@@ -43,6 +43,11 @@ watch(
   },
   { immediate: true },
 );
+// Replaced whole by `forgetFigures`, never by a read.
+watch(
+  () => detail.figures,
+  () => row.value && void detail.read("figures", row.value.citekey),
+);
 onBeforeUnmount(() => clearTimeout(timer));
 
 function ask(): void {

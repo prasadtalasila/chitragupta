@@ -13,6 +13,8 @@ from typing import NotRequired, TypedDict
 from chitragupta.core import config, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import citekey_path
+from chitragupta.core.draft._figure_places import places
+from chitragupta.core.draft.passages import source_passages
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, OutsideProject, UsageRefused
@@ -56,6 +58,9 @@ class FigureRecord(TypedDict):
     bbox: NotRequired[list[float] | None]
     image_path: str | None
     citekey: NotRequired[str]
+    # With a citekey: the index of the `draft paper` passage this figure comes before; the passage
+    # count means after the last. None when the paper has no passages.
+    before: NotRequired[int | None]
 
 
 def figures(citekey: str) -> "tuple[list[FigureRecord] | None, str | None]":
@@ -94,6 +99,16 @@ INVOCATION = Invocation(
     Option("draft", "--draft", kind="path"),
     Option("section", "--section"),
 )
+
+
+def _place(citekey: str, records: list[FigureRecord]) -> None:
+    with ledger.reading() as con:
+        found, _reason = source_passages(con, citekey)
+    markdown = citekey_path(config.DOCLING_DIR, citekey, ".md")
+    text = markdown.read_text(encoding="utf-8", errors="replace") if markdown.is_file() else ""
+    before = places(records, text, found) if found else [None] * len(records)
+    for record, index in zip(records, before):
+        record["before"] = index
 
 
 def _collapsed(text: str) -> str:
@@ -148,6 +163,8 @@ def build_figures(
         records, reason = figures(citekey)
     except KeyError as exc:
         raise NotFound(str(exc)) from exc
+    if records:
+        _place(citekey, records)
     return FiguresPayload(
         citekey=citekey, figures=records, reason=reason, draft=None, section=None, unmatched=[]
     )

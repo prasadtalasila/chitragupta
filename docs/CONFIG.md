@@ -415,10 +415,10 @@ the gold set meant to tune it.
 
 The Paper pane hides a passage shorter than this many characters: in a
 Docling parse that is mostly author lists, affiliations and page
-furniture. Headings are never hidden. The pane says how many passages it
-hid and has a control to show them all, and a search match inside a
-hidden passage still counts and shows that passage. `0` shows every
-passage. Nothing but the webapp reads it.
+furniture. Headings and equations are never hidden. The pane says how
+many passages it hid and has a control to show them all, and a search
+match inside a hidden passage still counts and shows that passage. `0`
+shows every passage. Nothing but the webapp reads it.
 
 ## 🔤 How values are parsed
 
@@ -577,8 +577,9 @@ PNG: publisher logos, ORCID icons and badges, **38.5% of the 8,769
 crops** across 497 papers.
 
 The images are a **reading aid** for checking a draft against its
-sources. They are never inserted into a draft: having a paper in your
-library grants no right to reproduce its figures.
+sources, and the webapp's reader shows them in the paper's text. They
+are never inserted into a draft: having a paper in your library grants
+no right to reproduce its figures.
 
 Changing this invalidates the whole docling cache, so the next run
 re-parses the corpus. Costs in

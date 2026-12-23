@@ -99,7 +99,7 @@ describe("the reader's states", () => {
     useConnectionStore().link = "connected";
     await settle();
     expect(text()).not.toContain("loaded earlier");
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(fetch).mock.calls.filter(([path]) => String(path).startsWith("/api/paper?"))).toHaveLength(1);
   });
 });
 

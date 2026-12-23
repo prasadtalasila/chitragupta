@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, provide, ref, watch } from "vue";
 
 import type { PaperPayload } from "@/api/generated/api/paper";
 import { Button } from "@/components/ui/button";
@@ -8,9 +8,11 @@ import UnavailableButton from "@/shell/UnavailableButton.vue";
 import { writeProblem } from "@/api/problems";
 import { confirmThen } from "@/authored/confirm";
 import { useConnectionStore } from "@/stores/connection";
+import { useDetailStore } from "@/stores/detail";
 import { useShellStore } from "@/stores/shell";
 import { isStale, readerView, usePaperStore } from "@/stores/paper";
 
+import { IMAGES, placed } from "./figures";
 import { countOf, plural } from "./labels";
 import PassageFeed, { type Marked } from "./PassageFeed.vue";
 import { shortCount, shownIndexes } from "./short";
@@ -21,6 +23,7 @@ const shell = useShellStore();
 const emit = defineEmits<{ loaded: [payload: PaperPayload] }>();
 const paper = usePaperStore();
 const connection = useConnectionStore();
+const detail = useDetailStore();
 const entry = computed(() => paper.entries[props.citekey]);
 const view = computed(() => readerView(entry.value));
 const payload = computed(() => entry.value?.payload ?? null);
@@ -41,9 +44,19 @@ const rows = computed(() => {
   const kept = [...(paper.revealed[props.citekey] ?? []), ...(selected.value === null ? [] : [selected.value]), ...(props.marked ? [props.marked.index] : [])];
   return shownIndexes(payload.value!, floor.value, kept);
 });
+const line = computed(() => detail.figures[props.citekey]);
+const index = computed(() => line.value?.payload ?? null);
+const figures = computed(() => placed(index.value?.figures ?? [], rows.value, Boolean(props.only)));
+const figuresNote = computed(() => {
+  if (line.value?.state === "error" || line.value?.state === "offline") return "The figures could not load.";
+  return index.value?.figures === null ? `Figures are not shown: ${index.value.reason}` : null;
+});
+provide(IMAGES, computed(() => (void index.value, new Map<string, Promise<string>>())));
 const hidden = computed(() => payload.value!.passages.length - rows.value.length);
 
 watch(() => props.citekey, (citekey) => void paper.open(citekey), { immediate: true });
+const wanted = computed(() => (view.value === "ready" && line.value === undefined ? props.citekey : null));
+watch(wanted, (citekey) => citekey !== null && void detail.read("figures", citekey), { immediate: true });
 onBeforeUnmount(() => paper.close(props.citekey));
 watch(payload, (found) => found && emit("loaded", found), { immediate: true });
 // No timer of its own: a paper that could not load is asked for again when the server answers.
@@ -51,6 +64,7 @@ watch(
   () => connection.link,
   (link) => {
     if (link === "connected" && entry.value?.state === "offline") void paper.retry(props.citekey);
+    if (link === "connected" && line.value?.state === "offline") void detail.read("figures", props.citekey);
   },
 );
 
@@ -114,6 +128,7 @@ defineExpose({
         </Button>
       </template>
     </p>
+    <p v-if="view === 'ready' && !only && figuresNote" data-figures-note class="text-muted-foreground mb-2 shrink-0 text-xs wrap-anywhere">{{ figuresNote }}</p>
     <Button
       v-if="view === 'error' || view === 'offline'"
       variant="outline"
@@ -125,7 +140,7 @@ defineExpose({
     </Button>
     <template v-if="view === 'ready'">
       <slot name="before" />
-      <PassageFeed :key="citekey" ref="feed" :citekey="citekey" :payload="payload!" :rows="rows" :marked="marked" @ask="(index) => ask(payload!, index)" />
+      <PassageFeed :key="citekey" ref="feed" :citekey="citekey" :payload="payload!" :rows="rows" :placed="figures" :marked="marked" @ask="(index) => ask(payload!, index)" />
       <slot name="after" />
     </template>
   </div>

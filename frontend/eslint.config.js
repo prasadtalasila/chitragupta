@@ -32,6 +32,8 @@ export default tseslint.config(
   { files: ["src/shell/HelpArticle.vue"], rules: { "vue/no-v-html": "off" } },
   // A draft in Read: markdown-it with html off, every text escaped, and KaTeX's MathML with no style attribute.
   { files: ["src/document/MarkdownRead.vue"], rules: { "vue/no-v-html": "off" } },
+  // A paper's equation: KaTeX's MathML alone, with trust off and no style attribute.
+  { files: ["src/paper/FormulaText.vue"], rules: { "vue/no-v-html": "off" } },
   // shadcn-vue's own names: Button, Card.
   { files: ["src/components/ui/**"], rules: { "vue/multi-word-component-names": "off" } },
   { files: ["*.config.{js,ts}", "e2e/**", "scripts/**", "build/**"], languageOptions: { globals: globals.node } },

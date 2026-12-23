@@ -5,6 +5,7 @@ import { DELAY } from "@/search/schedule";
 import { REST } from "@/explorer/lines";
 import AppShell from "@/shell/AppShell.vue";
 import { useAgentStore } from "@/stores/agent";
+import { useDetailStore } from "@/stores/detail";
 import { useShellStore } from "@/stores/shell";
 
 import { ROWS } from "./corpus-data";
@@ -161,6 +162,21 @@ describe("the explorer at 1440px", () => {
     document.querySelector(`[data-citekey="${SYNC}"]`)!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     await rested();
     expect(router.currentRoute.value.path).toBe(`/paper/${SYNC}`);
+  });
+
+  it("asks for the selected paper's figures again after an enrich, and for none with no paper selected", async () => {
+    const { fetcher } = await explorerAt();
+    const asks = () => asked(fetcher, "/api/draft/figures").length;
+    useDetailStore().forgetFigures();
+    await rested(REST);
+    expect(asks()).toBe(0);
+    (document.querySelector(`[data-citekey="${SYNC}"]`) as HTMLElement).click();
+    await rested(REST);
+    expect(asks()).toBe(1);
+    useDetailStore().forgetFigures();
+    await rested(REST);
+    expect(asks()).toBe(2);
+    expect(document.querySelector("[data-detail-figures]")?.textContent).toBe(`no figure index for ${SYNC}`);
   });
 
   it("shows the details once the selection rests, each line asked once", async () => {
