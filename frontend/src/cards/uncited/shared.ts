@@ -108,23 +108,28 @@ function createShared(draft: string, enabled: boolean) {
     }
   }
 
+  function hold(): void {
+    timer = setTimeout(() => (state.accepted = null), SHOWN);
+  }
+
   async function accept(card: UncitedCard): Promise<void> {
     if (!(await write(() => acceptSources(draft, [card.id])))) return;
     clearTimeout(timer);
     state.accepted = { line: card.line, id: card.id };
-    timer = setTimeout(() => (state.accepted = null), SHOWN);
+    hold();
     await load();
   }
 
   async function unaccept(id: string): Promise<void> {
-    if (await write(() => unacceptSources(draft, [id]))) await load();
+    if (!(await write(() => unacceptSources(draft, [id])))) return;
+    if (state.accepted?.id === id) state.accepted = null;
+    await load();
   }
 
   async function undo(): Promise<void> {
-    const { id } = state.accepted!;
     clearTimeout(timer);
-    state.accepted = null;
-    await unaccept(id);
+    await unaccept(state.accepted!.id);
+    if (state.accepted) hold();
   }
 
   // The cards are read live from the saved text; only the filed report, which Accept needs, is re-filed.

@@ -7,7 +7,8 @@ from chitragupta.core import review
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _verbatim_run
 from chitragupta.core.review import verbatim_check as vc
-from chitragupta.core.review.verbatim_check import _lexical, _scan
+from chitragupta.core.review.verbatim_check import _lexical, _scan, _scan_notes
+from chitragupta.core.review.verbatim_cards import build_verbatim_cards
 from tests.conftest import add_parsed_item, content_draft
 
 OVERVIEW = "sample_dt_overview_2024"
@@ -513,3 +514,55 @@ class TestOneIdTwoPlaces:
 
         assert dropped == 1
         assert [f["char_start"] for f in kept] == [0, second]
+
+
+class TestARefiledCappedReport:
+    def _capped(self, written_draft, limit):
+        vc.build_verbatim_scan(written_draft, limit=limit, write=True)
+        return refile(written_draft)
+
+    def test_it_says_the_run_was_capped_however_often_it_is_refiled(self, written_draft):
+        self._capped(written_draft, 1)
+        [entry] = refile(written_draft)["tiers_not_run"]
+
+        assert entry["capped"] == 1
+        assert "that run was capped at --limit 1" in _scan_notes._not_run_line(entry)
+
+    def test_a_limit_that_cut_nothing_is_not_mentioned(self, written_draft):
+        [entry] = self._capped(written_draft, 50)["tiers_not_run"]
+
+        assert "capped" not in entry
+        assert "capped" not in _scan_notes._not_run_line(entry)
+
+    def test_it_is_refused_as_a_baseline_as_the_capped_scan_is(self, written_draft):
+        self._capped(written_draft, 1)
+
+        with pytest.raises(ValueError, match="written with --limit 1"):
+            vc.load_baseline(review.report_path(written_draft, "verbatim", "json"))
+
+
+class TestAnAllowlistThatGrewSinceTheFullScan:
+    @pytest.fixture
+    def allowed(self, written_draft, monkeypatch, tmp_path):
+        vc.build_verbatim_scan(written_draft, write=True)
+        path = tmp_path / "allow.toml"
+        path.write_text(f'phrases = ["{RESTATED}"]\n', encoding="utf-8")
+        monkeypatch.setattr(config, "VERBATIM_ALLOWLIST_PATH", path)
+        return written_draft
+
+    def test_a_refile_suppresses_the_kept_restatement_and_counts_it(self, allowed):
+        payload = refile(allowed)
+
+        assert payload["findings"] == []
+        assert payload["suppressed"] == 1
+
+    def test_the_cards_leave_it_out(self, allowed):
+        assert build_verbatim_cards(allowed)["cards"] == []
+
+    def test_a_restatement_under_the_floor_that_no_phrase_covers_is_kept(self, source):
+        short = "quartz ember lantern"
+        now = scanned(f"{short} done.\n")
+        kept, _ = _lexical.kept_embedding([filed(now.text, short)], now)
+
+        assert _lexical.not_allowlisted(kept, now) == (kept, 0)
+        assert len(kept) == 1

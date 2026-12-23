@@ -27,6 +27,8 @@ WORKER = "import sys; from chitragupta.webapp._spare_worker import main; main(sy
 SLOTS = 2
 # At most this many wait: room for every slow route of one draft at once.
 QUEUED = 8
+# Confirmations have slots of their own: a dialog never waits behind a slow command.
+CONFIRMING = 2
 STOPPED = "The webapp is stopping; ask again once it is back."
 ENDED = "The process running this call ended without an answer (exit code {code})."
 DROPPED = (
@@ -73,6 +75,25 @@ def start(warm: tuple[str, ...], env: dict[str, str]) -> subprocess.Popen:
     )
 
 
+class _Shared:
+    """One call whose answer goes to everyone who asked for it while it ran."""
+
+    def __init__(self, work: Future) -> None:
+        self.work = work
+        self.asking: set[Future] = set()
+
+
+def _pass_on(mine: Future, work: Future) -> None:
+    if work.cancelled():
+        mine.cancel()
+    elif mine.set_running_or_notify_cancel():
+        error = work.exception()
+        if error is None:
+            mine.set_result(work.result())
+        else:
+            mine.set_exception(error)
+
+
 def modules_of(builders: Iterable[Callable[..., Any]]) -> tuple[str, ...]:
     return tuple(sorted({builder.__module__ for builder in builders}))
 
@@ -85,6 +106,10 @@ def key(mode: str, fn: Callable[..., Any], kwargs: dict[str, Any]) -> tuple[str,
 class Spares:
     def __init__(self, warm: tuple[str, ...], spawn: Spawn = start) -> None:
         self.lanes = ThreadPoolExecutor(max_workers=SLOTS, thread_name_prefix=THREAD_NAME)
+        self.confirming = ThreadPoolExecutor(
+            max_workers=CONFIRMING, thread_name_prefix=f"{THREAD_NAME}-confirm"
+        )
+        self._shared: dict[Hashable, _Shared] = {}
         self._warm = warm
         self._spawn = spawn
         self._lock = threading.Lock()
@@ -162,6 +187,43 @@ class Spares:
         with self._lock:
             self._keys.discard(called)
 
+    def share(self, called: Hashable, fn: Callable[..., T], kwargs: dict[str, Any]) -> Future:
+        """Joins an identical call (`called`) that is running or waiting. Only for a call that
+        writes nothing, with all its answer depends on in `called`.
+        """
+        with self._lock:
+            if self._closed:
+                raise Conflict(STOPPED)
+            found = self._shared.get(called)
+            if found is None:
+                if len(self._shared) >= CONFIRMING + QUEUED:
+                    raise Conflict(FULL.format(count=len(self._shared)))
+                found = _Shared(self.confirming.submit(self.run, fn, kwargs))
+                self._shared[called] = found
+            mine: Future = Future()
+            found.asking.add(mine)
+        # Never under the lock: a callback of a finished future runs here, and takes it.
+        found.work.add_done_callback(functools.partial(self._answered, called, found))
+        found.work.add_done_callback(functools.partial(_pass_on, mine))
+        mine.add_done_callback(functools.partial(self._stopped_asking, called, found))
+        return mine
+
+    def _answered(self, called: Hashable, found: _Shared, _work: Future) -> None:
+        with self._lock:
+            if self._shared.get(called) is found:
+                del self._shared[called]
+
+    # A started call stays to be joined, though everyone who asked has left; a waiting one is
+    # dropped.
+    def _stopped_asking(self, called: Hashable, found: _Shared, mine: Future) -> None:
+        with self._lock:
+            found.asking.discard(mine)
+            unwanted = not found.asking and not found.work.running() and not found.work.done()
+            if unwanted and self._shared.get(called) is found:
+                del self._shared[called]
+        if unwanted:
+            found.work.cancel()
+
     def close(self) -> None:
         with self._lock:
             self._closed = True
@@ -171,6 +233,7 @@ class Spares:
             child.kill()
             child.wait()
         self.lanes.shutdown(wait=False, cancel_futures=True)
+        self.confirming.shutdown(wait=False, cancel_futures=True)
 
 
 def begin(request: Request, mode: str, fn: Callable[..., T], /, **kwargs: Any) -> Future:
@@ -209,4 +272,14 @@ async def waited(request: Request, queued: Future, answer: "asyncio.Future[T]") 
 
 async def call(request: Request, mode: str, fn: Callable[..., T], /, **kwargs: Any) -> T:
     queued = begin(request, mode, fn, **kwargs)
+    return await waited(request, queued, asyncio.wrap_future(queued))
+
+
+async def confirm(request: Request, seen: Hashable, fn: Callable[..., T], /, **kwargs: Any) -> T:
+    """`seen` stands for the files the answer is about: a call that read other bytes is not
+    joined.
+    """
+    _executor.refuse_if_moved(request.app.state.core)
+    spares: Spares = request.app.state.spares
+    queued = spares.share((*key("confirm", fn, kwargs), seen), fn, kwargs)
     return await waited(request, queued, asyncio.wrap_future(queued))

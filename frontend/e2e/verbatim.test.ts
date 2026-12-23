@@ -5,7 +5,7 @@ import type { ElementHandle, Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { waitUntilTheTextIsDrawnAndNoCheckIsRunning, dragHandle, waitUntilUnpushedCardsAreLevel } from "./cards-level";
-import { type App, atWidth, launch, seriousViolations } from "./harness";
+import { atWidth, FIREFOX, launch, seriousViolations, type App } from "./harness";
 import { plantCopiedSentencesAndAFiledRestatement } from "./verbatim-plant";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
@@ -108,6 +108,20 @@ describe("Verbatim cards on a copy of the sample project's survey", () => {
       await waitUntilUnpushedCardsAreLevel(page, EDIT);
     }
     await page.setViewport({ width: 1440, height: 900 });
+  });
+
+  it.skipIf(FIREFOX)("keeps the panel's touch grip off the header's own content", async () => {
+    const client = await page.createCDPSession();
+    await client.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+    const found = await page.evaluate((side) => {
+      const handle = document.querySelector(`${side} [data-cards-handle]`)!;
+      const { left, top, height } = document.querySelector(`${side} [data-cards-head] > div`)!.getBoundingClientRect();
+      const at = (x: number) => handle.contains(document.elementFromPoint(x, top + height / 2));
+      return { coarse: matchMedia("(pointer: coarse)").matches, content: at(left + 1), text: at(left - 20), width: parseFloat(getComputedStyle(handle, "::after").width) };
+    }, EDIT);
+    await client.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    await client.detach();
+    expect(found).toEqual({ coarse: true, content: false, text: true, width: 24 });
   });
 
   it.each(["light", "dark"])("has no serious accessibility violation in %s, its report open or closed", async (theme) => {

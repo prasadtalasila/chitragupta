@@ -48,7 +48,8 @@ function onKeydown(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <!-- `mousedown.prevent` leaves focus, and the text's selection, where they were. `min-w-0!`: base.css's 44px targets
+  <!-- By touch the grip reaches 8px over the panel, its padding, so it never covers the header's buttons.
+       `mousedown.prevent` leaves focus, and the text's selection, where they were. `min-w-0!`: base.css's 44px targets
        below 900px would take that much from the text. -->
   <div
     data-cards-handle
@@ -59,7 +60,7 @@ function onKeydown(event: KeyboardEvent): void {
     :aria-valuemin="CARDS_MIN"
     :aria-valuemax="largest"
     :aria-valuenow="shown"
-    class="bg-border focus-visible:ring-ring relative z-10 -me-px flex w-px min-w-0! shrink-0 cursor-ew-resize touch-none items-center justify-center select-none after:absolute after:inset-y-0 after:left-1/2 after:w-[11px] after:-translate-x-1/2 focus-visible:ring-1 focus-visible:ring-offset-1 focus-visible:outline-hidden pointer-coarse:after:w-[31px]"
+    class="bg-border focus-visible:ring-ring relative z-10 -me-px flex w-px min-w-0! shrink-0 cursor-ew-resize touch-none items-center justify-center select-none after:absolute after:inset-y-0 after:left-1/2 after:w-[11px] after:-translate-x-1/2 focus-visible:ring-1 focus-visible:ring-offset-1 focus-visible:outline-hidden pointer-coarse:after:-right-2 pointer-coarse:after:left-auto pointer-coarse:after:w-6 pointer-coarse:after:translate-x-0"
     @mousedown.prevent
     @pointerdown="start"
     @pointermove="move"

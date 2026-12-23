@@ -1,9 +1,9 @@
-import { defineStore } from "pinia";
-import { computed, onBeforeUnmount, reactive, watch } from "vue";
+import { computed, reactive, watch } from "vue";
 
 import type { SourceCard, SourcesPayload } from "@/api/generated/review/sources";
 import { loadProblem } from "@/api/problems";
 import { acceptSources, getSources, unacceptSources } from "@/api/sources";
+import { perDraft } from "@/cards/perDraft";
 import type { Claim } from "@/cards/types";
 import type { ClaimSpan } from "@/editor/tracked";
 import { useConsoleStore } from "@/stores/console";
@@ -151,24 +151,34 @@ function createShared(draft: string, enabled: boolean) {
     }
   }
 
+  function hold(): void {
+    timer = setTimeout(() => (state.accepted = null), SHOWN);
+  }
+
   async function accept(card: SourceCard): Promise<void> {
     const ids = card.agenda_ids.filter((id) => !card.accepted_ids.includes(id));
     if (!(await write("review agenda", () => acceptSources(draft, card.agenda_ids)))) return;
     clearTimeout(timer);
     state.accepted = { citekey: card.citekey, line: card.line, ids };
-    timer = setTimeout(() => (state.accepted = null), SHOWN);
+    hold();
     await load(true);
   }
 
   async function unaccept(ids: readonly string[]): Promise<void> {
-    if (await write("review agenda", () => unacceptSources(draft, ids))) await load(true);
+    if (!(await write("review agenda", () => unacceptSources(draft, ids)))) return;
+    if (state.accepted?.ids.every((id) => ids.includes(id))) state.accepted = null;
+    await load(true);
   }
 
   async function undo(): Promise<void> {
-    const { ids } = state.accepted!;
     clearTimeout(timer);
-    state.accepted = null;
-    await unaccept(ids);
+    await unaccept(state.accepted!.ids);
+    if (state.accepted) hold();
+  }
+
+  function dismiss(): void {
+    state.trouble = null;
+    runs.dismiss(draft);
   }
 
   function support(): void {
@@ -189,42 +199,7 @@ function createShared(draft: string, enabled: boolean) {
     clearTimeout(timer);
     quiet();
   }
-  return { state, views, checking, running, problem, join, nudge, accept, unaccept, undo, support, saved, stop };
+  return { state, views, checking, running, problem, join, nudge, accept, unaccept, undo, dismiss, support, saved, stop };
 }
 
-export type Shared = ReturnType<typeof createShared>;
-
-const held = new Map<string, { shared: Shared; dispose: () => void; users: number }>();
-let made = 0;
-
-// One set of cards per draft, shared by every view of it: loads, writes and the outside-change watch happen once.
-// A view that is not of the draft itself (a dossier file) gets a set of its own that never loads. Each set lives in
-// a store of its own, whose scope outlives any one view and stops with the last.
-export function useSharedSources(view: SourcesSource): Shared {
-  const key = view.enabled ? view.draft : `${view.draft}\u0000${made++}`;
-  let entry = held.get(key);
-  if (!entry) {
-    const store = defineStore(`source-cards:${key}`, () => {
-      const shared = createShared(view.draft, view.enabled);
-      return { shared: () => shared };
-    })();
-    // $dispose leaves the store's state behind: a dossier file's set, keyed once, would never be read again.
-    const dispose = () => {
-      store.$dispose();
-      delete store._p.state.value[store.$id];
-    };
-    entry = { shared: store.shared(), dispose, users: 0 };
-    held.set(key, entry);
-  }
-  const found = entry;
-  found.users++;
-  found.shared.views.add(view);
-  onBeforeUnmount(() => {
-    found.shared.views.delete(view);
-    if (--found.users > 0) return;
-    found.shared.stop();
-    found.dispose();
-    held.delete(key);
-  });
-  return found.shared;
-}
+export const useSharedSources = perDraft<SourcesSource, ReturnType<typeof createShared>>(createShared);

@@ -5,7 +5,6 @@ import { acceptSources, getSources, recheckSources } from "@/api/sources";
 import { cardsKey } from "@/cards/state";
 import { getDraftText } from "@/api/draftText";
 import { useLayoutStore } from "@/stores/layout";
-import DraftEditor from "@/editor/DraftEditor.vue";
 import DraftDocument from "@/workspace/DraftDocument.vue";
 import type { Mode } from "@/workspace/modes";
 
@@ -264,13 +263,5 @@ describe("one set of Source cards for a draft shown in Edit and Read", () => {
     await settle();
     expect(vi.mocked(getSources).mock.calls.length).toBeGreaterThan(1);
     expect(recheckSources).not.toHaveBeenCalled();
-  });
-
-  it("leaves no state behind for a dossier file's cards once its editor is gone", async () => {
-    const { wrapper, pinia } = await mountWithApp(DraftEditor, { draft: DRAFT, name: "scope.md" });
-    await settle();
-    expect(Object.keys(pinia.state.value).filter((id) => id.startsWith("source-cards:"))).toHaveLength(1);
-    wrapper.unmount();
-    expect(Object.keys(pinia.state.value).filter((id) => id.startsWith("source-cards:"))).toEqual([]);
   });
 });

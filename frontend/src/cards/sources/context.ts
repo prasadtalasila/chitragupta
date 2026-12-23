@@ -14,6 +14,9 @@ export interface SourceRow extends CardRow {
   state: SourceState;
 }
 
+// All a claim Read view handed on says of its sentence is its key.
+export const ELSEWHERE = "The sentence is no longer at that line; find it in the cards.";
+export const GONE = "The sentence changed; there is nothing to rephrase.";
 const OUT_OF_DATE = "the shown text is out of date · reloading…";
 
 // One view's cards: the draft's shared set, placed against this view's own text.
@@ -47,7 +50,10 @@ export function sourcesContext(source: SourcesSource) {
   watch(() => source.saves, shared.saved);
   watch(() => source.eager, (eager) => eager && shared.state.payload && shared.nudge());
 
-  const rephrase = (card: SourceCard) => source.editor!.selectClaim(SOURCES_NAME, keyOf(card));
+  // Read view, which hands the claim on, cannot tell whether the sentence is still there.
+  function rephrase(card: SourceCard): void {
+    if (source.editor!.selectClaim(SOURCES_NAME, keyOf(card)) === false) shared.state.trouble = GONE;
+  }
   // Selected once the editor holds the file and the flush that shows Edit view is done: a hidden editor cannot take
   // focus. Another type's claim is that type's to take.
   watch(
@@ -56,12 +62,13 @@ export function sourcesContext(source: SourcesSource) {
       if (!ready) return;
       const card = ready.cards.find((one) => keyOf(one) === source.claim!.id);
       source.claimed!();
-      if (card && !edited(card)) void nextTick(() => rephrase(card));
+      if (!card) shared.state.trouble = ELSEWHERE;
+      else if (!edited(card)) void nextTick(() => rephrase(card));
     },
     { flush: "post" },
   );
-  const { checking, running, problem, accept, unaccept, undo } = shared;
-  return reactive({ ...toRefs(shared.state), ...toRefs(own), view, checking, running, problem, unsaved, rows, says, seeSource, accept, unaccept, undo, support, rephrase });
+  const { checking, running, problem, accept, unaccept, undo, dismiss } = shared;
+  return reactive({ ...toRefs(shared.state), ...toRefs(own), view, checking, running, problem, unsaved, rows, says, seeSource, accept, unaccept, undo, dismiss, support, rephrase });
 }
 
 export type SourcesContext = ReturnType<typeof sourcesContext>;

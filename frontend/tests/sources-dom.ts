@@ -44,6 +44,8 @@ export function server() {
   );
 }
 
+export const FULL = new client.Refusal("conflict", "", { reason: "conflict", message: "The queue of slow commands is full (10 running or waiting), so this request did not run. Ask again once one of them has answered.", exit_code: 1 });
+
 export function deferred() {
   let done!: () => void;
   let fail!: (error: unknown) => void;

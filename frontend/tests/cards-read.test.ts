@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, ref } from "vue";
 
 import { getSources, recheckSources } from "@/api/sources";
+import { ELSEWHERE, GONE } from "@/cards/sources/context";
 import { bufferKey, buffers } from "@/editor/buffers";
 import { useLayoutStore } from "@/stores/layout";
 import DraftDocument from "@/workspace/DraftDocument.vue";
@@ -185,5 +186,20 @@ describe("Source cards in Read view", () => {
     await vi.waitFor(() => expect(document.querySelector(".cm-editor")).not.toBeNull());
     await settle();
     expect(view().state.selection.main.empty).toBe(true);
+    expect(text(document.querySelector("[data-edit-side] [data-sources-messages] [role=alert]"))).toBe(ELSEWHERE);
+  });
+
+  it("says there is nothing to rephrase when the sentence went while the overlay was open in Edit view", async () => {
+    await reading("edit");
+    await click(button(await open(SYNC), "See source"));
+    await vi.waitFor(() => expect(document.querySelector("[data-overlay-footer]")).not.toBeNull());
+    vi.mocked(getSources).mockImplementation(async () => sources({ cards: by(SYNC, { id: "id-gone" }) }));
+    Object.assign(disk, { modified: "2026-12-15T00:00:00Z" });
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    await settle();
+    await click(button(document.querySelector("[data-overlay-footer]")!, "Rephrase"));
+    expect(view().state.selection.main.empty).toBe(true);
+    expect(text(document.querySelector("[data-edit-side] [data-sources-messages] [role=alert]"))).toBe(GONE);
   });
 });
