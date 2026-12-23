@@ -16,10 +16,12 @@ from chitragupta.webapp.agent._session_kit import (
     Busy,
     CardMoved,
     ChoiceFixed,
+    DraftBound,
     NoRequest,
     NotListed,
     NotOffered,
     Starting,
+    SummaryRuns,
     Subscriber,
     Working,
 )
@@ -66,6 +68,12 @@ def _refused(status: int, detail: str) -> JSONResponse:
     return JSONResponse({"detail": detail}, status_code=status)
 
 
+BOUND = "This conversation is handed a draft. Take it back before you summarise."
+SUMMARISING = (
+    "The agent is summarising quoted passages, so no draft can be handed to it. "
+    "Wait for the summary, or stop the turn."
+)
+
 REFUSALS = {
     NoSession: (404, "this tab has no agent session; open one first"),
     Stopping: (503, "the server is stopping"),
@@ -79,6 +87,8 @@ REFUSALS = {
         "the first message fixed the model and effort; start a new conversation to change them",
     ),
     CardMoved: (409, "what this sign-off records has changed; read the new card"),
+    DraftBound: (409, BOUND),
+    SummaryRuns: (409, SUMMARISING),
     DraftHeld: (409, "This draft is open for writing in another tab"),
     Working: (
         409,

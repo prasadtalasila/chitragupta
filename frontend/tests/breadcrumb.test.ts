@@ -50,7 +50,7 @@ describe("the breadcrumb", () => {
     const crumbs = () => document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent?.trim() ?? null;
     expect(crumbs()).toBeNull();
     await visit(router, "/corpus");
-    expect(crumbs()).toBe("Papers▸Search");
+    expect(crumbs()).toBe("Papers▸Find");
     await visit(router, "/corpus/topics/path");
     expect(crumbs()).toBe("Topics▸Path");
     await visit(router, "/corpus/citations/graph");
@@ -63,12 +63,12 @@ describe("the breadcrumb", () => {
   });
 
   it.each([
-    ["/corpus/ledger", ["#/corpus/ledger", null]],
-    ["/corpus/search", ["#/corpus/ledger", null]],
+    ["/corpus/ledger", ["#/corpus/search", null]],
+    ["/corpus/search", ["#/corpus/search", null]],
     ["/corpus/topics/graph", ["#/corpus/topics/table", null]],
     ["/corpus/citations/graph", ["#/corpus/citations/table", null]],
     ["/corpus/enrich", ["#/corpus/sync", null]],
-    ["/corpus/doctor", ["#/corpus/doctor", null]],
+    ["/corpus/doctor", ["#/corpus/tokens", null]],
   ])("links every corpus crumb but the last on %s, a group to its first view", async (path, hrefs) => {
     const { router } = await shellAt(1440);
     await visit(router, path);
@@ -77,11 +77,11 @@ describe("the breadcrumb", () => {
     expect(items.at(-1)?.querySelector("[aria-current]")).not.toBeNull();
   });
 
-  it("names R1's query and paper after Search, linking back to the search", async () => {
+  it("names R1's query and paper after Find, linking back to the search", async () => {
     const { router } = await shellAt(1440);
     await visit(router, `/paper/${OVERVIEW}?q=twin`);
     const items = [...document.querySelectorAll('nav[aria-label="Breadcrumb"] li')];
-    expect(items.map((item) => item.textContent?.replace("▸", "").trim())).toEqual(["Search", "“twin”", OVERVIEW]);
+    expect(items.map((item) => item.textContent?.replace("▸", "").trim())).toEqual(["Find", "“twin”", OVERVIEW]);
     expect(items[0]?.querySelector("a")?.getAttribute("href")).toBe(`#/corpus/search?q=twin&sel=${OVERVIEW}`);
     await visit(router, `/paper/${OVERVIEW}`);
     expect(document.querySelectorAll('nav[aria-label="Breadcrumb"] li')).toHaveLength(2);

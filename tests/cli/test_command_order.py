@@ -34,6 +34,7 @@ ORDER = {
         "diff",
         "tokens",
         "carry",
+        "query",
     ],
     "review": [
         "provenance",

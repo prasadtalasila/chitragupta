@@ -36,7 +36,7 @@ onMounted(() => void explorer.loadCollections());
 </script>
 
 <template>
-  <div :role="query ? 'search' : 'group'" :aria-label="query ? 'Search the corpus by field' : 'Filter the ledger'" class="flex shrink-0 flex-wrap items-center gap-2 pb-2">
+  <div :role="query ? 'search' : 'group'" :aria-label="query ? 'Find papers by field' : 'Filter the ledger'" class="flex shrink-0 flex-wrap items-center gap-2 pb-2">
     <input
       v-if="query"
       type="search"

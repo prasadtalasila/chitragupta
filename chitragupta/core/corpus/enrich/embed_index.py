@@ -11,6 +11,7 @@ from chitragupta.core import chroma_paging, events, ledger_citable
 from chitragupta.core import config
 from chitragupta.core.corpus import logging_setup
 from chitragupta.core.corpus.enrich import _index_reader, _rerank
+from chitragupta.core.corpus.enrich._index_reader import IndexNotBuilt
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 from chitragupta.core.corpus.enrich.embed_text import (
     chunk_text,
@@ -20,6 +21,7 @@ from chitragupta.core.corpus.enrich.embed_text import (
 )
 
 __all__ = [
+    "IndexNotBuilt",
     "chunk_text",
     "get_text",
     "hash_text",
@@ -27,6 +29,7 @@ __all__ = [
     "collection_name",
     "get_client_and_model",
     "build_index",
+    "reopen",
     "search",
 ]
 
@@ -176,21 +179,19 @@ def build_index(docs: list[CorpusDoc]) -> dict[str, int]:
     return counts
 
 
-def search(query: str, k: "int | None" = None, snippet_chars: int = 500) -> list[dict]:
-    """Same result shape as `chitragupta.core.draft.retrieval.search()`; rows whose PDF is missing
-    or unparsed are dropped (#1118).
-
-    The per-citekey cap is applied to the over-fetched list *before* truncating to k, so a dominant
-    paper's excess promotes another paper's chunk. The cross-encoder reorders before that cap, never
-    after (#380): only then can reranking change which document survives.
+def reopen() -> None:
+    """The next search opens an index another process wrote since, which an open client does not
+    see; the model stays loaded. Never without a change: chromadb does not free a client it reopens.
     """
-    collection, model = _index_reader.open_for_search()
-    k = config.EMBED_TOP_K if k is None else k
-    query_embedding = model.encode([query], show_progress_bar=False).tolist()
-    raw = collection.query(
-        query_embeddings=query_embedding, n_results=k * config.EMBED_OVERFETCH_MULTIPLIER
-    )
+    from chitragupta.core import overlap_chroma
 
+    if not _index_reader.rebuilt():
+        return
+    _index_reader.forget_client()
+    overlap_chroma.forget_open_indexes()
+
+
+def _hits(raw: dict, snippet_chars: int, whole: bool) -> list[dict]:
     # The reranker judges the *truncated* snippet, so `snippet_chars` narrows its evidence too;
     # deliberate, so the returned text is what was ranked.
     hits = [
@@ -199,6 +200,39 @@ def search(query: str, k: "int | None" = None, snippet_chars: int = 500) -> list
             raw["documents"][0], raw["metadatas"][0], raw["distances"][0]
         )
     ]
+    if whole:
+        for hit, doc_text, chunk_id in zip(hits, raw["documents"][0], raw["ids"][0]):
+            hit |= {"chunk": doc_text, "index": int(chunk_id.rpartition("::")[2])}
+    return hits
+
+
+def search(
+    query: str,
+    k: "int | None" = None,
+    snippet_chars: int = 500,
+    whole: bool = False,
+    citekeys: "set[str] | None" = None,
+) -> list[dict]:
+    """Same result shape as `chitragupta.core.draft.retrieval.search()`; rows whose PDF is missing
+    or unparsed are dropped (#1118).
+
+    The per-citekey cap is applied to the over-fetched list *before* truncating to k, so a dominant
+    paper's excess promotes another paper's chunk. The cross-encoder reorders before that cap, never
+    after (#380): only then can reranking change which document survives.
+
+    `whole` adds the untruncated `chunk` and its `index` in the paper, and changes no ranking.
+    `citekeys`, never empty, limits the search itself: filtering its results would leave few.
+    """
+    collection, model = _index_reader.open_for_search()
+    k = config.EMBED_TOP_K if k is None else k
+    query_embedding = model.encode([query], show_progress_bar=False).tolist()
+    raw = collection.query(
+        query_embeddings=query_embedding,
+        n_results=k * config.EMBED_OVERFETCH_MULTIPLIER,
+        where=None if citekeys is None else {"citekey": {"$in": sorted(citekeys)}},
+    )
+
+    hits = _hits(raw, snippet_chars, whole)
     # Unparsed rows' chunks outlive a status change (#1118); dropped before the reranker spends
     # anything on them.
     unparsed = ledger_citable.unparsed_on_this_host()

@@ -4,7 +4,6 @@ import { useRoute, useRouter } from "vue-router";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ConsolePane from "@/console/ConsolePane.vue";
-import CountBadge from "@/search/CountBadge.vue";
 import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
 
@@ -49,7 +48,7 @@ const tab = computed({
     <ConsolePane />
     <StatusBar />
     <TabsList aria-label="Screens" class="h-auto w-full shrink-0 rounded-none border-t">
-      <TabsTrigger v-for="name in SCREENS[screen].tabs" :key="name" :value="name">{{ TAB_TITLES[name] }}<CountBadge v-if="name === 'agent'" pane="agent" /><template v-if="name === 'agent' && agent.waiting">
+      <TabsTrigger v-for="name in SCREENS[screen].tabs" :key="name" :value="name">{{ TAB_TITLES[name] }}<template v-if="name === 'agent' && agent.waiting">
         <span data-waiting-dot aria-hidden="true" class="bg-foreground size-2 rounded-full" />
         <span class="sr-only"> (waiting for you)</span>
       </template></TabsTrigger>

@@ -2,18 +2,12 @@
 import { computed } from "vue";
 
 import { marksLine } from "@/search/words";
-import { type Pane, PANES } from "@/shell/panes";
-import { useSearchStore } from "@/stores/search";
+import { useMarksStore } from "@/stores/marks";
 
 // `lead`: the screen's own heading, which takes focus after a route change.
 const props = defineProps<{ pane: string; title: string; lead?: boolean }>();
-const search = useSearchStore();
-const marked = computed(() => (PANES as readonly string[]).includes(props.pane) ? (props.pane as Pane) : null);
-const count = computed(() => (marked.value === null ? null : search.counts[marked.value]));
-
-function stepHere(): void {
-  if (marked.value !== null) search.stepPane = marked.value;
-}
+const marks = useMarksStore();
+const count = computed(() => (props.pane === "paper" ? marks.count : null));
 </script>
 
 <template>
@@ -23,7 +17,6 @@ function stepHere(): void {
     :aria-labelledby="`${pane}-pane-title`"
     tabindex="-1"
     class="@container flex h-full min-h-0 flex-col"
-    @focusin="stepHere"
   >
     <div class="flex shrink-0 items-center gap-2 border-b px-3 py-2">
       <slot name="start" />

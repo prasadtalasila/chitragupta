@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
 import * as commands from "@/api/commands";
-import { CORPUS_VIEWS, corpusView, keptQuery } from "@/corpus/views";
+import { CORPUS_GROUPS, CORPUS_VIEWS, corpusView, keptQuery } from "@/corpus/views";
 import { DELAY } from "@/search/schedule";
 import AppShell from "@/shell/AppShell.vue";
 import { useConsoleStore } from "@/stores/console";
@@ -75,13 +75,13 @@ describe("the corpus menu", () => {
       [...section.querySelectorAll("a")].map((link) => link.textContent),
     ]);
     expect(groups).toEqual([
-      ["Papers", ["Ledger", "Search", "Usage"]],
+      ["Papers", ["Find", "Query", "Ledger", "Usage"]],
       ["Topics", ["Table", "Graph", "Path", "Disagreements"]],
       ["Citations", ["Table", "Graph"]],
-      ["Cost", ["Tokens"]],
       ["Maintain", ["Sync", "Enrich", "Discover"]],
-      ["Health", ["Doctor"]],
+      ["Project", ["Tokens", "Doctor"]],
     ]);
+    expect(CORPUS_GROUPS.filter((group) => CORPUS_VIEWS.filter((view) => view.group === group.id).length < 2)).toEqual([]);
     expect(document.querySelector("[data-corpus-menu]")?.tagName).toBe("NAV");
     expect(current()).toEqual(["search"]);
     expect(document.querySelector("[data-corpus-menu]")?.textContent).not.toContain("Registry");
@@ -99,7 +99,7 @@ describe("the corpus menu", () => {
     }
   });
 
-  it("keeps the papers' filters between Ledger and Search, the query only in Search, and nothing across groups", () => {
+  it("keeps the papers' filters between Ledger and Find, the query only in Find, and nothing across groups", () => {
     const [ledger, search, table, graph, sync] = ["ledger", "search", "topics-table", "topics-graph", "sync"].map(corpusView) as [never, never, never, never, never];
     const query = { q: "twin", in: "title", status: "parsed", pane: "agent", pin: "x", ask: "grid" };
     expect(keptQuery(search, ledger, query)).toEqual({ status: "parsed" });
@@ -119,13 +119,13 @@ describe("the corpus menu", () => {
     explorerServer();
     const { router } = await corpusAt("/corpus/search", 1024);
     const icons = document.querySelector('nav[aria-label="Corpus, icons"]') as HTMLElement;
-    expect([...icons.querySelectorAll("[data-group-icon]")].map((found) => found.getAttribute("aria-label"))).toEqual(["Papers", "Topics", "Citations", "Cost", "Maintain", "Health"]);
+    expect([...icons.querySelectorAll("[data-group-icon]")].map((found) => found.getAttribute("aria-label"))).toEqual(["Papers", "Topics", "Citations", "Maintain", "Project"]);
     expect(icons.querySelector('[aria-current="true"]')?.getAttribute("data-group-icon")).toBe("papers");
-    (icons.querySelector('[data-group-icon="health"]') as HTMLElement).click();
+    (icons.querySelector('[data-group-icon="project"]') as HTMLElement).click();
     await settle();
     expect(useShellStore().corpusDrawerOpen).toBe(true);
     const sheet = document.querySelector('[role="dialog"]') as HTMLElement;
-    expect([...sheet.querySelectorAll("[data-corpus-menu] a")].map((found) => found.textContent)).toEqual(["Doctor"]);
+    expect([...sheet.querySelectorAll("[data-corpus-menu] a")].map((found) => found.textContent)).toEqual(["Tokens", "Doctor"]);
     (sheet.querySelector('[data-view-id="doctor"]') as HTMLElement).click();
     await rested();
     expect(router.currentRoute.value.path).toBe("/corpus/doctor");
@@ -133,6 +133,28 @@ describe("the corpus menu", () => {
     useShellStore().corpusDrawerOpen = true;
     await settle();
     expect(document.querySelectorAll('[role="dialog"] [data-corpus-menu] a')).toHaveLength(CORPUS_VIEWS.length);
+  });
+});
+
+describe("the views' addresses", () => {
+  it("are what they were before the menu changed", () => {
+    expect(Object.fromEntries(CORPUS_VIEWS.map((view) => [view.id, view.path]))).toEqual({
+      search: "/corpus/search",
+      query: "/corpus/query",
+      ledger: "/corpus/ledger",
+      usage: "/corpus/usage",
+      "topics-table": "/corpus/topics/table",
+      "topics-graph": "/corpus/topics/graph",
+      "topics-path": "/corpus/topics/path",
+      "topics-disagreements": "/corpus/topics/disagreements",
+      "citations-table": "/corpus/citations/table",
+      "citations-graph": "/corpus/citations/graph",
+      sync: "/corpus/sync",
+      enrich: "/corpus/enrich",
+      discover: "/corpus/discover",
+      tokens: "/corpus/tokens",
+      doctor: "/corpus/doctor",
+    });
   });
 });
 
@@ -211,7 +233,7 @@ describe("Papers › Usage", () => {
   });
 });
 
-describe("Health › Doctor", () => {
+describe("Project › Doctor", () => {
   it("checks the toolchain and sends the answer to the console", async () => {
     explorerServer();
     await corpusAt("/corpus/doctor");

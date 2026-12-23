@@ -1,0 +1,51 @@
+[
+  {
+    "name": "joins the section's queries after its last bullet",
+    "text": "# T\n\n## A\n\nbrief: b\n\nqueries:\n- one\n- two\n\npicks:\n- `k`, p. 1: s\n\n## B\n",
+    "heading": "A",
+    "query": "three",
+    "after": "# T\n\n## A\n\nbrief: b\n\nqueries:\n- one\n- two\n- three\n\npicks:\n- `k`, p. 1: s\n\n## B\n"
+  },
+  {
+    "name": "goes under an empty label in capitals",
+    "text": "## A\nQueries:  \nclaim: c\n",
+    "heading": "A",
+    "query": "q",
+    "after": "## A\nQueries:  \n- q\nclaim: c\n"
+  },
+  {
+    "name": "starts a block below the last line and keeps the blank lines",
+    "text": "## A\n\nbrief: b\n\n\n### B\nbrief: c\n",
+    "heading": "A",
+    "query": "q",
+    "after": "## A\n\nbrief: b\n\nqueries:\n- q\n\n\n### B\nbrief: c\n"
+  },
+  {
+    "name": "starts a block in a file with no last newline",
+    "text": "## A",
+    "heading": "A",
+    "query": "q",
+    "after": "## A\n\nqueries:\n- q\n"
+  },
+  {
+    "name": "keeps CRLF line endings",
+    "text": "## A\r\nbrief: b\r\n",
+    "heading": "A",
+    "query": "q",
+    "after": "## A\r\nbrief: b\r\n\r\nqueries:\r\n- q\r\n"
+  },
+  {
+    "name": "reads no heading or label inside a comment",
+    "text": "<!--\n## A\nqueries:\n-->\n<!-- ## A -->\n## A\nbrief: c\n<!-- queries: -->\n",
+    "heading": "A",
+    "query": "q",
+    "after": "<!--\n## A\nqueries:\n-->\n<!-- ## A -->\n## A\nbrief: c\n<!-- queries: -->\n\nqueries:\n- q\n"
+  },
+  {
+    "name": "collapses the spaces of the query",
+    "text": "## A\nqueries:\n",
+    "heading": "A",
+    "query": "  asset \t models  ",
+    "after": "## A\nqueries:\n- asset models\n"
+  }
+]

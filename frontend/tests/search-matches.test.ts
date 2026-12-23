@@ -2,11 +2,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import type { Item } from "@/agent/reduce";
 import MarkedText from "@/search/MarkedText.vue";
-import { collect, itemMarker, itemTexts, matches, segments, type Span } from "@/search/matches";
+import { collect, matches, segments, type Span } from "@/search/matches";
 
 interface Case {
   name: string;
@@ -16,10 +15,6 @@ interface Case {
 }
 
 const CASES: Case[] = JSON.parse(readFileSync(path.resolve(__dirname, "..", "..", "tests", "fixtures", "search_match_cases.json"), "utf8"));
-
-function item(key: number, fields: Record<string, unknown>): Item {
-  return { key, agent: null, ...fields } as Item;
-}
 
 describe("matches", () => {
   it.each(CASES.map((found) => [found.name, found] as const))("marks the core's spans: %s", (_, found) => {
@@ -93,76 +88,6 @@ describe("collect", () => {
   });
 });
 
-describe("itemTexts", () => {
-  it("names the words of each kind of item a search can mark, and none of the page's own", () => {
-    expect(itemTexts(item(1, { kind: "prompt", turn: 1, text: "ask" }))).toEqual(["ask"]);
-    expect(itemTexts(item(2, { kind: "text", text: "reply", open: false }))).toEqual(["reply"]);
-    expect(itemTexts(item(3, { kind: "command", call: "c", tool: "Bash", subject: "ls", result: null }))).toEqual(["ls", ""]);
-    const done = { ok: true, output: "out", truncated: false };
-    expect(itemTexts(item(4, { kind: "command", call: "c", tool: "Bash", subject: "ls", result: done }))).toEqual(["ls", "out"]);
-    expect(itemTexts(item(5, { kind: "refusal", subject: "rm", message: "no", by: "guard" }))).toEqual(["rm", "no"]);
-    expect(itemTexts(item(6, { kind: "error", message: "broke" }))).toEqual(["broke"]);
-    expect(itemTexts(item(7, { kind: "answered", text: "You allowed this once." }))).toEqual([]);
-    expect(itemTexts(item(8, { kind: "end", stop: "done" }))).toEqual([]);
-  });
-});
-
-describe("itemMarker", () => {
-  it("keys each field's spans by item and field, in conversation order", () => {
-    const mark = itemMarker();
-    const items = [
-      item(1, { kind: "prompt", turn: 1, text: "sync now" }),
-      item(2, { kind: "command", call: "c", tool: "Bash", subject: "sync", result: { ok: true, output: "a sync", truncated: false } }),
-    ];
-    const marks = mark(items, ["sync"]);
-    expect([...marks.spans.entries()]).toEqual([
-      ["1:0", [[0, 4]]],
-      ["2:0", [[0, 4]]],
-      ["2:1", [[2, 6]]],
-    ]);
-    expect(marks.order).toEqual([
-      ["1:0", 0],
-      ["2:0", 0],
-      ["2:1", 0],
-    ]);
-  });
-
-  it("matches again only the item whose text grew, so a streamed delta costs one item", () => {
-    const find = vi.fn(matches);
-    const mark = itemMarker(find);
-    const terms = ["sync"];
-    const items = [item(1, { kind: "prompt", turn: 1, text: "sync" }), item(2, { kind: "text", text: "a sy", open: true })];
-    mark(items, terms);
-    expect(find).toHaveBeenCalledTimes(2);
-    (items[1] as { text: string }).text += "nc";
-    const marks = mark(items, terms);
-    expect(find).toHaveBeenCalledTimes(3);
-    expect(find).toHaveBeenLastCalledWith("a sync", terms);
-    expect(marks.order).toEqual([
-      ["1:0", 0],
-      ["2:0", 0],
-    ]);
-    mark(items, ["a"]);
-    expect(find).toHaveBeenCalledTimes(5);
-  });
-
-  it("matches again a command item whose result arrived", () => {
-    const find = vi.fn(matches);
-    const mark = itemMarker(find);
-    const terms = ["sync"];
-    const command = item(1, { kind: "command", call: "c", tool: "Bash", subject: "ls", result: null });
-    mark([command], terms);
-    (command as { result: unknown }).result = { ok: true, output: "sync", truncated: false };
-    expect(mark([command], terms).order).toEqual([["1:1", 0]]);
-  });
-
-  it("marks nothing, and matches nothing, without terms", () => {
-    const find = vi.fn(matches);
-    expect(itemMarker(find)([item(1, { kind: "prompt", turn: 1, text: "sync" })], []).order).toEqual([]);
-    expect(find).not.toHaveBeenCalled();
-  });
-});
-
 describe("MarkedText", () => {
   it("renders each mark as an element around text, so text holding markup stays text", () => {
     const text = "<b>twin</b> & <i>twin</i>";
@@ -204,19 +129,5 @@ describe("marking time (C3)", () => {
     let marks = collect(slots, ["twin", "asset", "state"]);
     expect(marks.order).toHaveLength(2030 + 812 + 406);
     expect(best(3, () => (marks = collect(slots, ["twin", "asset", "state"])))).toBeLessThan(50);
-  });
-
-  it("marks one streamed delta in a 200-item conversation inside 2 ms", () => {
-    const mark = itemMarker();
-    const terms = ["twin", "asset", "state"];
-    const items = Array.from({ length: 200 }, (_, index) => item(index, { kind: "text", text: prose(index).repeat(3), open: false }));
-    const streaming = items[199] as { text: string };
-    expect(mark(items, terms).order).toHaveLength(60 + 24 + 12);
-    expect(
-      best(5, () => {
-        streaming.text += "twin ";
-        mark(items, terms);
-      }),
-    ).toBeLessThan(2);
   });
 });

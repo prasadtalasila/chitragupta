@@ -12,7 +12,7 @@ from pathlib import Path
 from chitragupta.cli import main as front
 from chitragupta.cli import webapp
 from chitragupta.cli.command_help import HELP
-from chitragupta.cli.draft import render
+from chitragupta.cli.draft import query, render
 from chitragupta.cli.figure import check
 from chitragupta.cli.review import verbatim
 from chitragupta.core import config, results
@@ -36,6 +36,7 @@ KINDS: dict[object, str] = {
     float: "float",
     Path: "path",
     render._format_arg.__code__: "str",
+    query._count.__code__: "int",
     webapp.port_arg.__code__: "int",
     check._points.__code__: "float",
     verbatim._bounded_int(0, "").__code__: "int",

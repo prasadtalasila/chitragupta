@@ -120,7 +120,10 @@ useShortcuts((action, event) => {
 // A new screen's heading takes focus, so a screen reader starts there; a way back from R1 lands on the grid.
 const stopFocus = router.afterEach((to, from) => {
   if (to.meta.screen === "corpus") shell.explorerPath = to.fullPath;
-  if (to.name === "paper" && from.name !== "paper") shell.readerFrom = from.name === "search" ? (from.query as Record<string, string>) : null;
+  if (to.name === "paper" && from.name !== "paper") {
+    shell.readerFrom = from.name === "search" ? (from.query as Record<string, string>) : null;
+    shell.readerFromQuery = from.name === "query";
+  }
   if (from.name === undefined || to.name === from.name) return;
   const back = from.name === "paper" && to.name === "search";
   // Without a scroll of its own: the grid's restored offset is the way back's.

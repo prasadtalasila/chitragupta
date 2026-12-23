@@ -9,6 +9,7 @@ import contextlib
 import os
 import sys
 from asyncio.subprocess import Process
+from collections.abc import Callable
 from pathlib import Path
 
 import chitragupta
@@ -70,6 +71,8 @@ class JobRunner:
         self._graces, self._drain, self._poll = graces, drain, poll
         self.slots: dict[Lane, Job] = {}
         self.stopping = False
+        # Called with the lane before a job's child starts.
+        self.before: Callable[[Lane], None] = lambda _lane: None
         self._starting: set[Lane] = set()
         self._watchers: set[asyncio.Task] = set()
 
@@ -84,6 +87,7 @@ class JobRunner:
         held = self.slots.get(lane)
         if lane in self._starting or (held is not None and held.state != "ended"):
             raise Conflict(BUSY[lane])
+        self.before(lane)
         self._starting.add(lane)
         try:
             process = await asyncio.create_subprocess_exec(

@@ -1,0 +1,17 @@
+{
+  "leaf": "draft query summary",
+  "help": "File a summary with a saved query, read from stdin",
+  "parameters": [
+    {
+      "dest": "id",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    }
+  ]
+}

@@ -81,8 +81,9 @@ class FakeCollection:
             if i in self._store:
                 self._store[i]["metadata"] = meta
 
-    def query(self, query_embeddings, n_results):
+    def query(self, query_embeddings, n_results, where=None):
         self.last_n_results = n_results
+        self.last_where = where
         return self.query_response
 
 
@@ -105,12 +106,17 @@ class FakeChromaClient:
         return self.collections[name]
 
 
+def forget_handles():
+    _index_reader._client.cache_clear()
+    _index_reader._model.cache_clear()
+
+
 @pytest.fixture
 def fake_enrich_deps(monkeypatch):
     FakeSentenceTransformer.instances.clear()
     FakeChromaClient.instances.clear()
     FakeChromaClient._stores_by_path.clear()
-    _index_reader._handles.cache_clear()
+    forget_handles()
 
     fake_st_module = types.ModuleType("sentence_transformers")
     fake_st_module.SentenceTransformer = FakeSentenceTransformer
@@ -120,7 +126,8 @@ def fake_enrich_deps(monkeypatch):
     fake_chromadb_module.PersistentClient = FakeChromaClient
     monkeypatch.setitem(sys.modules, "chromadb", fake_chromadb_module)
 
-    return types.SimpleNamespace(client_cls=FakeChromaClient, model_cls=FakeSentenceTransformer)
+    yield types.SimpleNamespace(client_cls=FakeChromaClient, model_cls=FakeSentenceTransformer)
+    forget_handles()
 
 
 class TestChunkText:
@@ -677,6 +684,39 @@ class TestSearch:
         assert results[0]["citekey"] == "a2024"
         assert results[0]["distance"] == 0.123
         assert len(results[0]["snippet"]) == 10
+
+
+class TestSearchForTheWholeChunk:
+    def seed(self, texts):
+        client, _ = embed_index.get_client_and_model()
+        collection = client.get_or_create_collection(embed_index.collection_name())
+        collection.query_response = {
+            "ids": [[f"a2024::{7 + i}" for i in range(len(texts))]],
+            "documents": [texts],
+            "metadatas": [[{"citekey": "a2024", "title": "A"} for _ in texts]],
+            "distances": [[0.1 * i for i in range(len(texts))]],
+        }
+
+    def test_whole_adds_the_full_chunk_and_leaves_the_reranker_500_characters(
+        self, isolated_config, fake_enrich_deps, monkeypatch
+    ):
+        judged = []
+        scorer = types.SimpleNamespace(
+            predict=lambda pairs: judged.extend(text for _, text in pairs) or [1.0, 2.0]
+        )
+        monkeypatch.setattr(reranker, "load_reranker", lambda _model_id: scorer)
+        monkeypatch.setattr(config, "RERANK", True)
+        long, short = "word " * 200, "short text"
+        self.seed([long, short])
+        found = embed_index.search("query", k=3, whole=True)
+        assert [(hit["index"], hit["chunk"]) for hit in found] == [(8, short), (7, long)]
+        assert judged == [long[:500], short]
+        assert found[1]["snippet"] == long[:500]
+
+    def test_without_whole_a_hit_holds_neither(self, isolated_config, fake_enrich_deps):
+        self.seed(["text"])
+        (hit,) = embed_index.search("query", k=1)
+        assert set(hit) == {"citekey", "title", "snippet", "distance"}
 
 
 class TestSearchDropsUnparsedRows:

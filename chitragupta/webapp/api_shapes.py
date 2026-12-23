@@ -8,6 +8,7 @@ from chitragupta.core import results
 from chitragupta.core.corpus.discover._graph import TopicGraph
 from chitragupta.core.draft.carry.targets import CarryTargets
 from chitragupta.core.draft.paper_passages import PaperPayload
+from chitragupta.core.draft.query._semantic import SemanticState
 from chitragupta.core.review.feedback import FeedbackPlaced
 from chitragupta.webapp._jobs_events import CurrentJob
 from chitragupta.webapp._routes._authored import AuthoredResult, ConfirmPayload
@@ -15,6 +16,7 @@ from chitragupta.webapp._routes.carry import Carried, CarryList, CarryUndone
 from chitragupta.webapp._routes.dossier_file import DossierFile, DossierFiles, DossierSaved
 from chitragupta.webapp._routes.draft_text import DraftSaved, DraftText
 from chitragupta.webapp._routes.picks import Picked, PickTargetsAnswer
+from chitragupta.webapp._routes.query import QueryCopied, QuerySent
 from chitragupta.webapp._routes.render_files import RenderedFiles, RenderedMarkdown
 from chitragupta.webapp._routes.review_files import ReviewFiles, ReviewIndex
 from chitragupta.webapp._status import StatusPayload
@@ -49,6 +51,10 @@ SHAPES: dict[str, Any] = {
     "api/rendered-files": RenderedFiles,
     "api/rendered-markdown": RenderedMarkdown,
     "api/topic-graph": TopicGraph,
+    "api/agent-summary": replies.SummaryAsked,
+    "api/query-state": SemanticState,
+    "api/query-copied": QueryCopied,
+    "api/query-sent": QuerySent,
 }
 
 # A tier-4 answer holds its builder's payload, which its leaf's own schema checks.

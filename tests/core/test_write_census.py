@@ -149,6 +149,8 @@ REGISTER = {
     "draft/render_output/__init__.py::_split_solutions": RENDERS,
     "draft/render_output/__init__.py::_with_solution_marks": RENDERS,
     "draft/render_output/_assets.py::_copy_beside": RENDERS,
+    "draft/query/_store.py::_write": (139, 142),
+    "draft/query/_store.py::delete": (143,),
     "draft/render_output/_assets.py::_copy_book_bibliography": RENDERS,
     "draft/render_output/_citeproc.py::_safe_render_inputs": "temp",
     "draft/render_output/_csl.py::_collapsed_csl": "temp",

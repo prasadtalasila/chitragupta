@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { Coins, HeartPulse, Library, Network, Quote, RefreshCw } from "lucide-vue-next";
+import { Library, Network, Quote, RefreshCw, Wrench } from "lucide-vue-next";
 
 import IconButton from "@/shell/IconButton.vue";
 
 import { CORPUS_GROUPS, type CorpusGroup } from "./views";
 
-const ICONS = { papers: Library, topics: Network, citations: Quote, cost: Coins, maintain: RefreshCw, health: HeartPulse } as const;
+const ICONS = { papers: Library, topics: Network, citations: Quote, maintain: RefreshCw, project: Wrench } as const;
 
 defineProps<{ current: CorpusGroup }>();
 const emit = defineEmits<{ open: [group: CorpusGroup] }>();

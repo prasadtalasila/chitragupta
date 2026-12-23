@@ -5,9 +5,11 @@ import { escapeStep } from "@/keys/escape";
 import { DELAY } from "@/search/schedule";
 import AppShell from "@/shell/AppShell.vue";
 import { useQuickStore } from "@/stores/quick";
-import { useSearchStore } from "@/stores/search";
 
-import { asked, explorerServer } from "./explorer-data";
+import { ABSENT } from "./corpus-data";
+import type { LedgerFound } from "@/api/generated/corpus/ledger";
+
+import { asked, explorerServer, found } from "./explorer-data";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { key, settle } from "./paper-dom";
 
@@ -37,8 +39,8 @@ async function rested() {
   await settle();
 }
 
-async function typed(text: string, width = 1440) {
-  const fetcher = explorerServer();
+async function typed(text: string, width = 1440, shown?: LedgerFound) {
+  const fetcher = explorerServer({ found: shown });
   const mounted = await mountWithApp(AppShell, {}, "/");
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
   await settle();
@@ -99,13 +101,42 @@ describe("quick-find on the top-bar box", () => {
     expect(router.currentRoute.value.fullPath).toBe("/paper/sample_dt_sync_2023");
   });
 
-  it("keeps Enter's step through the matches while no option is active", async () => {
-    const { router } = await typed("factory");
-    key(box(), { key: "Enter" });
+  it("asks for nothing but the ledger's groups while typing", async () => {
+    const { fetcher } = await typed("factory");
+    expect(asked(fetcher, "/api/draft/retrieve/search")).toEqual([]);
+  });
+
+  it("ends with Show all in Find, which lists every match", async () => {
+    const { router } = await typed("factory ");
+    const all = document.getElementById("quick-option-3")!;
+    expect(all.textContent?.trim()).toBe("Show all in Find");
+    all.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
     await rested();
-    expect(router.currentRoute.value.fullPath).toBe("/");
+    expect(router.currentRoute.value.fullPath).toBe("/corpus/search?q=factory");
+  });
+
+  it("shows all in Find on Enter while no option is active, and does nothing for an empty box", async () => {
+    const { router } = await typed("factory");
     expect(key(box(), { key: "ArrowUp", ctrlKey: true }).defaultPrevented).toBe(false);
     expect(key(box(), { key: "Tab" }).defaultPrevented).toBe(false);
+    expect(key(box(), { key: "Enter", isComposing: true }).defaultPrevented).toBe(false);
+    key(box(), { key: "Enter" });
+    await rested();
+    expect(router.currentRoute.value.fullPath).toBe("/corpus/search?q=factory");
+    useQuickStore().clear();
+    expect(key(box(), { key: "Enter" }).defaultPrevented).toBe(false);
+  });
+
+  it("offers nothing without a ledger", async () => {
+    await typed("factory", 1440, ABSENT as unknown as LedgerFound);
+    expect(document.querySelector("#quick-find")).toBeNull();
+    expect(key(box(), { key: "ArrowDown" }).defaultPrevented).toBe(false);
+  });
+
+  it("offers nothing when the ledger has no match", async () => {
+    const none = found("zebra", { citekeys: [], authors: [], titles: [], counts: { citekeys: 0, authors: 0, titles: 0 } });
+    await typed("zebra", 1440, none);
+    expect(document.querySelector("#quick-find")).toBeNull();
   });
 
   it("closes the popup on the first Esc and clears the search on the second", async () => {
@@ -113,10 +144,10 @@ describe("quick-find on the top-bar box", () => {
     expect(key(box(), { key: "Escape" }).defaultPrevented).toBe(true);
     await settle();
     expect(document.querySelector("#quick-find")).toBeNull();
-    expect(useSearchStore().query).toBe("factory");
+    expect(useQuickStore().text).toBe("factory");
     key(box(), { key: "Escape" });
     await settle();
-    expect(useSearchStore().query).toBe("");
+    expect(useQuickStore().text).toBe("");
   });
 
   it("closes the popup when focus leaves the box", async () => {

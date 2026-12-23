@@ -502,3 +502,17 @@ def test_kill_all_reaches_the_assembly_too(project, tmp_path):
         return assembly
 
     assert run(go()).outcome == "stopped"
+
+
+def test_the_hook_is_called_with_the_lane_before_a_job_starts(tmp_path):
+    called = []
+
+    async def start(verb):
+        runner = JobRunner()
+        runner.before = called.append
+        job = await runner.start(verb, [sys.executable, "-c", ""])
+        await job.ended.wait()
+
+    for verb in ("draft book assemble", "corpus sync", "enrich"):
+        run(start(verb))
+    assert called == ["assemble", "sync", "sync"]

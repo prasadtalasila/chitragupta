@@ -8,6 +8,7 @@ Decide where the next draft starts. This page covers two groups of the
 Corpus menu: **Topics**, how your papers group by subject, and
 [**Citations**](#-citations-what-your-corpus-cites-and-what-cites-it),
 which papers they cite and which papers cite them.
+To ask about a subject in your own words, use the [Query page](QUERY.md).
 [TOPIC-DISCOVERY.md](../TOPIC-DISCOVERY.md) says how each topic number
 is computed.
 

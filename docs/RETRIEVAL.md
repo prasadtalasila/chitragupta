@@ -481,7 +481,8 @@ collection under `content/chroma/`. The collection is named after the
 model, so switching models starts a fresh one.
 
 `embed_index.search(query, k, snippet_chars)` takes BM25's arguments,
-though it returns dicts and has no `collection` filter. Nothing here
+though it returns dicts and takes a set of `citekeys` where BM25 takes a
+`collection`. Nothing here
 fuses the two; a skill uses one or the other.
 [CORPUS-SEARCH.md](CORPUS-SEARCH.md) follows one such call: the over-fetch,
 the optional rerank and the cap per source.

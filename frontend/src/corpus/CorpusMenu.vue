@@ -32,17 +32,17 @@ function linkTo(view: CorpusView): RouteLocationRaw {
   <nav aria-label="Corpus" data-corpus-menu class="flex flex-col gap-3 text-sm">
     <section v-for="group in groups" :key="group.id" :aria-labelledby="`corpus-group-${group.id}`" :data-group="group.id">
       <h3 :id="`corpus-group-${group.id}`" class="text-muted-foreground mb-1 text-xs font-semibold uppercase">{{ group.label }}</h3>
-      <ul class="flex flex-col gap-0.5">
+      <ul class="flex flex-wrap gap-1">
         <li v-for="view in group.views" :key="view.id">
           <RouterLink
             :to="linkTo(view)"
             :data-view-id="view.id"
             :aria-current="view.id === current.id ? 'page' : undefined"
-            class="hover:bg-accent aria-[current=page]:bg-accent flex min-h-11 w-full items-center rounded-md px-2"
+            class="not-aria-[current=page]:hover:bg-accent aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5"
             @click="emit('chosen')"
           >
             <span>{{ view.label }}</span>
-            <span v-if="asides[view.id]" data-view-aside class="text-muted-foreground ms-auto text-xs tabular-nums"><span class="sr-only">, </span>{{ asides[view.id] }}</span>
+            <span v-if="asides[view.id]" data-view-aside class="text-xs tabular-nums opacity-80"><span class="sr-only">, </span>{{ asides[view.id] }}</span>
           </RouterLink>
         </li>
       </ul>

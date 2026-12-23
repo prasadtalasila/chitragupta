@@ -1,0 +1,17 @@
+{
+  "leaf": "draft query delete",
+  "help": "Delete one saved query and its summary",
+  "parameters": [
+    {
+      "dest": "id",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    }
+  ]
+}

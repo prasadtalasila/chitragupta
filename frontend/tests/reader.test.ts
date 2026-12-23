@@ -6,7 +6,7 @@ import { REST } from "@/explorer/lines";
 import { DELAY } from "@/search/schedule";
 import AppShell from "@/shell/AppShell.vue";
 import { useExplorerStore } from "@/stores/explorer";
-import { useSearchStore } from "@/stores/search";
+import { useMarksStore } from "@/stores/marks";
 import { useShellStore } from "@/stores/shell";
 
 import { explorerServer } from "./explorer-data";
@@ -164,14 +164,14 @@ describe("the ways back", () => {
     expect(router.currentRoute.value.fullPath).toBe(`/corpus/search?q=twin&sel=${SYNC}`);
   });
 
-  it("clears an active search before leaving, and leaves nothing elsewhere", async () => {
+  it("clears the marks before leaving, and leaves nothing elsewhere", async () => {
     const { router } = await at(`/paper/${SYNC}`);
-    useSearchStore().query = "twin";
+    useMarksStore().show(["twin"]);
     (document.activeElement as HTMLElement | null)?.blur();
     key(document.body, { key: "Escape" });
     await rested();
     expect(router.currentRoute.value.name).toBe("paper");
-    expect(useSearchStore().query).toBe("");
+    expect(useMarksStore().active).toBe(false);
     await router.push("/corpus");
     await rested();
     expect(key(document.body, { key: "Escape" }).defaultPrevented).toBe(false);

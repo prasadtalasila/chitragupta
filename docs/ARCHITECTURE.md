@@ -173,6 +173,10 @@ kinds of work go elsewhere, so that no quick call waits behind them:
 - **Jobs** (`corpus sync`, `enrich`, `draft book assemble`) run as a child
   command the server starts and can stop (`_jobs.py`): one at a time for
   a sync or enrich, and one for an assembly.
+- **Semantic searches** go to one child that keeps the models loaded
+  (`_searcher.py`), one at a time in order. It opens the index again when
+  another process wrote it, and ends when idle, when a sync or enrich
+  starts, and with the server.
 
 **An agent's feedback reaches the page checked twice.** `review feedback`
 checks the comments an agent handed over and prints them.
@@ -180,6 +184,11 @@ checks the comments an agent handed over and prints them.
 same check on each comment again, and tells the page once. The page holds
 the comments in memory and asks `_routes/feedback.py` where each quote now
 is.
+
+**A summary is the server's from end to end.** `webapp/agent/_summary.py`
+builds the prompt from passages the core read, keeps the agent's text
+after its last command, checks it, and files it with a saved query. The
+page names passages and summaries by reference only.
 
 ### 🛂 The approval policy's modules
 

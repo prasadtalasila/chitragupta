@@ -50,6 +50,7 @@ export interface OutlinePlan {
   ledger?: () => Promise<unknown>;
   file?: () => Promise<unknown>;
   save?: () => Promise<unknown>;
+  send?: () => Promise<unknown>;
 }
 
 export function outlineServer(plan: OutlinePlan = {}) {
@@ -71,6 +72,10 @@ export function outlineServer(plan: OutlinePlan = {}) {
     }
     if (path.startsWith("/api/draft/dossier/file?")) return plan.file ? plan.file() : answer({ draft: SURVEY, name: "outline.md", text: `# Survey\n\n## ${FIRST}\n`, expect: "e".repeat(64), editable: true });
     if (path === "/api/draft/dossier/file") return plan.save ? plan.save() : answer({ draft: SURVEY, name: "outline.md", expect: "f".repeat(64), snapshot: null, agent_bound: false });
+    if (path === "/api/draft/query/send") {
+      const { draft, heading, query: added } = JSON.parse(String(init?.body)) as Record<string, string>;
+      return plan.send ? plan.send() : answer({ draft, outline: "content/dossiers/survey/outline.md", heading, queries: [`- ${added}`], picks: [], skeleton: false, applied: true, expect: "f".repeat(64) });
+    }
     return new Promise(() => undefined);
   });
   vi.stubGlobal("fetch", fetcher);

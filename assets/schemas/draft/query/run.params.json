@@ -1,0 +1,72 @@
+{
+  "leaf": "draft query run",
+  "help": "Ranked papers, each with its best passages",
+  "parameters": [
+    {
+      "dest": "query",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    },
+    {
+      "dest": "semantic",
+      "flag": "--semantic",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Rank by meaning with the embedding index instead of by keywords; refused where there is no index"
+    },
+    {
+      "dest": "collection",
+      "flag": "--collection",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Only papers in this collection or beneath it: a slug path, or a display path with '/' (`corpus ledger --collections` lists both); an unknown one exits 2"
+    },
+    {
+      "dest": "k",
+      "flag": "--k",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 10,
+      "default_from": null,
+      "help": "Papers to return (default 10)"
+    },
+    {
+      "dest": "prompt",
+      "flag": "--prompt",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Also print the prompt that asks an agent to summarise these passages"
+    },
+    {
+      "dest": "save",
+      "flag": "--save",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Keep the query and its results under content/queries/"
+    }
+  ]
+}

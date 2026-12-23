@@ -13,6 +13,12 @@ from chitragupta.core import config
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline import Outline, Pick, parse
+from chitragupta.core.draft.dossier._outline_add import (
+    add_lines,
+    pick_line,
+    read_outline,
+    with_heading,
+)
 from chitragupta.core.draft.dossier._sections import sections
 from chitragupta.core.draft.dossier._skeleton import outline_of, skeleton_text
 from chitragupta.core.draft.dossier._status_entries import OrphanEntry, PicksEntry
@@ -25,12 +31,6 @@ WHOLE_PAGE = "A whole page is not quotable."
 NO_OUTLINE = "There is no outline and no draft to build one from."
 PREFIX = re.compile(r"^[0-9a-f]{8,64}$")
 NOT_A_DIGEST = "The digest is 8 to 64 lowercase hex digits, as `draft paper` prints them."
-_HEADING = re.compile(r"^(#{2,6})\s+(.*?)\s*$")
-
-
-def pick_line(pick: Pick) -> str:
-    page = "?" if pick.page is None else str(pick.page)
-    return f"- `{pick.citekey}`, p. {page}: {pick.span}"
 
 
 def no_dossier(draft: Path) -> NotFound:
@@ -58,44 +58,6 @@ def chosen_by_prefix(citekey: str, passage: int, digest: str) -> Pick:
     return chosen(citekey, passage, full if full.startswith(digest) else digest)
 
 
-def _headings(lines: list[str]) -> list[tuple[int, str]]:
-    """(index, heading), outside a comment."""
-    found, commented = [], False
-    for index, line in enumerate(lines):
-        stripped = line.strip()
-        if commented or stripped.startswith("<!--"):
-            commented = "-->" not in (stripped if commented else stripped[4:])
-            continue
-        match = _HEADING.match(line.rstrip("\r\n"))
-        if match:
-            found.append((index, match.group(2)))
-    return found
-
-
-def _inserted(lines: list[str], heading: str, entry: str) -> list[str]:
-    headings = _headings(lines)
-    at = next((n for n, (_, found) in enumerate(headings) if found == heading), None)
-    if at is None:
-        tail = [] if not lines or lines[-1].strip() == "" else ["\n"]
-        ending = [] if not lines or lines[-1].endswith("\n") else ["\n"]
-        return [*lines, *ending, *tail, f"## {heading}\n", "\n", "picks:\n", entry + "\n"]
-    start = headings[at][0]
-    end = headings[at + 1][0] if at + 1 < len(headings) else len(lines)
-    body = lines[start:end]
-    label = next((i for i, line in enumerate(body) if line.strip().lower() == "picks:"), None)
-    if label is not None:
-        last = label
-        while last + 1 < len(body) and body[last + 1].startswith("- "):
-            last += 1
-        new = [entry + "\n"]
-    else:
-        last = max(i for i, line in enumerate(body) if line.strip())
-        new = ["\n", "picks:\n", entry + "\n"]
-    cut = start + last + 1
-    ending = [] if lines[cut - 1].endswith("\n") else ["\n"]
-    return [*lines[:cut], *ending, *new, *lines[cut:]]
-
-
 class PickAdded(TypedDict):
     draft: str
     outline: str
@@ -118,24 +80,18 @@ def add_pick(draft: Path, heading: str, pick: Pick) -> PickAdded:
     skeleton = not outline.exists()
     if skeleton and not draft.is_file():
         raise Conflict(NO_OUTLINE)
-    text = skeleton_text(draft) if skeleton else outline.read_text(encoding="utf-8")
-    entry = pick_line(pick)
-    held = parse(text).sections.get(heading)
-    added = held is None or (pick.citekey, pick.span) not in {
-        (p.citekey, p.span) for p in held.picks
-    }
-    if added:
-        text = "".join(_inserted(text.splitlines(keepends=True), heading, entry))
-    if added or skeleton:
-        write_atomically(outline, text)
+    before = skeleton_text(draft) if skeleton else read_outline(outline)
+    text, _, lines = add_lines(with_heading(before, heading), heading, None, [pick])
+    if lines or skeleton:
+        write_atomically(outline, text.encode("utf-8"))
     return PickAdded(
         draft=draft_relpath(draft),
         outline=draft_relpath(outline),
         heading=heading,
         section=_number(parse(text), heading),
-        added=added,
+        added=bool(lines),
         skeleton=skeleton,
-        entry=entry,
+        entry=pick_line(pick),
     )
 
 

@@ -38,6 +38,7 @@ sorts the contents by what losing them costs.
 | `content/specs/` | A book's outline and sign-off record | Lost; not in a dossier bundle |
 | `content/review/` | Review reports and accepted agenda items | Rerun the review aids; accepted items come back open |
 | `content/acronyms.toml`, `content/seed_topics.toml`, `content/verbatim_allowlist.toml`, `content/style_exceptions.toml`, `content/tldr/`, `content/style-notes/` | Files you wrote or approved by hand | Lost; not in a dossier bundle |
+| `content/queries/` | The queries you saved, with their passages and summaries ([web/QUERY.md](web/QUERY.md)) | Lost; not in a dossier bundle, since a query belongs to no draft |
 | `content/tokens.jsonl` | Each session's token total per draft ([TOKENS.md](TOKENS.md)) | A dossier bundle carries the lines that name its drafts, and `dossier restore` appends those the project's log lacks. Lines naming no draft are lost |
 | `content/rendered/` | PDFs and `.tex` built from your drafts | Run `chitragupta draft render` again |
 | `content/ledger.sqlite` | What `sync` knows about each paper | Run `chitragupta corpus sync` |
@@ -93,7 +94,7 @@ compared](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared).
   reference manager's backup.
 - `content/specs/`, `content/acronyms.toml`, `content/seed_topics.toml`,
   `content/verbatim_allowlist.toml`, `content/style_exceptions.toml`,
-  `content/tldr/`, `content/style-notes/`, the lines of
+  `content/tldr/`, `content/style-notes/`, `content/queries/`, the lines of
   `content/tokens.jsonl` that name no bundled draft, and `config.toml`.
   Keep these with a [full backup](#-a-full-backup).
 

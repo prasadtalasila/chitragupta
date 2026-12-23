@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 
 import CitationsView from "@/citations/CitationsView.vue";
@@ -18,6 +18,9 @@ import { useShellStore } from "@/stores/shell";
 import TokensPage from "@/tokens/TokensPage.vue";
 import TopicsView from "@/topics/TopicsView.vue";
 import UsageView from "@/usage/UsageView.vue";
+
+const QueryTabs = defineAsyncComponent(() => import("@/query/QueryTabs.vue"));
+const QueryView = defineAsyncComponent(() => import("@/query/QueryView.vue"));
 
 const route = useRoute();
 const shell = useShellStore();
@@ -59,7 +62,9 @@ function openGroup(group: CorpusGroup): void {
     </template>
     <template #flex>
       <PaneSection pane="view" :title="title" lead>
+        <template v-if="view.kind === 'query'" #end><QueryTabs /></template>
         <PapersView v-if="view.kind === 'papers'" :key="view.id" :ledger="view.id === 'ledger'" />
+        <QueryView v-else-if="view.kind === 'query'" />
         <TopicsView v-else-if="view.topics" :view="view.topics" />
         <CitationsView v-else-if="view.citations" :view="view.citations" />
         <UsageView v-else-if="view.kind === 'usage'" />

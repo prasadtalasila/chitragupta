@@ -1,0 +1,61 @@
+{
+  "leaf": "draft query send",
+  "help": "Add a saved query, and passages of it, to a section of a draft's outline",
+  "parameters": [
+    {
+      "dest": "id",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    },
+    {
+      "dest": "draft",
+      "flag": "--draft",
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "heading",
+      "flag": "--heading",
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The outline section to add to, as `dossier outline` names it"
+    },
+    {
+      "dest": "passages",
+      "flag": "--passages",
+      "kind": "int",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Result numbers, as `show` prints them; without it the query goes alone"
+    },
+    {
+      "dest": "apply",
+      "flag": "--apply",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Write the lines; without it they are only shown"
+    }
+  ]
+}

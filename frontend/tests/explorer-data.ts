@@ -29,6 +29,7 @@ export interface Explorer {
   fail?: number | "offline" | "never";
   figures?: unknown;
   tldr?: unknown;
+  found?: LedgerFound;
 }
 
 // The ledger route as the explorer asks it: rows for a list, groups for quick-find, the summary otherwise.
@@ -40,7 +41,7 @@ export function explorerServer(plan: Explorer = {}) {
     if (plan.fail) return answer({ detail: "boom" }, plan.fail);
     if (path.startsWith("/api/corpus/ledger")) {
       if (plan.absent) return answer(ABSENT);
-      if (query.get("grouped") === "true") return answer(found(query.get("find") as string));
+      if (query.get("grouped") === "true") return answer(plan.found ?? found(query.get("find") as string));
       if (query.get("collections") === "true") return answer(collections());
       if (query.get("list") === "true") return answer({ ...items(query.get("status"), null, plan.rows ?? ROWS), find: query.get("find"), sort: query.get("sort") ?? "citekey" });
       return answer(summary());

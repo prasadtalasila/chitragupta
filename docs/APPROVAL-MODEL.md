@@ -431,7 +431,10 @@ left to the guard.
 `draft dossier set-language`, `acronyms-suggest --apply`,
 `restore --force`, `export`, `init --style-from` and `pick --apply`
 (refused outright while the draft has no outline: only a person starts
-one); and the book track's `draft spec init` and `seed`, `draft registry
+one); `draft query run --save`, `query summary`, `query delete` and
+`query send --apply` (rows 139, 142, 143 and 145: what a person keeps, and
+the outline again, so `send` is refused with no outline too); and the
+book track's `draft spec init` and `seed`, `draft registry
 build` (every mode) and `index`, `draft book assemble` (row 132: it
 writes only regenerable outputs, but it runs the TeX toolchain for
 minutes, so the webapp's Assemble stage starts it behind one
@@ -463,6 +466,13 @@ its text, so it files only words the parse holds.
 **Another draft.** A file write to another draft, or a draft row naming
 one, asks with the reason `first_write` under `read` or `other_draft`
 under `draft:`, and offers *For this draft* for it.
+
+**Summarise with agent** on the [Query page](web/QUERY.md) is the one
+button that starts a turn by itself. The server writes the prompt, with
+the passages marked as quoted material, and keeps the agent's text. A
+passage could still carry instructions, so the button is refused while a
+draft is handed to the agent, and no draft can be handed over until that
+turn, and every subagent it started, has ended.
 
 ### The always-denied list
 

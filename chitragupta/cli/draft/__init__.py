@@ -15,6 +15,7 @@ from chitragupta.cli.draft import (
     figures,
     gate,
     paper,
+    query,
     references,
     registry,
     render,
@@ -52,6 +53,7 @@ VERBS = {
         "diff": diff,
         "tokens": tokens,
         "carry": carry,
+        "query": query,
     }.items()
 }
 

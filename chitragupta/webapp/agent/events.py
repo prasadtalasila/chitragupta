@@ -6,6 +6,8 @@ import json
 from typing import Literal, NotRequired, TypedDict
 
 from chitragupta.core.draft.citation_gate import GateFile
+from chitragupta.core.draft.query._passages import Mode, PassageRef
+from chitragupta.core.draft.query._summary import SummaryCheck
 from chitragupta.core.policy.cards import Answer, Reason
 from chitragupta.core.review.feedback import FeedbackComment, FeedbackRun
 
@@ -202,6 +204,25 @@ class FeedbackEvent(TypedDict):
     run: FeedbackRun
 
 
+class SummaryEvent(TypedDict):
+    """A summary the page asked for. `text` and `check` come with `done`, `why` with `failed`."""
+
+    kind: Literal["summary"]
+    seq: int
+    agent: str | None
+    id: str
+    state: Literal["writing", "done", "failed"]
+    query: str
+    mode: Mode
+    collection: str | None
+    given: list[PassageRef]
+    text: str
+    check: SummaryCheck | None
+    why: str | None
+    # The saved query it was filed in.
+    saved: str | None
+
+
 class ClosedEvent(TypedDict):
     kind: Literal["closed"]
     seq: int
@@ -224,6 +245,7 @@ AgentEvent = (
     | GateEvent
     | RollbackEvent
     | FeedbackEvent
+    | SummaryEvent
     | ClosedEvent
 )
 

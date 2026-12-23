@@ -9,6 +9,7 @@ import type {
   RefusalEvent,
   RollbackEvent,
   SessionEvent,
+  SummaryEvent,
   TurnEndEvent,
 } from "@/api/generated/webapp/agent-event";
 
@@ -54,13 +55,15 @@ export interface Conversation {
   closed: ClosedEvent["why"] | null;
   // An agent's comments not yet taken by the editor of the draft they are on.
   feedback: FeedbackEvent[];
+  // Each summary asked for, by its id, as last told.
+  summaries: Record<string, SummaryEvent>;
 }
 
 type Of<K extends AgentEvent["kind"]> = Extract<AgentEvent, { kind: K }>;
 type Handlers = { [K in AgentEvent["kind"]]: (state: Conversation, event: Of<K>) => void };
 
 export function emptyConversation(): Conversation {
-  return { session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null, feedback: [] };
+  return { session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null, feedback: [], summaries: {} };
 }
 
 function base(event: AgentEvent): Base {
@@ -106,6 +109,13 @@ function scopeLine(state: Conversation, previous: SessionEvent, event: SessionEv
   if (draft !== null || state.items.length) state.items.push({ ...base(event), kind: "scope", draft });
 }
 
+export const LOST = "The conversation ended before the summary was finished.";
+
+// Nobody will finish these: the process writing them, or the stream that would say so, is gone.
+function loseSummaries(state: Conversation): void {
+  for (const summary of Object.values(state.summaries)) if (summary.state === "writing") Object.assign(summary, { state: "failed", why: LOST });
+}
+
 const HANDLERS: Handlers = {
   session(state, event) {
     const previous = state.session;
@@ -119,6 +129,7 @@ const HANDLERS: Handlers = {
     if (event.seq <= state.lastSeq) {
       state.lastSeq = event.seq;
       dropCards(state);
+      loseSummaries(state);
     } else if (same) scopeLine(state, previous, event);
     state.session = event;
     state.running = event.state === "running";
@@ -188,8 +199,12 @@ const HANDLERS: Handlers = {
   feedback(state, event) {
     state.feedback.push(event);
   },
+  summary(state, event) {
+    state.summaries[event.id] = event;
+  },
   closed(state, event) {
     state.closed = event.why;
+    loseSummaries(state);
   },
 };
 

@@ -46,4 +46,4 @@ def test_the_picks_card_says_it_is_refused_where_no_outline_exists(layout):
 
 
 def test_a_row_with_no_note_keeps_its_card():
-    assert set(cards.ROW_NOTES) == {106}
+    assert set(cards.ROW_NOTES) == {106, 139, 142, 143, 145}

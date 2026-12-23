@@ -83,6 +83,10 @@ paragraph found, its Pick, Read the paper and Evidence buttons, Add to
 queries below the box, and the outline on the
 right](../images/web/retrieval-desktop.png)
 
+A search made before there was a draft can come here too: **Send to
+section** on the [Query page](QUERY.md#-step-4-send-it-to-a-draft) adds
+its query and passages to a section in one go.
+
 ## ⏸ When the outline has unsaved edits
 
 Pick and Add wait while the outline has unsaved edits, and Pick also

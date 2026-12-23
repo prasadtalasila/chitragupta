@@ -1,4 +1,4 @@
-import { CORPUS_VIEWS } from "@/corpus/views";
+import { corpusView } from "@/corpus/views";
 
 import type { Screen } from "./screens";
 
@@ -14,7 +14,7 @@ export interface PlaceSpec {
 
 export const PLACES: readonly PlaceSpec[] = [
   { id: "home", label: "Home", to: "/" },
-  { id: "corpus", label: "Corpus", to: CORPUS_VIEWS[0]!.path },
+  { id: "corpus", label: "Corpus", to: corpusView("ledger").path },
   { id: "activity", label: "Activity", to: "/activity" },
 ];
 

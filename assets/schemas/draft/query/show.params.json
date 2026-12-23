@@ -1,0 +1,28 @@
+{
+  "leaf": "draft query show",
+  "help": "One saved query, with the result numbers it was saved with",
+  "parameters": [
+    {
+      "dest": "id",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    },
+    {
+      "dest": "copy",
+      "flag": "--copy",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Print it as plain text to paste, each passage cited"
+    }
+  ]
+}

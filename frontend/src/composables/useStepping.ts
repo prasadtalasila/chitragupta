@@ -1,42 +1,33 @@
 import { nextTick } from "vue";
 
 import { STEP_EVENT } from "@/search/focus";
-import type { Pane } from "@/shell/panes";
-import { useSearchStore } from "@/stores/search";
+import { useMarksStore } from "@/stores/marks";
+import { useShellStore } from "@/stores/shell";
 
-const TARGETS: Readonly<Partial<Record<Pane, string>>> = { paper: '[role="feed"]' };
+const PANE = '[data-pane="paper"]';
 
-// A collapsed command item opens when the current mark is in its output.
-async function reveal(pane: Pane): Promise<void> {
-  await new Promise((done) => requestAnimationFrame(done));
-  const mark = document.querySelector<HTMLElement>(`[data-pane="${pane}"] mark[aria-current="true"]`);
-  const details = mark?.closest("details");
-  if (details) details.open = true;
-  mark?.scrollIntoView({ block: "nearest" });
-}
-
-// F3 and Shift+F3, or Enter and Shift+Enter in the search box: the next or previous match of the step pane.
+// F3 and Shift+F3: the next or previous marked word of the open paper.
 export function useStepping(): (direction: 1 | -1) => boolean {
-  const search = useSearchStore();
+  const marks = useMarksStore();
+  const shell = useShellStore();
 
   async function go(direction: 1 | -1): Promise<void> {
-    const inPane = document.activeElement?.closest("[data-pane]")?.getAttribute("data-pane") === search.stepPane;
+    const inPane = Boolean(document.activeElement?.closest(PANE));
     // Emptied first, so the same line twice is said twice.
-    search.said = "";
-    const found = search.step(direction);
-    if (found === null) return;
-    const target = TARGETS[found.pane];
-    if (found.slot !== null && target !== undefined) {
+    shell.said = "";
+    const found = marks.step(direction)!;
+    if (found.slot === null) await nextTick();
+    else {
       const detail = { index: found.slot, focus: inPane };
-      document.querySelector(`[data-pane="${found.pane}"] ${target}`)?.dispatchEvent(new CustomEvent(STEP_EVENT, { detail }));
+      document.querySelector(`${PANE} [role="feed"]`)?.dispatchEvent(new CustomEvent(STEP_EVENT, { detail }));
+      await new Promise((done) => requestAnimationFrame(done));
+      document.querySelector(`${PANE} mark[aria-current="true"]`)?.scrollIntoView({ block: "nearest" });
     }
-    if (found.slot !== null) await reveal(found.pane);
-    else await nextTick();
-    search.said = found.line;
+    shell.said = found.line;
   }
 
   return (direction) => {
-    if (!search.active) return false;
+    if (!marks.active) return false;
     void go(direction);
     return true;
   };

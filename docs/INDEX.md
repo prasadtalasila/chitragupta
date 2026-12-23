@@ -77,6 +77,7 @@ names its twin in its first line, and this table lists both.
 | Get started, from a project to a first draft | [README.md's Quickstart](../README.md#-quickstart) | [web/QUICKSTART.md](web/QUICKSTART.md) |
 | Get a library in and sync it | [ZOTERO.md](ZOTERO.md) | [web/IMPORT-LIBRARY.md](web/IMPORT-LIBRARY.md) |
 | Write a survey, chapter, tutorial, report or digest | [WRITE-A-SURVEY.md](WRITE-A-SURVEY.md), [WRITE-A-THESIS-CHAPTER.md](WRITE-A-THESIS-CHAPTER.md), [WRITE-A-TEXTBOOK-CHAPTER.md](WRITE-A-TEXTBOOK-CHAPTER.md), [WRITE-A-TUTORIAL.md](WRITE-A-TUTORIAL.md), [WRITE-A-DEEP-RESEARCH-REPORT.md](WRITE-A-DEEP-RESEARCH-REPORT.md), [VERBATIM-DIGEST.md](VERBATIM-DIGEST.md) | [web/WRITING-A-DRAFT.md](web/WRITING-A-DRAFT.md) |
+| Ask your papers about a subject, and keep the answer | [CLI.md](CLI.md#-chitragupta-draft-query) | [web/QUERY.md](web/QUERY.md) |
 | Plan the outline and gather evidence | [WRITING-PROCESS.md](WRITING-PROCESS.md) | [web/OUTLINE-AND-RETRIEVAL.md](web/OUTLINE-AND-RETRIEVAL.md) |
 | Write a book | [WRITE-A-BOOK.md](WRITE-A-BOOK.md), [book/OUTLINE.md](book/OUTLINE.md), [book/SIGN-OFF.md](book/SIGN-OFF.md), [book/CHAPTERS.md](book/CHAPTERS.md), [book/REGISTRIES.md](book/REGISTRIES.md), [book/ASSEMBLE.md](book/ASSEMBLE.md) | [web/WRITING-A-BOOK.md](web/WRITING-A-BOOK.md) |
 | Revise or hand-edit a draft | [DRAFT-ITERATION.md](DRAFT-ITERATION.md), [USER-EDITS.md](USER-EDITS.md), [CARRY-TEXT.md](CARRY-TEXT.md) | [web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md) |

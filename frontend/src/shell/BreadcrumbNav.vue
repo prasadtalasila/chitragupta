@@ -36,14 +36,14 @@ function corpusCrumbs(): Crumb[] {
   return [{ label: "Home", to: "/" }, CORPUS, group, { label: view.label }];
 }
 
-// R1's: "Home ▸ Corpus ▸ Search ▸ “query” ▸ title", Search and the query linking to the search URL its query names.
+// R1's: "Home ▸ Corpus ▸ Find ▸ “query” ▸ title", Find and the query linking to the search URL its query names.
 function readerCrumbs(): Crumb[] {
   const citekey = String(route.params.citekey);
   const state = parseQuery(route.query);
   const back = { name: "search", query: toQuery({ ...state, sel: citekey }) };
   const title = paper.entries[citekey]?.payload?.title ?? citekey;
   const query = state.q.trim() ? [{ label: `“${state.q.trim()}”`, to: back }] : [];
-  return [{ label: "Home", to: "/" }, CORPUS, { label: "Search", to: back }, ...query, { label: title }];
+  return [{ label: "Home", to: "/" }, CORPUS, { label: "Find", to: back }, ...query, { label: title }];
 }
 
 // The draft's: "Home ▸ genre ▸ title", both as the core read them; the path, or the key, until its steps load.

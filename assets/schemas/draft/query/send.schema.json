@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/query/send",
+  "title": "QuerySendPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft query send",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "outline": {
+      "type": "string"
+    },
+    "heading": {
+      "type": "string"
+    },
+    "queries": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "picks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "skeleton": {
+      "type": "boolean"
+    },
+    "applied": {
+      "type": "boolean"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "draft",
+    "outline",
+    "heading",
+    "queries",
+    "picks",
+    "skeleton",
+    "applied",
+    "notes"
+  ],
+  "additionalProperties": false
+}

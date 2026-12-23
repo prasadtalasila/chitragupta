@@ -38,6 +38,7 @@ class Approvals:
     _closing: bool
     _publish: Callable[..., dict]
     choose: Callable[[str | None], Awaitable[None]]
+    _reads_quotes: Callable[[], bool]
 
     async def answer(self, request: str, answer: str) -> str:
         found = self.pending.get(request)
@@ -107,7 +108,10 @@ class Approvals:
 
     # Every key held, and at least one: a joined ask with a call that has no
     # grant carries none, and must ask.
+    # A quoted passage may ask for the call, so then no earlier answer counts.
     def _held(self, decision: Decision) -> bool:
+        if self._reads_quotes():
+            return False
         return bool(decision.grants) and all(grant in self.grants for grant in decision.grants)
 
     def _ask(self, request: ApprovalRequest, decision: Decision) -> None:

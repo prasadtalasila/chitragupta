@@ -1,4 +1,4 @@
-import { focusPane, type Pane } from "@/shell/panes";
+import { focusPane } from "@/shell/panes";
 
 export const SEARCH_BOX = "data-search-box";
 
@@ -25,13 +25,10 @@ export function cameFrom(from: EventTarget | null): void {
   returnTo = from instanceof HTMLElement && !from.closest('[role="search"]') ? from : null;
 }
 
-// Back where focus was before the box, else the step pane, else the Paper pane: a step pane in a closed drawer
-// cannot take focus.
-export function leaveSearch(stepPane: Pane): void {
+// Back where focus was before the box, else the Paper pane.
+export function leaveSearch(): void {
   const target = returnTo?.isConnected ? returnTo : null;
   returnTo = null;
   target?.focus();
-  if (target !== null && document.activeElement === target) return;
-  focusPane(stepPane);
-  if (!document.activeElement?.closest(`[data-pane="${stepPane}"]`)) focusPane("paper");
+  if (target === null || document.activeElement !== target) focusPane("paper");
 }

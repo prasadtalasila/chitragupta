@@ -330,6 +330,22 @@ instead:
 | The right paper is absent entirely | stage 1 | Raise `embed_overfetch_multiplier` or `embed_top_k` (the pool is their product). Reranking will not help |
 | It uses different vocabulary than your query | stage 1 | What embeddings are *for*; if it still misses, the chunk may straddle a boundary |
 
+## ❓ On the Query page
+
+`draft query run --semantic` and the webapp's [Query
+page](web/QUERY.md) use the same four stages, asking for enough chunks to
+fill the papers they show. A chunk has no page, so each is traced to the
+paper's numbered passage that shares the most six-word runs with it, at
+least five. One that shares fewer is shown as it is, with no page.
+
+A collection limits stage 1 itself, so the pool is filled from its papers
+alone. Filtering the pool afterwards could leave a small collection with
+no results.
+
+The first search in the webapp loads the models. One helper process
+keeps them, and ends after ten idle minutes, when a sync or enrich
+starts, and with the server.
+
 ## 🆚 What BM25 does instead
 
 BM25 has none of these four stages. On the document unit it returns **one

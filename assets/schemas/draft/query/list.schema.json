@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/query/list",
+  "title": "QueryListPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft query list",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "find": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "queries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SavedRow"
+      }
+    },
+    "unreadable": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "later": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "find",
+    "queries",
+    "unreadable",
+    "later",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "QueryCollection": {
+      "title": "QueryCollection",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "SavedRow": {
+      "title": "SavedRow",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "keyword",
+            "semantic"
+          ],
+          "type": "string"
+        },
+        "collection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QueryCollection"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "saved_at": {
+          "type": "string"
+        },
+        "papers": {
+          "type": "integer"
+        },
+        "passages": {
+          "type": "integer"
+        },
+        "summary": {
+          "type": "boolean"
+        },
+        "changed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "query",
+        "mode",
+        "collection",
+        "saved_at",
+        "papers",
+        "passages",
+        "summary",
+        "changed"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

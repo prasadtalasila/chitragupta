@@ -74,6 +74,11 @@ EXEMPT = {
         "then signals it; run_python waits for the child to exit. It puts "
         "this checkout on the child's PYTHONPATH itself."
     ),
+    "webapp/test_searcher.py::__call__": (
+        "Starts a scripted long-lived child that answers over its pipes until it "
+        "is closed; run_python waits for the child to exit. It puts this checkout "
+        "on the child's PYTHONPATH itself."
+    ),
 }
 
 _LAUNCHERS = {"run", "Popen", "call", "check_call", "check_output"}

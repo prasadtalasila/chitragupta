@@ -484,7 +484,7 @@ A release's version is the highest class among all its changes.
 
 ## 🌐 Where each command lives in the webapp
 
-124 of the 135 commands and modes have a route in the webapp; 11 do not,
+131 of the 143 commands and modes have a route in the webapp; 12 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -630,6 +630,14 @@ Book screen).
 | `review verbatim-cards` | nothing | `GET /api/review/verbatim-cards` |
 | `review feedback` | authored content, after a confirmation | agent only: an agent hands its comments over, and the page shows what the command printed |
 | `draft dossier declare-author` | authored content, after a confirmation | `POST /api/draft/dossier/declare-author` |
+| `draft query run` | nothing | `GET /api/draft/query/run` |
+| `draft query run --save` | authored content, after a confirmation | `POST /api/draft/query/save` |
+| `draft query list` | nothing | `GET /api/draft/query/list` |
+| `draft query show` | nothing | `GET /api/draft/query/show` |
+| `draft query summary` | authored content, after a confirmation | `POST /api/draft/query/save` |
+| `draft query delete` | authored content, after a confirmation | `POST /api/draft/query/delete` |
+| `draft query send` | nothing | shown as the confirmation of `draft query send --apply` |
+| `draft query send --apply` | authored content, after a confirmation | `POST /api/draft/query/send` |
 
 ## ⌨ Every command and flag
 
@@ -1735,6 +1743,34 @@ paper with no passages prints the reason instead.
 
 With `--passage`, `--json` adds `focus`, the matched passage's index in
 the whole paper, and `first`, the index of the first passage printed.
+
+### ❓ `chitragupta draft query`
+
+**Webapp twin:** [Query your papers in the webapp](web/QUERY.md).
+
+What the corpus says about a subject, before there is a draft: ranked
+papers with their best passages, and the queries you keep.
+
+| Command | Does | Exit |
+| --- | --- | --- |
+| `run <text> [--k N]` | rank papers by keywords (BM25) and print up to three passages of each, numbered. `--k` counts papers (default 10) | 1 without a ledger; 2 for a `--k` below 1 |
+| `run <text> --semantic` | rank by meaning with the embedding index, reranked when `[enrich].rerank` is on. Needs the `enrich` extra and the `embed` stage | 1 when either is missing: it never falls back to keywords |
+| `run <text> --collection NAME` | search only that collection and the ones beneath it, with or without `--semantic`. A slug path or a display path, as `corpus ledger --collections` lists them | 2 when it names no collection, or several |
+| `run <text> --prompt` | also print the prompt that asks an agent for a summary of these passages | as `run` |
+| `run <text> --save` | also keep the query and its results in `content/queries/`, and print its id | as `run` |
+| `list [--find TEXT]` | the saved queries, newest first, with whether the corpus changed since | 0 |
+| `show <id> [--copy]` | one saved query as it was saved; `--copy` prints it as plain text, each passage quoted and cited | 1 if it is gone or damaged; 2 for a string that is no id |
+| `summary <id>` | file a summary, read from standard input, with a saved query, and check it: over 200 words, or a citekey its passages do not have, is reported and still kept | as `show` |
+| `delete <id>` | delete one, its summary included. A damaged file can be deleted too | as `show` |
+| `send <id> --draft D --heading H [--passages N…]` | print the lines that would go under that section's `queries:` and `picks:`. `N` are the numbers `show` prints; without them the query goes alone | 1 for a changed paper, or a heading that is absent or there twice; 2 for a passage that cannot be picked |
+| `send … --apply` | write those lines to `outline.md` in one write. It only adds lines, and never the summary | as `send` |
+
+A passage has the number and page the webapp's reader and `draft dossier
+pick` give it. A paper parsed without passages shows windows of its text
+instead, with `p.?`: those cannot be sent.
+
+An agent may run the reading forms. `--save`, `summary`, `delete` and
+`send --apply` ask you every time.
 
 ### 🔀 `chitragupta draft diff`
 

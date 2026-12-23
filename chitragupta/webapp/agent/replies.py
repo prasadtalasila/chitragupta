@@ -9,6 +9,10 @@ class PromptAccepted(TypedDict):
     turn: int
 
 
+class SummaryAsked(TypedDict):
+    id: str
+
+
 class ApprovalAnswered(TypedDict):
     verdict: Literal["allow", "deny"]
 

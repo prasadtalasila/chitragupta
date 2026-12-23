@@ -75,7 +75,7 @@ describe("R1 and its ways back, on the sample project's papers", () => {
   it.each([
     ["← Results", (p: Page) => p.locator("[data-results-back]").click()],
     ["⤢ Table", (p: Page) => p.locator('[aria-label="Table: back to the results"]').click()],
-    ["the breadcrumb", (p: Page) => p.locator('nav[aria-label="Breadcrumb"] a::-p-text(Search)').click()],
+    ["the breadcrumb", (p: Page) => p.locator('nav[aria-label="Breadcrumb"] a::-p-text(Find)').click()],
     ["Back", (p: Page) => p.goBack().then(() => undefined)],
     ["Esc", async (p: Page) => {
       await p.focus(LIST);

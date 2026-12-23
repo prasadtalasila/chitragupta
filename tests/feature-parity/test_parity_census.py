@@ -3,6 +3,7 @@ from collections import Counter
 import _parity_cases_authored
 import _parity_cases_carry
 import _parity_cases_pick
+import _parity_cases_query
 import _parity_cases_read
 import _parity_cases_write
 import pytest
@@ -28,6 +29,7 @@ CASES = (
     *_parity_cases_read.CASES,
     *_parity_cases_write.CASES,
     *_parity_cases_pick.CASES,
+    *_parity_cases_query.CASES,
     *_parity_cases_carry.CASES,
     *_parity_cases_authored.CASES,
 )
@@ -90,16 +92,16 @@ def test_every_job_body_runs_the_command_of_its_row():
 
 
 def test_the_census_sizes_are_pinned():
-    assert len(rows.ROWS) == 135
-    assert len(_routed()) == 124
+    assert len(rows.ROWS) == 143
+    assert len(_routed()) == 131
     assert Counter(entry.kind for entry in NO_ROUTE.values()) == {
         "CLI_ONLY": 4,
         "AGENT": 2,
-        "PREVIEW": 4,
+        "PREVIEW": 5,
         "FIELD": 1,
     }
     assert Counter(entry.kind for entry in WEBAPP_ONLY.values()) == {
-        "SESSION": 7,
-        "SUPPORT": 14,
+        "SESSION": 8,
+        "SUPPORT": 16,
         "EDITOR": 7,
     }

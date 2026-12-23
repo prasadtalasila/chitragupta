@@ -34,6 +34,10 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft evidence": "output_format output_dir",
         "draft figures": "draft section",
         "draft paper": "passage context",
+        "draft query run": "semantic collection k prompt",
+        "draft query list": "find",
+        "draft query show": "copy",
+        "draft query send": "draft heading passages",
         "draft references": "heading",
         "draft registry index": "idx",
         "draft render": "output_format documentclass fontsize papersize margin csl output_dir "

@@ -27,6 +27,8 @@ PICKS = "inside _targets or _pick, which the pick routes run only on the executo
 SAVED = "inside _save, which the draft save runs only on the executor"
 CARRIED = "inside _carry, _undone or _list, which the carry routes run only on the executor"
 FEEDBACK = "inside _place or rechecked, which the route and the relay run only on the executor"
+QUERIES = "inside _save, _copy or _send, which the query routes run only on the executor"
+SUMMARY = "pure: words, checks or names a summary from its arguments, and reads no project file"
 STARTED = "at start-up, before the server takes a request, so nothing else is running"
 DOSSIER_SAVED = (
     "inside _list, _read or _save, which the dossier-file routes run only on the executor"
@@ -132,7 +134,22 @@ REGISTER = {
     ("_routes/carry.py", "chitragupta.core.draft.carry.undo.undo_carry"): CARRIED,
     ("_routes/carry.py", "chitragupta.core.draft.carry.listing.carry_records"): CARRIED,
     ("_routes/carry.py", "chitragupta.core.draft.dossier._status.unfinished_carries"): CARRIED,
+    ("_routes/query.py", "chitragupta.core.draft.dossier._skeleton.outline_of"): QUERIES,
+    ("_routes/query.py", "chitragupta.core.draft.query._collections.named"): QUERIES,
+    ("_routes/query.py", "chitragupta.core.draft.query._copy.copied"): QUERIES,
+    ("_routes/query.py", "chitragupta.core.draft.query._passages.resolve"): QUERIES,
+    ("_routes/query.py", "chitragupta.core.draft.query._send.picked"): QUERIES,
+    ("_routes/query.py", "chitragupta.core.draft.query._send.send"): QUERIES,
+    ("_routes/query.py", "chitragupta.core.draft.query._store.save"): QUERIES,
+    ("_routes/query.py", "chitragupta.core.draft.query.build_query_show"): QUERIES,
+    ("_routes/query.py", "chitragupta.core.draft.query.papers_of"): QUERIES,
+    ("_routes/query.py", "chitragupta.core.policy.scope.override"): QUERIES,
     ("_routes/feedback.py", "chitragupta.core.review.feedback.place"): FEEDBACK,
+    ("agent/_summary.py", "chitragupta.core.draft.query._passages.ref_of"): SUMMARY,
+    ("agent/_summary.py", "chitragupta.core.draft.query._store.now"): SUMMARY,
+    ("agent/_summary.py", "chitragupta.core.draft.query._summary.check_summary"): SUMMARY,
+    ("agent/_summary.py", "chitragupta.core.draft.query._summary.summary_label"): SUMMARY,
+    ("agent/_summary.py", "chitragupta.core.draft.query._summary.summary_prompt"): SUMMARY,
     ("agent/_feedback.py", "chitragupta.core.policy.scope.draft_problem"): FEEDBACK,
     ("agent/_feedback.py", "chitragupta.core.review.feedback.check"): FEEDBACK,
     ("agent/_feedback.py", "chitragupta.core.review.feedback.asked_of"): FEEDBACK,
