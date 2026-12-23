@@ -211,6 +211,10 @@ class TestProseQuotesFunction:
         text = f"We ask ``what does the twin cost to run?'' \\citep{{{KEY}}}.\n"
         assert _quotation_prose.prose_quotes(text, latex=True) == []
 
+    def test_a_latex_umlaut_does_not_open_a_quotation(self):
+        text = f'M\\"uller runs the twin every day. He has "{SPAN}" \\citep{{{KEY}}}.\n'
+        assert _quotation_prose.prose_quotes(text, latex=True) == [(SPAN, (KEY,))]
+
     def test_a_quote_in_a_code_span_is_not_a_quotation(self):
         text = f'Run `print("the coupled model is stable")` [@{KEY}].\n'
         assert _quotation_prose.prose_quotes(text, latex=False) == []

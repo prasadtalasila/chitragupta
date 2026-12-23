@@ -61,7 +61,7 @@ def _inline(
     text: str, prose: str, latex: bool, ends: list[int], blocks: list[tuple[int, int]]
 ) -> Iterator[tuple[int, str, list[str]]]:
     """(offset, inner text, keys)."""
-    spans = [(start, end, 1) for start, end in quote_spans.double_quoted(prose)]
+    spans = [(start, end, 1) for start, end in quote_spans.double_quoted(prose, latex=latex)]
     if latex:
         spans += [(m.start(), m.end(), 2) for m in LATEX_QUOTED.finditer(prose)]
     for start, end, mark in spans:

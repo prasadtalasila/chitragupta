@@ -9,8 +9,8 @@ def _finding(line, start, end, check="Microsoft.Wordiness"):
     return {"Check": check, "Line": line, "Span": [start, end], "Match": "x"}
 
 
-def _kept(text, *findings):
-    return style_quotes.drop_quoted(list(findings), text)
+def _kept(text, *findings, latex=False):
+    return style_quotes.drop_quoted(list(findings), text, latex=latex)
 
 
 def test_a_finding_inside_straight_quotes_is_dropped():
@@ -153,3 +153,15 @@ def test_spans_covers_every_way_a_draft_quotes(text, latex, quoted):
 def test_a_long_run_of_unclosed_openers_is_scanned_in_linear_time(opener):
     text = opener * 200_000
     assert len(style_quotes.spans(text, latex=True)) == 0
+
+
+def test_a_finding_between_a_latex_umlaut_and_a_quotation_is_kept():
+    text = 'M\\"uller acts in order to scale. He says "no".\n'
+    start = text.index("in order to") + 1
+    finding = _finding(1, start, start + 10)
+    assert _kept(text, finding, latex=True) == [finding]
+
+
+def test_spans_skips_a_latex_umlaut():
+    text = 'M\\"uller acts. He says "no".\n'
+    assert [text[start:end] for start, end in style_quotes.spans(text, latex=True)] == ['"no"']

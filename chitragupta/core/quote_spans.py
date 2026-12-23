@@ -14,6 +14,13 @@ _BODY = r'(?:(?!\n[ \t]*\n)[^"”])'
 DOUBLE_QUOTED = re.compile(rf'(?<![0-9])["“]{_BODY}*["”]')
 
 
-def double_quoted(text: str) -> list[tuple[int, int]]:
+# LaTeX writes an umlaut as `\"u`. Taken in pairs from the left, so the mark after a line break,
+# `\\"`, still opens a quotation.
+_LATEX_ESCAPED = re.compile(r'\\[\\"]')
+
+
+def double_quoted(text: str, *, latex: bool) -> list[tuple[int, int]]:
     """Quote marks included."""
+    if latex:
+        text = _LATEX_ESCAPED.sub("__", text)
     return [(m.start(), m.end()) for m in DOUBLE_QUOTED.finditer(text)]
