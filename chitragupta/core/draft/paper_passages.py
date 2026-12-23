@@ -97,11 +97,13 @@ def _window(found: list[PaperPassage], digest: str, context: int) -> tuple[int, 
     raise UsageRefused(GONE)
 
 
-def _on_page(found: list[PaperPassage], page: int) -> tuple[int, int]:
+def _on_page(document: PaperPayload, page: int) -> tuple[int, int]:
     """The first and last index on `page`: a passage between them may carry no page."""
+    found, reason = document["passages"], document["reason"]
     indexes = [index for index, passage in enumerate(found) if passage["page"] == page]
     if not indexes:
-        raise UsageRefused(f"This paper has no passage on page {page}.")
+        why = f": {reason}" if reason and not found else ""
+        raise UsageRefused(f"This paper has no passage on page {page}{why}.")
     return indexes[0], indexes[-1]
 
 
@@ -126,6 +128,6 @@ def build_paper(
             passages=document["passages"][first : focus + context + 1], focus=focus, first=first
         )
     if page is not None:
-        first, last = _on_page(document["passages"], page)
+        first, last = _on_page(document, page)
         document.update(passages=document["passages"][first : last + 1], first=first)
     return document

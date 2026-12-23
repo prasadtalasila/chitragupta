@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
 import type { CitedSentence } from "@/api/generated/review/sources";
-import { recheckSources } from "@/api/sources";
+import { getSources, recheckSources } from "@/api/sources";
+import { POLL } from "@/cards/sources/runs";
 
 import { fire, opened, part, pass, preview } from "./cite-preview-dom";
 import { answering, begin, chipAt, editor, end, held, saveNow, shownIn, SURVEY } from "./cite-views-dom";
@@ -77,6 +78,24 @@ describe("a re-check of a report that is not current", () => {
     vi.mocked(recheckSources).mockRejectedValue(new client.Refusal("no answer"));
     for (let hovers = 0; hovers < 3; hovers++) await rest();
     expect(part("says")).toBe("Not checked yet.");
+    expect(recheckSources).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not started while one runs in another tab, and is once that one has ended without covering the citekey", async () => {
+    await shownIn("read", SURVEY, { ...STALE, recheck_running: true });
+    const read = held();
+    vi.mocked(getSources).mockClear();
+    answering(SURVEY, STALE);
+    const answer = vi.mocked(getSources).getMockImplementation()!;
+    vi.mocked(getSources).mockImplementationOnce(answer).mockImplementationOnce((draft) => read.promise.then(() => answer(draft)));
+    await pass(POLL);
+    await vi.waitFor(() => expect(getSources).toHaveBeenCalledTimes(2));
+    await rest();
+    expect(preview()).not.toBeNull();
+    expect(recheckSources).not.toHaveBeenCalled();
+    read.resolve();
+    await pass(0);
+    await rest();
     expect(recheckSources).toHaveBeenCalledTimes(1);
   });
 

@@ -100,14 +100,19 @@ function evidence(sources: SourcesContext) {
 // pointer already on it, of which its view says nothing new.
 function describing(id: string, target: Ref<Target | null>): void {
   let chip: Element | null = null;
+  function drop(): void {
+    chip?.removeAttribute("aria-describedby");
+    chip = null;
+  }
   function describe(): void {
     const shown = target.value;
-    chip?.removeAttribute("aria-describedby");
+    drop();
     chip = shown?.at ? focusedChip({ ...shown, at: shown.at }) : null;
     chip?.setAttribute("aria-describedby", id);
   }
   watch(target, describe);
   useEventListener(document, "focusin", describe);
+  useEventListener(document, "focusout", drop);
 }
 
 function scrolled(element: HTMLElement | null): [number, number] {

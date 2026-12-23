@@ -125,6 +125,21 @@ class TestCards:
         ]
         assert [c["claim"] for c in found] == [MIRROR, STEP, QUANTUM]
 
+    def test_the_cards_are_in_line_order_whatever_order_the_citations_are_found_in(
+        self, monkeypatch
+    ):
+        draft = _draft()
+        _provenance(draft)
+        found = sources.citing
+        monkeypatch.setattr(sources, "citing", lambda *a, **k: found(*a, **k)[::-1])
+        payload = sources.build_sources(draft)
+        assert [card["line"] for card in payload["cards"]] == [5, 6, 10]
+        assert [s["citekeys"][0]["citekey"] for s in payload["sentences"]] == [
+            OVERVIEW,
+            SYNC,
+            FACTORY,
+        ]
+
     def test_band_maps_to_state(self):
         draft = _draft()
         _provenance(draft)

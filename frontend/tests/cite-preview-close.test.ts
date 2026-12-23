@@ -100,6 +100,18 @@ describe("the preview and the focus", () => {
     expect([OVERVIEW, SYNC].map((citekey) => keyButton(citekey).hasAttribute("aria-describedby"))).toEqual([false, false]);
   });
 
+  it("describes a citekey no longer once it has lost the focus, though the pointer keeps it open", async () => {
+    await reading();
+    await hover(OVERVIEW);
+    keyButton(OVERVIEW).focus();
+    await pass(0);
+    expect(keyButton(OVERVIEW).hasAttribute("aria-describedby")).toBe(true);
+    keyButton(OVERVIEW).blur();
+    await pass(0);
+    expect(preview()).not.toBeNull();
+    expect(keyButton(OVERVIEW).hasAttribute("aria-describedby")).toBe(false);
+  });
+
   it("stays while the focus is in it, lets Tab out, and gives the citekey the focus back without opening again", async () => {
     await reading();
     keyButton(OVERVIEW).focus();

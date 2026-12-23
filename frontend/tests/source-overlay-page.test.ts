@@ -11,7 +11,7 @@ import { usePaperStore } from "@/stores/paper";
 
 import { mountWithApp, unmountAll } from "./helpers";
 import { FACTORY, scroll, stubPage } from "./paper-dom";
-import { card, dialog, overlay, PAPER, paperServer, passageAt, passages, said, settled } from "./source-overlay-data";
+import { card, dialog, named, overlay, PAPER, paperServer, passageAt, passages, said, settled } from "./source-overlay-data";
 
 const ALL = ["0", "1", "2", "3", "4", "5"];
 const header = () => said(dialog().querySelector("[data-matched]"));
@@ -54,6 +54,27 @@ describe("the overlay on a paper whose match is a whole page", () => {
     expect(scroll.to).toHaveBeenCalled();
     expect(vi.mocked(scroll.to).mock.lastCall![0].top).toBe(800);
     expect(reasons()).toEqual([]);
+  });
+
+  it("still says a whole page is not quotable, beside the marker", async () => {
+    vi.stubGlobal("fetch", paperServer({ ...PAPER, source: "pages", passages: PAPER.passages.map((passage, index) => ({ ...passage, page: index + 1, quotable: false })) }));
+    await overlay(card({ passage: onPage(3) }));
+    const block = dialog().querySelector('article[data-index="2"]')!;
+    expect(header()).toContain("p. 3 · matched page");
+    expect(said(block)).toContain("Whole page; not quotable");
+  });
+
+  it("gives the Corpus reader its place and its selection back when it closes", async () => {
+    const { pinia } = await overlay(card({ passage: onPage(6) }), false, (store) => {
+      store.select(FACTORY, 1);
+      store.remember(FACTORY, 120);
+    });
+    const store = usePaperStore(pinia);
+    expect(store.selected[FACTORY]).toBe(4);
+    store.remember(FACTORY, 800);
+    named("Close")!.click();
+    await settled();
+    expect([store.selected[FACTORY], store.scrollTop[FACTORY]]).toEqual([1, 120]);
   });
 
   it("opens there on a paper already loaded", async () => {
