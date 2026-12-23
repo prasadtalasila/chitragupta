@@ -102,8 +102,8 @@ the human gate itself.
 ## 🔒 What the input digest covers, and what it must not
 
 `input_digest` is what makes an unchanged unit free to re-run. It covers
-the unit's id, title and brief, the part and chapter above it, the sorted
-set of sources, and a `registries:` field that is always empty
+the unit's id, title and brief, the ids of the part and chapter above it,
+the sorted set of sources, and a `registries:` field that is always empty
 ([why](#-why-a-registry-excerpt-is-not-hashed-into-a-units-contract)).
 It leaves out:
 

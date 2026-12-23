@@ -55,8 +55,9 @@ in words.
 **Catches.** A `\cglab` name that starts lower-case, or is in Title
 Case: every later word of four letters or more is capitalised.
 Target: the name. Acronyms (`RAG`, `PDFs`), `\texttt{}`, math and a
-program name lower-case by convention (`pdflatex`) are left alone, so
-`Extended Kalman filter` passes. Advisory.
+program name lower-case by convention (`pdflatex`) are left alone.
+`Extended Kalman filter` passes, because `filter` is lower-case.
+Advisory.
 
 Faulty: the gate's name is in Title Case.
 

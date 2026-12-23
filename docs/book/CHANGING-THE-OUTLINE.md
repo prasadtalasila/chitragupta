@@ -43,7 +43,8 @@ else.
 | add a chapter | includes it once accepted; until then `unit status` shows it `unwritten` and the assembly stops at its first step |
 | remove a chapter (or the preface, or a whole part) | leaves it out: no `\input`, no table-of-contents line, nothing in the registries |
 | edit a chapter's own brief, or reword its heading | includes it once re-accepted; until then it is `stale: inputs changed`. Every `\cref` still resolves, because they follow the id |
-| move a chapter to another part | the same, because the part above a unit is one of its inputs |
+| move a chapter to another part | the same, because the id of the part above a unit is one of its inputs |
+| reword a part's heading | prints the new title; no chapter is affected |
 | add, drop, move or retitle a **section** of a chapter | the assembly stops: the chapter is `stale: inputs changed` until its headings match, as `spec align` reports, and it is re-accepted |
 | edit a section's brief | includes the chapter, still `accepted` |
 | add or drop a back-matter page | prints or leaves out that page ([back matter](BACK-MATTER.md)) |

@@ -54,10 +54,10 @@ what `% cg-allow:` quotes and what heads the rule's section here. The
 target is `figure` for a figure-scope
 rule; for an element-scope rule it is a node (`decide`), a pair
 (`legend+pot`), an edge (`decide->pot`), a side (`decide.south`) or a
-point (`(3.0,2.0)`, in mm). An unnamed node shows as its centre in mm,
-and a node TikZ names itself as `tikz@f@<n>` (a pin, an `alias`, an
-unnamed node followed by `edge` or `child`). The measurement says by
-how much.
+point (`(3.0,2.0)`, in mm). A node with no name of its own shows as
+its centre in mm: an unnamed one, or one TikZ names itself
+(`tikz@f@<n>`: a pin, an `alias`, an unnamed node followed by `edge` or
+`child`). The measurement says by how much.
 
 - **Findings** come first, and all are **objective**: fix each one or
   record why it is deliberate with `% cg-allow:`. Never shrink or scale

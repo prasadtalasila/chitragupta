@@ -51,6 +51,10 @@ levels and no more:
 | `### Chapter {#ch-1}` | a **chapter** | one authored document, and what `unit accept` records |
 | `#### Section {#sec-1}` | a section | one heading inside that document, never a file |
 
+Give a part or a chapter no number in its title, since LaTeX numbers
+both in the PDF. The assembly drops a leading `Part I:` from the outline's
+title, and a leading `Chapter 1:` from a Markdown chapter's own.
+
 The sub-headings an author writes below a section are theirs, not the
 outline's. [Why a chapter is the document](DESIGN-NOTES.md#-why-a-chapter-is-the-authored-document).
 

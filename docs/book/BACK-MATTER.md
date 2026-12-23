@@ -28,7 +28,8 @@ the Glossary and List of Symbols, and how to fix an entry, is in
 
 The book prints them in that order, after the last chapter and any
 [appendices](APPENDICES.md), with the bibliography directly before the
-index, which is always last.
+index, which is always last. A book that cites nothing has no
+bibliography.
 
 ## ⚙ Generated pages
 
