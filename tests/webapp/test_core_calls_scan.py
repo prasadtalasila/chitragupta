@@ -109,6 +109,11 @@ REGISTER = {
     ): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.citation_gate.build_gate"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.authorship.saved"): SAVED,
+    ("_routes/draft_text.py", "chitragupta.core.draft.dossier._revision_log.log_accepted"): SAVED,
+    (
+        "_routes/draft_text.py",
+        "chitragupta.core.draft.dossier._versions_figures._as_read_text",
+    ): SAVED,
     ("_routes/dossier_file.py", "chitragupta.core._atomic_write.write_atomically"): DOSSIER_SAVED,
     (
         "_routes/dossier_file.py",

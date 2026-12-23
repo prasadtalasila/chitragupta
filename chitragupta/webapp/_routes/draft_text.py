@@ -16,9 +16,11 @@ from pydantic import Field, StringConstraints
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft import authorship
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
+from chitragupta.core.draft.dossier._revision_log import log_accepted
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
+from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.policy.scope import READ
-from chitragupta.core.refusals import Conflict, NotFound
+from chitragupta.core.refusals import Conflict, NotFound, Refusal
 from chitragupta.core.review.feedback import MAX_TEXT as MAX_COMMENT
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
@@ -29,6 +31,7 @@ from chitragupta.webapp._routes.feedback import MAX_HELD, CommentId, Quote
 
 # The body cap is the middleware's 1 MiB; the text's own bound sits inside it.
 MAX_TEXT = 1_000_000
+MAX_LABEL = 540
 MOVED = "This draft changed on disk since you opened it, perhaps by the agent or in a terminal."
 WRITING = "The agent is writing this draft. Stop its turn or wait."
 
@@ -63,6 +66,8 @@ class AcceptedBody(Body):
     quote: Quote
     text: Annotated[str, StringConstraints(min_length=1, max_length=MAX_COMMENT)]
     run: FeedbackRunBody
+    action: Literal["tighten", "clarify", "ground", "own"] | None = None
+    label: Annotated[str, StringConstraints(max_length=MAX_LABEL)] = ""
 
 
 class SaveBody(Body):
@@ -75,7 +80,14 @@ class SaveBody(Body):
 def _accepted(body: SaveBody) -> list[authorship.Accepted]:
     return [
         authorship.Accepted(
-            one.id, one.quote, one.text, one.run.id, one.run.harness, one.run.session
+            one.id,
+            one.quote,
+            one.text,
+            one.run.id,
+            one.run.harness,
+            one.run.session,
+            one.action or "",
+            one.label,
         )
         for one in body.accepted
     ]
@@ -92,6 +104,15 @@ def _read(draft: str) -> DraftText:
     return DraftText(draft=draft, text=path.read_text(encoding="utf-8"), expect=fingerprint([path]))
 
 
+def _log_accepted(
+    path: Path, before: bytes, after: bytes, accepted: list[authorship.Accepted]
+) -> None:
+    try:
+        log_accepted(path, _as_read_text(before), _as_read_text(after), accepted)
+    except (OSError, Refusal) as why:
+        log.warning("the rewrites accepted in %s were not logged: %s", path.name, why)
+
+
 def _save(saved: dict[str, str], body: SaveBody, draft: str, bound: bool) -> DraftSaved:
     path = Path(draft)
     if fingerprint([path]) != body.expect:
@@ -100,8 +121,10 @@ def _save(saved: dict[str, str], body: SaveBody, draft: str, bound: bool) -> Dra
     if path.is_file() and saved.get(draft) != _digest(path) and dossier_files(draft)[1:]:
         label = take_webapp_snapshot(path, "edit", records=False).label
     before, after = path.read_bytes() if path.is_file() else b"", body.text.encode("utf-8")
-    with authorship.saved(path, before, after, _accepted(body)):
+    accepted = _accepted(body)
+    with authorship.saved(path, before, after, accepted):
         write_atomically(path, after)
+    _log_accepted(path, before, after, accepted)
     saved[draft] = _digest(path)
     return DraftSaved(
         draft=body.draft,
