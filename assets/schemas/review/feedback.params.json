@@ -12,6 +12,17 @@
       "default": null,
       "default_from": null,
       "help": "Path to the draft"
+    },
+    {
+      "dest": "ground",
+      "flag": "--ground",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Let a rewrite also cite the papers in the draft's kept evidence"
     }
   ]
 }

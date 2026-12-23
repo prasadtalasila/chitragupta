@@ -48,7 +48,7 @@ def _shown(document: dict, where: tuple[str, str]) -> dict | None:
         return None
     line = document.get("section_line")
     raw = {"section": section, "line": line, "comments": document.get("comments")}
-    found = feedback.check(draft, feedback.asked_of(raw))
+    found = feedback.check(draft, feedback.asked_of(raw), document.get("ground") is True)
     if not found.comments:
         return None
     return {

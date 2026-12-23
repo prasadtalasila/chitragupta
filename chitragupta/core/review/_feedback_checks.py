@@ -73,10 +73,15 @@ def named(text: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def without_citations(text: str) -> str:
+    # The spans overlap: blanked at their own length, or one would eat the words after another.
+    for start, end in citation_spans(text):
+        text = text[:start] + " " * (end - start) + text[end:]
+    return text
+
+
 def _numbers(text: str) -> list[str]:
-    for start, end in sorted(citation_spans(text), reverse=True):
-        text = text[:start] + " " + text[end:]
-    return list(dict.fromkeys(_NUMBER.findall(text)))
+    return list(dict.fromkeys(_NUMBER.findall(without_citations(text))))
 
 
 @dataclass(frozen=True)
@@ -86,6 +91,8 @@ class Place:
     first: int
     last: int
     citable: set[str]
+    # Citekeys a rewrite may cite besides the section's.
+    also: frozenset[str] = frozenset()
 
     @property
     def latex(self) -> bool:
@@ -151,7 +158,7 @@ def _placed(quote: str, place: Place) -> tuple[int, int, ClaimSpan]:
 
 def _check_rewrite(quote: str, text: str, place: Place) -> None:
     for key in named(text):
-        if key not in place.cited:
+        if key not in place.cited and key not in place.also:
             raise LeftOut(f"its rewrite cites {key}, which the section does not cite.")
     if text == " ".join(quote.split()):
         raise LeftOut("its rewrite changes nothing.")

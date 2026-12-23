@@ -100,6 +100,28 @@ def test_a_document_that_names_nothing_to_show_gives_nothing(project, change):  
     assert rechecked(json.dumps({**document, **change}), WHERE) is None
 
 
+def grounded(key):
+    text = f"Trust is behavioural [@{key}]."
+    comment = {"kind": "rewrite", "quote": COMMENTS[1]["quote"], "text": text}
+    document = json.loads(printed())
+    return {**document, "comments": [comment], "ground": True}
+
+
+def test_a_kept_paper_the_section_lacks_is_shown_when_the_payload_says_ground(project):  # noqa: F811
+    document = grounded("sample_dt_overview_2024")
+    assert len(rechecked(json.dumps(document), WHERE)["comments"]) == 1
+    for ground in (False, "true", None):
+        assert rechecked(json.dumps({**document, "ground": ground}), WHERE) is None
+
+
+def test_a_forged_ground_shows_no_key_the_dossier_does_not_keep(project):  # noqa: F811
+    evidence = dossier_dir(config.PROJECT_ROOT / SURVEY) / "evidence.md"
+    kept = evidence.read_text("utf-8").replace("sample_dt_overview_2024", "sample_dt_sync_2023")
+    evidence.write_text(kept, encoding="utf-8")
+    assert rechecked(json.dumps(grounded("sample_dt_overview_2024")), WHERE) is None
+    assert rechecked(json.dumps(grounded("not_in_ledger_2020")), WHERE) is None
+
+
 def test_a_linked_draft_gives_nothing(project):  # noqa: F811
     document = json.loads(printed())
     linked = config.PROJECT_ROOT / "content/drafts/linked.md"

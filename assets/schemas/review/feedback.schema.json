@@ -45,6 +45,9 @@
         "type": "string"
       }
     },
+    "ground": {
+      "type": "boolean"
+    },
     "run": {
       "anyOf": [
         {
@@ -72,6 +75,7 @@
     "fingerprint",
     "comments",
     "dropped",
+    "ground",
     "run",
     "notes"
   ],

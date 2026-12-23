@@ -228,6 +228,25 @@ def test_a_rewrite_is_one_line_and_warns_of_what_it_loses_and_adds():
     assert one["warnings"] == [f"Drops the citation [@{SYNC}]", "Adds the number 80.5"]
 
 
+def test_a_number_after_a_citation_is_read():
+    text = f"By 71 percent [@{SYNC}], 80 on a bad day."
+    (one,) = built(made(), rewrite(text))["comments"]
+    assert one["warnings"] == ["Adds the number 80"]
+
+
+def test_a_kept_paper_may_be_cited_with_ground_and_not_without():
+    draft = made()
+    kept = f"# Kept evidence\n\n## `{SURVEY}`\n\nclaim: twins drift\n"
+    (dossier_dir(draft) / "evidence.md").write_text(kept, encoding="utf-8")
+    comment = rewrite(f"It matched 71 percent [@{SYNC}; @{SURVEY}].")
+    without = built(draft, comment)
+    assert (without["ground"], without["comments"]) == (False, [])
+    raw = {"section": "Keeping it true", "comments": [comment]}
+    handoff(draft).write_text(json.dumps(raw), encoding="utf-8")
+    found = feedback.build_feedback(str(draft), ground=True)
+    assert (found["ground"], found["dropped"], len(found["comments"])) == (True, [], 1)
+
+
 def test_no_section_is_the_text_above_the_first():
     found = built(made(), said("Opening words."), section=None)
     assert (found["section"], found["section_line"], len(found["comments"])) == (None, 1, 1)
